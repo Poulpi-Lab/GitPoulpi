@@ -2,6 +2,7 @@
 //! [`Op`]; every other one answers "not available yet" in the status line (never a silent no-op).
 
 use gitpoulpi_app::palette::vocab::diff_view::DiffViewMode;
+use gitpoulpi_app::palette::vocab::radar::RadarCommand;
 use gitpoulpi_app::palette::vocab::tree_fold::TreeFold;
 use gpui_kit::{App, Focusable as _, Window};
 
@@ -97,6 +98,11 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
             ws.focus_log(window, cx);
             ws.log.update(cx, |l, cx| l.open_search(window, cx));
         }),
+        Op::Refresh if super::radar_ops::radar_showing(cx) => super::radar_ops::run(
+            super::radar_ops::RadarOp::Command(RadarCommand::Refresh),
+            window,
+            cx,
+        ),
         Op::Refresh => with_workspace(window, cx, |ws, window, cx| {
             ws.refs.update(cx, |r, cx| r.reload(cx));
             ws.log.update(cx, |l, cx| l.reload(cx));
@@ -175,6 +181,7 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
         Op::Repo(op) => super::repo_ops::run(op, window, cx),
         Op::Tab(op) => super::tab_ops::run(op, window, cx),
         Op::Hosting(op) => super::hosting_ops::run(op, window, cx),
+        Op::Radar(op) => super::radar_ops::run(op, window, cx),
         Op::Merge(op) => super::merge_ops::run(op, window, cx),
         Op::Editor(op) => super::editor_ops::run(op, window, cx),
         Op::DiffPart(op) => with_workspace(window, cx, move |ws, _, cx| {

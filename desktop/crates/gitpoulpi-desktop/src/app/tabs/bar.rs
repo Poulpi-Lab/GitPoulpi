@@ -213,9 +213,48 @@ impl Shell {
                     .text_color(accent),
             )
             .when(vertical, |d| {
-                d.child(div().text_sm().child(msg::radar::TITLE.get()))
+                d.child(div().text_sm().child(msg::home::TITLE.get()))
             })
             .on_click(cx.listener(|this, _, window, cx| this.activate(Which::Home, window, cx)));
+        let radar_active = self.active == Which::Radar;
+        let radar = self.radar_tab_visible().then(|| {
+            h_flex()
+                .id("tab-radar")
+                .flex_none()
+                .h(px(24.0))
+                .px(px(10.0))
+                .gap(px(6.0))
+                .items_center()
+                .rounded(px(3.0))
+                .text_sm()
+                .cursor_pointer()
+                .when(radar_active, |d| d.bg(selection).text_color(text))
+                .when(!radar_active, |d| d.text_color(muted))
+                .when(vertical, |d| d.w_full())
+                .hover(move |d| d.bg(hover))
+                .child(
+                    div()
+                        .when(vertical, |d| d.flex_1().min_w_0().truncate())
+                        .child(msg::radar::TITLE.get()),
+                )
+                .child(
+                    div()
+                        .id("tab-radar-close")
+                        .text_xs()
+                        .text_color(if radar_active { accent } else { muted })
+                        .hover(move |d| d.text_color(danger))
+                        .child("\u{00D7}")
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            cx.stop_propagation();
+                            this.close_radar(window, cx);
+                        })),
+                )
+                .on_click(cx.listener(|this, _, window, cx| this.open_radar(window, cx)))
+                .on_mouse_up(
+                    MouseButton::Middle,
+                    cx.listener(|this, _, window, cx| this.close_radar(window, cx)),
+                )
+        });
         let plus = div()
             .id("tab-new")
             .flex_none()
@@ -303,6 +342,7 @@ impl Shell {
                 .border_r_1()
                 .border_color(border)
                 .child(home)
+                .children(radar)
                 .child(arrow("tab-up", "\u{25B2}", before, STEP))
                 .child(strip)
                 .child(arrow("tab-down", "\u{25BC}", after, -STEP))
@@ -318,6 +358,7 @@ impl Shell {
                 .items_center()
                 .border_color(border)
                 .child(home)
+                .children(radar)
                 .child(arrow("tab-left", "\u{2039}", before, STEP))
                 .child(strip)
                 .child(arrow("tab-right", "\u{203A}", after, -STEP))

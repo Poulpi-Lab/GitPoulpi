@@ -9,5 +9,6 @@ pub mod hosting;
 pub mod item;
 pub mod log;
 pub mod merge;
+pub mod radar;
 pub mod refs;
 pub mod right;

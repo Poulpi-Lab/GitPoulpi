@@ -161,6 +161,31 @@ theme names; a colour that would be unreadable on its row is moved toward the te
 Colours are computed only for the rows in view. Text in a diff is selectable with the mouse (the code only, not
 the gutter or the marker) and copied with `y` / `Ctrl+C` (the selection, else the line or the `v` range under the
 cursor); `Copy Hunk` is in the palette.
+## The Radar
+
+`Alt+R` (or `Radar: Open`, or the **Radar** tab right after the Home) shows one list of what waits for you across
+several repositories: the requests that ask for your review, the ones you wrote, issues assigned to you or created by you,
+and the repositories with work in progress, each group folded and counted. It is the terminal UI's Radar over the same
+shared model and worker (`gitpoulpi_link::radar`), so the groups, the check and conflict marks, the pins and snoozes
+(`radar.toml`) and the account-wide rows are identical. The tab only exists while the build has the `radar` feature and
+`general.radar_enabled` is on; its cross, a middle click and `Radar: Close tab` close it, and it stays closed for the
+session until it is opened again.
+
+The header has **Back** (`Esc`), **Refresh** (`r`, `F5`), the **Scope**, **View**, **Show** and **Profile** lists (`w`,
+`v`, `f`, `P`: each opens a searchable list, the current choice marked), the filter (`/`, `Ctrl+F`), and, once an
+account-wide list is asked, the **Not cloned** and **Drafts** checkboxes (`a`, `d`). Up / Down, PageUp / PageDown, Home
+and End move, `Space` folds the group, `Enter` or a double click opens the repository (a request that is not cloned
+opens its page). `o` opens the page on the host, `p` pins, `z` snoozes (a list of durations), `u` unsnoozes, and `m`, `x`,
+`y` merge, close and mark a request as ready on the host: Merge and Close ask first (the method for a merge) and say that
+the host cannot be undone from here, Mark as ready asks nothing. The row menu (right click, `⋮`, `.`, `Shift+F10`) lists
+every action with its reason when it cannot run; the buttons at the end of a row are the same actions, with their key in
+the tooltip. Every key is also a palette command (`Radar: ...`).
+
+Not in the desktop yet, and listed grayed with that reason: sizing the list's columns, checking out, creating a worktree,
+showing the item in the repository, starting work on an issue and the metadata pickers (they need the repository's own
+tab to run something once it opens), and the clone of a row's repository. **Conversation** (`i`) opens the item's
+conversation view in the Radar tab itself, in place of the list, cloned or not (`Esc` goes back; the `Conversation:`
+palette commands act on it). **Review** opens the page in the browser and says the in-app review view is to do.
 
 ## Layout
 

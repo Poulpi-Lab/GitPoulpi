@@ -207,6 +207,15 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
     let Some(chord) = chord_of(&event.keystroke) else {
         return;
     };
+    // The Radar's own letters (`r`, `o`, `p`, ...) are its keys, not the global ones.
+    if !is_command_chord(chord)
+        && event
+            .context_stack
+            .iter()
+            .any(|c| c.contains(crate::panels::radar::CONTEXT))
+    {
+        return;
+    }
     let in_field = event.context_stack.iter().any(|c| c.contains("Input"));
 
     // The second key of a Ctrl+G / Ctrl+N chord.

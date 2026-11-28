@@ -77,7 +77,7 @@ directory or `*_tests.rs` for the big ones); shared fixtures in
   `dialog_kit.rs`, `picker_view.rs`, `tooltip.rs` (the only tooltip owner),
   `scrollbar.rs`, `scrollbar_repeat.rs`, `scroll_marks.rs`, `minimap.rs`,
   `cursor.rs` (OSC 22 pointer shape), `clipboard.rs` (OSC 52).
-- `text_edit.rs` (one caret/selection core for every field), `text_field.rs`
+- `text_edit.rs` (one caret/selection core for every field; the caret itself is `gitpoulpi_app::text::Caret`, the terminal key decoding is `CaretKeys`), `text_field.rs`
   (drawing a field), `text_select.rs` (selectable text in read-only views).
 - `theme/` (roles, presets, `th()` runtime, insta snapshots), `color_depth.rs`,
   `terminal_bg.rs`, `theme_picker.rs`, `language_picker.rs`, `terminology.rs`.
@@ -156,7 +156,7 @@ directory or `*_tests.rs` for the big ones); shared fixtures in
   `Flow: Start <Type>...` rows.
 
 **Editor text format, file-list menus, Open with, palette (2026-10-09/10)**
-- `editor_buffer.rs` (`Doc`) holds a *format model* next to the text: encoding
+- `editor_buffer.rs` (a re-export of `gitpoulpi_app::text::doc`, with the terminal key decoding as `DocKeys`; `Doc`) holds a *format model* next to the text: encoding
   (`Charset`, with BOM), line-break kind and indentation, so a save writes the
   bytes back exactly (the buffer's own text is always Unicode with `\n`). Decode
   never substitutes U+FFFD and encode never writes `?`: both report instead.
@@ -190,11 +190,20 @@ directory or `*_tests.rs` for the big ones); shared fixtures in
   written and the exact line (`src/a/b.txt` becomes `/a/b.txt` in
   `src/.gitignore`). Shared by both backends, the TUI's "which file" picker and
   the CLI, so they cannot disagree.
-- `palette/settings.rs` + `preferences/palette_settings.rs`: the `Settings: ...`
-  palette rows, generated from the Preferences field model (`row_pool`), applied by
-  the page's own commit functions on a *detached* state. Never list one by hand.
-  The TUI feeds them (and the flow / jobs rows and the process-state probes) to
-  the shared palette through `palette::install_families` (`palette::tui_families`).
+- `gitpoulpi-app` `settings/`: the Settings as data for every frontend. The
+  pages and their tables (`pages.rs`: `Page`, which key sits on which page), the
+  row pool of the plain config rows (`pool_*.rs`, built from a `PoolCtx` = config
+  plus the `Facts` only a frontend knows), the descriptors of the machine and
+  installation rows (`host.rs`: the TUI builds those with their values, a test
+  keeps both in step), `rows_for(Interface)` (a per-interface row of the desktop
+  targets `desktop.ui.*`, terminal-only rows are absent), the search rule
+  (`search.rs`) and the generated `Settings: ...` palette rows
+  (`palette_rows.rs`, never list one by hand; `Families` no longer carries them).
+  The TUI keeps `palette/settings.rs` (the value column, running a row) and
+  `preferences/palette_settings.rs`: a value is applied by the page's own commit
+  functions on a *detached* state. The flow / jobs rows and the process-state
+  probes still reach the shared palette through `palette::install_families`
+  (`palette::tui_families`).
   `gitpoulpi-app` `palette/bindings.rs`: a palette command with no key action gets
   `Action::Palette(i)`, config `[keybindings.palette] <command id>`; the id is
   derived from the variant and payload, so renaming a command id breaks users'
@@ -774,7 +783,7 @@ without the fix; keep it that way.
 
 ### Ctrl+Z / Ctrl+Y belong to a focused text field
 
-- Every field that types through `text_edit::Caret` has an edit history (`text_history.rs`: grouped typing, one entry per paste / cut / kill / snippet, bounded, dropped when the text was replaced from outside). Filter boxes without a caret use `text_history::QueryHistory`. A focused field claims the chords (`Caret::claims`), so the global git undo never fires while a field has the keyboard (`keys_normal.rs`); elsewhere `Ctrl+Z` / `Ctrl+Y` keep their global meaning. The code editor and merge editor keep their own undo.
+- Every field that types through `text_edit::Caret` has an edit history (`text_history.rs`: grouped typing, one entry per paste / cut / kill / snippet, bounded, dropped when the text was replaced from outside). Filter boxes without a caret use `text_history::QueryHistory`. A focused field claims the chords (`Caret::claims`), so the global git undo never fires while a field has the keyboard (`keys_normal.rs`); elsewhere `Ctrl+Z` / `Ctrl+Y` keep their global meaning. The code editor and merge editor keep their own undo. Trap: `Caret::on_key` / `claims` and `Doc::on_key` are extension-trait methods (the models live in `gitpoulpi-app`, which has no key type); `lib.rs` brings `CaretKeys` and `DocKeys` into scope for every `use super::*` module, any other module needs `use crate::text_edit::CaretKeys as _;`.
 - Text changed behind the caret's back (`text.replace_range`, a field assigned from outside) clears the history on the next use; an edit that should stay undoable goes through `Caret::insert` / `replace_range`.
 
 ### Log row arithmetic (the repeat offender)
@@ -1194,7 +1203,7 @@ touching date patterns).
 - **A number with a unit is `Control::Quantity`** (`preferences/quantity.rs`), never a preset dropdown of "1 week, 2 weeks...":
   a number field and a unit dropdown on one line, the row's key storing `number x unit weight` and `unit_key` the unit read
   in. Its two parts are the row's `btn_cells` (part 0 number, 1 unit, `ai.chip` is the focused part), so hover and click
-  rects come from the same walk as inline buttons. Reuse it for the next duration or size row: `quantity_rows.rs` builds the
+  rects come from the same walk as inline buttons. Reuse it for the next duration or size row: `gitpoulpi-app` `settings/pool_quantity.rs` builds the
   six that exist besides the retention (one `Row` spec each: base unit, offered units, range, `allow_zero`), the config side is
   `DisplayUnit` + `read_quantity` (`gitpoulpi-config/src/schema/quantity.rs`), and the key is `<name>_unit` next to the number.
 - `popup_list::View` is wiped each frame, so a list's double click owns a `ClickPair`; the add dropdown and the remove

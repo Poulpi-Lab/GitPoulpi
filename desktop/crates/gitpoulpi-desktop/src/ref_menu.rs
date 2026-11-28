@@ -444,6 +444,7 @@ pub fn drop_items(
             let glyph_ = match op {
                 rules::DropOp::Merge => "\u{21C6}",
                 rules::DropOp::Rebase => "\u{27F3}",
+                rules::DropOp::InteractiveRebase => "\u{2261}",
                 rules::DropOp::FastForward => "\u{21A0}",
             };
             let label = glyph(glyph_, label);

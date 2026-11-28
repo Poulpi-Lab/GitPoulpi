@@ -90,6 +90,8 @@ pub enum Op {
     Settings(super::settings_ops::SettingsOp),
     /// The review of a request (`review_ops.rs`).
     Review(super::review_ops::ReviewOp),
+    /// Reword, amend, the interactive rebase, the split editor and the rewrite workbench (`history_ops.rs`).
+    History(super::history_ops::HistoryOp),
 }
 
 /// What the working-changes pane does (its lists and the commit form).
@@ -210,6 +212,7 @@ pub fn op_for_action(action: Action) -> Option<Op> {
                 .or_else(|| super::radar_ops::for_action(action).map(Op::Radar))
                 .or_else(|| super::settings_ops::for_action(action).map(Op::Settings))
                 .or_else(|| super::review_ops::for_action(action).map(Op::Review))
+                .or_else(|| super::history_ops::for_action(action).map(Op::History))
         }
     })
 }
@@ -287,6 +290,7 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
                 .or_else(|| super::radar_ops::for_palette(command).map(Op::Radar))
                 .or_else(|| super::settings_ops::for_palette(command).map(Op::Settings))
                 .or_else(|| super::review_ops::for_palette(command).map(Op::Review))
+                .or_else(|| super::history_ops::for_palette(command).map(Op::History))
         }
     })
 }

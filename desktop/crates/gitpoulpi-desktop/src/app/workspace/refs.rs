@@ -206,6 +206,16 @@ impl Workspace {
     pub fn carry_out(&mut self, plan: Plan, window: &mut Window, cx: &mut Context<Self>) {
         match plan {
             Plan::Say(text) => self.say(text, cx),
+            Plan::InteractiveRebase(drop) => {
+                let (graph, _) = self.log.read(cx).history_facts();
+                crate::history::rebase::start_dropped(
+                    window,
+                    cx,
+                    self.backend.clone(),
+                    &graph,
+                    &drop,
+                );
+            }
             Plan::Submit { action, said } => {
                 self.backend.submit(action);
                 self.say(said, cx);

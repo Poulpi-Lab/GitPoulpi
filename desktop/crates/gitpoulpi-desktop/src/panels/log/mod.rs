@@ -12,6 +12,7 @@
 mod columns;
 pub mod compare;
 mod data;
+mod history;
 mod load;
 pub mod menu;
 pub mod menu_items;

@@ -252,12 +252,13 @@ fn pushing_a_tag_needs_a_default_remote() {
 }
 
 #[test]
-fn a_drop_offers_merge_rebase_and_fast_forward_and_checks_the_branch_out_first() {
+fn a_drop_offers_merge_rebase_interactive_rebase_and_fast_forward_and_checks_the_branch_out_first()
+{
     let s = snap();
     let src = RefTarget::Local("main".into());
     let dst = RefTarget::Local("feature/x".into());
     let rows = drop_rows(&s, &src, &dst);
-    assert_eq!(rows.len(), 3);
+    assert_eq!(rows.len(), 4);
     assert!(drop_rows(&s, &src, &src).is_empty());
     assert!(!drop_is_valid(&RefTarget::Tag("v1".into()), &dst));
     match drop_plan(&s, DropOp::Merge, &src, &dst) {

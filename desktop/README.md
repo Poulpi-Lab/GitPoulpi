@@ -65,6 +65,37 @@ A merge, cherry-pick or revert stopped on conflicts shows a banner above the pan
 line: Resolve conflicts (the merge editor is not available yet), Continue (takes you to the commit form), Skip and
 Abort, which ask first.
 
+## Rewriting history
+
+All of it works on the Log's selected commit, from the commit menu, the palette, the keys or the `Ctrl+G`
+chords; every rewrite is one undo entry, a commit already on the upstream says that a force push follows, and
+nothing is destructive by default.
+
+- **Edit commit message** (`e`) and **Amend** (`Shift+E`, `Shift+A` for the author) open one popup: summary
+  with its counter, description, and for Amend the author name, email and date (only what changed is sent).
+  `Ctrl+Enter` or `Ctrl+S` applies; a commit that is already pushed shows an amber warning and the button turns
+  into "Rewrite anyway"; `Alt+H` (Modify History Deeper) leaves for the workbench from this commit. A commit that
+  is not on the checked-out branch asks instead of refusing: check out a branch that holds it, rewrite the
+  history, or make a branch.
+- **Interactively rebase from the selected commit** opens the plan newest first: each row has a drag handle, an
+  action list (Pick, Reword, Squash, Fixup, Drop, Edit), up and down buttons and `split...`. Keys: `p r s f d e`
+  set the row's action, Space opens the list, Enter rewords (so does a double click), `Alt+Up` / `Alt+Down` move
+  the row (the keyboard twin of a drag), `a` previews autosquash, `Ctrl+R` resets, `Ctrl+S` starts. Squash and
+  Fixup fold into the older row below; the oldest row refuses them. A rebase that stops (an Edit row, a
+  conflict) shows the banner; **Rebase: Continue**, Skip and Abort are in the palette and the banner.
+- **Split commit** opens the editor in the centre: the new commits on the left (message, move, delete), the
+  files and hunks of the original on the right with one button per new commit. `1`..`9` give the row to that
+  commit, `0` takes it back, `n` makes a new one, `v` opens a hunk's lines, `Alt+Up` / `Alt+Down` move the
+  commit, `Shift+R` starts over, `Ctrl+S` splits. The button says why it is disabled (the daemon's own check).
+- **The history rewrite workbench** (`Shift+H`, **Rewrite: ...** in the palette, features `history-rewrite` and
+  `rewrite-scripts`): a recipe of rules over the current branch, every local branch and tag, or the selected
+  commits. Add a rule (`a`), switch it on or off (Space), move (`Alt+Up` / `Alt+Down`), duplicate (`Ctrl+D`),
+  delete (`d`) and restore (`Ctrl+Z`); the detail pane edits the rule under the cursor. `F5` previews (nothing
+  changes), `Ctrl+Enter` applies the previewed plan; an edit makes the preview out of date; pushed refs ask
+  first. Save the recipe to the repository (`Alt+S`) or for yourself (`Alt+M`), Load it (`Alt+L`), rename it
+  (`F2`). Not in the desktop yet: the Secrets, Identities and Size tabs, the push and purge screens, the script
+  editor's check and test, the host's branch-protection how-to and the AI dialogs.
+
 ## Reviewing a request
 
 Enter on a request of the PULL REQUESTS section, its menu's Review row, `Hosting: Review Request...` and the Radar's Review

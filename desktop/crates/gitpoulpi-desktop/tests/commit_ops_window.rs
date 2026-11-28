@@ -74,20 +74,22 @@ fn a_menu_row_that_cannot_run_stays_listed_with_its_reason_and_the_menu_closes_b
     let (window, ws) = open_log(cx, &repo, 4);
     select(cx, &ws, oid(&repo, "HEAD"));
     press(cx, window, "shift-f10");
-    // "Create branch here" belongs to the refs commands, which this window does not run yet.
-    let (disabled, current) = ws.read_with(cx, |ws, cx| {
+    // The rows of commands the desktop does not run yet (patches, the link to the commit on the remote) stay
+    // listed with the reason; the ones it runs (edit, amend, split, rebase) are enabled.
+    let (rows, current) = ws.read_with(cx, |ws, cx| {
         let menu = ws.log.read(cx).menu().unwrap().read(cx);
-        let row = menu
-            .items()
-            .iter()
-            .find(|i| i.label == msg::menu_log::EDIT_MESSAGE.get())
-            .cloned()
-            .unwrap();
-        (row.disabled, menu.depth())
+        (menu.items().to_vec(), menu.depth())
     });
     assert_eq!(current, 0);
+    let row = |label: &str| rows.iter().find(|i| i.label == label).cloned().unwrap();
+    assert!(row(msg::menu_log::EDIT_MESSAGE.get()).disabled.is_none());
+    assert!(row(msg::menu_log::SPLIT_COMMIT.get()).disabled.is_none());
+    let unavailable = rows
+        .iter()
+        .filter(|i| i.disabled.as_deref() == Some(gitpoulpi_desktop::strings::NOT_AVAILABLE_YET))
+        .count();
     assert!(
-        disabled.is_some(),
+        unavailable > 0,
         "a row the desktop does not run yet says why"
     );
     let menu = ws.read_with(cx, |ws, cx| ws.log.read(cx).menu().unwrap().clone());

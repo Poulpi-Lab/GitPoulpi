@@ -1,0 +1,317 @@
+//! What the window does about the history-rewriting commands: the popups of reword, amend and the
+//! interactive rebase open from the Log's selected commit, "Continue" of a stopped rebase, and the centre
+//! views of the split editor and the rewrite workbench (`crate::history`). The rules are `history/`'s.
+
+use gitpoulpi_core::domain::OperationState;
+use gitpoulpi_i18n::msg;
+use gpui_kit::{AppContext as _, Context, Entity, Focusable as _, Subscription, Window};
+
+use super::{Center, Workspace};
+use crate::commands::history_ops::{HistoryOp, SplitCmd};
+use crate::history::split::{SplitEvent, SplitView};
+use crate::history::{rebase, reword};
+use crate::strings;
+
+/// The centre views of the history commands, and what they replaced.
+#[derive(Default)]
+pub struct HistoryViews {
+    pub split: Option<Entity<SplitView>>,
+    #[cfg(feature = "history-rewrite")]
+    pub rewrite: Option<Entity<crate::history::rewrite::RewriteView>>,
+    under: Option<Center>,
+    subs: Vec<Subscription>,
+}
+
+impl Workspace {
+    /// Runs a history command: the popups and views open on the Log's selected commit.
+    pub fn run_history_op(&mut self, op: HistoryOp, window: &mut Window, cx: &mut Context<Self>) {
+        match op {
+            HistoryOp::EditMessage => self.start_reword(
+                gitpoulpi_app::palette::vocab::reword_ui::AmendScope::Message,
+                window,
+                cx,
+            ),
+            HistoryOp::Amend(scope) => self.start_reword(scope, window, cx),
+            HistoryOp::InteractiveRebase => {
+                let Some(commit) = self.selected_history_commit(cx) else {
+                    return;
+                };
+                let (graph, refs) = self.log.read(cx).history_facts();
+                rebase::start_from(window, cx, self.backend.clone(), &graph, &refs, commit);
+            }
+            HistoryOp::RebaseContinue => self.continue_rebase(cx),
+            HistoryOp::SplitCommit => {
+                let Some(commit) = self.selected_history_commit(cx) else {
+                    return;
+                };
+                self.open_split(commit, None, window, cx);
+            }
+            HistoryOp::Split(cmd) => self.run_split_cmd(cmd, window, cx),
+            HistoryOp::Rewrite(entry) => self.open_rewrite(entry, window, cx),
+            HistoryOp::RewriteKey(cmd) => self.run_rewrite_cmd(cmd, window, cx),
+            // The popups' own keys are routed by `commands::history_ops::run`.
+            HistoryOp::Rebase(_) | HistoryOp::Reword(_) => {}
+        }
+    }
+
+    /// The Log's selected commit, or a line saying there is none.
+    pub(crate) fn selected_history_commit(
+        &mut self,
+        cx: &mut Context<Self>,
+    ) -> Option<gitpoulpi_core::domain::Oid> {
+        let commit = self.log.read(cx).selected_commit();
+        if commit.is_none() {
+            self.say(msg::input::SELECT_COMMIT_NOT_WIP.get(), cx);
+        }
+        commit
+    }
+
+    fn start_reword(
+        &mut self,
+        scope: gitpoulpi_app::palette::vocab::reword_ui::AmendScope,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(commit) = self.selected_history_commit(cx) else {
+            return;
+        };
+        let (graph, refs) = self.log.read(cx).history_facts();
+        reword::start(window, cx, self.backend.clone(), graph, refs, commit, scope);
+    }
+
+    /// `Rebase: Continue` from the palette: sends it when a rebase is stopped.
+    fn continue_rebase(&mut self, cx: &mut Context<Self>) {
+        if !matches!(self.operation, Some(OperationState::Rebase(_))) {
+            return self.say(msg::merge::MSG_NO_OPERATION.get(), cx);
+        }
+        self.backend.submit(gitpoulpi_link::Action::RebaseContinue);
+        self.say(msg::input::CONTINUING_REBASE.get(), cx);
+    }
+
+    // ---- the split editor ------------------------------------------------------------------------------
+
+    /// Opens the split editor on `commit`; `back_to` is the rebase popup's upstream to return to.
+    pub fn open_split(
+        &mut self,
+        commit: gitpoulpi_core::domain::Oid,
+        back_to: Option<gitpoulpi_core::domain::Oid>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let (graph, refs) = self.log.read(cx).history_facts();
+        if let Err(why) = crate::history::facts::split_precheck(&graph, &refs, commit) {
+            return self.say(why, cx);
+        }
+        let backend = self.backend.clone();
+        let view = cx.new(|cx| SplitView::new(backend, commit, back_to, window, cx));
+        self.hist.subs.clear();
+        self.hist.subs.push(cx.subscribe_in(
+            &view,
+            window,
+            |this, _, ev: &SplitEvent, window, cx| this.on_split_event(ev, window, cx),
+        ));
+        #[cfg(feature = "history-rewrite")]
+        {
+            self.hist.rewrite = None;
+        }
+        self.hist.split = Some(view);
+        self.enter_history(window, cx);
+    }
+
+    fn on_split_event(&mut self, ev: &SplitEvent, window: &mut Window, cx: &mut Context<Self>) {
+        match ev {
+            SplitEvent::Close { back_to } => {
+                let back_to = *back_to;
+                self.close_history(window, cx);
+                if let Some(upstream) = back_to {
+                    let (graph, refs) = self.log.read(cx).history_facts();
+                    rebase::start_from(window, cx, self.backend.clone(), &graph, &refs, upstream);
+                }
+            }
+            SplitEvent::Say(text) => self.say(text.clone(), cx),
+        }
+    }
+
+    fn run_split_cmd(&mut self, cmd: SplitCmd, window: &mut Window, cx: &mut Context<Self>) {
+        match self.hist.split.clone() {
+            Some(view) if self.center == Center::History => {
+                view.update(cx, |v, cx| v.run(cmd, window, cx))
+            }
+            _ => self.say(strings::history::NO_SPLIT_OPEN, cx),
+        }
+    }
+
+    // ---- the centre ------------------------------------------------------------------------------------
+
+    fn enter_history(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.center != Center::History {
+            self.hist.under = Some(self.center);
+        }
+        self.center = Center::History;
+        if let Some(view) = &self.hist.split {
+            view.read(cx).focus_handle(cx).focus(window, cx);
+        }
+        #[cfg(feature = "history-rewrite")]
+        if let Some(view) = &self.hist.rewrite {
+            view.read(cx).focus_handle(cx).focus(window, cx);
+        }
+        cx.notify();
+    }
+
+    /// Closes the split editor or the workbench and goes back to what they replaced.
+    pub fn close_history(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.hist.split = None;
+        #[cfg(feature = "history-rewrite")]
+        {
+            self.hist.rewrite = None;
+        }
+        self.hist.subs.clear();
+        if self.center == Center::History {
+            self.center = self.hist.under.take().unwrap_or(Center::Log);
+            self.log.read(cx).focus_handle(cx).focus(window, cx);
+        }
+        cx.notify();
+    }
+
+    /// Whether a history view is in the centre.
+    pub fn history_open(&self) -> bool {
+        self.center == Center::History
+    }
+
+    /// The split editor, while it is open.
+    pub fn split_view(&self) -> Option<&Entity<SplitView>> {
+        self.hist.split.as_ref()
+    }
+
+    /// The centre pane of an open history view.
+    pub(super) fn history_element(&self) -> Option<gpui_kit::AnyElement> {
+        use gpui_kit::IntoElement as _;
+        if let Some(split) = &self.hist.split {
+            return Some(split.clone().into_any_element());
+        }
+        #[cfg(feature = "history-rewrite")]
+        if let Some(rewrite) = &self.hist.rewrite {
+            return Some(rewrite.clone().into_any_element());
+        }
+        None
+    }
+
+    /// The key context of the history view that has the keyboard, for the shared keymap.
+    pub(super) fn history_key_context(
+        &self,
+        window: &Window,
+        cx: &gpui_kit::App,
+    ) -> Option<gitpoulpi_app::keymap::Ctx> {
+        if self.center != Center::History {
+            return None;
+        }
+        if let Some(split) = &self.hist.split {
+            if split.read(cx).focus_handle(cx).contains_focused(window, cx) {
+                return Some(gitpoulpi_app::keymap::Ctx::Split);
+            }
+        }
+        #[cfg(feature = "history-rewrite")]
+        if let Some(rewrite) = &self.hist.rewrite {
+            if rewrite
+                .read(cx)
+                .focus_handle(cx)
+                .contains_focused(window, cx)
+            {
+                return Some(gitpoulpi_app::keymap::Ctx::Rewrite);
+            }
+        }
+        None
+    }
+}
+
+#[cfg(feature = "history-rewrite")]
+impl Workspace {
+    /// Opens the workbench, as the palette row or the Log menu row says: a new recipe whose scope is the
+    /// current branch, the Log's selection, or the selected commit and everything after it.
+    pub fn open_rewrite(
+        &mut self,
+        entry: gitpoulpi_app::palette::vocab::rewrite_view::RewriteEntry,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use crate::history::rewrite::{RecipeStore, RewriteEvent, RewriteView};
+        use gitpoulpi_app::palette::vocab::rewrite_view::RewriteEntry as E;
+        let selected = self.log.read(cx).selected_commit();
+        if matches!(entry, E::SelectedCommits | E::FromSelectedCommit) && selected.is_none() {
+            return self.say(msg::input::SELECT_COMMIT_NOT_WIP.get(), cx);
+        }
+        let marked = if self.log.read(cx).marked_count() > 1 {
+            self.log.read(cx).target_commits()
+        } else {
+            Vec::new()
+        };
+        let (graph, _) = self.log.read(cx).history_facts();
+        let parent = selected.and_then(|c| {
+            graph
+                .nodes
+                .iter()
+                .find(|n| n.id == c)
+                .and_then(|n| n.parents.first().copied())
+        });
+        let ctx = crate::history::rewrite::scope_for(entry, selected, marked, parent);
+        let store = RecipeStore {
+            repo_root: self.backend.repo_root(),
+            config_dir: crate::prefs::PrefsStore::get(cx)
+                .paths()
+                .map(|p| p.config_dir().to_path_buf()),
+        };
+        let backend = self.backend.clone();
+        let view = cx.new(|cx| RewriteView::new(backend, store, entry, ctx, window, cx));
+        self.hist.subs.clear();
+        self.hist.subs.push(cx.subscribe_in(
+            &view,
+            window,
+            |this, _, ev: &RewriteEvent, window, cx| match ev {
+                RewriteEvent::Close => this.close_history(window, cx),
+                RewriteEvent::Say(text) => this.say(text.clone(), cx),
+            },
+        ));
+        self.hist.split = None;
+        self.hist.rewrite = Some(view);
+        self.enter_history(window, cx);
+    }
+
+    /// The workbench, while it is open.
+    pub fn rewrite_view(&self) -> Option<&Entity<crate::history::rewrite::RewriteView>> {
+        self.hist.rewrite.as_ref()
+    }
+
+    /// Runs a `rewrite.*` key on the open workbench.
+    pub fn run_rewrite_cmd(
+        &mut self,
+        cmd: crate::commands::history_ops::RewriteCmd,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match self.hist.rewrite.clone() {
+            Some(view) if self.center == Center::History => {
+                view.update(cx, |v, cx| v.run(cmd, window, cx))
+            }
+            _ => self.say(strings::history::NO_REWRITE_OPEN, cx),
+        }
+    }
+}
+
+#[cfg(not(feature = "history-rewrite"))]
+impl Workspace {
+    pub fn open_rewrite(
+        &mut self,
+        _entry: gitpoulpi_app::palette::vocab::rewrite_view::RewriteEntry,
+        _window: &mut Window,
+        _cx: &mut Context<Self>,
+    ) {
+    }
+
+    pub fn run_rewrite_cmd(
+        &mut self,
+        _cmd: crate::commands::history_ops::RewriteCmd,
+        _window: &mut Window,
+        _cx: &mut Context<Self>,
+    ) {
+    }
+}

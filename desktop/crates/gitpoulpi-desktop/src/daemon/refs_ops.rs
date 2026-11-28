@@ -45,6 +45,8 @@ pub enum Plan {
     },
     /// Nothing to submit: say why.
     Say(String),
+    /// Open the interactive-rebase popup for a branch dropped on another (it builds its rows from the Log).
+    InteractiveRebase(gitpoulpi_link::ref_drop::RebaseDrop),
 }
 
 impl Plan {

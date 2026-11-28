@@ -560,9 +560,38 @@ fn what_the_desktop_does_not_run_yet_says_so_and_the_palette_gates_the_row_comma
     // Refresh asks the hosts again.
     f.w.run(cx, "palette.radar_refresh");
     wait_items(cx, &view, 8);
-    // The review opens the page on the host and leaves the to-do.
+}
+
+#[gpui_kit::test]
+fn the_review_opens_in_the_radar_not_in_the_browser_and_the_palette_closes_it(
+    cx: &mut TestAppContext,
+) {
+    features::install_radar_enabled_local(true);
+    let f = fixture(cx);
+    let view = open_radar(cx, &f);
+    select(cx, &view, "alpha !1");
+    let before = f.opened.lock().unwrap().len();
     press(cx, f.w.window, "e");
-    assert!(notice(cx).starts_with("To do"), "{}", notice(cx));
+    cx.run_until_parked();
+    let target = view.read_with(cx, |v, cx| v.review().map(|r| r.read(cx).target().clone()));
+    let target = target.expect("the review is hosted in the Radar tab");
+    assert_eq!((target.project.as_str(), target.number), ("g/alpha", 1));
+    assert_eq!(target.iid_label, "!1");
+    assert_eq!(f.opened.lock().unwrap().len(), before, "not the browser");
+    assert_eq!(f.w.active(cx), Which::Radar);
+    assert!(!notice(cx).starts_with("To do"), "{}", notice(cx));
+    // The palette's review rows act on it (the fake host has no review to read: the view says so).
+    f.w.run(cx, "palette.review_refresh");
+    f.w.run(cx, "palette.review_close");
+    assert!(view.read_with(cx, |v, _| v.review().is_none()));
+    // Esc on the list closes nothing but the review; the same key opens it again.
+    select(cx, &view, "alpha !1");
+    f.w.run(cx, "palette.radar_act_review");
+    cx.run_until_parked();
+    assert!(
+        view.read_with(cx, |v, _| v.review().is_some()),
+        "the palette row opens it too"
+    );
 }
 
 #[gpui_kit::test]

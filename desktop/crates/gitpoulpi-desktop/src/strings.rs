@@ -180,9 +180,16 @@ pub const GO_TO_LINE: &str = "Go to line";
 pub const GO_TO_LINE_PLACEHOLDER: &str = "Line number";
 pub const GO_TO_LINE_INVALID: &str = "That is not a line number";
 // The Radar.
-/// What a Review does on a Radar row until the review view exists: the page opens in the browser.
-pub const RADAR_REVIEW_VIEW_TODO: &str =
-    "To do: the in-app review view is not in the desktop app yet; the page opened in the browser";
+
+// The review (desktop-only wording; every other text is the terminal UI's catalog).
+/// The notes panel under a file's diff has nothing to step to.
+pub const REVIEW_NO_NOTES: &str = "this file has no comment thread, pending comment or suggestion";
+/// A suggestion of the draft becomes a pending comment.
+pub const REVIEW_ACCEPT: &str = "Accept";
+/// A suggestion of the draft is thrown away.
+pub const REVIEW_DISMISS: &str = "Dismiss";
+/// Send was asked while no composer is open.
+pub const REVIEW_NO_COMPOSER: &str = "open a comment or Finish review first";
 
 // Settings screen (desktop-only wording).
 /// The field of the form that rebinds a shortcut.

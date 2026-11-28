@@ -88,6 +88,8 @@ pub enum Op {
     Radar(super::radar_ops::RadarOp),
     /// The Settings screen and its palette rows (`settings_ops.rs`).
     Settings(super::settings_ops::SettingsOp),
+    /// The review of a request (`review_ops.rs`).
+    Review(super::review_ops::ReviewOp),
 }
 
 /// What the working-changes pane does (its lists and the commit form).
@@ -207,6 +209,7 @@ pub fn op_for_action(action: Action) -> Option<Op> {
                 .or_else(|| super::hosting_ops::for_action(action).map(Op::Hosting))
                 .or_else(|| super::radar_ops::for_action(action).map(Op::Radar))
                 .or_else(|| super::settings_ops::for_action(action).map(Op::Settings))
+                .or_else(|| super::review_ops::for_action(action).map(Op::Review))
         }
     })
 }
@@ -283,6 +286,7 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
                 .or_else(|| super::hosting_ops::for_palette(command).map(Op::Hosting))
                 .or_else(|| super::radar_ops::for_palette(command).map(Op::Radar))
                 .or_else(|| super::settings_ops::for_palette(command).map(Op::Settings))
+                .or_else(|| super::review_ops::for_palette(command).map(Op::Review))
         }
     })
 }

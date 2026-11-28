@@ -821,6 +821,9 @@ fn act_slot(act: Act) -> usize {
 
 impl Render for RadarView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if let Some(view) = self.review() {
+            return view.clone().into_any_element();
+        }
         if let Some(view) = self.item() {
             return view.clone().into_any_element();
         }

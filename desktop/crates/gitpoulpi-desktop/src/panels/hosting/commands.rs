@@ -71,6 +71,13 @@ impl HostingSections {
                 window,
                 cx,
             ),
+            C::ReviewPullRequest => self.pick_item(
+                true,
+                msg::hosting_ui::MENU_PICK_REVIEW.get().to_string(),
+                |number, _| HostingAct::Review { number },
+                window,
+                cx,
+            ),
             C::CreatePullRequest => self.create_pull_request(window, cx),
             C::CreateIssue => self.create_issue(window, cx),
             C::SearchPullRequests => self.focus_search(HostingList::Pulls, window, cx),

@@ -59,12 +59,8 @@ pub enum Out {
     Integrations(Option<String>),
     /// The conversation of the row's issue or request, read in the Radar tab (no clone needed).
     Conversation(Box<gitpoulpi_link::item_target::ItemTarget>),
-    /// The action needs a view the desktop does not have yet: the page opens in the browser and the line
-    /// says what is still to do.
-    Browser {
-        url: String,
-        todo: String,
-    },
+    /// The in-app review of the row's request, read through the host's API (no clone needed).
+    Review(Box<gitpoulpi_link::review_model::ReviewTarget>),
 }
 
 /// Why `act` cannot run on `item` now; `None` when it can. Pure, so the menu, the buttons, the keys and the
@@ -216,20 +212,68 @@ impl RadarModel {
                 self.say(msg::radar::msg_unsnoozed(Self::describe(&item)))
             }
             Act::Conversation => self.conversation(&item),
-            Act::Review | Act::ReviewApi | Act::CloneReview => {
-                if item.url.is_empty() {
-                    return self.say(msg::radar::MSG_NO_PAGE.get().to_string());
-                }
-                Out::Browser {
-                    url: item.url,
-                    todo: crate::strings::RADAR_REVIEW_VIEW_TODO.to_string(),
-                }
-            }
+            Act::Review | Act::ReviewApi => self.review(&item),
             Act::Merge | Act::CloseItem | Act::Ready => self.host_act(&item, act),
             _ => Out::Say(crate::strings::not_available_yet(super::labels::act_label(
                 act,
             ))),
         }
+    }
+
+    /// What the in-app review opens on: the request of the row, on the profile and project it came from.
+    fn review(&mut self, item: &Item) -> Out {
+        if item.kind != ItemKind::Pr {
+            return self.say(msg::hosting_ui::WHY_NO_REVIEW.get().to_string());
+        }
+        let Some((integration, all, project)) = self.host_of(item) else {
+            return self.say(msg::radar::MSG_CLONE_FIRST.get().to_string());
+        };
+        if !gitpoulpi_app::provider_caps::supports_review(integration.kind) {
+            return self.say(msg::hosting_ui::WHY_NO_REVIEW.get().to_string());
+        }
+        Out::Review(Box::new(gitpoulpi_link::review_model::ReviewTarget {
+            integration,
+            all,
+            project,
+            number: item.number,
+            iid_label: item.label.clone(),
+            title: item.title.clone(),
+            remote: String::new(),
+            web_url: item.url.clone(),
+            source_branch: item.branch.clone().unwrap_or_default(),
+            target_branch: item.target.clone(),
+            patch_set: None,
+            compare_patch_set: None,
+            repo_root: item.repo.clone(),
+        }))
+    }
+
+    /// The profile (with every profile) and the project a row's host calls go to.
+    fn host_of(
+        &self,
+        item: &Item,
+    ) -> Option<(
+        gitpoulpi_config::Integration,
+        Vec<gitpoulpi_config::Integration>,
+        String,
+    )> {
+        let id = if item.host_id.is_empty() {
+            &item.integration
+        } else {
+            &item.host_id
+        };
+        let project = if item.host_project.is_empty() {
+            &item.project
+        } else {
+            &item.host_project
+        };
+        if id.is_empty() || project.is_empty() {
+            return None;
+        }
+        let all = self.dir.as_deref().map(super::prepare::integrations_in);
+        let all = all.unwrap_or_default();
+        let integration = all.iter().find(|i| &i.id == id).cloned()?;
+        Some((integration, all, project.clone()))
     }
 
     /// What the conversation view opens on: the profile and project the row came from.

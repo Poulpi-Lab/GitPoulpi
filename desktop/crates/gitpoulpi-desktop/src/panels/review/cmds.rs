@@ -1,0 +1,175 @@
+//! The review's commands: what the palette needs to gray a row out ([`ReviewAvail`], and the shared
+//! `ReviewCmd::unavailable` says why) and what running each does. A row this view does not run (the
+//! Commits page, the patch sets, the metadata pickers, a new AI run) is not mapped by `review_ops`, so
+//! the dispatcher answers "not available yet" for it.
+
+use gitpoulpi_app::palette::vocab::review::{ReviewAvail, ReviewCmd, Tab};
+use gitpoulpi_i18n::msg::review_view as msg;
+use gpui_kit::{App, ClipboardItem, Context, Window};
+
+use super::model::NoteKind;
+use super::{ReviewView, ReviewViewEvent};
+
+impl ReviewView {
+    /// What the palette needs to know to gray a `Review:` command out.
+    pub fn avail(&self, cx: &App) -> ReviewAvail {
+        let loaded = self.loaded.is_some();
+        let diff = self.diff.read(cx);
+        let note = self.note;
+        let on_thread = matches!(note, Some(NoteKind::Thread(_)));
+        let can_resolve = match (note, self.loaded.as_ref()) {
+            (Some(NoteKind::Thread(i)), Some(l)) => {
+                l.host.detail.capabilities.resolve
+                    && l.host.threads.get(i).is_some_and(|t| t.resolvable)
+            }
+            _ => false,
+        };
+        let suggestions = self.draft.ai.as_ref().map_or(0, |a| a.items.len());
+        ReviewAvail {
+            tab: self.tab,
+            loaded,
+            diff_ready: !self.files.is_empty(),
+            on_code: self.tab == Tab::Files && diff.review_anchor().is_some(),
+            on_thread,
+            can_resolve,
+            on_pending: matches!(note, Some(NoteKind::Pending(_))),
+            pending: self.draft.comments.len(),
+            can_edit_meta: false,
+            assignment_blocked: false,
+            patch_sets: false,
+            can_submit: false,
+            can_abandon: false,
+            busy: self.calling,
+            // The suggestions a run of the terminal UI left in the draft can be decided here; a new
+            // run is not started from this window yet.
+            ai: suggestions > 0,
+            ai_running: false,
+            ai_ready: false,
+            suggestions,
+            on_suggestion: matches!(note, Some(NoteKind::Suggestion(_))),
+            has_summary: false,
+            has_draft: false,
+            can_return: false,
+        }
+    }
+
+    /// Whether this view runs `cmd` (the rest answer "not available yet").
+    pub fn implements(cmd: ReviewCmd) -> bool {
+        use ReviewCmd as C;
+        matches!(
+            cmd,
+            C::TabOverview
+                | C::TabFiles
+                | C::AddComment
+                | C::ConversationComment
+                | C::Reply
+                | C::ToggleResolve
+                | C::ToggleThread
+                | C::EditPending
+                | C::DeletePending
+                | C::ToggleViewed
+                | C::NextFile
+                | C::PrevFile
+                | C::FinishReview
+                | C::DiscardReview
+                | C::Refresh
+                | C::OpenBrowser
+                | C::Checkout
+                | C::Close
+                | C::AcceptSuggestion
+                | C::EditSuggestion
+                | C::DismissSuggestion
+                | C::AcceptAllSuggestions
+                | C::DismissAllSuggestions
+                | C::ToggleLayout
+                | C::ToggleWhitespace
+                | C::ToggleWrap
+                | C::NextHunk
+                | C::PrevHunk
+                | C::CopyText
+        )
+    }
+
+    /// Runs a `Review:` command. `false` for one this view does not implement.
+    pub fn run_cmd(&mut self, cmd: ReviewCmd, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        use ReviewCmd as C;
+        if !Self::implements(cmd) {
+            return false;
+        }
+        // The palette grays a row out with the shared reason; a key reaches here regardless.
+        if let Some(why) = cmd.unavailable(Some(self.avail(cx))) {
+            self.say(why, cx);
+            return true;
+        }
+        match cmd {
+            C::TabOverview => self.set_tab(Tab::Overview, cx),
+            C::TabFiles => self.set_tab(Tab::Files, cx),
+            C::AddComment => self.start_comment(window, cx),
+            C::ConversationComment => self.start_conversation(window, cx),
+            C::Reply => self.start_reply(window, cx),
+            C::ToggleResolve => self.toggle_resolve(cx),
+            C::ToggleThread => self.toggle_fold(cx),
+            C::EditPending | C::EditSuggestion => self.start_edit(window, cx),
+            C::DeletePending => self.delete_pending(cx),
+            C::ToggleViewed => self.toggle_viewed(cx),
+            C::NextFile => self.step_file(1, cx),
+            C::PrevFile => self.step_file(-1, cx),
+            C::FinishReview => self.start_finish(window, cx),
+            C::DiscardReview => self.discard_review(window, cx),
+            C::Refresh => self.refresh(cx),
+            C::OpenBrowser => self.open_browser(cx),
+            C::Checkout => cx.emit(ReviewViewEvent::Checkout(self.target.number)),
+            C::Close => cx.emit(ReviewViewEvent::Close),
+            C::AcceptSuggestion => self.accept_suggestion(cx),
+            C::DismissSuggestion => self.dismiss_suggestion(cx),
+            C::AcceptAllSuggestions => self.accept_all_suggestions(cx),
+            C::DismissAllSuggestions => self.dismiss_all_suggestions(cx),
+            C::ToggleLayout => self.diff.update(cx, |d, cx| d.toggle_layout(cx)),
+            C::ToggleWhitespace => self.diff.update(cx, |d, cx| d.toggle_whitespace(cx)),
+            C::ToggleWrap => self.diff.update(cx, |d, cx| d.toggle_wrap(cx)),
+            C::NextHunk => self.diff.update(cx, |d, cx| d.step_hunk(true, cx)),
+            C::PrevHunk => self.diff.update(cx, |d, cx| d.step_hunk(false, cx)),
+            C::CopyText => self.copy_text(cx),
+            _ => return false,
+        }
+        true
+    }
+
+    pub fn set_tab(&mut self, tab: Tab, cx: &mut Context<Self>) {
+        if self.tab != tab {
+            self.tab = tab;
+            cx.notify();
+        }
+    }
+
+    pub fn refresh(&mut self, cx: &mut Context<Self>) {
+        if self.load_rx.is_some() {
+            return;
+        }
+        self.load();
+        self.say(msg::REFRESHING.get(), cx);
+        cx.notify();
+    }
+
+    pub fn open_browser(&mut self, cx: &mut Context<Self>) {
+        let url = self.target.web_url.clone();
+        if url.is_empty() {
+            return self.say(gitpoulpi_i18n::msg::item_view::WHY_NO_URL.get(), cx);
+        }
+        cx.open_url(&url);
+        self.say(msg::opened_in_browser(&self.target.iid_label), cx);
+    }
+
+    /// Ctrl+C: the selected text of the diff, else the line under the cursor.
+    fn copy_text(&mut self, cx: &mut Context<Self>) {
+        let what = self.diff.read(cx).yank_what();
+        match self.diff.read(cx).copy_text(what) {
+            Ok((noun, text)) => {
+                let preview: String = text.chars().take(24).collect();
+                cx.write_to_clipboard(ClipboardItem::new_string(text));
+                self.say(gitpoulpi_i18n::msg::input::copied(noun, preview), cx);
+            }
+            Err(why) => self.say(why, cx),
+        }
+    }
+}

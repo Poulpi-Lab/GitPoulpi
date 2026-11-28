@@ -65,6 +65,19 @@ A merge, cherry-pick or revert stopped on conflicts shows a banner above the pan
 line: Resolve conflicts (the merge editor is not available yet), Continue (takes you to the commit form), Skip and
 Abort, which ask first.
 
+## Reviewing a request
+
+Enter on a request of the PULL REQUESTS section, its menu's Review row, `Hosting: Review Request...` and the Radar's Review
+action open the request in the centre of the window (the Radar tab shows it in place of its list). The Overview page has the
+description, branches, checks and the conversation; the Files page has the changed files (the box ticks a file as viewed),
+the file's diff and, under it, the code threads of the host (Reply, Resolve or Reopen, fold), your pending comments (Edit,
+Delete) and the suggestions an earlier draft left (Accept, Edit, Dismiss). `c` comments on the cursor line or the selected
+lines (`v` then Shift+Up / Down in the diff): the comment is **pending**, kept in the same draft file the terminal UI
+uses, until `f` (Finish review) sends them with the verdict. Replies, Resolve and conversation comments (`Shift+C`) are
+posted at once. `]` / `[` change file, Tab / Shift+Tab change note, `o` opens the page, `b` checks the branch out, Esc or
+the cross closes. Nothing a review does is journaled: the host owns the result. The code is read through the host's API,
+so no clone is needed; the Commits page, Gerrit's patch sets, the metadata pickers and a new AI run are not here yet.
+
 ## Branches, tags and stashes
 
 The toolbar's Branch, Tag, Stash and Pop buttons, the `Ctrl+G` chords (`b`, `t`, `Shift+T`, `m`, `o`, `d`, `r`, `Shift+U`)

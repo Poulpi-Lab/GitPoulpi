@@ -1010,6 +1010,10 @@ id = "palette.hosting_refresh_hosting"
 status = "done"
 
 [[action]]
+id = "palette.hosting_review_pull_request"
+status = "done"
+
+[[action]]
 id = "palette.hosting_search_issues"
 status = "done"
 
@@ -1304,6 +1308,14 @@ id = "palette.radar_act_ready"
 status = "done"
 
 [[action]]
+id = "palette.radar_act_review"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_review_api"
+status = "done"
+
+[[action]]
 id = "palette.radar_act_snooze"
 status = "done"
 
@@ -1393,6 +1405,122 @@ status = "done"
 
 [[action]]
 id = "palette.resolve_conflict_with_theirs"
+status = "done"
+
+[[action]]
+id = "palette.review_accept_all_suggestions"
+status = "done"
+
+[[action]]
+id = "palette.review_accept_suggestion"
+status = "done"
+
+[[action]]
+id = "palette.review_add_comment"
+status = "done"
+
+[[action]]
+id = "palette.review_checkout"
+status = "done"
+
+[[action]]
+id = "palette.review_close"
+status = "done"
+
+[[action]]
+id = "palette.review_conversation_comment"
+status = "done"
+
+[[action]]
+id = "palette.review_copy_text"
+status = "done"
+
+[[action]]
+id = "palette.review_delete_pending"
+status = "done"
+
+[[action]]
+id = "palette.review_discard_review"
+status = "done"
+
+[[action]]
+id = "palette.review_dismiss_all_suggestions"
+status = "done"
+
+[[action]]
+id = "palette.review_dismiss_suggestion"
+status = "done"
+
+[[action]]
+id = "palette.review_edit_pending"
+status = "done"
+
+[[action]]
+id = "palette.review_edit_suggestion"
+status = "done"
+
+[[action]]
+id = "palette.review_finish_review"
+status = "done"
+
+[[action]]
+id = "palette.review_next_file"
+status = "done"
+
+[[action]]
+id = "palette.review_next_hunk"
+status = "done"
+
+[[action]]
+id = "palette.review_open_browser"
+status = "done"
+
+[[action]]
+id = "palette.review_prev_file"
+status = "done"
+
+[[action]]
+id = "palette.review_prev_hunk"
+status = "done"
+
+[[action]]
+id = "palette.review_refresh"
+status = "done"
+
+[[action]]
+id = "palette.review_reply"
+status = "done"
+
+[[action]]
+id = "palette.review_tab_files"
+status = "done"
+
+[[action]]
+id = "palette.review_tab_overview"
+status = "done"
+
+[[action]]
+id = "palette.review_toggle_layout"
+status = "done"
+
+[[action]]
+id = "palette.review_toggle_resolve"
+status = "done"
+
+[[action]]
+id = "palette.review_toggle_thread"
+status = "done"
+
+[[action]]
+id = "palette.review_toggle_viewed"
+status = "done"
+
+[[action]]
+id = "palette.review_toggle_whitespace"
+status = "done"
+
+[[action]]
+id = "palette.review_toggle_wrap"
 status = "done"
 
 [[action]]

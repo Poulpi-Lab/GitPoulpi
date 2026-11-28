@@ -53,6 +53,8 @@ pub struct WindowState {
     /// What the hosting commands can do now, and what the open conversation can do (`None`: none is open).
     pub hosting: gitpoulpi_app::palette::vocab::hosting_command::HostingAvailability,
     pub item: Option<gitpoulpi_app::palette::vocab::item::ItemAvail>,
+    /// What the open review can do (`None`: none is open).
+    pub review: Option<gitpoulpi_app::palette::vocab::review::ReviewAvail>,
     /// The Radar tab is on screen, and a row of it is selected.
     pub in_radar: bool,
     pub radar_row: bool,
@@ -87,6 +89,7 @@ impl Default for WindowState {
             in_home: false,
             hosting: Default::default(),
             item: None,
+            review: None,
             in_radar: false,
             radar_row: false,
         }
@@ -116,6 +119,7 @@ impl WindowState {
             group: self.group,
             hosting: self.hosting,
             item: self.item,
+            review: self.review,
             merge_open: self.merge.is_some(),
             editor_open: self.editor_open,
             merge_card: self.merge.is_some_and(|m| m.card),

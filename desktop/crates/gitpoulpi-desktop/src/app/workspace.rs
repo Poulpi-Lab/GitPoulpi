@@ -25,6 +25,7 @@ mod ref_menu_host;
 mod refs;
 mod repo;
 mod repo_lfs;
+mod review;
 mod stage;
 pub mod views;
 
@@ -56,6 +57,8 @@ enum Center {
     Diff,
     /// The conversation of an issue or a request.
     Item,
+    /// The in-app review of a request (`workspace/review.rs`).
+    Review,
     /// The merge conflict view (`views.rs`).
     Merge,
     /// The built-in text editor (`views.rs`).
@@ -78,6 +81,8 @@ pub struct Workspace {
     pub(super) operation: Option<gitpoulpi_core::domain::OperationState>,
     /// The conversation of an issue or a request, while one is open.
     item: Option<(Entity<crate::panels::item::ItemView>, Subscription)>,
+    /// The review of a request, while one is open.
+    review: Option<(Entity<crate::panels::review::ReviewView>, Subscription)>,
     /// The ref menu, while one is open.
     ref_menu: Option<ref_menu_host::OpenMenu>,
     /// What the worktree, remote, LFS and file commands remember (`workspace/repo.rs`).
@@ -167,6 +172,7 @@ impl Workspace {
                 |this, _, ev: &RightEvent, window, cx| match ev {
                     RightEvent::Open { files, ix, source } => {
                         this.item = None;
+                        this.review = None;
                         this.diff
                             .update(cx, |d, cx| d.show(files.clone(), *ix, *source, cx));
                         this.center = Center::Diff;
@@ -219,6 +225,7 @@ impl Workspace {
             selected_commit: false,
             operation: None,
             item: None,
+            review: None,
             ref_menu: None,
             repo: Default::default(),
             summary: None,
@@ -321,6 +328,7 @@ impl Workspace {
     fn show_log(&mut self, cx: &mut Context<Self>) {
         if self.center != Center::Log {
             self.item = None;
+            self.review = None;
             self.center = Center::Log;
             cx.notify();
         }
@@ -388,6 +396,7 @@ impl Workspace {
         WindowState {
             hosting,
             item,
+            review: self.review.as_ref().map(|(v, _)| v.read(cx).avail(cx)),
             pane,
             unstaged_selected: right.selected_in(StatusSection::Unstaged),
             staged_selected: right.selected_in(StatusSection::Staged),
@@ -522,6 +531,10 @@ impl Render for Workspace {
             Center::Log => self.log.clone().into_any_element(),
             Center::Diff => self.diff.clone().into_any_element(),
             Center::Item => match &self.item {
+                Some((view, _)) => view.clone().into_any_element(),
+                None => self.log.clone().into_any_element(),
+            },
+            Center::Review => match &self.review {
                 Some((view, _)) => view.clone().into_any_element(),
                 None => self.log.clone().into_any_element(),
             },

@@ -8,6 +8,7 @@
 //! horizontal scroll, and the theme's diff colours.
 
 mod paint;
+pub mod review;
 mod rows;
 mod select;
 mod stage;

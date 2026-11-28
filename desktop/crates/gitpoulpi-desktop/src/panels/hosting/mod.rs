@@ -431,7 +431,13 @@ impl HostingSections {
                     .and_then(|s| s.prs.get(i))
                     .map(|p| p.number);
                 if let Some(number) = number {
-                    self.run(HostingAct::Conversation { number, pr: true }, cx);
+                    // Where a review exists, Enter opens it; elsewhere the conversation.
+                    let act = if self.ui.review_supported() {
+                        HostingAct::Review { number }
+                    } else {
+                        HostingAct::Conversation { number, pr: true }
+                    };
+                    self.run(act, cx);
                 }
             }
             HostingRow::Issue(i) => {

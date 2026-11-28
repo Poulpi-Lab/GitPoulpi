@@ -1,0 +1,419 @@
+//! The review view: a pull / merge request opened for review in the centre of the window (or of the
+//! Radar tab), at parity with the terminal UI's `review_view`. Overview and Files pages: the Files page
+//! lists the changed files with their viewed marks, shows the file's diff in the desktop diff pane
+//! (syntax colours, selection, layout toggles) and, under it, what hangs on that file: the host's code
+//! threads (read, reply, resolve), the pending comments of the review being written, and the suggestions
+//! an earlier run left in the draft (accept, dismiss).
+//!
+//! New code comments are **pending**: kept in the draft file (`gitpoulpi_link::review_model::DraftStore`,
+//! shared with the terminal UI, so a pending review survives a restart and shows in both) until Finish
+//! review sends them with the verdict in one call. Replies, resolving and conversation comments go to the
+//! host at once and say so. None of it is journaled: the host owns the result, as in the terminal UI.
+//!
+//! The code of the request is read through the host's API (the terminal UI's no-clone path), so the
+//! diff's lines are the host's own. Every mouse gesture has a key (`GpReview`, the same keys the
+//! palette's `Review:` rows list) and a palette command through the one dispatcher.
+
+mod cards;
+mod cmds;
+mod compose;
+pub mod model;
+mod notes;
+mod overview;
+mod render;
+pub mod worker;
+
+use std::collections::HashSet;
+use std::sync::{mpsc, Arc};
+
+use gitpoulpi_app::palette::vocab::review::Tab;
+use gitpoulpi_core::domain::FileDiff;
+use gitpoulpi_hosting::ReviewEvent;
+use gitpoulpi_link::hosting_task::ClientFactory;
+use gitpoulpi_link::review_model::{DraftStore, ReviewTarget};
+use gitpoulpi_session::ReviewDraft;
+use gpui_kit::component::input::{InputEvent, TextareaState};
+use gpui_kit::{
+    actions, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable,
+    KeyBinding, ScrollHandle, Subscription, Task, Window,
+};
+
+use crate::panels::diff::{DiffPane, DiffPaneEvent, DiffSource};
+use model::NoteKind;
+use worker::{Done, Loaded};
+
+actions!(
+    gp_review,
+    [
+        Close,
+        NextFile,
+        PrevFile,
+        NextNote,
+        PrevNote,
+        Comment,
+        ConversationComment,
+        Reply,
+        Resolve,
+        Fold,
+        Edit,
+        Delete,
+        Viewed,
+        Finish,
+        Refresh,
+        Browser,
+        Checkout,
+        TabOverview,
+        TabFiles,
+        Accept,
+        Dismiss,
+        AcceptAll,
+        DismissAll,
+        Layout,
+        Whitespace,
+        Wrap,
+        NextHunk,
+        PrevHunk,
+        Copy,
+        CancelCompose
+    ]
+);
+
+/// Key context of the review; the composer sits outside it so typing a letter there stays typing.
+pub(crate) const CONTEXT: &str = "GpReview";
+/// Key context around the composer: Esc cancels it.
+pub(crate) const COMPOSE_CONTEXT: &str = "GpReviewCompose";
+
+pub fn init(cx: &mut App) {
+    cx.bind_keys([
+        KeyBinding::new("escape", Close, Some(CONTEXT)),
+        KeyBinding::new("]", NextFile, Some(CONTEXT)),
+        KeyBinding::new("[", PrevFile, Some(CONTEXT)),
+        KeyBinding::new("tab", NextNote, Some(CONTEXT)),
+        KeyBinding::new("shift-tab", PrevNote, Some(CONTEXT)),
+        KeyBinding::new("c", Comment, Some(CONTEXT)),
+        KeyBinding::new("shift-c", ConversationComment, Some(CONTEXT)),
+        KeyBinding::new("r", Reply, Some(CONTEXT)),
+        KeyBinding::new("x", Resolve, Some(CONTEXT)),
+        KeyBinding::new("z", Fold, Some(CONTEXT)),
+        KeyBinding::new("e", Edit, Some(CONTEXT)),
+        KeyBinding::new("d", Delete, Some(CONTEXT)),
+        KeyBinding::new("v", Viewed, Some(CONTEXT)),
+        KeyBinding::new("f", Finish, Some(CONTEXT)),
+        KeyBinding::new("f5", Refresh, Some(CONTEXT)),
+        KeyBinding::new("o", Browser, Some(CONTEXT)),
+        KeyBinding::new("b", Checkout, Some(CONTEXT)),
+        KeyBinding::new("alt-1", TabOverview, Some(CONTEXT)),
+        KeyBinding::new("alt-2", TabFiles, Some(CONTEXT)),
+        KeyBinding::new("y", Accept, Some(CONTEXT)),
+        KeyBinding::new("n", Dismiss, Some(CONTEXT)),
+        KeyBinding::new("shift-a", AcceptAll, Some(CONTEXT)),
+        KeyBinding::new("shift-n", DismissAll, Some(CONTEXT)),
+        KeyBinding::new("shift-v", Layout, Some(CONTEXT)),
+        KeyBinding::new("shift-s", Whitespace, Some(CONTEXT)),
+        KeyBinding::new("shift-w", Wrap, Some(CONTEXT)),
+        KeyBinding::new("shift-j", NextHunk, Some(CONTEXT)),
+        KeyBinding::new("shift-k", PrevHunk, Some(CONTEXT)),
+        KeyBinding::new("ctrl-c", Copy, Some(CONTEXT)),
+        KeyBinding::new("escape", CancelCompose, Some(COMPOSE_CONTEXT)),
+    ]);
+}
+
+/// What the view tells the window.
+pub enum ReviewViewEvent {
+    /// Leave the view.
+    Close,
+    Say(String),
+    /// Check out the request (`number`) the view is about.
+    Checkout(u64),
+}
+
+/// Where the view is in reading the request.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Phase {
+    Loading,
+    Ready,
+    Failed(String),
+}
+
+/// What the composer is for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Compose {
+    /// A pending comment on `anchor` of the current file.
+    Line {
+        path: String,
+        anchor: crate::panels::diff::review::Anchor,
+    },
+    /// Changing the pending comment `ix` of the draft.
+    EditPending(usize),
+    /// A reply to a thread of the host, posted at once.
+    Reply { thread: String, who: String },
+    /// A comment of the conversation, posted at once.
+    Conversation,
+    /// Changing the words of suggestion `ix` before it is accepted.
+    EditSuggestion(usize),
+    /// Finish review: the summary and the verdict.
+    Finish,
+}
+
+pub struct ReviewView {
+    target: ReviewTarget,
+    factory: Arc<dyn ClientFactory>,
+    store: DraftStore,
+    phase: Phase,
+    loaded: Option<Loaded>,
+    files: Arc<Vec<FileDiff>>,
+    /// The pending review (comments, viewed marks, the suggestions of a ✦ run), as the draft file has it.
+    draft: ReviewDraft,
+    tab: Tab,
+    diff: Entity<DiffPane>,
+    composer: Entity<TextareaState>,
+    compose: Option<Compose>,
+    verdict: ReviewEvent,
+    /// The note the keyboard is on (a thread, a pending comment or a suggestion of the current file).
+    note: Option<NoteKind>,
+    /// The file the diff showed last: a different one drops the selected note.
+    shown: usize,
+    /// Threads folded to their first line, by id.
+    folded: HashSet<String>,
+    load_rx: Option<mpsc::Receiver<Result<Loaded, String>>>,
+    call_rx: Option<mpsc::Receiver<Result<Done, String>>>,
+    calling: bool,
+    scroll_files: ScrollHandle,
+    scroll_notes: ScrollHandle,
+    scroll_overview: ScrollHandle,
+    focus: FocusHandle,
+    _pump: Option<Task<()>>,
+    _subs: Vec<Subscription>,
+}
+
+impl EventEmitter<ReviewViewEvent> for ReviewView {}
+
+impl Focusable for ReviewView {
+    fn focus_handle(&self, _: &App) -> FocusHandle {
+        self.focus.clone()
+    }
+}
+
+impl ReviewView {
+    pub fn new(
+        target: ReviewTarget,
+        factory: Arc<dyn ClientFactory>,
+        store: DraftStore,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let composer = cx.new(|cx| {
+            TextareaState::new(window, cx)
+                .auto_grow(3, 8)
+                .placeholder(gitpoulpi_i18n::msg::review_view::COMPOSE_PLACEHOLDER.get())
+        });
+        let diff = cx.new(|cx| DiffPane::new(window, cx));
+        let subs = vec![
+            cx.subscribe_in(
+                &composer,
+                window,
+                |this, _, ev: &InputEvent, window, cx| match ev {
+                    InputEvent::PressEnter {
+                        secondary: true, ..
+                    } => this.send(window, cx),
+                    InputEvent::Change => cx.notify(),
+                    _ => {}
+                },
+            ),
+            // Esc in the diff goes back to the list (the terminal UI's Esc on the diff), the pane's own
+            // back arrow too; the review closes with its own cross or Esc on the list.
+            cx.subscribe_in(
+                &diff,
+                window,
+                |this, _, ev: &DiffPaneEvent, window, cx| match ev {
+                    DiffPaneEvent::Close => this.focus.focus(window, cx),
+                    DiffPaneEvent::Say(text) => cx.emit(ReviewViewEvent::Say(text.clone())),
+                    DiffPaneEvent::Part(_) => {}
+                },
+            ),
+            // The pane moved to another file (its arrows, `[` and `]`): the notes follow.
+            cx.observe(&diff, |this, diff, cx| {
+                let shown = diff.read(cx).selected_index();
+                if shown != this.shown {
+                    this.shown = shown;
+                    this.note = None;
+                }
+                cx.notify();
+            }),
+        ];
+        let mut this = Self {
+            draft: store.load(&target),
+            target,
+            factory,
+            store,
+            phase: Phase::Loading,
+            loaded: None,
+            files: Arc::default(),
+            tab: Tab::Files,
+            diff,
+            composer,
+            compose: None,
+            verdict: ReviewEvent::Comment,
+            note: None,
+            shown: 0,
+            folded: HashSet::new(),
+            load_rx: None,
+            call_rx: None,
+            calling: false,
+            scroll_files: ScrollHandle::new(),
+            scroll_notes: ScrollHandle::new(),
+            scroll_overview: ScrollHandle::new(),
+            focus: cx.focus_handle(),
+            _pump: None,
+            _subs: subs,
+        };
+        this.load();
+        this.start_pump(cx);
+        this
+    }
+
+    fn load(&mut self) {
+        self.load_rx = Some(worker::start(self.factory.clone(), self.target.clone()));
+    }
+
+    fn start_pump(&mut self, cx: &mut Context<Self>) {
+        let notifier = crate::hosting::wake::notifier();
+        let mut seen = notifier.epoch();
+        self._pump = Some(cx.spawn(async move |this, cx| loop {
+            notifier.changed(&mut seen).await;
+            if this.update(cx, |this, cx| this.drain(cx)).is_err() {
+                break;
+            }
+        }));
+    }
+
+    /// Takes what the workers answered.
+    pub fn drain(&mut self, cx: &mut Context<Self>) {
+        let loaded = self.load_rx.as_ref().and_then(|rx| rx.try_recv().ok());
+        if let Some(result) = loaded {
+            self.load_rx = None;
+            match result {
+                Ok(loaded) => self.take_loaded(loaded, cx),
+                Err(why) => {
+                    if self.loaded.is_none() {
+                        self.phase = Phase::Failed(why);
+                    } else {
+                        cx.emit(ReviewViewEvent::Say(
+                            gitpoulpi_i18n::msg::review_view::load_failed(&why),
+                        ));
+                    }
+                }
+            }
+            cx.notify();
+        }
+        let done = self.call_rx.as_ref().and_then(|rx| rx.try_recv().ok());
+        if let Some(result) = done {
+            self.call_rx = None;
+            self.calling = false;
+            match result {
+                Ok(done) => self.apply(done, cx),
+                Err(why) => cx.emit(ReviewViewEvent::Say(
+                    gitpoulpi_i18n::msg::review_view::call_failed(&why),
+                )),
+            }
+            cx.notify();
+        }
+    }
+
+    fn take_loaded(&mut self, loaded: Loaded, cx: &mut Context<Self>) {
+        let keep = self.diff.read(cx).selected_index();
+        let files: Vec<FileDiff> = loaded.diffs.iter().map(|d| d.diff.clone()).collect();
+        self.files = Arc::new(files);
+        let head = loaded.host.detail.head_sha.clone();
+        // The target carries what the host says about the request.
+        if self.target.source_branch.is_empty() {
+            self.target.source_branch = loaded.host.detail.summary.source_branch.clone();
+            self.target.target_branch = loaded.host.detail.summary.target_branch.clone();
+        }
+        if self.draft.head_sha != head {
+            if !self.draft.comments.is_empty() && !self.draft.head_sha.is_empty() {
+                cx.emit(ReviewViewEvent::Say(
+                    gitpoulpi_i18n::msg::review_view::MOVED_SINCE
+                        .get()
+                        .to_string(),
+                ));
+            }
+            self.draft.head_sha = head;
+            self.save();
+        }
+        self.loaded = Some(loaded);
+        self.phase = Phase::Ready;
+        let files = self.files.clone();
+        self.diff
+            .update(cx, |d, cx| d.show(files, keep, DiffSource::Commit, cx));
+    }
+
+    /// Writes the draft where the terminal UI reads it too (an empty one removes the entry).
+    pub(crate) fn save(&self) {
+        self.store.save(&self.target, self.draft.clone());
+    }
+
+    // -- what is shown --------------------------------------------------------------------------------
+
+    pub fn phase(&self) -> &Phase {
+        &self.phase
+    }
+
+    pub fn target(&self) -> &ReviewTarget {
+        &self.target
+    }
+
+    pub fn tab(&self) -> Tab {
+        self.tab
+    }
+
+    pub fn draft(&self) -> &ReviewDraft {
+        &self.draft
+    }
+
+    pub fn loaded(&self) -> Option<&Loaded> {
+        self.loaded.as_ref()
+    }
+
+    pub fn composing(&self) -> Option<&Compose> {
+        self.compose.as_ref()
+    }
+
+    pub fn composer_text(&self, cx: &App) -> String {
+        self.composer.read(cx).value().to_string()
+    }
+
+    pub fn is_busy(&self) -> bool {
+        self.calling
+    }
+
+    pub fn diff(&self) -> &Entity<DiffPane> {
+        &self.diff
+    }
+
+    pub fn verdict(&self) -> ReviewEvent {
+        self.verdict
+    }
+
+    pub fn viewed_count(&self) -> usize {
+        self.files
+            .iter()
+            .filter(|f| self.is_viewed(&f.path.to_string_lossy()))
+            .count()
+    }
+
+    pub fn is_viewed(&self, path: &str) -> bool {
+        self.draft.viewed.iter().any(|p| p == path)
+    }
+
+    /// The file the diff shows, as its path.
+    pub fn current_path(&self, cx: &App) -> Option<String> {
+        self.files
+            .get(self.diff.read(cx).selected_index())
+            .map(|f| f.path.to_string_lossy().into_owned())
+    }
+
+    pub fn file_count(&self) -> usize {
+        self.files.len()
+    }
+}

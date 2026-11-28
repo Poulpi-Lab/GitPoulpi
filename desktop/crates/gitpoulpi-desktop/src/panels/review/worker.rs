@@ -1,0 +1,150 @@
+//! The review's reads and writes: plain threads over channels, drained when the hosting notifier wakes
+//! the view; nothing here is awaited on the window's thread. Restated from the terminal UI's
+//! `review_view::load` (its host half and its calls); the code of the request comes from the host's API
+//! (the terminal UI's no-clone path), so the diff's line numbers are the host's own and no repository is
+//! needed.
+
+use std::sync::{mpsc, Arc};
+
+use gitpoulpi_hosting::review::ApiFileDiff;
+use gitpoulpi_hosting::{HostingClient, MetaKind, ReviewComment, ReviewOutcome, ReviewSubmission};
+use gitpoulpi_link::hosting_task::{error_text, request_task_failed, ClientFactory};
+use gitpoulpi_link::redraw::NotifySend as _;
+use gitpoulpi_link::review_model::{HostData, ReviewTarget};
+
+/// What a load brings: the host's half and the diff, file by file.
+#[derive(Debug, Clone)]
+pub struct Loaded {
+    pub host: HostData,
+    pub diffs: Vec<ApiFileDiff>,
+}
+
+fn runtime() -> Result<tokio::runtime::Runtime, String> {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(request_task_failed)
+}
+
+/// Starts reading the request: details, files, threads, conversation, metadata and the diff.
+pub fn start(
+    factory: Arc<dyn ClientFactory>,
+    target: ReviewTarget,
+) -> mpsc::Receiver<Result<Loaded, String>> {
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        let result = runtime().and_then(|rt| rt.block_on(load(&*factory, &target)));
+        let _ = tx.send_notify(result);
+    });
+    rx
+}
+
+async fn load(factory: &dyn ClientFactory, target: &ReviewTarget) -> Result<Loaded, String> {
+    let client = factory
+        .client(&target.integration, &target.all)
+        .map_err(|e| error_text(&e))?;
+    let (project, number) = (target.project.as_str(), target.number);
+    let patch_set = target.patch_set;
+    let (detail, files, threads, conversation, meta, diffs) = tokio::join!(
+        client.pull_request_detail_at(project, number, patch_set),
+        client.pull_request_files_against(project, number, patch_set, target.compare_patch_set),
+        client.pull_request_threads_at(project, number, patch_set),
+        client.pull_request_conversation(project, number),
+        client.item_meta(project, number, MetaKind::PullRequest),
+        client.pull_request_diff(project, number, patch_set, target.compare_patch_set),
+    );
+    Ok(Loaded {
+        host: HostData {
+            detail: detail.map_err(|e| error_text(&e))?,
+            files: files.map_err(|e| error_text(&e))?,
+            threads: threads.map_err(|e| error_text(&e))?,
+            conversation: conversation.map_err(|e| error_text(&e))?,
+            meta: meta.ok(),
+        },
+        diffs: diffs.map_err(|e| error_text(&e))?,
+    })
+}
+
+/// A call that changes something on the host. None of them is journaled: the host owns the result.
+#[derive(Debug, Clone)]
+pub enum Call {
+    /// A reply to a thread, posted at once.
+    Reply {
+        thread_id: String,
+        body: String,
+    },
+    Resolve {
+        thread_id: String,
+        resolved: bool,
+    },
+    /// The pending review: comments and the verdict, in one go.
+    Submit(ReviewSubmission),
+    /// A comment of the conversation, posted at once.
+    Post {
+        body: String,
+    },
+}
+
+/// What a call did, for the view to apply.
+#[derive(Debug, Clone)]
+pub enum Done {
+    Reply {
+        thread_id: String,
+        comment: ReviewComment,
+    },
+    Resolved {
+        thread_id: String,
+        resolved: bool,
+    },
+    Submitted(ReviewOutcome),
+    Posted,
+}
+
+pub fn call(
+    factory: Arc<dyn ClientFactory>,
+    target: ReviewTarget,
+    call: Call,
+) -> mpsc::Receiver<Result<Done, String>> {
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        let result = runtime().and_then(|rt| rt.block_on(perform(&*factory, &target, call)));
+        let _ = tx.send_notify(result);
+    });
+    rx
+}
+
+async fn perform(
+    factory: &dyn ClientFactory,
+    target: &ReviewTarget,
+    call: Call,
+) -> Result<Done, String> {
+    let client: Box<dyn HostingClient> = factory
+        .client(&target.integration, &target.all)
+        .map_err(|e| error_text(&e))?;
+    let (project, number) = (target.project.as_str(), target.number);
+    match call {
+        Call::Reply { thread_id, body } => client
+            .reply_to_thread(project, number, &thread_id, &body)
+            .await
+            .map(|comment| Done::Reply { thread_id, comment }),
+        Call::Resolve {
+            thread_id,
+            resolved,
+        } => client
+            .resolve_thread(project, number, &thread_id, resolved)
+            .await
+            .map(|()| Done::Resolved {
+                thread_id,
+                resolved,
+            }),
+        Call::Submit(review) => client
+            .submit_review(project, number, &review)
+            .await
+            .map(Done::Submitted),
+        Call::Post { body } => client
+            .post_item_comment(project, &target.item_target().key, &body, false)
+            .await
+            .map(|_| Done::Posted),
+    }
+    .map_err(|e| error_text(&e))
+}

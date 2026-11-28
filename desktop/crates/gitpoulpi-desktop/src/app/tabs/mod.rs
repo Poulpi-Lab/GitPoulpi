@@ -232,6 +232,11 @@ impl Shell {
                 .radar
                 .as_ref()
                 .and_then(|r| r.0.read(cx).item().map(|v| v.read(cx).avail(cx)));
+            // So does a review the Radar shows with the `Review:` commands.
+            st.review = self
+                .radar
+                .as_ref()
+                .and_then(|r| r.0.read(cx).review().map(|v| v.read(cx).avail(cx)));
         }
         if st.in_home {
             st.pane = gitpoulpi_app::keymap::Ctx::Home;

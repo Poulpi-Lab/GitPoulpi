@@ -1,0 +1,627 @@
+//! The File History split view: the file's commits (renames followed) on the left, on the right the
+//! selected commit's diff of the file (the window's ordinary diff pane), or the file or the blame as of
+//! that commit. The model is `gitpoulpi_link::history_model` (pages, selection and range, which diff the
+//! selection stands for, the cache of visited diffs, the debounce); this file paints it and carries the
+//! reads out.
+
+use std::cell::Cell;
+use std::rc::Rc;
+use std::sync::Arc;
+use std::time::Instant;
+
+use gitpoulpi_app::palette::vocab::history::HistoryAction;
+use gitpoulpi_app::palette::PaletteCommand;
+use gitpoulpi_core::domain::{short, FileDiff, Oid};
+use gitpoulpi_i18n::msg::history_view as hv;
+use gitpoulpi_link::history_model::{DiffSync, HistoryModel, Pane, ViewMode, DEBOUNCE, SPLIT_STEP};
+use gitpoulpi_link::{
+    FileDiffRequest, FileInsightKind, FileInsightOutcome, FileInsightRequest, WorkingDiffOutcome,
+};
+use gpui_kit::component::{h_flex, scroll::Scrollbar, v_flex};
+use gpui_kit::{
+    canvas, div, list, px, relative, AnyElement, AppContext as _, Bounds, ClipboardItem, Context,
+    Entity, EventEmitter, FocusHandle, Focusable, InteractiveElement as _, IntoElement,
+    KeyDownEvent, ListAlignment, ListState, MouseButton, ParentElement as _, Pixels, Point, Render,
+    Styled as _, Subscription, Task, Window,
+};
+
+use super::insight::{InsightPanel, Mode, Target};
+use super::{ViewEvent, HISTORY_CONTEXT};
+use crate::commands::Command;
+use crate::daemon::Shared;
+use crate::panels::diff::{DiffPane, DiffSource};
+use crate::panels::log::menu::CommitMenu;
+use crate::panels::log::menu_items::{Item, Kind};
+use crate::theme::Skin;
+
+pub struct HistoryPanel {
+    pub(super) backend: Shared,
+    pub(super) model: HistoryModel,
+    pub(super) list: ListState,
+    /// The window's diff pane: the right side in [`ViewMode::Diff`].
+    pub(super) diff: Entity<DiffPane>,
+    /// The right side in the File and Blame modes.
+    pub(super) insight: Option<Entity<InsightPanel>>,
+    pub(super) focus: FocusHandle,
+    pub(super) column: Rc<Cell<Bounds<Pixels>>>,
+    /// The diff the link was asked for and has not answered yet (latest wins).
+    pub(super) waiting: Option<FileDiffRequest>,
+    pub(super) _timer: Option<Task<()>>,
+    pub(super) menu: Option<Entity<CommitMenu>>,
+    pub(super) _menu_sub: Option<Subscription>,
+    pub(super) _subs: Vec<Subscription>,
+}
+
+impl EventEmitter<ViewEvent> for HistoryPanel {}
+
+impl HistoryPanel {
+    /// The history of `path` walking from `at` (the zero oid while HEAD is unborn).
+    pub fn new(
+        backend: Shared,
+        path: std::path::PathBuf,
+        at: Oid,
+        want: Option<Oid>,
+        diff: Entity<DiffPane>,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let request = FileInsightRequest {
+            path,
+            at,
+            kind: FileInsightKind::History,
+            worktree: false,
+            staged: false,
+        };
+        let pct = gitpoulpi_link::session_store::layout(backend.session()).history_split_pct;
+        let mut model = HistoryModel::promote(&request, pct);
+        model.want = want;
+        diff.update(cx, |d, cx| d.set_embedded(true, cx));
+        let mut this = Self {
+            backend,
+            model,
+            list: ListState::new(0, ListAlignment::Top, px(ROW_H)),
+            diff,
+            insight: None,
+            focus: cx.focus_handle(),
+            column: Rc::default(),
+            waiting: None,
+            _timer: None,
+            menu: None,
+            _menu_sub: None,
+            _subs: Vec::new(),
+        };
+        this.pump(cx);
+        this
+    }
+
+    pub fn model(&self) -> &HistoryModel {
+        &self.model
+    }
+
+    pub fn mode(&self) -> ViewMode {
+        self.model.mode
+    }
+
+    pub fn insight(&self) -> Option<&Entity<InsightPanel>> {
+        self.insight.as_ref()
+    }
+
+    pub fn focus_list(&self, window: &mut Window, cx: &mut gpui_kit::App) {
+        self.focus.focus(window, cx);
+    }
+
+    pub fn contains_focus(&self, window: &Window, cx: &gpui_kit::App) -> bool {
+        self.focus.contains_focused(window, cx)
+    }
+
+    /// The pane that has the keyboard: the list, or the right side.
+    pub fn list_focused(&self, window: &Window, cx: &gpui_kit::App) -> bool {
+        self.focus.contains_focused(window, cx)
+    }
+
+    pub fn menu(&self) -> Option<&Entity<CommitMenu>> {
+        self.menu.as_ref()
+    }
+
+    // -- reading ---------------------------------------------------------------------------------------
+
+    pub(super) fn viewport(&self) -> usize {
+        ((self.list.viewport_bounds().size.height.as_f32() / ROW_H) as usize).max(1)
+    }
+
+    /// Asks for the pages the model wants (the first one, then one near the end).
+    pub(super) fn pump(&mut self, cx: &mut Context<Self>) {
+        let viewport = self.viewport();
+        while let Some(request) = self.model.next_request(viewport) {
+            self.backend.with_link(|l| l.request_file_insight(request));
+        }
+        cx.notify();
+    }
+
+    /// Takes the answer to one of this view's reads; hands anything else back.
+    pub fn offer(
+        &mut self,
+        outcome: FileInsightOutcome,
+        cx: &mut Context<Self>,
+    ) -> Option<FileInsightOutcome> {
+        let before = self.model.entries.len();
+        // One of the pages this view asked for is consumed by the model; anything else is the File /
+        // Blame side's or somebody else's.
+        let rest = match self.model.offer(outcome) {
+            None => None,
+            Some(rest) => match self.insight.clone() {
+                Some(panel) => panel.update(cx, |p, cx| p.offer(rest, cx)),
+                None => Some(rest),
+            },
+        };
+        if self.model.entries.len() != before {
+            self.list.reset(self.model.rows());
+            self.model.clamp(self.viewport());
+            self.sync(cx);
+        }
+        self.pump(cx);
+        rest
+    }
+
+    /// Points the right side at the selection (after the debounce).
+    pub(super) fn sync(&mut self, cx: &mut Context<Self>) {
+        match self.model.mode {
+            ViewMode::Diff => self.sync_diff(cx),
+            mode => self.sync_insight(mode, cx),
+        }
+    }
+
+    pub(super) fn later(&mut self, due: Instant, cx: &mut Context<Self>) {
+        let wait = due.saturating_duration_since(Instant::now());
+        self._timer = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(wait).await;
+            let _ = this.update(cx, |this, cx| this.sync(cx));
+        }));
+    }
+
+    pub(super) fn sync_diff(&mut self, cx: &mut Context<Self>) {
+        let intact = true;
+        match self.model.sync_diff(intact, Instant::now()) {
+            DiffSync::Keep => {}
+            DiffSync::Wait(due) => self.later(due, cx),
+            DiffSync::Show(spec) => {
+                let request = FileDiffRequest {
+                    target: spec.target.clone(),
+                    path: Some(spec.path.clone()),
+                    also: spec.also.clone(),
+                };
+                if let Some(files) = self.model.cached(&request) {
+                    return self.show_diff(files, cx);
+                }
+                // The link reads it (a renamed file's two names come back as one diff) and answers
+                // through `offer_diff`; only the newest request is waited for.
+                self.waiting = Some(request.clone());
+                self.backend.with_link(|l| l.request_working_diff(request));
+            }
+        }
+    }
+
+    /// Takes the diff the link read for the selection; an answer for an older selection is dropped.
+    pub fn offer_diff(&mut self, outcome: WorkingDiffOutcome, cx: &mut Context<Self>) {
+        let Some(request) = self.waiting.clone() else {
+            return;
+        };
+        if outcome.target != request.target || outcome.path != request.path {
+            return;
+        }
+        self.waiting = None;
+        match outcome.files {
+            Ok(files) => {
+                self.model.remember(&request, &files);
+                self.show_diff(files, cx);
+            }
+            Err(e) => cx.emit(ViewEvent::Say(e.to_string())),
+        }
+    }
+
+    pub(super) fn show_diff(&mut self, files: Vec<FileDiff>, cx: &mut Context<Self>) {
+        self.diff.update(cx, |d, cx| {
+            d.show(Arc::new(files), 0, DiffSource::Commit, cx)
+        });
+    }
+
+    pub(super) fn sync_insight(&mut self, mode: ViewMode, cx: &mut Context<Self>) {
+        let due = self.model.changed_at() + DEBOUNCE;
+        if Instant::now() < due {
+            return self.later(due, cx);
+        }
+        let Some(request) = self.model.insight_request(mode) else {
+            return;
+        };
+        let target = Target {
+            path: request.path,
+            at: request.at,
+            worktree: false,
+            staged: false,
+        };
+        let mode = if mode == ViewMode::Blame {
+            Mode::Blame
+        } else {
+            Mode::File
+        };
+        match self.insight.clone() {
+            Some(panel) => panel.update(cx, |p, cx| p.retarget(target, mode, cx)),
+            None => {
+                let backend = self.backend.clone();
+                let panel = cx.new(|cx| InsightPanel::new(backend, target, mode, true, cx));
+                self._subs
+                    .push(cx.subscribe(&panel, |_, _, ev: &ViewEvent, cx| {
+                        cx.emit(ev.clone());
+                    }));
+                self.insight = Some(panel);
+            }
+        }
+        cx.notify();
+    }
+
+    // -- selection -------------------------------------------------------------------------------------
+
+    pub fn set_cursor(&mut self, row: usize, extend: bool, cx: &mut Context<Self>) {
+        self.model.set_cursor(row, extend);
+        self.model.clamp(self.viewport());
+        self.list.scroll_to_reveal_item(self.model.cursor);
+        self.sync(cx);
+        self.pump(cx);
+    }
+
+    pub fn move_by(&mut self, delta: isize, extend: bool, cx: &mut Context<Self>) {
+        self.model.move_by(delta, extend);
+        self.model.clamp(self.viewport());
+        self.list.scroll_to_reveal_item(self.model.cursor);
+        self.sync(cx);
+        self.pump(cx);
+    }
+
+    /// The right side shows `mode`; the File and Blame sides follow the selection.
+    pub fn set_mode(&mut self, mode: ViewMode, cx: &mut Context<Self>) {
+        if self.model.current().is_none() && mode != ViewMode::Diff {
+            return cx.emit(ViewEvent::Say(hv::NO_ROW.get().to_string()));
+        }
+        self.model.mode = mode;
+        if mode == ViewMode::Diff {
+            self.insight = None;
+            self._subs.clear();
+        }
+        self.sync(cx);
+        cx.notify();
+    }
+
+    // -- commands --------------------------------------------------------------------------------------
+
+    /// Runs one History action on the row under the cursor (the keys, the menu and the palette).
+    pub fn run(&mut self, action: HistoryAction, window: &mut Window, cx: &mut Context<Self>) {
+        use HistoryAction as A;
+        let say = |cx: &mut Context<Self>, t: String| cx.emit(ViewEvent::Say(t));
+        match action {
+            A::SwitchFocus => return self.switch_focus(window, cx),
+            A::WidenList | A::NarrowList => return self.resize(action == A::WidenList, cx),
+            A::ResetSplit => {
+                self.model.set_split(0);
+                gitpoulpi_link::session_store::save_history_split(self.backend.session(), 0);
+                let pct = u64::from(self.model.split_pct);
+                return say(cx, hv::split_width(pct));
+            }
+            _ => {}
+        }
+        let Some(entry) = self.model.current().cloned() else {
+            return say(cx, hv::NO_ROW.get().to_string());
+        };
+        match action {
+            A::ShowInLog => cx.emit(ViewEvent::ShowInLog(entry.commit)),
+            A::CopySha => {
+                cx.write_to_clipboard(ClipboardItem::new_string(entry.commit.to_hex()));
+                say(
+                    cx,
+                    gitpoulpi_i18n::msg::input::copied(hv::WHAT_SHA.get(), short(entry.commit)),
+                );
+            }
+            A::CopySummary => {
+                cx.write_to_clipboard(ClipboardItem::new_string(entry.summary.clone()));
+                say(
+                    cx,
+                    gitpoulpi_i18n::msg::input::copied(hv::WHAT_SUMMARY.get(), entry.summary),
+                );
+            }
+            A::ShowDiff => self.set_mode(ViewMode::Diff, cx),
+            A::OpenFile => self.set_mode(ViewMode::File, cx),
+            A::Blame => self.set_mode(ViewMode::Blame, cx),
+            A::CompareWorkingTree => {
+                let on = self.model.toggle_worktree();
+                self.set_mode(ViewMode::Diff, cx);
+                self.sync(cx);
+                let sha = short(entry.commit);
+                say(
+                    cx,
+                    if on {
+                        hv::comparing_worktree(sha)
+                    } else {
+                        hv::compare_off(sha)
+                    },
+                );
+            }
+            A::Restore => cx.emit(ViewEvent::Restore {
+                commit: HistoryModel::read_at(&entry),
+                path: entry.path,
+            }),
+            A::RangeUp => self.move_by(-1, true, cx),
+            A::RangeDown => self.move_by(1, true, cx),
+            A::SwitchFocus | A::WidenList | A::NarrowList | A::ResetSplit => {}
+        }
+    }
+
+    pub(super) fn switch_focus(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.model.pane = match self.model.pane {
+            Pane::List => Pane::Diff,
+            Pane::Diff => Pane::List,
+        };
+        match (self.model.pane, self.insight.clone()) {
+            (Pane::List, _) => self.focus.focus(window, cx),
+            (Pane::Diff, Some(p)) if self.model.mode != ViewMode::Diff => {
+                p.read(cx).focus_handle(cx).focus(window, cx)
+            }
+            (Pane::Diff, _) => {
+                let focus = self.diff.read(cx).focus_handle(cx);
+                focus.focus(window, cx)
+            }
+        }
+        cx.notify();
+    }
+
+    pub(super) fn resize(&mut self, wider: bool, cx: &mut Context<Self>) {
+        let step = i32::from(SPLIT_STEP);
+        let pct =
+            (i32::from(self.model.split_pct) + if wider { step } else { -step }).max(1) as u16;
+        self.set_split(pct, cx);
+    }
+
+    pub(super) fn set_split(&mut self, pct: u16, cx: &mut Context<Self>) {
+        self.model.set_split(pct);
+        gitpoulpi_link::session_store::save_history_split(
+            self.backend.session(),
+            self.model.split_pct,
+        );
+        cx.emit(ViewEvent::Say(hv::split_width(u64::from(
+            self.model.split_pct,
+        ))));
+        cx.notify();
+    }
+
+    /// Esc in the right half: the File / Blame side goes back to the diff, else the list gets the keyboard.
+    pub fn escape_from_right(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.model.mode != ViewMode::Diff {
+            return self.set_mode(ViewMode::Diff, cx);
+        }
+        self.model.pane = Pane::List;
+        self.focus.focus(window, cx);
+        cx.notify();
+    }
+
+    /// Esc: drops a range or a working-tree comparison, then goes back from File / Blame to the diff,
+    /// then closes.
+    pub fn escape(&mut self, cx: &mut Context<Self>) {
+        if self.model.clear_extras() {
+            self.sync(cx);
+            return cx.notify();
+        }
+        if self.model.mode != ViewMode::Diff {
+            return self.set_mode(ViewMode::Diff, cx);
+        }
+        cx.emit(ViewEvent::Close);
+    }
+
+    pub(super) fn on_key(&mut self, ev: &KeyDownEvent, cx: &mut Context<Self>) {
+        let ks = &ev.keystroke;
+        if ks.modifiers.control || ks.modifiers.alt || ks.modifiers.platform || ks.modifiers.shift {
+            return;
+        }
+        let page = self.viewport() as isize;
+        match ks.key.as_str() {
+            "up" | "k" => self.move_by(-1, false, cx),
+            "down" | "j" => self.move_by(1, false, cx),
+            "pageup" => self.move_by(-page, false, cx),
+            "pagedown" => self.move_by(page, false, cx),
+            "home" => self.set_cursor(0, false, cx),
+            "end" => self.set_cursor(usize::MAX, false, cx),
+            "escape" => self.escape(cx),
+            _ => return,
+        }
+        cx.stop_propagation();
+    }
+
+    // -- the row menu ----------------------------------------------------------------------------------
+
+    pub(super) fn open_menu(
+        &mut self,
+        row: usize,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.model.in_selection(row) {
+            self.set_cursor(row, false, cx);
+        }
+        let Some(entry) = self.model.current().cloned() else {
+            return;
+        };
+        let multi = self.model.is_range();
+        let row_item = |a: HistoryAction, danger: bool| Item {
+            label: a.label().to_string(),
+            kind: Kind::Run(Command::Palette(PaletteCommand::HistoryView(a))),
+            danger,
+            disabled: None,
+            shortcut: gitpoulpi_app::keymap::current().shown(a.bind()).to_string(),
+        };
+        let rule = || Item {
+            label: String::new(),
+            kind: Kind::Rule,
+            danger: false,
+            disabled: None,
+            shortcut: String::new(),
+        };
+        use HistoryAction as A;
+        let mut items = vec![
+            row_item(A::ShowInLog, false),
+            rule(),
+            row_item(A::CopySha, false),
+            row_item(A::CopySummary, false),
+            rule(),
+            row_item(A::ShowDiff, false),
+            row_item(A::OpenFile, false),
+            row_item(A::Blame, false),
+            row_item(A::CompareWorkingTree, false),
+        ];
+        if !multi {
+            items.push(rule());
+            items.push(row_item(A::Restore, true));
+        }
+        let title = format!("{} {}", short(entry.commit), entry.summary);
+        let back_to = self.focus.clone();
+        let menu = cx.new(|cx| CommitMenu::new(title, items, at, back_to, window, cx));
+        self._menu_sub = Some(cx.subscribe(
+            &menu,
+            |this, _, _: &crate::panels::log::menu::Closed, cx| {
+                this.menu = None;
+                this._menu_sub = None;
+                cx.notify();
+            },
+        ));
+        self.menu = Some(menu);
+        cx.notify();
+    }
+
+    /// Opens the menu of the row under the cursor (the menu key).
+    pub fn open_menu_at_cursor(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let at = self.column.get().origin + gpui_kit::point(px(24.0), px(60.0));
+        self.open_menu(self.model.cursor, at, window, cx);
+    }
+}
+
+impl Focusable for HistoryPanel {
+    fn focus_handle(&self, _: &gpui_kit::App) -> FocusHandle {
+        self.focus.clone()
+    }
+}
+
+use super::history_paint::{message, RowEnv, ROW_H};
+
+impl Render for HistoryPanel {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let skin = cx.global::<Skin>().clone();
+        let dates = crate::prefs::PrefsStore::get(cx).dates().clone();
+        let env = RowEnv {
+            entries: Arc::new(self.model.entries.clone()),
+            cursor: self.model.cursor,
+            range: self.model.range(),
+            more: self.model.more,
+            loading: self.model.loading(),
+            skin: skin.clone(),
+            dates,
+            me: cx.weak_entity(),
+        };
+        let _ = env.more;
+        let items = list(self.list.clone(), move |ix, _w, _cx| env.row(ix)).size_full();
+        let left: AnyElement = if let Some(why) = &self.model.error {
+            message(&skin, hv::failed(why))
+        } else if self.model.first_loaded && self.model.entries.is_empty() {
+            message(&skin, hv::EMPTY.get().to_string())
+        } else {
+            div()
+                .relative()
+                .size_full()
+                .child(items)
+                .child(Scrollbar::vertical(&self.list))
+                .into_any_element()
+        };
+        let right: AnyElement = match (&self.insight, self.model.mode) {
+            (Some(panel), ViewMode::File | ViewMode::Blame) => panel.clone().into_any_element(),
+            _ => self.diff.clone().into_any_element(),
+        };
+        let pct = f32::from(self.model.split_pct) / 100.0;
+        let bounds = self.column.clone();
+        let (drag, up) = (cx.weak_entity(), cx.weak_entity());
+        let handle = cx.weak_entity();
+        let dragging = self.model.dragging_split;
+        v_flex()
+            .id("history")
+            .size_full()
+            .key_context(HISTORY_CONTEXT)
+            .child(self.header(&skin, cx))
+            .child(
+                h_flex()
+                    .id("history-body")
+                    .flex_1()
+                    .min_h_0()
+                    .relative()
+                    .child(
+                        canvas(move |b, _, _| bounds.set(b), |_, _, _, _| {})
+                            .absolute()
+                            .size_full(),
+                    )
+                    .on_mouse_move(move |ev, _, cx| {
+                        if dragging && ev.dragging() {
+                            let x = ev.position.x;
+                            let _ = drag.update(cx, |p, cx| {
+                                let b = p.column.get();
+                                let pct = ((x - b.origin.x).as_f32()
+                                    / b.size.width.as_f32().max(1.0)
+                                    * 100.0) as u16;
+                                p.model.set_split(pct);
+                                cx.notify();
+                            });
+                        }
+                    })
+                    .on_mouse_up(MouseButton::Left, move |_, _, cx| {
+                        let _ = up.update(cx, |p, cx| {
+                            if p.model.dragging_split {
+                                p.model.dragging_split = false;
+                                gitpoulpi_link::session_store::save_history_split(
+                                    p.backend.session(),
+                                    p.model.split_pct,
+                                );
+                                cx.notify();
+                            }
+                        });
+                    })
+                    .child(
+                        v_flex()
+                            .id("history-list")
+                            .w(relative(pct))
+                            .h_full()
+                            .flex_none()
+                            .track_focus(&self.focus)
+                            .on_key_down(
+                                cx.listener(|this, ev: &KeyDownEvent, _, cx| this.on_key(ev, cx)),
+                            )
+                            .child(left),
+                    )
+                    .child(
+                        div()
+                            .id("history-divider")
+                            .w(px(5.0))
+                            .h_full()
+                            .flex_none()
+                            .cursor_col_resize()
+                            .bg(skin.border)
+                            .on_mouse_down(MouseButton::Left, move |_, _, cx| {
+                                let _ = handle.update(cx, |p, cx| {
+                                    p.model.dragging_split = true;
+                                    cx.notify();
+                                });
+                            }),
+                    )
+                    .child(
+                        div()
+                            .id("history-right")
+                            .flex_1()
+                            .min_w_0()
+                            .h_full()
+                            .child(right),
+                    ),
+            )
+            .children(self.menu.clone())
+    }
+}

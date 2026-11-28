@@ -355,11 +355,22 @@ impl RightPanel {
             DiffSource::Unstaged
         };
         cx.spawn(async move |this, cx| {
-            let files = fut.await.unwrap_or_default();
-            let ix = files
-                .iter()
-                .position(|f| f.path.to_string_lossy() == path)
-                .unwrap_or(0);
+            let mut files = fut.await.unwrap_or_default();
+            // An untracked file is not in the daemon's diff: it opens as a new file (a picture is
+            // previewed as one) instead of showing another file's diff.
+            let ix = match files.iter().position(|f| f.path.to_string_lossy() == path) {
+                Some(ix) => ix,
+                None => {
+                    files.push(gitpoulpi_core::domain::FileDiff {
+                        renamed_from: None,
+                        similarity: None,
+                        path: path.clone().into(),
+                        status: gitpoulpi_core::domain::FileStatus::Added,
+                        hunks: Vec::new(),
+                    });
+                    files.len() - 1
+                }
+            };
             let _ = this.update(cx, |_, cx| {
                 cx.emit(RightEvent::Open {
                     files: Arc::new(files),

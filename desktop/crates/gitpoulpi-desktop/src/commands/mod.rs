@@ -22,6 +22,7 @@
 //! | `editor_ops` | the built-in editor's commands and the diff's copy commands |
 //! | `radar_ops` | the Radar: open it, its header commands and the actions on the selected row |
 //! | `settings_ops` | the Settings commands: open, search, the pages, the generated `Settings: ...` rows |
+//! | `view_ops` | the File History, File View, Blame and image view: opening them and their commands |
 //! | `status`   | the one-line message shown in the status line |
 
 pub mod activity_ops;
@@ -45,6 +46,7 @@ pub mod settings_ops;
 pub mod staging;
 pub mod status;
 pub mod tab_ops;
+pub mod view_ops;
 
 pub use catalog::Command;
 pub use exec::{run, run_id, Outcome};

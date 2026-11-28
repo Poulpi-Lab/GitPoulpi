@@ -156,6 +156,10 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
         }),
         Op::DiffClose => with_workspace(window, cx, |ws, window, cx| ws.close_diff(window, cx)),
         Op::DiffLayout(mode) => with_workspace(window, cx, move |ws, _, cx| {
+            // An open image diff takes the layout itself.
+            if ws.set_image_layout(mode.map(|m| m == DiffViewMode::Split), cx) {
+                return;
+            }
             ws.diff.update(cx, |d, cx| {
                 if mode.is_none_or(|m| d.is_split() != (m == DiffViewMode::Split)) {
                     d.toggle_layout(cx)
@@ -186,6 +190,7 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
         Op::Editor(op) => super::editor_ops::run(op, window, cx),
         Op::Settings(op) => super::settings_ops::run(op, window, cx),
         Op::Review(op) => super::review_ops::run(op, window, cx),
+        Op::Views(op) => super::view_ops::run(op, window, cx),
         Op::DiffPart(op) => with_workspace(window, cx, move |ws, _, cx| {
             if !ws.diff_is_open() {
                 let why = gitpoulpi_i18n::msg::palette::WHY_THE_DIFF_VIEW_ISN_T_OPEN.get();

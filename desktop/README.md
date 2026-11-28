@@ -168,6 +168,29 @@ milestone, `x` clears them, `c` sets the labels that are the columns of a host b
 every one is a `Board:` palette row. A move shows at once, carries the host's answer in the status line and snaps back
 with the reason when the host refuses; it is the host's write, so it is not an undo entry.
 
+## File history, blame and pictures
+
+A file's menu (right-click in the working changes or a commit's files), the diff's bar and the palette
+(`Diff: File History`, `Diff: Blame`, `Diff: File View`) open three views on the open diff's file, else the
+selected one. They replace the centre like the merge view does, have a close control and `Esc`, and every
+command is a registry id with its terminal key.
+
+- **File History** (`history.*`): the commits that touched the file (renames followed) on the left, on the
+  right the selected commit's diff in the window's own diff pane, or the file or the blame as of that commit
+  (`d` / `o` / `b`, `Alt+1/2/3` from either half). `Shift+Up/Down` extends a range, `c` compares with the
+  working tree, `Enter` selects the commit in the Log, `y` / `Shift+Y` copy the SHA / summary, `Shift+R`
+  restores that version after asking (one undo entry), `Tab` and `Alt+Left/Right/0` move the keyboard and
+  the splitter. The pages, the selection, the diff cache and the debounce are `gitpoulpi_link::history_model`.
+- **Blame and File View** (`file_insight.*`): the file with line numbers and syntax colours; Blame adds the
+  annotation column per revision (author colour, age, summary), the age heat strip and a detail card of the
+  hunk (`i`). `n` / `p` move between hunks, `Shift+N` / `Shift+P` to the same commit's, `g` goes to a line,
+  `d` shows the commit's diff of the file, `b` blames the parent, `Shift+H` opens the history, `>` / `<`
+  resize the column. The runs are `gitpoulpi_link::blame_runs`, the diff wish `blame_pending`.
+- **Pictures**: the diff of an image (a commit's, the working changes' two halves, a new file) and the File
+  View of one open the image view: before and after side by side or one at a time (`m`, `Tab`), `+` / `-` /
+  `0` / `1`, the wheel, `Ctrl`+wheel and drag, the divider (`Alt+Left/Right/0`), `o` opens the default
+  program, `Shift+O` lists the image editors. Needs the `image-view` feature and `ui.image_view`.
+
 ## Resolving conflicts
 
 A merge, cherry-pick or revert that stops on conflicts shows its banner; **Resolve conflicts** (or Enter, a double

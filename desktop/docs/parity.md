@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**975 rows: 504 done, 8 terminal only, 463 to do.**
+**975 rows: 553 done, 8 terminal only, 414 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 178 | 0 | 197 |
-| palette command | 587 | 325 | 0 | 262 |
+| action | 375 | 220 | 0 | 155 |
+| palette command | 587 | 332 | 0 | 255 |
 | family | 13 | 1 | 8 | 4 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -123,7 +123,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `refs.collapse_below` | refs | Collapse the Folder and Its Subfolders | _ / Shift+Left | to do |
 | `refs.scroll_left` | refs | Scroll the Pane Left | Alt+Left | to do |
 | `refs.scroll_right` | refs | Scroll the Pane Right | Alt+Right | to do |
-| `log.toggle_file_mode` | log | Files: Path or Tree | m | to do |
+| `log.toggle_file_mode` | log | Files: Path or Tree | m | done |
 | `log.lfs_only` | log | Files: LFS Only | o | done |
 | `log.view_all_files` | log | Files: View All Files | a | to do |
 | `log.compare_selection` | log | Compare the Selected Rows | v | done |
@@ -209,25 +209,25 @@ A palette command that is the only twin of a key action shares that action's row
 | `diff.toggle_wrap` | diff | Toggle Word Wrap | w | done |
 | `diff.toggle_whitespace` | diff | Show or Hide Whitespace-Only Changes | s | done |
 | `diff.merge_editor` | diff | Open the Merge Editor (Conflicted File) | Shift+E | done |
-| `file_insight.close` | file_insight | Close the File View | q | to do |
-| `file_insight.edit` | file_insight | Edit in Working Directory | e | to do |
-| `file_insight.copy` | file_insight | Copy the Selection or Row | y / Ctrl+C | to do |
-| `file_insight.last_row` | file_insight | Jump to the Last Row | Shift+G | to do |
-| `file_insight.open_commit` | file_insight | Go to the Row's Commit | Enter | to do |
-| `history.show_in_log` | history | Show in the Log | Enter | to do |
-| `history.copy_sha` | history | Copy the commit SHA | y | to do |
-| `history.copy_summary` | history | Copy the Summary | Shift+Y | to do |
-| `history.show_diff` | history | Show the diff of This commit | d / Alt+1 | to do |
-| `history.open_file` | history | Open the File at This commit | o / Alt+2 | to do |
-| `history.blame` | history | Blame at This commit | b / Alt+3 | to do |
-| `history.compare_working_tree` | history | Compare with the Working Tree | c | to do |
-| `history.restore` | history | Restore This Version | Shift+R | to do |
-| `history.range_up` | history | Extend the Selection Up | Shift+Up | to do |
-| `history.range_down` | history | Extend the Selection Down | Shift+Down | to do |
-| `history.switch_focus` | history | Switch Between the List and the Diff | Tab | to do |
-| `history.widen_list` | history | Widen the List | Alt+Right | to do |
-| `history.narrow_list` | history | Narrow the List | Alt+Left | to do |
-| `history.reset_split` | history | Reset the List Width | Alt+0 | to do |
+| `file_insight.close` | file_insight | Close the File View | q | done |
+| `file_insight.edit` | file_insight | Edit in Working Directory | e | done |
+| `file_insight.copy` | file_insight | Copy the Selection or Row | y / Ctrl+C | done |
+| `file_insight.last_row` | file_insight | Jump to the Last Row | Shift+G | done |
+| `file_insight.open_commit` | file_insight | Go to the Row's Commit | Enter | done |
+| `history.show_in_log` | history | Show in the Log | Enter | done |
+| `history.copy_sha` | history | Copy the commit SHA | y | done |
+| `history.copy_summary` | history | Copy the Summary | Shift+Y | done |
+| `history.show_diff` | history | Show the diff of This commit | d / Alt+1 | done |
+| `history.open_file` | history | Open the File at This commit | o / Alt+2 | done |
+| `history.blame` | history | Blame at This commit | b / Alt+3 | done |
+| `history.compare_working_tree` | history | Compare with the Working Tree | c | done |
+| `history.restore` | history | Restore This Version | Shift+R | done |
+| `history.range_up` | history | Extend the Selection Up | Shift+Up | done |
+| `history.range_down` | history | Extend the Selection Down | Shift+Down | done |
+| `history.switch_focus` | history | Switch Between the List and the Diff | Tab | done |
+| `history.widen_list` | history | Widen the List | Alt+Right | done |
+| `history.narrow_list` | history | Narrow the List | Alt+Left | done |
+| `history.reset_split` | history | Reset the List Width | Alt+0 | done |
 | `commit_column.scroll_left` | commit_column | Scroll the Column Left | Shift+Left | to do |
 | `commit_column.scroll_right` | commit_column | Scroll the Column Right | Shift+Right | to do |
 | `commit_column.next_part` | commit_column | Size the Next Part | Tab | to do |
@@ -238,28 +238,28 @@ A palette command that is the only twin of a key action shares that action's row
 | `commit_column.reset_widths` | commit_column | Reset the Part Widths | 0 | to do |
 | `commit_column.fit` | commit_column | Fit the Part to Its Content | = | to do |
 | `commit_column.fit_all` | commit_column | Fit All Parts to Content | + | to do |
-| `file_insight.blame_card` | file_insight | Blame: Show or Hide the Detail Card | i | to do |
-| `file_insight.blame_next` | file_insight | Blame: Next Hunk | n | to do |
-| `file_insight.blame_prev` | file_insight | Blame: Previous Hunk | p | to do |
-| `file_insight.blame_next_same` | file_insight | Blame: Next Hunk of the Same Commit | Shift+N | to do |
-| `file_insight.blame_prev_same` | file_insight | Blame: Previous Hunk of the Same Commit | Shift+P | to do |
-| `file_insight.blame_goto` | file_insight | Blame: Go to Line | g | to do |
-| `file_insight.blame_copy_sha` | file_insight | Blame: Copy Commit SHA | Shift+Y | to do |
-| `file_insight.blame_diff` | file_insight | Blame: Show the Commit's Diff for This File | d | to do |
-| `file_insight.blame_parent` | file_insight | Blame: Blame at the Commit's Parent | b | to do |
-| `file_insight.blame_history` | file_insight | Blame: Open File History | Shift+H | to do |
-| `file_insight.blame_wider` | file_insight | Blame: Widen the Annotation Column | > | to do |
-| `file_insight.blame_narrower` | file_insight | Blame: Narrow the Annotation Column | < | to do |
-| `image.zoom_in` | image | Zoom the Image In | + / = | to do |
-| `image.zoom_out` | image | Zoom the Image Out | - | to do |
-| `image.fit` | image | Fit the Image to the View | 0 | to do |
-| `image.actual_size` | image | Show the Image at Actual Size | 1 | to do |
-| `image.flip_side` | image | Show the Other Side (Before / After) | Tab | to do |
-| `image.widen_before` | image | Widen the Before Pane | Alt+Right | to do |
-| `image.widen_after` | image | Widen the After Pane | Alt+Left | to do |
-| `image.reset_split` | image | Reset the Before / After Split | Alt+0 | to do |
-| `image.edit_in` | image | Open With... | Shift+O | to do |
-| `image.edit_default` | image | Open in the Default App | o | to do |
+| `file_insight.blame_card` | file_insight | Blame: Show or Hide the Detail Card | i | done |
+| `file_insight.blame_next` | file_insight | Blame: Next Hunk | n | done |
+| `file_insight.blame_prev` | file_insight | Blame: Previous Hunk | p | done |
+| `file_insight.blame_next_same` | file_insight | Blame: Next Hunk of the Same Commit | Shift+N | done |
+| `file_insight.blame_prev_same` | file_insight | Blame: Previous Hunk of the Same Commit | Shift+P | done |
+| `file_insight.blame_goto` | file_insight | Blame: Go to Line | g | done |
+| `file_insight.blame_copy_sha` | file_insight | Blame: Copy Commit SHA | Shift+Y | done |
+| `file_insight.blame_diff` | file_insight | Blame: Show the Commit's Diff for This File | d | done |
+| `file_insight.blame_parent` | file_insight | Blame: Blame at the Commit's Parent | b | done |
+| `file_insight.blame_history` | file_insight | Blame: Open File History | Shift+H | done |
+| `file_insight.blame_wider` | file_insight | Blame: Widen the Annotation Column | > | done |
+| `file_insight.blame_narrower` | file_insight | Blame: Narrow the Annotation Column | < | done |
+| `image.zoom_in` | image | Zoom the Image In | + / = | done |
+| `image.zoom_out` | image | Zoom the Image Out | - | done |
+| `image.fit` | image | Fit the Image to the View | 0 | done |
+| `image.actual_size` | image | Show the Image at Actual Size | 1 | done |
+| `image.flip_side` | image | Show the Other Side (Before / After) | Tab | done |
+| `image.widen_before` | image | Widen the Before Pane | Alt+Right | done |
+| `image.widen_after` | image | Widen the After Pane | Alt+Left | done |
+| `image.reset_split` | image | Reset the Before / After Split | Alt+0 | done |
+| `image.edit_in` | image | Open With... | Shift+O | done |
+| `image.edit_default` | image | Open in the Default App | o | done |
 | `editor.save` | editor | Save | Ctrl+S | done |
 | `editor.undo` | editor | Undo | Ctrl+Z | done |
 | `editor.redo` | editor | Redo | Ctrl+Y / Ctrl+Shift+Z | done |
@@ -525,7 +525,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.file_menu_treat_extension_text` | palette | Working Changes: Treat Selected File's Extension as Text... |  | done |
 | `palette.file_menu_stash_file` | palette | Working Changes: Stash Selected File |  | done |
 | `palette.file_menu_file_history` | palette | Working Changes: Selected File History |  | done |
-| `palette.file_menu_file_blame` | palette | Working Changes: Selected File Blame |  | to do |
+| `palette.file_menu_file_blame` | palette | Working Changes: Selected File Blame |  | done |
 | `palette.file_menu_external_diff` | palette | Working Changes: Open Selected File in External Diff Tool |  | to do |
 | `palette.file_menu_open_in_editor` | palette | Working Changes: Open Selected File in External Editor |  | done |
 | `palette.file_menu_open_in_default` | palette | Working Changes: Open Selected File in Default Program |  | done |
@@ -894,10 +894,10 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.commit_column_show_file` | palette | View: Commit Column: Show the File as It Was at the Selected Row |  | to do |
 | `palette.commit_column_show_blame` | palette | View: Commit Column: Blame the File at the Selected Row |  | to do |
 | `palette.editor_toggle_follow_selection` | palette | Editor: Toggle Follow Selection |  | done |
-| `palette.image_edit_in` | palette | Image: Edit In... | O | to do |
-| `palette.image_edit_default` | palette | Image: Edit in Default Editor | o | to do |
+| `palette.image_edit_in` | palette | Image: Edit In... | O | done |
+| `palette.image_edit_default` | palette | Image: Edit in Default Editor | o | done |
 | `palette.open_with` | palette | File: Open With... | O | to do |
-| `palette.open_with_default` | palette | File: Open in Default App | o | to do |
+| `palette.open_with_default` | palette | File: Open in Default App | o | done |
 | `palette.toggle_whitespace` | palette | Diff: Toggle Whitespace-Only Changes | s | done |
 | `palette.ai_generate_commit_message` | palette | AI: Generate Commit Message | Ctrl+G i | to do |
 | `palette.ai_generate_stash_message` | palette | AI: Generate Stash Message |  | to do |
@@ -910,9 +910,9 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.ai_compose_commits` | palette | AI: Compose Commits from Working Changes... | Ctrl+G C | to do |
 | `palette.stage_guard_show_in_file` | palette | Sensitive Files: Show in File | S | to do |
 | `palette.composer_move_file` | palette | Composer: Move File to Commit... | m | to do |
-| `palette.blame` | palette | Diff: Blame |  | to do |
-| `palette.history` | palette | Diff: File History |  | to do |
-| `palette.file_view` | palette | Diff: File View |  | to do |
+| `palette.blame` | palette | Diff: Blame |  | done |
+| `palette.history` | palette | Diff: File History |  | done |
+| `palette.file_view` | palette | Diff: File View |  | done |
 | `palette.edit_in_working_directory` | palette | File: Edit in Working Directory | e | done |
 | `palette.editor_menu_encoding` | palette | Editor: Change Encoding |  | done |
 | `palette.editor_menu_reopen` | palette | Editor: Reopen with Encoding |  | done |

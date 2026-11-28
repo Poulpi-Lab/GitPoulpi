@@ -20,6 +20,7 @@ mod board;
 mod commit;
 pub use commit::BannerButton;
 mod file_menu;
+mod file_views;
 mod hosting;
 mod issue_refs;
 mod ref_forms;
@@ -67,6 +68,10 @@ enum Center {
     Merge,
     /// The built-in text editor (`views.rs`).
     Editor,
+    /// The File History, the File View or Blame, and the image view (`file_views.rs`).
+    History,
+    Insight,
+    Image,
 }
 
 pub struct Workspace {
@@ -177,6 +182,9 @@ impl Workspace {
                 window,
                 |this, _, ev: &RightEvent, window, cx| match ev {
                     RightEvent::Open { files, ix, source } => {
+                        if this.open_image_diff(files, *ix, *source, window, cx) {
+                            return;
+                        }
                         this.item = None;
                         this.review = None;
                         this.diff
@@ -325,6 +333,13 @@ impl Workspace {
 
     /// Closes the file diff and returns to the Log.
     pub(crate) fn close_diff(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.center == Center::History {
+            // Esc in the File History's right half: the keyboard goes back to the list.
+            if let Some(h) = self.views.history.clone() {
+                h.update(cx, |h, cx| h.escape_from_right(window, cx));
+            }
+            return;
+        }
         if self.center == Center::Diff {
             self.center = Center::Log;
             self.log.read(cx).focus_handle(cx).focus(window, cx);
@@ -374,7 +389,9 @@ impl Workspace {
             .filter(|_| self.center == Center::Merge)
             .map(|m| m.read(cx));
         let editor_open = self.center == Center::Editor && self.views.editor.is_some();
-        let pane = if let Some(m) = merge.filter(|m| m.contains_focus(window, cx)) {
+        let pane = if let Some(ctx) = self.file_views_pane(window, cx) {
+            ctx
+        } else if let Some(m) = merge.filter(|m| m.contains_focus(window, cx)) {
             m.key_ctx()
         } else if editor_open
             && self
@@ -421,6 +438,10 @@ impl Workspace {
                 .current_file()
                 .is_some_and(|(p, _)| right.is_conflicted(&p)),
             merge: merge.map(|m| m.palette_facts()),
+            files: self.file_view_facts(cx),
+            commit_file_selected: right
+                .current_file()
+                .is_some_and(|(_, side)| side == crate::ref_target::FileSide::Commit),
             editor_open,
             operation: self.operation.as_ref().map(|o| {
                 use gitpoulpi_core::domain::OperationState as O;
@@ -558,9 +579,10 @@ impl Render for Workspace {
                 Some((view, _)) => view.clone().into_any_element(),
                 None => self.log.clone().into_any_element(),
             },
-            Center::Merge | Center::Editor => self
-                .view_element()
-                .unwrap_or_else(|| self.log.clone().into_any_element()),
+            Center::Merge | Center::Editor | Center::History | Center::Insight | Center::Image => {
+                self.view_element()
+                    .unwrap_or_else(|| self.log.clone().into_any_element())
+            }
         };
         let mut panes = h_resizable("gp-panes").with_state(&self.panes);
         if self.show_left {

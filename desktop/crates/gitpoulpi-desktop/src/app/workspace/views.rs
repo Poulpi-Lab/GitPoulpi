@@ -36,6 +36,10 @@ pub enum View {
 pub struct Views {
     pub merge: Option<Entity<MergePanel>>,
     pub editor: Option<Entity<EditorPanel>>,
+    /// The File History, the File View / Blame and the image view (`file_views.rs`).
+    pub history: Option<Entity<crate::panels::file_views::history::HistoryPanel>>,
+    pub insight: Option<Entity<crate::panels::file_views::insight::InsightPanel>>,
+    pub image: Option<Entity<crate::panels::file_views::image::ImagePanel>>,
     /// The file the daemon is reading for the merge view.
     opening: Option<PathBuf>,
     /// Picks and Output of files left with work in them, restored when the same stages are opened again.
@@ -44,7 +48,7 @@ pub struct Views {
     full_file: bool,
     /// What the open view replaced (the Log or a file diff): closing goes back to it.
     under: Option<Center>,
-    subs: Vec<Subscription>,
+    pub(super) subs: Vec<Subscription>,
 }
 
 impl Workspace {
@@ -84,7 +88,10 @@ impl Workspace {
 
     /// Which view is open, if any.
     pub fn view_open(&self) -> bool {
-        matches!(self.center, Center::Merge | Center::Editor)
+        matches!(
+            self.center,
+            Center::Merge | Center::Editor | Center::History | Center::Insight | Center::Image
+        )
     }
 
     pub fn merge_view(&self) -> Option<&Entity<MergePanel>> {
@@ -101,11 +108,14 @@ impl Workspace {
         match self.center {
             Center::Merge => self.views.merge.clone().map(|m| m.into_any_element()),
             Center::Editor => self.views.editor.clone().map(|e| e.into_any_element()),
+            Center::History => self.views.history.clone().map(|e| e.into_any_element()),
+            Center::Insight => self.views.insight.clone().map(|e| e.into_any_element()),
+            Center::Image => self.views.image.clone().map(|e| e.into_any_element()),
             _ => None,
         }
     }
 
-    fn enter(&mut self, center: Center) {
+    pub(super) fn enter(&mut self, center: Center) {
         if !self.view_open() {
             self.views.under = Some(self.center);
         }
@@ -119,6 +129,11 @@ impl Workspace {
             self.views.cache.forget(model);
         }
         self.views.editor = None;
+        if self.views.history.take().is_some() {
+            self.diff.update(cx, |d, cx| d.set_embedded(false, cx));
+        }
+        self.views.insight = None;
+        self.views.image = None;
         self.views.subs.clear();
         if self.view_open() {
             self.center = self.views.under.take().unwrap_or(Center::Log);

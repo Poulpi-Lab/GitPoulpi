@@ -1,0 +1,616 @@
+//! The File View and Blame: the file as it was at a revision (or on disk, for the working changes) with
+//! line numbers and syntax colours; in Blame an annotation column (author, age, summary of the commit
+//! that last touched the line) grouped per hunk, an age heat strip, and the detail card of a hunk.
+//!
+//! The reads are the link's `FileInsightRequest` (`Content` / `Blame`), answered through
+//! [`InsightPanel::offer`]; the hunks, heat and moves are [`super::blame::BlameState`].
+
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use gitpoulpi_app::palette::vocab::blame::BlameOp;
+use gitpoulpi_config::{BlameSide, MAX_BLAME_WIDTH, MIN_BLAME_WIDTH};
+use gitpoulpi_core::domain::{short, BlameContent, BlobContent, Oid};
+use gitpoulpi_i18n::msg::{blame_view as bv, file_view as fv};
+use gitpoulpi_link::{FileInsightKind, FileInsightOutcome, FileInsightPayload, FileInsightRequest};
+use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::{h_flex, scroll::Scrollbar, v_flex};
+use gpui_kit::{
+    div, list, px, AnyElement, AppContext as _, ClipboardItem, Context, Entity, EventEmitter,
+    FocusHandle, Focusable, InteractiveElement as _, IntoElement, KeyDownEvent, ListAlignment,
+    ListState, ParentElement as _, Pixels, Point, Render, Styled as _, Subscription, Window,
+};
+
+use super::blame::{BlameState, Hunk};
+use super::look::{char_width, now_secs, syntax_for, LINE_H};
+use super::{ViewEvent, INSIGHT_CONTEXT};
+use crate::daemon::Shared;
+use crate::panels::diff::syntax::Syntax;
+use crate::panels::log::menu::CommitMenu;
+use crate::panels::log::menu_items::{Item, Kind};
+use crate::theme::Skin;
+
+/// What file the view reads and at which revision.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Target {
+    pub path: PathBuf,
+    /// The revision (the zero oid while HEAD is unborn).
+    pub at: Oid,
+    /// The working changes' copy (the disk, or the index with `staged`) instead of a committed revision.
+    pub worktree: bool,
+    pub staged: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mode {
+    File,
+    Blame,
+}
+
+pub(super) enum Body {
+    Loading,
+    Notice(String),
+    Text(Arc<Vec<String>>),
+    Blame(BlameState),
+}
+
+pub struct InsightPanel {
+    pub(super) backend: Shared,
+    pub(super) target: Target,
+    pub(super) mode: Mode,
+    pub(super) body: Body,
+    /// The request whose answer this panel waits for.
+    pub(super) asked: Option<FileInsightRequest>,
+    pub(super) cursor: usize,
+    pub(super) list: ListState,
+    pub(super) syntax: Option<Arc<Syntax>>,
+    pub(super) focus: FocusHandle,
+    /// The detail card of the cursor line's hunk is shown.
+    pub(super) card: bool,
+    pub(super) goto: Option<Entity<InputState>>,
+    /// The annotation column's width in columns, and the side it is on.
+    pub(super) ann_cols: u16,
+    pub(super) ann_left: bool,
+    pub(super) menu: Option<Entity<CommitMenu>>,
+    pub(super) _menu_sub: Option<Subscription>,
+    /// Shown inside the File History: no close cross of its own.
+    pub(super) embedded: bool,
+    pub(super) _subs: Vec<Subscription>,
+}
+
+impl EventEmitter<ViewEvent> for InsightPanel {}
+
+impl InsightPanel {
+    pub fn new(
+        backend: Shared,
+        target: Target,
+        mode: Mode,
+        embedded: bool,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let ui = &crate::prefs::PrefsStore::get(cx).common().ui;
+        let (ann_cols, ann_left) = (ui.blame_width_clamped(), ui.blame_side == BlameSide::Left);
+        let mut this = Self {
+            backend,
+            target,
+            mode,
+            body: Body::Loading,
+            asked: None,
+            cursor: 0,
+            list: ListState::new(0, ListAlignment::Top, px(400.0)),
+            syntax: None,
+            focus: cx.focus_handle(),
+            card: false,
+            goto: None,
+            ann_cols,
+            ann_left,
+            menu: None,
+            _menu_sub: None,
+            embedded,
+            _subs: Vec::new(),
+        };
+        this.load(cx);
+        this
+    }
+
+    // -- reading ---------------------------------------------------------------------------------------
+
+    pub(super) fn request(&self) -> FileInsightRequest {
+        FileInsightRequest {
+            path: self.target.path.clone(),
+            at: self.target.at,
+            kind: match self.mode {
+                Mode::File => FileInsightKind::Content,
+                Mode::Blame => FileInsightKind::Blame,
+            },
+            worktree: self.target.worktree,
+            staged: self.target.staged,
+        }
+    }
+
+    pub(super) fn load(&mut self, cx: &mut Context<Self>) {
+        let request = self.request();
+        self.body = Body::Loading;
+        self.syntax = None;
+        self.cursor = 0;
+        self.list.reset(0);
+        self.asked = Some(request.clone());
+        self.backend.with_link(|l| l.request_file_insight(request));
+        cx.notify();
+    }
+
+    /// Reads another file or revision (the History's cursor moved, Blame at the parent).
+    pub fn retarget(&mut self, target: Target, mode: Mode, cx: &mut Context<Self>) {
+        if self.target == target && self.mode == mode {
+            return;
+        }
+        self.target = target;
+        self.mode = mode;
+        self.load(cx);
+    }
+
+    pub fn target(&self) -> &Target {
+        &self.target
+    }
+
+    pub fn mode(&self) -> Mode {
+        self.mode
+    }
+
+    /// Whether the Blame result (hunks to move between) is what is on show.
+    pub fn blame_shown(&self) -> bool {
+        matches!(self.body, Body::Blame(_))
+    }
+
+    /// Takes the answer to this panel's read; hands anything else back.
+    pub fn offer(
+        &mut self,
+        outcome: FileInsightOutcome,
+        cx: &mut Context<Self>,
+    ) -> Option<FileInsightOutcome> {
+        if self.asked.as_ref() != Some(&outcome.request) {
+            return Some(outcome);
+        }
+        self.asked = None;
+        self.cursor = 0;
+        let path = self.target.path.clone();
+        self.body = match outcome.result {
+            Err(e) => Body::Notice(e.to_string()),
+            Ok(FileInsightPayload::Notice(why)) => Body::Notice(why),
+            Ok(FileInsightPayload::Content(blob)) => match blob.content {
+                BlobContent::Text { lines, .. } => {
+                    self.syntax = syntax_for(&path, &lines);
+                    Body::Text(Arc::new(lines))
+                }
+                BlobContent::Binary => Body::Notice(fv::binary_show(blob.size)),
+                BlobContent::TooLarge => Body::Notice(fv::too_large(blob.size)),
+                BlobContent::LfsPointer(_) => Body::Notice(format!(
+                    "{} {}",
+                    fv::binary_show(blob.size),
+                    fv::LFS_PULL_HINT.get()
+                )),
+            },
+            Ok(FileInsightPayload::Blame(blame)) => match blame.content {
+                BlameContent::Lines(lines) => {
+                    let texts: Vec<String> = lines.iter().map(|l| l.content.clone()).collect();
+                    self.syntax = syntax_for(&path, &texts);
+                    Body::Blame(BlameState::new(lines))
+                }
+                BlameContent::Binary => Body::Notice(fv::binary_blame(blame.size)),
+                BlameContent::TooLarge => Body::Notice(fv::too_large_blame(blame.size)),
+                BlameContent::LfsPointer(_) => Body::Notice(fv::binary_blame(blame.size)),
+            },
+            Ok(_) => Body::Notice(String::new()),
+        };
+        self.list.reset(self.rows());
+        cx.notify();
+        None
+    }
+
+    // -- the lines -------------------------------------------------------------------------------------
+
+    pub fn rows(&self) -> usize {
+        match &self.body {
+            Body::Text(lines) => lines.len(),
+            Body::Blame(b) => b.lines.len(),
+            _ => 0,
+        }
+    }
+
+    pub fn cursor(&self) -> usize {
+        self.cursor
+    }
+
+    pub fn select(&mut self, line: usize, cx: &mut Context<Self>) {
+        let last = self.rows().saturating_sub(1);
+        self.cursor = line.min(last);
+        self.list.scroll_to_reveal_item(self.cursor);
+        cx.notify();
+    }
+
+    pub fn step(&mut self, delta: isize, cx: &mut Context<Self>) {
+        let next = (self.cursor as isize + delta).max(0) as usize;
+        self.select(next, cx);
+    }
+
+    /// The text of line `ix`.
+    pub(super) fn line_text(&self, ix: usize) -> Option<String> {
+        match &self.body {
+            Body::Text(lines) => lines.get(ix).cloned(),
+            Body::Blame(b) => b.lines.get(ix).map(|l| l.content.clone()),
+            _ => None,
+        }
+    }
+
+    pub fn last_row(&mut self, cx: &mut Context<Self>) {
+        self.select(self.rows().saturating_sub(1), cx);
+    }
+
+    /// Copies the cursor line.
+    pub fn copy_row(&mut self, cx: &mut Context<Self>) {
+        match self.line_text(self.cursor) {
+            Some(text) => {
+                cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
+                cx.emit(ViewEvent::Say(gitpoulpi_i18n::msg::input::copied(
+                    gitpoulpi_i18n::msg::diff_view::WHAT_LINE.get(),
+                    text.chars().take(60).collect::<String>(),
+                )));
+            }
+            None => cx.emit(ViewEvent::Say(fv::NO_TEXT_HERE.get().to_string())),
+        }
+    }
+
+    // -- blame operations --------------------------------------------------------------------------------
+
+    pub(super) fn blame(&self) -> Option<&BlameState> {
+        match &self.body {
+            Body::Blame(b) => Some(b),
+            _ => None,
+        }
+    }
+
+    pub(super) fn say(&self, text: impl Into<String>, cx: &mut Context<Self>) {
+        cx.emit(ViewEvent::Say(text.into()));
+    }
+
+    /// The commit a command on the cursor line acts on: the hunk's in Blame, the file's own in the File
+    /// View. `None` (and the reason said) when the lines are not committed.
+    pub(super) fn commit_here(&self, cx: &mut Context<Self>) -> Option<Oid> {
+        let commit = match self.blame() {
+            Some(b) => b.commit_at(self.cursor),
+            None if !self.target.worktree && self.target.at != Oid([0; 20]) => Some(self.target.at),
+            None => None,
+        };
+        if commit.is_none() {
+            self.say(bv::NOT_COMMITTED_YET.get(), cx);
+        }
+        commit
+    }
+
+    /// Edit the working copy in the built-in editor.
+    pub fn edit(&mut self, cx: &mut Context<Self>) {
+        cx.emit(ViewEvent::Edit(self.target.path.clone()));
+    }
+
+    /// Runs one of the Blame view's commands (also the card's and the menu's rows).
+    pub fn run_blame(&mut self, op: BlameOp, window: &mut Window, cx: &mut Context<Self>) {
+        // Go to the commit also works in the File View: it is the file's own revision.
+        if op == BlameOp::ShowInLog {
+            if let Some(c) = self.commit_here(cx) {
+                cx.emit(ViewEvent::ShowInLog(c));
+            }
+            return;
+        }
+        let Some(blame) = self.blame() else {
+            return self.say(bv::WHY_NO_BLAME.get(), cx);
+        };
+        match op {
+            BlameOp::ShowInLog => {
+                if let Some(c) = self.commit_here(cx) {
+                    cx.emit(ViewEvent::ShowInLog(c));
+                }
+            }
+            BlameOp::CopySha => {
+                if let Some(c) = self.commit_here(cx) {
+                    cx.write_to_clipboard(ClipboardItem::new_string(c.to_hex()));
+                    self.say(
+                        gitpoulpi_i18n::msg::input::copied(bv::WHAT_SHA.get(), short(c)),
+                        cx,
+                    );
+                }
+            }
+            BlameOp::ShowDiff => {
+                if let Some(c) = self.commit_here(cx) {
+                    let path = blame
+                        .lines
+                        .get(self.cursor)
+                        .map(|l| l.orig_path.clone())
+                        .filter(|p| !p.as_os_str().is_empty())
+                        .unwrap_or_else(|| self.target.path.clone());
+                    cx.emit(ViewEvent::ShowDiff { commit: c, path });
+                }
+            }
+            BlameOp::BlameParent => match blame.parent_target(self.cursor) {
+                Ok((at, path)) => {
+                    self.card = false;
+                    let target = Target {
+                        at,
+                        path,
+                        worktree: false,
+                        staged: false,
+                    };
+                    self.retarget(target, Mode::Blame, cx);
+                }
+                Err(why) => self.say(why.get(), cx),
+            },
+            BlameOp::OpenHistory => cx.emit(ViewEvent::OpenHistory {
+                path: self.target.path.clone(),
+                at: self.target.at,
+            }),
+            BlameOp::ToggleCard => {
+                self.card = !self.card;
+                cx.notify();
+            }
+            BlameOp::NextHunk | BlameOp::PrevHunk | BlameOp::NextSame | BlameOp::PrevSame => {
+                match blame.step(op, self.cursor) {
+                    Ok(line) => self.select(line, cx),
+                    Err(why) => self.say(why.get(), cx),
+                }
+            }
+            BlameOp::Goto => self.open_goto(window, cx),
+            BlameOp::Wider => self.widen(4, cx),
+            BlameOp::Narrower => self.widen(-4, cx),
+        }
+    }
+
+    pub(super) fn widen(&mut self, by: i32, cx: &mut Context<Self>) {
+        self.ann_cols = (i32::from(self.ann_cols) + by)
+            .clamp(i32::from(MIN_BLAME_WIDTH), i32::from(MAX_BLAME_WIDTH))
+            as u16;
+        cx.notify();
+    }
+
+    pub(super) fn open_goto(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let input = cx.new(|cx| InputState::new(window, cx).placeholder(bv::GOTO_PROMPT.get()));
+        self._subs.push(cx.subscribe_in(
+            &input,
+            window,
+            |this: &mut Self, input, ev: &InputEvent, window, cx| {
+                if let InputEvent::PressEnter { .. } = ev {
+                    let line = input.read(cx).value().trim().parse::<usize>().ok();
+                    this.close_goto(window, cx);
+                    if let Some(n) = line.filter(|n| *n > 0) {
+                        this.select(n - 1, cx);
+                    }
+                }
+            },
+        ));
+        input.read(cx).focus_handle(cx).focus(window, cx);
+        self.goto = Some(input);
+        cx.notify();
+    }
+
+    /// Puts `text` in the Go to line field (the prompt must be open).
+    pub fn goto_set(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(input) = self.goto.clone() {
+            input.update(cx, |i, cx| i.set_value(text.to_string(), window, cx));
+        }
+    }
+
+    pub(super) fn close_goto(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.goto = None;
+        self.focus.focus(window, cx);
+        cx.notify();
+    }
+
+    // -- keys ------------------------------------------------------------------------------------------
+
+    pub fn focus_handle_of(&self) -> &FocusHandle {
+        &self.focus
+    }
+
+    pub fn contains_focus(&self, window: &Window, cx: &gpui_kit::App) -> bool {
+        self.focus.contains_focused(window, cx)
+            || self
+                .goto
+                .as_ref()
+                .is_some_and(|g| g.read(cx).focus_handle(cx).contains_focused(window, cx))
+    }
+
+    /// Esc: closes the prompt, the card, then the view.
+    pub fn escape(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.goto.is_some() {
+            return self.close_goto(window, cx);
+        }
+        if self.card {
+            self.card = false;
+            return cx.notify();
+        }
+        if !self.embedded {
+            cx.emit(ViewEvent::Close);
+        }
+    }
+
+    pub(super) fn on_key(
+        &mut self,
+        ev: &KeyDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let ks = &ev.keystroke;
+        if ks.modifiers.control || ks.modifiers.alt || ks.modifiers.platform {
+            return;
+        }
+        let page = (self.list.viewport_bounds().size.height.as_f32() / LINE_H) as isize;
+        match ks.key.as_str() {
+            "up" | "k" => self.step(-1, cx),
+            "down" | "j" => self.step(1, cx),
+            "pageup" => self.step(-page.max(1), cx),
+            "pagedown" => self.step(page.max(1), cx),
+            "home" => self.select(0, cx),
+            "end" => self.last_row(cx),
+            "escape" => self.escape(window, cx),
+            _ => return,
+        }
+        cx.stop_propagation();
+    }
+
+    // -- the menu --------------------------------------------------------------------------------------
+
+    pub fn open_menu(
+        &mut self,
+        line: usize,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.select(line, cx);
+        let Some(hunk) = self.blame().and_then(|b| b.hunk_at(line)).cloned() else {
+            return;
+        };
+        if hunk.uncommitted {
+            return self.say(bv::NOT_COMMITTED_YET.get(), cx);
+        }
+        let items = BlameOp::POPUP
+            .iter()
+            .map(|op| Item {
+                label: op.popup_label().get().to_string(),
+                kind: Kind::Run(crate::commands::Command::Action(op.action())),
+                danger: false,
+                disabled: None,
+                shortcut: String::new(),
+            })
+            .collect();
+        let title = format!("{} {}", short(hunk.commit), self.summary_of(&hunk));
+        let back_to = self.focus.clone();
+        let menu = cx.new(|cx| CommitMenu::new(title, items, at, back_to, window, cx));
+        self._menu_sub = Some(cx.subscribe(
+            &menu,
+            |this, _, _: &crate::panels::log::menu::Closed, cx| {
+                this.menu = None;
+                this._menu_sub = None;
+                cx.notify();
+            },
+        ));
+        self.menu = Some(menu);
+        cx.notify();
+    }
+
+    pub(super) fn summary_of(&self, hunk: &Hunk) -> String {
+        self.blame()
+            .and_then(|b| b.lines.get(hunk.start))
+            .map(|l| l.summary.clone())
+            .unwrap_or_default()
+    }
+
+    /// The blame result on show: hunks, heat, colours.
+    pub fn blame_state(&self) -> Option<&BlameState> {
+        self.blame()
+    }
+
+    /// The open menu, for tests.
+    pub fn menu(&self) -> Option<&Entity<CommitMenu>> {
+        self.menu.as_ref()
+    }
+
+    pub fn card_open(&self) -> bool {
+        self.card
+    }
+
+    pub fn goto_open(&self) -> bool {
+        self.goto.is_some()
+    }
+
+    pub fn annotation_cols(&self) -> u16 {
+        self.ann_cols
+    }
+
+    /// The file's title: `File View - path @ rev`.
+    pub(super) fn title(&self) -> String {
+        let what = match self.mode {
+            Mode::File => fv::TITLE_CONTENT.get(),
+            Mode::Blame => fv::TITLE_BLAME.get(),
+        };
+        let rev = if self.target.worktree {
+            if self.target.staged {
+                fv::WIP_STAGED.get().to_string()
+            } else {
+                fv::WIP.get().to_string()
+            }
+        } else {
+            short(self.target.at)
+        };
+        format!("{what} - {} @ {rev}", self.target.path.display())
+    }
+}
+
+impl Focusable for InsightPanel {
+    fn focus_handle(&self, _: &gpui_kit::App) -> FocusHandle {
+        self.focus.clone()
+    }
+}
+
+use super::insight_paint::{notice, Rows};
+
+impl Render for InsightPanel {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let skin = cx.global::<Skin>().clone();
+        let cw = char_width(window);
+        let body: AnyElement = match &self.body {
+            Body::Loading => notice(&skin, fv::READING.get().to_string()),
+            Body::Notice(text) => notice(&skin, text.clone()),
+            Body::Text(_) | Body::Blame(_) => {
+                let lines = match &self.body {
+                    Body::Text(l) => l.clone(),
+                    Body::Blame(b) => Arc::new(b.lines.iter().map(|l| l.content.clone()).collect()),
+                    _ => Arc::default(),
+                };
+                let rows = Rows {
+                    lines,
+                    blame: self.blame().cloned(),
+                    syntax: self.syntax.clone(),
+                    skin: skin.clone(),
+                    cw,
+                    cursor: self.cursor,
+                    ann_px: self.ann_cols as f32 * cw,
+                    ann_left: self.ann_left,
+                    digits: self.rows().to_string().len(),
+                    now: now_secs(),
+                    me: cx.weak_entity(),
+                };
+                let items = list(self.list.clone(), move |ix, _w, cx| rows.row(ix, cx)).size_full();
+                div()
+                    .relative()
+                    .flex_1()
+                    .min_h_0()
+                    .child(items)
+                    .child(Scrollbar::vertical(&self.list))
+                    .children(self.card_view(&skin, cx))
+                    .into_any_element()
+            }
+        };
+        v_flex()
+            .id("file-insight")
+            .size_full()
+            .key_context(INSIGHT_CONTEXT)
+            .track_focus(&self.focus)
+            .on_key_down(
+                cx.listener(|this, ev: &KeyDownEvent, window, cx| this.on_key(ev, window, cx)),
+            )
+            .child(self.header(&skin, cx))
+            .children(self.goto.as_ref().map(|g| {
+                h_flex()
+                    .flex_none()
+                    .px(px(8.0))
+                    .py(px(3.0))
+                    .gap(px(8.0))
+                    .items_center()
+                    .border_b_1()
+                    .border_color(skin.border)
+                    .child(div().text_sm().child(bv::GOTO_PROMPT.get()))
+                    .child(div().w(px(120.0)).child(Input::new(g)))
+            }))
+            .child(body)
+            .children(self.menu.clone())
+    }
+}

@@ -108,6 +108,74 @@ id = "editor.undo"
 status = "done"
 
 [[action]]
+id = "file_insight.blame_card"
+status = "done"
+
+[[action]]
+id = "file_insight.blame_copy_sha"
+status = "done"
+
+[[action]]
+id = "file_insight.blame_diff"
+status = "done"
+
+[[action]]
+id = "file_insight.blame_goto"
+status = "done"
+
+[[action]]
+id = "file_insight.blame_history"
+status = "done"
+
+[[action]]
+id = "file_insight.blame_narrower"
+status = "done"
+
+[[action]]
+id = "file_insight.blame_next"
+status = "done"
+
+[[action]]
+id = "file_insight.blame_next_same"
+status = "done"
+
+[[action]]
+id = "file_insight.blame_parent"
+status = "done"
+
+[[action]]
+id = "file_insight.blame_prev"
+status = "done"
+
+[[action]]
+id = "file_insight.blame_prev_same"
+status = "done"
+
+[[action]]
+id = "file_insight.blame_wider"
+status = "done"
+
+[[action]]
+id = "file_insight.close"
+status = "done"
+
+[[action]]
+id = "file_insight.copy"
+status = "done"
+
+[[action]]
+id = "file_insight.edit"
+status = "done"
+
+[[action]]
+id = "file_insight.last_row"
+status = "done"
+
+[[action]]
+id = "file_insight.open_commit"
+status = "done"
+
+[[action]]
 id = "git_prefix.cherry_pick"
 status = "done"
 
@@ -319,6 +387,62 @@ id = "global.undo_offer"
 status = "done"
 
 [[action]]
+id = "history.blame"
+status = "done"
+
+[[action]]
+id = "history.compare_working_tree"
+status = "done"
+
+[[action]]
+id = "history.copy_sha"
+status = "done"
+
+[[action]]
+id = "history.copy_summary"
+status = "done"
+
+[[action]]
+id = "history.narrow_list"
+status = "done"
+
+[[action]]
+id = "history.open_file"
+status = "done"
+
+[[action]]
+id = "history.range_down"
+status = "done"
+
+[[action]]
+id = "history.range_up"
+status = "done"
+
+[[action]]
+id = "history.reset_split"
+status = "done"
+
+[[action]]
+id = "history.restore"
+status = "done"
+
+[[action]]
+id = "history.show_diff"
+status = "done"
+
+[[action]]
+id = "history.show_in_log"
+status = "done"
+
+[[action]]
+id = "history.switch_focus"
+status = "done"
+
+[[action]]
+id = "history.widen_list"
+status = "done"
+
+[[action]]
 id = "home.browse"
 status = "done"
 
@@ -359,6 +483,46 @@ id = "home.search"
 status = "done"
 
 [[action]]
+id = "image.actual_size"
+status = "done"
+
+[[action]]
+id = "image.edit_default"
+status = "done"
+
+[[action]]
+id = "image.edit_in"
+status = "done"
+
+[[action]]
+id = "image.fit"
+status = "done"
+
+[[action]]
+id = "image.flip_side"
+status = "done"
+
+[[action]]
+id = "image.reset_split"
+status = "done"
+
+[[action]]
+id = "image.widen_after"
+status = "done"
+
+[[action]]
+id = "image.widen_before"
+status = "done"
+
+[[action]]
+id = "image.zoom_in"
+status = "done"
+
+[[action]]
+id = "image.zoom_out"
+status = "done"
+
+[[action]]
 id = "log.compare_next"
 status = "done"
 
@@ -372,6 +536,10 @@ status = "done"
 
 [[action]]
 id = "log.lfs_only"
+status = "done"
+
+[[action]]
+id = "log.toggle_file_mode"
 status = "done"
 
 [[action]]
@@ -697,6 +865,10 @@ id = "palette.annotate_selected_tag"
 status = "done"
 
 [[action]]
+id = "palette.blame"
+status = "done"
+
+[[action]]
 id = "palette.board_clear_filters"
 status = "done"
 
@@ -958,6 +1130,10 @@ id = "palette.file_menu_edit_file"
 status = "done"
 
 [[action]]
+id = "palette.file_menu_file_blame"
+status = "done"
+
+[[action]]
 id = "palette.file_menu_file_history"
 status = "done"
 
@@ -1002,6 +1178,10 @@ id = "palette.file_menu_treat_file_text"
 status = "done"
 
 [[action]]
+id = "palette.file_view"
+status = "done"
+
+[[action]]
 id = "palette.files_clear_selection"
 status = "done"
 
@@ -1035,6 +1215,10 @@ status = "done"
 
 [[action]]
 id = "palette.focus_status_section_unstaged"
+status = "done"
+
+[[action]]
+id = "palette.history"
 status = "done"
 
 [[action]]
@@ -1171,6 +1355,14 @@ status = "done"
 
 [[action]]
 id = "palette.hosting_use_profile"
+status = "done"
+
+[[action]]
+id = "palette.image_edit_default"
+status = "done"
+
+[[action]]
+id = "palette.image_edit_in"
 status = "done"
 
 [[action]]
@@ -1424,6 +1616,10 @@ status = "done"
 
 [[action]]
 id = "palette.open_new_menu"
+status = "done"
+
+[[action]]
+id = "palette.open_with_default"
 status = "done"
 
 [[action]]

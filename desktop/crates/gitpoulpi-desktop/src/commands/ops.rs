@@ -90,6 +90,8 @@ pub enum Op {
     Settings(super::settings_ops::SettingsOp),
     /// The review of a request (`review_ops.rs`).
     Review(super::review_ops::ReviewOp),
+    /// The File History, File View, Blame and image view (`view_ops.rs`).
+    Views(super::view_ops::ViewOp),
 }
 
 /// What the working-changes pane does (its lists and the commit form).
@@ -179,7 +181,7 @@ pub fn op_for_action(action: Action) -> Option<Op> {
         A::GitDiscardAll => Op::Status(StatusOp::DiscardAll),
         A::GitCommitNow | A::GitCompose => Op::Status(StatusOp::CommitNow),
         A::StatusCompose => Op::Status(StatusOp::FocusMessage),
-        A::StatusToggleFileMode => Op::Status(StatusOp::TogglePathTree),
+        A::StatusToggleFileMode | A::LogToggleFileMode => Op::Status(StatusOp::TogglePathTree),
         A::StatusAmend => Op::Status(StatusOp::ToggleAmend),
         A::StatusSkipHooks => Op::Status(StatusOp::ToggleSkipHooks),
         A::StatusStageToggle => Op::Status(StatusOp::ToggleStage),
@@ -210,6 +212,7 @@ pub fn op_for_action(action: Action) -> Option<Op> {
                 .or_else(|| super::radar_ops::for_action(action).map(Op::Radar))
                 .or_else(|| super::settings_ops::for_action(action).map(Op::Settings))
                 .or_else(|| super::review_ops::for_action(action).map(Op::Review))
+                .or_else(|| super::view_ops::for_action(action).map(Op::Views))
         }
     })
 }
@@ -287,6 +290,7 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
                 .or_else(|| super::radar_ops::for_palette(command).map(Op::Radar))
                 .or_else(|| super::settings_ops::for_palette(command).map(Op::Settings))
                 .or_else(|| super::review_ops::for_palette(command).map(Op::Review))
+                .or_else(|| super::view_ops::for_palette(command).map(Op::Views))
         }
     })
 }

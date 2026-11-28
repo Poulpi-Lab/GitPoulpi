@@ -18,6 +18,7 @@
 //! | `repo_ops` | the worktree, submodule, remote and LFS ops; `file_ops` the file menu's ops and the programs they start |
 //! | `hosting_ops` | the hosting commands: the PULL REQUESTS and ISSUES sections, their choosers, the create forms and the conversation view |
 //! | `tab_ops`  | the tab, Home and "open a repository" commands: new, close, next, previous, move, pick, Browse, Clone, Init, the Home list |
+//! | `settings_ops` | the Settings commands: open, search, the pages, the generated `Settings: ...` rows |
 //! | `status`   | the one-line message shown in the status line |
 
 pub mod activity_ops;
@@ -33,6 +34,7 @@ pub mod palette;
 pub mod picker;
 pub mod refs_ops;
 pub mod repo_ops;
+pub mod settings_ops;
 pub mod staging;
 pub mod status;
 pub mod tab_ops;

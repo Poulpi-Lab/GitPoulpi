@@ -1,0 +1,348 @@
+//! The Settings screen through the real window: opening it, the pages and rows of the shared model,
+//! where each write lands (`desktop.toml` for a per-interface key, `config.toml` for a common one,
+//! `tui.toml` never), the questions, the limits, the search, the keys, the palette's `Settings: ...`
+//! rows and the Keybindings page.
+//!
+//! The keymap and the language are process-wide, so this binary holds one test.
+
+use std::path::Path;
+
+use gitpoulpi_app::keymap::{self, Action};
+use gitpoulpi_app::palette::{PaletteCommand, SettingOp};
+use gitpoulpi_app::settings::{palette_rows, Page};
+use gitpoulpi_config::{Config, ConfigPaths, DesktopConfig};
+use gitpoulpi_desktop::app::{self, Overrides, Workspace};
+use gitpoulpi_desktop::commands::catalog::Command;
+use gitpoulpi_desktop::commands::{self, status};
+use gitpoulpi_desktop::daemon::Backend;
+use gitpoulpi_desktop::form_dialog;
+use gitpoulpi_desktop::prefs::PrefsStore;
+use gitpoulpi_desktop::settings::edit::Edit;
+use gitpoulpi_desktop::settings::{self, SettingsView, Vis};
+use gitpoulpi_testkit::{isolate_process_env, FixtureRepoBuilder};
+use gpui_kit::component::WindowExt as _;
+use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, Keystroke, TestAppContext};
+
+fn press(cx: &mut TestAppContext, window: AnyWindowHandle, keys: &'static str) {
+    for key in keys.split(' ') {
+        cx.update_window(window, |_, w, cx| {
+            w.dispatch_keystroke(Keystroke::parse(key).unwrap(), cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    }
+}
+
+fn dialog_open(cx: &mut TestAppContext, window: AnyWindowHandle) -> bool {
+    cx.update_window(window, |_, w, cx| w.has_active_dialog(cx))
+        .unwrap()
+}
+
+fn view(cx: &mut TestAppContext) -> Entity<SettingsView> {
+    cx.update(|cx| settings::current(cx))
+        .expect("Settings is open")
+}
+
+/// Runs `f` on the open Settings view with the window.
+fn on_view<R>(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    f: impl FnOnce(&mut SettingsView, &mut gpui_kit::Window, &mut gpui_kit::Context<SettingsView>) -> R,
+) -> R {
+    let v = view(cx);
+    let out = cx
+        .update_window(window, |_, w, cx| v.update(cx, |v, cx| f(v, w, cx)))
+        .unwrap();
+    cx.run_until_parked();
+    out
+}
+
+fn edit(cx: &mut TestAppContext, window: AnyWindowHandle, key: &str, edit: Edit) {
+    on_view(cx, window, |v, w, cx| v.edit(key, edit, w, cx));
+}
+
+fn message(cx: &mut TestAppContext, window: AnyWindowHandle) -> Option<String> {
+    on_view(cx, window, |v, _, _| v.message().map(|m| m.text.clone()))
+}
+
+fn read(path: &Path) -> String {
+    std::fs::read_to_string(path).unwrap_or_default()
+}
+
+#[gpui_kit::test]
+fn settings_open_edit_and_write_where_the_model_says(cx: &mut TestAppContext) {
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .build();
+    let dir = tempfile::tempdir().unwrap();
+    let paths = ConfigPaths::for_dir(dir.path());
+    let backend = Backend::start(repo.root()).unwrap();
+    cx.executor().allow_parking();
+    cx.update(|cx| app::init(cx, Some(paths.clone()), &Overrides::default()).unwrap());
+    let (window, _ws): (AnyWindowHandle, Entity<Workspace>) =
+        cx.update(|cx| app::open_main_window(backend, cx).unwrap());
+    cx.run_until_parked();
+
+    // ---- Ctrl+, opens Settings on the first page; Escape closes it.
+    assert!(!dialog_open(cx, window));
+    press(cx, window, "ctrl-,");
+    assert!(dialog_open(cx, window), "Ctrl+, opens Settings");
+    let pages = on_view(cx, window, |v, _, _| v.pages());
+    for page in [
+        Page::General,
+        Page::Appearance,
+        Page::DiffEditor,
+        Page::Keybindings,
+    ] {
+        assert!(pages.contains(&page), "{page:?} is listed");
+    }
+    assert_eq!(on_view(cx, window, |v, _, _| v.page()), Page::General);
+    press(cx, window, "escape");
+    assert!(!dialog_open(cx, window), "Escape closes it");
+
+    // The palette opens it too, with the search field ready.
+    cx.update_window(window, |_, w, cx| {
+        commands::run_id("palette.search_settings", w, cx)
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert!(dialog_open(cx, window));
+    assert!(
+        on_view(cx, window, |v, w, cx| v.search_focus(cx).is_focused(w)),
+        "the search field has the keyboard"
+    );
+
+    // ---- A per-interface key goes to desktop.toml, never to config.toml or tui.toml.
+    edit(cx, window, "desktop.ui.minimap", Edit::Toggle(true));
+    assert_eq!(message(cx, window), None);
+    assert_eq!(
+        DesktopConfig::load(&paths)
+            .unwrap()
+            .get("ui.minimap")
+            .unwrap(),
+        serde_json::json!(true)
+    );
+    assert!(!read(&paths.config_file()).contains("minimap"));
+    assert!(!paths.tui_file().exists(), "tui.toml is never created");
+    assert!(
+        cx.update(|cx| PrefsStore::get(cx).desktop().get("ui.minimap").unwrap()) == true,
+        "the window holds what it wrote"
+    );
+
+    // ---- A common key goes to config.toml, and not to desktop.toml.
+    let desktop_before = read(&paths.desktop_file());
+    edit(
+        cx,
+        window,
+        "general.default_branch_name",
+        Edit::Text("trunk".into()),
+    );
+    assert_eq!(message(cx, window), None);
+    assert_eq!(
+        Config::load(&paths.config_file())
+            .unwrap()
+            .general
+            .default_branch_name,
+        "trunk"
+    );
+    assert_eq!(read(&paths.desktop_file()), desktop_before);
+    assert!(!paths.tui_file().exists());
+
+    // ---- A refused value says why and writes nothing.
+    let before = read(&paths.config_file());
+    edit(
+        cx,
+        window,
+        "general.max_commits_in_graph",
+        Edit::Text("lots".into()),
+    );
+    let why = message(cx, window).expect("a reason");
+    assert!(why.contains("whole number"), "{why}");
+    edit(
+        cx,
+        window,
+        "general.max_commits_in_graph",
+        Edit::Text("-5".into()),
+    );
+    assert!(message(cx, window).is_some(), "out of range");
+    assert_eq!(read(&paths.config_file()), before);
+
+    // ---- A quantity writes its total and its unit.
+    edit(cx, window, "log.retention_days", Edit::Text("3".into()));
+    assert_eq!(message(cx, window), None);
+    // The unit in force is weeks: 3 of them are stored as 21 days.
+    assert_eq!(
+        Config::load(&paths.config_file())
+            .unwrap()
+            .log
+            .retention_days,
+        21
+    );
+
+    // ---- Turning Undo off asks first: Cancel leaves it, the destructive answer writes it.
+    edit(cx, window, "general.undo_enabled", Edit::Toggle(false));
+    assert!(
+        Config::load(&paths.config_file())
+            .unwrap()
+            .general
+            .undo_enabled,
+        "nothing is written before the answer"
+    );
+    press(cx, window, "1");
+    assert!(
+        Config::load(&paths.config_file())
+            .unwrap()
+            .general
+            .undo_enabled
+    );
+    assert!(dialog_open(cx, window), "Settings is still open under it");
+    edit(cx, window, "general.undo_enabled", Edit::Toggle(false));
+    press(cx, window, "2");
+    assert!(
+        !Config::load(&paths.config_file())
+            .unwrap()
+            .general
+            .undo_enabled
+    );
+
+    // ---- The search finds a row on any page and selects it.
+    on_view(cx, window, |v, w, cx| v.set_query("minimap", w, cx));
+    assert_eq!(
+        on_view(cx, window, |v, _, _| v.selected_key()),
+        Some("desktop.ui.minimap".to_string())
+    );
+    assert!(on_view(cx, window, |v, _, _| v
+        .visible()
+        .iter()
+        .any(|l| matches!(l, Vis::Tag(Page::DiffEditor)))));
+    on_view(cx, window, |v, w, cx| v.set_query("", w, cx));
+
+    // ---- The keys: Alt+Right goes to the next page, Down moves, Space flips a switch.
+    on_view(cx, window, |v, w, cx| v.set_page(Page::General, w, cx));
+    press(cx, window, "alt-right");
+    assert_eq!(on_view(cx, window, |v, _, _| v.page()), pages[1]);
+    press(cx, window, "alt-left");
+    assert_eq!(on_view(cx, window, |v, _, _| v.page()), Page::General);
+    on_view(cx, window, |v, w, cx| {
+        v.set_page(Page::DiffEditor, w, cx);
+        v.select_key("desktop.ui.diff_word_wrap", w, cx);
+    });
+    let wrap = |_cx: &mut TestAppContext| {
+        DesktopConfig::load(&paths)
+            .unwrap()
+            .get("ui.diff_word_wrap")
+            .unwrap()
+    };
+    let was = wrap(cx);
+    press(cx, window, "space");
+    assert_ne!(wrap(cx), was, "Space flips the selected switch");
+    let at = on_view(cx, window, |v, _, _| v.selected_key());
+    press(cx, window, "down");
+    assert_ne!(on_view(cx, window, |v, _, _| v.selected_key()), at);
+    press(cx, window, "ctrl-f");
+    assert!(on_view(cx, window, |v, w, cx| v
+        .search_focus(cx)
+        .is_focused(w)));
+    // Down leaves the search field and keeps the row.
+    let at = on_view(cx, window, |v, _, _| v.selected_key());
+    press(cx, window, "down");
+    assert!(!on_view(cx, window, |v, w, cx| v
+        .search_focus(cx)
+        .is_focused(w)));
+    assert_eq!(on_view(cx, window, |v, _, _| v.selected_key()), at);
+
+    // ---- The palette's `Settings: ...` rows: a switch flips without opening anything new.
+    let toggle = palette_rows::entries()
+        .iter()
+        .find_map(|e| match e.command {
+            PaletteCommand::Setting(op @ SettingOp::Toggle(_))
+                if palette_rows::row_of(op).is_some_and(|r| r.key == "ui.minimap") =>
+            {
+                Some(op)
+            }
+            _ => None,
+        })
+        .expect("the minimap row");
+    let minimap = |_cx: &mut TestAppContext| {
+        DesktopConfig::load(&paths)
+            .unwrap()
+            .get("ui.minimap")
+            .unwrap()
+    };
+    assert_eq!(minimap(cx), serde_json::json!(true));
+    cx.update_window(window, |_, w, cx| {
+        commands::run(Command::Palette(PaletteCommand::Setting(toggle)), w, cx)
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert_eq!(minimap(cx), serde_json::json!(false));
+    assert!(
+        cx.update(|cx| status::current(cx)).is_some(),
+        "the status line says what changed"
+    );
+
+    // ---- Keybindings: a binding is edited through the shared conflict analysis, written to desktop.toml.
+    on_view(cx, window, |v, w, cx| v.set_page(Page::Keybindings, w, cx));
+    let palette_row = on_view(cx, window, |v, _, _| {
+        v.bindings().iter().position(|b| b.id == "global.palette")
+    })
+    .expect("the palette shortcut is listed");
+    let ix = on_view(cx, window, |v, _, _| {
+        v.visible()
+            .iter()
+            .position(|l| *l == Vis::Binding(palette_row))
+            .unwrap()
+    });
+    on_view(cx, window, |v, _, cx| v.select(ix, cx));
+    press(cx, window, "enter");
+    let form = cx
+        .update(|cx| form_dialog::current(cx))
+        .expect("the rebind form is open");
+    // A fixed key is refused with the shared reason.
+    cx.update_window(window, |_, w, cx| {
+        form.update(cx, |f, cx| f.set_text(0, "Up", w, cx));
+    })
+    .unwrap();
+    cx.run_until_parked();
+    cx.update_window(window, |_, w, cx| form.update(cx, |f, cx| f.submit(w, cx)))
+        .unwrap();
+    cx.run_until_parked();
+    assert!(
+        form.read_with(cx, |f, _| f.error().is_some()),
+        "Up is refused"
+    );
+    cx.update_window(window, |_, w, cx| {
+        form.update(cx, |f, cx| f.set_text(0, "Ctrl+K", w, cx));
+    })
+    .unwrap();
+    cx.run_until_parked();
+    cx.update_window(window, |_, w, cx| form.update(cx, |f, cx| f.submit(w, cx)))
+        .unwrap();
+    cx.run_until_parked();
+    assert!(
+        read(&paths.desktop_file()).contains("Ctrl+K"),
+        "{}",
+        read(&paths.desktop_file())
+    );
+    assert!(!read(&paths.config_file()).contains("Ctrl+K"));
+    assert!(!paths.tui_file().exists());
+    let km = keymap::current();
+    assert_eq!(
+        km.shown(Action::GlobalPalette),
+        "Ctrl+K",
+        "the keymap follows at once"
+    );
+    // Delete puts the shipped key back.
+    on_view(cx, window, |v, _, cx| v.select(ix, cx));
+    press(cx, window, "delete");
+    assert_eq!(keymap::current().shown(Action::GlobalPalette), "Ctrl+P");
+    assert!(!read(&paths.desktop_file()).contains("Ctrl+K"));
+
+    // ---- Close cross: the dialog closes and the next open starts again.
+    press(cx, window, "escape");
+    assert!(!dialog_open(cx, window));
+    assert!(!paths.tui_file().exists(), "tui.toml was never written");
+}

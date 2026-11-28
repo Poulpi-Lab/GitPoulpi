@@ -15,6 +15,8 @@ use super::watch::{Fingerprint, Watch};
 use super::{ColumnWidths, LayoutPrefs, WindowPrefs};
 use crate::theme::{self, LaneTheme};
 
+mod set;
+
 /// How often the files are looked at.
 const WATCH_EVERY: Duration = Duration::from_millis(750);
 
@@ -41,6 +43,8 @@ pub struct PrefsStore {
     loaded: Loaded,
     dates: DateSettings,
     watch: Watch,
+    /// Counts the reads that were applied: a view that shows settings knows when to read them again.
+    epoch: u64,
 }
 
 impl Global for PrefsStore {}
@@ -73,11 +77,17 @@ impl PrefsStore {
             loaded,
             dates,
             watch,
+            epoch: 0,
         }
     }
 
     pub fn get(cx: &App) -> &PrefsStore {
         cx.global::<PrefsStore>()
+    }
+
+    /// How many fresh reads were applied since start.
+    pub fn epoch(&self) -> u64 {
+        self.epoch
     }
 
     pub fn paths(&self) -> Option<&ConfigPaths> {
@@ -199,6 +209,7 @@ impl PrefsStore {
             let store = cx.global_mut::<PrefsStore>();
             store.dates = dates_of(&loaded.desktop.ui);
             store.loaded = loaded;
+            store.epoch += 1;
         }
         let store = Self::get(cx);
         let appearance = store.loaded.look != before_look
@@ -214,6 +225,7 @@ impl PrefsStore {
                 }
             }
         }
+        crate::settings::values::refresh(Self::get(cx));
         if let Some(shell) = crate::app::tabs::shell_of(cx) {
             shell.update(cx, |s, cx| s.settings_changed(cx));
         }

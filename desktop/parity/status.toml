@@ -243,6 +243,10 @@ id = "global.select_tab"
 status = "done"
 
 [[action]]
+id = "global.settings"
+status = "done"
+
+[[action]]
 id = "global.tab_menu"
 status = "done"
 
@@ -370,6 +374,10 @@ note = "Opens the keybindings view."
 
 [[action]]
 id = "nav_prefix.jobs"
+status = "done"
+
+[[action]]
+id = "nav_prefix.settings"
 status = "done"
 
 [[action]]
@@ -831,6 +839,10 @@ status = "done"
 note = "Opens the keybindings view."
 
 [[action]]
+id = "palette.keybindings_reset_all"
+status = "done"
+
+[[action]]
 id = "palette.lfs_fetch"
 status = "done"
 
@@ -1055,6 +1067,10 @@ id = "palette.safety_undo_to"
 status = "done"
 
 [[action]]
+id = "palette.search_settings"
+status = "done"
+
+[[action]]
 id = "palette.select_lines"
 status = "done"
 
@@ -1184,6 +1200,18 @@ id = "palette.worktree_remove_selected"
 status = "done"
 
 [[action]]
+id = "preferences.next_tab"
+status = "done"
+
+[[action]]
+id = "preferences.prev_tab"
+status = "done"
+
+[[action]]
+id = "preferences.search"
+status = "done"
+
+[[action]]
 id = "refs.add_remote"
 status = "done"
 
@@ -1225,6 +1253,10 @@ status = "done"
 
 [[action]]
 id = "refs.solo"
+status = "done"
+
+[[action]]
+id = "settings.*"
 status = "done"
 
 [[action]]

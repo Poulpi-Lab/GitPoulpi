@@ -197,6 +197,17 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         }
         return;
     }
+    if event
+        .context_stack
+        .iter()
+        .any(|c| c.contains(crate::settings::CONTEXT))
+    {
+        // Settings is open: its own keys (the page, the rows, the search field).
+        if crate::settings::on_keystroke(event, window, cx) {
+            cx.stop_propagation();
+        }
+        return;
+    }
     if in_popup(event, window, cx) {
         return;
     }

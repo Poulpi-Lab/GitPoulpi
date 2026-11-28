@@ -20,6 +20,7 @@
 //! | `hosting` | the PULL REQUESTS and ISSUES state: worker, rows, menus, actions, forms (the sections themselves are `panels::hosting`) |
 //! | `parity`  | the generated table of what the desktop covers compared with the terminal UI |
 //! | `graph`   | commit graph layout and painter behind a small interface |
+//! | `settings`| the Settings screen over the shared Settings model |
 //! | `theme`   | GitPoulpi themes mapped onto the toolkit and the app's own colour set |
 //! | `prefs`   | `desktop.toml` (desktop-only settings) and the column layout rule |
 //! | `fonts`   | the bundled UI and monospace fonts |
@@ -45,6 +46,7 @@ pub mod ref_menu;
 pub mod ref_target;
 pub mod repo_menu;
 pub mod sensitive;
+pub mod settings;
 pub mod strings;
 pub mod theme;
 pub mod util;

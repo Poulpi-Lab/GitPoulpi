@@ -33,6 +33,7 @@ pub fn init(cx: &mut App, paths: Option<ConfigPaths>, overrides: &Overrides) -> 
     fonts::register(cx)?;
     cx.set_global(PrefsStore::open(paths, overrides.clone()));
     let issues = PrefsStore::install(cx);
+    crate::settings::values::refresh(PrefsStore::get(cx));
 
     actions::init(cx);
     commands::keys::install(&issues, cx);

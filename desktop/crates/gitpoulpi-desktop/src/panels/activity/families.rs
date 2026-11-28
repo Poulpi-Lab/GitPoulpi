@@ -83,6 +83,7 @@ pub fn install() {
         jobs_signature: signature,
         any_job_cancellable: || !cancellable_jobs().is_empty(),
         status_error_present: error_present,
+        settings_value_text: crate::settings::values::value_text,
         // A failed entry's suggested action (pull first, stash and retry) is not offered here yet.
         last_error_has_remedy: || false,
         ..Families::NONE

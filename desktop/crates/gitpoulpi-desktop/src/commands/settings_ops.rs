@@ -1,0 +1,166 @@
+//! The Settings commands: which registry ids the desktop implements as a [`SettingsOp`] and how one is
+//! run. The screen is `crate::settings`; this file opens it, moves in it and runs the generated
+//! `Settings: ...` rows of the command palette.
+
+use gitpoulpi_app::keymap::Action;
+use gitpoulpi_app::palette::{PaletteCommand, SettingOp};
+use gitpoulpi_app::settings::{palette_rows, Page};
+use gitpoulpi_i18n::msg;
+use gpui_kit::{App, Window};
+
+use super::status;
+use crate::prefs::PrefsStore;
+use crate::settings::{self, edit::stored_key, edit::Edit};
+
+/// What a Settings command does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SettingsOp {
+    /// Opens Settings (`Ctrl+,`).
+    Open,
+    /// Opens Settings on a page.
+    Page(Page),
+    /// The search field of Settings (`Ctrl+F`, `/`).
+    Search,
+    /// The previous or next page.
+    StepPage(isize),
+    /// "Reset all keybindings", after the question.
+    ResetKeybindings,
+    /// A generated `Settings: ...` palette row.
+    Setting(SettingOp),
+}
+
+/// The ids of the generated families this module implements (the parity table counts them).
+pub const FAMILIES_DONE: &[&str] = &["settings.*"];
+
+/// The op of a key action, if the desktop implements it here.
+pub fn for_action(action: Action) -> Option<SettingsOp> {
+    Some(match action {
+        Action::GlobalSettings | Action::NavOpenSettings => SettingsOp::Open,
+        Action::PreferencesSearch => SettingsOp::Search,
+        Action::PreferencesPrevTab => SettingsOp::StepPage(-1),
+        Action::PreferencesNextTab => SettingsOp::StepPage(1),
+        _ => return None,
+    })
+}
+
+/// The op of a palette command, if the desktop implements it here.
+pub fn for_palette(command: PaletteCommand) -> Option<SettingsOp> {
+    Some(match command {
+        PaletteCommand::OpenPreferences => SettingsOp::Open,
+        PaletteCommand::SearchSettings => SettingsOp::Search,
+        PaletteCommand::Keybindings => SettingsOp::Page(Page::Keybindings),
+        PaletteCommand::KeybindingsResetAll => SettingsOp::ResetKeybindings,
+        PaletteCommand::Setting(op) => SettingsOp::Setting(op),
+        _ => return None,
+    })
+}
+
+/// Runs `op`.
+pub fn run(op: SettingsOp, window: &mut Window, cx: &mut App) {
+    match op {
+        SettingsOp::Open => {
+            settings::open(None, window, cx);
+        }
+        SettingsOp::Page(page) => {
+            settings::open(Some(page), window, cx);
+        }
+        SettingsOp::Search => {
+            let view = settings::open(None, window, cx);
+            window.defer(cx, move |window, cx| {
+                view.update(cx, |v, cx| v.focus_search(window, cx));
+            });
+        }
+        SettingsOp::StepPage(delta) => {
+            let view = settings::open(None, window, cx);
+            view.update(cx, |v, cx| v.step_page(delta, window, cx));
+        }
+        SettingsOp::ResetKeybindings => settings::keys_page::ask_reset_all(window, cx),
+        SettingsOp::Setting(op) => run_setting(op, window, cx),
+    }
+}
+
+/// A `Settings: ...` row: a switch flips and a choice is picked without opening the screen; a number, a
+/// text or a combo opens Settings on its row, ready to type.
+fn run_setting(op: SettingOp, window: &mut Window, cx: &mut App) {
+    let Some(row) = palette_rows::row_of(op) else {
+        return;
+    };
+    let key = stored_key(row.key);
+    let label = row.label.clone();
+    let item = settings::model::pages(PrefsStore::get(cx))
+        .into_iter()
+        .flat_map(|p| p.items)
+        .find(|i| i.key.as_deref() == Some(key.as_str()));
+    let Some(item) = item else {
+        return status::set(cx, format!("{label}: {}", msg::settings_screen::NONE.get()));
+    };
+    if item.row.coming.is_some() {
+        let why = item.row.value_text(|t| t.to_string());
+        return status::set(cx, format!("{label}: {why}"));
+    }
+    let direct = match op {
+        SettingOp::Toggle(_) => match item.row.control {
+            gitpoulpi_app::settings::Control::Toggle(on) => Some(Edit::Toggle(!on)),
+            _ => None,
+        },
+        SettingOp::Choose(_, o) => Some(Edit::Index(o as usize)),
+        _ => None,
+    };
+    if let Some(edit) = direct {
+        let name = label.clone();
+        let done = move |result: Result<(), String>, cx: &mut App| match result {
+            Ok(()) => status::set(cx, name),
+            Err(why) => status::set_error(cx, why),
+        };
+        let item_label = label.clone();
+        if let Some(result) = settings::apply::apply(&item, edit, window, cx, done) {
+            match result {
+                Ok(()) => {
+                    let value = settings::model::pages(PrefsStore::get(cx))
+                        .into_iter()
+                        .flat_map(|p| p.items)
+                        .find(|i| i.key.as_deref() == Some(key.as_str()))
+                        .map(|i| i.row.value_text(|t| t.to_string()))
+                        .unwrap_or_default();
+                    status::set(cx, format!("{item_label}: {value}"));
+                }
+                Err(why) => status::set_error(cx, why),
+            }
+        }
+        return;
+    }
+    let view = settings::open(None, window, cx);
+    let sub = matches!(op, SettingOp::Sub(_));
+    window.defer(cx, move |window, cx| {
+        view.update(cx, |v, cx| {
+            if v.select_key(&key, window, cx) {
+                if sub {
+                    v.open_picker(&key, window, cx);
+                } else {
+                    v.activate(window, cx);
+                }
+            }
+        });
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_settings_ids_map_to_ops() {
+        assert_eq!(for_action(Action::GlobalSettings), Some(SettingsOp::Open));
+        assert_eq!(
+            for_action(Action::PreferencesNextTab),
+            Some(SettingsOp::StepPage(1))
+        );
+        assert_eq!(
+            for_palette(PaletteCommand::SearchSettings),
+            Some(SettingsOp::Search)
+        );
+        assert_eq!(for_palette(PaletteCommand::Refresh), None);
+        // The list pages' own keys are not here yet.
+        assert_eq!(for_action(Action::PreferencesListAdd), None);
+    }
+}

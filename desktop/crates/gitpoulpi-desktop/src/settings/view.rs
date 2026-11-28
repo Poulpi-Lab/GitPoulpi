@@ -1,0 +1,561 @@
+//! The Settings view: its state, the rows it lists (a page, or what the search finds), the selection,
+//! and what an edit does. Drawing is `render.rs`, the Keybindings page's rows `keys_page.rs`.
+
+use std::collections::HashMap;
+
+use gitpoulpi_app::settings::{search, Control, Page};
+use gitpoulpi_i18n::msg::settings_screen as screen;
+use gpui_kit::component::input::{InputEvent, InputState};
+use gpui_kit::component::WindowExt as _;
+use gpui_kit::{
+    px, App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global, ParentElement as _,
+    ScrollHandle, Styled as _, Subscription, WeakEntity, Window,
+};
+
+use super::apply;
+use super::edit::Edit;
+use super::keys_page::{self, KeyRow};
+use super::model::{self, Item, PageModel};
+use crate::commands::status::Notice;
+use crate::prefs::PrefsStore;
+
+/// The key context of the view, for the keystroke interceptor.
+pub const CONTEXT: &str = "GpSettings";
+
+struct Open(WeakEntity<SettingsView>);
+impl Global for Open {}
+
+/// The open Settings view, if any.
+pub fn current(cx: &App) -> Option<Entity<SettingsView>> {
+    cx.try_global::<Open>().and_then(|o| o.0.upgrade())
+}
+
+/// What a line of the list is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Vis {
+    /// A page tag over search results.
+    Tag(Page),
+    /// A row of the shared model: (page index, item index).
+    Item(usize, usize),
+    /// A shortcut of the Keybindings page: index into the binding rows.
+    Binding(usize),
+}
+
+pub struct SettingsView {
+    pub(super) pages: Vec<PageModel>,
+    pub(super) bindings: Vec<KeyRow>,
+    pub(super) page: Page,
+    pub(super) selected: usize,
+    pub(super) search: Entity<InputState>,
+    pub(super) query: String,
+    pub(super) inputs: HashMap<String, Entity<InputState>>,
+    pub(super) message: Option<Notice>,
+    pub(super) scroll: ScrollHandle,
+    pub(super) focus: FocusHandle,
+    seen_epoch: u64,
+    _subs: Vec<Subscription>,
+    input_subs: Vec<Subscription>,
+}
+
+impl SettingsView {
+    fn new(page: Option<Page>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let search =
+            cx.new(|cx| InputState::new(window, cx).placeholder(screen::SEARCH_PLACEHOLDER.get()));
+        let subs = vec![cx.subscribe_in(
+            &search,
+            window,
+            |this: &mut SettingsView, _, ev: &InputEvent, window, cx| match ev {
+                InputEvent::Change => this.query_changed(cx),
+                InputEvent::PressEnter { .. } => this.leave_search(window, cx),
+                _ => {}
+            },
+        )];
+        let pages = model::pages(PrefsStore::get(cx));
+        let first = page
+            .filter(|p| pages.iter().any(|m| m.page == *p))
+            .or_else(|| pages.first().map(|m| m.page))
+            .unwrap_or(Page::General);
+        let mut this = Self {
+            pages,
+            bindings: Vec::new(),
+            page: first,
+            selected: 0,
+            search,
+            query: String::new(),
+            inputs: HashMap::new(),
+            message: None,
+            scroll: ScrollHandle::new(),
+            focus: cx.focus_handle(),
+            seen_epoch: PrefsStore::get(cx).epoch(),
+            _subs: subs,
+            input_subs: Vec::new(),
+        };
+        this.reload(window, cx);
+        this.selected = this.first_selectable(0);
+        this
+    }
+
+    // ---- What is listed ---------------------------------------------------------------------
+
+    /// The pages of the sidebar.
+    pub fn pages(&self) -> Vec<Page> {
+        self.pages.iter().map(|p| p.page).collect()
+    }
+
+    pub fn page(&self) -> Page {
+        self.page
+    }
+
+    pub fn query(&self) -> &str {
+        &self.query
+    }
+
+    pub fn message(&self) -> Option<&Notice> {
+        self.message.as_ref()
+    }
+
+    fn page_ix(&self, page: Page) -> Option<usize> {
+        self.pages.iter().position(|p| p.page == page)
+    }
+
+    /// The lines of the list: the current page, or what the search finds on every page.
+    pub fn visible(&self) -> Vec<Vis> {
+        let words = search::query_words(&self.query);
+        if words.is_empty() {
+            let Some(p) = self.page_ix(self.page) else {
+                return Vec::new();
+            };
+            let mut out: Vec<Vis> = (0..self.pages[p].items.len())
+                .map(|i| Vis::Item(p, i))
+                .collect();
+            if self.page == Page::Keybindings {
+                out.extend((0..self.bindings.len()).map(Vis::Binding));
+            }
+            return out;
+        }
+        let mut hits: Vec<(u8, Vis)> = Vec::new();
+        for (p, m) in self.pages.iter().enumerate() {
+            for (i, item) in m.items.iter().enumerate() {
+                if let Some(t) = model::matches(&words, m.page, item) {
+                    hits.push((t, Vis::Item(p, i)));
+                }
+            }
+        }
+        hits.extend(
+            (0..self.bindings.len())
+                .filter(|b| keys_page::matches(&words, &self.bindings[*b]))
+                .map(|b| (3, Vis::Binding(b))),
+        );
+        hits.sort_by_key(|(t, _)| *t);
+        let mut out = Vec::new();
+        let mut last_page: Option<Page> = None;
+        for (_, v) in hits {
+            let page = match &v {
+                Vis::Item(p, _) => self.pages[*p].page,
+                _ => Page::Keybindings,
+            };
+            if last_page != Some(page) {
+                out.push(Vis::Tag(page));
+                last_page = Some(page);
+            }
+            out.push(v);
+        }
+        out
+    }
+
+    pub fn item(&self, p: usize, i: usize) -> Option<&Item> {
+        self.pages.get(p)?.items.get(i)
+    }
+
+    /// The item that writes `key` (`desktop.ui.minimap`), wherever it is listed.
+    pub fn item_of(&self, key: &str) -> Option<(usize, usize)> {
+        self.pages.iter().enumerate().find_map(|(p, m)| {
+            m.items
+                .iter()
+                .position(|i| i.key.as_deref() == Some(key))
+                .map(|i| (p, i))
+        })
+    }
+
+    fn selectable(&self, v: &Vis) -> bool {
+        match v {
+            Vis::Tag(_) => false,
+            Vis::Item(p, i) => self.item(*p, *i).is_some_and(Item::selectable),
+            Vis::Binding(_) => true,
+        }
+    }
+
+    fn first_selectable(&self, from: usize) -> usize {
+        let vis = self.visible();
+        (from..vis.len())
+            .find(|i| self.selectable(&vis[*i]))
+            .unwrap_or(0)
+    }
+
+    /// The selected line.
+    pub fn selected(&self) -> Option<Vis> {
+        self.visible().get(self.selected).cloned()
+    }
+
+    /// The key the selected row writes, if it is a setting.
+    pub fn selected_key(&self) -> Option<String> {
+        match self.selected()? {
+            Vis::Item(p, i) => self.item(p, i)?.key.clone(),
+            _ => None,
+        }
+    }
+
+    /// The shortcuts of the Keybindings page.
+    pub fn bindings(&self) -> &[KeyRow] {
+        &self.bindings
+    }
+
+    /// The id of the selected shortcut, if it is one.
+    pub fn selected_binding(&self) -> Option<&KeyRow> {
+        match self.selected()? {
+            Vis::Binding(b) => self.bindings.get(b),
+            _ => None,
+        }
+    }
+
+    /// The keyboard cursor `delta` selectable lines on.
+    pub fn step(&mut self, delta: isize, cx: &mut Context<Self>) {
+        let vis = self.visible();
+        let mut at = self.selected as isize;
+        let dir = delta.signum();
+        for _ in 0..delta.abs() {
+            let mut probe = at + dir;
+            while (0..vis.len() as isize).contains(&probe) && !self.selectable(&vis[probe as usize])
+            {
+                probe += dir;
+            }
+            if !(0..vis.len() as isize).contains(&probe) {
+                break;
+            }
+            at = probe;
+        }
+        self.selected = at as usize;
+        self.scroll.scroll_to_item(self.selected);
+        cx.notify();
+    }
+
+    pub fn select(&mut self, ix: usize, cx: &mut Context<Self>) {
+        if self.visible().get(ix).is_some_and(|v| self.selectable(v)) {
+            self.selected = ix;
+            cx.notify();
+        }
+    }
+
+    /// Selects the row that writes `key` on whatever page it is, and shows that page.
+    pub fn select_key(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let Some((p, i)) = self.item_of(key) else {
+            return false;
+        };
+        self.clear_query(window, cx);
+        self.set_page(self.pages[p].page, window, cx);
+        if let Some(ix) = self.visible().iter().position(|v| *v == Vis::Item(p, i)) {
+            self.selected = ix;
+            self.scroll.scroll_to_item(ix);
+        }
+        cx.notify();
+        true
+    }
+
+    // ---- Pages and search -------------------------------------------------------------------
+
+    pub fn set_page(&mut self, page: Page, window: &mut Window, cx: &mut Context<Self>) {
+        if self.page_ix(page).is_none() {
+            return;
+        }
+        self.clear_query(window, cx);
+        self.page = page;
+        // Choosing a page moves the keyboard to its rows.
+        self.focus.focus(window, cx);
+        self.selected = self.first_selectable(0);
+        self.scroll.scroll_to_item(0);
+        self.message = None;
+        cx.notify();
+    }
+
+    /// The previous (`-1`) or next (`1`) page of the sidebar; stops at the ends.
+    pub fn step_page(&mut self, delta: isize, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(at) = self.page_ix(self.page) else {
+            return;
+        };
+        let to = at.saturating_add_signed(delta).min(self.pages.len() - 1);
+        self.set_page(self.pages[to].page, window, cx);
+    }
+
+    fn clear_query(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.query.is_empty() {
+            self.search
+                .update(cx, |i, cx| i.set_value(String::new(), window, cx));
+            self.query.clear();
+        }
+    }
+
+    /// The search field's focus handle.
+    pub fn search_focus(&self, cx: &App) -> FocusHandle {
+        self.search.read(cx).focus_handle(cx)
+    }
+
+    /// Puts the keyboard in the search field.
+    pub fn focus_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let handle = self.search.read(cx).focus_handle(cx);
+        handle.focus(window, cx);
+    }
+
+    /// Types `text` into the search field (tests, and the palette's "search settings").
+    pub fn set_query(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.search
+            .update(cx, |i, cx| i.set_value(text.to_string(), window, cx));
+        self.query_changed(cx);
+    }
+
+    fn query_changed(&mut self, cx: &mut Context<Self>) {
+        self.query = self.search.read(cx).value().to_string();
+        self.selected = self.first_selectable(0);
+        self.scroll.scroll_to_item(0);
+        cx.notify();
+    }
+
+    /// The keyboard goes from the search field to the list.
+    pub fn focus_list(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.focus.focus(window, cx);
+        cx.notify();
+    }
+
+    fn leave_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.focus.focus(window, cx);
+        self.selected = self.first_selectable(0);
+        cx.notify();
+    }
+
+    // ---- Reading what is stored -------------------------------------------------------------
+
+    /// Builds the pages again from the files, and the inputs' texts.
+    pub fn reload(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.pages = model::pages(PrefsStore::get(cx));
+        self.bindings = keys_page::rows();
+        if self.page_ix(self.page).is_none() {
+            self.page = self.pages.first().map_or(Page::General, |p| p.page);
+        }
+        self.seen_epoch = PrefsStore::get(cx).epoch();
+        self.sync_inputs(window, cx);
+        let n = self.visible().len();
+        self.selected = self.selected.min(n.saturating_sub(1));
+        cx.notify();
+    }
+
+    /// Called by the renderer: re-reads when the settings changed (an edit from outside, a write).
+    pub(super) fn refresh_if_stale(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if PrefsStore::get(cx).epoch() != self.seen_epoch {
+            self.reload(window, cx);
+        }
+    }
+
+    /// One text input per row that is typed into; they keep what is being typed while it has the keyboard.
+    fn sync_inputs(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let mut wanted: Vec<(String, String)> = Vec::new();
+        for m in &self.pages {
+            for item in &m.items {
+                if let (Some(key), Some(text)) = (&item.key, typed_text(&item.row.control)) {
+                    if item.row.coming.is_none() {
+                        wanted.push((key.clone(), text));
+                    }
+                }
+            }
+        }
+        for (key, text) in wanted {
+            match self.inputs.get(&key) {
+                Some(input) => {
+                    let focused = input.read(cx).focus_handle(cx).is_focused(window);
+                    if !focused && input.read(cx).value().as_ref() != text {
+                        input.update(cx, |i, cx| i.set_value(text, window, cx));
+                    }
+                }
+                None => {
+                    let input = cx.new(|cx| {
+                        let mut s = InputState::new(window, cx);
+                        s.set_value(text, window, cx);
+                        s
+                    });
+                    let k = key.clone();
+                    self.input_subs.push(cx.subscribe_in(
+                        &input,
+                        window,
+                        move |this: &mut SettingsView, _, ev: &InputEvent, window, cx| {
+                            if matches!(ev, InputEvent::PressEnter { .. } | InputEvent::Blur) {
+                                this.commit_input(&k, window, cx);
+                            }
+                        },
+                    ));
+                    self.inputs.insert(key, input);
+                }
+            }
+        }
+    }
+
+    /// The text field of the row that writes `key` (tests type into it).
+    pub fn input_of(&self, key: &str) -> Option<&Entity<InputState>> {
+        self.inputs.get(key)
+    }
+
+    // ---- Editing ----------------------------------------------------------------------------
+
+    /// Types `text` in the row's field and commits it, as Enter does.
+    pub fn type_in(&mut self, key: &str, text: &str, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(input) = self.inputs.get(key) {
+            input.update(cx, |i, cx| i.set_value(text.to_string(), window, cx));
+        }
+        self.commit_input(key, window, cx);
+    }
+
+    fn commit_input(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(input) = self.inputs.get(key) else {
+            return;
+        };
+        let text = input.read(cx).value().to_string();
+        let Some((p, i)) = self.item_of(key) else {
+            return;
+        };
+        if self
+            .item(p, i)
+            .and_then(|it| typed_text(&it.row.control))
+            .is_some_and(|stored| stored == text.trim())
+        {
+            return;
+        }
+        self.edit(key, Edit::Text(text), window, cx);
+    }
+
+    /// Flips a switch, or picks an option, or types a value: the one way a row changes.
+    pub fn edit(&mut self, key: &str, edit: Edit, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(item) = self
+            .item_of(key)
+            .and_then(|(p, i)| self.item(p, i).cloned())
+        else {
+            return;
+        };
+        let me = cx.entity().downgrade();
+        let later = move |result, cx: &mut App| {
+            let _ = me.update(cx, |v, cx| v.finished(result, cx));
+        };
+        if let Some(result) = apply::apply(&item, edit, window, cx, later) {
+            self.finished(result, cx);
+        }
+    }
+
+    fn finished(&mut self, result: Result<(), String>, cx: &mut Context<Self>) {
+        self.message = result.err().map(Notice::error);
+        cx.notify();
+    }
+
+    /// Does what Enter does on the selected line.
+    pub fn activate(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        match self.selected() {
+            Some(Vis::Item(p, i)) => {
+                let Some(item) = self.item(p, i).cloned() else {
+                    return;
+                };
+                let Some(key) = item.key.clone() else { return };
+                match &item.row.control {
+                    Control::Toggle(on) => self.edit(&key, Edit::Toggle(!on), window, cx),
+                    Control::Choice { .. } | Control::Combo { .. } | Control::Quantity { .. } => {
+                        self.open_picker(&key, window, cx)
+                    }
+                    _ => {
+                        if let Some(input) = self.inputs.get(&key) {
+                            let handle = input.read(cx).focus_handle(cx);
+                            handle.focus(window, cx);
+                        }
+                    }
+                }
+            }
+            Some(Vis::Binding(b)) => keys_page::rebind(self, b, window, cx),
+            _ => {}
+        }
+    }
+
+    /// The row's own list of choices as a picker (a long one, or a value that may be typed).
+    pub fn open_picker(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let Some((p, i)) = self.item_of(key) else {
+            return;
+        };
+        let Some(item) = self.item(p, i).cloned() else {
+            return;
+        };
+        super::pick::open(&item, window, cx);
+    }
+
+    /// Resets the selected shortcut, or all of them (Keybindings page).
+    pub fn reset_selected_binding(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(Vis::Binding(b)) = self.selected() {
+            keys_page::reset(self, b, window, cx);
+        }
+    }
+
+    /// Says something in the view's message line.
+    pub fn say(&mut self, notice: Notice, cx: &mut Context<Self>) {
+        self.message = Some(notice);
+        cx.notify();
+    }
+}
+
+/// The text a typed row holds now, `None` for a row that is not typed into.
+pub fn typed_text(control: &Control) -> Option<String> {
+    match control {
+        Control::Number { value, .. } => Some(value.to_string()),
+        Control::Quantity { value, .. } => Some(value.to_string()),
+        Control::Text(t) | Control::Area(t) => Some(t.clone()),
+        Control::Combo {
+            value,
+            custom: true,
+            ..
+        } => Some(value.clone()),
+        _ => None,
+    }
+}
+
+impl Focusable for SettingsView {
+    fn focus_handle(&self, _: &App) -> FocusHandle {
+        self.focus.clone()
+    }
+}
+
+/// Opens Settings (or brings the open one to `page`).
+pub fn open(page: Option<Page>, window: &mut Window, cx: &mut App) -> Entity<SettingsView> {
+    if let Some(view) = current(cx) {
+        if let Some(p) = page {
+            view.update(cx, |v, cx| v.set_page(p, window, cx));
+        }
+        return view;
+    }
+    let view = cx.new(|cx| SettingsView::new(page, window, cx));
+    cx.set_global(Open(view.downgrade()));
+    window.open_dialog(cx, {
+        let view = view.clone();
+        move |dialog, _, _| {
+            let view = view.clone();
+            dialog
+                .close_button(true)
+                .overlay_closable(true)
+                .w(px(1040.0))
+                .p_0()
+                .content(move |content, _, _| content.child(view.clone()))
+        }
+    });
+    let focus = view.clone();
+    window.defer(cx, move |window, cx| {
+        let handle = focus.read(cx).focus.clone();
+        handle.focus(window, cx);
+    });
+    view
+}
+
+/// Closes Settings when it is the dialog in front.
+pub fn close(window: &mut Window, cx: &mut App) {
+    if current(cx).is_some() {
+        window.close_dialog(cx);
+    }
+}

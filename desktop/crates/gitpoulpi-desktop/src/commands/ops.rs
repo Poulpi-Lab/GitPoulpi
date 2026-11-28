@@ -86,6 +86,8 @@ pub enum Op {
     Editor(super::editor_ops::EditorOp),
     /// The Radar tab and its commands (`radar_ops.rs`).
     Radar(super::radar_ops::RadarOp),
+    /// The Settings screen and its palette rows (`settings_ops.rs`).
+    Settings(super::settings_ops::SettingsOp),
 }
 
 /// What the working-changes pane does (its lists and the commit form).
@@ -204,6 +206,7 @@ pub fn op_for_action(action: Action) -> Option<Op> {
                 .or_else(|| super::tab_ops::for_action(action).map(Op::Tab))
                 .or_else(|| super::hosting_ops::for_action(action).map(Op::Hosting))
                 .or_else(|| super::radar_ops::for_action(action).map(Op::Radar))
+                .or_else(|| super::settings_ops::for_action(action).map(Op::Settings))
         }
     })
 }
@@ -215,7 +218,7 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
         C::Quit => Op::Quit,
         C::SearchLog => Op::FindInLog,
         C::Refresh => Op::Refresh,
-        C::ToggleHelp | C::Keybindings => Op::Keybindings,
+        C::ToggleHelp => Op::Keybindings,
         C::ToggleRefsPaneCollapsed => Op::ToggleRefsPane,
         C::ToggleStatusPaneCollapsed => Op::ToggleStatusPane,
         C::ChangeTheme | C::Theme => Op::ChangeTheme,
@@ -279,6 +282,7 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
                 .or_else(|| super::tab_ops::for_palette(command).map(Op::Tab))
                 .or_else(|| super::hosting_ops::for_palette(command).map(Op::Hosting))
                 .or_else(|| super::radar_ops::for_palette(command).map(Op::Radar))
+                .or_else(|| super::settings_ops::for_palette(command).map(Op::Settings))
         }
     })
 }
@@ -295,8 +299,12 @@ pub fn op_for(command: Command) -> Option<Op> {
 pub fn implemented_ids() -> BTreeSet<String> {
     parity_rows()
         .into_iter()
-        .filter(|r| matches!(r.kind, ParityKind::Action | ParityKind::Palette))
-        .filter(|r| command_for_id(&r.id).and_then(op_for).is_some())
+        .filter(|r| match r.kind {
+            ParityKind::Action | ParityKind::Palette => {
+                command_for_id(&r.id).and_then(op_for).is_some()
+            }
+            ParityKind::Family => super::settings_ops::FAMILIES_DONE.contains(&r.id.as_str()),
+        })
         .map(|r| r.id)
         .collect()
 }

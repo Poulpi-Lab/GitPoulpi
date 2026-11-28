@@ -42,11 +42,11 @@ use gpui_kit::{
 };
 
 use crate::commands::file_ops;
-use crate::panels::item::{ItemEvent, ItemView};
-use gitpoulpi_link::item_target::ItemTarget;
 use crate::commands::picker::{self, PickRow, Provider};
 use crate::dialogs::{self, Choice, Spec};
+use crate::panels::item::{ItemEvent, ItemView};
 use acts::{HostCall, Out};
+use gitpoulpi_link::item_target::ItemTarget;
 pub use host_call::{real_runner, HostRunner};
 use menu::RowMenu;
 use state::{RadarModel, Wiring};
@@ -279,8 +279,11 @@ impl RadarView {
             }
             Out::Conversation(target) => self.open_item(*target, window, cx),
             Out::Integrations(_) => {
-                let text = crate::strings::not_available_yet(msg::radar::ACT_RECONNECT.get());
-                self.say(text, cx)
+                crate::settings::open(
+                    Some(gitpoulpi_app::settings::Page::Integrations),
+                    window,
+                    cx,
+                );
             }
             Out::Snooze(index) => self.pick_snooze(index, window, cx),
             Out::Ask(ask) => self.ask(*ask, window, cx),

@@ -118,8 +118,10 @@ fn stash_push_message_pop_apply_and_drop_each_undo(cx: &mut TestAppContext) {
     let (window, ws) = open(cx, &repo);
     dirty(&repo);
     run(cx, window, "git_prefix.stash_push");
-    wait_until(cx, "stashed", |_| stashes(&repo) == 1);
-    assert!(repo.git(&["status", "--porcelain"]).trim().is_empty());
+    // `git stash` writes the stash before it cleans the work tree: wait for both.
+    wait_until(cx, "stashed and clean", |_| {
+        stashes(&repo) == 1 && repo.git(&["status", "--porcelain"]).trim().is_empty()
+    });
     undo(cx, window, &ws);
     wait_until(cx, "stash undone", |_| stashes(&repo) == 0);
     assert_eq!(

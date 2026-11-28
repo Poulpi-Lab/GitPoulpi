@@ -21,7 +21,7 @@ use gitpoulpi_i18n::msg;
 use crate::hosting_task::{age_label, HostingSnapshot, Problem};
 
 /// Which of the two lists.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum HostingList {
     Pulls,
     Issues,

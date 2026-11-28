@@ -4,17 +4,19 @@
 
 use gitpoulpi_i18n::msg;
 
-/// The tab on screen: the Home tab (the house, always first) or the repository tab at an index.
+/// The tab on screen: the Home tab (the house, always first), the Radar tab (right after it, closable) or
+/// the repository tab at an index.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Which {
     Home,
+    Radar,
     Repo(usize),
 }
 
 impl Which {
     pub fn index(self) -> Option<usize> {
         match self {
-            Which::Home => None,
+            Which::Home | Which::Radar => None,
             Which::Repo(i) => Some(i),
         }
     }
@@ -46,7 +48,7 @@ pub fn tabs_to_close(kind: CloseKind, index: usize, count: usize) -> Vec<usize> 
 /// the screen, renumbered.
 pub fn after_close(current: Which, closed: &[usize], count: usize) -> Which {
     let Which::Repo(cur) = current else {
-        return Which::Home;
+        return current;
     };
     let left = closed.iter().filter(|&&i| i < cur).count();
     let remaining = count - closed.len().min(count);
@@ -74,8 +76,8 @@ pub fn cycle(current: Which, count: usize, delta: isize) -> Option<usize> {
         return None;
     }
     Some(match current {
-        Which::Home if delta >= 0 => 0,
-        Which::Home => count - 1,
+        Which::Home | Which::Radar if delta >= 0 => 0,
+        Which::Home | Which::Radar => count - 1,
         Which::Repo(i) => (i as isize + delta).rem_euclid(count as isize) as usize,
     })
 }
@@ -149,6 +151,8 @@ mod tests {
         // Closing every tab, or one while on Home.
         assert_eq!(after_close(Which::Repo(1), &[0, 1, 2], 3), Which::Home);
         assert_eq!(after_close(Which::Home, &[1], 3), Which::Home);
+        // The Radar tab keeps the screen while repository tabs close.
+        assert_eq!(after_close(Which::Radar, &[0, 1], 3), Which::Radar);
         // The current tab and its left neighbour both close: the next open one on the left is taken.
         assert_eq!(after_close(Which::Repo(2), &[1, 2], 4), Which::Repo(0));
         // Everything on the left closes with it: the one that took its place.

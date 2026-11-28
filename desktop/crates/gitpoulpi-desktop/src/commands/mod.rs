@@ -20,6 +20,7 @@
 //! | `tab_ops`  | the tab, Home and "open a repository" commands: new, close, next, previous, move, pick, Browse, Clone, Init, the Home list |
 //! | `merge_ops` | the merge conflict view's commands (every `MergeCmd`), resolving a file with one side |
 //! | `editor_ops` | the built-in editor's commands and the diff's copy commands |
+//! | `radar_ops` | the Radar: open it, its header commands and the actions on the selected row |
 //! | `settings_ops` | the Settings commands: open, search, the pages, the generated `Settings: ...` rows |
 //! | `status`   | the one-line message shown in the status line |
 
@@ -36,6 +37,7 @@ pub mod merge_ops;
 pub mod ops;
 pub mod palette;
 pub mod picker;
+pub mod radar_ops;
 pub mod refs_ops;
 pub mod repo_ops;
 pub mod settings_ops;

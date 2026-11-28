@@ -21,17 +21,7 @@ use super::OperationKind;
 
 // -- worktrees -----------------------------------------------------------------------------------------
 
-/// Where a new worktree starts and how the form words it.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct WorktreeSeed {
-    pub start: WorktreeStart,
-    /// What the form calls the start: `feature`, `origin/feature`, `v1.0`, `a1b2c3d`.
-    pub label: String,
-    /// A branch name the caller wants for the worktree (a remote branch's local name).
-    pub new_branch: String,
-    /// The start branch is checked out in a worktree already, so a new branch is required.
-    pub branch_busy: bool,
-}
+pub use gitpoulpi_app::worktree_form::{default_worktree_path, WorktreeSeed};
 
 fn busy(branch: &str, worktrees: &[Worktree]) -> bool {
     worktrees
@@ -131,31 +121,10 @@ pub fn generated_worktree_name() -> String {
     worktree_generated_name(&worktree_id(nanos.to_le_bytes()))
 }
 
-/// `<repo parent>/<repo name>-<label>`: a sibling of the repository named after what it holds.
-pub fn default_worktree_path(repo_root: &Path, label: &str) -> PathBuf {
-    let safe: String = label
-        .chars()
-        .map(|c| {
-            if c.is_alphanumeric() || "-_.".contains(c) {
-                c
-            } else {
-                '-'
-            }
-        })
-        .collect();
-    let name = repo_root
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "worktree".into());
-    repo_root
-        .parent()
-        .unwrap_or(repo_root)
-        .join(format!("{name}-{safe}"))
-}
-
 /// The worktree the form would add, or why it cannot: the folder must be a new or empty absolute path; the
 /// branch field is a new branch's name, the name of an existing local branch that no worktree has (checked
-/// out as it is), or empty (the start is checked out as it is).
+/// out as it is), or empty (the start is checked out as it is). The shared rule; this form has no Name field,
+/// so a fixed valid one is handed over.
 pub fn plan_worktree(
     seed: &WorktreeSeed,
     folder: &str,
@@ -163,57 +132,27 @@ pub fn plan_worktree(
     refs: &[Ref],
     worktrees: &[Worktree],
 ) -> Result<(PathBuf, WorktreeAddOptions), String> {
-    use msg::worktree as t;
-    let folder = folder.trim();
-    if folder.is_empty() {
-        return Err(t::CHOOSE_FOLDER.get().into());
-    }
-    let path = PathBuf::from(folder);
-    if !path.is_absolute() {
-        return Err(t::NOT_ABSOLUTE.get().into());
-    }
-    if path.is_file() {
-        return Err(t::is_a_file(path.display()));
-    }
-    if std::fs::read_dir(&path).is_ok_and(|mut d| d.next().is_some()) {
-        return Err(t::not_empty(path.display()));
-    }
-    let branch = branch.trim();
-    if branch.is_empty() {
-        if seed.branch_busy {
-            return Err(t::already_checked_out(&seed.label));
-        }
-        return Ok((
-            path,
-            WorktreeAddOptions {
-                start: seed.start.clone(),
-                new_branch: None,
-            },
-        ));
-    }
-    let exists = refs
+    use gitpoulpi_app::worktree_form::{BranchChoice, WorktreeFields};
+    let branches: Vec<BranchChoice> = refs
         .iter()
-        .any(|r| matches!(&r.kind, RefKind::LocalBranch { name } if name == branch));
-    if exists {
-        if busy(branch, worktrees) {
-            return Err(t::already_checked_out(branch));
-        }
-        return Ok((
-            path,
-            WorktreeAddOptions {
-                start: WorktreeStart::Branch(branch.to_string()),
-                new_branch: None,
-            },
-        ));
+        .filter_map(|r| match &r.kind {
+            RefKind::LocalBranch { name } => Some(BranchChoice {
+                name: name.clone(),
+                busy: busy(name, worktrees),
+            }),
+            _ => None,
+        })
+        .collect();
+    WorktreeFields {
+        name: "worktree",
+        path: folder,
+        branch,
+        start: &seed.start,
+        seed,
+        start_busy: seed.branch_busy,
+        branches: &branches,
     }
-    super::refs_ops::validate_new_ref(super::refs_ops::NewRef::Branch, branch, refs)?;
-    Ok((
-        path,
-        WorktreeAddOptions {
-            start: seed.start.clone(),
-            new_branch: Some(branch.to_string()),
-        },
-    ))
+    .plan()
 }
 
 /// The line under the form's fields: what Create will do.
@@ -305,61 +244,25 @@ pub fn submodule_mark(state: SubmoduleState) -> &'static str {
 
 // -- remotes -------------------------------------------------------------------------------------------
 
-/// `scheme://host/path`, `ssh://...`, `git@host:path`, or a local path (an existing folder or a `file://`).
-fn url_ok(url: &str) -> bool {
-    let url = url.trim();
-    if url.contains(char::is_whitespace) {
-        return false;
-    }
-    if let Some((scheme, rest)) = url.split_once("://") {
-        return !scheme.is_empty() && !rest.trim_matches('/').is_empty();
-    }
-    if let Some((host, path)) = url.split_once(':') {
-        // `git@host:owner/repo.git`; a Windows drive (`C:\x`) is a path.
-        if host.len() > 1 && host.contains('@') && !path.is_empty() {
-            return true;
-        }
-    }
-    Path::new(url).is_absolute()
-}
-
-/// The fetch (or push) URL is acceptable, or the reason.
+/// The fetch (or push) URL is acceptable, or the reason: the shared rule (web, ssh, git, scp-like, `file://`),
+/// and here also an absolute local path (a folder remote).
 pub fn validate_remote_url(url: &str) -> Result<(), String> {
     let url = url.trim();
-    if url.is_empty() {
-        return Err(msg::remotes::URL_EMPTY.get().into());
+    if !url.is_empty() && !url.contains(char::is_whitespace) && Path::new(url).is_absolute() {
+        return Ok(());
     }
-    if url_ok(url) {
-        Ok(())
-    } else {
-        Err(msg::remotes::not_remote_url(url))
-    }
+    gitpoulpi_app::remote_rules::validate_remote_url(url)
 }
 
 /// Git's refname rules as they apply to a remote name, and "not already taken" (the name an edit keeps does
-/// not count).
+/// not count): the shared rule.
 pub fn validate_remote_name(
     name: &str,
     taken: &[Remote],
     keeping: Option<&str>,
 ) -> Result<(), String> {
-    if name.is_empty() {
-        return Err(msg::remotes::NAME_EMPTY.get().into());
-    }
-    if name.chars().any(|c| c.is_whitespace() || c.is_control())
-        || name.chars().any(|c| "~^:?*[\\".contains(c))
-        || name.contains("..")
-        || name.contains("@{")
-        || name.starts_with(['-', '/'])
-        || name.ends_with(['/', '.'])
-        || name.ends_with(".lock")
-    {
-        return Err(msg::remotes::invalid_name(name));
-    }
-    if taken.iter().any(|r| r.name == name) && keeping != Some(name) {
-        return Err(msg::remotes::name_taken(name));
-    }
-    Ok(())
+    let taken: Vec<String> = taken.iter().map(|r| r.name.clone()).collect();
+    gitpoulpi_app::remote_rules::validate_remote_name(name, &taken, keeping)
 }
 
 /// The actions an edited remote needs: a rename, a new fetch URL, a new push URL, each only when it

@@ -53,6 +53,9 @@ pub struct WindowState {
     /// What the hosting commands can do now, and what the open conversation can do (`None`: none is open).
     pub hosting: gitpoulpi_app::palette::vocab::hosting_command::HostingAvailability,
     pub item: Option<gitpoulpi_app::palette::vocab::item::ItemAvail>,
+    /// The Radar tab is on screen, and a row of it is selected.
+    pub in_radar: bool,
+    pub radar_row: bool,
 }
 
 impl Default for WindowState {
@@ -84,6 +87,8 @@ impl Default for WindowState {
             in_home: false,
             hosting: Default::default(),
             item: None,
+            in_radar: false,
+            radar_row: false,
         }
     }
 }
@@ -102,6 +107,8 @@ impl WindowState {
             selected_stash: self.refs.stash,
             selected_folder: self.refs.folder,
             in_repository_management: self.in_home,
+            radar_open: self.in_radar,
+            radar_row: self.radar_row,
             has_stash: self.refs.has_stash,
             safety_tab: self.safety_tab,
             undo_offer: self.undo_offer,
@@ -151,7 +158,7 @@ pub fn window_state(window: &Window, cx: &App) -> WindowState {
         None => WindowState::default(),
     };
     if let Some(shell) = crate::app::tabs::shell_of(cx) {
-        shell.read(cx).fill_state(&mut state);
+        shell.read(cx).fill_state(&mut state, cx);
     }
     state
 }

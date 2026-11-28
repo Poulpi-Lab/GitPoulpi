@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**975 rows: 403 done, 8 terminal only, 564 to do.**
+**975 rows: 424 done, 8 terminal only, 543 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 172 | 0 | 203 |
-| palette command | 587 | 230 | 0 | 357 |
+| action | 375 | 173 | 0 | 202 |
+| palette command | 587 | 250 | 0 | 337 |
 | family | 13 | 1 | 8 | 4 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -25,7 +25,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `global.clone` | global | Clone Repository | Ctrl+Shift+N | done |
 | `global.new_tab` | global | New Tab | Alt+T | done |
 | `global.workspace_switch` | global | Switch Workspace | Alt+W | to do |
-| `global.radar` | global | Open Radar | Alt+R | to do |
+| `global.radar` | global | Open Radar | Alt+R | done |
 | `global.workspaces` | global | Open Workspaces | Alt+J | to do |
 | `global.tab_menu` | global | Tab Menu | Ctrl+T | done |
 | `global.tab_open_in_popup` | global | Open In (list) | Alt+O | done |
@@ -639,21 +639,21 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.workspace_delete` | palette | Workspace: Delete... |  | to do |
 | `palette.workspace_add_tab` | palette | Workspace: Add Tab to Workspace |  | to do |
 | `palette.workspace_remove_tab` | palette | Workspace: Remove Tab from Workspace |  | to do |
-| `palette.radar_refresh` | palette | Radar: Refresh | r | to do |
-| `palette.radar_search` | palette | Radar: Search | / | to do |
-| `palette.radar_act_open_browser` | palette | Radar: Open in Browser | o | to do |
-| `palette.radar_act_open_repo` | palette | Radar: Open Repository | Enter | to do |
+| `palette.radar_refresh` | palette | Radar: Refresh | r | done |
+| `palette.radar_search` | palette | Radar: Search | / | done |
+| `palette.radar_act_open_browser` | palette | Radar: Open in Browser | o | done |
+| `palette.radar_act_open_repo` | palette | Radar: Open Repository | Enter | done |
 | `palette.radar_act_checkout` | palette | Radar: Check Out Branch | c | to do |
 | `palette.radar_act_worktree` | palette | Radar: Create Worktree... | t | to do |
 | `palette.radar_act_show` | palette | Radar: Show in Repository | s | to do |
 | `palette.radar_act_start_work` | palette | Radar: Start Work on Issue... | n | to do |
-| `palette.radar_act_pin` | palette | Radar: Pin or Unpin | p | to do |
-| `palette.radar_act_snooze` | palette | Radar: Snooze... | z | to do |
+| `palette.radar_act_pin` | palette | Radar: Pin or Unpin | p | done |
+| `palette.radar_act_snooze` | palette | Radar: Snooze... | z | done |
 | `palette.radar_act_review` | palette | Radar: Review Request... | e | to do |
-| `palette.radar_act_conversation` | palette | Radar: Open Issue Conversation | i | to do |
-| `palette.radar_act_merge` | palette | Radar: Merge Request... | m | to do |
-| `palette.radar_act_close_item` | palette | Radar: Close... | x | to do |
-| `palette.radar_act_ready` | palette | Radar: Mark as Ready | y | to do |
+| `palette.radar_act_conversation` | palette | Radar: Open Issue Conversation | i | done |
+| `palette.radar_act_merge` | palette | Radar: Merge Request... | m | done |
+| `palette.radar_act_close_item` | palette | Radar: Close... | x | done |
+| `palette.radar_act_ready` | palette | Radar: Mark as Ready | y | done |
 | `palette.radar_act_clone_repo` | palette | Radar: Clone Repository... | g | to do |
 | `palette.radar_act_review_api` | palette | Radar: Review Through the API |  | to do |
 | `palette.radar_act_clone_review` | palette | Radar: Clone and Review... |  | to do |
@@ -661,22 +661,22 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.radar_act_edit_reviewers` | palette | Radar: Edit Reviewers... |  | to do |
 | `palette.radar_act_edit_labels` | palette | Radar: Edit Labels... |  | to do |
 | `palette.radar_act_set_milestone` | palette | Radar: Set Milestone... |  | to do |
-| `palette.radar_scope` | palette | Radar: Choose Scope | w | to do |
-| `palette.radar_view` | palette | Radar: Choose View | v | to do |
-| `palette.radar_filter` | palette | Radar: Choose Filter | f | to do |
-| `palette.radar_profile` | palette | Radar: Filter by Profile... | P | to do |
-| `palette.radar_not_cloned` | palette | Radar: Show Not-Cloned Requests | a | to do |
-| `palette.radar_drafts` | palette | Radar: Show Drafts | d | to do |
-| `palette.radar_act_turn_on` | palette | Radar: Turn On Account-Wide Review Requests... | T | to do |
-| `palette.radar_menu` | palette | Radar: Row Menu... | . | to do |
+| `palette.radar_scope` | palette | Radar: Choose Scope | w | done |
+| `palette.radar_view` | palette | Radar: Choose View | v | done |
+| `palette.radar_filter` | palette | Radar: Choose Filter | f | done |
+| `palette.radar_profile` | palette | Radar: Filter by Profile... | P | done |
+| `palette.radar_not_cloned` | palette | Radar: Show Not-Cloned Requests | a | done |
+| `palette.radar_drafts` | palette | Radar: Show Drafts | d | done |
+| `palette.radar_act_turn_on` | palette | Radar: Turn On Account-Wide Review Requests... | T | done |
+| `palette.radar_menu` | palette | Radar: Row Menu... | . | done |
 | `palette.radar_column_pick` | palette | Radar: Pick Column | C | to do |
 | `palette.radar_column_wider` | palette | Radar: Widen Column | ] | to do |
 | `palette.radar_column_narrower` | palette | Radar: Narrow Column | [ | to do |
 | `palette.radar_column_reset` | palette | Radar: Reset Column Widths | 0 | to do |
 | `palette.radar_column_fit` | palette | Radar: Fit Column to Its Content | = | to do |
 | `palette.radar_column_fit_all` | palette | Radar: Fit All Columns to Content | + | to do |
-| `palette.radar_back` | palette | Radar: Back to Home | Esc | to do |
-| `palette.radar_close_tab` | palette | Radar: Close Tab |  | to do |
+| `palette.radar_back` | palette | Radar: Back to Home | Esc | done |
+| `palette.radar_close_tab` | palette | Radar: Close Tab |  | done |
 | `palette.open_new_menu` | palette | Tab: New... |  | done |
 | `palette.tab_menu_close_others` | palette | Tab: Close Other Tabs... |  | done |
 | `palette.tab_menu_close_to_the_right` | palette | Tab: Close Tabs to the Right... |  | done |

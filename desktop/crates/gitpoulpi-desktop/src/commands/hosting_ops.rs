@@ -105,6 +105,13 @@ pub fn for_palette(command: PaletteCommand) -> Option<HostingOp> {
 
 /// Runs `op` on the window.
 pub fn run(op: HostingOp, window: &mut Window, cx: &mut App) {
+    // The conversation the Radar tab shows takes the `Conversation:` commands.
+    if let (HostingOp::Item(cmd), Some(view)) = (op, super::radar_ops::hosted_item(cx)) {
+        view.update(cx, |v, cx| {
+            v.run_cmd(cmd, window, cx);
+        });
+        return;
+    }
     if let Some(ws) = workspace_of(cx) {
         ws.update(cx, |ws, cx| ws.run_hosting_op(op, window, cx));
     }

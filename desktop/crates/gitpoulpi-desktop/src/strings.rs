@@ -179,6 +179,10 @@ pub const OVERWRITE: &str = "Overwrite";
 pub const GO_TO_LINE: &str = "Go to line";
 pub const GO_TO_LINE_PLACEHOLDER: &str = "Line number";
 pub const GO_TO_LINE_INVALID: &str = "That is not a line number";
+// The Radar.
+/// What a Review does on a Radar row until the review view exists: the page opens in the browser.
+pub const RADAR_REVIEW_VIEW_TODO: &str =
+    "To do: the in-app review view is not in the desktop app yet; the page opened in the browser";
 
 // Settings screen (desktop-only wording).
 /// The field of the form that rebinds a shortcut.

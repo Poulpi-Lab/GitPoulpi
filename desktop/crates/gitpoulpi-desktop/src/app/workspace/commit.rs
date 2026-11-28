@@ -60,18 +60,16 @@ fn rebase_text(state: &gitpoulpi_core::domain::RebaseState) -> String {
     }
 }
 
-/// The banner's words: the operation and what is left to resolve.
+/// The banner's words: the operation and what is left to resolve (the shared wording; a rebase has its own
+/// strip text).
 pub fn banner_text(state: &OperationState, conflicts: usize) -> String {
+    use gitpoulpi_app::operation_banner as shared;
+    if shared::applies(state) {
+        return shared::banner_text(state, conflicts);
+    }
     let head = match state {
-        OperationState::Merge {
-            head_name: Some(head),
-            their_label,
-        } => tr::banner_merge(their_label, head),
-        OperationState::Merge { their_label, .. } => tr::banner_merge_detached(their_label),
-        OperationState::CherryPick { commit } => tr::banner_pick(short(*commit)),
-        OperationState::Revert { commit } => tr::banner_revert(short(*commit)),
         OperationState::Rebase(rebase) => rebase_text(rebase),
-        OperationState::Am { .. } => String::new(),
+        _ => String::new(),
     };
     let tail = if conflicts == 0 {
         tr::BANNER_ALL_RESOLVED.get().to_string()
@@ -81,38 +79,26 @@ pub fn banner_text(state: &OperationState, conflicts: usize) -> String {
     format!("{head} \u{b7} {tail}")
 }
 
-/// The buttons that make sense now: Resolve while files are conflicted, Continue once none is, Skip for
-/// a cherry-pick or revert, and always Abort.
+/// The buttons that make sense now: the shared list (Resolve while files are conflicted, Continue once none
+/// is, Skip for a cherry-pick or revert, always Abort), with Skip for a rebase as well.
 pub fn banner_buttons(state: &OperationState, conflicts: usize) -> Vec<(BannerButton, String)> {
-    let mut out = Vec::new();
-    if conflicts > 0 {
-        out.push((BannerButton::Resolve, tr::BANNER_RESOLVE.get().to_string()));
-    } else {
-        out.push((
-            BannerButton::Continue,
-            match state {
-                OperationState::Merge { .. } => tr::BANNER_COMMIT_MERGE.get(),
-                _ => tr::BANNER_CONTINUE.get(),
-            }
-            .to_string(),
-        ));
+    use gitpoulpi_app::operation_banner::{self as shared, OperationBannerButton as B};
+    let mut out: Vec<(BannerButton, String)> = shared::buttons(state, conflicts)
+        .into_iter()
+        .map(|(button, label)| {
+            let button = match button {
+                B::Resolve => BannerButton::Resolve,
+                B::Commit => BannerButton::Continue,
+                B::Skip => BannerButton::Skip,
+                B::Abort => BannerButton::Abort,
+            };
+            (button, label)
+        })
+        .collect();
+    if matches!(state, OperationState::Rebase(_)) {
+        let at = out.len().saturating_sub(1);
+        out.insert(at, (BannerButton::Skip, tr::BANNER_SKIP.get().to_string()));
     }
-    if matches!(
-        state,
-        OperationState::CherryPick { .. }
-            | OperationState::Revert { .. }
-            | OperationState::Rebase(_)
-    ) {
-        out.push((BannerButton::Skip, tr::BANNER_SKIP.get().to_string()));
-    }
-    out.push((
-        BannerButton::Abort,
-        match state {
-            OperationState::Merge { .. } => tr::BANNER_ABORT_MERGE.get(),
-            _ => tr::BANNER_ABORT.get(),
-        }
-        .to_string(),
-    ));
     out
 }
 

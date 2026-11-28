@@ -99,7 +99,7 @@ pub(crate) fn filtered(mut rows: Vec<PickRow>, query: &str) -> Vec<PickRow> {
     scored.into_iter().map(|(_, r)| r).collect()
 }
 
-pub(crate) fn simple_texts(title: &str, placeholder: &str) -> Texts {
+pub fn simple_texts(title: &str, placeholder: &str) -> Texts {
     let title = title.to_string();
     Texts {
         title: Rc::new(move |_, _| title.clone()),

@@ -266,6 +266,10 @@ status = "done"
 note = "Quits the app."
 
 [[action]]
+id = "global.radar"
+status = "done"
+
+[[action]]
 id = "global.redo"
 status = "done"
 
@@ -1268,6 +1272,87 @@ status = "done"
 
 [[action]]
 id = "palette.push_selected_tag"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_close_item"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_conversation"
+status = "done"
+note = "Opens the page in the browser and says the in-app view is to do."
+
+[[action]]
+id = "palette.radar_act_merge"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_open_browser"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_open_repo"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_pin"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_ready"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_snooze"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_turn_on"
+status = "done"
+
+[[action]]
+id = "palette.radar_back"
+status = "done"
+
+[[action]]
+id = "palette.radar_close_tab"
+status = "done"
+
+[[action]]
+id = "palette.radar_drafts"
+status = "done"
+
+[[action]]
+id = "palette.radar_filter"
+status = "done"
+
+[[action]]
+id = "palette.radar_menu"
+status = "done"
+
+[[action]]
+id = "palette.radar_not_cloned"
+status = "done"
+
+[[action]]
+id = "palette.radar_profile"
+status = "done"
+
+[[action]]
+id = "palette.radar_refresh"
+status = "done"
+
+[[action]]
+id = "palette.radar_scope"
+status = "done"
+
+[[action]]
+id = "palette.radar_search"
+status = "done"
+
+[[action]]
+id = "palette.radar_view"
 status = "done"
 
 [[action]]

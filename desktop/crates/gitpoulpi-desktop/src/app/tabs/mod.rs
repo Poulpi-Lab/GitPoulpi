@@ -15,6 +15,7 @@
 //! | `menu`        | the repository menu of a tab and of a Home row |
 //! | `path_dialog` | "Open a repository": a typed path with completion, and the folder chooser |
 //! | `make`        | the clone and init forms |
+//! | `radar`       | the Radar tab, right after the Home: opening, closing, the view's events |
 
 mod actions;
 pub mod bar;
@@ -22,6 +23,7 @@ mod make;
 pub mod menu;
 pub mod model;
 pub mod path_dialog;
+mod radar;
 pub mod startup;
 pub use startup::{Launch, Plan};
 pub mod store;
@@ -47,6 +49,7 @@ use crate::daemon::{find_root, Backend, Shared};
 use crate::dialogs::{self, Choice, Spec};
 use crate::menu::MenuBar;
 use crate::panels::home::{HomeEvent, HomeView};
+use crate::panels::radar::RadarView;
 use crate::prefs::PrefsStore;
 use crate::theme::Skin;
 use bar::BarState;
@@ -98,6 +101,10 @@ pub struct Shell {
     /// The repository tab that was on screen before the Home (`Esc` goes back to it); `None`: nothing.
     previous: Option<PathBuf>,
     pub(crate) home: Entity<HomeView>,
+    /// The Radar view, while its tab is open and has been shown.
+    pub(crate) radar: Option<(Entity<RadarView>, Subscription)>,
+    /// The user closed the Radar tab (kept in the session file).
+    pub(crate) radar_closed: bool,
     pub(crate) home_backend: Shared,
     home_menu: Entity<MenuBar>,
     logo: Arc<Image>,
@@ -131,6 +138,7 @@ impl Shell {
         let weak = cx.weak_entity();
         cx.set_global(ShellHandle(weak));
         let group_seen = PrefsStore::get(cx).common().general.group_worktree_tabs;
+        let radar_closed = store.radar_closed();
         Self {
             session,
             store,
@@ -138,6 +146,8 @@ impl Shell {
             active: Which::Home,
             previous: None,
             home,
+            radar: None,
+            radar_closed,
             home_backend,
             home_menu,
             logo: Arc::new(Image::from_bytes(ImageFormat::Png, LOGO_PNG.to_vec())),
@@ -206,10 +216,16 @@ impl Shell {
     }
 
     /// What the command layer needs besides the workspace's own facts.
-    pub(crate) fn fill_state(&self, st: &mut WindowState) {
+    pub(crate) fn fill_state(&self, st: &mut WindowState, cx: &App) {
         st.open_tabs = self.tabs.len();
         st.tab_index = self.active.index().unwrap_or(0);
         st.in_home = self.active == Which::Home;
+        st.in_radar = self.active == Which::Radar;
+        st.radar_row = st.in_radar
+            && self
+                .radar
+                .as_ref()
+                .is_some_and(|r| r.0.read(cx).model.has_row_selected());
         if st.in_home {
             st.pane = gitpoulpi_app::keymap::Ctx::Home;
         }
@@ -351,6 +367,12 @@ impl Shell {
                 }
             }
         }
+        if which == Which::Radar {
+            if !crate::panels::radar::offered() {
+                return status::set(cx, msg::palette::WHY_RADAR_CLOSED.get());
+            }
+            self.ensure_radar(window, cx);
+        }
         let old = self.active;
         if old != which {
             self.leave(old, cx);
@@ -369,6 +391,11 @@ impl Shell {
     fn leave(&mut self, old: Which, cx: &mut Context<Self>) {
         match old {
             Which::Home => self.home.update(cx, |h, cx| h.set_active(false, cx)),
+            Which::Radar => {
+                if let Some((view, _)) = &self.radar {
+                    view.update(cx, |v, cx| v.set_active(false, cx));
+                }
+            }
             Which::Repo(i) => {
                 if let Some(ws) = self.workspace_at(i) {
                     ws.update(cx, |w, cx| w.set_active(false, cx));
@@ -387,6 +414,17 @@ impl Shell {
                 self.home.update(cx, |h, cx| h.set_active(true, cx));
                 let focus = self.home.read(cx).focus_handle(cx);
                 window.defer(cx, move |window, cx| focus.focus(window, cx));
+            }
+            Which::Radar => {
+                if cx.has_global::<WorkspaceHandle>() {
+                    cx.remove_global::<WorkspaceHandle>();
+                }
+                crate::menu::register(&self.home_menu, cx);
+                if let Some((view, _)) = &self.radar {
+                    view.update(cx, |v, cx| v.set_active(true, cx));
+                    let focus = view.read(cx).focus_handle(cx);
+                    window.defer(cx, move |window, cx| focus.focus(window, cx));
+                }
             }
             Which::Repo(i) => {
                 let Some(ws) = self.workspace_at(i) else {
@@ -623,6 +661,14 @@ impl Render for Shell {
         let (content, menu_bar, path) = match self.active {
             Which::Home => (
                 self.home.clone().into_any_element(),
+                self.home_menu.clone(),
+                String::new(),
+            ),
+            Which::Radar => (
+                match &self.radar {
+                    Some((view, _)) => view.clone().into_any_element(),
+                    None => div().into_any_element(),
+                },
                 self.home_menu.clone(),
                 String::new(),
             ),

@@ -5,5 +5,6 @@ pub mod activity;
 pub mod diff;
 pub mod home;
 pub mod log;
+pub mod radar;
 pub mod refs;
 pub mod right;

@@ -86,6 +86,20 @@ impl SessionStore {
             .unwrap_or_default()
     }
 
+    /// Whether the user closed this session's Radar tab (it stays closed across restarts).
+    pub fn radar_closed(&self) -> bool {
+        self.load().is_some_and(|(_, s)| s.radar_closed)
+    }
+
+    /// Closes (or reopens) this session's Radar tab, persistently.
+    pub fn set_radar_closed(&self, closed: bool) {
+        self.edit(|s| {
+            let changed = s.radar_closed != closed;
+            s.radar_closed = closed;
+            changed
+        });
+    }
+
     /// The repository path of the tab last focused, if any.
     pub fn active_path(&self) -> Option<PathBuf> {
         let (_, s) = self.load()?;

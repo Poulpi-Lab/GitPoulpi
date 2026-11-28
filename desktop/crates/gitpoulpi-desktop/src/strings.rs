@@ -161,6 +161,12 @@ pub const MENU_TOOLS: &str = "Tools";
 /// The pill cursor keys (`[` and `]`) on a commit that has no branch, tag or remote branch.
 pub const NO_REFS_ON_COMMIT: &str = "This commit has no branch, tag or remote branch";
 
+// The Radar.
+/// What a Review or Conversation does on a Radar row until the item views exist: the page opens in the
+/// browser.
+pub const RADAR_ITEM_VIEW_TODO: &str =
+    "To do: the in-app review and conversation views are not in the desktop app yet; the page opened in the browser";
+
 #[cfg(test)]
 mod tests {
     use super::*;

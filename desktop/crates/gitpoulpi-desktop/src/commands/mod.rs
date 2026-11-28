@@ -17,6 +17,7 @@
 //! | `refs_ops` | the branch, tag and stash ops: which ids map to a `RefOp`, and running one |
 //! | `repo_ops` | the worktree, submodule, remote and LFS ops; `file_ops` the file menu's ops and the programs they start |
 //! | `tab_ops`  | the tab, Home and "open a repository" commands: new, close, next, previous, move, pick, Browse, Clone, Init, the Home list |
+//! | `radar_ops` | the Radar: open it, its header commands and the actions on the selected row |
 //! | `status`   | the one-line message shown in the status line |
 
 pub mod activity_ops;
@@ -29,6 +30,7 @@ pub mod keys;
 pub mod ops;
 pub mod palette;
 pub mod picker;
+pub mod radar_ops;
 pub mod refs_ops;
 pub mod repo_ops;
 pub mod staging;

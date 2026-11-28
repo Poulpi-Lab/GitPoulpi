@@ -363,7 +363,7 @@ impl PathView {
             if let Ok(Ok(Some(paths))) = rx.await {
                 if let Some(path) = paths.into_iter().next() {
                     let text = path.to_string_lossy().into_owned();
-                    let _ = cx.update(|cx| {
+                    cx.update(|cx| {
                         if let Some(window) = cx.windows().first().copied() {
                             let _ = window.update(cx, |_, window, cx| {
                                 let _ = this.update(cx, |this, cx| {

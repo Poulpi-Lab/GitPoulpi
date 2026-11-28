@@ -71,7 +71,7 @@ pub enum HomeOp {
 impl EventEmitter<HomeEvent> for HomeView {}
 
 pub struct HomeView {
-    pub(crate) model: HomeModel,
+    pub model: HomeModel,
     store: SessionStore,
     tabs: Vec<PathBuf>,
     facts: HashMap<String, RepoFacts>,
@@ -392,7 +392,7 @@ impl HomeView {
 
     /// Keys of the list (Up / Down, paging, Enter, folding, Escape); the letters (`f`, `x`, `y`, `o`,
     /// `b`, `c`, `i`, `/`, `-`, `+`) are registry commands resolved by the window's keymap.
-    pub(crate) fn key(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) -> bool {
+    pub fn key(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) -> bool {
         let page = 10;
         match key {
             "up" | "k" => self.model.move_selection(-1),

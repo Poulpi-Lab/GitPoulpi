@@ -13,6 +13,7 @@ use gpui_kit::{AnyWindowHandle, AppContext as _, Context, Entity, TestAppContext
 
 #[path = "../refs_ops_common/mod.rs"]
 mod common;
+#[allow(unused_imports)]
 pub use common::{answer, form, form_error, press, run, submit, type_into, wait_until};
 
 /// A repository with `n` commits.
@@ -21,7 +22,11 @@ pub fn repo_with(n: usize) -> FixtureRepo {
     let mut b = FixtureRepoBuilder::new().unwrap().with_initial().unwrap();
     for i in 1..n {
         b = b
-            .commit_file(&format!("f{i}.txt"), &format!("{i}\n"), &format!("commit {i}"))
+            .commit_file(
+                &format!("f{i}.txt"),
+                &format!("{i}\n"),
+                &format!("commit {i}"),
+            )
             .unwrap();
     }
     b.build()
@@ -32,7 +37,13 @@ pub fn bare_remote() -> (tempfile::TempDir, PathBuf) {
     let work = repo_with(2);
     let dir = tempfile::tempdir().unwrap();
     let bare = dir.path().join("remote.git");
-    work.git(&["clone", "--bare", "-q", work.root().to_str().unwrap(), bare.to_str().unwrap()]);
+    work.git(&[
+        "clone",
+        "--bare",
+        "-q",
+        work.root().to_str().unwrap(),
+        bare.to_str().unwrap(),
+    ]);
     (dir, bare)
 }
 
@@ -88,7 +99,11 @@ pub fn launch_in(cx: &mut TestAppContext, launch: Launch, dir: tempfile::TempDir
 }
 
 /// A second window on the same config folder (a later start of the application).
-pub fn relaunch(cx: &mut TestAppContext, prefs: &Path, launch: Launch) -> (AnyWindowHandle, Entity<Shell>) {
+pub fn relaunch(
+    cx: &mut TestAppContext,
+    prefs: &Path,
+    launch: Launch,
+) -> (AnyWindowHandle, Entity<Shell>) {
     let _ = prefs;
     cx.update(|cx| app::open_launch_window(&launch, cx).unwrap())
 }

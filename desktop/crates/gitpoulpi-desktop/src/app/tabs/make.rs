@@ -225,7 +225,12 @@ impl Shell {
                     msg::repo_dialogs::created(dest.display())
                 };
                 status::set(cx, text);
-                super::open_in_tab(repo.root, cx);
+                let (win, me, root) = (self.window, cx.weak_entity(), repo.root);
+                cx.defer(move |cx| {
+                    let _ = win.update(cx, |_, window, cx| {
+                        let _ = me.update(cx, |s, cx| s.open_path(&root, window, cx));
+                    });
+                });
             }
             Err(e) if e.to_lowercase().contains("cancel") => {
                 status::set(cx, msg::repo_dialogs::clone_canceled(dest.display()))

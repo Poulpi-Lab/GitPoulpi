@@ -13,7 +13,7 @@ use gitpoulpi_desktop::app::{Launch, Shell};
 use gitpoulpi_desktop::dialogs;
 use gitpoulpi_desktop::strings;
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
-use gpui_kit::TestAppContext;
+use gpui_kit::{AppContext as _, TestAppContext};
 use tabs_common::*;
 
 fn conflicting_repo() -> FixtureRepo {
@@ -84,16 +84,30 @@ fn two_repositories_are_open_at_once_with_live_updates_in_both_and_state_kept(
         ws_a.read_with(cx, |ws, _| ws.has_pending())
     });
     frames(cx, &w);
-    assert_eq!(ws_a.read_with(cx, |ws, _| ws.renders()), renders, "never drawn while away");
-    assert_eq!(ws_a.read_with(cx, |ws, _| ws.live_refreshes()), refreshes, "not reloaded");
+    assert_eq!(
+        ws_a.read_with(cx, |ws, _| ws.renders()),
+        renders,
+        "never drawn while away"
+    );
+    assert_eq!(
+        ws_a.read_with(cx, |ws, _| ws.live_refreshes()),
+        refreshes,
+        "not reloaded"
+    );
     assert_eq!(commits(cx, &ws_a), 3, "not applied yet");
-    assert!(ws_a.read_with(cx, |ws, _| ws.marks().pending), "the tab says news waits");
+    assert!(
+        ws_a.read_with(cx, |ws, _| ws.marks().pending),
+        "the tab says news waits"
+    );
 
     // Back on A: it catches up before it is drawn, and its selection is where it was.
     w.activate(cx, Which::Repo(0));
     wait_commits(cx, &ws_a, 4);
     assert!(!ws_a.read_with(cx, |ws, _| ws.has_pending()));
-    assert_eq!(log_a.read_with(cx, |l, _| l.selected_commit()), Some(chosen));
+    assert_eq!(
+        log_a.read_with(cx, |l, _| l.selected_commit()),
+        Some(chosen)
+    );
     // Live updates keep flowing in the tab on screen; the other is away again.
     plain_commit(a.root(), "a moves on again");
     wait_commits(cx, &ws_a, 5);
@@ -125,7 +139,10 @@ fn closing_a_tab_asks_names_running_work_and_leaves_the_repository(cx: &mut Test
         .join("\n");
     assert!(lines.contains(&name_for(a.root())), "{lines}");
     assert!(lines.contains("not touched on disk"), "{lines}");
-    assert!(lines.contains(strings::CLOSE_BUSY), "the stopped merge is named: {lines}");
+    assert!(
+        lines.contains(strings::CLOSE_BUSY),
+        "the stopped merge is named: {lines}"
+    );
     answer(cx, w.window, 1);
     assert_eq!(w.names(cx).len(), 2, "Cancel keeps the tab");
 
@@ -166,18 +183,31 @@ fn the_tab_commands_switch_move_close_and_pick_with_their_keys(cx: &mut TestAppC
     // Move left and right: the order is the session's too.
     w.run(cx, "palette.move_repository_tab_false");
     assert_eq!(w.active(cx), Which::Repo(1));
-    assert_eq!(w.names(cx), [&names[0], &names[2], &names[1]]);
+    assert_eq!(
+        w.names(cx),
+        [names[0].clone(), names[2].clone(), names[1].clone()]
+    );
     w.run(cx, "palette.move_repository_tab_true");
     assert_eq!(w.names(cx), names);
     w.run(cx, "palette.move_repository_tab_true");
     assert_eq!(w.names(cx), names, "already last: nothing moves");
     assert!(notice(cx).contains("last"), "{}", notice(cx));
     w.with(cx, |s, win, cx| s.move_tab(0, 2, win, cx));
-    assert_eq!(w.names(cx), [&names[1], &names[2], &names[0]]);
-    let session = w.shell.read_with(cx, |s, _| s.session().to_string());
-    let stored = SessionStore::new(Some(gitpoulpi_config::ConfigPaths::for_dir(&w.prefs)), session);
     assert_eq!(
-        stored.tabs().iter().map(|t| name_for(&t.path)).collect::<Vec<_>>(),
+        w.names(cx),
+        [names[1].clone(), names[2].clone(), names[0].clone()]
+    );
+    let session = w.shell.read_with(cx, |s, _| s.session().to_string());
+    let stored = SessionStore::new(
+        Some(gitpoulpi_config::ConfigPaths::for_dir(&w.prefs)),
+        session,
+    );
+    assert_eq!(
+        stored
+            .tabs()
+            .iter()
+            .map(|t| name_for(&t.path))
+            .collect::<Vec<_>>(),
         w.names(cx),
         "the order was saved"
     );
@@ -189,9 +219,16 @@ fn the_tab_commands_switch_move_close_and_pick_with_their_keys(cx: &mut TestAppC
         picker.update(cx, |p, cx| p.set_query(&names[1], win, cx))
     })
     .unwrap();
-    assert_eq!(picker.read_with(cx, |p, _| p.rows()[0].label.to_string()), names[1]);
+    assert_eq!(
+        picker.read_with(cx, |p, _| p.rows()[0].label.to_string()),
+        names[1]
+    );
     press(cx, w.window, "enter");
-    assert_eq!(w.active(cx), Which::Repo(0), "choosing a row shows that tab");
+    assert_eq!(
+        w.active(cx),
+        Which::Repo(0),
+        "choosing a row shows that tab"
+    );
 
     // Close the current tab: asked first, then the neighbour takes over.
     w.run(cx, "global.close_tab");
@@ -210,9 +247,19 @@ fn the_tab_menu_has_the_terminal_uis_rows_and_runs_them(cx: &mut TestAppContext)
     w.open_path(cx, b.root());
     w.activate(cx, Which::Repo(0));
     w.run(cx, "global.tab_menu");
-    let menu = w.shell.read_with(cx, |s, _| s.tab_menu().cloned()).expect("the menu opened");
+    let menu = w
+        .shell
+        .read_with(cx, |s, _| s.tab_menu().cloned())
+        .expect("the menu opened");
     let labels = menu.read_with(cx, |m, _| m.labels());
-    for wanted in ["New tab", "Close tab", "Close other tabs...", "Close tabs to the right...", "Add to favorites", "Copy path"] {
+    for wanted in [
+        "New tab",
+        "Close tab",
+        "Close other tabs...",
+        "Close tabs to the right...",
+        "Add to favorites",
+        "Copy path",
+    ] {
         assert!(labels.iter().any(|l| l == wanted), "{wanted} in {labels:?}");
     }
     assert!(labels.iter().any(|l| l.contains("Sparse")), "{labels:?}");
@@ -225,13 +272,14 @@ fn the_tab_menu_has_the_terminal_uis_rows_and_runs_them(cx: &mut TestAppContext)
     assert!(w.shell.read_with(cx, |s, _| s.tab_menu().is_none()));
     w.run(cx, "global.tab_menu");
     let menu = w.shell.read_with(cx, |s, _| s.tab_menu().cloned()).unwrap();
-    let fav = menu.read_with(cx, |m, _| m.labels()).iter().position(|l| l == "Add to favorites").unwrap();
+    let fav = menu
+        .read_with(cx, |m, _| m.labels())
+        .iter()
+        .position(|l| l == "Add to favorites")
+        .unwrap();
     cx.update(|cx| menu.update(cx, |m, cx| m.activate(fav, cx)));
     cx.run_until_parked();
-    let stored = SessionStore::new(
-        Some(gitpoulpi_config::ConfigPaths::for_dir(&w.prefs)),
-        "x",
-    );
+    let stored = SessionStore::new(Some(gitpoulpi_config::ConfigPaths::for_dir(&w.prefs)), "x");
     assert!(stored.favorites().contains(a.root()));
     // Close others asks, then leaves the one tab.
     w.run(cx, "palette.tab_menu_close_others");
@@ -247,7 +295,11 @@ fn the_session_remembers_tabs_order_and_the_active_tab_and_a_later_start_restore
     let dir = tempfile::tempdir().unwrap();
     let outside = tempfile::tempdir().unwrap();
     // The common config: a start outside a repository opens the last tab.
-    std::fs::write(dir.path().join("config.toml"), "[general]\nstartup_tab_outside_repo = \"last\"\n").unwrap();
+    std::fs::write(
+        dir.path().join("config.toml"),
+        "[general]\nstartup_tab_outside_repo = \"last\"\n",
+    )
+    .unwrap();
     let first = Launch {
         repo: a.root().to_path_buf(),
         explicit_repo: true,
@@ -271,7 +323,8 @@ fn the_session_remembers_tabs_order_and_the_active_tab_and_a_later_start_restore
     assert_eq!(shell.read_with(cx, |s, _| s.tab_names()), all);
     assert_eq!(shell.read_with(cx, |s, _| s.active_tab()), Which::Repo(1));
     assert!(shell.read_with(cx, |s, _| s.workspace_at(1).is_some()));
-    assert!(shell.read_with(cx, |s, _| s.workspace_at(0).is_none() && s.workspace_at(2).is_none()));
+    assert!(shell.read_with(cx, |s, _| s.workspace_at(0).is_none()
+        && s.workspace_at(2).is_none()));
     // Showing a restored tab builds it and live data flows in.
     cx.update_window(window, |_, win, cx| {
         shell.update(cx, |s, cx| s.activate(Which::Repo(2), win, cx))
@@ -332,10 +385,21 @@ fn a_worktree_opens_in_its_own_tab_right_behind_its_repository_unless_grouping_i
         let (a, b) = (repo_with(2), repo_with(2));
         let wt_dir = tempfile::tempdir().unwrap();
         let wt = wt_dir.path().join("linked");
-        a.git(&["worktree", "add", "-q", "-b", "linked", wt.to_str().unwrap()]);
+        a.git(&[
+            "worktree",
+            "add",
+            "-q",
+            "-b",
+            "linked",
+            wt.to_str().unwrap(),
+        ]);
         let dir = tempfile::tempdir().unwrap();
         if !grouped {
-            std::fs::write(dir.path().join("config.toml"), "[general]\ngroup_worktree_tabs = false\n").unwrap();
+            std::fs::write(
+                dir.path().join("config.toml"),
+                "[general]\ngroup_worktree_tabs = false\n",
+            )
+            .unwrap();
         }
         let w = open_on_in(cx, a.root(), dir);
         w.open_path(cx, b.root());
@@ -363,7 +427,11 @@ fn every_tab_bar_position_is_honoured_and_a_crowded_bar_loses_no_tab(cx: &mut Te
     for (position, shown) in [("top", "Top"), ("bottom", "Bottom"), ("left", "Left")] {
         let a = repo_with(2);
         let dir = tempfile::tempdir().unwrap();
-        std::fs::write(dir.path().join("desktop.toml"), format!("[ui]\ntabs_position = \"{position}\"\n")).unwrap();
+        std::fs::write(
+            dir.path().join("desktop.toml"),
+            format!("[ui]\ntabs_position = \"{position}\"\n"),
+        )
+        .unwrap();
         // Twelve remembered repositories: more tabs than a window of the minimum size can show.
         let many: Vec<_> = (0..12)
             .map(|i| {
@@ -372,7 +440,10 @@ fn every_tab_bar_position_is_honoured_and_a_crowded_bar_loses_no_tab(cx: &mut Te
                 p
             })
             .collect();
-        let store = SessionStore::new(Some(gitpoulpi_config::ConfigPaths::for_dir(dir.path())), "wide");
+        let store = SessionStore::new(
+            Some(gitpoulpi_config::ConfigPaths::for_dir(dir.path())),
+            "wide",
+        );
         for p in &many {
             store.open(p, false);
         }

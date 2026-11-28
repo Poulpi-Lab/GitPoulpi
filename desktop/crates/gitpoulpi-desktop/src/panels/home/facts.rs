@@ -7,23 +7,7 @@
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-/// What a probe found out about a repository, filled in after its row is already on screen (`None` on
-/// the row means "still looking"). The terminal UI's `RepoFacts`; `main` has moved it to `gitpoulpi-app`
-/// (`repo_facts`), which this branch swaps in when it takes that commit.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct RepoFacts {
-    /// The branch checked out now, which may differ from the one the recent list remembered.
-    pub branch: Option<String>,
-    /// Anything at all in the working tree or the index.
-    pub dirty: bool,
-    pub ahead: u32,
-    pub behind: u32,
-    /// Files changed (modified, deleted, renamed, conflicted) and files added (untracked or new).
-    pub modified: u32,
-    pub added: u32,
-    /// The owner or namespace of the default remote's URL; `None` with no remote.
-    pub owner: Option<String>,
-}
+pub use gitpoulpi_app::repo_facts::RepoFacts;
 
 /// Reads the facts of the repository at `path`. `None` when git cannot be run or `path` is no repository.
 pub fn probe(path: &Path) -> Option<RepoFacts> {

@@ -4,79 +4,24 @@
 //! key, so where a setting lives is one table, not scattered builder code.
 
 use super::*;
+use gitpoulpi_app::settings::lists::profiles as profile_rows;
 use gitpoulpi_i18n::msg;
 
 impl PreferencesState {
     /// Profiles > General: the one setting that is not a profile's own.
     pub(super) fn profile_general_fields(&self) -> Vec<Field> {
-        let mut options: Vec<String> =
-            vec![msg::settings_profiles::NO_PROFILE_OPTION.get().to_string()];
-        options.extend(
-            self.config
-                .profiles
-                .iter()
-                .map(|p| format!("{} <{}>", p.name, p.author_email)),
-        );
-        let active = self
-            .config
-            .profiles
-            .iter()
-            .position(|p| p.id == self.config.general.active_profile)
-            .map(|i| i + 1)
-            .unwrap_or(0);
-
-        vec![Field::global(
-            msg::settings_profiles::ACTIVE_PROFILE.get(),
-            "general.active_profile",
-            Control::Choice {
-                options,
-                index: active,
-            },
-        )
-        .with_help(msg::settings_profiles::ACTIVE_PROFILE_HELP.get())]
+        profile_rows::general_rows(&self.config.profiles, &self.config.general.active_profile)
+            .into_iter()
+            .map(Field::from)
+            .collect()
     }
 
     /// Profiles > the list tab: the rows of the selected profile.
     pub(super) fn profile_item_fields(&self) -> Vec<Field> {
-        let mut fields = Vec::new();
-        // The list (left) adds and removes; the detail edits its selection.
-        if self.config.profiles.is_empty() {
-            fields.push(Field::heading(
-                msg::settings_profiles::HEADING_NO_PROFILES_YET.get(),
-            ));
-            return fields;
-        }
-
-        let index = self.profile_index.min(self.config.profiles.len() - 1);
-        let profile = &self.config.profiles[index];
-        fields.push(Field::heading(&msg::settings_profiles::editing_profile(
-            index + 1,
-            self.config.profiles.len(),
-        )));
-        fields.push(
-            Field::plain(
-                msg::settings_profiles::PROFILE_ID.get(),
-                Control::Text(profile.id.clone()),
-                Target::ProfileField(index, TextSlot::Id),
-            )
-            .with_help(msg::settings_profiles::PROFILE_ID_HELP.get()),
-        );
-        fields.push(Field::plain(
-            msg::settings_profiles::PROFILE_NAME.get(),
-            Control::Text(profile.name.clone()),
-            Target::ProfileField(index, TextSlot::Name),
-        ));
-        fields.push(Field::plain(
-            msg::settings_profiles::AUTHOR_NAME.get(),
-            Control::Text(profile.author_name.clone()),
-            Target::ProfileField(index, TextSlot::AuthorName),
-        ));
-        fields.push(Field::plain(
-            msg::settings_profiles::AUTHOR_EMAIL.get(),
-            Control::Text(profile.author_email.clone()),
-            Target::ProfileField(index, TextSlot::AuthorEmail),
-        ));
-        fields
+        profile_rows::detail_rows(&self.config.profiles, self.profile_index)
+            .into_iter()
+            .map(Field::from)
+            .collect()
     }
 
     pub(super) fn ssh_fields(&self) -> Vec<Field> {

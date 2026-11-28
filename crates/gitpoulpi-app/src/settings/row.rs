@@ -38,6 +38,12 @@ pub enum Action {
     InitializeLfs,
     /// A button of the repository pages ([`super::repo`]).
     RepoPage(super::repo::RpButton),
+    /// A page-level button of the Open in or Images editor list
+    /// ([`super::lists::editors`]).
+    Editor(
+        super::lists::editors::EditorsPage,
+        super::lists::editors::EditorButton,
+    ),
 }
 
 /// One unit of a [`Control::Quantity`] row.
@@ -203,6 +209,14 @@ pub enum Target {
     Repo(super::repo::RepoField),
     /// A row of the repository pages that is neither ([`super::repo`]).
     RepoPage(super::repo::RpTarget),
+    /// A text row of the profile at this index ([`super::lists::profiles`]).
+    Profile(usize, super::lists::profiles::ProfileSlot),
+    /// A row of an entry of the Open in or Images editor list
+    /// ([`super::lists::editors`]).
+    Editor(
+        super::lists::editors::EditorsPage,
+        super::lists::editors::EditorField,
+    ),
     /// A button press, no value.
     Action(Action),
     /// Decoration: nothing to commit.

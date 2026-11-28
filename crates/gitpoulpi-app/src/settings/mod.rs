@@ -16,6 +16,8 @@
 //!   per key, and the part of it an [`Interface`] shows (a per-interface row of
 //!   the desktop targets its `desktop.ui.*` key, a terminal-only row is
 //!   absent).
+//! - [`lists`]: the master-detail pages (Profiles, Open in, Images editors):
+//!   the master list, the detail rows and the writers behind them.
 //! - [`palette_rows`]: the generated `Settings: ...` palette entries.
 //!
 //! Writing stays with the frontend: a frontend turns an edit into a key and a
@@ -27,6 +29,7 @@ pub mod choice_labels;
 mod ctx;
 pub mod host;
 pub mod keybindings;
+pub mod lists;
 pub mod notes;
 pub mod pages;
 pub mod palette_rows;

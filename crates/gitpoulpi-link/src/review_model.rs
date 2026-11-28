@@ -7,7 +7,8 @@ use std::path::PathBuf;
 
 use gitpoulpi_core::domain::{CommitNode, Oid};
 use gitpoulpi_hosting::{
-    Integration, ItemMeta, PullRequestDetail, ReviewComment, ReviewFile, ReviewThread,
+    DiffSide, Integration, ItemMeta, PendingComment, PullRequestDetail, ReviewComment, ReviewFile,
+    ReviewThread,
 };
 
 /// The request under review and where it lives.
@@ -206,4 +207,283 @@ pub struct Item {
     pub place: Option<Place>,
     /// Text put before the body when accepted ("(about line 40) ").
     pub prefix: String,
+}
+
+// -- notes of a file, and the draft's conversions ---------------------------------
+
+impl HostData {
+    /// `(index, thread)` of the threads on `path`: the ones at the path
+    /// itself and, for a renamed file, the ones at its previous path. The
+    /// index is the thread's place in [`HostData::threads`].
+    pub fn threads_of(&self, path: &str) -> Vec<(usize, &ReviewThread)> {
+        threads_in(&self.threads, &self.files, path)
+    }
+
+    /// Where the file at `path` was before the change (a rename).
+    pub fn previous_path_of(&self, path: &str) -> Option<String> {
+        self.files
+            .iter()
+            .find(|f| f.path == path)
+            .and_then(|f| f.previous_path.clone())
+    }
+}
+
+/// [`HostData::threads_of`] over the plain lists.
+pub fn threads_in<'a>(
+    threads: &'a [ReviewThread],
+    files: &[ReviewFile],
+    path: &str,
+) -> Vec<(usize, &'a ReviewThread)> {
+    let previous = files
+        .iter()
+        .find(|f| f.path == path)
+        .and_then(|f| f.previous_path.as_ref());
+    threads
+        .iter()
+        .enumerate()
+        .filter(|(_, t)| t.path == path || Some(&t.path) == previous)
+        .collect()
+}
+
+/// `(index, comment)` of the pending comments on `path`, in the order they
+/// were written; the index is the comment's place in `pending`.
+pub fn pending_in<'a>(
+    pending: &'a [PendingComment],
+    path: &str,
+) -> Vec<(usize, &'a PendingComment)> {
+    pending
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| c.path == path)
+        .collect()
+}
+
+/// The pending comment a draft file's entry stands for.
+pub fn pending_of(c: &gitpoulpi_session::DraftComment) -> PendingComment {
+    PendingComment {
+        path: c.path.clone(),
+        previous_path: c.previous_path.clone(),
+        line: c.line,
+        side: from_draft_side(c.side),
+        start_line: c.start_line,
+        other_line: c.other_line,
+        body: c.body.clone(),
+    }
+}
+
+/// The draft file's entry for a pending comment.
+pub fn draft_of(c: &PendingComment) -> gitpoulpi_session::DraftComment {
+    gitpoulpi_session::DraftComment {
+        path: c.path.clone(),
+        previous_path: c.previous_path.clone(),
+        line: c.line,
+        side: to_draft_side(c.side),
+        start_line: c.start_line,
+        other_line: c.other_line,
+        body: c.body.clone(),
+    }
+}
+
+fn from_draft_side(side: gitpoulpi_session::DraftSide) -> DiffSide {
+    match side {
+        gitpoulpi_session::DraftSide::Old => DiffSide::Old,
+        gitpoulpi_session::DraftSide::New => DiffSide::New,
+    }
+}
+
+fn to_draft_side(side: DiffSide) -> gitpoulpi_session::DraftSide {
+    match side {
+        DiffSide::Old => gitpoulpi_session::DraftSide::Old,
+        DiffSide::New => gitpoulpi_session::DraftSide::New,
+    }
+}
+
+/// The pending comment an accepted suggestion becomes: `None` when the
+/// suggestion has no place (its file is not in the diff). `previous_path` is
+/// the file's old path ([`HostData::previous_path_of`]), `can_range` whether
+/// the host takes line ranges (`detail.capabilities.line_ranges`), `text`
+/// the reviewer's edited words instead of the model's.
+pub fn accepted(
+    item: &Item,
+    previous_path: Option<String>,
+    can_range: bool,
+    text: Option<&str>,
+) -> Option<PendingComment> {
+    let place = item.place?;
+    Some(PendingComment {
+        path: item.path.clone(),
+        previous_path,
+        line: place.line,
+        side: place.side,
+        start_line: place.start_line.filter(|_| can_range),
+        other_line: place.other_line,
+        body: format!("{}{}", item.prefix, text.unwrap_or(&item.body).trim()),
+    })
+}
+
+/// The draft file's entry for an open suggestion.
+pub fn item_to_session(i: &Item) -> gitpoulpi_session::AiItem {
+    gitpoulpi_session::AiItem {
+        path: i.path.clone(),
+        line: i.line,
+        severity: match i.severity {
+            Sev::Info => "info",
+            Sev::Warning => "warning",
+            Sev::Issue => "issue",
+        }
+        .to_string(),
+        body: i.body.clone(),
+        anchored: i.anchored,
+        place: i.place.map(|p| gitpoulpi_session::AiPlace {
+            side: to_draft_side(p.side),
+            line: p.line,
+            other_line: p.other_line,
+            start_line: p.start_line,
+        }),
+        prefix: i.prefix.clone(),
+    }
+}
+
+/// The suggestion a draft file's entry stands for (its `id` is `0`: the
+/// frontend numbers the ones it loads).
+pub fn item_from_session(i: &gitpoulpi_session::AiItem) -> Item {
+    Item {
+        id: 0,
+        path: i.path.clone(),
+        line: i.line,
+        severity: match i.severity.as_str() {
+            "issue" => Sev::Issue,
+            "warning" => Sev::Warning,
+            _ => Sev::Info,
+        },
+        body: i.body.clone(),
+        anchored: i.anchored,
+        place: i.place.as_ref().map(|p| Place {
+            side: from_draft_side(p.side),
+            line: p.line,
+            other_line: p.other_line,
+            start_line: p.start_line,
+        }),
+        prefix: i.prefix.clone(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gitpoulpi_hosting::FileStatus;
+
+    fn pending(path: &str, side: DiffSide, body: &str) -> PendingComment {
+        PendingComment {
+            path: path.into(),
+            previous_path: Some("old.rs".into()),
+            line: 7,
+            side,
+            start_line: Some(5),
+            other_line: Some(9),
+            body: body.into(),
+        }
+    }
+
+    fn item(place: Option<Place>) -> Item {
+        Item {
+            id: 3,
+            path: "a.rs".into(),
+            line: 7,
+            severity: Sev::Warning,
+            body: "  careful ".into(),
+            anchored: true,
+            place,
+            prefix: "(about line 7) ".into(),
+        }
+    }
+
+    fn place() -> Place {
+        Place {
+            side: DiffSide::Old,
+            line: 7,
+            other_line: Some(9),
+            start_line: Some(5),
+        }
+    }
+
+    #[test]
+    fn a_pending_comment_goes_to_the_draft_file_and_back_unchanged() {
+        for side in [DiffSide::Old, DiffSide::New] {
+            let c = pending("a.rs", side, "why?");
+            assert_eq!(pending_of(&draft_of(&c)), c);
+        }
+        assert_eq!(
+            draft_of(&pending("a.rs", DiffSide::Old, "x")).side.as_str(),
+            "old"
+        );
+    }
+
+    #[test]
+    fn pending_comments_of_a_file_keep_their_place_in_the_whole_list() {
+        let all = vec![
+            pending("a.rs", DiffSide::New, "1"),
+            pending("b.rs", DiffSide::New, "2"),
+            pending("a.rs", DiffSide::Old, "3"),
+        ];
+        let of_a: Vec<_> = pending_in(&all, "a.rs").iter().map(|(i, _)| *i).collect();
+        assert_eq!(of_a, vec![0, 2]);
+    }
+
+    #[test]
+    fn threads_of_a_renamed_file_include_the_ones_at_its_old_path() {
+        let thread = |id: &str, path: &str| ReviewThread {
+            id: id.into(),
+            path: path.into(),
+            line: Some(1),
+            original_line: None,
+            side: DiffSide::New,
+            start_line: None,
+            resolved: false,
+            outdated: false,
+            resolvable: true,
+            comments: Vec::new(),
+        };
+        let threads = vec![
+            thread("t0", "old.rs"),
+            thread("t1", "other.rs"),
+            thread("t2", "new.rs"),
+        ];
+        let files = vec![ReviewFile {
+            path: "new.rs".into(),
+            previous_path: Some("old.rs".into()),
+            status: FileStatus::Renamed,
+            additions: 0,
+            deletions: 0,
+        }];
+        let ids: Vec<_> = threads_in(&threads, &files, "new.rs")
+            .iter()
+            .map(|(i, t)| (*i, t.id.clone()))
+            .collect();
+        assert_eq!(ids, vec![(0, "t0".to_string()), (2, "t2".to_string())]);
+    }
+
+    #[test]
+    fn an_accepted_suggestion_becomes_a_comment_with_its_prefix_and_the_hosts_range_rule() {
+        let c = accepted(&item(Some(place())), Some("old.rs".into()), true, None).unwrap();
+        assert_eq!(c.body, "(about line 7) careful");
+        assert_eq!(
+            (c.line, c.side, c.start_line, c.other_line),
+            (7, DiffSide::Old, Some(5), Some(9))
+        );
+        assert_eq!(c.previous_path.as_deref(), Some("old.rs"));
+        let c = accepted(&item(Some(place())), None, false, Some(" edited ")).unwrap();
+        assert_eq!(
+            (c.start_line, c.body.as_str()),
+            (None, "(about line 7) edited")
+        );
+        assert!(accepted(&item(None), None, true, None).is_none());
+    }
+
+    #[test]
+    fn a_suggestion_survives_the_draft_file_with_its_id_reset() {
+        let i = item(Some(place()));
+        let back = item_from_session(&item_to_session(&i));
+        assert_eq!(back, Item { id: 0, ..i });
+    }
 }

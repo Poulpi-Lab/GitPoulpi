@@ -9,6 +9,48 @@
 
 use serde::{Deserialize, Serialize};
 
+/// Which column of a diff a comment sits in. Stored as the text `old` or
+/// `new`; reading accepts the same spellings the hosting crate's `DiffSide`
+/// does (`left`/`base`, `right`/`head`, any case) and falls back to `new` for
+/// anything else, so an older or hand-edited file still loads.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum DraftSide {
+    /// The file before the change.
+    Old,
+    /// The file after the change.
+    #[default]
+    New,
+}
+
+impl DraftSide {
+    /// `old` / `new`: the spelling kept on disk.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Old => "old",
+            Self::New => "new",
+        }
+    }
+
+    fn parse(text: &str) -> Self {
+        match text.trim().to_ascii_lowercase().as_str() {
+            "old" | "left" | "base" => Self::Old,
+            _ => Self::New,
+        }
+    }
+}
+
+impl Serialize for DraftSide {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for DraftSide {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(Self::parse(&String::deserialize(d)?))
+    }
+}
+
 /// A line comment waiting for the review to be submitted.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DraftComment {
@@ -18,8 +60,8 @@ pub struct DraftComment {
     pub previous_path: Option<String>,
     /// The (last) line commented.
     pub line: u32,
-    /// `old` or `new`: which column of the diff `line` is in.
-    pub side: String,
+    /// Which column of the diff `line` is in.
+    pub side: DraftSide,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub start_line: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -30,8 +72,8 @@ pub struct DraftComment {
 /// Where an accepted ✦ suggestion becomes a comment.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AiPlace {
-    /// `old` or `new`.
-    pub side: String,
+    /// Which column of the diff.
+    pub side: DraftSide,
     pub line: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub other_line: Option<u32>,
@@ -154,6 +196,51 @@ mod tests {
     use super::*;
     use crate::RepoState;
 
+    /// A draft as the string-typed version wrote it: the typed sides read it
+    /// and write it back byte for byte.
+    const FIXTURE: &str = r#"viewed = ["src/a.rs"]
+head_sha = "abc"
+
+[[comments]]
+path = "src/a.rs"
+line = 12
+side = "old"
+start_line = 10
+body = "why?"
+
+[[comments]]
+path = "src/b.rs"
+line = 3
+side = "new"
+other_line = 4
+body = "ok"
+"#;
+
+    #[test]
+    fn the_typed_sides_keep_the_file_format_byte_identical() {
+        let draft: ReviewDraft = toml::from_str(FIXTURE).unwrap();
+        assert_eq!(draft.comments[0].side, DraftSide::Old);
+        assert_eq!(draft.comments[1].side, DraftSide::New);
+        let written = toml::to_string(&draft).unwrap();
+        let again: ReviewDraft = toml::from_str(&written).unwrap();
+        assert_eq!(again, draft);
+        assert!(written.contains("side = \"old\"") && written.contains("side = \"new\""));
+        assert_eq!(
+            toml::to_string(&toml::from_str::<ReviewDraft>(&written).unwrap()).unwrap(),
+            written
+        );
+    }
+
+    #[test]
+    fn an_unusual_side_spelling_still_loads() {
+        let text = FIXTURE
+            .replacen("side = \"old\"", "side = \"Left\"", 1)
+            .replacen("side = \"new\"", "side = \"sideways\"", 1);
+        let draft: ReviewDraft = toml::from_str(&text).unwrap();
+        assert_eq!(draft.comments[0].side, DraftSide::Old);
+        assert_eq!(draft.comments[1].side, DraftSide::New);
+    }
+
     #[test]
     fn a_draft_survives_a_save_and_a_load_and_an_old_file_has_none() {
         let dir = tempfile::tempdir().unwrap();
@@ -169,7 +256,7 @@ mod tests {
                     path: "src/a.rs".into(),
                     previous_path: None,
                     line: 12,
-                    side: "new".into(),
+                    side: DraftSide::New,
                     start_line: Some(10),
                     other_line: None,
                     body: "why?".into(),
@@ -187,7 +274,7 @@ mod tests {
                         body: "bug".into(),
                         anchored: true,
                         place: Some(AiPlace {
-                            side: "new".into(),
+                            side: DraftSide::New,
                             line: 3,
                             other_line: None,
                             start_line: None,

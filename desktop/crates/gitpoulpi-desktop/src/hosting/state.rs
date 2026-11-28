@@ -31,10 +31,6 @@ pub struct Inputs {
     pub head_branch: Option<String>,
     /// The checked-out branch has an upstream: it was pushed.
     pub head_pushed: bool,
-    /// The checked-out branch as its remote spells it (the name after the remote), once pushed.
-    pub head_source: Option<String>,
-    /// The branch a new pull request merges into by default: `main` or `master` of the branch's remote.
-    pub default_target: String,
 }
 
 /// A request in flight for longer than this shows "Loading..." in the sections it feeds.
@@ -50,6 +46,8 @@ pub struct HostingUi {
     issues_source: Option<gitpoulpi_session::IssuesSource>,
     pulls_source: Option<gitpoulpi_session::IssuesSource>,
     inputs: Option<Inputs>,
+    /// The remotes the last refresh listed (the Create pull request seed reads them).
+    raw_remotes: Vec<Remote>,
     /// The refs the last repository refresh listed (a checkout looks its branch up here).
     refs: Vec<Ref>,
     snapshot: Option<HostingSnapshot>,
@@ -97,6 +95,7 @@ impl HostingUi {
             issues_source,
             pulls_source,
             inputs: None,
+            raw_remotes: Vec::new(),
             refs: Vec::new(),
             snapshot: None,
             fresh: false,
@@ -160,6 +159,10 @@ impl HostingUi {
         &self.refs
     }
 
+    pub fn remotes(&self) -> &[Remote] {
+        &self.raw_remotes
+    }
+
     pub fn inputs(&self) -> Option<&Inputs> {
         self.inputs.as_ref()
     }
@@ -177,28 +180,6 @@ impl HostingUi {
             RefKind::LocalBranch { name } if r.is_head => Some((name.clone(), r.upstream.clone())),
             _ => None,
         });
-        let names: Vec<String> = remotes.iter().map(|r| r.name.clone()).collect();
-        let upstream = head
-            .as_ref()
-            .and_then(|(_, up)| up.as_deref())
-            .and_then(|up| gitpoulpi_core::domain::split_remote_ref(up, &names));
-        let remote = upstream
-            .as_ref()
-            .map(|(r, _)| r.to_string())
-            .or_else(|| names.iter().find(|n| *n == "origin").cloned())
-            .or_else(|| names.first().cloned());
-        let default_target = remote
-            .as_deref()
-            .and_then(|remote| {
-                ["main", "master"].into_iter().find(|b| {
-                    refs.iter().any(|r| {
-                        matches!(&r.kind, RefKind::RemoteBranch { remote: rm, name }
-                            if rm == remote && name == b)
-                    })
-                })
-            })
-            .unwrap_or("main")
-            .to_string();
         let inputs = Inputs {
             remotes: remotes
                 .iter()
@@ -206,10 +187,9 @@ impl HostingUi {
                 .collect(),
             head_branch: head.as_ref().map(|(name, _)| name.clone()),
             head_pushed: head.as_ref().is_some_and(|(_, up)| up.is_some()),
-            head_source: upstream.map(|(_, b)| b.to_string()),
-            default_target,
         };
         let head_name = inputs.head_branch.clone();
+        self.raw_remotes = remotes.to_vec();
         self.inputs = Some(inputs);
         self.refs = refs.to_vec();
         let observed = self
@@ -470,14 +450,6 @@ impl HostingUi {
     pub fn availability(&self) -> HostingAvailability {
         let linked = self.linked_snapshot().is_some();
         let snap = self.snapshot.as_ref();
-        let github_or_gitlab = |kind: Option<gitpoulpi_config::IntegrationKind>| {
-            kind.is_some_and(|k| {
-                matches!(
-                    k.family(),
-                    gitpoulpi_config::ApiFamily::Github | gitpoulpi_config::ApiFamily::Gitlab
-                )
-            })
-        };
         HostingAvailability {
             linked,
             head_pr: self.head_pr().is_some(),
@@ -501,13 +473,9 @@ impl HostingUi {
             pull_provider: snap.is_some_and(|s| s.pulls_target.is_some()),
             pulls_pinned: self.pulls_source.is_some() || self.override_id.is_some(),
             profile_pinned: self.override_id.is_some(),
-            meta_prs: github_or_gitlab(self.linked_snapshot().and_then(|s| s.kind))
-                && self.data_len(HostingList::Pulls) > 0,
-            meta_issues: github_or_gitlab(
-                snap.and_then(|s| s.issues_target.as_ref())
-                    .map(|t| t.profile.kind),
-            ) && self.data_len(HostingList::Issues) > 0,
-            assignment_blocked: false,
+            meta_prs: self.meta_prs() && self.data_len(HostingList::Pulls) > 0,
+            meta_issues: self.meta_issues() && self.data_len(HostingList::Issues) > 0,
+            assignment_blocked: self.assignment_blocked(true) || self.assignment_blocked(false),
             local_issues: self.issues_local(),
             gerrit_pulls: self.gerrit_pulls(),
         }

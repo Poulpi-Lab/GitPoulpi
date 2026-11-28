@@ -32,7 +32,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use gitpoulpi_hosting::conversation::{ItemKey, ItemKind};
+use gitpoulpi_hosting::conversation::ItemKind;
 use ratatui::layout::Rect;
 
 use crate::combo::Combo;
@@ -49,7 +49,9 @@ use crate::md_render;
 /// conditional request cheaply (GitHub, GitLab, Gitea).
 pub(crate) const AUTO_REFRESH: Duration = Duration::from_secs(60);
 
-pub(crate) use gitpoulpi_link::item_target::ItemTarget;
+pub(crate) use gitpoulpi_link::item_target::{
+    issue_key, supports_issues, supports_requests, ItemTarget,
+};
 
 /// The terminal view's half of an [`ItemTarget`]: what needs the terminal
 /// UI's markdown context, conversation worker or editor drafts.
@@ -125,42 +127,6 @@ fn kind_word(kind: ItemKind) -> &'static str {
     match kind {
         ItemKind::Issue => "issue",
         ItemKind::PullRequest => "request",
-    }
-}
-
-/// The issues of this provider have a conversation to read here.
-pub(crate) fn supports_issues(kind: gitpoulpi_config::IntegrationKind) -> bool {
-    !matches!(
-        kind.family(),
-        gitpoulpi_config::ApiFamily::Bitbucket | gitpoulpi_config::ApiFamily::Gerrit
-    )
-}
-
-/// The requests of this provider have a conversation to read here, where no
-/// review view exists.
-pub(crate) fn supports_requests(kind: gitpoulpi_config::IntegrationKind) -> bool {
-    matches!(
-        kind.family(),
-        gitpoulpi_config::ApiFamily::AzureDevops | gitpoulpi_config::ApiFamily::Bitbucket
-    )
-}
-
-/// The key an issue of the list is read under: the number, or the
-/// provider's own key where the tracker addresses it that way.
-pub(crate) fn issue_key(
-    kind: gitpoulpi_config::IntegrationKind,
-    issue: &gitpoulpi_hosting::IssueSummary,
-) -> ItemKey {
-    use gitpoulpi_config::ApiFamily as F;
-    let id = match kind.family() {
-        F::Jira | F::Linear | F::YouTrack if !issue.reference.is_empty() => issue.reference.clone(),
-        F::Trello => issue.id.clone(),
-        _ => String::new(),
-    };
-    ItemKey {
-        kind: ItemKind::Issue,
-        number: issue.number,
-        id,
     }
 }
 

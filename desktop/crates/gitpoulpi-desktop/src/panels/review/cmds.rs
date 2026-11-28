@@ -1,6 +1,6 @@
 //! The review's commands: what the palette needs to gray a row out ([`ReviewAvail`], and the shared
 //! `ReviewCmd::unavailable` says why) and what running each does. A row this view does not run (the
-//! Commits page, the patch sets, the metadata pickers, a new AI run) is not mapped by `review_ops`, so
+//! Commits page, the patch sets, a new AI run) is not mapped by `review_ops`, so
 //! the dispatcher answers "not available yet" for it.
 
 use gitpoulpi_app::palette::vocab::review::{ReviewAvail, ReviewCmd, Tab};
@@ -9,6 +9,7 @@ use gpui_kit::{App, ClipboardItem, Context, Window};
 
 use super::model::NoteKind;
 use super::{ReviewView, ReviewViewEvent};
+use crate::meta::MetaField;
 
 impl ReviewView {
     /// What the palette needs to know to gray a `Review:` command out.
@@ -34,8 +35,8 @@ impl ReviewView {
             can_resolve,
             on_pending: matches!(note, Some(NoteKind::Pending(_))),
             pending: self.draft.comments.len(),
-            can_edit_meta: false,
-            assignment_blocked: false,
+            can_edit_meta: self.can_edit_meta(),
+            assignment_blocked: self.assignment_blocked(),
             patch_sets: false,
             can_submit: false,
             can_abandon: false,
@@ -87,6 +88,10 @@ impl ReviewView {
                 | C::NextHunk
                 | C::PrevHunk
                 | C::CopyText
+                | C::EditAssignees
+                | C::EditReviewers
+                | C::EditLabels
+                | C::SetMilestone
         )
     }
 
@@ -130,6 +135,10 @@ impl ReviewView {
             C::NextHunk => self.diff.update(cx, |d, cx| d.step_hunk(true, cx)),
             C::PrevHunk => self.diff.update(cx, |d, cx| d.step_hunk(false, cx)),
             C::CopyText => self.copy_text(cx),
+            C::EditAssignees => self.edit_meta(MetaField::Assignees, window, cx),
+            C::EditReviewers => self.edit_meta(MetaField::Reviewers, window, cx),
+            C::EditLabels => self.edit_meta(MetaField::Labels, window, cx),
+            C::SetMilestone => self.edit_meta(MetaField::Milestone, window, cx),
             _ => return false,
         }
         true

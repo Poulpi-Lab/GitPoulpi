@@ -8,7 +8,9 @@ use gitpoulpi_hosting::conversation::ItemKey;
 use gitpoulpi_i18n::msg;
 use gitpoulpi_link::item_target::ItemTarget;
 
+use super::local::{LocalJob, LocalKind};
 use super::state::HostingUi;
+use crate::meta::{MetaField, MetaTarget};
 
 /// What a menu entry or a command does.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -56,6 +58,25 @@ pub enum HostingAct {
     Review {
         number: u64,
     },
+    /// Choose the assignees, reviewers, labels or milestone of a listed request or issue.
+    EditMeta {
+        field: MetaField,
+        pr: bool,
+        number: u64,
+    },
+    /// Close (`closed`) or reopen a local issue.
+    LocalState {
+        number: u64,
+        closed: bool,
+    },
+    /// Open the note behind a `file://` URL in Obsidian.
+    OpenObsidian(String),
+    /// Write `issues.base` next to the local notes.
+    CreateObsidianBase,
+    /// Push `HEAD` to the review ref of `branch` (a Gerrit change).
+    PushForReview {
+        branch: String,
+    },
 }
 
 /// What the window carries out after [`HostingUi::run`].
@@ -90,6 +111,22 @@ pub enum Effect {
     Item(Box<ItemTarget>),
     /// The in-app review of a request.
     Review(Box<gitpoulpi_link::review_model::ReviewTarget>),
+    /// The picker of one metadata field of a request or an issue.
+    Meta(Box<MetaTarget>, MetaField),
+    /// A write to the local notes folder (close, reopen, the Base), run off the window's thread.
+    Local(Box<LocalJob>),
+    /// Hand an `obsidian://` link to the system; `shown` is the note's path.
+    Obsidian {
+        link: String,
+        shown: String,
+    },
+    /// The Kanban board of the ISSUES source.
+    Board(Box<super::board::BoardTarget>),
+    /// Push `HEAD` to `refs/for/<branch>` of `remote`.
+    PushForReview {
+        remote: String,
+        branch: String,
+    },
 }
 
 impl HostingUi {
@@ -179,7 +216,7 @@ impl HostingUi {
         let all = self.profiles();
         let integration = all.iter().find(|i| i.id == target.profile.id)?.clone();
         Some(ItemTarget {
-            key: issue_key(integration.kind, issue),
+            key: gitpoulpi_link::item_target::issue_key(integration.kind, issue),
             integration,
             all,
             project: target.project.clone(),
@@ -230,6 +267,15 @@ impl HostingUi {
             HostingAct::NewBranchFromIssue(name) => Effect::NewBranch(name),
             HostingAct::Conversation { number, pr } => self.item_effect(number, pr),
             HostingAct::Review { number } => self.review_effect(number),
+            HostingAct::EditMeta { field, pr, number } => self.meta_effect(field, pr, number),
+            HostingAct::LocalState { number, closed } => self.local_effect(LocalKind::SetState {
+                number,
+                closed,
+                caption: self.issue_caption(number),
+            }),
+            HostingAct::OpenObsidian(url) => self.obsidian_effect(&url),
+            HostingAct::CreateObsidianBase => self.local_effect(LocalKind::CreateBase),
+            HostingAct::PushForReview { branch } => self.push_review_effect(branch),
             HostingAct::CheckoutPullRequestHead { number } => self.checkout_head(number),
             HostingAct::CheckoutPullRequest { number } => {
                 let refs = self.refs().to_vec();
@@ -312,24 +358,5 @@ impl HostingUi {
             }
         }
         self.checkout_head(number)
-    }
-}
-
-/// The key an issue of the list is read under: the number, or the provider's own key where the tracker
-/// addresses it that way.
-pub fn issue_key(
-    kind: gitpoulpi_config::IntegrationKind,
-    issue: &gitpoulpi_hosting::IssueSummary,
-) -> ItemKey {
-    use gitpoulpi_config::ApiFamily as F;
-    let id = match kind.family() {
-        F::Jira | F::Linear | F::YouTrack if !issue.reference.is_empty() => issue.reference.clone(),
-        F::Trello => issue.id.clone(),
-        _ => String::new(),
-    };
-    ItemKey {
-        kind: gitpoulpi_hosting::conversation::ItemKind::Issue,
-        number: issue.number,
-        id,
     }
 }

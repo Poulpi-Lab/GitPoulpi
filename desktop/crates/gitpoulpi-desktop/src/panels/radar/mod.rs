@@ -287,6 +287,22 @@ impl RadarView {
                     cx,
                 );
             }
+            Out::Meta(target, field) => {
+                let me = cx.entity().downgrade();
+                crate::meta::view::open(
+                    window,
+                    cx,
+                    self.factory.clone(),
+                    *target,
+                    field,
+                    move |text, _, cx| {
+                        let _ = me.update(cx, |this, cx| {
+                            this.say(text, cx);
+                            this.model.reload();
+                        });
+                    },
+                );
+            }
             Out::Snooze(index) => self.pick_snooze(index, window, cx),
             Out::Ask(ask) => self.ask(*ask, window, cx),
             Out::Call(call) => self.start_call(*call, cx),
@@ -303,6 +319,13 @@ impl RadarView {
             |this, _, ev: &ItemEvent, window, cx| match ev {
                 ItemEvent::Close => this.close_item(window, cx),
                 ItemEvent::Say(text) => this.say(text.clone(), cx),
+                ItemEvent::OpenCode(target, code) => {
+                    this.item = None;
+                    this.open_review((**target).clone(), window, cx);
+                    if let Some((view, _)) = &this.review {
+                        view.update(cx, |v, cx| v.open_code((**code).clone(), cx));
+                    }
+                }
                 ItemEvent::Checkout(_) => {
                     let text = crate::strings::not_available_yet(labels::act_label(Act::Checkout));
                     this.say(text, cx)
@@ -337,6 +360,7 @@ impl RadarView {
             |this, _, ev: &ReviewViewEvent, window, cx| match ev {
                 ReviewViewEvent::Close => this.close_review(window, cx),
                 ReviewViewEvent::Say(text) => this.say(text.clone(), cx),
+                ReviewViewEvent::MetaSaved => {}
                 ReviewViewEvent::Checkout(_) => {
                     let text = crate::strings::not_available_yet(labels::act_label(Act::Checkout));
                     this.say(text, cx)

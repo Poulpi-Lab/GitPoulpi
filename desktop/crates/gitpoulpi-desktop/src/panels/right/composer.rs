@@ -47,6 +47,41 @@ impl RightPanel {
         .any(|h| h.is_focused(window))
     }
 
+    /// Types `reference` at the caret of the commit message field that was last used (the description when
+    /// it has the keyboard, else the summary), as a word of its own, and gives the keyboard back to it.
+    pub fn insert_issue_ref(
+        &mut self,
+        reference: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let in_description = self
+            .description
+            .read(cx)
+            .focus_handle(cx)
+            .is_focused(window);
+        if in_description {
+            let (text, at) = {
+                let d = self.description.read(cx);
+                (d.value().to_string(), d.cursor())
+            };
+            let typed = crate::hosting::refs::insertion(&text, at, reference);
+            self.description
+                .update(cx, |d, cx| d.insert(typed, window, cx));
+            let handle = self.description.read(cx).focus_handle(cx);
+            handle.focus(window, cx);
+        } else {
+            let (text, at) = {
+                let s = self.summary.read(cx);
+                (s.value().to_string(), s.cursor())
+            };
+            let typed = crate::hosting::refs::insertion(&text, at, reference);
+            self.summary.update(cx, |s, cx| s.insert(typed, window, cx));
+            let handle = self.summary.read(cx).focus_handle(cx);
+            handle.focus(window, cx);
+        }
+    }
+
     pub fn summary_text(&self, cx: &gpui_kit::App) -> String {
         self.summary.read(cx).value().to_string()
     }

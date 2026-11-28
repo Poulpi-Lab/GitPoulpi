@@ -13,8 +13,8 @@ use gpui_kit::{
 
 use super::cards::{clean, when};
 use super::{
-    Browser, Close, CopyLink, Delete, Down, Edit, Events, ItemEvent, ItemView, NewComment, Older,
-    Phase, Quote, Refresh, Reply, Up, CONTEXT,
+    Browser, Close, Code, CopyLink, Delete, Diagram, Down, Edit, Events, ItemEvent, ItemView,
+    Links, NewComment, NextUnread, Older, Phase, Quote, Refresh, Reply, Up, CONTEXT,
 };
 use crate::theme::Skin;
 
@@ -68,7 +68,7 @@ impl ItemView {
                     msg::item_view::BTN_BACK.get().to_string(),
                     skin,
                 )
-                .on_click(cx.listener(|_, _, _, cx| cx.emit(ItemEvent::Close))),
+                .on_click(cx.listener(|this, _, _, cx| this.leave(cx))),
             )
             .child(
                 div()
@@ -89,6 +89,16 @@ impl ItemView {
                         skin,
                     )
                     .on_click(cx.listener(move |_, _, _, cx| cx.emit(ItemEvent::Checkout(number)))),
+                )
+            })
+            .when(!self.meta_fields().is_empty(), |d| {
+                d.child(
+                    button(
+                        "item-meta",
+                        crate::strings::ITEM_EDIT_METADATA.to_string(),
+                        skin,
+                    )
+                    .on_click(cx.listener(|this, _, window, cx| this.meta_menu(window, cx))),
                 )
             })
             .child(
@@ -126,7 +136,7 @@ impl ItemView {
             // The close cross: the same as Back and Esc.
             .child(
                 button("item-close", "\u{2715}".to_string(), skin)
-                    .on_click(cx.listener(|_, _, _, cx| cx.emit(ItemEvent::Close))),
+                    .on_click(cx.listener(|this, _, _, cx| this.leave(cx))),
             )
             .into_any_element()
     }
@@ -263,7 +273,7 @@ impl ItemView {
                         .text_color(skin.text)
                         .child(SharedString::from(title)),
                 )
-                .child(Textarea::new(&self.composer))
+                .child(self.composer_body(skin, cx))
                 .child(
                     h_flex()
                         .gap(px(8.0))
@@ -280,6 +290,7 @@ impl ItemView {
                             )
                             .on_click(cx.listener(|this, _, window, cx| this.send(window, cx))),
                         )
+                        .child(self.mode_buttons(skin, cx))
                         .child(
                             button(
                                 "item-cancel",
@@ -317,6 +328,94 @@ impl ItemView {
                 )
                 .into_any_element(),
         )
+    }
+
+    /// The composer: the text field, the text as the host will show it, or both side by side.
+    fn composer_body(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+        let editor = Textarea::new(&self.composer);
+        let text = self.composer_text(cx);
+        let preview = || {
+            let body = if text.trim().is_empty() {
+                div()
+                    .text_sm()
+                    .text_color(skin.muted)
+                    .child(msg::md_editor::PREVIEW_EMPTY.get())
+                    .into_any_element()
+            } else {
+                TextView::markdown("item-preview", text.clone())
+                    .selectable(true)
+                    .into_any_element()
+            };
+            div()
+                .id("item-preview-box")
+                .flex_1()
+                .min_w_0()
+                .p(px(6.0))
+                .rounded(px(3.0))
+                .border_1()
+                .border_color(skin.border)
+                .child(body)
+        };
+        match self.mode {
+            super::ComposerMode::Write => editor.into_any_element(),
+            super::ComposerMode::Preview => preview().into_any_element(),
+            super::ComposerMode::Split => h_flex()
+                .gap(px(8.0))
+                .items_start()
+                .child(div().flex_1().min_w_0().child(editor))
+                .child(preview())
+                .into_any_element(),
+        }
+    }
+
+    /// Write, Preview and Split: the buttons of `Alt+P` and `Alt+L`.
+    fn mode_buttons(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+        let on = |mode: super::ComposerMode| self.mode == mode;
+        let mark = |label: &str, active: bool| {
+            if active {
+                format!("\u{25CF} {label}")
+            } else {
+                label.to_string()
+            }
+        };
+        h_flex()
+            .gap(px(4.0))
+            .child(
+                button(
+                    "item-mode-write",
+                    mark(
+                        msg::md_editor::MODE_WRITE.get(),
+                        on(super::ComposerMode::Write),
+                    ),
+                    skin,
+                )
+                .on_click(
+                    cx.listener(|this, _, _, cx| this.set_mode(super::ComposerMode::Write, cx)),
+                ),
+            )
+            .child(
+                button(
+                    "item-mode-preview",
+                    mark(
+                        msg::md_editor::MODE_PREVIEW.get(),
+                        on(super::ComposerMode::Preview),
+                    ),
+                    skin,
+                )
+                .on_click(cx.listener(|this, _, _, cx| this.toggle_preview(cx))),
+            )
+            .child(
+                button(
+                    "item-mode-split",
+                    mark(
+                        msg::md_editor::MODE_SPLIT.get(),
+                        on(super::ComposerMode::Split),
+                    ),
+                    skin,
+                )
+                .on_click(cx.listener(|this, _, _, cx| this.toggle_split(cx))),
+            )
+            .into_any_element()
     }
 
     fn body(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
@@ -424,8 +523,16 @@ impl Render for ItemView {
                     )
                     .on_action(cx.listener(|this, _: &Events, _, cx| this.toggle_events(cx)))
                     .on_action(cx.listener(|this, _: &CopyLink, _, cx| this.copy_link(cx)))
-                    .on_action(cx.listener(|_, _: &Close, _, cx| cx.emit(ItemEvent::Close)))
+                    .on_action(cx.listener(|this, _: &Close, _, cx| this.leave(cx)))
                     .on_action(cx.listener(|this, _: &Refresh, _, cx| this.refresh(cx)))
+                    .on_action(cx.listener(|this, _: &NextUnread, _, cx| this.next_unread(cx)))
+                    .on_action(
+                        cx.listener(|this, _: &Links, window, cx| this.open_links(window, cx)),
+                    )
+                    .on_action(
+                        cx.listener(|this, _: &Diagram, window, cx| this.open_diagram(window, cx)),
+                    )
+                    .on_action(cx.listener(|this, _: &Code, _, cx| this.open_code(cx)))
                     .border_1()
                     .border_color(if focused {
                         skin.border_focused

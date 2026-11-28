@@ -93,6 +93,18 @@ impl ReviewView {
                 col = col.child(line(format!("{name}: {text}"), skin.accent));
             }
         }
+        // The picker of each field the provider takes (the palette's `Review: Edit ...` rows).
+        if self.can_edit_meta() {
+            let mut row = div().flex().flex_wrap().gap(px(6.0)).pt(px(2.0));
+            for (i, field) in self.meta_fields().into_iter().enumerate() {
+                row = row.child(
+                    button(("rv-meta", i), field.menu_label().to_string(), skin).on_click(
+                        cx.listener(move |this, _, window, cx| this.edit_meta(field, window, cx)),
+                    ),
+                );
+            }
+            col = col.child(row);
+        }
         col = col.child(div().pt(px(6.0)).child(if d.body.trim().is_empty() {
             div()
                 .text_sm()

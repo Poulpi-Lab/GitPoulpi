@@ -1,9 +1,21 @@
 //! The words of the Radar, one function per kind of label, and the line a
-//! repository says about itself.
+//! repository says about itself. A frontend paints these texts; it never
+//! spells a Radar word itself. [`act_label`] names an action (menu row,
+//! button tip), [`view_label`] / [`who_label`] / [`snooze_label`] the combobox
+//! choices, [`heading_title`] a group heading, [`status_words`] a request's
+//! checks and conflict phrases, and [`note_of`] what a repository says about
+//! itself.
 
-use super::*;
+use gitpoulpi_app::palette::vocab::radar::Act;
+use gitpoulpi_i18n::msg;
+use gitpoulpi_session::SnoozeFor;
 
-pub(crate) fn act_label(act: Act) -> &'static str {
+use super::model::{Group, Heading, Item, View, Who};
+use super::worker::RepoAnswer;
+use super::Note;
+
+/// The name of an action, as a menu row or a tooltip says it.
+pub fn act_label(act: Act) -> &'static str {
     match act {
         Act::OpenBrowser => msg::radar::ACT_OPEN_BROWSER.get(),
         Act::OpenRepo => msg::radar::ACT_OPEN_REPO.get(),
@@ -36,7 +48,8 @@ pub(crate) fn act_label(act: Act) -> &'static str {
     }
 }
 
-pub(super) fn view_label(view: View) -> &'static str {
+/// The name of a view of the list.
+pub fn view_label(view: View) -> &'static str {
     match view {
         View::All => msg::radar::VIEW_ALL.get(),
         View::Prs => msg::radar::VIEW_PRS.get(),
@@ -46,7 +59,8 @@ pub(super) fn view_label(view: View) -> &'static str {
     }
 }
 
-pub(super) fn who_label(who: Who) -> &'static str {
+/// The name of a "who" filter choice.
+pub fn who_label(who: Who) -> &'static str {
     match who {
         Who::Everyone => msg::radar::WHO_EVERYONE.get(),
         Who::Mine => msg::radar::WHO_MINE.get(),
@@ -58,7 +72,7 @@ pub(super) fn who_label(who: Who) -> &'static str {
 
 /// What a request's checks and conflict state say, one phrase each; empty when
 /// the host said nothing. The tooltip lists them, the detail line joins them.
-pub(super) fn status_words(item: &Item) -> Vec<String> {
+pub fn status_words(item: &Item) -> Vec<String> {
     use gitpoulpi_hosting::ChecksState;
     let mut out = Vec::new();
     match item.checks {
@@ -75,7 +89,8 @@ pub(super) fn status_words(item: &Item) -> Vec<String> {
     out
 }
 
-pub(super) fn snooze_label(how: SnoozeFor) -> &'static str {
+/// The name of a snooze length.
+pub fn snooze_label(how: SnoozeFor) -> &'static str {
     match how {
         SnoozeFor::Hour => msg::radar::SNOOZE_HOUR.get(),
         SnoozeFor::FourHours => msg::radar::SNOOZE_FOUR.get(),
@@ -84,7 +99,8 @@ pub(super) fn snooze_label(how: SnoozeFor) -> &'static str {
     }
 }
 
-pub(super) fn snooze_key(how: SnoozeFor) -> &'static str {
+/// The key a snooze length is remembered under.
+pub fn snooze_key(how: SnoozeFor) -> &'static str {
     match how {
         SnoozeFor::Hour => "1h",
         SnoozeFor::FourHours => "4h",
@@ -93,11 +109,13 @@ pub(super) fn snooze_key(how: SnoozeFor) -> &'static str {
     }
 }
 
-pub(super) fn snooze_from_key(key: &str) -> Option<SnoozeFor> {
+/// The snooze length a remembered key names.
+pub fn snooze_from_key(key: &str) -> Option<SnoozeFor> {
     SnoozeFor::ALL.into_iter().find(|s| snooze_key(*s) == key)
 }
 
-pub(super) fn heading_title(heading: Heading) -> &'static str {
+/// The title of a group heading.
+pub fn heading_title(heading: Heading) -> &'static str {
     match heading {
         Heading::Pinned => msg::radar::HEADING_PINNED.get(),
         Heading::Group(Group::NeedsReview) => msg::radar::HEADING_REVIEW.get(),
@@ -117,7 +135,7 @@ pub(super) fn heading_title(heading: Heading) -> &'static str {
 /// fix (Reconnect), the host's pause, the cache's age, or a provider its
 /// remotes suggest (Link...). A linked repository that is fine says nothing;
 /// neither does an unlinked one with no suggestion (most repositories).
-pub(super) fn note_of(answer: &RepoAnswer, now: i64, folder_scope: bool) -> Option<Note> {
+pub fn note_of(answer: &RepoAnswer, now: i64, folder_scope: bool) -> Option<Note> {
     use crate::hosting_task::{age_label, Problem};
     let snap = &answer.snapshot;
     let plain = |text: String, act| Note {
@@ -168,4 +186,56 @@ pub(super) fn note_of(answer: &RepoAnswer, now: i64, folder_scope: bool) -> Opti
         ));
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_snooze_length_round_trips_through_its_key() {
+        for how in SnoozeFor::ALL {
+            assert_eq!(snooze_from_key(snooze_key(how)), Some(how));
+            assert!(!snooze_label(how).is_empty());
+        }
+        assert_eq!(snooze_key(SnoozeFor::Hour), "1h");
+        assert_eq!(snooze_key(SnoozeFor::UntilChanged), "changed");
+        assert_eq!(snooze_from_key("nope"), None);
+    }
+
+    #[test]
+    fn a_request_says_its_checks_and_conflicts() {
+        use gitpoulpi_hosting::ChecksState;
+        let mut item = super::super::test_items::request();
+        item.checks = None;
+        item.has_conflicts = None;
+        assert!(status_words(&item).is_empty());
+        item.checks = Some(ChecksState::Failing);
+        item.has_conflicts = Some(false);
+        let words = status_words(&item);
+        assert_eq!(
+            words,
+            vec![
+                msg::radar::CHECKS_FAILING.get().to_string(),
+                msg::radar::NO_CONFLICTS.get().to_string()
+            ]
+        );
+    }
+
+    #[test]
+    fn every_action_and_heading_has_a_word() {
+        for act in [
+            Act::Merge,
+            Act::CloseItem,
+            Act::Ready,
+            Act::Pin,
+            Act::Review,
+        ] {
+            assert!(!act_label(act).is_empty());
+        }
+        assert!(!heading_title(Heading::Pinned).is_empty());
+        assert!(!heading_title(Heading::Group(Group::Wip)).is_empty());
+        assert!(!view_label(View::All).is_empty());
+        assert!(!who_label(Who::Mine).is_empty());
+    }
 }

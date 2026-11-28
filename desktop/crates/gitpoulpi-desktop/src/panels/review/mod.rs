@@ -16,7 +16,9 @@
 
 mod cards;
 mod cmds;
+mod code_jump;
 mod compose;
+mod meta_edit;
 pub mod model;
 mod notes;
 mod overview;
@@ -125,6 +127,8 @@ pub enum ReviewViewEvent {
     Say(String),
     /// Check out the request (`number`) the view is about.
     Checkout(u64),
+    /// The host took a metadata edit: the lists of requests are out of date.
+    MetaSaved,
 }
 
 /// Where the view is in reading the request.
@@ -173,6 +177,8 @@ pub struct ReviewView {
     note: Option<NoteKind>,
     /// The file the diff showed last: a different one drops the selected note.
     shown: usize,
+    /// A jump to the code of a conversation thread, waiting for the request to be read.
+    goto: Option<gitpoulpi_app::palette::vocab::item::CodeRef>,
     /// Threads folded to their first line, by id.
     folded: HashSet<String>,
     load_rx: Option<mpsc::Receiver<Result<Loaded, String>>>,
@@ -256,6 +262,7 @@ impl ReviewView {
             verdict: ReviewEvent::Comment,
             note: None,
             shown: 0,
+            goto: None,
             folded: HashSet::new(),
             load_rx: None,
             call_rx: None,
@@ -346,6 +353,7 @@ impl ReviewView {
         let files = self.files.clone();
         self.diff
             .update(cx, |d, cx| d.show(files, keep, DiffSource::Commit, cx));
+        self.apply_goto(cx);
     }
 
     /// Writes the draft where the terminal UI reads it too (an empty one removes the entry).

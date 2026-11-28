@@ -8,6 +8,8 @@ use gitpoulpi_link::hosting_rows::{provider_name, HostingList, HostingRow};
 use gitpoulpi_link::hosting_task::HostingSnapshot;
 
 use super::act::HostingAct;
+use super::local::local_rows;
+use super::meta::menu_rows as meta_rows;
 use super::state::HostingUi;
 use super::{edit_url, issue_branch_for};
 use crate::ref_menu::Item;
@@ -142,6 +144,10 @@ pub fn pull_menu(snap: &HostingSnapshot, pr: &PullRequestSummary) -> HostingMenu
         checkout_row(snap, pr, msg::hosting_ui::CHECKOUT_SOURCE.get()),
         view,
     ]);
+    if snap.kind.is_some_and(crate::meta::supports) {
+        rows.push(sep());
+        rows.extend(meta_rows(snap.kind, true, pr.number));
+    }
     HostingMenu {
         title: format!("{} {}", pr.iid_label, pr.title),
         rows,
@@ -150,6 +156,7 @@ pub fn pull_menu(snap: &HostingSnapshot, pr: &PullRequestSummary) -> HostingMenu
 
 /// The rows of an issue.
 pub fn issue_menu(snap: &HostingSnapshot, issue: &IssueSummary, local: bool) -> HostingMenu {
+    let kind = snap.issues_target.as_ref().map(|t| t.profile.kind);
     HostingMenu {
         title: format!("{} {}", issue.iid_label, issue.title),
         rows: vec![
@@ -190,7 +197,21 @@ pub fn issue_menu(snap: &HostingSnapshot, issue: &IssueSummary, local: bool) -> 
                     issue,
                 )),
             ),
-        ],
+        ]
+        .into_iter()
+        .chain(
+            local
+                .then(|| std::iter::once(sep()).chain(local_rows(issue)))
+                .into_iter()
+                .flatten(),
+        )
+        .chain(
+            kind.is_some_and(crate::meta::supports)
+                .then(|| std::iter::once(sep()).chain(meta_rows(kind, false, issue.number)))
+                .into_iter()
+                .flatten(),
+        )
+        .collect(),
     }
 }
 

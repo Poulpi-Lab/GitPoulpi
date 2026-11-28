@@ -193,6 +193,17 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
     if event
         .context_stack
         .iter()
+        .any(|c| c.contains(crate::meta::view::CONTEXT))
+    {
+        // The metadata picker: Up / Down move, Space toggles while the filter is empty.
+        if crate::meta::view::navigate(&event.keystroke.key, cx) {
+            cx.stop_propagation();
+        }
+        return;
+    }
+    if event
+        .context_stack
+        .iter()
         .any(|c| c.contains(crate::app::tabs::path_dialog::CONTEXT))
     {
         // The open-a-repository field: Up / Down / Tab move through the completions.
@@ -250,7 +261,13 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
     // that carry Ctrl, Alt or a function key stay with the dispatcher.
     if !is_command_chord(chord)
         && event.context_stack.iter().any(|c| {
-            c.contains(crate::panels::item::CONTEXT) || c.contains(crate::panels::review::CONTEXT)
+            [
+                crate::panels::item::CONTEXT,
+                crate::panels::review::CONTEXT,
+                crate::panels::board::CONTEXT,
+            ]
+            .iter()
+            .any(|k| c.contains(k))
         })
     {
         return;

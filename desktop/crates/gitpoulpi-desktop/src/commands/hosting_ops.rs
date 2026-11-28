@@ -4,6 +4,7 @@
 //! (`app/workspace/hosting.rs`), the same code a menu row, a toolbar button, a click and a key reach.
 
 use gitpoulpi_app::keymap::Action;
+use gitpoulpi_app::palette::vocab::board::BoardCmd;
 use gitpoulpi_app::palette::vocab::hosting_command::HostingCommand;
 use gitpoulpi_app::palette::vocab::item::ItemCmd;
 use gitpoulpi_app::palette::{palette_entry, PaletteCommand};
@@ -24,6 +25,10 @@ pub enum HostingOp {
     EditHere,
     /// A command of the open conversation.
     Item(ItemCmd),
+    /// A command of the open Kanban board.
+    Board(BoardCmd),
+    /// `Ctrl+S` in a form: submits the open one.
+    SubmitForm,
 }
 
 /// The hosting commands the desktop runs.
@@ -53,11 +58,12 @@ fn implemented(cmd: HostingCommand) -> bool {
             | C::UnlinkPullSource
             | C::UnlinkIssueSource
             | C::UnlinkProfile
-    )
+            | C::InsertIssueRef
+            | C::OpenCommitReference
+    ) || crate::panels::hosting::is_extra(cmd)
 }
 
-/// The conversation commands the view runs (the unread, links, diagram, code, preview and split ones
-/// need parts the desktop does not have yet).
+/// The conversation commands the view runs.
 fn item_implemented(cmd: ItemCmd) -> bool {
     use ItemCmd as I;
     matches!(
@@ -79,6 +85,12 @@ fn item_implemented(cmd: ItemCmd) -> bool {
             | I::Send
             | I::ToggleInternal
             | I::Close
+            | I::NextUnread
+            | I::Links
+            | I::OpenDiagram
+            | I::OpenCode
+            | I::TogglePreview
+            | I::ToggleSplit
     )
 }
 
@@ -89,6 +101,11 @@ pub fn for_action(action: Action) -> Option<HostingOp> {
         Action::RefsNewPullRequest => HostingOp::CreateHere,
         Action::RefsHostingFilter => HostingOp::FilterHere,
         Action::RefsHostingEdit => HostingOp::EditHere,
+        Action::ComposerInsertIssueRef => HostingOp::Command(HostingCommand::InsertIssueRef),
+        Action::MdEditorPreview => HostingOp::Item(ItemCmd::TogglePreview),
+        Action::MdEditorSplit => HostingOp::Item(ItemCmd::ToggleSplit),
+        Action::MdEditorSubmit => HostingOp::Item(ItemCmd::Send),
+        Action::DialogSubmit => HostingOp::SubmitForm,
         // A palette command bound to a key of its own.
         Action::Palette(_) => return palette_entry(action).and_then(|e| for_palette(e.command)),
         _ => return None,
@@ -100,6 +117,7 @@ pub fn for_palette(command: PaletteCommand) -> Option<HostingOp> {
     match command {
         PaletteCommand::Hosting(h) if implemented(h) => Some(HostingOp::Command(h)),
         PaletteCommand::Item(i) if item_implemented(i) => Some(HostingOp::Item(i)),
+        PaletteCommand::Board(b) => Some(HostingOp::Board(b)),
         _ => None,
     }
 }
@@ -111,6 +129,12 @@ pub fn run(op: HostingOp, window: &mut Window, cx: &mut App) {
         view.update(cx, |v, cx| {
             v.run_cmd(cmd, window, cx);
         });
+        return;
+    }
+    if op == HostingOp::SubmitForm {
+        if let Some(form) = crate::form_dialog::current(cx) {
+            form.update(cx, |f, cx| f.submit(window, cx));
+        }
         return;
     }
     if let Some(ws) = workspace_of(cx) {

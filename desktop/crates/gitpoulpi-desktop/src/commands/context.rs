@@ -55,6 +55,8 @@ pub struct WindowState {
     pub item: Option<gitpoulpi_app::palette::vocab::item::ItemAvail>,
     /// What the open review can do (`None`: none is open).
     pub review: Option<gitpoulpi_app::palette::vocab::review::ReviewAvail>,
+    /// What the open Kanban board allows (`None`: no board is on screen).
+    pub board: Option<gitpoulpi_app::palette::vocab::board::BoardAvail>,
     /// The Radar tab is on screen, and a row of it is selected.
     pub in_radar: bool,
     pub radar_row: bool,
@@ -90,6 +92,7 @@ impl Default for WindowState {
             hosting: Default::default(),
             item: None,
             review: None,
+            board: None,
             in_radar: false,
             radar_row: false,
         }
@@ -120,6 +123,7 @@ impl WindowState {
             hosting: self.hosting,
             item: self.item,
             review: self.review,
+            board: self.board,
             merge_open: self.merge.is_some(),
             editor_open: self.editor_open,
             merge_card: self.merge.is_some_and(|m| m.card),

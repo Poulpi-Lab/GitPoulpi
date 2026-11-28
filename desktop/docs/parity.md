@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**975 rows: 456 done, 8 terminal only, 511 to do.**
+**975 rows: 504 done, 8 terminal only, 463 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 173 | 0 | 202 |
-| palette command | 587 | 282 | 0 | 305 |
+| action | 375 | 178 | 0 | 197 |
+| palette command | 587 | 325 | 0 | 262 |
 | family | 13 | 1 | 8 | 4 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -360,14 +360,14 @@ A palette command that is the only twin of a key action shares that action's row
 | `reword.apply` | reword | Apply the New Message | Ctrl+Enter / Ctrl+S | to do |
 | `reword.deeper` | reword | Modify History Deeper | Alt+H | to do |
 | `composer.commit` | composer | Commit from the Composer | Ctrl+Enter / Alt+Enter | done |
-| `composer.insert_issue_ref` | composer | Insert an Issue Reference | Alt+R | to do |
-| `md_editor.preview` | md_editor | Markdown Editor: Toggle Write and Preview | Alt+P | to do |
-| `md_editor.split` | md_editor | Markdown Editor: Toggle the Split View | Alt+L | to do |
-| `md_editor.submit` | md_editor | Markdown Editor: Send the Text | Ctrl+Enter / Ctrl+S / Alt+Enter | to do |
+| `composer.insert_issue_ref` | composer | Insert an Issue Reference | Alt+R | done |
+| `md_editor.preview` | md_editor | Markdown Editor: Toggle Write and Preview | Alt+P | done |
+| `md_editor.split` | md_editor | Markdown Editor: Toggle the Split View | Alt+L | done |
+| `md_editor.submit` | md_editor | Markdown Editor: Send the Text | Ctrl+Enter / Ctrl+S / Alt+Enter | done |
 | `md_editor.ai` | md_editor | Markdown Editor: Write with AI | Alt+E | to do |
 | `dialog.browse` | dialog | Browse for a Folder | Ctrl+B | to do |
 | `dialog.sources` | dialog | Go to the Clone Sources | Alt+S | to do |
-| `dialog.submit` | dialog | Submit the Pull Request Form | Ctrl+S | to do |
+| `dialog.submit` | dialog | Submit the Pull Request Form | Ctrl+S | done |
 | `dialog.web` | dialog | Open the Provider's Web Form | Alt+W | to do |
 | `folder_picker.choose` | folder_picker | Choose the Folder | Ctrl+S / Ctrl+Enter | to do |
 | `folder_picker.new_folder` | folder_picker | New Folder | Alt+N | to do |
@@ -657,10 +657,10 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.radar_act_clone_repo` | palette | Radar: Clone Repository... | g | to do |
 | `palette.radar_act_review_api` | palette | Radar: Review Through the API |  | done |
 | `palette.radar_act_clone_review` | palette | Radar: Clone and Review... |  | to do |
-| `palette.radar_act_edit_assignees` | palette | Radar: Edit Assignees... |  | to do |
-| `palette.radar_act_edit_reviewers` | palette | Radar: Edit Reviewers... |  | to do |
-| `palette.radar_act_edit_labels` | palette | Radar: Edit Labels... |  | to do |
-| `palette.radar_act_set_milestone` | palette | Radar: Set Milestone... |  | to do |
+| `palette.radar_act_edit_assignees` | palette | Radar: Edit Assignees... |  | done |
+| `palette.radar_act_edit_reviewers` | palette | Radar: Edit Reviewers... |  | done |
+| `palette.radar_act_edit_labels` | palette | Radar: Edit Labels... |  | done |
+| `palette.radar_act_set_milestone` | palette | Radar: Set Milestone... |  | done |
 | `palette.radar_scope` | palette | Radar: Choose Scope | w | done |
 | `palette.radar_view` | palette | Radar: Choose View | v | done |
 | `palette.radar_filter` | palette | Radar: Choose Filter | f | done |
@@ -745,10 +745,10 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.review_open_browser` | palette | Review: Open in Browser | o | done |
 | `palette.review_checkout` | palette | Review: Check Out Branch | b | done |
 | `palette.review_close` | palette | Review: Close | Esc | done |
-| `palette.review_edit_assignees` | palette | Review: Edit Assignees... | a | to do |
-| `palette.review_edit_reviewers` | palette | Review: Edit Reviewers... | p | to do |
-| `palette.review_edit_labels` | palette | Review: Edit Labels... | l | to do |
-| `palette.review_set_milestone` | palette | Review: Set Milestone... | m | to do |
+| `palette.review_edit_assignees` | palette | Review: Edit Assignees... | a | done |
+| `palette.review_edit_reviewers` | palette | Review: Edit Reviewers... | p | done |
+| `palette.review_edit_labels` | palette | Review: Edit Labels... | l | done |
+| `palette.review_set_milestone` | palette | Review: Set Milestone... | m | done |
 | `palette.review_pick_patch_set` | palette | Review: Choose Patch Set... | P | to do |
 | `palette.review_compare_patch_set` | palette | Review: Compare Patch Sets... | D | to do |
 | `palette.review_submit_change` | palette | Review: Submit Change... | U | to do |
@@ -764,42 +764,42 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.review_scroll_left` | palette | Review: Scroll Diff Left | Left | to do |
 | `palette.review_scroll_right` | palette | Review: Scroll Diff Right | Right | to do |
 | `palette.review_copy_text` | palette | Review: Copy Selected Text or Line | Ctrl+C | done |
-| `palette.board_move_to` | palette | Board: Move Card To... | m | to do |
-| `palette.board_move_left` | palette | Board: Move Card Left |  | to do |
-| `palette.board_move_right` | palette | Board: Move Card Right |  | to do |
-| `palette.board_open_card` | palette | Board: Open Card | Enter | to do |
-| `palette.board_edit_assignees` | palette | Board: Edit Assignees... |  | to do |
-| `palette.board_edit_labels` | palette | Board: Edit Labels... |  | to do |
-| `palette.board_set_milestone` | palette | Board: Set Milestone... |  | to do |
-| `palette.board_new_card` | palette | Board: New Issue in This Column | n | to do |
-| `palette.board_filter_assignee` | palette | Board: Filter by Assignee... | a | to do |
-| `palette.board_filter_label` | palette | Board: Filter by Label... | l | to do |
-| `palette.board_filter_milestone` | palette | Board: Filter by Milestone... | M | to do |
-| `palette.board_filter_text` | palette | Board: Filter by Text | / | to do |
-| `palette.board_clear_filters` | palette | Board: Clear Filters | x | to do |
-| `palette.board_set_column_labels` | palette | Board: Set Column Labels... | c | to do |
-| `palette.board_refresh` | palette | Board: Refresh | r | to do |
-| `palette.board_close` | palette | Board: Close | Esc | to do |
+| `palette.board_move_to` | palette | Board: Move Card To... | m | done |
+| `palette.board_move_left` | palette | Board: Move Card Left |  | done |
+| `palette.board_move_right` | palette | Board: Move Card Right |  | done |
+| `palette.board_open_card` | palette | Board: Open Card | Enter | done |
+| `palette.board_edit_assignees` | palette | Board: Edit Assignees... |  | done |
+| `palette.board_edit_labels` | palette | Board: Edit Labels... |  | done |
+| `palette.board_set_milestone` | palette | Board: Set Milestone... |  | done |
+| `palette.board_new_card` | palette | Board: New Issue in This Column | n | done |
+| `palette.board_filter_assignee` | palette | Board: Filter by Assignee... | a | done |
+| `palette.board_filter_label` | palette | Board: Filter by Label... | l | done |
+| `palette.board_filter_milestone` | palette | Board: Filter by Milestone... | M | done |
+| `palette.board_filter_text` | palette | Board: Filter by Text | / | done |
+| `palette.board_clear_filters` | palette | Board: Clear Filters | x | done |
+| `palette.board_set_column_labels` | palette | Board: Set Column Labels... | c | done |
+| `palette.board_refresh` | palette | Board: Refresh | r | done |
+| `palette.board_close` | palette | Board: Close | Esc | done |
 | `palette.item_back` | palette | Conversation: Back |  | done |
 | `palette.item_refresh` | palette | Conversation: Refresh | F5 | done |
 | `palette.item_load_older` | palette | Conversation: Load Older Entries | m | done |
 | `palette.item_prev_entry` | palette | Conversation: Previous Entry | Up | done |
 | `palette.item_next_entry` | palette | Conversation: Next Entry | Down | done |
-| `palette.item_next_unread` | palette | Conversation: Next Unread Entry | n | to do |
+| `palette.item_next_unread` | palette | Conversation: Next Unread Entry | n | done |
 | `palette.item_reply` | palette | Conversation: Reply to Entry | r | done |
 | `palette.item_quote` | palette | Conversation: Quote Entry | Q | done |
 | `palette.item_new_comment` | palette | Conversation: New Comment | c | done |
-| `palette.item_links` | palette | Conversation: Links of Entry... | l | to do |
-| `palette.item_open_diagram` | palette | Conversation: Open Diagram of Entry | g | to do |
-| `palette.item_open_code` | palette | Conversation: Open Code of Thread | G | to do |
+| `palette.item_links` | palette | Conversation: Links of Entry... | l | done |
+| `palette.item_open_diagram` | palette | Conversation: Open Diagram of Entry | g | done |
+| `palette.item_open_code` | palette | Conversation: Open Code of Thread | G | done |
 | `palette.item_copy_link` | palette | Conversation: Copy Link of Entry | y | done |
 | `palette.item_copy_text` | palette | Conversation: Copy Text | Ctrl+C | done |
 | `palette.item_open_browser` | palette | Conversation: Open in Browser | o | done |
 | `palette.item_edit` | palette | Conversation: Edit Comment | e | done |
 | `palette.item_delete` | palette | Conversation: Delete Comment | d | done |
 | `palette.item_toggle_events` | palette | Conversation: Show or Hide Events | v | done |
-| `palette.item_toggle_preview` | palette | Conversation: Toggle Write and Preview |  | to do |
-| `palette.item_toggle_split` | palette | Conversation: Toggle the Split View |  | to do |
+| `palette.item_toggle_preview` | palette | Conversation: Toggle Write and Preview |  | done |
+| `palette.item_toggle_split` | palette | Conversation: Toggle the Split View |  | done |
 | `palette.item_send` | palette | Conversation: Send the Comment |  | done |
 | `palette.item_toggle_internal` | palette | Conversation: Toggle Internal Note |  | done |
 | `palette.item_close` | palette | Conversation: Close | Esc | done |
@@ -931,19 +931,19 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.hosting_copy_linked_pr_url` | palette | Integrations: Copy Linked Pull Request URL |  | done |
 | `palette.hosting_refresh_hosting` | palette | Integrations: Refresh Pull Requests and Issues |  | done |
 | `palette.hosting_checkout_pull_request` | palette | Integrations: Check Out Pull Request... |  | done |
-| `palette.hosting_open_commit_reference` | palette | Integrations: Open Commit Reference (#issue / !request)... |  | to do |
+| `palette.hosting_open_commit_reference` | palette | Integrations: Open Commit Reference (#issue / !request)... |  | done |
 | `palette.hosting_open_issue` | palette | Integrations: Open Issue... |  | done |
 | `palette.hosting_review_pull_request` | palette | Hosting: Review Request... |  | done |
-| `palette.hosting_push_for_review` | palette | Hosting: Push for Review... |  | to do |
-| `palette.hosting_edit_assignees` | palette | Hosting: Edit Assignees... |  | to do |
-| `palette.hosting_edit_reviewers` | palette | Hosting: Edit Reviewers... |  | to do |
-| `palette.hosting_edit_labels` | palette | Hosting: Edit Labels... |  | to do |
-| `palette.hosting_set_milestone` | palette | Hosting: Set Milestone... |  | to do |
-| `palette.hosting_close_issue` | palette | Local Issues: Close Issue... |  | to do |
-| `palette.hosting_reopen_issue` | palette | Local Issues: Reopen Issue... |  | to do |
-| `palette.hosting_open_in_obsidian` | palette | Local Issues: Open in Obsidian... |  | to do |
-| `palette.hosting_open_board` | palette | Issues: Open Board |  | to do |
-| `palette.hosting_create_obsidian_base` | palette | Local Issues: Create Obsidian Base |  | to do |
+| `palette.hosting_push_for_review` | palette | Hosting: Push for Review... |  | done |
+| `palette.hosting_edit_assignees` | palette | Hosting: Edit Assignees... |  | done |
+| `palette.hosting_edit_reviewers` | palette | Hosting: Edit Reviewers... |  | done |
+| `palette.hosting_edit_labels` | palette | Hosting: Edit Labels... |  | done |
+| `palette.hosting_set_milestone` | palette | Hosting: Set Milestone... |  | done |
+| `palette.hosting_close_issue` | palette | Local Issues: Close Issue... |  | done |
+| `palette.hosting_reopen_issue` | palette | Local Issues: Reopen Issue... |  | done |
+| `palette.hosting_open_in_obsidian` | palette | Local Issues: Open in Obsidian... |  | done |
+| `palette.hosting_open_board` | palette | Issues: Open Board |  | done |
+| `palette.hosting_create_obsidian_base` | palette | Local Issues: Create Obsidian Base |  | done |
 | `palette.hosting_create_pull_request` | palette | Pull Requests: Create Pull Request... | n | done |
 | `palette.hosting_create_issue` | palette | Hosting: New Issue... | n | done |
 | `palette.hosting_search_pull_requests` | palette | Pull Requests: Search |  | done |
@@ -957,8 +957,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.hosting_choose_issue_repository` | palette | Issues: Choose Repository... |  | done |
 | `palette.hosting_search_issues` | palette | Issues: Search |  | done |
 | `palette.hosting_choose_issue_filter` | palette | Issues: Choose Filter... | v | done |
-| `palette.hosting_edit_issue_query` | palette | Issues: Edit Query / Lists... |  | to do |
-| `palette.hosting_insert_issue_ref` | palette | Commit: Insert Issue Reference... |  | to do |
+| `palette.hosting_edit_issue_query` | palette | Issues: Edit Query / Lists... |  | done |
+| `palette.hosting_insert_issue_ref` | palette | Commit: Insert Issue Reference... |  | done |
 | `palette.hosting_use_profile` | palette | Integrations: Use Profile for This Repository... |  | done |
 | `palette.hosting_integrations_preferences` | palette | Integrations: Manage This Repository's Profile |  | to do |
 | `palette.hosting_connect_integration` | palette | Integrations: Connect Integration... |  | to do |

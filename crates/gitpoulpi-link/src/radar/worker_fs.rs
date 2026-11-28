@@ -1,18 +1,18 @@
 //! The Radar worker's production wiring: reads each repository's own state,
 //! its remotes and the configured providers from the disk. The worker itself
-//! (`gitpoulpi_link::radar::worker`) only sees the [`Prepare`] trait.
+//! (`crate::radar::worker`) only sees the [`Prepare`] trait.
 
 use std::path::{Path, PathBuf};
 
+use crate::hosting_task::{cache_path, HostingRequest, IssueView, PrView};
+use crate::radar::account::{AccountPlan, CloneIndex};
+use crate::radar::worker::{lists_requests, PerRound, Prepare, Prepared};
 use gitpoulpi_config::{ApiFamily, Integration};
 use gitpoulpi_hosting::ResolveRemote;
-use gitpoulpi_link::hosting_task::{cache_path, HostingRequest, IssueView, PrView};
-use gitpoulpi_link::radar::account::{AccountPlan, CloneIndex};
-use gitpoulpi_link::radar::worker::{lists_requests, PerRound, Prepare, Prepared};
 
 /// Reads each repository's own state, remotes and the configured providers.
 #[derive(Default)]
-pub(crate) struct FsPrepare {
+pub struct FsPrepare {
     /// The providers and the state directory: `config.toml` is read once for
     /// the round, not twice per repository.
     config: PerRound<(Vec<Integration>, String)>,
@@ -22,7 +22,7 @@ pub(crate) struct FsPrepare {
 }
 
 impl FsPrepare {
-    pub(crate) fn new(config_dir: Option<PathBuf>) -> Self {
+    pub fn new(config_dir: Option<PathBuf>) -> Self {
         Self {
             config: PerRound::default(),
             config_dir,
@@ -37,7 +37,7 @@ impl Prepare for FsPrepare {
 
     fn accounts(&self) -> AccountPlan {
         super::account_fs::plan_of(
-            crate::pull_request::load_integrations(),
+            crate::pr_seed::load_integrations(),
             self.config_dir.as_deref(),
         )
     }
@@ -47,13 +47,11 @@ impl Prepare for FsPrepare {
     }
 
     fn prepare(&self, repo: &Path) -> Prepared {
-        let state = gitpoulpi_session::RepoState::load(
-            &gitpoulpi_link::repo_state_path::repo_state_path(repo),
-        )
-        .ok();
-        let remotes = crate::repo_probe::git_config_path(repo)
+        let state =
+            gitpoulpi_session::RepoState::load(&crate::repo_state_path::repo_state_path(repo)).ok();
+        let remotes = crate::repo_remotes::git_config_path(repo)
             .and_then(|config| std::fs::read_to_string(config).ok())
-            .map(|raw| crate::repo_probe::parse_remote_urls(&raw))
+            .map(|raw| crate::repo_remotes::parse_remote_urls(&raw))
             .unwrap_or_default()
             .into_iter()
             .map(|(name, url)| ResolveRemote::new(name, url))
@@ -61,7 +59,7 @@ impl Prepare for FsPrepare {
         // GitHub and GitLab (maintainer rule 6), plus the local Markdown issue
         // source, which is the repository's own.
         let config = self.config.get(|| {
-            let integrations: Vec<Integration> = crate::pull_request::load_integrations()
+            let integrations: Vec<Integration> = crate::pr_seed::load_integrations()
                 .into_iter()
                 .filter(|i| lists_requests(i.kind) || i.kind.family() == ApiFamily::LocalMarkdown)
                 .collect();
@@ -71,7 +69,7 @@ impl Prepare for FsPrepare {
             (integrations, state_dir)
         });
         let (integrations, state_dir) = (config.0.clone(), config.1.as_str());
-        let issues_source = gitpoulpi_link::hosting_task::resolve_local_source(
+        let issues_source = crate::hosting_task::resolve_local_source(
             repo,
             &integrations,
             state.as_ref().and_then(|s| s.issues_source.clone()),

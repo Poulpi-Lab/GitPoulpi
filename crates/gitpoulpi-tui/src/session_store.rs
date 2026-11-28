@@ -29,19 +29,7 @@ pub(crate) fn config_dir() -> Option<PathBuf> {
     gitpoulpi_config::ConfigPaths::discover().map(|p| p.config_dir().to_path_buf())
 }
 
-/// The paths seam for `config_dir`: the discovered paths (environment
-/// layout) when `config_dir` is the real config folder, else the flat layout
-/// of that folder (what the tests, which pass a temp dir, rely on).
-pub(crate) fn paths_in(config_dir: &Path) -> gitpoulpi_config::ConfigPaths {
-    match gitpoulpi_config::ConfigPaths::discover() {
-        Some(paths) if paths.config_dir() == config_dir => paths,
-        _ => gitpoulpi_config::ConfigPaths::for_dir(config_dir),
-    }
-}
-
-pub(crate) fn session_file_in(config_dir: &Path, session: &str) -> PathBuf {
-    paths_in(config_dir).session_file(session)
-}
+pub(crate) use gitpoulpi_link::session_paths::{paths_in, session_file_in};
 
 fn recent_file_in(config_dir: &Path) -> PathBuf {
     RecentRepos::file_in(config_dir)
@@ -93,25 +81,7 @@ pub(crate) fn name_for(path: &Path) -> String {
         .unwrap_or_else(|| path.to_string_lossy().into_owned())
 }
 
-/// Whether `path` *is* a repository: the root of one, not merely somewhere
-/// inside one.
-///
-/// This guard keeps the recent list honest. The TUI falls back to the
-/// working directory when no `.git` is found above it (`repo_ref_for`), so
-/// recording that directory unconditionally would put a home directory in
-/// the picker forever, as a repository that opens to a backend error. The
-/// one place every recording goes through enforces it.
-///
-/// Both layouts count: an ordinary repository (`.git`, a directory, or a
-/// *file* for a linked worktree) and a bare one (`HEAD` + `objects` +
-/// `refs` in the directory itself), which is what `GitBackend::discover`
-/// reports as `is_bare`.
-pub fn is_repository(path: &Path) -> bool {
-    if path.join(".git").exists() {
-        return true;
-    }
-    path.join("HEAD").is_file() && path.join("objects").is_dir() && path.join("refs").is_dir()
-}
+pub use gitpoulpi_link::session_paths::is_repository;
 
 /// Opens (or focuses) `path` as a tab, and records it in the recent list.
 /// `branch` is what the tab's subtitle shows; `None` leaves whatever the

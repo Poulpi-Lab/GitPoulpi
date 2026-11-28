@@ -20,6 +20,14 @@ id = "composer.commit"
 status = "done"
 
 [[action]]
+id = "composer.insert_issue_ref"
+status = "done"
+
+[[action]]
+id = "dialog.submit"
+status = "done"
+
+[[action]]
 id = "diff.close"
 status = "done"
 
@@ -375,6 +383,18 @@ id = "log_columns.reset_width"
 status = "done"
 
 [[action]]
+id = "md_editor.preview"
+status = "done"
+
+[[action]]
+id = "md_editor.split"
+status = "done"
+
+[[action]]
+id = "md_editor.submit"
+status = "done"
+
+[[action]]
 id = "merge.focus_a"
 status = "done"
 
@@ -674,6 +694,70 @@ status = "done"
 
 [[action]]
 id = "palette.annotate_selected_tag"
+status = "done"
+
+[[action]]
+id = "palette.board_clear_filters"
+status = "done"
+
+[[action]]
+id = "palette.board_close"
+status = "done"
+
+[[action]]
+id = "palette.board_edit_assignees"
+status = "done"
+
+[[action]]
+id = "palette.board_edit_labels"
+status = "done"
+
+[[action]]
+id = "palette.board_filter_assignee"
+status = "done"
+
+[[action]]
+id = "palette.board_filter_label"
+status = "done"
+
+[[action]]
+id = "palette.board_filter_milestone"
+status = "done"
+
+[[action]]
+id = "palette.board_filter_text"
+status = "done"
+
+[[action]]
+id = "palette.board_move_left"
+status = "done"
+
+[[action]]
+id = "palette.board_move_right"
+status = "done"
+
+[[action]]
+id = "palette.board_move_to"
+status = "done"
+
+[[action]]
+id = "palette.board_new_card"
+status = "done"
+
+[[action]]
+id = "palette.board_open_card"
+status = "done"
+
+[[action]]
+id = "palette.board_refresh"
+status = "done"
+
+[[action]]
+id = "palette.board_set_column_labels"
+status = "done"
+
+[[action]]
+id = "palette.board_set_milestone"
 status = "done"
 
 [[action]]
@@ -982,6 +1066,10 @@ id = "palette.hosting_choose_pull_request_filter"
 status = "done"
 
 [[action]]
+id = "palette.hosting_close_issue"
+status = "done"
+
+[[action]]
 id = "palette.hosting_copy_linked_pr_url"
 status = "done"
 
@@ -990,11 +1078,47 @@ id = "palette.hosting_create_issue"
 status = "done"
 
 [[action]]
+id = "palette.hosting_create_obsidian_base"
+status = "done"
+
+[[action]]
 id = "palette.hosting_create_pull_request"
 status = "done"
 
 [[action]]
+id = "palette.hosting_edit_assignees"
+status = "done"
+
+[[action]]
+id = "palette.hosting_edit_issue_query"
+status = "done"
+
+[[action]]
+id = "palette.hosting_edit_labels"
+status = "done"
+
+[[action]]
 id = "palette.hosting_edit_linked_pr"
+status = "done"
+
+[[action]]
+id = "palette.hosting_edit_reviewers"
+status = "done"
+
+[[action]]
+id = "palette.hosting_insert_issue_ref"
+status = "done"
+
+[[action]]
+id = "palette.hosting_open_board"
+status = "done"
+
+[[action]]
+id = "palette.hosting_open_commit_reference"
+status = "done"
+
+[[action]]
+id = "palette.hosting_open_in_obsidian"
 status = "done"
 
 [[action]]
@@ -1006,7 +1130,15 @@ id = "palette.hosting_open_issue_conversation"
 status = "done"
 
 [[action]]
+id = "palette.hosting_push_for_review"
+status = "done"
+
+[[action]]
 id = "palette.hosting_refresh_hosting"
+status = "done"
+
+[[action]]
+id = "palette.hosting_reopen_issue"
 status = "done"
 
 [[action]]
@@ -1015,6 +1147,10 @@ status = "done"
 
 [[action]]
 id = "palette.hosting_search_pull_requests"
+status = "done"
+
+[[action]]
+id = "palette.hosting_set_milestone"
 status = "done"
 
 [[action]]
@@ -1058,6 +1194,10 @@ id = "palette.item_edit"
 status = "done"
 
 [[action]]
+id = "palette.item_links"
+status = "done"
+
+[[action]]
 id = "palette.item_load_older"
 status = "done"
 
@@ -1070,7 +1210,19 @@ id = "palette.item_next_entry"
 status = "done"
 
 [[action]]
+id = "palette.item_next_unread"
+status = "done"
+
+[[action]]
 id = "palette.item_open_browser"
+status = "done"
+
+[[action]]
+id = "palette.item_open_code"
+status = "done"
+
+[[action]]
+id = "palette.item_open_diagram"
 status = "done"
 
 [[action]]
@@ -1099,6 +1251,14 @@ status = "done"
 
 [[action]]
 id = "palette.item_toggle_internal"
+status = "done"
+
+[[action]]
+id = "palette.item_toggle_preview"
+status = "done"
+
+[[action]]
+id = "palette.item_toggle_split"
 status = "done"
 
 [[action]]
@@ -1284,6 +1444,18 @@ status = "done"
 note = "Opens the page in the browser and says the in-app view is to do."
 
 [[action]]
+id = "palette.radar_act_edit_assignees"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_edit_labels"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_edit_reviewers"
+status = "done"
+
+[[action]]
 id = "palette.radar_act_merge"
 status = "done"
 
@@ -1301,6 +1473,10 @@ status = "done"
 
 [[action]]
 id = "palette.radar_act_ready"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_set_milestone"
 status = "done"
 
 [[action]]

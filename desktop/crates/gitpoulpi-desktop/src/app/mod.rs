@@ -42,6 +42,8 @@ pub fn init(cx: &mut App, paths: Option<ConfigPaths>, overrides: &Overrides) -> 
     panels::refs::init(cx);
     panels::hosting::init(cx);
     panels::item::init(cx);
+    panels::board::init(cx);
+    crate::form_dialog::init(cx);
     panels::diff::init(cx);
     panels::activity::init(cx);
     PrefsStore::watch(cx);

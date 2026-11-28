@@ -7,6 +7,8 @@
 //! | `state`   | [`HostingUi`]: the worker, the refresh policy, the snapshot, the folds and search texts, the sources |
 //! | `act`     | [`HostingAct`]: what a menu row or a command does, and the [`Effect`] the window carries out |
 //! | `menus`   | the rows of the context menus of a pull request, an issue and the Reconnect row |
+//! | `local`   | the local Markdown issue source: close, reopen, Obsidian, the Base |
+//! | `push_review` | "Push for review": the branches a Gerrit change can target |
 //! | `forms`   | the New issue and Create pull request forms and what submits them |
 //! | `wake`    | the process-wide notifier the hosting workers poke when an answer is ready |
 //! | `testing` | a hook that lets tests put a fake host and fake profiles in place of the real ones |
@@ -15,8 +17,13 @@
 //! other frontends must agree on, and a token lookup must never run on the render thread.
 
 pub mod act;
+pub mod board;
 pub mod forms;
+pub mod local;
 pub mod menus;
+pub mod meta;
+pub mod push_review;
+pub mod refs;
 pub mod state;
 pub mod testing;
 pub mod wake;
@@ -25,6 +32,18 @@ pub use act::{Effect, HostingAct};
 pub use state::HostingUi;
 
 use gitpoulpi_hosting::IssueSummary;
+
+/// The placeholder of the ISSUES section's extra query row (Jira JQL, Azure WIQL, YouTrack, Trello lists).
+pub fn issue_query_placeholder(family: Option<gitpoulpi_config::ApiFamily>) -> &'static str {
+    use gitpoulpi_config::ApiFamily as F;
+    use gitpoulpi_i18n::msg::hosting_ui as m;
+    match family {
+        Some(F::AzureDevops) => m::FILTER_WIQL.get(),
+        Some(F::YouTrack) => m::FILTER_YOUTRACK.get(),
+        Some(F::Trello) => m::FILTER_LISTS_ALL.get(),
+        _ => m::FILTER_JQL.get(),
+    }
+}
 
 /// The branch name "Create branch from issue" offers for `issue` of a provider of `family`: Jira, Linear
 /// and YouTrack name it from their key (`ABC-123-fix-login`; Linear's own `branchName` wins when it sent

@@ -11,7 +11,7 @@ use std::rc::Rc;
 use gpui_kit::component::{
     checkbox::Checkbox,
     h_flex,
-    input::{Input, InputEvent, InputState},
+    input::{Input, InputEvent, InputState, Textarea, TextareaState},
     v_flex, WindowExt as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
@@ -23,10 +23,23 @@ use gpui_kit::{
 
 use crate::theme::Skin;
 
+gpui_kit::actions!(gp_form, [Submit]);
+
+/// `Ctrl+S` submits the open form (the registry's `dialog.submit`).
+pub fn init(cx: &mut App) {
+    cx.bind_keys([gpui_kit::KeyBinding::new("ctrl-s", Submit, Some("GpForm"))]);
+}
+
 /// One field of a form.
 #[derive(Clone, Debug)]
 pub enum Field {
     Text {
+        label: String,
+        placeholder: String,
+        value: String,
+    },
+    /// A multi-line text field (a description): Enter adds a line, Ctrl+Enter submits.
+    Area {
         label: String,
         placeholder: String,
         value: String,
@@ -38,6 +51,14 @@ pub enum Field {
 }
 
 impl Field {
+    pub fn area(label: impl Into<String>, placeholder: impl Into<String>, value: &str) -> Self {
+        Field::Area {
+            label: label.into(),
+            placeholder: placeholder.into(),
+            value: value.to_string(),
+        }
+    }
+
     pub fn text(label: impl Into<String>, placeholder: impl Into<String>, value: &str) -> Self {
         Field::Text {
             label: label.into(),
@@ -90,9 +111,34 @@ type Submitted = Box<dyn FnOnce(Values, &mut Window, &mut App)>;
 struct Open(WeakEntity<FormView>);
 impl Global for Open {}
 
+/// What holds the text of one field.
+enum Slot {
+    Line(Entity<InputState>),
+    Area(Entity<TextareaState>),
+    None,
+}
+
+impl Slot {
+    fn value(&self, cx: &App) -> String {
+        match self {
+            Slot::Line(i) => i.read(cx).value().to_string(),
+            Slot::Area(a) => a.read(cx).value().to_string(),
+            Slot::None => String::new(),
+        }
+    }
+
+    fn focus(&self, cx: &App) -> Option<FocusHandle> {
+        match self {
+            Slot::Line(i) => Some(i.read(cx).focus_handle(cx)),
+            Slot::Area(a) => Some(a.read(cx).focus_handle(cx)),
+            Slot::None => None,
+        }
+    }
+}
+
 pub struct FormView {
     spec: FormSpec,
-    inputs: Vec<Option<Entity<InputState>>>,
+    inputs: Vec<Slot>,
     checks: Vec<bool>,
     error: Option<String>,
     touched: bool,
@@ -136,11 +182,40 @@ impl FormView {
                             _ => {}
                         },
                     ));
-                    inputs.push(Some(input));
+                    inputs.push(Slot::Line(input));
+                    checks.push(false);
+                }
+                Field::Area {
+                    placeholder, value, ..
+                } => {
+                    let (placeholder, value) = (placeholder.clone(), value.clone());
+                    let area = cx.new(|cx| {
+                        let mut s = TextareaState::new(window, cx)
+                            .auto_grow(3, 8)
+                            .placeholder(placeholder);
+                        s.set_value(value, window, cx);
+                        s
+                    });
+                    subs.push(cx.subscribe_in(
+                        &area,
+                        window,
+                        |this: &mut FormView, _, ev: &InputEvent, window, cx| match ev {
+                            InputEvent::Change => {
+                                this.touched = true;
+                                this.revalidate(cx);
+                            }
+                            // Enter adds a line; Ctrl+Enter submits.
+                            InputEvent::PressEnter {
+                                secondary: true, ..
+                            } => this.submit(window, cx),
+                            _ => {}
+                        },
+                    ));
+                    inputs.push(Slot::Area(area));
                     checks.push(false);
                 }
                 Field::Check { checked, .. } => {
-                    inputs.push(None);
+                    inputs.push(Slot::None);
                     checks.push(*checked);
                 }
             }
@@ -166,23 +241,21 @@ impl FormView {
     /// What the fields hold now.
     pub fn values(&self, cx: &App) -> Values {
         Values {
-            texts: self
-                .inputs
-                .iter()
-                .map(|i| {
-                    i.as_ref()
-                        .map(|i| i.read(cx).value().to_string())
-                        .unwrap_or_default()
-                })
-                .collect(),
+            texts: self.inputs.iter().map(|i| i.value(cx)).collect(),
             checks: self.checks.clone(),
         }
     }
 
     /// Types `text` into the `ix`th field (tests, and prefilling).
     pub fn set_text(&mut self, ix: usize, text: &str, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(Some(input)) = self.inputs.get(ix) {
-            input.update(cx, |i, cx| i.set_value(text.to_string(), window, cx));
+        match self.inputs.get(ix) {
+            Some(Slot::Line(input)) => {
+                input.update(cx, |i, cx| i.set_value(text.to_string(), window, cx))
+            }
+            Some(Slot::Area(area)) => {
+                area.update(cx, |a, cx| a.set_value(text.to_string(), window, cx))
+            }
+            _ => {}
         }
     }
 
@@ -228,9 +301,7 @@ impl Focusable for FormView {
     fn focus_handle(&self, cx: &App) -> FocusHandle {
         self.inputs
             .iter()
-            .flatten()
-            .next()
-            .map(|i| i.read(cx).focus_handle(cx))
+            .find_map(|i| i.focus(cx))
             .unwrap_or_else(|| self.focus.clone())
     }
 }
@@ -242,8 +313,15 @@ impl Render for FormView {
         let mut body = v_flex().gap_2();
         for (ix, field) in self.spec.fields.iter().enumerate() {
             match field {
-                Field::Text { label, .. } => {
-                    if let Some(input) = &self.inputs[ix] {
+                Field::Text { label, .. } | Field::Area { label, .. } => {
+                    let editor = match &self.inputs[ix] {
+                        Slot::Line(input) => {
+                            Some(Input::new(input).cleanable(true).into_any_element())
+                        }
+                        Slot::Area(area) => Some(Textarea::new(area).into_any_element()),
+                        Slot::None => None,
+                    };
+                    if let Some(editor) = editor {
                         body = body.child(
                             v_flex()
                                 .gap_1()
@@ -253,7 +331,7 @@ impl Render for FormView {
                                         .text_color(skin.muted)
                                         .child(SharedString::from(label.clone())),
                                 )
-                                .child(Input::new(input).cleanable(true)),
+                                .child(editor),
                         );
                     }
                 }
@@ -290,6 +368,7 @@ impl Render for FormView {
         let (me_ok, me_cancel) = (me.clone(), me.clone());
         v_flex()
             .key_context("GpForm")
+            .on_action(cx.listener(|this, _: &Submit, window, cx| this.submit(window, cx)))
             .w_full()
             .p_3()
             .gap_3()

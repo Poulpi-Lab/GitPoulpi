@@ -190,6 +190,10 @@ pub const KEYBINDING_FIELD: &str = "Keys (several separated by commas)";
 /// Second line of the "reset all keybindings" question (the terminal UI names tui.toml here).
 pub const KEYBINDINGS_RESET_FILE: &str = "The [keybindings] table is removed from desktop.toml.";
 
+// Conversation and Kanban board (desktop-only wording).
+/// The conversation bar's button that lists the metadata fields (assignees, reviewers, labels, milestone).
+pub const ITEM_EDIT_METADATA: &str = "Edit...";
+
 #[cfg(test)]
 mod tests {
     use super::*;

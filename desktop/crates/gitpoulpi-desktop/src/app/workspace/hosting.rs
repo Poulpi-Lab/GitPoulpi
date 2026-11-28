@@ -4,6 +4,7 @@
 //! sections are `panels::hosting`, the conversation is `panels::item`.
 
 use gitpoulpi_app::keymap::Action as Key;
+use gitpoulpi_app::palette::vocab::hosting_command::HostingCommand;
 use gitpoulpi_app::palette::vocab::item::ItemCmd;
 use gitpoulpi_core::domain::RefKind;
 use gitpoulpi_i18n::msg;
@@ -150,7 +151,71 @@ impl Workspace {
                 this.new_branch_form_named(at, false, &name, window, cx)
             }),
             Effect::Item(target) => self.open_item(*target, window, cx),
+            Effect::Meta(target, field) => self.open_meta(*target, field, window, cx),
+            Effect::Board(target) => self.open_board(*target, window, cx),
+            Effect::Local(job) => self.run_local(*job, cx),
+            Effect::Obsidian { link, shown } => {
+                cx.open_url(&link);
+                self.say(msg::local_issues::opening_obsidian(shown), cx);
+            }
+            Effect::PushForReview { remote, branch } => {
+                self.backend.submit(Action::PushForReview {
+                    remote,
+                    branch,
+                    topic: None,
+                });
+                self.say(msg::hosting_ui::MENU_PUSH_REVIEW.get().to_string(), cx);
+            }
         }
+    }
+
+    /// Opens the picker of one metadata field; once the host took the edit the lists are asked again.
+    pub fn open_meta(
+        &mut self,
+        target: crate::meta::MetaTarget,
+        field: crate::meta::MetaField,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let factory = self.refs.read(cx).hosting().read(cx).ui().factory();
+        let me = cx.entity().downgrade();
+        crate::meta::view::open(
+            window,
+            cx,
+            factory,
+            target,
+            field,
+            move |text, window, cx| {
+                let _ = me.update(cx, |ws, cx| {
+                    ws.say(text, cx);
+                    ws.refresh_hosting(window, cx);
+                });
+            },
+        );
+    }
+
+    /// A write to the local notes folder, made off the window's thread.
+    fn run_local(&mut self, job: crate::hosting::local::LocalJob, cx: &mut Context<Self>) {
+        let factory = self.refs.read(cx).hosting().read(cx).ui().factory();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_executor()
+                .spawn(async move { crate::hosting::local::run(factory, job) })
+                .await;
+            let _ = this.update(cx, |ws, cx| {
+                match result {
+                    Ok(text) => ws.say(text, cx),
+                    Err(why) => ws.say(msg::local_issues::failed(why), cx),
+                }
+                // The list shows what the folder holds now.
+                let hosting = ws.refs.read(cx).hosting().clone();
+                hosting.update(cx, |h, cx| {
+                    h.ui_mut().demand();
+                    h.kick(cx);
+                });
+            });
+        })
+        .detach();
     }
 
     // -- the conversation ---------------------------------------------------------------------------------
@@ -202,8 +267,14 @@ impl Workspace {
     /// Closes the conversation and goes back to the Log.
     pub fn close_item(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.item.take().is_some() {
-            self.center = Center::Log;
-            self.log.read(cx).focus_handle(cx).focus(window, cx);
+            // A card read from the board leads back to the board.
+            if let Some((board, _)) = &self.board {
+                self.center = Center::Board;
+                board.read(cx).focus_handle(cx).focus(window, cx);
+            } else {
+                self.center = Center::Log;
+                self.log.read(cx).focus_handle(cx).focus(window, cx);
+            }
             cx.notify();
         }
     }
@@ -233,7 +304,13 @@ impl Workspace {
     pub fn run_hosting_op(&mut self, op: HostingOp, window: &mut Window, cx: &mut Context<Self>) {
         let hosting = self.refs.read(cx).hosting().clone();
         match op {
+            HostingOp::Command(HostingCommand::OpenCommitReference) => {
+                self.open_commit_reference(window, cx)
+            }
+            HostingOp::Command(HostingCommand::InsertIssueRef) => self.pick_issue_ref(window, cx),
             HostingOp::Item(cmd) => self.run_item_cmd(cmd, window, cx),
+            HostingOp::Board(cmd) => self.run_board_cmd(cmd, window, cx),
+            HostingOp::SubmitForm => {}
             HostingOp::Command(cmd) => hosting.update(cx, |h, cx| h.run_command(cmd, window, cx)),
             HostingOp::CreateHere => hosting.update(cx, |h, cx| h.create_here(window, cx)),
             HostingOp::FilterHere => hosting.update(cx, |h, cx| h.filter_here(window, cx)),
@@ -249,7 +326,8 @@ impl Workspace {
         gitpoulpi_app::palette::vocab::hosting_command::HostingAvailability,
         Option<gitpoulpi_app::palette::vocab::item::ItemAvail>,
     ) {
-        let avail = self.refs.read(cx).hosting().read(cx).ui().availability();
+        let mut avail = self.refs.read(cx).hosting().read(cx).ui().availability();
+        avail.has_commit_references = !self.commit_references(cx).is_empty();
         let item = self.item.as_ref().map(|(v, _)| v.read(cx).avail(cx));
         (avail, item)
     }

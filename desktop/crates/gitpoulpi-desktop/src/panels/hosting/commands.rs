@@ -94,6 +94,7 @@ impl HostingSections {
                 self.kick(cx);
             }
             C::UseProfile => self.pick_profile(window, cx),
+            c if super::extra::is_extra(c) => self.run_extra(c, window, cx),
             _ => self.say(crate::strings::not_available_yet(""), cx),
         }
     }
@@ -195,15 +196,28 @@ impl HostingSections {
         request: gitpoulpi_hosting::NewIssue,
         cx: &mut Context<Self>,
     ) {
+        self.submit_issue_in(seed, request, None, std::rc::Rc::new(|_| {}), cx)
+    }
+
+    /// Makes the issue; `status` is the board column a local note starts in. `on_created` runs once the
+    /// host answered well.
+    pub(super) fn submit_issue_in(
+        &mut self,
+        seed: forms::IssueSeed,
+        request: gitpoulpi_hosting::NewIssue,
+        status: Option<String>,
+        on_created: std::rc::Rc<dyn Fn(&mut gpui_kit::App)>,
+        cx: &mut Context<Self>,
+    ) {
         self.say(msg::issue_form::CREATING.get().to_string(), cx);
         let factory = self.ui.factory();
         cx.spawn(async move |this, cx| {
-            let result =
-                cx.background_executor()
-                    .spawn(async move {
-                        forms::create_issue(factory, seed.integration, seed.all, request)
-                    })
-                    .await;
+            let result = cx
+                .background_executor()
+                .spawn(async move {
+                    forms::create_issue_in(factory, seed.integration, seed.all, request, status)
+                })
+                .await;
             let _ = this.update(cx, |this, cx| {
                 match result {
                     Ok(created) => {
@@ -213,6 +227,7 @@ impl HostingSections {
                         );
                         this.ui.demand();
                         this.kick(cx);
+                        on_created(cx);
                     }
                     Err(why) => this.say(why, cx),
                 };
@@ -222,6 +237,10 @@ impl HostingSections {
     }
 
     fn create_pull_request(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // A Gerrit change is made by pushing, not by a form.
+        if self.ui.gerrit_pulls() {
+            return self.push_for_review(window, cx);
+        }
         let seed = match self.ui.pull_seed() {
             Ok(seed) => seed,
             Err(why) => return self.say(why, cx),

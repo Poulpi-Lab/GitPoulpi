@@ -582,3 +582,43 @@ fn the_conversation_opens_in_the_radar_and_the_palette_closes_it(cx: &mut TestAp
     f.w.run(cx, "palette.item_close");
     assert!(view.read_with(cx, |v, _| v.item().is_none()));
 }
+
+#[gpui_kit::test]
+fn the_metadata_pickers_open_on_a_row_of_the_radar_and_know_what_a_row_cannot_take(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_desktop::meta::view::{self, Status};
+    features::install_radar_enabled_local(true);
+    let f = fixture(cx);
+    let view = open_radar(cx, &f);
+    select(cx, &view, "alpha !1");
+    f.w.run(cx, "palette.radar_act_edit_assignees");
+    let picker = cx
+        .update(|cx| view::current(cx))
+        .expect("the picker of the row");
+    assert!(
+        picker.read_with(cx, |p, _| p.caption().contains("!1")),
+        "it edits the selected row"
+    );
+    // The fake host of this fixture has no list of people: the picker says so instead of hanging.
+    // (The Radar owns the process-wide waker in this binary: the picker is drained by hand.)
+    wait_until(cx, "the host's answer", |cx| {
+        picker.update(cx, |p, cx| p.drain(cx));
+        picker.read_with(cx, |p, _| p.status() != &Status::Loading)
+    });
+    assert!(matches!(
+        picker.read_with(cx, |p, _| p.status().clone()),
+        Status::Failed(_)
+    ));
+    assert!(dialog_open(cx, f.w.window));
+    cx.update_window(f.w.window, |_, w, cx| {
+        use gpui_kit::component::WindowExt as _;
+        w.close_dialog(cx)
+    })
+    .unwrap();
+    // Reviewers are asked of a request: on an issue the row says so.
+    select(cx, &view, "alpha #9");
+    f.w.run(cx, "palette.radar_act_edit_reviewers");
+    assert!(!dialog_open(cx, f.w.window));
+    assert_eq!(notice(cx), msg::radar::MSG_NOT_PR.get());
+}

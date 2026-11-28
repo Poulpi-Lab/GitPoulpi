@@ -57,6 +57,8 @@ pub enum Out {
     Call(Box<HostCall>),
     /// Settings, Integrations page, on this profile.
     Integrations(Option<String>),
+    /// The picker of one metadata field of the row's request or issue.
+    Meta(Box<crate::meta::MetaTarget>, crate::meta::MetaField),
     /// The conversation of the row's issue or request, read in the Radar tab (no clone needed).
     Conversation(Box<gitpoulpi_link::item_target::ItemTarget>),
     /// The action needs a view the desktop does not have yet: the page opens in the browser and the line
@@ -226,10 +228,73 @@ impl RadarModel {
                 }
             }
             Act::Merge | Act::CloseItem | Act::Ready => self.host_act(&item, act),
+            Act::EditAssignees | Act::EditReviewers | Act::EditLabels | Act::SetMilestone => {
+                self.meta_act(&item, act)
+            }
             _ => Out::Say(crate::strings::not_available_yet(super::labels::act_label(
                 act,
             ))),
         }
+    }
+
+    /// What a metadata picker edits: the profile and project the row came from.
+    fn meta_act(&mut self, item: &Item, act: Act) -> Out {
+        use crate::meta::{self, MetaField};
+        let field = match act {
+            Act::EditAssignees => MetaField::Assignees,
+            Act::EditReviewers => MetaField::Reviewers,
+            Act::EditLabels => MetaField::Labels,
+            _ => MetaField::Milestone,
+        };
+        if item.kind == ItemKind::Wip {
+            return self.say(msg::radar::MSG_SELECT_ROW.get().to_string());
+        }
+        let pr = item.kind == ItemKind::Pr;
+        if field == MetaField::Reviewers && !pr {
+            return self.say(msg::radar::MSG_NOT_PR.get().to_string());
+        }
+        if field == MetaField::Assignees
+            && gitpoulpi_link::radar::item_rules::assignment_blocked(item)
+        {
+            return self.say(msg::hosting_ui::WHY_ASSIGNMENT_BLOCKED.get().to_string());
+        }
+        let id = if item.host_id.is_empty() {
+            &item.integration
+        } else {
+            &item.host_id
+        };
+        let project = if item.host_project.is_empty() {
+            &item.project
+        } else {
+            &item.host_project
+        };
+        let all = self
+            .dir
+            .as_deref()
+            .map(super::prepare::integrations_in)
+            .unwrap_or_default();
+        let integration = all.iter().find(|i| &i.id == id).cloned();
+        let Some(integration) = integration.filter(|i| meta::supports_field(i.kind, field)) else {
+            return self.say(msg::hosting_ui::WHY_NO_META.get().to_string());
+        };
+        if project.is_empty() {
+            return self.say(msg::radar::MSG_CLONE_FIRST.get().to_string());
+        }
+        Out::Meta(
+            Box::new(meta::MetaTarget {
+                integration,
+                all,
+                project: project.clone(),
+                kind: if pr {
+                    gitpoulpi_hosting::MetaKind::PullRequest
+                } else {
+                    gitpoulpi_hosting::MetaKind::Issue
+                },
+                number: item.number,
+                caption: Self::describe(item),
+            }),
+            field,
+        )
     }
 
     /// What the conversation view opens on: the profile and project the row came from.

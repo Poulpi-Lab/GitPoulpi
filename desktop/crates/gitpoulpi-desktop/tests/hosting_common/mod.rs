@@ -51,6 +51,16 @@ pub struct Host {
     pub readable: bool,
     /// Every call the host saw: `prs ...`, `issues ...`, `post ...`, `create_issue ...`.
     pub seen: Log,
+    /// The people, labels and milestones of the project, and what the item carries now (the metadata
+    /// pickers' candidates and checked rows).
+    pub members: Vec<(String, String)>,
+    pub labels: Vec<(String, String)>,
+    pub milestones: Vec<(u64, String)>,
+    pub current: gitpoulpi_hosting::ItemMeta,
+    /// The host refuses to change an issue's state (a refused board move).
+    pub refuse_state: bool,
+    /// While set, a change of state waits (a move in flight).
+    pub hold_state: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl Host {
@@ -78,6 +88,23 @@ impl Host {
             ))],
             readable: true,
             seen: Arc::default(),
+            members: vec![
+                ("kai".into(), "Kai Lee".into()),
+                ("lee".into(), "Lee Park".into()),
+                ("sam".into(), String::new()),
+            ],
+            labels: vec![
+                ("bug".into(), "d73a4a".into()),
+                ("docs".into(), "0075ca".into()),
+            ],
+            milestones: vec![(1, "v1".into()), (2, "v2".into())],
+            current: gitpoulpi_hosting::ItemMeta {
+                assignees: vec!["kai".into()],
+                labels: vec!["bug".into()],
+                ..Default::default()
+            },
+            refuse_state: false,
+            hold_state: Arc::default(),
         }
     }
 
@@ -185,7 +212,22 @@ impl HostingClient for Client {
         filter: &IssueFilter,
     ) -> gitpoulpi_hosting::Result<Vec<IssueSummary>> {
         self.note(format!("issues {project} {:?}", filter.state));
-        Ok(self.host.issues.clone())
+        // Like a host: the state asked for picks the issues (the default list is the open ones).
+        Ok(self
+            .host
+            .issues
+            .iter()
+            .filter(|i| match filter.state {
+                gitpoulpi_hosting::StateFilter::All => true,
+                gitpoulpi_hosting::StateFilter::Open => {
+                    i.state == gitpoulpi_hosting::IssueState::Open
+                }
+                gitpoulpi_hosting::StateFilter::Closed => {
+                    i.state == gitpoulpi_hosting::IssueState::Closed
+                }
+            })
+            .cloned()
+            .collect())
     }
     async fn create_issue(&self, req: &NewIssue) -> gitpoulpi_hosting::Result<CreatedIssue> {
         self.note(format!(
@@ -249,6 +291,120 @@ impl HostingClient for Client {
                 total_hint: Some(3),
             },
         })
+    }
+    async fn project_members(
+        &self,
+        project: &str,
+        _: &str,
+    ) -> gitpoulpi_hosting::Result<Vec<gitpoulpi_hosting::HostedUser>> {
+        self.note(format!("members {project}"));
+        Ok(self
+            .host
+            .members
+            .iter()
+            .map(|(login, name)| gitpoulpi_hosting::HostedUser {
+                login: login.clone(),
+                name: name.clone(),
+                id: login.clone(),
+                web_url: None,
+            })
+            .collect())
+    }
+    async fn project_labels(
+        &self,
+        project: &str,
+    ) -> gitpoulpi_hosting::Result<Vec<gitpoulpi_hosting::HostedLabel>> {
+        self.note(format!("labels {project}"));
+        Ok(self
+            .host
+            .labels
+            .iter()
+            .map(|(name, color)| gitpoulpi_hosting::HostedLabel {
+                name: name.clone(),
+                color: color.clone(),
+                description: String::new(),
+            })
+            .collect())
+    }
+    async fn project_milestones(
+        &self,
+        project: &str,
+    ) -> gitpoulpi_hosting::Result<Vec<gitpoulpi_hosting::HostedMilestone>> {
+        self.note(format!("milestones {project}"));
+        Ok(self
+            .host
+            .milestones
+            .iter()
+            .map(|(id, title)| gitpoulpi_hosting::HostedMilestone {
+                id: *id,
+                title: title.clone(),
+                due_on: None,
+                state: "open".into(),
+            })
+            .collect())
+    }
+    async fn item_meta(
+        &self,
+        project: &str,
+        number: u64,
+        _: gitpoulpi_hosting::MetaKind,
+    ) -> gitpoulpi_hosting::Result<gitpoulpi_hosting::ItemMeta> {
+        self.note(format!("item_meta {project} {number}"));
+        Ok(self.host.current.clone())
+    }
+    async fn update_issue(
+        &self,
+        project: &str,
+        number: u64,
+        edit: &gitpoulpi_hosting::IssueEdit,
+    ) -> gitpoulpi_hosting::Result<()> {
+        self.note(format!(
+            "update_issue {project} {number} assignees={:?} labels={:?} milestone={:?}",
+            edit.assignees, edit.labels, edit.milestone
+        ));
+        Ok(())
+    }
+    async fn update_pull_request(
+        &self,
+        project: &str,
+        number: u64,
+        edit: &gitpoulpi_hosting::PrEdit,
+    ) -> gitpoulpi_hosting::Result<()> {
+        self.note(format!(
+            "update_pr {project} {number} assignees={:?} reviewers={:?} labels={:?} milestone={:?}",
+            edit.assignees, edit.reviewers, edit.labels, edit.milestone
+        ));
+        Ok(())
+    }
+    async fn set_issue_state(
+        &self,
+        project: &str,
+        number: u64,
+        closed: bool,
+    ) -> gitpoulpi_hosting::Result<()> {
+        self.note(format!(
+            "set_issue_state {project} {number} closed={closed}"
+        ));
+        while self
+            .host
+            .hold_state
+            .load(std::sync::atomic::Ordering::SeqCst)
+        {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        if self.host.refuse_state {
+            return Err(HostingError::Unsupported("the host said no".into()));
+        }
+        Ok(())
+    }
+    async fn set_issue_status(
+        &self,
+        project: &str,
+        number: u64,
+        status: &str,
+    ) -> gitpoulpi_hosting::Result<()> {
+        self.note(format!("set_issue_status {project} {number} {status}"));
+        Ok(())
     }
     async fn post_item_comment(
         &self,
@@ -340,6 +496,17 @@ pub type Opened = (AnyWindowHandle, Entity<Workspace>);
 
 /// Opens the window over `host` and waits until the sections have listed what the host knows.
 pub fn open(cx: &mut TestAppContext, repo: &FixtureRepo, host: &Host, linked: bool) -> Opened {
+    open_with(cx, repo, host, linked, vec![profile()])
+}
+
+/// [`open`] with these profiles instead of the one GitLab profile.
+pub fn open_with(
+    cx: &mut TestAppContext,
+    repo: &FixtureRepo,
+    host: &Host,
+    linked: bool,
+    profiles: Vec<Integration>,
+) -> Opened {
     if linked {
         link_both(repo);
     }
@@ -354,7 +521,7 @@ pub fn open(cx: &mut TestAppContext, repo: &FixtureRepo, host: &Host, linked: bo
             &Overrides::default(),
         )
         .unwrap();
-        testing::install(factory, Arc::new(|| vec![profile()]), cx);
+        testing::install(factory, Arc::new(move || profiles.clone()), cx);
     });
     std::mem::forget(prefs);
     let opened = cx.update(|cx| app::open_main_window(backend, cx).unwrap());

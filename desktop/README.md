@@ -123,6 +123,38 @@ or an edit; deleting your own comment asks first. Posts go to the host at once a
 `o` browser, F5, `Esc` closes; every one is in the palette (`Conversation: ...`). The review of a request's files
 and threads is not in the desktop yet; a request opens on its conversation.
 
+More of the conversation: an entry written by someone else after your last visit carries a dot (the visit is
+remembered per repository when you leave) and `n` jumps to the next one; `l` lists the entry's links (an address
+is shown before it opens), `g` opens its Mermaid diagram (the script, with Copy), `Shift+G` says the code of a
+thread is in the review; the comment box has Write / Preview / Split (`Alt+P`, `Alt+L`, or the buttons), `Ctrl+Enter`
+sends, and the **Edit...** button lists the metadata the provider takes.
+
+**Assignees, reviewers, labels and milestone** of a request or an issue are chosen in one picker (a filter, a
+checkbox list, a radio list for the milestone; Space toggles while the filter is empty, Enter applies) from the row
+menus of the sections, the Radar row menu, the conversation's Edit... button, a board card, and the palette
+(`Hosting: Edit Assignees...` and the others, which first ask which request or issue). Reviewers are for
+requests only, Redmine has no labels, and a repository that blocks assignment says so; an edit goes to the host at
+once and is not journaled, so Undo has nothing to take back.
+
+**Local issues** (a notes folder) add Close / Reopen issue and Open in Obsidian to the row menu and the palette,
+and `Local Issues: Create Obsidian Base`; **Push for Review** (and the `+` of a Gerrit-linked PULL REQUESTS section)
+lists the branches a change can target and pushes `HEAD` to its review ref; the ISSUES section's query row (Jira,
+Azure, YouTrack, Trello lists) opens a field and saves the text for the repository; `Alt+R` in the commit message
+(and `Commit: Insert Issue Reference...`) chooses an issue, the branch's own first, and types it as a word of its
+own; `Integrations: Open Commit Reference` opens the `#12` / `!4` of the selected commit's message on the host.
+
+## The Kanban board
+
+`Issues: Open Board` (palette) opens the board of the issue source in the centre: columns by
+status, list or label (Open and Closed for a host without a workflow), one card per issue with its assignees, labels
+and milestone. Click selects, a double click or Enter opens the card's conversation (Back returns to the board),
+a right click or `.` opens the card menu (`e` only the metadata rows), and a card can be dragged onto a column.
+Keyboard: Left / Right columns, Up / Down cards, `Shift+Left` / `Shift+Right` move the card, `m` "Move card to...",
+`n` a New issue form starting in the column, `/` the text filter, `a` / `l` / `M` the filters by assignee, label and
+milestone, `x` clears them, `c` sets the labels that are the columns of a host board, `r` reads again, Esc closes;
+every one is a `Board:` palette row. A move shows at once, carries the host's answer in the status line and snaps back
+with the reason when the host refuses; it is the host's write, so it is not an undo entry.
+
 ## Resolving conflicts
 
 A merge, cherry-pick or revert that stops on conflicts shows its banner; **Resolve conflicts** (or Enter, a double

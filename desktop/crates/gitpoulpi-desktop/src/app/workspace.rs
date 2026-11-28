@@ -16,10 +16,12 @@ use gpui_kit::{
 };
 
 mod autostash;
+mod board;
 mod commit;
 pub use commit::BannerButton;
 mod file_menu;
 mod hosting;
+mod issue_refs;
 mod ref_forms;
 mod ref_menu_host;
 mod refs;
@@ -56,6 +58,8 @@ enum Center {
     Diff,
     /// The conversation of an issue or a request.
     Item,
+    /// The Kanban board of the issue source (`workspace/board.rs`).
+    Board,
     /// The merge conflict view (`views.rs`).
     Merge,
     /// The built-in text editor (`views.rs`).
@@ -78,6 +82,8 @@ pub struct Workspace {
     pub(super) operation: Option<gitpoulpi_core::domain::OperationState>,
     /// The conversation of an issue or a request, while one is open.
     item: Option<(Entity<crate::panels::item::ItemView>, Subscription)>,
+    /// The Kanban board, while it is open (it stays parked while one of its cards is read).
+    board: Option<(Entity<crate::panels::board::BoardView>, Subscription)>,
     /// The ref menu, while one is open.
     ref_menu: Option<ref_menu_host::OpenMenu>,
     /// What the worktree, remote, LFS and file commands remember (`workspace/repo.rs`).
@@ -219,6 +225,7 @@ impl Workspace {
             selected_commit: false,
             operation: None,
             item: None,
+            board: None,
             ref_menu: None,
             repo: Default::default(),
             summary: None,
@@ -321,6 +328,7 @@ impl Workspace {
     fn show_log(&mut self, cx: &mut Context<Self>) {
         if self.center != Center::Log {
             self.item = None;
+            self.board = None;
             self.center = Center::Log;
             cx.notify();
         }
@@ -368,6 +376,13 @@ impl Workspace {
                 .is_some_and(|e| e.read(cx).focus_handle(cx).contains_focused(window, cx))
         {
             Ctx::Editor
+        } else if self
+            .item
+            .as_ref()
+            .is_some_and(|(v, _)| v.read(cx).composer_focused(window, cx))
+        {
+            // The conversation's comment box is the Markdown editor of the shared keymap.
+            Ctx::MdEditor
         } else if right.composer_focused(window, cx) {
             Ctx::Composer
         } else if has(self.refs.read(cx).focus_handle(cx)) {
@@ -422,6 +437,7 @@ impl Workspace {
                 .backend
                 .with_link(|l| l.journal_state().sequence.is_some()),
             group: crate::panels::activity::group_state(&self.backend),
+            board: self.board_facts(cx),
             ..WindowState::default()
         }
     }
@@ -522,6 +538,10 @@ impl Render for Workspace {
             Center::Log => self.log.clone().into_any_element(),
             Center::Diff => self.diff.clone().into_any_element(),
             Center::Item => match &self.item {
+                Some((view, _)) => view.clone().into_any_element(),
+                None => self.log.clone().into_any_element(),
+            },
+            Center::Board => match &self.board {
                 Some((view, _)) => view.clone().into_any_element(),
                 None => self.log.clone().into_any_element(),
             },

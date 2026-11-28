@@ -44,6 +44,10 @@ pub fn act_implemented(act: Act) -> bool {
             | Act::CloseItem
             | Act::Ready
             | Act::TurnOn
+            | Act::EditAssignees
+            | Act::EditReviewers
+            | Act::EditLabels
+            | Act::SetMilestone
     )
 }
 

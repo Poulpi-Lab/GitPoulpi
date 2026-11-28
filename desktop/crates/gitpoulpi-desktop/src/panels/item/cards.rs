@@ -93,7 +93,12 @@ impl ItemView {
             tags.push(m::INTERNAL.get().to_string());
         }
         let head = format!(
-            "{}  {}  {}",
+            "{}{}  {}  {}",
+            if sub <= 1 && self.is_unread_at(ix) {
+                "\u{25CF} "
+            } else {
+                ""
+            },
             clean(&c.author.display),
             when(&c.created_at),
             tags.join(" \u{00B7} ")
@@ -207,7 +212,12 @@ impl ItemView {
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(skin.muted)
                         .child(SharedString::from(format!(
-                            "{}  {}  {}",
+                            "{}{}  {}  {}",
+                            if self.is_unread_at(ix) {
+                                "\u{25CF} "
+                            } else {
+                                ""
+                            },
                             clean(&r.author.display),
                             review_word(r.state),
                             when(&r.submitted_at)

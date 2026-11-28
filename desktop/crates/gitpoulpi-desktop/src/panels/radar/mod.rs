@@ -285,6 +285,22 @@ impl RadarView {
                     cx,
                 );
             }
+            Out::Meta(target, field) => {
+                let me = cx.entity().downgrade();
+                crate::meta::view::open(
+                    window,
+                    cx,
+                    self.factory.clone(),
+                    *target,
+                    field,
+                    move |text, _, cx| {
+                        let _ = me.update(cx, |this, cx| {
+                            this.say(text, cx);
+                            this.model.reload();
+                        });
+                    },
+                );
+            }
             Out::Snooze(index) => self.pick_snooze(index, window, cx),
             Out::Ask(ask) => self.ask(*ask, window, cx),
             Out::Call(call) => self.start_call(*call, cx),

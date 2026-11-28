@@ -11,6 +11,7 @@
 //! (`palette.item_*`) and run through the one dispatcher.
 
 mod cards;
+mod extras;
 mod render;
 pub mod worker;
 mod write;
@@ -31,13 +32,14 @@ use gpui_kit::{
     Focusable, KeyBinding, ScrollHandle, Subscription, Task, Window,
 };
 
+pub use extras::{Link, Mode as ComposerMode};
 use worker::{Failure, Mode, Msg, Source};
 
 actions!(
     gp_item,
     [
         Up, Down, Reply, Quote, NewComment, Older, Browser, Edit, Delete, Events, CopyLink, Close,
-        Refresh
+        Refresh, NextUnread, Links, Diagram, Code
     ]
 );
 
@@ -59,6 +61,10 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("y", CopyLink, Some(CONTEXT)),
         KeyBinding::new("escape", Close, Some(CONTEXT)),
         KeyBinding::new("f5", Refresh, Some(CONTEXT)),
+        KeyBinding::new("n", NextUnread, Some(CONTEXT)),
+        KeyBinding::new("l", Links, Some(CONTEXT)),
+        KeyBinding::new("g", Diagram, Some(CONTEXT)),
+        KeyBinding::new("shift-g", Code, Some(CONTEXT)),
     ]);
 }
 
@@ -107,6 +113,10 @@ pub struct ItemView {
     /// The selected entry, as an index into the entries shown.
     cursor: Option<usize>,
     composer: Entity<TextareaState>,
+    /// What the last visit left as seen: the entries after it, by someone else, are unread.
+    seen_at: Option<String>,
+    /// What the composer shows: the text, its preview, or both.
+    mode: ComposerMode,
     compose: Option<Compose>,
     internal: bool,
     sending: bool,
@@ -152,6 +162,7 @@ impl ItemView {
                 _ => {}
             },
         )];
+        let seen_at = Self::load_seen(&target);
         let mut this = Self {
             target,
             request,
@@ -163,6 +174,8 @@ impl ItemView {
             show_events: true,
             cursor: None,
             composer,
+            seen_at,
+            mode: ComposerMode::default(),
             compose: None,
             internal: false,
             sending: false,
@@ -189,7 +202,17 @@ impl ItemView {
     }
 
     fn read(&mut self, mode: Mode) {
-        self.read_rx = Some(worker::start(self.factory.clone(), self.source(), mode));
+        let cache_dir = self.target.repo_root.as_deref().and_then(|root| {
+            gitpoulpi_link::repo_state_path::repo_state_path(root)
+                .parent()
+                .map(std::path::PathBuf::from)
+        });
+        self.read_rx = Some(worker::start(
+            self.factory.clone(),
+            self.source(),
+            cache_dir,
+            mode,
+        ));
     }
 
     fn start_pump(&mut self, cx: &mut Context<Self>) {
@@ -214,6 +237,13 @@ impl ItemView {
         for m in msgs {
             changed = true;
             match m {
+                // The saved copy shows until the host answers (and stays when it cannot).
+                Msg::Cached(page, _) => {
+                    if self.page.is_none() {
+                        self.page = Some(*page);
+                        self.phase = Phase::Ready;
+                    }
+                }
                 Msg::Caps(caps) => self.caps = Some(caps),
                 Msg::Fresh(page) => {
                     self.page = Some(*page);
@@ -374,9 +404,9 @@ impl ItemView {
             loaded,
             has_back: false,
             has_older: self.has_older(),
-            has_unread: false,
-            has_links: false,
-            has_diagram: false,
+            has_unread: self.has_unread(),
+            has_links: !self.selected_links().is_empty(),
+            has_diagram: self.selected_links().iter().any(|l| l.diagram.is_some()),
             code: Some(msg::item_view::WHY_NO_CODE_HERE.get()),
             has_url: sel.is_some_and(|c| c.web_url.is_some()) || !self.target.web_url.is_empty(),
             reply: reply_why,
@@ -401,7 +431,7 @@ impl ItemView {
                 .then_some(())
                 .map_or(Some(msg::item_view::WHY_NO_COMMENT.get()), |_| None),
             has_events: caps.is_some_and(|c| c.events),
-            split_fits: false,
+            split_fits: true,
             composer,
         }
     }
@@ -409,7 +439,7 @@ impl ItemView {
     /// Runs a Conversation command. `false` for one this view does not implement.
     pub fn run_cmd(&mut self, cmd: ItemCmd, window: &mut Window, cx: &mut Context<Self>) -> bool {
         match cmd {
-            ItemCmd::Close | ItemCmd::Back => cx.emit(ItemEvent::Close),
+            ItemCmd::Close | ItemCmd::Back => self.leave(cx),
             ItemCmd::Refresh => self.refresh(cx),
             ItemCmd::LoadOlder => self.load_older(cx),
             ItemCmd::PrevEntry => self.move_cursor(-1, cx),
@@ -425,12 +455,17 @@ impl ItemView {
             ItemCmd::ToggleEvents => self.toggle_events(cx),
             ItemCmd::Send => self.send(window, cx),
             ItemCmd::ToggleInternal => self.toggle_internal(cx),
-            _ => return false,
+            ItemCmd::NextUnread => self.next_unread(cx),
+            ItemCmd::Links => self.open_links(window, cx),
+            ItemCmd::OpenDiagram => self.open_diagram(window, cx),
+            ItemCmd::OpenCode => self.open_code(cx),
+            ItemCmd::TogglePreview => self.toggle_preview(cx),
+            ItemCmd::ToggleSplit => self.toggle_split(cx),
         }
         true
     }
 
-    fn say(&mut self, text: String, cx: &mut Context<Self>) {
+    pub(super) fn say(&mut self, text: String, cx: &mut Context<Self>) {
         cx.emit(ItemEvent::Say(text));
     }
 

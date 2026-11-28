@@ -2,6 +2,7 @@
 //! and reports to the workspace through events; none of them knows about the others.
 
 pub mod activity;
+pub mod board;
 pub mod diff;
 pub mod editor;
 pub mod home;

@@ -168,6 +168,14 @@ id = "git_prefix.unstage_file"
 status = "done"
 
 [[action]]
+id = "global.clone"
+status = "done"
+
+[[action]]
+id = "global.close_tab"
+status = "done"
+
+[[action]]
 id = "global.context_menu"
 status = "done"
 
@@ -187,14 +195,30 @@ status = "done"
 note = "Opens the keybindings view."
 
 [[action]]
+id = "global.home"
+status = "done"
+
+[[action]]
 id = "global.nav_prefix"
 status = "done"
 note = "First key of the two-key chord; the next key is looked up in the nav_prefix context."
 
 [[action]]
+id = "global.new_tab"
+status = "done"
+
+[[action]]
+id = "global.next_tab"
+status = "done"
+
+[[action]]
 id = "global.palette"
 status = "done"
 note = "Opens the command palette (shared catalogue, shortcuts, fuzzy matching, reasons)."
+
+[[action]]
+id = "global.prev_tab"
+status = "done"
 
 [[action]]
 id = "global.quit"
@@ -211,6 +235,22 @@ status = "done"
 note = "Reloads the refs and the Log."
 
 [[action]]
+id = "global.select_tab"
+status = "done"
+
+[[action]]
+id = "global.tab_menu"
+status = "done"
+
+[[action]]
+id = "global.tab_open_in_default"
+status = "done"
+
+[[action]]
+id = "global.tab_open_in_popup"
+status = "done"
+
+[[action]]
 id = "global.undo"
 status = "done"
 
@@ -220,6 +260,46 @@ status = "done"
 
 [[action]]
 id = "global.undo_offer"
+status = "done"
+
+[[action]]
+id = "home.browse"
+status = "done"
+
+[[action]]
+id = "home.clone"
+status = "done"
+
+[[action]]
+id = "home.close_repo"
+status = "done"
+
+[[action]]
+id = "home.collapse_all"
+status = "done"
+
+[[action]]
+id = "home.copy_path"
+status = "done"
+
+[[action]]
+id = "home.expand_all"
+status = "done"
+
+[[action]]
+id = "home.favorite"
+status = "done"
+
+[[action]]
+id = "home.init"
+status = "done"
+
+[[action]]
+id = "home.open_in"
+status = "done"
+
+[[action]]
+id = "home.search"
 status = "done"
 
 [[action]]
@@ -423,6 +503,10 @@ status = "done"
 
 [[action]]
 id = "palette.create_branch_at_selected_commit"
+status = "done"
+
+[[action]]
+id = "palette.create_repository"
 status = "done"
 
 [[action]]
@@ -647,7 +731,39 @@ id = "palette.lost_commits"
 status = "done"
 
 [[action]]
+id = "palette.management_close_all_tabs"
+status = "done"
+
+[[action]]
+id = "palette.management_open_selected"
+status = "done"
+
+[[action]]
+id = "palette.management_remove_all_recent"
+status = "done"
+
+[[action]]
+id = "palette.management_remove_selected_from_list"
+status = "done"
+
+[[action]]
+id = "palette.management_search"
+status = "done"
+
+[[action]]
+id = "palette.management_selected_menu"
+status = "done"
+
+[[action]]
 id = "palette.merge_selected_ref"
+status = "done"
+
+[[action]]
+id = "palette.move_repository_tab_false"
+status = "done"
+
+[[action]]
+id = "palette.move_repository_tab_true"
 status = "done"
 
 [[action]]
@@ -656,6 +772,10 @@ status = "done"
 
 [[action]]
 id = "palette.open_last_error"
+status = "done"
+
+[[action]]
+id = "palette.open_new_menu"
 status = "done"
 
 [[action]]
@@ -828,6 +948,30 @@ status = "done"
 
 [[action]]
 id = "palette.submodule_update_selected"
+status = "done"
+
+[[action]]
+id = "palette.tab_menu_close_others"
+status = "done"
+
+[[action]]
+id = "palette.tab_menu_close_to_the_right"
+status = "done"
+
+[[action]]
+id = "palette.tab_menu_copy_path"
+status = "done"
+
+[[action]]
+id = "palette.tab_menu_open_in_file_manager"
+status = "done"
+
+[[action]]
+id = "palette.tab_menu_open_in_terminal"
+status = "done"
+
+[[action]]
+id = "palette.tab_menu_toggle_favorite"
 status = "done"
 
 [[action]]

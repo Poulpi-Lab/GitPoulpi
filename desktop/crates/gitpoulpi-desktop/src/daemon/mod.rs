@@ -14,6 +14,7 @@ mod history;
 pub mod host;
 mod queries;
 pub mod refs_ops;
+pub mod repo_make;
 pub mod repo_ops;
 pub mod staging;
 pub mod transfer;
@@ -67,6 +68,23 @@ impl Backend {
             notifier,
             open: Mutex::new(open),
         }))
+    }
+
+    /// A link that belongs to no repository, for the Home tab: it shows the session's jobs and carries the
+    /// requests that make a repository (clone, init), as the terminal UI's no-repository window does.
+    pub fn start_home(session: String) -> Shared {
+        let notifier = Arc::new(Notifier::default());
+        let root = PathBuf::from(gitpoulpi_link::no_repository::NO_REPOSITORY);
+        let repo = RepoRef {
+            id: gitpoulpi_core::domain::RepoId::from_path(&root),
+            root,
+        };
+        let open = open_repo_link(&session, repo, &notifier);
+        Arc::new(Self {
+            session,
+            notifier,
+            open: Mutex::new(open),
+        })
     }
 
     fn open(&self) -> MutexGuard<'_, Open> {
@@ -142,7 +160,10 @@ impl<T> Future for Answer<T> {
 }
 
 fn open_link(session: &str, root: &Path, notifier: &Arc<Notifier>) -> Open {
-    let repo = RepoRef::from_root(root);
+    open_repo_link(session, RepoRef::from_root(root), notifier)
+}
+
+fn open_repo_link(session: &str, repo: RepoRef, notifier: &Arc<Notifier>) -> Open {
     let host = DesktopHost::new(notifier.clone());
     let link = gitpoulpi_link::start(session.to_string(), repo.clone(), host.clone());
     let requester = link.activity_handle().raw.requester();

@@ -71,31 +71,11 @@ fn with_workspace(
     cx: &mut App,
     f: impl FnOnce(&mut Workspace, &mut Window, &mut gpui_kit::Context<Workspace>),
 ) {
-    if let Some(ws) = workspace_of(cx) {
-        ws.update(cx, |ws, cx| f(ws, window, cx));
+    match workspace_of(cx) {
+        Some(ws) => ws.update(cx, |ws, cx| f(ws, window, cx)),
+        // The Home tab is on screen: a command of a repository has nothing to act on.
+        None => status::set(cx, strings::OPEN_A_REPOSITORY_FIRST),
     }
-}
-
-/// The folder chooser of the operating system, then open that repository.
-fn browse_repository(cx: &mut App) {
-    let rx = cx.prompt_for_paths(gpui_kit::PathPromptOptions {
-        files: false,
-        directories: true,
-        multiple: false,
-        prompt: None,
-    });
-    cx.spawn(async move |cx| {
-        if let Ok(Ok(Some(paths))) = rx.await {
-            if let Some(path) = paths.into_iter().next() {
-                cx.update(|cx| {
-                    if let Some(ws) = workspace_of(cx) {
-                        ws.update(cx, |ws, cx| ws.open_repo(&path, cx));
-                    }
-                });
-            }
-        }
-    })
-    .detach();
 }
 
 /// Does what `op` says. Whatever the status line showed before is no longer true afterwards.
@@ -113,7 +93,6 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
         Op::ChangeTheme => palette::open_theme_picker(window, cx),
         Op::ChangeLanguage => palette::open_language_picker(window, cx),
         Op::ChangeGraphColors => palette::open_lane_picker(window, cx),
-        Op::BrowseRepository => browse_repository(cx),
         Op::FindInLog => with_workspace(window, cx, |ws, window, cx| {
             ws.focus_log(window, cx);
             ws.log.update(cx, |l, cx| l.open_search(window, cx));
@@ -188,6 +167,7 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
         Op::Refs(op) => super::refs_ops::run(op, window, cx),
         Op::Activity(op) => super::activity_ops::run(op, window, cx),
         Op::Repo(op) => super::repo_ops::run(op, window, cx),
+        Op::Tab(op) => super::tab_ops::run(op, window, cx),
         Op::DiffPart(op) => with_workspace(window, cx, move |ws, _, cx| {
             if !ws.diff_is_open() {
                 let why = gitpoulpi_i18n::msg::palette::WHY_THE_DIFF_VIEW_ISN_T_OPEN.get();

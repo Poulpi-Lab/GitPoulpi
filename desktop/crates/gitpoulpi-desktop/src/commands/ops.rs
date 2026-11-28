@@ -41,8 +41,6 @@ pub enum Op {
     FocusRefsFilter,
     FocusLog,
     FocusStatus,
-    /// The folder chooser of the operating system, then open that repository.
-    BrowseRepository,
     FitColumns,
     ResetColumns,
     /// Fetch, Pull, Push, Undo or Redo through the daemon (the toolbar's five write buttons).
@@ -78,6 +76,8 @@ pub enum Op {
     Activity(super::activity_ops::ActivityOp),
     /// Worktrees, submodules, remotes, LFS and the file menu (`repo_ops.rs`, `file_ops.rs`).
     Repo(super::repo_ops::RepoOp),
+    /// Tabs, the Home and opening repositories (`tab_ops.rs`).
+    Tab(super::tab_ops::TabOp),
 }
 
 /// What the working-changes pane does (its lists and the commit form).
@@ -191,6 +191,7 @@ pub fn op_for_action(action: Action) -> Option<Op> {
                 .or_else(|| super::refs_ops::for_action(action).map(Op::Refs))
                 .or_else(|| super::activity_ops::for_action(action).map(Op::Activity))
                 .or_else(|| super::repo_ops::for_action(action).map(Op::Repo))
+                .or_else(|| super::tab_ops::for_action(action).map(Op::Tab))
         }
     })
 }
@@ -212,7 +213,6 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
         C::FocusRefsFilter => Op::FocusRefsFilter,
         C::FocusLog => Op::FocusLog,
         C::FocusStatus => Op::FocusStatus,
-        C::BrowseRepository => Op::BrowseRepository,
         C::Undo => Op::Git(Transfer::Undo),
         C::Redo => Op::Git(Transfer::Redo),
         C::Fetch => Op::Git(Transfer::Fetch),
@@ -262,6 +262,7 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
                 .or_else(|| super::refs_ops::for_palette(command).map(Op::Refs))
                 .or_else(|| super::activity_ops::for_palette(command).map(Op::Activity))
                 .or_else(|| super::repo_ops::for_palette(command).map(Op::Repo))
+                .or_else(|| super::tab_ops::for_palette(command).map(Op::Tab))
         }
     })
 }

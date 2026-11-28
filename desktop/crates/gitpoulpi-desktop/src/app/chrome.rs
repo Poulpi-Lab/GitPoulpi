@@ -42,225 +42,158 @@ const LANE_MENU_LEN: usize = 12;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-impl Workspace {
-    pub(super) fn title_bar(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let skin = cx.global::<Skin>();
-        let (text, muted) = (skin.text, skin.muted);
-        let cur_theme = cx
-            .try_global::<CurrentTheme>()
-            .map(|c| c.0.clone())
-            .unwrap_or_default();
-        let cur_lang = gitpoulpi_i18n::current();
-        let path = self.backend.repo_root().to_string_lossy().into_owned();
-        let recent = PrefsStore::get(cx).recent().to_vec();
-        TitleBar::new()
-            .child(
-                h_flex()
-                    .items_center()
-                    .gap(px(8.0))
-                    .child(img(self.logo.clone()).w(px(18.0)).h(px(18.0)))
-                    .child(
-                        div()
-                            .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                            .text_color(text)
-                            .child("GitPoulpi"),
-                    )
-                    .child(div().text_color(muted).child(format!("v{VERSION}")))
-                    .child(div().text_color(muted).child("-"))
-                    .child(
-                        div()
-                            .text_color(text)
-                            .max_w(px(560.0))
-                            .truncate()
-                            .child(path),
-                    )
-                    .child(
-                        Button::new("open-in")
-                            .ghost()
-                            .small()
-                            .label(msg::open_in_bar::BUTTON.get())
-                            .dropdown_menu(move |menu, _, _| {
-                                let mut menu = menu.menu(
-                                    msg::radar::ACT_OPEN_REPO.get(),
-                                    Box::new(RunCommand("palette.browse_repository".into())),
-                                );
-                                if !recent.is_empty() {
-                                    menu = menu.separator();
-                                }
-                                for r in &recent {
-                                    menu = menu
-                                        .menu(r.clone(), Box::new(OpenRecent(r.clone().into())));
-                                }
-                                menu
-                            }),
-                    ),
-            )
-            .child(
-                h_flex()
-                    .items_center()
-                    .justify_end()
-                    .gap(px(4.0))
-                    .px(px(6.0))
-                    .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
-                        cx.stop_propagation()
-                    })
-                    .child(
-                        Button::new("global-search")
-                            .ghost()
-                            .small()
-                            .icon(AssetIcon::Search)
-                            .label(msg::tab_bar::SEARCH.get())
-                            .on_click(|_, window, cx| {
-                                window.dispatch_action(
-                                    Box::new(RunCommand("global.palette".into())),
-                                    cx,
-                                )
-                            }),
-                    )
-                    .child(
-                        Button::new("gear")
-                            .ghost()
-                            .small()
-                            .icon(AssetIcon::Settings)
-                            .tooltip(msg::toolbar::SETTINGS_TIP.get())
-                            .dropdown_menu_with_anchor(
-                                Anchor::TopRight,
-                                move |menu, window, cx| {
-                                    let presets = theme::all_presets();
-                                    let cur = cur_theme.clone();
-                                    menu.submenu(
-                                        msg::settings_ui::THEME.get(),
-                                        window,
-                                        cx,
-                                        move |m, _, _| {
-                                            let mut m = m;
-                                            for slug in THEME_MENU {
-                                                if let Some(p) =
-                                                    presets.iter().find(|p| p.slug == *slug)
-                                                {
-                                                    m = m.menu_with_check(
-                                                        p.name.clone(),
-                                                        p.slug == cur,
-                                                        Box::new(SetTheme(p.slug.clone().into())),
-                                                    );
-                                                }
-                                            }
-                                            m
-                                        },
-                                    )
-                                    .submenu(
-                                        msg::settings::LANGUAGE.get(),
-                                        window,
-                                        cx,
-                                        move |m, _, _| {
-                                            let mut m = m;
-                                            for l in gitpoulpi_i18n::SHIPPED.iter().copied() {
-                                                m = m.menu_with_check(
-                                                    l.native_name(),
-                                                    l == cur_lang,
-                                                    Box::new(SetLang(l.native_name().into())),
-                                                );
-                                            }
-                                            m
-                                        },
-                                    )
-                                    .submenu(
-                                        msg::footer_hint::GRAPH_COLORS.get(),
-                                        window,
-                                        cx,
-                                        |m, _, _| {
-                                            let mut m = m.menu(
-                                                msg::settings_ui::THEME.get(),
-                                                Box::new(SetLaneTheme("theme".into())),
-                                            );
-                                            for p in gitpoulpi_config::theme::lane_palettes()
-                                                .into_iter()
-                                                .take(LANE_MENU_LEN)
-                                            {
-                                                m = m.menu(
-                                                    p.label.clone(),
-                                                    Box::new(SetLaneTheme(p.slug.clone().into())),
-                                                );
-                                            }
-                                            m
-                                        },
-                                    )
-                                    .separator()
-                                    .menu(
-                                        msg::log_draw::COLUMN_MENU_FIT_ALL.get(),
-                                        Box::new(RunCommand(
-                                            "palette.log_column_fit_all_to_content".into(),
-                                        )),
-                                    )
-                                    .menu(
-                                        msg::log_draw::COLUMN_MENU_RESET.get(),
-                                        Box::new(RunCommand(
-                                            "palette.log_column_reset_width".into(),
-                                        )),
-                                    )
-                                },
-                            ),
-                    ),
-            )
-    }
-
-    pub(super) fn tab_row(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let skin = cx.global::<Skin>();
-        let (text, muted, accent, selection, border) = (
-            skin.text,
-            skin.muted,
-            skin.accent,
-            skin.selection,
-            skin.border,
-        );
-        let name = self
-            .backend
-            .repo_root()
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        let tab = |label: String, active: bool, close: bool| {
+/// The title bar: the logo, the app's name and version, the open tab's repository path with its "Open in"
+/// menu, the global search button and the settings menu. `path` is empty on the Home tab.
+pub(super) fn title_bar(
+    path: String,
+    logo: &std::sync::Arc<gpui_kit::Image>,
+    cx: &gpui_kit::App,
+) -> impl IntoElement {
+    let skin = cx.global::<Skin>();
+    let (text, muted) = (skin.text, skin.muted);
+    let cur_theme = cx
+        .try_global::<CurrentTheme>()
+        .map(|c| c.0.clone())
+        .unwrap_or_default();
+    let cur_lang = gitpoulpi_i18n::current();
+    let recent = PrefsStore::get(cx).recent().to_vec();
+    TitleBar::new()
+        .child(
             h_flex()
-                .h(px(24.0))
-                .px(px(10.0))
-                .gap(px(8.0))
                 .items_center()
-                .rounded(px(3.0))
-                .text_sm()
-                .when(active, |d| d.bg(selection).text_color(text))
-                .when(!active, |d| d.text_color(muted))
-                .child(label)
-                .when(close, |d| {
-                    d.child(div().text_xs().text_color(accent).child("\u{00D7}"))
-                })
-        };
-        h_flex()
-            .flex_none()
-            .h(px(32.0))
-            .px(px(8.0))
-            .gap(px(4.0))
-            .items_center()
-            .border_b_1()
-            .border_color(border)
-            .child(
-                h_flex().h(px(24.0)).px(px(8.0)).items_center().child(
-                    Icon::new(AssetIcon::House)
-                        .size(px(14.0))
-                        .text_color(accent),
+                .gap(px(8.0))
+                .child(img(logo.clone()).w(px(18.0)).h(px(18.0)))
+                .child(
+                    div()
+                        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                        .text_color(text)
+                        .child("GitPoulpi"),
+                )
+                .child(div().text_color(muted).child(format!("v{VERSION}")))
+                .child(div().text_color(muted).child("-"))
+                .child(
+                    div()
+                        .text_color(text)
+                        .max_w(px(560.0))
+                        .truncate()
+                        .child(path),
+                )
+                .child(
+                    Button::new("open-in")
+                        .ghost()
+                        .small()
+                        .label(msg::open_in_bar::BUTTON.get())
+                        .dropdown_menu(move |menu, _, _| {
+                            let mut menu = menu.menu(
+                                msg::radar::ACT_OPEN_REPO.get(),
+                                Box::new(RunCommand("palette.browse_repository".into())),
+                            );
+                            if !recent.is_empty() {
+                                menu = menu.separator();
+                            }
+                            for r in &recent {
+                                menu = menu.menu(r.clone(), Box::new(OpenRecent(r.clone().into())));
+                            }
+                            menu
+                        }),
                 ),
-            )
-            .child(tab(msg::radar::TITLE.get().to_string(), false, false))
-            .child(tab(name, true, true))
-            .child(
-                h_flex()
-                    .h(px(24.0))
-                    .px(px(8.0))
-                    .items_center()
-                    .text_color(accent)
-                    .child("+"),
-            )
-    }
+        )
+        .child(
+            h_flex()
+                .items_center()
+                .justify_end()
+                .gap(px(4.0))
+                .px(px(6.0))
+                .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
+                    cx.stop_propagation()
+                })
+                .child(
+                    Button::new("global-search")
+                        .ghost()
+                        .small()
+                        .icon(AssetIcon::Search)
+                        .label(msg::tab_bar::SEARCH.get())
+                        .on_click(|_, window, cx| {
+                            window
+                                .dispatch_action(Box::new(RunCommand("global.palette".into())), cx)
+                        }),
+                )
+                .child(
+                    Button::new("gear")
+                        .ghost()
+                        .small()
+                        .icon(AssetIcon::Settings)
+                        .tooltip(msg::toolbar::SETTINGS_TIP.get())
+                        .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, window, cx| {
+                            let presets = theme::all_presets();
+                            let cur = cur_theme.clone();
+                            menu.submenu(
+                                msg::settings_ui::THEME.get(),
+                                window,
+                                cx,
+                                move |m, _, _| {
+                                    let mut m = m;
+                                    for slug in THEME_MENU {
+                                        if let Some(p) = presets.iter().find(|p| p.slug == *slug) {
+                                            m = m.menu_with_check(
+                                                p.name.clone(),
+                                                p.slug == cur,
+                                                Box::new(SetTheme(p.slug.clone().into())),
+                                            );
+                                        }
+                                    }
+                                    m
+                                },
+                            )
+                            .submenu(msg::settings::LANGUAGE.get(), window, cx, move |m, _, _| {
+                                let mut m = m;
+                                for l in gitpoulpi_i18n::SHIPPED.iter().copied() {
+                                    m = m.menu_with_check(
+                                        l.native_name(),
+                                        l == cur_lang,
+                                        Box::new(SetLang(l.native_name().into())),
+                                    );
+                                }
+                                m
+                            })
+                            .submenu(
+                                msg::footer_hint::GRAPH_COLORS.get(),
+                                window,
+                                cx,
+                                |m, _, _| {
+                                    let mut m = m.menu(
+                                        msg::settings_ui::THEME.get(),
+                                        Box::new(SetLaneTheme("theme".into())),
+                                    );
+                                    for p in gitpoulpi_config::theme::lane_palettes()
+                                        .into_iter()
+                                        .take(LANE_MENU_LEN)
+                                    {
+                                        m = m.menu(
+                                            p.label.clone(),
+                                            Box::new(SetLaneTheme(p.slug.clone().into())),
+                                        );
+                                    }
+                                    m
+                                },
+                            )
+                            .separator()
+                            .menu(
+                                msg::log_draw::COLUMN_MENU_FIT_ALL.get(),
+                                Box::new(RunCommand(
+                                    "palette.log_column_fit_all_to_content".into(),
+                                )),
+                            )
+                            .menu(
+                                msg::log_draw::COLUMN_MENU_RESET.get(),
+                                Box::new(RunCommand("palette.log_column_reset_width".into())),
+                            )
+                        }),
+                ),
+        )
+}
 
+impl Workspace {
     pub(super) fn toolbar(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>();
         let (button, button_hover, on_button, muted, border) = (

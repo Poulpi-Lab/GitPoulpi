@@ -214,8 +214,8 @@ impl PrefsStore {
                 }
             }
         }
-        if let Some(ws) = crate::app::workspace_of(cx) {
-            ws.update(cx, |ws, cx| ws.settings_changed(cx));
+        if let Some(shell) = crate::app::tabs::shell_of(cx) {
+            shell.update(cx, |s, cx| s.settings_changed(cx));
         }
         cx.refresh_windows();
     }

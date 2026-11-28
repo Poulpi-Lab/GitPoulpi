@@ -1,7 +1,6 @@
 //! The main window's content: title bar, tab row, three panes (Refs sidebar | Log or file diff | right
 //! pane), the toolbar row and the status line. Chrome lives in `chrome.rs`, the palette in `palette.rs`.
 
-use std::sync::Arc;
 use std::time::Duration;
 
 use gitpoulpi_app::keymap::Ctx;
@@ -11,9 +10,9 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::{
-    div, px, AnyWindowHandle, App, AppContext as _, Context, Entity, Focusable as _, Image,
-    ImageFormat, InteractiveElement as _, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Task, Window, WindowBounds,
+    div, px, AnyWindowHandle, App, AppContext as _, Context, Entity, Focusable as _,
+    InteractiveElement as _, IntoElement, ParentElement as _, Render, Styled as _, Subscription,
+    Task, Window, WindowBounds,
 };
 
 mod autostash;
@@ -27,7 +26,6 @@ mod repo;
 mod repo_lfs;
 mod stage;
 
-use super::actions::WorkspaceHandle;
 use super::live::LiveState;
 use crate::commands::context::WindowState;
 use crate::commands::status;
@@ -45,7 +43,7 @@ use gitpoulpi_core::domain::Direction;
 /// How long the window size must stay unchanged before it is written to the preferences.
 const SAVE_WINDOW_AFTER: Duration = Duration::from_millis(600);
 
-const LOGO_PNG: &[u8] = include_bytes!(concat!(
+pub(crate) const LOGO_PNG: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../../assets/logo/gitpoulpi.png"
 ));
@@ -79,10 +77,35 @@ pub struct Workspace {
     pub(super) _pump: Option<Task<()>>,
     /// The window this workspace is shown in: where the link's questions (the sensitive-files one) go.
     pub(super) window: AnyWindowHandle,
-    pub(super) logo: Arc<Image>,
     _save_window: Option<Task<()>>,
     _subs: Vec<Subscription>,
+    /// The tab is the one on screen. An inactive tab keeps its state but does no work: the link's news is
+    /// folded into `deferred` and applied when it comes back (`live.rs`).
+    pub(super) active: bool,
+    pub(super) deferred: super::live::Drained,
+    /// How many times the tab was drawn (tests: an inactive tab is never drawn).
+    renders: std::cell::Cell<u64>,
 }
+
+/// What the tab bar marks on a repository tab.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct TabMarks {
+    pub dirty: bool,
+    /// A merge, cherry-pick, revert or rebase is stopped in the repository.
+    pub operation: bool,
+    /// Background jobs of the repository's link are running.
+    pub busy: bool,
+    /// News arrived while the tab was not on screen.
+    pub pending: bool,
+}
+
+/// What a workspace tells the tab bar.
+pub enum TabNote {
+    /// News arrived for the tab while it was not on screen.
+    Pending,
+}
+
+impl gpui_kit::EventEmitter<TabNote> for Workspace {}
 
 impl Workspace {
     pub fn new(backend: Shared, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -154,8 +177,6 @@ impl Workspace {
             }),
             cx.observe_window_bounds(window, |this, window, cx| this.window_resized(window, cx)),
         ];
-        let weak = cx.weak_entity();
-        cx.set_global(WorkspaceHandle(weak));
         cx.defer_in(window, |this, window, cx| {
             this.log.read(cx).focus_handle(cx).focus(window, cx);
             this.refresh_lfs(window, cx);
@@ -179,12 +200,50 @@ impl Workspace {
             live: LiveState::default(),
             _pump: None,
             window: window.window_handle(),
-            logo: Arc::new(Image::from_bytes(ImageFormat::Png, LOGO_PNG.to_vec())),
             _save_window: None,
             _subs: subs,
+            active: true,
+            deferred: Default::default(),
+            renders: std::cell::Cell::new(0),
         };
         this.start_pump(cx);
         this
+    }
+
+    /// The tab came on screen or went away. Going away only stops the work; coming back applies what the
+    /// link said meanwhile, so the panels are up to date before they are drawn.
+    pub fn set_active(&mut self, active: bool, cx: &mut Context<Self>) {
+        if self.active == active {
+            return;
+        }
+        self.active = active;
+        if active {
+            self.on_link_wake(cx);
+        }
+    }
+
+    pub fn is_active(&self) -> bool {
+        self.active
+    }
+
+    /// Something arrived while the tab was not on screen and has not been applied yet.
+    pub fn has_pending(&self) -> bool {
+        !self.deferred.is_empty()
+    }
+
+    /// How many times the tab was drawn.
+    pub fn renders(&self) -> u64 {
+        self.renders.get()
+    }
+
+    /// What the tab bar marks on the tab: uncommitted changes, an operation stopped, jobs running.
+    pub fn marks(&self) -> TabMarks {
+        TabMarks {
+            dirty: self.summary.as_ref().is_some_and(|s| !s.status.is_empty()),
+            operation: self.operation.is_some(),
+            busy: !self.backend.host().live_jobs().is_empty(),
+            pending: self.has_pending(),
+        }
     }
 
     fn on_log_event(&mut self, ev: &LogEvent, cx: &mut Context<Self>) {
@@ -302,6 +361,7 @@ impl Workspace {
                 .backend
                 .with_link(|l| l.journal_state().sequence.is_some()),
             group: crate::panels::activity::group_state(&self.backend),
+            ..WindowState::default()
         }
     }
 
@@ -325,17 +385,10 @@ impl Workspace {
         cx.notify();
     }
 
+    /// Opens the repository enclosing `path` in its own tab (or focuses the tab it already has): a worktree,
+    /// a submodule or a chosen folder never replaces this tab's repository.
     pub fn open_repo(&mut self, path: &std::path::Path, cx: &mut Context<Self>) {
-        if self.backend.set_repo(path) {
-            let root = self.backend.repo_root().to_string_lossy().into_owned();
-            PrefsStore::remember_recent(cx, &root);
-            self.reset_live(cx);
-            self.repo = Default::default();
-            self.apply_lfs_only(cx);
-            self.refs.update(cx, |r, cx| r.reload(cx));
-            self.log.update(cx, |l, cx| l.reload(cx));
-            cx.notify();
-        }
+        super::tabs::open_in_tab(path.to_path_buf(), cx);
     }
 
     /// Writes which side panes are shown and how wide they are. The panel order is Refs (if shown), the
@@ -401,6 +454,7 @@ impl Workspace {
 
 impl Render for Workspace {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.renders.set(self.renders.get() + 1);
         let skin = cx.global::<Skin>().clone();
         let layout = PrefsStore::get(cx).layout();
         let center = match self.center {
@@ -430,9 +484,6 @@ impl Render for Workspace {
             .size_full()
             .bg(skin.bg)
             .text_color(skin.text)
-            .child(self.title_bar(cx))
-            .child(self.menu_bar.clone())
-            .child(self.tab_row(cx))
             .children(self.operation_banner(cx))
             .child(
                 div()

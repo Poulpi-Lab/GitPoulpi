@@ -13,6 +13,24 @@ use gpui_kit::TestAppContext;
 use refs_ops_common::*;
 use repo_ops_common::*;
 
+/// The repository of the tab on screen: opening a worktree or a submodule shows it in its own tab.
+fn active_root(cx: &mut TestAppContext) -> std::path::PathBuf {
+    cx.update(|cx| {
+        let shell = gitpoulpi_desktop::app::tabs::shell_of(cx).expect("the shell");
+        let ws = shell.read(cx).active_workspace().expect("a repository tab");
+        ws.read(cx).backend().repo_root()
+    })
+}
+
+fn tab_count(cx: &mut TestAppContext) -> usize {
+    cx.update(|cx| {
+        gitpoulpi_desktop::app::tabs::shell_of(cx)
+            .unwrap()
+            .read(cx)
+            .tab_count()
+    })
+}
+
 fn worktree_paths(repo: &FixtureRepo) -> Vec<String> {
     repo.git(&["worktree", "list", "--porcelain"])
         .lines()
@@ -116,9 +134,15 @@ fn a_worktree_made_from_a_commit_or_a_tag_opens_in_the_window(cx: &mut TestAppCo
     type_into(cx, window, 1, "");
     submit(cx, window);
     wait_until(cx, "the worktree", |_| folder.join(".git").exists());
-    wait_until(cx, "the window follows into it", |cx| {
-        ws.read_with(cx, |ws, _| ws.backend().repo_root().ends_with("tag-wt"))
+    wait_until(cx, "the worktree's own tab", |cx| {
+        active_root(cx).ends_with("tag-wt")
     });
+    // The repository's tab is still there, showing the repository.
+    assert_eq!(tab_count(cx), 2);
+    assert_eq!(
+        ws.read_with(cx, |ws, _| ws.backend().repo_root()),
+        repo.root()
+    );
     assert!(repo.git(&["worktree", "list"]).contains("tag-wt"));
     assert!(
         repo.git(&["worktree", "list"]).contains("detached"),
@@ -189,7 +213,7 @@ fn a_worktree_opens_in_the_window_and_the_main_one_cannot_be_removed(cx: &mut Te
         "nothing to ask for the main worktree"
     );
     assert!(notice(cx, &ws).contains("main worktree"));
-    // Opening switches the window's repository to the worktree's folder.
+    // Opening shows the worktree's folder in a tab of its own.
     run_repo(
         cx,
         window,
@@ -197,11 +221,10 @@ fn a_worktree_opens_in_the_window_and_the_main_one_cannot_be_removed(cx: &mut Te
         RepoOp::WorktreeOpen,
         Some(RefTarget::Worktree(linked.clone())),
     );
-    wait_until(cx, "the repository switch", |cx| {
-        ws.read_with(cx, |ws, _| {
-            ws.backend().repo_root().to_string_lossy() == linked.as_str()
-        })
+    wait_until(cx, "the worktree's tab", |cx| {
+        active_root(cx).to_string_lossy() == linked.as_str()
     });
+    assert_eq!(tab_count(cx), 2);
     drop(wt);
 }
 
@@ -350,11 +373,12 @@ fn a_submodule_updates_initializes_and_opens(cx: &mut TestAppContext) {
                 .all(|s| s.state != gitpoulpi_core::domain::SubmoduleState::Uninitialized)
         })
     });
-    // Now it opens as the window's repository.
+    // Now it opens in a tab of its own.
     run_repo(cx, window, &ws, RepoOp::SubmoduleOpen, Some(sub));
-    wait_until(cx, "the switch", |cx| {
-        ws.read_with(cx, |ws, _| ws.backend().repo_root().ends_with("vendor/lib"))
+    wait_until(cx, "the submodule's tab", |cx| {
+        active_root(cx).ends_with("vendor/lib")
     });
+    assert_eq!(tab_count(cx), 2);
 }
 
 // -- remotes ------------------------------------------------------------------------------------------

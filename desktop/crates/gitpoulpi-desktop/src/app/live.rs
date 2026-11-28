@@ -30,7 +30,7 @@ pub struct LiveState {
 
 /// Everything one wake took out of the link.
 #[derive(Default)]
-struct Drained {
+pub(super) struct Drained {
     /// What the refreshes since the last wake changed, all of them together.
     changed: Option<RefreshSummary>,
     /// The merge, cherry-pick, revert or rebase in progress as the newest refresh read it (`None`
@@ -49,6 +49,49 @@ struct Drained {
     undo_confirms: Vec<gitpoulpi_link::undo_ui::PendingConfirm>,
     /// The newest LFS snapshot a refresh carried.
     lfs: Option<gitpoulpi_link::lfs_ui::LfsSnapshot>,
+}
+
+/// How many errors and lines an inactive tab keeps: the newest ones, so the memory it holds is bounded
+/// however long it stays away.
+const KEEP_LINES: usize = 4;
+
+impl Drained {
+    /// Nothing is held.
+    pub(super) fn is_empty(&self) -> bool {
+        self.changed.is_none()
+            && self.operation.is_none()
+            && self.errors.is_empty()
+            && self.messages.is_empty()
+            && self.failure.is_none()
+            && !self.visibility
+            && self.autostash.is_empty()
+            && self.rejected.is_empty()
+            && self.undo_confirms.is_empty()
+            && self.lfs.is_none()
+    }
+
+    /// Folds `newer` into what is held: a part changed when it changed in either, the newest operation
+    /// state and LFS snapshot win, the questions are all kept (each is asked once), the lines are cut to
+    /// the newest few.
+    pub(super) fn absorb(&mut self, newer: Drained) {
+        self.changed = match (self.changed.take(), newer.changed) {
+            (Some(a), Some(b)) => Some(both(a, b)),
+            (a, b) => a.or(b),
+        };
+        self.operation = newer.operation.or(self.operation.take());
+        self.lfs = newer.lfs.or(self.lfs.take());
+        self.failure = newer.failure.or(self.failure.take());
+        self.visibility |= newer.visibility;
+        self.errors.extend(newer.errors);
+        self.messages.extend(newer.messages);
+        for lines in [&mut self.errors, &mut self.messages] {
+            let extra = lines.len().saturating_sub(KEEP_LINES);
+            lines.drain(..extra);
+        }
+        self.autostash.extend(newer.autostash);
+        self.rejected.extend(newer.rejected);
+        self.undo_confirms.extend(newer.undo_confirms);
+    }
 }
 
 /// `a` and `b` together: a part changed when it changed in either.
@@ -121,8 +164,24 @@ impl Workspace {
         }));
     }
 
-    fn on_link_wake(&mut self, cx: &mut Context<Self>) {
-        let drained = sort(self.backend.with_link(|link| link.drain()));
+    pub(super) fn on_link_wake(&mut self, cx: &mut Context<Self>) {
+        let mut drained = sort(self.backend.with_link(|link| link.drain()));
+        if !self.active {
+            // Not on screen: take what the link queued (so it does not pile up) and keep it folded into
+            // one small record. Nothing is reloaded, redrawn or asked; the tab bar learns once that news
+            // is waiting.
+            let first = self.deferred.is_empty();
+            self.deferred.absorb(drained);
+            if first && !self.deferred.is_empty() {
+                cx.emit(super::workspace::TabNote::Pending);
+            }
+            return;
+        }
+        if !self.deferred.is_empty() {
+            let mut held = std::mem::take(&mut self.deferred);
+            held.absorb(drained);
+            drained = held;
+        }
         let host = self.backend.host();
         let news = host.take_news();
         // An action's error outranks its message, then what the host said, then a success; the link's
@@ -252,13 +311,5 @@ impl Workspace {
             });
         })
         .detach();
-    }
-
-    /// The repository switch restarts the link: its refreshes start from scratch.
-    pub(super) fn reset_live(&mut self, cx: &mut Context<Self>) {
-        self.live = LiveState::default();
-        self.operation = None;
-        self.right.update(cx, |r, cx| r.set_merging(false, cx));
-        status::clear(cx);
     }
 }

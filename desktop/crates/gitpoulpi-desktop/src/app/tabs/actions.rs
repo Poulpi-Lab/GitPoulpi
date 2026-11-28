@@ -1,0 +1,380 @@
+//! The shell's menus, pickers and the Home's events: the repository menu of a tab and of a Home row and what
+//! its rows do, the searchable tab list, Browse and the settings change.
+
+use std::path::{Path, PathBuf};
+
+use gitpoulpi_i18n::msg;
+use gitpoulpi_session::same_repo_path;
+use gpui_kit::{
+    anchored, deferred, div, px, Anchor, AnyElement, App, AppContext as _, Context, Focusable as _,
+    InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point, Window,
+};
+
+use super::menu::{repo_menu_rows, MenuCtx, PopEvent, PopMenu};
+use super::model::{self, CloseKind, Which};
+use super::{open_in_tab, path_dialog, store, OpenMenu, Shell};
+use crate::commands::file_ops;
+use crate::commands::status;
+use crate::panels::home::HomeEvent;
+use crate::prefs::PrefsStore;
+
+impl Shell {
+    // ---- menus and pickers -----------------------------------------------------------------------------
+
+    pub(super) fn close_menu_quietly(&mut self, _cx: &mut Context<Self>) {
+        self.menu = None;
+    }
+
+    pub fn close_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(menu) = self.menu.take() {
+            if let Some(handle) = menu.back_to {
+                handle.focus(window, cx);
+            }
+            cx.notify();
+        }
+    }
+
+    fn open_menu(
+        &mut self,
+        path: PathBuf,
+        ctx: MenuCtx,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let open_in: Vec<String> = file_ops::open_in_entries(&file_ops::External::current(cx))
+            .into_iter()
+            .map(|e| e.label)
+            .collect();
+        let rows = repo_menu_rows(ctx, &open_in);
+        self.open_rows(path, rows, at, window, cx);
+    }
+
+    fn open_rows(
+        &mut self,
+        path: PathBuf,
+        rows: Vec<super::menu::MenuRow>,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let back_to = window.focused(cx);
+        let view = cx.new(|cx| PopMenu::new(path, rows, at, cx));
+        let sub = cx.subscribe_in(&view, window, |this, _, ev: &PopEvent, window, cx| {
+            this.on_menu_event(ev, window, cx)
+        });
+        let focus = view.read(cx).focus_handle(cx);
+        self.menu = Some(OpenMenu {
+            view,
+            back_to,
+            _sub: sub,
+        });
+        window.defer(cx, move |window, cx| focus.focus(window, cx));
+        cx.notify();
+    }
+
+    fn ctx_for(&self, path: &Path, from_tab_bar: bool) -> MenuCtx {
+        let favorites = self.store.favorites();
+        let recent = self
+            .store
+            .recents()
+            .iter()
+            .any(|r| same_repo_path(&r.path, path));
+        MenuCtx {
+            from_tab_bar,
+            tab: self.index_of(path),
+            tab_count: self.tabs.len(),
+            favorite: favorites.contains(path),
+            recent,
+        }
+    }
+
+    /// The tab menu of the tab at `ix`, at `at` (a right click, or under the tab for the menu key).
+    pub fn open_tab_menu(
+        &mut self,
+        ix: usize,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(path) = self.tabs.get(ix).map(|t| t.path.clone()) else {
+            return;
+        };
+        let ctx = self.ctx_for(&path, true);
+        self.open_menu(path, ctx, at, window, cx);
+    }
+
+    /// `Ctrl+T`: the menu of the current tab. The Home has none.
+    pub fn open_current_tab_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        match self.active.index() {
+            Some(i) => {
+                let at = window.mouse_position();
+                self.open_tab_menu(i, at, window, cx)
+            }
+            None => status::set(cx, msg::home::HOME_TAB_FIXED.get()),
+        }
+    }
+
+    fn on_menu_event(&mut self, ev: &PopEvent, window: &mut Window, cx: &mut Context<Self>) {
+        match ev {
+            PopEvent::Close => self.close_menu(window, cx),
+            PopEvent::Refused(text) => status::set(cx, text.clone()),
+            PopEvent::Run(act, path) => {
+                let (act, path) = (*act, path.clone());
+                self.close_menu(window, cx);
+                self.run_menu_action(act, path, window, cx);
+            }
+        }
+    }
+
+    /// One row of the repository menu, on the repository at `path`.
+    pub fn run_menu_action(
+        &mut self,
+        act: gitpoulpi_app::palette::vocab::repo_menu::RepoMenuAction,
+        path: PathBuf,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use gitpoulpi_app::palette::vocab::repo_menu::RepoMenuAction as A;
+        let name = store::name_for(&path);
+        let tab = self.index_of(&path);
+        match act {
+            A::Open => self.open_path(&path, window, cx),
+            A::NewTab => self.new_tab(window, cx),
+            A::Close | A::CloseOthers | A::CloseToTheRight => {
+                let kind = match act {
+                    A::Close => CloseKind::This,
+                    A::CloseOthers => CloseKind::Others,
+                    _ => CloseKind::ToTheRight,
+                };
+                match tab {
+                    Some(i) => self.close_kind(kind, i, window, cx),
+                    None => status::set(cx, msg::tabs::not_open_as_tab(&name)),
+                }
+            }
+            A::ToggleFavorite => self.home.update(cx, |h, cx| h.toggle_favorite(&path, cx)),
+            A::RemoveFromRecent => {
+                self.store.forget_recent(&path);
+                self.refresh_home(cx);
+                status::set(cx, msg::tabs::removed_from_recent(&name));
+            }
+            A::RemoveFromList => {
+                self.store.forget_everywhere(&path);
+                self.refresh_home(cx);
+                status::set(cx, msg::tabs::removed_from_lists_kept(&name));
+            }
+            A::CopyPath => self.home.update(cx, |h, cx| h.copy_path(&path, cx)),
+            A::OpenInFileManager => self.open_with_default(&path, cx),
+            A::OpenInTerminal => self.open_in_entry(&path, None, cx),
+            A::OpenIn(i) => self.open_in_entry(&path, Some(i), cx),
+            _ => status::set(cx, crate::strings::not_available_yet("")),
+        }
+    }
+
+    fn open_with_default(&mut self, path: &Path, cx: &mut Context<Self>) {
+        match file_ops::open_in_default(path) {
+            Ok(_) => status::set(cx, msg::menu_repo::opened_in_file_manager(path.display())),
+            Err(e) => status::set_error(cx, msg::menu_repo::start_failed("xdg-open", e)),
+        }
+    }
+
+    /// Runs entry `i` of `ui.open_in` on the folder; without an index the first entry that mentions a
+    /// terminal, else the first.
+    fn open_in_entry(&mut self, path: &Path, i: Option<usize>, cx: &mut Context<Self>) {
+        let entries = file_ops::open_in_entries(&file_ops::External::current(cx));
+        let pick = match i {
+            Some(i) => entries.get(i),
+            None => entries
+                .iter()
+                .find(|e| e.label.to_lowercase().contains("terminal"))
+                .or(entries.first()),
+        };
+        match pick {
+            Some(e) => match file_ops::run_open_in(e, path, "") {
+                Ok(label) => status::set(cx, msg::open_in_run::opening(&label)),
+                Err(why) => status::set_error(cx, why),
+            },
+            None => status::set(cx, msg::open_in_run::no_entry(i.map_or(1, |i| i + 1))),
+        }
+    }
+
+    /// `Alt+O` on the Home tab and the tab menu's default entry: the first "Open in" entry.
+    pub fn open_in_default_entry(&mut self, path: &Path, cx: &mut Context<Self>) {
+        self.open_in_entry(path, Some(0), cx);
+    }
+
+    // ---- the Home's events -----------------------------------------------------------------------------
+
+    pub(super) fn on_home_event(
+        &mut self,
+        ev: HomeEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match ev {
+            HomeEvent::Open(path) => self.open_path(&path, window, cx),
+            HomeEvent::CloseTab(i) => self.request_close(vec![i], window, cx),
+            HomeEvent::CloseAllTabs => {
+                let all = model::tabs_to_close(CloseKind::All, 0, self.tabs.len());
+                self.request_close(all, window, cx)
+            }
+            HomeEvent::Browse => self.browse(window, cx),
+            HomeEvent::Clone => self.clone_dialog(window, cx),
+            HomeEvent::Init => self.init_dialog(window, cx),
+            HomeEvent::Menu { path, at } => {
+                let ctx = self.ctx_for(&path, false);
+                self.open_menu(path, ctx, at, window, cx)
+            }
+            HomeEvent::OpenIn(path) => self.open_in_default_entry(&path, cx),
+            HomeEvent::Say(text) => status::set(cx, text),
+            HomeEvent::Back => self.go_back(window, cx),
+        }
+    }
+
+    /// Browse: a typed path with completion, and the folder chooser of the operating system behind its
+    /// Browse button. The chosen repository opens in a tab.
+    pub fn browse(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let start = self
+            .active_path()
+            .and_then(|p| p.parent().map(|d| format!("{}/", d.display())))
+            .unwrap_or_default();
+        path_dialog::open(window, cx, &start, |root, _, cx| open_in_tab(root, cx));
+    }
+
+    /// Searchable list of the open tabs (`t`, `Ctrl+N Tab`): choosing one shows it.
+    pub fn pick_tab(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::Entity<crate::commands::picker::Picker> {
+        use crate::commands::picker::{self, PickRow, Provider, Texts};
+        use gitpoulpi_core::fuzzy::{score, Anchor as FuzzyAnchor};
+        use std::rc::Rc;
+        let me = cx.weak_entity();
+        let win = self.window;
+        let rows: Vec<(String, String, usize)> = self
+            .tabs
+            .iter()
+            .enumerate()
+            .map(|(i, t)| (t.name.clone(), t.path.to_string_lossy().into_owned(), i))
+            .collect();
+        let provider: Provider = Rc::new(move |query: &str, _: &App| {
+            let q = query.trim().to_lowercase();
+            let mut scored: Vec<(i32, PickRow)> = rows
+                .iter()
+                .filter_map(|(name, path, ix)| {
+                    let s = if q.is_empty() {
+                        Some(0)
+                    } else {
+                        score(name, &q, FuzzyAnchor::Whole)
+                            .or_else(|| score(path, &q, FuzzyAnchor::Whole))
+                    }?;
+                    let (me, ix) = (me.clone(), *ix);
+                    Some((
+                        s,
+                        PickRow {
+                            label: name.clone().into(),
+                            shortcut: path.clone().into(),
+                            reason: None,
+                            dim: false,
+                            run: Rc::new(move |_, cx| {
+                                let me = me.clone();
+                                cx.defer(move |cx| {
+                                    let _ = win.update(cx, |_, window, cx| {
+                                        let _ = me.update(cx, |s, cx| {
+                                            s.activate(Which::Repo(ix), window, cx)
+                                        });
+                                    });
+                                });
+                            }),
+                        },
+                    ))
+                })
+                .collect();
+            scored.sort_by_key(|(s, _)| -*s);
+            scored.into_iter().map(|(_, r)| r).collect()
+        });
+        let title = msg::palette::REPOSITORY_SELECT_TAB.get().to_string();
+        let texts = Texts {
+            title: Rc::new(move |_, total| format!("{title} ({total})")),
+            placeholder: msg::palette::REPOSITORY_SELECT_TAB.get().into(),
+            empty: msg::palette::NO_MATCH.get().into(),
+        };
+        picker::open(window, cx, texts, provider)
+    }
+
+    /// The settings files changed on disk: what the tab row keeps from them is taken again, and every
+    /// workspace re-reads its own.
+    pub fn settings_changed(&mut self, cx: &mut Context<Self>) {
+        let group = PrefsStore::get(cx).common().general.group_worktree_tabs;
+        if group && !self.group_seen {
+            self.store.regroup();
+            self.sync_order();
+            self.refresh_home(cx);
+        }
+        self.group_seen = group;
+        for tab in &self.tabs {
+            if let Some(ws) = &tab.ws {
+                ws.update(cx, |w, cx| w.settings_changed(cx));
+            }
+        }
+        cx.notify();
+    }
+
+    /// The repository the Home's selection is on.
+    pub fn selected_home_path(&self, cx: &App) -> Option<PathBuf> {
+        if self.active != Which::Home {
+            return None;
+        }
+        self.home
+            .read(cx)
+            .model
+            .selected_repo()
+            .map(|r| r.path.clone())
+    }
+
+    /// The answer of a tab command with no tab to act on.
+    pub fn say_no_tab(&mut self, cx: &mut Context<Self>) {
+        let text = if self.active == Which::Home {
+            msg::home::HOME_TAB_FIXED.get()
+        } else {
+            msg::tabs::NO_TAB.get()
+        };
+        status::set(cx, text);
+    }
+
+    /// `Alt+O`: the "Open in" entries (`ui.open_in`) for the current tab's folder, as a small menu.
+    pub fn open_in_popup(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        use gitpoulpi_app::palette::vocab::repo_menu::RepoMenuAction as A;
+        let Some(path) = self.active_path().or_else(|| self.selected_home_path(cx)) else {
+            return self.say_no_tab(cx);
+        };
+        let entries = file_ops::open_in_entries(&file_ops::External::current(cx));
+        if entries.is_empty() {
+            return status::set(cx, msg::open_in_run::no_entry(1));
+        }
+        let rows = entries
+            .iter()
+            .enumerate()
+            .map(|(i, e)| super::menu::MenuRow::act(e.label.clone(), A::OpenIn(i)))
+            .collect();
+        let at = window.mouse_position();
+        self.open_rows(path, rows, at, window, cx);
+    }
+
+    pub(super) fn menu_overlay(&self, cx: &App) -> Option<AnyElement> {
+        let menu = self.menu.as_ref()?;
+        let at = menu.view.read(cx).position;
+        Some(
+            deferred(
+                anchored()
+                    .position(at)
+                    .anchor(Anchor::TopLeft)
+                    .snap_to_window_with_margin(px(8.0))
+                    .child(div().occlude().child(menu.view.clone())),
+            )
+            .with_priority(2)
+            .into_any_element(),
+        )
+    }
+}

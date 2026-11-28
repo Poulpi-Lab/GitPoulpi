@@ -272,9 +272,7 @@ impl MenuBar {
                 commands::run(command, window, cx);
             }
             Action::Recent(path) => {
-                if let Some(ws) = crate::app::workspace_of(cx) {
-                    ws.update(cx, |ws, cx| ws.open_repo(std::path::Path::new(&path), cx));
-                }
+                crate::app::tabs::open_in_tab(std::path::PathBuf::from(&path), cx);
             }
         });
     }

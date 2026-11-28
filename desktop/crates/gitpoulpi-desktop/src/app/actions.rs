@@ -112,8 +112,7 @@ pub fn init(cx: &mut App) {
         }
     });
     cx.on_action(|a: &OpenRecent, cx| {
-        let p = std::path::PathBuf::from(a.0.as_ref());
-        with_workspace(cx, move |ws, _, cx| ws.open_repo(&p, cx));
+        super::tabs::open_in_tab(std::path::PathBuf::from(a.0.as_ref()), cx);
     });
     cx.on_action(|a: &RunCommand, cx| {
         let id = a.0.to_string();

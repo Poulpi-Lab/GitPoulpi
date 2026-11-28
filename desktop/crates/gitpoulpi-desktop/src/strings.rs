@@ -55,6 +55,14 @@ pub fn not_available_yet(what: &str) -> String {
     }
 }
 
+// Tabs and the Home tab.
+/// A command of a repository was run while the Home tab is on screen.
+pub const OPEN_A_REPOSITORY_FIRST: &str =
+    "Open a repository tab first: this command acts on a repository";
+/// Added to the question for closing a tab that has work running.
+pub const CLOSE_BUSY: &str =
+    "Work is running for it. Closing the tab only closes this window's view of the repository: what the daemon already runs for it continues.";
+
 // Branch, tag and stash forms.
 /// The check box of the New branch form.
 pub const CHECKOUT_AFTER_CREATE: &str = "Check out the new branch";

@@ -3,6 +3,7 @@
 mod actions;
 mod chrome;
 mod live;
+pub mod tabs;
 mod workspace;
 
 use gitpoulpi_config::ConfigPaths;
@@ -12,7 +13,8 @@ use gpui_kit::{point, px, size, App, AppContext as _, Bounds, WindowBounds, Wind
 pub use crate::commands::status::Notice;
 pub(crate) use actions::workspace as workspace_of;
 pub use actions::{set_lane_theme, set_language, set_theme};
-pub use workspace::{BannerButton, Workspace};
+pub use tabs::{Launch, Shell};
+pub use workspace::{BannerButton, TabMarks, TabNote, Workspace};
 
 use crate::commands;
 use crate::daemon::Shared;
@@ -64,14 +66,52 @@ pub fn window_options(cx: &App) -> WindowOptions {
     }
 }
 
-/// Opens the main window on a running daemon link; returns its handle and the workspace view.
+/// Opens the main window on a running daemon link: its repository is the first tab. Returns the window's
+/// handle and that tab's workspace (the window's root view is the [`Shell`]).
 pub fn open_main_window(
     backend: Shared,
     cx: &mut App,
 ) -> anyhow::Result<(gpui_kit::AnyWindowHandle, gpui_kit::Entity<Workspace>)> {
+    let session = backend.session().to_string();
+    let (handle, shell) = open_shell(cx, session, move |shell, window, cx| {
+        shell.add_backend(backend, window, cx);
+    })?;
+    let ws = shell
+        .read(cx)
+        .active_workspace()
+        .ok_or_else(|| anyhow::anyhow!("the window opened without a repository tab"))?;
+    Ok((handle, ws))
+}
+
+/// Opens the main window the way a start does: the session's remembered tabs, the tab the start settings
+/// choose (`general.startup_tab_*`, `general.remember_tabs`), the Home when there is none.
+pub fn open_launch_window(
+    launch: &Launch,
+    cx: &mut App,
+) -> anyhow::Result<(gpui_kit::AnyWindowHandle, gpui_kit::Entity<Shell>)> {
+    let paths = PrefsStore::get(cx).paths().cloned();
+    let general = PrefsStore::get(cx).common().general.clone();
+    let plan = tabs::startup::plan(paths, &general, launch);
+    let session = plan.session.clone();
+    open_shell(cx, session, move |shell, window, cx| {
+        shell.restore(plan.tabs, plan.start, window, cx);
+    })
+}
+
+fn open_shell(
+    cx: &mut App,
+    session: String,
+    fill: impl FnOnce(&mut Shell, &mut gpui_kit::Window, &mut gpui_kit::Context<Shell>) + 'static,
+) -> anyhow::Result<(gpui_kit::AnyWindowHandle, gpui_kit::Entity<Shell>)> {
+    let store =
+        tabs::store::SessionStore::new(PrefsStore::get(cx).paths().cloned(), session.clone());
     let opened = gpui_kit::open_window(window_options(cx), cx, move |window, cx| {
         window.set_window_title("GitPoulpi");
-        cx.new(|cx| Workspace::new(backend, window, cx))
+        cx.new(|cx| {
+            let mut shell = Shell::new(session, store, window, cx);
+            fill(&mut shell, window, cx);
+            shell
+        })
     })?;
     cx.activate(true);
     Ok(opened)

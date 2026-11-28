@@ -1,6 +1,6 @@
 //! `gitpoulpi-desktop`: the desktop frontend. See `desktop/README.md`.
 
-use gitpoulpi_desktop::{app, cli, daemon::Backend, prefs::PrefsStore};
+use gitpoulpi_desktop::{app, cli};
 
 fn main() {
     let cwd = std::env::current_dir().unwrap_or_else(|_| ".".into());
@@ -11,16 +11,11 @@ fn main() {
             std::process::exit(2);
         }
     };
-    let started = match &args.session {
-        Some(session) => Backend::start_in(session.clone(), &args.repo),
-        None => Backend::start(&args.repo),
-    };
-    let backend = match started {
-        Ok(b) => b,
-        Err(e) => {
-            eprintln!("gitpoulpi-desktop: cannot start: {e}");
-            std::process::exit(1);
-        }
+    let launch = app::Launch {
+        repo: args.repo,
+        explicit_repo: args.explicit_repo,
+        session: args.session,
+        launcher: args.launcher,
     };
     let overrides = args.overrides;
     gpui_kit::application()
@@ -31,9 +26,7 @@ fn main() {
                 cx.quit();
                 return;
             }
-            let root = backend.repo_root().to_string_lossy().into_owned();
-            PrefsStore::remember_recent(cx, &root);
-            if let Err(e) = app::open_main_window(backend, cx) {
+            if let Err(e) = app::open_launch_window(&launch, cx) {
                 eprintln!("gitpoulpi-desktop: cannot open the window: {e}");
                 cx.quit();
             }

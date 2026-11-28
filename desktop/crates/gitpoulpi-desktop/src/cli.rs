@@ -1,4 +1,4 @@
-//! The command line: `gitpoulpi-desktop [REPO] [--theme SLUG] [--lane-theme SLUG] [--lang CODE] [--session NAME]`.
+//! The command line: `gitpoulpi-desktop [REPO] [--theme SLUG] [--lane-theme SLUG] [--lang CODE] [--session NAME] [--launcher]`.
 
 use std::path::PathBuf;
 
@@ -14,6 +14,10 @@ pub struct Args {
     /// The daemon session to join; the repository's default session (the one the terminal UI and the
     /// CLI use for it) when absent.
     pub session: Option<String>,
+    /// A repository path was given (else `repo` is the current directory).
+    pub explicit_repo: bool,
+    /// Started from a desktop or Start menu shortcut (`--launcher`).
+    pub launcher: bool,
 }
 
 /// Parses the arguments after the program name. An unknown option or a missing value is an error
@@ -26,6 +30,8 @@ pub fn parse(
         repo: default_repo,
         overrides: Overrides::default(),
         session: None,
+        explicit_repo: false,
+        launcher: false,
     };
     let mut it = args.into_iter();
     while let Some(arg) = it.next() {
@@ -43,8 +49,12 @@ pub fn parse(
                 out.overrides.lang =
                     Some(Lang::parse(&code).ok_or_else(|| format!("unknown language: {code}"))?);
             }
+            "--launcher" => out.launcher = true,
             other if other.starts_with("--") => return Err(format!("unknown option: {other}")),
-            _ => out.repo = PathBuf::from(arg),
+            _ => {
+                out.repo = PathBuf::from(arg);
+                out.explicit_repo = true;
+            }
         }
     }
     Ok(out)

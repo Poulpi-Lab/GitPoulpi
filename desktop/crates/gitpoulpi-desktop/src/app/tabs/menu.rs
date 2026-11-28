@@ -1,0 +1,458 @@
+//! The repository menu: the rows a tab (right-click, or `Ctrl+T`) and a Home row (`...` button, menu
+//! key) get. The terminal UI's own list and order (`repo_menu.rs`), one vocabulary
+//! ([`RepoMenuAction`]) for both, and the small view that shows them.
+//!
+//! Rows the desktop cannot run yet (SSH and credentials, sparse checkout) stay listed, dimmed with the
+//! reason. Keyboard: Up / Down move, Enter or Right runs (or opens a submenu), Left goes back, Escape
+//! closes; a click outside closes.
+
+use gitpoulpi_app::keymap::Action;
+use gitpoulpi_app::palette::vocab::repo_menu::RepoMenuAction;
+use gitpoulpi_i18n::msg::menu_repo as m;
+use gpui_kit::component::{h_flex, v_flex};
+use gpui_kit::prelude::FluentBuilder as _;
+use gpui_kit::{
+    div, px, App, Context, EventEmitter, FocusHandle, Focusable, InteractiveElement as _,
+    IntoElement, KeyDownEvent, ParentElement as _, Pixels, Point, Render, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Window,
+};
+
+use crate::strings;
+use crate::theme::Skin;
+
+/// One row of the menu.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MenuRow {
+    pub label: String,
+    pub key: Option<String>,
+    /// Why the row cannot run now.
+    pub disabled: Option<String>,
+    pub act: Option<RepoMenuAction>,
+    /// A submenu's rows (`act` is `None`).
+    pub sub: Vec<MenuRow>,
+    pub separator: bool,
+}
+
+impl MenuRow {
+    fn blank() -> Self {
+        Self {
+            label: String::new(),
+            key: None,
+            disabled: None,
+            act: None,
+            sub: Vec::new(),
+            separator: false,
+        }
+    }
+
+    pub fn act(label: impl Into<String>, act: RepoMenuAction) -> Self {
+        Self {
+            label: label.into(),
+            act: Some(act),
+            ..Self::blank()
+        }
+    }
+
+    pub fn separator() -> Self {
+        Self {
+            separator: true,
+            ..Self::blank()
+        }
+    }
+
+    pub fn submenu(label: impl Into<String>, sub: Vec<MenuRow>) -> Self {
+        Self {
+            label: label.into(),
+            sub,
+            ..Self::blank()
+        }
+    }
+
+    pub fn keyed(mut self, action: Action) -> Self {
+        let shown = gitpoulpi_app::keymap::current().shown(action);
+        self.key = (!shown.is_empty()).then_some(shown);
+        self
+    }
+
+    /// A row of the terminal UI's list the desktop does not run yet.
+    pub fn later(label: impl Into<String>, act: RepoMenuAction) -> Self {
+        Self {
+            disabled: Some(strings::NOT_AVAILABLE_YET.to_string()),
+            ..Self::act(label, act)
+        }
+    }
+
+    fn selectable(&self) -> bool {
+        !self.separator
+    }
+}
+
+/// What the rows depend on.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct MenuCtx {
+    /// Opened from the tab bar (else from a Home row).
+    pub from_tab_bar: bool,
+    /// The repository's tab index, when it is open.
+    pub tab: Option<usize>,
+    pub tab_count: usize,
+    pub favorite: bool,
+    /// The repository is in the recent list.
+    pub recent: bool,
+}
+
+/// The rows of a repository's menu, in the terminal UI's order. `open_in` are the "Open in" entries
+/// (`ui.open_in`), the submenu is left out when there are none.
+pub fn repo_menu_rows(ctx: MenuCtx, open_in: &[String]) -> Vec<MenuRow> {
+    use RepoMenuAction as A;
+    let mut rows = Vec::new();
+    if ctx.from_tab_bar {
+        rows.push(MenuRow::act(m::NEW_TAB.get(), A::NewTab).keyed(Action::GlobalNewTab));
+        rows.push(MenuRow::separator());
+    } else {
+        rows.push(MenuRow::act(
+            if ctx.tab.is_some() {
+                m::SWITCH_TO_TAB.get()
+            } else {
+                m::OPEN.get()
+            },
+            A::Open,
+        ));
+        rows.push(MenuRow::separator());
+    }
+    if let Some(tab) = ctx.tab {
+        rows.push(MenuRow::act(m::CLOSE_TAB.get(), A::Close).keyed(Action::GlobalCloseTab));
+        if ctx.tab_count > 1 {
+            rows.push(MenuRow::act(m::CLOSE_OTHERS.get(), A::CloseOthers));
+        }
+        if tab + 1 < ctx.tab_count {
+            rows.push(MenuRow::act(m::CLOSE_RIGHT.get(), A::CloseToTheRight));
+        }
+        rows.push(MenuRow::separator());
+    }
+    rows.push(MenuRow::act(
+        if ctx.favorite {
+            m::REMOVE_FAVORITE.get()
+        } else {
+            m::ADD_FAVORITE.get()
+        },
+        A::ToggleFavorite,
+    ));
+    if ctx.recent && !ctx.from_tab_bar {
+        rows.push(MenuRow::act(m::REMOVE_RECENT.get(), A::RemoveFromRecent));
+    }
+    if !ctx.from_tab_bar {
+        rows.push(MenuRow::act(m::REMOVE_LIST.get(), A::RemoveFromList));
+    }
+    rows.push(MenuRow::separator());
+    rows.push(MenuRow::act(m::COPY_PATH.get(), A::CopyPath));
+    if !open_in.is_empty() {
+        rows.push(MenuRow::submenu(
+            gitpoulpi_i18n::msg::open_in_bar::BUTTON.get(),
+            open_in
+                .iter()
+                .enumerate()
+                .map(|(i, label)| MenuRow::act(label.clone(), A::OpenIn(i)))
+                .collect(),
+        ));
+    }
+    rows.push(MenuRow::separator());
+    rows.push(MenuRow::later(
+        gitpoulpi_i18n::msg::repo_auth::MENU_ROW.get(),
+        A::SshKey,
+    ));
+    rows.push(MenuRow::later(
+        gitpoulpi_i18n::msg::sparse::MENU.get(),
+        A::Sparse,
+    ));
+    rows
+}
+
+/// What the menu tells its owner.
+pub enum PopEvent {
+    /// Run the action on the menu's repository, and close.
+    Run(RepoMenuAction, std::path::PathBuf),
+    /// A row that cannot run was chosen: say why (the menu stays open).
+    Refused(String),
+    Close,
+}
+
+impl EventEmitter<PopEvent> for PopMenu {}
+
+pub struct PopMenu {
+    pub path: std::path::PathBuf,
+    levels: Vec<Vec<MenuRow>>,
+    selected: Vec<usize>,
+    pub position: Point<Pixels>,
+    focus: FocusHandle,
+}
+
+impl PopMenu {
+    pub fn new(
+        path: std::path::PathBuf,
+        rows: Vec<MenuRow>,
+        position: Point<Pixels>,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let first = rows.iter().position(MenuRow::selectable).unwrap_or(0);
+        Self {
+            path,
+            levels: vec![rows],
+            selected: vec![first],
+            position,
+            focus: cx.focus_handle(),
+        }
+    }
+
+    pub fn rows(&self) -> &[MenuRow] {
+        self.levels.last().map(Vec::as_slice).unwrap_or(&[])
+    }
+
+    pub fn labels(&self) -> Vec<String> {
+        self.rows().iter().map(|r| r.label.clone()).collect()
+    }
+
+    pub fn selected(&self) -> usize {
+        self.selected.last().copied().unwrap_or(0)
+    }
+
+    pub fn move_by(&mut self, delta: isize, cx: &mut Context<Self>) {
+        let rows = self.rows();
+        let n = rows.len() as isize;
+        let mut at = self.selected() as isize;
+        loop {
+            at += delta;
+            if at < 0 || at >= n {
+                return;
+            }
+            if rows[at as usize].selectable() {
+                break;
+            }
+        }
+        if let Some(s) = self.selected.last_mut() {
+            *s = at as usize;
+        }
+        cx.notify();
+    }
+
+    /// Enter, Right or a click on the `ix`th row.
+    pub fn activate(&mut self, ix: usize, cx: &mut Context<Self>) {
+        let Some(row) = self.rows().get(ix).cloned() else {
+            return;
+        };
+        if let Some(s) = self.selected.last_mut() {
+            *s = ix;
+        }
+        if row.separator {
+            return;
+        }
+        if !row.sub.is_empty() {
+            let first = row.sub.iter().position(MenuRow::selectable).unwrap_or(0);
+            self.levels.push(row.sub);
+            self.selected.push(first);
+            cx.notify();
+            return;
+        }
+        match (row.disabled, row.act) {
+            (Some(why), _) => cx.emit(PopEvent::Refused(format!(
+                "{} - {}",
+                row.label,
+                why.to_lowercase()
+            ))),
+            (None, Some(act)) => cx.emit(PopEvent::Run(act, self.path.clone())),
+            _ => {}
+        }
+    }
+
+    /// Left: back to the parent level; `false` on the first level.
+    pub fn back(&mut self, cx: &mut Context<Self>) -> bool {
+        if self.levels.len() > 1 {
+            self.levels.pop();
+            self.selected.pop();
+            cx.notify();
+            true
+        } else {
+            false
+        }
+    }
+
+    pub fn close(&mut self, cx: &mut Context<Self>) {
+        cx.emit(PopEvent::Close);
+    }
+
+    fn key(&mut self, ev: &KeyDownEvent, cx: &mut Context<Self>) {
+        let ks = &ev.keystroke;
+        if ks.modifiers.control || ks.modifiers.alt || ks.modifiers.platform {
+            return;
+        }
+        match ks.key.as_str() {
+            "up" => self.move_by(-1, cx),
+            "down" => self.move_by(1, cx),
+            "enter" | "right" => self.activate(self.selected(), cx),
+            "left" => {
+                self.back(cx);
+            }
+            "escape" if !self.back(cx) => self.close(cx),
+            _ => {}
+        }
+        cx.stop_propagation();
+    }
+}
+
+impl Focusable for PopMenu {
+    fn focus_handle(&self, _: &App) -> FocusHandle {
+        self.focus.clone()
+    }
+}
+
+impl Render for PopMenu {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let skin = cx.global::<Skin>().clone();
+        let me = cx.entity().downgrade();
+        let selected = self.selected();
+        let why = self.rows().get(selected).and_then(|r| r.disabled.clone());
+        let rows = self.rows().iter().enumerate().map(|(ix, r)| {
+            if r.separator {
+                return div()
+                    .h(px(1.0))
+                    .my(px(3.0))
+                    .bg(skin.border)
+                    .into_any_element();
+            }
+            let color = if r.disabled.is_some() {
+                skin.muted
+            } else {
+                skin.text
+            };
+            let (hover, sel, muted) = (skin.hover, skin.selection, skin.muted);
+            let me = me.clone();
+            h_flex()
+                .id(("pop-menu-row", ix))
+                .h(px(26.0))
+                .px_3()
+                .gap_3()
+                .items_center()
+                .text_color(color)
+                .cursor_pointer()
+                .when(ix == selected, |d| d.bg(sel))
+                .hover(move |d| d.bg(hover))
+                .child(
+                    div()
+                        .flex_1()
+                        .truncate()
+                        .child(SharedString::from(r.label.clone())),
+                )
+                .when_some(r.key.clone(), |d, k| {
+                    d.child(div().flex_none().text_xs().text_color(muted).child(k))
+                })
+                .when(!r.sub.is_empty(), |d| {
+                    d.child(div().flex_none().text_color(muted).child("\u{25B8}"))
+                })
+                .on_click(move |_, _, cx| {
+                    let _ = me.update(cx, |this, cx| this.activate(ix, cx));
+                })
+                .into_any_element()
+        });
+        v_flex()
+            .id("pop-menu")
+            .key_context("GpMenu")
+            .track_focus(&self.focus)
+            .on_key_down(cx.listener(|this, ev, _, cx| this.key(ev, cx)))
+            .on_mouse_down_out(cx.listener(|this, _, _, cx| this.close(cx)))
+            .min_w(px(240.0))
+            .max_w(px(420.0))
+            .py(px(4.0))
+            .bg(skin.bg)
+            .border_1()
+            .border_color(skin.border)
+            .rounded(px(4.0))
+            .shadow_md()
+            .text_sm()
+            .children(rows)
+            .when_some(why, |d, why| {
+                d.child(
+                    div()
+                        .px_3()
+                        .pt(px(3.0))
+                        .text_xs()
+                        .text_color(skin.muted)
+                        .child(SharedString::from(why)),
+                )
+            })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn labels(rows: &[MenuRow]) -> Vec<&str> {
+        rows.iter()
+            .filter(|r| !r.separator)
+            .map(|r| r.label.as_str())
+            .collect()
+    }
+
+    #[test]
+    fn a_tab_menu_has_the_terminal_uis_rows_in_its_order() {
+        let rows = repo_menu_rows(
+            MenuCtx {
+                from_tab_bar: true,
+                tab: Some(0),
+                tab_count: 3,
+                ..MenuCtx::default()
+            },
+            &["Terminal".into()],
+        );
+        let l = labels(&rows);
+        assert_eq!(l[0], m::NEW_TAB.get());
+        assert_eq!(l[1], m::CLOSE_TAB.get());
+        assert_eq!(l[2], m::CLOSE_OTHERS.get());
+        assert_eq!(l[3], m::CLOSE_RIGHT.get());
+        assert_eq!(l[4], m::ADD_FAVORITE.get());
+        assert_eq!(l[5], m::COPY_PATH.get());
+        assert!(l.contains(&gitpoulpi_i18n::msg::open_in_bar::BUTTON.get()));
+        // The last tab has nothing to its right; a lone tab has no others.
+        let last = repo_menu_rows(
+            MenuCtx {
+                from_tab_bar: true,
+                tab: Some(2),
+                tab_count: 3,
+                favorite: true,
+                ..MenuCtx::default()
+            },
+            &[],
+        );
+        let l = labels(&last);
+        assert!(!l.contains(&m::CLOSE_RIGHT.get()));
+        assert!(l.contains(&m::REMOVE_FAVORITE.get()));
+        let lone = repo_menu_rows(
+            MenuCtx {
+                from_tab_bar: true,
+                tab: Some(0),
+                tab_count: 1,
+                ..MenuCtx::default()
+            },
+            &[],
+        );
+        assert!(!labels(&lone).contains(&m::CLOSE_OTHERS.get()));
+    }
+
+    #[test]
+    fn a_home_row_menu_opens_or_switches_and_can_forget_the_repository() {
+        let open = repo_menu_rows(
+            MenuCtx {
+                tab: Some(1),
+                tab_count: 2,
+                recent: true,
+                ..MenuCtx::default()
+            },
+            &[],
+        );
+        assert_eq!(labels(&open)[0], m::SWITCH_TO_TAB.get());
+        assert!(labels(&open).contains(&m::REMOVE_RECENT.get()));
+        assert!(labels(&open).contains(&m::REMOVE_LIST.get()));
+        let closed = repo_menu_rows(MenuCtx::default(), &[]);
+        assert_eq!(labels(&closed)[0], m::OPEN.get());
+        assert!(!labels(&closed).contains(&m::CLOSE_TAB.get()));
+    }
+}

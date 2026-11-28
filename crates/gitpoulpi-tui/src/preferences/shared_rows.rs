@@ -116,12 +116,16 @@ impl From<shared::Row> for Field {
         let action = |a: Action| match a {
             Action::ForgetCredentials => PrefAction::ForgetCredentials,
             Action::GenerateSshKey => PrefAction::GenerateSshKey,
+            Action::InitializeLfs => PrefAction::InitializeLfs,
+            Action::RepoPage(button) => PrefAction::RepoPage(button),
             Action::Host(name) => {
                 unreachable!("the terminal UI builds the `{name}` row itself")
             }
         };
         let target = match row.target {
             shared::Target::Global(key) => Target::Global(key),
+            shared::Target::Repo(field) => Target::Repo(field),
+            shared::Target::RepoPage(target) => Target::RepoPage(target),
             shared::Target::Action(a) => Target::Action(action(a)),
             shared::Target::None => Target::None,
         };
@@ -184,5 +188,42 @@ impl PreferencesState {
         let mut rows = self.shared_fields(&self.config, shared::mcp_rows);
         rows.push(self.mcp_suggest_row());
         rows
+    }
+
+    /// Runs one of the shared repository-page builders
+    /// (`gitpoulpi_app::settings::repo`) over this screen's state and turns its
+    /// rows into fields. `workflow` is the branching workflow's base patterns
+    /// (the Conflict prevention page), `typing` the summary being typed (the
+    /// template page) and `sparse_text` the sparse paths text.
+    pub(super) fn repo_fields(
+        &self,
+        workflow: &[String],
+        typing: Option<&str>,
+        sparse_text: Option<&str>,
+        build: impl FnOnce(&gitpoulpi_app::settings::repo::RepoCtx) -> Vec<shared::Row>,
+    ) -> Vec<Field> {
+        use gitpoulpi_app::settings::repo as r;
+        let template_path = self.template_path();
+        let cx = r::RepoCtx {
+            config: &self.config,
+            prefs: &self.repo_state.preferences,
+            repo_label: &self.repo_label,
+            repo_config: &self.repo_config,
+            remote_names: &self.remote_names,
+            lfs_program: self.lfs_program.as_deref(),
+            sparse: &self.repo_pages.sparse,
+            sparse_text: sparse_text.unwrap_or(""),
+            lfs: self.repo_pages.lfs.as_ref(),
+            in_flight: self.repo_pages.in_flight.as_deref(),
+            template: &self.repo_pages.template,
+            template_external: r::template_is_external(
+                &self.repo_config,
+                &template_path,
+                &self.repo_state_path,
+            ),
+            summary_typing: typing,
+            workflow_patterns: workflow,
+        };
+        build(&cx).into_iter().map(Field::from).collect()
     }
 }

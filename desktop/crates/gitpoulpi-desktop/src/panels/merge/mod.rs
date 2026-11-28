@@ -1,0 +1,460 @@
+//! The merge conflict view: three-way resolution of one conflicted file in the centre of the window, on the
+//! shared model (`gitpoulpi_app::merge_view::model::MergeModel`: picks per conflict and line, the Output
+//! document with an anchor per conflict region, one undo stack for picks and typing, the checks before a
+//! save). The window talks to the daemon (`app/workspace/views.rs`): this panel is pure state and events.
+//!
+//! | File       | Role |
+//! |------------|------|
+//! | `mod.rs`   | the panel: state, the commands (`MergeCmd`), save and leave questions, the Output's text host |
+//! | `rows.rs`  | the aligned A / B (/ Base) panes: conflict headers, line marks, syntax colours |
+//! | `view.rs`  | the frame: header, strip, panes or card, the Output |
+//! | `cards.rs` | what replaces the panes when the conflict is not text (binary, deleted on one side, ...) |
+//! | `labels.rs`| the side labels and the operation's description in the UI language |
+
+pub mod cards;
+mod commands;
+mod keys;
+pub mod labels;
+mod rows;
+mod save;
+mod view;
+
+use std::cell::Cell;
+use std::ops::Range;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::sync::Arc;
+use std::time::Duration;
+
+use gitpoulpi_app::highlight::{Highlight, Run};
+use gitpoulpi_app::merge_view::model::{MergeModel, Origin};
+use gitpoulpi_app::palette::vocab::merge_view::MergePane;
+use gitpoulpi_app::text::doc::Doc;
+use gitpoulpi_core::domain::{
+    aligned_rows, AlignedRows, ConflictResolution, ConflictSide, MergeDocument, Oid,
+};
+use gpui_kit::{
+    px, Bounds, Context, EventEmitter, FocusHandle, Focusable, Hsla, ListAlignment, ListOffset,
+    ListState, Pixels, Window,
+};
+
+use crate::panels::diff::syntax::Syntax;
+use crate::panels::editor::surface::{Surface, TextHost};
+use crate::theme::Skin;
+use cards::Card;
+use rows::TopRows;
+
+/// How long one frame may spend highlighting the Output before the rest is drawn plain.
+const HIGHLIGHT_BUDGET: Duration = Duration::from_millis(8);
+/// The Output's share of the height, in percent, cycled by `z`.
+const OUT_SHARES: [u16; 3] = [45, 62, 30];
+/// Columns one sideways scroll step moves.
+const H_STEP: usize = 8;
+
+/// Previous / next conflicted file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Step {
+    Next,
+    Prev,
+}
+
+/// What to do once a save (or a discard) has gone through.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Then {
+    Stay,
+    Close,
+    File(Step),
+}
+
+/// The strip that replaces the key hints when something outside moved.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Strip {
+    /// The file on disk was edited by something else.
+    EditedOutside { disk: Option<String> },
+    /// The path stopped being conflicted behind the editor's back.
+    Resolved,
+    /// The stages changed (another frontend re-conflicted the file, or a save was refused as stale).
+    Changed,
+}
+
+/// What the panel asks of the window.
+#[derive(Debug, Clone, PartialEq)]
+pub enum MergeEvent {
+    /// Leave the view.
+    Close,
+    /// A line for the status line.
+    Say(String),
+    /// Write the Output (`ResolveConflict`); the answer comes back through [`MergePanel::on_saved`].
+    Save {
+        path: PathBuf,
+        resolution: ConflictResolution,
+        stage: bool,
+        expected: [Option<Oid>; 3],
+    },
+    /// Resolve the whole file at once: a side as it is, or the deletion.
+    Whole {
+        path: PathBuf,
+        resolution: ConflictResolution,
+        expected: [Option<Oid>; 3],
+    },
+    /// Open the previous / next conflicted file.
+    Goto(Step),
+    /// Put this file's conflict back, then open it again.
+    Unresolve,
+    /// Read the file again.
+    Reload,
+    /// Hand the file to the external merge tool.
+    ExternalTool,
+    /// Show or hide the Refs and Status panels.
+    TogglePanes,
+}
+
+/// What a finished save means for the window.
+#[derive(Debug, PartialEq)]
+pub enum Saved {
+    /// Written and staged: the path is resolved.
+    Staged,
+    /// Written, still conflicted; what to do next.
+    Kept(Then),
+    /// The stages changed under the editor: nothing was written.
+    Stale,
+    Failed(String),
+}
+
+pub struct MergePanel {
+    model: MergeModel,
+    merge: Arc<MergeDocument>,
+    aligned: Arc<AlignedRows>,
+    top: Arc<TopRows>,
+    syn: Arc<[Option<Arc<Syntax>>; 3]>,
+    card: Option<Card>,
+    path: PathBuf,
+    /// `(k, n)` for the header's "file k of N" (1-based).
+    pub file_pos: (usize, usize),
+    show_base: bool,
+    full_file: bool,
+    /// The narrow layout's tab.
+    tab: ConflictSide,
+    focus_pane: MergePane,
+    sides_focus: FocusHandle,
+    surface: Surface,
+    hl_out: Option<Highlight>,
+    hl_pending: bool,
+    list: ListState,
+    /// The widths of the panes, by slot `[base, ours, theirs]`.
+    weights: [f32; 3],
+    out_step: usize,
+    h_scroll: usize,
+    strip: Option<Strip>,
+    note: Option<String>,
+    saving: Option<Then>,
+    /// The line of the current conflict's block the keyboard is on.
+    cursor: usize,
+    bounds: Rc<Cell<Bounds<Pixels>>>,
+    line_numbers: bool,
+}
+
+impl EventEmitter<MergeEvent> for MergePanel {}
+
+impl MergePanel {
+    pub fn new(model: MergeModel, cx: &mut Context<Self>) -> Self {
+        let merge = Arc::new(model.merge().clone());
+        let card = Card::detect(&merge);
+        let aligned = if card.is_some() {
+            AlignedRows::default()
+        } else {
+            aligned_rows(&merge.regions, merge.side_lines())
+        };
+        let top = rows::build(&aligned);
+        let ed = crate::prefs::PrefsStore::get(cx).common().editor.clone();
+        gitpoulpi_app::editor_prefs::install(&ed);
+        let path = merge.entry.path.clone();
+        let sides = merge.side_lines();
+        let syn: [Option<Arc<Syntax>>; 3] = std::array::from_fn(|s| {
+            sides[s]
+                .filter(|_| ed.syntax_highlighting && card.is_none())
+                .and_then(|l| Syntax::new(&path, l.to_vec(), Vec::new()))
+                .map(Arc::new)
+        });
+        let hl_out = (ed.syntax_highlighting && card.is_none()).then(|| {
+            Highlight::for_file(
+                &path,
+                model.output().line(0),
+                crate::theme::syntax::theme_source,
+            )
+        });
+        let list = ListState::new(top.rows.len(), ListAlignment::Top, px(400.0));
+        let mut panel = Self {
+            model,
+            merge,
+            aligned: Arc::new(aligned),
+            top: Arc::new(top),
+            syn: Arc::new(syn),
+            card,
+            path,
+            file_pos: (1, 1),
+            show_base: false,
+            full_file: false,
+            tab: ConflictSide::Ours,
+            focus_pane: MergePane::A,
+            sides_focus: cx.focus_handle(),
+            surface: Surface::new(cx.focus_handle()),
+            hl_out,
+            hl_pending: false,
+            list,
+            weights: [1.0; 3],
+            out_step: 0,
+            h_scroll: 0,
+            strip: None,
+            note: None,
+            saving: None,
+            cursor: 0,
+            bounds: Rc::default(),
+            line_numbers: ed.line_numbers,
+        };
+        panel.reveal_current();
+        panel
+    }
+
+    // -- facts the window and the tests read -----------------------------------------------------------
+
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    pub fn model(&self) -> &MergeModel {
+        &self.model
+    }
+
+    /// The Output text now.
+    pub fn output_text(&self) -> String {
+        self.model.output_text()
+    }
+
+    pub fn has_card(&self) -> bool {
+        self.card.is_some()
+    }
+
+    pub fn card(&self) -> Option<&Card> {
+        self.card.as_ref()
+    }
+
+    pub fn is_dirty(&self) -> bool {
+        self.model.is_dirty()
+    }
+
+    pub fn is_saving(&self) -> bool {
+        self.saving.is_some()
+    }
+
+    pub fn strip(&self) -> Option<&Strip> {
+        self.strip.as_ref()
+    }
+
+    pub fn set_strip(&mut self, strip: Option<Strip>, cx: &mut Context<Self>) {
+        self.strip = strip;
+        cx.notify();
+    }
+
+    pub fn note(&self) -> Option<&str> {
+        self.note.as_deref()
+    }
+
+    pub fn show_base(&self) -> bool {
+        self.show_base
+    }
+
+    pub fn full_file(&self) -> bool {
+        self.full_file
+    }
+
+    pub fn set_full_file(&mut self, on: bool) {
+        self.full_file = on;
+    }
+
+    /// The window is narrow: A, B and Base are tabs of one strip.
+    pub fn is_narrow(&self) -> bool {
+        self.narrow()
+    }
+
+    pub fn focused_pane(&self) -> MergePane {
+        self.focus_pane
+    }
+
+    pub fn has_blocks(&self) -> bool {
+        self.model.conflict_count() > 0
+    }
+
+    pub fn is_outside(&self) -> bool {
+        self.model.is_outside()
+    }
+
+    /// The key context of what has the keyboard: a card's keys, the A / B / Base panes' keys, or the
+    /// Output's (the editing keys and the file-level chords).
+    pub fn key_ctx(&self) -> gitpoulpi_app::keymap::Ctx {
+        use gitpoulpi_app::keymap::Ctx;
+        if self.card.is_some() {
+            Ctx::MergeCard
+        } else if self.focus_pane == MergePane::Output {
+            Ctx::Merge
+        } else {
+            Ctx::MergeSides
+        }
+    }
+
+    pub fn focus_main(&self, window: &mut Window, cx: &mut gpui_kit::App) {
+        if self.focus_pane == MergePane::Output && self.card.is_none() {
+            self.surface.focus.focus(window, cx);
+        } else {
+            self.sides_focus.focus(window, cx);
+        }
+    }
+
+    pub fn contains_focus(&self, window: &Window, cx: &gpui_kit::App) -> bool {
+        self.sides_focus.contains_focused(window, cx)
+            || self.surface.focus.contains_focused(window, cx)
+    }
+
+    // -- the palette's availability ----------------------------------------------------------------
+
+    pub fn palette_facts(&self) -> MergeFacts {
+        MergeFacts {
+            card: self.card.is_some(),
+            picks_off: self.model.is_outside(),
+            no_blocks: self.model.conflict_count() == 0,
+            strip_edited: matches!(self.strip, Some(Strip::EditedOutside { .. })),
+            strip_resolved: matches!(self.strip, Some(Strip::Resolved)),
+            strip_changed: matches!(self.strip, Some(Strip::Changed)),
+        }
+    }
+
+    // -- navigation --------------------------------------------------------------------------------
+
+    pub fn model_go_to(&mut self, c: usize) {
+        if self.model.go_to(c) {
+            self.cursor = 0;
+        }
+    }
+
+    /// Brings the current conflict into view in the panes and the Output.
+    fn reveal_current(&mut self) {
+        let c = self.model.current();
+        if let Some(&h) = self.top.header_at.get(c) {
+            self.list.scroll_to(ListOffset {
+                item_ix: h.saturating_sub(1),
+                offset_in_item: px(0.0),
+            });
+        }
+        if let Some((first, _)) = self.model.region_lines(c) {
+            self.surface.top = first.saturating_sub(1);
+            self.surface.follow = false;
+        }
+    }
+
+    fn say(&mut self, text: impl Into<String>, cx: &mut Context<Self>) {
+        let text = text.into();
+        self.note = Some(text.clone());
+        cx.emit(MergeEvent::Say(text));
+        cx.notify();
+    }
+
+    /// The Output changed (a pick, undo, a typed edit): what was derived from it is dropped.
+    fn output_changed(&mut self) {
+        if let Some(hl) = self.hl_out.as_mut() {
+            hl.invalidate_from(0);
+        }
+        self.model.output_for_caret().take_changed_from();
+    }
+}
+
+/// What the palette's availability rules read of the open view.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct MergeFacts {
+    pub card: bool,
+    pub picks_off: bool,
+    pub no_blocks: bool,
+    pub strip_edited: bool,
+    pub strip_resolved: bool,
+    pub strip_changed: bool,
+}
+
+impl Focusable for MergePanel {
+    fn focus_handle(&self, _: &gpui_kit::App) -> FocusHandle {
+        if self.focus_pane == MergePane::Output && self.card.is_none() {
+            self.surface.focus.clone()
+        } else {
+            self.sides_focus.clone()
+        }
+    }
+}
+
+crate::impl_text_input!(MergePanel);
+
+impl TextHost for MergePanel {
+    fn doc(&self) -> &Doc {
+        self.model.output()
+    }
+    fn edit<R>(&mut self, f: impl FnOnce(&mut Doc) -> R) -> R {
+        self.model.edit(f)
+    }
+    fn caret_doc(&mut self) -> &mut Doc {
+        self.model.output_for_caret()
+    }
+    fn surface(&self) -> &Surface {
+        &self.surface
+    }
+    fn surface_mut(&mut self) -> &mut Surface {
+        &mut self.surface
+    }
+    fn editable(&self) -> bool {
+        self.card.is_none()
+    }
+    fn edited(&mut self, cx: &mut Context<Self>) {
+        if let (Some(line), Some(hl)) = (
+            self.model.output_for_caret().take_changed_from(),
+            self.hl_out.as_mut(),
+        ) {
+            hl.invalidate_from(line);
+        }
+        self.model.follow_caret();
+        self.note = None;
+        cx.notify();
+    }
+    fn undo(&mut self, cx: &mut Context<Self>) {
+        self.undo_model(cx);
+    }
+    fn redo(&mut self, cx: &mut Context<Self>) {
+        self.redo_model(cx);
+    }
+    fn prepare_runs(&mut self, from: usize, to: usize) {
+        let doc = self.model.output();
+        if let Some(hl) = self.hl_out.as_mut() {
+            let done = hl.advance_window(
+                |i| doc.line(i),
+                doc.line_count(),
+                from,
+                to,
+                HIGHLIGHT_BUDGET,
+            );
+            self.hl_pending = !done;
+        }
+    }
+    fn line_runs(&self, line: usize) -> Option<Vec<Run>> {
+        self.hl_out.as_ref()?.line(line).map(<[Run]>::to_vec)
+    }
+    fn line_tint(&self, line: usize, skin: &Skin) -> Option<Hsla> {
+        match self.model.origin_of_line(line) {
+            Origin::Side(ConflictSide::Ours) => Some(skin.success.opacity(0.14)),
+            Origin::Side(ConflictSide::Theirs) => Some(skin.info.opacity(0.14)),
+            Origin::Side(ConflictSide::Base) => Some(skin.muted.opacity(0.14)),
+            Origin::Edited => Some(skin.warning.opacity(0.14)),
+            Origin::Common => None,
+        }
+    }
+    fn matches(&self) -> (&[Range<usize>], Option<usize>) {
+        (&[], None)
+    }
+    fn line_numbers(&self) -> bool {
+        self.line_numbers
+    }
+}

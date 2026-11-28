@@ -35,6 +35,22 @@ pub enum FileOp {
     CopyPath,
     /// The file's history (the commits that changed it) as a read-only list. Blame is not here yet.
     History,
+    /// The built-in editor (`panels::editor`): "Edit file", and "Open in editor" when the configured editor
+    /// is the built-in one.
+    EditFile,
+    OpenInBuiltinEditor,
+    /// A conflicted file: the merge view, or one side taken whole.
+    OpenMergeEditor,
+    ResolveUsing(gitpoulpi_core::domain::ConflictSide),
+}
+
+/// The value of `general.external_editor` that stands for the built-in editor.
+pub const BUILTIN_EDITOR: &str = "builtin";
+
+/// Whether the configured editor is the built-in one.
+pub fn editor_is_builtin(ext: &External) -> bool {
+    let e = ext.editor.trim();
+    e.eq_ignore_ascii_case(BUILTIN_EDITOR) || e.eq_ignore_ascii_case("built-in")
 }
 
 /// The file op of a file menu action the desktop runs. Stage, Unstage and Discard stay the working-changes
@@ -143,6 +159,9 @@ impl External {
 
 /// The name the menu's "Open in" row shows: the configured editor's program, `None` when there is none.
 pub fn editor_name(ext: &External) -> Option<String> {
+    if editor_is_builtin(ext) {
+        return None;
+    }
     let word = gitpoulpi_config::launch::split_argv(&ext.editor)
         .ok()?
         .into_iter()

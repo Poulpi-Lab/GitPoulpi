@@ -24,11 +24,23 @@ id = "diff.close"
 status = "done"
 
 [[action]]
+id = "diff.copy"
+status = "done"
+
+[[action]]
 id = "diff.discard_hunk"
 status = "done"
 
 [[action]]
 id = "diff.discard_lines"
+status = "done"
+
+[[action]]
+id = "diff.edit"
+status = "done"
+
+[[action]]
+id = "diff.merge_editor"
 status = "done"
 
 [[action]]
@@ -61,6 +73,30 @@ status = "done"
 
 [[action]]
 id = "diff.toggle_wrap"
+status = "done"
+
+[[action]]
+id = "editor.find"
+status = "done"
+
+[[action]]
+id = "editor.find_next"
+status = "done"
+
+[[action]]
+id = "editor.paste"
+status = "done"
+
+[[action]]
+id = "editor.redo"
+status = "done"
+
+[[action]]
+id = "editor.save"
+status = "done"
+
+[[action]]
+id = "editor.undo"
 status = "done"
 
 [[action]]
@@ -331,6 +367,194 @@ id = "log_columns.reset_width"
 status = "done"
 
 [[action]]
+id = "merge.focus_a"
+status = "done"
+
+[[action]]
+id = "merge.focus_b"
+status = "done"
+
+[[action]]
+id = "merge.focus_base"
+status = "done"
+
+[[action]]
+id = "merge.focus_output"
+status = "done"
+
+[[action]]
+id = "merge.next_conflict"
+status = "done"
+
+[[action]]
+id = "merge.next_file"
+status = "done"
+
+[[action]]
+id = "merge.next_pane"
+status = "done"
+
+[[action]]
+id = "merge.prev_conflict"
+status = "done"
+
+[[action]]
+id = "merge.prev_file"
+status = "done"
+
+[[action]]
+id = "merge.prev_pane"
+status = "done"
+
+[[action]]
+id = "merge.redo"
+status = "done"
+
+[[action]]
+id = "merge.reset_all"
+status = "done"
+
+[[action]]
+id = "merge.reset_panes"
+status = "done"
+
+[[action]]
+id = "merge.save"
+status = "done"
+
+[[action]]
+id = "merge.save_resolve"
+status = "done"
+
+[[action]]
+id = "merge.toggle_base"
+status = "done"
+
+[[action]]
+id = "merge.toggle_full_file"
+status = "done"
+
+[[action]]
+id = "merge.toggle_panes"
+status = "done"
+
+[[action]]
+id = "merge.undo"
+status = "done"
+
+[[action]]
+id = "merge.unpick"
+status = "done"
+
+[[action]]
+id = "merge.widen_current"
+status = "done"
+
+[[action]]
+id = "merge.widen_incoming"
+status = "done"
+
+[[action]]
+id = "merge_card.delete"
+status = "done"
+
+[[action]]
+id = "merge_card.external_tool"
+status = "done"
+
+[[action]]
+id = "merge_card.keep"
+status = "done"
+
+[[action]]
+id = "merge_card.take_a"
+status = "done"
+
+[[action]]
+id = "merge_card.take_b"
+status = "done"
+
+[[action]]
+id = "merge_card.take_base"
+status = "done"
+
+[[action]]
+id = "merge_sides.clear"
+status = "done"
+
+[[action]]
+id = "merge_sides.cycle_height"
+status = "done"
+
+[[action]]
+id = "merge_sides.next_conflict"
+status = "done"
+
+[[action]]
+id = "merge_sides.prev_conflict"
+status = "done"
+
+[[action]]
+id = "merge_sides.reset_all"
+status = "done"
+
+[[action]]
+id = "merge_sides.scroll_left"
+status = "done"
+
+[[action]]
+id = "merge_sides.scroll_right"
+status = "done"
+
+[[action]]
+id = "merge_sides.swap_order"
+status = "done"
+
+[[action]]
+id = "merge_sides.take_a"
+status = "done"
+
+[[action]]
+id = "merge_sides.take_all_a"
+status = "done"
+
+[[action]]
+id = "merge_sides.take_all_b"
+status = "done"
+
+[[action]]
+id = "merge_sides.take_b"
+status = "done"
+
+[[action]]
+id = "merge_sides.take_both"
+status = "done"
+
+[[action]]
+id = "merge_sides.take_both_reversed"
+status = "done"
+
+[[action]]
+id = "merge_sides.toggle_base"
+status = "done"
+
+[[action]]
+id = "merge_sides.toggle_chunk"
+status = "done"
+
+[[action]]
+id = "merge_sides.toggle_full_file"
+status = "done"
+
+[[action]]
+id = "merge_sides.toggle_line"
+status = "done"
+
+[[action]]
+id = "merge_sides.unpick"
+status = "done"
+
+[[action]]
 id = "nav_prefix.activity_log"
 status = "done"
 
@@ -482,7 +706,15 @@ id = "palette.copy_commit_field_short_sha"
 status = "done"
 
 [[action]]
+id = "palette.copy_hunk"
+status = "done"
+
+[[action]]
 id = "palette.copy_last_error"
+status = "done"
+
+[[action]]
+id = "palette.copy_line"
 status = "done"
 
 [[action]]
@@ -499,6 +731,10 @@ status = "done"
 
 [[action]]
 id = "palette.copy_remote_name"
+status = "done"
+
+[[action]]
+id = "palette.copy_selected_text"
 status = "done"
 
 [[action]]
@@ -570,7 +806,35 @@ id = "palette.drop_selected_ref_on_current"
 status = "done"
 
 [[action]]
+id = "palette.edit_in_working_directory"
+status = "done"
+
+[[action]]
 id = "palette.edit_remote"
+status = "done"
+
+[[action]]
+id = "palette.editor_menu_convert"
+status = "done"
+
+[[action]]
+id = "palette.editor_menu_encoding"
+status = "done"
+
+[[action]]
+id = "palette.editor_menu_indentation"
+status = "done"
+
+[[action]]
+id = "palette.editor_menu_line_endings"
+status = "done"
+
+[[action]]
+id = "palette.editor_menu_reopen"
+status = "done"
+
+[[action]]
+id = "palette.editor_toggle_follow_selection"
 status = "done"
 
 [[action]]
@@ -591,6 +855,10 @@ status = "done"
 
 [[action]]
 id = "palette.file_menu_discard"
+status = "done"
+
+[[action]]
+id = "palette.file_menu_edit_file"
 status = "done"
 
 [[action]]
@@ -907,7 +1175,51 @@ id = "palette.management_selected_menu"
 status = "done"
 
 [[action]]
+id = "palette.merge_chunk_a"
+status = "done"
+
+[[action]]
+id = "palette.merge_chunk_b"
+status = "done"
+
+[[action]]
+id = "palette.merge_close"
+status = "done"
+
+[[action]]
+id = "palette.merge_continue_from_disk"
+status = "done"
+
+[[action]]
+id = "palette.merge_edit_in_output"
+status = "done"
+
+[[action]]
+id = "palette.merge_pane_left"
+status = "done"
+
+[[action]]
+id = "palette.merge_pane_right"
+status = "done"
+
+[[action]]
+id = "palette.merge_reload"
+status = "done"
+
+[[action]]
 id = "palette.merge_selected_ref"
+status = "done"
+
+[[action]]
+id = "palette.merge_start_over"
+status = "done"
+
+[[action]]
+id = "palette.merge_take_base"
+status = "done"
+
+[[action]]
+id = "palette.merge_unresolve"
 status = "done"
 
 [[action]]
@@ -924,6 +1236,10 @@ status = "done"
 
 [[action]]
 id = "palette.open_last_error"
+status = "done"
+
+[[action]]
+id = "palette.open_merge_editor"
 status = "done"
 
 [[action]]
@@ -968,6 +1284,18 @@ status = "done"
 
 [[action]]
 id = "palette.reset_to_selected_commit_soft"
+status = "done"
+
+[[action]]
+id = "palette.resolve_conflict_with_base"
+status = "done"
+
+[[action]]
+id = "palette.resolve_conflict_with_ours"
+status = "done"
+
+[[action]]
+id = "palette.resolve_conflict_with_theirs"
 status = "done"
 
 [[action]]

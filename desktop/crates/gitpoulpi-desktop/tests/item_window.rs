@@ -357,3 +357,33 @@ fn a_requests_conversation_checks_its_branch_out(cx: &mut TestAppContext) {
     v.update(cx, |_, cx| cx.emit(ItemEvent::Checkout(1)));
     wait_until(cx, "the branch checked out", |_| head(&repo) == "topic");
 }
+
+#[gpui_kit::test]
+fn a_view_and_a_conversation_never_hide_each_other(cx: &mut TestAppContext) {
+    use gitpoulpi_desktop::app::View;
+    let host = Host::new();
+    let (window, ws, _repo) = open_issue(cx, &host);
+    // The editor opens over the conversation and closing it brings the conversation back.
+    cx.update_window(window, |_, w, cx| {
+        ws.update(cx, |ws, cx| {
+            ws.open_view(View::Editor("a.txt".into()), w, cx)
+        })
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert!(ws.read_with(cx, |ws, _| ws.view_open() && !ws.item_is_open()));
+    // A conversation is refused while the view is open (its unsaved work is never hidden).
+    cx.update_window(window, |_, w, cx| {
+        ws.update(cx, |ws, cx| {
+            let target = ws.item().unwrap().read(cx).target().clone();
+            ws.open_item(target, w, cx)
+        })
+    })
+    .unwrap();
+    assert!(ws.read_with(cx, |ws, _| ws.view_open()));
+    cx.update_window(window, |_, w, cx| {
+        ws.update(cx, |ws, cx| ws.close_view(w, cx))
+    })
+    .unwrap();
+    assert!(ws.read_with(cx, |ws, _| ws.item_is_open() && !ws.view_open()));
+}

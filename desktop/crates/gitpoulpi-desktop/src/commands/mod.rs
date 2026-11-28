@@ -18,16 +18,20 @@
 //! | `repo_ops` | the worktree, submodule, remote and LFS ops; `file_ops` the file menu's ops and the programs they start |
 //! | `hosting_ops` | the hosting commands: the PULL REQUESTS and ISSUES sections, their choosers, the create forms and the conversation view |
 //! | `tab_ops`  | the tab, Home and "open a repository" commands: new, close, next, previous, move, pick, Browse, Clone, Init, the Home list |
+//! | `merge_ops` | the merge conflict view's commands (every `MergeCmd`), resolving a file with one side |
+//! | `editor_ops` | the built-in editor's commands and the diff's copy commands |
 //! | `status`   | the one-line message shown in the status line |
 
 pub mod activity_ops;
 pub mod catalog;
 pub mod commit_ops;
 pub mod context;
+pub mod editor_ops;
 pub mod exec;
 pub mod file_ops;
 pub mod hosting_ops;
 pub mod keys;
+pub mod merge_ops;
 pub mod ops;
 pub mod palette;
 pub mod picker;

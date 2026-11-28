@@ -9,8 +9,12 @@
 
 mod paint;
 mod rows;
+mod select;
 mod stage;
+pub(crate) mod syntax;
 
+use std::cell::Cell;
+use std::rc::Rc;
 use std::sync::Arc;
 
 use gitpoulpi_core::domain::{FileDiff, LineOrigin};
@@ -26,6 +30,7 @@ use gpui_kit::{
 };
 use paint::{char_width, Paint};
 use rows::{Opts, Rows};
+pub use select::{CopyWhat, TextSel};
 pub use stage::{DiffSource, PartRequest};
 
 use crate::daemon::staging::PartOp;
@@ -97,6 +102,14 @@ pub struct DiffPane {
     anchor: Option<usize>,
     /// Set by a refresh after a stage: the cursor row to restore once the rows are rebuilt.
     keep_cursor: Option<usize>,
+    /// The mouse text selection (`select.rs`) and whether the button is down.
+    text_sel: Option<TextSel>,
+    selecting: bool,
+    /// Where the body was painted, the monospace cell width and the widest content, for mapping the
+    /// pointer to a text column.
+    body_bounds: Rc<Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
+    cell_w: Rc<Cell<f32>>,
+    content_w: Rc<Cell<f32>>,
     focus: FocusHandle,
     _task: Option<Task<()>>,
     _subs: Vec<Subscription>,
@@ -123,6 +136,11 @@ impl DiffPane {
             cursor: 0,
             anchor: None,
             keep_cursor: None,
+            text_sel: None,
+            selecting: false,
+            body_bounds: Rc::default(),
+            cell_w: Rc::new(Cell::new(7.0)),
+            content_w: Rc::default(),
             focus: cx.focus_handle(),
             _task: None,
             _subs: Vec::new(),
@@ -161,7 +179,14 @@ impl DiffPane {
             cx.notify();
             return;
         };
-        let opts = self.opts;
+        let opts = Opts {
+            syntax: crate::prefs::PrefsStore::get(cx)
+                .common()
+                .editor
+                .syntax_highlighting,
+            ..self.opts
+        };
+        self.text_sel = None;
         self.loading = true;
         self._task = Some(cx.spawn(async move |this, cx| {
             let built = cx
@@ -246,6 +271,32 @@ impl DiffPane {
             });
             cx.notify();
         }
+    }
+
+    /// The pieces of half `half` of row `row` as painted with the current theme: `(text, colour, the
+    /// background it sits on)`. Asking also advances the lazy syntax colours, so repeated asks converge.
+    pub fn row_pieces(
+        &self,
+        row: usize,
+        half: u8,
+        cx: &App,
+    ) -> Vec<(String, gpui_kit::Hsla, gpui_kit::Hsla)> {
+        let skin = cx.global::<Skin>();
+        let line = match self.rows.lines.get(row) {
+            Some(rows::Line::Full(l)) => Some(l),
+            Some(rows::Line::Split(l, r)) => if half == 0 { l } else { r }.as_ref(),
+            None => None,
+        };
+        let Some(line) = line else { return Vec::new() };
+        let (spans, _) = paint::painted_spans(&self.rows, row, half, line);
+        let row_bg = paint::body_bg(line, &skin.diff);
+        paint::pieces_of(&spans, &skin.diff, skin.bg)
+            .into_iter()
+            .map(|p| {
+                let behind = p.bg.or(row_bg).unwrap_or(skin.bg);
+                (p.text, p.fg, behind)
+            })
+            .collect()
     }
 
     pub fn is_split(&self) -> bool {
@@ -340,6 +391,7 @@ impl Render for DiffPane {
             cw,
             cursor: self.cursor,
             selection: self.selection(),
+            text_sel: self.text_sel,
             source: self.source,
             skin: skin.clone(),
             me: cx.entity().downgrade(),
@@ -360,9 +412,15 @@ impl Render for DiffPane {
                 .child(Spinner::new())
                 .into_any_element()
         } else {
-            let items = list(self.list.clone(), move |ix, _w, _cx| paint.row(ix))
-                .size_full()
-                .into_any_element();
+            let items = list(self.list.clone(), move |ix, _w, cx| {
+                let row = paint.row(ix);
+                if paint.syntax_wants_repaint() {
+                    paint.schedule_repaint(cx);
+                }
+                row
+            })
+            .size_full()
+            .into_any_element();
             let scroller = if self.wrap {
                 div().size_full().child(items).into_any_element()
             } else {
@@ -374,9 +432,17 @@ impl Render for DiffPane {
                     .child(div().h_full().w_full().min_w(px(content_w)).child(items))
                     .into_any_element()
             };
+            let bounds = self.body_bounds.clone();
+            self.cell_w.set(cw);
+            self.content_w.set(content_w);
             div()
                 .relative()
                 .size_full()
+                .child(
+                    gpui_kit::canvas(move |b, _, _| bounds.set(b), |_, _, _, _| {})
+                        .absolute()
+                        .size_full(),
+                )
                 .child(scroller)
                 .child(Scrollbar::vertical(&self.list))
                 .when(!self.wrap, |d| {

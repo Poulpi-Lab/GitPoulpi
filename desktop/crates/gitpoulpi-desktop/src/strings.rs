@@ -161,6 +161,9 @@ pub const MENU_TOOLS: &str = "Tools";
 /// The pill cursor keys (`[` and `]`) on a commit that has no branch, tag or remote branch.
 pub const NO_REFS_ON_COMMIT: &str = "This commit has no branch, tag or remote branch";
 
+/// Said when a conversation is asked for while the merge view or the editor is open.
+pub const CLOSE_THE_VIEW_FIRST: &str = "Close the merge view or the editor first";
+
 // Hosting: the item view and the hosting sections.
 /// The button that replies to a comment with its text quoted.
 pub const ITEM_QUOTE: &str = "Quote";
@@ -169,6 +172,13 @@ pub const ITEM_QUOTE: &str = "Quote";
 pub fn created(label: &str, url: &str) -> String {
     format!("created {label}: {url}")
 }
+// The built-in editor and the merge view.
+/// The "changed on disk" question's destructive answer.
+pub const OVERWRITE: &str = "Overwrite";
+/// The editor's go-to-line button and its field.
+pub const GO_TO_LINE: &str = "Go to line";
+pub const GO_TO_LINE_PLACEHOLDER: &str = "Line number";
+pub const GO_TO_LINE_INVALID: &str = "That is not a line number";
 
 #[cfg(test)]
 mod tests {

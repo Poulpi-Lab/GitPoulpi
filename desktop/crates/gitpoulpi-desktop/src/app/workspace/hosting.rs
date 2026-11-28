@@ -157,6 +157,11 @@ impl Workspace {
 
     /// Opens the conversation of an issue or a request in the centre, in place of the Log.
     pub fn open_item(&mut self, target: ItemTarget, window: &mut Window, cx: &mut Context<Self>) {
+        if self.view_open() {
+            // The merge view or the editor may hold unsaved work: it is closed on purpose, never hidden.
+            self.say(crate::strings::CLOSE_THE_VIEW_FIRST, cx);
+            return;
+        }
         let hosting = self.refs.read(cx).hosting().clone();
         let (factory, request) = {
             let ui = hosting.read(cx).ui();

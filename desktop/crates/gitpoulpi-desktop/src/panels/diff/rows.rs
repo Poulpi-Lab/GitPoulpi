@@ -9,6 +9,9 @@ use gitpoulpi_app::diff::{
 };
 use gitpoulpi_core::domain::{lfs_change, FileDiff, LineOrigin};
 use gitpoulpi_i18n::msg::diff_view as msg;
+use std::sync::Arc;
+
+use super::syntax::Syntax;
 
 use crate::theme::DiffColors;
 
@@ -20,6 +23,8 @@ pub struct Opts {
     /// The whitespace toggle: `false` folds whitespace-only changes into context.
     pub show_whitespace: bool,
     pub line_numbers: bool,
+    /// Colour the code with the file's grammar (`editor.syntax_highlighting`).
+    pub syntax: bool,
 }
 
 impl Opts {
@@ -29,6 +34,7 @@ impl Opts {
             split: ui.diff_layout == gitpoulpi_config::DiffLayout::Split,
             show_whitespace: ui.diff_show_whitespace,
             line_numbers: true,
+            syntax: true,
         }
     }
 }
@@ -39,6 +45,7 @@ impl Default for Opts {
             split: true,
             show_whitespace: true,
             line_numbers: true,
+            syntax: true,
         }
     }
 }
@@ -62,6 +69,11 @@ pub struct Rows {
     pub hunk_starts: Vec<usize>,
     /// The longest text, in chars, of one half (Split) or one row (Inline): sizes the horizontal scroll.
     pub max_chars: usize,
+    /// Where each row's text lives in the syntax streams: `(side, line)` for each half (Inline uses the
+    /// first only), `None` for a header, a notice or a blank half. Same index as `lines`.
+    pub src: Vec<[Option<(u8, usize)>; 2]>,
+    /// The lazily computed colours of the file's code, `None` for plain text or when switched off.
+    pub syntax: Option<Arc<Syntax>>,
 }
 
 /// Tabs to spaces (4 columns), so emphasis ranges and the painted text agree.
@@ -90,6 +102,8 @@ fn single(text: String, role: DiffRole) -> Rows {
         lines: vec![Line::Full(StyledLine::single(text, role))],
         meta: vec![DiffRow::default()],
         hunk_starts: Vec::new(),
+        src: vec![[None; 2]],
+        syntax: None,
     }
 }
 
@@ -101,9 +115,11 @@ pub fn build(file: &FileDiff, opts: Opts) -> Rows {
         let max = lines.iter().map(|l| l.plain().chars().count()).max();
         return Rows {
             meta: vec![DiffRow::default(); lines.len()],
+            src: vec![[None; 2]; lines.len()],
             lines: lines.into_iter().map(Line::Full).collect(),
             hunk_starts: Vec::new(),
             max_chars: max.unwrap_or(0),
+            syntax: None,
         };
     }
     if file.hunks.is_empty() {
@@ -118,11 +134,14 @@ pub fn build(file: &FileDiff, opts: Opts) -> Rows {
     }
 
     let mut rows = Rows::default();
+    // The two syntax streams: the old side (context and removed lines), the new side (context and added).
+    let mut streams: [Vec<String>; 2] = [Vec::new(), Vec::new()];
     for eh in &hunks {
         let hunk = &eh.hunk;
         rows.hunk_starts.push(rows.lines.len());
         rows.lines.push(Line::Full(styled::hunk_header(hunk)));
         rows.meta.push(DiffRow::header(hunk.id));
+        rows.src.push([None; 2]);
         let texts: Vec<String> = hunk
             .lines
             .iter()
@@ -131,6 +150,23 @@ pub fn build(file: &FileDiff, opts: Opts) -> Rows {
         for t in &texts {
             rows.max_chars = rows.max_chars.max(t.chars().count());
         }
+        // Each line's place in the streams.
+        let at: Vec<(Option<usize>, Option<usize>)> = hunk
+            .lines
+            .iter()
+            .zip(&texts)
+            .map(|(l, t)| {
+                let old = (l.origin != LineOrigin::Add).then(|| {
+                    streams[0].push(t.clone());
+                    streams[0].len() - 1
+                });
+                let new = (l.origin != LineOrigin::Delete).then(|| {
+                    streams[1].push(t.clone());
+                    streams[1].len() - 1
+                });
+                (old, new)
+            })
+            .collect();
         // The emphasis is computed on the text as painted (tabs expanded).
         let emph = intraline::hunk_emphasis(&hunk.lines, |s| {
             expand_tabs(s.trim_end_matches(['\n', '\r']))
@@ -149,6 +185,10 @@ pub fn build(file: &FileDiff, opts: Opts) -> Rows {
                     })
                 };
                 rows.lines.push(Line::Split(half(left), half(right)));
+                rows.src.push([
+                    left.and_then(|(i, _)| at[i].0).map(|n| (0, n)),
+                    right.and_then(|(i, _)| at[i].1).map(|n| (1, n)),
+                ]);
                 // Only changed lines are selectable: context is kept by the daemon whatever is picked.
                 let pick = |s: Option<(usize, u32)>| {
                     s.and_then(|(i, _)| {
@@ -170,6 +210,13 @@ pub fn build(file: &FileDiff, opts: Opts) -> Rows {
                     &emph[i],
                     opts.line_numbers,
                 )));
+                rows.src.push([
+                    match line.origin {
+                        LineOrigin::Delete => at[i].0.map(|n| (0, n)),
+                        _ => at[i].1.map(|n| (1, n)),
+                    },
+                    None,
+                ]);
                 let changed = line.origin != LineOrigin::Context;
                 let mut row = DiffRow::body(hunk.id, [changed.then_some(eh.origin[i]), None])
                     .with_change(RowChange::of(&line.origin));
@@ -177,6 +224,10 @@ pub fn build(file: &FileDiff, opts: Opts) -> Rows {
                 rows.meta.push(row);
             }
         }
+    }
+    if opts.syntax {
+        let [old, new] = streams;
+        rows.syntax = Syntax::new(&file.path, old, new).map(Arc::new);
     }
     rows
 }
@@ -273,6 +324,12 @@ pub struct LookStyle {
     pub bg: Option<gpui_kit::Hsla>,
     pub bold: bool,
     pub italic: bool,
+}
+
+/// Whether a span of this role is a code line's one-character marker or its text (not a gutter, header
+/// or notice).
+pub fn is_marker_role(role: DiffRole) -> bool {
+    matches!(role, DiffRole::Add | DiffRole::Delete | DiffRole::Context)
 }
 
 /// The look of a line's body (past the gutter): what tints the row.

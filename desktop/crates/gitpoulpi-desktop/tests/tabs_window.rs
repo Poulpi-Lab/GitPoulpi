@@ -482,3 +482,30 @@ fn a_command_of_a_repository_on_the_home_tab_says_so(cx: &mut TestAppContext) {
     assert!(notice(cx).contains("Home"), "{}", notice(cx));
     assert_eq!(w.names(cx).len(), 1);
 }
+
+#[gpui_kit::test]
+fn an_editor_and_a_merge_view_belong_to_their_tab(cx: &mut TestAppContext) {
+    use gitpoulpi_desktop::app::View;
+    let (a, b) = (repo_with(2), repo_with(2));
+    let w = open_on(cx, a.root());
+    let ws_a = w.ws(cx, 0);
+    wait_commits(cx, &ws_a, 2);
+    w.open_path(cx, b.root());
+    let ws_b = w.ws(cx, 1);
+    wait_commits(cx, &ws_b, 2);
+    w.activate(cx, Which::Repo(0));
+    cx.update_window(w.window, |_, win, cx| {
+        ws_a.update(cx, |ws, cx| {
+            ws.open_view(View::Editor("f1.txt".into()), win, cx)
+        })
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert!(ws_a.read_with(cx, |ws, _| ws.view_open()));
+    // The other tab shows its Log and has no view; coming back finds the editor where it was left.
+    w.activate(cx, Which::Repo(1));
+    assert!(!ws_b.read_with(cx, |ws, _| ws.view_open()));
+    w.activate(cx, Which::Repo(0));
+    assert!(ws_a.read_with(cx, |ws, _| ws.view_open()));
+    assert!(ws_a.read_with(cx, |ws, _| ws.editor_view().is_some()));
+}

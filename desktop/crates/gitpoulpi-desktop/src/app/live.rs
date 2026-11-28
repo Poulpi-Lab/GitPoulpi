@@ -49,6 +49,9 @@ pub(super) struct Drained {
     undo_confirms: Vec<gitpoulpi_link::undo_ui::PendingConfirm>,
     /// The newest LFS snapshot a refresh carried.
     lfs: Option<gitpoulpi_link::lfs_ui::LfsSnapshot>,
+    /// The merge view's answers (`views.rs`), and the conflicted files of the newest refresh.
+    merges: Vec<gitpoulpi_link::MergeReply>,
+    conflicts: Option<Vec<gitpoulpi_core::domain::ConflictEntry>>,
 }
 
 /// How many errors and lines an inactive tab keeps: the newest ones, so the memory it holds is bounded
@@ -125,6 +128,9 @@ fn sort(events: Vec<LinkEvent>) -> Drained {
                 if let Some(lfs) = &outcome.lfs {
                     d.lfs = Some(lfs.clone());
                 }
+                if let Ok(conflicts) = &outcome.conflicts_result {
+                    d.conflicts = Some(conflicts.clone());
+                }
                 // The first outcome only says what the panels loaded themselves just now.
                 if !outcome.summary.first {
                     d.changed = Some(match d.changed {
@@ -133,6 +139,7 @@ fn sort(events: Vec<LinkEvent>) -> Drained {
                     });
                 }
             }
+            LinkEvent::Merge(reply) => d.merges.push(reply),
             LinkEvent::ActionError(text) => d.errors.push(text),
             LinkEvent::PushRejected(notice) => {
                 d.errors.push(rejection_text(&notice.rejection));
@@ -226,6 +233,15 @@ impl Workspace {
         }
         if !drained.rejected.is_empty() || !drained.undo_confirms.is_empty() {
             self.ask_link_questions(drained.rejected, drained.undo_confirms, cx);
+        }
+        if !drained.merges.is_empty() || drained.conflicts.is_some() {
+            let (window, me) = (self.window, cx.weak_entity());
+            let (merges, conflicts) = (drained.merges, drained.conflicts);
+            cx.defer(move |cx| {
+                let _ = window.update(cx, move |_, window, cx| {
+                    let _ = me.update(cx, |ws, cx| ws.on_merge_news(merges, conflicts, window, cx));
+                });
+            });
         }
         let prompts = host.take_prompts();
         if !prompts.is_empty() {

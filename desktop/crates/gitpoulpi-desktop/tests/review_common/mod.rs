@@ -48,6 +48,8 @@ pub struct Host {
     pub seen: Log,
     /// Fail the next review submission with this message.
     pub refuse: Arc<Mutex<Option<String>>>,
+    /// The assignees, reviewers and labels the host holds for request 1.
+    pub meta: Arc<Mutex<gitpoulpi_hosting::ItemMeta>>,
 }
 
 pub fn thread(id: &str, path: &str, line: u32, text: &str) -> ReviewThread {
@@ -93,6 +95,12 @@ impl Host {
             },
             seen: Arc::default(),
             refuse: Arc::default(),
+            meta: Arc::new(Mutex::new(gitpoulpi_hosting::ItemMeta {
+                assignees: vec!["kai".into()],
+                reviewers: Vec::new(),
+                labels: vec!["bug".into()],
+                milestone: None,
+            })),
         }
     }
 
@@ -272,11 +280,123 @@ impl HostingClient for Client {
         _: u64,
         _: gitpoulpi_hosting::MetaKind,
     ) -> gitpoulpi_hosting::Result<gitpoulpi_hosting::ItemMeta> {
-        Ok(gitpoulpi_hosting::ItemMeta {
-            assignees: vec!["kai".into()],
-            reviewers: Vec::new(),
-            labels: vec!["bug".into()],
-            milestone: None,
+        Ok(self.host.meta.lock().unwrap().clone())
+    }
+    async fn project_members(
+        &self,
+        _: &str,
+        _: &str,
+    ) -> gitpoulpi_hosting::Result<Vec<gitpoulpi_hosting::HostedUser>> {
+        Ok(["kai", "lee", "sam"]
+            .into_iter()
+            .map(|l| gitpoulpi_hosting::HostedUser {
+                login: l.into(),
+                name: String::new(),
+                id: l.into(),
+                web_url: None,
+            })
+            .collect())
+    }
+    async fn project_labels(
+        &self,
+        _: &str,
+    ) -> gitpoulpi_hosting::Result<Vec<gitpoulpi_hosting::HostedLabel>> {
+        Ok(["bug", "docs"]
+            .into_iter()
+            .map(|n| gitpoulpi_hosting::HostedLabel {
+                name: n.into(),
+                color: String::new(),
+                description: String::new(),
+            })
+            .collect())
+    }
+    async fn project_milestones(
+        &self,
+        _: &str,
+    ) -> gitpoulpi_hosting::Result<Vec<gitpoulpi_hosting::HostedMilestone>> {
+        Ok(Vec::new())
+    }
+    async fn update_pull_request(
+        &self,
+        project: &str,
+        number: u64,
+        edit: &gitpoulpi_hosting::PrEdit,
+    ) -> gitpoulpi_hosting::Result<()> {
+        self.note(format!(
+            "update_pr {project} {number} assignees={:?} reviewers={:?} labels={:?}",
+            edit.assignees, edit.reviewers, edit.labels
+        ));
+        let mut meta = self.host.meta.lock().unwrap();
+        if let Some(a) = &edit.assignees {
+            meta.assignees = a.clone();
+        }
+        if let Some(r) = &edit.reviewers {
+            meta.reviewers = r.clone();
+        }
+        if let Some(l) = &edit.labels {
+            meta.labels = l.clone();
+        }
+        Ok(())
+    }
+    async fn item_timeline(
+        &self,
+        _: &str,
+        key: &ItemKey,
+        _: Option<&gitpoulpi_hosting::conversation::PageCursor>,
+        _: &gitpoulpi_hosting::conversation::TimelineOpts,
+    ) -> gitpoulpi_hosting::Result<gitpoulpi_hosting::conversation::TimelinePage> {
+        use gitpoulpi_hosting::conversation::*;
+        self.note(format!("timeline {}", key.number));
+        let who = Actor::new("lee", "lee", ActorKind::User);
+        let first = self.host.threads.first().cloned();
+        let (thread_id, path, line) = first.map(|t| (t.id, t.path, t.line)).unwrap_or((
+            "t1".into(),
+            "src/lib.rs".into(),
+            Some(2),
+        ));
+        let comment = Comment {
+            id: "t1-1".into(),
+            author: who.clone(),
+            body: Markup::new("Why change b?", MarkupFlavor::Gfm),
+            created_at: "2026-09-29T10:00:00Z".into(),
+            updated_at: None,
+            edited: false,
+            web_url: None,
+            reactions: Vec::new(),
+            in_reply_to: None,
+            discussion_id: Some("t1".into()),
+            can_edit: None,
+            can_delete: None,
+            internal: false,
+        };
+        Ok(TimelinePage {
+            header: ItemHeader {
+                key: key.clone(),
+                reference: "#1".into(),
+                title: "Add the topic".into(),
+                state_label: "open".into(),
+                open: true,
+                author: who,
+                body: Markup::new("The description", MarkupFlavor::Gfm),
+                created_at: "2026-09-28T09:00:00Z".into(),
+                web_url: "https://gitlab.example.com/g/p/-/merge_requests/1".into(),
+                labels: Vec::new(),
+            },
+            entries: vec![TimelineEntry::Thread(CodeThread {
+                id: thread_id,
+                path,
+                line,
+                original_line: line,
+                side: DiffSide::New,
+                start_line: None,
+                resolved: false,
+                outdated: false,
+                resolvable: true,
+                diff_hunk: None,
+                comments: vec![comment],
+            })],
+            older: None,
+            total_hint: None,
         })
     }
     async fn pull_request_diff(

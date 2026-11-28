@@ -253,6 +253,16 @@ impl LogPanel {
         }
     }
 
+    /// The full message of the selected commit.
+    pub fn selected_message(&self) -> Option<String> {
+        let oid = self.selected_commit()?;
+        self.data
+            .nodes
+            .iter()
+            .find(|n| n.id == oid)
+            .map(|n| n.message.clone())
+    }
+
     /// Number of rows shown, WIP and stash rows included.
     pub fn row_count(&self) -> usize {
         self.data.entry_count()

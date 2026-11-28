@@ -9,6 +9,8 @@
 //! Enter, a right click is the menu key, the header's `+` is `n`.
 
 mod commands;
+mod extra;
+pub use extra::is_extra;
 mod picks;
 mod render;
 
@@ -260,16 +262,12 @@ impl HostingSections {
             .collect()
     }
 
-    /// The rows of a section as drawn (the issue query row is not offered here).
+    /// The rows of a section as drawn.
     pub fn rows(&self, list: HostingList) -> Vec<HostingRow> {
         if !self.section_shown(list) {
             return Vec::new();
         }
-        self.ui
-            .rows(list)
-            .into_iter()
-            .filter(|r| !matches!(r, HostingRow::IssueQuery))
-            .collect()
+        self.ui.rows(list)
     }
 
     /// The titles of the open sections with their counts, in order (tests and the window).
@@ -462,7 +460,8 @@ impl HostingSections {
             HostingRow::IssueProvider => self.pick_provider(HostingList::Issues, window, cx),
             HostingRow::IssueRepo => self.pick_repo(HostingList::Issues, window, cx),
             HostingRow::Reconnect => self.open_menu_at_selection(cx),
-            HostingRow::Notice(_) | HostingRow::IssueQuery => {}
+            HostingRow::IssueQuery => self.edit_issue_query(window, cx),
+            HostingRow::Notice(_) => {}
         }
     }
 

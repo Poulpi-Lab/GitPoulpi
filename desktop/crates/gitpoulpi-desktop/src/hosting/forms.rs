@@ -59,11 +59,13 @@ impl HostingUi {
             .head_branch
             .clone()
             .ok_or_else(|| msg::hosting_ui::WHY_NO_HEAD_PR.get().to_string())?;
-        let source_branch = inputs
-            .head_source
-            .clone()
-            .ok_or_else(|| msg::pull_request::push_first(&local_branch))?;
         let all = self.profiles();
+        // The shared seed rule: the branch as the remote spells it and the branch to merge into.
+        let seed =
+            gitpoulpi_link::pr_seed::build_seed(&local_branch, self.refs(), self.remotes(), &all)?;
+        let source_branch = seed
+            .source_branch
+            .ok_or_else(|| msg::pull_request::push_first(&local_branch))?;
         let id = snap.profile_id.clone().unwrap_or_default();
         let integration = all
             .iter()
@@ -76,7 +78,7 @@ impl HostingUi {
             project: snap.project.clone(),
             local_branch,
             source_branch,
-            target: inputs.default_target.clone(),
+            target: seed.target,
         })
     }
 }
@@ -92,7 +94,7 @@ pub fn issue_spec(seed: &IssueSeed) -> FormSpec {
                 msg::issue_form::TITLE_PLACEHOLDER.get(),
                 "",
             ),
-            Field::text(
+            Field::area(
                 msg::issue_form::FIELD_DESCRIPTION.get(),
                 msg::issue_form::DESCRIPTION_PLACEHOLDER.get(),
                 "",
@@ -146,7 +148,7 @@ pub fn pull_spec(seed: &PullSeed) -> FormSpec {
                 msg::pull_request::TITLE_PLACEHOLDER.get(),
                 "",
             ),
-            Field::text(
+            Field::area(
                 msg::pull_request::FIELD_DESCRIPTION.get(),
                 msg::pull_request::DESCRIPTION_PLACEHOLDER.get(),
                 "",
@@ -205,6 +207,31 @@ pub fn create_issue(
         .map_err(|e| gitpoulpi_link::hosting_task::error_text(&e))?;
     rt.block_on(client.create_issue(&request))
         .map_err(|e| gitpoulpi_link::hosting_task::error_text(&e))
+}
+
+/// Creates the issue, then puts it in `status` (the board column a local note starts in). Blocking: call
+/// it off the window's thread.
+pub fn create_issue_in(
+    factory: Arc<dyn ClientFactory>,
+    integration: Integration,
+    all: Vec<Integration>,
+    request: NewIssue,
+    status: Option<String>,
+) -> Result<CreatedIssue, String> {
+    let local = integration.kind.capabilities().local_folder;
+    let project = request.project.clone();
+    let rt = runtime()?;
+    let client = factory
+        .client(&integration, &all)
+        .map_err(|e| gitpoulpi_link::hosting_task::error_text(&e))?;
+    let created = rt
+        .block_on(client.create_issue(&request))
+        .map_err(|e| gitpoulpi_link::hosting_task::error_text(&e))?;
+    if let Some(status) = status.filter(|_| local) {
+        rt.block_on(client.set_issue_status(&project, created.number, &status))
+            .map_err(|e| gitpoulpi_link::hosting_task::error_text(&e))?;
+    }
+    Ok(created)
 }
 
 /// Creates the pull request on the host. Blocking: call it off the window's thread.

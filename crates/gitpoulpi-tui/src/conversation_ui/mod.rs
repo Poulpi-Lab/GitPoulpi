@@ -21,7 +21,7 @@ pub(crate) mod rows;
 #[cfg(test)]
 pub(crate) mod tests;
 mod unread;
-pub(crate) mod worker;
+pub(crate) use gitpoulpi_link::conversation_worker as worker;
 pub(crate) mod write;
 
 use std::sync::{mpsc, Arc};

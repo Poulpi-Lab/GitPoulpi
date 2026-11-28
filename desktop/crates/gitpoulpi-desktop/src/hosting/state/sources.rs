@@ -127,6 +127,31 @@ impl HostingUi {
         self.demand();
     }
 
+    /// Saves the issue source's extra query (`None` clears it), asks the host again and answers the line to
+    /// say.
+    pub fn set_issue_query(&mut self, query: Option<String>) -> String {
+        let source = self.issues_source.clone();
+        let q = query.clone();
+        self.edit_state(|s| {
+            if s.issues_source.is_none() {
+                s.issues_source = source;
+            }
+            if let Some(src) = s.issues_source.as_mut() {
+                src.filter = q;
+            }
+        });
+        if let Some(source) = self.issues_source.as_mut() {
+            source.filter = query.clone();
+        }
+        self.demand();
+        match query {
+            Some(q) => gitpoulpi_i18n::msg::hosting_ui::issue_query_set(q),
+            None => gitpoulpi_i18n::msg::hosting_ui::ISSUE_QUERY_CLEARED
+                .get()
+                .to_string(),
+        }
+    }
+
     pub fn pulls_linked(&self) -> bool {
         self.pulls_source.is_some() || self.override_id.is_some()
     }

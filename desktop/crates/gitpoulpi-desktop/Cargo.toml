@@ -24,7 +24,7 @@ gpui-kit = { version = "=0.11.0", features = ["tree-sitter-rust", "tree-sitter-t
 gitpoulpi-core = { path = "../../../crates/gitpoulpi-core" }
 # The worktree, submodule and lfs features (here, and forwarded to the embedded daemon by the link) are what
 # lets the daemon list them and the shared section rule show those Refs sections.
-gitpoulpi-app = { path = "../../../crates/gitpoulpi-app", features = ["worktree", "submodule", "lfs", "hosting", "radar", "github", "gitlab", "azure-devops", "bitbucket", "jira", "trello", "gitea", "linear", "youtrack", "redmine", "gerrit", "local-issues", "conversation", "review"] }
+gitpoulpi-app = { path = "../../../crates/gitpoulpi-app", features = ["worktree", "submodule", "lfs", "hosting", "radar", "github", "gitlab", "azure-devops", "bitbucket", "jira", "trello", "gitea", "linear", "youtrack", "redmine", "gerrit", "local-issues", "conversation", "review", "board", "mermaid"] }
 gitpoulpi-config = { path = "../../../crates/gitpoulpi-config" }
 gitpoulpi-i18n = { path = "../../../crates/gitpoulpi-i18n" }
 gitpoulpi-ipc = { path = "../../../crates/gitpoulpi-ipc" }

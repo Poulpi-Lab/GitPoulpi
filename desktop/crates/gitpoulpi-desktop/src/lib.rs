@@ -16,6 +16,7 @@
 //! | `sensitive` | the sensitive-files question a refused stage raises |
 //! | `commands`| the shared command registry in use: key bindings, command palette, the one dispatcher |
 //! | `menu`    | the menu bar generated from the registry |
+//! | `meta`    | the metadata picker (assignees, reviewers, labels, milestone) and its rows |
 //! | `help`    | the keybindings view |
 //! | `hosting` | the PULL REQUESTS and ISSUES state: worker, rows, menus, actions, forms (the sections themselves are `panels::hosting`) |
 //! | `parity`  | the generated table of what the desktop covers compared with the terminal UI |
@@ -39,6 +40,7 @@ pub mod graph;
 pub mod help;
 pub mod hosting;
 pub mod menu;
+pub mod meta;
 pub mod panels;
 pub mod parity;
 pub mod prefs;

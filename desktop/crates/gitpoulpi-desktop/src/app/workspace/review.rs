@@ -36,6 +36,7 @@ impl Workspace {
             |this, _, ev: &ReviewViewEvent, window, cx| match ev {
                 ReviewViewEvent::Close => this.close_review(window, cx),
                 ReviewViewEvent::Say(text) => this.say(text.clone(), cx),
+                ReviewViewEvent::MetaSaved => this.refresh_hosting(window, cx),
                 ReviewViewEvent::Checkout(number) => this.run_hosting_act(
                     HostingAct::CheckoutPullRequest { number: *number },
                     window,
@@ -51,11 +52,35 @@ impl Workspace {
         cx.notify();
     }
 
+    /// The conversation's `Open Code`: the review of the request opens (the list's own row gives it the
+    /// remote and the branches) on the Files page, on the thread's code.
+    pub fn open_review_on_code(
+        &mut self,
+        given: ReviewTarget,
+        code: gitpoulpi_app::palette::vocab::item::CodeRef,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let hosting = self.refs.read(cx).hosting().clone();
+        let from_list = hosting.read(cx).ui().review_target(given.number);
+        let target = from_list.unwrap_or(given);
+        self.open_review(target, window, cx);
+        if let Some((view, _)) = &self.review {
+            view.update(cx, |v, cx| v.open_code(code, cx));
+        }
+    }
+
     /// Closes the review and goes back to the Log.
     pub fn close_review(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.review.take().is_some() {
-            self.center = Center::Log;
-            self.log.read(cx).focus_handle(cx).focus(window, cx);
+            // A review reached from the board leads back to the board.
+            if let Some((board, _)) = &self.board {
+                self.center = Center::Board;
+                board.read(cx).focus_handle(cx).focus(window, cx);
+            } else {
+                self.center = Center::Log;
+                self.log.read(cx).focus_handle(cx).focus(window, cx);
+            }
             cx.notify();
         }
     }

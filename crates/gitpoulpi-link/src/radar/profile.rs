@@ -4,26 +4,26 @@
 use std::path::Path;
 
 /// The combobox value for "every profile".
-pub(crate) const ALL: &str = "";
+pub const ALL: &str = "";
 
 /// A profile the Profile combobox offers.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ProfileChoice {
-    pub(crate) id: String,
-    pub(crate) label: String,
+pub struct ProfileChoice {
+    pub id: String,
+    pub label: String,
 }
 
 /// The enabled profiles of `integrations` that can list requests or issues,
 /// named as Settings names them; two profiles with one name get their
 /// provider appended (`work (GitHub)`, `work (GitLab)`).
-pub(crate) fn choices_of(integrations: &[gitpoulpi_config::Integration]) -> Vec<ProfileChoice> {
+pub fn choices_of(integrations: &[gitpoulpi_config::Integration]) -> Vec<ProfileChoice> {
     let usable: Vec<&gitpoulpi_config::Integration> = integrations
         .iter()
         .filter(|i| {
             let caps = i.kind.capabilities();
             i.enabled
                 && caps.implemented
-                && crate::build_features::kind_built(i.kind)
+                && gitpoulpi_app::features::kind_built(i.kind)
                 && (caps.pull_requests || caps.issues)
         })
         .collect();
@@ -39,7 +39,7 @@ pub(crate) fn choices_of(integrations: &[gitpoulpi_config::Integration]) -> Vec<
             ProfileChoice {
                 id: i.id.clone(),
                 label: if clash {
-                    format!("{name} ({})", crate::hosting_ui::provider_name(i.kind))
+                    format!("{name} ({})", crate::hosting_rows::provider_name(i.kind))
                 } else {
                     name.to_string()
                 },
@@ -49,14 +49,14 @@ pub(crate) fn choices_of(integrations: &[gitpoulpi_config::Integration]) -> Vec<
 }
 
 /// [`choices_of`] over the profiles of `<config dir>/config.toml`.
-pub(crate) fn choices_in(config_dir: &Path) -> Vec<ProfileChoice> {
+pub fn choices_in(config_dir: &Path) -> Vec<ProfileChoice> {
     gitpoulpi_config::Config::load(&config_dir.join("config.toml"))
         .map(|c| choices_of(&c.integrations))
         .unwrap_or_default()
 }
 
 /// `saved` when it still names a profile of `choices`, else [`ALL`].
-pub(crate) fn valid_or_all(choices: &[ProfileChoice], saved: Option<&str>) -> String {
+pub fn valid_or_all(choices: &[ProfileChoice], saved: Option<&str>) -> String {
     match saved {
         Some(id) if choices.iter().any(|c| c.id == id) => id.to_string(),
         _ => ALL.to_string(),

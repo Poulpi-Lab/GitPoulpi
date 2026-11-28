@@ -180,7 +180,19 @@ impl HostingSections {
                     true,
                 )
             }
-            HostingRow::IssueQuery => plain(String::new(), false),
+            HostingRow::IssueQuery => {
+                let saved = self
+                    .ui
+                    .issues_source()
+                    .and_then(|s| s.filter.clone())
+                    .unwrap_or_default();
+                let shown = if saved.is_empty() {
+                    crate::hosting::issue_query_placeholder(self.ui.issues_family()).to_string()
+                } else {
+                    saved
+                };
+                plain(format!("\u{270E} {shown}"), true)
+            }
         }
     }
 

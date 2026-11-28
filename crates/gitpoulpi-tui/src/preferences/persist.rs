@@ -2,11 +2,8 @@
 
 use super::fields_ui::{encoding_options, git_config_values};
 use super::*;
+use gitpoulpi_app::settings::installation_edit as shared_install;
 use gitpoulpi_i18n::msg::settings_screen as screen;
-
-/// `profile`, `profile-2`, `profile-3`, ... - the first candidate the
-/// predicate does not already claim.
-pub(super) use gitpoulpi_app::settings::lists::unique_id;
 
 impl PreferencesState {
     // ---------------------------------------------------------------
@@ -32,22 +29,27 @@ impl PreferencesState {
         // `mcp.port` is not a stored key: it is the port of `mcp.bind`.
         let bind;
         let (key, value) = if key == "mcp.port" {
-            let Ok(port) = value.parse::<u16>() else {
-                self.message = Some(screen::not_whole_number(key, format!("{value:?}")));
-                return false;
+            // Without the MCP server the installation's own bind is not shown
+            // nor edited here: the shared key is the one.
+            let own_bind = if cfg!(feature = "mcp") {
+                self.own_entry().mcp_bind
+            } else {
+                String::new()
             };
-            #[cfg(feature = "mcp")]
-            {
-                // An installation with its own bind edits that one.
-                let mcp = self.mcp_in_force();
-                bind = mcp.bind_with_port(port);
-                if !self.own_entry().mcp_bind.trim().is_empty() {
-                    return self.write_mcp_bind(&bind);
+            let target = match shared_install::mcp_port_target(&self.config.mcp, &own_bind, value) {
+                Ok(target) => target,
+                Err(not) => {
+                    self.message = Some(screen::not_whole_number(key, not.quoted));
+                    return false;
                 }
-            }
-            #[cfg(not(feature = "mcp"))]
-            {
-                bind = self.config.mcp.bind_with_port(port);
+            };
+            match target {
+                // An installation with its own bind edits that one.
+                #[cfg(feature = "mcp")]
+                shared_install::BindTarget::OwnEntry(own) => return self.write_mcp_bind(&own),
+                #[cfg(not(feature = "mcp"))]
+                shared_install::BindTarget::OwnEntry(own) => bind = own,
+                shared_install::BindTarget::Global(global) => bind = global,
             }
             ("mcp.bind", bind.as_str())
         } else {

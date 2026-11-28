@@ -15,6 +15,7 @@
 //! the palette).
 
 use super::*;
+use gitpoulpi_app::settings::installation_edit as shared;
 use gitpoulpi_config::{mcp_secrets, McpTls};
 use gitpoulpi_i18n::msg::mcp_security as t;
 
@@ -214,15 +215,11 @@ impl PreferencesState {
     /// The bind this installation serves on: its own override when it has
     /// one, else `[mcp] bind`.
     pub(super) fn mcp_bind_in_force(&self) -> String {
-        let own = self.own_entry().mcp_bind;
-        if own.trim().is_empty() {
-            self.config.mcp.bind.clone()
-        } else {
-            own
-        }
+        shared::mcp_bind_in_force(&self.own_entry().mcp_bind, &self.config.mcp.bind)
     }
 
     /// `[mcp]` as this installation sees it: its bind in force.
+    #[cfg(test)]
     pub(super) fn mcp_in_force(&self) -> gitpoulpi_config::McpConfig {
         let mut mcp = self.config.mcp.clone();
         mcp.bind = self.mcp_bind_in_force();
@@ -297,20 +294,8 @@ impl PreferencesState {
             return self.write_global("mcp.bind", bind);
         }
         let identity = self.this().identity.clone();
-        let id = identity.id.clone();
         let edit = |i: &mut gitpoulpi_config::InstallationConfig| {
-            let entry = i.settings.entry(id.clone()).or_insert_with(|| {
-                if seeded.path.is_empty() {
-                    gitpoulpi_config::InstallationEntry {
-                        path: identity.root.clone(),
-                        kind: identity.kind,
-                        ..Default::default()
-                    }
-                } else {
-                    seeded.clone()
-                }
-            });
-            entry.mcp_bind = bind.to_string();
+            shared::seed_entry(i, &identity, &seeded).mcp_bind = bind.to_string();
         };
         if let Err(e) = gitpoulpi_config::set_installation_in_file(&file, edit) {
             self.message = Some(format!("installation.mcp_bind: {e}"));

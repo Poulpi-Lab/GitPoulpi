@@ -16,7 +16,10 @@
 //! The Remotes list is part of the page body, so the page's own scrollbar
 //! scrolls it; the results panel and the confirmation have their own.
 
-mod draft;
+/// The edited choices live in the shared Settings model.
+mod draft {
+    pub(crate) use gitpoulpi_app::settings::repo_auth::*;
+}
 mod panes;
 mod pin;
 mod results;

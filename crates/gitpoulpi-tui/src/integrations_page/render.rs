@@ -3,13 +3,10 @@ use crate::th;
 
 impl IntegrationsPage {
     fn profile_label(integration: &Integration) -> String {
-        let base = match (&integration.user, integration.name.is_empty()) {
-            (Some(u), true) => format!("@{}", u.login),
-            (Some(u), false) => format!("{} (@{})", integration.name, u.login),
-            (None, true) => integration.host().unwrap_or_else(|| integration.id.clone()),
-            (None, false) => integration.name.clone(),
-        };
-        fit(&base, 22)
+        fit(
+            &gitpoulpi_app::settings::integrations::profile_label(integration),
+            22,
+        )
     }
 
     #[allow(clippy::too_many_arguments)]

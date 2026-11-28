@@ -3,6 +3,8 @@
 
 pub mod activity;
 pub mod diff;
+pub mod editor;
 pub mod log;
+pub mod merge;
 pub mod refs;
 pub mod right;

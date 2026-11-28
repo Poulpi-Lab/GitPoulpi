@@ -1,0 +1,444 @@
+//! A text surface over the shared document model (`gitpoulpi_app::text::doc::Doc`): the monospace text
+//! with a line-number gutter, syntax colours, the selection and the caret, mouse selection (click, drag,
+//! double click for a word, shift+click), the wheel, the editing keys decoded for `Doc::apply_key`, and
+//! the platform's text input protocol (`EntityInputHandler`) so typed characters, dead keys and IME
+//! composition arrive as the system delivers them.
+//!
+//! Both the built-in editor and the merge view's Output pane are built on it: they differ in where the
+//! document lives (a field of the panel, or inside `MergeModel`, which must see every edit so its
+//! anchors follow), which [`TextHost`] hides.
+//!
+//! Only the lines in view are built, and only the columns in view of each: a 40k-line file or a minified
+//! line paints in bounded time.
+
+use std::cell::Cell;
+use std::ops::Range;
+use std::rc::Rc;
+use std::time::Instant;
+
+use gitpoulpi_app::diff::SyntaxStyle;
+use gitpoulpi_app::highlight::Run;
+use gitpoulpi_app::text::doc::{char_cells_in, visual_col_in, Doc};
+use gpui_kit::prelude::FluentBuilder as _;
+use gpui_kit::{
+    canvas, div, px, AnyElement, Bounds, Context, ElementInputHandler, EntityInputHandler,
+    FocusHandle, FontStyle, FontWeight, HighlightStyle, Hsla, InteractiveElement as _, IntoElement,
+    MouseButton, ParentElement as _, Pixels, SharedString, Styled as _, StyledText, Window,
+};
+
+use super::input::{mouse_down, mouse_move, mouse_up, wheel};
+use crate::fonts;
+use crate::theme::Skin;
+
+/// Text size and row height of the surface.
+pub const TEXT_PX: f32 = 13.0;
+pub const LINE_H: f32 = 20.0;
+
+/// The width of one monospace cell at the surface's text size.
+pub fn cell_width(window: &Window) -> f32 {
+    let mut font = window.text_style().font();
+    font.family = fonts::MONO_FAMILY.into();
+    let sample = "0000000000";
+    let run = gpui_kit::TextRun {
+        len: sample.len(),
+        font,
+        color: Hsla::default(),
+        background_color: None,
+        underline: None,
+        strikethrough: None,
+    };
+    window
+        .text_system()
+        .shape_line(sample.into(), px(TEXT_PX), &[run], None)
+        .width
+        .as_f32()
+        / sample.len() as f32
+}
+
+/// What the screen knows about one text surface.
+pub struct Surface {
+    pub focus: FocusHandle,
+    /// First line shown and first display column shown.
+    pub top: usize,
+    pub left: usize,
+    /// The text being composed by an input method (a byte range of the document).
+    pub marked: Option<Range<usize>>,
+    /// Where the text area was last painted, the cell width and how many rows fit.
+    pub bounds: Rc<Cell<Bounds<Pixels>>>,
+    pub cw: Rc<Cell<f32>>,
+    pub rows: Rc<Cell<usize>>,
+    /// Scroll so the caret is visible on the next frame (after a key, not after the wheel).
+    pub follow: bool,
+    /// The mouse button is down in the text.
+    pub dragging: bool,
+    pub(super) last_click: Option<(Instant, usize)>,
+    /// Width of the gutter in cells (0: no line numbers).
+    pub gutter: Cell<usize>,
+}
+
+impl Surface {
+    pub fn new(focus: FocusHandle) -> Self {
+        Self {
+            focus,
+            top: 0,
+            left: 0,
+            marked: None,
+            bounds: Rc::default(),
+            cw: Rc::new(Cell::new(8.0)),
+            rows: Rc::new(Cell::new(30)),
+            follow: true,
+            dragging: false,
+            last_click: None,
+            gutter: Cell::new(0),
+        }
+    }
+}
+
+/// Where a surface's document lives and what it asks of its owner.
+pub trait TextHost: EntityInputHandler {
+    fn doc(&self) -> &Doc;
+    /// Runs `f` over the document so that the owner sees every change (the merge model's anchors).
+    fn edit<R>(&mut self, f: impl FnOnce(&mut Doc) -> R) -> R;
+    /// The document for moving the caret and selection only.
+    fn caret_doc(&mut self) -> &mut Doc;
+    fn surface(&self) -> &Surface;
+    fn surface_mut(&mut self) -> &mut Surface;
+    /// Text may be typed (false: read only).
+    fn editable(&self) -> bool {
+        true
+    }
+    /// Called after the document changed: invalidate caches, tell the owner.
+    fn edited(&mut self, cx: &mut Context<Self>);
+    /// Undo and redo, which the owner may run on more than the text (the merge picks).
+    fn undo(&mut self, cx: &mut Context<Self>);
+    fn redo(&mut self, cx: &mut Context<Self>);
+    /// The syntax runs of `line` once highlighted; the owner advances its highlighter for the lines
+    /// `from..to` first.
+    fn prepare_runs(&mut self, _from: usize, _to: usize) {}
+    fn line_runs(&self, _line: usize) -> Option<Vec<Run>> {
+        None
+    }
+    /// A background tint for a line (the merge view's regions).
+    fn line_tint(&self, _line: usize, _skin: &Skin) -> Option<Hsla> {
+        None
+    }
+    /// Byte ranges to mark as search matches, and which one is current.
+    fn matches(&self) -> (&[Range<usize>], Option<usize>) {
+        (&[], None)
+    }
+    /// Show line numbers.
+    fn line_numbers(&self) -> bool {
+        true
+    }
+}
+
+// -- painting --------------------------------------------------------------------------------------------
+
+#[derive(Clone, PartialEq)]
+struct Look {
+    fg: Hsla,
+    bold: bool,
+    italic: bool,
+    underline: bool,
+    bg: Option<Hsla>,
+}
+
+fn run_style_at(runs: &[Run], byte: usize) -> Option<SyntaxStyle> {
+    let mut at = 0;
+    for r in runs {
+        if byte < at + r.len {
+            return r.style;
+        }
+        at += r.len;
+    }
+    None
+}
+
+/// The pieces of one line's visible columns `left..left + cols`: each char with its syntax colour, and
+/// the background of a search match, the selection or the composition text on top.
+#[allow(clippy::too_many_arguments)]
+fn line_text(
+    doc: &Doc,
+    line: usize,
+    left: usize,
+    cols: usize,
+    runs: Option<&[Run]>,
+    sel: Option<Range<usize>>,
+    marked: Option<&Range<usize>>,
+    finds: &[Range<usize>],
+    current: Option<usize>,
+    skin: &Skin,
+    base_bg: Hsla,
+) -> StyledText {
+    let text = doc.line(line);
+    let start = doc.line_start(line);
+    let tab = doc.tab_cols();
+    let mut pieces: Vec<(String, Look)> = Vec::new();
+    let mut col = 0usize;
+    for (i, c) in text.char_indices() {
+        let cells = char_cells_in(c, col, tab);
+        let this = col;
+        col += cells;
+        if this + cells <= left {
+            continue;
+        }
+        if this >= left + cols {
+            break;
+        }
+        let abs = start + i;
+        let syntax = runs.and_then(|r| run_style_at(r, i));
+        let mut look = match syntax {
+            Some(s) => Look {
+                fg: crate::theme::syntax::readable(&s, base_bg, skin.text),
+                bold: s.bold,
+                italic: s.italic,
+                underline: s.underline,
+                bg: None,
+            },
+            None => Look {
+                fg: skin.text,
+                bold: false,
+                italic: false,
+                underline: false,
+                bg: None,
+            },
+        };
+        if let Some(ix) = finds.iter().position(|r| r.start <= abs && abs < r.end) {
+            look.bg = Some(if current == Some(ix) {
+                skin.accent.opacity(0.55)
+            } else {
+                skin.warning.opacity(0.35)
+            });
+        }
+        if marked.is_some_and(|r| r.start <= abs && abs < r.end) {
+            look.underline = true;
+        }
+        if sel.as_ref().is_some_and(|r| r.start <= abs && abs < r.end) {
+            look.bg = Some(skin.selection);
+        }
+        let shown = if c == '\t' {
+            " ".repeat(cells)
+        } else {
+            c.to_string()
+        };
+        match pieces.last_mut() {
+            Some((s, l)) if *l == look => s.push_str(&shown),
+            _ => pieces.push((shown, look)),
+        }
+    }
+    let mut out = String::new();
+    let mut runs_out: Vec<(Range<usize>, HighlightStyle)> = Vec::new();
+    for (s, l) in &pieces {
+        let from = out.len();
+        out.push_str(s);
+        runs_out.push((
+            from..out.len(),
+            HighlightStyle {
+                color: Some(l.fg),
+                background_color: l.bg,
+                font_weight: l.bold.then_some(FontWeight::BOLD),
+                font_style: l.italic.then_some(FontStyle::Italic),
+                underline: l.underline.then(|| gpui_kit::UnderlineStyle {
+                    thickness: px(1.0),
+                    color: Some(l.fg),
+                    wavy: false,
+                }),
+                ..HighlightStyle::default()
+            },
+        ));
+    }
+    if out.is_empty() {
+        out.push(' ');
+    }
+    StyledText::new(SharedString::from(out)).with_highlights(runs_out)
+}
+
+/// The surface as an element: the lines in view, the gutter, the caret, with mouse and wheel handlers
+/// and the input-method registration.
+pub fn render<H: TextHost>(h: &mut H, window: &mut Window, cx: &mut Context<H>) -> AnyElement {
+    let skin = cx.global::<Skin>().clone();
+    let cw = cell_width(window);
+    let digits = if h.line_numbers() {
+        h.doc().line_count().max(1).to_string().len() + 2
+    } else {
+        0
+    };
+    {
+        let s = h.surface();
+        s.cw.set(cw);
+        s.gutter.set(digits);
+    }
+    let bounds = h.surface().bounds.get();
+    let rows = ((bounds.size.height.as_f32() / LINE_H).floor() as usize).max(3);
+    let text_cols =
+        (((bounds.size.width.as_f32() / cw).floor() as usize).saturating_sub(digits)).max(10);
+    h.surface().rows.set(rows);
+
+    // Scroll to keep the caret in view after a key.
+    let (cursor_line, cursor_col) = {
+        let doc = h.doc();
+        let at = doc.cursor();
+        let line = doc.line_of(at);
+        (
+            line,
+            visual_col_in(doc.line(line), at - doc.line_start(line), doc.tab_cols()),
+        )
+    };
+    if h.surface().follow {
+        let s = h.surface_mut();
+        if cursor_line < s.top {
+            s.top = cursor_line;
+        } else if cursor_line >= s.top + rows {
+            s.top = cursor_line + 1 - rows;
+        }
+        if cursor_col < s.left {
+            s.left = cursor_col;
+        } else if cursor_col >= s.left + text_cols {
+            s.left = cursor_col + 1 - text_cols;
+        }
+    }
+    let line_count = h.doc().line_count();
+    let top = h.surface().top.min(line_count.saturating_sub(1));
+    h.surface_mut().top = top;
+    let left = h.surface().left;
+    let last = (top + rows + 1).min(line_count);
+    h.prepare_runs(top, last);
+
+    let doc_selection = h.doc().selection();
+    let marked = h.surface().marked.clone();
+    let focused = h.surface().focus.is_focused(window);
+    let (finds, current) = h.matches();
+    let finds: Vec<Range<usize>> = finds.to_vec();
+    let mut lines = Vec::with_capacity(last - top);
+    for line in top..last {
+        let start = h.doc().line_start(line);
+        let end = h.doc().line_end(line);
+        let sel = doc_selection.and_then(|(a, b)| {
+            // A selection that covers the line break shows it as one more cell.
+            let (a, b) = (a.max(start), b.min(end + 1));
+            (a < b).then_some(a..b)
+        });
+        let tint = h.line_tint(line, &skin);
+        let runs = h.line_runs(line);
+        let text = line_text(
+            h.doc(),
+            line,
+            left,
+            text_cols + 2,
+            runs.as_deref(),
+            sel,
+            marked.as_ref(),
+            &finds,
+            current,
+            &skin,
+            tint.unwrap_or(skin.input_bg),
+        );
+        let is_cursor_line = line == cursor_line;
+        lines.push(
+            div()
+                .flex()
+                .flex_none()
+                .w_full()
+                .h(px(LINE_H))
+                .when_some(tint, |d, t| d.bg(t))
+                .when(digits > 0, |d| {
+                    d.child(
+                        div()
+                            .flex_none()
+                            .w(px(digits as f32 * cw))
+                            .pr(px(cw))
+                            .flex()
+                            .justify_end()
+                            .text_color(if is_cursor_line {
+                                skin.text
+                            } else {
+                                skin.muted
+                            })
+                            .child((line + 1).to_string()),
+                    )
+                })
+                .child(
+                    div()
+                        .relative()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .overflow_hidden()
+                        .child(div().whitespace_nowrap().child(text))
+                        .when(is_cursor_line && focused, |d| {
+                            d.child(
+                                div()
+                                    .absolute()
+                                    .top_0()
+                                    .left(px(cursor_col.saturating_sub(left) as f32 * cw))
+                                    .w(px(2.0))
+                                    .h(px(LINE_H))
+                                    .bg(skin.text),
+                            )
+                        }),
+                ),
+        );
+    }
+
+    let entity = cx.entity();
+    let focus = h.surface().focus.clone();
+    let bounds_cell = h.surface().bounds.clone();
+    let (down, mv, up, scroll) = (cx.entity(), cx.entity(), cx.entity(), cx.entity());
+    div()
+        .relative()
+        .size_full()
+        .overflow_hidden()
+        .bg(skin.input_bg)
+        .cursor_text()
+        .font_family(fonts::MONO_FAMILY)
+        .text_size(px(TEXT_PX))
+        .line_height(px(LINE_H))
+        .child(
+            canvas(
+                {
+                    let bounds_cell = bounds_cell.clone();
+                    move |b, _, _| bounds_cell.set(b)
+                },
+                move |b, _, window, cx| {
+                    window.handle_input(&focus, ElementInputHandler::new(b, entity), cx);
+                },
+            )
+            .absolute()
+            .size_full(),
+        )
+        .child(gpui_kit::component::v_flex().size_full().children(lines))
+        .on_mouse_down(MouseButton::Left, move |ev, window, cx| {
+            let (pos, shift) = (ev.position, ev.modifiers.shift);
+            down.update(cx, |h, cx| mouse_down(h, pos, shift, window, cx));
+        })
+        .on_mouse_move(move |ev, _, cx| {
+            let pos = ev.position;
+            mv.update(cx, |h, cx| mouse_move(h, pos, cx));
+        })
+        .on_mouse_up(MouseButton::Left, move |_, _, cx| {
+            up.update(cx, |h, cx| mouse_up(h, cx));
+        })
+        .on_mouse_up_out(MouseButton::Left, {
+            let up = cx.entity();
+            move |_, _, cx| {
+                up.update(cx, |h, cx| mouse_up(h, cx));
+            }
+        })
+        .on_scroll(move |ev, _, cx| {
+            scroll.update(cx, |h, cx| wheel(h, ev, cx));
+        })
+        .into_any_element()
+}
+
+/// Moves the view and the caret to the start of line `line` (1-based), as go to line does.
+pub fn go_to_line<H: TextHost>(h: &mut H, line: usize, cx: &mut Context<H>) {
+    let count = h.doc().line_count().max(1);
+    let line = line.clamp(1, count) - 1;
+    let at = h.doc().offset_at(line, 0);
+    h.caret_doc().set_cursor(at, false);
+    let rows = h.surface().rows.get();
+    let s = h.surface_mut();
+    s.top = line.saturating_sub(rows / 2);
+    s.follow = true;
+    cx.notify();
+}

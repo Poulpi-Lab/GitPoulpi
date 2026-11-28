@@ -27,6 +27,14 @@ pub struct WindowState {
     pub diff_stages: bool,
     /// What is selected in the Refs sidebar.
     pub refs: crate::ref_target::SelectionFacts,
+    /// How many files are conflicted, and whether the Status pane's selected file is one of them.
+    pub conflicted_files: usize,
+    pub conflicted_file_selected: bool,
+    /// The merge view's facts while it is open, and whether the built-in editor is.
+    pub merge: Option<crate::panels::merge::MergeFacts>,
+    pub editor_open: bool,
+    /// The merge, cherry-pick or revert in progress: `(abortable, skippable, is a merge)`.
+    pub operation: Option<(bool, bool, bool)>,
     /// What the journal offers for Undo and Redo.
     pub undo: Avail,
     pub redo: Avail,
@@ -49,6 +57,11 @@ impl Default for WindowState {
             unstaged_selected: false,
             staged_selected: false,
             has_conflicts: false,
+            conflicted_files: 0,
+            conflicted_file_selected: false,
+            merge: None,
+            editor_open: false,
+            operation: None,
             stageable_diff: false,
             diff_stages: false,
             refs: Default::default(),
@@ -80,6 +93,19 @@ impl WindowState {
             undo_offer: self.undo_offer,
             undo_sequence: self.undo_sequence,
             group: self.group,
+            merge_open: self.merge.is_some(),
+            editor_open: self.editor_open,
+            merge_card: self.merge.is_some_and(|m| m.card),
+            merge_picks_off: self.merge.is_some_and(|m| m.picks_off),
+            merge_no_blocks: self.merge.is_some_and(|m| m.no_blocks),
+            merge_strip_edited: self.merge.is_some_and(|m| m.strip_edited),
+            merge_strip_resolved: self.merge.is_some_and(|m| m.strip_resolved),
+            merge_strip_changed: self.merge.is_some_and(|m| m.strip_changed),
+            conflicted_files: self.conflicted_files,
+            conflicted_file_selected: self.conflicted_file_selected,
+            operation_abortable: self.operation.is_some_and(|o| o.0),
+            operation_skippable: self.operation.is_some_and(|o| o.1),
+            merge_in_progress: self.operation.is_some_and(|o| o.2),
             ..PaletteContext::from_summary(PaletteSummary {
                 settings_open: false,
                 in_refs_pane: self.pane == Ctx::Refs,

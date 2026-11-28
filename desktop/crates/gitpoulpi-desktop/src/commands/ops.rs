@@ -78,6 +78,10 @@ pub enum Op {
     Activity(super::activity_ops::ActivityOp),
     /// Worktrees, submodules, remotes, LFS and the file menu (`repo_ops.rs`, `file_ops.rs`).
     Repo(super::repo_ops::RepoOp),
+    /// The merge conflict view (`merge_ops.rs`).
+    Merge(super::merge_ops::MergeOp),
+    /// The built-in editor and the diff's copy (`editor_ops.rs`).
+    Editor(super::editor_ops::EditorOp),
 }
 
 /// What the working-changes pane does (its lists and the commit form).
@@ -190,6 +194,8 @@ pub fn op_for_action(action: Action) -> Option<Op> {
                 .map(Op::Commit)
                 .or_else(|| super::refs_ops::for_action(action).map(Op::Refs))
                 .or_else(|| super::activity_ops::for_action(action).map(Op::Activity))
+                .or_else(|| super::merge_ops::for_action(action).map(Op::Merge))
+                .or_else(|| super::editor_ops::for_action(action).map(Op::Editor))
                 .or_else(|| super::repo_ops::for_action(action).map(Op::Repo))
         }
     })
@@ -261,6 +267,8 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
                 .map(Op::Commit)
                 .or_else(|| super::refs_ops::for_palette(command).map(Op::Refs))
                 .or_else(|| super::activity_ops::for_palette(command).map(Op::Activity))
+                .or_else(|| super::merge_ops::for_palette(command).map(Op::Merge))
+                .or_else(|| super::editor_ops::for_palette(command).map(Op::Editor))
                 .or_else(|| super::repo_ops::for_palette(command).map(Op::Repo))
         }
     })

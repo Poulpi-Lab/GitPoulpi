@@ -25,7 +25,7 @@ use crate::theme::Skin;
 /// The banner's buttons, in the order they are drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BannerButton {
-    /// The merge editor: not available yet.
+    /// The merge view on the first (or selected) conflicted file.
     Resolve,
     /// Commit (or continue) once nothing is left to resolve: the commit form takes it from here.
     Continue,
@@ -270,9 +270,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         match button {
-            BannerButton::Resolve => {
-                self.say(strings::not_available_yet(tr::BANNER_RESOLVE.get()), cx)
-            }
+            BannerButton::Resolve => self.open_view(super::views::View::Merge(None), window, cx),
             BannerButton::Continue if matches!(self.operation, Some(OperationState::Rebase(_))) => {
                 self.backend.submit(gitpoulpi_link::Action::RebaseContinue);
                 self.say(msg::input::CONTINUING_REBASE.get(), cx);

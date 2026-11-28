@@ -153,6 +153,14 @@ pub const MENU_TOOLS: &str = "Tools";
 /// The pill cursor keys (`[` and `]`) on a commit that has no branch, tag or remote branch.
 pub const NO_REFS_ON_COMMIT: &str = "This commit has no branch, tag or remote branch";
 
+// The built-in editor and the merge view.
+/// The "changed on disk" question's destructive answer.
+pub const OVERWRITE: &str = "Overwrite";
+/// The editor's go-to-line button and its field.
+pub const GO_TO_LINE: &str = "Go to line";
+pub const GO_TO_LINE_PLACEHOLDER: &str = "Line number";
+pub const GO_TO_LINE_INVALID: &str = "That is not a line number";
+
 #[cfg(test)]
 mod tests {
     use super::*;

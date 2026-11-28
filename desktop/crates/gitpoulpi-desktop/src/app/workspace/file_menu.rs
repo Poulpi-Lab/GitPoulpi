@@ -60,7 +60,15 @@ impl Workspace {
             return self.say(strings::SELECT_FILE, cx);
         };
         let root = self.backend.repo_root();
+        let builtin = file_ops::editor_is_builtin(&file_ops::External::current(cx));
         match op {
+            FileOp::EditFile
+            | FileOp::OpenInBuiltinEditor
+            | FileOp::OpenMergeEditor
+            | FileOp::ResolveUsing(_) => self.run_view_file_op(op, path, window, cx),
+            FileOp::OpenInEditor if builtin => {
+                self.run_view_file_op(FileOp::OpenInBuiltinEditor, path, window, cx)
+            }
             FileOp::Stage | FileOp::Unstage | FileOp::Discard => {
                 let status_op = match op {
                     FileOp::Stage => StatusOp::StageSelected,

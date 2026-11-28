@@ -217,6 +217,9 @@ pub fn file_items(input: &FileMenuInput<'_>) -> Vec<Item> {
     let untracked = matches!(input.status, Some(FileStatus::Untracked));
     let on_disk = !matches!(input.status, Some(FileStatus::Deleted));
     let mut rows = Vec::new();
+    if matches!(input.status, Some(FileStatus::Conflicted)) {
+        return conflicted_items();
+    }
     if working {
         rows.push(if staged {
             file_row("\u{2212}", A::Unstage.label(), FileOp::Unstage)
@@ -325,5 +328,44 @@ pub fn file_items(input: &FileMenuInput<'_>) -> Vec<Item> {
         rows.push(Item::Separator);
     }
     rows.push(file_row("\u{2398}", A::CopyPath.label(), FileOp::CopyPath));
+    if on_disk {
+        rows.push(Item::Separator);
+        rows.push(file_row("\u{270E}", A::EditFile.label(), FileOp::EditFile));
+    }
     rows
+}
+
+/// The menu of a conflicted file, in the terminal UI's order: the resolution leads (staging an unmerged path
+/// without choosing a side is what produces a commit full of conflict markers, so plain Stage is left off).
+fn conflicted_items() -> Vec<Item> {
+    use gitpoulpi_app::palette::vocab::status_pane::FileContextAction as A;
+    use gitpoulpi_core::domain::ConflictSide as S;
+    vec![
+        file_row(
+            "\u{2726}",
+            A::OpenMergeEditor.label(),
+            FileOp::OpenMergeEditor,
+        ),
+        Item::Separator,
+        file_row(
+            "\u{2713}",
+            A::ResolveUsing(S::Ours).label(),
+            FileOp::ResolveUsing(S::Ours),
+        ),
+        file_row(
+            "\u{2713}",
+            A::ResolveUsing(S::Theirs).label(),
+            FileOp::ResolveUsing(S::Theirs),
+        ),
+        file_row(
+            "\u{2713}",
+            A::ResolveUsing(S::Base).label(),
+            FileOp::ResolveUsing(S::Base),
+        ),
+        Item::Separator,
+        file_row("\u{29D6}", A::FileHistory.label(), FileOp::History),
+        later("\u{2630}", A::FileBlame.label()),
+        Item::Separator,
+        file_row("\u{2398}", A::CopyPath.label(), FileOp::CopyPath),
+    ]
 }

@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**976 rows: 236 done, 8 terminal only, 732 to do.**
+**976 rows: 318 done, 8 terminal only, 650 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 87 | 0 | 288 |
-| palette command | 588 | 149 | 0 | 439 |
+| action | 375 | 143 | 0 | 232 |
+| palette command | 588 | 175 | 0 | 413 |
 | family | 13 | 0 | 8 | 5 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -192,9 +192,9 @@ A palette command that is the only twin of a key action shares that action's row
 | `refs.add_remote` | refs | Remotes: Add a Remote | + | done |
 | `refs.remotes` | refs | Branch: Edit its Remotes | u | done |
 | `diff.close` | diff | Close the Diff | q | done |
-| `diff.edit` | diff | Edit in Working Directory | e | to do |
+| `diff.edit` | diff | Edit in Working Directory | e | done |
 | `diff.lfs_raw` | diff | LFS: Card or Raw Pointer | r | to do |
-| `diff.copy` | diff | Copy the Selection or Line | y / Ctrl+C | to do |
+| `diff.copy` | diff | Copy the Selection or Line | y / Ctrl+C | done |
 | `diff.stage_hunk` | diff | Stage or Unstage the Hunk | Space | done |
 | `diff.stage_lines` | diff | Stage or Unstage the Selected Lines | Enter | done |
 | `diff.discard_hunk` | diff | Discard the Hunk | x | done |
@@ -208,7 +208,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `diff.choose_encoding` | diff | Choose the Encoding | Shift+C | to do |
 | `diff.toggle_wrap` | diff | Toggle Word Wrap | w | done |
 | `diff.toggle_whitespace` | diff | Show or Hide Whitespace-Only Changes | s | done |
-| `diff.merge_editor` | diff | Open the Merge Editor (Conflicted File) | Shift+E | to do |
+| `diff.merge_editor` | diff | Open the Merge Editor (Conflicted File) | Shift+E | done |
 | `file_insight.close` | file_insight | Close the File View | q | to do |
 | `file_insight.edit` | file_insight | Edit in Working Directory | e | to do |
 | `file_insight.copy` | file_insight | Copy the Selection or Row | y / Ctrl+C | to do |
@@ -260,64 +260,64 @@ A palette command that is the only twin of a key action shares that action's row
 | `image.reset_split` | image | Reset the Before / After Split | Alt+0 | to do |
 | `image.edit_in` | image | Open With... | Shift+O | to do |
 | `image.edit_default` | image | Open in the Default App | o | to do |
-| `editor.save` | editor | Save | Ctrl+S | to do |
-| `editor.undo` | editor | Undo | Ctrl+Z | to do |
-| `editor.redo` | editor | Redo | Ctrl+Y / Ctrl+Shift+Z | to do |
-| `editor.find` | editor | Find | Ctrl+F | to do |
-| `editor.find_next` | editor | Find Next (Shift: Previous) | F3 | to do |
-| `editor.paste` | editor | Paste | Ctrl+V | to do |
+| `editor.save` | editor | Save | Ctrl+S | done |
+| `editor.undo` | editor | Undo | Ctrl+Z | done |
+| `editor.redo` | editor | Redo | Ctrl+Y / Ctrl+Shift+Z | done |
+| `editor.find` | editor | Find | Ctrl+F | done |
+| `editor.find_next` | editor | Find Next (Shift: Previous) | F3 | done |
+| `editor.paste` | editor | Paste | Ctrl+V | done |
 | `editor.toggle_minimap` | editor | Toggle the Minimap | Alt+M | to do |
 | `editor_prompt.save` | editor_prompt | Unsaved Changes: Save and Close | s / Shift+S | to do |
 | `editor_prompt.discard` | editor_prompt | Unsaved Changes: Discard and Close | d / Shift+D | to do |
 | `editor_prompt.cancel` | editor_prompt | Unsaved Changes: Keep Editing | c / Shift+C | to do |
-| `merge.next_conflict` | merge | Next Conflict | F7 / Alt+Down | to do |
-| `merge.prev_conflict` | merge | Previous Conflict | Shift+F7 / Alt+Up | to do |
-| `merge.next_file` | merge | Next Conflicted File | Alt+PageDown | to do |
-| `merge.prev_file` | merge | Previous Conflicted File | Alt+PageUp | to do |
-| `merge.next_pane` | merge | Focus the Next Pane | F6 | to do |
-| `merge.prev_pane` | merge | Focus the Previous Pane | Shift+F6 | to do |
-| `merge.toggle_panes` | merge | Show or Hide the Side Panels (Refs and Status) | F9 | to do |
-| `merge.toggle_base` | merge | Show or Hide the Base Pane | Alt+D | to do |
-| `merge.toggle_full_file` | merge | Toggle Full File Diff | Alt+F | to do |
-| `merge.undo` | merge | Undo (Picks and Typing) | Ctrl+Z | to do |
-| `merge.redo` | merge | Redo (Picks and Typing) | Ctrl+Y / Ctrl+Shift+Z | to do |
-| `merge.widen_current` | merge | Widen the Current (A) Pane | Alt+Right | to do |
-| `merge.widen_incoming` | merge | Widen the Incoming (B) Pane | Alt+Left | to do |
-| `merge.reset_panes` | merge | Reset the Pane Sizes | Alt+0 | to do |
-| `merge.save` | merge | Save without Marking Resolved | Alt+S | to do |
-| `merge.save_resolve` | merge | Save and Mark Resolved | Ctrl+S | to do |
+| `merge.next_conflict` | merge | Next Conflict | F7 / Alt+Down | done |
+| `merge.prev_conflict` | merge | Previous Conflict | Shift+F7 / Alt+Up | done |
+| `merge.next_file` | merge | Next Conflicted File | Alt+PageDown | done |
+| `merge.prev_file` | merge | Previous Conflicted File | Alt+PageUp | done |
+| `merge.next_pane` | merge | Focus the Next Pane | F6 | done |
+| `merge.prev_pane` | merge | Focus the Previous Pane | Shift+F6 | done |
+| `merge.toggle_panes` | merge | Show or Hide the Side Panels (Refs and Status) | F9 | done |
+| `merge.toggle_base` | merge | Show or Hide the Base Pane | Alt+D | done |
+| `merge.toggle_full_file` | merge | Toggle Full File Diff | Alt+F | done |
+| `merge.undo` | merge | Undo (Picks and Typing) | Ctrl+Z | done |
+| `merge.redo` | merge | Redo (Picks and Typing) | Ctrl+Y / Ctrl+Shift+Z | done |
+| `merge.widen_current` | merge | Widen the Current (A) Pane | Alt+Right | done |
+| `merge.widen_incoming` | merge | Widen the Incoming (B) Pane | Alt+Left | done |
+| `merge.reset_panes` | merge | Reset the Pane Sizes | Alt+0 | done |
+| `merge.save` | merge | Save without Marking Resolved | Alt+S | done |
+| `merge.save_resolve` | merge | Save and Mark Resolved | Ctrl+S | done |
 | `merge.ai_suggest` | merge | ✦ Suggest a Resolution (AI) | Alt+I | to do |
-| `merge.unpick` | merge | Unpick This Conflict (Back to Unresolved) | Alt+U | to do |
-| `merge.reset_all` | merge | Reset the Whole File to the Original Conflicts | Alt+R | to do |
-| `merge.focus_a` | merge | Focus the Current (A) Pane | Alt+1 | to do |
-| `merge.focus_b` | merge | Focus the Incoming (B) Pane | Alt+2 | to do |
-| `merge.focus_output` | merge | Focus the Output Pane | Alt+3 | to do |
-| `merge.focus_base` | merge | Focus the Base Pane | Alt+4 | to do |
-| `merge_sides.toggle_line` | merge_sides | Pick or Drop the Line | Space | to do |
-| `merge_sides.toggle_chunk` | merge_sides | Pick or Drop the Whole Chunk | Enter | to do |
-| `merge_sides.take_a` | merge_sides | Take Current (A) Only | a | to do |
-| `merge_sides.take_b` | merge_sides | Take Incoming (B) Only | b | to do |
-| `merge_sides.take_both` | merge_sides | Take Both, A Then B | c | to do |
-| `merge_sides.take_both_reversed` | merge_sides | Take Both, B Then A | Shift+C | to do |
-| `merge_sides.clear` | merge_sides | Take Nothing for This Conflict | x | to do |
-| `merge_sides.unpick` | merge_sides | Unpick This Conflict (Back to Unresolved) | u | to do |
-| `merge_sides.reset_all` | merge_sides | Reset the Whole File to the Original Conflicts | Shift+U | to do |
-| `merge_sides.swap_order` | merge_sides | Swap the Order of the Two Sides | s | to do |
-| `merge_sides.next_conflict` | merge_sides | Next Conflict | n | to do |
-| `merge_sides.prev_conflict` | merge_sides | Previous Conflict | Shift+N | to do |
-| `merge_sides.take_all_a` | merge_sides | Take All Current (A) | Shift+A | to do |
-| `merge_sides.take_all_b` | merge_sides | Take All Incoming (B) | Shift+B | to do |
-| `merge_sides.toggle_base` | merge_sides | Show or Hide the Base Pane | d | to do |
-| `merge_sides.scroll_left` | merge_sides | Scroll the Panes Left | Shift+Left / Shift+H | to do |
-| `merge_sides.scroll_right` | merge_sides | Scroll the Panes Right | Shift+Right / Shift+L | to do |
-| `merge_sides.toggle_full_file` | merge_sides | Toggle Full File Diff | f | to do |
-| `merge_sides.cycle_height` | merge_sides | Cycle the Output Height | z | to do |
-| `merge_card.take_a` | merge_card | Keep A (Current) as Is | a | to do |
-| `merge_card.take_b` | merge_card | Take B (Incoming) as Is | b | to do |
-| `merge_card.take_base` | merge_card | Take the Base (Common Ancestor) | o | to do |
-| `merge_card.keep` | merge_card | Keep the File That Is Left | k | to do |
-| `merge_card.delete` | merge_card | Accept the Deletion | Shift+D | to do |
-| `merge_card.external_tool` | merge_card | Open in the External Merge Tool | m | to do |
+| `merge.unpick` | merge | Unpick This Conflict (Back to Unresolved) | Alt+U | done |
+| `merge.reset_all` | merge | Reset the Whole File to the Original Conflicts | Alt+R | done |
+| `merge.focus_a` | merge | Focus the Current (A) Pane | Alt+1 | done |
+| `merge.focus_b` | merge | Focus the Incoming (B) Pane | Alt+2 | done |
+| `merge.focus_output` | merge | Focus the Output Pane | Alt+3 | done |
+| `merge.focus_base` | merge | Focus the Base Pane | Alt+4 | done |
+| `merge_sides.toggle_line` | merge_sides | Pick or Drop the Line | Space | done |
+| `merge_sides.toggle_chunk` | merge_sides | Pick or Drop the Whole Chunk | Enter | done |
+| `merge_sides.take_a` | merge_sides | Take Current (A) Only | a | done |
+| `merge_sides.take_b` | merge_sides | Take Incoming (B) Only | b | done |
+| `merge_sides.take_both` | merge_sides | Take Both, A Then B | c | done |
+| `merge_sides.take_both_reversed` | merge_sides | Take Both, B Then A | Shift+C | done |
+| `merge_sides.clear` | merge_sides | Take Nothing for This Conflict | x | done |
+| `merge_sides.unpick` | merge_sides | Unpick This Conflict (Back to Unresolved) | u | done |
+| `merge_sides.reset_all` | merge_sides | Reset the Whole File to the Original Conflicts | Shift+U | done |
+| `merge_sides.swap_order` | merge_sides | Swap the Order of the Two Sides | s | done |
+| `merge_sides.next_conflict` | merge_sides | Next Conflict | n | done |
+| `merge_sides.prev_conflict` | merge_sides | Previous Conflict | Shift+N | done |
+| `merge_sides.take_all_a` | merge_sides | Take All Current (A) | Shift+A | done |
+| `merge_sides.take_all_b` | merge_sides | Take All Incoming (B) | Shift+B | done |
+| `merge_sides.toggle_base` | merge_sides | Show or Hide the Base Pane | d | done |
+| `merge_sides.scroll_left` | merge_sides | Scroll the Panes Left | Shift+Left / Shift+H | done |
+| `merge_sides.scroll_right` | merge_sides | Scroll the Panes Right | Shift+Right / Shift+L | done |
+| `merge_sides.toggle_full_file` | merge_sides | Toggle Full File Diff | f | done |
+| `merge_sides.cycle_height` | merge_sides | Cycle the Output Height | z | done |
+| `merge_card.take_a` | merge_card | Keep A (Current) as Is | a | done |
+| `merge_card.take_b` | merge_card | Take B (Incoming) as Is | b | done |
+| `merge_card.take_base` | merge_card | Take the Base (Common Ancestor) | o | done |
+| `merge_card.keep` | merge_card | Keep the File That Is Left | k | done |
+| `merge_card.delete` | merge_card | Accept the Deletion | Shift+D | done |
+| `merge_card.external_tool` | merge_card | Open in the External Merge Tool | m | done |
 | `rebase.pick` | rebase | Pick | p | to do |
 | `rebase.reword` | rebase | Reword | r | to do |
 | `rebase.squash` | rebase | Squash | s | to do |
@@ -532,7 +532,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.file_menu_show_in_folder` | palette | Working Changes: Show Selected File in Folder |  | done |
 | `palette.file_menu_copy_path` | palette | Working Changes: Copy Selected File Path |  | done |
 | `palette.file_menu_create_patch` | palette | Working Changes: Create Patch from Selected File... |  | to do |
-| `palette.file_menu_edit_file` | palette | Working Changes: Edit Selected File |  | to do |
+| `palette.file_menu_edit_file` | palette | Working Changes: Edit Selected File |  | done |
 | `palette.file_menu_delete_file` | palette | Working Changes: Delete Selected File... |  | to do |
 | `palette.open_folder_menu` | palette | Working Changes: Open Selected Folder Menu |  | to do |
 | `palette.create_file` | palette | Working Changes: Create File |  | to do |
@@ -609,21 +609,21 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.auto_stash_start_over` | palette | Banner: Start Over... |  | to do |
 | `palette.reset_to_selected_commit_soft` | palette | Git: Reset Branch to Selected Commit (soft - keep index and working tree) |  | done |
 | `palette.reset_to_selected_commit_hard` | palette | Git: Reset Branch to Selected Commit (hard - discard everything)... |  | done |
-| `palette.resolve_conflict_with_ours` | palette | Git: Resolve Conflict Using Ours (this branch) |  | to do |
-| `palette.resolve_conflict_with_theirs` | palette | Git: Resolve Conflict Using Theirs (incoming) |  | to do |
-| `palette.resolve_conflict_with_base` | palette | Git: Resolve Conflict Using Base (common ancestor) |  | to do |
-| `palette.open_merge_editor` | palette | Conflicts: Open Merge Editor |  | to do |
-| `palette.merge_chunk_a` | palette | Merge: Take Chunk from A |  | to do |
-| `palette.merge_chunk_b` | palette | Merge: Take Chunk from B |  | to do |
-| `palette.merge_take_base` | palette | Merge: Take Base for This Conflict |  | to do |
-| `palette.merge_edit_in_output` | palette | Merge: Edit This Conflict in Output |  | to do |
-| `palette.merge_pane_left` | palette | Merge: Move to the Pane on the Left (Same Conflict) |  | to do |
-| `palette.merge_pane_right` | palette | Merge: Move to the Pane on the Right (Same Conflict) |  | to do |
-| `palette.merge_continue_from_disk` | palette | Merge: Continue from the File on Disk |  | to do |
-| `palette.merge_start_over` | palette | Merge: Start Over from the Merge |  | to do |
-| `palette.merge_unresolve` | palette | Merge: Unresolve and Reopen |  | to do |
-| `palette.merge_reload` | palette | Merge: Reload the File |  | to do |
-| `palette.merge_close` | palette | Merge: Close Merge Editor |  | to do |
+| `palette.resolve_conflict_with_ours` | palette | Git: Resolve Conflict Using Ours (this branch) |  | done |
+| `palette.resolve_conflict_with_theirs` | palette | Git: Resolve Conflict Using Theirs (incoming) |  | done |
+| `palette.resolve_conflict_with_base` | palette | Git: Resolve Conflict Using Base (common ancestor) |  | done |
+| `palette.open_merge_editor` | palette | Conflicts: Open Merge Editor |  | done |
+| `palette.merge_chunk_a` | palette | Merge: Take Chunk from A |  | done |
+| `palette.merge_chunk_b` | palette | Merge: Take Chunk from B |  | done |
+| `palette.merge_take_base` | palette | Merge: Take Base for This Conflict |  | done |
+| `palette.merge_edit_in_output` | palette | Merge: Edit This Conflict in Output |  | done |
+| `palette.merge_pane_left` | palette | Merge: Move to the Pane on the Left (Same Conflict) |  | done |
+| `palette.merge_pane_right` | palette | Merge: Move to the Pane on the Right (Same Conflict) |  | done |
+| `palette.merge_continue_from_disk` | palette | Merge: Continue from the File on Disk |  | done |
+| `palette.merge_start_over` | palette | Merge: Start Over from the Merge |  | done |
+| `palette.merge_unresolve` | palette | Merge: Unresolve and Reopen |  | done |
+| `palette.merge_reload` | palette | Merge: Reload the File |  | done |
+| `palette.merge_close` | palette | Merge: Close Merge Editor |  | done |
 | `palette.abort_operation` | palette | Git: Abort Merge, Cherry-Pick or Revert |  | done |
 | `palette.skip_operation` | palette | Git: Skip Cherry-Pick or Revert |  | done |
 | `palette.browse_repository` | palette | Repository: Browse for a Repository... |  | done |
@@ -861,9 +861,9 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.unstage_lines` | palette | Diff: Unstage Selected Lines | Enter | done |
 | `palette.discard_hunk` | palette | Diff: Discard Hunk Under Cursor... | x | done |
 | `palette.discard_lines` | palette | Diff: Discard Selected Lines... | X | done |
-| `palette.copy_selected_text` | palette | Copy: Selected Text (drag over the text first) | Ctrl+C | to do |
-| `palette.copy_line` | palette | Copy: Line Under the Cursor (or the selected lines) | y | to do |
-| `palette.copy_hunk` | palette | Diff: Copy Hunk Under the Cursor |  | to do |
+| `palette.copy_selected_text` | palette | Copy: Selected Text (drag over the text first) | Ctrl+C | done |
+| `palette.copy_line` | palette | Copy: Line Under the Cursor (or the selected lines) | y | done |
+| `palette.copy_hunk` | palette | Diff: Copy Hunk Under the Cursor |  | done |
 | `palette.diff_mode_inline` | palette | Diff: Layout Inline (+/- in one column) | m | done |
 | `palette.diff_mode_split` | palette | Diff: Layout Split (before and after) | m | done |
 | `palette.toggle_diff_hunks_only` | palette | Diff: Toggle Hunks Only (whole file / only the changes) | H | to do |
@@ -893,7 +893,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.commit_column_show_diff` | palette | View: Commit Column: Show the Changes of the File at the Selected Row |  | to do |
 | `palette.commit_column_show_file` | palette | View: Commit Column: Show the File as It Was at the Selected Row |  | to do |
 | `palette.commit_column_show_blame` | palette | View: Commit Column: Blame the File at the Selected Row |  | to do |
-| `palette.editor_toggle_follow_selection` | palette | Editor: Toggle Follow Selection |  | to do |
+| `palette.editor_toggle_follow_selection` | palette | Editor: Toggle Follow Selection |  | done |
 | `palette.image_edit_in` | palette | Image: Edit In... | O | to do |
 | `palette.image_edit_default` | palette | Image: Edit in Default Editor | o | to do |
 | `palette.open_with` | palette | File: Open With... | O | to do |
@@ -913,12 +913,12 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.blame` | palette | Diff: Blame |  | to do |
 | `palette.history` | palette | Diff: File History |  | to do |
 | `palette.file_view` | palette | Diff: File View |  | to do |
-| `palette.edit_in_working_directory` | palette | File: Edit in Working Directory | e | to do |
-| `palette.editor_menu_encoding` | palette | Editor: Change Encoding |  | to do |
-| `palette.editor_menu_reopen` | palette | Editor: Reopen with Encoding |  | to do |
-| `palette.editor_menu_convert` | palette | Editor: Convert to Encoding |  | to do |
-| `palette.editor_menu_line_endings` | palette | Editor: Convert Line Endings |  | to do |
-| `palette.editor_menu_indentation` | palette | Editor: Change Indentation |  | to do |
+| `palette.edit_in_working_directory` | palette | File: Edit in Working Directory | e | done |
+| `palette.editor_menu_encoding` | palette | Editor: Change Encoding |  | done |
+| `palette.editor_menu_reopen` | palette | Editor: Reopen with Encoding |  | done |
+| `palette.editor_menu_convert` | palette | Editor: Convert to Encoding |  | done |
+| `palette.editor_menu_line_endings` | palette | Editor: Convert Line Endings |  | done |
+| `palette.editor_menu_indentation` | palette | Editor: Change Indentation |  | done |
 | `palette.sequence_create_ai` | palette | Sequence: Create with AI... |  | to do |
 | `palette.search_settings` | palette | App: Search Settings... |  | to do |
 | `palette.keybindings` | palette | App: Keybindings... |  | done |

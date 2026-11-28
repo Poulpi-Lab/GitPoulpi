@@ -16,15 +16,19 @@
 //! | `staging`  | running the staging and commit ops on the working-changes pane and the diff |
 //! | `refs_ops` | the branch, tag and stash ops: which ids map to a `RefOp`, and running one |
 //! | `repo_ops` | the worktree, submodule, remote and LFS ops; `file_ops` the file menu's ops and the programs they start |
+//! | `merge_ops` | the merge conflict view's commands (every `MergeCmd`), resolving a file with one side |
+//! | `editor_ops` | the built-in editor's commands and the diff's copy commands |
 //! | `status`   | the one-line message shown in the status line |
 
 pub mod activity_ops;
 pub mod catalog;
 pub mod commit_ops;
 pub mod context;
+pub mod editor_ops;
 pub mod exec;
 pub mod file_ops;
 pub mod keys;
+pub mod merge_ops;
 pub mod ops;
 pub mod palette;
 pub mod picker;

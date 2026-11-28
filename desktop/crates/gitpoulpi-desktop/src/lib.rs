@@ -7,7 +7,7 @@
 //! |-----------|------|
 //! | `app`     | startup, the main window, chrome (title bar, tabs, toolbar, status line), palette, actions |
 //! | `daemon`  | the link to the session daemon (`gitpoulpi-link`): typed reads, the link host, Fetch/Pull/Push/Undo/Redo, the Log's page fetching (paging itself is `gitpoulpi_app::graph::LazyLog`) |
-//! | `panels`  | Refs sidebar, Log, right pane, diff view |
+//! | `panels`  | Refs sidebar, Log, right pane, diff view (syntax colours, text selection), the merge conflict view and the built-in text editor |
 //! | `dialogs` | question dialogs (a title, lines, numbered answers): the discard confirmation, the sensitive-files question |
 //! | `form_dialog` | small forms in a dialog (text fields, check boxes, a reason line when the entry is refused): the branch, tag, rename, stash and upstream forms |
 //! | `ref_menu` | the ref context menu: the terminal UI's rows and order for a branch, remote branch, tag or stash, and the view that shows them |

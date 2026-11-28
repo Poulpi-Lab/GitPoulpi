@@ -6,15 +6,7 @@ use gitpoulpi_i18n::msg::settings_screen as screen;
 
 /// `profile`, `profile-2`, `profile-3`, ... - the first candidate the
 /// predicate does not already claim.
-pub(super) fn unique_id(stem: &str, taken: impl Fn(String) -> bool) -> String {
-    if !taken(stem.to_string()) {
-        return stem.to_string();
-    }
-    (2..)
-        .map(|n| format!("{stem}-{n}"))
-        .find(|candidate| !taken(candidate.clone()))
-        .expect("the range is unbounded")
-}
+pub(super) use gitpoulpi_app::settings::lists::unique_id;
 
 impl PreferencesState {
     // ---------------------------------------------------------------
@@ -290,15 +282,10 @@ impl PreferencesState {
     pub(super) fn commit_choice(&mut self, target: &Target, next: usize) {
         match target.clone() {
             Target::Global("general.active_profile") => {
-                let id = if next == 0 {
-                    String::new()
-                } else {
-                    self.config
-                        .profiles
-                        .get(next - 1)
-                        .map(|p| p.id.clone())
-                        .unwrap_or_default()
-                };
+                let id = gitpoulpi_app::settings::lists::profiles::active_id_for_choice(
+                    &self.config.profiles,
+                    next,
+                );
                 self.profile_index = next.saturating_sub(1);
                 self.write_global("general.active_profile", &id);
             }
@@ -419,16 +406,12 @@ impl PreferencesState {
             (_, Target::RepoAuth(t)) => return self.ra_commit_text(t, draft),
             (_, Target::ImageEditor(t)) => return self.images_commit_text(t, draft),
             (_, Target::ProfileField(i, slot)) => {
-                let value = draft.trim().to_string();
-                if let Some(profile) = self.config.profiles.get_mut(i) {
-                    match slot {
-                        TextSlot::Id if value.is_empty() => {}
-                        TextSlot::Id => profile.id = value,
-                        TextSlot::Name => profile.name = value,
-                        TextSlot::AuthorName => profile.author_name = value,
-                        TextSlot::AuthorEmail => profile.author_email = value,
-                    }
-                }
+                gitpoulpi_app::settings::lists::profiles::set_slot(
+                    &mut self.config.profiles,
+                    i,
+                    slot,
+                    draft,
+                );
                 self.write_profiles();
             }
             _ => {}

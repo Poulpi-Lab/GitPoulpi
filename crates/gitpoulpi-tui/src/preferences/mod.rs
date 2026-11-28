@@ -44,7 +44,9 @@ use std::path::{Path, PathBuf};
 
 use crate::wide_edge::Clear;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEventKind};
-use gitpoulpi_config::{set_list_in_file, Config, ConfigPaths, Profile};
+#[cfg(test)]
+use gitpoulpi_config::Profile;
+use gitpoulpi_config::{set_list_in_file, Config, ConfigPaths};
 use gitpoulpi_core::domain::MergeFastForward;
 use gitpoulpi_secrets::{CredentialHelperTokens, TokenStore};
 use gitpoulpi_session::RepoState;
@@ -133,9 +135,11 @@ use crate::live_settings::{
 };
 
 use model::PrefSectionExt;
+#[cfg(test)]
+use model::TextSlot;
 use model::{
     Btn, ChipCell, Control, CtrlCell, Field, PrefAction, PrefFocus, PrefSection, QuantityUnit,
-    RepoField, Target, TextSlot,
+    RepoField, Target,
 };
 
 /// Seconds since the unix epoch, for the date previews. `0` if the clock

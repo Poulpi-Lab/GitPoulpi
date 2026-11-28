@@ -8,6 +8,7 @@
 //! own look, and the colours a swatch names.
 
 use super::*;
+use gitpoulpi_app::settings::lists::editors::EditorsPage;
 use gitpoulpi_app::settings::{self as shared, Action, Facts, PoolCtx, Swatch, UpdateFacts};
 use ratatui::style::Color;
 
@@ -118,6 +119,8 @@ impl From<shared::Row> for Field {
             Action::GenerateSshKey => PrefAction::GenerateSshKey,
             Action::InitializeLfs => PrefAction::InitializeLfs,
             Action::RepoPage(button) => PrefAction::RepoPage(button),
+            Action::Editor(EditorsPage::OpenIn, button) => PrefAction::OpenIn(button),
+            Action::Editor(EditorsPage::Images, button) => PrefAction::ImageEditor(button),
             Action::Host(name) => {
                 unreachable!("the terminal UI builds the `{name}` row itself")
             }
@@ -126,6 +129,9 @@ impl From<shared::Row> for Field {
             shared::Target::Global(key) => Target::Global(key),
             shared::Target::Repo(field) => Target::Repo(field),
             shared::Target::RepoPage(target) => Target::RepoPage(target),
+            shared::Target::Profile(i, slot) => Target::ProfileField(i, slot),
+            shared::Target::Editor(EditorsPage::OpenIn, field) => Target::OpenIn(field),
+            shared::Target::Editor(EditorsPage::Images, field) => Target::ImageEditor(field),
             shared::Target::Action(a) => Target::Action(action(a)),
             shared::Target::None => Target::None,
         };

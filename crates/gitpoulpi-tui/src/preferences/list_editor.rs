@@ -28,95 +28,13 @@ use crate::scrollbar::{self, Track, TrackPress};
 use crate::{display_width, th};
 use gitpoulpi_i18n::msg::list_editor as t;
 
-/// What a row's gutter says about its item.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub(crate) enum Mark {
-    #[default]
-    None,
-    /// The page's default entry.
-    Default,
-    /// The page's active entry.
-    Active,
-    /// The item is not usable; the reason replaces its `sub` text.
-    Problem(String),
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub(crate) struct ListItem {
-    pub(crate) label: String,
-    /// Dim text at the row's right edge.
-    pub(crate) sub: Option<String>,
-    pub(crate) mark: Mark,
-    /// Added in this session and never edited: removing it asks nothing.
-    pub(crate) pristine: bool,
-    /// The group header this item sits under (a header row is painted where
-    /// the group changes). Moves never cross groups. `None` everywhere = a
-    /// plain list.
-    pub(crate) group: Option<String>,
-    /// Always there: it cannot be removed (the Workflow page's "General").
-    pub(crate) fixed: bool,
-}
+pub(crate) use gitpoulpi_app::settings::lists::{AddKind, ListItem, ListOp, ListSpec, Mark};
 
 /// One painted row of the list: a group header or an item.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum DisplayRow {
     Header(String),
     Item(usize),
-}
-
-impl ListItem {
-    #[allow(dead_code)] // for the AI/Workflow lists (M4, M5)
-    pub(crate) fn new(label: impl Into<String>) -> Self {
-        Self {
-            label: label.into(),
-            ..Self::default()
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub(crate) enum AddKind {
-    /// `+ Add` adds one blank item.
-    #[default]
-    Plain,
-    /// `+ Add ▾` opens a dropdown of these presets; the pick's index goes in
-    /// [`ListOp::Add`].
-    Menu(Vec<String>),
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub(crate) struct ListSpec {
-    pub(crate) title: String,
-    pub(crate) items: Vec<ListItem>,
-    pub(crate) add: AddKind,
-    /// Offer the Duplicate button and key.
-    pub(crate) duplicate: bool,
-    /// Offer the up/down buttons, `Alt+Up`/`Alt+Down` and drag to reorder.
-    pub(crate) reorder: bool,
-    /// Remove is disabled at or below this many items.
-    pub(crate) min_len: usize,
-}
-
-/// What the page must do to its vector.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum ListOp {
-    /// The selection moved (already applied to the editor).
-    Select(usize),
-    /// Add an item: `None` for a plain add, else the menu index picked.
-    Add(Option<usize>),
-    Duplicate(usize),
-    /// Remove the item (confirmed already, or pristine).
-    Remove(usize),
-    /// Move the item at `from` so it ends up at `to`; the page calls
-    /// `select(to)` after applying it.
-    Move {
-        from: usize,
-        to: usize,
-    },
-    /// Enter, Right or a double click: focus the detail's first field.
-    FocusDetail,
-    /// Left: back to the page list.
-    Back,
 }
 
 /// What a key or mouse event did to the editor.

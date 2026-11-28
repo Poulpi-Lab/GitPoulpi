@@ -98,32 +98,15 @@ pub(super) enum Target {
     None,
 }
 
-/// The Open in page's rows that are not plain config keys.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum OpenInTarget {
-    Label,
-    Command,
-    /// The variable chips: append one to the command.
-    Chips,
-    /// "Can open a worktree" (a checkbox).
-    Worktree,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum OpenInButton {
-    Test,
-    Restore,
-}
+/// The Open in page's rows that are not plain config keys
+/// (`gitpoulpi_app::settings::lists::editors`).
+pub(super) use gitpoulpi_app::settings::lists::editors::{
+    EditorButton as OpenInButton, EditorField as OpenInTarget,
+};
 
 pub(super) use gitpoulpi_app::settings::repo::RepoField;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum TextSlot {
-    Id,
-    Name,
-    AuthorName,
-    AuthorEmail,
-}
+pub(super) use gitpoulpi_app::settings::lists::profiles::ProfileSlot as TextSlot;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum PrefAction {

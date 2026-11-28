@@ -4,6 +4,7 @@
 
 mod actions;
 pub mod check;
+mod form;
 pub mod rows;
 
 pub use actions::IntOp;

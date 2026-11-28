@@ -12,6 +12,7 @@ use crate::dialog_kit::{
 use crate::popup_list::ClickPair;
 use crate::reword_ui::RewordPart;
 use crate::theme::plain_button_style;
+use gitpoulpi_core::domain::LineOrigin;
 use std::cell::{Cell, RefCell};
 
 /// The clickable parts of the editor.

@@ -584,24 +584,7 @@ pub(crate) fn slugify(text: &str) -> String {
     out.chars().take(40).collect()
 }
 
-/// The loaded commit an `Oid` names, or `None` if it has scrolled out of
-/// the loaded page (or the log request failed).
-///
-/// Only the Copy rows need this: everything else sends the `Oid` to the
-/// daemon, which resolves it against the real repository. A copy has to
-/// read a field the client already holds, and "the client already holds
-/// it" stops being true at the edge of `LogLoadSettings`' window.
-pub(crate) fn loaded_commit(
-    log_result: &gitpoulpi_core::Result<gitpoulpi_core::domain::CommitGraph>,
-    commit: Oid,
-) -> Option<&gitpoulpi_core::domain::CommitNode> {
-    log_result
-        .as_ref()
-        .ok()?
-        .nodes
-        .iter()
-        .find(|n| n.id == commit)
-}
+pub(crate) use gitpoulpi_app::reword::loaded_commit;
 
 /// One row of the WIP row's own right-click context menu
 /// (`wip_context_menu`) - everything the Log's pinned "uncommitted
@@ -721,19 +704,8 @@ pub(crate) fn reword_form_for(
     refs: &gitpoulpi_core::Result<Vec<gitpoulpi_core::domain::Ref>>,
     commit: Oid,
 ) -> Result<RewordForm, String> {
-    let short = &commit.to_hex()[..SHORT_SHA_LEN];
-    let refs = refs.as_deref().unwrap_or(&[]);
-    let (Ok(graph), Some(node)) = (log_result.as_ref(), loaded_commit(log_result, commit)) else {
-        return Err(msg::not_loaded(short));
-    };
-    if on_current_branch(graph, refs, commit) == Some(false) {
-        return Err(msg::not_on_current_branch(short));
-    }
-    Ok(RewordForm::new(
-        commit,
-        &node.message,
-        pushed_upstream(graph, refs, commit),
-    ))
+    gitpoulpi_app::reword::reword_seed(log_result, refs, commit)
+        .map(|seed| RewordForm::new(seed.commit, &seed.message, seed.pushed_to))
 }
 
 /// The menu a right click on a property of the commit-detail pane opens:
@@ -780,106 +752,33 @@ pub(crate) fn amend_form_for(
     commit: Oid,
     scope: AmendScope,
 ) -> Result<RewordForm, String> {
-    let form = reword_form_for(log_result, refs, commit)?;
-    let short = &commit.to_hex()[..SHORT_SHA_LEN];
-    let node = loaded_commit(log_result, commit).ok_or_else(|| msg::not_loaded(short))?;
-    Ok(form.amend(scope, &node.author_name, &node.author_email, node.timestamp))
+    let seed = gitpoulpi_app::reword::amend_seed(log_result, refs, commit)?;
+    let reword = seed.reword;
+    Ok(
+        RewordForm::new(reword.commit, &reword.message, reword.pushed_to).amend(
+            scope,
+            &seed.author_name,
+            &seed.author_email,
+            seed.timestamp,
+        ),
+    )
 }
 
 /// Whether the split editor can open on `commit`, or why not: it has left
 /// the loaded page, it is a merge, or it is not on the checked-out branch
 /// (the backend would refuse, so the Log says so first).
-pub(crate) fn split_precheck(
-    log_result: &gitpoulpi_core::Result<gitpoulpi_core::domain::CommitGraph>,
-    refs: &gitpoulpi_core::Result<Vec<gitpoulpi_core::domain::Ref>>,
-    commit: Oid,
-) -> Result<(), String> {
-    let short = &commit.to_hex()[..SHORT_SHA_LEN];
-    let refs = refs.as_deref().unwrap_or(&[]);
-    let (Ok(graph), Some(node)) = (log_result.as_ref(), loaded_commit(log_result, commit)) else {
-        return Err(msg::not_loaded(short));
-    };
-    if node.parents.len() > 1 {
-        return Err(gitpoulpi_i18n::msg::split_ui::REFUSE_MERGE_COMMIT
-            .get()
-            .to_string());
-    }
-    if on_current_branch(graph, refs, commit) == Some(false) {
-        return Err(msg::split_not_on_current_branch(short));
-    }
-    Ok(())
-}
+pub(crate) use gitpoulpi_app::reword::split_precheck;
 
 /// The interactive-rebase popup for the range just after `commit` up to
-/// HEAD, built entirely from the loaded `CommitGraph` - no daemon round
-/// trip, same reason `reword_form_for` skips one.
-///
-/// Walks HEAD's *first-parent* chain only (the same line an interactive
-/// rebase is limited to: it refuses any merge in the range), refusing
-/// with a reason the moment that walk: hits a merge commit before
-/// reaching `commit`, runs off the edge of the loaded page, or reaches
-/// the root without ever finding `commit` (not an ancestor of HEAD --
-/// "rebase HEAD onto here" for a divergent commit isn't offered). Also
-/// refuses on a detached HEAD: there is no branch to rebase.
+/// HEAD, built entirely from the loaded `CommitGraph` (see
+/// `gitpoulpi_link::rebase_seed::rebase_seed`, which holds the walk and its
+/// refusals).
 pub(crate) fn rebase_form_for(
     log_result: &gitpoulpi_core::Result<gitpoulpi_core::domain::CommitGraph>,
     refs: &gitpoulpi_core::Result<Vec<gitpoulpi_core::domain::Ref>>,
     commit: Oid,
 ) -> Result<RebaseForm, String> {
-    use gitpoulpi_core::domain::RefKind;
-
-    let short = &commit.to_hex()[..SHORT_SHA_LEN];
-    let refs = refs.as_deref().unwrap_or(&[]);
-    let Ok(graph) = log_result.as_ref() else {
-        return Err(msg::not_loaded(short));
-    };
-    let head_branch = refs
-        .iter()
-        .find(|r| r.is_head && matches!(r.kind, RefKind::LocalBranch { .. }));
-    let Some(head_branch) = head_branch else {
-        return Err(msg::REBASE_DETACHED.get().into());
-    };
-    let branch_name = match &head_branch.kind {
-        RefKind::LocalBranch { name } => name.clone(),
-        _ => unreachable!("filtered to LocalBranch above"),
-    };
-
-    let by_id: std::collections::HashMap<Oid, &gitpoulpi_core::domain::CommitNode> =
-        graph.nodes.iter().map(|n| (n.id, n)).collect();
-
-    let mut chain: Vec<&gitpoulpi_core::domain::CommitNode> = Vec::new();
-    let mut cur = head_branch.target;
-    loop {
-        let Some(node) = by_id.get(&cur) else {
-            return Err(msg::HISTORY_SCROLLED_HEAD.get().into());
-        };
-        if node.parents.len() > 1 {
-            return Err(msg::MERGE_IN_WAY.get().into());
-        }
-        let found = node.id == commit;
-        chain.push(node);
-        if found {
-            break;
-        }
-        match node.parents.first() {
-            Some(parent) => cur = *parent,
-            None => {
-                return Err(msg::not_ancestor(short));
-            }
-        }
-    }
-
-    // The clicked commit is the base the rows are replayed onto, so it
-    // is the upstream itself (its parent would make the backend's range
-    // one commit longer than the plan and refuse every Start).
-    let upstream = Some(commit);
-    let rows: Vec<RebaseRow> = chain[..chain.len() - 1]
-        .iter()
-        .map(|n| RebaseRow::pick(n.id, &n.summary, &n.message))
-        .collect();
-    let mut form = RebaseForm::new(branch_name, upstream, None, rows);
-    form.onto_label = Some(short.to_string());
-    Ok(form)
+    gitpoulpi_link::rebase_seed::rebase_seed(log_result, refs, commit).map(RebaseForm::from_seed)
 }
 
 /// The interactive view for cherry-picking `selected` (newest first)

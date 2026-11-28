@@ -194,6 +194,14 @@ impl RebaseForm {
         }
     }
 
+    /// The popup a [`gitpoulpi_link::rebase_seed::RebaseSeed`] describes.
+    pub(crate) fn from_seed(seed: gitpoulpi_link::rebase_seed::RebaseSeed) -> Self {
+        let mut form = Self::new(seed.title, seed.upstream, seed.onto, seed.rows);
+        form.checkout = seed.checkout;
+        form.onto_label = seed.onto_label;
+        form
+    }
+
     /// The same view for a multi-commit cherry-pick onto HEAD: `head` is
     /// the branch (or `HEAD`) the commits will land on; `rows` newest
     /// first.

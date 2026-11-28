@@ -156,44 +156,7 @@ impl PreviewTab {
     }
 }
 
-/// How the plan on screen relates to the recipe.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum PlanState {
-    /// No preview yet.
-    None,
-    /// The plan is the recipe's.
-    Current,
-    /// The recipe changed since: Preview again before Apply.
-    OutOfDate,
-    /// The repository changed since (the daemon said so, or the run is gone).
-    Stale,
-}
-
-/// What the daemon is doing for this window.
-#[derive(Default)]
-pub(crate) enum Run {
-    #[default]
-    Idle,
-    Previewing {
-        reply: Reply<RewritePlan>,
-        since: Instant,
-        /// The daemon job, known from the first progress report.
-        job: Option<u64>,
-        progress: Option<RewriteProgress>,
-    },
-    Applying {
-        reply: Reply<RewriteOutcome>,
-        since: Instant,
-    },
-    /// An apply finished: the result panel replaces the preview.
-    Done(RewriteOutcome),
-}
-
-impl Run {
-    pub(crate) fn is_busy(&self) -> bool {
-        matches!(self, Run::Previewing { .. } | Run::Applying { .. })
-    }
-}
+pub(crate) use gitpoulpi_link::rewrite_model::{PlanState, Run};
 
 /// The three signature choices, in the order they are offered.
 pub(crate) const SIGNATURE_CHOICES: [(SignaturePolicy, M); 3] = [
@@ -209,24 +172,7 @@ pub(crate) const EXTRACT_CHOICES: [(ExtractMode, M); 3] = [
     (ExtractMode::Submodule, t::Q_EXTRACT_SUBMODULE),
 ];
 
-/// A question the run waits on. There is no default answer to any of them.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Question {
-    /// Signed commits change: strip, re-sign the signed ones, or re-sign all.
-    /// `count` is how many, when the daemon said.
-    Signatures { count: Option<u64>, cursor: usize },
-    /// How the subdirectory is extracted.
-    ExtractMode { cursor: usize },
-    /// The run moves refs that are already on a remote.
-    ConfirmPushed { prompt: String },
-    /// An external script (not sandboxed) that nobody trusted yet: trust it
-    /// (kept for its exact text) or not. No answer is preselected.
-    TrustScript {
-        hash: String,
-        then: script::AfterTrust,
-        cursor: Option<usize>,
-    },
-}
+pub(crate) use gitpoulpi_link::rewrite_model::Question;
 
 /// What the renderer draws for the open question.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -245,21 +191,7 @@ pub(crate) struct Choices {
     pub extract_mode: Option<ExtractMode>,
 }
 
-/// A line under the preview: information or a refusal.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Notice {
-    pub text: String,
-    pub error: bool,
-}
-
-/// A refusal that has more to say than a line: what is in the way, as a
-/// list, shown in the preview pane until something changes.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Refusal {
-    pub kind: RewriteRefusal,
-    /// The paths or names the daemon listed, one per line.
-    pub lines: Vec<String>,
-}
+pub(crate) use gitpoulpi_link::rewrite_model::{Notice, Refusal};
 
 /// What a key asks of the caller.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -273,13 +205,7 @@ pub(crate) enum RewriteKeyOutcome {
     FetchReview,
 }
 
-/// A saved recipe offered by Load.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct SavedRecipe {
-    pub name: String,
-    pub place: RecipePlace,
-    pub path: PathBuf,
-}
+pub(crate) use gitpoulpi_link::rewrite_model::SavedRecipe;
 
 /// A popup list over the workbench.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -302,26 +228,7 @@ pub(crate) enum Popup {
     Refs { cursor: usize },
 }
 
-/// Where recipes are saved.
-#[derive(Debug, Clone, Default)]
-pub(crate) struct RecipeStore {
-    pub repo_root: PathBuf,
-    /// The user's config dir (`None` when the OS gave none: only-for-me
-    /// saves are then refused).
-    pub config_dir: Option<PathBuf>,
-}
-
-impl RecipeStore {
-    fn dir(&self, place: RecipePlace) -> Option<PathBuf> {
-        match place {
-            RecipePlace::Shared => Some(gitpoulpi_session::shared_recipes_dir(&self.repo_root)),
-            RecipePlace::Mine => self
-                .config_dir
-                .as_deref()
-                .map(gitpoulpi_session::my_recipes_dir),
-        }
-    }
-}
+pub(crate) use gitpoulpi_link::rewrite_model::RecipeStore;
 
 /// The commits listed on the Commits tab, paged in from the daemon.
 #[derive(Default)]
@@ -631,20 +538,12 @@ impl RewriteView {
     /// The first reason Apply is not available, `None` when it is. The
     /// footer shows it while Apply is disabled.
     pub(crate) fn apply_blocker(&self) -> Option<String> {
-        if self.busy() {
-            return Some(t::B_BUSY.get().to_string());
-        }
-        if let Validation::Invalid { text, .. } = self.validation() {
-            return Some(text);
-        }
-        match (&self.plan, self.plan_state) {
-            (None, _) | (_, PlanState::None) => Some(t::B_PREVIEW_FIRST.get().to_string()),
-            (Some(_), PlanState::OutOfDate) => Some(t::B_PREVIEW_AGAIN.get().to_string()),
-            (Some(_), PlanState::Stale) => Some(t::B_STALE.get().to_string()),
-            (Some(plan), PlanState::Current) => {
-                (plan.counts.commits_changed == 0).then(|| t::B_NOTHING_CHANGES.get().to_string())
-            }
-        }
+        gitpoulpi_link::rewrite_model::apply_blocker(
+            self.busy(),
+            &self.validation(),
+            self.plan.as_ref(),
+            self.plan_state,
+        )
     }
 
     pub(crate) fn can_apply(&self) -> bool {
@@ -680,14 +579,7 @@ impl RewriteView {
 
     /// The recipe as it is written to disk: no secret, no answer of a run.
     fn saved_recipe(&self) -> Recipe {
-        let mut recipe = self.recipe.saved();
-        recipe.options.signatures = None;
-        for rule in &mut recipe.rules {
-            if let RuleKind::MovePaths(PathMove::ExtractSubdir { mode, .. }) = &mut rule.kind {
-                *mode = None;
-            }
-        }
-        recipe
+        gitpoulpi_link::rewrite_model::recipe_for_disk(&self.recipe)
     }
 
     // ------------------------------------------------------- recipe edits
@@ -1182,98 +1074,33 @@ impl RewriteView {
     /// What a refusal or failure does to the screen: a question, the stale
     /// marker, or a line with the reason.
     fn on_error(&mut self, error: &CoreError) {
-        use gitpoulpi_core::TypedError as T;
-        match error.typed() {
-            Some(T::RewriteRefused(RewriteRefusal::SignatureChoiceNeeded, detail)) => {
-                self.sign_check = None;
-                self.question = Some(Question::Signatures {
-                    count: leading_count(&detail),
-                    cursor: 0,
-                });
+        use gitpoulpi_link::rewrite_model::{classify_error, ErrorEffect};
+        match classify_error(error, self.secrets.result.is_some()) {
+            ErrorEffect::Ask(question) => {
+                if matches!(question, Question::Signatures { .. }) {
+                    self.sign_check = None;
+                }
+                self.question = Some(question);
             }
-            Some(T::RewriteRefused(RewriteRefusal::ExtractModeNeeded, _)) => {
-                self.question = Some(Question::ExtractMode { cursor: 0 });
-            }
-            Some(T::RewriteRefused(RewriteRefusal::ScriptNotTrusted, detail)) => {
-                self.ask_trust(detail, script::AfterTrust::Preview);
-            }
-            Some(T::RewriteRefused(RewriteRefusal::Stale, _)) => {
+            ErrorEffect::Stale(notice) => {
                 self.plan_state = PlanState::Stale;
-                self.notice = Some(Notice {
-                    text: t::B_STALE.get().to_string(),
-                    error: true,
-                });
+                self.notice = Some(notice);
             }
-            Some(T::RewriteRefused(
-                kind @ (RewriteRefusal::DirtyPathsTouched
-                | RewriteRefusal::CheckedOutElsewhere
-                | RewriteRefusal::LfsObjectsMissing
-                | RewriteRefusal::PartialClone
-                | RewriteRefusal::PathCollision),
-                detail,
-            )) => {
-                self.refusal = Some(Refusal {
-                    kind,
-                    lines: detail
-                        .lines()
-                        // The collision's first line only counts them.
-                        .skip(usize::from(kind == RewriteRefusal::PathCollision))
-                        .map(str::trim)
-                        .filter(|l| !l.is_empty())
-                        .map(str::to_string)
-                        .collect(),
-                });
-                self.notice = Some(Notice {
-                    text: crate::daemon_link::error_text::rewrite_refusal(kind)
-                        .get()
-                        .to_string(),
-                    error: true,
-                });
+            ErrorEffect::Refused { refusal, notice } => {
+                self.refusal = Some(refusal);
+                self.notice = Some(notice);
             }
-            Some(T::RewriteRefused(RewriteRefusal::ScriptFailed, detail)) => {
-                let (_, lines) = script::failure_lines(&detail);
-                self.refusal = Some(Refusal {
-                    kind: RewriteRefusal::ScriptFailed,
-                    lines,
-                });
-                self.notice = Some(Notice {
-                    text: crate::daemon_link::error_text::error_text(error),
-                    error: true,
-                });
-            }
-            Some(T::RewriteRefused(RewriteRefusal::InvalidRule, _))
-                if self.secrets.result.is_some() =>
-            {
+            ErrorEffect::SecretsScanStale(notice) => {
                 // A finding id the history no longer holds: the scan is old.
                 self.secrets.stale = true;
-                self.notice = Some(Notice {
-                    text: crate::daemon_link::error_text::error_text(error),
-                    error: true,
-                });
+                self.notice = Some(notice);
             }
-            Some(T::NeedsConfirmation(prompt)) => {
-                self.question = Some(Question::ConfirmPushed { prompt });
-            }
-            Some(T::RewriteRefused(RewriteRefusal::ProtectedRef, _)) => {
+            ErrorEffect::ProtectedRefused(notice) => {
                 // S23: when the host protects them, the how-to is the way out.
                 self.host.refused = true;
-                self.notice = Some(Notice {
-                    text: crate::daemon_link::error_text::error_text(error),
-                    error: true,
-                });
+                self.notice = Some(notice);
             }
-            Some(T::Canceled { .. }) => {
-                self.notice = Some(Notice {
-                    text: t::PREVIEW_CANCELED.get().to_string(),
-                    error: false,
-                });
-            }
-            _ => {
-                self.notice = Some(Notice {
-                    text: crate::daemon_link::error_text::error_text(error),
-                    error: true,
-                });
-            }
+            ErrorEffect::Notice(notice) => self.notice = Some(notice),
         }
     }
 
@@ -1282,59 +1109,16 @@ impl RewriteView {
     /// Writes the recipe to the shared or the user's recipes. A recipe needs
     /// a name; secret values and the answers of a run are not written.
     pub(crate) fn save(&mut self, place: RecipePlace) {
-        if self.recipe.name.trim().is_empty() {
-            self.notice = Some(Notice {
-                text: t::E_NAME_NEEDED.get().to_string(),
-                error: true,
-            });
-            return;
-        }
-        let Some(dir) = self.store.dir(place) else {
-            self.notice = Some(Notice {
-                text: t::E_NO_CONFIG_DIR.get().to_string(),
-                error: true,
-            });
-            return;
-        };
-        let holds_secrets = self.recipe.holds_secrets();
-        let text = match gitpoulpi_session::save_recipe(&dir, place, &self.saved_recipe()) {
-            Ok(path) => {
-                let shown = path.display();
-                if holds_secrets {
-                    t::saved_without_secrets(shown)
-                } else {
-                    match place {
-                        RecipePlace::Shared => t::saved_shared(shown),
-                        RecipePlace::Mine => t::saved_mine(shown),
-                    }
-                }
-            }
-            Err(error) => {
-                self.notice = Some(Notice {
-                    text: t::save_failed(error),
-                    error: true,
-                });
-                return;
-            }
-        };
-        self.notice = Some(Notice { text, error: false });
+        self.notice = Some(gitpoulpi_link::rewrite_model::save_recipe(
+            &self.store,
+            place,
+            &self.recipe,
+        ));
     }
 
     /// Every saved recipe: the repository's, then the user's.
     pub(crate) fn saved_recipes(&self) -> Vec<SavedRecipe> {
-        let mut out = Vec::new();
-        for place in [RecipePlace::Shared, RecipePlace::Mine] {
-            if let Some(dir) = self.store.dir(place) {
-                out.extend(gitpoulpi_session::list_recipes(&dir).into_iter().map(|e| {
-                    SavedRecipe {
-                        name: e.name,
-                        place,
-                        path: e.path,
-                    }
-                }));
-            }
-        }
-        out
+        gitpoulpi_link::rewrite_model::saved_recipes(&self.store)
     }
 
     /// Replaces the recipe with the saved one. A rule that needs secret
@@ -1916,9 +1700,4 @@ impl RewriteView {
         self.cancel();
         self.choices = Choices::default();
     }
-}
-
-/// The leading number of the daemon's "N signed commits would be rewritten".
-fn leading_count(detail: &str) -> Option<u64> {
-    detail.split_whitespace().next()?.parse().ok()
 }

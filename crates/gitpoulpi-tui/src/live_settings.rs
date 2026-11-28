@@ -646,7 +646,7 @@ pub(crate) use gitpoulpi_app::dates::DatePattern;
 // the interface language. Published by `install_date_patterns`.
 published!(DATE_ENGLISH: AtomicBool = AtomicBool::new(false));
 
-fn date_english() -> bool {
+pub(crate) fn date_english() -> bool {
     cell!(DATE_ENGLISH, |m: &AtomicBool| m.load(Ordering::Relaxed))
 }
 

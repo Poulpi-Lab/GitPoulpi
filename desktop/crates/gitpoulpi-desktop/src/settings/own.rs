@@ -303,9 +303,25 @@ impl SettingsView {
         }
     }
 
+    /// Presses button `j` of the row that writes `key` (the keyboard and the tests).
+    pub fn press_key(&mut self, key: &str, j: usize, window: &mut Window, cx: &mut Context<Self>) {
+        let action = self
+            .item_of(key)
+            .and_then(|(p, i)| self.item(p, i))
+            .and_then(|it| match &it.row.control {
+                Control::Buttons(b) => b.get(j).map(|b| b.action),
+                _ => None,
+            });
+        if let Some(action) = action {
+            self.press_action(action, window, cx);
+        }
+    }
+
     /// A button of a row: the one thing a press does, wherever the row is from.
     pub fn press_action(&mut self, action: Action, window: &mut Window, cx: &mut Context<Self>) {
-        self.press(action, window, cx);
+        if !self.press(action, window, cx) {
+            self.press_repo(action, window, cx);
+        }
     }
 
     /// A button of a row (`Restore`, `Test`...). `true` when it was one of this module's.

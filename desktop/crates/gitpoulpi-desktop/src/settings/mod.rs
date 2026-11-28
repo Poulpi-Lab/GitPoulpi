@@ -27,6 +27,8 @@ mod own;
 mod pick;
 mod render;
 mod render_list;
+mod repo_edit;
+pub mod repo_pages;
 pub mod values;
 mod view;
 

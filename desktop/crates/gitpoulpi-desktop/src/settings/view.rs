@@ -73,7 +73,10 @@ impl SettingsView {
                 _ => {}
             },
         )];
-        let extras = Extras::default();
+        let extras = Extras {
+            repo: super::active_root(cx).map(|root| super::repo_pages::RepoSnapshot::read(&root)),
+            ..Extras::default()
+        };
         let pages = model::pages_with(PrefsStore::get(cx), &extras);
         let first = page
             .filter(|p| pages.iter().any(|m| m.page == *p))
@@ -95,6 +98,7 @@ impl SettingsView {
             _subs: subs,
             input_subs: Vec::new(),
         };
+        this.ask_daemon(cx);
         this.reload(window, cx);
         this.selected = this.first_selectable(0);
         this
@@ -460,7 +464,10 @@ impl SettingsView {
         else {
             return;
         };
-        if let Some(result) = self.edit_own(&item, &edit, cx) {
+        if let Some(result) = self
+            .edit_own(&item, &edit, cx)
+            .or_else(|| self.edit_repo(&item, &edit, cx))
+        {
             self.finished(result, cx);
             return;
         }

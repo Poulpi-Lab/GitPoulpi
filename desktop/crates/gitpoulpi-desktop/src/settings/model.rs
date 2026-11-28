@@ -13,6 +13,7 @@ use gitpoulpi_i18n::msg::settings_ui;
 use std::collections::HashMap;
 
 use super::lists::{self, ListKind, ListPane};
+use super::repo_pages::{self, RepoSnapshot};
 use crate::prefs::PrefsStore;
 use crate::theme;
 
@@ -44,6 +45,8 @@ pub struct PageModel {
 #[derive(Debug, Clone, Default)]
 pub struct Extras {
     pub selected: HashMap<ListKind, usize>,
+    /// The repository of the active tab, for the repository pages.
+    pub repo: Option<RepoSnapshot>,
 }
 
 /// The key a row that is not a plain config key is known by: its target (and button), unique on a page.
@@ -128,6 +131,15 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
             items.extend(page_items(table, pool.clone(), store));
         }
         let mut items = tidy(items, ListKind::of(page).is_some());
+        let repo_rows = extras
+            .repo
+            .as_ref()
+            .and_then(|snap| repo_pages::rows(page, snap, common));
+        let repo_page = repo_rows.is_some();
+        items.extend(repo_rows.into_iter().flatten().map(own_item));
+        if page == Page::ConflictGlobal {
+            items.extend(shared::repo::conflict_global_rows(common).into_iter().map(own_item));
+        }
         let mut list = None;
         if let Some(kind) = ListKind::of(page) {
             let built = lists::build(
@@ -140,7 +152,7 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
             items.extend(built.detail.into_iter().map(own_item));
             list = Some((built.pane, at));
         }
-        if items.iter().any(Item::selectable) || page == Page::Keybindings || list.is_some() {
+        if items.iter().any(Item::selectable) || page == Page::Keybindings || list.is_some() || repo_page {
             out.push(PageModel { page, items, list });
         }
     }

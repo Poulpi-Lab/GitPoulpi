@@ -118,19 +118,12 @@ pub fn spawn(argv: &[String], cwd: Option<&Path>) -> Result<(), String> {
 }
 
 /// `template` split into words, then every `{name}` of `vars` replaced inside each word (so a path with
-/// spaces stays one argument).
+/// spaces stays one argument): the shared expansion, as one argv.
 pub fn expand_template(template: &str, vars: &[(&str, &str)]) -> Result<Vec<String>, String> {
-    let words = gitpoulpi_config::launch::split_argv(template)?;
-    if words.is_empty() {
-        return Err("the command is empty".into());
-    }
-    Ok(words
-        .into_iter()
-        .map(|w| {
-            vars.iter()
-                .fold(w, |w, (k, v)| w.replace(&format!("{{{k}}}"), v))
-        })
-        .collect())
+    let launch = gitpoulpi_link::external_tools::expand(template, vars)?;
+    let mut argv = vec![launch.program];
+    argv.extend(launch.args);
+    Ok(argv)
 }
 
 /// The user's choice of external programs, read from the common config (`general.external_editor`,

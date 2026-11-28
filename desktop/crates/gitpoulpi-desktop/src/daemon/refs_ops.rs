@@ -259,69 +259,13 @@ pub fn ff_plan(snap: &Snapshot, target: &RefTarget, to_current: bool) -> Plan {
 
 // -- delete -----------------------------------------------------------------------------------------
 
-/// What a Delete row acts on: the local branch and/or the remote one (`(remote, branch)`).
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct DeleteTargets {
-    pub local: Option<String>,
-    pub remote: Option<(String, String)>,
-}
+pub use gitpoulpi_app::ref_rules::DeleteTargets;
 
-fn remote_parts(snap: &Snapshot, display: &str) -> Option<(String, String)> {
-    snap.refs.iter().find_map(|r| match &r.kind {
-        RefKind::RemoteBranch { remote, name } if format!("{remote}/{name}") == display => {
-            Some((remote.clone(), name.clone()))
-        }
-        _ => None,
-    })
-}
-
-/// The branch's counterpart on the other side: for a local branch its upstream (when loaded) or a remote
-/// branch of the same name; for a remote branch the local branch tracking it, else one of the same name.
+/// The branch's counterpart on the other side (the shared rule): what a Delete row acts on.
 pub fn delete_targets(snap: &Snapshot, target: &RefTarget) -> DeleteTargets {
-    match target {
-        RefTarget::Local(name) => {
-            let upstream = snap.refs.iter().find_map(|r| match &r.kind {
-                RefKind::LocalBranch { name: n } if n == name => r.upstream.clone(),
-                _ => None,
-            });
-            let twin = upstream
-                .filter(|u| remote_parts(snap, u).is_some())
-                .or_else(|| {
-                    snap.refs.iter().find_map(|r| match &r.kind {
-                        RefKind::RemoteBranch { remote, name: n } if n == name && n != "HEAD" => {
-                            Some(format!("{remote}/{n}"))
-                        }
-                        _ => None,
-                    })
-                });
-            DeleteTargets {
-                local: Some(name.clone()),
-                remote: twin.and_then(|t| remote_parts(snap, &t)),
-            }
-        }
-        RefTarget::Remote(full) => {
-            let Some((_, branch)) = remote_parts(snap, full) else {
-                return DeleteTargets::default();
-            };
-            let local = snap
-                .refs
-                .iter()
-                .find_map(|r| match &r.kind {
-                    RefKind::LocalBranch { name } if r.upstream.as_deref() == Some(full) => {
-                        Some(name.clone())
-                    }
-                    _ => None,
-                })
-                .or_else(|| {
-                    snap.refs.iter().find_map(|r| match &r.kind {
-                        RefKind::LocalBranch { name } if *name == branch => Some(name.clone()),
-                        _ => None,
-                    })
-                });
-            DeleteTargets {
-                local,
-                remote: remote_parts(snap, full),
-            }
+    match target.kind() {
+        Some(kind) if kind != RefRowKind::Tag => {
+            gitpoulpi_app::ref_rules::delete_targets(&snap.refs, kind, &target.name())
         }
         _ => DeleteTargets::default(),
     }
@@ -329,8 +273,7 @@ pub fn delete_targets(snap: &Snapshot, target: &RefTarget) -> DeleteTargets {
 
 /// The refusal for deleting the checked-out branch.
 pub fn checked_out_refusal(snap: &Snapshot, branch: &str) -> Option<String> {
-    (snap.head().map(|h| h.0) == Some(branch))
-        .then(|| msg::menu_ref::cannot_delete_checked_out(branch))
+    gitpoulpi_app::ref_rules::checked_out_refusal(&snap.refs, branch)
 }
 
 fn confirm(title: String, confirm: String, action: Action, said: String) -> Plan {

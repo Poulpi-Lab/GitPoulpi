@@ -6,10 +6,6 @@
 use super::*;
 use crate::item_view::ItemTarget;
 
-/// How many issues the palette list offers (the sidebar is the place for
-/// more).
-const LIST_LIMIT: usize = 40;
-
 impl HostingUi {
     /// The ISSUES list is on a provider whose issues have a conversation to
     /// read here.
@@ -17,17 +13,7 @@ impl HostingUi {
         self.snapshot
             .as_ref()
             .and_then(|s| s.issues_target.as_ref())
-            .is_some_and(|t| crate::item_view::supports_issues(t.profile.kind))
-    }
-
-    /// The PULL REQUESTS list is on a host with no review view but with a
-    /// conversation to read (Azure DevOps, Bitbucket).
-    pub(super) fn conversation_prs(&self) -> bool {
-        !self.review_prs()
-            && self
-                .linked_snapshot()
-                .and_then(|s| s.kind)
-                .is_some_and(crate::item_view::supports_requests)
+            .is_some_and(|t| gitpoulpi_link::hosting_menu::issue_opens_conversation(t.profile.kind))
     }
 
     /// What the conversation of issue `number` opens on, from the list on
@@ -119,14 +105,13 @@ impl HostingUi {
             .snapshot
             .as_ref()
             .map(|s| {
-                s.issues
-                    .iter()
-                    .take(LIST_LIMIT)
-                    .map(|i| {
+                gitpoulpi_link::hosting_menu::issue_picker_rows(&s.issues)
+                    .into_iter()
+                    .map(|row| {
                         Entry::action(
-                            format!("{}  {}", i.iid_label, i.title),
+                            row.label,
                             HostingAction::Conversation {
-                                number: i.number,
+                                number: row.number,
                                 pr: false,
                             },
                         )

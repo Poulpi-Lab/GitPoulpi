@@ -11,18 +11,18 @@
 //! `OpenInTarget` / `OpenInButton` row kinds under its own `Target` /
 //! `PrefAction` variants.
 
-use super::list_editor::{AddKind, ListItem, ListOp, ListSpec, Mark};
+use super::list_editor::{ListOp, ListSpec};
 use super::*;
+use gitpoulpi_app::settings::lists::editors::{self as shared_editors, EditorEdit, EditorsPage};
 use gitpoulpi_config::image_editors::{self, Detected};
 use gitpoulpi_config::open_in::{OpenInEntry, Os};
-use gitpoulpi_config::set_image_editors_in_file;
 use gitpoulpi_i18n::msg::{
     settings_images as t, settings_open_in as open_in_t, settings_screen as screen,
 };
 use model::{OpenInButton, OpenInTarget};
 
 /// The variable chips under the Command row.
-pub(super) const IMAGE_VARIABLES: [&str; 4] = ["${file}", "${dir}", "${name}", "${repo}"];
+pub(super) use shared_editors::IMAGE_VARIABLES;
 
 /// The picture the Test button opens: a 4x4 RGBA PNG.
 const SAMPLE_PNG: &[u8] = &[
@@ -68,37 +68,13 @@ impl PreferencesState {
     }
 
     fn images_selected(&self, list: &[OpenInEntry]) -> Option<usize> {
-        (!list.is_empty()).then(|| self.image_index.min(list.len() - 1))
+        shared_editors::selected(list, self.image_index)
     }
 
     /// The Add preset options: a placeholder, then the presets of this OS,
     /// the detected ones first and marked. Entries already listed are left out.
     pub(super) fn images_preset_options(&self) -> Vec<(String, Option<OpenInEntry>)> {
-        let os = Os::current();
-        let placeholder = if self.images_detected().is_none() {
-            open_in_t::DETECTING.get()
-        } else {
-            open_in_t::PRESET_PLACEHOLDER.get()
-        };
-        let mut out = vec![(placeholder.to_string(), None)];
-        let mut seen = self.images_list();
-        let none = Detected::default();
-        let detected = self.images_detected().unwrap_or(&none);
-        for preset in image_editors::picker_order(os, detected) {
-            let entry = preset.entry();
-            if seen.contains(&entry) {
-                continue;
-            }
-            let mut text = String::new();
-            if detected.has(preset.id) {
-                text.push_str(open_in_t::GROUP_DETECTED.get());
-                text.push_str(": ");
-            }
-            text.push_str(&entry.label);
-            seen.push(entry.clone());
-            out.push((text, Some(entry)));
-        }
-        out
+        shared_editors::image_presets(self.images_list(), self.images_detected(), Os::current())
     }
 
     /// Images > General: the viewer, the default editor, Restore.
@@ -110,150 +86,52 @@ impl PreferencesState {
     /// build has `image-view`).
     pub(super) fn images_general_fields_for(&self, viewer: bool) -> Vec<Field> {
         let list = self.images_list();
-        let labels: Vec<String> = list.iter().map(|e| e.label.clone()).collect();
         let mut fields = self.picked(if viewer {
             pages::IMAGES
         } else {
             pages::IMAGES_EDITORS_ONLY
         });
-        if !list.is_empty() {
-            fields.push(
-                Field::global(
-                    open_in_t::DEFAULT_ENTRY.get(),
-                    "ui.image_editor_default",
-                    Control::Choice {
-                        options: labels.clone(),
-                        index: image_editors::default_index(
-                            &list,
-                            &self.config.ui.image_editor_default,
-                        ),
-                    },
-                )
-                .with_help(t::DEFAULT_ENTRY_HELP.get()),
-            );
-        }
-        fields.push(
-            Field::button(
-                open_in_t::RESTORE.get(),
-                PrefAction::ImageEditor(OpenInButton::Restore),
+        fields.extend(
+            shared_editors::general_rows(
+                EditorsPage::Images,
+                &list,
+                &self.config.ui.image_editor_default,
             )
-            .with_help(t::RESTORE_HELP.get()),
+            .into_iter()
+            .map(Field::from),
         );
         fields
     }
 
     /// Images > the list tab: the rows of the selected editor.
     pub(super) fn images_item_fields(&self) -> Vec<Field> {
-        let list = self.images_list();
-        let mut fields = Vec::new();
-        if let Some(sel) = self.images_selected(&list) {
-            let entry = &list[sel];
-            let editor = |label: &str, control: Control, which: OpenInTarget| {
-                Field::plain(label, control, Target::ImageEditor(which))
-            };
-            fields.push(Field::heading(&open_in_t::editing_entry(
-                sel + 1,
-                list.len(),
-            )));
-            fields.push(
-                editor(
-                    open_in_t::LABEL.get(),
-                    Control::Text(entry.label.clone()),
-                    OpenInTarget::Label,
-                )
-                .with_help(open_in_t::LABEL_HELP.get()),
-            );
-            fields.push(
-                editor(
-                    open_in_t::COMMAND.get(),
-                    Control::Text(entry.command.clone()),
-                    OpenInTarget::Command,
-                )
-                .with_help(t::COMMAND_HELP.get()),
-            );
-            fields.push(editor(
-                open_in_t::INSERT_VARIABLE.get(),
-                Control::Chips(IMAGE_VARIABLES.iter().map(|v| v.to_string()).collect()),
-                OpenInTarget::Chips,
-            ));
-            fields.push(
-                Field::button(t::TEST.get(), PrefAction::ImageEditor(OpenInButton::Test))
-                    .with_help(t::TEST_HELP.get()),
-            );
-        } else {
-            fields.push(Field::heading(open_in_t::HEADING_NO_ENTRIES.get()));
-        }
-        fields
+        shared_editors::item_rows(EditorsPage::Images, &self.images_list(), self.image_index)
+            .into_iter()
+            .map(Field::from)
+            .collect()
     }
 
     /// The master list: one row per editor, the default one starred.
     pub(super) fn images_list_spec(&self) -> ListSpec {
-        let list = self.images_list();
-        let default = image_editors::default_index(&list, &self.config.ui.image_editor_default);
-        let items = list
-            .iter()
-            .enumerate()
-            .map(|(i, e)| ListItem {
-                label: e.label.clone(),
-                sub: None,
-                mark: if i == default {
-                    Mark::Default
-                } else {
-                    Mark::None
-                },
-                pristine: e.label == open_in_t::NEW_ENTRY_LABEL.get() && e.command.is_empty(),
-                ..ListItem::default()
-            })
-            .collect();
-        let mut menu: Vec<String> = self
-            .images_preset_options()
-            .into_iter()
-            .skip(1)
-            .map(|(label, _)| label)
-            .collect();
-        menu.push(open_in_t::ADD_CUSTOM.get().to_string());
-        ListSpec {
-            title: t::LIST_TITLE.get().to_string(),
-            items,
-            add: AddKind::Menu(menu),
-            reorder: true,
-            ..ListSpec::default()
-        }
+        shared_editors::list_spec(
+            EditorsPage::Images,
+            &self.images_list(),
+            &self.config.ui.image_editor_default,
+            &self.images_preset_options(),
+        )
     }
 
     /// Applies one list gesture to the editors.
     pub(super) fn images_op(&mut self, op: ListOp) {
-        let mut list = self.images_list();
-        let len = list.len();
-        match op {
-            ListOp::Add(Some(pick)) => {
-                let presets = self.images_preset_options();
-                match presets.into_iter().skip(1).nth(pick).and_then(|(_, e)| e) {
-                    Some(entry) => self.images_add(entry),
-                    None => {
-                        self.images_add(OpenInEntry::new(open_in_t::NEW_ENTRY_LABEL.get(), ""));
-                        self.focus_detail_target(|t| {
-                            matches!(t, Target::ImageEditor(OpenInTarget::Command))
-                        });
-                    }
-                }
-            }
-            ListOp::Remove(i) if i < len => {
-                let removed = list.remove(i);
-                self.image_index = i.min(len.saturating_sub(2));
-                self.images_apply(list);
-                if self.config.ui.image_editor_default == removed.label {
-                    self.write_global("ui.image_editor_default", "");
-                }
-                self.field = self.first_selectable();
-            }
-            ListOp::Move { from, to } if from < len && to < len => {
-                let item = list.remove(from);
-                list.insert(to, item);
-                self.image_index = to;
-                self.images_apply(list);
-            }
-            _ => {}
+        let presets = self.images_preset_options();
+        let edit = shared_editors::apply_op(
+            self.images_list(),
+            &self.config.ui.image_editor_default,
+            &presets,
+            &op,
+        );
+        if let Some(edit) = edit {
+            self.images_commit_edit(edit);
         }
     }
 
@@ -266,98 +144,66 @@ impl PreferencesState {
             self.message = Some(screen::NO_CONFIG_DIR.get().into());
             return;
         };
-        match set_image_editors_in_file(&path, self.config.ui.image_editors.as_deref()) {
+        match EditorsPage::Images.write_array(&path, self.config.ui.image_editors.as_deref()) {
             Ok(()) => self.message = Some(t::SAVED.get().into()),
             Err(err) => self.message = Some(format!("ui.image_editors: {err}")),
         }
         crate::image_editor::install(&self.config.ui);
     }
 
-    fn images_apply(&mut self, list: Vec<OpenInEntry>) {
-        self.config.ui.image_editors = Some(list);
-        self.write_image_editors();
-    }
-
-    fn images_unique_label(list: &[OpenInEntry], base: &str) -> String {
-        let taken = |c: &str| list.iter().any(|e| e.label == c);
-        if !taken(base) {
-            return base.to_string();
+    /// Writes what an edit changed: the whole array, then the default.
+    fn images_commit_edit(&mut self, edit: EditorEdit) {
+        if let Some(selected) = edit.selected {
+            self.image_index = selected;
         }
-        (2..)
-            .map(|n| format!("{base} ({n})"))
-            .find(|c| !taken(c))
-            .expect("the range is unbounded")
-    }
-
-    /// Appends `entry` (its label made unique) and selects it.
-    pub(super) fn images_add(&mut self, mut entry: OpenInEntry) {
-        let mut list = self.images_list();
-        entry.label = Self::images_unique_label(&list, &entry.label);
-        list.push(entry);
-        self.image_index = list.len() - 1;
-        self.images_apply(list);
+        self.config.ui.image_editors = Some(edit.list);
+        self.write_image_editors();
+        if let Some(default) = edit.default {
+            self.write_global("ui.image_editor_default", &default);
+        }
+        if edit.reset_field {
+            self.field = self.first_selectable();
+        }
+        if edit.focus_command {
+            self.focus_detail_target(|t| matches!(t, Target::ImageEditor(OpenInTarget::Command)));
+        }
     }
 
     /// Commits a typed Label or Command. `false`: refused (the message says
     /// why, the field keeps its text).
     pub(super) fn images_commit_text(&mut self, target: OpenInTarget, draft: &str) -> bool {
-        let mut list = self.images_list();
-        let Some(sel) = self.images_selected(&list) else {
-            return true;
-        };
-        let value = draft.trim();
-        match target {
-            OpenInTarget::Label => {
-                if value.is_empty() {
-                    self.message = Some(open_in_t::LABEL_EMPTY.get().into());
-                    return false;
+        match shared_editors::commit_text(
+            EditorsPage::Images,
+            self.images_list(),
+            self.image_index,
+            &self.config.ui.image_editor_default,
+            target,
+            draft,
+        ) {
+            Ok(edit) => {
+                if let Some(edit) = edit {
+                    self.images_commit_edit(edit);
                 }
-                if list
-                    .iter()
-                    .enumerate()
-                    .any(|(i, e)| i != sel && e.label == value)
-                {
-                    self.message = Some(open_in_t::label_taken(value));
-                    return false;
-                }
-                if list[sel].label == value {
-                    return true;
-                }
-                let old = std::mem::replace(&mut list[sel].label, value.to_string());
-                self.images_apply(list);
-                if self.config.ui.image_editor_default == old {
-                    self.write_global("ui.image_editor_default", value);
-                }
+                true
             }
-            OpenInTarget::Command => {
-                if let Err(err) = image_editors::validate(value) {
-                    self.message = Some(open_in_t::command_invalid(err));
-                    return false;
-                }
-                if list[sel].command == value {
-                    return true;
-                }
-                list[sel].command = value.to_string();
-                self.images_apply(list);
+            Err(message) => {
+                self.message = Some(message);
+                false
             }
-            _ => {}
         }
-        true
     }
 
     /// A variable chip: appended to the selected editor's command.
     pub(super) fn images_insert_variable(&mut self, chip: usize) {
-        let mut list = self.images_list();
-        let (Some(sel), Some(var)) = (self.images_selected(&list), IMAGE_VARIABLES.get(chip))
-        else {
-            return;
-        };
-        let command = &mut list[sel].command;
-        if !command.is_empty() && !command.ends_with(' ') {
-            command.push(' ');
+        let edit = shared_editors::insert_variable(
+            EditorsPage::Images,
+            self.images_list(),
+            self.image_index,
+            chip,
+        );
+        if let Some(edit) = edit {
+            self.images_commit_edit(edit);
         }
-        command.push_str(var);
-        self.images_apply(list);
     }
 
     pub(super) fn images_button(&mut self, button: OpenInButton) {

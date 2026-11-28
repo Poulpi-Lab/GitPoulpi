@@ -2,21 +2,30 @@
 //! sidebar's PULL REQUESTS list - the row menu entry, Enter on a row, and
 //! the palette's `Review Pull Request...` (which lists the requests to
 //! choose from, the same menu shape as `Open Issue...`). GitHub and GitLab
-//! only (`review_view::supports`).
+//! only (`hosting_menu::supports_review`).
 
 use super::*;
-use crate::review_view::{self, ReviewTarget};
-
-/// How many requests the palette list offers (the sidebar is the place for
-/// more).
-const LIST_LIMIT: usize = 40;
+use crate::review_view::ReviewTarget;
+use gitpoulpi_link::hosting_menu::{self, PullOpening};
 
 impl HostingUi {
-    /// The pull request list is on a provider the review view supports.
-    pub(super) fn review_prs(&self) -> bool {
-        self.linked_snapshot()
-            .and_then(|s| s.kind)
-            .is_some_and(review_view::supports)
+    /// What opening a request of the list on screen does (the rules are
+    /// `gitpoulpi_link::hosting_menu`'s).
+    pub(super) fn pull_opening(&self) -> PullOpening {
+        hosting_menu::pull_opening(self.linked_snapshot().and_then(|s| s.kind))
+    }
+
+    /// The action Enter, and the row menu's first row, run on `pr`: the
+    /// review, else the conversation, else the page.
+    pub(super) fn pull_action(&self, pr: &gitpoulpi_hosting::PullRequestSummary) -> HostingAction {
+        match self.pull_opening() {
+            PullOpening::Review => HostingAction::Review { number: pr.number },
+            PullOpening::Conversation => HostingAction::Conversation {
+                number: pr.number,
+                pr: true,
+            },
+            PullOpening::Page => HostingAction::OpenUrl(pr.web_url.clone()),
+        }
     }
 
     /// What the review of request `number` opens on, from the list on
@@ -29,7 +38,7 @@ impl HostingUi {
             let profile = snap.profile_id.clone()?;
             let all = (self.integrations)();
             let integration = all.iter().find(|i| i.id == profile)?.clone();
-            review_view::supports(integration.kind).then_some(())?;
+            hosting_menu::supports_review(integration.kind).then_some(())?;
             let remote = match snap.remote.as_str() {
                 "" => "origin".to_string(),
                 r => r.to_string(),
@@ -77,14 +86,10 @@ impl HostingUi {
         let entries: Vec<Entry<HostingAction>> = self
             .linked_snapshot()
             .map(|snap| {
-                snap.prs
-                    .iter()
-                    .take(LIST_LIMIT)
-                    .map(|pr| {
-                        Entry::action(
-                            format!("{}  {}", pr.iid_label, pr.title),
-                            HostingAction::Review { number: pr.number },
-                        )
+                hosting_menu::request_picker_rows(&snap.prs)
+                    .into_iter()
+                    .map(|row| {
+                        Entry::action(row.label, HostingAction::Review { number: row.number })
                     })
                     .collect()
             })

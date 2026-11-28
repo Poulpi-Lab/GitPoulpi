@@ -20,11 +20,11 @@ use std::sync::{mpsc, Arc};
 use std::time::Instant;
 
 use gitpoulpi_core::domain::Oid;
-use gitpoulpi_hosting::{DiffSide, PendingComment, ReviewEvent};
+use gitpoulpi_hosting::{PendingComment, ReviewEvent};
 use gitpoulpi_i18n::msg::review_ai as msg;
-use gitpoulpi_session::{AiDraft, AiItem, AiPlace};
+use gitpoulpi_session::AiDraft;
 
-use super::model::{Item, Place, Sev};
+use super::model::{accepted, item_from_session, item_to_session, Item};
 use super::popups::ComposeFor;
 use super::{ReviewEffect, ReviewView, SPIN_AFTER};
 
@@ -594,21 +594,11 @@ impl ReviewView {
 
     /// The pending comment an accepted `item` becomes.
     fn comment_of(&self, item: &Item, text: Option<&str>) -> Option<PendingComment> {
-        let place = item.place?;
         let previous_path = self
             .host
             .as_ref()
-            .and_then(|h| h.files.iter().find(|f| f.path == item.path))
-            .and_then(|f| f.previous_path.clone());
-        Some(PendingComment {
-            path: item.path.clone(),
-            previous_path,
-            line: place.line,
-            side: place.side,
-            start_line: place.start_line.filter(|_| self.can_range()),
-            other_line: place.other_line,
-            body: format!("{}{}", item.prefix, text.unwrap_or(&item.body).trim()),
-        })
+            .and_then(|h| h.previous_path_of(&item.path));
+        accepted(item, previous_path, self.can_range(), text)
     }
 
     pub(super) fn dismiss_suggestion(&mut self, index: usize) {
@@ -699,53 +689,5 @@ impl ReviewView {
                 format!("{} \u{2726} {}", self.spinner(), super::msg::FETCHING.get())
             }
         })
-    }
-}
-
-fn side_key(side: DiffSide) -> String {
-    side.as_str().to_string()
-}
-
-fn item_to_session(i: &Item) -> AiItem {
-    AiItem {
-        path: i.path.clone(),
-        line: i.line,
-        severity: match i.severity {
-            Sev::Info => "info",
-            Sev::Warning => "warning",
-            Sev::Issue => "issue",
-        }
-        .to_string(),
-        body: i.body.clone(),
-        anchored: i.anchored,
-        place: i.place.map(|p| AiPlace {
-            side: side_key(p.side),
-            line: p.line,
-            other_line: p.other_line,
-            start_line: p.start_line,
-        }),
-        prefix: i.prefix.clone(),
-    }
-}
-
-fn item_from_session(i: &AiItem) -> Item {
-    Item {
-        id: 0,
-        path: i.path.clone(),
-        line: i.line,
-        severity: match i.severity.as_str() {
-            "issue" => Sev::Issue,
-            "warning" => Sev::Warning,
-            _ => Sev::Info,
-        },
-        body: i.body.clone(),
-        anchored: i.anchored,
-        place: i.place.as_ref().map(|p| Place {
-            side: DiffSide::parse(&p.side).unwrap_or_default(),
-            line: p.line,
-            other_line: p.other_line,
-            start_line: p.start_line,
-        }),
-        prefix: i.prefix.clone(),
     }
 }

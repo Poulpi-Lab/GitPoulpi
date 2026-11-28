@@ -92,7 +92,7 @@ impl RemoteReviews {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::DraftComment;
+    use crate::{DraftComment, DraftSide};
 
     fn draft() -> ReviewDraft {
         ReviewDraft {
@@ -100,7 +100,7 @@ mod tests {
                 path: "src/a.rs".into(),
                 previous_path: None,
                 line: 4,
-                side: "new".into(),
+                side: DraftSide::New,
                 start_line: None,
                 other_line: None,
                 body: "why?".into(),

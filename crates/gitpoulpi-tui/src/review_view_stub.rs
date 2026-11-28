@@ -1,7 +1,7 @@
 //! The in-app code review in a build without the `review` feature (or
 //! without a hosting provider): the surface `repo_dialogs` and `hosting_ui`
 //! name, with nothing behind it. `ReviewTarget` and `ReviewView` have no
-//! value, so the compiler proves no review can ever open. `supports` says no
+//! value, so the compiler proves no review can ever open. The link's `supports_review` says no
 //! for every provider, which is what already hides the row menu entry and the
 //! Enter-on-a-row review for a provider without the view.
 #![allow(dead_code)]
@@ -15,11 +15,6 @@ use ratatui::layout::Rect;
 use crate::daemon_link::Requester;
 use crate::hosting_task::ClientFactory;
 use crate::review_cmd::{ReviewAvail, ReviewCmd};
-
-/// Whether the review view exists for this provider: not in this build.
-pub(crate) fn supports(_kind: gitpoulpi_config::IntegrationKind) -> bool {
-    false
-}
 
 /// No marker is ever written in this build.
 pub(crate) fn repo_mark(_root: &std::path::Path) -> Option<gitpoulpi_session::ReviewResume> {

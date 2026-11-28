@@ -53,7 +53,7 @@ use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
 
 use gitpoulpi_core::domain::{FileDiff, Oid};
-use gitpoulpi_hosting::{DiffSide, PendingComment, ReviewEvent, ReviewSubmission, ReviewThread};
+use gitpoulpi_hosting::{PendingComment, ReviewEvent, ReviewSubmission, ReviewThread};
 use gitpoulpi_i18n::msg::review_view as msg;
 use ratatui::layout::Rect;
 
@@ -65,6 +65,7 @@ use crate::meta_picker::{MetaEdit, MetaEditOutcome, MetaField, MetaTarget};
 use crate::review_cmd::{ReviewAvail, Tab};
 use load::{Call, Done};
 pub(crate) use model::ReviewTarget;
+use model::{draft_of, pending_in, pending_of};
 use model::{DraftStore, Focus, GitData, HostData, ReviewTargetExt as _};
 use pane::DiffPane;
 use popups::{ComposeBox, Confirm, FinishDialog};
@@ -79,11 +80,6 @@ struct BarSlots {
 
 /// A request in flight for longer than this shows a spinner (maintainer rule 9).
 const SPIN_AFTER: Duration = Duration::from_millis(150);
-
-/// Whether the review view exists for this provider.
-pub(crate) fn supports(kind: gitpoulpi_config::IntegrationKind) -> bool {
-    crate::meta_picker::supports(kind) || kind.family() == gitpoulpi_config::ApiFamily::Gerrit
-}
 
 /// What the owner of the view has to do after it handled something.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -489,29 +485,14 @@ impl ReviewView {
 
     /// `(index, thread)` of the threads on the current file.
     fn threads_of(&self, path: &str) -> Vec<(usize, &ReviewThread)> {
-        let previous = self
-            .host
-            .as_ref()
-            .and_then(|h| h.files.iter().find(|f| f.path == path))
-            .and_then(|f| f.previous_path.clone());
         self.host
             .as_ref()
-            .map(|h| {
-                h.threads
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, t)| t.path == path || Some(&t.path) == previous.as_ref())
-                    .collect()
-            })
+            .map(|h| h.threads_of(path))
             .unwrap_or_default()
     }
 
     fn pending_of(&self, path: &str) -> Vec<(usize, &PendingComment)> {
-        self.pending
-            .iter()
-            .enumerate()
-            .filter(|(_, c)| c.path == path)
-            .collect()
+        pending_in(&self.pending, path)
     }
 
     /// Open threads (not resolved, not outdated) on `path`.
@@ -1124,29 +1105,5 @@ impl ReviewView {
             has_draft: self.has_draft(),
             can_return: self.ov_return.is_some() && self.tab == Tab::Files,
         }
-    }
-}
-
-fn pending_of(c: &gitpoulpi_session::DraftComment) -> PendingComment {
-    PendingComment {
-        path: c.path.clone(),
-        previous_path: c.previous_path.clone(),
-        line: c.line,
-        side: DiffSide::parse(&c.side).unwrap_or_default(),
-        start_line: c.start_line,
-        other_line: c.other_line,
-        body: c.body.clone(),
-    }
-}
-
-fn draft_of(c: &PendingComment) -> gitpoulpi_session::DraftComment {
-    gitpoulpi_session::DraftComment {
-        path: c.path.clone(),
-        previous_path: c.previous_path.clone(),
-        line: c.line,
-        side: c.side.as_str().to_string(),
-        start_line: c.start_line,
-        other_line: c.other_line,
-        body: c.body.clone(),
     }
 }

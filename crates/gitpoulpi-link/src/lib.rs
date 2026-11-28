@@ -98,6 +98,8 @@ pub mod folder_listing;
 pub mod friendly;
 pub mod history_model;
 #[cfg(feature = "hosting")]
+pub mod hosting_menu;
+#[cfg(feature = "hosting")]
 pub mod hosting_rows;
 #[cfg(feature = "hosting")]
 pub mod hosting_task;
@@ -119,6 +121,8 @@ pub mod rename_pairs;
 pub mod repo_probe;
 pub mod repo_remotes;
 pub mod repo_state_path;
+#[cfg(all(feature = "review", feature = "hosting"))]
+pub mod review_load;
 #[cfg(all(feature = "review", feature = "hosting"))]
 pub mod review_model;
 pub mod rewrite_rules;

@@ -13,10 +13,9 @@
 //! rows right of it. Narrow body (< 72 columns): the list on top, the detail
 //! below; only the detail scrolls.
 
-use super::list_editor::{ListEvent, ListItem, ListOp, ListSpec, Mark};
-use super::persist::unique_id;
+use super::list_editor::{ListEvent, ListOp, ListSpec};
 use super::*;
-use gitpoulpi_i18n::msg::settings_profiles as profiles;
+use gitpoulpi_app::settings::lists::profiles as profile_rows;
 
 /// Below this body width the list stacks above the detail.
 const NARROW: u16 = 72;
@@ -26,38 +25,7 @@ impl PreferencesState {
     fn list_spec(&self) -> ListSpec {
         match self.current_section() {
             PrefSection::Profiles => {
-                let items = self
-                    .config
-                    .profiles
-                    .iter()
-                    .map(|p| {
-                        let mark = if p.author_email.trim().is_empty() {
-                            Mark::Problem(profiles::NO_EMAIL.get().to_string())
-                        } else if p.id == self.config.general.active_profile {
-                            Mark::Active
-                        } else {
-                            Mark::None
-                        };
-                        ListItem {
-                            label: if p.name.trim().is_empty() {
-                                p.id.clone()
-                            } else {
-                                p.name.clone()
-                            },
-                            sub: Some(p.author_email.clone()).filter(|e| !e.is_empty()),
-                            mark,
-                            pristine: self.is_pristine_profile(p),
-                            ..ListItem::default()
-                        }
-                    })
-                    .collect();
-                ListSpec {
-                    title: profiles::LIST_TITLE.get().to_string(),
-                    items,
-                    duplicate: true,
-                    reorder: true,
-                    ..ListSpec::default()
-                }
+                profile_rows::list_spec(&self.config.profiles, &self.config.general.active_profile)
             }
             PrefSection::Workflow => self.wf_list_spec(),
             PrefSection::Ai => self.ai_list_spec(),
@@ -66,13 +34,6 @@ impl PreferencesState {
             PrefSection::Sequences => self.seq_list_spec(),
             _ => ListSpec::default(),
         }
-    }
-
-    /// A profile exactly as "Add" made it: removing it asks nothing.
-    fn is_pristine_profile(&self, p: &Profile) -> bool {
-        p.name == profiles::NEW_PROFILE_NAME.get()
-            && p.author_name.is_empty()
-            && p.author_email.is_empty()
     }
 
     /// The selected item of the current page's list.
@@ -206,45 +167,18 @@ impl PreferencesState {
     }
 
     fn profile_op(&mut self, op: ListOp) {
-        let len = self.config.profiles.len();
-        match op {
-            ListOp::Add(_) => {
-                let id = unique_id("profile", |candidate| {
-                    self.config.profiles.iter().any(|p| p.id == candidate)
-                });
-                self.config
-                    .profiles
-                    .push(Profile::new(id, profiles::NEW_PROFILE_NAME.get()));
-                self.profile_index = len;
-            }
-            ListOp::Duplicate(i) if i < len => {
-                let mut copy = self.config.profiles[i].clone();
-                let stem = copy.id.clone();
-                copy.id = unique_id(&stem, |candidate| {
-                    self.config.profiles.iter().any(|p| p.id == candidate)
-                });
-                copy.name = profiles::duplicate_name(&copy.name);
-                self.config.profiles.insert(i + 1, copy);
-                self.profile_index = i + 1;
-            }
-            ListOp::Remove(i) if i < len => {
-                let removed = self.config.profiles.remove(i);
-                self.profile_index = i.min(len.saturating_sub(2));
-                self.write_profiles();
-                if self.config.general.active_profile == removed.id {
-                    self.write_global("general.active_profile", "");
-                }
-                self.field = self.first_selectable();
-                return;
-            }
-            ListOp::Move { from, to } if from < len && to < len => {
-                let item = self.config.profiles.remove(from);
-                self.config.profiles.insert(to, item);
-                self.profile_index = to;
-            }
-            _ => return,
-        }
+        let active = self.config.general.active_profile.clone();
+        let Some(edit) = profile_rows::apply_op(&mut self.config.profiles, &active, &op) else {
+            return;
+        };
+        self.profile_index = edit.selected;
         self.write_profiles();
+        if edit.clear_active {
+            self.write_global("general.active_profile", "");
+        }
+        if edit.reset_field {
+            self.field = self.first_selectable();
+        }
     }
 
     /// Paints a master-detail page: the list, and the detail rows beside or

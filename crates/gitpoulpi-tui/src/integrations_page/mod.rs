@@ -485,7 +485,7 @@ fn page_kinds() -> Vec<IntegrationKind> {
     shared::page_kinds(&crate::build_features::provider_kinds())
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "github", feature = "gitlab"))]
 pub(crate) use shared::normalize_host;
 
 impl IntegrationsPage {

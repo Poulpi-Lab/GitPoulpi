@@ -38,16 +38,7 @@ use crate::th;
 /// How many commits the sample holds at most.
 pub(crate) const SAMPLE_MAX: usize = 20;
 
-/// One commit as the sample shows it: who, when, the subject. Nothing from
-/// the commit's files or its message body.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct SampleRow {
-    pub author_name: String,
-    pub author_email: String,
-    /// Unix seconds.
-    pub timestamp: i64,
-    pub subject: String,
-}
+pub(crate) use gitpoulpi_app::rewrite_scope::SampleRow;
 
 /// What the dialog asks the window to do.
 #[derive(Debug, Clone, PartialEq, Eq)]

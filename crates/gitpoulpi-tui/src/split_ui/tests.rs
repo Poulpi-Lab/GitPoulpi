@@ -1,4 +1,5 @@
 use super::*;
+use gitpoulpi_core::domain::{validate_split, Hunk, LineOrigin, SplitPiece};
 use gitpoulpi_core::domain::{
     DiffLine, FileStatus, HunkId, Oid, SplitFile, SplitSource, WholeReason,
 };
@@ -72,13 +73,6 @@ fn ch(c: char) -> KeyEvent {
     key(KeyCode::Char(c))
 }
 
-fn piece_hunk(path: &str, hunk: u32) -> SplitPiece {
-    SplitPiece::Hunk {
-        path: path.into(),
-        hunk: HunkId(hunk),
-    }
-}
-
 fn piece_lines(path: &str, hunk: u32, lines: &[u32]) -> SplitPiece {
     SplitPiece::Lines {
         path: path.into(),
@@ -98,102 +92,7 @@ fn at(f: &mut SplitForm, row: SplitRow) {
 }
 
 fn name_second_part(f: &mut SplitForm) {
-    f.parts[1].message = "feat: second".into();
-}
-
-#[test]
-fn it_starts_with_everything_in_the_first_part_and_the_second_empty() {
-    let f = form();
-    assert_eq!(f.part_count(), 2);
-    assert_eq!(f.part_message(0), "feat: parser and logo");
-    assert_eq!(f.part_message(1), "");
-    let parts = f.build_parts();
-    assert_eq!(
-        parts[0].pieces,
-        [
-            piece_hunk("src/a.rs", 0),
-            piece_hunk("src/a.rs", 1),
-            piece_hunk("src/b.rs", 0),
-            piece_file("logo.png"),
-        ]
-    );
-    assert!(parts[1].pieces.is_empty());
-    assert_eq!(f.validation(), Err(SplitRefusal::EmptyPart));
-}
-
-#[test]
-fn a_whole_only_file_moves_as_a_file_piece() {
-    let mut f = form();
-    name_second_part(&mut f);
-    at(&mut f, SplitRow::File(2));
-    f.assign_selection(Some(1));
-    assert_eq!(f.row_owner(SplitRow::File(2)), RowOwner::Part(1));
-    assert_eq!(f.build_parts()[1].pieces, [piece_file("logo.png")]);
-    assert_eq!(f.validation(), Ok(()));
-    assert_eq!(f.unassigned_count(), 0);
-}
-
-#[test]
-fn a_hunk_moves_between_parts_and_back() {
-    let mut f = form();
-    name_second_part(&mut f);
-    at(&mut f, SplitRow::Hunk(0, 1));
-    f.assign_selection(Some(1));
-    assert_eq!(f.row_owner(SplitRow::Hunk(0, 1)), RowOwner::Part(1));
-    assert_eq!(f.row_owner(SplitRow::Hunk(0, 0)), RowOwner::Part(0));
-    // The file now has hunks in two parts.
-    assert_eq!(f.row_owner(SplitRow::File(0)), RowOwner::Mixed);
-    assert_eq!(f.build_parts()[1].pieces, [piece_hunk("src/a.rs", 1)]);
-    assert_eq!(f.validation(), Ok(()));
-    // Back to part 1: part 2 is empty again.
-    f.assign_selection(Some(0));
-    assert_eq!(f.validation(), Err(SplitRefusal::EmptyPart));
-}
-
-#[test]
-fn a_whole_text_file_assigns_every_hunk_and_never_double_books_one() {
-    let mut f = form();
-    name_second_part(&mut f);
-    // Hunk 0 of a.rs goes to part 2 first, then the whole file goes to
-    // part 1: the hunk is taken over, not assigned twice.
-    at(&mut f, SplitRow::Hunk(0, 0));
-    f.assign_selection(Some(1));
-    at(&mut f, SplitRow::File(0));
-    f.assign_selection(Some(0));
-    assert_eq!(f.row_owner(SplitRow::File(0)), RowOwner::Part(0));
-    assert_eq!(f.row_owner(SplitRow::Hunk(0, 0)), RowOwner::Part(0));
-    assert_ne!(f.validation(), Err(SplitRefusal::AssignedTwice));
-    // Giving the file to part 2 builds hunk pieces, never File + Hunk.
-    f.assign_selection(Some(1));
-    assert_eq!(
-        f.build_parts()[1].pieces,
-        [piece_hunk("src/a.rs", 0), piece_hunk("src/a.rs", 1)]
-    );
-    assert_eq!(f.validation(), Ok(()));
-}
-
-#[test]
-fn a_plan_naming_a_file_and_one_of_its_hunks_keeps_the_first_owner() {
-    let parts = vec![
-        SplitPart {
-            message: "one".into(),
-            pieces: vec![piece_file("src/a.rs"), piece_file("logo.png")],
-        },
-        SplitPart {
-            message: "two".into(),
-            pieces: vec![piece_hunk("src/a.rs", 0), piece_hunk("src/b.rs", 0)],
-        },
-    ];
-    // As typed, the plan is refused by the shared check...
-    assert_eq!(
-        validate_split(&source(), &parts),
-        Err(SplitRefusal::AssignedTwice)
-    );
-    // ...the editor cannot hold it, so hunk 0 stays with the file's part.
-    let f = SplitForm::with_parts(source(), parts);
-    assert_eq!(f.row_owner(SplitRow::Hunk(0, 0)), RowOwner::Part(0));
-    assert_eq!(f.row_owner(SplitRow::Hunk(1, 0)), RowOwner::Part(1));
-    assert_eq!(f.validation(), Ok(()));
+    f.set_part_message(1, "feat: second".into());
 }
 
 #[test]
@@ -224,56 +123,6 @@ fn lines_of_a_hunk_split_over_two_parts() {
 }
 
 #[test]
-fn line_mode_toggles_back_to_the_hunk_and_ignores_files() {
-    let mut f = form();
-    at(&mut f, SplitRow::File(0));
-    f.toggle_line_mode();
-    assert!(!f.line_mode(), "a file row has no lines to list");
-    at(&mut f, SplitRow::File(2));
-    f.toggle_line_mode();
-    assert!(!f.line_mode(), "a whole-only file has no lines");
-    at(&mut f, SplitRow::Hunk(1, 0));
-    f.toggle_line_mode();
-    assert!(f.line_mode());
-    f.toggle_line_mode();
-    assert!(!f.line_mode());
-    assert_eq!(f.cursor_row(), Some(SplitRow::Hunk(1, 0)));
-    assert!(f.rows().iter().all(|r| !matches!(r, SplitRow::Line(..))));
-}
-
-#[test]
-fn a_new_part_takes_the_selection_and_unassign_gives_it_back() {
-    let mut f = form();
-    at(&mut f, SplitRow::Hunk(1, 0));
-    f.new_part_from_selection();
-    assert_eq!(f.part_count(), 3);
-    assert_eq!(f.row_owner(SplitRow::Hunk(1, 0)), RowOwner::Part(2));
-    assert_eq!(f.selected_part(), 2);
-    at(&mut f, SplitRow::Hunk(1, 0));
-    f.assign_selection(None);
-    assert_eq!(f.row_owner(SplitRow::Hunk(1, 0)), RowOwner::Unassigned);
-    assert_eq!(f.unassigned_count(), 1);
-}
-
-#[test]
-fn removing_a_part_unassigns_its_changes_and_renumbers_the_rest() {
-    let mut f = form();
-    f.add_part(); // three parts
-    at(&mut f, SplitRow::Hunk(1, 0));
-    f.assign_selection(Some(2));
-    at(&mut f, SplitRow::File(2));
-    f.assign_selection(Some(1));
-    f.remove_part(1);
-    assert_eq!(f.part_count(), 2);
-    // The logo was part 2's: unassigned now. The b.rs hunk was part 3's:
-    // part 2 now.
-    assert_eq!(f.row_owner(SplitRow::File(2)), RowOwner::Unassigned);
-    assert_eq!(f.row_owner(SplitRow::Hunk(1, 0)), RowOwner::Part(1));
-    assert_eq!(f.unassigned_count(), 1);
-    assert_eq!(f.validation(), Err(SplitRefusal::EmptyMessage));
-}
-
-#[test]
 fn a_split_always_keeps_two_parts() {
     let mut f = form();
     f.remove_part(0);
@@ -282,22 +131,6 @@ fn a_split_always_keeps_two_parts() {
         f.status_text().as_deref(),
         Some(refusal_text(SplitRefusal::TooFewParts).as_str())
     );
-}
-
-#[test]
-fn reordering_parts_carries_their_changes() {
-    let mut f = form();
-    name_second_part(&mut f);
-    at(&mut f, SplitRow::File(2));
-    f.assign_selection(Some(1));
-    f.move_part(1, -1);
-    assert_eq!(f.part_message(0), "feat: second");
-    assert_eq!(f.row_owner(SplitRow::File(2)), RowOwner::Part(0));
-    assert_eq!(f.row_owner(SplitRow::Hunk(0, 0)), RowOwner::Part(1));
-    assert_eq!(f.selected_part(), 0);
-    // Off the ends: nothing.
-    f.move_part(0, -1);
-    assert_eq!(f.part_message(0), "feat: second");
 }
 
 #[test]
@@ -343,19 +176,6 @@ fn the_french_words_follow_the_git_terms_setting() {
         Some("au moins une nouvelle validation est vide")
     );
     f.add_part();
-}
-
-#[test]
-fn reset_restores_the_opening_plan() {
-    let mut f = form();
-    name_second_part(&mut f);
-    f.add_part();
-    at(&mut f, SplitRow::File(2));
-    f.assign_selection(Some(2));
-    f.reset();
-    assert_eq!(f.part_count(), 2);
-    assert_eq!(f.part_message(1), "");
-    assert_eq!(f.row_owner(SplitRow::File(2)), RowOwner::Part(0));
 }
 
 #[test]

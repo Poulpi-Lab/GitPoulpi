@@ -26,9 +26,7 @@ use gitpoulpi_core::domain::{normalize_reword_message, CommitAmend, RewordRefusa
 use super::*;
 use gitpoulpi_i18n::msg::reword_ui as msg;
 
-pub(crate) use gitpoulpi_app::reword::{
-    on_current_branch, other_branches_holding, pushed_upstream, split_message,
-};
+pub(crate) use gitpoulpi_app::reword::{on_current_branch, other_branches_holding, split_message};
 
 /// The popup's focusable parts, in Tab order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,10 +64,7 @@ pub(crate) use vocab::AmendScope;
 /// the Log only knows the instant (a date left as shown is never sent, so
 /// the commit keeps its own zone).
 pub(crate) fn author_date_text(timestamp: i64) -> String {
-    format!(
-        "{} +00:00",
-        crate::live_settings::format_date("YYYY-MM-DD HH:mm:ss", timestamp)
-    )
+    gitpoulpi_app::reword::author_date_text(timestamp, crate::live_settings::date_english())
 }
 
 /// What a key or click in the popup asks of the caller.
@@ -1046,48 +1041,40 @@ pub(crate) trait AmendScopeExt: Sized {
     /// The field the caret starts in.
     fn focus(self) -> RewordPart;
     fn shows(self, part: RewordPart) -> bool;
-    fn has_message(self) -> bool;
-    fn has_author(self) -> bool;
-    fn title(self) -> &'static str;
+}
+
+impl From<gitpoulpi_app::palette::vocab::reword_ui::AmendField> for RewordPart {
+    fn from(field: gitpoulpi_app::palette::vocab::reword_ui::AmendField) -> Self {
+        use gitpoulpi_app::palette::vocab::reword_ui::AmendField as F;
+        match field {
+            F::Summary => RewordPart::Summary,
+            F::Description => RewordPart::Description,
+            F::AuthorName => RewordPart::AuthorName,
+            F::AuthorEmail => RewordPart::AuthorEmail,
+            F::AuthorDate => RewordPart::AuthorDate,
+        }
+    }
 }
 
 impl AmendScopeExt for AmendScope {
-    /// The fields shown, in Tab order.
     fn fields(self) -> &'static [RewordPart] {
         use RewordPart as P;
-        match self {
-            AmendScope::Message => &[P::Summary, P::Description],
-            _ => &[
+        if self.has_author() {
+            &[
                 P::Summary,
                 P::Description,
                 P::AuthorName,
                 P::AuthorEmail,
                 P::AuthorDate,
-            ],
+            ]
+        } else {
+            &[P::Summary, P::Description]
         }
     }
-    /// The field the caret starts in.
     fn focus(self) -> RewordPart {
-        match self {
-            AmendScope::Description => RewordPart::Description,
-            AmendScope::Author => RewordPart::AuthorName,
-            AmendScope::Date => RewordPart::AuthorDate,
-            _ => RewordPart::Summary,
-        }
+        self.start_field().into()
     }
     fn shows(self, part: RewordPart) -> bool {
         self.fields().contains(&part)
-    }
-    fn has_message(self) -> bool {
-        self.shows(RewordPart::Summary) || self.shows(RewordPart::Description)
-    }
-    fn has_author(self) -> bool {
-        self.shows(RewordPart::AuthorName)
-    }
-    fn title(self) -> &'static str {
-        match self {
-            AmendScope::Message => msg::TITLE.get(),
-            _ => msg::TITLE_AMEND.get(),
-        }
     }
 }

@@ -39,6 +39,8 @@ gitpoulpi-link = { path = "../../../crates/gitpoulpi-link", features = ["worktre
 gitpoulpi-hosting = { path = "../../../crates/gitpoulpi-hosting" }
 gitpoulpi-log = { path = "../../../crates/gitpoulpi-log" }
 gitpoulpi-session = { path = "../../../crates/gitpoulpi-session" }
+# The credential helper the Integrations page keeps tokens in (never displayed, never written to a file).
+gitpoulpi-secrets = { path = "../../../crates/gitpoulpi-secrets" }
 serde_json = "1"
 serde = { version = "1", features = ["derive"] }
 toml = "1.2"

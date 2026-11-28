@@ -47,6 +47,10 @@ pub struct Extras {
     pub selected: HashMap<ListKind, usize>,
     /// The repository of the active tab, for the repository pages.
     pub repo: Option<RepoSnapshot>,
+    /// What the Integrations page knows besides the configuration.
+    pub integrations: super::integrations::Facts,
+    /// A token check is running.
+    pub integrations_pending: bool,
 }
 
 /// The key a row that is not a plain config key is known by: its target (and button), unique on a page.
@@ -139,6 +143,9 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
         items.extend(repo_rows.into_iter().flatten().map(own_item));
         if page == Page::ConflictGlobal {
             items.extend(shared::repo::conflict_global_rows(common).into_iter().map(own_item));
+        }
+        if page == Page::Integrations {
+            items.extend(super::integrations::rows::items(common, &extras.integrations));
         }
         let mut list = None;
         if let Some(kind) = ListKind::of(page) {

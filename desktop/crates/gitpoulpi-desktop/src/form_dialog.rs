@@ -48,9 +48,21 @@ pub enum Field {
         label: String,
         checked: bool,
     },
+    /// A secret (a token): masked as it is typed, with a button that shows it while pressed.
+    Secret {
+        label: String,
+        placeholder: String,
+    },
 }
 
 impl Field {
+    pub fn secret(label: impl Into<String>, placeholder: impl Into<String>) -> Self {
+        Field::Secret {
+            label: label.into(),
+            placeholder: placeholder.into(),
+        }
+    }
+
     pub fn area(label: impl Into<String>, placeholder: impl Into<String>, value: &str) -> Self {
         Field::Area {
             label: label.into(),
@@ -169,6 +181,28 @@ impl FormView {
                         let mut s = InputState::new(window, cx).placeholder(placeholder);
                         s.set_value(value, window, cx);
                         s
+                    });
+                    subs.push(cx.subscribe_in(
+                        &input,
+                        window,
+                        |this: &mut FormView, _, ev: &InputEvent, window, cx| match ev {
+                            InputEvent::Change => {
+                                this.touched = true;
+                                this.revalidate(cx);
+                            }
+                            InputEvent::PressEnter { .. } => this.submit(window, cx),
+                            _ => {}
+                        },
+                    ));
+                    inputs.push(Slot::Line(input));
+                    checks.push(false);
+                }
+                Field::Secret { placeholder, .. } => {
+                    let placeholder = placeholder.clone();
+                    let input = cx.new(|cx| {
+                        InputState::new(window, cx)
+                            .placeholder(placeholder)
+                            .masked(true)
                     });
                     subs.push(cx.subscribe_in(
                         &input,
@@ -313,8 +347,14 @@ impl Render for FormView {
         let mut body = v_flex().gap_2();
         for (ix, field) in self.spec.fields.iter().enumerate() {
             match field {
-                Field::Text { label, .. } | Field::Area { label, .. } => {
+                Field::Text { label, .. }
+                | Field::Area { label, .. }
+                | Field::Secret { label, .. } => {
+                    let secret = matches!(field, Field::Secret { .. });
                     let editor = match &self.inputs[ix] {
+                        Slot::Line(input) if secret => {
+                            Some(Input::new(input).mask_toggle().into_any_element())
+                        }
                         Slot::Line(input) => {
                             Some(Input::new(input).cleanable(true).into_any_element())
                         }

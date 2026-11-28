@@ -3,6 +3,8 @@
 //! `Settings: ...` rows of the command palette.
 
 use gitpoulpi_app::keymap::Action;
+use gitpoulpi_app::palette::vocab::flow::FlowCmd;
+use gitpoulpi_app::palette::vocab::hosting_command::HostingCommand;
 use gitpoulpi_app::palette::{PaletteCommand, SettingOp};
 use gitpoulpi_app::settings::{palette_rows, Page};
 use gitpoulpi_i18n::msg;
@@ -10,7 +12,7 @@ use gpui_kit::{App, Window};
 
 use super::status;
 use crate::prefs::PrefsStore;
-use crate::settings::{self, edit::stored_key, edit::Edit, ListCmd};
+use crate::settings::{self, edit::stored_key, edit::Edit, IntOp, ListCmd};
 
 /// What a Settings command does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -29,6 +31,14 @@ pub enum SettingsOp {
     Setting(SettingOp),
     /// A command of the list a page shows (`preferences.list_*`).
     List(settings::ListCmd),
+    /// A command of the Integrations page (`integrations.*`).
+    Integration(settings::IntOp),
+    /// `Integrations: Manage This Repository's Profile`: the page, on the repository's profile.
+    ManageProfile,
+    /// `Settings: Radar Options of a Profile`: the Radar block of the first connected code host.
+    RadarOptions,
+    /// `Flow: Workflow Settings`: the Workflow page of the repository.
+    FlowSettings,
 }
 
 /// The ids of the generated families this module implements (the parity table counts them).
@@ -41,6 +51,10 @@ pub fn for_action(action: Action) -> Option<SettingsOp> {
         Action::PreferencesSearch => SettingsOp::Search,
         Action::PreferencesPrevTab => SettingsOp::StepPage(-1),
         Action::PreferencesNextTab => SettingsOp::StepPage(1),
+        Action::IntegrationsAdd => SettingsOp::Integration(IntOp::Add),
+        Action::IntegrationsEdit => SettingsOp::Integration(IntOp::Edit),
+        Action::IntegrationsOpenToken => SettingsOp::Integration(IntOp::OpenToken),
+        Action::IntegrationsRemove => SettingsOp::Integration(IntOp::Remove),
         Action::PreferencesListAdd => SettingsOp::List(ListCmd::Add),
         Action::PreferencesListDuplicate => SettingsOp::List(ListCmd::Duplicate),
         Action::PreferencesListRemove => SettingsOp::List(ListCmd::Remove),
@@ -58,6 +72,14 @@ pub fn for_palette(command: PaletteCommand) -> Option<SettingsOp> {
         PaletteCommand::Keybindings => SettingsOp::Page(Page::Keybindings),
         PaletteCommand::KeybindingsResetAll => SettingsOp::ResetKeybindings,
         PaletteCommand::Setting(op) => SettingsOp::Setting(op),
+        PaletteCommand::Hosting(HostingCommand::IntegrationsPreferences) => SettingsOp::ManageProfile,
+        PaletteCommand::Hosting(HostingCommand::ConnectIntegration) => {
+            SettingsOp::Integration(IntOp::Add)
+        }
+        PaletteCommand::Hosting(HostingCommand::RadarOptions) => SettingsOp::RadarOptions,
+        PaletteCommand::Flow(FlowCmd::Settings) => SettingsOp::FlowSettings,
+        PaletteCommand::ConflictLists => SettingsOp::Page(Page::ConflictGlobal),
+        PaletteCommand::ConflictRepoPage => SettingsOp::Page(Page::ConflictPrevention),
         _ => return None,
     })
 }
@@ -83,6 +105,19 @@ pub fn run(op: SettingsOp, window: &mut Window, cx: &mut App) {
         }
         SettingsOp::ResetKeybindings => settings::keys_page::ask_reset_all(window, cx),
         SettingsOp::Setting(op) => run_setting(op, window, cx),
+        SettingsOp::Integration(op) => {
+            let view = settings::open_integrations(None, false, window, cx);
+            view.update(cx, |v, cx| v.integration_op(op, window, cx));
+        }
+        SettingsOp::ManageProfile => {
+            settings::open_integrations(None, false, window, cx);
+        }
+        SettingsOp::RadarOptions => {
+            settings::open_integrations(None, true, window, cx);
+        }
+        SettingsOp::FlowSettings => {
+            settings::open(Some(Page::Workflow), window, cx);
+        }
         SettingsOp::List(cmd) => {
             if let Some(view) = settings::current(cx) {
                 view.update(cx, |v, cx| v.list_or_binding(cmd, window, cx));

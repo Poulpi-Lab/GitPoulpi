@@ -203,19 +203,20 @@ impl SettingsView {
     pub(super) fn buttons_control(
         &self,
         ix: usize,
+        key: &str,
         buttons: &[Btn],
         skin: &Skin,
         me: &WeakEntity<Self>,
     ) -> AnyElement {
         let mut group = h_flex().gap_1();
         for (j, btn) in buttons.iter().enumerate() {
-            let (me, action, enabled) = (me.clone(), btn.action, btn.enabled);
+            let (me, key, enabled) = (me.clone(), key.to_string(), btn.enabled);
             group = group.child(
                 button(("set-btn", ix * 100 + j), btn.label.clone(), false, skin)
                     .when(!enabled, |d| d.opacity(0.4).cursor_default())
                     .on_click(move |_, window, cx| {
                         if enabled {
-                            let _ = me.update(cx, |v, cx| v.press_action(action, window, cx));
+                            let _ = me.update(cx, |v, cx| v.press_key(&key, j, window, cx));
                         }
                     }),
             );

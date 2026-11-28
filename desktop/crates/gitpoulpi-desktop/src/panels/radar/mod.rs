@@ -280,12 +280,8 @@ impl RadarView {
             Out::OpenUrl(url) => self.open_url(&url, cx),
             Out::Review(target) => self.open_review(*target, window, cx),
             Out::Conversation(target) => self.open_item(*target, window, cx),
-            Out::Integrations(_) => {
-                crate::settings::open(
-                    Some(gitpoulpi_app::settings::Page::Integrations),
-                    window,
-                    cx,
-                );
+            Out::Integrations(profile) => {
+                crate::settings::open_integrations(profile.as_deref(), false, window, cx);
             }
             Out::Meta(target, field) => {
                 let me = cx.entity().downgrade();
@@ -556,7 +552,7 @@ impl RadarView {
                             // The chosen list closes: the keyboard goes back to the rows.
                             window.defer(cx, move |window, cx| {
                                 let _ = me.update(cx, |v, cx| {
-                                    v.picked(which, &id, cx);
+                                    v.picked(which, &id, window, cx);
                                     v.focus_list(window, cx);
                                 });
                             });
@@ -573,12 +569,12 @@ impl RadarView {
         )
     }
 
-    fn picked(&mut self, which: Pick, id: &str, cx: &mut Context<Self>) {
+    fn picked(&mut self, which: Pick, id: &str, window: &mut Window, cx: &mut Context<Self>) {
         match which {
             Pick::Scope => {
+                // An unset folder asks for its Settings row: the screen opens on it.
                 if let Some(key) = self.model.set_scope(id) {
-                    let text = crate::strings::not_available_yet(key);
-                    self.say(text, cx);
+                    crate::settings::open_key(key, window, cx);
                 }
             }
             Pick::View => {

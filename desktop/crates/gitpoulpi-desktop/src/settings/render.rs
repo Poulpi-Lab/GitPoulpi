@@ -137,7 +137,7 @@ impl SettingsView {
                     .into_any_element()
             }
             Control::Info(text) => muted(text.clone(), skin),
-            Control::Buttons(buttons) => self.buttons_control(ix, buttons, skin, me),
+            Control::Buttons(buttons) => self.buttons_control(ix, &key, buttons, skin, me),
             Control::Chips(chips) => self.chips_control(ix, &key, chips, skin, me),
             _ => muted(row.value_text(|t| t.to_string()), skin),
         }

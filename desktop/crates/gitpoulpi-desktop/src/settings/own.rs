@@ -312,8 +312,12 @@ impl SettingsView {
                 Control::Buttons(b) => b.get(j).map(|b| b.action),
                 _ => None,
             });
-        if let Some(action) = action {
-            self.press_action(action, window, cx);
+        match action {
+            Some(Action::Host(name)) => {
+                self.integration_press_key(key, name, window, cx);
+            }
+            Some(action) => self.press_action(action, window, cx),
+            None => {}
         }
     }
 

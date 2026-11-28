@@ -99,6 +99,7 @@ impl SettingsView {
             input_subs: Vec::new(),
         };
         this.ask_daemon(cx);
+        this.probe_tokens(cx);
         this.reload(window, cx);
         this.selected = this.first_selectable(0);
         this
@@ -467,6 +468,7 @@ impl SettingsView {
         if let Some(result) = self
             .edit_own(&item, &edit, cx)
             .or_else(|| self.edit_repo(&item, &edit, cx))
+            .or_else(|| self.edit_integration(&item, &edit, cx))
         {
             self.finished(result, cx);
             return;
@@ -493,8 +495,8 @@ impl SettingsView {
                     return;
                 };
                 let Some(key) = item.key.clone() else { return };
-                if let Some(action) = super::own::first_button(&item) {
-                    self.press_action(action, window, cx);
+                if super::own::first_button(&item).is_some() {
+                    self.press_key(&key, 0, window, cx);
                     return;
                 }
                 match &item.row.control {

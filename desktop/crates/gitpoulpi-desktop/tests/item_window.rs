@@ -343,7 +343,13 @@ fn a_requests_conversation_checks_its_branch_out(cx: &mut TestAppContext) {
     cx.run_until_parked();
     select_item(cx, &ws, "Add the topic");
     focus_sections(cx, window, &ws);
-    key(cx, window, "enter");
+    // Enter opens the review of a request where one exists; the conversation is a row of its menu.
+    key(cx, window, "shift-f10");
+    menu_run(
+        cx,
+        &ws,
+        gitpoulpi_i18n::msg::item_view::OPEN_CONVERSATION.get(),
+    );
     wait_until(cx, "the conversation", |cx| ready(cx, &ws));
     let v = item(cx, &ws);
     v.read_with(cx, |v, _| {

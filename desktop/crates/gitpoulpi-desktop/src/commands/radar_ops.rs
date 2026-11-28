@@ -6,7 +6,7 @@
 //!
 //! Not implemented yet (they stay "to do" in the parity table): the sizing of the list's columns, and the
 //! actions that need the repository's own window (check out, worktree, show, start work, the metadata
-//! pickers), the clone of a request's repository and the review through the API or after a clone.
+//! pickers) and the clone of a request's repository (so the review that clones first).
 
 use gitpoulpi_app::keymap::Action;
 use gitpoulpi_app::palette::vocab::radar::{Act, RadarCommand};
@@ -39,6 +39,7 @@ pub fn act_implemented(act: Act) -> bool {
             | Act::Link
             | Act::Reconnect
             | Act::Review
+            | Act::ReviewApi
             | Act::Conversation
             | Act::Merge
             | Act::CloseItem
@@ -50,8 +51,8 @@ pub fn act_implemented(act: Act) -> bool {
 /// Whether the desktop runs the Radar command.
 fn command_implemented(command: RadarCommand) -> bool {
     match command {
-        // Review opens the page in the browser from the row (menu, key) with a to-do note: not done.
-        RadarCommand::Act(Act::Review | Act::ReviewApi | Act::CloneReview) => false,
+        // The review opens in the app, through the host's API (no clone); the one that clones first stays to do.
+        RadarCommand::Act(Act::CloneReview) => false,
         RadarCommand::Act(act) => act_implemented(act),
         RadarCommand::Column(_) => false,
         _ => true,
@@ -73,6 +74,11 @@ pub fn for_palette(command: PaletteCommand) -> Option<RadarOp> {
         PaletteCommand::Radar(c) if command_implemented(c) => Some(RadarOp::Command(c)),
         _ => None,
     }
+}
+
+/// The Radar view while it is the tab on screen (the review commands reach the review it shows).
+pub(super) fn showing_view(cx: &App) -> Option<Entity<RadarView>> {
+    showing(cx)
 }
 
 /// The Radar view while it is the tab on screen.

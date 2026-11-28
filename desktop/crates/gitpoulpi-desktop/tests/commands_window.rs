@@ -153,11 +153,19 @@ fn a_disabled_menu_item_answers_with_its_reason_instead_of_running(cx: &mut Test
         bar.open_state().map(|_| bar.menus().len())
     });
     assert!(item_state.is_some(), "the Help menu opened");
-    // Down into the first submenu's first item, then Enter on an item that is not implemented.
+    // Down into the first submenu's first item, then Enter on an item that cannot run now (the review of
+    // a request: this repository has no host linked, and the reason says so).
     press(cx, window, "enter down");
     press(cx, window, "enter");
     let text = status_text(cx).expect("a message");
-    assert!(text.contains("not available yet"), "{text}");
+    assert!(
+        text.to_lowercase().contains(
+            &gitpoulpi_i18n::msg::hosting_ui::WHY_NO_REVIEW
+                .get()
+                .to_lowercase()
+        ),
+        "{text}"
+    );
     let still_open = ws.read_with(cx, |ws, cx| ws.menu_bar().read(cx).open_state().is_some());
     assert!(still_open, "a disabled item does not close the menu");
 }

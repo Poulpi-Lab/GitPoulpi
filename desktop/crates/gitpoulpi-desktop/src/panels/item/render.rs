@@ -27,7 +27,7 @@ fn checks_word(checks: Option<ChecksState>) -> Option<&'static str> {
 }
 
 /// A small button: a hand cursor, a hover fill, `label`.
-pub(super) fn button(
+pub(crate) fn button(
     id: impl Into<gpui_kit::ElementId>,
     label: String,
     skin: &Skin,

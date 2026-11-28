@@ -52,6 +52,10 @@ pub enum HostingAct {
         number: u64,
         pr: bool,
     },
+    /// Open the in-app review of a request.
+    Review {
+        number: u64,
+    },
 }
 
 /// What the window carries out after [`HostingUi::run`].
@@ -84,6 +88,8 @@ pub enum Effect {
     NewBranch(String),
     /// The conversation of an issue or a request.
     Item(Box<ItemTarget>),
+    /// The in-app review of a request.
+    Review(Box<gitpoulpi_link::review_model::ReviewTarget>),
 }
 
 impl HostingUi {
@@ -120,6 +126,46 @@ impl HostingUi {
             repo_root: Some(self.repo_root().to_path_buf()),
             bases: Default::default(),
         })
+    }
+
+    /// Whether the in-app review exists for the linked request list's provider.
+    pub fn review_supported(&self) -> bool {
+        self.linked_snapshot()
+            .and_then(|s| s.kind)
+            .is_some_and(gitpoulpi_app::provider_caps::supports_review)
+    }
+
+    /// What the review of request `number` opens on, from the list on screen.
+    pub fn review_target(&self, number: u64) -> Option<gitpoulpi_link::review_model::ReviewTarget> {
+        let snap = self.linked_snapshot()?;
+        let pr = snap.prs.iter().find(|p| p.number == number)?;
+        let (integration, all) = self.pulls_profile()?;
+        if !gitpoulpi_app::provider_caps::supports_review(integration.kind) {
+            return None;
+        }
+        Some(gitpoulpi_link::review_model::ReviewTarget {
+            integration,
+            all,
+            project: snap.project.clone(),
+            number,
+            iid_label: pr.iid_label.clone(),
+            title: pr.title.clone(),
+            remote: self.remote_name(),
+            web_url: pr.web_url.clone(),
+            source_branch: pr.source_branch.clone(),
+            target_branch: pr.target_branch.clone(),
+            patch_set: None,
+            compare_patch_set: None,
+            repo_root: Some(self.repo_root().to_path_buf()),
+        })
+    }
+
+    /// The effect of "review request `number`".
+    pub fn review_effect(&self, number: u64) -> Effect {
+        match self.review_target(number) {
+            Some(target) => Effect::Review(Box::new(target)),
+            None => Effect::Message(msg::hosting_ui::WHY_NO_REVIEW.get().to_string()),
+        }
     }
 
     /// What the conversation of issue `number` opens on, from the list on screen.
@@ -183,6 +229,7 @@ impl HostingUi {
             HostingAct::ViewBranch { branch, remote } => Effect::ViewBranch { branch, remote },
             HostingAct::NewBranchFromIssue(name) => Effect::NewBranch(name),
             HostingAct::Conversation { number, pr } => self.item_effect(number, pr),
+            HostingAct::Review { number } => self.review_effect(number),
             HostingAct::CheckoutPullRequestHead { number } => self.checkout_head(number),
             HostingAct::CheckoutPullRequest { number } => {
                 let refs = self.refs().to_vec();

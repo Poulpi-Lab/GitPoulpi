@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**975 rows: 424 done, 8 terminal only, 543 to do.**
+**975 rows: 456 done, 8 terminal only, 511 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 375 | 173 | 0 | 202 |
-| palette command | 587 | 250 | 0 | 337 |
+| palette command | 587 | 282 | 0 | 305 |
 | family | 13 | 1 | 8 | 4 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -649,13 +649,13 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.radar_act_start_work` | palette | Radar: Start Work on Issue... | n | to do |
 | `palette.radar_act_pin` | palette | Radar: Pin or Unpin | p | done |
 | `palette.radar_act_snooze` | palette | Radar: Snooze... | z | done |
-| `palette.radar_act_review` | palette | Radar: Review Request... | e | to do |
+| `palette.radar_act_review` | palette | Radar: Review Request... | e | done |
 | `palette.radar_act_conversation` | palette | Radar: Open Issue Conversation | i | done |
 | `palette.radar_act_merge` | palette | Radar: Merge Request... | m | done |
 | `palette.radar_act_close_item` | palette | Radar: Close... | x | done |
 | `palette.radar_act_ready` | palette | Radar: Mark as Ready | y | done |
 | `palette.radar_act_clone_repo` | palette | Radar: Clone Repository... | g | to do |
-| `palette.radar_act_review_api` | palette | Radar: Review Through the API |  | to do |
+| `palette.radar_act_review_api` | palette | Radar: Review Through the API |  | done |
 | `palette.radar_act_clone_review` | palette | Radar: Clone and Review... |  | to do |
 | `palette.radar_act_edit_assignees` | palette | Radar: Edit Assignees... |  | to do |
 | `palette.radar_act_edit_reviewers` | palette | Radar: Edit Reviewers... |  | to do |
@@ -725,26 +725,26 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.reflog_head` | palette | Edit: Reflog... |  | done |
 | `palette.lost_commits` | palette | Edit: Recover Lost Commits... |  | done |
 | `palette.undo_sequence` | palette | Edit: Undo Whole Sequence |  | done |
-| `palette.review_tab_overview` | palette | Review: Show Overview |  | to do |
-| `palette.review_tab_files` | palette | Review: Show Files |  | to do |
+| `palette.review_tab_overview` | palette | Review: Show Overview |  | done |
+| `palette.review_tab_files` | palette | Review: Show Files |  | done |
 | `palette.review_tab_commits` | palette | Review: Show Commits |  | to do |
-| `palette.review_add_comment` | palette | Review: Comment on Line... | c | to do |
-| `palette.review_conversation_comment` | palette | Review: Comment on Conversation... | C | to do |
-| `palette.review_reply` | palette | Review: Reply to Thread... | r | to do |
-| `palette.review_toggle_resolve` | palette | Review: Resolve or Reopen Thread | x | to do |
+| `palette.review_add_comment` | palette | Review: Comment on Line... | c | done |
+| `palette.review_conversation_comment` | palette | Review: Comment on Conversation... | C | done |
+| `palette.review_reply` | palette | Review: Reply to Thread... | r | done |
+| `palette.review_toggle_resolve` | palette | Review: Resolve or Reopen Thread | x | done |
 | `palette.review_back_to_comment` | palette | Review: Back to Comment in Overview | Esc | to do |
-| `palette.review_toggle_thread` | palette | Review: Fold or Unfold Thread | z | to do |
-| `palette.review_edit_pending` | palette | Review: Edit Pending Comment... | e | to do |
-| `palette.review_delete_pending` | palette | Review: Delete Pending Comment | d | to do |
-| `palette.review_toggle_viewed` | palette | Review: Mark File as Viewed | v | to do |
-| `palette.review_next_file` | palette | Review: Next File | ] | to do |
-| `palette.review_prev_file` | palette | Review: Previous File | [ | to do |
-| `palette.review_finish_review` | palette | Review: Finish Review... | f | to do |
-| `palette.review_discard_review` | palette | Review: Discard Pending Review... |  | to do |
-| `palette.review_refresh` | palette | Review: Refresh | F5 | to do |
-| `palette.review_open_browser` | palette | Review: Open in Browser | o | to do |
-| `palette.review_checkout` | palette | Review: Check Out Branch | b | to do |
-| `palette.review_close` | palette | Review: Close | Esc | to do |
+| `palette.review_toggle_thread` | palette | Review: Fold or Unfold Thread | z | done |
+| `palette.review_edit_pending` | palette | Review: Edit Pending Comment... | e | done |
+| `palette.review_delete_pending` | palette | Review: Delete Pending Comment | d | done |
+| `palette.review_toggle_viewed` | palette | Review: Mark File as Viewed | v | done |
+| `palette.review_next_file` | palette | Review: Next File | ] | done |
+| `palette.review_prev_file` | palette | Review: Previous File | [ | done |
+| `palette.review_finish_review` | palette | Review: Finish Review... | f | done |
+| `palette.review_discard_review` | palette | Review: Discard Pending Review... |  | done |
+| `palette.review_refresh` | palette | Review: Refresh | F5 | done |
+| `palette.review_open_browser` | palette | Review: Open in Browser | o | done |
+| `palette.review_checkout` | palette | Review: Check Out Branch | b | done |
+| `palette.review_close` | palette | Review: Close | Esc | done |
 | `palette.review_edit_assignees` | palette | Review: Edit Assignees... | a | to do |
 | `palette.review_edit_reviewers` | palette | Review: Edit Reviewers... | p | to do |
 | `palette.review_edit_labels` | palette | Review: Edit Labels... | l | to do |
@@ -753,17 +753,17 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.review_compare_patch_set` | palette | Review: Compare Patch Sets... | D | to do |
 | `palette.review_submit_change` | palette | Review: Submit Change... | U | to do |
 | `palette.review_abandon_change` | palette | Review: Abandon Change... | Q | to do |
-| `palette.review_toggle_layout` | palette | Review: Toggle Inline / Split Layout | V | to do |
+| `palette.review_toggle_layout` | palette | Review: Toggle Inline / Split Layout | V | done |
 | `palette.review_toggle_hunks_only` | palette | Review: Toggle Whole File / Only the Hunks | H | to do |
-| `palette.review_toggle_whitespace` | palette | Review: Toggle Whitespace-Only Changes | S | to do |
-| `palette.review_toggle_wrap` | palette | Review: Toggle Word Wrap | W | to do |
-| `palette.review_next_hunk` | palette | Review: Next Hunk | J | to do |
-| `palette.review_prev_hunk` | palette | Review: Previous Hunk | K | to do |
+| `palette.review_toggle_whitespace` | palette | Review: Toggle Whitespace-Only Changes | S | done |
+| `palette.review_toggle_wrap` | palette | Review: Toggle Word Wrap | W | done |
+| `palette.review_next_hunk` | palette | Review: Next Hunk | J | done |
+| `palette.review_prev_hunk` | palette | Review: Previous Hunk | K | done |
 | `palette.review_choose_encoding` | palette | Review: Choose Encoding... | E | to do |
 | `palette.review_toggle_minimap` | palette | Review: Toggle Minimap | M | to do |
 | `palette.review_scroll_left` | palette | Review: Scroll Diff Left | Left | to do |
 | `palette.review_scroll_right` | palette | Review: Scroll Diff Right | Right | to do |
-| `palette.review_copy_text` | palette | Review: Copy Selected Text or Line | Ctrl+C | to do |
+| `palette.review_copy_text` | palette | Review: Copy Selected Text or Line | Ctrl+C | done |
 | `palette.board_move_to` | palette | Board: Move Card To... | m | to do |
 | `palette.board_move_left` | palette | Board: Move Card Left |  | to do |
 | `palette.board_move_right` | palette | Board: Move Card Right |  | to do |
@@ -807,11 +807,11 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.composer_refresh_context` | palette | Markdown Editor: Refresh the AI Context |  | to do |
 | `palette.hosting_open_issue_conversation` | palette | Hosting: Open Issue Conversation... |  | done |
 | `palette.review_suggest_review` | palette | Review: ✦ Draft Review... | s | to do |
-| `palette.review_accept_suggestion` | palette | Review: Accept Suggestion | y | to do |
-| `palette.review_edit_suggestion` | palette | Review: Edit and Accept Suggestion... | w | to do |
-| `palette.review_dismiss_suggestion` | palette | Review: Dismiss Suggestion | n | to do |
-| `palette.review_accept_all_suggestions` | palette | Review: Accept All Suggestions | A | to do |
-| `palette.review_dismiss_all_suggestions` | palette | Review: Dismiss All Suggestions | N | to do |
+| `palette.review_accept_suggestion` | palette | Review: Accept Suggestion | y | done |
+| `palette.review_edit_suggestion` | palette | Review: Edit and Accept Suggestion... | w | done |
+| `palette.review_dismiss_suggestion` | palette | Review: Dismiss Suggestion | n | done |
+| `palette.review_accept_all_suggestions` | palette | Review: Accept All Suggestions | A | done |
+| `palette.review_dismiss_all_suggestions` | palette | Review: Dismiss All Suggestions | N | done |
 | `palette.review_use_summary` | palette | Review: Use AI Summary in Review Text | i | to do |
 | `palette.review_use_draft` | palette | Review: ✦ Use the Draft... | u | to do |
 | `palette.review_edit_draft_text` | palette | Review: Edit the ✦ Draft Text... | t | to do |
@@ -933,7 +933,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.hosting_checkout_pull_request` | palette | Integrations: Check Out Pull Request... |  | done |
 | `palette.hosting_open_commit_reference` | palette | Integrations: Open Commit Reference (#issue / !request)... |  | to do |
 | `palette.hosting_open_issue` | palette | Integrations: Open Issue... |  | done |
-| `palette.hosting_review_pull_request` | palette | Hosting: Review Request... |  | to do |
+| `palette.hosting_review_pull_request` | palette | Hosting: Review Request... |  | done |
 | `palette.hosting_push_for_review` | palette | Hosting: Push for Review... |  | to do |
 | `palette.hosting_edit_assignees` | palette | Hosting: Edit Assignees... |  | to do |
 | `palette.hosting_edit_reviewers` | palette | Hosting: Edit Reviewers... |  | to do |

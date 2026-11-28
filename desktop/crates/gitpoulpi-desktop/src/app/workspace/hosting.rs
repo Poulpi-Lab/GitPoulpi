@@ -150,6 +150,7 @@ impl Workspace {
                 this.new_branch_form_named(at, false, &name, window, cx)
             }),
             Effect::Item(target) => self.open_item(*target, window, cx),
+            Effect::Review(target) => self.open_review(*target, window, cx),
         }
     }
 
@@ -178,6 +179,7 @@ impl Workspace {
                 .flatten();
             (ui.factory(), request)
         };
+        self.review = None;
         let view = cx.new(|cx| ItemView::new(target, request, factory, window, cx));
         let sub = cx.subscribe_in(
             &view,

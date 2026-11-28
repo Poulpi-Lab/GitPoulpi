@@ -11,4 +11,5 @@ pub mod log;
 pub mod merge;
 pub mod radar;
 pub mod refs;
+pub mod review;
 pub mod right;

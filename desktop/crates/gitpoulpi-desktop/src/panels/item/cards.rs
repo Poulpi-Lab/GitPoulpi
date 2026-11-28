@@ -16,14 +16,14 @@ use super::ItemView;
 use crate::theme::Skin;
 
 /// Control characters out of a host's text.
-pub(super) fn clean(s: &str) -> String {
+pub(crate) fn clean(s: &str) -> String {
     s.chars()
         .filter(|c| !c.is_control() || *c == '\n')
         .collect()
 }
 
 /// `2026-09-29 10:00` out of an ISO stamp.
-pub(super) fn when(iso: &str) -> String {
+pub(crate) fn when(iso: &str) -> String {
     let clean = clean(iso);
     let mut out: String = clean.chars().take(16).collect();
     if out.len() > 10 && out.as_bytes().get(10) == Some(&b'T') {

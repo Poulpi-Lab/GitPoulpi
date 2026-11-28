@@ -38,6 +38,7 @@ fn implemented(cmd: HostingCommand) -> bool {
             | C::CheckoutPullRequest
             | C::OpenIssue
             | C::OpenIssueConversation
+            | C::ReviewPullRequest
             | C::UseProfile
             | C::CreatePullRequest
             | C::CreateIssue

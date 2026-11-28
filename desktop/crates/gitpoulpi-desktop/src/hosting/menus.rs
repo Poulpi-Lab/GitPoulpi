@@ -95,43 +95,56 @@ pub fn pull_menu(snap: &HostingSnapshot, pr: &PullRequestSummary) -> HostingMenu
     let provider = snap
         .kind
         .map_or(msg::hosting_ui::PROVIDER.get(), provider_name);
+    let mut rows = Vec::new();
+    // Where a review exists, it comes first (the terminal UI's order).
+    if snap
+        .kind
+        .is_some_and(gitpoulpi_app::provider_caps::supports_review)
+    {
+        rows.push(act(
+            msg::hosting_ui::REVIEW.get(),
+            HostingAct::Review { number: pr.number },
+        ));
+        rows.push(sep());
+    }
+    rows.extend(vec![
+        act(
+            msg::item_view::OPEN_CONVERSATION.get(),
+            HostingAct::Conversation {
+                number: pr.number,
+                pr: true,
+            },
+        ),
+        sep(),
+        act(
+            msg::hosting_ui::OPEN_BROWSER.get(),
+            HostingAct::OpenUrl(pr.web_url.clone()),
+        ),
+        act(
+            msg::hosting_ui::edit_on(provider),
+            HostingAct::OpenUrl(edit_url(snap.kind, &pr.web_url)),
+        ),
+        act(
+            msg::hosting_ui::COPY_URL.get(),
+            HostingAct::CopyText {
+                what: msg::hosting_ui::NOUN_PR_URL.get().into(),
+                text: pr.web_url.clone(),
+            },
+        ),
+        act(
+            msg::hosting_ui::COPY_NUMBER.get(),
+            HostingAct::CopyText {
+                what: msg::hosting_ui::NOUN_PR_NUMBER.get().into(),
+                text: pr.iid_label.clone(),
+            },
+        ),
+        sep(),
+        checkout_row(snap, pr, msg::hosting_ui::CHECKOUT_SOURCE.get()),
+        view,
+    ]);
     HostingMenu {
         title: format!("{} {}", pr.iid_label, pr.title),
-        rows: vec![
-            act(
-                msg::item_view::OPEN_CONVERSATION.get(),
-                HostingAct::Conversation {
-                    number: pr.number,
-                    pr: true,
-                },
-            ),
-            sep(),
-            act(
-                msg::hosting_ui::OPEN_BROWSER.get(),
-                HostingAct::OpenUrl(pr.web_url.clone()),
-            ),
-            act(
-                msg::hosting_ui::edit_on(provider),
-                HostingAct::OpenUrl(edit_url(snap.kind, &pr.web_url)),
-            ),
-            act(
-                msg::hosting_ui::COPY_URL.get(),
-                HostingAct::CopyText {
-                    what: msg::hosting_ui::NOUN_PR_URL.get().into(),
-                    text: pr.web_url.clone(),
-                },
-            ),
-            act(
-                msg::hosting_ui::COPY_NUMBER.get(),
-                HostingAct::CopyText {
-                    what: msg::hosting_ui::NOUN_PR_NUMBER.get().into(),
-                    text: pr.iid_label.clone(),
-                },
-            ),
-            sep(),
-            checkout_row(snap, pr, msg::hosting_ui::CHECKOUT_SOURCE.get()),
-            view,
-        ],
+        rows,
     }
 }
 

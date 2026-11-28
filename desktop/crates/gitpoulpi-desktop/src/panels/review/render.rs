@@ -1,0 +1,507 @@
+//! Drawing the review: the bar (title, pages, Finish review, refresh, browser, check out, the close
+//! cross), the Files page (file list, the diff pane, the notes under it), and the composer / Finish
+//! panel at the bottom. The Overview page is `overview.rs`, the cards of the notes `cards`.
+
+use gitpoulpi_app::palette::vocab::review::Tab;
+use gitpoulpi_hosting::ReviewEvent;
+use gitpoulpi_i18n::msg::review_view as msg;
+use gpui_kit::component::{h_flex, input::Textarea, v_flex};
+use gpui_kit::prelude::FluentBuilder as _;
+use gpui_kit::{
+    div, px, AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement,
+    ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
+};
+
+use super::model::VERDICTS;
+use super::*;
+use crate::panels::item::render::button;
+use crate::theme::Skin;
+
+impl ReviewView {
+    fn bar(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+        let title = msg::title(&self.target.iid_label);
+        let pending = self.draft.comments.len() as u64;
+        let tab = |id: &'static str, label: &str, on: bool| {
+            button(id, label.to_string(), skin)
+                .when(on, |d| d.bg(skin.hover).text_color(skin.accent))
+        };
+        h_flex()
+            .flex_none()
+            .min_h(px(34.0))
+            .px(px(8.0))
+            .gap(px(6.0))
+            .items_center()
+            .flex_wrap()
+            .border_b_1()
+            .border_color(skin.border)
+            .child(
+                div()
+                    .flex_1()
+                    .min_w(px(160.0))
+                    .truncate()
+                    .text_sm()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(skin.text)
+                    .child(SharedString::from(format!(
+                        "{} {}",
+                        title, self.target.title
+                    ))),
+            )
+            .child(
+                tab(
+                    "rv-tab-overview",
+                    msg::TAB_OVERVIEW.get(),
+                    self.tab == Tab::Overview,
+                )
+                .on_click(cx.listener(|this, _, _, cx| this.set_tab(Tab::Overview, cx))),
+            )
+            .child(
+                tab("rv-tab-files", msg::TAB_FILES.get(), self.tab == Tab::Files)
+                    .on_click(cx.listener(|this, _, _, cx| this.set_tab(Tab::Files, cx))),
+            )
+            .child(
+                button(
+                    "rv-finish",
+                    if pending > 0 {
+                        msg::finish_with(pending)
+                    } else {
+                        msg::FINISH.get().to_string()
+                    },
+                    skin,
+                )
+                .on_click(cx.listener(|this, _, window, cx| this.start_finish(window, cx))),
+            )
+            .child(
+                button("rv-checkout", msg::CHECK_OUT.get().to_string(), skin).on_click(
+                    cx.listener(|this, _, _, cx| {
+                        cx.emit(ReviewViewEvent::Checkout(this.target.number))
+                    }),
+                ),
+            )
+            .child(
+                button("rv-refresh", msg::REFRESH.get().to_string(), skin)
+                    .on_click(cx.listener(|this, _, _, cx| this.refresh(cx))),
+            )
+            .child(
+                button("rv-browser", msg::OPEN_BROWSER.get().to_string(), skin)
+                    .on_click(cx.listener(|this, _, _, cx| this.open_browser(cx))),
+            )
+            // The close cross: the same as Esc.
+            .child(
+                button("rv-close", "\u{2715}".to_string(), skin)
+                    .on_click(cx.listener(|_, _, _, cx| cx.emit(ReviewViewEvent::Close))),
+            )
+            .into_any_element()
+    }
+
+    /// The files, each with its viewed box and how many notes hang on it.
+    fn file_list(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+        let current = self.diff.read(cx).selected_index();
+        let viewed = self.viewed_count() as u64;
+        let title = msg::files_title(self.files.len() as u64, viewed);
+        let loaded = self.loaded.as_ref();
+        let mut col = v_flex()
+            .id("rv-files-scroll")
+            .track_scroll(&self.scroll_files)
+            .overflow_y_scroll()
+            .flex_1()
+            .min_h_0();
+        for (ix, f) in self.files.iter().enumerate() {
+            let path = f.path.to_string_lossy().into_owned();
+            let (adds, dels) = loaded
+                .and_then(|l| l.diffs.get(ix))
+                .map_or((0, 0), |d| (d.additions, d.deletions));
+            let seen = self.is_viewed(&path);
+            let threads = loaded.map_or(0, |l| {
+                l.host.threads.iter().filter(|t| t.path == path).count()
+            });
+            let pending = self
+                .draft
+                .comments
+                .iter()
+                .filter(|c| c.path == path)
+                .count();
+            let toggle_path = path.clone();
+            col =
+                col.child(
+                    h_flex()
+                        .id(("rv-file", ix))
+                        .px(px(6.0))
+                        .min_h(px(24.0))
+                        .gap(px(6.0))
+                        .items_center()
+                        .cursor_pointer()
+                        .when(ix == current, |d| d.bg(skin.hover))
+                        .hover({
+                            let h = skin.hover;
+                            move |d| d.bg(h)
+                        })
+                        .on_click(cx.listener(move |this, _, _, cx| this.select_file(ix, cx)))
+                        .child(
+                            div()
+                                .id(("rv-viewed", ix))
+                                .cursor_pointer()
+                                .text_color(if seen { skin.local } else { skin.muted })
+                                .child(if seen { "\u{2611}" } else { "\u{2610}" })
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    cx.stop_propagation();
+                                    this.toggle_viewed_path(&toggle_path, cx)
+                                })),
+                        )
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .truncate()
+                                .text_xs()
+                                .text_color(if seen { skin.muted } else { skin.text })
+                                .child(SharedString::from(path)),
+                        )
+                        .when(threads + pending > 0, |d| {
+                            d.child(div().text_xs().text_color(skin.accent).child(
+                                SharedString::from(format!("\u{25cf}{}", threads + pending)),
+                            ))
+                        })
+                        .child(
+                            div()
+                                .text_xs()
+                                .text_color(skin.success)
+                                .child(SharedString::from(format!("+{adds}"))),
+                        )
+                        .child(
+                            div()
+                                .text_xs()
+                                .text_color(skin.danger)
+                                .child(SharedString::from(format!("-{dels}"))),
+                        ),
+                );
+        }
+        v_flex()
+            .flex_none()
+            .w(px(260.0))
+            .h_full()
+            .border_r_1()
+            .border_color(skin.border)
+            .child(
+                div()
+                    .flex_none()
+                    .px(px(8.0))
+                    .py(px(6.0))
+                    .text_xs()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(skin.muted)
+                    .border_b_1()
+                    .border_color(skin.border)
+                    .child(SharedString::from(title)),
+            )
+            .child(col)
+            .into_any_element()
+    }
+
+    fn files_page(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+        let empty = self.files.is_empty();
+        let notes = self.notes(cx);
+        h_flex()
+            .size_full()
+            .child(self.file_list(skin, cx))
+            .child(
+                v_flex()
+                    .flex_1()
+                    .min_w_0()
+                    .h_full()
+                    .child(if empty {
+                        div()
+                            .flex_1()
+                            .p(px(12.0))
+                            .text_sm()
+                            .text_color(skin.muted)
+                            .child(msg::NO_FILES.get())
+                            .into_any_element()
+                    } else {
+                        div()
+                            .flex_1()
+                            .min_h_0()
+                            .child(self.diff.clone())
+                            .into_any_element()
+                    })
+                    .when(!notes.is_empty(), |d| {
+                        d.child(self.notes_panel(&notes, skin, cx))
+                    }),
+            )
+            .into_any_element()
+    }
+
+    fn composer_area(&self, skin: &Skin, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let mode = self.compose.clone()?;
+        let (title, note) = match &mode {
+            Compose::Line { anchor, .. } => (
+                msg::COMPOSE_TITLE_LINE.get().to_string(),
+                format!("{}  {}", anchor_label(anchor), msg::GOES_TO_PENDING.get()),
+            ),
+            Compose::EditPending(_) => (
+                msg::COMPOSE_TITLE_EDIT.get().to_string(),
+                msg::GOES_TO_PENDING.get().to_string(),
+            ),
+            Compose::EditSuggestion(_) => (
+                msg::COMPOSE_TITLE_EDIT.get().to_string(),
+                msg::GOES_TO_PENDING.get().to_string(),
+            ),
+            Compose::Reply { who, .. } => (
+                msg::COMPOSE_TITLE_REPLY.get().to_string(),
+                format!(
+                    "{}  {}",
+                    msg::reply_about(crate::panels::item::cards::clean(who)),
+                    msg::POSTS_AT_ONCE.get()
+                ),
+            ),
+            Compose::Conversation => (
+                gitpoulpi_i18n::msg::item_view::NEW_COMMENT
+                    .get()
+                    .to_string(),
+                msg::POSTS_AT_ONCE.get().to_string(),
+            ),
+            Compose::Finish => (
+                msg::FINISH_TITLE.get().to_string(),
+                msg::pending_summary(self.draft.comments.len() as u64),
+            ),
+        };
+        let finishing = mode == Compose::Finish;
+        let blocked = self.send_blocked(cx);
+        let send_label = match &mode {
+            Compose::Line { .. } | Compose::EditPending(_) | Compose::EditSuggestion(_) => {
+                msg::SAVE_COMMENT.get()
+            }
+            Compose::Finish if self.calling => msg::SUBMITTING.get(),
+            Compose::Finish => msg::SUBMIT_REVIEW.get(),
+            _ if self.calling => msg::SENDING.get(),
+            _ => msg::POST.get(),
+        };
+        let caps = self.loaded.as_ref().map(|l| l.host.detail.capabilities);
+        let mut verdicts = h_flex().gap(px(6.0)).items_center().flex_wrap();
+        if finishing {
+            verdicts = verdicts.child(
+                div()
+                    .text_xs()
+                    .text_color(skin.muted)
+                    .child(msg::FIELD_VERDICT.get()),
+            );
+            for (ix, event) in VERDICTS.into_iter().enumerate() {
+                if !caps.is_some_and(|c| c.allows(event)) {
+                    continue;
+                }
+                let on = self.verdict == event;
+                verdicts = verdicts.child(
+                    button(("rv-verdict", ix), verdict_label(event).to_string(), skin)
+                        .when(on, |d| d.bg(skin.hover).text_color(skin.accent))
+                        .on_click(cx.listener(move |this, _, _, cx| this.set_verdict(event, cx))),
+                );
+            }
+        }
+        Some(
+            v_flex()
+                .flex_none()
+                .key_context(COMPOSE_CONTEXT)
+                .on_action(cx.listener(|this, _: &CancelCompose, window, cx| {
+                    this.cancel_compose(window, cx)
+                }))
+                .gap(px(6.0))
+                .p(px(8.0))
+                .border_t_1()
+                .border_color(skin.border)
+                .child(
+                    h_flex()
+                        .gap(px(8.0))
+                        .items_center()
+                        .child(
+                            div()
+                                .text_xs()
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(skin.text)
+                                .child(SharedString::from(title)),
+                        )
+                        .child(
+                            div()
+                                .flex_1()
+                                .text_xs()
+                                .text_color(skin.muted)
+                                .child(SharedString::from(note)),
+                        ),
+                )
+                .child(Textarea::new(&self.composer))
+                .child(verdicts)
+                .child(
+                    h_flex()
+                        .gap(px(8.0))
+                        .items_center()
+                        .child(
+                            button("rv-send", send_label.to_string(), skin)
+                                .when(blocked.is_some(), |d| d.text_color(skin.muted))
+                                .on_click(cx.listener(|this, _, window, cx| this.send(window, cx))),
+                        )
+                        .child(
+                            button("rv-cancel", msg::CANCEL.get().to_string(), skin).on_click(
+                                cx.listener(|this, _, window, cx| this.cancel_compose(window, cx)),
+                            ),
+                        )
+                        .when(finishing, |d| {
+                            d.child(
+                                button("rv-discard", msg::DISCARD_REVIEW.get().to_string(), skin)
+                                    .text_color(skin.danger)
+                                    .on_click(cx.listener(|this, _, window, cx| {
+                                        this.discard_review(window, cx)
+                                    })),
+                            )
+                        })
+                        .children(blocked.map(|why| {
+                            div()
+                                .text_xs()
+                                .text_color(skin.muted)
+                                .child(SharedString::from(why))
+                        })),
+                )
+                .into_any_element(),
+        )
+    }
+
+    fn body(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+        match &self.phase {
+            Phase::Loading => div()
+                .p(px(12.0))
+                .text_sm()
+                .text_color(skin.muted)
+                .child(msg::LOADING.get())
+                .into_any_element(),
+            Phase::Failed(why) => v_flex()
+                .p(px(12.0))
+                .gap(px(6.0))
+                .child(
+                    div()
+                        .text_sm()
+                        .text_color(skin.danger)
+                        .child(SharedString::from(msg::load_failed(why))),
+                )
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(skin.muted)
+                        .child(msg::RETRY_HINT.get()),
+                )
+                .into_any_element(),
+            Phase::Ready => match self.tab {
+                Tab::Files => self.files_page(skin, cx),
+                _ => self.overview_page(skin, cx),
+            },
+        }
+    }
+}
+
+/// `line 12`, `lines 10-12` of the side a comment goes on.
+fn anchor_label(a: &crate::panels::diff::review::Anchor) -> String {
+    let range = match a.start_line {
+        Some(s) if s != a.line => format!("{s}-{}", a.line),
+        _ => a.line.to_string(),
+    };
+    msg::pending_head(&range)
+}
+
+pub(super) fn verdict_label(event: ReviewEvent) -> &'static str {
+    match event {
+        ReviewEvent::Comment => msg::EVENT_COMMENT.get(),
+        ReviewEvent::Approve => msg::EVENT_APPROVE.get(),
+        ReviewEvent::RequestChanges => msg::EVENT_REQUEST_CHANGES.get(),
+    }
+}
+
+impl Render for ReviewView {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let skin = cx.global::<Skin>().clone();
+        let focused = self.focus.contains_focused(window, cx);
+        let bar = self.bar(&skin, cx);
+        let body = self.body(&skin, cx);
+        let composer = self.composer_area(&skin, cx);
+        v_flex()
+            .size_full()
+            .bg(skin.bg)
+            .child(bar)
+            .child(
+                div()
+                    .flex_1()
+                    .min_h_0()
+                    .key_context(CONTEXT)
+                    .track_focus(&self.focus)
+                    .on_action(cx.listener(|_, _: &Close, _, cx| cx.emit(ReviewViewEvent::Close)))
+                    .on_action(cx.listener(|this, _: &NextFile, _, cx| this.step_file(1, cx)))
+                    .on_action(cx.listener(|this, _: &PrevFile, _, cx| this.step_file(-1, cx)))
+                    .on_action(cx.listener(|this, _: &NextNote, _, cx| this.step_note(1, cx)))
+                    .on_action(cx.listener(|this, _: &PrevNote, _, cx| this.step_note(-1, cx)))
+                    .on_action(
+                        cx.listener(|this, _: &Comment, window, cx| this.start_comment(window, cx)),
+                    )
+                    .on_action(cx.listener(|this, _: &ConversationComment, window, cx| {
+                        this.start_conversation(window, cx)
+                    }))
+                    .on_action(
+                        cx.listener(|this, _: &Reply, window, cx| this.start_reply(window, cx)),
+                    )
+                    .on_action(cx.listener(|this, _: &Resolve, _, cx| this.toggle_resolve(cx)))
+                    .on_action(cx.listener(|this, _: &Fold, _, cx| this.toggle_fold(cx)))
+                    .on_action(
+                        cx.listener(|this, _: &Edit, window, cx| this.start_edit(window, cx)),
+                    )
+                    .on_action(cx.listener(|this, _: &Delete, _, cx| this.delete_pending(cx)))
+                    .on_action(cx.listener(|this, _: &Viewed, _, cx| this.toggle_viewed(cx)))
+                    .on_action(
+                        cx.listener(|this, _: &Finish, window, cx| this.start_finish(window, cx)),
+                    )
+                    .on_action(cx.listener(|this, _: &Refresh, _, cx| this.refresh(cx)))
+                    .on_action(cx.listener(|this, _: &Browser, _, cx| this.open_browser(cx)))
+                    .on_action(cx.listener(|this, _: &Checkout, _, cx| {
+                        cx.emit(ReviewViewEvent::Checkout(this.target.number))
+                    }))
+                    .on_action(
+                        cx.listener(|this, _: &TabOverview, _, cx| this.set_tab(Tab::Overview, cx)),
+                    )
+                    .on_action(
+                        cx.listener(|this, _: &TabFiles, _, cx| this.set_tab(Tab::Files, cx)),
+                    )
+                    .on_action(cx.listener(|this, _: &Accept, _, cx| this.accept_suggestion(cx)))
+                    .on_action(cx.listener(|this, _: &Dismiss, _, cx| this.dismiss_suggestion(cx)))
+                    .on_action(
+                        cx.listener(|this, _: &AcceptAll, _, cx| this.accept_all_suggestions(cx)),
+                    )
+                    .on_action(
+                        cx.listener(|this, _: &DismissAll, _, cx| this.dismiss_all_suggestions(cx)),
+                    )
+                    .on_action(cx.listener(|this, _: &Layout, _, cx| {
+                        this.diff.update(cx, |d, cx| d.toggle_layout(cx))
+                    }))
+                    .on_action(cx.listener(|this, _: &Whitespace, _, cx| {
+                        this.diff.update(cx, |d, cx| d.toggle_whitespace(cx))
+                    }))
+                    .on_action(cx.listener(|this, _: &Wrap, _, cx| {
+                        this.diff.update(cx, |d, cx| d.toggle_wrap(cx))
+                    }))
+                    .on_action(cx.listener(|this, _: &NextHunk, _, cx| {
+                        this.diff.update(cx, |d, cx| d.step_hunk(true, cx))
+                    }))
+                    .on_action(cx.listener(|this, _: &PrevHunk, _, cx| {
+                        this.diff.update(cx, |d, cx| d.step_hunk(false, cx))
+                    }))
+                    .on_action(cx.listener(|this, _: &Copy, window, cx| {
+                        this.run_cmd(
+                            gitpoulpi_app::palette::vocab::review::ReviewCmd::CopyText,
+                            window,
+                            cx,
+                        );
+                    }))
+                    .border_1()
+                    .border_color(if focused {
+                        skin.border_focused
+                    } else {
+                        gpui_kit::transparent_black()
+                    })
+                    .child(body),
+            )
+            .children(composer)
+    }
+}

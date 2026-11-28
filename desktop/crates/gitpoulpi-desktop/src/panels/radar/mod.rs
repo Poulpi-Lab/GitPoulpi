@@ -45,8 +45,10 @@ use crate::commands::file_ops;
 use crate::commands::picker::{self, PickRow, Provider};
 use crate::dialogs::{self, Choice, Spec};
 use crate::panels::item::{ItemEvent, ItemView};
+use crate::panels::review::{ReviewView, ReviewViewEvent};
 use acts::{HostCall, Out};
 use gitpoulpi_link::item_target::ItemTarget;
+use gitpoulpi_link::review_model::DraftStore;
 pub use host_call::{real_runner, HostRunner};
 use menu::RowMenu;
 use state::{RadarModel, Wiring};
@@ -109,6 +111,8 @@ pub struct RadarView {
     factory: Arc<dyn gitpoulpi_link::hosting_task::ClientFactory>,
     /// The conversation of a row, shown in place of the list (`Esc` or its close control goes back).
     item: Option<(Entity<ItemView>, Subscription)>,
+    /// The review of a row's request, shown in place of the list (its close cross or `Esc` goes back).
+    review: Option<(Entity<ReviewView>, Subscription)>,
     _subs: Vec<Subscription>,
 }
 
@@ -155,6 +159,7 @@ impl RadarView {
             pump: None,
             factory,
             item: None,
+            review: None,
             _subs: subs,
         }
     }
@@ -273,10 +278,7 @@ impl RadarView {
             Out::Say(text) => self.say(text, cx),
             Out::OpenRepo(path) => cx.emit(RadarEvent::OpenRepo(path)),
             Out::OpenUrl(url) => self.open_url(&url, cx),
-            Out::Browser { url, todo } => {
-                self.open_url(&url, cx);
-                self.say(todo, cx);
-            }
+            Out::Review(target) => self.open_review(*target, window, cx),
             Out::Conversation(target) => self.open_item(*target, window, cx),
             Out::Integrations(_) => {
                 crate::settings::open(
@@ -311,6 +313,53 @@ impl RadarView {
         self.item = Some((view, sub));
         window.defer(cx, move |window, cx| focus.focus(window, cx));
         cx.notify();
+    }
+
+    /// Shows the review of a row's request in place of the list.
+    fn open_review(
+        &mut self,
+        target: gitpoulpi_link::review_model::ReviewTarget,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let factory = self.factory.clone();
+        let store = match (target.repo_root.clone(), self.model.dir.as_deref()) {
+            (Some(root), _) => DraftStore::Repo(root),
+            (None, Some(dir)) => {
+                DraftStore::Remote(Some(gitpoulpi_session::RemoteReviews::file_in(dir)))
+            }
+            (None, None) => DraftStore::Remote(None),
+        };
+        let view = cx.new(|cx| ReviewView::new(target, factory, store, window, cx));
+        let sub = cx.subscribe_in(
+            &view,
+            window,
+            |this, _, ev: &ReviewViewEvent, window, cx| match ev {
+                ReviewViewEvent::Close => this.close_review(window, cx),
+                ReviewViewEvent::Say(text) => this.say(text.clone(), cx),
+                ReviewViewEvent::Checkout(_) => {
+                    let text = crate::strings::not_available_yet(labels::act_label(Act::Checkout));
+                    this.say(text, cx)
+                }
+            },
+        );
+        let focus = view.read(cx).focus_handle(cx);
+        self.review = Some((view, sub));
+        window.defer(cx, move |window, cx| focus.focus(window, cx));
+        cx.notify();
+    }
+
+    /// Leaves the review for the list.
+    pub fn close_review(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.review.take().is_some() {
+            self.focus.focus(window, cx);
+            cx.notify();
+        }
+    }
+
+    /// The review the Radar shows, if one is open.
+    pub fn review(&self) -> Option<&Entity<ReviewView>> {
+        self.review.as_ref().map(|(v, _)| v)
     }
 
     /// Leaves the conversation for the list.

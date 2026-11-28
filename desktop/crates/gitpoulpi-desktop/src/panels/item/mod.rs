@@ -10,8 +10,8 @@
 //! copies the entry's link, F5 refreshes, Esc closes. The same commands are in the palette
 //! (`palette.item_*`) and run through the one dispatcher.
 
-mod cards;
-mod render;
+pub(crate) mod cards;
+pub(crate) mod render;
 pub mod worker;
 mod write;
 

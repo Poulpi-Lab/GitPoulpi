@@ -5,13 +5,13 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**975 rows: 395 done, 8 terminal only, 572 to do.**
+**975 rows: 403 done, 8 terminal only, 564 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 167 | 0 | 208 |
-| palette command | 587 | 228 | 0 | 359 |
-| family | 13 | 0 | 8 | 5 |
+| action | 375 | 172 | 0 | 203 |
+| palette command | 587 | 230 | 0 | 357 |
+| family | 13 | 1 | 8 | 4 |
 
 A palette command that is the only twin of a key action shares that action's row.
 
@@ -20,7 +20,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `global.git_prefix` | global | Git Actions Prefix | Ctrl+G | done |
 | `global.nav_prefix` | global | Navigation Prefix | Ctrl+N | done |
 | `global.palette` | global | Command Palette | Ctrl+P | done |
-| `global.settings` | global | Settings | Ctrl+, / Ctrl+N , | to do |
+| `global.settings` | global | Settings | Ctrl+, / Ctrl+N , | done |
 | `global.home` | global | Home (Repository Management) | Ctrl+O | done |
 | `global.clone` | global | Clone Repository | Ctrl+Shift+N | done |
 | `global.new_tab` | global | New Tab | Alt+T | done |
@@ -84,7 +84,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `git_prefix.rewrite_workbench` | git_prefix | Open the History Rewrite Workbench | Shift+H | to do |
 | `nav_prefix.collapse_refs` | nav_prefix | Collapse or Restore Refs Pane | Shift+H / Ctrl+N H | done |
 | `nav_prefix.collapse_status` | nav_prefix | Collapse or Restore Status Pane | Shift+L / Ctrl+N L | done |
-| `nav_prefix.settings` | nav_prefix | Open Settings | , | to do |
+| `nav_prefix.settings` | nav_prefix | Open Settings | , | done |
 | `nav_prefix.about` | nav_prefix | Open About | a | to do |
 | `nav_prefix.activity_log` | nav_prefix | Open the Activity Log | Shift+A | done |
 | `nav_prefix.global_log` | nav_prefix | Open the global Activity Log | Shift+G | done |
@@ -374,14 +374,14 @@ A palette command that is the only twin of a key action shares that action's row
 | `folder_picker.filter` | folder_picker | Filter the Folder's Entries | Ctrl+F / / | to do |
 | `folder_picker.toggle_siblings` | folder_picker | Show or Hide Sibling Folders | Alt+S | to do |
 | `folder_picker.toggle_hidden` | folder_picker | Show or Hide Hidden Folders | Alt+H | to do |
-| `preferences.search` | preferences | Search the Settings | Ctrl+F / / | to do |
+| `preferences.search` | preferences | Search the Settings | Ctrl+F / / | done |
 | `preferences.list_add` | preferences | Add a List Item | Insert | to do |
 | `preferences.list_duplicate` | preferences | Duplicate the Selected List Item | Ctrl+D | to do |
 | `preferences.list_remove` | preferences | Remove the Selected List Item | Delete | to do |
 | `preferences.list_move_up` | preferences | Move the Selected List Item Up | Alt+Up | to do |
 | `preferences.list_move_down` | preferences | Move the Selected List Item Down | Alt+Down | to do |
-| `preferences.prev_tab` | preferences | Previous Tab of the Settings Page | Alt+Left | to do |
-| `preferences.next_tab` | preferences | Next Tab of the Settings Page | Alt+Right | to do |
+| `preferences.prev_tab` | preferences | Previous Tab of the Settings Page | Alt+Left | done |
+| `preferences.next_tab` | preferences | Next Tab of the Settings Page | Alt+Right | done |
 | `ai_popup.copy` | ai_popup | Copy the Result | c | to do |
 | `activity_log.scroll_left` | activity_log | Scroll the Activity Log Left | Left | done |
 | `activity_log.scroll_right` | activity_log | Scroll the Activity Log Right | Right | done |
@@ -920,13 +920,13 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.editor_menu_line_endings` | palette | Editor: Convert Line Endings |  | done |
 | `palette.editor_menu_indentation` | palette | Editor: Change Indentation |  | done |
 | `palette.sequence_create_ai` | palette | Sequence: Create with AI... |  | to do |
-| `palette.search_settings` | palette | App: Search Settings... |  | to do |
+| `palette.search_settings` | palette | App: Search Settings... |  | done |
 | `palette.keybindings` | palette | App: Keybindings... |  | done |
 | `palette.agent_dismiss_pending` | palette | Agent: Dismiss Pending View |  | to do |
 | `palette.sequence_repo_review` | palette | Sequence: Review This Repository's Sequences |  | to do |
 | `palette.sequence_repo_trust` | palette | Sequence: Trust This Repository's Sequences |  | to do |
 | `palette.sequence_repo_ignore` | palette | Sequence: Ignore This Repository's Sequences |  | to do |
-| `palette.keybindings_reset_all` | palette | Keybindings: Reset All... |  | to do |
+| `palette.keybindings_reset_all` | palette | Keybindings: Reset All... |  | done |
 | `palette.hosting_edit_linked_pr` | palette | Integrations: Edit Linked Pull Request on the Host |  | done |
 | `palette.hosting_copy_linked_pr_url` | palette | Integrations: Copy Linked Pull Request URL |  | done |
 | `palette.hosting_refresh_hosting` | palette | Integrations: Refresh Pull Requests and Issues |  | done |
@@ -979,7 +979,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.launcher_become_primary` | palette | Launcher: Become the Primary Installation |  | to do |
 | `palette.launcher_remove_legacy` | palette | Launcher: Remove Legacy Launchers |  | to do |
 | `palette.launcher_forget_gone` | palette | Launcher: Forget Gone Installations |  | to do |
-| `settings.*` | settings | Settings: <setting> |  | to do |
+| `settings.*` | settings | Settings: <setting> |  | done |
 | `settings.ui.color_depth` | settings | Settings: ui color depth |  | terminal only: The colour depth of the terminal; a desktop window always has full colour. |
 | `settings.ui.kitty_keyboard` | settings | Settings: ui kitty keyboard |  | terminal only: The kitty keyboard protocol is a way for a terminal to report keys. |
 | `settings.ui.image_protocol` | settings | Settings: ui image protocol |  | terminal only: Which terminal graphics protocol draws inline images; a desktop window draws them itself. |

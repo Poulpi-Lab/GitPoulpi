@@ -1,0 +1,308 @@
+//! The pages of the Settings screen as plain data, built from the shared model
+//! (`gitpoulpi_app::settings`): which rows a page lists, their labels, kinds, choices and limits come
+//! from there; this file only supplies what the desktop knows (its theme list, the values of
+//! `desktop.toml`) and says where each row writes.
+
+use gitpoulpi_app::settings::{
+    self as shared, desktop_key, offered_to, pages, search, Control, Facts, Interface, Page,
+    PoolCtx, Row, Target,
+};
+use gitpoulpi_config::split::{home_of, Home};
+use gitpoulpi_config::Config;
+use gitpoulpi_i18n::msg::settings_ui;
+
+use crate::prefs::PrefsStore;
+use crate::theme;
+
+/// One row of a page: the shared row and where it writes.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Item {
+    pub row: Row,
+    /// The key the desktop reads and writes (`desktop.ui.minimap`, `general.undo_depth`); `None` for a
+    /// heading, a preview or a button row.
+    pub key: Option<String>,
+}
+
+impl Item {
+    pub fn selectable(&self) -> bool {
+        self.row.selectable()
+    }
+}
+
+/// One page and its rows.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PageModel {
+    pub page: Page,
+    pub items: Vec<Item>,
+}
+
+/// What the shared builders ask the desktop.
+struct DesktopFacts;
+
+impl Facts for DesktopFacts {
+    fn theme_options(&self) -> Vec<(String, String)> {
+        let mut out = vec![(
+            settings_ui::THEME_SYSTEM.get().to_string(),
+            gitpoulpi_config::THEME_SYSTEM.to_string(),
+        )];
+        out.extend(theme::all_presets().into_iter().map(|t| (t.name, t.slug)));
+        out
+    }
+
+    fn lane_options(&self, current: &str) -> Vec<(String, String)> {
+        let mut out = vec![(
+            settings_ui::FOLLOW_THEME.get().to_string(),
+            gitpoulpi_config::GRAPH_COLOR_FOLLOW_THEME.to_string(),
+        )];
+        let palettes = gitpoulpi_config::theme::lane_palettes();
+        if current != gitpoulpi_config::GRAPH_COLOR_FOLLOW_THEME
+            && !palettes.iter().any(|p| p.slug == current)
+        {
+            out.push((
+                settings_ui::graph_color_missing(current),
+                current.to_string(),
+            ));
+        }
+        out.extend(palettes.into_iter().map(|p| (p.label, p.slug)));
+        out
+    }
+
+    fn format_date_now(&self, pattern: &str) -> String {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs() as i64);
+        gitpoulpi_app::dates::format_date(pattern, now, false)
+    }
+}
+
+/// The pages the desktop lists, in the Settings order. A page with no row for the desktop is left out.
+pub fn pages(store: &PrefsStore) -> Vec<PageModel> {
+    let common = store.common();
+    let cx = PoolCtx {
+        config: common,
+        own: common,
+        facts: &DesktopFacts,
+    };
+    let pool = shared::pool(&cx);
+    let tables = pages::tables();
+    let mut out = Vec::new();
+    for page in Page::ALL.iter().copied().filter(|p| p.is_built()) {
+        let mut items = Vec::new();
+        for (_, table) in tables.iter().filter(|(p, _)| *p == page) {
+            items.extend(page_items(table, pool.clone(), store));
+        }
+        let items = tidy(items);
+        if items.iter().any(Item::selectable) || page == Page::Keybindings {
+            out.push(PageModel { page, items });
+        }
+    }
+    out
+}
+
+/// The rows of one page table, as the desktop shows them.
+fn page_items(table: &[pages::Entry], pool: Vec<Row>, store: &PrefsStore) -> Vec<Item> {
+    pages::pick(
+        table,
+        pool,
+        |r| r.key(),
+        |r| {
+            matches!(r.target, Target::None)
+                && matches!(r.control, Control::Info(_) | Control::Swatches(_))
+        },
+        Row::heading,
+    )
+    .into_iter()
+    .filter_map(|row| item_of(row, store))
+    .collect()
+}
+
+/// A row as an item, with its value taken from where the desktop stores it. `None` for a row the
+/// desktop does not offer (a terminal-only one, a row of the installation that is not a plain key).
+fn item_of(mut row: Row, store: &PrefsStore) -> Option<Item> {
+    let Some(shared_key) = row.key() else {
+        // A heading, a live preview, a button row.
+        // A heading, or a live preview that follows its pattern row; never a button or a colour strip
+        // (the buttons need the machine, the strip the terminal's palette).
+        return match (&row.target, &row.control) {
+            (Target::Action(_), _) | (_, Control::Swatches(_) | Control::Buttons(_)) => None,
+            _ => Some(Item { row, key: None }),
+        };
+    };
+    if !offered_to(Interface::Desktop, shared_key)
+        || !is_plain_key(shared_key)
+        || matches!(row.control, Control::Buttons(_))
+    {
+        return None;
+    }
+    let home = home_of(shared_key);
+    let key = if home == Home::PerInterface {
+        desktop_key(shared_key)
+    } else {
+        shared_key.to_string()
+    };
+    if home == Home::PerInterface {
+        if let Some(json) = desktop_value(store, shared_key) {
+            apply_value(&mut row.control, &json, store);
+        }
+    }
+    Some(Item {
+        row,
+        key: Some(key),
+    })
+}
+
+/// A key `config set` can write: the installation's own rows and the MCP port are virtual keys that
+/// have a writer of their own.
+fn is_plain_key(key: &str) -> bool {
+    Config::default().get(key).is_ok()
+        || gitpoulpi_config::DesktopConfig::default()
+            .get(key.strip_prefix("desktop.").unwrap_or(key))
+            .is_ok()
+}
+
+/// What `desktop.toml` holds for the shared key `ui.minimap`, with the colour keys as this
+/// installation shows them.
+fn desktop_value(store: &PrefsStore, shared_key: &str) -> Option<serde_json::Value> {
+    if let Some(look) = shared_key
+        .strip_prefix("ui.")
+        .filter(|k| gitpoulpi_config::installation::LOOK_KEYS.contains(k))
+    {
+        if let Some(v) = store.look_value(look) {
+            return Some(serde_json::Value::String(v.to_string()));
+        }
+    }
+    store.desktop().get(shared_key).ok()
+}
+
+/// Puts the stored value `json` into the control.
+fn apply_value(control: &mut Control, json: &serde_json::Value, store: &PrefsStore) {
+    let text = || match json {
+        serde_json::Value::String(s) => s.clone(),
+        serde_json::Value::Null => String::new(),
+        other => other.to_string(),
+    };
+    match control {
+        Control::Toggle(on) => {
+            if let Some(b) = json.as_bool() {
+                *on = b;
+            }
+        }
+        Control::Number { value, .. } => {
+            if let Some(n) = json.as_i64() {
+                *value = n;
+            }
+        }
+        Control::Text(value) => *value = text(),
+        Control::Choice { options, index } => {
+            let want = text();
+            if let Some(at) = options.iter().position(|o| *o == want) {
+                *index = at;
+            }
+        }
+        Control::Combo { value, .. } => *value = text(),
+        Control::Quantity {
+            value,
+            unit,
+            units,
+            unit_key,
+            ..
+        } => {
+            let unit_stored = store
+                .desktop()
+                .get(unit_key)
+                .ok()
+                .and_then(|v| v.as_str().map(str::to_string));
+            if let Some(at) =
+                unit_stored.and_then(|k| units.iter().position(|u| u.key == k.as_str()))
+            {
+                *unit = at;
+            }
+            if let (Some(total), Some(u)) = (json.as_i64(), units.get(*unit)) {
+                *value = total / u.weight.max(1);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Drops the headings that lead nowhere (nothing selectable before the next heading), and a preview
+/// whose pattern row is gone.
+fn tidy(items: Vec<Item>) -> Vec<Item> {
+    let mut out: Vec<Item> = Vec::new();
+    for item in items {
+        let is_heading = matches!(item.row.control, Control::Heading);
+        if is_heading
+            && out
+                .last()
+                .is_some_and(|l| matches!(l.row.control, Control::Heading))
+        {
+            out.pop();
+        }
+        out.push(item);
+    }
+    if out
+        .last()
+        .is_some_and(|l| matches!(l.row.control, Control::Heading))
+    {
+        out.pop();
+    }
+    out
+}
+
+/// The searchable texts of an item: the label, the page title and the help, in the interface language
+/// and in English.
+pub fn matches(words: &[String], page: Page, item: &Item) -> Option<u8> {
+    if !item.selectable() {
+        return None;
+    }
+    let english = |f: &dyn Fn() -> String| gitpoulpi_i18n::with_lang(gitpoulpi_i18n::Lang::En, f);
+    let label_en = english(&|| item.row.label.clone());
+    let help = item.row.help.clone().unwrap_or_default();
+    search::tier(
+        words,
+        search::Texts {
+            label: &item.row.label,
+            label_en: &label_en,
+            page: page.title(),
+            page_en: &english(&|| page.title().to_string()),
+            help: &help,
+            help_en: &help,
+        },
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::prefs::Overrides;
+
+    fn store() -> PrefsStore {
+        PrefsStore::open(None, Overrides::default())
+    }
+
+    #[test]
+    fn the_pages_hold_the_rows_the_desktop_offers() {
+        let pages = pages(&store());
+        assert!(pages.len() >= 6, "{} pages", pages.len());
+        let keys: Vec<String> = pages
+            .iter()
+            .flat_map(|p| p.items.iter().filter_map(|i| i.key.clone()))
+            .collect();
+        // Per-interface settings are the desktop's own keys, common ones stay common.
+        assert!(keys.contains(&"desktop.ui.minimap".to_string()));
+        assert!(keys.contains(&"general.undo_depth".to_string()));
+        // What only a terminal has is not shown.
+        assert!(!keys.iter().any(|k| k.ends_with("color_depth")));
+        assert!(!keys.iter().any(|k| k.ends_with("mouse_enabled")));
+    }
+
+    #[test]
+    fn no_page_ends_or_starts_on_a_lone_heading() {
+        for p in pages(&store()) {
+            if let Some(last) = p.items.last() {
+                assert!(!matches!(last.row.control, Control::Heading));
+            }
+            assert!(p.page == Page::Keybindings || p.items.iter().any(Item::selectable));
+        }
+    }
+}

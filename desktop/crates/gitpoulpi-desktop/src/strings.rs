@@ -180,6 +180,12 @@ pub const GO_TO_LINE: &str = "Go to line";
 pub const GO_TO_LINE_PLACEHOLDER: &str = "Line number";
 pub const GO_TO_LINE_INVALID: &str = "That is not a line number";
 
+// Settings screen (desktop-only wording).
+/// The field of the form that rebinds a shortcut.
+pub const KEYBINDING_FIELD: &str = "Keys (several separated by commas)";
+/// Second line of the "reset all keybindings" question (the terminal UI names tui.toml here).
+pub const KEYBINDINGS_RESET_FILE: &str = "The [keybindings] table is removed from desktop.toml.";
+
 #[cfg(test)]
 mod tests {
     use super::*;

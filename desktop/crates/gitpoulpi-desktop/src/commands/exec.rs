@@ -177,6 +177,7 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
         Op::Hosting(op) => super::hosting_ops::run(op, window, cx),
         Op::Merge(op) => super::merge_ops::run(op, window, cx),
         Op::Editor(op) => super::editor_ops::run(op, window, cx),
+        Op::Settings(op) => super::settings_ops::run(op, window, cx),
         Op::DiffPart(op) => with_workspace(window, cx, move |ws, _, cx| {
             if !ws.diff_is_open() {
                 let why = gitpoulpi_i18n::msg::palette::WHY_THE_DIFF_VIEW_ISN_T_OPEN.get();

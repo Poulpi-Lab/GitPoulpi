@@ -12,6 +12,8 @@ use gitpoulpi_hosting::conversation::{
     Comment, EventKind, ItemHeader, Markup, MarkupFlavor, TimelineEntry,
 };
 
+use gitpoulpi_link::conversation_unread::{entry_key, is_unread};
+
 use crate::md_render::{self, Doc, LinkTarget};
 
 /// Indent of a comment's text under its head line.
@@ -147,11 +149,6 @@ fn escape_plain(text: &str) -> String {
     out
 }
 
-fn is_me(me: &Option<String>, author: &gitpoulpi_hosting::conversation::Actor) -> bool {
-    me.as_deref()
-        .is_some_and(|m| m.eq_ignore_ascii_case(&author.login))
-}
-
 /// Lays out the whole timeline for `content_width` cells of text (the
 /// description, then every entry; events only with `input.events`).
 pub(crate) fn build(input: &Input, content_width: usize, key: LayoutKey) -> Layout {
@@ -186,11 +183,7 @@ pub(crate) fn build(input: &Input, content_width: usize, key: LayoutKey) -> Layo
         }
         let item = out.items.len();
         let key = entry_key(entry);
-        let unread = input
-            .seen_at
-            .as_deref()
-            .is_some_and(|seen| entry.at() > seen)
-            && !entry_is_mine(entry, &input.me);
+        let unread = is_unread(entry, input.seen_at.as_deref(), &input.me);
         out.items.push(Item {
             key,
             what: What::Entry(index),
@@ -296,24 +289,6 @@ fn push_doc(out: &mut Layout, item: usize, doc: Arc<Doc>, indent: u16) {
     for line in 0..n {
         out.rows
             .push(Row::Body(item, Arc::clone(&doc), line, indent));
-    }
-}
-
-pub(super) fn entry_key(entry: &TimelineEntry) -> String {
-    match entry {
-        TimelineEntry::Comment(c) => format!("c{}", c.id),
-        TimelineEntry::Review(r) => format!("r{}", r.id),
-        TimelineEntry::Thread(t) => format!("t{}", t.id),
-        TimelineEntry::Event(e) => format!("e{}", e.id),
-    }
-}
-
-fn entry_is_mine(entry: &TimelineEntry, me: &Option<String>) -> bool {
-    match entry {
-        TimelineEntry::Comment(c) => is_me(me, &c.author),
-        TimelineEntry::Review(r) => is_me(me, &r.author),
-        TimelineEntry::Thread(t) => t.comments.last().is_some_and(|c| is_me(me, &c.author)),
-        TimelineEntry::Event(e) => e.actor.as_ref().is_some_and(|a| is_me(me, a)),
     }
 }
 

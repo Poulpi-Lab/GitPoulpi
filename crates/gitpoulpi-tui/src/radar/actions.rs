@@ -11,9 +11,9 @@
 //! the host buttons (Ready, Merge, Close, Clone) leave the column before the
 //! title does: they stay in the row menu (`⋮`), which always lists them.
 
-use super::{Act, Item, ItemKind};
+use super::{Act, Item};
 use crate::display_width;
-use gitpoulpi_i18n::msg;
+use gitpoulpi_link::radar::item_rules;
 
 /// The globe the app already uses for "remote".
 const BROWSER_GLYPH: &str = crate::theme::REMOTE_ICON;
@@ -25,27 +25,10 @@ const MERGE_GLYPH: &str = "\u{2295}";
 const CLOSE_GLYPH: &str = "\u{00D7}";
 const CLONE_GLYPH: &str = "\u{21E3}";
 
-/// Which button of the column.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Slot {
-    Primary,
-    Browser,
-    Conversation,
-    /// The host buttons: they are the first to leave a narrow column.
-    Ready,
-    Merge,
-    Close,
-    Clone,
-}
+pub(crate) use gitpoulpi_link::radar::item_rules::Slot;
 
-impl Slot {
-    /// A host button (leaves a narrow column first).
-    pub(super) fn is_host(self) -> bool {
-        matches!(self, Slot::Ready | Slot::Merge | Slot::Close | Slot::Clone)
-    }
-}
-
-/// One button of a row.
+/// One button of a row: the rule is `gitpoulpi_link::radar::item_rules`, the
+/// glyph is the terminal's.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Button {
     pub(super) slot: Slot,
@@ -64,110 +47,43 @@ impl Button {
         }
     }
 
-    /// The key that does the same on the selected row.
-    pub(super) fn key(&self) -> char {
-        match self.act {
-            Act::OpenBrowser => 'o',
-            Act::Review => 'e',
-            Act::StartWork => 'n',
-            Act::Merge => 'm',
-            Act::CloseItem => 'x',
-            Act::Ready => 'y',
-            Act::CloneRepo => 'g',
-            _ => 'i',
-        }
-    }
-
     /// The tooltip: the action and its key.
     pub(super) fn tip(&self, item: &Item) -> String {
-        let base = format!("{} ({})", super::act_label(self.act), self.key());
-        match super::host_acts::why_not(item, self.act) {
-            Some(why) => format!("{base}: {why}"),
-            None => base,
-        }
+        item_rules::button_tip(
+            &item_rules::ActionButton {
+                slot: self.slot,
+                act: self.act,
+                label: self.label,
+            },
+            item,
+        )
+    }
+}
+
+fn glyph_of(slot: Slot, act: Act) -> &'static str {
+    match slot {
+        Slot::Primary if act == Act::Review => REVIEW_GLYPH,
+        Slot::Primary => START_GLYPH,
+        Slot::Browser => BROWSER_GLYPH,
+        Slot::Conversation => CONVERSATION_GLYPH,
+        Slot::Ready => READY_GLYPH,
+        Slot::Merge => MERGE_GLYPH,
+        Slot::Close => CLOSE_GLYPH,
+        Slot::Clone => CLONE_GLYPH,
     }
 }
 
 /// The buttons a row offers, in column order.
 pub(super) fn buttons(item: &Item) -> Vec<Button> {
-    let mut out = Vec::new();
-    let cloned = item.repo.is_some();
-    match item.kind {
-        ItemKind::Pr if item.review && crate::build_features::REVIEW => out.push(Button {
-            slot: Slot::Primary,
-            act: Act::Review,
-            glyph: REVIEW_GLYPH,
-            label: msg::radar::ACTION_REVIEW.get(),
-        }),
-        ItemKind::Issue if cloned => out.push(Button {
-            slot: Slot::Primary,
-            act: Act::StartWork,
-            glyph: START_GLYPH,
-            label: msg::radar::ACTION_START_WORK.get(),
-        }),
-        _ => {}
-    }
-    if matches!(item.kind, ItemKind::Pr | ItemKind::Issue) && !item.url.is_empty() {
-        out.push(Button {
-            slot: Slot::Browser,
-            act: Act::OpenBrowser,
-            glyph: BROWSER_GLYPH,
-            label: "",
-        });
-    }
-    // The same rule as the row menu: an issue, or a request not cloned.
-    let talks = match item.kind {
-        ItemKind::Issue => cloned || !item.integration.is_empty(),
-        ItemKind::Pr => !cloned && !item.integration.is_empty(),
-        ItemKind::Wip => false,
-    };
-    if talks && crate::build_features::CONVERSATION {
-        out.push(Button {
-            slot: Slot::Conversation,
-            act: Act::Conversation,
-            glyph: CONVERSATION_GLYPH,
-            label: "",
-        });
-    }
-    // The host's writes, after the others.
-    let request = item.kind == ItemKind::Pr;
-    if request && item.draft && item.acts.ready {
-        out.push(Button {
-            slot: Slot::Ready,
-            act: Act::Ready,
-            glyph: READY_GLYPH,
-            label: "",
-        });
-    }
-    if request && item.acts.merge {
-        out.push(Button {
-            slot: Slot::Merge,
-            act: Act::Merge,
-            glyph: MERGE_GLYPH,
-            label: "",
-        });
-    }
-    if matches!(item.kind, ItemKind::Pr | ItemKind::Issue) && item.acts.close {
-        out.push(Button {
-            slot: Slot::Close,
-            act: Act::CloseItem,
-            glyph: CLOSE_GLYPH,
-            label: "",
-        });
-    }
-    if !cloned
-        && matches!(item.kind, ItemKind::Pr | ItemKind::Issue)
-        && !item.clone_url.is_empty()
-        && !item.integration.is_empty()
-    {
-        out.push(Button {
-            slot: Slot::Clone,
-            act: Act::CloneRepo,
-            glyph: CLONE_GLYPH,
-            label: "",
-        });
-    }
-    out
+    item_rules::action_buttons(item)
+        .into_iter()
+        .map(|b| Button {
+            slot: b.slot,
+            act: b.act,
+            glyph: glyph_of(b.slot, b.act),
+            label: b.label,
+        })
+        .collect()
 }
 
 /// What the column holds on at least one row of the list.

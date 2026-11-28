@@ -18,7 +18,7 @@ const MAX_CLONES: usize = 600;
 /// The question an integration with its lists on is asked. Drafts are always
 /// fetched: the Radar's own `Drafts` checkbox hides them, so toggling it
 /// needs no new round.
-pub(crate) fn query_of(integration: &Integration) -> AccountQuery {
+pub fn query_of(integration: &Integration) -> AccountQuery {
     let radar = integration.radar_options();
     AccountQuery {
         review_requests: radar.review_requests,
@@ -35,12 +35,12 @@ pub(crate) fn query_of(integration: &Integration) -> AccountQuery {
 fn askable(integration: &Integration) -> bool {
     integration.enabled
         && account::supports(integration.kind)
-        && crate::build_features::kind_built(integration.kind)
+        && gitpoulpi_app::features::kind_built(integration.kind)
 }
 
 /// Jobs for the integrations with a list on, offers for the other code hosts.
-pub(crate) fn plan_of(integrations: Vec<Integration>, config_dir: Option<&Path>) -> AccountPlan {
-    let labels = crate::pull_request::pr_tabs(&integrations);
+pub fn plan_of(integrations: Vec<Integration>, config_dir: Option<&Path>) -> AccountPlan {
+    let labels = crate::pr_seed::pr_tabs(&integrations);
     let label_of = |id: &str| {
         labels
             .iter()
@@ -74,7 +74,7 @@ pub(crate) fn plan_of(integrations: Vec<Integration>, config_dir: Option<&Path>)
 
 /// Every clone this machine knows: the scope's repositories, the recent ones,
 /// the workspaces' and what the folder scans found, indexed by remote.
-pub(crate) fn known_clones(scope_repos: &[PathBuf], config_dir: Option<&Path>) -> CloneIndex {
+pub fn known_clones(scope_repos: &[PathBuf], config_dir: Option<&Path>) -> CloneIndex {
     let mut candidates: Vec<PathBuf> = scope_repos.to_vec();
     if let Some(dir) = config_dir {
         candidates.extend(
@@ -104,13 +104,13 @@ pub(crate) fn known_clones(scope_repos: &[PathBuf], config_dir: Option<&Path>) -
         .filter(|p| seen.insert(gitpoulpi_session::repo_path_key(p)))
         .take(MAX_CLONES)
     {
-        let Some(config) = crate::repo_probe::git_config_path(&path) else {
+        let Some(config) = crate::repo_remotes::git_config_path(&path) else {
             continue;
         };
         let Ok(raw) = std::fs::read_to_string(config) else {
             continue;
         };
-        for (_, url) in crate::repo_probe::parse_remote_urls(&raw) {
+        for (_, url) in crate::repo_remotes::parse_remote_urls(&raw) {
             index.add_remote(&url, &path);
         }
     }
@@ -120,7 +120,7 @@ pub(crate) fn known_clones(scope_repos: &[PathBuf], config_dir: Option<&Path>) -
 /// Writes `integrations.radar.review_requests = true` for the profile `id`
 /// in `<config_dir>/config.toml`, leaving the profile's other Radar options
 /// as they are.
-pub(crate) fn turn_on_review_requests(config_dir: &Path, id: &str) -> Result<(), String> {
+pub fn turn_on_review_requests(config_dir: &Path, id: &str) -> Result<(), String> {
     let file = config_dir.join("config.toml");
     let mut list = gitpoulpi_config::Config::load(&file)
         .map_err(|e| e.to_string())?
@@ -136,7 +136,7 @@ pub(crate) fn turn_on_review_requests(config_dir: &Path, id: &str) -> Result<(),
 }
 
 /// The profile `id` of `<config_dir>/config.toml`, if it is there.
-pub(crate) fn integration_in(config_dir: &Path, id: &str) -> Option<Integration> {
+pub fn integration_in(config_dir: &Path, id: &str) -> Option<Integration> {
     gitpoulpi_config::Config::load(&config_dir.join("config.toml"))
         .ok()?
         .integrations
@@ -147,7 +147,7 @@ pub(crate) fn integration_in(config_dir: &Path, id: &str) -> Option<Integration>
 /// Writes `integrations.radar.review_mode` of the profile `id` in
 /// `<config_dir>/config.toml`, leaving its other Radar options as they are
 /// (the "Remember" checkbox of the review choice).
-pub(crate) fn set_review_mode(
+pub fn set_review_mode(
     config_dir: &Path,
     id: &str,
     mode: gitpoulpi_config::RemoteReviewMode,

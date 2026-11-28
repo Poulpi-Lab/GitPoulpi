@@ -1,5 +1,8 @@
 //! The conversation's reads: a plain thread over a channel, drained by the
-//! render loop with `try_recv`; nothing here is awaited on the input thread.
+//! frontend's loop with `try_recv`; nothing here is awaited on the input
+//! thread. Every send pokes [`crate::redraw`], so a frontend only needs a
+//! waker installed there. Start a run with [`start`] and drain the
+//! [`Msg`]s it sends until [`Msg::Done`].
 //!
 //! One run answers, in order: the saved copy (an open only), the provider's
 //! capabilities, the timeline (the newest window, or the one before a cursor)
@@ -16,23 +19,23 @@ use gitpoulpi_hosting::conversation::{
 };
 use gitpoulpi_hosting::Error;
 
-use super::cache;
+use crate::conversation_cache as cache;
 use crate::hosting_task::{error_text, request_task_failed, ClientFactory};
 use crate::redraw::NotifySend as _;
 
 /// Which item and on which profile.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Source {
-    pub(crate) integration: Integration,
+pub struct Source {
+    pub integration: Integration,
     /// Every profile (the token source reads them all).
-    pub(crate) all: Vec<Integration>,
-    pub(crate) project: String,
-    pub(crate) key: ItemKey,
+    pub all: Vec<Integration>,
+    pub project: String,
+    pub key: ItemKey,
 }
 
 /// What one run does.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Mode {
+pub enum Mode {
     /// Saved copy first, then the host, then the identity.
     Open,
     /// The host only (F5, the timer, after a post).
@@ -43,7 +46,7 @@ pub(crate) enum Mode {
 
 /// Why a run failed.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Failure {
+pub enum Failure {
     /// The host could not be reached.
     Offline(String),
     /// The host said to slow down.
@@ -54,7 +57,7 @@ pub(crate) enum Failure {
 }
 
 impl Failure {
-    pub(crate) fn text(&self) -> &str {
+    pub fn text(&self) -> &str {
         match self {
             Failure::Offline(t)
             | Failure::RateLimited(t)
@@ -64,7 +67,7 @@ impl Failure {
     }
 }
 
-pub(crate) enum Msg {
+pub enum Msg {
     /// The saved copy, with when it was saved (unix seconds).
     Cached(Box<TimelinePage>, i64),
     Caps(ConversationCaps),
@@ -88,7 +91,7 @@ fn classify(err: &Error) -> Failure {
 
 /// Starts a run. `cache_dir` is the repository's state directory (`None`:
 /// nothing is saved or read).
-pub(crate) fn start(
+pub fn start(
     factory: Arc<dyn ClientFactory>,
     source: Source,
     cache_dir: Option<PathBuf>,

@@ -1,5 +1,7 @@
 //! The Radar's writes on the host: Merge, Close, Mark as ready, and the Clone
-//! of a repository that is not cloned.
+//! of a repository that is not cloned. The refusal rules and the call itself
+//! are `gitpoulpi_link::radar::host_acts`; this is the confirmation and the
+//! terminal's handling of the answer.
 //!
 //! Merge and Close change the host and cannot be undone from here, so both
 //! stop at a confirmation that names the request, its branches and (for a
@@ -11,7 +13,9 @@
 
 use std::sync::mpsc;
 
-use gitpoulpi_hosting::{HostingClient, MergeMethod};
+use gitpoulpi_hosting::MergeMethod;
+pub(super) use gitpoulpi_link::radar::host_acts::why_not;
+use gitpoulpi_link::radar::host_acts::{start_call, HostAct, HostCall};
 
 use super::*;
 use crate::dialog_kit::{Confirm, ConfirmEvent};
@@ -24,26 +28,6 @@ pub(super) enum Choice {
     Cancel,
 }
 
-/// The write to make.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum HostAct {
-    Merge(MergeMethod),
-    Close,
-    Ready,
-}
-
-/// Everything the thread needs, as plain text.
-#[derive(Debug, Clone)]
-pub(super) struct HostCall {
-    pub(super) act: HostAct,
-    pub(super) host_id: String,
-    pub(super) project: String,
-    pub(super) number: u64,
-    /// A request rather than an issue.
-    pub(super) pr: bool,
-    pub(super) label: String,
-}
-
 /// The confirmation open over the list.
 pub(super) struct Asked {
     dialog: Confirm<Choice>,
@@ -54,72 +38,6 @@ pub(super) struct Asked {
 pub(super) struct Acting {
     rx: mpsc::Receiver<Result<(), String>>,
     call: HostCall,
-}
-
-/// Why `act` cannot run on `item` now; `None` when it can. Pure, so the menu,
-/// the buttons, the keys and the palette read one answer.
-pub(super) fn why_not(item: &Item, act: Act) -> Option<String> {
-    let unsupported = || {
-        Some(if item.host_label.is_empty() {
-            msg::radar::WHY_NO_HOST.get().to_string()
-        } else {
-            msg::radar::why_not_supported(item.host_label.clone())
-        })
-    };
-    match act {
-        Act::Merge => {
-            if item.kind != ItemKind::Pr {
-                return Some(msg::radar::MSG_NOT_PR.get().to_string());
-            }
-            if item.host_id.is_empty() || !item.acts.merge {
-                return unsupported();
-            }
-            if item.draft {
-                return Some(msg::radar::WHY_MERGE_DRAFT.get().to_string());
-            }
-            if item.has_conflicts == Some(true) {
-                return Some(msg::radar::why_merge_conflicts(item.target.clone()));
-            }
-            if item.checks == Some(gitpoulpi_hosting::ChecksState::Failing) {
-                return Some(msg::radar::WHY_MERGE_CHECKS.get().to_string());
-            }
-            None
-        }
-        Act::CloseItem => {
-            if item.kind == ItemKind::Wip {
-                return Some(msg::radar::MSG_SELECT_ROW.get().to_string());
-            }
-            if item.host_id.is_empty() || !item.acts.close {
-                return unsupported();
-            }
-            None
-        }
-        Act::Ready => {
-            if item.kind != ItemKind::Pr {
-                return Some(msg::radar::MSG_NOT_PR.get().to_string());
-            }
-            if !item.draft {
-                return Some(msg::radar::WHY_NOT_DRAFT.get().to_string());
-            }
-            if item.host_id.is_empty() || !item.acts.ready {
-                return unsupported();
-            }
-            None
-        }
-        Act::CloneRepo => {
-            if item.kind == ItemKind::Wip {
-                return Some(msg::radar::MSG_SELECT_ROW.get().to_string());
-            }
-            if let Some(path) = &item.repo {
-                return Some(msg::radar::why_already_cloned(path.display()));
-            }
-            if item.clone_url.is_empty() || item.integration.is_empty() {
-                return Some(msg::radar::msg_no_clone_url(&item.host_project));
-            }
-            None
-        }
-        _ => None,
-    }
 }
 
 fn method_label(method: MergeMethod) -> &'static str {
@@ -263,11 +181,7 @@ impl RadarUi {
     }
 
     fn spawn(&mut self, call: HostCall) -> Outcome {
-        let (tx, rx) = mpsc::channel();
-        let job = call.clone();
-        std::thread::spawn(move || {
-            let _ = tx.send(run_call(&job));
-        });
+        let rx = start_call(call.clone());
         self.acting = Some(Acting { rx, call });
         self.say(msg::radar::MSG_ASKING_HOST.get().to_string())
     }
@@ -301,46 +215,5 @@ impl RadarUi {
         self.message = Some(text.clone());
         self.said = Some(text);
         true
-    }
-}
-
-/// Runs the call on the host (a thread of its own, its own runtime).
-fn run_call(call: &HostCall) -> Result<(), String> {
-    use crate::hosting_task::ClientFactory as _;
-    let all = crate::pull_request::load_integrations();
-    let integration = all
-        .iter()
-        .find(|i| i.id == call.host_id)
-        .ok_or_else(|| msg::radar::why_no_integration(&call.host_id))?;
-    let client = crate::hosting_task::DefaultFactory
-        .client(integration, &all)
-        .map_err(|e| e.to_string())?;
-    let runtime = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .map_err(|e| e.to_string())?;
-    runtime
-        .block_on(call_host(client.as_ref(), call))
-        .map_err(|e| e.to_string())
-}
-
-async fn call_host(client: &dyn HostingClient, call: &HostCall) -> gitpoulpi_hosting::Result<()> {
-    match (call.act, call.pr) {
-        (HostAct::Merge(method), _) => {
-            client
-                .merge_pull_request(&call.project, call.number, method)
-                .await
-        }
-        (HostAct::Ready, _) => {
-            client
-                .mark_pull_request_ready(&call.project, call.number)
-                .await
-        }
-        (HostAct::Close, true) => client.close_pull_request(&call.project, call.number).await,
-        (HostAct::Close, false) => {
-            client
-                .set_issue_state(&call.project, call.number, true)
-                .await
-        }
     }
 }

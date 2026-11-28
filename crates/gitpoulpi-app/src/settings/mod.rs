@@ -26,6 +26,7 @@
 pub mod choice_labels;
 mod ctx;
 pub mod host;
+pub mod keybindings;
 pub mod notes;
 pub mod pages;
 pub mod palette_rows;
@@ -33,6 +34,7 @@ mod pool_general;
 mod pool_quantity;
 mod pool_ui;
 mod pool_updates;
+pub mod repo;
 mod row;
 mod rows;
 pub mod search;

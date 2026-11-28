@@ -58,13 +58,12 @@ impl Zone {
     }
 }
 
-/// The "show" filter.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Show {
-    All,
-    Modified,
-    Problems,
-}
+// The two filters, the search and the conflicts are shared with every
+// frontend (`gitpoulpi_app::settings::keybindings`).
+use gitpoulpi_app::settings::keybindings as shared;
+#[cfg(test)]
+pub(super) use shared::matches_query;
+pub(super) use shared::Show;
 
 /// What a key or click asks of the screen around the page.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -247,20 +246,20 @@ impl KeybindingsPage {
     /// given values selected (`all` when none).
     fn combos(context: Option<String>, show: Option<String>) -> (Combo, Combo) {
         let mut context_combo = Combo::new(msg::ALL_CONTEXTS.get());
-        let mut options = vec![ComboOption::new(msg::ALL_CONTEXTS.get(), "all")];
-        options.extend(
-            Ctx::ALL
-                .iter()
-                .map(|c| ComboOption::new(ctx_title(*c), c.name())),
+        context_combo.set_options(
+            shared::context_options()
+                .into_iter()
+                .map(|(label, value)| ComboOption::new(label, value))
+                .collect(),
         );
-        context_combo.set_options(options);
         context_combo.select(Some(context.unwrap_or_else(|| "all".into())));
         let mut show_combo = Combo::new(msg::SHOW_ALL.get());
-        show_combo.set_options(vec![
-            ComboOption::new(msg::SHOW_ALL.get(), "all"),
-            ComboOption::new(msg::SHOW_MODIFIED.get(), "modified"),
-            ComboOption::new(msg::SHOW_PROBLEMS.get(), "problems"),
-        ]);
+        show_combo.set_options(
+            shared::show_options()
+                .into_iter()
+                .map(|(label, value)| ComboOption::new(label, value))
+                .collect(),
+        );
         show_combo.select(Some(show.unwrap_or_else(|| "all".into())));
         (context_combo, show_combo)
     }
@@ -294,42 +293,20 @@ impl KeybindingsPage {
     }
 
     fn context_filter(&self) -> Option<Ctx> {
-        let value = self.context.selected()?;
-        Ctx::ALL.iter().copied().find(|c| c.name() == value)
+        shared::context_from_slug(self.context.selected())
     }
 
     fn show_filter(&self) -> Show {
-        match self.show.selected() {
-            Some("modified") => Show::Modified,
-            Some("problems") => Show::Problems,
-            _ => Show::All,
-        }
+        Show::from_slug(self.show.selected())
     }
 
     fn problem_level(&self, action: Bind) -> Option<Level> {
-        self.conflicts
-            .iter()
-            .filter(|c| (c.action == action || c.other == Some(action)) && c.level != Level::Info)
-            .map(|c| c.level)
-            .min()
+        shared::problem_level(&self.conflicts, action)
     }
 
     /// The actions `action` clashes with (errors and warnings, not notes).
     pub(super) fn clashing_with(&self, action: Bind) -> Vec<Bind> {
-        let mut out = Vec::new();
-        for c in self.conflicts.iter().filter(|c| c.level != Level::Info) {
-            let other = if c.action == action {
-                c.other
-            } else if c.other == Some(action) {
-                Some(c.action)
-            } else {
-                None
-            };
-            if let Some(o) = other.filter(|o| !out.contains(o)) {
-                out.push(o);
-            }
-        }
-        out
+        shared::clashing_with(&self.conflicts, action)
     }
 
     /// Shows the conflicts of the action at `ACTIONS[index]` (or says it has
@@ -349,38 +326,16 @@ impl KeybindingsPage {
     /// `ACTIONS` indices that pass the filters, grouped by context in the
     /// registry's context order.
     pub(super) fn visible(&self) -> Vec<usize> {
-        if let Some(action) = self.conflicts_of {
-            let parties = self.clashing_with(action);
-            return ACTIONS
-                .iter()
-                .enumerate()
-                .filter(|(_, d)| d.built() && (d.action == action || parties.contains(&d.action)))
-                .map(|(i, _)| i)
-                .collect();
-        }
-        let ctx_filter = self.context_filter();
-        let show = self.show_filter();
-        let mut out = Vec::new();
-        for ctx in Ctx::ALL {
-            if ctx_filter.is_some_and(|c| c != *ctx) {
-                continue;
-            }
-            for (index, def) in ACTIONS
-                .iter()
-                .enumerate()
-                .filter(|(_, d)| d.ctx == *ctx && d.built())
-            {
-                let keep = match show {
-                    Show::All => true,
-                    Show::Modified => self.km.is_modified(def.action),
-                    Show::Problems => self.problem_level(def.action).is_some(),
-                };
-                if keep && matches_query(&self.query, def, &self.km) {
-                    out.push(index);
-                }
-            }
-        }
-        out
+        shared::visible(
+            &self.km,
+            &self.conflicts,
+            &shared::Filter {
+                query: &self.query,
+                context: self.context_filter(),
+                show: self.show_filter(),
+                conflicts_of: self.conflicts_of,
+            },
+        )
     }
 
     fn lines(&self) -> Vec<ListLine> {
@@ -462,36 +417,6 @@ impl KeybindingsPage {
             focus: 0,
         }));
     }
-}
-
-/// Whether `def` matches the search words: each must occur in the label,
-/// the id or one of its chords (case-insensitively), so `ctrl+g` finds
-/// everything under the prefix and `stage selected` finds the action.
-pub(super) fn matches_query(
-    query: &str,
-    def: &crate::keymap::action::ActionDef,
-    km: &Keymap,
-) -> bool {
-    let words: Vec<String> = query.split_whitespace().map(str::to_lowercase).collect();
-    if words.is_empty() {
-        return true;
-    }
-    let chords: Vec<String> = km
-        .labels(def.action)
-        .into_iter()
-        .chain(km.chords_of(def.action).iter().map(|c| c.to_string()))
-        .collect();
-    // The label in the current language and in English: a French user can
-    // still search with the English words (and docs, agents).
-    let hay = format!(
-        "{} {} {} {}",
-        def.display_label(),
-        def.english_label(),
-        def.config_id(),
-        chords.join(" ")
-    )
-    .to_lowercase();
-    words.iter().all(|w| hay.contains(w))
 }
 
 impl Capture {

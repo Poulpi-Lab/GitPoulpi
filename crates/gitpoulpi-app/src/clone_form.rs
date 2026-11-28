@@ -6,28 +6,11 @@
 
 use std::path::{Path, PathBuf};
 
-use gitpoulpi_core::domain::{normalize_sparse_dirs, CloneOptions};
+use gitpoulpi_core::domain::CloneOptions;
 use gitpoulpi_i18n::msg;
 
-/// The directories typed in a field (separated by spaces or commas), or
-/// why they cannot be a sparse checkout. Shared by the Sparse checkout form
-/// and the Clone form's field.
-pub fn parse_dirs(text: &str) -> Result<Vec<String>, String> {
-    let tokens: Vec<String> = text
-        .split(|c: char| c.is_whitespace() || c == ',')
-        .filter(|t| !t.is_empty())
-        .map(str::to_string)
-        .collect();
-    if tokens.is_empty() {
-        return Err(msg::sparse::NEED_DIR.get().into());
-    }
-    for token in &tokens {
-        if normalize_sparse_dirs(std::slice::from_ref(token)).is_err() {
-            return Err(msg::sparse::bad_dir(format!("{token:?}")));
-        }
-    }
-    normalize_sparse_dirs(&tokens).map_err(|e| e.to_string())
-}
+/// The directories typed in a field: the sparse-checkout rule, shared with Settings.
+pub use crate::settings::repo::parse_sparse_dirs as parse_dirs;
 
 /// Why `name` cannot be a single folder name, if it cannot.
 pub fn validate_folder_name(name: &str) -> Result<(), String> {

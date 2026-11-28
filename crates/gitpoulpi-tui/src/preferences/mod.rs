@@ -44,9 +44,7 @@ use std::path::{Path, PathBuf};
 
 use crate::wide_edge::Clear;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEventKind};
-use gitpoulpi_config::{
-    set_list_in_file, Config, ConfigPaths, DefaultBackend, Profile, PullButtonMode, PushBehavior,
-};
+use gitpoulpi_config::{set_list_in_file, Config, ConfigPaths, Profile};
 use gitpoulpi_core::domain::MergeFastForward;
 use gitpoulpi_secrets::{CredentialHelperTokens, TokenStore};
 use gitpoulpi_session::RepoState;

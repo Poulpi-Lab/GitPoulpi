@@ -31,7 +31,8 @@ use ratatui::style::Style;
 use crate::dialog_kit::{self, ButtonState};
 use crate::keymap::chord::Key;
 
-pub(crate) use gitpoulpi_app::clone_form::parse_dirs;
+// Shared with every frontend (and the Settings page).
+pub(crate) use gitpoulpi_app::settings::repo::parse_sparse_dirs as parse_dirs;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum SparseFocus {

@@ -34,6 +34,10 @@ pub enum Action {
     /// A button of a row the frontend builds itself (a launcher shortcut, the
     /// access token...). The text names it, for the descriptor only.
     Host(&'static str),
+    /// "Initialize LFS for this repository" (`git lfs install --local`).
+    InitializeLfs,
+    /// A button of the repository pages ([`super::repo`]).
+    RepoPage(super::repo::RpButton),
 }
 
 /// One unit of a [`Control::Quantity`] row.
@@ -195,6 +199,10 @@ impl<A> Control<A> {
 pub enum Target {
     /// A dotted key of the configuration (`ui.minimap`).
     Global(&'static str),
+    /// A field of the repository's own preferences ([`super::repo`]).
+    Repo(super::repo::RepoField),
+    /// A row of the repository pages that is neither ([`super::repo`]).
+    RepoPage(super::repo::RpTarget),
     /// A button press, no value.
     Action(Action),
     /// Decoration: nothing to commit.
@@ -240,6 +248,22 @@ impl Row {
             placeholder: None,
             ellipsize: None,
         }
+    }
+
+    /// A row editing a field of the repository's own preferences.
+    pub fn repo(label: &str, field: super::repo::RepoField, control: Control) -> Self {
+        let mut row = Self::plain(label, control, Target::Repo(field));
+        row.live = false;
+        row
+    }
+
+    /// A row with `label` in the label column and these buttons in the value
+    /// column.
+    pub fn buttons(label: &str, buttons: Vec<Btn>) -> Self {
+        let target = buttons
+            .first()
+            .map_or(Target::None, |b| Target::Action(b.action));
+        Self::plain(label, Control::Buttons(buttons), target)
     }
 
     pub fn plain(label: &str, control: Control, target: Target) -> Self {

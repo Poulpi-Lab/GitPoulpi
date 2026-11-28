@@ -1,4 +1,5 @@
 use super::*;
+use gitpoulpi_config::PushBehavior;
 
 /// A state on the Git & Encoding page with `Push button` selected.
 fn push_button_state(dir: &Path) -> PreferencesState {

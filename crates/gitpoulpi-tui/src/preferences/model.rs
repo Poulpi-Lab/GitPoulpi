@@ -115,42 +115,7 @@ pub(super) enum OpenInButton {
     Restore,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum RepoField {
-    Encoding,
-    AutoCrlf,
-    Eol,
-    Lfs,
-    /// Commit page: push after each commit.
-    PushAfterCommit,
-    /// Commit page: skip git hooks by default.
-    SkipHooks,
-    /// Merge options page: squash.
-    SquashMerge,
-    /// Merge options page: the fast-forward policy of this repository.
-    MergeFastForward,
-    /// Message template page: apply to empty commit messages.
-    TemplateApply,
-    /// Message template page: remove comments from commit messages.
-    TemplateStripComments,
-    /// Conflict prevention page: detection on for this repository.
-    ConflictDetection,
-    /// Git page: the remote at this index of the repository's remotes is an
-    /// extra push target of new branches (`default_push_targets`).
-    PushTarget(usize),
-}
-
-impl RepoField {
-    /// The git config key this row writes (through the daemon), for the two
-    /// rows that are git's own repository config rather than `repo-state.toml`.
-    pub(super) fn git_config_key(self) -> Option<&'static str> {
-        match self {
-            RepoField::AutoCrlf => Some(gitpoulpi_core::repo_config::CORE_AUTOCRLF),
-            RepoField::Eol => Some(gitpoulpi_core::repo_config::CORE_EOL),
-            _ => None,
-        }
-    }
-}
+pub(super) use gitpoulpi_app::settings::repo::RepoField;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum TextSlot {
@@ -242,21 +207,6 @@ impl Field {
         }
     }
 
-    pub(super) fn repo(label: &str, field: RepoField, control: Control) -> Self {
-        Self {
-            label: label.to_string(),
-            control,
-            help: None,
-            warning: None,
-            danger: false,
-            target: Target::Repo(field),
-            live: false,
-            coming: None,
-            placeholder: None,
-            ellipsize: None,
-        }
-    }
-
     pub(super) fn plain(label: &str, control: Control, target: Target) -> Self {
         Self {
             label: label.to_string(),
@@ -323,6 +273,7 @@ impl Field {
         self
     }
 
+    #[cfg_attr(not(feature = "ai"), allow(dead_code))] // the shared builders set it; the AI pages build it here
     pub(super) fn with_placeholder(mut self, text: &str) -> Self {
         self.placeholder = Some(text.to_string());
         self

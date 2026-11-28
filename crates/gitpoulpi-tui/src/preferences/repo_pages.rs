@@ -10,6 +10,7 @@
 //! pages show is pushed in by the event loop from its last refresh.
 
 use crate::text_edit::CaretKeys as _;
+use gitpoulpi_app::settings::repo as shared;
 use gitpoulpi_core::domain::{LfsRepoStatus, SparseState};
 use gitpoulpi_i18n::msg::settings_repo as t;
 use gitpoulpi_i18n::msg::settings_workflow as wf;
@@ -17,58 +18,10 @@ use gitpoulpi_i18n::msg::settings_workflow as wf;
 use super::editor_close::Act;
 use super::*;
 
-/// The rows of these pages that are not plain config keys.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum RpTarget {
-    /// The multi-line "Directories to keep" field.
-    SparsePaths,
-    /// The Message template page's one-line Summary.
-    TemplateSummary,
-    /// The Message template page's multi-line Description.
-    TemplateDescription,
-    /// The Conflict prevention page's multi-line Base branches.
-    BaseBranches,
-    /// The Conflict prevention page's "Base branches from" choice.
-    BaseSource,
-    /// The Conflict prevention page's "Save as list..." name.
-    SaveAsList,
-    /// General's "Default base branches" choice.
-    ConflictDefaultList,
-    /// General's "New list" name.
-    ConflictListNew,
-    /// General: the name of the list at this index (sorted by name).
-    ConflictListName(usize),
-    /// General: the multi-line patterns of the list at this index.
-    ConflictListPatterns(usize),
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum RpButton {
-    /// Start sparse checkout, or apply the edited list when it is on.
-    Apply,
-    Disable,
-    /// Apply the current list again.
-    Reapply,
-    /// Write the commit template file (Message template page).
-    SaveTemplate,
-    /// General: stop using a default list (the built-in `**` again).
-    ConflictResetGlobal,
-    /// General: make the list at this index the default.
-    ConflictListDefault(usize),
-    /// General: delete the list at this index.
-    ConflictListDelete(usize),
-    /// Conflict prevention page: drop this repository's choice and own list.
-    ConflictResetRepo,
-    /// Conflict prevention page: own list from the branching workflow.
-    ConflictUseWorkflow,
-}
-
-/// What a button asked of the daemon, taken by the event loop.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum SparseRequest {
-    Set(Vec<String>),
-    Disable,
-}
+// The targets, buttons and the daemon request of these pages are shared with
+// every frontend (`gitpoulpi_app::settings::repo`).
+pub(crate) use shared::SparseRequest;
+pub(super) use shared::{RpButton, RpTarget};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum EditorButton {
@@ -85,28 +38,17 @@ struct PathsEdit {
 
 #[derive(Default)]
 pub(super) struct RepoPages {
-    sparse: SparseState,
+    pub(super) sparse: SparseState,
     /// The edited list, `None` while the field follows the repository's state.
     draft: Option<String>,
     editor: Option<PathsEdit>,
     editor_hits: Vec<(Rect, EditorButton)>,
     request: Option<SparseRequest>,
-    lfs: Option<LfsRepoStatus>,
+    pub(super) lfs: Option<LfsRepoStatus>,
     /// The Message template page's draft (`commit_pages`).
-    pub(super) template: super::commit_pages::TemplateDraft,
+    pub(super) template: shared::TemplateDraft,
     /// The status line's in-flight text ("applying the sparse checkout...").
-    in_flight: Option<String>,
-}
-
-/// The directories typed one per line.
-fn lines_to_dirs(text: &str) -> Result<Vec<String>, String> {
-    let joined = text
-        .lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty())
-        .collect::<Vec<_>>()
-        .join(" ");
-    crate::sparse_dialog::parse_dirs(&joined)
+    pub(super) in_flight: Option<String>,
 }
 
 impl PreferencesState {
@@ -142,210 +84,41 @@ impl PreferencesState {
     // -- the pages --------------------------------------------------------------
 
     fn rp_paths_text(&self) -> String {
-        match &self.repo_pages.draft {
-            Some(draft) => draft.clone(),
-            None if self.repo_pages.sparse.enabled => self.repo_pages.sparse.dirs.join("\n"),
-            None => String::new(),
-        }
-    }
-
-    fn rp_in_flight_row(&self) -> Option<Field> {
-        self.repo_pages
-            .in_flight
-            .clone()
-            .map(|text| Field::plain(&text, Control::Info(String::new()), Target::None))
+        shared::sparse_text(&self.repo_pages.sparse, self.repo_pages.draft.as_deref())
     }
 
     pub(super) fn sparse_fields(&self) -> Vec<Field> {
-        let sparse = &self.repo_pages.sparse;
         let text = self.rp_paths_text();
-        let mut fields: Vec<Field> = Vec::new();
-        fields.extend(self.rp_in_flight_row());
-        fields.push(
-            Field::plain(
-                t::SPARSE_STATE.get(),
-                Control::Info(
-                    if sparse.enabled {
-                        t::SPARSE_ON.get()
-                    } else {
-                        t::SPARSE_OFF.get()
-                    }
-                    .to_string(),
-                ),
-                Target::None,
-            )
-            .with_help(if sparse.enabled {
-                gitpoulpi_i18n::msg::sparse::STATUS_ON.get()
-            } else {
-                gitpoulpi_i18n::msg::sparse::STATUS_OFF.get()
-            }),
-        );
-        fields.push(
-            Field::plain(
-                t::SPARSE_PATHS.get(),
-                Control::Area(text.clone()),
-                Target::RepoPage(RpTarget::SparsePaths),
-            )
-            .with_placeholder(t::SPARSE_PLACEHOLDER.get())
-            .with_help(t::SPARSE_PATHS_HELP.get()),
-        );
-        // One row of the buttons that apply: Enable while it is off, else
-        // Update, Reapply and Disable.
-        let no_paths = text.trim().is_empty();
-        let mut buttons = vec![Btn::new(
-            if sparse.enabled {
-                t::SPARSE_UPDATE.get()
-            } else {
-                t::SPARSE_ENABLE.get()
-            },
-            PrefAction::RepoPage(RpButton::Apply),
-        )];
-        let mut help = vec![if sparse.enabled {
-            t::SPARSE_UPDATE_HELP.get()
-        } else {
-            t::SPARSE_ENABLE_HELP.get()
-        }];
-        if sparse.enabled {
-            buttons.push(Btn::new(
-                t::SPARSE_REAPPLY.get(),
-                PrefAction::RepoPage(RpButton::Reapply),
-            ));
-            buttons.push(Btn::new(
-                t::SPARSE_DISABLE.get(),
-                PrefAction::RepoPage(RpButton::Disable),
-            ));
-            help.push(t::SPARSE_REAPPLY_HELP.get());
-            help.push(t::SPARSE_DISABLE_HELP.get());
-            if no_paths {
-                buttons[0].enabled = false;
-                help.insert(0, t::SPARSE_NEEDS_PATHS.get());
-            }
-        }
-        let row = Field::buttons("", buttons).with_help(&help.join(" "));
-        fields.push(if no_paths && !sparse.enabled {
-            row.coming(t::SPARSE_NEEDS_PATHS.get())
-        } else {
-            row
-        });
-        fields
+        self.repo_fields(&[], None, Some(&text), shared::sparse_rows)
     }
 
     pub(super) fn lfs_fields(&self) -> Vec<Field> {
-        let mut fields: Vec<Field> = Vec::new();
-        fields.extend(self.rp_in_flight_row());
-        let enabled = self
-            .repo_state
-            .preferences
-            .lfs_enabled
-            .unwrap_or(self.config.git.lfs_enabled);
-        if !enabled {
-            fields.push(Field::heading(t::LFS_HEADING_STATE.get()));
-            fields.push(Field::plain(
-                t::LFS_OFF.get(),
-                Control::Info(String::new()),
-                Target::None,
-            ));
-            return fields;
-        }
-        let repo = self.repo_label.clone();
-        let Some(status) = self.repo_pages.lfs.as_ref() else {
-            fields.push(Field::heading(t::LFS_HEADING_STATE.get()));
-            fields.push(Field::plain(
-                t::LFS_READING.get(),
-                Control::Info(String::new()),
-                Target::None,
-            ));
-            return fields;
-        };
-        let initialized = crate::lfs_ui::initialized(status);
-        fields.push(Field::heading(t::LFS_HEADING_INIT.get()));
-        fields.push(Field::plain(
-            &if initialized {
-                t::lfs_initialized(&repo)
-            } else {
-                t::lfs_not_initialized(&repo)
-            },
-            Control::Info(String::new()),
-            Target::None,
-        ));
-        if !initialized {
-            if status.uses_lfs {
-                fields.push(Field::plain(
-                    t::LFS_USES.get(),
-                    Control::Info(String::new()),
-                    Target::None,
-                ));
-            }
-            fields.push(
-                Field::button(t::LFS_INITIALIZE.get(), PrefAction::InitializeLfs)
-                    .with_help(t::LFS_INITIALIZE_HELP.get()),
-            );
-        }
-        fields.push(Field::heading(t::LFS_HEADING_PATTERNS.get()));
-        if status.patterns.is_empty() {
-            fields.push(Field::plain(
-                t::LFS_NO_PATTERNS.get(),
-                Control::Info(String::new()),
-                Target::None,
-            ));
-        } else {
-            for (i, p) in status.patterns.iter().enumerate() {
-                let field = Field::plain(
-                    &p.pattern,
-                    Control::Info(p.source.display().to_string()),
-                    Target::None,
-                );
-                fields.push(if i == 0 {
-                    field.with_help(t::LFS_PATTERNS_HELP.get())
-                } else {
-                    field
-                });
-            }
-        }
-        fields
+        self.repo_fields(&[], None, None, shared::lfs_rows)
     }
 
     // -- buttons ----------------------------------------------------------------
 
     pub(super) fn rp_button(&mut self, button: RpButton) {
         match button {
-            RpButton::Apply => match lines_to_dirs(&self.rp_paths_text()) {
-                Ok(dirs) => self.rp_request(SparseRequest::Set(dirs)),
-                Err(why) => self.message = Some(why),
-            },
-            RpButton::Disable => {
-                if self.repo_pages.sparse.enabled {
-                    self.rp_request(SparseRequest::Disable);
+            RpButton::Apply | RpButton::Disable | RpButton::Reapply => {
+                match shared::sparse_request(button, &self.repo_pages.sparse, &self.rp_paths_text())
+                {
+                    Ok(Some(request)) => self.rp_request(request),
+                    Ok(None) => {}
+                    Err(why) => self.message = Some(why),
                 }
             }
-            // `git sparse-checkout set --cone` with the current list rewrites
-            // the patterns and re-applies them to the work tree: the same
-            // result as `git sparse-checkout reapply`, with the existing
-            // (journal-free, tested) daemon action and no new backend call.
             RpButton::SaveTemplate => self.template_save(),
             RpButton::ConflictResetGlobal
             | RpButton::ConflictListDefault(_)
             | RpButton::ConflictListDelete(_)
             | RpButton::ConflictResetRepo
             | RpButton::ConflictUseWorkflow => self.conflict_button(button),
-            RpButton::Reapply => {
-                let dirs = self.repo_pages.sparse.dirs.clone();
-                if self.repo_pages.sparse.enabled && !dirs.is_empty() {
-                    self.rp_request(SparseRequest::Set(dirs));
-                }
-            }
         }
     }
 
     fn rp_request(&mut self, request: SparseRequest) {
-        self.message = Some(
-            match request {
-                SparseRequest::Set(_) => gitpoulpi_i18n::msg::sparse::APPLYING,
-                SparseRequest::Disable => gitpoulpi_i18n::msg::sparse::DISABLING,
-            }
-            .get()
-            .to_string(),
-        );
+        self.message = Some(shared::sparse_request_message(&request).to_string());
         self.repo_pages.request = Some(request);
     }
 

@@ -60,100 +60,7 @@ mod no_provider;
 #[cfg(not(feature = "hosting"))]
 use no_provider::{HostedProject, ProjectsState};
 
-/// A connected GitHub / GitLab profile the dialog can list repositories
-/// of.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct HostedSource {
-    pub(crate) profile_id: String,
-    /// `GitLab · corp`.
-    pub(crate) label: String,
-    /// The connected user's login: their own repositories are the first
-    /// section of the list.
-    pub(crate) login: Option<String>,
-}
-
-/// The profiles worth a source: enabled, with a client, able to list
-/// repositories, and *connected* - a user recorded by the connect flow,
-/// or a token in the profile's environment variable.
-pub(crate) fn hosted_sources(integrations: &[gitpoulpi_config::Integration]) -> Vec<HostedSource> {
-    if !crate::build_features::HOSTING {
-        // No provider in this build: the dialog is the URL form only.
-        return Vec::new();
-    }
-    integrations
-        .iter()
-        .filter(|i| {
-            let caps = i.kind.capabilities();
-            i.enabled
-                && caps.implemented
-                && crate::build_features::kind_built(i.kind)
-                && caps.repos
-                && (i.user.is_some()
-                    || std::env::var(gitpoulpi_hosting::token_env_var(&i.id))
-                        .is_ok_and(|t| !t.trim().is_empty()))
-        })
-        .map(|i| {
-            let name = if i.name.trim().is_empty() {
-                i.host().unwrap_or_else(|| i.id.clone())
-            } else {
-                i.name.clone()
-            };
-            HostedSource {
-                profile_id: i.id.clone(),
-                label: format!("{} \u{00B7} {name}", provider_name(i.kind)),
-                login: i
-                    .user
-                    .as_ref()
-                    .map(|u| u.login.clone())
-                    .filter(|l| !l.is_empty()),
-            }
-        })
-        .collect()
-}
-
-/// The index of the source a fresh dialog opens on (0 = Clone with URL):
-/// `setting` is `repos.clone_start_source` (`url`, `last`, empty = `last`,
-/// or a profile id) and `last` the profile id the dialog last showed
-/// (`None` = URL). A profile that is not among `hosted` (removed, disabled,
-/// not connected, not a repository source) is URL, silently.
-pub(crate) fn start_source_index(
-    setting: &str,
-    last: Option<&str>,
-    hosted: &[HostedSource],
-) -> usize {
-    let setting = setting.trim();
-    let wanted =
-        if setting.is_empty() || setting.eq_ignore_ascii_case(gitpoulpi_config::CLONE_START_LAST) {
-            last
-        } else if setting.eq_ignore_ascii_case(gitpoulpi_config::CLONE_START_URL) {
-            None
-        } else {
-            Some(setting)
-        };
-    wanted
-        .and_then(|id| hosted.iter().position(|h| h.profile_id == id))
-        .map_or(0, |at| at + 1)
-}
-
-/// `GitHub` / `GitLab` / `Azure DevOps` / `Bitbucket` for a profile kind
-/// (the same names as the sidebar's dropdowns).
-fn provider_name(kind: gitpoulpi_config::IntegrationKind) -> &'static str {
-    use gitpoulpi_config::ApiFamily;
-    match kind.family() {
-        ApiFamily::Github => "GitHub",
-        ApiFamily::Gitlab => "GitLab",
-        ApiFamily::AzureDevops => "Azure DevOps",
-        ApiFamily::Bitbucket => "Bitbucket",
-        ApiFamily::Jira => "Jira",
-        ApiFamily::Trello => "Trello",
-        ApiFamily::Gitea => kind.label(),
-        ApiFamily::Linear => "Linear",
-        ApiFamily::YouTrack => "YouTrack",
-        ApiFamily::Redmine => "Redmine",
-        ApiFamily::Gerrit => "Gerrit",
-        ApiFamily::LocalMarkdown => "Local Markdown", // i18n-english
-    }
-}
+pub(crate) use gitpoulpi_link::clone_sources::{hosted_sources, start_source_index, HostedSource};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum CloneFocus {
@@ -742,12 +649,7 @@ impl CloneDialog {
     /// The folder the clone lands in: *where* joined with the name the
     /// URL implies. `None` until both are there.
     pub(crate) fn dest(&self) -> Option<PathBuf> {
-        let name = self.name.trim();
-        let where_to = self.where_to.trim();
-        if self.effective_url().is_empty() || where_to.is_empty() || name.is_empty() {
-            return None;
-        }
-        Some(PathBuf::from(where_to).join(name))
+        gitpoulpi_app::clone_form::dest(self.effective_url(), &self.where_to, &self.name)
     }
 
     /// Re-derives the folder name from the URL / chosen repository
@@ -838,40 +740,14 @@ impl CloneDialog {
 
     /// What Clone would send, or why the button is disabled.
     pub(crate) fn plan(&self) -> Result<(String, PathBuf, CloneOptions), String> {
-        let url = self.effective_url();
-        if url.is_empty() {
-            return Err(if self.hosted_mode() {
-                msg::clone::CHOOSE_REPO.get().into()
-            } else {
-                msg::clone::ENTER_URL.get().into()
-            });
-        }
-        if url.chars().any(char::is_whitespace) {
-            return Err(msg::clone::URL_NO_SPACES.get().into());
-        }
-        let where_to = self.where_to.trim();
-        if where_to.is_empty() {
-            return Err(msg::clone::CHOOSE_WHERE.get().into());
-        }
-        if !Path::new(where_to).is_absolute() {
-            return Err(msg::clone::WHERE_NOT_ABSOLUTE.get().into());
-        }
-        validate_folder_name(self.name.trim())?;
-        let sparse = if self.sparse {
-            Some(crate::sparse_dialog::parse_dirs(&self.sparse_dirs)?)
-        } else {
-            None
-        };
-        let dest = self.dest().expect("all checked above");
-        Ok((
-            url.to_string(),
-            dest,
-            CloneOptions {
-                shallow_depth: self.shallow.then_some(1),
-                sparse,
-                ..CloneOptions::default()
-            },
-        ))
+        gitpoulpi_app::clone_form::plan(&gitpoulpi_app::clone_form::CloneForm {
+            url: self.effective_url(),
+            hosted_mode: self.hosted_mode(),
+            where_to: &self.where_to,
+            name: &self.name,
+            shallow: self.shallow,
+            sparse_dirs: self.sparse.then_some(self.sparse_dirs.as_str()),
+        })
     }
 
     pub(crate) fn set_where(&mut self, dir: &Path) {
@@ -1411,44 +1287,7 @@ impl CloneDialog {
     }
 }
 
-/// Why `name` cannot be a single folder name, if it cannot.
-pub(crate) fn validate_folder_name(name: &str) -> Result<(), String> {
-    if name.is_empty() {
-        return Err(msg::clone::NAME_EMPTY.get().into());
-    }
-    if name.contains(['/', '\\']) {
-        return Err(msg::clone::NAME_SEPARATOR.get().into());
-    }
-    if let Some(c) = name
-        .chars()
-        .find(|c| c.is_control() || matches!(c, ':' | '*' | '?' | '"' | '<' | '>' | '|'))
-    {
-        return Err(msg::clone::name_char(format!("{c:?}")));
-    }
-    if name == "." || name == ".." {
-        return Err(msg::clone::NAME_DOTS.get().into());
-    }
-    if name.ends_with(['.', ' ']) {
-        return Err(msg::clone::NAME_TRAILING.get().into());
-    }
-    Ok(())
-}
-
-/// The folder name `git clone <url>` would choose: the last path segment
-/// of the URL (or of a local path, either separator), minus `.git`.
-pub(crate) fn repo_name_from_url(url: &str) -> String {
-    let trimmed = url.trim().trim_end_matches(['/', '\\']);
-    let last = trimmed
-        .rsplit(['/', '\\', ':'])
-        .find(|s| !s.is_empty())
-        .unwrap_or("repo");
-    let name = last.strip_suffix(".git").unwrap_or(last);
-    if name.is_empty() {
-        "repo".to_string()
-    } else {
-        name.to_string()
-    }
-}
+pub(crate) use gitpoulpi_app::clone_form::{repo_name_from_url, validate_folder_name};
 
 /// Maps plain `j`/`k`/`g`/`G` to Down/Up/Home/End when `on` (the focus is
 /// a list, not a text field); any other key comes back unchanged.

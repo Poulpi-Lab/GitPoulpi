@@ -230,36 +230,6 @@ pub(crate) fn sidebar_sections_global() -> bool {
     SIDEBAR_SECTIONS_GLOBAL.load(Ordering::Relaxed)
 }
 
-/// `general.group_worktree_tabs`, published like `AUTO_PRUNE`. Turning it on
-/// also raises a one-shot request the window consumes to regroup the open
-/// tabs ([`take_regroup_request`]).
-static GROUP_WORKTREE_TABS: AtomicBool = AtomicBool::new(true);
-static REGROUP_PENDING: AtomicBool = AtomicBool::new(false);
-
-pub(crate) fn install_group_worktree_tabs(on: bool) {
-    let was = GROUP_WORKTREE_TABS.swap(on, Ordering::Relaxed);
-    if on && !was {
-        REGROUP_PENDING.store(true, Ordering::Relaxed);
-    }
-}
-
-pub(crate) fn group_worktree_tabs() -> bool {
-    GROUP_WORKTREE_TABS.load(Ordering::Relaxed)
-}
-
-/// A window opening regroups too, so a session saved before the setting
-/// existed (or by `gitpoulpi repo open`) is tidy at the next launch.
-pub(crate) fn request_regroup() {
-    if group_worktree_tabs() {
-        REGROUP_PENDING.store(true, Ordering::Relaxed);
-    }
-}
-
-/// Whether the setting was just turned on, once.
-pub(crate) fn take_regroup_request() -> bool {
-    REGROUP_PENDING.swap(false, Ordering::Relaxed)
-}
-
 /// `ui.hide_finished_pr_chip`, published like `AUTO_PRUNE`.
 static HIDE_FINISHED_PR_CHIP: AtomicBool = AtomicBool::new(true);
 

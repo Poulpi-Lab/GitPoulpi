@@ -474,7 +474,7 @@ impl WorktreeRemoveDialog {
             if name.is_empty() {
                 return Err(msg::NEED_BRANCH.get().into());
             }
-            if let Some(reason) = crate::init_dialog::branch_name_error(name) {
+            if let Some(reason) = gitpoulpi_app::ref_rules::branch_name_error(name) {
                 return Err(reason);
             }
             Some(name.to_string())

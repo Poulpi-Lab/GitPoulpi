@@ -207,7 +207,8 @@ fn run_pane_action(cx: &mut CommandCtx<'_>, action: HistoryAction) {
             } else {
                 -(SPLIT_STEP as i32)
             };
-            h.set_split((h.split_pct as i32 + step).max(1) as u16);
+            let wider = (h.split_pct as i32 + step).max(1) as u16;
+            h.set_split(wider);
             session_store::save_history_split(cx.session, h.split_pct);
             *cx.last_message = Some(hmsg::split_width(h.split_pct as u64));
         }

@@ -26,6 +26,7 @@ mod refs;
 mod repo;
 mod repo_lfs;
 mod stage;
+pub mod views;
 
 use super::live::LiveState;
 use crate::commands::context::WindowState;
@@ -49,12 +50,16 @@ pub(crate) const LOGO_PNG: &[u8] = include_bytes!(concat!(
     "/../../../assets/logo/gitpoulpi.png"
 ));
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 enum Center {
     Log,
     Diff,
     /// The conversation of an issue or a request.
     Item,
+    /// The merge conflict view (`views.rs`).
+    Merge,
+    /// The built-in text editor (`views.rs`).
+    Editor,
 }
 
 pub struct Workspace {
@@ -79,6 +84,8 @@ pub struct Workspace {
     pub(super) repo: repo::RepoState,
     pub(super) summary: Option<Summary>,
     pub(super) live: LiveState,
+    /// The merge view and the editor (`views.rs`).
+    pub(super) views: views::Views,
     pub(super) _pump: Option<Task<()>>,
     /// The window this workspace is shown in: where the link's questions (the sensitive-files one) go.
     pub(super) window: AnyWindowHandle,
@@ -166,6 +173,9 @@ impl Workspace {
                         this.diff.read(cx).focus_handle(cx).focus(window, cx);
                         cx.notify();
                     }
+                    RightEvent::MergeFile(path) => {
+                        this.open_view(views::View::Merge(Some(path.clone())), window, cx)
+                    }
                     RightEvent::Say(text) => this.say(text.clone(), cx),
                     RightEvent::GoToRow(ix) => this.log.update(cx, |l, cx| l.go_to_row(*ix, cx)),
                     RightEvent::SwapCompare => this.log.update(cx, |l, cx| l.swap_compare(cx)),
@@ -213,6 +223,7 @@ impl Workspace {
             repo: Default::default(),
             summary: None,
             live: LiveState::default(),
+            views: Default::default(),
             _pump: None,
             window: window.window_handle(),
             _save_window: None,
@@ -340,7 +351,24 @@ impl Workspace {
     pub(crate) fn command_state(&self, window: &Window, cx: &App) -> WindowState {
         let has = |handle: gpui_kit::FocusHandle| handle.contains_focused(window, cx);
         let right = self.right.read(cx);
-        let pane = if right.composer_focused(window, cx) {
+        let merge = self
+            .views
+            .merge
+            .as_ref()
+            .filter(|_| self.center == Center::Merge)
+            .map(|m| m.read(cx));
+        let editor_open = self.center == Center::Editor && self.views.editor.is_some();
+        let pane = if let Some(m) = merge.filter(|m| m.contains_focus(window, cx)) {
+            m.key_ctx()
+        } else if editor_open
+            && self
+                .views
+                .editor
+                .as_ref()
+                .is_some_and(|e| e.read(cx).focus_handle(cx).contains_focused(window, cx))
+        {
+            Ctx::Editor
+        } else if right.composer_focused(window, cx) {
             Ctx::Composer
         } else if has(self.refs.read(cx).focus_handle(cx)) {
             Ctx::Refs
@@ -364,6 +392,20 @@ impl Workspace {
             unstaged_selected: right.selected_in(StatusSection::Unstaged),
             staged_selected: right.selected_in(StatusSection::Staged),
             has_conflicts: right.conflict_count() > 0,
+            conflicted_files: right.conflict_count(),
+            conflicted_file_selected: right
+                .current_file()
+                .is_some_and(|(p, _)| right.is_conflicted(&p)),
+            merge: merge.map(|m| m.palette_facts()),
+            editor_open,
+            operation: self.operation.as_ref().map(|o| {
+                use gitpoulpi_core::domain::OperationState as O;
+                (
+                    matches!(o, O::Merge { .. } | O::CherryPick { .. } | O::Revert { .. }),
+                    matches!(o, O::CherryPick { .. } | O::Revert { .. }),
+                    matches!(o, O::Merge { .. }),
+                )
+            }),
             stageable_diff: diff_open && source.is_working(),
             diff_stages: diff_open && source == DiffSource::Unstaged,
             diff_open,
@@ -483,6 +525,9 @@ impl Render for Workspace {
                 Some((view, _)) => view.clone().into_any_element(),
                 None => self.log.clone().into_any_element(),
             },
+            Center::Merge | Center::Editor => self
+                .view_element()
+                .unwrap_or_else(|| self.log.clone().into_any_element()),
         };
         let mut panes = h_resizable("gp-panes").with_state(&self.panes);
         if self.show_left {

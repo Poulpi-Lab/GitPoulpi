@@ -7,6 +7,7 @@
 
 mod kit;
 mod skin;
+pub mod syntax;
 
 use std::sync::Arc;
 
@@ -159,6 +160,7 @@ pub fn apply(spec: &ThemeSpec, cx: &mut App) {
         hsla(0., 0., 0.98, 1.)
     };
     kit::apply_kit_colors(spec, fallback, cx);
+    syntax::set(&spec.syntax);
     let lane_choice = cx.try_global::<LaneTheme>().and_then(|l| l.0.clone());
     let skin = skin::build(spec, fallback, lane_choice.as_deref());
     cx.set_global(CurrentTheme(spec.slug.clone()));

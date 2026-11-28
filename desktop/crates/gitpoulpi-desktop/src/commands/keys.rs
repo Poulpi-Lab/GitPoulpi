@@ -140,6 +140,10 @@ pub enum Resolved {
 /// exact bindings first, then the keymap's lenient match.
 pub fn resolve(km: &Keymap, pane: Ctx, chord: KeyChord) -> Resolved {
     let mut contexts = vec![pane];
+    // The merge view's A / B / Base panes and cards also take the view's own chords (F7, Alt+S, ...).
+    if matches!(pane, Ctx::MergeSides | Ctx::MergeCard) {
+        contexts.push(Ctx::Merge);
+    }
     if pane != Ctx::Global {
         contexts.push(Ctx::Global);
     }

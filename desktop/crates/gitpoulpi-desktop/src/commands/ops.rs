@@ -80,6 +80,10 @@ pub enum Op {
     Tab(super::tab_ops::TabOp),
     /// Pull requests, issues and the conversation view (`hosting_ops.rs`).
     Hosting(super::hosting_ops::HostingOp),
+    /// The merge conflict view (`merge_ops.rs`).
+    Merge(super::merge_ops::MergeOp),
+    /// The built-in editor and the diff's copy (`editor_ops.rs`).
+    Editor(super::editor_ops::EditorOp),
 }
 
 /// What the working-changes pane does (its lists and the commit form).
@@ -192,6 +196,8 @@ pub fn op_for_action(action: Action) -> Option<Op> {
                 .map(Op::Commit)
                 .or_else(|| super::refs_ops::for_action(action).map(Op::Refs))
                 .or_else(|| super::activity_ops::for_action(action).map(Op::Activity))
+                .or_else(|| super::merge_ops::for_action(action).map(Op::Merge))
+                .or_else(|| super::editor_ops::for_action(action).map(Op::Editor))
                 .or_else(|| super::repo_ops::for_action(action).map(Op::Repo))
                 .or_else(|| super::tab_ops::for_action(action).map(Op::Tab))
                 .or_else(|| super::hosting_ops::for_action(action).map(Op::Hosting))
@@ -264,6 +270,8 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
                 .map(Op::Commit)
                 .or_else(|| super::refs_ops::for_palette(command).map(Op::Refs))
                 .or_else(|| super::activity_ops::for_palette(command).map(Op::Activity))
+                .or_else(|| super::merge_ops::for_palette(command).map(Op::Merge))
+                .or_else(|| super::editor_ops::for_palette(command).map(Op::Editor))
                 .or_else(|| super::repo_ops::for_palette(command).map(Op::Repo))
                 .or_else(|| super::tab_ops::for_palette(command).map(Op::Tab))
                 .or_else(|| super::hosting_ops::for_palette(command).map(Op::Hosting))

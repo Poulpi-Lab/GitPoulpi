@@ -123,6 +123,45 @@ or an edit; deleting your own comment asks first. Posts go to the host at once a
 `o` browser, F5, `Esc` closes; every one is in the palette (`Conversation: ...`). The review of a request's files
 and threads is not in the desktop yet; a request opens on its conversation.
 
+## Resolving conflicts
+
+A merge, cherry-pick or revert that stops on conflicts shows its banner; **Resolve conflicts** (or Enter, a double
+click, `Shift+E` in a diff, the menu's Open Merge Editor and the palette's `Conflicts: Open Merge Editor` on a
+conflicted file) opens the merge view in the centre. It is the terminal UI's editor on the same shared model:
+the aligned **A** (current), **Base** (toggle) and **B** (incoming) panes with the conflicts opened into blocks,
+and the **Output** below, which you can type in. A conflict's header has the chunk boxes (a whole side on or off),
+Take A, Take B, A then B, B then A, Take nothing, the order swap and Edit in Output; a conflict line's gutter picks
+or drops that one line (`Space` on the keyboard line, `Enter` for the chunk). `F7` / `Shift+F7` (or `n` / `Shift+N`)
+move between conflicts, `Alt+PageDown` / `Alt+PageUp` between conflicted files, `F6` between panes, `Alt+1`..`4`
+focus a pane; Take all A / B, Reset, Base and Full file are in the header. One undo stack covers picks and typing
+(`Ctrl+Z` / `Ctrl+Y`).
+
+`Ctrl+S` saves and marks the file resolved (it asks first when a conflict has nothing picked or a marker is left in
+the Output), `Alt+S` saves and leaves the file conflicted; closing with unsaved work asks Save / Discard / Cancel.
+A conflict that is not text (binary, LFS pointer, too large, deleted on one side, rename leftover, symlink, mode,
+submodule) is a **card** with its choices (Keep A, Take B, Take base, Keep the file, Accept the deletion, Open in
+merge tool). A strip says when the file was edited, resolved or changed outside. The file menu of a conflicted
+file also has Resolve using Ours / Theirs / Base (the whole file at once). When the last file is resolved the
+banner offers Continue / Commit merge. The AI suggestion and the external merge tool's own temporary-file flow
+are not in the desktop view yet (the tool runs as `git mergetool`).
+
+## Text editor and syntax colours
+
+The built-in editor is `Edit file` of the file menu, `e` in a working-tree diff, and **Open in editor** when
+`general.external_editor` is `builtin`. It is the shared document model (`Doc`) under a monospace text surface:
+mouse selection (drag, double click for a word, Shift+click), `Ctrl+A / C / X / V`, `Ctrl+Z` / `Ctrl+Y`, Find
+(`Ctrl+F`, `F3`), Go to line, the tab and line-ending preferences of `[editor]`, and the status bar's Encoding, Line
+breaks and Indentation menus (also in the palette as `Editor: ...`). Typing, dead keys and input-method composition
+arrive through the platform's text input protocol. Saving writes atomically and asks before overwriting a file that
+changed on disk; closing with unsaved changes asks Save / Discard / Cancel.
+
+Code is coloured with the file's grammar in the editor, the merge view and the diffs (the working tree, a commit, a
+stash), under the added / removed tints and the changed-word emphasis, with the syntect theme the applied GitPoulpi
+theme names; a colour that would be unreadable on its row is moved toward the text colour, in light and dark themes.
+Colours are computed only for the rows in view. Text in a diff is selectable with the mouse (the code only, not
+the gutter or the marker) and copied with `y` / `Ctrl+C` (the selection, else the line or the `v` range under the
+cursor); `Copy Hunk` is in the palette.
+
 ## Layout
 
 `desktop/` is its own cargo workspace with its own `Cargo.lock`; the root workspace excludes it. The

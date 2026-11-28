@@ -64,6 +64,23 @@ impl RightPanel {
         conflicts(&self.status)
     }
 
+    /// The conflicted paths, in the list's order.
+    pub fn conflicted_paths(&self) -> Vec<PathBuf> {
+        self.status
+            .files
+            .iter()
+            .filter(|e| gitpoulpi_app::status_rows::entry_is_conflicted(e))
+            .map(|e| e.path.clone())
+            .collect()
+    }
+
+    /// Whether `path` is conflicted.
+    pub fn is_conflicted(&self, path: &str) -> bool {
+        self.status.files.iter().any(|e| {
+            e.path.to_string_lossy() == path && gitpoulpi_app::status_rows::entry_is_conflicted(e)
+        })
+    }
+
     /// The paths the selection (or the cursor) holds in `section`.
     pub fn selected_paths(&self, section: StatusSection) -> Vec<PathBuf> {
         if !self.shows_working_changes() {

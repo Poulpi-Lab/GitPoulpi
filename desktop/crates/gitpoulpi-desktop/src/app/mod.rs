@@ -14,6 +14,7 @@ pub use crate::commands::status::Notice;
 pub(crate) use actions::workspace as workspace_of;
 pub use actions::{set_lane_theme, set_language, set_theme};
 pub use tabs::{Launch, Shell};
+pub use workspace::views::View;
 pub use workspace::{BannerButton, TabMarks, TabNote, Workspace};
 
 use crate::commands;

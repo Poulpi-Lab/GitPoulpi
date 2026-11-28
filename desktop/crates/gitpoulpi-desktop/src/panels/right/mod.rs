@@ -50,6 +50,8 @@ pub enum RightEvent {
         ix: usize,
         source: DiffSource,
     },
+    /// A conflicted file was opened (Enter, double click): the merge view takes it.
+    MergeFile(std::path::PathBuf),
     /// A line for the status line (why a command did nothing, what it started).
     Say(String),
     /// A comparison card was clicked: the Log cursor goes to that display row.
@@ -341,6 +343,11 @@ impl RightPanel {
 
     /// Opens the diff of a working-tree file: the unstaged half or the staged one.
     fn open_working(&mut self, path: String, staged: bool, cx: &mut Context<Self>) {
+        // A conflicted file opens in the merge view, not in a diff.
+        if self.is_conflicted(&path) {
+            cx.emit(RightEvent::MergeFile(path.into()));
+            return;
+        }
         let fut = self.backend.working_diff(staged);
         let source = if staged {
             DiffSource::Staged

@@ -66,7 +66,7 @@ pub fn run(command: Command, window: &mut Window, cx: &mut App) -> Outcome {
 }
 
 /// Runs `f` on the main window's workspace.
-fn with_workspace(
+pub(super) fn with_workspace(
     window: &mut Window,
     cx: &mut App,
     f: impl FnOnce(&mut Workspace, &mut Window, &mut gpui_kit::Context<Workspace>),
@@ -175,6 +175,8 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
         Op::Repo(op) => super::repo_ops::run(op, window, cx),
         Op::Tab(op) => super::tab_ops::run(op, window, cx),
         Op::Hosting(op) => super::hosting_ops::run(op, window, cx),
+        Op::Merge(op) => super::merge_ops::run(op, window, cx),
+        Op::Editor(op) => super::editor_ops::run(op, window, cx),
         Op::DiffPart(op) => with_workspace(window, cx, move |ws, _, cx| {
             if !ws.diff_is_open() {
                 let why = gitpoulpi_i18n::msg::palette::WHY_THE_DIFF_VIEW_ISN_T_OPEN.get();

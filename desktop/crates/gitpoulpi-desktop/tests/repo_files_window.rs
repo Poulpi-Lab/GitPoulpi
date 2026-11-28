@@ -141,11 +141,11 @@ fn a_file_menu_lists_the_terminal_uis_rows_and_dims_what_has_no_operation(cx: &m
     assert!(at("Stage") < at("Discard") && at("Discard") < at("Ignore"));
     assert!(at("Ignore") < at("Treat as binary") && at("Treat as text") < at("Stash"));
     assert!(at("File History") < at("Open in") && at("Open in") < at("Copy file path"));
-    // Blame is not available yet: listed, dimmed with the reason.
+    // Blame is listed and runs.
     let menu = ws.read_with(cx, |ws, _| ws.ref_menu().cloned()).unwrap();
     assert!(menu
         .read_with(cx, |m, _| m.refusal(at("File Blame")))
-        .is_some());
+        .is_none());
     assert!(menu
         .read_with(cx, |m, _| m.refusal(at("Copy file path")))
         .is_none());
@@ -403,24 +403,41 @@ fn a_file_opens_in_the_editor_the_default_program_and_the_folder_and_its_path_is
 // -- history ------------------------------------------------------------------------------------------
 
 #[gpui_kit::test]
-fn the_file_history_lists_the_commits_that_changed_it_and_shows_one_in_the_log(
+fn the_file_history_opens_the_split_view_and_an_unknown_file_has_an_empty_one(
     cx: &mut TestAppContext,
 ) {
     let repo = repo();
     std::fs::write(repo.root().join("a.txt"), "a2\n").unwrap();
     repo.git(&["commit", "-qam", "touch a again"]);
     let (window, ws) = open(cx, &repo);
+    // The file of the selected commit: the Log has to hold the commit first.
+    let head = repo.git(&["rev-parse", "HEAD"]);
+    let head = gitpoulpi_core::domain::Oid::from_hex(head.trim()).unwrap();
+    wait_until(cx, "the Log", |cx| {
+        ws.read_with(cx, |ws, cx| ws.log.read(cx).row_of(head).is_some())
+    });
+    ws.update(cx, |ws, cx| {
+        ws.log.update(cx, |l, cx| l.select_oid(head, cx))
+    });
     file_op(cx, window, &ws, FileOp::History, "a.txt", FileSide::Commit);
-    wait_until(cx, "the history", |cx| dialog_open(cx, window));
-    let spec = cx
-        .update(|cx| gitpoulpi_desktop::dialogs::current(cx))
-        .unwrap()
-        .read_with(cx, |q, _| q.spec().clone());
-    assert!(spec.title.contains("a.txt"));
-    assert_eq!(spec.lines.len(), 2, "{:?}", spec.lines);
-    assert!(spec.lines[0].contains("touch a again") && spec.lines[1].contains("add a"));
-    answer(cx, window, 0);
-    // A file with no history says so.
+    wait_until(cx, "the history", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.history_view()
+                .is_some_and(|h| h.read(cx).model().entries.len() == 2)
+        })
+    });
+    let summaries = ws.read_with(cx, |ws, cx| {
+        let h = ws.history_view().unwrap().read(cx);
+        h.model()
+            .entries
+            .iter()
+            .map(|e| e.summary.clone())
+            .collect::<Vec<_>>()
+    });
+    assert_eq!(summaries, ["touch a again", "add a"]);
+    press(cx, window, "escape");
+    assert!(ws.read_with(cx, |ws, _| ws.history_view().is_none() && !ws.view_open()));
+    // A file with no history opens an empty list that says so.
     file_op(
         cx,
         window,
@@ -429,8 +446,13 @@ fn the_file_history_lists_the_commits_that_changed_it_and_shows_one_in_the_log(
         "never.txt",
         FileSide::Commit,
     );
-    wait_until(cx, "the answer", |cx| {
-        notice(cx, &ws).contains("no history")
+    wait_until(cx, "the empty history", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.history_view().is_some_and(|h| {
+                let m = h.read(cx).model();
+                m.first_loaded && m.entries.is_empty()
+            })
+        })
     });
 }
 

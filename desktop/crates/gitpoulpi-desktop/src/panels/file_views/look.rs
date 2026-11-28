@@ -1,0 +1,105 @@
+//! Colours and small helpers the file views share.
+
+use std::path::Path;
+use std::sync::Arc;
+
+use gitpoulpi_app::diff::SyntaxStyle;
+use gitpoulpi_app::highlight::Run;
+use gpui_kit::{
+    px, FontStyle, FontWeight, HighlightStyle, Hsla, SharedString, StyledText, TextRun, Window,
+};
+
+use crate::fonts;
+use crate::panels::diff::syntax::Syntax;
+
+/// Size of the code text in the File View and Blame.
+pub const TEXT_PX: f32 = 12.0;
+/// Height of one text row.
+pub const LINE_H: f32 = 18.0;
+
+/// The width of one monospace character at [`TEXT_PX`].
+pub fn char_width(window: &Window) -> f32 {
+    let mut font = window.text_style().font();
+    font.family = fonts::MONO_FAMILY.into();
+    let sample = "0000000000";
+    let run = TextRun {
+        len: sample.len(),
+        font,
+        color: Hsla::default(),
+        background_color: None,
+        underline: None,
+        strikethrough: None,
+    };
+    window
+        .text_system()
+        .shape_line(sample.into(), px(TEXT_PX), &[run], None)
+        .width
+        .as_f32()
+        / sample.len() as f32
+}
+
+/// An author's stable colour, from the address (the same author is the same colour in every view).
+pub fn author_color(email: &str, name: &str) -> Hsla {
+    let key = if email.is_empty() { name } else { email };
+    let mut h: u32 = 2_166_136_261;
+    for b in key.to_lowercase().bytes() {
+        h = (h ^ u32::from(b)).wrapping_mul(16_777_619);
+    }
+    gpui_kit::hsla((h % 360) as f32 / 360.0, 0.55, 0.52, 1.0)
+}
+
+/// The age heatmap: cold blue (old) through yellow to a warm red-orange (recent).
+pub fn heat_color(heat: f32) -> Hsla {
+    const STOPS: [(f32, f32, f32); 3] = [
+        (60.0, 110.0, 220.0),
+        (230.0, 200.0, 70.0),
+        (240.0, 95.0, 60.0),
+    ];
+    let h = heat.clamp(0.0, 1.0) * 2.0;
+    let (a, b, t) = if h < 1.0 {
+        (STOPS[0], STOPS[1], h)
+    } else {
+        (STOPS[1], STOPS[2], h - 1.0)
+    };
+    let mix = |x: f32, y: f32| (x + (y - x) * t).round() as u32;
+    let (r, g, bl) = (mix(a.0, b.0), mix(a.1, b.1), mix(a.2, b.2));
+    gpui_kit::rgb((r << 16) | (g << 8) | bl).into()
+}
+
+/// Seconds since the epoch, for the relative ages.
+pub fn now_secs() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs() as i64)
+}
+
+/// The syntax highlighter of `lines` (`None` for a file with no grammar).
+pub fn syntax_for(path: &Path, lines: &[String]) -> Option<Arc<Syntax>> {
+    Syntax::new(path, Vec::new(), lines.to_vec()).map(Arc::new)
+}
+
+/// One code line as text with its syntax colours (`runs` over the line's bytes) on `bg`.
+pub fn code_text(text: &str, runs: Option<&[Run]>, bg: Hsla, fg: Hsla) -> StyledText {
+    let shown = SharedString::from(if text.is_empty() { " " } else { text }.to_string());
+    let mut highlights = Vec::new();
+    if let Some(runs) = runs {
+        let mut at = 0usize;
+        for run in runs {
+            let end = (at + run.len).min(shown.len());
+            if let Some(style) = run.style.as_ref().filter(|_| end > at) {
+                highlights.push((at..end, highlight(style, bg, fg)));
+            }
+            at = end;
+        }
+    }
+    StyledText::new(shown).with_highlights(highlights)
+}
+
+fn highlight(style: &SyntaxStyle, bg: Hsla, fg: Hsla) -> HighlightStyle {
+    HighlightStyle {
+        color: Some(crate::theme::syntax::readable(style, bg, fg)),
+        font_weight: style.bold.then_some(FontWeight::BOLD),
+        font_style: style.italic.then_some(FontStyle::Italic),
+        ..HighlightStyle::default()
+    }
+}

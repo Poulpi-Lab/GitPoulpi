@@ -281,9 +281,16 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
     }
 
     let km = keymap::current();
-    let pane = window_state(window, cx).pane;
+    let state = window_state(window, cx);
+    let pane = state.pane;
+    let mut found = resolve(&km, pane, chord);
+    // The File History's right half: Tab and the splitter keys still belong to the History.
+    if found == Resolved::Nothing && pane == Ctx::Diff && state.files.history {
+        found = super::view_ops::from_right_half(&km, chord)
+            .map_or(Resolved::Nothing, Resolved::Command);
+    }
     // F10 and Alt+<letter> reach the menu bar when no action holds the chord.
-    let Resolved::Command(action) = resolve(&km, pane, chord) else {
+    let Resolved::Command(action) = found else {
         if crate::menu::handle_chord(chord, window, cx) {
             cx.stop_propagation();
         }

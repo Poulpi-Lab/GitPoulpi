@@ -17,6 +17,13 @@ path = "src/lib.rs"
 name = "gitpoulpi-desktop"
 path = "src/main.rs"
 
+[features]
+# The same names as the terminal UI's: the history-rewrite workbench and its Lua script rules. They are on
+# by default (the desktop build ships them); a build without them leaves the workbench and its commands out.
+default = ["history-rewrite", "rewrite-scripts"]
+history-rewrite = ["gitpoulpi-app/history-rewrite"]
+rewrite-scripts = ["history-rewrite", "gitpoulpi-app/rewrite-scripts"]
+
 [dependencies]
 # Pinned exactly: the toolkit moves fast and its API changes between minors.
 gpui-kit = { version = "=0.11.0", features = ["tree-sitter-rust", "tree-sitter-toml", "tree-sitter-markdown", "tree-sitter-bash", "tree-sitter-yaml", "tree-sitter-javascript", "tree-sitter-typescript"] }

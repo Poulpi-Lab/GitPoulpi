@@ -108,6 +108,10 @@ id = "editor.undo"
 status = "done"
 
 [[action]]
+id = "git_prefix.amend"
+status = "done"
+
+[[action]]
 id = "git_prefix.cherry_pick"
 status = "done"
 
@@ -125,6 +129,14 @@ status = "done"
 
 [[action]]
 id = "git_prefix.discard_all"
+status = "done"
+
+[[action]]
+id = "git_prefix.edit_author"
+status = "done"
+
+[[action]]
+id = "git_prefix.edit_message"
 status = "done"
 
 [[action]]
@@ -189,6 +201,10 @@ status = "done"
 
 [[action]]
 id = "git_prefix.revert"
+status = "done"
+
+[[action]]
+id = "git_prefix.rewrite_workbench"
 status = "done"
 
 [[action]]
@@ -693,6 +709,14 @@ id = "palette.add_remote"
 status = "done"
 
 [[action]]
+id = "palette.amend_selected_commit_description"
+status = "done"
+
+[[action]]
+id = "palette.amend_selected_commit_summary"
+status = "done"
+
+[[action]]
 id = "palette.annotate_selected_tag"
 status = "done"
 
@@ -1174,6 +1198,10 @@ id = "palette.hosting_use_profile"
 status = "done"
 
 [[action]]
+id = "palette.interactive_rebase_from_selected_commit"
+status = "done"
+
+[[action]]
 id = "palette.item_back"
 status = "done"
 
@@ -1544,6 +1572,10 @@ id = "palette.radar_view"
 status = "done"
 
 [[action]]
+id = "palette.rebase_continue"
+status = "done"
+
+[[action]]
 id = "palette.reflog_head"
 status = "done"
 
@@ -1716,6 +1748,102 @@ id = "palette.review_toggle_wrap"
 status = "done"
 
 [[action]]
+id = "palette.rewrite_from_selected_commit"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_anonymise"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_committer_from_author"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_content_replace"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_date_shift"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_date_timezone"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_date_window"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_identity"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_lfs_export"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_lfs_import"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_line_endings"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_mailmap"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_message_delete_lines"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_message_encoding"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_message_replace"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_move_paths"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_reencode"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_remove_blobs_over"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_remove_paths"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_remove_signatures"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_script"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_strip_exec"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_trailer"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_selected_commits"
+status = "done"
+
+[[action]]
 id = "palette.safety_close"
 status = "done"
 
@@ -1817,6 +1945,10 @@ status = "done"
 
 [[action]]
 id = "palette.skip_operation"
+status = "done"
+
+[[action]]
+id = "palette.split_selected_commit"
 status = "done"
 
 [[action]]
@@ -1945,6 +2077,54 @@ id = "preferences.search"
 status = "done"
 
 [[action]]
+id = "rebase.autosquash"
+status = "done"
+
+[[action]]
+id = "rebase.drop"
+status = "done"
+
+[[action]]
+id = "rebase.edit"
+status = "done"
+
+[[action]]
+id = "rebase.fixup"
+status = "done"
+
+[[action]]
+id = "rebase.move_down"
+status = "done"
+
+[[action]]
+id = "rebase.move_up"
+status = "done"
+
+[[action]]
+id = "rebase.pick"
+status = "done"
+
+[[action]]
+id = "rebase.reset"
+status = "done"
+
+[[action]]
+id = "rebase.reword"
+status = "done"
+
+[[action]]
+id = "rebase.split"
+status = "done"
+
+[[action]]
+id = "rebase.squash"
+status = "done"
+
+[[action]]
+id = "rebase.start"
+status = "done"
+
+[[action]]
 id = "refs.add_remote"
 status = "done"
 
@@ -1989,7 +2169,107 @@ id = "refs.solo"
 status = "done"
 
 [[action]]
+id = "reword.apply"
+status = "done"
+
+[[action]]
+id = "reword.deeper"
+status = "done"
+
+[[action]]
+id = "rewrite.add_rule"
+status = "done"
+
+[[action]]
+id = "rewrite.apply"
+status = "done"
+
+[[action]]
+id = "rewrite.cancel"
+status = "done"
+
+[[action]]
+id = "rewrite.check_tools"
+status = "done"
+
+[[action]]
+id = "rewrite.delete_rule"
+status = "done"
+
+[[action]]
+id = "rewrite.duplicate_rule"
+status = "done"
+
+[[action]]
+id = "rewrite.load"
+status = "done"
+
+[[action]]
+id = "rewrite.move_down"
+status = "done"
+
+[[action]]
+id = "rewrite.move_up"
+status = "done"
+
+[[action]]
+id = "rewrite.name"
+status = "done"
+
+[[action]]
+id = "rewrite.next_tab"
+status = "done"
+
+[[action]]
+id = "rewrite.prev_tab"
+status = "done"
+
+[[action]]
+id = "rewrite.preview"
+status = "done"
+
+[[action]]
+id = "rewrite.protected_all"
+status = "done"
+
+[[action]]
+id = "rewrite.protected_none"
+status = "done"
+
+[[action]]
+id = "rewrite.restore_rule"
+status = "done"
+
+[[action]]
+id = "rewrite.save_mine"
+status = "done"
+
+[[action]]
+id = "rewrite.save_shared"
+status = "done"
+
+[[action]]
+id = "rewrite.toggle_rule"
+status = "done"
+
+[[action]]
 id = "settings.*"
+status = "done"
+
+[[action]]
+id = "split.line_mode"
+status = "done"
+
+[[action]]
+id = "split.move_down"
+status = "done"
+
+[[action]]
+id = "split.move_up"
+status = "done"
+
+[[action]]
+id = "split.reset"
 status = "done"
 
 [[action]]

@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**975 rows: 504 done, 8 terminal only, 463 to do.**
+**975 rows: 574 done, 8 terminal only, 393 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 178 | 0 | 197 |
-| palette command | 587 | 325 | 0 | 262 |
+| action | 375 | 219 | 0 | 156 |
+| palette command | 587 | 354 | 0 | 233 |
 | family | 13 | 1 | 8 | 4 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -67,9 +67,9 @@ A palette command that is the only twin of a key action shares that action's row
 | `git_prefix.stash_push` | git_prefix | Stash Changes | Shift+T / Ctrl+G T | done |
 | `git_prefix.cherry_pick` | git_prefix | Cherry-Pick Selected Commit | y / Ctrl+G y | done |
 | `git_prefix.revert` | git_prefix | Revert Selected Commit | v / Ctrl+G v | done |
-| `git_prefix.edit_message` | git_prefix | Edit Commit Message | e / Ctrl+G e | to do |
-| `git_prefix.amend` | git_prefix | Amend Selected Commit | Shift+E / Ctrl+G E | to do |
-| `git_prefix.edit_author` | git_prefix | Amend Selected Commit Author | Shift+A / Ctrl+G A | to do |
+| `git_prefix.edit_message` | git_prefix | Edit Commit Message | e / Ctrl+G e | done |
+| `git_prefix.amend` | git_prefix | Amend Selected Commit | Shift+E / Ctrl+G E | done |
+| `git_prefix.edit_author` | git_prefix | Amend Selected Commit Author | Shift+A / Ctrl+G A | done |
 | `git_prefix.reset_mixed` | git_prefix | Reset (Mixed) to Selected Commit | Shift+R / Ctrl+G R | done |
 | `git_prefix.rebase_onto` | git_prefix | Rebase onto Selected Branch | r / Ctrl+G r | done |
 | `git_prefix.stash_pop` | git_prefix | Pop Stash | o / Ctrl+G o | done |
@@ -81,7 +81,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `git_prefix.lfs_pull` | git_prefix | LFS: Pull Objects | Shift+L | done |
 | `git_prefix.lfs_push_all` | git_prefix | LFS: Push All Objects | Shift+J | done |
 | `git_prefix.lfs_prune` | git_prefix | LFS: Prune Local Objects | Shift+V | done |
-| `git_prefix.rewrite_workbench` | git_prefix | Open the History Rewrite Workbench | Shift+H | to do |
+| `git_prefix.rewrite_workbench` | git_prefix | Open the History Rewrite Workbench | Shift+H | done |
 | `nav_prefix.collapse_refs` | nav_prefix | Collapse or Restore Refs Pane | Shift+H / Ctrl+N H | done |
 | `nav_prefix.collapse_status` | nav_prefix | Collapse or Restore Status Pane | Shift+L / Ctrl+N L | done |
 | `nav_prefix.settings` | nav_prefix | Open Settings | , | done |
@@ -318,47 +318,47 @@ A palette command that is the only twin of a key action shares that action's row
 | `merge_card.keep` | merge_card | Keep the File That Is Left | k | done |
 | `merge_card.delete` | merge_card | Accept the Deletion | Shift+D | done |
 | `merge_card.external_tool` | merge_card | Open in the External Merge Tool | m | done |
-| `rebase.pick` | rebase | Pick | p | to do |
-| `rebase.reword` | rebase | Reword | r | to do |
-| `rebase.squash` | rebase | Squash | s | to do |
-| `rebase.fixup` | rebase | Fixup | f | to do |
-| `rebase.drop` | rebase | Drop | d | to do |
-| `rebase.edit` | rebase | Edit (Stop to Amend) | e | to do |
-| `rebase.autosquash` | rebase | Toggle Autosquash | a | to do |
-| `rebase.start` | rebase | Start the Plan | Ctrl+S / Ctrl+Enter | to do |
-| `rebase.reset` | rebase | Reset the Plan | Ctrl+R | to do |
-| `rebase.split` | rebase | Split the Row's Commit | t | to do |
-| `rebase.move_up` | rebase | Move the Row Up | Ctrl+Up / Alt+Up | to do |
-| `rebase.move_down` | rebase | Move the Row Down | Ctrl+Down / Alt+Down | to do |
+| `rebase.pick` | rebase | Pick | p | done |
+| `rebase.reword` | rebase | Reword | r | done |
+| `rebase.squash` | rebase | Squash | s | done |
+| `rebase.fixup` | rebase | Fixup | f | done |
+| `rebase.drop` | rebase | Drop | d | done |
+| `rebase.edit` | rebase | Edit (Stop to Amend) | e | done |
+| `rebase.autosquash` | rebase | Toggle Autosquash | a | done |
+| `rebase.start` | rebase | Start the Plan | Ctrl+S / Ctrl+Enter | done |
+| `rebase.reset` | rebase | Reset the Plan | Ctrl+R | done |
+| `rebase.split` | rebase | Split the Row's Commit | t | done |
+| `rebase.move_up` | rebase | Move the Row Up | Ctrl+Up / Alt+Up | done |
+| `rebase.move_down` | rebase | Move the Row Down | Ctrl+Down / Alt+Down | done |
 | `compose.apply` | compose | Create the Commits | Ctrl+S / Ctrl+Enter / Alt+Enter | to do |
-| `split.line_mode` | split | Toggle Line Selection | v | to do |
-| `split.move_up` | split | Move the Commit Up | Alt+Up / Shift+K | to do |
-| `split.move_down` | split | Move the Commit Down | Alt+Down / Shift+J | to do |
-| `split.reset` | split | Reset the Split | Shift+R | to do |
-| `rewrite.preview` | rewrite | Preview the Rewrite | F5 | to do |
-| `rewrite.apply` | rewrite | Apply the Rewrite | Ctrl+Enter / Ctrl+S | to do |
-| `rewrite.cancel` | rewrite | Cancel the Preview | Ctrl+X | to do |
-| `rewrite.add_rule` | rewrite | Add a Rule | a / Insert | to do |
-| `rewrite.toggle_rule` | rewrite | Switch the Rule On or Off | Space | to do |
-| `rewrite.move_up` | rewrite | Move the Rule Up | Alt+Up | to do |
-| `rewrite.move_down` | rewrite | Move the Rule Down | Alt+Down | to do |
-| `rewrite.delete_rule` | rewrite | Delete the Rule | d / Delete | to do |
-| `rewrite.restore_rule` | rewrite | Restore the Deleted Rule | Ctrl+Z | to do |
-| `rewrite.duplicate_rule` | rewrite | Duplicate the Rule | Ctrl+D | to do |
-| `rewrite.next_tab` | rewrite | Next Preview Tab | Alt+Right | to do |
-| `rewrite.prev_tab` | rewrite | Previous Preview Tab | Alt+Left | to do |
-| `rewrite.save_shared` | rewrite | Save the Recipe to the Repository | Alt+S | to do |
-| `rewrite.save_mine` | rewrite | Save the Recipe for Me Only | Alt+M | to do |
-| `rewrite.load` | rewrite | Load a Recipe | Alt+L | to do |
-| `rewrite.name` | rewrite | Rename the Recipe | F2 | to do |
-| `rewrite.protected_all` | rewrite | Include All Protected Branches | Alt+A | to do |
-| `rewrite.protected_none` | rewrite | Leave Out All Protected Branches | Alt+U | to do |
-| `rewrite.check_tools` | rewrite | Check the Tools Again | F6 | to do |
+| `split.line_mode` | split | Toggle Line Selection | v | done |
+| `split.move_up` | split | Move the Commit Up | Alt+Up / Shift+K | done |
+| `split.move_down` | split | Move the Commit Down | Alt+Down / Shift+J | done |
+| `split.reset` | split | Reset the Split | Shift+R | done |
+| `rewrite.preview` | rewrite | Preview the Rewrite | F5 | done |
+| `rewrite.apply` | rewrite | Apply the Rewrite | Ctrl+Enter / Ctrl+S | done |
+| `rewrite.cancel` | rewrite | Cancel the Preview | Ctrl+X | done |
+| `rewrite.add_rule` | rewrite | Add a Rule | a / Insert | done |
+| `rewrite.toggle_rule` | rewrite | Switch the Rule On or Off | Space | done |
+| `rewrite.move_up` | rewrite | Move the Rule Up | Alt+Up | done |
+| `rewrite.move_down` | rewrite | Move the Rule Down | Alt+Down | done |
+| `rewrite.delete_rule` | rewrite | Delete the Rule | d / Delete | done |
+| `rewrite.restore_rule` | rewrite | Restore the Deleted Rule | Ctrl+Z | done |
+| `rewrite.duplicate_rule` | rewrite | Duplicate the Rule | Ctrl+D | done |
+| `rewrite.next_tab` | rewrite | Next Preview Tab | Alt+Right | done |
+| `rewrite.prev_tab` | rewrite | Previous Preview Tab | Alt+Left | done |
+| `rewrite.save_shared` | rewrite | Save the Recipe to the Repository | Alt+S | done |
+| `rewrite.save_mine` | rewrite | Save the Recipe for Me Only | Alt+M | done |
+| `rewrite.load` | rewrite | Load a Recipe | Alt+L | done |
+| `rewrite.name` | rewrite | Rename the Recipe | F2 | done |
+| `rewrite.protected_all` | rewrite | Include All Protected Branches | Alt+A | done |
+| `rewrite.protected_none` | rewrite | Leave Out All Protected Branches | Alt+U | done |
+| `rewrite.check_tools` | rewrite | Check the Tools Again | F6 | done |
 | `rewrite.analyze` | rewrite | Analyse the History Sizes | F7 | to do |
 | `rewrite.host_howto` | rewrite | Explain the Host's Branch Protection | Alt+H | to do |
 | `rewrite.ai_rules` | rewrite | Create Rewrite Rules with AI | Alt+I | to do |
-| `reword.apply` | reword | Apply the New Message | Ctrl+Enter / Ctrl+S | to do |
-| `reword.deeper` | reword | Modify History Deeper | Alt+H | to do |
+| `reword.apply` | reword | Apply the New Message | Ctrl+Enter / Ctrl+S | done |
+| `reword.deeper` | reword | Modify History Deeper | Alt+H | done |
 | `composer.commit` | composer | Commit from the Composer | Ctrl+Enter / Alt+Enter | done |
 | `composer.insert_issue_ref` | composer | Insert an Issue Reference | Alt+R | done |
 | `md_editor.preview` | md_editor | Markdown Editor: Toggle Write and Preview | Alt+P | done |
@@ -455,33 +455,33 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.create_patch_from_wip` | palette | Git: Create Patch from Working Tree Changes... |  | to do |
 | `palette.rewrite_purge` | palette | Rewrite: Purge Old History... |  | to do |
 | `palette.apply_patch` | palette | Git: Apply Patch... |  | to do |
-| `palette.rewrite_rule_identity` | palette | Rewrite: Replace an Author... |  | to do |
-| `palette.rewrite_rule_anonymise` | palette | Rewrite: Anonymise Authors... |  | to do |
-| `palette.rewrite_rule_mailmap` | palette | Rewrite: Apply .mailmap to History... |  | to do |
+| `palette.rewrite_rule_identity` | palette | Rewrite: Replace an Author... |  | done |
+| `palette.rewrite_rule_anonymise` | palette | Rewrite: Anonymise Authors... |  | done |
+| `palette.rewrite_rule_mailmap` | palette | Rewrite: Apply .mailmap to History... |  | done |
 | `palette.rewrite_identities` | palette | Rewrite: Merge Identities (.mailmap)... |  | to do |
-| `palette.rewrite_rule_date_shift` | palette | Rewrite: Shift Commit Dates... |  | to do |
-| `palette.rewrite_rule_date_timezone` | palette | Rewrite: Change Commit Time Zone... |  | to do |
-| `palette.rewrite_rule_date_window` | palette | Rewrite: Keep Commits Within Hours... |  | to do |
-| `palette.rewrite_rule_committer_from_author` | palette | Rewrite: Set Committer Date to Author Date |  | to do |
-| `palette.rewrite_rule_message_replace` | palette | Rewrite: Search and Replace in Messages... |  | to do |
-| `palette.rewrite_rule_message_delete_lines` | palette | Rewrite: Delete Message Lines... |  | to do |
-| `palette.rewrite_rule_trailer` | palette | Rewrite: Add or Remove Trailers... |  | to do |
-| `palette.rewrite_rule_remove_signatures` | palette | Rewrite: Remove Signatures... |  | to do |
-| `palette.rewrite_rule_message_encoding` | palette | Rewrite: Fix Message Encoding... |  | to do |
-| `palette.rewrite_rule_content_replace` | palette | Rewrite: Search and Replace in Files... |  | to do |
-| `palette.rewrite_rule_remove_paths` | palette | Rewrite: Remove Files from History... |  | to do |
-| `palette.rewrite_rule_remove_blobs_over` | palette | Rewrite: Remove Large Files from History... |  | to do |
-| `palette.rewrite_rule_move_paths` | palette | Rewrite: Move or Rename Paths... |  | to do |
-| `palette.rewrite_rule_lfs_import` | palette | Rewrite: Migrate Files to LFS... |  | to do |
-| `palette.rewrite_rule_lfs_export` | palette | Rewrite: Bring Files Back from LFS... |  | to do |
-| `palette.rewrite_rule_line_endings` | palette | Rewrite: Convert Line Endings... |  | to do |
-| `palette.rewrite_rule_strip_exec` | palette | Rewrite: Remove the Executable Bit... |  | to do |
-| `palette.rewrite_rule_reencode` | palette | Rewrite: Convert File Encoding... |  | to do |
-| `palette.rewrite_rule_script` | palette | Rewrite: Run a Script... |  | to do |
+| `palette.rewrite_rule_date_shift` | palette | Rewrite: Shift Commit Dates... |  | done |
+| `palette.rewrite_rule_date_timezone` | palette | Rewrite: Change Commit Time Zone... |  | done |
+| `palette.rewrite_rule_date_window` | palette | Rewrite: Keep Commits Within Hours... |  | done |
+| `palette.rewrite_rule_committer_from_author` | palette | Rewrite: Set Committer Date to Author Date |  | done |
+| `palette.rewrite_rule_message_replace` | palette | Rewrite: Search and Replace in Messages... |  | done |
+| `palette.rewrite_rule_message_delete_lines` | palette | Rewrite: Delete Message Lines... |  | done |
+| `palette.rewrite_rule_trailer` | palette | Rewrite: Add or Remove Trailers... |  | done |
+| `palette.rewrite_rule_remove_signatures` | palette | Rewrite: Remove Signatures... |  | done |
+| `palette.rewrite_rule_message_encoding` | palette | Rewrite: Fix Message Encoding... |  | done |
+| `palette.rewrite_rule_content_replace` | palette | Rewrite: Search and Replace in Files... |  | done |
+| `palette.rewrite_rule_remove_paths` | palette | Rewrite: Remove Files from History... |  | done |
+| `palette.rewrite_rule_remove_blobs_over` | palette | Rewrite: Remove Large Files from History... |  | done |
+| `palette.rewrite_rule_move_paths` | palette | Rewrite: Move or Rename Paths... |  | done |
+| `palette.rewrite_rule_lfs_import` | palette | Rewrite: Migrate Files to LFS... |  | done |
+| `palette.rewrite_rule_lfs_export` | palette | Rewrite: Bring Files Back from LFS... |  | done |
+| `palette.rewrite_rule_line_endings` | palette | Rewrite: Convert Line Endings... |  | done |
+| `palette.rewrite_rule_strip_exec` | palette | Rewrite: Remove the Executable Bit... |  | done |
+| `palette.rewrite_rule_reencode` | palette | Rewrite: Convert File Encoding... |  | done |
+| `palette.rewrite_rule_script` | palette | Rewrite: Run a Script... |  | done |
 | `palette.rewrite_script_ai` | palette | Rewrite: Write a Script with AI... |  | to do |
 | `palette.rewrite_rules_ai` | palette | Rewrite: Create Rules with AI... |  | to do |
-| `palette.rewrite_from_selected_commit` | palette | Rewrite: From the Selected Commit to HEAD... |  | to do |
-| `palette.rewrite_selected_commits` | palette | Rewrite: Selected Commits... |  | to do |
+| `palette.rewrite_from_selected_commit` | palette | Rewrite: From the Selected Commit to HEAD... |  | done |
+| `palette.rewrite_selected_commits` | palette | Rewrite: Selected Commits... |  | done |
 | `palette.lfs_initialize` | palette | LFS: Initialize for This Repository |  | done |
 | `palette.lfs_track_pattern` | palette | LFS: Track Pattern... |  | done |
 | `palette.lfs_untrack_pattern` | palette | LFS: Untrack Pattern... |  | done |
@@ -590,11 +590,11 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.copy_commit_field_date` | palette | Commit: Copy Date |  | done |
 | `palette.copy_commit_field_short_sha` | palette | Commit: Copy Short SHA |  | done |
 | `palette.copy_commit_field_long_sha` | palette | Commit: Copy Full SHA |  | done |
-| `palette.amend_selected_commit_summary` | palette | Commit: Amend Summary... |  | to do |
-| `palette.amend_selected_commit_description` | palette | Commit: Amend Description... |  | to do |
-| `palette.split_selected_commit` | palette | Git: Split Selected Commit... |  | to do |
-| `palette.interactive_rebase_from_selected_commit` | palette | Git: Interactively Rebase from Selected Commit... |  | to do |
-| `palette.rebase_continue` | palette | Rebase: Continue |  | to do |
+| `palette.amend_selected_commit_summary` | palette | Commit: Amend Summary... |  | done |
+| `palette.amend_selected_commit_description` | palette | Commit: Amend Description... |  | done |
+| `palette.split_selected_commit` | palette | Git: Split Selected Commit... |  | done |
+| `palette.interactive_rebase_from_selected_commit` | palette | Git: Interactively Rebase from Selected Commit... |  | done |
+| `palette.rebase_continue` | palette | Rebase: Continue |  | done |
 | `palette.rebase_skip` | palette | Rebase: Skip |  | to do |
 | `palette.rebase_abort` | palette | Rebase: Abort |  | to do |
 | `palette.am_continue` | palette | git am: Continue |  | to do |

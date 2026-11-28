@@ -223,6 +223,13 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         }
         return;
     }
+    if event.context_stack.iter().any(crate::history::owns_context) {
+        // The reword and rebase popups: their own keys, resolved in the `reword` / `rebase` contexts.
+        if crate::history::on_keystroke(event, window, cx) {
+            cx.stop_propagation();
+        }
+        return;
+    }
     if in_popup(event, window, cx) {
         return;
     }

@@ -20,6 +20,7 @@ mod board;
 mod commit;
 pub use commit::BannerButton;
 mod file_menu;
+mod history;
 mod hosting;
 mod issue_refs;
 mod ref_forms;
@@ -67,6 +68,8 @@ enum Center {
     Merge,
     /// The built-in text editor (`views.rs`).
     Editor,
+    /// The split editor or the history-rewrite workbench (`history.rs`).
+    History,
 }
 
 pub struct Workspace {
@@ -97,6 +100,8 @@ pub struct Workspace {
     pub(super) live: LiveState,
     /// The merge view and the editor (`views.rs`).
     pub(super) views: views::Views,
+    /// The split editor and the rewrite workbench (`history.rs`).
+    pub(super) hist: history::HistoryViews,
     pub(super) _pump: Option<Task<()>>,
     /// The window this workspace is shown in: where the link's questions (the sensitive-files one) go.
     pub(super) window: AnyWindowHandle,
@@ -238,6 +243,7 @@ impl Workspace {
             summary: None,
             live: LiveState::default(),
             views: Default::default(),
+            hist: Default::default(),
             _pump: None,
             window: window.window_handle(),
             _save_window: None,
@@ -376,6 +382,8 @@ impl Workspace {
         let editor_open = self.center == Center::Editor && self.views.editor.is_some();
         let pane = if let Some(m) = merge.filter(|m| m.contains_focus(window, cx)) {
             m.key_ctx()
+        } else if let Some(ctx) = self.history_key_context(window, cx) {
+            ctx
         } else if editor_open
             && self
                 .views
@@ -560,6 +568,9 @@ impl Render for Workspace {
             },
             Center::Merge | Center::Editor => self
                 .view_element()
+                .unwrap_or_else(|| self.log.clone().into_any_element()),
+            Center::History => self
+                .history_element()
                 .unwrap_or_else(|| self.log.clone().into_any_element()),
         };
         let mut panes = h_resizable("gp-panes").with_state(&self.panes);

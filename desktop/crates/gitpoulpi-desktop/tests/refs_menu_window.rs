@@ -116,11 +116,12 @@ fn dropping_a_branch_on_the_checked_out_one_offers_merge_rebase_and_fast_forward
         .read_with(cx, |ws, _| ws.ref_menu().cloned())
         .expect("the drop menu");
     let labels = menu.read_with(cx, |m, _| m.labels());
-    assert_eq!(labels.len(), 3, "{labels:?}");
+    assert_eq!(labels.len(), 4, "{labels:?}");
     assert!(
         labels[0].contains("Merge")
             && labels[1].contains("Rebase")
-            && labels[2].contains("Fast-forward")
+            && labels[2].contains("Interactive rebase")
+            && labels[3].contains("Fast-forward")
     );
     // Activate the Merge row.
     cx.update_window(window, |_, _, cx| {
@@ -133,6 +134,54 @@ fn dropping_a_branch_on_the_checked_out_one_offers_merge_rebase_and_fast_forward
     });
     undo(cx, window, &ws);
     wait_until(cx, "drop undone", |_| !is_ancestor(&repo, "topic", "main"));
+}
+
+#[gpui_kit::test]
+fn the_interactive_row_of_a_drop_opens_the_rebase_popup_and_start_replays_the_branch_on_the_target(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo();
+    // main moves on after topic branched off it.
+    std::fs::write(repo.root().join("m.txt"), "m\n").unwrap();
+    repo.git(&["add", "--", "m.txt"]);
+    repo.git(&["commit", "-q", "-m", "main moved"]);
+    let (window, ws) = open(cx, &repo);
+    let topic_before = repo.git(&["rev-parse", "topic"]).trim().to_string();
+    select(cx, &ws, local("topic"));
+    run(cx, window, "palette.drop_selected_ref_on_current");
+    let menu = ws
+        .read_with(cx, |ws, _| ws.ref_menu().cloned())
+        .expect("the drop menu");
+    cx.update_window(window, |_, _, cx| {
+        menu.update(cx, |m, cx| m.activate(2, cx))
+    })
+    .unwrap();
+    cx.run_until_parked();
+    // The popup lists topic's own commit; Start checks topic out and replays it on main.
+    let popup = cx
+        .update(|cx| gitpoulpi_desktop::history::rebase::current(cx))
+        .expect("the popup is open");
+    let rows = popup.read_with(cx, |v, _| {
+        v.rows().into_iter().map(|r| r.summary).collect::<Vec<_>>()
+    });
+    assert_eq!(rows, ["topic work"]);
+    // A branch dropped on another cannot be split from here: the plan is replayed on another checkout.
+    assert!(!popup.read_with(cx, |v, _| v.can_split()));
+    press(cx, window, "ctrl-s");
+    wait_until(cx, "topic replayed on main", |_| {
+        repo.git(&["log", "--format=%s", "topic"])
+            .lines()
+            .any(|l| l == "main moved")
+    });
+    assert_eq!(
+        repo.git(&["log", "--format=%s", "-1", "topic"]).trim(),
+        "topic work"
+    );
+    assert_ne!(repo.git(&["rev-parse", "topic"]).trim(), topic_before);
+    undo(cx, window, &ws);
+    wait_until(cx, "undo", |_| {
+        repo.git(&["rev-parse", "topic"]).trim() == topic_before
+    });
 }
 
 /// The menu key in the Log: the commit menu, or the ref menu once a ref pill of the commit was clicked
@@ -391,5 +440,5 @@ fn a_right_click_opens_the_menu_a_double_click_checks_out_and_a_drag_opens_the_d
         .read_with(cx, |ws, _| ws.ref_menu().cloned())
         .expect("a drop opens the menu");
     let labels = menu.read_with(cx, |m, _| m.labels());
-    assert_eq!(labels.len(), 3, "{labels:?}");
+    assert_eq!(labels.len(), 4, "{labels:?}");
 }

@@ -201,6 +201,22 @@ pub const KEYBINDINGS_RESET_FILE: &str = "The [keybindings] table is removed fro
 /// The conversation bar's button that lists the metadata fields (assignees, reviewers, labels, milestone).
 pub const ITEM_EDIT_METADATA: &str = "Edit...";
 
+/// Texts of the history commands (reword, rebase, split, rewrite) that no catalog key words.
+pub mod history {
+    /// A `split.*` key with no split editor open.
+    pub const NO_SPLIT_OPEN: &str = "Open the split editor first: Split Selected Commit";
+    /// A `rewrite.*` key with no workbench open.
+    pub const NO_REWRITE_OPEN: &str = "Open the history rewrite workbench first: Rewrite History";
+    /// A `rebase.*` key with no interactive rebase popup open.
+    pub const NO_REBASE_OPEN: &str =
+        "Open the interactive rebase first: Interactively Rebase from Selected Commit";
+    /// The tools check found every tool the enabled rules need.
+    pub const TOOLS_OK: &str = "Every tool the rules need is installed";
+    /// A recipe that extracts a subdirectory into a new repository.
+    pub const EXTRACT_NOT_HERE: &str =
+        "Extracting a subdirectory into a new repository is not available in the desktop app yet";
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

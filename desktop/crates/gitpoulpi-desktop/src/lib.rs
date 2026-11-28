@@ -18,6 +18,7 @@
 //! | `menu`    | the menu bar generated from the registry |
 //! | `meta`    | the metadata picker (assignees, reviewers, labels, milestone) and its rows |
 //! | `help`    | the keybindings view |
+//! | `history` | rewriting history from the Log: reword and amend, the interactive rebase, the split editor, the rewrite workbench |
 //! | `hosting` | the PULL REQUESTS and ISSUES state: worker, rows, menus, actions, forms (the sections themselves are `panels::hosting`) |
 //! | `parity`  | the generated table of what the desktop covers compared with the terminal UI |
 //! | `graph`   | commit graph layout and painter behind a small interface |
@@ -38,6 +39,7 @@ pub mod fonts;
 pub mod form_dialog;
 pub mod graph;
 pub mod help;
+pub mod history;
 pub mod hosting;
 pub mod menu;
 pub mod meta;

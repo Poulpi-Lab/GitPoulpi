@@ -9,6 +9,8 @@ use super::*;
 pub enum DropOp {
     Merge,
     Rebase,
+    /// The interactive-rebase popup for the dropped branch's commits (`gitpoulpi_link::ref_drop`).
+    InteractiveRebase,
     FastForward,
 }
 
@@ -39,15 +41,23 @@ pub fn drop_rows(
         RefTarget::Remote(_) => msg::menu_drop::rebase_target_onto(&t, &s),
         _ => msg::menu_drop::rebase_onto(&s, &t),
     };
-    vec![
+    let mut rows = vec![
         (DropOp::Merge, msg::menu_drop::merge_into(&s, &t), None),
         (DropOp::Rebase, rebase, None),
-        (
-            DropOp::FastForward,
-            msg::menu_ref::fast_forward(&t, &s),
-            ff_why,
-        ),
-    ]
+    ];
+    if matches!(source, RefTarget::Local(_)) {
+        rows.push((
+            DropOp::InteractiveRebase,
+            msg::menu_drop::rebase_interactive(&s, &t),
+            None,
+        ));
+    }
+    rows.push((
+        DropOp::FastForward,
+        msg::menu_ref::fast_forward(&t, &s),
+        ff_why,
+    ));
+    rows
 }
 
 /// Anything that changes a branch other than the checked-out one first checks it out (the checkout
@@ -83,6 +93,15 @@ pub fn drop_plan(snap: &Snapshot, op: DropOp, source: &RefTarget, target: &RefTa
             after_checkout(snap, &t, Action::Rebase(src.clone())),
             m::rebasing_target(&t, &s),
         ),
+        (DropOp::InteractiveRebase, RefTarget::Local(_), RefTarget::Local(_)) => {
+            Plan::InteractiveRebase(gitpoulpi_link::ref_drop::RebaseDrop {
+                source: s.clone(),
+                source_tip: src.target,
+                target_tip: tgt.target,
+                checkout: (snap.head().map(|h| h.0) != Some(s.as_str())).then(|| s.clone()),
+                target: t.clone(),
+            })
+        }
         (DropOp::FastForward, _, RefTarget::Local(_)) => Plan::submit(
             Action::FastForward {
                 branch: t.clone(),

@@ -22,6 +22,7 @@
 //! | `editor_ops` | the built-in editor's commands and the diff's copy commands |
 //! | `radar_ops` | the Radar: open it, its header commands and the actions on the selected row |
 //! | `settings_ops` | the Settings commands: open, search, the pages, the generated `Settings: ...` rows |
+//! | `history_ops` | reword and amend, the interactive rebase, the split editor and the rewrite workbench |
 //! | `status`   | the one-line message shown in the status line |
 
 pub mod activity_ops;
@@ -31,6 +32,7 @@ pub mod context;
 pub mod editor_ops;
 pub mod exec;
 pub mod file_ops;
+pub mod history_ops;
 pub mod hosting_ops;
 pub mod keys;
 pub mod merge_ops;

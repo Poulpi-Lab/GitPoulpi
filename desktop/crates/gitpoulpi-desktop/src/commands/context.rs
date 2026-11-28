@@ -42,6 +42,9 @@ pub struct WindowState {
     pub tab_index: usize,
     /// The Home tab is on screen.
     pub in_home: bool,
+    /// What the hosting commands can do now, and what the open conversation can do (`None`: none is open).
+    pub hosting: gitpoulpi_app::palette::vocab::hosting_command::HostingAvailability,
+    pub item: Option<gitpoulpi_app::palette::vocab::item::ItemAvail>,
 }
 
 impl Default for WindowState {
@@ -66,6 +69,8 @@ impl Default for WindowState {
             open_tabs: 1,
             tab_index: 0,
             in_home: false,
+            hosting: Default::default(),
+            item: None,
         }
     }
 }
@@ -89,6 +94,8 @@ impl WindowState {
             undo_offer: self.undo_offer,
             undo_sequence: self.undo_sequence,
             group: self.group,
+            hosting: self.hosting,
+            item: self.item,
             ..PaletteContext::from_summary(PaletteSummary {
                 settings_open: false,
                 in_refs_pane: self.pane == Ctx::Refs,

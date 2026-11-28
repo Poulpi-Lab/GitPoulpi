@@ -24,14 +24,16 @@ gpui-kit = { version = "=0.11.0", features = ["tree-sitter-rust", "tree-sitter-t
 gitpoulpi-core = { path = "../../../crates/gitpoulpi-core" }
 # The worktree, submodule and lfs features (here, and forwarded to the embedded daemon by the link) are what
 # lets the daemon list them and the shared section rule show those Refs sections.
-gitpoulpi-app = { path = "../../../crates/gitpoulpi-app", features = ["worktree", "submodule", "lfs"] }
+gitpoulpi-app = { path = "../../../crates/gitpoulpi-app", features = ["worktree", "submodule", "lfs", "hosting", "github", "gitlab", "azure-devops", "bitbucket", "jira", "trello", "gitea", "linear", "youtrack", "redmine", "gerrit", "local-issues", "conversation"] }
 gitpoulpi-config = { path = "../../../crates/gitpoulpi-config" }
 gitpoulpi-i18n = { path = "../../../crates/gitpoulpi-i18n" }
 gitpoulpi-ipc = { path = "../../../crates/gitpoulpi-ipc" }
-gitpoulpi-link = { path = "../../../crates/gitpoulpi-link", features = ["worktree", "submodule", "lfs"] }
+gitpoulpi-link = { path = "../../../crates/gitpoulpi-link", features = ["worktree", "submodule", "lfs", "hosting", "github", "gitlab", "conversation"] }
+gitpoulpi-hosting = { path = "../../../crates/gitpoulpi-hosting" }
 gitpoulpi-log = { path = "../../../crates/gitpoulpi-log" }
 gitpoulpi-session = { path = "../../../crates/gitpoulpi-session" }
 serde_json = "1"
+tokio = { version = "1", features = ["rt", "time"] }
 serde = { version = "1", features = ["derive"] }
 toml = "1.2"
 anyhow = "1"
@@ -41,4 +43,6 @@ anyhow = "1"
 gpui-kit = { version = "=0.11.0", features = ["test-support"] }
 gitpoulpi-testkit = { path = "../../../crates/gitpoulpi-testkit" }
 tempfile = "3"
+async-trait = "0.1"
+gitpoulpi-link = { path = "../../../crates/gitpoulpi-link", features = ["test-support", "github", "gitlab", "conversation"] }
 tokio = { version = "1", features = ["rt", "time"] }

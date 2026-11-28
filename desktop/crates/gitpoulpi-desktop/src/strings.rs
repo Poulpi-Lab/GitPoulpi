@@ -161,6 +161,15 @@ pub const MENU_TOOLS: &str = "Tools";
 /// The pill cursor keys (`[` and `]`) on a commit that has no branch, tag or remote branch.
 pub const NO_REFS_ON_COMMIT: &str = "This commit has no branch, tag or remote branch";
 
+// Hosting: the item view and the hosting sections.
+/// The button that replies to a comment with its text quoted.
+pub const ITEM_QUOTE: &str = "Quote";
+
+/// Status line after an issue or a request was created on the host.
+pub fn created(label: &str, url: &str) -> String {
+    format!("created {label}: {url}")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

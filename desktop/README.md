@@ -105,6 +105,24 @@ In the Log, `]` and `[` move a **pill cursor** over the refs of the selected com
 cursor is on, outlined); the menu key (`Shift+F10`, `.`) then opens that ref's menu, as a right click on the pill does,
 and `Esc` drops the cursor. The shared keymap leaves both keys free.
 
+## Pull requests, issues and conversations
+
+Below the ref sections the Refs sidebar has **PULL REQUESTS** and **ISSUES**, the terminal UI's rows (provider and
+repository choosers, search, state filter, the four request groups, counts, the age of a saved copy) from the shared
+`gitpoulpi-link` hosting worker; a section appears once a provider can be chosen. Up / Down move, Enter opens the item's
+conversation (or the row's chooser), Left / Right fold, `o` opens the page, `n` creates (a request or an issue, by the
+list the cursor is in), `v` picks the filter, `e` opens a request's edit page, the menu key or a right click opens the
+row menu (open conversation, open in browser, edit on the host, copy URL / number, check out the source branch or fetch
+a fork's head, view its commits, a branch named after an issue). Checking out is the ref command, so it is one undo
+entry. F5 and `Integrations: Refresh Pull Requests and Issues` ask the host again.
+
+The conversation opens in the centre in place of the Log: the description, the timeline (comments, reviews, code
+threads, events) with Load older, the identity a post is made as, and a composer for a new comment, a reply, a quote
+or an edit; deleting your own comment asks first. Posts go to the host at once and are not journaled. Keys: Up / Down,
+`r` reply, `Shift+Q` quote, `c` new comment, `m` load older, `e` / `d` edit / delete, `v` events, `y` copy the link,
+`o` browser, F5, `Esc` closes; every one is in the palette (`Conversation: ...`). The review of a request's files
+and threads is not in the desktop yet; a request opens on its conversation.
+
 ## Layout
 
 `desktop/` is its own cargo workspace with its own `Cargo.lock`; the root workspace excludes it. The

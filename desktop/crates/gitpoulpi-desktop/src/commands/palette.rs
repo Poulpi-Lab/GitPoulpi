@@ -86,7 +86,7 @@ pub fn open_with_state(
 }
 
 /// Rows filtered and ranked by `query` over their labels.
-fn filtered(mut rows: Vec<PickRow>, query: &str) -> Vec<PickRow> {
+pub(crate) fn filtered(mut rows: Vec<PickRow>, query: &str) -> Vec<PickRow> {
     let q = query.trim().to_lowercase();
     if q.is_empty() {
         return rows;
@@ -99,7 +99,7 @@ fn filtered(mut rows: Vec<PickRow>, query: &str) -> Vec<PickRow> {
     scored.into_iter().map(|(_, r)| r).collect()
 }
 
-fn simple_texts(title: &str, placeholder: &str) -> Texts {
+pub(crate) fn simple_texts(title: &str, placeholder: &str) -> Texts {
     let title = title.to_string();
     Texts {
         title: Rc::new(move |_, _| title.clone()),
@@ -108,7 +108,7 @@ fn simple_texts(title: &str, placeholder: &str) -> Texts {
     }
 }
 
-fn pick(label: String, shortcut: String, run: impl Fn(&mut App) + 'static) -> PickRow {
+pub(crate) fn pick(label: String, shortcut: String, run: impl Fn(&mut App) + 'static) -> PickRow {
     PickRow {
         label: label.into(),
         shortcut: shortcut.into(),

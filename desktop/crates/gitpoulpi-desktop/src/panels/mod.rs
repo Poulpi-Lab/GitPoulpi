@@ -4,6 +4,8 @@
 pub mod activity;
 pub mod diff;
 pub mod home;
+pub mod hosting;
+pub mod item;
 pub mod log;
 pub mod refs;
 pub mod right;

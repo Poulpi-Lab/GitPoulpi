@@ -1,0 +1,466 @@
+//! Drawing the PULL REQUESTS and ISSUES sections: the boxed list with a chevron header, its title and
+//! count, and the rows (a state glyph and `!53 title` for an item; a chevron and a count for a group; a
+//! search box, a chooser line for the filter, provider and repository).
+
+use std::ops::Range;
+
+use gitpoulpi_hosting::{ChecksState, IssueState, PullRequestState};
+use gitpoulpi_i18n::msg;
+use gitpoulpi_link::hosting_rows::{provider_name, HostingList, HostingRow, PrGroup};
+use gpui_kit::assets::IconName as AssetIcon;
+use gpui_kit::component::{h_flex, input::Input, scroll::Scrollbar, v_flex, Icon, Sizable as _};
+use gpui_kit::prelude::FluentBuilder as _;
+use gpui_kit::{
+    canvas, div, px, uniform_list, AnyElement, Context, FontWeight, Hsla, InteractiveElement as _,
+    IntoElement, MouseButton, ParentElement as _, Render, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Window,
+};
+
+use super::{
+    Activate, Collapse, Cursor, Expand, HostingEvent, HostingSections, RowDown, RowUp, CONTEXT,
+};
+use crate::theme::Skin;
+
+const ROW_H: f32 = 24.0;
+
+/// What one row shows, computed before drawing so the list closure borrows nothing of the state.
+#[derive(Clone)]
+struct RowView {
+    row: HostingRow,
+    text: String,
+    /// A state glyph and its colour, for an item.
+    glyph: Option<(&'static str, Hsla)>,
+    /// A trailing note (the checks of a request, the count of a group).
+    note: String,
+    /// A control row: drawn as a button line.
+    control: bool,
+    depth: u8,
+}
+
+fn pr_glyph(state: PullRequestState, skin: &Skin) -> (&'static str, Hsla) {
+    match state {
+        PullRequestState::Open => ("\u{25CF}", skin.local),
+        PullRequestState::Draft => ("\u{25CB}", skin.muted),
+        PullRequestState::Merged => ("\u{25C6}", skin.accent),
+        PullRequestState::Closed => ("\u{2715}", skin.danger),
+    }
+}
+
+fn issue_glyph(state: IssueState, skin: &Skin) -> (&'static str, Hsla) {
+    match state {
+        IssueState::Open => ("\u{25CF}", skin.local),
+        _ => ("\u{2715}", skin.muted),
+    }
+}
+
+fn checks_note(checks: Option<ChecksState>) -> &'static str {
+    match checks {
+        Some(ChecksState::Passing) => "\u{2713}",
+        Some(ChecksState::Failing) => "\u{2717}",
+        Some(ChecksState::Pending) => "\u{2026}",
+        _ => "",
+    }
+}
+
+impl HostingSections {
+    /// `!53 Title` of an item row, `None` for any other row.
+    pub(crate) fn item_text(&self, row: &HostingRow) -> Option<String> {
+        let snap = self.ui.snapshot()?;
+        match row {
+            HostingRow::Pull(_, i) => snap
+                .prs
+                .get(*i)
+                .map(|p| format!("{} {}", p.iid_label, p.title)),
+            HostingRow::Issue(i) => snap
+                .issues
+                .get(*i)
+                .map(|p| format!("{} {}", p.iid_label, p.title)),
+            _ => None,
+        }
+    }
+
+    fn row_view(&self, list: HostingList, row: &HostingRow, skin: &Skin) -> RowView {
+        let snap = self.ui.snapshot();
+        let plain = |text: String, control: bool| RowView {
+            row: row.clone(),
+            text,
+            glyph: None,
+            note: String::new(),
+            control,
+            depth: 0,
+        };
+        match row {
+            HostingRow::Reconnect => plain(
+                msg::hosting_ui::reconnect(msg::hosting_ui::WHY_TOKEN.get()),
+                true,
+            ),
+            HostingRow::Notice(text) => plain(text.clone(), false),
+            HostingRow::Search => plain(String::new(), true),
+            HostingRow::Filter => {
+                let view = match list {
+                    HostingList::Pulls => self.ui.pr_view().label(),
+                    HostingList::Issues => self.ui.issue_view().label(),
+                };
+                plain(
+                    format!("{}: {view}", msg::sidebar::FILTER_TITLE.get()),
+                    true,
+                )
+            }
+            HostingRow::Group(g) => {
+                let n = self.ui.view().group_members(*g).len();
+                RowView {
+                    note: n.to_string(),
+                    glyph: Some((
+                        if self.ui.is_folded(*g) {
+                            "\u{25B8}"
+                        } else {
+                            "\u{25BE}"
+                        },
+                        skin.muted,
+                    )),
+                    ..plain(g.label().to_string(), true)
+                }
+            }
+            HostingRow::Pull(_, i) => {
+                let pr = snap.and_then(|s| s.prs.get(*i));
+                RowView {
+                    glyph: pr.map(|p| pr_glyph(p.state, skin)),
+                    note: pr
+                        .map(|p| checks_note(p.checks).to_string())
+                        .unwrap_or_default(),
+                    depth: 1,
+                    ..plain(self.item_text(row).unwrap_or_default(), false)
+                }
+            }
+            HostingRow::Issue(i) => {
+                let issue = snap.and_then(|s| s.issues.get(*i));
+                RowView {
+                    glyph: issue.map(|p| issue_glyph(p.state, skin)),
+                    ..plain(self.item_text(row).unwrap_or_default(), false)
+                }
+            }
+            HostingRow::PullProvider | HostingRow::IssueProvider => {
+                let pulls = matches!(row, HostingRow::PullProvider);
+                let target = snap.and_then(|s| {
+                    if pulls {
+                        s.pulls_target.as_ref()
+                    } else {
+                        s.issues_target.as_ref()
+                    }
+                });
+                let value = target.map_or_else(
+                    || msg::hosting_ui::SELECT_PROVIDER.get().to_string(),
+                    |t| {
+                        format!(
+                            "{} \u{00B7} {}",
+                            provider_name(t.profile.kind),
+                            t.profile.label
+                        )
+                    },
+                );
+                plain(
+                    format!("{}: {value}", msg::hosting_ui::PROVIDER.get()),
+                    true,
+                )
+            }
+            HostingRow::PullRepo | HostingRow::IssueRepo => {
+                let pulls = matches!(row, HostingRow::PullRepo);
+                let project = snap
+                    .and_then(|s| {
+                        if pulls {
+                            s.pulls_target.as_ref()
+                        } else {
+                            s.issues_target.as_ref()
+                        }
+                    })
+                    .map(|t| t.project.clone())
+                    .filter(|p| !p.is_empty());
+                plain(
+                    project.unwrap_or_else(|| msg::hosting_ui::SELECT_REPOSITORY.get().to_string()),
+                    true,
+                )
+            }
+            HostingRow::IssueQuery => plain(String::new(), false),
+        }
+    }
+
+    fn row_element(
+        &self,
+        list: HostingList,
+        rv: &RowView,
+        ix: usize,
+        selected: bool,
+        skin: &Skin,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let (text, muted, hover, sel) = (skin.text, skin.muted, skin.hover, skin.selection);
+        let row = rv.row.clone();
+        let origin = self.row_origin.clone();
+        let salt = if list == HostingList::Pulls {
+            0
+        } else {
+            5_000_000
+        };
+        let base = h_flex()
+            .id(("hosting-row", salt + ix))
+            .w_full()
+            .h(px(ROW_H))
+            .flex_none()
+            .items_center()
+            .gap(px(5.0))
+            .pl(px(8.0 + rv.depth as f32 * 12.0))
+            .pr(px(6.0))
+            .cursor_pointer()
+            .when(selected, |d| d.bg(sel))
+            .hover(move |d| d.bg(hover))
+            .when(selected, |d| {
+                d.child(
+                    canvas(
+                        move |b, _, _| {
+                            *origin.borrow_mut() = Some(b.origin);
+                        },
+                        |_, _, _, _| {},
+                    )
+                    .absolute()
+                    .size_full(),
+                )
+            });
+        if matches!(rv.row, HostingRow::Search) {
+            let input = self.searches[&super::key(list)].clone();
+            return base
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .child(Input::new(&input).small().cleanable(true)),
+                )
+                .into_any_element();
+        }
+        let (me, click_row) = (cx.entity().downgrade(), row.clone());
+        base.when_some(rv.glyph, |d, (g, color)| {
+            d.child(
+                div()
+                    .flex_none()
+                    .w(px(12.0))
+                    .text_xs()
+                    .text_color(color)
+                    .child(g),
+            )
+        })
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .truncate()
+                .text_sm()
+                .text_color(
+                    if matches!(rv.row, HostingRow::Notice(_))
+                        || rv.control && !matches!(rv.row, HostingRow::Group(_))
+                    {
+                        muted
+                    } else {
+                        text
+                    },
+                )
+                .when(matches!(rv.row, HostingRow::Group(_)), |d| {
+                    d.font_weight(FontWeight::SEMIBOLD)
+                })
+                .child(SharedString::from(rv.text.clone())),
+        )
+        .when(!rv.note.is_empty(), |d| {
+            d.child(
+                div()
+                    .flex_none()
+                    .text_xs()
+                    .text_color(muted)
+                    .child(SharedString::from(rv.note.clone())),
+            )
+        })
+        .on_mouse_down(MouseButton::Right, {
+            let (me, row) = (me.clone(), row.clone());
+            move |ev, window, cx| {
+                cx.stop_propagation();
+                let at = ev.position;
+                let _ = me.update(cx, |this, cx| {
+                    window.focus(&this.focus, cx);
+                    this.select(list, row.clone(), cx);
+                    if let Some(menu) = this.selected_menu() {
+                        cx.emit(HostingEvent::Menu { menu, at });
+                    }
+                });
+            }
+        })
+        .on_click(move |_, window, cx| {
+            let _ = me.update(cx, |this, cx| {
+                window.focus(&this.focus, cx);
+                this.select(list, click_row.clone(), cx);
+                this.activate(window, cx);
+            });
+        })
+        .into_any_element()
+    }
+
+    fn section_box(
+        &mut self,
+        list: HostingList,
+        skin: &Skin,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let open = !self.closed.contains(&super::key(list));
+        let rows = self.rows(list);
+        let views: Vec<RowView> = rows.iter().map(|r| self.row_view(list, r, skin)).collect();
+        let title = {
+            let v = self.ui.view();
+            format!(
+                "{} ({}){}",
+                v.section_title(list),
+                v.item_count(list),
+                v.title_suffix(list)
+            )
+        };
+        let n = views.len();
+        let body_h = (n.max(1) as f32 * ROW_H + 8.0).min(260.0);
+        let scroll = self.scrolls.entry(super::key(list)).or_default().clone();
+        let cursor = self.cursor.clone().filter(|c| c.list == list);
+        let me = cx.entity().downgrade();
+        let skin_rows = skin.clone();
+        let list_el = {
+            let views = views.clone();
+            let me = me.clone();
+            uniform_list(
+                SharedString::from(format!("hosting-{list:?}")),
+                n,
+                move |range: Range<usize>, _w, cx| {
+                    let Some(this) = me.upgrade() else {
+                        return Vec::new();
+                    };
+                    this.update(cx, |this, cx| {
+                        range
+                            .map(|ix| {
+                                let selected =
+                                    cursor.as_ref().is_some_and(|c| c.row == views[ix].row);
+                                this.row_element(list, &views[ix], ix, selected, &skin_rows, cx)
+                            })
+                            .collect::<Vec<_>>()
+                    })
+                },
+            )
+            .size_full()
+            .track_scroll(&scroll)
+        };
+        let plus: Option<&'static str> = match list {
+            HostingList::Pulls => Some("refs.new_pull_request"),
+            HostingList::Issues => Some("palette.hosting_create_issue"),
+        };
+        let header = h_flex()
+            .id(("hosting-head", list as usize))
+            .flex_none()
+            .h(px(28.0))
+            .px(px(8.0))
+            .gap(px(6.0))
+            .items_center()
+            .cursor_pointer()
+            .on_click(cx.listener(move |this, _, _, cx| this.toggle_section(list, cx)))
+            .child(
+                Icon::new(if open {
+                    AssetIcon::ChevronDown
+                } else {
+                    AssetIcon::ChevronRight
+                })
+                .size(px(12.0))
+                .text_color(skin.muted),
+            )
+            .child(
+                Icon::new(if list == HostingList::Pulls {
+                    AssetIcon::GitBranch
+                } else {
+                    AssetIcon::Info
+                })
+                .size(px(15.0))
+                .text_color(skin.accent),
+            )
+            .child(
+                div()
+                    .min_w_0()
+                    .truncate()
+                    .text_xs()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(skin.text)
+                    .child(SharedString::from(title)),
+            )
+            .child(div().flex_1())
+            .when_some(plus, |d, command| {
+                let hover = skin.hover;
+                d.child(
+                    div()
+                        .id(("hosting-plus", list as usize))
+                        .flex_none()
+                        .p(px(3.0))
+                        .rounded(px(3.0))
+                        .cursor_pointer()
+                        .hover(move |s| s.bg(hover))
+                        .child(
+                            Icon::new(AssetIcon::Plus)
+                                .size(px(13.0))
+                                .text_color(skin.muted),
+                        )
+                        .on_click(move |_, window, cx| {
+                            cx.stop_propagation();
+                            // The `+` of a section creates in that section.
+                            crate::commands::run_id(command, window, cx);
+                        }),
+                )
+            });
+        let mut boxed = v_flex()
+            .w_full()
+            .flex_none()
+            .border_1()
+            .border_color(skin.border)
+            .rounded(px(3.0))
+            .overflow_hidden()
+            .child(header);
+        if open && n > 0 {
+            boxed = boxed.child(
+                div()
+                    .relative()
+                    .h(px(body_h))
+                    .child(list_el)
+                    .child(Scrollbar::vertical(&scroll)),
+            );
+        }
+        boxed.into_any_element()
+    }
+}
+
+impl Render for HostingSections {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let skin = cx.global::<Skin>().clone();
+        let focused = self.focus.contains_focused(window, cx);
+        let mut col = v_flex()
+            .id("hosting-sections")
+            .flex_none()
+            .w_full()
+            .gap(px(6.0))
+            .key_context(CONTEXT)
+            .track_focus(&self.focus)
+            .on_action(cx.listener(|this, _: &RowUp, _, cx| this.move_selection(-1, cx)))
+            .on_action(cx.listener(|this, _: &RowDown, _, cx| this.move_selection(1, cx)))
+            .on_action(cx.listener(|this, _: &Activate, window, cx| this.activate(window, cx)))
+            .on_action(cx.listener(|this, _: &Collapse, _, cx| this.set_fold(true, cx)))
+            .on_action(cx.listener(|this, _: &Expand, _, cx| this.set_fold(false, cx)))
+            .rounded(px(3.0))
+            .border_1()
+            .border_color(if focused {
+                skin.border_focused
+            } else {
+                gpui_kit::transparent_black()
+            });
+        for list in self.visible_lists() {
+            col = col.child(self.section_box(list, &skin, cx));
+        }
+        col
+    }
+}
+
+#[allow(dead_code)]
+fn _unused(_: PrGroup, _: Cursor) {}

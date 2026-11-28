@@ -17,6 +17,7 @@
 //! | `commands`| the shared command registry in use: key bindings, command palette, the one dispatcher |
 //! | `menu`    | the menu bar generated from the registry |
 //! | `help`    | the keybindings view |
+//! | `hosting` | the PULL REQUESTS and ISSUES state: worker, rows, menus, actions, forms (the sections themselves are `panels::hosting`) |
 //! | `parity`  | the generated table of what the desktop covers compared with the terminal UI |
 //! | `graph`   | commit graph layout and painter behind a small interface |
 //! | `theme`   | GitPoulpi themes mapped onto the toolkit and the app's own colour set |
@@ -35,6 +36,7 @@ pub mod fonts;
 pub mod form_dialog;
 pub mod graph;
 pub mod help;
+pub mod hosting;
 pub mod menu;
 pub mod panels;
 pub mod parity;

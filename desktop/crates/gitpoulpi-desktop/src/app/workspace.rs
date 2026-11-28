@@ -19,6 +19,7 @@ mod autostash;
 mod commit;
 pub use commit::BannerButton;
 mod file_menu;
+mod hosting;
 mod ref_forms;
 mod ref_menu_host;
 mod refs;
@@ -52,6 +53,8 @@ pub(crate) const LOGO_PNG: &[u8] = include_bytes!(concat!(
 enum Center {
     Log,
     Diff,
+    /// The conversation of an issue or a request.
+    Item,
 }
 
 pub struct Workspace {
@@ -68,6 +71,8 @@ pub struct Workspace {
     selected_commit: bool,
     /// The merge, cherry-pick, revert or rebase stopped in the repository (from the last refresh).
     pub(super) operation: Option<gitpoulpi_core::domain::OperationState>,
+    /// The conversation of an issue or a request, while one is open.
+    item: Option<(Entity<crate::panels::item::ItemView>, Subscription)>,
     /// The ref menu, while one is open.
     ref_menu: Option<ref_menu_host::OpenMenu>,
     /// What the worktree, remote, LFS and file commands remember (`workspace/repo.rs`).
@@ -117,7 +122,15 @@ impl Workspace {
         let panes = cx.new(|_| ResizableState::default());
         let menu_bar = cx.new(MenuBar::new);
         crate::menu::register(&menu_bar, cx);
+        let hosting = refs.read(cx).hosting().clone();
         let subs = vec![
+            cx.subscribe_in(
+                &hosting,
+                window,
+                |this, _, ev: &crate::panels::hosting::HostingEvent, window, cx| {
+                    this.on_hosting_event(ev, window, cx)
+                },
+            ),
             cx.subscribe(&log, |this, _, ev: &LogEvent, cx| this.on_log_event(ev, cx)),
             cx.subscribe_in(
                 &refs,
@@ -146,6 +159,7 @@ impl Workspace {
                 window,
                 |this, _, ev: &RightEvent, window, cx| match ev {
                     RightEvent::Open { files, ix, source } => {
+                        this.item = None;
                         this.diff
                             .update(cx, |d, cx| d.show(files.clone(), *ix, *source, cx));
                         this.center = Center::Diff;
@@ -194,6 +208,7 @@ impl Workspace {
             menu_bar,
             selected_commit: false,
             operation: None,
+            item: None,
             ref_menu: None,
             repo: Default::default(),
             summary: None,
@@ -294,6 +309,7 @@ impl Workspace {
 
     fn show_log(&mut self, cx: &mut Context<Self>) {
         if self.center != Center::Log {
+            self.item = None;
             self.center = Center::Log;
             cx.notify();
         }
@@ -340,7 +356,10 @@ impl Workspace {
         let right = self.right.read(cx);
         let source = self.diff.read(cx).source();
         let diff_open = self.center == Center::Diff;
+        let (hosting, item) = self.hosting_facts(cx);
         WindowState {
+            hosting,
+            item,
             pane,
             unstaged_selected: right.selected_in(StatusSection::Unstaged),
             staged_selected: right.selected_in(StatusSection::Staged),
@@ -460,6 +479,10 @@ impl Render for Workspace {
         let center = match self.center {
             Center::Log => self.log.clone().into_any_element(),
             Center::Diff => self.diff.clone().into_any_element(),
+            Center::Item => match &self.item {
+                Some((view, _)) => view.clone().into_any_element(),
+                None => self.log.clone().into_any_element(),
+            },
         };
         let mut panes = h_resizable("gp-panes").with_state(&self.panes);
         if self.show_left {

@@ -38,6 +38,8 @@ pub fn init(cx: &mut App, paths: Option<ConfigPaths>, overrides: &Overrides) -> 
     commands::keys::install(&issues, cx);
     panels::log::init(cx);
     panels::refs::init(cx);
+    panels::hosting::init(cx);
+    panels::item::init(cx);
     panels::diff::init(cx);
     panels::activity::init(cx);
     PrefsStore::watch(cx);

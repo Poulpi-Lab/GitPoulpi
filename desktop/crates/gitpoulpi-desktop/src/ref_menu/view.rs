@@ -10,6 +10,8 @@ pub enum RefMenuEvent {
     Run(RefOp),
     /// A drop row was chosen.
     Drop(rules::DropOp),
+    /// A hosting row was chosen: run its act, and close.
+    Hosting(crate::hosting::HostingAct),
     /// A row that cannot run was chosen: say why (the menu stays open).
     Refused(String),
     Close,
@@ -24,6 +26,8 @@ pub struct RefMenu {
     selected: Vec<usize>,
     /// For a drop menu: the op of each row, in order of the actionable rows.
     drops: Vec<rules::DropOp>,
+    /// For a hosting menu: the act of each row, in the rows' order (`None` for a separator or a dimmed row).
+    hosting: Vec<Option<crate::hosting::HostingAct>>,
     pub position: Point<Pixels>,
     focus: FocusHandle,
 }
@@ -36,6 +40,7 @@ impl RefMenu {
             levels: vec![items],
             selected: vec![first],
             drops: Vec::new(),
+            hosting: Vec::new(),
             position,
             focus: cx.focus_handle(),
         }
@@ -52,6 +57,20 @@ impl RefMenu {
         let mut menu = Self::new(rows.into_iter().map(|(i, _)| i).collect(), position, cx);
         menu.title = Some(title);
         menu.drops = drops;
+        menu
+    }
+
+    /// A hosting menu: `title` names the item, `rows` are its rows and what each runs.
+    pub fn for_hosting(
+        title: String,
+        rows: Vec<crate::hosting::menus::MenuRow>,
+        position: Point<Pixels>,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let hosting = rows.iter().map(|(_, act)| act.clone()).collect();
+        let mut menu = Self::new(rows.into_iter().map(|(i, _)| i).collect(), position, cx);
+        menu.title = Some(title);
+        menu.hosting = hosting;
         menu
     }
 
@@ -123,6 +142,11 @@ impl RefMenu {
                 disabled: Some(why),
                 ..
             } => cx.emit(RefMenuEvent::Refused(why)),
+            Item::Action { op: None, .. } if !self.hosting.is_empty() => {
+                if let Some(Some(act)) = self.hosting.get(ix) {
+                    cx.emit(RefMenuEvent::Hosting(act.clone()));
+                }
+            }
             Item::Action { op: Some(op), .. } => {
                 if self.drops.is_empty() {
                     cx.emit(RefMenuEvent::Run(op));

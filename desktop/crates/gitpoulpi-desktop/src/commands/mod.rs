@@ -16,6 +16,7 @@
 //! | `staging`  | running the staging and commit ops on the working-changes pane and the diff |
 //! | `refs_ops` | the branch, tag and stash ops: which ids map to a `RefOp`, and running one |
 //! | `repo_ops` | the worktree, submodule, remote and LFS ops; `file_ops` the file menu's ops and the programs they start |
+//! | `hosting_ops` | the hosting commands: the PULL REQUESTS and ISSUES sections, their choosers, the create forms and the conversation view |
 //! | `tab_ops`  | the tab, Home and "open a repository" commands: new, close, next, previous, move, pick, Browse, Clone, Init, the Home list |
 //! | `status`   | the one-line message shown in the status line |
 
@@ -25,6 +26,7 @@ pub mod commit_ops;
 pub mod context;
 pub mod exec;
 pub mod file_ops;
+pub mod hosting_ops;
 pub mod keys;
 pub mod ops;
 pub mod palette;

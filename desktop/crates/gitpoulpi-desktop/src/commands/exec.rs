@@ -97,9 +97,10 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
             ws.focus_log(window, cx);
             ws.log.update(cx, |l, cx| l.open_search(window, cx));
         }),
-        Op::Refresh => with_workspace(window, cx, |ws, _, cx| {
+        Op::Refresh => with_workspace(window, cx, |ws, window, cx| {
             ws.refs.update(cx, |r, cx| r.reload(cx));
             ws.log.update(cx, |l, cx| l.reload(cx));
+            ws.refresh_hosting(window, cx);
         }),
         Op::ToggleRefsPane => with_workspace(window, cx, |ws, _, cx| ws.toggle_left(cx)),
         Op::ToggleStatusPane => with_workspace(window, cx, |ws, _, cx| ws.toggle_right(cx)),
@@ -123,7 +124,12 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
         Op::RefsToggleHide => with_workspace(window, cx, |ws, _, cx| {
             ws.refs.update(cx, |r, cx| r.toggle_hidden_selected(cx))
         }),
-        Op::RefsToggleSolo => with_workspace(window, cx, |ws, _, cx| {
+        Op::RefsToggleSolo => with_workspace(window, cx, |ws, window, cx| {
+            // On a request or an issue row the Refs' solo key opens the row in the browser.
+            let hosting = ws.refs.read(cx).hosting().clone();
+            if hosting.read(cx).has_focus(window, cx) {
+                return hosting.update(cx, |h, cx| h.open_row_in_browser(cx));
+            }
             ws.refs.update(cx, |r, cx| r.toggle_solo_selected(cx))
         }),
         Op::RefsClearSolo => with_workspace(window, cx, |ws, _, cx| {
@@ -168,6 +174,7 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
         Op::Activity(op) => super::activity_ops::run(op, window, cx),
         Op::Repo(op) => super::repo_ops::run(op, window, cx),
         Op::Tab(op) => super::tab_ops::run(op, window, cx),
+        Op::Hosting(op) => super::hosting_ops::run(op, window, cx),
         Op::DiffPart(op) => with_workspace(window, cx, move |ws, _, cx| {
             if !ws.diff_is_open() {
                 let why = gitpoulpi_i18n::msg::palette::WHY_THE_DIFF_VIEW_ISN_T_OPEN.get();

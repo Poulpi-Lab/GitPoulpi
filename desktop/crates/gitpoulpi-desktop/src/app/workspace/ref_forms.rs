@@ -60,6 +60,18 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.new_branch_form_named(at, at_commit, "", window, cx)
+    }
+
+    /// The new-branch form with `name` already typed (the hosting menus offer a name for an issue).
+    pub(super) fn new_branch_form_named(
+        &mut self,
+        at: Oid,
+        at_commit: bool,
+        name: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         use msg::menu_inline as m;
         let refs = self.snapshot(cx).refs;
         let sha = gitpoulpi_core::domain::short(at);
@@ -72,7 +84,7 @@ impl Workspace {
             title,
             intro: Vec::new(),
             fields: vec![
-                Field::text(strings::NAME_LABEL, m::PLACEHOLDER_BRANCH.get(), ""),
+                Field::text(strings::NAME_LABEL, m::PLACEHOLDER_BRANCH.get(), name),
                 Field::check(strings::CHECKOUT_AFTER_CREATE, true),
             ],
             submit: m::CREATE_BUTTON.get().to_string(),

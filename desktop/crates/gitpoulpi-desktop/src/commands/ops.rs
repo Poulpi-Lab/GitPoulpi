@@ -78,6 +78,8 @@ pub enum Op {
     Repo(super::repo_ops::RepoOp),
     /// Tabs, the Home and opening repositories (`tab_ops.rs`).
     Tab(super::tab_ops::TabOp),
+    /// Pull requests, issues and the conversation view (`hosting_ops.rs`).
+    Hosting(super::hosting_ops::HostingOp),
 }
 
 /// What the working-changes pane does (its lists and the commit form).
@@ -192,6 +194,7 @@ pub fn op_for_action(action: Action) -> Option<Op> {
                 .or_else(|| super::activity_ops::for_action(action).map(Op::Activity))
                 .or_else(|| super::repo_ops::for_action(action).map(Op::Repo))
                 .or_else(|| super::tab_ops::for_action(action).map(Op::Tab))
+                .or_else(|| super::hosting_ops::for_action(action).map(Op::Hosting))
         }
     })
 }
@@ -263,6 +266,7 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
                 .or_else(|| super::activity_ops::for_palette(command).map(Op::Activity))
                 .or_else(|| super::repo_ops::for_palette(command).map(Op::Repo))
                 .or_else(|| super::tab_ops::for_palette(command).map(Op::Tab))
+                .or_else(|| super::hosting_ops::for_palette(command).map(Op::Hosting))
         }
     })
 }

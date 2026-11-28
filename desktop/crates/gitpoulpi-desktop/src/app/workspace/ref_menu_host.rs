@@ -33,6 +33,10 @@ impl Workspace {
 
     /// The menu key in the Refs sidebar: the menu of the selected row (`open_context_menu` picks the pane).
     pub(super) fn open_menu_for_selection(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let hosting = self.refs.read(cx).hosting().clone();
+        if hosting.read(cx).has_focus(window, cx) && hosting.update(cx, |h, cx| h.open_menu(cx)) {
+            return;
+        }
         if let Some(target) = self.refs.read(cx).selected_target() {
             let at = self.menu_origin(cx);
             return self.open_ref_menu(target, at, window, cx);
@@ -136,6 +140,11 @@ impl Workspace {
         match ev {
             RefMenuEvent::Refused(why) => self.say(why.clone(), cx),
             RefMenuEvent::Close => self.close_ref_menu(window, cx),
+            RefMenuEvent::Hosting(act) => {
+                let act = act.clone();
+                self.close_ref_menu(window, cx);
+                self.run_hosting_act(act, window, cx);
+            }
             RefMenuEvent::Run(op) => {
                 let target = self.ref_menu.as_ref().map(|m| m.target.clone());
                 self.close_ref_menu(window, cx);

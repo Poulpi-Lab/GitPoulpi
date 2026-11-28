@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**976 rows: 272 done, 8 terminal only, 696 to do.**
+**975 rows: 313 done, 8 terminal only, 654 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 107 | 0 | 268 |
-| palette command | 588 | 165 | 0 | 423 |
+| action | 375 | 111 | 0 | 264 |
+| palette command | 587 | 202 | 0 | 385 |
 | family | 13 | 0 | 8 | 5 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -59,7 +59,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `git_prefix.pull` | git_prefix | Pull | p / Ctrl+G p | done |
 | `git_prefix.pull_all_branches` | git_prefix | Pull All Branches | Ctrl+P / Ctrl+G Ctrl+P | to do |
 | `git_prefix.push` | git_prefix | Push | Shift+P / Ctrl+G P | done |
-| `git_prefix.open_linked_pr` | git_prefix | Open Linked Pull Request | g | to do |
+| `git_prefix.open_linked_pr` | git_prefix | Open Linked Pull Request | g / Ctrl+G g | done |
 | `git_prefix.push_tags` | git_prefix | Push All Tags | Shift+U / Ctrl+G U | done |
 | `git_prefix.fetch_all` | git_prefix | Fetch All Remotes | f / Ctrl+G f | done |
 | `git_prefix.new_tag` | git_prefix | New Tag | t / Ctrl+G t | done |
@@ -186,9 +186,9 @@ A palette command that is the only twin of a key action shares that action's row
 | `home.workspace_pull` | home | Pull All in the Workspace | Shift+P | to do |
 | `home.workspace_clone_missing` | home | Clone the Missing Repositories | m | to do |
 | `home.workspace_locate` | home | Locate the Missing Repository | l | to do |
-| `refs.hosting_filter` | refs | Pull Requests / Issues: Choose the Filter | v | to do |
-| `refs.hosting_edit` | refs | Pull Request: Edit on the Host | e | to do |
-| `refs.new_pull_request` | refs | Pull Requests: Create One | n | to do |
+| `refs.hosting_filter` | refs | Pull Requests / Issues: Choose the Filter | v | done |
+| `refs.hosting_edit` | refs | Pull Request: Edit on the Host | e | done |
+| `refs.new_pull_request` | refs | Pull Requests: Create One | n | done |
 | `refs.add_remote` | refs | Remotes: Add a Remote | + | done |
 | `refs.remotes` | refs | Branch: Edit its Remotes | u | done |
 | `diff.close` | diff | Close the Diff | q | done |
@@ -780,32 +780,32 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.board_set_column_labels` | palette | Board: Set Column Labels... | c | to do |
 | `palette.board_refresh` | palette | Board: Refresh | r | to do |
 | `palette.board_close` | palette | Board: Close | Esc | to do |
-| `palette.item_back` | palette | Conversation: Back |  | to do |
-| `palette.item_refresh` | palette | Conversation: Refresh | F5 | to do |
-| `palette.item_load_older` | palette | Conversation: Load Older Entries | m | to do |
-| `palette.item_prev_entry` | palette | Conversation: Previous Entry | Up | to do |
-| `palette.item_next_entry` | palette | Conversation: Next Entry | Down | to do |
+| `palette.item_back` | palette | Conversation: Back |  | done |
+| `palette.item_refresh` | palette | Conversation: Refresh | F5 | done |
+| `palette.item_load_older` | palette | Conversation: Load Older Entries | m | done |
+| `palette.item_prev_entry` | palette | Conversation: Previous Entry | Up | done |
+| `palette.item_next_entry` | palette | Conversation: Next Entry | Down | done |
 | `palette.item_next_unread` | palette | Conversation: Next Unread Entry | n | to do |
-| `palette.item_reply` | palette | Conversation: Reply to Entry | r | to do |
-| `palette.item_quote` | palette | Conversation: Quote Entry | Q | to do |
-| `palette.item_new_comment` | palette | Conversation: New Comment | c | to do |
+| `palette.item_reply` | palette | Conversation: Reply to Entry | r | done |
+| `palette.item_quote` | palette | Conversation: Quote Entry | Q | done |
+| `palette.item_new_comment` | palette | Conversation: New Comment | c | done |
 | `palette.item_links` | palette | Conversation: Links of Entry... | l | to do |
 | `palette.item_open_diagram` | palette | Conversation: Open Diagram of Entry | g | to do |
 | `palette.item_open_code` | palette | Conversation: Open Code of Thread | G | to do |
-| `palette.item_copy_link` | palette | Conversation: Copy Link of Entry | y | to do |
-| `palette.item_copy_text` | palette | Conversation: Copy Text | Ctrl+C | to do |
-| `palette.item_open_browser` | palette | Conversation: Open in Browser | o | to do |
-| `palette.item_edit` | palette | Conversation: Edit Comment | e | to do |
-| `palette.item_delete` | palette | Conversation: Delete Comment | d | to do |
-| `palette.item_toggle_events` | palette | Conversation: Show or Hide Events | v | to do |
+| `palette.item_copy_link` | palette | Conversation: Copy Link of Entry | y | done |
+| `palette.item_copy_text` | palette | Conversation: Copy Text | Ctrl+C | done |
+| `palette.item_open_browser` | palette | Conversation: Open in Browser | o | done |
+| `palette.item_edit` | palette | Conversation: Edit Comment | e | done |
+| `palette.item_delete` | palette | Conversation: Delete Comment | d | done |
+| `palette.item_toggle_events` | palette | Conversation: Show or Hide Events | v | done |
 | `palette.item_toggle_preview` | palette | Conversation: Toggle Write and Preview |  | to do |
 | `palette.item_toggle_split` | palette | Conversation: Toggle the Split View |  | to do |
-| `palette.item_send` | palette | Conversation: Send the Comment |  | to do |
-| `palette.item_toggle_internal` | palette | Conversation: Toggle Internal Note |  | to do |
-| `palette.item_close` | palette | Conversation: Close | Esc | to do |
+| `palette.item_send` | palette | Conversation: Send the Comment |  | done |
+| `palette.item_toggle_internal` | palette | Conversation: Toggle Internal Note |  | done |
+| `palette.item_close` | palette | Conversation: Close | Esc | done |
 | `palette.composer_write_with_ai` | palette | Markdown Editor: Write with AI |  | to do |
 | `palette.composer_refresh_context` | palette | Markdown Editor: Refresh the AI Context |  | to do |
-| `palette.hosting_open_issue_conversation` | palette | Hosting: Open Issue Conversation... |  | to do |
+| `palette.hosting_open_issue_conversation` | palette | Hosting: Open Issue Conversation... |  | done |
 | `palette.review_suggest_review` | palette | Review: ✦ Draft Review... | s | to do |
 | `palette.review_accept_suggestion` | palette | Review: Accept Suggestion | y | to do |
 | `palette.review_edit_suggestion` | palette | Review: Edit and Accept Suggestion... | w | to do |
@@ -927,13 +927,12 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.sequence_repo_trust` | palette | Sequence: Trust This Repository's Sequences |  | to do |
 | `palette.sequence_repo_ignore` | palette | Sequence: Ignore This Repository's Sequences |  | to do |
 | `palette.keybindings_reset_all` | palette | Keybindings: Reset All... |  | to do |
-| `palette.hosting_open_linked_pr` | palette | Integrations: Open Linked Pull Request | Ctrl+G g | to do |
-| `palette.hosting_edit_linked_pr` | palette | Integrations: Edit Linked Pull Request on the Host |  | to do |
-| `palette.hosting_copy_linked_pr_url` | palette | Integrations: Copy Linked Pull Request URL |  | to do |
-| `palette.hosting_refresh_hosting` | palette | Integrations: Refresh Pull Requests and Issues |  | to do |
-| `palette.hosting_checkout_pull_request` | palette | Integrations: Check Out Pull Request... |  | to do |
+| `palette.hosting_edit_linked_pr` | palette | Integrations: Edit Linked Pull Request on the Host |  | done |
+| `palette.hosting_copy_linked_pr_url` | palette | Integrations: Copy Linked Pull Request URL |  | done |
+| `palette.hosting_refresh_hosting` | palette | Integrations: Refresh Pull Requests and Issues |  | done |
+| `palette.hosting_checkout_pull_request` | palette | Integrations: Check Out Pull Request... |  | done |
 | `palette.hosting_open_commit_reference` | palette | Integrations: Open Commit Reference (#issue / !request)... |  | to do |
-| `palette.hosting_open_issue` | palette | Integrations: Open Issue... |  | to do |
+| `palette.hosting_open_issue` | palette | Integrations: Open Issue... |  | done |
 | `palette.hosting_review_pull_request` | palette | Hosting: Review Request... |  | to do |
 | `palette.hosting_push_for_review` | palette | Hosting: Push for Review... |  | to do |
 | `palette.hosting_edit_assignees` | palette | Hosting: Edit Assignees... |  | to do |
@@ -945,22 +944,22 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.hosting_open_in_obsidian` | palette | Local Issues: Open in Obsidian... |  | to do |
 | `palette.hosting_open_board` | palette | Issues: Open Board |  | to do |
 | `palette.hosting_create_obsidian_base` | palette | Local Issues: Create Obsidian Base |  | to do |
-| `palette.hosting_create_pull_request` | palette | Pull Requests: Create Pull Request... | n | to do |
-| `palette.hosting_create_issue` | palette | Hosting: New Issue... | n | to do |
-| `palette.hosting_search_pull_requests` | palette | Pull Requests: Search |  | to do |
-| `palette.hosting_choose_pull_request_filter` | palette | Pull Requests: Choose Filter (Open / Merged / All)... | v | to do |
-| `palette.hosting_choose_pull_provider` | palette | Pull Requests: Choose Provider... |  | to do |
-| `palette.hosting_choose_pull_repository` | palette | Pull Requests: Choose Repository... |  | to do |
-| `palette.hosting_unlink_pull_source` | palette | Pull Requests: Unlink Source (None) |  | to do |
-| `palette.hosting_choose_issue_provider` | palette | Issues: Choose Provider... |  | to do |
-| `palette.hosting_unlink_issue_source` | palette | Issues: Unlink Source (None) |  | to do |
-| `palette.hosting_unlink_profile` | palette | Integrations: Unlink Profile (Automatic) |  | to do |
-| `palette.hosting_choose_issue_repository` | palette | Issues: Choose Repository... |  | to do |
-| `palette.hosting_search_issues` | palette | Issues: Search |  | to do |
-| `palette.hosting_choose_issue_filter` | palette | Issues: Choose Filter... | v | to do |
+| `palette.hosting_create_pull_request` | palette | Pull Requests: Create Pull Request... | n | done |
+| `palette.hosting_create_issue` | palette | Hosting: New Issue... | n | done |
+| `palette.hosting_search_pull_requests` | palette | Pull Requests: Search |  | done |
+| `palette.hosting_choose_pull_request_filter` | palette | Pull Requests: Choose Filter (Open / Merged / All)... | v | done |
+| `palette.hosting_choose_pull_provider` | palette | Pull Requests: Choose Provider... |  | done |
+| `palette.hosting_choose_pull_repository` | palette | Pull Requests: Choose Repository... |  | done |
+| `palette.hosting_unlink_pull_source` | palette | Pull Requests: Unlink Source (None) |  | done |
+| `palette.hosting_choose_issue_provider` | palette | Issues: Choose Provider... |  | done |
+| `palette.hosting_unlink_issue_source` | palette | Issues: Unlink Source (None) |  | done |
+| `palette.hosting_unlink_profile` | palette | Integrations: Unlink Profile (Automatic) |  | done |
+| `palette.hosting_choose_issue_repository` | palette | Issues: Choose Repository... |  | done |
+| `palette.hosting_search_issues` | palette | Issues: Search |  | done |
+| `palette.hosting_choose_issue_filter` | palette | Issues: Choose Filter... | v | done |
 | `palette.hosting_edit_issue_query` | palette | Issues: Edit Query / Lists... |  | to do |
 | `palette.hosting_insert_issue_ref` | palette | Commit: Insert Issue Reference... |  | to do |
-| `palette.hosting_use_profile` | palette | Integrations: Use Profile for This Repository... |  | to do |
+| `palette.hosting_use_profile` | palette | Integrations: Use Profile for This Repository... |  | done |
 | `palette.hosting_integrations_preferences` | palette | Integrations: Manage This Repository's Profile |  | to do |
 | `palette.hosting_connect_integration` | palette | Integrations: Connect Integration... |  | to do |
 | `palette.hosting_radar_options` | palette | Settings: Radar Options of a Profile... |  | to do |

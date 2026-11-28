@@ -1,0 +1,528 @@
+//! The item view: the conversation of an issue or a pull / merge request, in the centre of the window in
+//! place of the Log. The model is the terminal UI's `item_view` (the shared `gitpoulpi_link::item_target`
+//! names what is open; the reads and writes are in `worker`): the description, the timeline (comments,
+//! reviews, code threads, events) with Load older, the posting identity, a composer for a new comment, a
+//! reply, a quote or an edit, Open in browser and, for a request, Check out.
+//!
+//! Every mouse gesture has a key (the same keys the palette lists for the Conversation commands): Up /
+//! Down select an entry, `r` replies, `Shift+Q` quotes, `c` writes a new comment, `m` loads older entries,
+//! `o` opens the page, `e` and `d` edit and delete your own comment, `v` shows or hides events, `y`
+//! copies the entry's link, F5 refreshes, Esc closes. The same commands are in the palette
+//! (`palette.item_*`) and run through the one dispatcher.
+
+mod cards;
+mod render;
+pub mod worker;
+mod write;
+
+use std::sync::{mpsc, Arc};
+
+use gitpoulpi_app::palette::vocab::item::{ItemAvail, ItemCmd};
+use gitpoulpi_hosting::conversation::{
+    Comment, ConversationCaps, PostingIdentity, TimelineEntry, TimelinePage,
+};
+use gitpoulpi_hosting::PullRequestSummary;
+use gitpoulpi_i18n::msg;
+use gitpoulpi_link::hosting_task::ClientFactory;
+use gitpoulpi_link::item_target::ItemTarget;
+use gpui_kit::component::input::{InputEvent, TextareaState};
+use gpui_kit::{
+    actions, App, AppContext as _, ClipboardItem, Context, Entity, EventEmitter, FocusHandle,
+    Focusable, KeyBinding, ScrollHandle, Subscription, Task, Window,
+};
+
+use worker::{Failure, Mode, Msg, Source};
+
+actions!(
+    gp_item,
+    [
+        Up, Down, Reply, Quote, NewComment, Older, Browser, Edit, Delete, Events, CopyLink, Close,
+        Refresh
+    ]
+);
+
+/// Key context of the timeline; the composer sits outside it so typing a letter there stays typing.
+pub(crate) const CONTEXT: &str = "GpItem";
+
+pub fn init(cx: &mut App) {
+    cx.bind_keys([
+        KeyBinding::new("up", Up, Some(CONTEXT)),
+        KeyBinding::new("down", Down, Some(CONTEXT)),
+        KeyBinding::new("r", Reply, Some(CONTEXT)),
+        KeyBinding::new("shift-q", Quote, Some(CONTEXT)),
+        KeyBinding::new("c", NewComment, Some(CONTEXT)),
+        KeyBinding::new("m", Older, Some(CONTEXT)),
+        KeyBinding::new("o", Browser, Some(CONTEXT)),
+        KeyBinding::new("e", Edit, Some(CONTEXT)),
+        KeyBinding::new("d", Delete, Some(CONTEXT)),
+        KeyBinding::new("v", Events, Some(CONTEXT)),
+        KeyBinding::new("y", CopyLink, Some(CONTEXT)),
+        KeyBinding::new("escape", Close, Some(CONTEXT)),
+        KeyBinding::new("f5", Refresh, Some(CONTEXT)),
+    ]);
+}
+
+/// What the view tells the window.
+pub enum ItemEvent {
+    /// Leave the view.
+    Close,
+    Say(String),
+    /// Check out the request (`number`) the view is about.
+    Checkout(u64),
+}
+
+/// Where the view is in loading the conversation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Phase {
+    Loading,
+    Ready,
+    Failed(Failure),
+}
+
+/// What the composer is for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Compose {
+    New,
+    Reply {
+        /// The comment answered.
+        id: String,
+        discussion: Option<String>,
+        who: String,
+    },
+    Edit {
+        id: String,
+    },
+}
+
+pub struct ItemView {
+    target: ItemTarget,
+    /// The request's list row, for its branches and checks.
+    request: Option<PullRequestSummary>,
+    factory: Arc<dyn ClientFactory>,
+    phase: Phase,
+    page: Option<TimelinePage>,
+    caps: Option<ConversationCaps>,
+    identity: Option<PostingIdentity>,
+    show_events: bool,
+    /// The selected entry, as an index into the entries shown.
+    cursor: Option<usize>,
+    composer: Entity<TextareaState>,
+    compose: Option<Compose>,
+    internal: bool,
+    sending: bool,
+    /// Loading the entries before the first one.
+    loading_older: bool,
+    read_rx: Option<mpsc::Receiver<Msg>>,
+    write_rx: Option<mpsc::Receiver<Result<(), String>>>,
+    scroll: ScrollHandle,
+    focus: FocusHandle,
+    _pump: Option<Task<()>>,
+    _subs: Vec<Subscription>,
+}
+
+impl EventEmitter<ItemEvent> for ItemView {}
+
+impl Focusable for ItemView {
+    fn focus_handle(&self, _: &App) -> FocusHandle {
+        self.focus.clone()
+    }
+}
+
+impl ItemView {
+    pub fn new(
+        target: ItemTarget,
+        request: Option<PullRequestSummary>,
+        factory: Arc<dyn ClientFactory>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let composer = cx.new(|cx| {
+            TextareaState::new(window, cx)
+                .auto_grow(3, 8)
+                .placeholder(msg::item_view::COMPOSER_PLACEHOLDER.get())
+        });
+        let subs = vec![cx.subscribe_in(
+            &composer,
+            window,
+            |this, _, ev: &InputEvent, window, cx| match ev {
+                InputEvent::PressEnter {
+                    secondary: true, ..
+                } => this.send(window, cx),
+                InputEvent::Change => cx.notify(),
+                _ => {}
+            },
+        )];
+        let mut this = Self {
+            target,
+            request,
+            factory,
+            phase: Phase::Loading,
+            page: None,
+            caps: None,
+            identity: None,
+            show_events: true,
+            cursor: None,
+            composer,
+            compose: None,
+            internal: false,
+            sending: false,
+            loading_older: false,
+            read_rx: None,
+            write_rx: None,
+            scroll: ScrollHandle::new(),
+            focus: cx.focus_handle(),
+            _pump: None,
+            _subs: subs,
+        };
+        this.read(Mode::Open);
+        this.start_pump(cx);
+        this
+    }
+
+    fn source(&self) -> Source {
+        Source {
+            integration: self.target.integration.clone(),
+            all: self.target.all.clone(),
+            project: self.target.project.clone(),
+            key: self.target.key.clone(),
+        }
+    }
+
+    fn read(&mut self, mode: Mode) {
+        self.read_rx = Some(worker::start(self.factory.clone(), self.source(), mode));
+    }
+
+    fn start_pump(&mut self, cx: &mut Context<Self>) {
+        let notifier = crate::hosting::wake::notifier();
+        let mut seen = notifier.epoch();
+        self._pump = Some(cx.spawn(async move |this, cx| loop {
+            notifier.changed(&mut seen).await;
+            if this.update(cx, |this, cx| this.drain(cx)).is_err() {
+                break;
+            }
+        }));
+    }
+
+    /// Takes what the workers answered.
+    pub fn drain(&mut self, cx: &mut Context<Self>) {
+        let mut changed = false;
+        let msgs: Vec<Msg> = self
+            .read_rx
+            .as_ref()
+            .map(|rx| rx.try_iter().collect())
+            .unwrap_or_default();
+        for m in msgs {
+            changed = true;
+            match m {
+                Msg::Caps(caps) => self.caps = Some(caps),
+                Msg::Fresh(page) => {
+                    self.page = Some(*page);
+                    self.phase = Phase::Ready;
+                    if self.cursor.is_none() && !self.shown().is_empty() {
+                        self.cursor = Some(self.shown().len() - 1);
+                    }
+                }
+                Msg::Older(older) => {
+                    self.loading_older = false;
+                    if let Some(page) = self.page.as_mut() {
+                        let added = older.entries.len();
+                        let kept = std::mem::take(&mut page.entries);
+                        page.entries = older.entries;
+                        page.entries.extend(kept);
+                        page.older = older.older;
+                        // The entries came in before the first one: the cursor keeps its entry.
+                        self.cursor = self.cursor.map(|c| c + added);
+                    }
+                }
+                Msg::Identity(Ok(identity)) => self.identity = Some(identity),
+                Msg::Identity(Err(_)) => {}
+                Msg::Failed(f) => {
+                    self.loading_older = false;
+                    if self.page.is_none() {
+                        self.phase = Phase::Failed(f);
+                    } else {
+                        cx.emit(ItemEvent::Say(msg::item_view::load_failed(f.text())));
+                    }
+                }
+                Msg::Done => {
+                    self.read_rx = None;
+                    break;
+                }
+            }
+        }
+        let done = self.write_rx.as_ref().and_then(|rx| rx.try_recv().ok());
+        if let Some(result) = done {
+            changed = true;
+            self.write_rx = None;
+            self.sending = false;
+            match result {
+                Ok(()) => {
+                    self.compose = None;
+                    self.internal = false;
+                    self.read(Mode::Refresh);
+                }
+                Err(why) => cx.emit(ItemEvent::Say(why)),
+            }
+        }
+        if changed {
+            cx.notify();
+        }
+    }
+
+    // -- what is shown ----------------------------------------------------------------------------------
+
+    pub fn phase(&self) -> &Phase {
+        &self.phase
+    }
+
+    pub fn target(&self) -> &ItemTarget {
+        &self.target
+    }
+
+    pub fn request(&self) -> Option<&PullRequestSummary> {
+        self.request.as_ref()
+    }
+
+    pub fn page(&self) -> Option<&TimelinePage> {
+        self.page.as_ref()
+    }
+
+    pub fn caps(&self) -> Option<&ConversationCaps> {
+        self.caps.as_ref()
+    }
+
+    pub fn identity(&self) -> Option<&PostingIdentity> {
+        self.identity.as_ref()
+    }
+
+    pub fn has_older(&self) -> bool {
+        self.page.as_ref().is_some_and(|p| p.older.is_some())
+    }
+
+    pub fn composing(&self) -> Option<&Compose> {
+        self.compose.as_ref()
+    }
+
+    pub fn composer_text(&self, cx: &App) -> String {
+        self.composer.read(cx).value().to_string()
+    }
+
+    pub fn is_sending(&self) -> bool {
+        self.sending
+    }
+
+    pub fn shows_events(&self) -> bool {
+        self.show_events
+    }
+
+    /// The timeline entries shown (events hidden on request), oldest first.
+    pub fn shown(&self) -> Vec<&TimelineEntry> {
+        self.page
+            .as_ref()
+            .map(|p| {
+                p.entries
+                    .iter()
+                    .filter(|e| self.show_events || !matches!(e, TimelineEntry::Event(_)))
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    /// The comment of the selected entry (a thread: its last comment).
+    pub fn selected_comment(&self) -> Option<&Comment> {
+        let entry = self.shown().get(self.cursor?).copied()?;
+        match entry {
+            TimelineEntry::Comment(c) => Some(c),
+            TimelineEntry::Thread(t) => t.comments.last(),
+            _ => None,
+        }
+    }
+
+    pub fn selected_index(&self) -> Option<usize> {
+        self.cursor
+    }
+
+    fn mine(&self, c: &Comment) -> bool {
+        self.identity
+            .as_ref()
+            .and_then(|i| i.authored(&c.author))
+            .unwrap_or(false)
+    }
+
+    // -- the commands -----------------------------------------------------------------------------------
+
+    /// What the palette needs to know to gray a Conversation command out.
+    pub fn avail(&self, cx: &App) -> ItemAvail {
+        let caps = self.caps.as_ref();
+        let loaded = self.page.is_some();
+        let composer = caps.is_some_and(|c| c.comment);
+        let sel = self.selected_comment();
+        let reply_why = if !composer {
+            Some(msg::item_view::WHY_NO_COMMENT.get())
+        } else if sel.is_none() {
+            Some(msg::item_view::WHY_NO_REPLY.get())
+        } else {
+            None
+        };
+        let editable = |allowed: bool, why: &'static str| match sel {
+            _ if !allowed => Some(why),
+            Some(c) if self.mine(c) && c.can_edit != Some(false) => None,
+            _ => Some(msg::item_view::WHY_NOT_YOURS.get()),
+        };
+        let empty = self.composer.read(cx).value().trim().is_empty();
+        ItemAvail {
+            loaded,
+            has_back: false,
+            has_older: self.has_older(),
+            has_unread: false,
+            has_links: false,
+            has_diagram: false,
+            code: Some(msg::item_view::WHY_NO_CODE_HERE.get()),
+            has_url: sel.is_some_and(|c| c.web_url.is_some()) || !self.target.web_url.is_empty(),
+            reply: reply_why,
+            quote: reply_why,
+            edit: editable(
+                caps.is_some_and(|c| c.edit_own),
+                msg::item_view::WHY_NO_EDIT.get(),
+            ),
+            delete: editable(
+                caps.is_some_and(|c| c.delete_own),
+                msg::item_view::WHY_NO_DELETE.get(),
+            ),
+            send: if !composer {
+                Some(msg::item_view::WHY_NO_COMMENT.get())
+            } else if self.compose.is_none() || empty {
+                Some(msg::item_view::WHY_EMPTY.get())
+            } else {
+                None
+            },
+            internal: caps
+                .is_some_and(|c| c.internal_notes)
+                .then_some(())
+                .map_or(Some(msg::item_view::WHY_NO_COMMENT.get()), |_| None),
+            has_events: caps.is_some_and(|c| c.events),
+            split_fits: false,
+            composer,
+        }
+    }
+
+    /// Runs a Conversation command. `false` for one this view does not implement.
+    pub fn run_cmd(&mut self, cmd: ItemCmd, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        match cmd {
+            ItemCmd::Close | ItemCmd::Back => cx.emit(ItemEvent::Close),
+            ItemCmd::Refresh => self.refresh(cx),
+            ItemCmd::LoadOlder => self.load_older(cx),
+            ItemCmd::PrevEntry => self.move_cursor(-1, cx),
+            ItemCmd::NextEntry => self.move_cursor(1, cx),
+            ItemCmd::Reply => self.start_reply(false, window, cx),
+            ItemCmd::Quote => self.start_reply(true, window, cx),
+            ItemCmd::NewComment => self.start_new(window, cx),
+            ItemCmd::CopyLink => self.copy_link(cx),
+            ItemCmd::CopyText => self.copy_text(cx),
+            ItemCmd::OpenBrowser => self.open_browser(cx),
+            ItemCmd::Edit => self.start_edit(window, cx),
+            ItemCmd::Delete => self.delete_selected(window, cx),
+            ItemCmd::ToggleEvents => self.toggle_events(cx),
+            ItemCmd::Send => self.send(window, cx),
+            ItemCmd::ToggleInternal => self.toggle_internal(cx),
+            _ => return false,
+        }
+        true
+    }
+
+    fn say(&mut self, text: String, cx: &mut Context<Self>) {
+        cx.emit(ItemEvent::Say(text));
+    }
+
+    pub fn refresh(&mut self, cx: &mut Context<Self>) {
+        if self.read_rx.is_some() {
+            return;
+        }
+        self.read(Mode::Refresh);
+        self.say(msg::item_view::REFRESHING.get().to_string(), cx);
+        cx.notify();
+    }
+
+    pub fn load_older(&mut self, cx: &mut Context<Self>) {
+        let Some(cursor) = self.page.as_ref().and_then(|p| p.older.clone()) else {
+            return self.say(msg::item_view::WHY_NO_OLDER.get().to_string(), cx);
+        };
+        if self.read_rx.is_some() {
+            return;
+        }
+        self.loading_older = true;
+        self.read(Mode::Older(cursor));
+        cx.notify();
+    }
+
+    pub fn move_cursor(&mut self, delta: isize, cx: &mut Context<Self>) {
+        let n = self.shown().len();
+        if n == 0 {
+            return;
+        }
+        let at = self.cursor.map_or(if delta >= 0 { 0 } else { n - 1 }, |c| {
+            (c as isize + delta).clamp(0, n as isize - 1) as usize
+        });
+        self.select(at, cx);
+    }
+
+    pub fn select(&mut self, ix: usize, cx: &mut Context<Self>) {
+        self.cursor = Some(ix);
+        cx.notify();
+    }
+
+    pub fn toggle_events(&mut self, cx: &mut Context<Self>) {
+        self.show_events = !self.show_events;
+        self.cursor = None;
+        cx.notify();
+    }
+
+    fn toggle_internal(&mut self, cx: &mut Context<Self>) {
+        if self.caps.as_ref().is_some_and(|c| c.internal_notes) {
+            self.internal = !self.internal;
+        } else {
+            self.say(msg::item_view::WHY_NO_COMMENT.get().to_string(), cx);
+        }
+        cx.notify();
+    }
+
+    fn url_of_selection(&self) -> Option<String> {
+        self.selected_comment()
+            .and_then(|c| c.web_url.clone())
+            .or_else(|| Some(self.target.web_url.clone()).filter(|u| !u.is_empty()))
+    }
+
+    pub fn open_browser(&mut self, cx: &mut Context<Self>) {
+        match Some(self.target.web_url.clone()).filter(|u| !u.is_empty()) {
+            Some(url) => {
+                cx.open_url(&url);
+                self.say(msg::hosting_ui::opened_in_browser(&url), cx);
+            }
+            None => self.say(msg::item_view::WHY_NO_URL.get().to_string(), cx),
+        }
+    }
+
+    pub fn copy_link(&mut self, cx: &mut Context<Self>) {
+        match self.url_of_selection() {
+            Some(url) => {
+                cx.write_to_clipboard(ClipboardItem::new_string(url.clone()));
+                self.say(msg::input::copied(msg::item_view::NOUN_LINK.get(), url), cx);
+            }
+            None => self.say(msg::item_view::WHY_NO_URL.get().to_string(), cx),
+        }
+    }
+
+    fn copy_text(&mut self, cx: &mut Context<Self>) {
+        match self.selected_comment().map(|c| c.body.text.clone()) {
+            Some(text) => {
+                let preview: String = text.chars().take(24).collect();
+                cx.write_to_clipboard(ClipboardItem::new_string(text));
+                self.say(
+                    msg::input::copied(msg::item_view::NOUN_LINK.get(), preview),
+                    cx,
+                );
+            }
+            None => self.say(msg::item_view::WHY_NO_REPLY.get().to_string(), cx),
+        }
+    }
+}

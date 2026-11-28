@@ -221,6 +221,17 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
     if in_field && (!is_command_chord(chord) || is_field_editing(chord)) {
         return;
     }
+    // The conversation view has bare keys of its own (`r` replies, `m` loads older ...) that the
+    // global keys would shadow: they go to the view, the commands that carry Ctrl, Alt or a function
+    // key stay with the dispatcher.
+    if !is_command_chord(chord)
+        && event
+            .context_stack
+            .iter()
+            .any(|c| c.contains(crate::panels::item::CONTEXT))
+    {
+        return;
+    }
 
     let km = keymap::current();
     let pane = window_state(window, cx).pane;

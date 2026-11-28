@@ -85,6 +85,10 @@ pub mod commit_settings;
 #[cfg(all(feature = "conversation", feature = "hosting"))]
 pub mod conversation_cache;
 #[cfg(all(feature = "conversation", feature = "hosting"))]
+pub mod conversation_unread;
+#[cfg(all(feature = "conversation", feature = "hosting"))]
+pub mod conversation_worker;
+#[cfg(all(feature = "conversation", feature = "hosting"))]
 pub mod conversation_write;
 pub mod diff_recode;
 pub mod external_tools;
@@ -101,17 +105,21 @@ pub mod live_settings;
 pub mod no_repository;
 pub mod oid_text;
 pub mod open_in;
+#[cfg(feature = "hosting")]
+pub mod pr_seed;
 #[cfg(all(feature = "radar", feature = "hosting"))]
 pub mod radar;
 pub mod rebase_plan;
 pub mod redraw;
 pub mod ref_drop;
 pub mod rename_pairs;
+pub mod repo_remotes;
 pub mod repo_state_path;
 #[cfg(all(feature = "review", feature = "hosting"))]
 pub mod review_model;
 pub mod rewrite_rules;
 pub mod sequence_machine;
+pub mod session_paths;
 pub mod ui_viewer;
 pub mod undo_label;
 pub mod undo_ui;

@@ -19,8 +19,18 @@ use std::path::{Path, PathBuf};
 use gitpoulpi_app::palette::vocab::radar::Act;
 
 pub mod account;
+pub mod account_fs;
+pub mod host_acts;
+pub mod item_rules;
+pub mod labels;
 pub mod model;
+pub mod profile;
+pub mod scope;
 pub mod worker;
+pub mod worker_fs;
+
+#[cfg(test)]
+pub(crate) mod test_items;
 
 /// A repository with something to say (an error, a missing link).
 #[derive(Debug, Clone, PartialEq, Eq)]

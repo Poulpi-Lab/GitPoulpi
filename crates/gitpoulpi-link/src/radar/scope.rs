@@ -7,15 +7,15 @@ use std::path::{Path, PathBuf};
 use gitpoulpi_session::{GlobalSession, Workspaces};
 
 /// The scope value that means "the tabs open in this session".
-pub(crate) const OPEN_TABS: &str = "";
+pub const OPEN_TABS: &str = "";
 
 /// The scope value for "every repository in the default clone folder".
-pub(crate) const CLONE_FOLDER: &str = "@clone";
+pub const CLONE_FOLDER: &str = "@clone";
 /// The scope value for "every repository in the default browse folder".
-pub(crate) const BROWSE_FOLDER: &str = "@browse";
+pub const BROWSE_FOLDER: &str = "@browse";
 
 /// Whether `scope` is one of the two folder scopes.
-pub(crate) fn is_folder_scope(scope: &str) -> bool {
+pub fn is_folder_scope(scope: &str) -> bool {
     scope == CLONE_FOLDER || scope == BROWSE_FOLDER
 }
 
@@ -24,7 +24,7 @@ pub(crate) fn is_folder_scope(scope: &str) -> bool {
 /// a folder on this machine. The clone folder counts as set through its
 /// per-OS default (the folder the Clone dialog starts on); the browse folder
 /// has no default of its own.
-pub(crate) fn folder_of(config_dir: &Path, scope: &str) -> Option<PathBuf> {
+pub fn folder_of(config_dir: &Path, scope: &str) -> Option<PathBuf> {
     let config = gitpoulpi_config::Config::load(&config_dir.join("config.toml")).ok()?;
     let folder = match scope {
         CLONE_FOLDER => config.repos.clone_root_or_default(),
@@ -43,7 +43,7 @@ const MAX_FOLDER_REPOS: usize = 200;
 /// repository (`~/src/work/app`). Hidden folders are skipped, and the inside
 /// of a repository is never entered. Does file system work: never call it on
 /// the thread that draws.
-pub(crate) fn discover_repos(root: &Path) -> Vec<PathBuf> {
+pub fn discover_repos(root: &Path) -> Vec<PathBuf> {
     fn subfolders(dir: &Path) -> Vec<PathBuf> {
         let mut out: Vec<PathBuf> = std::fs::read_dir(dir)
             .into_iter()
@@ -56,7 +56,7 @@ pub(crate) fn discover_repos(root: &Path) -> Vec<PathBuf> {
         out.sort_by_key(|p| p.to_string_lossy().to_lowercase());
         out
     }
-    let is_repo = |p: &Path| crate::session_store::is_repository(p);
+    let is_repo = |p: &Path| crate::session_paths::is_repository(p);
     if is_repo(root) {
         return vec![root.to_path_buf()];
     }
@@ -88,13 +88,13 @@ fn cache() -> &'static Cache {
 }
 
 /// What the last scan of `root` found, if one ran in this process.
-pub(crate) fn cached_repos(root: &Path) -> Option<Vec<PathBuf>> {
+pub fn cached_repos(root: &Path) -> Option<Vec<PathBuf>> {
     cache().lock().ok()?.get(root).cloned()
 }
 
 /// Scans `root` and remembers the answer until the next scan (the Refresh
 /// button, `r`, the palette's `Radar: Refresh`).
-pub(crate) fn scan_and_cache(root: &Path) -> Vec<PathBuf> {
+pub fn scan_and_cache(root: &Path) -> Vec<PathBuf> {
     let found = discover_repos(root);
     if let Ok(mut c) = cache().lock() {
         c.insert(root.to_path_buf(), found.clone());
@@ -103,7 +103,7 @@ pub(crate) fn scan_and_cache(root: &Path) -> Vec<PathBuf> {
 }
 
 /// `paths` as the scope's repositories (no workspace color).
-pub(crate) fn folder_repos(paths: Vec<PathBuf>) -> Vec<ScopeRepo> {
+pub fn folder_repos(paths: Vec<PathBuf>) -> Vec<ScopeRepo> {
     disambiguate(
         paths
             .into_iter()
@@ -118,28 +118,28 @@ pub(crate) fn folder_repos(paths: Vec<PathBuf>) -> Vec<ScopeRepo> {
 
 /// One repository of the scope.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ScopeRepo {
-    pub(crate) path: PathBuf,
-    pub(crate) name: String,
+pub struct ScopeRepo {
+    pub path: PathBuf,
+    pub name: String,
     /// The workspace's color name or `#rrggbb`, for the repository chip.
-    pub(crate) color: Option<String>,
+    pub color: Option<String>,
 }
 
 /// A workspace the scope combobox offers.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ScopeChoice {
-    pub(crate) id: String,
-    pub(crate) name: String,
+pub struct ScopeChoice {
+    pub id: String,
+    pub name: String,
 }
 
-pub(crate) use gitpoulpi_link::radar::name_of;
+pub use super::name_of;
 
 fn session_file(config_dir: &Path, session: &str) -> PathBuf {
-    crate::session_store::session_file_in(config_dir, session)
+    crate::session_paths::session_file_in(config_dir, session)
 }
 
 /// The workspaces, for the combobox.
-pub(crate) fn choices_in(config_dir: &Path) -> Vec<ScopeChoice> {
+pub fn choices_in(config_dir: &Path) -> Vec<ScopeChoice> {
     Workspaces::load(&Workspaces::file_in(config_dir))
         .workspaces
         .into_iter()
@@ -152,7 +152,7 @@ pub(crate) fn choices_in(config_dir: &Path) -> Vec<ScopeChoice> {
 
 /// The scope the Radar opens on: the session's active workspace when it
 /// is set and still exists, else the open tabs.
-pub(crate) fn default_scope_in(config_dir: &Path, session: &str) -> String {
+pub fn default_scope_in(config_dir: &Path, session: &str) -> String {
     let active = GlobalSession::load(&session_file(config_dir, session))
         .ok()
         .and_then(|s| s.active_workspace);
@@ -187,7 +187,7 @@ fn disambiguate(mut repos: Vec<ScopeRepo>) -> Vec<ScopeRepo> {
 }
 
 /// The repositories of `scope` (a workspace id, or [`OPEN_TABS`]).
-pub(crate) fn repos_in(config_dir: &Path, session: &str, scope: &str) -> Vec<ScopeRepo> {
+pub fn repos_in(config_dir: &Path, session: &str, scope: &str) -> Vec<ScopeRepo> {
     disambiguate(repos_of(config_dir, session, scope))
 }
 
@@ -231,16 +231,15 @@ fn repos_of(config_dir: &Path, session: &str, scope: &str) -> Vec<ScopeRepo> {
         .collect()
 }
 
-/// `radar_scope()`: the scope the Radar opens on and its repositories.
-#[cfg(test)]
-pub(crate) fn radar_scope_in(config_dir: &Path, session: &str) -> (String, Vec<ScopeRepo>) {
+/// The scope the Radar opens on and its repositories.
+pub fn radar_scope_in(config_dir: &Path, session: &str) -> (String, Vec<ScopeRepo>) {
     radar_scope_saved(config_dir, session, None)
 }
 
 /// [`radar_scope_in`] preferring the scope the user last picked
 /// (`radar.toml`), when it is still valid: the open tabs, or a workspace
 /// that still exists.
-pub(crate) fn radar_scope_saved(
+pub fn radar_scope_saved(
     config_dir: &Path,
     session: &str,
     saved: Option<&str>,

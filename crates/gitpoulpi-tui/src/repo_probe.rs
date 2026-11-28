@@ -25,6 +25,8 @@ use std::process::{Command, Stdio};
 use std::sync::{mpsc, Mutex};
 
 use crate::repo_switcher::RepoFacts;
+use gitpoulpi_link::repo_remotes::git_config_path;
+pub use gitpoulpi_link::repo_remotes::parse_remote_urls;
 
 /// A probe in flight. Dropping it asks the thread to stop.
 pub struct Probe {
@@ -162,57 +164,6 @@ fn upstream_of(stdout: &str) -> Option<String> {
         .lines()
         .find_map(|l| l.strip_prefix("# branch.upstream "))
         .map(|u| u.trim().to_string())
-}
-
-/// Where the repository at `root` keeps its `config`.
-///
-/// An ordinary repository has it in `.git/`; a linked worktree's `.git`
-/// is a *file* naming its private git dir, whose `commondir` points back
-/// at the shared one, where `config` lives; a bare repository has it at
-/// its root.
-pub(crate) fn git_config_path(root: &Path) -> Option<PathBuf> {
-    let dot_git = root.join(".git");
-    if dot_git.is_dir() {
-        return Some(dot_git.join("config"));
-    }
-    if dot_git.is_file() {
-        let pointer = std::fs::read_to_string(&dot_git).ok()?;
-        let gitdir = root.join(pointer.trim().strip_prefix("gitdir:")?.trim());
-        let common = match std::fs::read_to_string(gitdir.join("commondir")) {
-            Ok(rel) => gitdir.join(rel.trim()),
-            Err(_) => gitdir,
-        };
-        return Some(common.join("config"));
-    }
-    let bare = root.join("config");
-    bare.is_file().then_some(bare)
-}
-
-/// Every `[remote "name"]` section's `url`, in file order.
-///
-/// Deliberately small: section headers and `url` keys, which is all the
-/// owner column needs. Includes and `insteadOf` rewrites are not followed;
-/// the worst that does is show the parent folder's name instead of an owner.
-pub fn parse_remote_urls(config: &str) -> Vec<(String, String)> {
-    let mut out = Vec::new();
-    let mut current: Option<String> = None;
-    for line in config.lines() {
-        let line = line.trim();
-        if line.starts_with('[') {
-            current = line
-                .strip_prefix("[remote \"") // i18n-english
-                .and_then(|rest| rest.strip_suffix("\"]"))
-                .map(str::to_string);
-            continue;
-        }
-        let Some(name) = &current else { continue };
-        if let Some((key, value)) = line.split_once('=') {
-            if key.trim().eq_ignore_ascii_case("url") {
-                out.push((name.clone(), value.trim().trim_matches('"').to_string()));
-            }
-        }
-    }
-    out
 }
 
 /// The owner or namespace in a remote URL: everything between the host and
@@ -410,25 +361,6 @@ mod tests {
         ] {
             assert_eq!(owner_from_url(url).as_deref(), owner, "{url}");
         }
-    }
-
-    #[test]
-    fn remote_urls_are_read_from_a_git_config_file() {
-        let config = "[core]\n\trepositoryformatversion = 0\n\
-                      [remote \"origin\"]\n\turl = git@github.com:me/a.git\n\
-                      \tfetch = +refs/heads/*:refs/remotes/origin/*\n\
-                      [branch \"main\"]\n\tremote = origin\n\
-                      [remote \"up\"]\n\turl = https://github.com/them/a.git\n";
-        assert_eq!(
-            parse_remote_urls(config),
-            vec![
-                ("origin".to_string(), "git@github.com:me/a.git".to_string()),
-                (
-                    "up".to_string(),
-                    "https://github.com/them/a.git".to_string()
-                ),
-            ]
-        );
     }
 
     #[test]

@@ -5,6 +5,7 @@ use super::*;
 use crate::hosting_task::{IssuesTarget, ProfileRef};
 use crossterm::event::{KeyEvent, KeyModifiers};
 use gitpoulpi_hosting::{IssueSummary, PullRequestState, PullRequestSummary};
+use model::Group;
 use ratatui::backend::TestBackend;
 use ratatui::Terminal;
 use std::cell::Cell;

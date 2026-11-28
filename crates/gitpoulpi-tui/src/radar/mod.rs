@@ -19,7 +19,7 @@
 //! named in the UI.
 
 pub(crate) use gitpoulpi_link::radar::account;
-mod account_fs;
+pub(crate) use gitpoulpi_link::radar::account_fs;
 mod account_ui;
 mod actions;
 mod columns;
@@ -28,17 +28,18 @@ pub(crate) use columns::SizedColumnExt;
 mod host_acts;
 mod input;
 mod item_host;
-mod labels;
+pub(crate) use gitpoulpi_link::radar::item_rules;
+pub(crate) use gitpoulpi_link::radar::labels;
 pub(crate) use gitpoulpi_link::radar::model;
 pub(crate) mod pending;
-mod profile;
+pub(crate) use gitpoulpi_link::radar::profile;
 mod render;
 mod review_choice;
 mod review_flow;
-pub(crate) mod scope;
+pub(crate) use gitpoulpi_link::radar::scope;
 mod vocab;
 pub(crate) use gitpoulpi_link::radar::worker;
-mod worker_fs;
+pub(crate) use gitpoulpi_link::radar::worker_fs;
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -62,7 +63,7 @@ use labels::{
     act_label, heading_title, note_of, snooze_from_key, snooze_key, snooze_label, view_label,
     who_label,
 };
-use model::{Board, BoardInput, Group, Heading, Item, ItemKind, Row, View, Who, WipFacts};
+use model::{Board, BoardInput, Heading, Item, ItemKind, Row, View, Who, WipFacts};
 use pending::Pending;
 use profile::ProfileChoice;
 use scope::{ScopeChoice, ScopeRepo, BROWSE_FOLDER, CLONE_FOLDER, OPEN_TABS};
@@ -1248,9 +1249,7 @@ impl RadarUi {
 
     /// Whether the item's repository blocks assignment.
     fn assignment_blocked(item: &Item) -> bool {
-        item.repo
-            .as_deref()
-            .is_some_and(gitpoulpi_daemon::hosting_scope::assignment_blocked)
+        item_rules::assignment_blocked(item)
     }
 
     fn open_repo(&mut self, item: &Item, pending: Option<Pending>) -> Outcome {
@@ -1326,109 +1325,22 @@ impl RadarUi {
         };
         let pinned = self.state.is_pinned(&item.key);
         let snoozed = self.board.snoozed.contains(&index);
-        let mut out = Vec::new();
-        if !item.url.is_empty() {
-            out.push(Entry::action(act_label(Act::OpenBrowser), Act::OpenBrowser));
-        }
-        // Not cloned: only what needs no repository (the keys still answer
-        // "clone it first").
-        let cloned = item.repo.is_some();
-        if cloned {
-            out.push(Entry::action(act_label(Act::OpenRepo), Act::OpenRepo));
-        }
-        match item.kind {
-            ItemKind::Pr => {
-                if item.review && crate::build_features::REVIEW {
-                    out.push(Entry::action(act_label(Act::Review), Act::Review));
-                }
-                if cloned {
-                    out.push(Entry::action(act_label(Act::Checkout), Act::Checkout));
-                    out.push(Entry::action(act_label(Act::Worktree), Act::Worktree));
-                    out.push(Entry::action(act_label(Act::Show), Act::Show));
-                }
-            }
-            ItemKind::Issue if cloned => {
-                if crate::build_features::CONVERSATION {
-                    out.push(Entry::action(
-                        act_label(Act::Conversation),
-                        Act::Conversation,
-                    ));
-                }
-                out.push(Entry::action(act_label(Act::Show), Act::Show));
-                out.push(Entry::action(act_label(Act::StartWork), Act::StartWork));
-            }
-            ItemKind::Issue | ItemKind::Wip => {}
-        }
-        // Not cloned: the conversation needs no checkout (`item_host`).
-        if !cloned
-            && crate::build_features::CONVERSATION
-            && !item.integration.is_empty()
-            && matches!(item.kind, ItemKind::Issue | ItemKind::Pr)
-        {
-            out.push(Entry::action(
-                act_label(Act::Conversation),
-                Act::Conversation,
-            ));
-        }
-        // The host's own writes: always listed, grayed with the reason.
-        if matches!(item.kind, ItemKind::Pr | ItemKind::Issue) {
-            out.push(Entry::Separator);
-            let mut acts: Vec<Act> = Vec::new();
-            if item.kind == ItemKind::Pr {
-                if item.draft {
-                    acts.push(Act::Ready);
-                }
-                acts.push(Act::Merge);
-            }
-            acts.push(Act::CloseItem);
-            acts.push(Act::CloneRepo);
-            for act in acts {
-                out.push(match host_acts::why_not(item, act) {
-                    Some(why) => Entry::disabled(format!("{} ({why})", act_label(act)), &why),
-                    None if matches!(act, Act::Merge | Act::CloseItem) => Entry::Action {
-                        label: act_label(act).to_string(),
-                        action: act,
+        item_rules::item_menu(item, pinned, snoozed)
+            .into_iter()
+            .map(|row| match row {
+                item_rules::MenuRow::Separator => Entry::Separator,
+                item_rules::MenuRow::Action(a) => match a.reason {
+                    Some(why) => Entry::disabled(format!("{} ({why})", a.label), &why),
+                    None if a.destructive => Entry::Action {
+                        label: a.label,
+                        action: a.act,
                         destructive: true,
                         key: None,
                     },
-                    None => Entry::action(act_label(act), act),
-                });
-            }
-        }
-        if item.meta && cloned {
-            out.push(Entry::Separator);
-            let acts: &[Act] = if item.kind == ItemKind::Pr {
-                &[
-                    Act::EditAssignees,
-                    Act::EditReviewers,
-                    Act::EditLabels,
-                    Act::SetMilestone,
-                ]
-            } else {
-                &[Act::EditAssignees, Act::EditLabels, Act::SetMilestone]
-            };
-            let blocked = Self::assignment_blocked(item);
-            out.extend(
-                acts.iter()
-                    .filter(|a| !(blocked && **a == Act::EditAssignees))
-                    .map(|a| Entry::action(act_label(*a), *a)),
-            );
-        }
-        out.push(Entry::Separator);
-        out.push(Entry::action(
-            if pinned {
-                msg::radar::ACT_UNPIN.get()
-            } else {
-                act_label(Act::Pin)
-            },
-            Act::Pin,
-        ));
-        if snoozed {
-            out.push(Entry::action(act_label(Act::Unsnooze), Act::Unsnooze));
-        } else {
-            out.push(Entry::action(act_label(Act::Snooze), Act::Snooze));
-        }
-        out
+                    None => Entry::action(&a.label, a.act),
+                },
+            })
+            .collect()
     }
 
     // -- facts for the tests and the palette ----------------------------------

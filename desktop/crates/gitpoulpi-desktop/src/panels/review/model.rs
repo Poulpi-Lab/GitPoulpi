@@ -2,8 +2,11 @@
 //! conversions between the host's pending comment and the one kept in the draft file, and the verdicts.
 //! No window in here, so the rules are tested without one.
 
-use gitpoulpi_hosting::{DiffSide, PendingComment, ReviewEvent, ReviewThread};
-use gitpoulpi_session::{AiItem, DraftComment, ReviewDraft};
+use gitpoulpi_hosting::{DiffSide, ReviewEvent, ReviewThread};
+use gitpoulpi_session::{AiItem, DraftComment, DraftSide, ReviewDraft};
+
+/// The host call and draft-file conversions are shared with the terminal UI.
+pub use gitpoulpi_link::review_model::{draft_of, pending_of};
 
 /// What can hang on a line of a file, in the order they are listed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,7 +48,7 @@ pub fn notes_for(path: &str, threads: &[ReviewThread], draft: &ReviewDraft) -> V
         notes.push(Note {
             kind: NoteKind::Pending(i),
             line: c.line,
-            side: side_of(&c.side),
+            side: from_draft(c.side),
         });
     }
     if let Some(ai) = &draft.ai {
@@ -54,7 +57,7 @@ pub fn notes_for(path: &str, threads: &[ReviewThread], draft: &ReviewDraft) -> V
             notes.push(Note {
                 kind: NoteKind::Suggestion(i),
                 line: place.map_or(s.line, |p| p.line),
-                side: place.map_or(DiffSide::New, |p| side_of(&p.side)),
+                side: place.map_or(DiffSide::New, |p| from_draft(p.side)),
             });
         }
     }
@@ -63,34 +66,16 @@ pub fn notes_for(path: &str, threads: &[ReviewThread], draft: &ReviewDraft) -> V
     notes
 }
 
+/// The diff column a draft side names.
+pub fn from_draft(side: DraftSide) -> DiffSide {
+    match side {
+        DraftSide::Old => DiffSide::Old,
+        DraftSide::New => DiffSide::New,
+    }
+}
+
 pub fn side_of(word: &str) -> DiffSide {
     DiffSide::parse(word).unwrap_or(DiffSide::New)
-}
-
-/// A pending comment as the host call takes it.
-pub fn pending_of(c: &DraftComment) -> PendingComment {
-    PendingComment {
-        path: c.path.clone(),
-        previous_path: c.previous_path.clone(),
-        line: c.line,
-        side: side_of(&c.side),
-        start_line: c.start_line,
-        other_line: c.other_line,
-        body: c.body.clone(),
-    }
-}
-
-/// A comment of the pending review as the draft file keeps it.
-pub fn draft_of(c: &PendingComment) -> DraftComment {
-    DraftComment {
-        path: c.path.clone(),
-        previous_path: c.previous_path.clone(),
-        line: c.line,
-        side: c.side.as_str().to_string(),
-        start_line: c.start_line,
-        other_line: c.other_line,
-        body: c.body.clone(),
-    }
 }
 
 /// The comment an accepted suggestion becomes: the model's words with the prefix it asked for, at its
@@ -102,7 +87,7 @@ pub fn accepted(item: &AiItem, body: Option<&str>) -> Option<DraftComment> {
         path: item.path.clone(),
         previous_path: None,
         line: place.line,
-        side: place.side.clone(),
+        side: place.side,
         start_line: place.start_line,
         other_line: place.other_line,
         body: format!("{}{}", item.prefix, words),
@@ -139,7 +124,7 @@ mod tests {
             path: path.into(),
             previous_path: None,
             line,
-            side: "new".into(),
+            side: DraftSide::New,
             start_line: None,
             other_line: None,
             body: "why?".into(),
@@ -178,7 +163,7 @@ mod tests {
             body: "bug".into(),
             anchored: true,
             place: Some(AiPlace {
-                side: "old".into(),
+                side: DraftSide::Old,
                 line: 3,
                 other_line: None,
                 start_line: None,

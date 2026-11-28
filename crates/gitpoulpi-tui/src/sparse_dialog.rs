@@ -22,7 +22,7 @@
 
 use crate::th;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
-use gitpoulpi_core::domain::{normalize_sparse_dirs, SparseState};
+use gitpoulpi_core::domain::SparseState;
 use gitpoulpi_i18n::msg;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -31,25 +31,7 @@ use ratatui::style::Style;
 use crate::dialog_kit::{self, ButtonState};
 use crate::keymap::chord::Key;
 
-/// The directories typed in a field (separated by spaces or commas), or
-/// why they cannot be a sparse checkout. Shared by this dialog and the
-/// Clone dialog's field.
-pub(crate) fn parse_dirs(text: &str) -> Result<Vec<String>, String> {
-    let tokens: Vec<String> = text
-        .split(|c: char| c.is_whitespace() || c == ',')
-        .filter(|t| !t.is_empty())
-        .map(str::to_string)
-        .collect();
-    if tokens.is_empty() {
-        return Err(msg::sparse::NEED_DIR.get().into());
-    }
-    for token in &tokens {
-        if normalize_sparse_dirs(std::slice::from_ref(token)).is_err() {
-            return Err(msg::sparse::bad_dir(format!("{token:?}")));
-        }
-    }
-    normalize_sparse_dirs(&tokens).map_err(|e| e.to_string())
-}
+pub(crate) use gitpoulpi_app::clone_form::parse_dirs;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum SparseFocus {

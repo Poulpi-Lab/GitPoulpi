@@ -12,16 +12,22 @@
 //! `tests/dependency_guard.rs` fails if a UI crate ever becomes a dependency.
 
 pub mod ai_state;
+pub mod clone_form;
 pub mod commit_form;
 pub mod compare;
 pub mod dates;
 pub mod diff;
+pub mod dir_picker;
 pub mod editor_prefs;
 pub mod features;
 pub mod file_selection;
 pub mod flow;
 pub mod graph;
 pub mod highlight;
+pub mod home;
+pub mod home_workspaces;
+pub mod image_view;
+pub mod init_form;
 pub mod keymap;
 pub mod log_multiselect;
 pub mod merge_view;
@@ -38,6 +44,7 @@ pub mod reword;
 pub mod rewrite_rules;
 pub mod sequences;
 pub mod settings;
+pub mod startup_tab;
 pub mod status_rows;
 pub mod surface;
 pub mod tag_where;

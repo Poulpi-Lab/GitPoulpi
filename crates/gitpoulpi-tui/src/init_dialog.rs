@@ -110,36 +110,7 @@ impl InitDialog {
 
     /// Where the repository would be created, or why it cannot be.
     pub(crate) fn plan(&self) -> Result<(PathBuf, InitOptions), String> {
-        let parent = self.parent.trim();
-        if parent.is_empty() {
-            return Err(msg::init::CHOOSE_FOLDER.get().into());
-        }
-        let parent = PathBuf::from(parent);
-        if !parent.is_absolute() {
-            return Err(msg::init::NOT_ABSOLUTE.get().into());
-        }
-        let name = self.name.trim();
-        if let Some(reason) = folder_name_error(name) {
-            return Err(reason);
-        }
-        let branch = self.branch.trim();
-        if !branch.is_empty() {
-            if let Some(reason) = branch_name_error(branch) {
-                return Err(reason);
-            }
-        }
-        let path = if name.is_empty() {
-            parent
-        } else {
-            parent.join(name)
-        };
-        Ok((
-            path,
-            InitOptions {
-                bare: false,
-                initial_branch: (!branch.is_empty()).then(|| branch.to_string()),
-            },
-        ))
+        gitpoulpi_app::init_form::plan(&self.parent, &self.name, &self.branch)
     }
 
     /// The shared editor, and the focused text field with its text when
@@ -520,46 +491,12 @@ pub(crate) fn init_rect(frame: Rect) -> Rect {
 
 const WIN: dialog_kit::Win = dialog_kit::Win::movable("init");
 
-/// Why `name` cannot be a single new folder's name, if it cannot.
-pub(crate) fn folder_name_error(name: &str) -> Option<String> {
-    if name.is_empty() {
-        return None;
-    }
-    if name == "." || name == ".." {
-        return Some(msg::init::not_a_folder_name(format!("{name:?}")));
-    }
-    if name.contains(['/', '\\']) {
-        return Some(msg::init::NAME_IS_ONE_FOLDER.get().into());
-    }
-    if name
-        .chars()
-        .any(|c| "<>:\"|?*".contains(c) || c.is_control())
-    {
-        return Some(msg::init::bad_character(format!("{name:?}")));
-    }
-    // Windows: a trailing dot or space is silently stripped by the OS
-    // (so the folder you asked for is not the one you get), and the MS-DOS
-    // device names are reserved whatever the extension -- `NUL`, `NUL.txt`,
-    // both name the null device, never a folder.
-    if name.ends_with('.') || name.ends_with(' ') {
-        return Some(msg::init::trailing(format!("{name:?}")));
-    }
-    let stem = name.split('.').next().unwrap_or(name);
-    const RESERVED: [&str; 22] = [
-        "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8",
-        "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
-    ];
-    if RESERVED.iter().any(|r| stem.eq_ignore_ascii_case(r)) {
-        return Some(msg::init::reserved(format!("{name:?}")));
-    }
-    None
-}
-
-pub(crate) use gitpoulpi_app::ref_rules::branch_name_error;
+pub(crate) use gitpoulpi_app::init_form::folder_name_error;
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use gitpoulpi_app::ref_rules::branch_name_error;
 
     fn abs(p: &str) -> PathBuf {
         if cfg!(windows) {

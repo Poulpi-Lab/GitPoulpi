@@ -29,7 +29,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseEventKind};
-use gitpoulpi_core::domain::{BlobBody, BlobBytes, BlobContent, ImageFormat};
+use gitpoulpi_core::domain::{BlobBody, BlobBytes};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Style};
@@ -194,14 +194,7 @@ pub(super) enum Phase {
     Card(Vec<String>),
 }
 
-pub(super) struct Info {
-    pub(super) format: Option<ImageFormat>,
-    pub(super) width: u32,
-    pub(super) height: u32,
-    pub(super) size: u64,
-    pub(super) lfs: bool,
-    pub(super) frames: Option<u32>,
-}
+pub(super) use gitpoulpi_app::image_view::info::Info;
 
 pub(super) struct Shown {
     pub(super) key: u64,
@@ -368,29 +361,7 @@ pub(crate) fn shows(insight: &FileInsight) -> bool {
 
 // --- picking an image out of a File View ------------------------------------
 
-const IMAGE_EXTENSIONS: &[&str] = &[
-    "png", "jpg", "jpeg", "gif", "bmp", "webp", "ico", "cur", "tif", "tiff", "avif", "heic",
-];
-
-pub(super) fn has_image_extension(path: &std::path::Path) -> bool {
-    path.extension()
-        .and_then(|e| e.to_str())
-        .is_some_and(|e| IMAGE_EXTENSIONS.iter().any(|x| x.eq_ignore_ascii_case(e)))
-}
-
-pub(super) fn format_name(f: ImageFormat) -> &'static str {
-    match f {
-        ImageFormat::Png => "PNG",
-        ImageFormat::Jpeg => "JPEG",
-        ImageFormat::Gif => "GIF",
-        ImageFormat::Bmp => "BMP",
-        ImageFormat::Webp => "WebP",
-        ImageFormat::Ico => "ICO",
-        ImageFormat::Tiff => "TIFF",
-        ImageFormat::Avif => "AVIF",
-        ImageFormat::Heic => "HEIC",
-    }
-}
+pub(super) use gitpoulpi_app::image_view::info::has_image_extension;
 
 /// What the File View's content is, as far as the image pane cares:
 /// `Some((info, lfs))` for a picture to preview.
@@ -401,25 +372,7 @@ fn wanted(insight: &FileInsight) -> Option<Info> {
     let FileInsightData::Content(blob) = &insight.data else {
         return None;
     };
-    match &blob.content {
-        BlobContent::Binary | BlobContent::TooLarge => blob.image.as_ref().map(|i| Info {
-            format: Some(i.format),
-            width: i.width,
-            height: i.height,
-            size: blob.size,
-            lfs: false,
-            frames: i.frames,
-        }),
-        BlobContent::LfsPointer(p) if has_image_extension(&insight.request.path) => Some(Info {
-            format: None,
-            width: 0,
-            height: 0,
-            size: p.size,
-            lfs: true,
-            frames: None,
-        }),
-        _ => None,
-    }
+    gitpoulpi_app::image_view::info::preview_info(blob, &insight.request.path)
 }
 
 fn side_of(request: &FileInsightRequest) -> DiffContentSide {
@@ -585,28 +538,7 @@ impl State {
     }
 }
 
-/// "PNG 512x512 . 34.2 KiB . LFS . first frame of 12".
-pub(super) fn describe(i: &Info) -> String {
-    let mut parts = Vec::new();
-    let mut head = i.format.map(format_name).unwrap_or("").to_string();
-    if i.width > 0 {
-        if !head.is_empty() {
-            head.push(' ');
-        }
-        head.push_str(&format!("{}\u{d7}{}", i.width, i.height));
-    }
-    if !head.is_empty() {
-        parts.push(head);
-    }
-    parts.push(gitpoulpi_core::domain::human_size(i.size));
-    if i.lfs {
-        parts.push("LFS".to_string()); // i18n-english
-    }
-    if let Some(n) = i.frames.filter(|n| *n > 1) {
-        parts.push(msg::first_frame_of(n));
-    }
-    parts.join(" \u{b7} ")
-}
+pub(super) use gitpoulpi_app::image_view::info::describe;
 
 // --- drawing -----------------------------------------------------------------
 
@@ -1371,13 +1303,5 @@ mod tests {
         });
         assert!(text(&mut term).contains("Decoding pic.png"));
         assert!(animating());
-    }
-
-    #[test]
-    fn image_extensions_are_matched_without_regard_to_case() {
-        assert!(has_image_extension(std::path::Path::new("a/B.PNG")));
-        assert!(has_image_extension(std::path::Path::new("x.webp")));
-        assert!(!has_image_extension(std::path::Path::new("x.rs")));
-        assert!(!has_image_extension(std::path::Path::new("png")));
     }
 }

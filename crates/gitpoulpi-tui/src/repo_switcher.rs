@@ -17,14 +17,7 @@ use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 
-/// One tab: a repository open in this session.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RepoTab {
-    pub path: PathBuf,
-    pub name: String,
-    pub branch: Option<String>,
-}
-
+pub use gitpoulpi_app::home::RepoTab;
 pub use gitpoulpi_app::repo_facts::RepoFacts;
 
 /// A move between repository tabs, from the tab bar, the management tab

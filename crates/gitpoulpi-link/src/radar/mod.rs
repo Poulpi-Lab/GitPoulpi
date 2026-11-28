@@ -2,6 +2,10 @@
 //! behind the multi-repository list of pull requests, issues and work in
 //! progress. A frontend draws the rows; the logic lives here.
 //!
+//! - [`vocab`] and [`pending`]: what the event loop and the Radar exchange (the
+//!   outcome of a key or click, a request to review or clone) and the action
+//!   carried to the next window. Always built; the rest needs `radar` and
+//!   `hosting`.
 //! - [`model`]: items, groups, pins, snoozes and the rows of a view, folded
 //!   from what the repositories say. Pure: the clock is a parameter. Which
 //!   actions a row offers is decided by `Item::meta` / `Item::review` (from
@@ -18,19 +22,33 @@ use std::path::{Path, PathBuf};
 
 use gitpoulpi_app::palette::vocab::radar::Act;
 
+#[cfg(all(feature = "radar", feature = "hosting"))]
 pub mod account;
+#[cfg(all(feature = "radar", feature = "hosting"))]
 pub mod account_fs;
+#[cfg(all(feature = "radar", feature = "hosting"))]
 pub mod host_acts;
+#[cfg(all(feature = "radar", feature = "hosting"))]
 pub mod item_rules;
+#[cfg(all(feature = "radar", feature = "hosting"))]
 pub mod labels;
+#[cfg(all(feature = "radar", feature = "hosting"))]
 pub mod model;
+pub mod pending;
+#[cfg(all(feature = "radar", feature = "hosting"))]
 pub mod profile;
+#[cfg(all(feature = "radar", feature = "hosting"))]
 pub mod scope;
+pub mod vocab;
+#[cfg(all(feature = "radar", feature = "hosting"))]
 pub mod worker;
+#[cfg(all(feature = "radar", feature = "hosting"))]
 pub mod worker_fs;
 
-#[cfg(test)]
+#[cfg(all(test, feature = "radar", feature = "hosting"))]
 pub(crate) mod test_items;
+
+pub use vocab::{CloneRequest, ConversationRequest, Outcome, ReviewRequest, Spot};
 
 /// A repository with something to say (an error, a missing link).
 #[derive(Debug, Clone, PartialEq, Eq)]

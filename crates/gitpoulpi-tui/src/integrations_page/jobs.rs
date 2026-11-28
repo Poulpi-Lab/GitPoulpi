@@ -29,12 +29,7 @@ impl IntegrationsPage {
         match self.token_url() {
             Some(url) => self.open_url(&url, env),
             None => {
-                let why = match self.kind().capabilities().account {
-                    Some(AccountField::ApiKey) => msg2::ERR_ACCOUNT_KEY,
-                    Some(AccountField::Username) => msg2::ERR_ACCOUNT_USERNAME,
-                    _ if self.kind().capabilities().org => msg2::ERR_ORG,
-                    _ => msg::ENTER_HOST_FIRST,
-                };
+                let why = self.form().token_link_missing();
                 *env.message = Some(why.get().into());
             }
         }
@@ -44,54 +39,52 @@ impl IntegrationsPage {
         let Mode::Form(editing) = self.mode.clone() else {
             return;
         };
-        let kind = self.kind();
-        if let Some(why) = self.missing_input() {
-            self.error = Some(why.get().into());
-            return;
-        }
-        let Some(url) = self.form_url() else {
-            return;
-        };
-        let typed = self.token.trim().to_string();
-        if kind.capabilities().local_folder {
-            // An absolute folder must exist; a relative one is read against
-            // each repository, so it cannot be checked here.
-            if std::path::Path::new(&url).is_absolute() && !std::path::Path::new(&url).is_dir() {
-                self.error = Some(gitpoulpi_i18n::msg::local_issues::err_not_folder(&url));
-                return;
-            }
-        } else if typed.is_empty() && !self.stored_token(env.config, env.presence) {
-            self.error = Some(msg::ERR_TOKEN.get().into());
-            return;
-        }
-        let mut integration = match editing
+        let existing = editing
             .as_ref()
-            .and_then(|id| env.config.integrations.iter().find(|i| &i.id == id))
-        {
-            Some(existing) => existing.clone(),
-            None => {
-                let id = Integration::new_id(kind, env.config.integrations.iter());
-                Integration::new(id, kind, url.clone())
-            }
-        };
+            .and_then(|id| env.config.integrations.iter().find(|i| &i.id == id));
+        let url = self.form_url().unwrap_or_default();
+        let local = self.kind().capabilities().local_folder;
+        // An absolute folder must exist; a relative one is read against
+        // each repository, so it cannot be checked here.
+        let folder_missing = local
+            && std::path::Path::new(&url).is_absolute()
+            && !std::path::Path::new(&url).is_dir();
         // A changed address is only accepted together with a token typed for
         // it: the saved one must never travel to the new address (the
         // security check refuses that, and so does this form).
-        let moved = editing.is_some()
-            && !kind.capabilities().local_folder
-            && gitpoulpi_hosting::trust::integration_origin(&integration).ok()
-                != gitpoulpi_hosting::trust::normalize(&url);
-        if moved && typed.is_empty() {
-            self.error = Some(tmsg::URL_CHANGED_NEEDS_TOKEN.get().into());
-            return;
-        }
-        integration.url = url;
-        integration.account = self.account_text();
+        let address_moved = existing.is_some_and(|e| {
+            !local
+                && gitpoulpi_hosting::trust::integration_origin(e).ok()
+                    != gitpoulpi_hosting::trust::normalize(&url)
+        });
+        let plan = match shared::plan_connect(
+            &shared::ConnectInput {
+                form: self.form(),
+                token: &self.token,
+                editing: existing,
+                stored_token: self.stored_token(env.config, env.presence),
+                address_moved,
+                folder_missing,
+            },
+            &env.config.integrations,
+        ) {
+            Ok(plan) => plan,
+            Err(refusal) => {
+                self.error = Some(refusal.text());
+                return;
+            }
+        };
+        let shared::ConnectPlan {
+            integration,
+            typed,
+            trust_new_origin,
+            ..
+        } = plan;
         self.error = None;
         let trust = TrustOptions {
             // A profile that was never connected has no token bound to its
             // old address: the form's address is the one to use.
-            trust_new_origin: moved || integration.user.is_none(),
+            trust_new_origin,
             allow_plain_http: self.plain_http && self.plain_http_offered(),
             strict: self.strict && self.strict_offered(),
         };
@@ -157,7 +150,7 @@ impl IntegrationsPage {
         let Some(pending) = self.pending.take() else {
             return;
         };
-        let mut integration = pending.integration.clone();
+        let integration = pending.integration.clone();
         let editing = pending.editing.clone();
         match answer {
             Err(err) => {
@@ -169,12 +162,6 @@ impl IntegrationsPage {
                 self.error = Some(err);
             }
             Ok(check) => {
-                integration.user = Some(ConnectedUser {
-                    login: check.user.login.clone(),
-                    name: check.user.name.clone(),
-                    id: check.user.id.clone(),
-                });
-                integration.enabled = true;
                 env.presence
                     .insert(integration.token_ref.clone(), Some(true));
                 if check.missing_scopes.is_empty() {
@@ -205,10 +192,15 @@ impl IntegrationsPage {
                     }
                 });
                 let id = integration.id.clone();
-                match env.config.integrations.iter().position(|i| i.id == id) {
-                    Some(at) => env.config.integrations[at] = integration,
-                    None => env.config.integrations.push(integration),
-                }
+                shared::apply_connected(
+                    &mut env.config.integrations,
+                    integration,
+                    ConnectedUser {
+                        login: check.user.login.clone(),
+                        name: check.user.name.clone(),
+                        id: check.user.id.clone(),
+                    },
+                );
                 Self::write_config(env);
                 self.token.clear();
                 self.host.clear();
@@ -273,10 +265,15 @@ impl IntegrationsPage {
         let Some(i) = self.selected_profile(env.config) else {
             return;
         };
-        let removed = env.config.integrations.remove(i);
-        // The token outlives the config entry unless it is removed here,
-        // and an orphaned secret in a keychain can no longer be seen.
-        let _ = env.tokens.delete(&removed.token_ref);
+        let Some(shared::Removal { removed, token }) =
+            shared::remove_profile(&mut env.config.integrations, i)
+        else {
+            return;
+        };
+        // The token outlives the config entry unless it is removed here.
+        if let shared::TokenRequest::Delete { key } = token {
+            let _ = env.tokens.delete(&key);
+        }
         self.forget_trust(&removed);
         env.presence.remove(&removed.token_ref);
         self.warnings.remove(&removed.id);

@@ -8,6 +8,7 @@
 //! [`editors::EditorEdit`]); the frontend then writes the whole array to
 //! `config.toml` and keeps its own selection, status line and focus.
 
+pub mod ai_profiles;
 pub mod editors;
 pub mod profiles;
 

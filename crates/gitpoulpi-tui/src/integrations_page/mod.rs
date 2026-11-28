@@ -34,13 +34,14 @@ use std::sync::{mpsc, Arc};
 use crate::keymap::Action as Bind;
 use crate::wide_edge::Clear;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEventKind};
+use gitpoulpi_app::settings::integrations as shared;
 use gitpoulpi_config::{
     set_list_in_file, AccountField, ApiFamily, Config, ConnectedUser, Integration,
-    IntegrationCategory, IntegrationKind, SshMode, TokenLink,
+    IntegrationCategory, IntegrationKind, SshMode,
 };
 use gitpoulpi_hosting::{client_for, HttpTransport, TokenCheck};
 use gitpoulpi_i18n::{
-    msg::{integrations as msg, integrations_page as msg2, trust_dialog as tmsg},
+    msg::{integrations as msg, integrations_page as msg2},
     M,
 };
 use gitpoulpi_secrets::TokenStore;
@@ -481,109 +482,11 @@ fn default_trust_paths() -> Option<gitpoulpi_config::ConfigPaths> {
 /// The kinds the page lists: `provider_kinds()` in the display order, so
 /// the two groups (Hosting, then Issue trackers) stay contiguous.
 fn page_kinds() -> Vec<IntegrationKind> {
-    use IntegrationKind as K;
-    let built = crate::build_features::provider_kinds();
-    [
-        K::Github,
-        K::GithubEnterprise,
-        K::Gitlab,
-        K::GitlabSelfManaged,
-        K::AzureDevops,
-        K::AzureDevopsServer,
-        K::Bitbucket,
-        K::BitbucketDataCenter,
-        K::Gitea,
-        K::Forgejo,
-        K::Gerrit,
-        K::JiraCloud,
-        K::JiraDataCenter,
-        K::Trello,
-        K::Linear,
-        K::Youtrack,
-        K::Redmine,
-        K::LocalMarkdown,
-    ]
-    .into_iter()
-    .filter(|k| built.contains(k))
-    .collect()
+    shared::page_kinds(&crate::build_features::provider_kinds())
 }
 
-/// The Azure organization name from what was typed: a bare name, a
-/// `dev.azure.com/{org}` URL or a `{org}.visualstudio.com` one.
-pub(crate) fn azure_org_input(input: &str) -> Option<String> {
-    let t = input.trim().trim_matches('/');
-    if t.is_empty() || t.chars().any(char::is_whitespace) {
-        return None;
-    }
-    let url = if t.contains("://") {
-        t.to_string()
-    } else if t.contains('/') || t.ends_with(".visualstudio.com") {
-        format!("https://{t}")
-    } else if t
-        .chars()
-        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
-    {
-        return Some(t.to_string());
-    } else {
-        return None;
-    };
-    Integration::new("form", IntegrationKind::AzureDevops, url).azure_org()
-}
-
-/// `gitlab.example.com`, `https://gitlab.example.com/` or
-/// `http://host:8080` to a base URL, or `None` when it isn't a host.
-///
-/// A dotless name (a Docker service, a LAN machine) needs a port or an
-/// explicit `http://`: `gitea:3000`, `http://nas`, `192.168.1.10:3000`,
-/// `[::1]:3000`. A bare `gitlab` is still a typo, not a host.
-pub(crate) fn normalize_host(input: &str) -> Option<String> {
-    let t = input.trim().trim_end_matches('/');
-    if t.is_empty() || t.chars().any(char::is_whitespace) || t.contains('@') {
-        return None;
-    }
-    let (scheme, rest) = match t.split_once("://") {
-        Some((s, r)) => (s.to_ascii_lowercase(), r),
-        None => ("https".to_string(), t),
-    };
-    if scheme != "https" && scheme != "http" {
-        return None;
-    }
-    let authority = rest.split('/').next().unwrap_or("");
-    // `host:` with nothing after the colon is a typo.
-    if authority.ends_with(':') {
-        return None;
-    }
-    let (name, port) = if let Some(v6) = authority.strip_prefix('[') {
-        let (inner, after) = v6.split_once(']')?;
-        let hex = inner.contains(':') && inner.chars().all(|c| c.is_ascii_hexdigit() || c == ':');
-        if !hex || !(after.is_empty() || after.starts_with(':')) {
-            return None;
-        }
-        (None, after.strip_prefix(':'))
-    } else {
-        match authority.split_once(':') {
-            Some((n, p)) => (Some(n), Some(p)),
-            None => (Some(authority), None),
-        }
-    };
-    if port.is_some_and(|p| p.len() > 5 || !p.bytes().all(|b| b.is_ascii_digit())) {
-        return None;
-    }
-    let reachable = port.is_some() || scheme == "http";
-    let plausible = match name {
-        // A bracketed IPv6 literal is a host on its own.
-        None => true,
-        Some(n) => {
-            let ok_chars = !n.is_empty()
-                && !n.starts_with('.')
-                && !n.ends_with('.')
-                && n.chars()
-                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'));
-            ok_chars && (n.contains('.') || n == "localhost" || reachable)
-        }
-    };
-    plausible.then(|| format!("{scheme}://{rest}"))
-}
+#[cfg(test)]
+pub(crate) use shared::normalize_host;
 
 impl IntegrationsPage {
     /// A spinner is on screen (a connection check or an SSH job runs).
@@ -622,13 +525,7 @@ impl IntegrationsPage {
     }
 
     fn profile_ids(&self, cfg: &Config) -> Vec<usize> {
-        let kind = self.kind();
-        cfg.integrations
-            .iter()
-            .enumerate()
-            .filter(|(_, i)| i.kind == kind)
-            .map(|(n, _)| n)
-            .collect()
+        shared::profile_ids(&cfg.integrations, self.kind())
     }
 
     fn selected_profile(&self, cfg: &Config) -> Option<usize> {
@@ -855,10 +752,7 @@ impl IntegrationsPage {
 
     /// Whether the form offers the pinning toggle: an https address.
     fn strict_offered(&self) -> bool {
-        !self.kind().capabilities().local_folder
-            && self
-                .form_url()
-                .is_some_and(|u| u.to_ascii_lowercase().starts_with("https://"))
+        self.form().strict_offered()
     }
 
     /// Whether the form offers the plain http toggle: only for an `http://`
@@ -879,68 +773,31 @@ impl IntegrationsPage {
         self.reset_view(cfg);
     }
 
-    /// The base URL the form currently points at.
-    fn form_url(&self) -> Option<String> {
-        let caps = self.kind().capabilities();
-        if caps.org {
-            let org = azure_org_input(&self.org)?;
-            return Some(format!("https://dev.azure.com/{org}"));
-        }
-        if caps.local_folder {
-            let folder = self.host.trim();
-            return (!folder.is_empty()).then(|| folder.to_string());
-        }
-        if caps.needs_host {
-            normalize_host(&self.host)
-        } else {
-            self.kind().public_url().map(str::to_string)
+    /// What the form holds, for the shared validation.
+    fn form(&self) -> shared::ConnectForm<'_> {
+        shared::ConnectForm {
+            kind: self.kind(),
+            host: &self.host,
+            org: &self.org,
+            account: &self.account,
         }
     }
 
-    /// The typed account, trimmed.
-    fn account_text(&self) -> String {
-        self.account.trim().to_string()
+    /// The base URL the form currently points at.
+    fn form_url(&self) -> Option<String> {
+        self.form().url()
     }
 
     /// Why Connect cannot start yet (no token is checked here: that is
     /// `can_connect`'s second half).
     fn missing_input(&self) -> Option<M> {
-        let caps = self.kind().capabilities();
-        if self.form_url().is_none() {
-            return Some(if caps.local_folder {
-                gitpoulpi_i18n::msg::local_issues::ERR_FOLDER
-            } else if caps.org {
-                msg2::ERR_ORG
-            } else {
-                msg::ERR_HOST
-            });
-        }
-        match caps.account {
-            Some(AccountField::Email) if !self.account_text().contains('@') => {
-                Some(msg2::ERR_ACCOUNT_EMAIL)
-            }
-            Some(AccountField::ApiKey) if self.account_text().is_empty() => {
-                Some(msg2::ERR_ACCOUNT_KEY)
-            }
-            Some(AccountField::Username) if self.account_text().is_empty() => {
-                Some(msg2::ERR_ACCOUNT_USERNAME)
-            }
-            _ => None,
-        }
+        self.form().missing_input()
     }
 
     /// The page that mints the token: it needs the host (or organization)
     /// for most kinds, the typed API key for Trello.
     fn token_url(&self) -> Option<String> {
-        let kind = self.kind();
-        let help = kind.token_help()?;
-        let url = self.form_url().unwrap_or_default();
-        if matches!(help.link, TokenLink::Path(_)) && url.is_empty() {
-            return None;
-        }
-        let mut probe = Integration::new("form", kind, url.clone());
-        probe.account = self.account_text();
-        probe.token_link_url(&url)
+        self.form().token_url()
     }
 
     fn can_connect(&self, cfg: &Config, presence: &HashMap<String, Option<bool>>) -> bool {

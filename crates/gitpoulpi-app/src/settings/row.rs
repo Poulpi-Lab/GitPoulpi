@@ -38,6 +38,10 @@ pub enum Action {
     InitializeLfs,
     /// A button of the repository pages ([`super::repo`]).
     RepoPage(super::repo::RpButton),
+    /// A button of the repository AI page ([`super::ai`]).
+    Ai(super::ai::AiRowButton),
+    /// A button of the Sequences page ([`super::sequences`]).
+    Sequence(super::sequences::SeqButton),
     /// A page-level button of the Open in or Images editor list
     /// ([`super::lists::editors`]).
     Editor(
@@ -217,6 +221,10 @@ pub enum Target {
         super::lists::editors::EditorsPage,
         super::lists::editors::EditorField,
     ),
+    /// A row of the repository AI page ([`super::ai`]).
+    Ai(super::ai::AiRowTarget),
+    /// A row of the Sequences page ([`super::sequences`]).
+    Sequence(super::sequences::SeqTarget),
     /// A button press, no value.
     Action(Action),
     /// Decoration: nothing to commit.

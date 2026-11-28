@@ -170,6 +170,18 @@ fn load_settings(cx: &gpui_kit::App) -> (LogLoadSettings, CommitCountMethod) {
     )
 }
 
+/// How much of the lane colour a row's band keeps (the terminal UI's levels), `None` with the tints off.
+fn tint_share(ui: &gitpoulpi_config::DesktopUiConfig) -> Option<f32> {
+    use gitpoulpi_config::{GraphLaneBackground, GraphRowTintStrength as S};
+    (ui.graph_lane_background == GraphLaneBackground::RowTint).then(|| {
+        match ui.graph_row_tint_strength {
+            S::Strong => 0.22,
+            S::Medium => 0.14,
+            S::Subtle => 0.09,
+        }
+    })
+}
+
 impl EventEmitter<LogEvent> for LogPanel {}
 
 impl LogPanel {
@@ -383,6 +395,7 @@ impl Render for LogPanel {
             more: !self.lazy.is_exhausted() && !self.lazy.is_at_ceiling(),
             total,
             dates: crate::prefs::PrefsStore::get(cx).dates().clone(),
+            tint: tint_share(crate::prefs::PrefsStore::get(cx).ui()),
         };
         let list = uniform_list("log-rows", total, move |range, _window, cx| {
             rows.render(range, cx)

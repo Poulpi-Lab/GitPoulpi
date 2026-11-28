@@ -19,11 +19,13 @@ mod autostash;
 mod board;
 mod commit;
 pub use commit::BannerButton;
+pub use nav::{SidePane, PANE_STEP};
 mod file_menu;
 mod file_views;
 mod history;
 mod hosting;
 mod issue_refs;
+mod nav;
 mod ref_forms;
 mod ref_menu_host;
 mod refs;
@@ -192,8 +194,10 @@ impl Workspace {
                         }
                         this.item = None;
                         this.review = None;
-                        this.diff
-                            .update(cx, |d, cx| d.show(files.clone(), *ix, *source, cx));
+                        let (commit, target) = this.right.read(cx).shown_target();
+                        this.diff.update(cx, |d, cx| {
+                            d.show_at(files.clone(), *ix, *source, commit, target, cx)
+                        });
                         this.center = Center::Diff;
                         this.diff.read(cx).focus_handle(cx).focus(window, cx);
                         cx.notify();
@@ -219,6 +223,10 @@ impl Workspace {
                     DiffPaneEvent::Close => this.close_diff(window, cx),
                     DiffPaneEvent::Part(req) => this.on_part(req.clone(), window, cx),
                     DiffPaneEvent::Say(text) => this.say(text.clone(), cx),
+                    DiffPaneEvent::Read(request) => {
+                        let request = request.clone();
+                        this.backend.with_link(|l| l.request_file_insight(request));
+                    }
                 },
             ),
             cx.subscribe(&panes, |this, _, _: &ResizablePanelEvent, cx| {

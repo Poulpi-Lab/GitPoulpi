@@ -57,7 +57,7 @@ pub fn for_action(action: Action) -> Option<TabOp> {
         Action::GlobalCloseTab => TabOp::CloseTab,
         Action::GlobalNextTab => TabOp::Cycle(true),
         Action::GlobalPrevTab => TabOp::Cycle(false),
-        Action::GlobalSelectTab => TabOp::SelectTab,
+        Action::GlobalSelectTab | Action::NavSelectTab => TabOp::SelectTab,
         Action::GlobalClone | Action::HomeClone => TabOp::Clone,
         Action::HomeBrowse => TabOp::Browse,
         Action::HomeInit => TabOp::Init,

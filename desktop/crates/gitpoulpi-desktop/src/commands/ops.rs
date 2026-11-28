@@ -94,6 +94,10 @@ pub enum Op {
     History(super::history_ops::HistoryOp),
     /// The File History, File View, Blame and image view (`view_ops.rs`).
     Views(super::view_ops::ViewOp),
+    /// About, updates, row tints and the keys that size panes (`nav_ops.rs`).
+    Nav(super::nav_ops::NavOp),
+    /// The open diff's LFS, hunks-only, minimap and encoding toggles (`diff_ops.rs`).
+    DiffToggle(super::diff_ops::DiffOp),
 }
 
 /// What the working-changes pane does (its lists and the commit form).
@@ -216,6 +220,8 @@ pub fn op_for_action(action: Action) -> Option<Op> {
                 .or_else(|| super::review_ops::for_action(action).map(Op::Review))
                 .or_else(|| super::history_ops::for_action(action).map(Op::History))
                 .or_else(|| super::view_ops::for_action(action).map(Op::Views))
+                .or_else(|| super::nav_ops::for_action(action).map(Op::Nav))
+                .or_else(|| super::diff_ops::for_action(action).map(Op::DiffToggle))
         }
     })
 }
@@ -295,6 +301,8 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
                 .or_else(|| super::review_ops::for_palette(command).map(Op::Review))
                 .or_else(|| super::history_ops::for_palette(command).map(Op::History))
                 .or_else(|| super::view_ops::for_palette(command).map(Op::Views))
+                .or_else(|| super::nav_ops::for_palette(command).map(Op::Nav))
+                .or_else(|| super::diff_ops::for_palette(command).map(Op::DiffToggle))
         }
     })
 }

@@ -15,6 +15,7 @@ mod compare;
 mod composer;
 mod file_menu;
 mod files;
+mod message;
 mod stage;
 mod status;
 mod widgets;
@@ -108,6 +109,8 @@ pub struct RightPanel {
     selection: Selection,
     /// Folders folded in Tree mode.
     collapsed: HashSet<String>,
+    /// The commit message block's own height in rows, `0` for automatic (`message.rs`).
+    message_rows: u16,
     selected: Option<usize>,
     scroll: UniformListScrollHandle,
     scroll_staged: UniformListScrollHandle,
@@ -167,6 +170,8 @@ impl RightPanel {
                 },
             ),
         ];
+        let message_rows =
+            gitpoulpi_link::session_store::layout(backend.session()).commit_message_rows;
         Self {
             backend,
             mode: Mode::Empty,
@@ -192,6 +197,7 @@ impl RightPanel {
             commit_ticket: None,
             selection: Selection::default(),
             collapsed: HashSet::new(),
+            message_rows,
             selected: None,
             scroll: UniformListScrollHandle::new(),
             scroll_staged: UniformListScrollHandle::new(),

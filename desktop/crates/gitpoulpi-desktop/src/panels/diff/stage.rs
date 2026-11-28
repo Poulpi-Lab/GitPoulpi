@@ -163,6 +163,9 @@ impl DiffPane {
         spilled: bool,
         cx: &mut Context<Self>,
     ) {
+        if self.staging_blocked(cx) {
+            return;
+        }
         let discard = op == PartOp::Discard;
         let allowed = match (self.source, op) {
             (DiffSource::Commit, _) => return self.say_not_working(discard, cx),

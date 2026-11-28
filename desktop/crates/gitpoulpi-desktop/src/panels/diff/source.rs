@@ -1,0 +1,259 @@
+//! What the diff's rows are made from besides the hunks: the file itself (the whole-file layout), the
+//! file read in another encoding, and the toggles that decide (`Shift+H`, `r`, `Shift+C`).
+//!
+//! The reads are the link's `FileInsightRequest`s: the pane asks through [`DiffPaneEvent::Read`], the
+//! window sends them, and the answers come back through [`DiffPane::offer`]. A chosen encoding is a second
+//! read of the exact bytes of both sides, decoded and diffed by `gitpoulpi_link::diff_recode` (the same
+//! code the terminal UI uses), so staging is off while one is chosen: the hunks are numbered there, not by
+//! the daemon.
+
+use std::sync::Arc;
+
+use gitpoulpi_core::domain::{BlobContent, DiffTarget, FileDiff, FileStatus, Oid};
+use gitpoulpi_core::textconv::Charset;
+use gitpoulpi_i18n::msg;
+use gitpoulpi_link::diff_recode::{self, Status, Want};
+use gitpoulpi_link::{
+    DiffContentSide as Side, FileInsightKind, FileInsightOutcome, FileInsightPayload,
+    FileInsightRequest,
+};
+use gpui_kit::Context;
+
+use super::{DiffPane, DiffPaneEvent, DiffSource};
+
+const ZERO: Oid = Oid([0u8; 20]);
+
+impl DiffPane {
+    /// Shows file `ix` of `files` opened from `commit` (the commit the diff is about) or from a comparison
+    /// (`target`): what the whole-file layout and a chosen encoding read the file's sides from.
+    pub fn show_at(
+        &mut self,
+        files: Arc<Vec<FileDiff>>,
+        ix: usize,
+        source: DiffSource,
+        commit: Option<Oid>,
+        target: Option<DiffTarget>,
+        cx: &mut Context<Self>,
+    ) {
+        self.commit = commit;
+        self.compare = target;
+        self.open(files, ix, source, cx);
+    }
+
+    /// The two sides one open diff is made of.
+    fn sides(&self) -> Option<(Side, Side, Oid)> {
+        Some(match self.source {
+            DiffSource::Commit => match self.compare {
+                Some(DiffTarget::CommitRange(a, b)) => (Side::CommitAt(a), Side::CommitAt(b), b),
+                Some(DiffTarget::CommitSpan(o, n)) => (Side::ParentOf(o), Side::CommitAt(n), n),
+                Some(_) => return None,
+                None => (Side::Parent, Side::Commit, self.commit?),
+            },
+            DiffSource::Unstaged => (Side::Index, Side::WorkingTree, ZERO),
+            DiffSource::Staged => (Side::Head, Side::Index, ZERO),
+        })
+    }
+
+    /// The read of the new side the whole-file layout needs, `None` when it needs none or cannot tell.
+    fn content_request(&self, file: &FileDiff) -> Option<FileInsightRequest> {
+        let (_, new, at) = self.sides()?;
+        let new = match new {
+            // The request's own commit, or the working tree / index half.
+            Side::CommitAt(c) => (Side::Commit, c),
+            other => (other, at),
+        };
+        Some(FileInsightRequest {
+            path: file.path.clone(),
+            at: new.1,
+            kind: FileInsightKind::DiffContent(new.0),
+            worktree: false,
+            staged: false,
+        })
+    }
+
+    /// What to draw for `orig`: the diff (the file read in the chosen encoding when one is) and the new
+    /// side's lines for the whole-file layout. Asks for what is missing.
+    pub(super) fn resolve_source(
+        &mut self,
+        orig: FileDiff,
+        cx: &mut Context<Self>,
+    ) -> (FileDiff, Option<Arc<Vec<String>>>) {
+        if let Some(charset) = self.encoding {
+            let want = self.sides().map(|(old, new, at)| Want {
+                path: orig.path.clone(),
+                old,
+                new,
+                at,
+                charset,
+            });
+            let Some(want) = want else {
+                cx.emit(DiffPaneEvent::Say(
+                    crate::strings::DIFF_SIDES_UNKNOWN.into(),
+                ));
+                self.encoding = None;
+                return (orig, None);
+            };
+            let status = diff_recode::resolve(&want, &orig);
+            for request in diff_recode::take_requests() {
+                cx.emit(DiffPaneEvent::Read(request));
+            }
+            return match status {
+                Status::Ready(r) => (r.diff.clone(), Some(r.new_lines.clone())),
+                Status::Loading { .. } => {
+                    self.reading = true;
+                    (orig, None)
+                }
+                Status::Failed(why) => {
+                    cx.emit(DiffPaneEvent::Say(msg::diff_view::enc_failed(
+                        charset.name(),
+                        &why,
+                    )));
+                    (orig, None)
+                }
+            };
+        }
+        self.reading = false;
+        let full = self.full_for(&orig, cx);
+        (orig, full)
+    }
+
+    /// The new side's lines when the whole-file layout is on, asking for them when they are not here yet.
+    fn full_for(&mut self, orig: &FileDiff, cx: &mut Context<Self>) -> Option<Arc<Vec<String>>> {
+        let wanted = !self.opts.hunks_only
+            && !orig.hunks.is_empty()
+            && !matches!(
+                orig.status,
+                FileStatus::Added | FileStatus::Untracked | FileStatus::Deleted
+            );
+        let request = wanted.then(|| self.content_request(orig)).flatten();
+        let Some(request) = request else {
+            self.full_key = None;
+            self.full_lines = None;
+            self.full_diff = None;
+            return None;
+        };
+        let same = self.full_key.as_ref() == Some(&request);
+        if !(same && self.full_diff.as_ref() == Some(orig)) {
+            // A different file, or the same one after a refresh: read it again. What is held stays on
+            // screen until the new text lands.
+            if !same {
+                self.full_lines = None;
+            }
+            self.full_key = Some(request.clone());
+            self.full_diff = Some(orig.clone());
+            cx.emit(DiffPaneEvent::Read(request));
+        }
+        self.full_lines.clone()
+    }
+
+    /// Takes the link's answer when it is one of this pane's reads, handing anything else back.
+    pub fn offer(
+        &mut self,
+        outcome: FileInsightOutcome,
+        cx: &mut Context<Self>,
+    ) -> Option<FileInsightOutcome> {
+        match outcome.request.kind {
+            FileInsightKind::DiffRecoded { .. } => {
+                if let Some(rest) = diff_recode::offer(outcome) {
+                    return Some(rest);
+                }
+                if self.encoding.is_some() {
+                    self.rebuild(cx);
+                }
+                None
+            }
+            FileInsightKind::DiffContent(_) if self.full_key.as_ref() == Some(&outcome.request) => {
+                let note = match outcome.result {
+                    Ok(FileInsightPayload::Content(blob)) => match blob.content {
+                        BlobContent::Text { lines, .. } => {
+                            let same = self.full_lines.as_deref() == Some(&lines);
+                            if !same {
+                                self.full_lines = Some(Arc::new(lines));
+                            }
+                            None
+                        }
+                        BlobContent::Binary => Some(msg::diff_content::BINARY.get().to_string()),
+                        BlobContent::LfsPointer(_) => {
+                            Some(msg::diff_content::LFS_OBJECT.get().to_string())
+                        }
+                        BlobContent::TooLarge => Some(msg::diff_content::too_large(blob.size)),
+                    },
+                    Ok(_) => Some(msg::diff_content::UNEXPECTED.get().to_string()),
+                    Err(e) => Some(e.to_string()),
+                };
+                if let Some(text) = note {
+                    cx.emit(DiffPaneEvent::Say(text));
+                }
+                self.rebuild(cx);
+                None
+            }
+            _ => Some(outcome),
+        }
+    }
+
+    // -- the toggles ---------------------------------------------------------------------------------
+
+    /// `Shift+H`: only the hunks, or the whole file with the hunks in place.
+    pub fn toggle_hunks_only(&mut self, cx: &mut Context<Self>) {
+        self.opts.hunks_only = !self.opts.hunks_only;
+        self.rebuild(cx);
+    }
+
+    pub fn hunks_only(&self) -> bool {
+        self.opts.hunks_only
+    }
+
+    /// `r`: a Git LFS pointer as its card, or as the raw text git stores. `false` when the file is not one.
+    pub fn toggle_lfs_raw(&mut self, cx: &mut Context<Self>) -> bool {
+        let is_lfs = self
+            .files
+            .get(self.selected)
+            .is_some_and(|f| gitpoulpi_core::domain::lfs_change(f).is_some());
+        if !is_lfs {
+            return false;
+        }
+        self.opts.lfs_raw = !self.opts.lfs_raw;
+        self.rebuild(cx);
+        true
+    }
+
+    pub fn lfs_raw(&self) -> bool {
+        self.opts.lfs_raw
+    }
+
+    /// The encoding the file is read in (`None` is Auto-detect).
+    pub fn encoding(&self) -> Option<Charset> {
+        self.encoding
+    }
+
+    /// Whether a chosen encoding's read is still out.
+    pub fn is_reading(&self) -> bool {
+        self.reading
+    }
+
+    /// Reads the file in `charset` from now on (remembered for the path), or back to auto-detect. Returns
+    /// the status line.
+    pub fn set_encoding(&mut self, charset: Option<Charset>, cx: &mut Context<Self>) -> String {
+        self.encoding = charset;
+        if let Some(path) = self.current_path() {
+            diff_recode::remember(&path, charset);
+        }
+        self.anchor = None;
+        self.rebuild(cx);
+        match charset {
+            Some(c) => msg::diff_view::enc_chosen(c.name()),
+            None => msg::diff_view::ENC_AUTO_CHOSEN.get().to_string(),
+        }
+    }
+
+    /// Staging names a hunk the daemon resolves; a diff read in another encoding is numbered here.
+    pub(super) fn staging_blocked(&mut self, cx: &mut Context<Self>) -> bool {
+        if self.encoding.is_some() {
+            cx.emit(DiffPaneEvent::Say(
+                msg::diff_view::ENC_STAGING_OFF.get().to_string(),
+            ));
+            return true;
+        }
+        false
+    }
+}

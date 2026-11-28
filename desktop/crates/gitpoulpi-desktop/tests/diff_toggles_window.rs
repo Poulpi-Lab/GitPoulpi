@@ -1,0 +1,248 @@
+//! Headless tests of the open diff's toggles: only the hunks or the whole file (`Shift+H`), a Git LFS
+//! pointer as its card or raw text (`r`), the minimap (`Shift+M`) and the encoding the file is read in
+//! (`Shift+C`), on the real main window with a fixture repository and a temporary config directory.
+
+mod commit_ops_common;
+
+use commit_ops_common::*;
+use gitpoulpi_app::palette::vocab::status_pane::StatusSection;
+use gitpoulpi_desktop::commands::picker;
+use gitpoulpi_desktop::panels::diff::DiffPane;
+use gitpoulpi_desktop::prefs::PrefsStore;
+use gitpoulpi_i18n::msg;
+use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
+use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, TestAppContext};
+
+const POINTER_1: &str = "version https://git-lfs.github.com/spec/v1\noid sha256:1111111111111111111111111111111111111111111111111111111111111111\nsize 12\n";
+const POINTER_2: &str = "version https://git-lfs.github.com/spec/v1\noid sha256:2222222222222222222222222222222222222222222222222222222222222222\nsize 34\n";
+
+fn numbered(n: usize) -> String {
+    (1..=n).map(|i| format!("line {i}\n")).collect()
+}
+
+/// Three committed files, each edited in the working tree: `notes.txt` (a long text, one line in the
+/// middle rewritten), `big.bin` (an LFS pointer for another object) and `latin.txt` (read as Latin-1 now).
+fn repo() -> FixtureRepo {
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("notes.txt", &numbered(40), "add notes")
+        .unwrap()
+        .commit_file("big.bin", POINTER_1, "add pointer")
+        .unwrap()
+        .commit_file("latin.txt", "plain\n", "add latin")
+        .unwrap()
+        .build();
+    std::fs::write(
+        repo.root().join("notes.txt"),
+        numbered(40).replace("line 20\n", "line twenty\n"),
+    )
+    .unwrap();
+    std::fs::write(repo.root().join("big.bin"), POINTER_2).unwrap();
+    std::fs::write(repo.root().join("latin.txt"), b"caf\xe9\n").unwrap();
+    repo
+}
+
+fn frames(cx: &mut TestAppContext, window: AnyWindowHandle, n: usize) {
+    for _ in 0..n {
+        cx.update_window(window, |_, w, cx| {
+            w.refresh();
+            w.draw(cx).clear(cx);
+        })
+        .ok();
+        cx.run_until_parked();
+    }
+}
+
+/// Opens the window and the working-tree diff of `file` (its row in the Unstaged list).
+fn open_diff(
+    cx: &mut TestAppContext,
+    repo: &FixtureRepo,
+    file: &str,
+) -> (
+    AnyWindowHandle,
+    Entity<gitpoulpi_desktop::app::Workspace>,
+    Entity<DiffPane>,
+) {
+    let prefs = tempfile::tempdir().unwrap();
+    gitpoulpi_config::DesktopConfig::set_in_file(
+        &gitpoulpi_config::ConfigPaths::for_dir(prefs.path()),
+        "ui.diff_layout",
+        "inline",
+    )
+    .unwrap();
+    let (window, ws) = open(cx, repo.root(), prefs.path());
+    std::mem::forget(prefs);
+    wait_until(cx, "the working changes", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.right.read(cx).section_len(StatusSection::Unstaged)
+        }) == 3
+            && ws.read_with(cx, |ws, cx| ws.right.read(cx).shows_working_changes())
+    });
+    let ix = ["big.bin", "latin.txt", "notes.txt"]
+        .iter()
+        .position(|f| *f == file)
+        .unwrap();
+    ws.update(cx, |ws, cx| {
+        ws.right.update(cx, |r, cx| {
+            r.click_row(StatusSection::Unstaged, ix, NONE, cx)
+        })
+    });
+    run(cx, window, "status.open_diff");
+    let pane = ws.read_with(cx, |ws, _| ws.diff.clone());
+    wait_until(cx, "the diff", |cx| {
+        ws.read_with(cx, |ws, _| ws.diff_is_open())
+            && pane.read_with(cx, |p, _| {
+                p.current_path() == Some(file.into()) && p.row_count() > 1
+            })
+    });
+    frames(cx, window, 3);
+    (window, ws, pane)
+}
+
+fn text_of(cx: &mut TestAppContext, pane: &Entity<DiffPane>, row: usize) -> String {
+    pane.read_with(cx, |p, cx| {
+        p.row_pieces(row, 0, cx)
+            .iter()
+            .map(|(t, ..)| t.as_str())
+            .collect()
+    })
+}
+
+fn all_text(cx: &mut TestAppContext, pane: &Entity<DiffPane>) -> String {
+    (0..pane.read_with(cx, |p, _| p.row_count()))
+        .map(|r| text_of(cx, pane, r))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+#[gpui_kit::test]
+fn shift_h_shows_the_whole_file_with_the_hunk_in_place_and_back(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws, pane) = open_diff(cx, &repo, "notes.txt");
+    let hunks = pane.read_with(cx, |p, _| p.row_count());
+    assert!(pane.read_with(cx, |p, _| p.hunks_only()), "the default");
+    assert!(!all_text(cx, &pane).contains("line 1\n"));
+    press(cx, window, "shift-h");
+    assert!(!pane.read_with(cx, |p, _| p.hunks_only()));
+    wait_until(cx, "the whole file", |cx| {
+        pane.read_with(cx, |p, _| p.row_count()) > hunks
+    });
+    let whole = all_text(cx, &pane);
+    for n in [1, 2, 19, 21, 40] {
+        assert!(whole.contains(&format!("line {n}")), "line {n} is drawn");
+    }
+    assert!(whole.contains("line twenty"), "the change is in place");
+    // 40 lines, one of them replaced by two rows (removed and added), plus the hunk header.
+    assert_eq!(
+        pane.read_with(cx, |p, _| p.row_count()),
+        40 + 1 + 1,
+        "{whole}"
+    );
+    // The hunk's header is still where `n` and `p` land.
+    assert_eq!(pane.read_with(cx, |p, _| p.hunk_rows().len()), 1);
+    assert_eq!(notice(cx, &ws), "Diff: the whole file");
+    // The palette's row does the same.
+    run(cx, window, "palette.toggle_diff_hunks_only");
+    wait_until(cx, "the hunks again", |cx| {
+        pane.read_with(cx, |p, _| p.row_count()) == hunks
+    });
+    assert_eq!(notice(cx, &ws), "Diff: only the hunks");
+}
+
+#[gpui_kit::test]
+fn r_shows_a_pointer_as_raw_text_and_says_so_for_a_file_that_is_not_one(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws, pane) = open_diff(cx, &repo, "big.bin");
+    let card = pane.read_with(cx, |p, _| p.row_count());
+    assert!(!all_text(cx, &pane).contains("version https"), "the card");
+    press(cx, window, "r");
+    assert!(pane.read_with(cx, |p, _| p.lfs_raw()));
+    assert_eq!(notice(cx, &ws), msg::input::SHOWING_RAW_POINTER.get());
+    let raw = all_text(cx, &pane);
+    wait_until(cx, "the raw rows", |cx| {
+        all_text(cx, &pane).contains("oid sha256:2222")
+    });
+    assert!(raw.contains("version https") || all_text(cx, &pane).contains("version https"));
+    assert_ne!(pane.read_with(cx, |p, _| p.row_count()), card);
+    run(cx, window, "diff.lfs_raw");
+    assert_eq!(notice(cx, &ws), msg::input::SHOWING_LFS_CARD.get());
+    wait_until(cx, "the card again", |cx| {
+        pane.read_with(cx, |p, _| p.row_count()) == card
+    });
+    // A text file is no pointer.
+    let (window, ws, pane) = {
+        let repo = self::repo();
+        open_diff(cx, &repo, "notes.txt")
+    };
+    press(cx, window, "r");
+    assert_eq!(notice(cx, &ws), "This file is not a Git LFS pointer");
+    assert!(!pane.read_with(cx, |p, _| p.lfs_raw()));
+}
+
+#[gpui_kit::test]
+fn shift_m_toggles_the_minimap_and_keeps_it(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws, _pane) = open_diff(cx, &repo, "notes.txt");
+    let on = |cx: &mut TestAppContext| cx.update(|cx| PrefsStore::get(cx).ui().minimap);
+    let before = on(cx);
+    press(cx, window, "shift-m");
+    assert_eq!(on(cx), !before);
+    assert_eq!(notice(cx, &ws), format!("ui.minimap = {}", !before));
+    // Drawn with it on: the strip paints and does not break the diff.
+    frames(cx, window, 2);
+    run(cx, window, "palette.toggle_minimap");
+    assert_eq!(on(cx), before);
+    frames(cx, window, 2);
+}
+
+#[gpui_kit::test]
+fn shift_c_chooses_the_encoding_the_file_is_read_in_and_staging_stays_off(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws, pane) = open_diff(cx, &repo, "latin.txt");
+    assert!(
+        all_text(cx, &pane).contains("caf\u{fffd}"),
+        "{}",
+        all_text(cx, &pane)
+    );
+    press(cx, window, "shift-c");
+    let list = cx
+        .update(|cx| picker::current(cx))
+        .expect("the encoding list");
+    assert_eq!(
+        list.read_with(cx, |p, _| p.rows()[0].label.to_string()),
+        msg::diff_view::ENC_AUTO_DETECT.get()
+    );
+    cx.update_window(window, |_, w, cx| {
+        list.update(cx, |p, cx| p.set_query("windows-1252", w, cx));
+        list.update(cx, |p, cx| p.confirm(w, cx));
+    })
+    .unwrap();
+    cx.run_until_parked();
+    wait_until(cx, "the text read as Windows-1252", |cx| {
+        all_text(cx, &pane).contains("caf\u{e9}")
+    });
+    assert_eq!(
+        pane.read_with(cx, |p, _| p.encoding().map(|c| c.name())),
+        Some("Windows-1252")
+    );
+    assert_eq!(notice(cx, &ws), msg::diff_view::enc_chosen("Windows-1252"));
+    // Hunk actions are off while an encoding is chosen.
+    run(cx, window, "palette.stage_hunk");
+    assert_eq!(notice(cx, &ws), msg::diff_view::ENC_STAGING_OFF.get());
+    // Back to auto-detect.
+    run(cx, window, "diff.choose_encoding");
+    let list = cx.update(|cx| picker::current(cx)).expect("the list again");
+    cx.update_window(window, |_, w, cx| {
+        list.update(cx, |p, cx| p.confirm(w, cx));
+    })
+    .unwrap();
+    cx.run_until_parked();
+    wait_until(cx, "auto-detect", |cx| {
+        pane.read_with(cx, |p, _| p.encoding().is_none())
+            && all_text(cx, &pane).contains("caf\u{fffd}")
+    });
+    assert_eq!(notice(cx, &ws), msg::diff_view::ENC_AUTO_CHOSEN.get());
+}

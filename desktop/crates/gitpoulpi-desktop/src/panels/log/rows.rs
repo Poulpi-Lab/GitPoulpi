@@ -38,6 +38,8 @@ pub(super) struct RowsContext {
     pub total: usize,
     /// The Date column's pattern (`date_time_format`).
     pub dates: gitpoulpi_app::dates::DateSettings,
+    /// The share of the lane colour a row is tinted with (`graph_lane_background = row_tint`), or none.
+    pub tint: Option<f32>,
 }
 
 /// The cells of one row that differ by kind.
@@ -78,6 +80,11 @@ impl RowsContext {
             Entry::Wip => self.wip_cells(entry, skin),
             Entry::Stash(si) => self.stash_cells(entry, si, skin),
         };
+        // A faint band of the row's own lane colour, under the selection and the hover.
+        let band = self
+            .tint
+            .zip(cells.graphic.as_ref())
+            .map(|(k, (g, _))| g.lane_color(&self.palette).opacity(k));
         let graph_cell = {
             let el = div()
                 .w(px(l.graph_w))
@@ -117,6 +124,7 @@ impl RowsContext {
             .h(px(CH))
             .flex_none()
             .items_center()
+            .when_some(band.filter(|_| !selected), |d, b| d.bg(b))
             .when(selected, |d| d.bg(selection))
             .hover(move |d| if selected { d } else { d.bg(hover) })
             .on_click({

@@ -192,6 +192,8 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
         Op::Review(op) => super::review_ops::run(op, window, cx),
         Op::History(op) => super::history_ops::run(op, window, cx),
         Op::Views(op) => super::view_ops::run(op, window, cx),
+        Op::Nav(op) => super::nav_ops::run(op, window, cx),
+        Op::DiffToggle(op) => super::diff_ops::run(op, window, cx),
         Op::DiffPart(op) => with_workspace(window, cx, move |ws, _, cx| {
             if !ws.diff_is_open() {
                 let why = gitpoulpi_i18n::msg::palette::WHY_THE_DIFF_VIEW_ISN_T_OPEN.get();

@@ -1,0 +1,223 @@
+//! The New issue and Create pull request forms: what opens them (a seed built from the hosting state), the
+//! form each one shows, and the call to the host that submits it. The forms themselves are the shared
+//! `form_dialog`; the call runs off the window's thread with the factory's client, so a test hands it a
+//! fake host. Restated minimally from the terminal UI's `issue_form` and `pull_request` (no provider
+//! types or lists, labels as a comma-separated line).
+
+use std::sync::Arc;
+
+use gitpoulpi_config::Integration;
+use gitpoulpi_hosting::{CreatedIssue, CreatedPullRequest, NewIssue, NewPullRequest};
+use gitpoulpi_i18n::msg;
+use gitpoulpi_link::hosting_task::ClientFactory;
+
+use super::state::HostingUi;
+use crate::form_dialog::{Field, FormSpec, Values};
+
+/// What opens the New issue form: the tracker the ISSUES list reads from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IssueSeed {
+    pub integration: Integration,
+    pub all: Vec<Integration>,
+    pub project: String,
+}
+
+/// What opens the Create pull request form: the checked-out branch and where it would go.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PullSeed {
+    pub integration: Integration,
+    pub all: Vec<Integration>,
+    pub project: String,
+    pub local_branch: String,
+    /// The branch as the remote spells it; the host's API wants this as the source.
+    pub source_branch: String,
+    pub target: String,
+}
+
+impl HostingUi {
+    /// The seed of the New issue form, `None` until a tracker and a repository are chosen.
+    pub fn issue_seed(&self) -> Option<IssueSeed> {
+        let source = self.issues_source().filter(|s| !s.project.is_empty())?;
+        let all = self.profiles();
+        let integration = all.iter().find(|i| i.id == source.integration)?.clone();
+        Some(IssueSeed {
+            integration,
+            all,
+            project: source.project.clone(),
+        })
+    }
+
+    /// The seed of the Create pull request form, or why there is none.
+    pub fn pull_seed(&self) -> Result<PullSeed, String> {
+        let snap = self
+            .linked_snapshot()
+            .ok_or_else(|| msg::hosting_ui::WHY_NOT_LINKED.get().to_string())?;
+        let inputs = self
+            .inputs()
+            .ok_or_else(|| msg::hosting_ui::WHY_NOT_LINKED.get().to_string())?;
+        let local_branch = inputs
+            .head_branch
+            .clone()
+            .ok_or_else(|| msg::hosting_ui::WHY_NO_HEAD_PR.get().to_string())?;
+        let source_branch = inputs
+            .head_source
+            .clone()
+            .ok_or_else(|| msg::pull_request::push_first(&local_branch))?;
+        let all = self.profiles();
+        let id = snap.profile_id.clone().unwrap_or_default();
+        let integration = all
+            .iter()
+            .find(|i| i.id == id)
+            .ok_or_else(|| msg::pull_request::CONNECT_FIRST.get().to_string())?
+            .clone();
+        Ok(PullSeed {
+            integration,
+            all,
+            project: snap.project.clone(),
+            local_branch,
+            source_branch,
+            target: inputs.default_target.clone(),
+        })
+    }
+}
+
+/// The New issue form.
+pub fn issue_spec(seed: &IssueSeed) -> FormSpec {
+    FormSpec {
+        title: msg::issue_form::TITLE.get().to_string(),
+        intro: vec![seed.project.clone()],
+        fields: vec![
+            Field::text(
+                msg::issue_form::FIELD_TITLE.get(),
+                msg::issue_form::TITLE_PLACEHOLDER.get(),
+                "",
+            ),
+            Field::text(
+                msg::issue_form::FIELD_DESCRIPTION.get(),
+                msg::issue_form::DESCRIPTION_PLACEHOLDER.get(),
+                "",
+            ),
+            Field::text(
+                msg::issue_form::FIELD_LABELS.get(),
+                msg::issue_form::LABELS_PLACEHOLDER.get(),
+                "",
+            ),
+        ],
+        submit: msg::issue_form::CREATE.get().to_string(),
+        cancel: msg::issue_form::CANCEL.get().to_string(),
+    }
+}
+
+/// Why the issue form cannot be submitted yet.
+pub fn issue_check(values: &Values) -> Result<(), String> {
+    if values.text(0).is_empty() {
+        return Err(msg::issue_form::TYPE_TITLE.get().to_string());
+    }
+    Ok(())
+}
+
+pub fn issue_request(seed: &IssueSeed, values: &Values) -> NewIssue {
+    NewIssue {
+        project: seed.project.clone(),
+        title: values.text(0).to_string(),
+        body: values.text(1).to_string(),
+        labels: values
+            .text(2)
+            .split(',')
+            .map(str::trim)
+            .filter(|l| !l.is_empty())
+            .map(str::to_string)
+            .collect(),
+        ..NewIssue::default()
+    }
+}
+
+/// The Create pull request form: title, description, the branch to merge into and the draft box.
+pub fn pull_spec(seed: &PullSeed) -> FormSpec {
+    FormSpec {
+        title: msg::pull_request::TITLE.get().to_string(),
+        intro: vec![format!(
+            "{}  {} \u{2192} {}",
+            seed.project, seed.source_branch, seed.target
+        )],
+        fields: vec![
+            Field::text(
+                msg::pull_request::FIELD_TITLE.get(),
+                msg::pull_request::TITLE_PLACEHOLDER.get(),
+                "",
+            ),
+            Field::text(
+                msg::pull_request::FIELD_DESCRIPTION.get(),
+                msg::pull_request::DESCRIPTION_PLACEHOLDER.get(),
+                "",
+            ),
+            Field::text(msg::pull_request::BRANCH.get(), "", &seed.target),
+            Field::check(msg::pull_request::DRAFT.get(), false),
+        ],
+        submit: msg::pull_request::TITLE.get().to_string(),
+        cancel: msg::pull_request::CANCEL.get().to_string(),
+    }
+}
+
+/// Why the pull request form cannot be submitted yet.
+pub fn pull_check(seed: &PullSeed, values: &Values) -> Result<(), String> {
+    if values.text(0).is_empty() {
+        return Err(msg::pull_request::PICK_TITLE.get().to_string());
+    }
+    if values.text(2).is_empty() {
+        return Err(msg::pull_request::PICK_TO_BRANCH.get().to_string());
+    }
+    if values.text(2) == seed.source_branch {
+        return Err(msg::pull_request::SAME_BRANCHES.get().to_string());
+    }
+    Ok(())
+}
+
+pub fn pull_request(seed: &PullSeed, values: &Values) -> NewPullRequest {
+    NewPullRequest {
+        project: seed.project.clone(),
+        source_branch: seed.source_branch.clone(),
+        target_branch: values.text(2).to_string(),
+        title: values.text(0).to_string(),
+        body: values.text(1).to_string(),
+        draft: values.check(3),
+        ..NewPullRequest::default()
+    }
+}
+
+fn runtime() -> Result<tokio::runtime::Runtime, String> {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(gitpoulpi_link::hosting_task::request_task_failed)
+}
+
+/// Creates the issue on the host. Blocking: call it off the window's thread.
+pub fn create_issue(
+    factory: Arc<dyn ClientFactory>,
+    integration: Integration,
+    all: Vec<Integration>,
+    request: NewIssue,
+) -> Result<CreatedIssue, String> {
+    let rt = runtime()?;
+    let client = factory
+        .client(&integration, &all)
+        .map_err(|e| gitpoulpi_link::hosting_task::error_text(&e))?;
+    rt.block_on(client.create_issue(&request))
+        .map_err(|e| gitpoulpi_link::hosting_task::error_text(&e))
+}
+
+/// Creates the pull request on the host. Blocking: call it off the window's thread.
+pub fn create_pull_request(
+    factory: Arc<dyn ClientFactory>,
+    integration: Integration,
+    all: Vec<Integration>,
+    request: NewPullRequest,
+) -> Result<CreatedPullRequest, String> {
+    let rt = runtime()?;
+    let client = factory
+        .client(&integration, &all)
+        .map_err(|e| gitpoulpi_link::hosting_task::error_text(&e))?;
+    rt.block_on(client.create_pull_request(&request))
+        .map_err(|e| gitpoulpi_link::hosting_task::error_text(&e))
+}

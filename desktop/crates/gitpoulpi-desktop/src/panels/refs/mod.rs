@@ -142,6 +142,8 @@ pub struct RefsPanel {
     row_bounds: RowBounds,
     filter: Entity<InputState>,
     query: String,
+    /// The PULL REQUESTS and ISSUES sections, drawn below the ref sections.
+    hosting: Entity<super::hosting::HostingSections>,
     focus: FocusHandle,
     _task: Option<Task<()>>,
     _subs: Vec<Subscription>,
@@ -187,6 +189,8 @@ impl RefsPanel {
         })];
         let root = backend.repo_root();
         let (hidden, solo) = load_ref_visibility(&root);
+        let hosting =
+            cx.new(|cx| super::hosting::HostingSections::new(backend.clone(), window, cx));
         let mut this = Self {
             backend,
             refs: Vec::new(),
@@ -210,6 +214,7 @@ impl RefsPanel {
             row_bounds: RowBounds::default(),
             filter,
             query: String::new(),
+            hosting,
             focus: cx.focus_handle(),
             _task: None,
             _subs: subs,
@@ -223,8 +228,10 @@ impl RefsPanel {
         let stashes = self.backend.stashes();
         let worktrees = self.backend.worktrees();
         let submodules = self.backend.submodules();
+        let remotes = self.backend.remotes();
         self._task = Some(cx.spawn(async move |this, cx| {
             let refs = refs.await.unwrap_or_default();
+            let remotes = remotes.await.unwrap_or_default();
             let stashes = stashes.await.unwrap_or_default();
             let worktrees = worktrees.await.unwrap_or_default();
             let submodules = submodules.await.unwrap_or_default();
@@ -233,6 +240,8 @@ impl RefsPanel {
                 this.hierarchical = ui.ref_tree;
                 this.hidden_sections = hidden_from_names(&ui.sidebar_sections_hidden);
                 this.tags = Arc::new(snapshot_of(&refs));
+                this.hosting
+                    .update(cx, |h, cx| h.on_repo_refresh(&remotes, &refs, cx));
                 this.refs = refs;
                 this.stashes = stashes;
                 this.worktrees = worktrees;
@@ -266,6 +275,11 @@ impl RefsPanel {
             }
         }
         cx.notify();
+    }
+
+    /// The PULL REQUESTS and ISSUES sections.
+    pub fn hosting(&self) -> &Entity<super::hosting::HostingSections> {
+        &self.hosting
     }
 
     pub fn focus_filter(&self, window: &mut Window, cx: &mut App) {
@@ -380,6 +394,7 @@ impl Render for RefsPanel {
         for si in 0..self.sections.len() {
             sections = sections.child(self.section_box(si, &pal, skin.border, cx));
         }
+        sections = sections.child(self.hosting.clone());
         let focused = self.focus.contains_focused(window, cx);
         let (title, button) = self.title_parts();
         let soloing = !self.solo.is_empty();

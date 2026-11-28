@@ -1,0 +1,566 @@
+//! The PULL REQUESTS and ISSUES sections of the Refs sidebar. The rows, folds, counts and titles are the
+//! shared `gitpoulpi_link::hosting_rows` ones (the terminal UI lists the same); the state is the
+//! [`HostingUi`] (worker, refresh policy, snapshot). This entity draws the sections below the ref
+//! sections and reports to the window through [`HostingEvent`].
+//!
+//! Keyboard: Up / Down (or `k` / `j`) move over the rows of the open sections, Enter opens the item's
+//! conversation (a control row: its chooser), Left and Right fold and unfold the group or the section, `o` opens the row in
+//! the browser, Shift+F10 or `.` opens the row menu. Every mouse gesture has one of these: a click is
+//! Enter, a right click is the menu key, the header's `+` is `n`.
+
+mod commands;
+mod picks;
+mod render;
+
+use std::collections::{HashMap, HashSet};
+use std::time::Duration;
+
+use gitpoulpi_app::palette::vocab::refs_sidebar::SidebarSection;
+use gitpoulpi_link::hosting_rows::{HostingList, HostingRow};
+use gpui_kit::component::input::{InputEvent, InputState};
+use gpui_kit::Pixels;
+use gpui_kit::{
+    actions, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable,
+    KeyBinding, Point, ScrollStrategy, Subscription, Task, UniformListScrollHandle, Window,
+};
+
+use crate::daemon::Shared;
+use crate::hosting::menus::HostingMenu;
+use crate::hosting::{testing, Effect, HostingAct, HostingUi};
+
+actions!(gp_hosting, [RowUp, RowDown, Activate, Collapse, Expand]);
+
+/// Key context of the rows; the search boxes sit inside it, so typing a letter there stays typing
+/// (the shortcuts are bound to this context, and an input swallows its own keys first).
+pub(crate) const CONTEXT: &str = "GpHosting";
+
+pub fn init(cx: &mut App) {
+    cx.bind_keys([
+        KeyBinding::new("up", RowUp, Some(CONTEXT)),
+        KeyBinding::new("down", RowDown, Some(CONTEXT)),
+        KeyBinding::new("enter", Activate, Some(CONTEXT)),
+        KeyBinding::new("left", Collapse, Some(CONTEXT)),
+        KeyBinding::new("right", Expand, Some(CONTEXT)),
+    ]);
+}
+
+/// What the sections tell the window.
+pub enum HostingEvent {
+    /// Carry this out (a menu row or a click ended in it).
+    Effect(Effect),
+    /// A right click or the menu key: show this menu at the point.
+    Menu {
+        menu: HostingMenu,
+        at: Point<Pixels>,
+    },
+    /// Put this line in the status line.
+    Say(String),
+}
+
+/// The row a command or a key acts on: the list and the row's place in it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Cursor {
+    pub list: HostingList,
+    pub row: HostingRow,
+}
+
+pub struct HostingSections {
+    pub(crate) ui: HostingUi,
+    /// The sections the user hid (`ui.sidebar_sections_hidden`).
+    hidden: HashSet<SidebarSection>,
+    /// Sections folded to their header.
+    closed: HashSet<u8>,
+    cursor: Option<Cursor>,
+    scrolls: HashMap<u8, UniformListScrollHandle>,
+    searches: HashMap<u8, Entity<InputState>>,
+    row_origin: std::rc::Rc<std::cell::RefCell<Option<Point<Pixels>>>>,
+    /// The open repository chooser, refreshed when the project list lands.
+    repo_picker: Option<gpui_kit::WeakEntity<crate::commands::picker::Picker>>,
+    repo_choices: std::rc::Rc<std::cell::RefCell<picks::RepoChoices>>,
+    repo_profile: Option<String>,
+    focus: FocusHandle,
+    _pump: Option<Task<()>>,
+    _timer: Option<Task<()>>,
+    _subs: Vec<Subscription>,
+}
+
+impl EventEmitter<HostingEvent> for HostingSections {}
+
+impl Focusable for HostingSections {
+    fn focus_handle(&self, _: &App) -> FocusHandle {
+        self.focus.clone()
+    }
+}
+
+/// `general.hosting_refresh_minutes` as the interval the refresh policy takes.
+fn interval(cx: &App) -> Option<Duration> {
+    let _ = cx;
+    gitpoulpi_config::Settings::resolve_ambient()
+        .ok()
+        .and_then(|s| s.config().general.hosting_refresh_interval())
+}
+
+impl HostingSections {
+    pub fn new(backend: Shared, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let hooks = testing::hooks(cx);
+        let ui = HostingUi::new(
+            &backend.repo_root(),
+            interval(cx),
+            hooks.factory,
+            hooks.profiles,
+        );
+        let mut subs = Vec::new();
+        let mut searches = HashMap::new();
+        for list in [HostingList::Pulls, HostingList::Issues] {
+            let input = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder(list)));
+            subs.push(
+                cx.subscribe(&input, move |this, input, ev: &InputEvent, cx| {
+                    if matches!(ev, InputEvent::Change) {
+                        let text = input.read(cx).value().to_string();
+                        this.ui.set_query(list, &text);
+                        cx.notify();
+                    }
+                }),
+            );
+            searches.insert(key(list), input);
+        }
+        let mut this = Self {
+            ui,
+            hidden: HashSet::new(),
+            closed: HashSet::new(),
+            cursor: None,
+            scrolls: HashMap::new(),
+            searches,
+            row_origin: Default::default(),
+            repo_picker: None,
+            repo_choices: Default::default(),
+            repo_profile: None,
+            focus: cx.focus_handle(),
+            _pump: None,
+            _timer: None,
+            _subs: subs,
+        };
+        this.start_pump(cx);
+        this
+    }
+
+    // -- the workers ----------------------------------------------------------------------------------
+
+    /// The hosting workers answer on their own threads and poke a process-wide notifier: wake on it,
+    /// take what arrived. No wake, no work.
+    fn start_pump(&mut self, cx: &mut Context<Self>) {
+        let notifier = crate::hosting::wake::notifier();
+        let mut seen = notifier.epoch();
+        self._pump = Some(cx.spawn(async move |this, cx| loop {
+            notifier.changed(&mut seen).await;
+            if this.update(cx, |this, cx| this.take_answers(cx)).is_err() {
+                break;
+            }
+        }));
+    }
+
+    pub(crate) fn take_answers(&mut self, cx: &mut Context<Self>) {
+        let changed = self.ui.poll();
+        if let Some(text) = self.ui.take_notice() {
+            cx.emit(HostingEvent::Say(text));
+        }
+        self.schedule(cx);
+        if changed {
+            self.sync_repo_choices();
+            if let Some(picker) = self.repo_picker.as_ref().and_then(|p| p.upgrade()) {
+                picker.update(cx, |p, cx| p.refresh(cx));
+            }
+            cx.notify();
+        }
+    }
+
+    pub(crate) fn say(&mut self, text: String, cx: &mut Context<Self>) {
+        cx.emit(HostingEvent::Say(text));
+    }
+
+    /// Sends a pending demand now (a source or a filter changed).
+    pub(crate) fn kick(&mut self, cx: &mut Context<Self>) {
+        self.ui.tick(std::time::Instant::now());
+        self.schedule(cx);
+        cx.notify();
+    }
+
+    /// Sets the timer that wakes the sections when the periodic refresh falls due, or when a request
+    /// has been out long enough for the "Loading..." line.
+    fn schedule(&mut self, cx: &mut Context<Self>) {
+        let now = std::time::Instant::now();
+        let mut wait = self
+            .ui
+            .next_due()
+            .map(|due| due.saturating_duration_since(now));
+        if self.ui.busy() {
+            let spin = crate::hosting::state::LOADING_AFTER;
+            wait = Some(wait.map_or(spin, |w| w.min(spin)));
+        }
+        self._timer = wait.map(|wait| {
+            cx.spawn(async move |this, cx| {
+                cx.background_executor().timer(wait).await;
+                let _ = this.update(cx, |this, cx| {
+                    this.ui.tick(std::time::Instant::now());
+                    this.take_answers(cx);
+                    cx.notify();
+                });
+            })
+        });
+    }
+
+    /// A repository refresh landed: tell the hosting state what the repository looks like now.
+    pub fn on_repo_refresh(
+        &mut self,
+        remotes: &[gitpoulpi_core::domain::Remote],
+        refs: &[gitpoulpi_core::domain::Ref],
+        cx: &mut Context<Self>,
+    ) {
+        self.ui.on_refresh(std::time::Instant::now(), remotes, refs);
+        self.schedule(cx);
+        cx.notify();
+    }
+
+    /// The settings were re-read.
+    pub fn reload(&mut self, cx: &mut Context<Self>) {
+        let ui = crate::prefs::PrefsStore::get(cx).ui();
+        self.hidden = gitpoulpi_app::refs_sections::hidden_from_names(&ui.sidebar_sections_hidden);
+        self.ui.set_interval(interval(cx));
+        cx.notify();
+    }
+
+    // -- what is there ----------------------------------------------------------------------------------
+
+    pub fn ui(&self) -> &HostingUi {
+        &self.ui
+    }
+
+    pub fn ui_mut(&mut self) -> &mut HostingUi {
+        &mut self.ui
+    }
+
+    fn section_shown(&self, list: HostingList) -> bool {
+        let (pulls, issues) = self.ui.view().sections_visible();
+        let shown = match list {
+            HostingList::Pulls => pulls,
+            HostingList::Issues => issues,
+        };
+        let section = match list {
+            HostingList::Pulls => SidebarSection::PullRequests,
+            HostingList::Issues => SidebarSection::Issues,
+        };
+        shown && !self.hidden.contains(&section)
+    }
+
+    /// The sections drawn now, in order.
+    pub fn visible_lists(&self) -> Vec<HostingList> {
+        [HostingList::Pulls, HostingList::Issues]
+            .into_iter()
+            .filter(|l| self.section_shown(*l))
+            .collect()
+    }
+
+    /// The rows of a section as drawn (the issue query row is not offered here).
+    pub fn rows(&self, list: HostingList) -> Vec<HostingRow> {
+        if !self.section_shown(list) {
+            return Vec::new();
+        }
+        self.ui
+            .rows(list)
+            .into_iter()
+            .filter(|r| !matches!(r, HostingRow::IssueQuery))
+            .collect()
+    }
+
+    /// The titles of the open sections with their counts, in order (tests and the window).
+    pub fn section_titles(&self) -> Vec<String> {
+        self.visible_lists()
+            .into_iter()
+            .map(|l| {
+                let v = self.ui.view();
+                format!("{} ({})", v.section_title(l), v.item_count(l))
+            })
+            .collect()
+    }
+
+    /// Labels of a section's item rows (`!53 Title`), for tests and the status line.
+    pub fn item_labels(&self, list: HostingList) -> Vec<String> {
+        self.rows(list)
+            .iter()
+            .filter_map(|r| self.item_text(r))
+            .collect()
+    }
+
+    /// The row whose item text (`!53 Title`) contains `text`, with its list.
+    pub fn find_item(&self, text: &str) -> Option<(HostingList, HostingRow)> {
+        self.visible_lists().into_iter().find_map(|list| {
+            self.rows(list)
+                .into_iter()
+                .find(|r| self.item_text(r).is_some_and(|t| t.contains(text)))
+                .map(|row| (list, row))
+        })
+    }
+
+    /// Types into a list's search box.
+    pub fn set_search(
+        &mut self,
+        list: HostingList,
+        text: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(input) = self.searches.get(&key(list)).cloned() {
+            input.update(cx, |i, cx| i.set_value(text.to_string(), window, cx));
+        }
+        self.ui.set_query(list, text);
+        cx.notify();
+    }
+
+    pub fn cursor(&self) -> Option<&Cursor> {
+        self.cursor.as_ref()
+    }
+
+    pub fn has_focus(&self, window: &Window, cx: &App) -> bool {
+        self.focus.contains_focused(window, cx)
+    }
+
+    /// Where the selected row was drawn (a menu opened by the keyboard appears there).
+    pub fn selected_row_origin(&self) -> Option<Point<Pixels>> {
+        *self.row_origin.borrow()
+    }
+
+    // -- the cursor ------------------------------------------------------------------------------------
+
+    /// Every row of the open sections, in display order.
+    fn order(&self) -> Vec<Cursor> {
+        self.visible_lists()
+            .into_iter()
+            .filter(|l| !self.closed.contains(&key(*l)))
+            .flat_map(|list| {
+                self.rows(list)
+                    .into_iter()
+                    .map(move |row| Cursor { list, row })
+            })
+            .collect()
+    }
+
+    pub fn select(&mut self, list: HostingList, row: HostingRow, cx: &mut Context<Self>) {
+        let at = self.rows(list).iter().position(|r| *r == row);
+        self.cursor = Some(Cursor { list, row });
+        if let Some(at) = at {
+            self.scrolls
+                .entry(key(list))
+                .or_default()
+                .scroll_to_item(at, ScrollStrategy::Nearest);
+        }
+        cx.notify();
+    }
+
+    pub fn move_selection(&mut self, delta: isize, cx: &mut Context<Self>) {
+        let order = self.order();
+        if order.is_empty() {
+            return;
+        }
+        let at = self
+            .cursor
+            .as_ref()
+            .and_then(|c| order.iter().position(|o| o == c));
+        let next = match at {
+            Some(p) => (p as isize + delta).clamp(0, order.len() as isize - 1) as usize,
+            None if delta >= 0 => 0,
+            None => order.len() - 1,
+        };
+        let Cursor { list, row } = order[next].clone();
+        self.select(list, row, cx);
+    }
+
+    fn toggle_section(&mut self, list: HostingList, cx: &mut Context<Self>) {
+        if !self.closed.remove(&key(list)) {
+            self.closed.insert(key(list));
+        }
+        cx.notify();
+    }
+
+    /// Left (`fold`) or Right: folds or unfolds the group the cursor is on (a request group), else
+    /// the section.
+    pub fn set_fold(&mut self, fold: bool, cx: &mut Context<Self>) {
+        match self.cursor.clone() {
+            Some(Cursor {
+                row: HostingRow::Group(group),
+                ..
+            })
+            | Some(Cursor {
+                row: HostingRow::Pull(group, _),
+                ..
+            }) => {
+                if self.ui.is_folded(group) != fold {
+                    self.ui.toggle_group(group);
+                }
+                if fold {
+                    // A folded group takes its rows with it: keep the cursor on its header.
+                    self.cursor = self.cursor.take().map(|c| Cursor {
+                        row: HostingRow::Group(group),
+                        ..c
+                    });
+                }
+                cx.notify();
+            }
+            Some(Cursor { list, .. }) if self.closed.contains(&key(list)) != fold => {
+                self.toggle_section(list, cx)
+            }
+            Some(_) | None => {}
+        }
+    }
+
+    // -- acting on a row ---------------------------------------------------------------------------------
+
+    /// Enter or a click: an item opens its conversation, a group folds, a control opens its chooser.
+    pub fn activate(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(Cursor { list, row }) = self.cursor.clone() else {
+            return;
+        };
+        match row {
+            HostingRow::Group(group) => {
+                self.ui.toggle_group(group);
+                cx.notify();
+            }
+            HostingRow::Pull(_, i) => {
+                let number = self
+                    .ui
+                    .snapshot()
+                    .and_then(|s| s.prs.get(i))
+                    .map(|p| p.number);
+                if let Some(number) = number {
+                    self.run(HostingAct::Conversation { number, pr: true }, cx);
+                }
+            }
+            HostingRow::Issue(i) => {
+                let number = self
+                    .ui
+                    .snapshot()
+                    .and_then(|s| s.issues.get(i))
+                    .map(|p| p.number);
+                if let Some(number) = number {
+                    self.run(HostingAct::Conversation { number, pr: false }, cx);
+                }
+            }
+            HostingRow::Search => {
+                if let Some(input) = self.searches.get(&key(list)) {
+                    let handle = input.read(cx).focus_handle(cx);
+                    handle.focus(window, cx);
+                }
+            }
+            HostingRow::Filter => self.pick_filter(list, window, cx),
+            HostingRow::PullProvider => self.pick_provider(HostingList::Pulls, window, cx),
+            HostingRow::PullRepo => self.pick_repo(HostingList::Pulls, window, cx),
+            HostingRow::IssueProvider => self.pick_provider(HostingList::Issues, window, cx),
+            HostingRow::IssueRepo => self.pick_repo(HostingList::Issues, window, cx),
+            HostingRow::Reconnect => self.open_menu_at_selection(cx),
+            HostingRow::Notice(_) | HostingRow::IssueQuery => {}
+        }
+    }
+
+    /// Runs an act and hands its effect to the window.
+    pub fn run(&mut self, act: HostingAct, cx: &mut Context<Self>) {
+        let effect = self.ui.run(act);
+        self.emit_effect(effect, cx);
+        cx.notify();
+    }
+
+    pub(crate) fn emit_effect(&mut self, effect: Effect, cx: &mut Context<Self>) {
+        match effect {
+            Effect::None => {}
+            Effect::Message(text) => cx.emit(HostingEvent::Say(text)),
+            other => cx.emit(HostingEvent::Effect(other)),
+        }
+    }
+
+    /// `o`: the page of the item the cursor is on, in the browser.
+    pub fn open_row_in_browser(&mut self, cx: &mut Context<Self>) {
+        let url = match self.cursor.as_ref().map(|c| &c.row) {
+            Some(HostingRow::Pull(_, i)) => self
+                .ui
+                .snapshot()
+                .and_then(|s| s.prs.get(*i))
+                .map(|p| p.web_url.clone()),
+            Some(HostingRow::Issue(i)) => self
+                .ui
+                .snapshot()
+                .and_then(|s| s.issues.get(*i))
+                .map(|p| p.web_url.clone()),
+            _ => None,
+        };
+        if let Some(url) = url.filter(|u| !u.is_empty()) {
+            self.run(HostingAct::OpenUrl(url), cx);
+        }
+    }
+
+    /// The menu of the row the cursor is on, if it has one.
+    pub fn selected_menu(&self) -> Option<HostingMenu> {
+        let c = self.cursor.as_ref()?;
+        self.ui.row_menu(c.list, &c.row)
+    }
+
+    fn open_menu_at_selection(&mut self, cx: &mut Context<Self>) {
+        let at = self
+            .selected_row_origin()
+            .unwrap_or_else(|| Point::new(gpui_kit::px(48.0), gpui_kit::px(120.0)));
+        if let Some(menu) = self.selected_menu() {
+            cx.emit(HostingEvent::Menu { menu, at });
+        }
+    }
+
+    /// The menu key: the menu of the selected row.
+    pub fn open_menu(&mut self, cx: &mut Context<Self>) -> bool {
+        match self.selected_menu() {
+            Some(menu) => {
+                let at = self
+                    .selected_row_origin()
+                    .unwrap_or_else(|| Point::new(gpui_kit::px(48.0), gpui_kit::px(120.0)));
+                cx.emit(HostingEvent::Menu { menu, at });
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Puts the keyboard on a list's search box (the palette's Search commands).
+    pub fn focus_search(&mut self, list: HostingList, window: &mut Window, cx: &mut Context<Self>) {
+        self.closed.remove(&key(list));
+        if let Some(input) = self.searches.get(&key(list)) {
+            let handle = input.read(cx).focus_handle(cx);
+            handle.focus(window, cx);
+        }
+        cx.notify();
+    }
+
+    /// Which list the cursor is in (the header's `+` and `n` follow it).
+    pub fn active_list(&self) -> HostingList {
+        self.cursor.as_ref().map_or(HostingList::Pulls, |c| c.list)
+    }
+
+    /// The item the cursor is on: `(number, is a request)`.
+    pub fn selected_item(&self) -> Option<(u64, bool)> {
+        match self.cursor.as_ref().map(|c| &c.row)? {
+            HostingRow::Pull(_, i) => Some((self.ui.snapshot()?.prs.get(*i)?.number, true)),
+            HostingRow::Issue(i) => Some((self.ui.snapshot()?.issues.get(*i)?.number, false)),
+            _ => None,
+        }
+    }
+}
+
+/// A list as a map key (the shared enum has no `Hash`).
+pub(crate) fn key(list: HostingList) -> u8 {
+    match list {
+        HostingList::Pulls => 0,
+        HostingList::Issues => 1,
+    }
+}
+
+fn placeholder(list: HostingList) -> &'static str {
+    use gitpoulpi_i18n::msg::hosting_ui as m;
+    match list {
+        HostingList::Pulls => m::SEARCH_PRS.get(),
+        HostingList::Issues => m::SEARCH_ISSUES.get(),
+    }
+}

@@ -28,6 +28,11 @@ pub(super) const CONTEXT: &str = "GpPicker";
 struct ActivePicker(gpui_kit::WeakEntity<Picker>);
 impl Global for ActivePicker {}
 
+/// The picker that has the keyboard, if one is open (tests drive it).
+pub fn current(cx: &App) -> Option<Entity<Picker>> {
+    cx.try_global::<ActivePicker>().and_then(|a| a.0.upgrade())
+}
+
 /// Moves the selection for a navigation key typed while a picker is open: Up / Down, PageUp /
 /// PageDown, Ctrl+K / Ctrl+J (the terminal UI's spelling). `true` when the key was taken.
 pub fn navigate(key: &str, ctrl: bool, cx: &mut App) -> bool {

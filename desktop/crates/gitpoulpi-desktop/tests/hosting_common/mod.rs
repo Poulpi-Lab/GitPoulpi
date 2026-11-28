@@ -1,0 +1,477 @@
+//! Helpers shared by the hosting window tests: a fake host (a `ClientFactory` that never opens a socket, with
+//! a conversation, comments and creations that are recorded), the fixture repository with a local bare
+//! repository as its remote, the window, and the choosers, menus and forms of the hosting sections.
+#![allow(dead_code, unused_imports)]
+
+use std::sync::{Arc, Mutex};
+
+use async_trait::async_trait;
+use gitpoulpi_config::{Integration, IntegrationKind};
+use gitpoulpi_desktop::app::{self, Overrides, Workspace};
+use gitpoulpi_desktop::commands::picker;
+use gitpoulpi_desktop::hosting::testing;
+use gitpoulpi_hosting::conversation::{
+    Actor, ActorKind, Comment, ConversationCaps, IdentityKind, ItemHeader, ItemKey, ItemKind,
+    Markup, MarkupFlavor, PageCursor, PostingIdentity, TimelineEntry, TimelineOpts, TimelinePage,
+    TokenSource,
+};
+use gitpoulpi_hosting::{
+    CreatedIssue, CreatedPullRequest, Error as HostingError, HostedProject, HostedSshKey,
+    HostingClient, IssueFilter, IssueSummary, NewIssue, NewPullRequest, PrFilter, PullRequestState,
+    PullRequestSummary,
+};
+use gitpoulpi_link::hosting_task::fake::{issue, pr, project};
+use gitpoulpi_link::hosting_task::ClientFactory;
+use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
+use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, Keystroke, TestAppContext};
+
+#[path = "../refs_ops_common/mod.rs"]
+pub mod refs;
+pub use refs::{dialog_open, form, form_error, head, notice, submit, type_into, wait_until};
+
+pub type Log = Arc<Mutex<Vec<String>>>;
+
+pub fn profile() -> Integration {
+    Integration::new(
+        "corp",
+        IntegrationKind::GitlabSelfManaged,
+        "https://gitlab.example.com",
+    )
+}
+
+/// What the fake host knows.
+#[derive(Clone)]
+pub struct Host {
+    pub prs: Vec<PullRequestSummary>,
+    pub issues: Vec<IssueSummary>,
+    pub projects: Vec<HostedProject>,
+    pub newest: Vec<TimelineEntry>,
+    pub older: Vec<TimelineEntry>,
+    /// The host offers a conversation for its items.
+    pub readable: bool,
+    /// Every call the host saw: `prs ...`, `issues ...`, `post ...`, `create_issue ...`.
+    pub seen: Log,
+}
+
+impl Host {
+    pub fn new() -> Self {
+        let mut p1 = pr(1, "topic", PullRequestState::Open);
+        p1.title = "Add the topic".into();
+        Self {
+            prs: vec![p1, pr(2, "other", PullRequestState::Open)],
+            issues: vec![issue(10), issue(11)],
+            projects: vec![project("g/p"), project("g/q")],
+            newest: vec![
+                TimelineEntry::Comment(comment(
+                    "c3",
+                    "kai",
+                    "Newest comment\nsecond line",
+                    Some("d1"),
+                )),
+                TimelineEntry::Comment(comment("c4", "lee", "A comment of somebody else", None)),
+            ],
+            older: vec![TimelineEntry::Comment(comment(
+                "c1",
+                "kai",
+                "An older comment",
+                None,
+            ))],
+            readable: true,
+            seen: Arc::default(),
+        }
+    }
+
+    pub fn calls(&self) -> Vec<String> {
+        self.seen.lock().unwrap().clone()
+    }
+
+    pub fn saw(&self, prefix: &str) -> usize {
+        self.calls()
+            .iter()
+            .filter(|c| c.starts_with(prefix))
+            .count()
+    }
+}
+
+pub fn comment(id: &str, who: &str, text: &str, discussion: Option<&str>) -> Comment {
+    Comment {
+        id: id.into(),
+        author: Actor::new(who, who, ActorKind::User),
+        body: Markup::new(text, MarkupFlavor::Gfm),
+        created_at: "2026-09-29T10:00:00Z".into(),
+        updated_at: None,
+        edited: false,
+        reactions: Vec::new(),
+        in_reply_to: None,
+        discussion_id: discussion.map(str::to_string),
+        internal: false,
+        can_edit: Some(true),
+        can_delete: Some(true),
+        web_url: Some(format!("https://gitlab.example.com/g/p/-/notes/{id}")),
+    }
+}
+
+impl ClientFactory for Host {
+    fn client(
+        &self,
+        integration: &Integration,
+        _: &[Integration],
+    ) -> gitpoulpi_hosting::Result<Box<dyn HostingClient>> {
+        Ok(Box::new(Client {
+            host: self.clone(),
+            integration: integration.clone(),
+        }))
+    }
+}
+
+struct Client {
+    host: Host,
+    integration: Integration,
+}
+
+impl Client {
+    fn note(&self, what: String) {
+        self.host.seen.lock().unwrap().push(what);
+    }
+}
+
+#[async_trait]
+impl HostingClient for Client {
+    fn integration(&self) -> &Integration {
+        &self.integration
+    }
+    async fn list_projects(&self) -> gitpoulpi_hosting::Result<Vec<HostedProject>> {
+        self.note("projects".into());
+        Ok(self.host.projects.clone())
+    }
+    async fn list_ssh_keys(&self) -> gitpoulpi_hosting::Result<Vec<HostedSshKey>> {
+        Ok(Vec::new())
+    }
+    async fn upload_ssh_key(&self, _: &str, _: &str) -> gitpoulpi_hosting::Result<HostedSshKey> {
+        Err(HostingError::Unsupported("upload".into()))
+    }
+    async fn create_pull_request(
+        &self,
+        req: &NewPullRequest,
+    ) -> gitpoulpi_hosting::Result<CreatedPullRequest> {
+        self.note(format!(
+            "create_pr {} {}->{} {:?} draft={}",
+            req.project, req.source_branch, req.target_branch, req.title, req.draft
+        ));
+        Ok(CreatedPullRequest {
+            number: 7,
+            web_url: "https://gitlab.example.com/g/p/-/merge_requests/7".into(),
+            warning: None,
+        })
+    }
+    async fn list_pull_requests(
+        &self,
+        project: &str,
+        filter: &PrFilter,
+    ) -> gitpoulpi_hosting::Result<Vec<PullRequestSummary>> {
+        self.note(format!("prs {project} {:?}", filter.state));
+        Ok(self.host.prs.clone())
+    }
+    async fn pull_request_for_branch(
+        &self,
+        _: &str,
+        _: &str,
+    ) -> gitpoulpi_hosting::Result<Option<PullRequestSummary>> {
+        Ok(None)
+    }
+    async fn list_issues(
+        &self,
+        project: &str,
+        filter: &IssueFilter,
+    ) -> gitpoulpi_hosting::Result<Vec<IssueSummary>> {
+        self.note(format!("issues {project} {:?}", filter.state));
+        Ok(self.host.issues.clone())
+    }
+    async fn create_issue(&self, req: &NewIssue) -> gitpoulpi_hosting::Result<CreatedIssue> {
+        self.note(format!(
+            "create_issue {} {:?} {:?} {:?}",
+            req.project, req.title, req.body, req.labels
+        ));
+        Ok(CreatedIssue {
+            number: 12,
+            web_url: "https://gitlab.example.com/g/p/-/issues/12".into(),
+            reference: "#12".into(),
+        })
+    }
+    fn conversation_caps(&self, kind: ItemKind) -> ConversationCaps {
+        if !self.host.readable {
+            return ConversationCaps::NONE;
+        }
+        ConversationCaps::github(kind)
+    }
+    async fn posting_identity(&self, _: &str) -> gitpoulpi_hosting::Result<PostingIdentity> {
+        Ok(PostingIdentity::new(
+            Some("kai".into()),
+            IdentityKind::PersonalToken,
+            TokenSource::Profile { id: "corp".into() },
+        ))
+    }
+    async fn item_timeline(
+        &self,
+        _: &str,
+        key: &ItemKey,
+        older: Option<&PageCursor>,
+        _: &TimelineOpts,
+    ) -> gitpoulpi_hosting::Result<TimelinePage> {
+        self.note(format!(
+            "timeline {} {}",
+            key.number,
+            older.map_or("newest", |_| "older")
+        ));
+        let header = ItemHeader {
+            key: key.clone(),
+            reference: format!("#{}", key.number),
+            title: "The conversation".into(),
+            state_label: "open".into(),
+            open: true,
+            author: Actor::new("kai", "kai", ActorKind::User),
+            body: Markup::new("The description of the item", MarkupFlavor::Gfm),
+            created_at: "2026-09-28T09:00:00Z".into(),
+            web_url: format!("https://gitlab.example.com/g/p/-/issues/{}", key.number),
+            labels: vec!["bug".into()],
+        };
+        Ok(match older {
+            Some(_) => TimelinePage {
+                header,
+                entries: self.host.older.clone(),
+                older: None,
+                total_hint: None,
+            },
+            None => TimelinePage {
+                header,
+                entries: self.host.newest.clone(),
+                older: Some(PageCursor("c1".into())),
+                total_hint: Some(3),
+            },
+        })
+    }
+    async fn post_item_comment(
+        &self,
+        _: &str,
+        key: &ItemKey,
+        body: &str,
+        internal: bool,
+    ) -> gitpoulpi_hosting::Result<Comment> {
+        self.note(format!("post {} {body:?} internal={internal}", key.number));
+        Ok(comment("new", "kai", body, None))
+    }
+    async fn reply_in_discussion(
+        &self,
+        _: &str,
+        key: &ItemKey,
+        discussion: &str,
+        body: &str,
+    ) -> gitpoulpi_hosting::Result<Comment> {
+        self.note(format!("reply {} {discussion} {body:?}", key.number));
+        Ok(comment("new", "kai", body, Some(discussion)))
+    }
+    async fn edit_item_comment(
+        &self,
+        _: &str,
+        key: &ItemKey,
+        id: &str,
+        body: &str,
+    ) -> gitpoulpi_hosting::Result<Comment> {
+        self.note(format!("edit {} {id} {body:?}", key.number));
+        Ok(comment(id, "kai", body, None))
+    }
+    async fn delete_item_comment(
+        &self,
+        _: &str,
+        key: &ItemKey,
+        id: &str,
+    ) -> gitpoulpi_hosting::Result<()> {
+        self.note(format!("delete {} {id}", key.number));
+        Ok(())
+    }
+}
+
+// -- the fixture and the window ------------------------------------------------------------------------
+
+/// A repository on `topic` (pushed, tracking its remote twin), with a local bare repository as `origin`.
+pub fn repo() -> FixtureRepo {
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("a.txt", "a\n", "add a")
+        .unwrap()
+        .with_origin()
+        .unwrap()
+        .push("HEAD:refs/heads/main")
+        .unwrap()
+        .track("main", "origin")
+        .unwrap()
+        .branch("topic")
+        .unwrap()
+        .commit_file("t.txt", "t\n", "topic work")
+        .unwrap()
+        .push("topic")
+        .unwrap()
+        .checkout("main")
+        .unwrap()
+        .build();
+    repo.git(&["branch", "--set-upstream-to=origin/topic", "topic"]);
+    repo.git(&["checkout", "topic"]);
+    repo
+}
+
+/// Points both lists at `g/p` of the profile `corp`, as a user would have chosen once.
+pub fn link_both(repo: &FixtureRepo) {
+    let path = gitpoulpi_link::repo_state_path::repo_state_path(repo.root());
+    let mut state = gitpoulpi_session::RepoState::default();
+    let source = gitpoulpi_session::IssuesSource {
+        integration: "corp".into(),
+        project: "g/p".into(),
+        filter: None,
+    };
+    state.pulls_source = Some(source.clone());
+    state.issues_source = Some(source);
+    state.save(&path).unwrap();
+}
+
+pub type Opened = (AnyWindowHandle, Entity<Workspace>);
+
+/// Opens the window over `host` and waits until the sections have listed what the host knows.
+pub fn open(cx: &mut TestAppContext, repo: &FixtureRepo, host: &Host, linked: bool) -> Opened {
+    if linked {
+        link_both(repo);
+    }
+    let prefs = tempfile::tempdir().unwrap();
+    let backend = gitpoulpi_desktop::daemon::Backend::start(repo.root()).unwrap();
+    cx.executor().allow_parking();
+    let factory: Arc<dyn ClientFactory> = Arc::new(host.clone());
+    cx.update(|cx| {
+        app::init(
+            cx,
+            Some(gitpoulpi_config::ConfigPaths::for_dir(prefs.path())),
+            &Overrides::default(),
+        )
+        .unwrap();
+        testing::install(factory, Arc::new(|| vec![profile()]), cx);
+    });
+    std::mem::forget(prefs);
+    let opened = cx.update(|cx| app::open_main_window(backend, cx).unwrap());
+    let ws = opened.1.clone();
+    wait_until(cx, "the sections", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            let sections = ws.refs.read(cx).hosting().read(cx).section_titles();
+            if linked {
+                sections.len() == 2 && sections.iter().all(|s| !s.contains("(0)"))
+            } else {
+                sections.len() == 2
+            }
+        })
+    });
+    opened
+}
+
+pub fn run(cx: &mut TestAppContext, window: AnyWindowHandle, id: &'static str) {
+    refs::run(cx, window, id)
+}
+
+pub fn hosting(
+    cx: &mut TestAppContext,
+    ws: &Entity<Workspace>,
+) -> Entity<gitpoulpi_desktop::panels::hosting::HostingSections> {
+    ws.read_with(cx, |ws, cx| ws.refs.read(cx).hosting().clone())
+}
+
+/// Puts the keyboard on the hosting sections.
+pub fn focus_sections(cx: &mut TestAppContext, window: AnyWindowHandle, ws: &Entity<Workspace>) {
+    use gpui_kit::Focusable as _;
+    let h = hosting(cx, ws);
+    cx.update_window(window, |_, w, cx| {
+        let handle = h.read(cx).focus_handle(cx);
+        handle.focus(w, cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+}
+
+/// Moves the sections' cursor onto the item whose text contains `text`.
+pub fn select_item(cx: &mut TestAppContext, ws: &Entity<Workspace>, text: &str) {
+    let h = hosting(cx, ws);
+    let (list, row) = h
+        .read_with(cx, |h, _| h.find_item(text))
+        .unwrap_or_else(|| panic!("{text} is listed"));
+    h.update(cx, |h, cx| h.select(list, row, cx));
+    frames_for(cx);
+}
+
+fn frames_for(cx: &mut TestAppContext) {
+    cx.run_until_parked();
+}
+
+pub fn item_labels(
+    cx: &mut TestAppContext,
+    ws: &Entity<Workspace>,
+    list: gitpoulpi_link::hosting_rows::HostingList,
+) -> Vec<String> {
+    hosting(cx, ws).read_with(cx, |h, _| h.item_labels(list))
+}
+
+/// Chooses the row of the open chooser whose label contains `text`.
+pub fn choose(cx: &mut TestAppContext, window: AnyWindowHandle, text: &str) {
+    let p = cx
+        .update(|cx| picker::current(cx))
+        .expect("a chooser is open");
+    cx.update_window(window, |_, w, cx| {
+        p.update(cx, |p, cx| p.set_query(text, w, cx))
+    })
+    .unwrap();
+    let found = p.read_with(cx, |p, _| p.rows().first().map(|r| r.label.to_string()));
+    assert!(
+        found
+            .as_deref()
+            .is_some_and(|l| l.to_lowercase().contains(&text.to_lowercase())),
+        "{text} is offered, the first row is {found:?}"
+    );
+    cx.update_window(window, |_, w, cx| p.update(cx, |p, cx| p.confirm(w, cx)))
+        .unwrap();
+    cx.run_until_parked();
+}
+
+pub fn chooser_labels(cx: &mut TestAppContext) -> Vec<String> {
+    let p = cx
+        .update(|cx| picker::current(cx))
+        .expect("a chooser is open");
+    p.read_with(cx, |p, _| {
+        p.rows().iter().map(|r| r.label.to_string()).collect()
+    })
+}
+
+/// The open ref menu's labels.
+pub fn menu_labels(cx: &mut TestAppContext, ws: &Entity<Workspace>) -> Vec<String> {
+    let menu = ws
+        .read_with(cx, |ws, _| ws.ref_menu().cloned())
+        .expect("a menu is open");
+    menu.read_with(cx, |m, _| m.labels())
+}
+
+pub fn menu_run(cx: &mut TestAppContext, ws: &Entity<Workspace>, label: &str) {
+    let menu = ws
+        .read_with(cx, |ws, _| ws.ref_menu().cloned())
+        .expect("a menu is open");
+    let at = menu
+        .read_with(cx, |m, _| m.labels().iter().position(|l| l.contains(label)))
+        .unwrap_or_else(|| panic!("{label} in the menu"));
+    menu.update(cx, |m, cx| m.activate(at, cx));
+    cx.run_until_parked();
+}
+
+pub fn key(cx: &mut TestAppContext, window: AnyWindowHandle, keys: &'static str) {
+    for k in keys.split(' ') {
+        cx.update_window(window, |_, w, cx| {
+            w.dispatch_keystroke(Keystroke::parse(k).unwrap(), cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    }
+}

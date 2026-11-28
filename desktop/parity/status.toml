@@ -120,6 +120,10 @@ id = "git_prefix.new_tag"
 status = "done"
 
 [[action]]
+id = "git_prefix.open_linked_pr"
+status = "done"
+
+[[action]]
 id = "git_prefix.pull"
 status = "done"
 
@@ -670,6 +674,154 @@ id = "palette.focus_status_section_unstaged"
 status = "done"
 
 [[action]]
+id = "palette.hosting_checkout_pull_request"
+status = "done"
+
+[[action]]
+id = "palette.hosting_choose_issue_filter"
+status = "done"
+
+[[action]]
+id = "palette.hosting_choose_issue_provider"
+status = "done"
+
+[[action]]
+id = "palette.hosting_choose_issue_repository"
+status = "done"
+
+[[action]]
+id = "palette.hosting_choose_pull_provider"
+status = "done"
+
+[[action]]
+id = "palette.hosting_choose_pull_repository"
+status = "done"
+
+[[action]]
+id = "palette.hosting_choose_pull_request_filter"
+status = "done"
+
+[[action]]
+id = "palette.hosting_copy_linked_pr_url"
+status = "done"
+
+[[action]]
+id = "palette.hosting_create_issue"
+status = "done"
+
+[[action]]
+id = "palette.hosting_create_pull_request"
+status = "done"
+
+[[action]]
+id = "palette.hosting_edit_linked_pr"
+status = "done"
+
+[[action]]
+id = "palette.hosting_open_issue"
+status = "done"
+
+[[action]]
+id = "palette.hosting_open_issue_conversation"
+status = "done"
+
+[[action]]
+id = "palette.hosting_refresh_hosting"
+status = "done"
+
+[[action]]
+id = "palette.hosting_search_issues"
+status = "done"
+
+[[action]]
+id = "palette.hosting_search_pull_requests"
+status = "done"
+
+[[action]]
+id = "palette.hosting_unlink_issue_source"
+status = "done"
+
+[[action]]
+id = "palette.hosting_unlink_profile"
+status = "done"
+
+[[action]]
+id = "palette.hosting_unlink_pull_source"
+status = "done"
+
+[[action]]
+id = "palette.hosting_use_profile"
+status = "done"
+
+[[action]]
+id = "palette.item_back"
+status = "done"
+
+[[action]]
+id = "palette.item_close"
+status = "done"
+
+[[action]]
+id = "palette.item_copy_link"
+status = "done"
+
+[[action]]
+id = "palette.item_copy_text"
+status = "done"
+
+[[action]]
+id = "palette.item_delete"
+status = "done"
+
+[[action]]
+id = "palette.item_edit"
+status = "done"
+
+[[action]]
+id = "palette.item_load_older"
+status = "done"
+
+[[action]]
+id = "palette.item_new_comment"
+status = "done"
+
+[[action]]
+id = "palette.item_next_entry"
+status = "done"
+
+[[action]]
+id = "palette.item_open_browser"
+status = "done"
+
+[[action]]
+id = "palette.item_prev_entry"
+status = "done"
+
+[[action]]
+id = "palette.item_quote"
+status = "done"
+
+[[action]]
+id = "palette.item_refresh"
+status = "done"
+
+[[action]]
+id = "palette.item_reply"
+status = "done"
+
+[[action]]
+id = "palette.item_send"
+status = "done"
+
+[[action]]
+id = "palette.item_toggle_events"
+status = "done"
+
+[[action]]
+id = "palette.item_toggle_internal"
+status = "done"
+
+[[action]]
 id = "palette.jobs_cancel_all"
 status = "done"
 
@@ -1045,6 +1197,18 @@ status = "done"
 
 [[action]]
 id = "refs.expand_all"
+status = "done"
+
+[[action]]
+id = "refs.hosting_edit"
+status = "done"
+
+[[action]]
+id = "refs.hosting_filter"
+status = "done"
+
+[[action]]
+id = "refs.new_pull_request"
 status = "done"
 
 [[action]]

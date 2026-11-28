@@ -14,6 +14,7 @@ use super::Workspace;
 use crate::commands::file_ops::{self, FileOp};
 use crate::commands::ops::StatusOp;
 use crate::commands::staging;
+use crate::commands::view_ops::OpenKind;
 use crate::daemon::repo_ops as rules;
 use crate::ref_target::{FileSide, RefTarget};
 use crate::repo_menu::{self, FileMenuInput};
@@ -159,82 +160,17 @@ impl Workspace {
                 cx.write_to_clipboard(ClipboardItem::new_string(path.clone()));
                 self.say(msg::commit_files::copied_path(&path), cx);
             }
-            FileOp::History => self.show_file_history(path, window, cx),
+            FileOp::History | FileOp::Blame => {
+                let kind = if op == FileOp::History {
+                    OpenKind::History
+                } else {
+                    OpenKind::Blame
+                };
+                match self.target_of(path.into(), side, cx) {
+                    Some(target) => self.open_kind(kind, target, window, cx),
+                    None => self.say(strings::SELECT_FILE, cx),
+                }
+            }
         }
     }
-
-    /// The file's history as a read-only list: a line per commit that changed it, newest first, and a
-    /// button that shows the newest one in the Log.
-    pub(in crate::app) fn show_file_history(
-        &mut self,
-        path: String,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.with_head(window, cx, move |this, head, window, cx| {
-            let page = this.backend.file_history(&path, head, 0, HISTORY_LIMIT);
-            cx.spawn_in(window, async move |this, cx| {
-                let page = page.await;
-                let _ = this.update_in(cx, |this, window, cx| match page {
-                    Ok(p) if !p.entries.is_empty() => this.history_dialog(path, p, window, cx),
-                    Ok(_) => this.say(strings::NO_FILE_HISTORY, cx),
-                    Err(why) => crate::commands::status::set_error(cx, why),
-                });
-            })
-            .detach();
-        });
-    }
-
-    fn history_dialog(
-        &mut self,
-        path: String,
-        page: gitpoulpi_core::domain::FileHistoryPage,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        use crate::dialogs::{self, Choice, Spec};
-        let dates = crate::prefs::PrefsStore::get(cx).dates().clone();
-        let lines: Vec<String> = page
-            .entries
-            .iter()
-            .map(|e| {
-                format!(
-                    "{}  {}  {}  {}",
-                    gitpoulpi_core::domain::short(e.commit),
-                    dates.format_short(e.timestamp),
-                    e.author_name,
-                    e.summary
-                )
-            })
-            .collect();
-        let newest = page.entries.first().map(|e| e.commit);
-        let spec = Spec {
-            title: strings::history_title(&path),
-            lines,
-            choices: vec![
-                Choice::new(msg::history_view::ACTION_SHOW_IN_LOG.get()),
-                Choice::new(strings::CLOSE),
-            ],
-            hint: String::new(),
-            highlight_first: true,
-            yes_no_keys: false,
-        };
-        dialogs::open(
-            window,
-            cx,
-            spec,
-            move |ix, cx| {
-                if let (0, Some(oid)) = (ix, newest) {
-                    crate::app::actions::with_workspace(cx, move |ws, _, cx| {
-                        ws.show_log(cx);
-                        ws.log.update(cx, |l, cx| l.select_oid(oid, cx));
-                    });
-                }
-            },
-            || {},
-        );
-    }
 }
-
-/// How many commits the history list reads.
-const HISTORY_LIMIT: usize = 200;

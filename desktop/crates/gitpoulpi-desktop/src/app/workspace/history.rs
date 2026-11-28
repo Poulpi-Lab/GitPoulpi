@@ -134,7 +134,7 @@ impl Workspace {
 
     fn run_split_cmd(&mut self, cmd: SplitCmd, window: &mut Window, cx: &mut Context<Self>) {
         match self.hist.split.clone() {
-            Some(view) if self.center == Center::History => {
+            Some(view) if self.center == Center::Rewrite => {
                 view.update(cx, |v, cx| v.run(cmd, window, cx))
             }
             _ => self.say(strings::history::NO_SPLIT_OPEN, cx),
@@ -144,10 +144,10 @@ impl Workspace {
     // ---- the centre ------------------------------------------------------------------------------------
 
     fn enter_history(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.center != Center::History {
+        if self.center != Center::Rewrite {
             self.hist.under = Some(self.center);
         }
-        self.center = Center::History;
+        self.center = Center::Rewrite;
         if let Some(view) = &self.hist.split {
             view.read(cx).focus_handle(cx).focus(window, cx);
         }
@@ -166,7 +166,7 @@ impl Workspace {
             self.hist.rewrite = None;
         }
         self.hist.subs.clear();
-        if self.center == Center::History {
+        if self.center == Center::Rewrite {
             self.center = self.hist.under.take().unwrap_or(Center::Log);
             self.log.read(cx).focus_handle(cx).focus(window, cx);
         }
@@ -175,7 +175,7 @@ impl Workspace {
 
     /// Whether a history view is in the centre.
     pub fn history_open(&self) -> bool {
-        self.center == Center::History
+        self.center == Center::Rewrite
     }
 
     /// The split editor, while it is open.
@@ -202,7 +202,7 @@ impl Workspace {
         window: &Window,
         cx: &gpui_kit::App,
     ) -> Option<gitpoulpi_app::keymap::Ctx> {
-        if self.center != Center::History {
+        if self.center != Center::Rewrite {
             return None;
         }
         if let Some(split) = &self.hist.split {
@@ -289,7 +289,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         match self.hist.rewrite.clone() {
-            Some(view) if self.center == Center::History => {
+            Some(view) if self.center == Center::Rewrite => {
                 view.update(cx, |v, cx| v.run(cmd, window, cx))
             }
             _ => self.say(strings::history::NO_REWRITE_OPEN, cx),

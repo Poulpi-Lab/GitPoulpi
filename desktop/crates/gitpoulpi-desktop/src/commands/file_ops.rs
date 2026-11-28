@@ -33,8 +33,9 @@ pub enum FileOp {
     OpenInDefault,
     ShowInFolder,
     CopyPath,
-    /// The file's history (the commits that changed it) as a read-only list. Blame is not here yet.
+    /// The file's History split view, and its Blame (`panels::file_views`).
     History,
+    Blame,
     /// The built-in editor (`panels::editor`): "Edit file", and "Open in editor" when the configured editor
     /// is the built-in one.
     EditFile,
@@ -66,6 +67,7 @@ pub fn for_file_action(action: FileContextAction) -> Option<FileOp> {
         A::TreatExtensionText => FileOp::TreatExtensionText,
         A::StashFile => FileOp::StashFile,
         A::FileHistory => FileOp::History,
+        A::FileBlame => FileOp::Blame,
         A::OpenInEditor => FileOp::OpenInEditor,
         A::OpenInDefault => FileOp::OpenInDefault,
         A::ShowInFolder => FileOp::ShowInFolder,
@@ -277,7 +279,7 @@ mod tests {
         use FileContextAction as A;
         assert_eq!(for_file_action(A::IgnoreFile), Some(FileOp::IgnoreFile));
         assert_eq!(for_file_action(A::FileHistory), Some(FileOp::History));
-        assert_eq!(for_file_action(A::FileBlame), None);
+        assert_eq!(for_file_action(A::FileBlame), Some(FileOp::Blame));
         assert_eq!(for_file_action(A::Stage), None);
         assert_eq!(for_file_action(A::DeleteFile), None);
     }

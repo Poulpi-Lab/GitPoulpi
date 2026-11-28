@@ -33,6 +33,10 @@ pub struct WindowState {
     /// The merge view's facts while it is open, and whether the built-in editor is.
     pub merge: Option<crate::panels::merge::MergeFacts>,
     pub editor_open: bool,
+    /// Which file view (history, file, blame, image) is in the centre (`panels::file_views`).
+    pub files: crate::panels::file_views::FileViewFacts,
+    /// A changed-file row of the selected commit is selected in the right pane.
+    pub commit_file_selected: bool,
     /// The merge, cherry-pick or revert in progress: `(abortable, skippable, is a merge)`.
     pub operation: Option<(bool, bool, bool)>,
     /// What the journal offers for Undo and Redo.
@@ -76,6 +80,8 @@ impl Default for WindowState {
             conflicted_file_selected: false,
             merge: None,
             editor_open: false,
+            files: Default::default(),
+            commit_file_selected: false,
             operation: None,
             stageable_diff: false,
             diff_stages: false,
@@ -124,6 +130,12 @@ impl WindowState {
             item: self.item,
             review: self.review,
             board: self.board,
+            in_file_view: self.files.open,
+            in_history_view: self.files.history,
+            blame_shown: self.files.blame,
+            image_shown: self.files.image,
+            binary_shown: self.files.image,
+            image_diff_shown: self.files.image_diff,
             merge_open: self.merge.is_some(),
             editor_open: self.editor_open,
             merge_card: self.merge.is_some_and(|m| m.card),
@@ -146,7 +158,7 @@ impl WindowState {
                 has_wip: self.has_wip,
                 unstaged_file_selected: self.unstaged_selected,
                 staged_file_selected: self.staged_selected,
-                commit_file_selected: false,
+                commit_file_selected: self.commit_file_selected,
                 has_conflicts: self.has_conflicts,
                 in_stageable_diff: self.stageable_diff,
                 diff_stages: self.diff_stages,

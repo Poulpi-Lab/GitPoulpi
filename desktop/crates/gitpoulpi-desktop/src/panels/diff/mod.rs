@@ -112,6 +112,8 @@ pub struct DiffPane {
     cell_w: Rc<Cell<f32>>,
     content_w: Rc<Cell<f32>>,
     focus: FocusHandle,
+    /// Shown inside the File History: the History has the close control and the file buttons.
+    embedded: bool,
     _task: Option<Task<()>>,
     _subs: Vec<Subscription>,
 }
@@ -143,8 +145,17 @@ impl DiffPane {
             cell_w: Rc::new(Cell::new(7.0)),
             content_w: Rc::default(),
             focus: cx.focus_handle(),
+            embedded: false,
             _task: None,
             _subs: Vec::new(),
+        }
+    }
+
+    /// The pane is the right half of the File History (no close control and no file buttons of its own).
+    pub fn set_embedded(&mut self, embedded: bool, cx: &mut Context<Self>) {
+        if self.embedded != embedded {
+            self.embedded = embedded;
+            cx.notify();
         }
     }
 
@@ -475,10 +486,12 @@ impl Render for DiffPane {
                     .flex_wrap()
                     .border_b_1()
                     .border_color(border)
-                    .child(
-                        btn("back", AssetIcon::ArrowLeft)
-                            .on_click(cx.listener(|_, _, _, cx| cx.emit(DiffPaneEvent::Close))),
-                    )
+                    .when(!self.embedded, |d| {
+                        d.child(
+                            btn("back", AssetIcon::ArrowLeft)
+                                .on_click(cx.listener(|_, _, _, cx| cx.emit(DiffPaneEvent::Close))),
+                        )
+                    })
                     .child(
                         div()
                             .font_weight(FontWeight::SEMIBOLD)
@@ -519,6 +532,30 @@ impl Render for DiffPane {
                         )
                         .on_click(cx.listener(|this, _, _, cx| this.toggle_layout(cx))),
                     )
+                    .when(!self.embedded, |d| {
+                        // The file's other views: the File View, Blame and History (the same commands as
+                        // the palette's, which act on the open diff's file).
+                        let go = |id: &'static str, label: &'static str, command: &'static str| {
+                            toggle(id, label, false).on_click(move |_, window, cx| {
+                                crate::commands::run_id(command, window, cx);
+                            })
+                        };
+                        d.child(go(
+                            "file-view",
+                            msg::file_view::TITLE_CONTENT.get(),
+                            "palette.file_view",
+                        ))
+                        .child(go(
+                            "blame",
+                            msg::file_view::TITLE_BLAME.get(),
+                            "palette.blame",
+                        ))
+                        .child(go(
+                            "history",
+                            msg::file_view::TITLE_HISTORY.get(),
+                            "palette.history",
+                        ))
+                    })
                     .child(
                         toggle("ws", msg::diff_view::B_WS.get(), self.opts.show_whitespace)
                             .on_click(cx.listener(|this, _, _, cx| this.toggle_whitespace(cx))),

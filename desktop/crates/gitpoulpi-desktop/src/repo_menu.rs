@@ -303,7 +303,7 @@ pub fn file_items(input: &FileMenuInput<'_>) -> Vec<Item> {
             A::FileHistory.label(),
             FileOp::History,
         ));
-        rows.push(later("\u{2630}", A::FileBlame.label()));
+        rows.push(file_row("\u{2630}", A::FileBlame.label(), FileOp::Blame));
         rows.push(Item::Separator);
     }
     if on_disk {
@@ -364,7 +364,7 @@ fn conflicted_items() -> Vec<Item> {
         ),
         Item::Separator,
         file_row("\u{29D6}", A::FileHistory.label(), FileOp::History),
-        later("\u{2630}", A::FileBlame.label()),
+        file_row("\u{2630}", A::FileBlame.label(), FileOp::Blame),
         Item::Separator,
         file_row("\u{2398}", A::CopyPath.label(), FileOp::CopyPath),
     ]

@@ -52,6 +52,10 @@ pub(super) struct Drained {
     /// The merge view's answers (`views.rs`), and the conflicted files of the newest refresh.
     merges: Vec<gitpoulpi_link::MergeReply>,
     conflicts: Option<Vec<gitpoulpi_core::domain::ConflictEntry>>,
+    /// The File History, File View, Blame and image reads the link answered (`file_views.rs`).
+    insights: Vec<gitpoulpi_link::FileInsightOutcome>,
+    /// The diffs the link answered for the File History's selection.
+    history_diffs: Vec<gitpoulpi_link::WorkingDiffOutcome>,
 }
 
 /// How many errors and lines an inactive tab keeps: the newest ones, so the memory it holds is bounded
@@ -71,6 +75,8 @@ impl Drained {
             && self.rejected.is_empty()
             && self.undo_confirms.is_empty()
             && self.lfs.is_none()
+            && self.insights.is_empty()
+            && self.history_diffs.is_empty()
     }
 
     /// Folds `newer` into what is held: a part changed when it changed in either, the newest operation
@@ -94,6 +100,12 @@ impl Drained {
         self.autostash.extend(newer.autostash);
         self.rejected.extend(newer.rejected);
         self.undo_confirms.extend(newer.undo_confirms);
+        self.insights.extend(newer.insights);
+        let extra = self.insights.len().saturating_sub(8);
+        self.insights.drain(..extra);
+        self.history_diffs.extend(newer.history_diffs);
+        let extra = self.history_diffs.len().saturating_sub(4);
+        self.history_diffs.drain(..extra);
     }
 }
 
@@ -140,6 +152,8 @@ fn sort(events: Vec<LinkEvent>) -> Drained {
                 }
             }
             LinkEvent::Merge(reply) => d.merges.push(reply),
+            LinkEvent::FileInsight(outcome) => d.insights.push(outcome),
+            LinkEvent::WorkingDiff(outcome) => d.history_diffs.push(outcome),
             LinkEvent::ActionError(text) => d.errors.push(text),
             LinkEvent::PushRejected(notice) => {
                 d.errors.push(rejection_text(&notice.rejection));
@@ -233,6 +247,12 @@ impl Workspace {
         }
         if !drained.rejected.is_empty() || !drained.undo_confirms.is_empty() {
             self.ask_link_questions(drained.rejected, drained.undo_confirms, cx);
+        }
+        if !drained.history_diffs.is_empty() {
+            self.on_history_diffs(std::mem::take(&mut drained.history_diffs), cx);
+        }
+        if !drained.insights.is_empty() {
+            self.on_insight_news(std::mem::take(&mut drained.insights), cx);
         }
         if !drained.merges.is_empty() || drained.conflicts.is_some() {
             let (window, me) = (self.window, cx.weak_entity());

@@ -5,6 +5,7 @@ pub mod activity;
 pub mod board;
 pub mod diff;
 pub mod editor;
+pub mod file_views;
 pub mod home;
 pub mod hosting;
 pub mod item;

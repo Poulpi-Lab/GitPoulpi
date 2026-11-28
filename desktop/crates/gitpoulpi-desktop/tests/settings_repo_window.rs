@@ -10,12 +10,12 @@ use std::path::Path;
 use gitpoulpi_app::settings::repo::{RepoField, RpTarget};
 use gitpoulpi_app::settings::{Control, Page, Target};
 use gitpoulpi_config::{Config, ConfigPaths};
+use gitpoulpi_core::domain::Direction;
 use gitpoulpi_desktop::app::{self, Overrides, Workspace};
 use gitpoulpi_desktop::commands;
 use gitpoulpi_desktop::daemon::Backend;
 use gitpoulpi_desktop::settings::edit::Edit;
 use gitpoulpi_desktop::settings::{self, SettingsView, Vis};
-use gitpoulpi_core::domain::Direction;
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepoBuilder};
 use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, TestAppContext};
 
@@ -60,7 +60,8 @@ fn settle(cx: &mut TestAppContext, turns: usize) {
     for _ in 0..turns {
         std::thread::sleep(std::time::Duration::from_millis(60));
         // Timers of the test executor only move when told to.
-        cx.executor().advance_clock(std::time::Duration::from_millis(200));
+        cx.executor()
+            .advance_clock(std::time::Duration::from_millis(200));
         cx.run_until_parked();
     }
 }
@@ -117,7 +118,9 @@ fn the_repository_pages_write_where_the_model_says(cx: &mut TestAppContext) {
     let key = key_where(cx, window, |t, _| {
         matches!(t, Target::Repo(RepoField::PushAfterCommit))
     });
-    on_view(cx, window, |v, w, cx| v.edit(&key, Edit::Toggle(true), w, cx));
+    on_view(cx, window, |v, w, cx| {
+        v.edit(&key, Edit::Toggle(true), w, cx)
+    });
     assert!(on_view(cx, window, |v, _, _| v.message().is_none()));
     assert!(
         read(&state_path).contains("push_after_commit = true"),
@@ -133,24 +136,38 @@ fn the_repository_pages_write_where_the_model_says(cx: &mut TestAppContext) {
     assert_eq!(shown, Some(Some(true)));
 
     // ---- Git & encoding: the encoding is the repository's; autocrlf is git's, through the daemon.
-    on_view(cx, window, |v, w, cx| v.set_page(Page::GitAndEncoding, w, cx));
-    let enc = key_where(cx, window, |t, _| matches!(t, Target::Repo(RepoField::Encoding)));
+    on_view(cx, window, |v, w, cx| {
+        v.set_page(Page::GitAndEncoding, w, cx)
+    });
+    let enc = key_where(cx, window, |t, _| {
+        matches!(t, Target::Repo(RepoField::Encoding))
+    });
     on_view(cx, window, |v, w, cx| v.edit(&enc, Edit::Index(2), w, cx));
     assert!(
         read(&state_path).contains("encoding = \"windows-1252\""),
         "{}",
         read(&state_path)
     );
-    let crlf = key_where(cx, window, |t, _| matches!(t, Target::Repo(RepoField::AutoCrlf)));
+    let crlf = key_where(cx, window, |t, _| {
+        matches!(t, Target::Repo(RepoField::AutoCrlf))
+    });
     let git_value = || {
         repo.try_git(&["config", "--local", "core.autocrlf"])
             .map(|v| v.trim().to_string())
     };
     let before = git_value();
-    assert_ne!(before.as_deref(), Some("true"), "the fixture does not set it to true");
+    assert_ne!(
+        before.as_deref(),
+        Some("true"),
+        "the fixture does not set it to true"
+    );
     on_view(cx, window, |v, w, cx| v.edit(&crlf, Edit::Index(1), w, cx));
     settle(cx, 10);
-    assert_eq!(git_value().as_deref(), Some("true"), "the daemon wrote core.autocrlf");
+    assert_eq!(
+        git_value().as_deref(),
+        Some("true"),
+        "the daemon wrote core.autocrlf"
+    );
     // One undo entry takes it back.
     for _ in 0..40 {
         if ws.read_with(cx, |ws, _| ws.backend().can_undo_redo(Direction::Undo)) {
@@ -164,18 +181,24 @@ fn the_repository_pages_write_where_the_model_says(cx: &mut TestAppContext) {
     assert_eq!(git_value(), before, "Undo restores core.autocrlf");
 
     // ---- Commit template: typed fields are saved to the file the page names.
-    on_view(cx, window, |v, w, cx| v.set_page(Page::CommitTemplate, w, cx));
+    on_view(cx, window, |v, w, cx| {
+        v.set_page(Page::CommitTemplate, w, cx)
+    });
     let summary = key_where(cx, window, |t, _| {
         matches!(t, Target::RepoPage(RpTarget::TemplateSummary))
     });
     on_view(cx, window, |v, w, cx| v.type_in(&summary, "feat: ", w, cx));
     let save = key_where(cx, window, is_buttons);
     on_view(cx, window, |v, w, cx| v.press_key(&save, 0, w, cx));
-    let template = on_view(cx, window, |v, _, _| v.repo().unwrap().template.path.clone());
+    let template = on_view(cx, window, |v, _, _| {
+        v.repo().unwrap().template.path.clone()
+    });
     assert!(read(&template).starts_with("feat:"), "{template:?}");
 
     // ---- Sparse checkout: a typed list is applied by the daemon.
-    on_view(cx, window, |v, w, cx| v.set_page(Page::SparseCheckout, w, cx));
+    on_view(cx, window, |v, w, cx| {
+        v.set_page(Page::SparseCheckout, w, cx)
+    });
     let dirs = key_where(cx, window, |t, _| {
         matches!(t, Target::RepoPage(RpTarget::SparsePaths))
     });
@@ -194,7 +217,9 @@ fn the_repository_pages_write_where_the_model_says(cx: &mut TestAppContext) {
     assert_eq!(on, Some(true), "the page read the state again");
 
     // ---- Conflict prevention: a named list is the global config's, the choice is the repository's.
-    on_view(cx, window, |v, w, cx| v.set_page(Page::ConflictGlobal, w, cx));
+    on_view(cx, window, |v, w, cx| {
+        v.set_page(Page::ConflictGlobal, w, cx)
+    });
     let new_list = key_where(cx, window, |t, _| {
         matches!(t, Target::RepoPage(RpTarget::ConflictListNew))
     });
@@ -211,7 +236,9 @@ fn the_repository_pages_write_where_the_model_says(cx: &mut TestAppContext) {
         matches!(t, Target::RepoPage(RpTarget::BaseSource))
     });
     // Default, "core", Own list: pick the named list.
-    on_view(cx, window, |v, w, cx| v.edit(&source, Edit::Index(1), w, cx));
+    on_view(cx, window, |v, w, cx| {
+        v.edit(&source, Edit::Index(1), w, cx)
+    });
     assert!(
         read(&state_path).contains("conflict_base_list = \"core\""),
         "{}",

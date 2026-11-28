@@ -89,6 +89,8 @@ pub struct Picker {
     rows: Rc<Vec<PickRow>>,
     selected: usize,
     scroll: UniformListScrollHandle,
+    /// This is the command palette (its rows are catalogue commands).
+    palette: bool,
     _subs: Vec<Subscription>,
 }
 
@@ -123,6 +125,7 @@ impl Picker {
             rows: Rc::new(Vec::new()),
             selected: 0,
             scroll: UniformListScrollHandle::new(),
+            palette: false,
             _subs: subs,
         };
         this.refresh(cx);
@@ -143,6 +146,21 @@ impl Picker {
         self.input
             .update(cx, |i, cx| i.set_value(text.to_string(), window, cx));
         self.refresh(cx);
+    }
+
+    /// Marks this picker as the command palette.
+    pub fn mark_palette(&mut self) {
+        self.palette = true;
+    }
+
+    /// Whether this is the command palette.
+    pub fn is_palette(&self) -> bool {
+        self.palette
+    }
+
+    /// The label of the highlighted row.
+    pub fn selected_label(&self) -> Option<SharedString> {
+        self.rows.get(self.selected).map(|r| r.label.clone())
     }
 
     pub fn rows(&self) -> &[PickRow] {

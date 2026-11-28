@@ -3,11 +3,11 @@
 //! `Settings: ...` rows of the command palette.
 
 use gitpoulpi_app::keymap::Action;
-use gitpoulpi_app::palette::vocab::flow::FlowCmd;
 use gitpoulpi_app::palette::vocab::hosting_command::HostingCommand;
 use gitpoulpi_app::palette::{PaletteCommand, SettingOp};
 use gitpoulpi_app::settings::{palette_rows, Page};
 use gitpoulpi_i18n::msg;
+use gpui_kit::component::WindowExt as _;
 use gpui_kit::{App, Window};
 
 use super::status;
@@ -37,8 +37,8 @@ pub enum SettingsOp {
     ManageProfile,
     /// `Settings: Radar Options of a Profile`: the Radar block of the first connected code host.
     RadarOptions,
-    /// `Flow: Workflow Settings`: the Workflow page of the repository.
-    FlowSettings,
+    /// Alt+K in the palette: the shortcut of the highlighted command.
+    ConfigureShortcut,
 }
 
 /// The ids of the generated families this module implements (the parity table counts them).
@@ -51,6 +51,7 @@ pub fn for_action(action: Action) -> Option<SettingsOp> {
         Action::PreferencesSearch => SettingsOp::Search,
         Action::PreferencesPrevTab => SettingsOp::StepPage(-1),
         Action::PreferencesNextTab => SettingsOp::StepPage(1),
+        Action::PaletteConfigureShortcut => SettingsOp::ConfigureShortcut,
         Action::IntegrationsAdd => SettingsOp::Integration(IntOp::Add),
         Action::IntegrationsEdit => SettingsOp::Integration(IntOp::Edit),
         Action::IntegrationsOpenToken => SettingsOp::Integration(IntOp::OpenToken),
@@ -72,12 +73,13 @@ pub fn for_palette(command: PaletteCommand) -> Option<SettingsOp> {
         PaletteCommand::Keybindings => SettingsOp::Page(Page::Keybindings),
         PaletteCommand::KeybindingsResetAll => SettingsOp::ResetKeybindings,
         PaletteCommand::Setting(op) => SettingsOp::Setting(op),
-        PaletteCommand::Hosting(HostingCommand::IntegrationsPreferences) => SettingsOp::ManageProfile,
+        PaletteCommand::Hosting(HostingCommand::IntegrationsPreferences) => {
+            SettingsOp::ManageProfile
+        }
         PaletteCommand::Hosting(HostingCommand::ConnectIntegration) => {
             SettingsOp::Integration(IntOp::Add)
         }
         PaletteCommand::Hosting(HostingCommand::RadarOptions) => SettingsOp::RadarOptions,
-        PaletteCommand::Flow(FlowCmd::Settings) => SettingsOp::FlowSettings,
         PaletteCommand::ConflictLists => SettingsOp::Page(Page::ConflictGlobal),
         PaletteCommand::ConflictRepoPage => SettingsOp::Page(Page::ConflictPrevention),
         _ => return None,
@@ -115,15 +117,32 @@ pub fn run(op: SettingsOp, window: &mut Window, cx: &mut App) {
         SettingsOp::RadarOptions => {
             settings::open_integrations(None, true, window, cx);
         }
-        SettingsOp::FlowSettings => {
-            settings::open(Some(Page::Workflow), window, cx);
-        }
+        SettingsOp::ConfigureShortcut => configure_shortcut(window, cx),
         SettingsOp::List(cmd) => {
             if let Some(view) = settings::current(cx) {
                 view.update(cx, |v, cx| v.list_or_binding(cmd, window, cx));
             }
         }
     }
+}
+
+/// The shortcut form of the command highlighted in the palette; a command with no key of its own says so.
+fn configure_shortcut(window: &mut Window, cx: &mut App) {
+    let label = super::picker::current(cx)
+        .filter(|p| p.read(cx).is_palette())
+        .and_then(|p| p.read(cx).selected_label());
+    let action = label.and_then(|l| super::palette::bind_action_of(&l));
+    let Some(action) = action else {
+        return status::set(cx, msg::palette::NO_OWN_SHORTCUT.get());
+    };
+    // The palette closes, then Settings opens on the shortcut with its form.
+    window.close_dialog(cx);
+    let view = settings::open(None, window, cx);
+    window.defer(cx, move |window, cx| {
+        view.update(cx, |v, cx| {
+            settings::keys_page::show_for(v, action, window, cx);
+        });
+    });
 }
 
 /// A `Settings: ...` row: a switch flips and a choice is picked without opening the screen; a number, a

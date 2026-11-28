@@ -59,7 +59,10 @@ pub fn own_key(row: &Row) -> String {
         (Target::Global(key), _) => super::edit::stored_key(key),
         (target, Control::Buttons(buttons)) => format!(
             "@{target:?}:{}",
-            buttons.first().map(|b| b.label.as_str()).unwrap_or_default()
+            buttons
+                .first()
+                .map(|b| b.label.as_str())
+                .unwrap_or_default()
         ),
         (target, _) => format!("@{target:?}"),
     }
@@ -142,10 +145,17 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
         let repo_page = repo_rows.is_some();
         items.extend(repo_rows.into_iter().flatten().map(own_item));
         if page == Page::ConflictGlobal {
-            items.extend(shared::repo::conflict_global_rows(common).into_iter().map(own_item));
+            items.extend(
+                shared::repo::conflict_global_rows(common)
+                    .into_iter()
+                    .map(own_item),
+            );
         }
         if page == Page::Integrations {
-            items.extend(super::integrations::rows::items(common, &extras.integrations));
+            items.extend(super::integrations::rows::items(
+                common,
+                &extras.integrations,
+            ));
         }
         let mut list = None;
         if let Some(kind) = ListKind::of(page) {
@@ -159,7 +169,11 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
             items.extend(built.detail.into_iter().map(own_item));
             list = Some((built.pane, at));
         }
-        if items.iter().any(Item::selectable) || page == Page::Keybindings || list.is_some() || repo_page {
+        if items.iter().any(Item::selectable)
+            || page == Page::Keybindings
+            || list.is_some()
+            || repo_page
+        {
             out.push(PageModel { page, items, list });
         }
     }

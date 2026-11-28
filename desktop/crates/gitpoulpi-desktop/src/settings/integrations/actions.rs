@@ -185,9 +185,8 @@ fn plan_of(
     let url = form.url().unwrap_or_default();
     let local = kind.capabilities().local_folder;
     // An absolute folder must exist; a relative one is read against each repository.
-    let folder_missing = local
-        && std::path::Path::new(&url).is_absolute()
-        && !std::path::Path::new(&url).is_dir();
+    let folder_missing =
+        local && std::path::Path::new(&url).is_absolute() && !std::path::Path::new(&url).is_dir();
     // A changed address is only accepted together with a token typed for it.
     let address_moved = editing.is_some_and(|e| {
         !local
@@ -210,7 +209,11 @@ fn plan_of(
         allow_plain_http: layout.plain.is_some_and(|i| values.check(i))
             && gitpoulpi_hosting::trust::origin::is_plain_http_remote(&plan.integration.url),
         strict: layout.strict.is_some_and(|i| values.check(i))
-            && plan.integration.url.to_ascii_lowercase().starts_with("https://"),
+            && plan
+                .integration
+                .url
+                .to_ascii_lowercase()
+                .starts_with("https://"),
     };
     Ok((plan, trust))
 }
@@ -265,7 +268,13 @@ impl SettingsView {
     }
 
     /// Puts the keyboard on the profile `id` (its line, or its Radar block when `radar`).
-    pub fn focus_profile(&mut self, id: &str, radar: bool, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn focus_profile(
+        &mut self,
+        id: &str,
+        radar: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.extras.integrations.focus = Some(id.to_string());
         self.rebuild(cx);
         let key = if radar {
@@ -406,7 +415,9 @@ impl SettingsView {
                 ) else {
                     return;
                 };
-                let _ = me.update(cx, |v, cx| v.start_check(plan.integration, plan.typed, trust, cx));
+                let _ = me.update(cx, |v, cx| {
+                    v.start_check(plan.integration, plan.typed, trust, cx)
+                });
             },
         );
     }
@@ -490,7 +501,9 @@ impl SettingsView {
         if check.missing_scopes.is_empty() {
             facts.warnings.remove(&id);
         } else {
-            facts.warnings.insert(id.clone(), check.missing_scopes.clone());
+            facts
+                .warnings
+                .insert(id.clone(), check.missing_scopes.clone());
         }
         facts.focus = Some(id);
         let said = if local {
@@ -512,7 +525,7 @@ impl SettingsView {
         cx: &mut Context<Self>,
     ) -> Result<(), String> {
         PrefsStore::write_config_file(cx, |path| set_list_in_file(path, "integrations", list))
-            .map_err(|e| msg::config_write_failed(e))
+            .map_err(msg::config_write_failed)
     }
 
     /// Drops the trust record and the caches filled from `integration`.
@@ -548,7 +561,12 @@ impl SettingsView {
         self.say(Notice::info(msg::disconnected(&profile.id)), cx);
     }
 
-    fn ask_remove_profile(&mut self, profile: Integration, window: &mut Window, cx: &mut Context<Self>) {
+    fn ask_remove_profile(
+        &mut self,
+        profile: Integration,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let spec = Spec {
             title: list_editor::REMOVE_TITLE.get().to_string(),
             lines: vec![
@@ -559,7 +577,9 @@ impl SettingsView {
                 Choice::new(msg::KEEP.get()),
                 Choice::destructive(msg::REMOVE.get()),
             ],
-            hint: gitpoulpi_i18n::msg::diff_actions::CONFIRM_HINT.get().to_string(),
+            hint: gitpoulpi_i18n::msg::diff_actions::CONFIRM_HINT
+                .get()
+                .to_string(),
             highlight_first: false,
             yes_no_keys: false,
         };
@@ -583,8 +603,7 @@ impl SettingsView {
         let Some(at) = list.iter().position(|i| i.id == profile.id) else {
             return;
         };
-        let Some(shared::Removal { removed, token }) = shared::remove_profile(&mut list, at)
-        else {
+        let Some(shared::Removal { removed, token }) = shared::remove_profile(&mut list, at) else {
             return;
         };
         if let Err(why) = self.write_integrations(&list, cx) {
@@ -643,9 +662,12 @@ impl SettingsView {
             ("assigned_issues", Edit::Toggle(on)) => radar.assigned_issues = *on,
             ("namespaces_regex", Edit::Toggle(on)) => {
                 if *on {
-                    let names = gitpoulpi_config::parse_namespace_text(&radar.namespaces.join("\n"), true);
+                    let names =
+                        gitpoulpi_config::parse_namespace_text(&radar.namespaces.join("\n"), true);
                     if let Some(why) = gitpoulpi_hosting::account::first_regex_error(&names) {
-                        return Some(Err(gitpoulpi_i18n::msg::radar_settings::regex_invalid(&why)));
+                        return Some(Err(gitpoulpi_i18n::msg::radar_settings::regex_invalid(
+                            &why,
+                        )));
                     }
                 }
                 radar.namespaces_regex = *on
@@ -654,7 +676,9 @@ impl SettingsView {
                 let names = gitpoulpi_config::parse_namespace_text(text, radar.namespaces_regex);
                 if radar.namespaces_regex {
                     if let Some(why) = gitpoulpi_hosting::account::first_regex_error(&names) {
-                        return Some(Err(gitpoulpi_i18n::msg::radar_settings::regex_invalid(&why)));
+                        return Some(Err(gitpoulpi_i18n::msg::radar_settings::regex_invalid(
+                            &why,
+                        )));
                     }
                 }
                 radar.namespaces = names;

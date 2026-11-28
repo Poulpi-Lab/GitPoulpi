@@ -138,7 +138,9 @@ fn connect_check_disconnect_and_remove_keep_the_token_in_the_store(cx: &mut Test
     on_view(cx, window, |v, w, cx| {
         v.open_form(IntegrationKind::GitlabSelfManaged, None, w, cx)
     });
-    let form = cx.update(|cx| form_dialog::current(cx)).expect("the form is open");
+    let form = cx
+        .update(|cx| form_dialog::current(cx))
+        .expect("the form is open");
     cx.update_window(window, |_, w, cx| {
         form.update(cx, |f, cx| {
             f.set_text(0, "gitlab.example.com", w, cx);
@@ -194,8 +196,14 @@ fn connect_check_disconnect_and_remove_keep_the_token_in_the_store(cx: &mut Test
 
     // ---- The Radar options of the connected profile are saved into the profile.
     let radar_key = format!("@radar:{}:review_requests", profile.id);
-    on_view(cx, window, |v, w, cx| v.edit(&radar_key, Edit::Toggle(true), w, cx));
-    assert!(config(&paths).integrations[0].radar_options().review_requests);
+    on_view(cx, window, |v, w, cx| {
+        v.edit(&radar_key, Edit::Toggle(true), w, cx)
+    });
+    assert!(
+        config(&paths).integrations[0]
+            .radar_options()
+            .review_requests
+    );
     assert!(!read(&paths.config_file()).contains(SECRET));
 
     // ---- Disconnect forgets the token and keeps the profile.
@@ -222,10 +230,14 @@ fn connect_check_disconnect_and_remove_keep_the_token_in_the_store(cx: &mut Test
         v.focus_profile(&profile.id, false, w, cx);
         v.integration_op(IntOp::Remove, w, cx);
     });
-    assert!(cx.update_window(window, |_, w, cx| w.has_active_dialog(cx)).unwrap());
+    assert!(cx
+        .update_window(window, |_, w, cx| w.has_active_dialog(cx))
+        .unwrap());
     press(cx, window, "1");
     assert_eq!(config(&paths).integrations.len(), 1, "Keep leaves it");
-    on_view(cx, window, |v, w, cx| v.integration_op(IntOp::Remove, w, cx));
+    on_view(cx, window, |v, w, cx| {
+        v.integration_op(IntOp::Remove, w, cx)
+    });
     press(cx, window, "2");
     assert!(config(&paths).integrations.is_empty(), "Remove deletes it");
 

@@ -82,7 +82,18 @@ pub fn open_with_state(
     cx: &mut App,
 ) -> gpui_kit::Entity<picker::Picker> {
     let provider: Provider = Rc::new(move |query, _| rows(query, state.palette_context()));
-    picker::open(window, cx, palette_texts(), provider)
+    let picker = picker::open(window, cx, palette_texts(), provider);
+    picker.update(cx, |p, _| p.mark_palette());
+    picker
+}
+
+/// The key action the palette row labelled `label` is bound through (what Alt+K sets the shortcut of):
+/// its own key action, or the slot a user binding of the command lives in.
+pub fn bind_action_of(label: &str) -> Option<keymap::Action> {
+    gitpoulpi_app::palette::PALETTE_COMMANDS
+        .iter()
+        .find(|e| e.display_label() == label)
+        .and_then(gitpoulpi_app::palette::bind_action)
 }
 
 /// Rows filtered and ranked by `query` over their labels.

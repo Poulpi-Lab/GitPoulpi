@@ -31,7 +31,9 @@ fn on_view<R>(
     window: AnyWindowHandle,
     f: impl FnOnce(&mut SettingsView, &mut gpui_kit::Window, &mut gpui_kit::Context<SettingsView>) -> R,
 ) -> R {
-    let v = cx.update(|cx| settings::current(cx)).expect("Settings is open");
+    let v = cx
+        .update(|cx| settings::current(cx))
+        .expect("Settings is open");
     let out = cx
         .update_window(window, |_, w, cx| v.update(cx, |v, cx| f(v, w, cx)))
         .unwrap();
@@ -84,7 +86,9 @@ fn open(cx: &mut TestAppContext, window: AnyWindowHandle, page: Page) {
 fn the_list_pages_edit_and_write_their_arrays(cx: &mut TestAppContext) {
     let (window, paths, _dir, _repo) = setup(cx);
     open(cx, window, Page::Profiles);
-    assert!(on_view(cx, window, |v, _, _| v.pages().contains(&Page::Profiles)));
+    assert!(on_view(cx, window, |v, _, _| v
+        .pages()
+        .contains(&Page::Profiles)));
     assert_eq!(on_view(cx, window, |v, _, _| v.page()), Page::Profiles);
 
     // ---- Add makes a profile, selected, and writes `[[profiles]]`.
@@ -92,7 +96,10 @@ fn the_list_pages_edit_and_write_their_arrays(cx: &mut TestAppContext) {
     on_view(cx, window, |v, w, cx| v.list_command(ListCmd::Add, w, cx));
     let c = config(&paths);
     assert_eq!(c.profiles.len(), 2);
-    assert_eq!(on_view(cx, window, |v, _, _| v.list_pane().unwrap().selected), 1);
+    assert_eq!(
+        on_view(cx, window, |v, _, _| v.list_pane().unwrap().selected),
+        1
+    );
 
     // ---- A typed row writes into the selected profile only.
     let key = on_view(cx, window, |v, _, _| {
@@ -105,13 +112,17 @@ fn the_list_pages_edit_and_write_their_arrays(cx: &mut TestAppContext) {
             .find(|k| k.contains("Profile(1, AuthorEmail)"))
     })
     .expect("the email row of the second profile");
-    on_view(cx, window, |v, w, cx| v.type_in(&key, " me@example.com ", w, cx));
+    on_view(cx, window, |v, w, cx| {
+        v.type_in(&key, " me@example.com ", w, cx)
+    });
     let c = config(&paths);
     assert_eq!(c.profiles[1].author_email, "me@example.com");
     assert_eq!(c.profiles[0].author_email, "");
 
     // ---- Duplicate, then reorder with the keys (Alt+Up moves the selected item up).
-    on_view(cx, window, |v, w, cx| v.list_command(ListCmd::Duplicate, w, cx));
+    on_view(cx, window, |v, w, cx| {
+        v.list_command(ListCmd::Duplicate, w, cx)
+    });
     assert_eq!(config(&paths).profiles.len(), 3);
     let order = |paths: &ConfigPaths| {
         config(paths)
@@ -124,23 +135,40 @@ fn the_list_pages_edit_and_write_their_arrays(cx: &mut TestAppContext) {
     on_view(cx, window, |v, _, cx| v.focus_list_line(cx));
     press(cx, window, "alt-up");
     let after = order(&paths);
-    assert_eq!(after[1], before[2], "the duplicate moved up: {before:?} {after:?}");
+    assert_eq!(
+        after[1], before[2],
+        "the duplicate moved up: {before:?} {after:?}"
+    );
     assert_eq!(after[2], before[1]);
-    assert_eq!(on_view(cx, window, |v, _, _| v.list_pane().unwrap().selected), 1);
+    assert_eq!(
+        on_view(cx, window, |v, _, _| v.list_pane().unwrap().selected),
+        1
+    );
 
     // ---- Remove asks first for an item that was edited; Cancel keeps it.
-    on_view(cx, window, |v, w, cx| v.list_command(ListCmd::Remove, w, cx));
-    assert!(cx.update_window(window, |_, w, cx| w.has_active_dialog(cx)).unwrap());
+    on_view(cx, window, |v, w, cx| {
+        v.list_command(ListCmd::Remove, w, cx)
+    });
+    assert!(cx
+        .update_window(window, |_, w, cx| w.has_active_dialog(cx))
+        .unwrap());
     press(cx, window, "1");
     assert_eq!(config(&paths).profiles.len(), 3, "Cancel keeps it");
-    on_view(cx, window, |v, w, cx| v.list_command(ListCmd::Remove, w, cx));
+    on_view(cx, window, |v, w, cx| {
+        v.list_command(ListCmd::Remove, w, cx)
+    });
     press(cx, window, "2");
     assert_eq!(config(&paths).profiles.len(), 2, "the answer removes it");
 
     // ---- The active profile choice writes the id, not the label.
     let active_key = "general.active_profile".to_string();
     on_view(cx, window, |v, w, cx| {
-        v.edit(&active_key, gitpoulpi_desktop::settings::edit::Edit::Index(2), w, cx)
+        v.edit(
+            &active_key,
+            gitpoulpi_desktop::settings::edit::Edit::Index(2),
+            w,
+            cx,
+        )
     });
     assert_eq!(
         config(&paths).general.active_profile,
@@ -151,9 +179,11 @@ fn the_list_pages_edit_and_write_their_arrays(cx: &mut TestAppContext) {
     // ---- Open in: Add a custom entry, rename it, reorder it; the array lands in config.toml.
     open(cx, window, Page::OpenIn);
     // The Add menu ends with "Custom": an index past the presets adds a blank entry.
-    let menu_len = on_view(cx, window, |v, _, _| match &v.list_pane().unwrap().spec.add {
-        gitpoulpi_app::settings::lists::AddKind::Menu(m) => m.len(),
-        _ => 0,
+    let menu_len = on_view(cx, window, |v, _, _| {
+        match &v.list_pane().unwrap().spec.add {
+            gitpoulpi_app::settings::lists::AddKind::Menu(m) => m.len(),
+            _ => 0,
+        }
     });
     assert!(menu_len >= 1);
     on_view(cx, window, |v, w, cx| {
@@ -161,7 +191,10 @@ fn the_list_pages_edit_and_write_their_arrays(cx: &mut TestAppContext) {
     });
     let list = config(&paths).ui.open_in.expect("the array is written");
     let n = list.len();
-    assert!(list.last().unwrap().command.is_empty(), "a custom entry is blank");
+    assert!(
+        list.last().unwrap().command.is_empty(),
+        "a custom entry is blank"
+    );
     let label_key = on_view(cx, window, |v, _, _| {
         v.visible()
             .iter()
@@ -173,7 +206,10 @@ fn the_list_pages_edit_and_write_their_arrays(cx: &mut TestAppContext) {
     })
     .expect("the label row");
     on_view(cx, window, |v, w, cx| v.type_in(&label_key, "Mine", w, cx));
-    assert_eq!(config(&paths).ui.open_in.unwrap().last().unwrap().label, "Mine");
+    assert_eq!(
+        config(&paths).ui.open_in.unwrap().last().unwrap().label,
+        "Mine"
+    );
     // A label already taken is refused with the reason and nothing is written.
     let first = config(&paths).ui.open_in.unwrap()[0].label.clone();
     let before = read(&paths.config_file());
@@ -188,9 +224,11 @@ fn the_list_pages_edit_and_write_their_arrays(cx: &mut TestAppContext) {
     open(cx, window, Page::Images);
     assert!(on_view(cx, window, |v, _, _| v.list_pane().is_some()));
     on_view(cx, window, |v, w, cx| v.list_command(ListCmd::Add, w, cx));
-    let images_menu = on_view(cx, window, |v, _, _| match &v.list_pane().unwrap().spec.add {
-        gitpoulpi_app::settings::lists::AddKind::Menu(m) => m.len(),
-        _ => 0,
+    let images_menu = on_view(cx, window, |v, _, _| {
+        match &v.list_pane().unwrap().spec.add {
+            gitpoulpi_app::settings::lists::AddKind::Menu(m) => m.len(),
+            _ => 0,
+        }
     });
     assert!(images_menu >= 1);
     assert!(!paths.tui_file().exists());

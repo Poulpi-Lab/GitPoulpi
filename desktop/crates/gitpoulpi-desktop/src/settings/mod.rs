@@ -45,7 +45,11 @@ pub fn open_integrations(
     window: &mut gpui_kit::Window,
     cx: &mut gpui_kit::App,
 ) -> gpui_kit::Entity<SettingsView> {
-    let view = open(Some(gitpoulpi_app::settings::Page::Integrations), window, cx);
+    let view = open(
+        Some(gitpoulpi_app::settings::Page::Integrations),
+        window,
+        cx,
+    );
     let first = id.map(str::to_string).or_else(|| {
         gpui_kit::App::global::<crate::prefs::PrefsStore>(cx)
             .common()

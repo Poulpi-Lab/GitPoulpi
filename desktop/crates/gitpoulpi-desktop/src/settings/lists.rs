@@ -95,9 +95,11 @@ fn image_detected() -> &'static image_editors::Detected {
 /// absent. The first edit turns it into a real array.
 pub fn editor_list(page: EditorsPage, config: &Config) -> Vec<OpenInEntry> {
     match page {
-        EditorsPage::OpenIn => config.ui.open_in.clone().unwrap_or_else(|| {
-            open_in::effective_list(None, open_in_detected(), Os::current())
-        }),
+        EditorsPage::OpenIn => config
+            .ui
+            .open_in
+            .clone()
+            .unwrap_or_else(|| open_in::effective_list(None, open_in_detected(), Os::current())),
         EditorsPage::Images => config
             .ui
             .image_editors
@@ -203,12 +205,7 @@ fn of_editors(page: EditorsPage, edit: EditorEdit, current: usize) -> Outcome {
 }
 
 /// Applies a list gesture. `None`: nothing changes.
-pub fn apply_op(
-    kind: ListKind,
-    config: &Config,
-    pane: &ListPane,
-    op: &ListOp,
-) -> Option<Outcome> {
+pub fn apply_op(kind: ListKind, config: &Config, pane: &ListPane, op: &ListOp) -> Option<Outcome> {
     match kind.editors() {
         None => {
             let mut list = config.profiles.clone();
@@ -225,12 +222,7 @@ pub fn apply_op(
         }
         Some(page) => {
             let list = editor_list(page, config);
-            let edit = editors::apply_op(
-                list,
-                &editor_default(page, config),
-                &pane.presets,
-                op,
-            )?;
+            let edit = editors::apply_op(list, &editor_default(page, config), &pane.presets, op)?;
             Some(of_editors(page, edit, pane.selected))
         }
     }
@@ -307,8 +299,10 @@ mod tests {
     use gitpoulpi_config::Profile;
 
     fn config() -> Config {
-        let mut c = Config::default();
-        c.profiles = vec![Profile::new("a", "A"), Profile::new("b", "B")];
+        let mut c = Config {
+            profiles: vec![Profile::new("a", "A"), Profile::new("b", "B")],
+            ..Config::default()
+        };
         c.general.active_profile = "b".into();
         c
     }
@@ -357,14 +351,19 @@ mod tests {
             .unwrap();
         match out.write {
             ArrayWrite::Profiles(list) => {
-                assert_eq!((list[0].name.as_str(), list[1].name.as_str()), ("Work", "B"))
+                assert_eq!(
+                    (list[0].name.as_str(), list[1].name.as_str()),
+                    ("Work", "B")
+                )
             }
             other => panic!("{other:?}"),
         }
         // The same text again writes nothing.
-        assert!(commit_text(&c, Target::Profile(0, ProfileSlot::Name), 0, "A")
-            .unwrap()
-            .is_none());
+        assert!(
+            commit_text(&c, Target::Profile(0, ProfileSlot::Name), 0, "A")
+                .unwrap()
+                .is_none()
+        );
     }
 
     #[test]

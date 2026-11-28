@@ -205,6 +205,28 @@ pub fn rebind(
     );
 }
 
+/// Opens the Keybindings page on the shortcut of `action` and the form that sets it.
+pub fn show_for(
+    view: &mut SettingsView,
+    action: Action,
+    window: &mut Window,
+    cx: &mut Context<SettingsView>,
+) -> bool {
+    let Some(b) = view.bindings.iter().position(|r| r.action == action) else {
+        return false;
+    };
+    view.set_page(gitpoulpi_app::settings::Page::Keybindings, window, cx);
+    if let Some(at) = view
+        .visible()
+        .iter()
+        .position(|v| *v == super::view::Vis::Binding(b))
+    {
+        view.select(at, cx);
+    }
+    rebind(view, b, window, cx);
+    true
+}
+
 /// Back to the shipped keys of the shortcut `b`.
 pub fn reset(
     view: &mut SettingsView,

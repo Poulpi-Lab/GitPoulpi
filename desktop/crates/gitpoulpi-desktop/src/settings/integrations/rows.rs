@@ -116,12 +116,20 @@ fn radar_item(id: &str, field: &str, row: Row) -> Item {
 /// The Radar block of `i`.
 fn radar_items(i: &Integration) -> Vec<Item> {
     let mut items = vec![Item {
-        row: Row::heading(&format!("{} - {}", radar::HEADING.get(), shared::profile_label(i))),
+        row: Row::heading(&format!(
+            "{} - {}",
+            radar::HEADING.get(),
+            shared::profile_label(i)
+        )),
         key: None,
     }];
     if !has_lists(i.kind) {
         items.push(Item {
-            row: Row::plain(radar::NOT_AVAILABLE.get(), Control::Info(String::new()), Target::None),
+            row: Row::plain(
+                radar::NOT_AVAILABLE.get(),
+                Control::Info(String::new()),
+                Target::None,
+            ),
             key: None,
         });
         return items;
@@ -270,8 +278,10 @@ mod tests {
 
     #[test]
     fn a_profile_line_has_its_buttons_and_never_a_token() {
-        let mut config = Config::default();
-        config.integrations = vec![connected("a")];
+        let config = Config {
+            integrations: vec![connected("a")],
+            ..Config::default()
+        };
         let mut facts = Facts::default();
         facts.presence.insert("integration:a".into(), true);
         let items = items(&config, &facts);
@@ -294,12 +304,14 @@ mod tests {
 
     #[test]
     fn an_unconnected_profile_cannot_be_disconnected() {
-        let mut config = Config::default();
-        config.integrations = vec![Integration::new(
-            "b",
-            IntegrationKind::Github,
-            "https://github.com",
-        )];
+        let config = Config {
+            integrations: vec![Integration::new(
+                "b",
+                IntegrationKind::Github,
+                "https://github.com",
+            )],
+            ..Config::default()
+        };
         let items = items(&config, &Facts::default());
         let line = items
             .iter()

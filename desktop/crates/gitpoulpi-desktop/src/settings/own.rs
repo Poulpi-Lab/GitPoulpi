@@ -83,12 +83,24 @@ impl SettingsView {
                     self.ask_remove(kind, at, pane.spec.items[at].label.clone(), window, cx);
                 }
             }
-            ListCmd::MoveUp if pane.spec.reorder && at > 0 => {
-                self.run_op(kind, ListOp::Move { from: at, to: at - 1 }, window, cx)
-            }
-            ListCmd::MoveDown if pane.spec.reorder && at + 1 < len => {
-                self.run_op(kind, ListOp::Move { from: at, to: at + 1 }, window, cx)
-            }
+            ListCmd::MoveUp if pane.spec.reorder && at > 0 => self.run_op(
+                kind,
+                ListOp::Move {
+                    from: at,
+                    to: at - 1,
+                },
+                window,
+                cx,
+            ),
+            ListCmd::MoveDown if pane.spec.reorder && at + 1 < len => self.run_op(
+                kind,
+                ListOp::Move {
+                    from: at,
+                    to: at + 1,
+                },
+                window,
+                cx,
+            ),
             _ => {}
         }
     }
@@ -157,8 +169,9 @@ impl SettingsView {
                 row
             })
             .collect();
-        let provider: Provider =
-            std::rc::Rc::new(move |query, _| crate::commands::palette::filtered(rows.clone(), query));
+        let provider: Provider = std::rc::Rc::new(move |query, _| {
+            crate::commands::palette::filtered(rows.clone(), query)
+        });
         let title = t::ADD.get().to_string();
         picker::open(
             window,
@@ -183,7 +196,9 @@ impl SettingsView {
                 Choice::new(t::CANCEL.get()),
                 Choice::destructive(t::REMOVE.get()),
             ],
-            hint: gitpoulpi_i18n::msg::diff_actions::CONFIRM_HINT.get().to_string(),
+            hint: gitpoulpi_i18n::msg::diff_actions::CONFIRM_HINT
+                .get()
+                .to_string(),
             highlight_first: false,
             yes_no_keys: false,
         };
@@ -247,7 +262,11 @@ impl SettingsView {
         })
     }
 
-    fn finished_with(&mut self, result: Result<Option<&'static str>, String>, cx: &mut Context<Self>) {
+    fn finished_with(
+        &mut self,
+        result: Result<Option<&'static str>, String>,
+        cx: &mut Context<Self>,
+    ) {
         self.message = match result {
             Ok(Some(text)) => Some(Notice::info(text)),
             Ok(None) => None,
@@ -265,16 +284,19 @@ impl SettingsView {
     ) -> Option<Result<(), String>> {
         let config = PrefsStore::get(cx).common().clone();
         let kind = ListKind::of(self.page);
-        let sel = kind.and_then(|k| self.extras.selected.get(&k).copied()).unwrap_or(0);
+        let sel = kind
+            .and_then(|k| self.extras.selected.get(&k).copied())
+            .unwrap_or(0);
         let result = match (item.row.target, edit) {
             (Target::Global("general.active_profile"), Edit::Index(i)) => {
                 let id = profiles::active_id_for_choice(&config.profiles, *i);
                 return Some(PrefsStore::set_setting(cx, "general.active_profile", &id));
             }
-            (Target::Profile(..) | Target::Editor(_, EditorField::Label | EditorField::Command), Edit::Text(text)) => {
-                lists::commit_text(&config, item.row.target, sel, text)
-                    .map(|o| o.map(|o| (kind, o)))
-            }
+            (
+                Target::Profile(..) | Target::Editor(_, EditorField::Label | EditorField::Command),
+                Edit::Text(text),
+            ) => lists::commit_text(&config, item.row.target, sel, text)
+                .map(|o| o.map(|o| (kind, o))),
             (Target::Editor(_, EditorField::Worktree), Edit::Toggle(on)) => {
                 Ok(lists::set_worktree(&config, sel, *on).map(|o| (kind, o)))
             }

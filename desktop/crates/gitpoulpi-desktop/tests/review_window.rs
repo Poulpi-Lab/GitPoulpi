@@ -446,7 +446,7 @@ fn the_suggestions_of_a_draft_are_accepted_edited_or_dismissed(cx: &mut gpui_kit
     let repo = repo();
     // A run of the terminal UI left three suggestions in the draft file.
     let place = |line: u32| AiPlace {
-        side: "new".into(),
+        side: gitpoulpi_session::DraftSide::New,
         line,
         other_line: None,
         start_line: None,
@@ -517,7 +517,7 @@ fn accept_all_and_dismiss_all_decide_every_suggestion(cx: &mut gpui_kit::TestApp
                 body: format!("s{line}"),
                 anchored: true,
                 place: Some(AiPlace {
-                    side: "new".into(),
+                    side: gitpoulpi_session::DraftSide::New,
                     line,
                     other_line: None,
                     start_line: None,
@@ -567,7 +567,7 @@ fn the_pending_review_of_the_terminal_ui_is_loaded_and_a_moved_head_says_so(
                 path: "README.md".into(),
                 previous_path: None,
                 line: 2,
-                side: "new".into(),
+                side: gitpoulpi_session::DraftSide::New,
                 start_line: None,
                 other_line: None,
                 body: "from the terminal".into(),

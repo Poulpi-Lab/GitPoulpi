@@ -67,7 +67,10 @@ impl SettingsView {
     }
 
     /// Saves a change of the repository's own preferences into its file.
-    fn save_prefs(&mut self, change: impl FnOnce(&mut RepoPreferences) -> bool) -> Result<(), String> {
+    fn save_prefs(
+        &mut self,
+        change: impl FnOnce(&mut RepoPreferences) -> bool,
+    ) -> Result<(), String> {
         let Some(snap) = self.extras.repo.as_mut() else {
             return Err(screen::NONE.get().to_string());
         };
@@ -281,7 +284,10 @@ impl SettingsView {
                     let ticket = b.submit_tracked(gitpoulpi_link::Action::LfsInstall);
                     self.ask_daemon_after(ticket, cx);
                     self.say(
-                        Notice::info(gitpoulpi_i18n::msg::settings_git::INITIALIZE_LFS_FOR_THIS_REPOSITORY.get()),
+                        Notice::info(
+                            gitpoulpi_i18n::msg::settings_git::INITIALIZE_LFS_FOR_THIS_REPOSITORY
+                                .get(),
+                        ),
                         cx,
                     );
                 }
@@ -334,7 +340,9 @@ impl SettingsView {
                         let text = shared::sparse_request_message(&request).to_string();
                         if let Some(b) = backend(cx) {
                             let ticket = b.submit_tracked(match request {
-                                SparseRequest::Set(dirs) => gitpoulpi_link::Action::SparseSet { dirs },
+                                SparseRequest::Set(dirs) => {
+                                    gitpoulpi_link::Action::SparseSet { dirs }
+                                }
                                 SparseRequest::Disable => gitpoulpi_link::Action::SparseDisable,
                             });
                             self.ask_daemon_after(ticket, cx);
@@ -385,13 +393,17 @@ impl SettingsView {
         cx: &mut Context<Self>,
     ) {
         let spec = Spec {
-            title: gitpoulpi_i18n::msg::list_editor::REMOVE_TITLE.get().to_string(),
+            title: gitpoulpi_i18n::msg::list_editor::REMOVE_TITLE
+                .get()
+                .to_string(),
             lines: vec![question],
             choices: vec![
                 Choice::new(gitpoulpi_i18n::msg::list_editor::CANCEL.get()),
                 Choice::destructive(gitpoulpi_i18n::msg::list_editor::REMOVE.get()),
             ],
-            hint: gitpoulpi_i18n::msg::diff_actions::CONFIRM_HINT.get().to_string(),
+            hint: gitpoulpi_i18n::msg::diff_actions::CONFIRM_HINT
+                .get()
+                .to_string(),
             highlight_first: false,
             yes_no_keys: false,
         };

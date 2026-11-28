@@ -1,0 +1,688 @@
+//! The window's tabs: the Home tab and one tab per open repository, as in the terminal UI.
+//!
+//! [`Shell`] is the window's root view. It owns the tab list, the Home view and a [`Workspace`] per
+//! repository tab (each with its own link to the session daemon, built the first time its tab is shown),
+//! draws the title bar, the menu bar and the tab bar, and shows the one tab that is on screen. An inactive
+//! tab keeps its state (selection, panes, open diff) and does nothing: it is not drawn, its link's news is
+//! folded into a small record applied when it comes back (`live.rs`), and nothing polls.
+//!
+//! | Module        | Role |
+//! |---------------|------|
+//! | `model`       | the pure rules: which tab closes where, next / previous, the close questions |
+//! | `store`       | the session file of `gitpoulpi-session`, persisted as the terminal UI persists it |
+//! | `startup`     | which tab a start opens on (`general.startup_tab_*`) |
+//! | `bar`         | the tab bar (top, bottom or left column), scrolling, drag to reorder |
+//! | `menu`        | the repository menu of a tab and of a Home row |
+//! | `path_dialog` | "Open a repository": a typed path with completion, and the folder chooser |
+//! | `make`        | the clone and init forms |
+
+mod actions;
+pub mod bar;
+mod make;
+pub mod menu;
+pub mod model;
+pub mod path_dialog;
+pub mod startup;
+pub use startup::{Launch, Plan};
+pub mod store;
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use gitpoulpi_config::TabsPosition;
+use gitpoulpi_i18n::msg;
+use gitpoulpi_session::same_repo_path;
+use gpui_kit::component::{h_flex, v_flex};
+use gpui_kit::{
+    div, AnyWindowHandle, App, AppContext as _, Context, Entity, FocusHandle, Focusable as _,
+    Global, Image, ImageFormat, InteractiveElement as _, IntoElement, ParentElement as _, Render,
+    Styled as _, Subscription, WeakEntity, Window,
+};
+
+use super::actions::WorkspaceHandle;
+use super::workspace::{TabNote, Workspace, LOGO_PNG};
+use crate::commands::context::WindowState;
+use crate::commands::status;
+use crate::daemon::{find_root, Backend, Shared};
+use crate::dialogs::{self, Choice, Spec};
+use crate::menu::MenuBar;
+use crate::panels::home::{HomeEvent, HomeView};
+use crate::prefs::PrefsStore;
+use crate::theme::Skin;
+use bar::BarState;
+use menu::PopMenu;
+use model::{CloseKind, Which};
+use store::SessionStore;
+
+/// Weak handle to the window's shell.
+struct ShellHandle(WeakEntity<Shell>);
+impl Global for ShellHandle {}
+
+/// The shell of the main window, once it exists.
+pub fn shell_of(cx: &App) -> Option<Entity<Shell>> {
+    cx.try_global::<ShellHandle>().and_then(|h| h.0.upgrade())
+}
+
+/// Opens the repository enclosing `path` in its own tab, or focuses the tab it already has. Callable from
+/// anywhere (a menu, a form's answer, a finished action): the work runs on the window once the current
+/// update is over.
+pub fn open_in_tab(path: PathBuf, cx: &mut App) {
+    let Some(shell) = shell_of(cx) else { return };
+    let window = shell.read(cx).window;
+    cx.defer(move |cx| {
+        let _ = window.update(cx, move |_, window, cx| {
+            shell.update(cx, |s, cx| s.open_path(&path, window, cx));
+        });
+    });
+}
+
+/// What a tab is: a repository path, its name, and its workspace once it was shown.
+pub struct RepoTab {
+    pub path: PathBuf,
+    pub name: String,
+    pub ws: Option<Entity<Workspace>>,
+    _note: Option<Subscription>,
+}
+
+struct OpenMenu {
+    view: Entity<PopMenu>,
+    back_to: Option<FocusHandle>,
+    _sub: Subscription,
+}
+
+pub struct Shell {
+    pub(crate) session: String,
+    pub(crate) store: SessionStore,
+    pub(crate) tabs: Vec<RepoTab>,
+    pub(crate) active: Which,
+    /// The repository tab that was on screen before the Home (`Esc` goes back to it); `None`: nothing.
+    previous: Option<PathBuf>,
+    pub(crate) home: Entity<HomeView>,
+    pub(crate) home_backend: Shared,
+    home_menu: Entity<MenuBar>,
+    logo: Arc<Image>,
+    pub(crate) window: AnyWindowHandle,
+    pub(crate) bar: BarState,
+    menu: Option<OpenMenu>,
+    group_seen: bool,
+    /// Clones in flight (destination folders), so a second one into the same folder is refused.
+    pub(crate) cloning: Vec<PathBuf>,
+    _subs: Vec<Subscription>,
+}
+
+impl Shell {
+    pub fn new(
+        session: String,
+        store: SessionStore,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let home_backend = Backend::start_home(session.clone());
+        let home = {
+            let (store, backend) = (store.clone(), home_backend.clone());
+            cx.new(|cx| HomeView::new(store, backend, Vec::new(), window, cx))
+        };
+        let home_menu = cx.new(MenuBar::new);
+        let subs = vec![
+            cx.subscribe_in(&home, window, |this, _, ev: &HomeEvent, window, cx| {
+                this.on_home_event(ev.clone(), window, cx)
+            }),
+        ];
+        let weak = cx.weak_entity();
+        cx.set_global(ShellHandle(weak));
+        let group_seen = PrefsStore::get(cx).common().general.group_worktree_tabs;
+        Self {
+            session,
+            store,
+            tabs: Vec::new(),
+            active: Which::Home,
+            previous: None,
+            home,
+            home_backend,
+            home_menu,
+            logo: Arc::new(Image::from_bytes(ImageFormat::Png, LOGO_PNG.to_vec())),
+            window: window.window_handle(),
+            bar: BarState::default(),
+            menu: None,
+            group_seen,
+            cloning: Vec::new(),
+            _subs: subs,
+        }
+    }
+
+    // ---- reading ---------------------------------------------------------------------------------------
+
+    /// The repository tab on screen, if one is.
+    pub fn active_workspace(&self) -> Option<Entity<Workspace>> {
+        self.workspace_at(self.active.index()?)
+    }
+
+    pub fn workspace_at(&self, ix: usize) -> Option<Entity<Workspace>> {
+        self.tabs.get(ix)?.ws.clone()
+    }
+
+    /// Where the tab bar sits (`ui.tabs_position`): a row at the top or the bottom, or a column at the
+    /// left edge. Every position the setting has is honoured.
+    pub fn tabs_position(cx: &App) -> TabsPosition {
+        PrefsStore::get(cx).ui().tabs_position
+    }
+
+    pub fn tab_count(&self) -> usize {
+        self.tabs.len()
+    }
+
+    pub fn active_tab(&self) -> Which {
+        self.active
+    }
+
+    /// The names of the repository tabs in order.
+    pub fn tab_names(&self) -> Vec<String> {
+        self.tabs.iter().map(|t| t.name.clone()).collect()
+    }
+
+    pub fn tab_paths(&self) -> Vec<PathBuf> {
+        self.tabs.iter().map(|t| t.path.clone()).collect()
+    }
+
+    pub fn index_of(&self, path: &Path) -> Option<usize> {
+        self.tabs.iter().position(|t| same_repo_path(&t.path, path))
+    }
+
+    pub fn home(&self) -> &Entity<HomeView> {
+        &self.home
+    }
+
+    pub fn session(&self) -> &str {
+        &self.session
+    }
+
+    /// The tab menu, while one is open.
+    pub fn tab_menu(&self) -> Option<&Entity<PopMenu>> {
+        self.menu.as_ref().map(|m| &m.view)
+    }
+
+    pub(crate) fn active_path(&self) -> Option<PathBuf> {
+        self.tabs.get(self.active.index()?).map(|t| t.path.clone())
+    }
+
+    /// What the command layer needs besides the workspace's own facts.
+    pub(crate) fn fill_state(&self, st: &mut WindowState) {
+        st.open_tabs = self.tabs.len();
+        st.tab_index = self.active.index().unwrap_or(0);
+        st.in_home = self.active == Which::Home;
+        if st.in_home {
+            st.pane = gitpoulpi_app::keymap::Ctx::Home;
+        }
+    }
+
+    // ---- building tabs ---------------------------------------------------------------------------------
+
+    fn wrap(
+        &mut self,
+        backend: Shared,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> (Entity<Workspace>, Subscription) {
+        let ws = cx.new(|cx| Workspace::new(backend, window, cx));
+        let note = cx.subscribe(&ws, |_, _, _: &TabNote, cx| cx.notify());
+        (ws, note)
+    }
+
+    fn push_tab(&mut self, path: PathBuf, ws: Option<(Entity<Workspace>, Subscription)>) -> usize {
+        let (ws, note) = match ws {
+            Some((w, n)) => (Some(w), Some(n)),
+            None => (None, None),
+        };
+        self.tabs.push(RepoTab {
+            name: store::name_for(&path),
+            path,
+            ws,
+            _note: note,
+        });
+        self.tabs.len() - 1
+    }
+
+    /// Starts the window with a repository whose link is already running (the first tab of a start).
+    pub fn add_backend(
+        &mut self,
+        backend: Shared,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> usize {
+        let root = backend.repo_root();
+        PrefsStore::remember_recent(cx, &root.to_string_lossy());
+        let group = PrefsStore::get(cx).common().general.group_worktree_tabs;
+        self.store.open(&root, group);
+        let ws = self.wrap(backend, window, cx);
+        let ix = self.push_tab(root.clone(), Some(ws));
+        self.sync_order();
+        let ix = self.index_of(&root).unwrap_or(ix);
+        self.activate(Which::Repo(ix), window, cx);
+        self.refresh_home(cx);
+        ix
+    }
+
+    /// Fills the tab list with remembered repositories (their workspaces are built when first shown) and
+    /// shows `start`.
+    pub fn restore(
+        &mut self,
+        paths: Vec<PathBuf>,
+        start: Option<PathBuf>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        for p in paths {
+            if self.index_of(&p).is_none() {
+                self.push_tab(p, None);
+            }
+        }
+        self.refresh_home(cx);
+        match start.and_then(|p| self.index_of(&p)) {
+            Some(i) => self.activate(Which::Repo(i), window, cx),
+            None => self.activate_home(window, cx),
+        }
+    }
+
+    fn refresh_home(&mut self, cx: &mut Context<Self>) {
+        let paths = self.tab_paths();
+        self.home.update(cx, |h, cx| h.set_tabs(paths, cx));
+    }
+
+    /// Orders the tabs as the session file does (it groups worktree tabs behind their repository).
+    fn sync_order(&mut self) {
+        let stored = self.store.tabs();
+        if stored.is_empty() {
+            return;
+        }
+        let keep = self.active_path();
+        self.tabs.sort_by_key(|t| {
+            stored
+                .iter()
+                .position(|s| same_repo_path(&s.path, &t.path))
+                .unwrap_or(usize::MAX)
+        });
+        if let Some(p) = keep {
+            if let Some(i) = self.index_of(&p) {
+                self.active = Which::Repo(i);
+            }
+        }
+    }
+
+    // ---- showing a tab ---------------------------------------------------------------------------------
+
+    /// Opens the repository enclosing `path` in a tab and shows it, or shows the tab it already has.
+    pub fn open_path(&mut self, path: &Path, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(root) = find_root(path) else {
+            status::set(cx, msg::tabs::not_in_repo(path.display()));
+            return;
+        };
+        if let Some(i) = self.index_of(&root) {
+            return self.activate(Which::Repo(i), window, cx);
+        }
+        match Backend::start_in(self.session.clone(), &root) {
+            Ok(backend) => {
+                self.add_backend(backend, window, cx);
+            }
+            Err(e) => status::set_error(cx, e.to_string()),
+        }
+    }
+
+    pub fn activate_home(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.activate(Which::Home, window, cx);
+    }
+
+    /// Shows `which`: the one that was on screen goes quiet, the new one catches up and takes the
+    /// keyboard.
+    pub fn activate(&mut self, which: Which, window: &mut Window, cx: &mut Context<Self>) {
+        if let Which::Repo(i) = which {
+            if i >= self.tabs.len() {
+                return;
+            }
+            if self.tabs[i].ws.is_none() {
+                let path = self.tabs[i].path.clone();
+                match Backend::start_in(self.session.clone(), &path) {
+                    Ok(backend) => {
+                        PrefsStore::remember_recent(cx, &path.to_string_lossy());
+                        let ws = self.wrap(backend, window, cx);
+                        self.tabs[i]._note = Some(ws.1);
+                        self.tabs[i].ws = Some(ws.0);
+                    }
+                    Err(e) => return status::set_error(cx, format!("{}: {e}", path.display())),
+                }
+            }
+        }
+        let old = self.active;
+        if old != which {
+            self.leave(old, cx);
+            self.previous = self.active_path_of(old);
+        }
+        self.active = which;
+        self.close_menu_quietly(cx);
+        self.enter(which, window, cx);
+        cx.notify();
+    }
+
+    fn active_path_of(&self, which: Which) -> Option<PathBuf> {
+        self.tabs.get(which.index()?).map(|t| t.path.clone())
+    }
+
+    fn leave(&mut self, old: Which, cx: &mut Context<Self>) {
+        match old {
+            Which::Home => self.home.update(cx, |h, cx| h.set_active(false, cx)),
+            Which::Repo(i) => {
+                if let Some(ws) = self.workspace_at(i) {
+                    ws.update(cx, |w, cx| w.set_active(false, cx));
+                }
+            }
+        }
+    }
+
+    fn enter(&mut self, which: Which, window: &mut Window, cx: &mut Context<Self>) {
+        match which {
+            Which::Home => {
+                if cx.has_global::<WorkspaceHandle>() {
+                    cx.remove_global::<WorkspaceHandle>();
+                }
+                crate::menu::register(&self.home_menu, cx);
+                self.home.update(cx, |h, cx| h.set_active(true, cx));
+                let focus = self.home.read(cx).focus_handle(cx);
+                window.defer(cx, move |window, cx| focus.focus(window, cx));
+            }
+            Which::Repo(i) => {
+                let Some(ws) = self.workspace_at(i) else {
+                    return;
+                };
+                cx.set_global(WorkspaceHandle(ws.downgrade()));
+                let bar = ws.read(cx).menu_bar().clone();
+                crate::menu::register(&bar, cx);
+                ws.update(cx, |w, cx| w.set_active(true, cx));
+                self.store.activate(i);
+                self.bar.follow = Some(i);
+                let focus = {
+                    let w = ws.read(cx);
+                    if w.diff_is_open() {
+                        w.diff.read(cx).focus_handle(cx)
+                    } else {
+                        w.log.read(cx).focus_handle(cx)
+                    }
+                };
+                window.defer(cx, move |window, cx| focus.focus(window, cx));
+            }
+        }
+        if let Some(i) = which.index() {
+            self.bar.follow = Some(i);
+        }
+    }
+
+    /// Esc on the Home: back to the tab that was on screen before it.
+    pub fn go_back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let target = self
+            .previous
+            .clone()
+            .and_then(|p| self.index_of(&p))
+            .or_else(|| {
+                self.store
+                    .active_path()
+                    .and_then(|p| self.index_of(&p))
+                    .or((!self.tabs.is_empty()).then_some(0))
+            });
+        if let Some(i) = target {
+            self.activate(Which::Repo(i), window, cx);
+        }
+    }
+
+    /// `+`, `Alt+T`: a fresh Home with the search ready; `Esc` on the empty search returns to this tab.
+    pub fn new_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let before = self.active_path();
+        self.activate(Which::Home, window, cx);
+        if before.is_some() {
+            self.previous = before;
+        }
+        self.home.update(cx, |h, cx| h.fresh(window, cx));
+    }
+
+    /// Next (`forward`) or previous repository tab, wrapping.
+    pub fn cycle(&mut self, forward: bool, window: &mut Window, cx: &mut Context<Self>) {
+        match model::cycle(self.active, self.tabs.len(), if forward { 1 } else { -1 }) {
+            Some(i) => self.activate(Which::Repo(i), window, cx),
+            None => status::set(cx, msg::tabs::NO_TAB.get()),
+        }
+    }
+
+    // ---- closing and moving ----------------------------------------------------------------------------
+
+    /// Asks before closing `indices`: the repositories are untouched on disk, and work running on a tab
+    /// (jobs, a stopped operation) is named.
+    pub fn request_close(
+        &mut self,
+        mut indices: Vec<usize>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        indices.sort_unstable();
+        indices.dedup();
+        indices.retain(|&i| i < self.tabs.len());
+        if indices.is_empty() {
+            return status::set(cx, msg::tabs::NO_TAB_TO_CLOSE.get());
+        }
+        let busy = indices.iter().any(|&i| {
+            self.tabs[i].ws.as_ref().is_some_and(|w| {
+                let m = w.read(cx).marks();
+                m.busy || m.operation
+            })
+        });
+        let names: Vec<String> = indices.iter().map(|&i| self.tabs[i].name.clone()).collect();
+        let prompt = match names.as_slice() {
+            [one] => model::close_prompt(one, self.tabs.len() == 1, busy),
+            many => model::close_many_prompt(many, busy),
+        };
+        let (me, win) = (cx.weak_entity(), self.window);
+        dialogs::open(
+            window,
+            cx,
+            Spec {
+                title: msg::menu_repo::CLOSE_TAB.get().to_string(),
+                lines: prompt.lines().map(str::to_string).collect(),
+                choices: vec![
+                    Choice::new(msg::menu_repo::CLOSE_TAB.get()),
+                    Choice::new(msg::dialog::CANCEL.get()),
+                ],
+                hint: String::new(),
+                highlight_first: false,
+                yes_no_keys: true,
+            },
+            move |answer, cx| {
+                if answer == 0 {
+                    cx.defer(move |cx| {
+                        let _ = win.update(cx, |_, window, cx| {
+                            let _ = me.update(cx, |s, cx| s.close_now(indices, window, cx));
+                        });
+                    });
+                }
+            },
+            || {},
+        );
+    }
+
+    /// Closes the tabs at `indices` (ascending, valid) without asking. The repositories are untouched;
+    /// their links end, which stops everything that tab showed. Work the daemon already runs for them
+    /// continues there.
+    pub fn close_now(&mut self, indices: Vec<usize>, window: &mut Window, cx: &mut Context<Self>) {
+        let count = self.tabs.len();
+        let after = model::after_close(self.active, &indices, count);
+        let was_closed = self.active.index().is_some_and(|i| indices.contains(&i));
+        let paths: Vec<PathBuf> = indices
+            .iter()
+            .filter_map(|&i| self.tabs.get(i).map(|t| t.path.clone()))
+            .collect();
+        for &i in indices.iter().rev() {
+            if i < self.tabs.len() {
+                let tab = self.tabs.remove(i);
+                if let Some(ws) = tab.ws {
+                    ws.update(cx, |w, cx| w.set_active(false, cx));
+                }
+            }
+        }
+        self.store.close(&paths);
+        self.close_menu_quietly(cx);
+        if self
+            .previous
+            .as_ref()
+            .is_some_and(|p| paths.iter().any(|c| same_repo_path(c, p)))
+        {
+            self.previous = None;
+        }
+        self.refresh_home(cx);
+        if was_closed {
+            self.active = after;
+            self.enter(after, window, cx);
+        } else {
+            self.active = after;
+            if let Which::Repo(i) = after {
+                self.store.activate(i);
+            }
+        }
+        status::set(cx, msg::tabs::closed_tabs(paths.len() as u64));
+        cx.notify();
+    }
+
+    /// Moves the tab at `from` so it ends at `to`. The order is saved with the session; with worktree
+    /// grouping on, a worktree tab dropped away from its repository snaps back beside it.
+    pub fn move_tab(
+        &mut self,
+        from: usize,
+        to: usize,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let len = self.tabs.len();
+        if from >= len || to >= len || from == to {
+            return;
+        }
+        let keep = self.active_path();
+        let moved = self.tabs[from].path.clone();
+        let tab = self.tabs.remove(from);
+        self.tabs.insert(to, tab);
+        let group = PrefsStore::get(cx).common().general.group_worktree_tabs;
+        self.store.move_tab(from, to, group);
+        self.sync_order();
+        if let Some(p) = keep {
+            if let Some(i) = self.index_of(&p) {
+                self.active = Which::Repo(i);
+            }
+        }
+        self.bar.follow = self.index_of(&moved);
+        self.refresh_home(cx);
+        cx.notify();
+    }
+
+    /// `Tab: Move Left` / `Move Right` on the current tab.
+    pub fn move_current(&mut self, forward: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(i) = self.active.index() else {
+            return status::set(cx, msg::palette::WHY_NO_REPOSITORY_TAB_IS_OPEN.get());
+        };
+        match model::step(i, self.tabs.len(), forward) {
+            Some(to) => {
+                self.move_tab(i, to, window, cx);
+                if let Some(ix) = self.active.index() {
+                    let name = self.tabs[ix].name.clone();
+                    status::set(
+                        cx,
+                        msg::tabs::moved(name, (ix + 1) as u64, self.tabs.len() as u64),
+                    );
+                }
+            }
+            None => status::set(
+                cx,
+                if forward {
+                    msg::palette::WHY_TAB_ALREADY_LAST.get()
+                } else {
+                    msg::palette::WHY_TAB_ALREADY_FIRST.get()
+                },
+            ),
+        }
+    }
+
+    /// The close rows of the tab menu and the commands: `kind` relative to `index`.
+    pub fn close_kind(
+        &mut self,
+        kind: CloseKind,
+        index: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let indices = model::tabs_to_close(kind, index, self.tabs.len());
+        self.request_close(indices, window, cx);
+    }
+}
+
+impl Render for Shell {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let skin = cx.global::<Skin>().clone();
+        let position = Self::tabs_position(cx);
+        let (content, menu_bar, path) = match self.active {
+            Which::Home => (
+                self.home.clone().into_any_element(),
+                self.home_menu.clone(),
+                String::new(),
+            ),
+            Which::Repo(i) => match self.workspace_at(i) {
+                Some(ws) => {
+                    let w = ws.read(cx);
+                    (
+                        ws.clone().into_any_element(),
+                        w.menu_bar().clone(),
+                        w.backend().repo_root().to_string_lossy().into_owned(),
+                    )
+                }
+                None => (
+                    div().into_any_element(),
+                    self.home_menu.clone(),
+                    String::new(),
+                ),
+            },
+        };
+        let title = super::chrome::title_bar(path, &self.logo, cx);
+        let vertical = position == TabsPosition::Left;
+        let mut bar = Some(self.tab_bar(vertical, cx));
+        let top = if position == TabsPosition::Top {
+            bar.take()
+        } else {
+            None
+        };
+        let left = if vertical { bar.take() } else { None };
+        let bottom = bar.take();
+        let body = div().flex_1().min_h_0().min_w_0().child(content);
+        v_flex()
+            .id("workspace")
+            .size_full()
+            .bg(skin.bg)
+            .text_color(skin.text)
+            .child(title)
+            .child(menu_bar)
+            .children(top.map(|b| {
+                div()
+                    .flex_none()
+                    .border_b_1()
+                    .border_color(skin.border)
+                    .child(b)
+            }))
+            .child(match left {
+                Some(b) => h_flex()
+                    .flex_1()
+                    .min_h_0()
+                    .child(b)
+                    .child(body)
+                    .into_any_element(),
+                None => v_flex().flex_1().min_h_0().child(body).into_any_element(),
+            })
+            .children(bottom.map(|b| {
+                div()
+                    .flex_none()
+                    .border_t_1()
+                    .border_color(skin.border)
+                    .child(b)
+            }))
+            .children(self.menu_overlay(cx))
+    }
+}

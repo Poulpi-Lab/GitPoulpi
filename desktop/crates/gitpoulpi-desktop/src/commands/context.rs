@@ -37,6 +37,11 @@ pub struct WindowState {
     pub undo_sequence: bool,
     /// The saved or last grouped push.
     pub group: gitpoulpi_app::palette::vocab::push_group::GroupState,
+    /// How many repository tabs are open and the index of the current one.
+    pub open_tabs: usize,
+    pub tab_index: usize,
+    /// The Home tab is on screen.
+    pub in_home: bool,
 }
 
 impl Default for WindowState {
@@ -58,6 +63,9 @@ impl Default for WindowState {
             undo_offer: false,
             undo_sequence: false,
             group: Default::default(),
+            open_tabs: 1,
+            tab_index: 0,
+            in_home: false,
         }
     }
 }
@@ -75,6 +83,7 @@ impl WindowState {
             selected_tag_differs: self.refs.tag_differs,
             selected_stash: self.refs.stash,
             selected_folder: self.refs.folder,
+            in_repository_management: self.in_home,
             has_stash: self.refs.has_stash,
             safety_tab: self.safety_tab,
             undo_offer: self.undo_offer,
@@ -95,8 +104,8 @@ impl WindowState {
                 diff_stages: self.diff_stages,
                 undo: self.undo,
                 redo: self.redo,
-                open_repository_tabs: 1,
-                current_tab_index: 0,
+                open_repository_tabs: self.open_tabs,
+                current_tab_index: self.tab_index,
             })
         }
     }
@@ -104,10 +113,14 @@ impl WindowState {
 
 /// The state of the main window (the default state before it exists).
 pub fn window_state(window: &Window, cx: &App) -> WindowState {
-    match crate::app::workspace_of(cx) {
+    let mut state = match crate::app::workspace_of(cx) {
         Some(ws) => ws.read(cx).command_state(window, cx),
         None => WindowState::default(),
+    };
+    if let Some(shell) = crate::app::tabs::shell_of(cx) {
+        shell.read(cx).fill_state(&mut state);
     }
+    state
 }
 
 #[cfg(test)]

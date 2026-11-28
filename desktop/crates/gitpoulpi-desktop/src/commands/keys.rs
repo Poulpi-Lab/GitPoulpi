@@ -186,6 +186,17 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         }
         return;
     }
+    if event
+        .context_stack
+        .iter()
+        .any(|c| c.contains(crate::app::tabs::path_dialog::CONTEXT))
+    {
+        // The open-a-repository field: Up / Down / Tab move through the completions.
+        if crate::app::tabs::path_dialog::navigate(&event.keystroke.key, window, cx) {
+            cx.stop_propagation();
+        }
+        return;
+    }
     if in_popup(event, window, cx) {
         return;
     }

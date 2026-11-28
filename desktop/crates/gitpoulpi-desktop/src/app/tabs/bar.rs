@@ -1,0 +1,329 @@
+//! The tab bar: the house (Home) first, one tab per repository, the `+` and the list button. It sits at the
+//! top, at the bottom or as a column at the left edge (`ui.tabs_position`), and works the same in each:
+//! click, close cross, middle click, right-click menu, drag to reorder.
+//!
+//! When the tabs do not fit, the row scrolls between two arrows (an arrow is dimmed when nothing is hidden
+//! on its side, the wheel scrolls too, and the current tab is brought into view whenever it changes); the
+//! list button opens the searchable tab list, so no tab ever disappears. The column scrolls the same way.
+
+use gitpoulpi_i18n::msg;
+use gpui_kit::assets::IconName as AssetIcon;
+use gpui_kit::component::{h_flex, v_flex, Icon};
+use gpui_kit::prelude::FluentBuilder as _;
+use gpui_kit::{
+    div, point, px, AnyElement, AppContext as _, Context, InteractiveElement as _, IntoElement,
+    MouseButton, ParentElement as _, Render, ScrollHandle, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Window,
+};
+
+use super::model::Which;
+use super::Shell;
+use crate::theme::Skin;
+
+/// How far an arrow click or a wheel notch moves the row.
+const STEP: f32 = 140.0;
+
+/// A tab being dragged: where it was and what to show under the pointer.
+#[derive(Clone)]
+pub struct DraggedTab {
+    pub from: usize,
+    pub name: SharedString,
+}
+
+struct Ghost(SharedString);
+
+impl Render for Ghost {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let skin = cx.global::<Skin>().clone();
+        div()
+            .px_2()
+            .py_1()
+            .rounded(px(3.0))
+            .bg(skin.selection)
+            .border_1()
+            .border_color(skin.accent)
+            .text_sm()
+            .text_color(skin.text)
+            .child(self.0.clone())
+    }
+}
+
+/// What the bar keeps between two frames.
+pub struct BarState {
+    pub scroll: ScrollHandle,
+    /// The tab to bring into view at the next frame.
+    pub follow: Option<usize>,
+}
+
+impl Default for BarState {
+    fn default() -> Self {
+        Self {
+            scroll: ScrollHandle::new(),
+            follow: None,
+        }
+    }
+}
+
+impl BarState {
+    /// Tabs hidden on the left (or above) and on the right (or below).
+    pub fn hidden(&self, vertical: bool) -> (bool, bool) {
+        let off = self.scroll.offset();
+        let max = self.scroll.max_offset();
+        let (pos, room) = if vertical {
+            (off.y.as_f32(), max.y.as_f32())
+        } else {
+            (off.x.as_f32(), max.x.as_f32())
+        };
+        (pos < -0.5, room > 0.5 && pos > -room + 0.5)
+    }
+
+    fn scroll_by(&self, delta: f32, vertical: bool) {
+        let off = self.scroll.offset();
+        let max = self.scroll.max_offset();
+        if vertical {
+            let y = (off.y.as_f32() + delta).clamp(-max.y.as_f32(), 0.0);
+            self.scroll.set_offset(point(off.x, px(y)));
+        } else {
+            let x = (off.x.as_f32() + delta).clamp(-max.x.as_f32(), 0.0);
+            self.scroll.set_offset(point(px(x), off.y));
+        }
+    }
+}
+
+impl Shell {
+    /// The tab bar, for a row (`vertical == false`) or the left column.
+    pub(super) fn tab_bar(&mut self, vertical: bool, cx: &mut Context<Self>) -> AnyElement {
+        let skin = cx.global::<Skin>().clone();
+        let (text, muted, accent, selection, border, hover, warning, danger) = (
+            skin.text,
+            skin.muted,
+            skin.accent,
+            skin.selection,
+            skin.border,
+            skin.hover,
+            skin.warning,
+            skin.danger,
+        );
+        if let Some(ix) = self.bar.follow.take() {
+            self.bar.scroll.scroll_to_item(ix);
+        }
+        let home_active = self.active == Which::Home;
+        let marks: Vec<_> = (0..self.tabs.len())
+            .map(|i| self.tabs[i].ws.as_ref().map(|w| w.read(cx).marks()))
+            .collect();
+        let tabs = self.tabs.iter().enumerate().map(|(ix, tab)| {
+            let active = self.active == Which::Repo(ix);
+            let m = marks[ix].unwrap_or_default();
+            let name = SharedString::from(tab.name.clone());
+            let ghost = name.clone();
+            let mark = if m.operation {
+                Some(("\u{26A0}", warning))
+            } else if m.dirty {
+                Some(("\u{25CF}", warning))
+            } else if m.pending {
+                Some(("\u{25CF}", accent))
+            } else {
+                None
+            };
+            h_flex()
+                .id(("tab", ix))
+                .flex_none()
+                .h(px(24.0))
+                .px(px(10.0))
+                .gap(px(6.0))
+                .items_center()
+                .rounded(px(3.0))
+                .border_l_2()
+                .border_color(gpui_kit::transparent_black())
+                .text_sm()
+                .cursor_pointer()
+                .when(active, |d| d.bg(selection).text_color(text))
+                .when(!active, |d| d.text_color(muted))
+                .when(vertical, |d| d.w_full())
+                .hover(move |d| d.bg(hover))
+                .child(
+                    div()
+                        .when(vertical, |d| d.flex_1().min_w_0().truncate())
+                        .child(name.clone()),
+                )
+                .when(m.busy, |d| {
+                    d.child(div().text_xs().text_color(accent).child("\u{27F3}"))
+                })
+                .when_some(mark, |d, (glyph, color)| {
+                    d.child(div().text_xs().text_color(color).child(glyph))
+                })
+                .child(
+                    div()
+                        .id(("tab-close", ix))
+                        .text_xs()
+                        .text_color(if active { accent } else { muted })
+                        .hover(move |d| d.text_color(danger))
+                        .child("\u{00D7}")
+                        .on_click(cx.listener(move |this, _, window, cx| {
+                            cx.stop_propagation();
+                            this.request_close(vec![ix], window, cx);
+                        })),
+                )
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    this.activate(Which::Repo(ix), window, cx)
+                }))
+                .on_mouse_down(
+                    MouseButton::Right,
+                    cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, window, cx| {
+                        this.open_tab_menu(ix, ev.position, window, cx)
+                    }),
+                )
+                .on_mouse_up(
+                    MouseButton::Middle,
+                    cx.listener(move |this, _, window, cx| {
+                        this.request_close(vec![ix], window, cx)
+                    }),
+                )
+                .on_drag(
+                    DraggedTab {
+                        from: ix,
+                        name: name.clone(),
+                    },
+                    move |_, _, _, cx| {
+                        let g = ghost.clone();
+                        cx.new(|_| Ghost(g))
+                    },
+                )
+                .drag_over::<DraggedTab>(move |s, _, _, _| s.border_color(accent))
+                .on_drop(cx.listener(move |this, d: &DraggedTab, window, cx| {
+                    this.move_tab(d.from, ix, window, cx)
+                }))
+                .into_any_element()
+        });
+        let home = div()
+            .id("tab-home")
+            .flex_none()
+            .h(px(24.0))
+            .px(px(8.0))
+            .flex()
+            .items_center()
+            .gap(px(6.0))
+            .rounded(px(3.0))
+            .cursor_pointer()
+            .when(home_active, |d| d.bg(selection))
+            .hover(move |d| d.bg(hover))
+            .child(
+                Icon::new(AssetIcon::House)
+                    .size(px(14.0))
+                    .text_color(accent),
+            )
+            .when(vertical, |d| {
+                d.child(div().text_sm().child(msg::radar::TITLE.get()))
+            })
+            .on_click(cx.listener(|this, _, window, cx| this.activate(Which::Home, window, cx)));
+        let plus = div()
+            .id("tab-new")
+            .flex_none()
+            .h(px(24.0))
+            .px(px(8.0))
+            .flex()
+            .items_center()
+            .rounded(px(3.0))
+            .text_color(accent)
+            .cursor_pointer()
+            .hover(move |d| d.bg(hover))
+            .child("+")
+            .on_click(cx.listener(|this, _, window, cx| this.new_tab(window, cx)));
+        let list = div()
+            .id("tab-list")
+            .flex_none()
+            .h(px(24.0))
+            .px(px(8.0))
+            .flex()
+            .items_center()
+            .rounded(px(3.0))
+            .text_color(muted)
+            .cursor_pointer()
+            .hover(move |d| d.bg(hover))
+            .child("\u{2026}")
+            .on_click(cx.listener(|this, _, window, cx| {
+                this.pick_tab(window, cx);
+            }));
+        let (before, after) = self.bar.hidden(vertical);
+        let arrow = |id: &'static str, glyph: &'static str, on: bool, delta: f32| {
+            div()
+                .id(id)
+                .flex_none()
+                .h(px(24.0))
+                .px(px(6.0))
+                .flex()
+                .items_center()
+                .rounded(px(3.0))
+                .text_color(if on { text } else { muted })
+                .when(on, |d| d.cursor_pointer().hover(move |d| d.bg(hover)))
+                .child(glyph)
+                .when(on, |d| {
+                    d.on_click(cx.listener(move |this, _, _, cx| {
+                        this.bar.scroll_by(delta, vertical);
+                        cx.notify();
+                    }))
+                })
+        };
+        let strip = if vertical {
+            v_flex()
+                .id("tabs-scroll")
+                .flex_1()
+                .min_h_0()
+                .gap(px(2.0))
+                .overflow_y_scroll()
+                .track_scroll(&self.bar.scroll)
+                .children(tabs)
+        } else {
+            h_flex()
+                .id("tabs-scroll")
+                .flex_1()
+                .min_w_0()
+                .gap(px(4.0))
+                .overflow_x_scroll()
+                .track_scroll(&self.bar.scroll)
+                .children(tabs)
+        };
+        let strip = strip.on_scroll(cx.listener(
+            move |this, ev: &gpui_kit::ScrollEvent, window, cx| {
+                let d = ev.delta.pixel_delta(window.line_height());
+                let amount = if vertical { d.y } else { d.x + d.y };
+                this.bar.scroll_by(amount.as_f32(), vertical);
+                cx.stop_propagation();
+                cx.notify();
+            },
+        ));
+        if vertical {
+            v_flex()
+                .id("tab-bar")
+                .flex_none()
+                .w(px(190.0))
+                .h_full()
+                .p(px(4.0))
+                .gap(px(2.0))
+                .border_r_1()
+                .border_color(border)
+                .child(home)
+                .child(arrow("tab-up", "\u{25B2}", before, STEP))
+                .child(strip)
+                .child(arrow("tab-down", "\u{25BC}", after, -STEP))
+                .child(h_flex().gap(px(2.0)).child(plus).child(list))
+                .into_any_element()
+        } else {
+            h_flex()
+                .id("tab-bar")
+                .flex_none()
+                .h(px(32.0))
+                .px(px(8.0))
+                .gap(px(4.0))
+                .items_center()
+                .border_color(border)
+                .child(home)
+                .child(arrow("tab-left", "\u{2039}", before, STEP))
+                .child(strip)
+                .child(arrow("tab-right", "\u{203A}", after, -STEP))
+                .child(plus)
+                .child(list)
+                .into_any_element()
+        }
+    }
+}

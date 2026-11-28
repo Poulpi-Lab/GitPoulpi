@@ -1,0 +1,563 @@
+//! Drawing the Home tab: the buttons and search row, the sections with their rows, the message line and
+//! the status line (the session's jobs with their cancel cross, and the last answer).
+
+use gitpoulpi_app::keymap::Action;
+use gitpoulpi_i18n::msg;
+use gpui_kit::component::{h_flex, input::Input, v_flex};
+use gpui_kit::prelude::FluentBuilder as _;
+use gpui_kit::{
+    div, px, AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton,
+    ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
+};
+
+use super::model::{KnownRepo, Row, Section};
+use super::{HomeEvent, HomeOp, HomeView};
+use crate::commands::status;
+use crate::theme::Skin;
+
+/// `path` with the home folder as `~`, for the row's last column.
+pub fn short_path(path: &std::path::Path) -> String {
+    let text = path.to_string_lossy().into_owned();
+    match std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")) {
+        Some(home) => {
+            let home = home.to_string_lossy().into_owned();
+            match text.strip_prefix(home.trim_end_matches(['/', '\\'])) {
+                Some(rest) if rest.is_empty() || rest.starts_with(['/', '\\']) => {
+                    format!("~{rest}")
+                }
+                _ => text,
+            }
+        }
+        None => text,
+    }
+}
+
+impl HomeView {
+    fn button(
+        &self,
+        id: &'static str,
+        label: String,
+        key: &str,
+        op: HomeOp,
+        skin: &Skin,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let (border, hover, muted) = (skin.border, skin.hover, skin.muted);
+        h_flex()
+            .id(id)
+            .h(px(26.0))
+            .px_2()
+            .gap_2()
+            .items_center()
+            .rounded(px(3.0))
+            .border_1()
+            .border_color(border)
+            .text_sm()
+            .cursor_pointer()
+            .hover(move |d| d.bg(hover))
+            .child(label)
+            .when(!key.is_empty(), |d| {
+                d.child(div().text_xs().text_color(muted).child(key.to_string()))
+            })
+            .on_click(cx.listener(move |this, _, window, cx| this.run(op, window, cx)))
+            .into_any_element()
+    }
+
+    fn toolbar(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+        let km = gitpoulpi_app::keymap::current();
+        let key = |a: Action| km.shown(a).to_string();
+        let browse = self.simple_button(
+            "home-browse",
+            msg::home::BTN_BROWSE.get().to_string(),
+            key(Action::HomeBrowse),
+            HomeEvent::Browse,
+            skin,
+            cx,
+        );
+        let clone = self.simple_button(
+            "home-clone",
+            msg::home::BTN_CLONE.get().to_string(),
+            key(Action::HomeClone),
+            HomeEvent::Clone,
+            skin,
+            cx,
+        );
+        let init = self.simple_button(
+            "home-init",
+            msg::home::BTN_INIT.get().to_string(),
+            key(Action::HomeInit),
+            HomeEvent::Init,
+            skin,
+            cx,
+        );
+        h_flex()
+            .flex_none()
+            .gap_2()
+            .p_2()
+            .items_center()
+            .child(browse)
+            .child(clone)
+            .child(init)
+            .child(
+                div()
+                    .id("home-search")
+                    .flex_1()
+                    .min_w(px(120.0))
+                    .on_key_down(
+                        cx.listener(|this, ev: &gpui_kit::KeyDownEvent, window, cx| {
+                            if ev.keystroke.key == "escape" {
+                                if this.input.read(cx).value().is_empty() {
+                                    this.focus.focus(window, cx);
+                                    cx.emit(HomeEvent::Back);
+                                } else {
+                                    this.input
+                                        .update(cx, |i, cx| i.set_value(String::new(), window, cx));
+                                }
+                                cx.stop_propagation();
+                            }
+                        }),
+                    )
+                    .child(Input::new(&self.input).cleanable(true)),
+            )
+            .child(self.button(
+                "home-collapse",
+                msg::home::COLLAPSE_ALL.get().to_string(),
+                &key(Action::HomeCollapseAll),
+                HomeOp::CollapseAll,
+                skin,
+                cx,
+            ))
+            .child(self.button(
+                "home-expand",
+                msg::home::EXPAND_ALL.get().to_string(),
+                &key(Action::HomeExpandAll),
+                HomeOp::ExpandAll,
+                skin,
+                cx,
+            ))
+            .into_any_element()
+    }
+
+    fn simple_button(
+        &self,
+        id: &'static str,
+        label: String,
+        key: String,
+        event: HomeEvent,
+        skin: &Skin,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let (border, hover, muted) = (skin.border, skin.hover, skin.muted);
+        h_flex()
+            .id(id)
+            .h(px(26.0))
+            .px_2()
+            .gap_2()
+            .items_center()
+            .rounded(px(3.0))
+            .border_1()
+            .border_color(border)
+            .text_sm()
+            .cursor_pointer()
+            .hover(move |d| d.bg(hover))
+            .child(label)
+            .when(!key.is_empty(), |d| {
+                d.child(div().text_xs().text_color(muted).child(key))
+            })
+            .on_click(cx.listener(move |_, _, _, cx| cx.emit(event.clone())))
+            .into_any_element()
+    }
+
+    fn header_row(
+        &self,
+        ix: usize,
+        section: Section,
+        selected: bool,
+        skin: &Skin,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let count = self.model.section_repos(section).len();
+        let folded = self.model.collapsed.contains(&section);
+        let (sel, accent, muted, hover) = (skin.selection, skin.accent, skin.muted, skin.hover);
+        h_flex()
+            .id(("home-header", ix))
+            .h(px(28.0))
+            .px_3()
+            .gap_2()
+            .items_center()
+            .cursor_pointer()
+            .when(selected, |d| d.bg(sel))
+            .hover(move |d| d.bg(hover))
+            .child(
+                div()
+                    .text_color(accent)
+                    .child(if folded { "\u{25B8}" } else { "\u{25BE}" }),
+            )
+            .child(
+                div()
+                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .child(section.title().to_uppercase()),
+            )
+            .child(div().text_xs().text_color(muted).child(format!("{count}")))
+            .child(div().flex_1())
+            .when_some(section.action_label(), |d, label| {
+                d.child(
+                    div()
+                        .id(("home-section-action", ix))
+                        .px_2()
+                        .text_xs()
+                        .text_color(accent)
+                        .cursor_pointer()
+                        .child(label)
+                        .on_click(cx.listener(move |this, _, window, cx| {
+                            cx.stop_propagation();
+                            let op = match section {
+                                Section::Open => HomeOp::CloseAllTabs,
+                                _ => HomeOp::RemoveAllRecent,
+                            };
+                            this.run(op, window, cx);
+                        })),
+                )
+            })
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.model.selected = ix;
+                this.model.toggle_section(section);
+                cx.notify();
+            }))
+            .into_any_element()
+    }
+
+    fn repo_row(
+        &self,
+        ix: usize,
+        section: Section,
+        known: &KnownRepo,
+        selected: bool,
+        skin: &Skin,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let (sel, hover, text, muted, accent, warning, danger) = (
+            skin.selection,
+            skin.hover,
+            skin.text,
+            skin.muted,
+            skin.accent,
+            skin.warning,
+            skin.danger,
+        );
+        let path = known.path.clone();
+        let row = Row::Repo {
+            section,
+            repo: self
+                .model
+                .repos
+                .iter()
+                .position(|r| r.path == known.path)
+                .unwrap_or(0),
+        };
+        let branch = if !known.exists {
+            msg::home::GONE_FROM_DISK.get().to_string()
+        } else if !known.is_repo {
+            msg::home::NOT_A_REPOSITORY.get().to_string()
+        } else {
+            known
+                .branch_label()
+                .unwrap_or_else(|| msg::home::UNBORN.get().to_string())
+        };
+        let facts = known.facts.clone().unwrap_or_default();
+        let counts = {
+            let mut parts = Vec::new();
+            if facts.ahead > 0 {
+                parts.push(format!("\u{2191}{}", facts.ahead));
+            }
+            if facts.behind > 0 {
+                parts.push(format!("\u{2193}{}", facts.behind));
+            }
+            if facts.modified > 0 {
+                parts.push(format!("\u{270E}{}", facts.modified));
+            }
+            if facts.added > 0 {
+                parts.push(format!("+{}", facts.added));
+            }
+            parts.join(" ")
+        };
+        let favorite = known.favorite.is_some();
+        let open = known.tab.is_some();
+        let hovered = self.hover == Some(ix);
+        let close_label = match section {
+            Section::Open => msg::home::ROW_CLOSE.get(),
+            _ => msg::home::ROW_REMOVE.get(),
+        };
+        let open_label = if open {
+            msg::home::ROW_SWITCH.get()
+        } else {
+            msg::home::ROW_OPEN.get()
+        };
+        let small = |id: (&'static str, usize), label: &str| {
+            div()
+                .id(id)
+                .px_2()
+                .h(px(20.0))
+                .flex()
+                .items_center()
+                .rounded(px(3.0))
+                .border_1()
+                .border_color(skin.border)
+                .text_xs()
+                .cursor_pointer()
+                .hover(move |d| d.bg(hover))
+                .child(label.to_string())
+        };
+        let (p_star, p_open, p_close, p_menu, p_row) = (
+            path.clone(),
+            path.clone(),
+            path.clone(),
+            path.clone(),
+            path.clone(),
+        );
+        h_flex()
+            .id(("home-row", ix))
+            .h(px(30.0))
+            .px_3()
+            .gap_3()
+            .items_center()
+            .cursor_pointer()
+            .text_sm()
+            .when(selected, |d| d.bg(sel))
+            .hover(move |d| d.bg(hover))
+            .on_hover(cx.listener(move |this, on: &bool, _, cx| {
+                let next = on.then_some(ix);
+                if this.hover != next {
+                    this.hover = next;
+                    cx.notify();
+                }
+            }))
+            .child(
+                div()
+                    .id(("home-star", ix))
+                    .w(px(16.0))
+                    .text_color(if favorite { warning } else { muted })
+                    .cursor_pointer()
+                    .child(if favorite { "\u{2605}" } else { "\u{2606}" })
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        cx.stop_propagation();
+                        this.toggle_favorite(&p_star, cx);
+                    })),
+            )
+            .child(
+                div()
+                    .w(px(180.0))
+                    .truncate()
+                    .font_weight(gpui_kit::FontWeight::MEDIUM)
+                    .text_color(if known.available() { text } else { danger })
+                    .child(known.name.clone()),
+            )
+            .child(
+                h_flex()
+                    .w(px(200.0))
+                    .gap_2()
+                    .child(
+                        div()
+                            .truncate()
+                            .text_color(if known.available() { accent } else { danger })
+                            .child(branch),
+                    )
+                    .child(div().text_xs().text_color(muted).child(counts)),
+            )
+            .child(
+                div()
+                    .w(px(140.0))
+                    .truncate()
+                    .text_color(muted)
+                    .child(known.owner_label()),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .truncate()
+                    .text_xs()
+                    .text_color(muted)
+                    .child(short_path(&known.path)),
+            )
+            .when(selected || hovered, |d| {
+                d.child(small(("home-open", ix), open_label).on_click(cx.listener(
+                    move |this, _, _, cx| {
+                        cx.stop_propagation();
+                        this.model.selected = ix;
+                        this.activate_row(row, cx);
+                        let _ = &p_open;
+                    },
+                )))
+                .child(small(("home-close", ix), close_label).on_click(cx.listener(
+                    move |this, _, _, cx| {
+                        cx.stop_propagation();
+                        this.model.selected = ix;
+                        this.close_or_remove(row, cx);
+                        let _ = &p_close;
+                    },
+                )))
+                .child(small(("home-menu", ix), "\u{22EE}").on_click(cx.listener(
+                    move |_, ev: &gpui_kit::ClickEvent, _, cx| {
+                        cx.stop_propagation();
+                        cx.emit(HomeEvent::Menu {
+                            path: p_menu.clone(),
+                            at: ev.position(),
+                        });
+                    },
+                )))
+            })
+            .on_click(cx.listener(move |this, ev: &gpui_kit::ClickEvent, _, cx| {
+                this.model.selected = ix;
+                if ev.click_count() >= 2 {
+                    this.activate_row(row, cx);
+                }
+                cx.notify();
+            }))
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
+                    this.model.selected = ix;
+                    cx.emit(HomeEvent::Menu {
+                        path: p_row.clone(),
+                        at: ev.position,
+                    });
+                    cx.notify();
+                }),
+            )
+            .into_any_element()
+    }
+
+    fn status_line(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+        let (muted, text, warning, accent, border) = (
+            skin.muted,
+            skin.text,
+            skin.warning,
+            skin.accent,
+            skin.border,
+        );
+        let live = self.backend.host().live_jobs();
+        let notice = status::notice(cx);
+        let backend = self.backend.clone();
+        h_flex()
+            .flex_none()
+            .h(px(24.0))
+            .px(px(10.0))
+            .gap(px(8.0))
+            .items_center()
+            .border_t_1()
+            .border_color(border)
+            .text_xs()
+            .text_color(muted)
+            .child(
+                div()
+                    .text_color(text)
+                    .child(msg::footer::session(self.backend.session())),
+            )
+            .when(!live.is_empty(), |d| {
+                d.child(
+                    h_flex()
+                        .id("home-jobs")
+                        .gap(px(6.0))
+                        .items_center()
+                        .text_color(text)
+                        .child(msg::jobs::jobs_count(live.len() as u64))
+                        .child(
+                            div()
+                                .id("home-jobs-cancel")
+                                .text_color(accent)
+                                .cursor_pointer()
+                                .child("\u{00D7}")
+                                .on_click(move |_, _, cx| {
+                                    cx.stop_propagation();
+                                    crate::panels::activity::jobs::cancel_oldest(&backend, cx);
+                                }),
+                        ),
+                )
+            })
+            .when_some(notice, |d, n| {
+                d.child(
+                    div()
+                        .text_color(if n.error { warning } else { text })
+                        .child(n.text),
+                )
+            })
+            .into_any_element()
+    }
+}
+
+impl Render for HomeView {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let skin = cx.global::<Skin>().clone();
+        let rows = self.model.rows();
+        let selected = self.model.selected;
+        let mut list = v_flex();
+        for (ix, row) in rows.iter().enumerate() {
+            let el = match *row {
+                Row::Header(section) => self.header_row(ix, section, ix == selected, &skin, cx),
+                Row::Empty(section) => div()
+                    .id(("home-empty", ix))
+                    .h(px(26.0))
+                    .px(px(36.0))
+                    .text_sm()
+                    .text_color(skin.muted)
+                    .child(SharedString::from(section.empty_text()))
+                    .into_any_element(),
+                Row::Repo { section, repo } => match self.model.repos.get(repo) {
+                    Some(known) => {
+                        let known = known.clone();
+                        self.repo_row(ix, section, &known, ix == selected, &skin, cx)
+                    }
+                    None => continue,
+                },
+            };
+            list = list.child(el);
+        }
+        if self.follow {
+            self.follow = false;
+            self.scroll.scroll_to_item(selected);
+        }
+        v_flex()
+            .id("home")
+            .key_context("GpHome")
+            .track_focus(&self.focus)
+            .on_key_down(
+                cx.listener(|this, ev: &gpui_kit::KeyDownEvent, window, cx| {
+                    let ks = &ev.keystroke;
+                    if ks.modifiers.control || ks.modifiers.alt || ks.modifiers.platform {
+                        return;
+                    }
+                    if this.key(ks.key.as_str(), window, cx) {
+                        cx.stop_propagation();
+                    }
+                }),
+            )
+            .size_full()
+            .bg(skin.bg)
+            .text_color(skin.text)
+            .child(self.toolbar(&skin, cx))
+            .child(
+                div()
+                    .id("home-list")
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_y_scroll()
+                    .track_scroll(&self.scroll)
+                    .border_t_1()
+                    .border_color(skin.border)
+                    .child(list),
+            )
+            .when_some(self.message.clone(), |d, m| {
+                d.child(
+                    div()
+                        .flex_none()
+                        .px_3()
+                        .py_1()
+                        .text_xs()
+                        .text_color(skin.muted)
+                        .child(m),
+                )
+            })
+            .child(self.status_line(&skin, cx))
+    }
+}

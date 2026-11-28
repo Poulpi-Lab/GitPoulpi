@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**976 rows: 236 done, 8 terminal only, 732 to do.**
+**976 rows: 272 done, 8 terminal only, 696 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 87 | 0 | 288 |
-| palette command | 588 | 149 | 0 | 439 |
+| action | 375 | 107 | 0 | 268 |
+| palette command | 588 | 165 | 0 | 423 |
 | family | 13 | 0 | 8 | 5 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -21,25 +21,25 @@ A palette command that is the only twin of a key action shares that action's row
 | `global.nav_prefix` | global | Navigation Prefix | Ctrl+N | done |
 | `global.palette` | global | Command Palette | Ctrl+P | done |
 | `global.settings` | global | Settings | Ctrl+, / Ctrl+N , | to do |
-| `global.home` | global | Home (Repository Management) | Ctrl+O | to do |
-| `global.clone` | global | Clone Repository | Ctrl+Shift+N | to do |
-| `global.new_tab` | global | New Tab | Alt+T | to do |
+| `global.home` | global | Home (Repository Management) | Ctrl+O | done |
+| `global.clone` | global | Clone Repository | Ctrl+Shift+N | done |
+| `global.new_tab` | global | New Tab | Alt+T | done |
 | `global.workspace_switch` | global | Switch Workspace | Alt+W | to do |
 | `global.radar` | global | Open Radar | Alt+R | to do |
 | `global.workspaces` | global | Open Workspaces | Alt+J | to do |
-| `global.tab_menu` | global | Tab Menu | Ctrl+T | to do |
-| `global.tab_open_in_popup` | global | Open In (list) | Alt+O | to do |
-| `global.tab_open_in_default` | global | Open in Default | Ctrl+Alt+O | to do |
-| `global.close_tab` | global | Close Tab | Ctrl+W | to do |
-| `global.next_tab` | global | Next Tab | Ctrl+PageDown / Ctrl+Tab | to do |
-| `global.prev_tab` | global | Previous Tab | Ctrl+PageUp / Ctrl+Shift+Tab | to do |
+| `global.tab_menu` | global | Tab Menu | Ctrl+T | done |
+| `global.tab_open_in_popup` | global | Open In (list) | Alt+O | done |
+| `global.tab_open_in_default` | global | Open in Default | Ctrl+Alt+O | done |
+| `global.close_tab` | global | Close Tab | Ctrl+W | done |
+| `global.next_tab` | global | Next Tab | Ctrl+PageDown / Ctrl+Tab | done |
+| `global.prev_tab` | global | Previous Tab | Ctrl+PageUp / Ctrl+Shift+Tab | done |
 | `global.help` | global | Help | ? | done |
 | `global.quit` | global | Quit | q | done |
 | `global.refresh` | global | Refresh | r | done |
 | `global.refresh_all` | global | Refresh (fetch, pull requests, issues) | F5 | to do |
 | `global.find_in_log` | global | Search the Commit Graph | f | done |
 | `global.workspace_search` | global | Search the Workspace | Ctrl+Alt+F | to do |
-| `global.select_tab` | global | Select Tab | t / Ctrl+N Tab | to do |
+| `global.select_tab` | global | Select Tab | t / Ctrl+N Tab | done |
 | `global.undo` | global | Undo the Last Operation | Ctrl+Z | done |
 | `global.redo` | global | Redo the Undone Operation | Ctrl+Y / Ctrl+Shift+Z | done |
 | `global.undo_history` | global | Open the Undo History | Alt+Z | done |
@@ -169,16 +169,16 @@ A palette command that is the only twin of a key action shares that action's row
 | `status.collapse_below` | status | Collapse the Folder and Its Subfolders | _ / Shift+Left | done |
 | `status.scroll_left` | status | Scroll the Pane Left | Alt+Left | to do |
 | `status.scroll_right` | status | Scroll the Pane Right | Alt+Right | to do |
-| `home.favorite` | home | Star or Unstar the Repository | f / * | to do |
-| `home.close_repo` | home | Close, Remove or Unstar the Row | x / Delete | to do |
-| `home.copy_path` | home | Copy the Repository Path | y | to do |
-| `home.open_in` | home | Open the Repository in the Default Tool | o | to do |
-| `home.browse` | home | Browse for a Repository | b | to do |
-| `home.clone` | home | Clone a Repository | c | to do |
-| `home.init` | home | Initialize a Repository | i | to do |
-| `home.collapse_all` | home | Collapse All Sections | - | to do |
-| `home.expand_all` | home | Expand All Sections | + / = | to do |
-| `home.search` | home | Search the Repositories | / | to do |
+| `home.favorite` | home | Star or Unstar the Repository | f / * | done |
+| `home.close_repo` | home | Close, Remove or Unstar the Row | x / Delete | done |
+| `home.copy_path` | home | Copy the Repository Path | y | done |
+| `home.open_in` | home | Open the Repository in the Default Tool | o | done |
+| `home.browse` | home | Browse for a Repository | b | done |
+| `home.clone` | home | Clone a Repository | c | done |
+| `home.init` | home | Initialize a Repository | i | done |
+| `home.collapse_all` | home | Collapse All Sections | - | done |
+| `home.expand_all` | home | Expand All Sections | + / = | done |
+| `home.search` | home | Search the Repositories | / | done |
 | `home.workspace_new` | home | New Workspace | n | to do |
 | `home.workspace_edit` | home | Edit the Workspace | e | to do |
 | `home.workspace_from_tabs` | home | New Workspace from the Open Tabs | a | to do |
@@ -627,13 +627,13 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.abort_operation` | palette | Git: Abort Merge, Cherry-Pick or Revert |  | done |
 | `palette.skip_operation` | palette | Git: Skip Cherry-Pick or Revert |  | done |
 | `palette.browse_repository` | palette | Repository: Browse for a Repository... |  | done |
-| `palette.create_repository` | palette | Repository: Create New (Init)... |  | to do |
-| `palette.management_open_selected` | palette | Repositories: Open Selected | Enter | to do |
-| `palette.management_selected_menu` | palette | Repositories: Selected Repository Menu... | . | to do |
-| `palette.management_search` | palette | Repositories: Search | / / Ctrl+F | to do |
-| `palette.management_close_all_tabs` | palette | Repositories: Close All Tabs... |  | to do |
-| `palette.management_remove_selected_from_list` | palette | Repositories: Remove Selected from List |  | to do |
-| `palette.management_remove_all_recent` | palette | Repositories: Remove All Recent |  | to do |
+| `palette.create_repository` | palette | Repository: Create New (Init)... |  | done |
+| `palette.management_open_selected` | palette | Repositories: Open Selected | Enter | done |
+| `palette.management_selected_menu` | palette | Repositories: Selected Repository Menu... | . | done |
+| `palette.management_search` | palette | Repositories: Search | / / Ctrl+F | done |
+| `palette.management_close_all_tabs` | palette | Repositories: Close All Tabs... |  | done |
+| `palette.management_remove_selected_from_list` | palette | Repositories: Remove Selected from List |  | done |
+| `palette.management_remove_all_recent` | palette | Repositories: Remove All Recent |  | done |
 | `palette.workspace_close` | palette | Workspace: Close (No Workspace) |  | to do |
 | `palette.workspace_close_tab` | palette | Workspace: Close Tab |  | to do |
 | `palette.workspace_delete` | palette | Workspace: Delete... |  | to do |
@@ -677,13 +677,13 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.radar_column_fit_all` | palette | Radar: Fit All Columns to Content | + | to do |
 | `palette.radar_back` | palette | Radar: Back to Home | Esc | to do |
 | `palette.radar_close_tab` | palette | Radar: Close Tab |  | to do |
-| `palette.open_new_menu` | palette | Tab: New... |  | to do |
-| `palette.tab_menu_close_others` | palette | Tab: Close Other Tabs... |  | to do |
-| `palette.tab_menu_close_to_the_right` | palette | Tab: Close Tabs to the Right... |  | to do |
-| `palette.tab_menu_toggle_favorite` | palette | Tab: Add to or Remove from Favorites |  | to do |
-| `palette.tab_menu_copy_path` | palette | Tab: Copy Repository Path |  | to do |
-| `palette.tab_menu_open_in_file_manager` | palette | Tab: Open in File Manager |  | to do |
-| `palette.tab_menu_open_in_terminal` | palette | Tab: Open in Terminal |  | to do |
+| `palette.open_new_menu` | palette | Tab: New... |  | done |
+| `palette.tab_menu_close_others` | palette | Tab: Close Other Tabs... |  | done |
+| `palette.tab_menu_close_to_the_right` | palette | Tab: Close Tabs to the Right... |  | done |
+| `palette.tab_menu_toggle_favorite` | palette | Tab: Add to or Remove from Favorites |  | done |
+| `palette.tab_menu_copy_path` | palette | Tab: Copy Repository Path |  | done |
+| `palette.tab_menu_open_in_file_manager` | palette | Tab: Open in File Manager |  | done |
+| `palette.tab_menu_open_in_terminal` | palette | Tab: Open in Terminal |  | done |
 | `palette.tab_dir_terminal` | palette | Tab: Terminal Here |  | to do |
 | `palette.tab_open_agent_here` | palette | Tab: Open AI Agent Here |  | to do |
 | `palette.change_profile` | palette | Repository: Change Profile... |  | to do |
@@ -719,8 +719,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.run_last_error_remedy` | palette | Activity Log: Run the Suggested Action |  | to do |
 | `palette.open_last_error` | palette | Activity Log: Open the Last Error |  | done |
 | `palette.tab_dir_quit_cd` | palette | Tab: Quit and cd Here |  | to do |
-| `palette.move_repository_tab_false` | palette | Tab: Move Left |  | to do |
-| `palette.move_repository_tab_true` | palette | Tab: Move Right |  | to do |
+| `palette.move_repository_tab_false` | palette | Tab: Move Left |  | done |
+| `palette.move_repository_tab_true` | palette | Tab: Move Right |  | done |
 | `palette.undo_forget` | palette | Edit: Forget Blocked Undo Entry |  | done |
 | `palette.reflog_head` | palette | Edit: Reflog... |  | done |
 | `palette.lost_commits` | palette | Edit: Recover Lost Commits... |  | done |

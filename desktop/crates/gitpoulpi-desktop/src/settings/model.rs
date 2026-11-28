@@ -381,7 +381,8 @@ mod tests {
     #[test]
     fn no_page_ends_or_starts_on_a_lone_heading() {
         for p in pages(&store()) {
-            if let Some(last) = p.items.last() {
+            // A list page ends on its detail, which may be a heading (no entries yet).
+            if let Some(last) = p.items.last().filter(|_| p.list.is_none()) {
                 assert!(!matches!(last.row.control, Control::Heading));
             }
             assert!(p.page == Page::Keybindings || p.items.iter().any(Item::selectable));

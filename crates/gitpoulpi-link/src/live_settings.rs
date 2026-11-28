@@ -92,3 +92,33 @@ pub fn publish_author(profile: Option<gitpoulpi_config::Profile>) {
 pub fn active_profile_author() -> Option<gitpoulpi_core::domain::CommitAuthor> {
     ACTIVE_PROFILE_AUTHOR.read().ok().and_then(|s| s.clone())
 }
+
+/// `general.group_worktree_tabs`, published like `AUTO_PRUNE`. Turning it on
+/// also raises a one-shot request the window consumes to regroup the open
+/// tabs ([`take_regroup_request`]).
+static GROUP_WORKTREE_TABS: AtomicBool = AtomicBool::new(true);
+static REGROUP_PENDING: AtomicBool = AtomicBool::new(false);
+
+pub fn install_group_worktree_tabs(on: bool) {
+    let was = GROUP_WORKTREE_TABS.swap(on, Ordering::Relaxed);
+    if on && !was {
+        REGROUP_PENDING.store(true, Ordering::Relaxed);
+    }
+}
+
+pub fn group_worktree_tabs() -> bool {
+    GROUP_WORKTREE_TABS.load(Ordering::Relaxed)
+}
+
+/// A window opening regroups too, so a session saved before the setting
+/// existed (or by `gitpoulpi repo open`) is tidy at the next launch.
+pub fn request_regroup() {
+    if group_worktree_tabs() {
+        REGROUP_PENDING.store(true, Ordering::Relaxed);
+    }
+}
+
+/// Whether the setting was just turned on, once.
+pub fn take_regroup_request() -> bool {
+    REGROUP_PENDING.swap(false, Ordering::Relaxed)
+}

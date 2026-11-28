@@ -1,5 +1,7 @@
 use super::*;
-use gitpoulpi_core::domain::FileHistoryPage;
+use crate::daemon_link::{FileDiffRequest, FileInsightKind};
+use gitpoulpi_core::domain::FileChangeKind;
+use std::path::PathBuf;
 
 fn oid(n: u8) -> Oid {
     Oid([n; 20])
@@ -40,19 +42,6 @@ fn view(entries: Vec<FileHistoryEntry>, more: bool) -> HistoryView {
     v
 }
 
-fn page_outcome(skip: u32, entries: Vec<FileHistoryEntry>, more: bool) -> FileInsightOutcome {
-    FileInsightOutcome {
-        request: FileInsightRequest {
-            kind: FileInsightKind::HistoryPage(skip),
-            ..request()
-        },
-        result: Ok(FileInsightPayload::HistoryPage(FileHistoryPage {
-            entries,
-            more,
-        })),
-    }
-}
-
 fn three() -> Vec<FileHistoryEntry> {
     vec![
         entry(3, "new.txt", FileChangeKind::Modified),
@@ -65,99 +54,6 @@ fn three() -> Vec<FileHistoryEntry> {
         ),
         entry(1, "old.txt", FileChangeKind::Added),
     ]
-}
-
-#[test]
-fn the_first_page_is_asked_for_once_and_the_answer_fills_the_list() {
-    let mut v = HistoryView::promote(&request(), 0);
-    let first = v.next_request(10).expect("the first page");
-    assert_eq!(first.kind, FileInsightKind::HistoryPage(0));
-    assert_eq!(first.at, oid(9));
-    assert!(v.next_request(10).is_none(), "one page in flight at a time");
-    assert!(v.loading());
-    assert!(v.offer(page_outcome(0, three(), false)).is_none());
-    assert_eq!(v.entries.len(), 3);
-    assert!(!v.loading());
-    assert!(v.next_request(10).is_none(), "nothing more to ask");
-}
-
-#[test]
-fn scrolling_near_the_end_asks_for_the_next_page_from_where_it_stopped() {
-    let many: Vec<_> = (0..PAGE as u8)
-        .map(|n| entry(n, "new.txt", FileChangeKind::Modified))
-        .collect();
-    let mut v = view(many, true);
-    // Far from the end: nothing.
-    assert!(v.next_request(10).is_none());
-    v.set_cursor(PAGE - 5, false);
-    let next = v.next_request(10).expect("near the end");
-    assert_eq!(next.kind, FileInsightKind::HistoryPage(PAGE as u32));
-    // A stale page (another skip) is dropped, the right one is taken.
-    assert!(v.offer(page_outcome(7, three(), false)).is_none());
-    assert_eq!(v.entries.len(), PAGE);
-    assert!(v.offer(page_outcome(PAGE as u32, three(), false)).is_none());
-    assert_eq!(v.entries.len(), PAGE + 3);
-    assert!(!v.more);
-}
-
-#[test]
-fn rows_count_the_loading_row_while_more_exist() {
-    let v = view(three(), true);
-    assert_eq!(v.rows(), 4);
-    assert_eq!(view(three(), false).rows(), 3);
-}
-
-#[test]
-fn a_single_row_asks_for_its_commit_against_its_parent_and_a_rename_names_both_paths() {
-    let mut v = view(three(), false);
-    let spec = v.diff_spec().unwrap();
-    assert_eq!(spec.target, DiffTarget::CommitVsParent(oid(3)));
-    assert_eq!(
-        (spec.path.as_path(), spec.also),
-        (std::path::Path::new("new.txt"), None)
-    );
-    v.set_cursor(1, false);
-    let spec = v.diff_spec().unwrap();
-    assert_eq!(spec.target, DiffTarget::CommitVsParent(oid(2)));
-    assert_eq!(spec.path, PathBuf::from("new.txt"));
-    assert_eq!(spec.also, Some(PathBuf::from("old.txt")));
-    // The commit before the rename: the old path.
-    v.set_cursor(2, false);
-    let spec = v.diff_spec().unwrap();
-    assert_eq!(spec.path, PathBuf::from("old.txt"));
-    assert_eq!(spec.also, None);
-}
-
-#[test]
-fn a_range_compares_the_two_ends_with_the_path_each_had() {
-    let mut v = view(three(), false);
-    v.set_cursor(0, false);
-    v.move_by(2, true);
-    assert!(v.is_range());
-    assert_eq!(v.range(), (0, 2));
-    let spec = v.diff_spec().unwrap();
-    assert_eq!(spec.target, DiffTarget::CommitRange(oid(1), oid(3)));
-    assert_eq!(spec.path, PathBuf::from("new.txt"));
-    assert_eq!(spec.also, Some(PathBuf::from("old.txt")));
-    assert!(v.in_selection(1));
-    // Moving without Shift drops the range.
-    v.move_by(-1, false);
-    assert!(!v.is_range());
-}
-
-#[test]
-fn comparing_with_the_working_tree_is_dropped_by_moving() {
-    let mut v = view(three(), false);
-    assert!(v.toggle_worktree());
-    assert_eq!(
-        v.diff_spec().unwrap().target,
-        DiffTarget::CommitVsWorkingTree(oid(3))
-    );
-    v.move_by(1, false);
-    assert_eq!(
-        v.diff_spec().unwrap().target,
-        DiffTarget::CommitVsParent(oid(2))
-    );
 }
 
 #[test]
@@ -200,29 +96,6 @@ fn the_diff_state_follows_the_selection_after_the_debounce_and_at_once_when_cach
 }
 
 #[test]
-fn the_cache_hands_back_what_it_kept_and_never_keeps_the_working_tree() {
-    let mut v = view(three(), false);
-    let commit = FileDiffRequest::file(DiffTarget::CommitVsParent(oid(3)), PathBuf::from("a"));
-    let live = FileDiffRequest::file(DiffTarget::CommitVsWorkingTree(oid(3)), PathBuf::from("a"));
-    v.remember(&commit, &[]);
-    v.remember(&live, &[]);
-    assert!(v.cached(&commit).is_some());
-    assert!(v.cached(&live).is_none());
-    let other = FileDiffRequest::file(DiffTarget::CommitVsParent(oid(4)), PathBuf::from("a"));
-    assert!(v.cached(&other).is_none());
-}
-
-#[test]
-fn a_wanted_commit_is_selected_when_its_page_lands() {
-    let mut v = HistoryView::promote(&request(), 0);
-    v.want = Some(oid(1));
-    let _ = v.next_request(10);
-    assert!(v.offer(page_outcome(0, three(), false)).is_none());
-    assert_eq!(v.cursor, 2);
-    assert!(v.want.is_none());
-}
-
-#[test]
 fn the_split_is_clamped_and_keeps_room_for_both_halves() {
     let mut v = view(three(), false);
     v.set_split(0);
@@ -236,21 +109,6 @@ fn the_split_is_clamped_and_keeps_room_for_both_halves() {
     assert_eq!(diff.x, list.right());
     let (list, diff) = v.split(Rect::new(0, 0, 20, 5));
     assert!(list.width >= MIN_COLS && list.width + diff.width == 20);
-}
-
-#[test]
-fn the_wheel_moves_the_view_not_the_cursor_and_a_key_brings_it_back() {
-    let many: Vec<_> = (0..50u8)
-        .map(|n| entry(n, "new.txt", FileChangeKind::Modified))
-        .collect();
-    let mut v = view(many, false);
-    v.scroll_to(20, 10);
-    assert_eq!((v.offset, v.cursor), (20, 0));
-    v.clamp(10);
-    assert_eq!(v.offset, 20, "the wheel's offset is not dragged back");
-    v.move_by(1, false);
-    v.clamp(10);
-    assert_eq!(v.offset, 1);
 }
 
 mod rows {

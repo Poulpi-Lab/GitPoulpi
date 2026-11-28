@@ -81,6 +81,8 @@ pub mod activity;
 pub mod binary_hint;
 pub mod blame_pending;
 pub mod blame_runs;
+pub mod clone_dest;
+pub mod clone_sources;
 pub mod commit_settings;
 #[cfg(all(feature = "conversation", feature = "hosting"))]
 pub mod conversation_cache;
@@ -88,7 +90,9 @@ pub mod conversation_cache;
 pub mod conversation_write;
 pub mod diff_recode;
 pub mod external_tools;
+pub mod folder_listing;
 pub mod friendly;
+pub mod history_model;
 #[cfg(feature = "hosting")]
 pub mod hosting_rows;
 #[cfg(feature = "hosting")]
@@ -101,22 +105,24 @@ pub mod live_settings;
 pub mod no_repository;
 pub mod oid_text;
 pub mod open_in;
-#[cfg(all(feature = "radar", feature = "hosting"))]
 pub mod radar;
 pub mod rebase_plan;
 pub mod redraw;
 pub mod ref_drop;
 pub mod rename_pairs;
+pub mod repo_probe;
 pub mod repo_state_path;
 #[cfg(all(feature = "review", feature = "hosting"))]
 pub mod review_model;
 pub mod rewrite_rules;
 pub mod sequence_machine;
+pub mod session_store;
 pub mod ui_viewer;
 pub mod undo_label;
 pub mod undo_ui;
 pub mod wip_view;
 pub mod workspace_search;
+pub mod workspaces_store;
 
 pub(crate) mod commit_files_cache;
 pub(crate) mod fetch_lock;

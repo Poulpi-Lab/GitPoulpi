@@ -29,166 +29,7 @@ use ratatui::text::{Line, Span};
 use crate::repo_switcher::RepoFacts;
 use crate::{button_bg, display_width, fit, text_field};
 
-/// One repository the tab knows about, from any of its sources: an open
-/// tab, a favorite, a recent entry. The four sections are views over one
-/// list of these, joined by path, so starring a repository in one section
-/// stars it in all four.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct KnownRepo {
-    pub path: PathBuf,
-    pub name: String,
-    /// The branch the recent list remembered. Shown, dimmed, until the
-    /// background probe says what is checked out now.
-    pub branch_hint: Option<String>,
-    pub exists: bool,
-    pub is_repo: bool,
-    /// Its index in the tab bar, when it is open.
-    pub tab: Option<usize>,
-    /// Its position in the favorites list, when it is starred.
-    pub favorite: Option<usize>,
-    /// Its position in the recent list (newest first), when it is in it.
-    pub recent: Option<usize>,
-    /// `None` until the probe answers - *still looking*.
-    pub facts: Option<RepoFacts>,
-}
-
-impl KnownRepo {
-    pub fn available(&self) -> bool {
-        self.exists && self.is_repo
-    }
-
-    /// The owner/namespace column: the default remote's owner once the
-    /// probe has read it, else the parent folder's name - which is what
-    /// tells two clones called `app` apart when neither has a remote.
-    pub fn owner_label(&self) -> String {
-        if let Some(owner) = self.facts.as_ref().and_then(|f| f.owner.clone()) {
-            return owner;
-        }
-        self.path
-            .parent()
-            .and_then(Path::file_name)
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default()
-    }
-
-    /// What the owner column shows. When another known repository has the
-    /// same name, the parent folder is appended so the two can be told
-    /// apart (`my-org  work/tools`).
-    fn column_text(&self, ambiguous: bool) -> String {
-        let owner = self.owner_label();
-        if !ambiguous {
-            return owner;
-        }
-        let parent = self
-            .path
-            .parent()
-            .map(|p| p.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        let parent = parent.trim_end_matches(['/', '\\']);
-        let tail: Vec<&str> = parent.rsplit(['/', '\\']).take(2).collect();
-        let tail = tail.into_iter().rev().collect::<Vec<_>>().join("/");
-        if tail.is_empty() || tail == owner {
-            owner
-        } else {
-            format!("{owner} \u{b7} {tail}")
-        }
-    }
-
-    /// The one filter of the Home list: the name, the path or the branch
-    /// (the probe's answer, else the one the recent list remembered).
-    fn matches(&self, filter: &str) -> bool {
-        filter.is_empty()
-            || self.name.to_lowercase().contains(filter)
-            || self.path.to_string_lossy().to_lowercase().contains(filter)
-            || self
-                .facts
-                .as_ref()
-                .and_then(|f| f.branch.as_deref())
-                .or(self.branch_hint.as_deref())
-                .is_some_and(|b| b.to_lowercase().contains(filter))
-    }
-}
-
-/// Lower-cased names carried by more than one known repository.
-fn duplicate_names(repos: &[KnownRepo]) -> std::collections::HashSet<String> {
-    let mut seen = std::collections::HashSet::new();
-    let mut dup = std::collections::HashSet::new();
-    for r in repos {
-        let name = r.name.to_lowercase();
-        if !seen.insert(name.clone()) {
-            dup.insert(name);
-        }
-    }
-    dup
-}
-
-/// The four collapsible sections, in the order they are drawn.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Section {
-    Open,
-    Favorites,
-    Recent,
-    All,
-}
-
-impl Section {
-    pub const ORDER: [Section; 4] = [
-        Section::Open,
-        Section::Favorites,
-        Section::Recent,
-        Section::All,
-    ];
-
-    pub fn title(self) -> &'static str {
-        match self {
-            Section::Open => msg::home::SECTION_OPEN.get(),
-            Section::Favorites => msg::home::SECTION_FAVORITES.get(),
-            Section::Recent => msg::home::SECTION_RECENT.get(),
-            Section::All => msg::home::SECTION_ALL.get(),
-        }
-    }
-
-    /// The section's own button, right-aligned on its header row.
-    pub fn action_label(self) -> Option<&'static str> {
-        match self {
-            Section::Open => Some(msg::home::CLOSE_ALL_TABS.get()),
-            Section::Recent => Some(msg::home::REMOVE_ALL.get()),
-            Section::Favorites | Section::All => None,
-        }
-    }
-
-    fn empty_text(self) -> &'static str {
-        match self {
-            Section::Open => msg::home::EMPTY_OPEN.get(),
-            Section::Favorites => msg::home::EMPTY_FAVORITES.get(),
-            Section::Recent => msg::home::EMPTY_RECENT.get(),
-            Section::All => msg::home::EMPTY_ALL.get(),
-        }
-    }
-
-    fn contains(self, repo: &KnownRepo) -> bool {
-        match self {
-            Section::Open => repo.tab.is_some(),
-            Section::Favorites => repo.favorite.is_some(),
-            Section::Recent => repo.recent.is_some(),
-            Section::All => true,
-        }
-    }
-}
-
-/// One row of the list, in display order.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ManagerRow {
-    Header(Section),
-    /// `repo` indexes [`RepoManager::repos`].
-    Repo {
-        section: Section,
-        repo: usize,
-    },
-    /// A section with nothing (matching) in it says so, rather than
-    /// showing a header with nothing under it.
-    Empty(Section),
-}
+pub use gitpoulpi_app::home::{duplicate_names, KnownRepo, ManagerRow, Section};
 
 /// The five buttons above the list. The `Integrations` button
 /// beside Init is deliberately not here yet - room is left for it
@@ -435,53 +276,21 @@ impl RepoManager {
     }
 
     fn filter(&self) -> String {
-        self.query.trim().to_lowercase()
+        gitpoulpi_app::home::filter_text(&self.query)
     }
 
     /// The repositories one section shows, filtered, in that section's
     /// order: tab order, starring order, most recent first, and by name
     /// for *All*.
     pub fn section_repos(&self, section: Section) -> Vec<usize> {
-        let filter = self.filter();
-        let mut out: Vec<usize> = (0..self.repos.len())
-            .filter(|&i| section.contains(&self.repos[i]) && self.repos[i].matches(&filter))
-            .collect();
-        match section {
-            Section::Open => out.sort_by_key(|&i| self.repos[i].tab),
-            Section::Favorites => out.sort_by_key(|&i| self.repos[i].favorite),
-            Section::Recent => out.sort_by_key(|&i| self.repos[i].recent),
-            Section::All => out.sort_by(|&a, &b| {
-                self.repos[a]
-                    .name
-                    .to_lowercase()
-                    .cmp(&self.repos[b].name.to_lowercase())
-                    .then_with(|| self.repos[a].path.cmp(&self.repos[b].path))
-            }),
-        }
-        out
+        gitpoulpi_app::home::section_repos(&self.repos, &self.filter(), section)
     }
 
     /// Every row, in display order. The one function the render walk,
     /// the keyboard and the mouse all read, so none of them can count a
     /// collapsed section differently.
     pub fn rows(&self) -> Vec<ManagerRow> {
-        let mut rows = Vec::new();
-        for section in Section::ORDER {
-            rows.push(ManagerRow::Header(section));
-            if self.collapsed.contains(&section) {
-                continue;
-            }
-            let repos = self.section_repos(section);
-            if repos.is_empty() {
-                rows.push(ManagerRow::Empty(section));
-            }
-            rows.extend(
-                repos
-                    .into_iter()
-                    .map(|repo| ManagerRow::Repo { section, repo }),
-            );
-        }
-        rows
+        gitpoulpi_app::home::rows(&self.repos, &self.filter(), &self.collapsed)
     }
 
     pub fn selected_row(&self) -> Option<ManagerRow> {

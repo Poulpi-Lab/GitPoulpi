@@ -16,7 +16,7 @@ use super::view::{SettingsView, Vis, CONTEXT};
 use crate::theme::Skin;
 
 /// A small bordered button.
-fn button(
+pub(super) fn button(
     id: impl Into<gpui_kit::ElementId>,
     label: String,
     on: bool,
@@ -137,6 +137,8 @@ impl SettingsView {
                     .into_any_element()
             }
             Control::Info(text) => muted(text.clone(), skin),
+            Control::Buttons(buttons) => self.buttons_control(ix, buttons, skin, me),
+            Control::Chips(chips) => self.chips_control(ix, &key, chips, skin, me),
             _ => muted(row.value_text(|t| t.to_string()), skin),
         }
     }
@@ -360,6 +362,7 @@ impl Render for SettingsView {
                     Some(item) => self.item_line(ix, item, selected, &skin, &me),
                     None => div().into_any_element(),
                 },
+                Vis::List(_) => self.list_block(ix, selected, &skin, &me),
                 Vis::Binding(b) => match self.bindings.get(*b) {
                     Some(row) => self.binding_line(ix, *b, row, selected, &skin, &me),
                     None => div().into_any_element(),

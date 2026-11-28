@@ -3,7 +3,7 @@
 //! No window in here, so the rules are tested without one.
 
 use gitpoulpi_hosting::{DiffSide, PendingComment, ReviewEvent, ReviewThread};
-use gitpoulpi_session::{AiItem, DraftComment, ReviewDraft};
+use gitpoulpi_session::{AiItem, DraftComment, DraftSide, ReviewDraft};
 
 /// What can hang on a line of a file, in the order they are listed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,7 +45,7 @@ pub fn notes_for(path: &str, threads: &[ReviewThread], draft: &ReviewDraft) -> V
         notes.push(Note {
             kind: NoteKind::Pending(i),
             line: c.line,
-            side: side_of(&c.side),
+            side: side_of(c.side),
         });
     }
     if let Some(ai) = &draft.ai {
@@ -54,7 +54,7 @@ pub fn notes_for(path: &str, threads: &[ReviewThread], draft: &ReviewDraft) -> V
             notes.push(Note {
                 kind: NoteKind::Suggestion(i),
                 line: place.map_or(s.line, |p| p.line),
-                side: place.map_or(DiffSide::New, |p| side_of(&p.side)),
+                side: place.map_or(DiffSide::New, |p| side_of(p.side)),
             });
         }
     }
@@ -63,8 +63,11 @@ pub fn notes_for(path: &str, threads: &[ReviewThread], draft: &ReviewDraft) -> V
     notes
 }
 
-pub fn side_of(word: &str) -> DiffSide {
-    DiffSide::parse(word).unwrap_or(DiffSide::New)
+pub fn side_of(side: DraftSide) -> DiffSide {
+    match side {
+        DraftSide::Old => DiffSide::Old,
+        DraftSide::New => DiffSide::New,
+    }
 }
 
 /// A pending comment as the host call takes it.
@@ -73,7 +76,7 @@ pub fn pending_of(c: &DraftComment) -> PendingComment {
         path: c.path.clone(),
         previous_path: c.previous_path.clone(),
         line: c.line,
-        side: side_of(&c.side),
+        side: side_of(c.side),
         start_line: c.start_line,
         other_line: c.other_line,
         body: c.body.clone(),
@@ -86,7 +89,10 @@ pub fn draft_of(c: &PendingComment) -> DraftComment {
         path: c.path.clone(),
         previous_path: c.previous_path.clone(),
         line: c.line,
-        side: c.side.as_str().to_string(),
+        side: match c.side {
+            DiffSide::Old => DraftSide::Old,
+            DiffSide::New => DraftSide::New,
+        },
         start_line: c.start_line,
         other_line: c.other_line,
         body: c.body.clone(),

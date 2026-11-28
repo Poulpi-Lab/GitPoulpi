@@ -10,7 +10,7 @@ use gpui_kit::{App, Window};
 
 use super::status;
 use crate::prefs::PrefsStore;
-use crate::settings::{self, edit::stored_key, edit::Edit};
+use crate::settings::{self, edit::stored_key, edit::Edit, ListCmd};
 
 /// What a Settings command does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -27,6 +27,8 @@ pub enum SettingsOp {
     ResetKeybindings,
     /// A generated `Settings: ...` palette row.
     Setting(SettingOp),
+    /// A command of the list a page shows (`preferences.list_*`).
+    List(settings::ListCmd),
 }
 
 /// The ids of the generated families this module implements (the parity table counts them).
@@ -39,6 +41,11 @@ pub fn for_action(action: Action) -> Option<SettingsOp> {
         Action::PreferencesSearch => SettingsOp::Search,
         Action::PreferencesPrevTab => SettingsOp::StepPage(-1),
         Action::PreferencesNextTab => SettingsOp::StepPage(1),
+        Action::PreferencesListAdd => SettingsOp::List(ListCmd::Add),
+        Action::PreferencesListDuplicate => SettingsOp::List(ListCmd::Duplicate),
+        Action::PreferencesListRemove => SettingsOp::List(ListCmd::Remove),
+        Action::PreferencesListMoveUp => SettingsOp::List(ListCmd::MoveUp),
+        Action::PreferencesListMoveDown => SettingsOp::List(ListCmd::MoveDown),
         _ => return None,
     })
 }
@@ -76,6 +83,11 @@ pub fn run(op: SettingsOp, window: &mut Window, cx: &mut App) {
         }
         SettingsOp::ResetKeybindings => settings::keys_page::ask_reset_all(window, cx),
         SettingsOp::Setting(op) => run_setting(op, window, cx),
+        SettingsOp::List(cmd) => {
+            if let Some(view) = settings::current(cx) {
+                view.update(cx, |v, cx| v.list_or_binding(cmd, window, cx));
+            }
+        }
     }
 }
 
@@ -160,7 +172,9 @@ mod tests {
             Some(SettingsOp::Search)
         );
         assert_eq!(for_palette(PaletteCommand::Refresh), None);
-        // The list pages' own keys are not here yet.
-        assert_eq!(for_action(Action::PreferencesListAdd), None);
+        assert_eq!(
+            for_action(Action::PreferencesListAdd),
+            Some(SettingsOp::List(ListCmd::Add))
+        );
     }
 }

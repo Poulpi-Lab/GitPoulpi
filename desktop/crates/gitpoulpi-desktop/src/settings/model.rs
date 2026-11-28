@@ -10,7 +10,9 @@ use gitpoulpi_app::settings::{
 use gitpoulpi_config::split::{home_of, Home};
 use gitpoulpi_config::Config;
 use gitpoulpi_i18n::msg::settings_ui;
+use std::collections::HashMap;
 
+use super::lists::{self, ListKind, ListPane};
 use crate::prefs::PrefsStore;
 use crate::theme;
 
@@ -29,11 +31,40 @@ impl Item {
     }
 }
 
-/// One page and its rows.
+/// One page and its rows. A page that is a list (Profiles, Open in, Images) also holds the list, drawn
+/// before the item at `ListPane::at`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PageModel {
     pub page: Page,
     pub items: Vec<Item>,
+    pub list: Option<(ListPane, usize)>,
+}
+
+/// What the pages are built from besides the files: the selection of each list.
+#[derive(Debug, Clone, Default)]
+pub struct Extras {
+    pub selected: HashMap<ListKind, usize>,
+}
+
+/// The key a row that is not a plain config key is known by: its target (and button), unique on a page.
+pub fn own_key(row: &Row) -> String {
+    match (&row.target, &row.control) {
+        (Target::Global(key), _) => super::edit::stored_key(key),
+        (target, Control::Buttons(buttons)) => format!(
+            "@{target:?}:{}",
+            buttons.first().map(|b| b.label.as_str()).unwrap_or_default()
+        ),
+        (target, _) => format!("@{target:?}"),
+    }
+}
+
+/// A row built by a page of its own as an item: headings and read-only lines carry no key.
+pub fn own_item(row: Row) -> Item {
+    let key = match &row.control {
+        Control::Heading | Control::Info(_) | Control::Swatches(_) => None,
+        _ => Some(own_key(&row)),
+    };
+    Item { row, key }
 }
 
 /// What the shared builders ask the desktop.
@@ -77,6 +108,11 @@ impl Facts for DesktopFacts {
 
 /// The pages the desktop lists, in the Settings order. A page with no row for the desktop is left out.
 pub fn pages(store: &PrefsStore) -> Vec<PageModel> {
+    pages_with(store, &Extras::default())
+}
+
+/// [`pages`] with the selections the view keeps.
+pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
     let common = store.common();
     let cx = PoolCtx {
         config: common,
@@ -91,9 +127,21 @@ pub fn pages(store: &PrefsStore) -> Vec<PageModel> {
         for (_, table) in tables.iter().filter(|(p, _)| *p == page) {
             items.extend(page_items(table, pool.clone(), store));
         }
-        let items = tidy(items);
-        if items.iter().any(Item::selectable) || page == Page::Keybindings {
-            out.push(PageModel { page, items });
+        let mut items = tidy(items, ListKind::of(page).is_some());
+        let mut list = None;
+        if let Some(kind) = ListKind::of(page) {
+            let built = lists::build(
+                kind,
+                store.common(),
+                extras.selected.get(&kind).copied().unwrap_or(0),
+            );
+            items.extend(built.general.into_iter().map(own_item));
+            let at = items.len();
+            items.extend(built.detail.into_iter().map(own_item));
+            list = Some((built.pane, at));
+        }
+        if items.iter().any(Item::selectable) || page == Page::Keybindings || list.is_some() {
+            out.push(PageModel { page, items, list });
         }
     }
     out
@@ -227,7 +275,7 @@ fn apply_value(control: &mut Control, json: &serde_json::Value, store: &PrefsSto
 
 /// Drops the headings that lead nowhere (nothing selectable before the next heading), and a preview
 /// whose pattern row is gone.
-fn tidy(items: Vec<Item>) -> Vec<Item> {
+fn tidy(items: Vec<Item>, keep_tail: bool) -> Vec<Item> {
     let mut out: Vec<Item> = Vec::new();
     for item in items {
         let is_heading = matches!(item.row.control, Control::Heading);
@@ -240,9 +288,10 @@ fn tidy(items: Vec<Item>) -> Vec<Item> {
         }
         out.push(item);
     }
-    if out
-        .last()
-        .is_some_and(|l| matches!(l.row.control, Control::Heading))
+    if !keep_tail
+        && out
+            .last()
+            .is_some_and(|l| matches!(l.row.control, Control::Heading))
     {
         out.pop();
     }

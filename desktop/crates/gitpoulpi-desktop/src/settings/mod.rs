@@ -4,6 +4,8 @@
 //!
 //! | Module      | Role |
 //! |-------------|------|
+//! | `lists`     | the list pages (Profiles, Open in, Images): list, rows and whole-array writes |
+//! | `own`       | edits of rows that are not a plain key, and the list commands |
 //! | `model`     | the pages and rows as plain data, values read from `desktop.toml` / `config.toml` |
 //! | `apply`     | applying an edit, with the question the terminal UI asks first |
 //! | `edit`      | what an edit writes (key, text, limits), pure |
@@ -19,11 +21,21 @@ pub mod apply;
 pub mod edit;
 mod input;
 pub mod keys_page;
+pub mod lists;
 pub mod model;
+mod own;
 mod pick;
 mod render;
+mod render_list;
 pub mod values;
 mod view;
 
 pub use input::on_keystroke;
+pub use own::ListCmd;
+
+/// The root of the repository the active tab shows, `None` on the Home tab.
+pub fn active_root(cx: &gpui_kit::App) -> Option<std::path::PathBuf> {
+    let ws = crate::app::workspace_of(cx)?;
+    Some(ws.read(cx).backend().repo_root())
+}
 pub use view::{close, current, open, SettingsView, Vis, CONTEXT};

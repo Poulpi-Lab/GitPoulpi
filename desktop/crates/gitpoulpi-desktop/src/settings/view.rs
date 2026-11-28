@@ -15,7 +15,7 @@ use gpui_kit::{
 use super::apply;
 use super::edit::Edit;
 use super::keys_page::{self, KeyRow};
-use super::model::{self, Item, PageModel};
+use super::model::{self, Extras, Item, PageModel};
 use crate::commands::status::Notice;
 use crate::prefs::PrefsStore;
 
@@ -39,10 +39,13 @@ pub enum Vis {
     Item(usize, usize),
     /// A shortcut of the Keybindings page: index into the binding rows.
     Binding(usize),
+    /// The list of a list page (page index): one stop for the keyboard, Up and Down move inside it.
+    List(usize),
 }
 
 pub struct SettingsView {
     pub(super) pages: Vec<PageModel>,
+    pub(super) extras: Extras,
     pub(super) bindings: Vec<KeyRow>,
     pub(super) page: Page,
     pub(super) selected: usize,
@@ -70,13 +73,15 @@ impl SettingsView {
                 _ => {}
             },
         )];
-        let pages = model::pages(PrefsStore::get(cx));
+        let extras = Extras::default();
+        let pages = model::pages_with(PrefsStore::get(cx), &extras);
         let first = page
             .filter(|p| pages.iter().any(|m| m.page == *p))
             .or_else(|| pages.first().map(|m| m.page))
             .unwrap_or(Page::General);
         let mut this = Self {
             pages,
+            extras,
             bindings: Vec::new(),
             page: first,
             selected: 0,
@@ -125,9 +130,17 @@ impl SettingsView {
             let Some(p) = self.page_ix(self.page) else {
                 return Vec::new();
             };
-            let mut out: Vec<Vis> = (0..self.pages[p].items.len())
-                .map(|i| Vis::Item(p, i))
-                .collect();
+            let at = self.pages[p].list.as_ref().map(|(_, at)| *at);
+            let mut out: Vec<Vis> = Vec::new();
+            for i in 0..self.pages[p].items.len() {
+                if at == Some(i) {
+                    out.push(Vis::List(p));
+                }
+                out.push(Vis::Item(p, i));
+            }
+            if at == Some(self.pages[p].items.len()) {
+                out.push(Vis::List(p));
+            }
             if self.page == Page::Keybindings {
                 out.extend((0..self.bindings.len()).map(Vis::Binding));
             }
@@ -181,7 +194,7 @@ impl SettingsView {
         match v {
             Vis::Tag(_) => false,
             Vis::Item(p, i) => self.item(*p, *i).is_some_and(Item::selectable),
-            Vis::Binding(_) => true,
+            Vis::Binding(_) | Vis::List(_) => true,
         }
     }
 
@@ -221,6 +234,16 @@ impl SettingsView {
     /// The keyboard cursor `delta` selectable lines on.
     pub fn step(&mut self, delta: isize, cx: &mut Context<Self>) {
         let vis = self.visible();
+        // Inside a list, Up and Down move its selection until its ends.
+        if let (Some(Vis::List(_)), 1 | -1) = (vis.get(self.selected), delta) {
+            if let Some(pane) = self.list_pane() {
+                let next = pane.selected as isize + delta;
+                if (0..pane.spec.items.len() as isize).contains(&next) {
+                    self.select_list_item(next as usize, cx);
+                    return;
+                }
+            }
+        }
         let mut at = self.selected as isize;
         let dir = delta.signum();
         for _ in 0..delta.abs() {
@@ -335,7 +358,7 @@ impl SettingsView {
 
     /// Builds the pages again from the files, and the inputs' texts.
     pub fn reload(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.pages = model::pages(PrefsStore::get(cx));
+        self.pages = model::pages_with(PrefsStore::get(cx), &self.extras);
         self.bindings = keys_page::rows();
         if self.page_ix(self.page).is_none() {
             self.page = self.pages.first().map_or(Page::General, |p| p.page);
@@ -437,6 +460,10 @@ impl SettingsView {
         else {
             return;
         };
+        if let Some(result) = self.edit_own(&item, &edit, cx) {
+            self.finished(result, cx);
+            return;
+        }
         let me = cx.entity().downgrade();
         let later = move |result, cx: &mut App| {
             let _ = me.update(cx, |v, cx| v.finished(result, cx));
@@ -446,7 +473,7 @@ impl SettingsView {
         }
     }
 
-    fn finished(&mut self, result: Result<(), String>, cx: &mut Context<Self>) {
+    pub(super) fn finished(&mut self, result: Result<(), String>, cx: &mut Context<Self>) {
         self.message = result.err().map(Notice::error);
         cx.notify();
     }
@@ -459,6 +486,10 @@ impl SettingsView {
                     return;
                 };
                 let Some(key) = item.key.clone() else { return };
+                if let Some(action) = super::own::first_button(&item) {
+                    self.press_action(action, window, cx);
+                    return;
+                }
                 match &item.row.control {
                     Control::Toggle(on) => self.edit(&key, Edit::Toggle(!on), window, cx),
                     Control::Choice { .. } | Control::Combo { .. } | Control::Quantity { .. } => {
@@ -473,6 +504,7 @@ impl SettingsView {
                 }
             }
             Some(Vis::Binding(b)) => keys_page::rebind(self, b, window, cx),
+            Some(Vis::List(_)) => self.step(1, cx),
             _ => {}
         }
     }

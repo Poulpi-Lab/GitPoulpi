@@ -54,7 +54,6 @@ pub fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -
             "home" => v.step(-10_000, cx),
             "end" => v.step(10_000, cx),
             "enter" | "space" => v.activate(window, cx),
-            "delete" => v.reset_selected_binding(window, cx),
             _ => return false,
         }
         true

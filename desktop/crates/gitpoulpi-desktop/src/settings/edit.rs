@@ -18,6 +18,8 @@ pub enum Edit {
     Unit(usize),
     /// A typed or picked text (a number's digits, a combo's value).
     Text(String),
+    /// The variable chip at this index of a chips row.
+    Chip(usize),
 }
 
 /// One key and its new text.

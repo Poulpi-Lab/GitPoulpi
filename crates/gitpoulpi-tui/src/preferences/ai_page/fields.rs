@@ -1,72 +1,5 @@
 use super::*;
-use gitpoulpi_i18n::{msg::ai_page as msg, M};
-
-impl AiSection {
-    /// The quick-insert chips: (button text, sentence appended). The
-    /// sentence is sent to the model, so it is read with `english()`.
-    pub(in crate::preferences) fn chips(self) -> &'static [(M, M)] {
-        match self {
-            Self::Global => &[
-                (msg::CHIP_RESPOND_LANGUAGE, msg::CHIP_RESPOND_LANGUAGE_TEXT),
-                (msg::CHIP_CONCISE, msg::CHIP_CONCISE_TEXT),
-                (msg::CHIP_IMPERATIVE, msg::CHIP_IMPERATIVE_TEXT),
-                (msg::CHIP_TECHNICAL, msg::CHIP_TECHNICAL_TEXT),
-                (msg::CHIP_CASUAL, msg::CHIP_CASUAL_TEXT),
-            ],
-            Self::Action(AiAction::CommitMessage) => &[
-                (msg::CHIP_CONVENTIONAL, msg::CHIP_CONVENTIONAL_TEXT),
-                (msg::CHIP_LIMIT_50, msg::CHIP_LIMIT_50_TEXT),
-                (msg::CHIP_ISSUE_NUMBERS, msg::CHIP_ISSUE_NUMBERS_TEXT),
-                (msg::CHIP_NO_BODY, msg::CHIP_NO_BODY_TEXT),
-                (msg::CHIP_WHAT_WHY, msg::CHIP_WHAT_WHY_TEXT),
-                (msg::CHIP_IMPERATIVE, msg::CHIP_IMPERATIVE_TEXT),
-            ],
-            Self::Action(AiAction::ExplainChanges) => &[
-                (msg::CHIP_BUSINESS_IMPACT, msg::CHIP_BUSINESS_IMPACT_TEXT),
-                (msg::CHIP_BULLETS, msg::CHIP_BULLETS_TEXT),
-                (msg::CHIP_COMPONENTS, msg::CHIP_COMPONENTS_TEXT),
-                (msg::CHIP_BEGINNER, msg::CHIP_BEGINNER_TEXT),
-            ],
-            Self::Action(AiAction::StashMessage) => &[
-                (msg::CHIP_TASK_CONTEXT, msg::CHIP_TASK_CONTEXT_TEXT),
-                (msg::CHIP_ACTION_VERBS, msg::CHIP_ACTION_VERBS_TEXT),
-                (msg::CHIP_BRANCH_NAME, msg::CHIP_BRANCH_NAME_TEXT),
-            ],
-            Self::Action(AiAction::PullRequestDescription) => &[
-                (msg::CHIP_TESTING, msg::CHIP_TESTING_TEXT),
-                (msg::CHIP_BREAKING, msg::CHIP_BREAKING_TEXT),
-                (msg::CHIP_REVIEWER, msg::CHIP_REVIEWER_TEXT),
-            ],
-            Self::Action(AiAction::ConflictResolve) => &[
-                (msg::CHIP_MINIMAL, msg::CHIP_MINIMAL_TEXT),
-                (msg::CHIP_KEEP_BOTH, msg::CHIP_KEEP_BOTH_TEXT),
-            ],
-            Self::Action(AiAction::CodeReview) => {
-                use gitpoulpi_i18n::msg::review_ai as ra;
-                &[
-                    (ra::CHIP_SECURITY, ra::CHIP_SECURITY_TEXT),
-                    (ra::CHIP_TESTS, ra::CHIP_TESTS_TEXT),
-                    (ra::CHIP_NITS, ra::CHIP_NITS_TEXT),
-                ]
-            }
-            Self::Action(AiAction::SplitCommit) => &[],
-            Self::Action(AiAction::RewriteScript) => &[],
-            Self::Action(AiAction::RewriteRules) => &[],
-            Self::Action(AiAction::SequenceDraft) => &[],
-            Self::Action(AiAction::WorktreeName) => &[],
-            Self::Action(AiAction::HostingReply | AiAction::IssueBody) | Self::HostingBase => &[],
-            Self::Action(AiAction::CommitComposer) => &[
-                (msg::CHIP_SMALL_COMMITS, msg::CHIP_SMALL_COMMITS_TEXT),
-                (msg::CHIP_GROUP_FEATURE, msg::CHIP_GROUP_FEATURE_TEXT),
-                (
-                    msg::CHIP_SEPARATE_REFACTORS,
-                    msg::CHIP_SEPARATE_REFACTORS_TEXT,
-                ),
-                (msg::CHIP_CONVENTIONAL, msg::CHIP_CONVENTIONAL_TEXT),
-            ],
-        }
-    }
-}
+use gitpoulpi_i18n::msg::ai_page as msg;
 
 impl PreferencesState {
     pub(in crate::preferences) fn ai_general_fields(&self) -> Vec<Field> {
@@ -571,102 +504,23 @@ impl PreferencesState {
     /// Repo-Specific Settings > AI: one block per action, each row an
     /// override of the global page (empty inherits).
     pub(in crate::preferences) fn repo_ai_fields(&self) -> Vec<Field> {
-        let ai = &self.config.ai;
-        let mut fields = vec![Field::heading(&msg::repo_overrides(&self.repo_label))];
-        if !ai.enabled {
-            // AI off: no per-repository AI control at all, only where to
-            // turn it on.
-            fields.push(Field::plain(
-                gitpoulpi_i18n::msg::settings_general::AI_ASSISTANT.get(),
-                Control::Info(gitpoulpi_i18n::msg::merge::MSG_AI_OFF.get().into()),
-                Target::None,
-            ));
-            return fields;
-        }
-        let profile_names: Vec<String> = ai.profiles.iter().map(profile_option).collect();
-        let repo_ai = &self.repo_state.preferences.ai_instructions;
-        fields.push(Field::heading(msg::REPO_INSTRUCTIONS_HEADING.get()));
-        fields.push(
-            Field::plain(
-                msg::COMBINE.get(),
-                Control::Choice {
-                    options: RepoInstructionsMode::ALL
-                        .iter()
-                        .map(|m| mode_label(*m).to_string())
-                        .collect(),
-                    index: RepoInstructionsMode::ALL
-                        .iter()
-                        .position(|m| *m == repo_ai.mode)
-                        .unwrap_or(0),
-                },
-                Target::Ai(AiTarget::RepoMode),
-            )
-            .with_help(msg::COMBINE_HELP.get()),
+        use gitpoulpi_app::settings::ai::{repo_rows, RepoAiCtx, RepoAiPiece};
+        let pieces = repo_rows(
+            &RepoAiCtx {
+                ai: &self.config.ai,
+                prefs: &self.repo_state.preferences,
+                repo_label: &self.repo_label,
+            },
+            crate::preferences::ai_action_built,
         );
-        let mut repo_area = Field::plain(
-            msg::CUSTOM_INSTRUCTIONS.get(),
-            Control::Area(repo_ai.text.clone()),
-            Target::Ai(AiTarget::Instructions(AiScope::Repo, AiSection::Global)),
-        )
-        .with_help(msg::REPO_INSTRUCTIONS_HELP.get());
-        if repo_ai.text.is_empty() {
-            repo_area = repo_area.with_placeholder(msg::NO_REPO_INSTRUCTIONS.get());
-        }
-        fields.push(repo_area);
-        for action in AiAction::ALL {
-            if !crate::preferences::ai_action_built(action) {
-                continue;
-            }
-            let section = AiSection::Action(action);
-            let global = ai.actions.get(action);
-            let over = self.repo_override(action);
-            fields.push(Field::heading(section.title()));
-            // What the global settings resolve this action to.
-            let global_name = ai
-                .profile(&global.profile)
-                .or_else(|| ai.profile(&ai.default_profile))
-                .or_else(|| ai.profiles.first())
-                .map(|p| p.display_name().to_string())
-                .unwrap_or_else(|| msg::NO_PROFILE.get().to_string());
-            let mut options = vec![msg::use_global(&global_name)];
-            options.extend(profile_names.iter().cloned());
-            let index = ai
-                .profiles
-                .iter()
-                .position(|p| !over.profile.is_empty() && p.id == over.profile)
-                .map(|i| i + 1)
-                .unwrap_or(0);
-            fields.push(
-                Field::plain(
-                    msg::PROFILE.get(),
-                    Control::Choice { options, index },
-                    Target::Ai(AiTarget::ActionProfile(AiScope::Repo, action)),
-                )
-                .with_help(AiSection::profile_help(action, true)),
-            );
-            let mut area = Field::plain(
-                msg::CUSTOM_INSTRUCTIONS.get(),
-                Control::Area(over.instructions.clone()),
-                Target::Ai(AiTarget::Instructions(AiScope::Repo, section)),
-            )
-            .with_help(msg::REPO_ACTION_HELP.get());
-            if over.instructions.is_empty() {
-                let shown = if global.instructions.is_empty() {
-                    msg::NO_GLOBAL_INSTRUCTIONS.get()
-                } else {
-                    global.instructions.as_str()
-                };
-                area = area.with_placeholder(shown);
-            }
-            fields.push(area);
-            if !over.is_empty() {
-                fields.push(Field::button(
-                    msg::RESET_TO_GLOBAL.get(),
-                    PrefAction::Ai(AiButton::ResetRepo(action)),
-                ));
-            }
-            if action == AiAction::CodeReview {
-                fields.extend(self.review_rows(AiScope::Repo));
+        let mut fields = Vec::new();
+        for piece in pieces {
+            match piece {
+                RepoAiPiece::Row(row) => fields.push(Field::from(*row)),
+                RepoAiPiece::Slot(AiAction::CodeReview) => {
+                    fields.extend(self.review_rows(AiScope::Repo));
+                }
+                RepoAiPiece::Slot(_) => {}
             }
         }
         fields

@@ -52,14 +52,7 @@ pub(super) struct StepPicker {
     page: usize,
 }
 
-/// The palette's name for the step `run`, else the id itself.
-pub(super) fn step_label(run: &str) -> String {
-    PALETTE_COMMANDS
-        .iter()
-        .find(|e| command_id(&e.command) == run)
-        .map(|e| e.display_label().into_owned())
-        .unwrap_or_else(|| run.to_string())
-}
+pub(super) use gitpoulpi_app::settings::sequences::step_label;
 
 /// The vocabulary as the popup lists it, in the vocabulary's order.
 pub(super) fn step_entries(ai_on: bool) -> Vec<StepEntry> {

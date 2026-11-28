@@ -32,6 +32,7 @@ use gitpoulpi_config::{AiAction, AiProfile, AiProviderKind, RepoInstructionsMode
 use super::editor_close::Act;
 use super::*;
 use crate::text_edit::KeyEdit;
+use gitpoulpi_app::settings::lists::ai_profiles;
 use gitpoulpi_i18n::msg::ai_page as msg;
 
 /// Which piece of the AI page a row edits.
@@ -83,96 +84,22 @@ pub(super) enum AiTarget {
     Privacy(PrivacyRow),
 }
 
-/// Where an AI row is saved: `config.toml`, or this repository's
-/// `RepoPreferences::ai_overrides` (`.gitpoulpi/repo-state.toml`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum AiScope {
-    Global,
-    Repo,
+pub(super) use gitpoulpi_app::settings::ai::{AiScope, AiSection};
+
+/// The shared repository AI page's target as this page's.
+pub(super) fn target_of(target: gitpoulpi_app::settings::ai::AiRowTarget) -> AiTarget {
+    use gitpoulpi_app::settings::ai::AiRowTarget as R;
+    match target {
+        R::RepoMode => AiTarget::RepoMode,
+        R::ActionProfile(scope, action) => AiTarget::ActionProfile(scope, action),
+        R::Instructions(scope, section) => AiTarget::Instructions(scope, section),
+    }
 }
 
-/// A block of the page that has instructions: the global one, or an action's.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum AiSection {
-    Global,
-    Action(AiAction),
-    /// The base prompt of the writing help on a host
-    /// (`ai.hosting_reply.base_prompt`): global only, no repository twin.
-    HostingBase,
-}
-
-impl AiSection {
-    fn title(self) -> &'static str {
-        match self {
-            Self::Global => msg::TITLE_GLOBAL,
-            Self::Action(AiAction::CommitMessage) => msg::TITLE_COMMIT_MESSAGE,
-            Self::Action(AiAction::ExplainChanges) => msg::TITLE_EXPLAIN,
-            Self::Action(AiAction::StashMessage) => msg::TITLE_STASH,
-            Self::Action(AiAction::PullRequestDescription) => msg::TITLE_PULL_REQUEST,
-            Self::Action(AiAction::CommitComposer) => msg::TITLE_COMPOSER,
-            Self::Action(AiAction::ConflictResolve) => msg::TITLE_CONFLICT_RESOLVE,
-            Self::Action(AiAction::CodeReview) => gitpoulpi_i18n::msg::review_ai::TITLE_CODE_REVIEW,
-            Self::Action(AiAction::SplitCommit) => msg::TITLE_SPLIT_COMMIT,
-            Self::Action(AiAction::RewriteScript) => gitpoulpi_i18n::msg::rewrite_ai::TITLE,
-            Self::Action(AiAction::RewriteRules) => gitpoulpi_i18n::msg::rewrite_rules_ai::TITLE,
-            Self::Action(AiAction::WorktreeName) => msg::TITLE_WORKTREE_NAME,
-            Self::Action(AiAction::HostingReply) => msg::TITLE_HOSTING_REPLY,
-            Self::Action(AiAction::IssueBody) => msg::TITLE_ISSUE_BODY,
-            Self::Action(AiAction::SequenceDraft) => gitpoulpi_i18n::msg::sequence_ai::TITLE,
-            Self::HostingBase => msg::TITLE_HOSTING_BASE,
-        }
-        .get()
-    }
-
-    /// "The profile GitPoulpi will use to ...": what the action does, as a
-    /// whole sentence (`repo`: the repository page's wording).
-    fn profile_help(action: AiAction, repo: bool) -> &'static str {
-        match (action, repo) {
-            (AiAction::CommitMessage, false) => msg::PROFILE_HELP_COMMIT_MESSAGE,
-            (AiAction::ExplainChanges, false) => msg::PROFILE_HELP_EXPLAIN,
-            (AiAction::StashMessage, false) => msg::PROFILE_HELP_STASH,
-            (AiAction::PullRequestDescription, false) => msg::PROFILE_HELP_PULL_REQUEST,
-            (AiAction::CommitComposer, false) => msg::PROFILE_HELP_COMPOSER,
-            (AiAction::SplitCommit, false) => msg::PROFILE_HELP_SPLIT_COMMIT,
-            (AiAction::RewriteScript, false) => gitpoulpi_i18n::msg::rewrite_ai::PROFILE_HELP,
-            (AiAction::RewriteRules, false) => gitpoulpi_i18n::msg::rewrite_rules_ai::PROFILE_HELP,
-            (AiAction::WorktreeName, false) => msg::PROFILE_HELP_WORKTREE_NAME,
-            (AiAction::WorktreeName, true) => msg::REPO_PROFILE_HELP_WORKTREE_NAME,
-            (AiAction::HostingReply, false) => msg::PROFILE_HELP_HOSTING_REPLY,
-            (AiAction::HostingReply, true) => msg::REPO_PROFILE_HELP_HOSTING_REPLY,
-            (AiAction::IssueBody, false) => msg::PROFILE_HELP_ISSUE_BODY,
-            (AiAction::IssueBody, true) => msg::REPO_PROFILE_HELP_ISSUE_BODY,
-            (AiAction::SequenceDraft, false) => gitpoulpi_i18n::msg::sequence_ai::PROFILE_HELP,
-            (AiAction::SequenceDraft, true) => gitpoulpi_i18n::msg::sequence_ai::REPO_PROFILE_HELP,
-            (AiAction::ConflictResolve, false) => msg::PROFILE_HELP_CONFLICT_RESOLVE,
-            (AiAction::CodeReview, false) => {
-                gitpoulpi_i18n::msg::review_ai::PROFILE_HELP_CODE_REVIEW
-            }
-            (AiAction::CommitMessage, true) => msg::REPO_PROFILE_HELP_COMMIT_MESSAGE,
-            (AiAction::ExplainChanges, true) => msg::REPO_PROFILE_HELP_EXPLAIN,
-            (AiAction::StashMessage, true) => msg::REPO_PROFILE_HELP_STASH,
-            (AiAction::PullRequestDescription, true) => msg::REPO_PROFILE_HELP_PULL_REQUEST,
-            (AiAction::CommitComposer, true) => msg::REPO_PROFILE_HELP_COMPOSER,
-            (AiAction::SplitCommit, true) => msg::REPO_PROFILE_HELP_SPLIT_COMMIT,
-            (AiAction::RewriteScript, true) => gitpoulpi_i18n::msg::rewrite_ai::REPO_PROFILE_HELP,
-            (AiAction::RewriteRules, true) => {
-                gitpoulpi_i18n::msg::rewrite_rules_ai::REPO_PROFILE_HELP
-            }
-            (AiAction::ConflictResolve, true) => msg::REPO_PROFILE_HELP_CONFLICT_RESOLVE,
-            (AiAction::CodeReview, true) => {
-                gitpoulpi_i18n::msg::review_ai::REPO_PROFILE_HELP_CODE_REVIEW
-            }
-        }
-        .get()
-    }
-
-    /// The `config.toml` key holding this section's instructions.
-    fn key(self) -> String {
-        match self {
-            Self::Global => "ai.global_instructions".to_string(),
-            Self::Action(a) => format!("ai.actions.{}.instructions", a.key()),
-            Self::HostingBase => "ai.hosting_reply.base_prompt".to_string(),
-        }
+/// The shared repository AI page's button as this page's.
+pub(super) fn button_of(button: gitpoulpi_app::settings::ai::AiRowButton) -> AiButton {
+    match button {
+        gitpoulpi_app::settings::ai::AiRowButton::ResetRepo(action) => AiButton::ResetRepo(action),
     }
 }
 
@@ -368,95 +295,9 @@ fn reset_args_for(profile: &mut AiProfile, h: &'static gitpoulpi_ai::presets::Ha
     }
 }
 
-fn split_args(text: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut current = String::new();
-    let mut in_quotes = false;
-    let mut has = false;
-    for c in text.chars() {
-        match c {
-            '"' => {
-                in_quotes = !in_quotes;
-                has = true;
-            }
-            c if c.is_whitespace() && !in_quotes => {
-                if has {
-                    out.push(std::mem::take(&mut current));
-                    has = false;
-                }
-            }
-            c => {
-                current.push(c);
-                has = true;
-            }
-        }
-    }
-    if has {
-        out.push(current);
-    }
-    out
-}
-
-/// The inverse of [`split_args`].
-fn join_args(args: &[String]) -> String {
-    args.iter()
-        .map(|a| {
-            if a.is_empty() || a.chars().any(char::is_whitespace) {
-                format!("\"{a}\"")
-            } else {
-                a.clone()
-            }
-        })
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
-/// A provider's name on the page (the config crate's `label()` is English).
-fn provider_label(kind: AiProviderKind) -> &'static str {
-    match kind {
-        AiProviderKind::OpenAi => msg::PROVIDER_OPENAI,
-        AiProviderKind::Anthropic => msg::PROVIDER_ANTHROPIC,
-        AiProviderKind::OpenRouter => msg::PROVIDER_OPENROUTER,
-        AiProviderKind::OpenAiCompatible => msg::PROVIDER_COMPATIBLE,
-        AiProviderKind::LocalAgent => msg::PROVIDER_LOCAL_AGENT,
-    }
-    .get()
-}
-
-/// An action's name for the archive of old presets.
-fn action_label(action: AiAction) -> &'static str {
-    match action {
-        AiAction::CommitMessage => msg::ACTION_COMMIT_MESSAGE,
-        AiAction::ExplainChanges => msg::ACTION_EXPLAIN,
-        AiAction::StashMessage => msg::ACTION_STASH,
-        AiAction::PullRequestDescription => msg::ACTION_PULL_REQUEST,
-        AiAction::CommitComposer => msg::ACTION_COMPOSER,
-        AiAction::SplitCommit => msg::ACTION_SPLIT_COMMIT,
-        AiAction::RewriteScript => gitpoulpi_i18n::msg::rewrite_ai::ACTION,
-        AiAction::RewriteRules => gitpoulpi_i18n::msg::rewrite_rules_ai::ACTION,
-        AiAction::WorktreeName => msg::ACTION_WORKTREE_NAME,
-        AiAction::HostingReply => msg::ACTION_HOSTING_REPLY,
-        AiAction::IssueBody => msg::ACTION_ISSUE_BODY,
-        AiAction::SequenceDraft => gitpoulpi_i18n::msg::sequence_ai::ACTION,
-        AiAction::ConflictResolve => msg::ACTION_CONFLICT_RESOLVE,
-        AiAction::CodeReview => gitpoulpi_i18n::msg::review_ai::ACTION_CODE_REVIEW,
-    }
-    .get()
-}
-
-/// How a repository's instructions combine with the global ones.
-fn mode_label(mode: RepoInstructionsMode) -> &'static str {
-    match mode {
-        RepoInstructionsMode::Add => msg::MODE_ADD,
-        RepoInstructionsMode::Replace => msg::MODE_REPLACE,
-    }
-    .get()
-}
-
-/// `Name (Provider)`, how a profile is listed in the dropdowns.
-fn profile_option(p: &AiProfile) -> String {
-    format!("{} ({})", p.display_name(), provider_label(p.kind))
-}
+pub(super) use gitpoulpi_app::settings::lists::ai_profiles::{
+    action_label, join_args, profile_option, provider_label, split_args,
+};
 
 pub(super) fn first_line_preview(text: &str) -> String {
     let mut lines = text.lines();
@@ -494,8 +335,7 @@ impl PreferencesState {
     }
 
     fn selected_ai_profile(&self) -> Option<usize> {
-        let len = self.config.ai.profiles.len();
-        (len > 0).then(|| self.ai.profile.min(len - 1))
+        ai_profiles::selected(&self.config.ai, self.ai.profile)
     }
 
     /// Starts the background probe of which profiles have a stored key.
@@ -521,21 +361,11 @@ impl PreferencesState {
     pub(super) fn ai_commit_choice(&mut self, target: AiTarget, next: usize) {
         match target {
             AiTarget::DefaultProfile => {
-                let id = self
-                    .config
-                    .ai
-                    .profiles
-                    .get(next)
-                    .map(|p| p.id.clone())
-                    .unwrap_or_default();
+                let id = ai_profiles::default_profile_for_choice(&self.config.ai, next);
                 self.write_global("ai.default_profile", &id);
             }
             AiTarget::ActionProfile(scope, action) => {
-                let id = next
-                    .checked_sub(1)
-                    .and_then(|i| self.config.ai.profiles.get(i))
-                    .map(|p| p.id.clone())
-                    .unwrap_or_default();
+                let id = ai_profiles::action_profile_for_choice(&self.config.ai, next);
                 match scope {
                     AiScope::Global => {
                         self.write_global(&format!("ai.actions.{}.profile", action.key()), &id);
@@ -557,22 +387,7 @@ impl PreferencesState {
                 let Some(kind) = AiProviderKind::ALL.get(next).copied() else {
                     return;
                 };
-                let profile = &mut self.config.ai.profiles[i];
-                let old = profile.kind;
-                profile.kind = kind;
-                if profile.model.trim().is_empty() || profile.model == old.default_model() {
-                    profile.model = kind.default_model().to_string();
-                }
-                profile.token_ref = if kind.needs_key() {
-                    AiProfile::token_ref_for(&profile.id)
-                } else {
-                    String::new()
-                };
-                if kind == AiProviderKind::LocalAgent && profile.command.is_empty() {
-                    profile.command = "claude".into();
-                    profile.harness = "claude".into();
-                    profile.args = vec!["-p".into()];
-                }
+                ai_profiles::set_kind(&mut self.config.ai.profiles[i], kind);
                 self.write_ai_profiles();
                 self.ai_probe_keys();
             }
@@ -942,97 +757,34 @@ impl PreferencesState {
 
     /// The profile list of the page (`list_page::list_spec`).
     pub(super) fn ai_list_spec(&self) -> list_editor::ListSpec {
-        use list_editor::{ListItem, Mark};
-        let items = self
-            .config
-            .ai
-            .profiles
-            .iter()
-            .map(|p| ListItem {
-                label: p.display_name().to_string(),
-                sub: Some(provider_label(p.kind).to_string()),
-                mark: if p.id == self.config.ai.default_profile {
-                    Mark::Active
-                } else {
-                    Mark::None
-                },
-                pristine: p.name == msg::NEW_PROFILE.english()
-                    && p.model.is_empty()
-                    && p.env.is_empty()
-                    && p.token_ref.is_empty(),
-                ..ListItem::default()
-            })
-            .collect();
-        list_editor::ListSpec {
-            title: msg::PROFILES_HEADING.get().to_string(),
-            items,
-            duplicate: true,
-            reorder: true,
-            min_len: 1,
-            ..list_editor::ListSpec::default()
-        }
+        ai_profiles::list_spec(&self.config.ai)
     }
 
     /// Applies a list operation to `ai.profiles`.
     pub(super) fn ai_profile_op(&mut self, op: list_editor::ListOp) {
-        use list_editor::ListOp;
-        let len = self.config.ai.profiles.len();
-        match op {
-            ListOp::Add(_) => {
-                let id = self.config.ai.new_profile_id("profile");
-                self.config.ai.profiles.push(AiProfile::new(
-                    id,
-                    // Stored in config.toml: always the English name.
-                    msg::NEW_PROFILE.english(),
-                    AiProviderKind::OpenAi,
-                ));
-                self.ai.profile = len;
-            }
-            ListOp::Duplicate(i) if i < len => {
-                let mut copy = self.config.ai.profiles[i].clone();
-                copy.id = self.config.ai.new_profile_id(&copy.id);
-                copy.name =
-                    gitpoulpi_i18n::msg::settings_profiles::duplicate_name(copy.display_name());
-                // The key belongs to the original: the copy has none until
-                // one is typed.
-                copy.token_ref = String::new();
-                self.config.ai.profiles.insert(i + 1, copy);
-                self.ai.profile = i + 1;
-            }
-            ListOp::Remove(i) if i < len && len > 1 => {
-                let removed = self.config.ai.profiles[i].clone();
-                let had_default = self.config.ai.default_profile == removed.id;
-                let named_it: Vec<AiAction> = AiAction::ALL
-                    .into_iter()
-                    .filter(|a| self.config.ai.actions.get(*a).profile == removed.id)
-                    .collect();
-                self.config.ai.remove_profile(&removed.id);
-                self.ai.profile = i.saturating_sub(1);
-                self.write_ai_profiles();
-                if had_default {
-                    self.write_global("ai.default_profile", "");
-                }
-                for action in named_it {
-                    self.write_global(&format!("ai.actions.{}.profile", action.key()), "");
-                }
-                if !removed.token_ref.is_empty() {
-                    let tokens = std::sync::Arc::clone(&self.tokens);
-                    std::thread::spawn(move || {
-                        let _ = tokens.delete(&removed.token_ref);
-                    });
-                }
-                self.field = self.first_selectable();
-                return;
-            }
-            ListOp::Move { from, to } if from < len && to < len => {
-                let item = self.config.ai.profiles.remove(from);
-                self.config.ai.profiles.insert(to, item);
-                self.ai.profile = to;
-            }
-            _ => return,
-        }
+        let Some(edit) = ai_profiles::apply_op(&mut self.config.ai, &op) else {
+            return;
+        };
+        self.ai.profile = edit.selected;
         self.write_ai_profiles();
-        self.ai_probe_keys();
+        if edit.clear_default {
+            self.write_global("ai.default_profile", "");
+        }
+        for action in &edit.clear_actions {
+            self.write_global(&format!("ai.actions.{}.profile", action.key()), "");
+        }
+        if let Some(token_ref) = edit.delete_token {
+            let tokens = std::sync::Arc::clone(&self.tokens);
+            std::thread::spawn(move || {
+                let _ = tokens.delete(&token_ref);
+            });
+        }
+        if edit.reset_field {
+            self.field = self.first_selectable();
+        }
+        if edit.probe_keys {
+            self.ai_probe_keys();
+        }
     }
 
     pub(super) fn ai_run_button(&mut self, button: AiButton) {

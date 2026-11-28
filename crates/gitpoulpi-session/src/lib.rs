@@ -41,7 +41,7 @@ pub use repo_state::{
     TrustedHooks, TrustedScript, TrustedSequences, WatchedIssue,
 };
 pub use review_draft::{
-    AiDraft, AiItem, AiPlace, DraftComment, ResumePos, ReviewDraft, ReviewResume,
+    AiDraft, AiItem, AiPlace, DraftComment, DraftSide, ResumePos, ReviewDraft, ReviewResume,
 };
 
 pub use radar::{

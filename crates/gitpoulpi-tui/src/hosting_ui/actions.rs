@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::meta_picker::MetaField;
+use gitpoulpi_link::hosting_menu::PullOpening;
 
 impl HostingUi {
     // -- menus --------------------------------------------------------------
@@ -116,27 +117,15 @@ impl HostingUi {
                 let provider = snap
                     .kind
                     .map_or(msg::hosting_ui::PROVIDER.get(), provider_name);
-                let review: Vec<Entry<HostingAction>> = if self.review_prs() {
-                    vec![
+                let review: Vec<Entry<HostingAction>> = match self.pull_opening() {
+                    PullOpening::Page => Vec::new(),
+                    opening => vec![
                         Entry::action(
-                            msg::hosting_ui::REVIEW.get(),
-                            HostingAction::Review { number: pr.number },
+                            opening.menu_label().unwrap_or_default(),
+                            self.pull_action(pr),
                         ),
                         Entry::Separator,
-                    ]
-                } else if self.conversation_prs() {
-                    vec![
-                        Entry::action(
-                            msg::item_view::OPEN_CONVERSATION.get(),
-                            HostingAction::Conversation {
-                                number: pr.number,
-                                pr: true,
-                            },
-                        ),
-                        Entry::Separator,
-                    ]
-                } else {
-                    Vec::new()
+                    ],
                 };
                 Some(ContextMenu::new(
                     format!("{} {}", pr.iid_label, pr.title),
@@ -423,12 +412,7 @@ impl HostingUi {
             }
             HostingRow::Pull(_, i) => match self.linked_snapshot().and_then(|s| s.prs.get(i)) {
                 // Where a review exists, Enter opens it; elsewhere the page.
-                Some(pr) if self.review_prs() => HostingAction::Review { number: pr.number },
-                Some(pr) if self.conversation_prs() => HostingAction::Conversation {
-                    number: pr.number,
-                    pr: true,
-                },
-                Some(pr) => HostingAction::OpenUrl(pr.web_url.clone()),
+                Some(pr) => self.pull_action(pr),
                 None => return HostingEffect::None,
             },
             HostingRow::Issue(i) => match self.snapshot.as_ref().and_then(|s| s.issues.get(i)) {

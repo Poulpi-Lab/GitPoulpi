@@ -457,7 +457,7 @@ mod tests {
                 | PaletteCommand::Hosting(crate::HostingCommand::ReviewPullRequest)
         )));
         #[cfg(feature = "hosting")]
-        assert!(!crate::review_view::supports(
+        assert!(!gitpoulpi_link::hosting_menu::supports_review(
             gitpoulpi_config::IntegrationKind::Github
         ));
     }

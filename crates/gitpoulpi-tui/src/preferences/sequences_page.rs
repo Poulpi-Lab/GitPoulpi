@@ -27,41 +27,20 @@
 //! in `config.toml`, `repo` in the repository's file. The registry (palette
 //! rows, keymap slots) is refreshed after every write.
 
-use super::list_editor::{AddKind, ListItem, ListOp, ListSpec, Mark};
-use super::persist::unique_id;
-use super::sequences_picker::{step_label, PickOutcome, StepPicker};
+use super::list_editor::{ListOp, ListSpec};
+use super::sequences_picker::{PickOutcome, StepPicker};
 use super::*;
 use crate::keymap::{Action, Keymap};
 use crate::sequence_run::registry;
+use gitpoulpi_app::settings::sequences as shared;
 use gitpoulpi_config::sequences::{
-    self as seqs, OptionKind, PauseMode, Scope, SequenceDef, StepKind, StepSpec,
-    KEYBINDINGS_CONTEXT,
+    self as seqs, OptionKind, Scope, SequenceDef, StepKind, StepSpec, KEYBINDINGS_CONTEXT,
 };
 use gitpoulpi_config::{reset_keybinding_in_file, set_keybinding_in_file};
-use gitpoulpi_i18n::msg::{settings_profiles as profiles, settings_sequences as t};
+use gitpoulpi_i18n::msg::settings_sequences as t;
+pub(super) use shared::{option_label, pause_label, pause_modes, scope_label, SCOPES};
 
-/// Rows of the Sequences page that are not plain config keys.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum SeqTarget {
-    Name,
-    Id,
-    Description,
-    Scope,
-    Pause,
-    /// The selected step's option at this index of its vocabulary entry.
-    Option(usize),
-}
-
-/// The buttons of the Sequences page.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum SeqButton {
-    Shortcut,
-    ClearShortcut,
-    EditSteps,
-    CloseSteps,
-    RunNow,
-    EditWithAi,
-}
+pub(crate) use gitpoulpi_app::settings::sequences::{SeqButton, SeqTarget};
 
 /// The page's own state.
 #[derive(Default)]
@@ -81,67 +60,6 @@ pub(super) struct SequencesPage {
     km_gen: u64,
     /// Tests pin the installation id (reading the real one seeds the config).
     pub(super) install: Option<String>,
-}
-
-pub(super) const SCOPES: [Scope; 3] = [Scope::Installation, Scope::Machine, Scope::Repo];
-
-pub(super) fn scope_label(scope: Scope) -> &'static str {
-    match scope {
-        Scope::Installation => t::SCOPE_INSTALLATION.get(),
-        Scope::Machine => t::SCOPE_MACHINE.get(),
-        Scope::Repo => t::SCOPE_REPO.get(),
-    }
-}
-
-fn group_label(scope: Scope) -> &'static str {
-    match scope {
-        Scope::Installation => t::GROUP_INSTALLATION.get(),
-        Scope::Machine => t::GROUP_MACHINE.get(),
-        Scope::Repo => t::GROUP_REPO.get(),
-    }
-}
-
-pub(super) fn pause_label(mode: PauseMode) -> &'static str {
-    match mode {
-        PauseMode::Default => t::PAUSE_DEFAULT.get(),
-        PauseMode::Always => t::PAUSE_ALWAYS.get(),
-        PauseMode::Never => t::PAUSE_NEVER.get(),
-    }
-}
-
-/// The pauses a step offers: `Never` is absent for a step that always asks.
-pub(super) fn pause_modes(vocab: Option<&StepKind>) -> Vec<PauseMode> {
-    let mut modes = vec![PauseMode::Default, PauseMode::Always];
-    if !vocab.is_some_and(|k| k.pause_forced) {
-        modes.push(PauseMode::Never);
-    }
-    modes
-}
-
-pub(super) fn option_label(key: &str) -> String {
-    match key {
-        "name" => t::OPT_NAME.get().into(),
-        "message" => t::OPT_MESSAGE.get().into(),
-        "branch" => t::OPT_BRANCH.get().into(),
-        "open_tab" => t::OPT_OPEN_TAB.get().into(),
-        "label" => t::OPT_LABEL.get().into(),
-        "profile" => t::OPT_PROFILE.get().into(),
-        "remote" => t::OPT_REMOTE.get().into(),
-        other => other.to_string(),
-    }
-}
-
-/// A preset as inserted: its name and description in the UI language.
-fn localised(mut def: SequenceDef) -> SequenceDef {
-    let texts = match def.id.as_str() {
-        "backup" => (t::PRESET_BACKUP.get(), t::PRESET_BACKUP_DESC.get()),
-        "compose_and_push" => (t::PRESET_COMPOSE.get(), t::PRESET_COMPOSE_DESC.get()),
-        "worktree_agent" => (t::PRESET_WORKTREE.get(), t::PRESET_WORKTREE_DESC.get()),
-        _ => return def,
-    };
-    def.name = texts.0.to_string();
-    def.description = Some(texts.1.to_string());
-    def
 }
 
 /// `[keybindings.sequence] <id>` as the file has it (a string or a list).
@@ -259,87 +177,31 @@ impl PreferencesState {
     // The list
     // ---------------------------------------------------------------
 
-    pub(super) fn seq_list_spec(&self) -> ListSpec {
-        let Some(cur) = self.seq_cur() else {
-            return self.seq_sequences_spec(&[]);
-        };
-        if self.seq.in_steps {
-            let problems = seqs::validate(&cur);
-            let items = cur
-                .steps
-                .iter()
-                .enumerate()
-                .map(|(i, step)| {
-                    let mark = problems
-                        .iter()
-                        .find(|p| p.step == Some(i))
-                        .map_or(Mark::None, |p| Mark::Problem(p.reason.clone()));
-                    ListItem {
-                        label: step_label(&step.run),
-                        sub: (step.pause != PauseMode::Default)
-                            .then(|| pause_label(step.pause).to_string()),
-                        mark,
-                        pristine: step.options.is_empty() && step.pause == PauseMode::Default,
-                        ..ListItem::default()
-                    }
-                })
-                .collect();
-            return ListSpec {
-                title: t::steps_title(if cur.name.trim().is_empty() {
-                    &cur.id
-                } else {
-                    &cur.name
-                }),
-                items,
-                duplicate: true,
-                reorder: true,
-                ..ListSpec::default()
-            };
-        }
-        self.seq_sequences_spec(&self.seq_entries())
+    /// What the shared Sequences page reads from this screen.
+    pub(super) fn seq_with_ctx<R>(&self, build: impl FnOnce(&shared::SeqCtx<'_>) -> R) -> R {
+        let entries = self.seq_entries();
+        let at = self.seq.index.min(entries.len().saturating_sub(1));
+        let repo_untrusted = entries
+            .get(at)
+            .is_some_and(|d| registry::slot_of(&d.id).is_none());
+        let labels: Vec<String> = self.open_in_list().into_iter().map(|e| e.label).collect();
+        let chord = |id: &str| self.seq_chord(id);
+        build(&shared::SeqCtx {
+            entries: &entries,
+            index: self.seq.index,
+            in_steps: self.seq.in_steps,
+            step: self.seq.step,
+            ai_offered: self.seq_ai_offered(),
+            chord_of: &chord,
+            repo_untrusted,
+            remote_names: &self.remote_names,
+            ai_profiles: &self.config.ai.profiles,
+            open_in_labels: &labels,
+        })
     }
 
-    fn seq_sequences_spec(&self, entries: &[SequenceDef]) -> ListSpec {
-        let mixed = entries.iter().any(|d| d.scope != entries[0].scope);
-        let items = entries
-            .iter()
-            .map(|d| {
-                let mark = seqs::validate(d)
-                    .into_iter()
-                    .next()
-                    .map_or(Mark::None, |p| Mark::Problem(p.reason));
-                let chord = self.seq_chord(&d.id);
-                ListItem {
-                    label: if d.name.trim().is_empty() {
-                        d.id.clone()
-                    } else {
-                        d.name.clone()
-                    },
-                    sub: Some(chord).filter(|c| !c.is_empty()),
-                    mark,
-                    pristine: d.steps.is_empty() && d.name == t::NEW_NAME.get(),
-                    group: mixed.then(|| group_label(d.scope).to_string()),
-                    ..ListItem::default()
-                }
-            })
-            .collect();
-        let mut menu = vec![t::MENU_EMPTY.get().to_string()];
-        menu.extend(
-            seqs::presets()
-                .into_iter()
-                .map(|p| t::menu_preset(localised(p).name)),
-        );
-        if self.seq_ai_offered() {
-            menu.push(t::MENU_AI.get().to_string());
-        }
-        ListSpec {
-            title: t::LIST_TITLE.get().to_string(),
-            items,
-            add: AddKind::Menu(menu),
-            duplicate: true,
-            reorder: true,
-            ..ListSpec::default()
-        }
+    pub(super) fn seq_list_spec(&self) -> ListSpec {
+        self.seq_with_ctx(shared::list_spec)
     }
 
     /// One list gesture.
@@ -353,9 +215,9 @@ impl PreferencesState {
         match op {
             ListOp::Add(Some(pick)) => self.seq_add(pick),
             ListOp::Duplicate(i) if i < len => {
-                let mut copy = entries[i].clone();
-                copy.id = unique_id(&copy.id, |c| entries.iter().any(|d| d.id == c));
-                copy.name = profiles::duplicate_name(&copy.name);
+                let Some(copy) = shared::duplicate(&entries, i) else {
+                    return;
+                };
                 let id = copy.id.clone();
                 if self.seq_commit(None, copy) {
                     self.seq_select_id(&id);
@@ -375,21 +237,11 @@ impl PreferencesState {
     }
 
     fn seq_add(&mut self, pick: usize) {
-        let presets = seqs::presets();
         let entries = self.seq_entries();
-        let mut def = match pick {
-            0 => SequenceDef {
-                id: "sequence".into(),
-                name: t::NEW_NAME.get().to_string(),
-                ..SequenceDef::default()
-            },
-            n if n <= presets.len() => localised(presets[n - 1].clone()),
-            _ => {
-                self.seq_ai_open_create();
-                return;
-            }
+        let Some(def) = shared::new_sequence(pick, &entries) else {
+            self.seq_ai_open_create();
+            return;
         };
-        def.id = unique_id(&def.id, |c| entries.iter().any(|d| d.id == c));
         let id = def.id.clone();
         if self.seq_commit(None, def) {
             self.seq_select_id(&id);
@@ -422,26 +274,16 @@ impl PreferencesState {
     fn seq_move(&mut self, from: usize, to: usize) {
         let entries = self.seq_entries();
         // Moves stay inside a group (the list refuses to cross one already).
-        if entries[from].scope != entries[to].scope {
+        let Some((installation_ids, repo_ids)) = shared::reorder_ids(&entries, from, to) else {
             return;
-        }
+        };
         let Some(path) = self.config_file() else {
             return;
         };
-        let mut order: Vec<&SequenceDef> = entries.iter().collect();
-        let moved = order.remove(from);
-        order.insert(to, moved);
-        let ids = |repo: bool| -> Vec<String> {
-            order
-                .iter()
-                .filter(|d| (d.scope == Scope::Repo) == repo)
-                .map(|d| d.id.clone())
-                .collect()
-        };
         let repo_dir = self.seq_repo();
-        let result = seqs::reorder_sequences(Scope::Installation, &ids(false), &path, None)
+        let result = seqs::reorder_sequences(Scope::Installation, &installation_ids, &path, None)
             .and_then(|_| {
-                seqs::reorder_sequences(Scope::Repo, &ids(true), &path, repo_dir.as_deref())
+                seqs::reorder_sequences(Scope::Repo, &repo_ids, &path, repo_dir.as_deref())
             });
         match result {
             Ok(_) => {
@@ -453,32 +295,18 @@ impl PreferencesState {
     }
 
     fn seq_steps_op(&mut self, op: ListOp) {
-        let Some(cur) = self.seq_cur() else { return };
-        let len = cur.steps.len();
-        match op {
-            ListOp::Add(None) => self.seq_open_picker(),
-            ListOp::Duplicate(i) if i < len => {
-                self.seq_edit(|d| {
-                    let copy = d.steps[i].clone();
-                    d.steps.insert(i + 1, copy);
-                });
-                self.seq.step = i + 1;
-            }
-            ListOp::Remove(i) if i < len => {
-                self.seq_edit(|d| {
-                    d.steps.remove(i);
-                });
-                self.seq.step = i.min(len.saturating_sub(2));
-            }
-            ListOp::Move { from, to } if from < len && to < len => {
-                self.seq_edit(|d| {
-                    let step = d.steps.remove(from);
-                    d.steps.insert(to, step);
-                });
-                self.seq.step = to;
-            }
-            _ => {}
+        if matches!(op, ListOp::Add(None)) {
+            self.seq_open_picker();
+            return;
         }
+        let Some(mut probe) = self.seq_cur() else {
+            return;
+        };
+        let Some(selected) = shared::apply_steps_op(&mut probe, &op) else {
+            return;
+        };
+        self.seq_edit(|d| *d = probe);
+        self.seq.step = selected;
     }
 
     pub(super) fn seq_open_picker(&mut self) {

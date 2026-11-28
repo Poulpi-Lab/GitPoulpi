@@ -14,6 +14,7 @@
 
 use super::*;
 use crate::launcher::{self, Env};
+use gitpoulpi_app::settings::installation_edit as shared;
 use gitpoulpi_config::desktop::{self, folder_menu, InstallCtx, Place};
 use gitpoulpi_config::installation::{self, Current, Effective, PRIMARY_NAME};
 use gitpoulpi_config::open_in::Os;
@@ -435,91 +436,41 @@ impl PreferencesState {
             return false;
         };
         let this = self.this();
-        let (id, identity, seeded) = (
-            this.identity.id.clone(),
-            this.identity.clone(),
-            self.own_entry(),
-        );
+        let (identity, seeded) = (this.identity.clone(), self.own_entry());
         let eff = self.this_effective();
         let old_name = installation::launcher_name(&eff.name, eff.name_with_version, VERSION);
+        let others: Vec<String> = self
+            .others()
+            .iter()
+            .filter(|o| o.exists)
+            .map(|o| o.effective.name.clone())
+            .collect();
+        let slugs: Vec<String> = crate::logo_colors::ways()
+            .iter()
+            .map(|w| w.slug.clone())
+            .collect();
         // What the entry takes, after the checks.
-        let cleaned = match field {
-            "info" => return true,
-            "primary" => return self.set_primary(value == "true"),
-            "name" => {
-                if eff.primary {
-                    self.message = Some(t::NAME_PRIMARY.get().to_string());
-                    return false;
-                }
-                if !value.is_empty() && installation::validate_name(value).is_err() {
-                    self.message = Some(t::NAME_INVALID.get().to_string());
-                    return false;
-                }
-                let taken = self
-                    .others()
-                    .iter()
-                    .any(|o| o.exists && o.effective.name.trim().eq_ignore_ascii_case(value));
-                if taken {
-                    self.message = Some(t::name_taken(value));
-                    return false;
-                }
-                value.to_string()
-            }
-            "name_with_version" => value.to_string(),
-            "logo_color" => {
-                if !crate::logo_colors::ways().iter().any(|w| w.slug == value) {
-                    self.message = Some(format!("installation.logo_color: {value:?}"));
-                    return false;
-                }
-                value.to_string()
-            }
-            "command_alias" | "command_alias_add" => {
-                if !value.is_empty() {
-                    if let Err(e) = desktop::alias::validate_name(value) {
-                        self.message = Some(super::launcher_alias::name_error_text(e).to_string());
-                        return false;
-                    }
-                }
-                value.to_string()
-            }
-            "env" => {
-                let clean = installation::sanitize(value);
-                if clean.is_empty() && !value.is_empty() {
-                    self.message = Some(format!("installation.env: {value:?}"));
-                    return false;
-                }
-                clean
-            }
-            "folder_menu_submenu" => value.replace(|c: char| c.is_control(), " "),
-            other => {
-                self.message = Some(format!("installation.{other}: unknown")); // i18n-english
+        let cleaned = match shared::clean(
+            field,
+            value,
+            &shared::Facts {
+                primary: eff.primary,
+                other_names: &others,
+                logo_slugs: &slugs,
+            },
+        ) {
+            Ok(shared::Cleaned::Nothing) => return true,
+            Ok(shared::Cleaned::Primary(on)) => return self.set_primary(on),
+            Ok(shared::Cleaned::Text(text)) => text,
+            Err(refusal) => {
+                self.message = Some(refusal.text());
                 return false;
             }
         };
-        let flag = value == "true";
         let primary = eff.primary;
         let edit = |i: &mut gitpoulpi_config::InstallationConfig| {
-            let entry = i.settings.entry(id.clone()).or_insert_with(|| {
-                if seeded.path.is_empty() {
-                    gitpoulpi_config::InstallationEntry {
-                        path: identity.root.clone(),
-                        kind: identity.kind,
-                        ..Default::default()
-                    }
-                } else {
-                    seeded.clone()
-                }
-            });
-            match field {
-                "name" => entry.name = cleaned.clone(),
-                "name_with_version" => entry.name_with_version = flag,
-                "logo_color" => entry.logo_color = cleaned.clone(),
-                "command_alias" => entry.command_alias = cleaned.clone(),
-                "command_alias_add" => entry.command_alias_add = cleaned.clone(),
-                "env" => entry.env = cleaned.clone(),
-                "folder_menu_submenu" => entry.folder_menu_submenu = cleaned.clone(),
-                _ => {}
-            }
+            let entry = shared::seed_entry(i, &identity, &seeded);
+            shared::apply(entry, field, &cleaned, value);
         };
         if let Err(e) = installation::set_installation_in_file(&file, edit) {
             let text = format!("installation.{field}: {e}");
@@ -529,13 +480,7 @@ impl PreferencesState {
         }
         // The primary also owns the keys older builds read.
         if primary {
-            let key = match field {
-                "logo_color" => Some("ui.logo_color"),
-                "command_alias" => Some("ui.command_alias"),
-                "command_alias_add" => Some("ui.command_alias_add"),
-                _ => None,
-            };
-            if let Some(key) = key {
+            if let Some(key) = shared::mirrored_key(field) {
                 let _ = gitpoulpi_config::set_in_file(&file, key, &cleaned);
             }
         }
@@ -543,18 +488,14 @@ impl PreferencesState {
         self.publish_installation();
         // The shortcuts carry the launcher name: they move to the new one now,
         // not at the next Create.
-        if matches!(field, "name" | "name_with_version") {
+        if shared::renames_launcher(field) {
             let now = self.this_effective();
             let new_name = installation::launcher_name(&now.name, now.name_with_version, VERSION);
             if new_name != old_name {
                 self.install_start(Job::Rename(old_name));
             }
         }
-        self.message = Some(if field == "env" {
-            t::ENV_RESTART.get().to_string()
-        } else {
-            format!("installation.{field} = {value}")
-        });
+        self.message = Some(shared::written_text(field, value));
         true
     }
 
@@ -771,9 +712,7 @@ impl PreferencesState {
 }
 
 fn screen_no_dir() -> String {
-    gitpoulpi_i18n::msg::settings_screen::NO_CONFIG_DIR
-        .get()
-        .into()
+    shared::no_config_dir()
 }
 
 fn place_name(place: Place) -> &'static str {

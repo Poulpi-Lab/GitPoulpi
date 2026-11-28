@@ -25,9 +25,12 @@
 //! `launcher_sync` / `gitpoulpi_config` writer, the desktop's
 //! `DesktopConfig::set_in_file`).
 
+pub mod ai;
 pub mod choice_labels;
 mod ctx;
 pub mod host;
+pub mod installation_edit;
+pub mod integrations;
 pub mod keybindings;
 pub mod lists;
 pub mod notes;
@@ -38,9 +41,12 @@ mod pool_quantity;
 mod pool_ui;
 mod pool_updates;
 pub mod repo;
+pub mod repo_auth;
 mod row;
 mod rows;
 pub mod search;
+pub mod sequences;
+pub mod workflow;
 
 pub use ctx::{Facts, NoFacts, PoolCtx, UpdateFacts};
 pub use gitpoulpi_config::split::{Home, Interface};

@@ -1,0 +1,255 @@
+//! The Integrations page of Settings through the real window: Connect checks the token off the window's
+//! thread (a recorded transport, an in-memory token store: no socket, no keychain), keeps the token only
+//! in the credential store, saves the profile to `config.toml` and never shows the token anywhere.
+//! Disconnect forgets the token, Remove asks first and the Radar options of a profile are saved.
+//!
+//! The keymap and the language are process-wide, so this binary holds one test.
+
+use std::path::Path;
+use std::sync::Arc;
+
+use gitpoulpi_app::settings::{Control, Page};
+use gitpoulpi_config::{Config, ConfigPaths, IntegrationKind};
+use gitpoulpi_desktop::app::{self, Overrides, Workspace};
+use gitpoulpi_desktop::form_dialog;
+use gitpoulpi_desktop::settings::edit::Edit;
+use gitpoulpi_desktop::settings::integrations::{self, Env};
+use gitpoulpi_desktop::settings::{self, IntOp, SettingsView, Vis};
+use gitpoulpi_hosting::RecordedTransport;
+use gitpoulpi_secrets::{InMemoryTokens, TokenStore};
+use gitpoulpi_testkit::{isolate_process_env, FixtureRepoBuilder};
+use gpui_kit::component::WindowExt as _;
+use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, Keystroke, TestAppContext};
+
+const SECRET: &str = "glpat-SECRET-VALUE";
+
+fn on_view<R>(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    f: impl FnOnce(&mut SettingsView, &mut gpui_kit::Window, &mut gpui_kit::Context<SettingsView>) -> R,
+) -> R {
+    let v = cx
+        .update(|cx| settings::current(cx))
+        .expect("Settings is open");
+    let out = cx
+        .update_window(window, |_, w, cx| v.update(cx, |v, cx| f(v, w, cx)))
+        .unwrap();
+    cx.run_until_parked();
+    out
+}
+
+fn settle(cx: &mut TestAppContext, turns: usize) {
+    for _ in 0..turns {
+        std::thread::sleep(std::time::Duration::from_millis(30));
+        cx.executor()
+            .advance_clock(std::time::Duration::from_millis(200));
+        cx.run_until_parked();
+    }
+}
+
+fn config(paths: &ConfigPaths) -> Config {
+    Config::load(&paths.config_file()).unwrap()
+}
+
+fn read(path: &Path) -> String {
+    std::fs::read_to_string(path).unwrap_or_default()
+}
+
+/// Everything the page shows as text: every row's label, value, help and warning, and the message.
+fn shown(cx: &mut TestAppContext, window: AnyWindowHandle) -> String {
+    on_view(cx, window, |v, _, _| {
+        let mut out = String::new();
+        for l in v.visible() {
+            if let Vis::Item(p, i) = l {
+                if let Some(it) = v.item(p, i) {
+                    out.push_str(&format!("{:?} {:?}\n", it.row, it.key));
+                }
+            }
+        }
+        if let Some(m) = v.message() {
+            out.push_str(&m.text);
+        }
+        out
+    })
+}
+
+fn press(cx: &mut TestAppContext, window: AnyWindowHandle, keys: &'static str) {
+    for key in keys.split(' ') {
+        cx.update_window(window, |_, w, cx| {
+            w.dispatch_keystroke(Keystroke::parse(key).unwrap(), cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    }
+}
+
+#[gpui_kit::test]
+fn connect_check_disconnect_and_remove_keep_the_token_in_the_store(cx: &mut TestAppContext) {
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .build();
+    let dir = tempfile::tempdir().unwrap();
+    let paths = ConfigPaths::for_dir(dir.path());
+    let backend = gitpoulpi_desktop::daemon::Backend::start(repo.root()).unwrap();
+    cx.executor().allow_parking();
+    cx.update(|cx| app::init(cx, Some(paths.clone()), &Overrides::default()).unwrap());
+    // No keychain and no network: an in-memory store and a recorded host.
+    let tokens = Arc::new(InMemoryTokens::default());
+    let transport = Arc::new(
+        RecordedTransport::new()
+            .on(
+                "/personal_access_tokens/self",
+                200,
+                r#"{"scopes":["api","read_user"],"expires_at":null}"#,
+            )
+            .on(
+                "/api/v4/user",
+                200,
+                r#"{"id":7,"username":"kai","name":"Kai G","web_url":"https://gitlab.example.com/kai"}"#,
+            ),
+    );
+    cx.update(|cx| {
+        integrations::install(
+            cx,
+            Env {
+                tokens: tokens.clone(),
+                transport: Some(transport.clone()),
+            },
+        )
+    });
+    let (window, _ws): (AnyWindowHandle, Entity<Workspace>) =
+        cx.update(|cx| app::open_main_window(backend, cx).unwrap());
+    cx.run_until_parked();
+
+    cx.update_window(window, |_, w, cx| {
+        settings::open(Some(Page::Integrations), w, cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert!(on_view(cx, window, |v, _, _| v
+        .pages()
+        .contains(&Page::Integrations)));
+    assert!(config(&paths).integrations.is_empty());
+
+    // ---- A form with no token is refused with the reason, and nothing is written.
+    on_view(cx, window, |v, w, cx| {
+        v.open_form(IntegrationKind::GitlabSelfManaged, None, w, cx)
+    });
+    let form = cx
+        .update(|cx| form_dialog::current(cx))
+        .expect("the form is open");
+    cx.update_window(window, |_, w, cx| {
+        form.update(cx, |f, cx| {
+            f.set_text(0, "gitlab.example.com", w, cx);
+            f.submit(w, cx);
+        })
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert!(
+        form.read_with(cx, |f, _| f.error().is_some()),
+        "a missing token says why"
+    );
+    assert!(config(&paths).integrations.is_empty());
+
+    // ---- With a token the check runs off the window's thread, then the profile is saved.
+    cx.update_window(window, |_, w, cx| {
+        form.update(cx, |f, cx| {
+            f.set_text(1, SECRET, w, cx);
+            f.submit(w, cx);
+        })
+    })
+    .unwrap();
+    settle(cx, 20);
+    let c = config(&paths);
+    assert_eq!(c.integrations.len(), 1, "the profile was saved");
+    let profile = c.integrations[0].clone();
+    assert_eq!(profile.kind, IntegrationKind::GitlabSelfManaged);
+    assert_eq!(profile.user.as_ref().map(|u| u.login.as_str()), Some("kai"));
+    assert!(!transport.requests().is_empty(), "the host was asked");
+    // The token is in the credential store, and in no file and on no row.
+    assert_eq!(
+        tokens.load(&profile.token_ref).unwrap().as_deref(),
+        Some(SECRET)
+    );
+    assert!(!read(&paths.config_file()).contains(SECRET));
+    assert!(!read(&paths.desktop_file()).contains(SECRET));
+    assert!(!paths.tui_file().exists(), "tui.toml is never created");
+    let page = shown(cx, window);
+    assert!(!page.contains(SECRET), "a token never shows");
+    assert!(page.contains("kai"), "the profile line names the account");
+
+    // ---- The profile line has its buttons; Check asks the host again with the stored token.
+    let key = format!("@integration:{}", profile.id);
+    let before = transport.requests().len();
+    on_view(cx, window, |v, w, cx| {
+        v.focus_profile(&profile.id, false, w, cx);
+        // Button 1 of the line is Check.
+        v.press_key(&key, 1, w, cx);
+    });
+    settle(cx, 20);
+    assert!(transport.requests().len() > before, "Check made a request");
+    assert!(!shown(cx, window).contains(SECRET));
+
+    // ---- The Radar options of the connected profile are saved into the profile.
+    let radar_key = format!("@radar:{}:review_requests", profile.id);
+    on_view(cx, window, |v, w, cx| {
+        v.edit(&radar_key, Edit::Toggle(true), w, cx)
+    });
+    assert!(
+        config(&paths).integrations[0]
+            .radar_options()
+            .review_requests
+    );
+    assert!(!read(&paths.config_file()).contains(SECRET));
+
+    // ---- Disconnect forgets the token and keeps the profile.
+    on_view(cx, window, |v, w, cx| {
+        v.focus_profile(&profile.id, false, w, cx);
+        // Button 2 is Disconnect while the profile is connected.
+        v.press_key(&key, 2, w, cx);
+    });
+    assert_eq!(tokens.load(&profile.token_ref).unwrap(), None);
+    let c = config(&paths);
+    assert_eq!(c.integrations.len(), 1, "the profile is kept");
+    assert!(c.integrations[0].user.is_none());
+
+    // ---- Check with no token stored says so and changes nothing.
+    on_view(cx, window, |v, w, cx| v.press_key(&key, 1, w, cx));
+    settle(cx, 10);
+    assert!(on_view(cx, window, |v, _, _| v
+        .message()
+        .is_some_and(|m| m.error)));
+    assert!(config(&paths).integrations[0].user.is_none());
+
+    // ---- Remove asks first: Keep leaves it, Remove deletes the profile.
+    on_view(cx, window, |v, w, cx| {
+        v.focus_profile(&profile.id, false, w, cx);
+        v.integration_op(IntOp::Remove, w, cx);
+    });
+    assert!(cx
+        .update_window(window, |_, w, cx| w.has_active_dialog(cx))
+        .unwrap());
+    press(cx, window, "1");
+    assert_eq!(config(&paths).integrations.len(), 1, "Keep leaves it");
+    on_view(cx, window, |v, w, cx| {
+        v.integration_op(IntOp::Remove, w, cx)
+    });
+    press(cx, window, "2");
+    assert!(config(&paths).integrations.is_empty(), "Remove deletes it");
+
+    // ---- Every row of the page that holds a button is a real control.
+    let any_buttons = on_view(cx, window, |v, _, _| {
+        v.visible().iter().any(|l| match l {
+            Vis::Item(p, i) => v
+                .item(*p, *i)
+                .is_some_and(|it| matches!(it.row.control, Control::Buttons(_))),
+            _ => false,
+        })
+    });
+    assert!(any_buttons, "the Add rows remain");
+    assert!(!paths.tui_file().exists());
+}

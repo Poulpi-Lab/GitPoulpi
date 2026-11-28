@@ -216,16 +216,7 @@ fn run(machine: &Machine, op: Op) -> Done {
     }
 }
 
-pub(super) fn name_error_text(e: NameError) -> &'static str {
-    match e {
-        NameError::Empty => t::ALIAS_SET_NAME.get(),
-        NameError::Space => t::ALIAS_BAD_SPACE.get(),
-        NameError::Separator => t::ALIAS_BAD_SEPARATOR.get(),
-        NameError::BadChar => t::ALIAS_BAD_CHAR.get(),
-        NameError::BadStart => t::ALIAS_BAD_START.get(),
-        NameError::TooLong => t::ALIAS_BAD_LONG.get(),
-    }
-}
+pub(super) use gitpoulpi_app::settings::installation_edit::alias_error_text as name_error_text;
 
 impl PreferencesState {
     /// Where the machine comes from, for the jobs of the installation rows.

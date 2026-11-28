@@ -15,16 +15,16 @@ use crate::text_edit::CaretKeys as _;
 use std::cell::OnceCell;
 use std::sync::Arc;
 
+use gitpoulpi_app::settings::workflow as shared;
 use gitpoulpi_core::workflow::{
-    detect, validate, BaseBranch, BranchPattern, Classification, Detection, FinishMode,
-    FinishTarget, Hooks, Imported, IssueFlow, IssueFlowMode, MergeStrategy, Token, TopicType,
-    Workflow, WorkflowOverride, WorkflowTemplate,
+    detect, validate, BranchPattern, Classification, Detection, FinishMode, Hooks, Imported,
+    IssueFlow, IssueFlowMode, MergeStrategy, Token, TopicType, Workflow, WorkflowOverride,
+    WorkflowTemplate,
 };
 use gitpoulpi_i18n::msg::settings_workflow as t;
 use gitpoulpi_session::{save_shared, workflow_path_for, LoadedWorkflow};
 
 use super::editor_close::Act;
-use super::persist::unique_id;
 
 use super::*;
 use crate::flow::view::FlowView;
@@ -71,16 +71,7 @@ pub(super) enum WfButton {
     Discard,
 }
 
-/// What the list's selection points at.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub(super) enum WfKind {
-    #[default]
-    General,
-    Base,
-    Topic,
-    /// A finish rule of the selected topic type.
-    Finish,
-}
+pub(super) use gitpoulpi_app::settings::workflow::WfKind;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum EditorButton {
@@ -1193,302 +1184,60 @@ impl PreferencesState {
 
     // -- the list (master-detail) -----------------------------------------------
 
+    /// The list's selection as the shared model sees it.
+    fn wf_sel(&self) -> shared::Selection {
+        shared::Selection {
+            kind: self.workflow.kind,
+            base: self.workflow.base,
+            topic: self.workflow.topic,
+            finish: self.workflow.finish,
+        }
+    }
+
+    fn wf_set_sel(&mut self, sel: shared::Selection) {
+        self.workflow.kind = sel.kind;
+        self.workflow.base = sel.base;
+        self.workflow.topic = sel.topic;
+        self.workflow.finish = sel.finish;
+    }
+
     /// The selected kind, falling back to General when what the indexes
     /// point at is gone (removed, or the draft was replaced).
     pub(super) fn wf_kind(&self) -> WfKind {
-        let wf = self.wf_draft();
-        let w = &self.workflow;
-        match w.kind {
-            WfKind::Base if w.base < wf.bases.len() => WfKind::Base,
-            WfKind::Topic if w.topic < wf.topics.len() => WfKind::Topic,
-            WfKind::Finish
-                if wf
-                    .topics
-                    .get(w.topic)
-                    .is_some_and(|tp| w.finish < tp.finish.len()) =>
-            {
-                WfKind::Finish
-            }
-            // Nothing valid selected: the first rule, or none at all.
-            _ if !wf.bases.is_empty() => WfKind::Base,
-            _ if !wf.topics.is_empty() => WfKind::Topic,
-            _ => WfKind::General,
-        }
-    }
-
-    /// The topic type whose finish rules the list shows.
-    fn wf_current_topic(&self) -> Option<usize> {
-        let n = self.wf_draft().topics.len();
-        (n > 0).then(|| self.workflow.topic.min(n - 1))
-    }
-
-    /// List index -> (kind, index within its group).
-    fn wf_decode(&self, i: usize) -> (WfKind, usize) {
-        let wf = self.wf_draft();
-        let (nb, nt) = (wf.bases.len(), wf.topics.len());
-        if i < nb {
-            (WfKind::Base, i)
-        } else if i < nb + nt {
-            (WfKind::Topic, i - nb)
-        } else {
-            (WfKind::Finish, i - nb - nt)
-        }
+        self.wf_sel().kind(self.wf_draft())
     }
 
     /// Replaces a selection that points at nothing by the first rule (the
     /// list has no General row: that is the other tab).
     pub(super) fn wf_normalise(&mut self) {
-        let kind = self.wf_kind();
-        let wf = self.wf_draft();
-        let (nb, nt) = (wf.bases.len(), wf.topics.len());
-        self.workflow.kind = kind;
-        match kind {
-            WfKind::Base => self.workflow.base = self.workflow.base.min(nb.saturating_sub(1)),
-            WfKind::Topic => self.workflow.topic = self.workflow.topic.min(nt.saturating_sub(1)),
-            WfKind::General | WfKind::Finish => {}
-        }
+        let sel = self.wf_sel().normalised(self.wf_draft());
+        self.wf_set_sel(sel);
     }
 
     /// The list index of the current selection.
     pub(super) fn wf_list_selected(&self) -> usize {
-        let wf = self.wf_draft();
-        let (nb, nt) = (wf.bases.len(), wf.topics.len());
-        match self.wf_kind() {
-            WfKind::General => 0,
-            WfKind::Base => self.workflow.base.min(nb.saturating_sub(1)),
-            WfKind::Topic => nb + self.workflow.topic.min(nt.saturating_sub(1)),
-            WfKind::Finish => nb + nt + self.workflow.finish,
-        }
+        self.wf_sel().list_index(self.wf_draft())
     }
 
     pub(super) fn wf_select_index(&mut self, i: usize) {
-        let (kind, at) = self.wf_decode(i);
-        self.workflow.kind = kind;
-        match kind {
-            WfKind::General => {}
-            WfKind::Base => self.workflow.base = at,
-            WfKind::Topic => {
-                if self.workflow.topic != at {
-                    self.workflow.finish = 0;
-                }
-                self.workflow.topic = at;
-            }
-            WfKind::Finish => self.workflow.finish = at,
-        }
+        let sel = self.wf_sel().select(self.wf_draft(), i);
+        self.wf_set_sel(sel);
     }
 
     /// The list: the bases, the topic types, and the finish rules of
     /// the topic type in play, each group under its header.
     pub(super) fn wf_list_spec(&self) -> super::list_editor::ListSpec {
-        use super::list_editor::{AddKind, ListItem, ListSpec, Mark};
-        let wf = self.wf_draft();
-        let group = |g: &str| Some(g.to_string());
-        let mut items = Vec::new();
-        for b in &wf.bases {
-            items.push(ListItem {
-                label: if b.name.is_empty() {
-                    t::UNNAMED.get().to_string()
-                } else {
-                    b.name.clone()
-                },
-                sub: b.parent.clone().filter(|p| !p.is_empty()),
-                group: group(t::HEADING_BASES.get()),
-                ..ListItem::default()
-            });
-        }
-        for tp in &wf.topics {
-            let problem = BranchPattern::parse(&tp.pattern).err();
-            items.push(ListItem {
-                label: tp.display_label().to_string(),
-                sub: Some(tp.pattern.clone()).filter(|p| !p.is_empty()),
-                mark: problem.map_or(Mark::None, |e| Mark::Problem(e.to_string())),
-                group: group(t::HEADING_TOPICS.get()),
-                ..ListItem::default()
-            });
-        }
-        if let Some(tp) = self.wf_current_topic().and_then(|i| wf.topics.get(i)) {
-            for x in &tp.finish {
-                items.push(ListItem {
-                    label: if x.into.is_empty() {
-                        t::UNNAMED.get().to_string()
-                    } else {
-                        x.into.clone()
-                    },
-                    sub: Some(tp.display_label().to_string()),
-                    group: group(t::GROUP_FINISH.get()),
-                    ..ListItem::default()
-                });
-            }
-        }
-        ListSpec {
-            title: t::LIST_TITLE.get().to_string(),
-            items,
-            add: AddKind::Menu(vec![
-                t::ADD_KIND_BASE.get().to_string(),
-                t::ADD_KIND_TOPIC.get().to_string(),
-                t::ADD_KIND_FINISH.get().to_string(),
-            ]),
-            duplicate: false,
-            reorder: true,
-            min_len: 0,
-        }
+        shared::list_spec(self.wf_draft(), &self.wf_sel())
     }
 
     /// One list operation on the draft (nothing is written: Save does that).
     pub(super) fn wf_list_op(&mut self, op: super::list_editor::ListOp) {
-        use super::list_editor::ListOp;
         self.wf_touch();
-        match op {
-            ListOp::Add(Some(0)) => {
-                let wf = self.wf_mut();
-                let name = unique_id("branch", |c| wf.bases.iter().any(|b| b.name == c));
-                wf.bases.push(BaseBranch {
-                    name,
-                    ..Default::default()
-                });
-                self.workflow.base = self.wf_draft().bases.len() - 1;
-                self.workflow.kind = WfKind::Base;
-            }
-            ListOp::Add(Some(1)) => {
-                let wf = self.wf_mut();
-                let id = unique_id("topic", |c| wf.topics.iter().any(|tp| tp.id == c));
-                let parent = wf.bases.first().map(|b| b.name.clone());
-                wf.topics.push(TopicType {
-                    pattern: format!("{id}/{{slug}}"),
-                    id,
-                    parent,
-                    ..Default::default()
-                });
-                self.workflow.topic = self.wf_draft().topics.len() - 1;
-                self.workflow.finish = 0;
-                self.workflow.kind = WfKind::Topic;
-            }
-            ListOp::Add(Some(2)) => {
-                let Some(ti) = self.wf_current_topic() else {
-                    self.message = Some(t::NEED_TOPIC.get().to_string());
-                    return;
-                };
-                let wf = self.wf_mut();
-                let into = wf
-                    .topics
-                    .get(ti)
-                    .and_then(|tp| tp.parent.clone())
-                    .or_else(|| wf.bases.first().map(|b| b.name.clone()))
-                    .unwrap_or_default();
-                if let Some(tp) = wf.topics.get_mut(ti) {
-                    tp.finish.push(FinishTarget {
-                        into,
-                        ..Default::default()
-                    });
-                    self.workflow.finish = tp.finish.len() - 1;
-                    self.workflow.topic = ti;
-                    self.workflow.kind = WfKind::Finish;
-                }
-            }
-            ListOp::Remove(i) => self.wf_remove(i),
-            ListOp::Move { from, to } => self.wf_move(from, to),
-            _ => {}
-        }
-    }
-
-    fn wf_remove(&mut self, i: usize) {
-        let (kind, at) = self.wf_decode(i);
-        let ti = self.wf_current_topic().unwrap_or(0);
-        match kind {
-            WfKind::General => {}
-            WfKind::Base => {
-                let wf = self.wf_mut();
-                if at < wf.bases.len() {
-                    let gone = wf.bases.remove(at);
-                    for b in &mut wf.bases {
-                        if b.parent.as_deref() == Some(gone.name.as_str()) {
-                            b.parent = None;
-                        }
-                    }
-                    for tp in &mut wf.topics {
-                        if tp.parent.as_deref() == Some(gone.name.as_str()) {
-                            tp.parent = None;
-                        }
-                    }
-                    self.workflow.base = at.saturating_sub(1);
-                    self.workflow.kind = if self.wf_draft().bases.is_empty() {
-                        WfKind::General
-                    } else {
-                        WfKind::Base
-                    };
-                }
-            }
-            WfKind::Topic => {
-                let wf = self.wf_mut();
-                if at < wf.topics.len() {
-                    wf.topics.remove(at);
-                    self.workflow.topic = at.saturating_sub(1);
-                    self.workflow.finish = 0;
-                    self.workflow.kind = if self.wf_draft().topics.is_empty() {
-                        WfKind::General
-                    } else {
-                        WfKind::Topic
-                    };
-                }
-            }
-            WfKind::Finish => {
-                let mut left = None;
-                if let Some(tp) = self.wf_mut().topics.get_mut(ti) {
-                    if at < tp.finish.len() {
-                        tp.finish.remove(at);
-                        left = Some(tp.finish.len());
-                    }
-                }
-                if let Some(left) = left {
-                    self.workflow.finish = at.saturating_sub(1);
-                    self.workflow.kind = if left == 0 {
-                        WfKind::Topic
-                    } else {
-                        WfKind::Finish
-                    };
-                }
-            }
-        }
-    }
-
-    /// Moves within a group only (the list never offers a cross-group move).
-    fn wf_move(&mut self, from: usize, to: usize) {
-        let (kind, a) = self.wf_decode(from);
-        let (kind_to, b) = self.wf_decode(to);
-        if kind != kind_to {
-            return;
-        }
-        let ti = self.wf_current_topic().unwrap_or(0);
-        fn shift<T>(v: &mut Vec<T>, a: usize, b: usize) -> bool {
-            if a >= v.len() || b >= v.len() {
-                return false;
-            }
-            let item = v.remove(a);
-            v.insert(b, item);
-            true
-        }
-        match kind {
-            WfKind::General => {}
-            WfKind::Base => {
-                if shift(&mut self.wf_mut().bases, a, b) {
-                    self.workflow.base = b;
-                }
-            }
-            WfKind::Topic => {
-                if shift(&mut self.wf_mut().topics, a, b) {
-                    self.workflow.topic = b;
-                }
-            }
-            WfKind::Finish => {
-                let moved = self
-                    .wf_mut()
-                    .topics
-                    .get_mut(ti)
-                    .is_some_and(|tp| shift(&mut tp.finish, a, b));
-                if moved {
-                    self.workflow.finish = b;
-                }
-            }
+        let sel = self.wf_sel();
+        match shared::apply_op(self.wf_mut(), sel, &op) {
+            Ok(Some(next)) => self.wf_set_sel(next),
+            Ok(None) => {}
+            Err(refusal) => self.message = Some(refusal.text().to_string()),
         }
     }
 

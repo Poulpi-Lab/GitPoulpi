@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**975 rows: 623 done, 8 terminal only, 344 to do.**
+**975 rows: 638 done, 8 terminal only, 329 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 261 | 0 | 114 |
-| palette command | 587 | 361 | 0 | 226 |
+| action | 375 | 271 | 0 | 104 |
+| palette command | 587 | 366 | 0 | 221 |
 | family | 13 | 1 | 8 | 4 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -375,21 +375,21 @@ A palette command that is the only twin of a key action shares that action's row
 | `folder_picker.toggle_siblings` | folder_picker | Show or Hide Sibling Folders | Alt+S | to do |
 | `folder_picker.toggle_hidden` | folder_picker | Show or Hide Hidden Folders | Alt+H | to do |
 | `preferences.search` | preferences | Search the Settings | Ctrl+F / / | done |
-| `preferences.list_add` | preferences | Add a List Item | Insert | to do |
-| `preferences.list_duplicate` | preferences | Duplicate the Selected List Item | Ctrl+D | to do |
-| `preferences.list_remove` | preferences | Remove the Selected List Item | Delete | to do |
-| `preferences.list_move_up` | preferences | Move the Selected List Item Up | Alt+Up | to do |
-| `preferences.list_move_down` | preferences | Move the Selected List Item Down | Alt+Down | to do |
+| `preferences.list_add` | preferences | Add a List Item | Insert | done |
+| `preferences.list_duplicate` | preferences | Duplicate the Selected List Item | Ctrl+D | done |
+| `preferences.list_remove` | preferences | Remove the Selected List Item | Delete | done |
+| `preferences.list_move_up` | preferences | Move the Selected List Item Up | Alt+Up | done |
+| `preferences.list_move_down` | preferences | Move the Selected List Item Down | Alt+Down | done |
 | `preferences.prev_tab` | preferences | Previous Tab of the Settings Page | Alt+Left | done |
 | `preferences.next_tab` | preferences | Next Tab of the Settings Page | Alt+Right | done |
 | `ai_popup.copy` | ai_popup | Copy the Result | c | to do |
 | `activity_log.scroll_left` | activity_log | Scroll the Activity Log Left | Left | done |
 | `activity_log.scroll_right` | activity_log | Scroll the Activity Log Right | Right | done |
-| `integrations.add` | integrations | Add a Profile | a | to do |
-| `integrations.edit` | integrations | Edit the Selected Profile | e | to do |
-| `integrations.open_token` | integrations | Open the Token Page | o | to do |
-| `integrations.remove` | integrations | Remove the Selected Profile | d / Delete | to do |
-| `palette.configure_shortcut` | palette | Palette: Set the Highlighted Command's Shortcut | Alt+K | to do |
+| `integrations.add` | integrations | Add a Profile | a | done |
+| `integrations.edit` | integrations | Edit the Selected Profile | e | done |
+| `integrations.open_token` | integrations | Open the Token Page | o | done |
+| `integrations.remove` | integrations | Remove the Selected Profile | d / Delete | done |
+| `palette.configure_shortcut` | palette | Palette: Set the Highlighted Command's Shortcut | Alt+K | done |
 | `palette.arrange` | palette | Dialog: Move or Resize the Dialog in Front | Alt+G | to do |
 | `prompt.ai_stash_message` | prompt | AI: Generate Stash Message | Ctrl+G | to do |
 | `palette.focus_refs` | palette | Navigation: Focus Refs Pane | Ctrl+N <badge> | done |
@@ -960,13 +960,13 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.hosting_edit_issue_query` | palette | Issues: Edit Query / Lists... |  | done |
 | `palette.hosting_insert_issue_ref` | palette | Commit: Insert Issue Reference... |  | done |
 | `palette.hosting_use_profile` | palette | Integrations: Use Profile for This Repository... |  | done |
-| `palette.hosting_integrations_preferences` | palette | Integrations: Manage This Repository's Profile |  | to do |
-| `palette.hosting_connect_integration` | palette | Integrations: Connect Integration... |  | to do |
-| `palette.hosting_radar_options` | palette | Settings: Radar Options of a Profile... |  | to do |
+| `palette.hosting_integrations_preferences` | palette | Integrations: Manage This Repository's Profile |  | done |
+| `palette.hosting_connect_integration` | palette | Integrations: Connect Integration... |  | done |
+| `palette.hosting_radar_options` | palette | Settings: Radar Options of a Profile... |  | done |
 | `palette.trust_review` | palette | Integrations: Review security check |  | to do |
 | `palette.theme` | palette | App: Theme... |  | done |
-| `palette.conflict_lists` | palette | Conflicts: Edit Base Branch Lists... |  | to do |
-| `palette.conflict_repo_page` | palette | Conflicts: Base Branches of This Repository... |  | to do |
+| `palette.conflict_lists` | palette | Conflicts: Edit Base Branch Lists... |  | done |
+| `palette.conflict_repo_page` | palette | Conflicts: Base Branches of This Repository... |  | done |
 | `palette.launcher_create` | palette | Launcher: Create Shortcut |  | to do |
 | `palette.launcher_create_desktop` | palette | Launcher: Create Desktop Shortcut |  | to do |
 | `palette.launcher_remove` | palette | Launcher: Remove Shortcuts |  | to do |

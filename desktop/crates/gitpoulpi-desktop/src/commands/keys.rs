@@ -185,6 +185,22 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         .any(|c| c.contains(picker::CONTEXT))
     {
         let ks = &event.keystroke;
+        // Alt+K in the command palette: the shortcut of the highlighted command.
+        if let Some(chord) = chord_of(ks) {
+            let in_palette = picker::current(cx).is_some_and(|p| p.read(cx).is_palette());
+            if in_palette
+                && keymap::current().action_exact(Ctx::Palette, chord)
+                    == Some(Action::PaletteConfigureShortcut)
+            {
+                cx.stop_propagation();
+                exec::run(
+                    Command::Action(Action::PaletteConfigureShortcut),
+                    window,
+                    cx,
+                );
+                return;
+            }
+        }
         if picker::navigate(&ks.key, ks.modifiers.control && !ks.modifiers.alt, cx) {
             cx.stop_propagation();
         }

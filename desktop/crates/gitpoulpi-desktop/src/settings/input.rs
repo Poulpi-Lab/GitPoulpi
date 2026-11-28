@@ -2,6 +2,7 @@
 //! page) through the dispatcher, then the cursor keys of the list.
 
 use gitpoulpi_app::keymap::{self, Ctx};
+use gitpoulpi_app::settings::Page;
 use gpui_kit::{App, KeystrokeEvent, Window};
 
 use super::view::current;
@@ -19,14 +20,21 @@ pub fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -
     };
     let in_field = event.context_stack.iter().any(|c| c.contains("Input"));
     let command_chord = chord.mods.ctrl || chord.mods.alt;
-    // The registry's keys of the Settings context: search, the previous and next page.
+    // The registry's keys of the Settings context: search, the previous and next page, the list
+    // commands; on the Integrations page also its own keys (`a`, `e`, `o`, `d`).
     if !in_field || command_chord {
         let km = keymap::current();
-        let found = if command_chord {
-            km.action_exact(Ctx::Preferences, chord)
-        } else {
-            km.action_for(Ctx::Preferences, chord)
-        };
+        let mut ctxs = vec![Ctx::Preferences];
+        if view.read(cx).page() == Page::Integrations && view.read(cx).query().is_empty() {
+            ctxs.push(Ctx::Integrations);
+        }
+        let found = ctxs.into_iter().find_map(|ctx| {
+            if command_chord {
+                km.action_exact(ctx, chord)
+            } else {
+                km.action_for(ctx, chord)
+            }
+        });
         if let Some(action) = found.filter(|a| op_for(Command::Action(*a)).is_some()) {
             exec::run(Command::Action(action), window, cx);
             return true;
@@ -54,7 +62,6 @@ pub fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -
             "home" => v.step(-10_000, cx),
             "end" => v.step(10_000, cx),
             "enter" | "space" => v.activate(window, cx),
-            "delete" => v.reset_selected_binding(window, cx),
             _ => return false,
         }
         true

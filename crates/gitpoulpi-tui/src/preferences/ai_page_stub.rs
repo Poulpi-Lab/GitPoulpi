@@ -23,6 +23,16 @@ pub(super) enum AiButton {
     Test,
 }
 
+/// The shared repository AI page is never built without AI.
+pub(super) fn target_of(_target: gitpoulpi_app::settings::ai::AiRowTarget) -> AiTarget {
+    unreachable!("a build without AI has no AI rows")
+}
+
+/// The shared repository AI page is never built without AI.
+pub(super) fn button_of(_button: gitpoulpi_app::settings::ai::AiRowButton) -> AiButton {
+    unreachable!("a build without AI has no AI rows")
+}
+
 #[derive(Default)]
 pub(super) struct AiPage {
     pub(super) chip: usize,

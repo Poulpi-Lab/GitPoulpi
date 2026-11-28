@@ -83,6 +83,15 @@ impl PrefsStore {
         Self::keybinding_write(cx, DesktopConfig::reset_all_keybindings)
     }
 
+    /// Runs `write` on the path of `config.toml`, then reads the files again (a list the screen edits as a
+    /// whole: `[[profiles]]`, `[[ui.open_in]]`, `[[integrations]]`...). `Err` is the message to show.
+    pub fn write_config_file(
+        cx: &mut App,
+        write: impl FnOnce(&std::path::Path) -> gitpoulpi_config::Result<()>,
+    ) -> Result<(), String> {
+        Self::keybinding_write(cx, |paths| write(&paths.config_file()))
+    }
+
     fn keybinding_write(
         cx: &mut App,
         write: impl FnOnce(&gitpoulpi_config::ConfigPaths) -> gitpoulpi_config::Result<()>,

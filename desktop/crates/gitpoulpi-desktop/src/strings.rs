@@ -192,6 +192,9 @@ pub const REVIEW_DISMISS: &str = "Dismiss";
 pub const REVIEW_NO_COMPOSER: &str = "open a comment or Finish review first";
 
 // Settings screen (desktop-only wording).
+/// The button of an integration profile that checks its stored token again.
+pub const INTEGRATION_CHECK: &str = "Check";
+
 /// The field of the form that rebinds a shortcut.
 pub const KEYBINDING_FIELD: &str = "Keys (several separated by commas)";
 /// Second line of the "reset all keybindings" question (the terminal UI names tui.toml here).

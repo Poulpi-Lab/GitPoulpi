@@ -539,6 +539,22 @@ id = "image.zoom_out"
 status = "done"
 
 [[action]]
+id = "integrations.add"
+status = "done"
+
+[[action]]
+id = "integrations.edit"
+status = "done"
+
+[[action]]
+id = "integrations.open_token"
+status = "done"
+
+[[action]]
+id = "integrations.remove"
+status = "done"
+
+[[action]]
 id = "log.compare_next"
 status = "done"
 
@@ -974,6 +990,18 @@ id = "palette.close_diff"
 status = "done"
 
 [[action]]
+id = "palette.configure_shortcut"
+status = "done"
+
+[[action]]
+id = "palette.conflict_lists"
+status = "done"
+
+[[action]]
+id = "palette.conflict_repo_page"
+status = "done"
+
+[[action]]
 id = "palette.copy_commit_field_author_email"
 status = "done"
 
@@ -1278,6 +1306,10 @@ id = "palette.hosting_close_issue"
 status = "done"
 
 [[action]]
+id = "palette.hosting_connect_integration"
+status = "done"
+
+[[action]]
 id = "palette.hosting_copy_linked_pr_url"
 status = "done"
 
@@ -1318,6 +1350,10 @@ id = "palette.hosting_insert_issue_ref"
 status = "done"
 
 [[action]]
+id = "palette.hosting_integrations_preferences"
+status = "done"
+
+[[action]]
 id = "palette.hosting_open_board"
 status = "done"
 
@@ -1339,6 +1375,10 @@ status = "done"
 
 [[action]]
 id = "palette.hosting_push_for_review"
+status = "done"
+
+[[action]]
+id = "palette.hosting_radar_options"
 status = "done"
 
 [[action]]
@@ -2258,6 +2298,26 @@ status = "done"
 
 [[action]]
 id = "palette.worktree_remove_selected"
+status = "done"
+
+[[action]]
+id = "preferences.list_add"
+status = "done"
+
+[[action]]
+id = "preferences.list_duplicate"
+status = "done"
+
+[[action]]
+id = "preferences.list_move_down"
+status = "done"
+
+[[action]]
+id = "preferences.list_move_up"
+status = "done"
+
+[[action]]
+id = "preferences.list_remove"
 status = "done"
 
 [[action]]

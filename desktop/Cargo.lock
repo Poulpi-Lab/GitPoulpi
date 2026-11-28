@@ -2404,6 +2404,7 @@ dependencies = [
  "gitpoulpi-ipc",
  "gitpoulpi-link",
  "gitpoulpi-log",
+ "gitpoulpi-secrets",
  "gitpoulpi-session",
  "gitpoulpi-testkit",
  "gpui-kit",

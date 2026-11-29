@@ -483,6 +483,10 @@ id = "global.undo_offer"
 status = "done"
 
 [[action]]
+id = "global.workspace_search"
+status = "done"
+
+[[action]]
 id = "global.workspace_switch"
 status = "done"
 

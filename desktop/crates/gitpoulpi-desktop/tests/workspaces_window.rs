@@ -590,3 +590,108 @@ fn the_palette_rules_follow_the_workspaces(cx: &mut TestAppContext) {
     });
     assert!(facts(cx, &w).active);
 }
+
+// ---- the workspace search ----------------------------------------------------------------------
+
+type Search = Entity<gitpoulpi_desktop::panels::workspaces::search::SearchView>;
+
+/// `wait_until` that also moves the executor's clock (the search's debounce is a timer).
+fn wait_clock(
+    cx: &mut TestAppContext,
+    what: &str,
+    mut done: impl FnMut(&mut TestAppContext) -> bool,
+) {
+    wait_until(cx, what, |cx| {
+        cx.executor()
+            .advance_clock(std::time::Duration::from_millis(100));
+        done(cx)
+    });
+}
+
+fn search_view(cx: &mut TestAppContext) -> Search {
+    cx.update(|cx| gitpoulpi_desktop::panels::workspaces::search::current(cx))
+        .expect("the workspace search")
+}
+
+fn type_query(cx: &mut TestAppContext, w: &Win, text: &str) {
+    let v = search_view(cx);
+    cx.update_window(w.window, |_, win, cx| {
+        v.update(cx, |v, cx| v.set_query(text, win, cx))
+    })
+    .unwrap();
+    cx.run_until_parked();
+}
+
+fn labels(cx: &mut TestAppContext) -> Vec<String> {
+    search_view(cx).read_with(cx, |v, _| v.labels())
+}
+
+#[gpui_kit::test]
+fn the_search_finds_branches_in_every_open_tab_and_enter_shows_the_one_chosen(
+    cx: &mut TestAppContext,
+) {
+    let a = repo_with_origin();
+    let b = repo_with_origin();
+    b.git(&["branch", "feature-zeta"]);
+    let (w, _o) = window_with(cx, &[a.root(), b.root()]);
+    w.activate(cx, Which::Repo(0));
+    let wa = w.ws(cx, 0);
+    wait_commits(cx, &wa, 2);
+    w.run(cx, "global.workspace_search");
+    let v = search_view(cx);
+    assert_eq!(v.read_with(cx, |v, _| v.scope().repos.len()), 2);
+    // Repositories are matched in memory, at once.
+    type_query(cx, &w, &dir_name(b.root()));
+    assert!(labels(cx).contains(&dir_name(b.root())), "{:?}", labels(cx));
+    type_query(cx, &w, "zeta");
+    wait_clock(cx, "the daemon's answers", |cx| {
+        labels(cx).iter().any(|l| l.contains("feature-zeta"))
+    });
+    assert!(v.read_with(cx, |v, _| v.dispatched) >= 1);
+    // Enter shows it: `b`'s tab, with the branch selected in its Refs.
+    press(cx, w.window, "enter");
+    wait_clock(cx, "b's tab", |cx| w.active(cx) == Which::Repo(1));
+    let wb = w.ws(cx, 1);
+    wait_clock(cx, "the branch selected", |cx| {
+        wb.read_with(cx, |ws, cx| ws.refs.read(cx).selected_target())
+            == Some(gitpoulpi_desktop::ref_target::RefTarget::Local(
+                "feature-zeta".into(),
+            ))
+    });
+    assert!(!dialog_open(cx, w.window), "the search closed");
+}
+
+#[gpui_kit::test]
+fn the_search_scope_is_the_active_workspace_and_a_kind_chip_narrows_it(cx: &mut TestAppContext) {
+    let a = repo_with_origin();
+    a.git(&["branch", "feature-alpha"]);
+    let b = repo_with_origin();
+    b.git(&["branch", "feature-beta"]);
+    let (w, _o) = window_with(cx, &[a.root()]);
+    write_workspaces(&config(&w), &[("Acme", &[b.root()])]);
+    w.with(cx, |s, window, cx| {
+        s.switch_workspace(Some("acme".into()), true, window, cx)
+    });
+    w.run(cx, "global.workspace_search");
+    let v = search_view(cx);
+    v.read_with(cx, |v, _| {
+        assert_eq!(v.scope().workspace.as_deref(), Some("Acme"));
+        assert_eq!(v.scope().repos.len(), 1);
+    });
+    type_query(cx, &w, "feature");
+    wait_clock(cx, "the answers", |cx| {
+        labels(cx).iter().any(|l| l.contains("feature-beta"))
+    });
+    assert!(!labels(cx).iter().any(|l| l.contains("feature-alpha")));
+    // The Branch chip off (Alt+2): no branch is listed any more.
+    cx.update(|cx| gitpoulpi_desktop::panels::workspaces::search::navigate("2", false, true, cx));
+    wait_clock(cx, "the chip", |cx| {
+        !search_view(cx).read_with(cx, |v, _| v.chips[1])
+    });
+    assert!(!labels(cx).iter().any(|l| l.contains("feature-beta")));
+    // Alt+0: everything on again.
+    cx.update(|cx| gitpoulpi_desktop::panels::workspaces::search::navigate("0", false, true, cx));
+    wait_clock(cx, "all kinds", |cx| {
+        labels(cx).iter().any(|l| l.contains("feature-beta"))
+    });
+}

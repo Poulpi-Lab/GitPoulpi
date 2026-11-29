@@ -5,11 +5,11 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 770 done, 19 terminal only, 185 to do.**
+**974 rows: 771 done, 19 terminal only, 184 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 338 | 9 | 28 |
+| action | 375 | 339 | 9 | 27 |
 | palette command | 586 | 430 | 2 | 154 |
 | family | 13 | 2 | 8 | 3 |
 
@@ -38,7 +38,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `global.refresh` | global | Refresh | r | done |
 | `global.refresh_all` | global | Refresh (fetch, pull requests, issues) | F5 | to do |
 | `global.find_in_log` | global | Search the Commit Graph | f | done |
-| `global.workspace_search` | global | Search the Workspace | Ctrl+Alt+F | to do |
+| `global.workspace_search` | global | Search the Workspace | Ctrl+Alt+F | done |
 | `global.select_tab` | global | Select Tab | t / Ctrl+N Tab | done |
 | `global.undo` | global | Undo the Last Operation | Ctrl+Z | done |
 | `global.redo` | global | Redo the Undone Operation | Ctrl+Y / Ctrl+Shift+Z | done |

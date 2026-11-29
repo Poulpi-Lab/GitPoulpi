@@ -14,6 +14,8 @@ use crate::app::tabs::shell_of;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WsOp {
     Command(WorkspaceCommand),
+    /// Search the workspace's repositories (`Ctrl+Alt+F`).
+    Search,
 }
 
 /// The op of a key action, if the desktop implements it as a workspace op.
@@ -29,6 +31,7 @@ pub fn for_action(action: Action) -> Option<WsOp> {
         Action::HomeWsPull => C::PullAll,
         Action::HomeWsCloneMissing => C::CloneMissing,
         Action::HomeWsLocate => C::Locate,
+        Action::GlobalWorkspaceSearch => return Some(WsOp::Search),
         // A palette command bound to a key of its own.
         Action::Palette(_) => return palette_entry(action).and_then(|e| for_palette(e.command)),
         _ => return None,
@@ -39,6 +42,7 @@ pub fn for_action(action: Action) -> Option<WsOp> {
 pub fn for_palette(command: PaletteCommand) -> Option<WsOp> {
     match command {
         PaletteCommand::Workspace(c) => Some(WsOp::Command(c)),
+        PaletteCommand::WorkspaceSearch => Some(WsOp::Search),
         _ => None,
     }
 }
@@ -50,6 +54,7 @@ pub fn run(op: WsOp, window: &mut Window, cx: &mut App) {
     };
     shell.update(cx, |s, cx| match op {
         WsOp::Command(c) => s.run_ws_command(c, window, cx),
+        WsOp::Search => s.open_workspace_search(window, cx),
     });
 }
 

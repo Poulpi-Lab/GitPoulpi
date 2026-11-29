@@ -9,6 +9,7 @@
 
 pub mod data;
 pub mod form;
+pub mod search;
 pub mod view;
 
 use std::path::{Path, PathBuf};

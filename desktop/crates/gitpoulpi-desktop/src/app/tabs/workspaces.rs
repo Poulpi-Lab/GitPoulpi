@@ -437,6 +437,71 @@ impl Shell {
         picker::open(window, cx, texts, provider)
     }
 
+    // ---- the search --------------------------------------------------------------------------------------
+
+    /// `Ctrl+Alt+F`, `Search: Workspace...`: the search over the active workspace's repositories, else
+    /// the open tabs.
+    pub fn open_workspace_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        use crate::panels::workspaces::search::{self, SearchEvent};
+        if !features::offered(Some(Feature::GlobalSearch)) {
+            return status::set(cx, crate::strings::not_available_yet(""));
+        }
+        let Some(dir) = self.store.config_dir().map(Path::to_path_buf) else {
+            return status::set(cx, m::SAVE_NO_CONFIG.get());
+        };
+        let session_file = gitpoulpi_config::ConfigPaths::for_dir(&dir).session_file(&self.session);
+        let scope = gitpoulpi_link::workspace_search::scope::search_scope_in(
+            &dir,
+            &session_file,
+            &self.tab_paths(),
+        );
+        let state_dir = crate::prefs::PrefsStore::get(cx)
+            .common()
+            .session
+            .per_repo_state_dir
+            .clone();
+        let view = search::open(window, cx, self.home_backend.clone(), scope, state_dir);
+        cx.subscribe_in(&view, window, |this, _, ev: &SearchEvent, window, cx| {
+            let SearchEvent::Go { target, repo } = ev;
+            this.show_search_result(target.clone(), repo.clone(), window, cx);
+        })
+        .detach();
+    }
+
+    /// Enter on a result: its repository's tab, and the ref, stash or commit in it.
+    fn show_search_result(
+        &mut self,
+        target: gitpoulpi_core::domain::SearchTarget,
+        repo: PathBuf,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use gitpoulpi_core::domain::SearchTarget as T;
+        use gpui_kit::component::WindowExt as _;
+        window.close_dialog(cx);
+        self.open_path(&repo, window, cx);
+        let Some(ws) = self.index_of(&repo).and_then(|i| self.workspace_at(i)) else {
+            return;
+        };
+        match target {
+            T::Repo { .. } | T::Worktree { .. } => {}
+            T::Ref { name } => match ref_target_of(&name) {
+                Some(t) => reveal_ref(ws, t, cx),
+                None => status::set(cx, name),
+            },
+            T::Stash { index, .. } => {
+                reveal_ref(ws, crate::ref_target::RefTarget::Stash(index), cx)
+            }
+            T::Commit { id } => {
+                ws.update(cx, |w, cx| w.log.update(cx, |l, cx| l.select_oid(id, cx)))
+            }
+            // The hosting caches only say which request: its tab is shown, the list is the sidebar's.
+            T::PullRequest { number } | T::Issue { number } => {
+                status::set(cx, format!("#{number} - {}", data::label(&repo)))
+            }
+        }
+    }
+
     // ---- the commands ------------------------------------------------------------------------------------
 
     /// The workspace a command acts on: the Workspaces tab's selection while it is on screen, else the
@@ -507,6 +572,55 @@ impl Shell {
     fn ws_ensure_view(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.ensure_workspaces(window, cx);
     }
+}
+
+/// The Refs row a search result's full ref name stands for.
+pub fn ref_target_of(name: &str) -> Option<crate::ref_target::RefTarget> {
+    use crate::ref_target::RefTarget as T;
+    if let Some(b) = name.strip_prefix("refs/heads/") {
+        Some(T::Local(b.to_string()))
+    } else if let Some(r) = name.strip_prefix("refs/remotes/") {
+        Some(T::Remote(r.to_string()))
+    } else {
+        name.strip_prefix("refs/tags/")
+            .map(|t| T::Tag(t.to_string()))
+    }
+}
+
+/// Selects `target` in the tab's Refs and shows its commit. A tab that was just opened has no refs yet:
+/// it is tried again while they load.
+fn reveal_ref(
+    ws: Entity<crate::app::Workspace>,
+    target: crate::ref_target::RefTarget,
+    cx: &mut Context<Shell>,
+) {
+    let try_once = |ws: &Entity<crate::app::Workspace>,
+                    target: &crate::ref_target::RefTarget,
+                    cx: &mut gpui_kit::App| {
+        ws.update(cx, |w, cx| {
+            w.refs.update(cx, |r, cx| {
+                let found = r.select_target(target, cx);
+                if found {
+                    r.reveal(target, cx);
+                }
+                found
+            })
+        })
+    };
+    if try_once(&ws, &target, cx) {
+        return;
+    }
+    cx.spawn(async move |_, cx| {
+        for _ in 0..20 {
+            cx.background_executor()
+                .timer(std::time::Duration::from_millis(150))
+                .await;
+            if cx.update(|cx| try_once(&ws, &target, cx)) {
+                break;
+            }
+        }
+    })
+    .detach();
 }
 
 /// The switcher's right-hand mark of the row the window is in.

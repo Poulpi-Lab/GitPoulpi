@@ -219,6 +219,23 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
     if event
         .context_stack
         .iter()
+        .any(|c| c.contains(crate::panels::workspaces::search::CONTEXT))
+    {
+        // The workspace search: Up / Down move, Alt+1 to Alt+8 toggle the kinds.
+        let ks = &event.keystroke;
+        if crate::panels::workspaces::search::navigate(
+            &ks.key,
+            ks.modifiers.control && !ks.modifiers.alt,
+            ks.modifiers.alt && !ks.modifiers.control,
+            cx,
+        ) {
+            cx.stop_propagation();
+        }
+        return;
+    }
+    if event
+        .context_stack
+        .iter()
         .any(|c| c.contains(crate::meta::view::CONTEXT))
     {
         // The metadata picker: Up / Down move, Space toggles while the filter is empty.

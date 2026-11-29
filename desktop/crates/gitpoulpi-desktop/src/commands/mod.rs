@@ -53,6 +53,7 @@ pub mod radar_ops;
 pub mod refs_ops;
 pub mod repo_ops;
 pub mod review_ops;
+pub mod sequence_ops;
 pub mod settings_ops;
 pub mod staging;
 pub mod status;

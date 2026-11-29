@@ -606,7 +606,8 @@ impl Focusable for SettingsView {
 
 /// Opens Settings (or brings the open one to `page`).
 pub fn open(page: Option<Page>, window: &mut Window, cx: &mut App) -> Entity<SettingsView> {
-    if let Some(view) = current(cx) {
+    // A view whose dialog was closed may still be alive for a moment: it is not "open".
+    if let Some(view) = current(cx).filter(|_| window.has_active_dialog(cx)) {
         if let Some(p) = page {
             view.update(cx, |v, cx| v.set_page(p, window, cx));
         }
@@ -621,6 +622,8 @@ pub fn open(page: Option<Page>, window: &mut Window, cx: &mut App) -> Entity<Set
             dialog
                 .close_button(true)
                 .overlay_closable(true)
+                // Esc, the cross and a click outside: unsaved work asks first.
+                .on_cancel(|_, window, cx| super::close_guard::may_close(window, cx))
                 .w(px(1040.0))
                 .p_0()
                 .content(move |content, _, _| content.child(view.clone()))

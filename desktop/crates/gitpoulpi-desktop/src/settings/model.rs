@@ -161,6 +161,13 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
                 items.extend(rows.into_iter().map(own_item));
             }
         }
+        #[cfg(feature = "ai")]
+        if page == Page::RepoAi {
+            if let Some(rows) = super::ai_page::repo_rows(extras, common) {
+                repo_page = true;
+                items.extend(rows.into_iter().map(own_item));
+            }
+        }
         if page == Page::ConflictGlobal {
             items.extend(
                 shared::repo::conflict_global_rows(common)

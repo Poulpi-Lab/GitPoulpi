@@ -253,6 +253,8 @@ impl RightPanel {
             };
         let action = staging::commit_action(message, self.amend, self.skip_hooks, &self.settings);
         self.commit_ticket = Some(self.backend.submit_tracked(action));
+        // A sequence run armed its commit step: the outcome is reported under its ticket too.
+        self.run_ticket = gitpoulpi_link::take_armed_for_dialog();
         self.say(sent, cx);
         cx.notify();
     }
@@ -280,6 +282,11 @@ impl RightPanel {
             return;
         };
         for outcome in gitpoulpi_link::take_for(ticket) {
+            if outcome.is_final() {
+                if let Some(run) = self.run_ticket.take() {
+                    gitpoulpi_link::report_ticket(Some(run), outcome.clone());
+                }
+            }
             match outcome {
                 StepOutcome::Ok(_) => {
                     self.commit_ticket = None;

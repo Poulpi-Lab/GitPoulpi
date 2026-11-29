@@ -98,8 +98,7 @@ fn with_ctx<R>(
         index: extras.seq.index,
         in_steps: extras.seq.in_steps && !entries.is_empty(),
         step: extras.seq.step,
-        // "Create / Edit with AI" are not on the desktop yet.
-        ai_offered: false,
+        ai_offered: cfg!(feature = "ai") && config.ai.enabled,
         chord_of: &chord,
         repo_untrusted,
         remote_names: &remotes,
@@ -164,11 +163,11 @@ fn retrust_after_edit(root: &Path, state: &Path, was_trusted: bool) {
 }
 
 impl SettingsView {
-    fn seq_config(&self, cx: &Context<Self>) -> Config {
+    pub(super) fn seq_config(&self, cx: &Context<Self>) -> Config {
         PrefsStore::get(cx).common().clone()
     }
 
-    fn seq_entries(&self, cx: &Context<Self>) -> Vec<SequenceDef> {
+    pub(super) fn seq_entries(&self, cx: &Context<Self>) -> Vec<SequenceDef> {
         entries(&self.seq_config(cx), repo_dir(&self.extras).as_deref())
     }
 
@@ -213,7 +212,7 @@ impl SettingsView {
 
     /// Writes `new` where its scope says, replacing `old` (renamed or moved to the other storage), and
     /// moves the shortcut with a renamed id. The selection follows the sequence.
-    fn seq_commit(
+    pub(super) fn seq_commit(
         &mut self,
         old: Option<&SequenceDef>,
         mut new: SequenceDef,
@@ -534,20 +533,31 @@ impl SettingsView {
                 self.finished(result, cx);
                 self.rebuild(cx);
             }
-            SeqButton::RunNow => {
-                let Some(cur) = self.seq_cur(cx) else { return };
-                let notice = match seqs::validate(&cur).into_iter().next() {
-                    Some(problem) => Notice::error(t::cannot_run(problem.reason)),
-                    None => Notice::error(crate::strings::not_available_yet(t::RUN_NOW.get())),
-                };
-                self.say(notice, cx);
-            }
-            SeqButton::EditWithAi => {
-                self.say(
-                    Notice::error(crate::strings::not_available_yet(t::EDIT_AI.get())),
-                    cx,
-                );
-            }
+            SeqButton::RunNow => self.run_selected(window, cx),
+            #[cfg(feature = "ai")]
+            SeqButton::EditWithAi => self.sequence_ai_edit(window, cx),
+            #[cfg(not(feature = "ai"))]
+            SeqButton::EditWithAi => self.say(
+                Notice::error(crate::strings::not_available_yet(t::EDIT_AI.get())),
+                cx,
+            ),
+        }
+    }
+
+    /// "Run now": the selected sequence runs through the shared sequence machine
+    /// (`crate::sequence_run`). Settings closes first, since the run waits for a window with no dialog
+    /// over it; a repository's sequence nobody trusted yet is refused with the reason.
+    fn run_selected(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(cur) = self.seq_cur(cx) else { return };
+        if let Some(problem) = seqs::validate(&cur).into_iter().next() {
+            return self.say(Notice::error(t::cannot_run(problem.reason)), cx);
+        }
+        if registry::slot_of(&cur.id).is_none() {
+            return self.say(Notice::error(t::SHORTCUT_REPO_UNTRUSTED_HELP.get()), cx);
+        }
+        match crate::sequence_run::start_def(&cur, window, cx) {
+            Ok(()) => window.defer(cx, super::close),
+            Err(why) => self.say(Notice::error(why), cx),
         }
     }
 

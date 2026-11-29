@@ -176,6 +176,9 @@ impl SettingsView {
         edit: &Edit,
         cx: &mut Context<Self>,
     ) -> Result<(), String> {
+        if let Some(done) = self.edit_repo_ai(target, edit, cx) {
+            return done;
+        }
         let Some(i) = self.ai_selected(cx) else {
             return Ok(());
         };
@@ -318,6 +321,77 @@ impl SettingsView {
         Ok(())
     }
 
+    /// An edit of a row of the repository AI page (`None`: not one of its rows). Each is written to the
+    /// repository's own `repo-state.toml`; an override left empty is removed, so "inherit" is the absence
+    /// of a table.
+    fn edit_repo_ai(
+        &mut self,
+        target: AiRowTarget,
+        edit: &Edit,
+        cx: &mut Context<Self>,
+    ) -> Option<Result<(), String>> {
+        use gitpoulpi_app::settings::ai::{AiScope, AiSection};
+        use gitpoulpi_config::RepoInstructionsMode;
+        Some(match (target, edit) {
+            (AiRowTarget::RepoMode, Edit::Index(next)) => {
+                let mode = *RepoInstructionsMode::ALL.get(*next)?;
+                let result = self.save_prefs(|p| {
+                    p.ai_instructions.mode = mode;
+                    true
+                });
+                self.after_repo_write(cx);
+                result
+            }
+            (AiRowTarget::ActionProfile(AiScope::Repo, action), Edit::Index(next)) => {
+                let id = gitpoulpi_app::settings::lists::ai_profiles::action_profile_for_choice(
+                    &PrefsStore::get(cx).common().ai,
+                    *next,
+                );
+                self.edit_repo_override(action, cx, move |o| o.profile = id)
+            }
+            (AiRowTarget::Instructions(AiScope::Repo, section), Edit::Text(text)) => {
+                let text = text.clone();
+                match section {
+                    AiSection::Action(action) => {
+                        self.edit_repo_override(action, cx, move |o| o.instructions = text)
+                    }
+                    _ => {
+                        let result = self.save_prefs(|p| {
+                            p.ai_instructions.text = text;
+                            true
+                        });
+                        self.after_repo_write(cx);
+                        result
+                    }
+                }
+            }
+            _ => return None,
+        })
+    }
+
+    /// Changes this repository's override for `action` and saves `repo-state.toml`.
+    fn edit_repo_override(
+        &mut self,
+        action: gitpoulpi_config::AiAction,
+        cx: &mut Context<Self>,
+        change: impl FnOnce(&mut gitpoulpi_config::AiActionSettings),
+    ) -> Result<(), String> {
+        let ai = PrefsStore::get(cx).common().ai.clone();
+        let result = self.save_prefs(|p| {
+            let mut o = p.ai_override(action.key(), &ai).unwrap_or_default();
+            change(&mut o);
+            p.ai_presets.remove(action.key());
+            if o.is_empty() {
+                p.ai_overrides.remove(action.key());
+            } else {
+                p.ai_overrides.insert(action.key().to_string(), o);
+            }
+            true
+        });
+        self.after_repo_write(cx);
+        result
+    }
+
     /// A button of the selected profile.
     pub(super) fn press_ai(
         &mut self,
@@ -340,11 +414,23 @@ impl SettingsView {
                 }
             }
             AiRowButton::EnvEdit(n) => self.open_env_form(n, window, cx),
-            AiRowButton::OpenAgent => self.say(
-                Notice::error(crate::strings::not_available_yet(t::OPEN_AGENT.get())),
-                cx,
-            ),
-            AiRowButton::ResetRepo(_) => {}
+            AiRowButton::OpenAgent => {
+                let Some(i) = self.ai_selected(cx) else {
+                    return;
+                };
+                let profile = PrefsStore::get(cx).common().ai.profiles[i].clone();
+                // Without a repository the agent runs in its own dedicated folder.
+                let root = super::active_root(cx).unwrap_or_default();
+                let notice = match crate::ai::agent_launch::open_agent(&profile, &root) {
+                    Ok(done) => Notice::info(done),
+                    Err(why) => Notice::error(why),
+                };
+                self.say(notice, cx);
+            }
+            AiRowButton::ResetRepo(action) => {
+                let result = self.edit_repo_override(action, cx, |o| *o = Default::default());
+                self.finished(result, cx);
+            }
         }
     }
 
@@ -539,4 +625,41 @@ impl SettingsView {
         let r = &PrefsStore::get(cx).common().ai.profiles.get(i)?.token_ref;
         self.extras.ai.key_present.get(r).copied().flatten()
     }
+}
+
+/// Whether this build has the feature an AI action needs (an action it lacks has no block).
+fn action_built(action: gitpoulpi_config::AiAction) -> bool {
+    use gitpoulpi_config::AiAction as A;
+    match action {
+        A::RewriteScript | A::RewriteRules => cfg!(feature = "history-rewrite"),
+        _ => true,
+    }
+}
+
+/// Repo-Specific Settings > AI for the repository of the active tab: one block per action, each row an
+/// override of the global page (empty inherits). The code review context rows of the terminal UI are
+/// not on this page yet.
+pub fn repo_rows(
+    extras: &Extras,
+    config: &gitpoulpi_config::Config,
+) -> Option<Vec<gitpoulpi_app::settings::Row>> {
+    use gitpoulpi_app::settings::ai::{repo_rows, RepoAiCtx, RepoAiPiece};
+    let snap = extras.repo.as_ref()?;
+    let pieces = repo_rows(
+        &RepoAiCtx {
+            ai: &config.ai,
+            prefs: &snap.prefs,
+            repo_label: &snap.label,
+        },
+        action_built,
+    );
+    Some(
+        pieces
+            .into_iter()
+            .filter_map(|p| match p {
+                RepoAiPiece::Row(row) => Some(*row),
+                RepoAiPiece::Slot(_) => None,
+            })
+            .collect(),
+    )
 }

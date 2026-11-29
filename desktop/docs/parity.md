@@ -5,13 +5,13 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 744 done, 19 terminal only, 211 to do.**
+**974 rows: 746 done, 19 terminal only, 209 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 327 | 9 | 39 |
+| action | 375 | 328 | 9 | 38 |
 | palette command | 586 | 416 | 2 | 168 |
-| family | 13 | 1 | 8 | 4 |
+| family | 13 | 2 | 8 | 3 |
 
 A palette command that is the only twin of a key action shares that action's row.
 
@@ -107,8 +107,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `nav_prefix.agent_show` | nav_prefix | Agent: Show the Pending View | Enter / Ctrl+N Enter | to do |
 | `nav_prefix.agent_back` | nav_prefix | Agent: Back (or Dismiss the Pending View) | Backspace | to do |
 | `nav_prefix.arrange_dialog` | nav_prefix | Arrange the open dialog (move, resize) | m / Ctrl+N m | to do |
-| `sequence.cancel` | sequence | Sequence: Cancel |  | to do |
-| `sequence.continue` | sequence | Sequence: Continue |  | to do |
+| `sequence.cancel` | sequence | Sequence: Cancel |  | done |
+| `sequence.continue` | sequence | Sequence: Continue |  | done |
 | `refs.filter` | refs | Filter Refs by Name | / | to do |
 | `refs.solo` | refs | Solo the Selection | o | done |
 | `refs.clear_solo` | refs | Stop Soloing | Shift+O | done |
@@ -125,7 +125,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `refs.scroll_right` | refs | Scroll the Pane Right | Alt+Right | to do |
 | `log.toggle_file_mode` | log | Files: Path or Tree | m | done |
 | `log.lfs_only` | log | Files: LFS Only | o | done |
-| `log.view_all_files` | log | Files: View All Files | a | done |
+| `log.view_all_files` | log | Files: View All Files | a | to do |
 | `log.compare_selection` | log | Compare the Selected Rows | v | done |
 | `log.compare_swap` | log | Swap the Comparison Ends | x | done |
 | `log.compare_next` | log | Go to the Next Compared Row | n | done |
@@ -478,7 +478,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.rewrite_rule_strip_exec` | palette | Rewrite: Remove the Executable Bit... |  | done |
 | `palette.rewrite_rule_reencode` | palette | Rewrite: Convert File Encoding... |  | done |
 | `palette.rewrite_rule_script` | palette | Rewrite: Run a Script... |  | done |
-| `palette.rewrite_script_ai` | palette | Rewrite: Write a Script with AI... |  | done |
+| `palette.rewrite_script_ai` | palette | Rewrite: Write a Script with AI... |  | to do |
 | `palette.rewrite_rules_ai` | palette | Rewrite: Create Rules with AI... |  | done |
 | `palette.rewrite_from_selected_commit` | palette | Rewrite: From the Selected Commit to HEAD... |  | done |
 | `palette.rewrite_selected_commits` | palette | Rewrite: Selected Commits... |  | done |
@@ -749,8 +749,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.review_edit_reviewers` | palette | Review: Edit Reviewers... | p | done |
 | `palette.review_edit_labels` | palette | Review: Edit Labels... | l | done |
 | `palette.review_set_milestone` | palette | Review: Set Milestone... | m | done |
-| `palette.review_pick_patch_set` | palette | Review: Choose Patch Set... | P | done |
-| `palette.review_compare_patch_set` | palette | Review: Compare Patch Sets... | D | done |
+| `palette.review_pick_patch_set` | palette | Review: Choose Patch Set... | P | to do |
+| `palette.review_compare_patch_set` | palette | Review: Compare Patch Sets... | D | to do |
 | `palette.review_submit_change` | palette | Review: Submit Change... | U | to do |
 | `palette.review_abandon_change` | palette | Review: Abandon Change... | Q | to do |
 | `palette.review_toggle_layout` | palette | Review: Toggle Inline / Split Layout | V | done |
@@ -850,7 +850,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.toggle_column_changes` | palette | View: Toggle Changes Column |  | done |
 | `palette.toggle_column_sha` | palette | View: Toggle SHA Column |  | done |
 | `palette.log_column_chooser` | palette | View: Log: Choose the Columns to Show |  | done |
-| `palette.open_diff` | palette | Diff: Open Diff for Selected File | Enter | done |
+| `palette.open_diff` | palette | Diff: Open Diff for Selected File | Enter | to do |
 | `palette.close_diff` | palette | Diff: Close Diff View | Esc | done |
 | `palette.next_hunk` | palette | Diff: Next Hunk | n | done |
 | `palette.prev_hunk` | palette | Diff: Previous Hunk | p | done |
@@ -917,13 +917,13 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.editor_menu_convert` | palette | Editor: Convert to Encoding |  | done |
 | `palette.editor_menu_line_endings` | palette | Editor: Convert Line Endings |  | done |
 | `palette.editor_menu_indentation` | palette | Editor: Change Indentation |  | done |
-| `palette.sequence_create_ai` | palette | Sequence: Create with AI... |  | to do |
+| `palette.sequence_create_ai` | palette | Sequence: Create with AI... |  | done |
 | `palette.search_settings` | palette | App: Search Settings... |  | done |
 | `palette.keybindings` | palette | App: Keybindings... |  | done |
 | `palette.agent_dismiss_pending` | palette | Agent: Dismiss Pending View |  | to do |
-| `palette.sequence_repo_review` | palette | Sequence: Review This Repository's Sequences |  | to do |
-| `palette.sequence_repo_trust` | palette | Sequence: Trust This Repository's Sequences |  | to do |
-| `palette.sequence_repo_ignore` | palette | Sequence: Ignore This Repository's Sequences |  | to do |
+| `palette.sequence_repo_review` | palette | Sequence: Review This Repository's Sequences |  | done |
+| `palette.sequence_repo_trust` | palette | Sequence: Trust This Repository's Sequences |  | done |
+| `palette.sequence_repo_ignore` | palette | Sequence: Ignore This Repository's Sequences |  | done |
 | `palette.keybindings_reset_all` | palette | Keybindings: Reset All... |  | done |
 | `palette.hosting_edit_linked_pr` | palette | Integrations: Edit Linked Pull Request on the Host |  | done |
 | `palette.hosting_copy_linked_pr_url` | palette | Integrations: Copy Linked Pull Request URL |  | done |
@@ -990,4 +990,4 @@ A palette command that is the only twin of a key action shares that action's row
 | `flow.start.*` | flow | Flow: Start <type> |  | to do |
 | `flow.new_issue.*` | flow | Flow: New issue <type> |  | to do |
 | `jobs.*` | jobs | Jobs: Cancel <job> |  | to do |
-| `sequence.*` | sequence | Sequence: <name> |  | to do |
+| `sequence.*` | sequence | Sequence: <name> |  | done |

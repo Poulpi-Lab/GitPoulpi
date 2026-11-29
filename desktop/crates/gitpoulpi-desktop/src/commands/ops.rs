@@ -102,6 +102,8 @@ pub enum Op {
     LogView(super::log_ops::LogOp),
     /// The AI commands (`ai_ops.rs`).
     Ai(super::ai_ops::AiOp),
+    /// The user's sequences (`sequence_ops.rs`).
+    Sequence(super::sequence_ops::SequenceOp),
     /// The commit column (`commit_column_ops.rs`).
     CommitColumn(gitpoulpi_app::palette::vocab::commit_column::ColumnCmd),
 }
@@ -233,6 +235,7 @@ pub fn op_for_action(action: Action) -> Option<Op> {
                 .or_else(|| super::diff_ops::for_action(action).map(Op::DiffToggle))
                 .or_else(|| super::log_ops::for_action(action).map(Op::LogView))
                 .or_else(|| super::ai_ops::for_action(action).map(Op::Ai))
+                .or_else(|| super::sequence_ops::for_action(action).map(Op::Sequence))
                 .or_else(|| super::commit_column_ops::for_action(action).map(Op::CommitColumn))
         }
     })
@@ -318,6 +321,7 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
                 .or_else(|| super::diff_ops::for_palette(command).map(Op::DiffToggle))
                 .or_else(|| super::log_ops::for_palette(command).map(Op::LogView))
                 .or_else(|| super::ai_ops::for_palette(command).map(Op::Ai))
+                .or_else(|| super::sequence_ops::for_palette(command).map(Op::Sequence))
                 .or_else(|| super::commit_column_ops::for_palette(command).map(Op::CommitColumn))
         }
     })
@@ -339,7 +343,10 @@ pub fn implemented_ids() -> BTreeSet<String> {
             ParityKind::Action | ParityKind::Palette => {
                 command_for_id(&r.id).and_then(op_for).is_some()
             }
-            ParityKind::Family => super::settings_ops::FAMILIES_DONE.contains(&r.id.as_str()),
+            ParityKind::Family => {
+                super::settings_ops::FAMILIES_DONE.contains(&r.id.as_str())
+                    || super::sequence_ops::FAMILIES_DONE.contains(&r.id.as_str())
+            }
         })
         .map(|r| r.id)
         .collect()

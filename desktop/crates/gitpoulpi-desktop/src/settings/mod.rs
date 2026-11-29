@@ -21,6 +21,7 @@
 pub mod ai_page;
 pub mod apply;
 pub mod capture;
+pub mod close_guard;
 pub mod edit;
 mod input;
 pub mod installation_page;
@@ -35,6 +36,8 @@ mod render_list;
 pub mod repo_auth_page;
 mod repo_edit;
 pub mod repo_pages;
+#[cfg(feature = "ai")]
+mod sequences_ai;
 pub mod sequences_page;
 mod ssh_page;
 pub mod values;

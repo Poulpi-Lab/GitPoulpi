@@ -65,6 +65,7 @@ impl SettingsView {
         self.inputs_stale = true;
         let n = self.visible().len();
         self.selected = self.selected.min(n.saturating_sub(1));
+        self.refresh_key_acl(cx);
         cx.notify();
     }
 

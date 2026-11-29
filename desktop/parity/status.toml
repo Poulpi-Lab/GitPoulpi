@@ -2548,6 +2548,22 @@ id = "palette.select_lines"
 status = "done"
 
 [[action]]
+id = "palette.sequence_create_ai"
+status = "done"
+
+[[action]]
+id = "palette.sequence_repo_ignore"
+status = "done"
+
+[[action]]
+id = "palette.sequence_repo_review"
+status = "done"
+
+[[action]]
+id = "palette.sequence_repo_trust"
+status = "done"
+
+[[action]]
 id = "palette.set_upstream"
 status = "done"
 
@@ -2930,6 +2946,18 @@ status = "done"
 
 [[action]]
 id = "rewrite.toggle_rule"
+status = "done"
+
+[[action]]
+id = "sequence.*"
+status = "done"
+
+[[action]]
+id = "sequence.cancel"
+status = "done"
+
+[[action]]
+id = "sequence.continue"
 status = "done"
 
 [[action]]

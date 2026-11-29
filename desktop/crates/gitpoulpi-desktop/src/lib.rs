@@ -55,6 +55,7 @@ pub mod ref_menu;
 pub mod ref_target;
 pub mod repo_menu;
 pub mod sensitive;
+pub mod sequence_run;
 pub mod settings;
 pub mod strings;
 pub mod theme;

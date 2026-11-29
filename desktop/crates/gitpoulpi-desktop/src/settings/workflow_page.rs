@@ -85,6 +85,23 @@ pub fn build(extras: &Extras, config: &Config) -> Option<Built> {
 }
 
 impl SettingsView {
+    /// The Workflow draft was edited and not saved (the close guard asks before it is dropped).
+    pub fn workflow_dirty(&self, cx: &gpui_kit::App) -> bool {
+        let Some(snap) = self.extras.repo.as_ref() else {
+            return false;
+        };
+        let state = &self.extras.workflow;
+        let config = PrefsStore::get(cx).common();
+        let wcx = ctx(snap, config, state);
+        let draft = state.draft.borrow();
+        draft.is_loaded() && draft.dirty(&wcx)
+    }
+
+    /// Drops the unsaved draft: the next use reads the files again.
+    pub fn drop_workflow_draft(&mut self) {
+        self.extras.workflow.reload();
+    }
+
     /// Reads the branch names for the previews from the daemon of the active tab.
     pub(super) fn ask_workflow_branches(&mut self, cx: &mut Context<Self>) {
         let Some(ws) = crate::app::workspace_of(cx) else {

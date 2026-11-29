@@ -362,7 +362,11 @@ pub const INSTALL_ID: &str = "gitpoulpi-desktop";
 /// Builds the keymap from `config` (the common config with the desktop's own `[keybindings]`, see
 /// `PrefsStore::keymap_config`) and installs it. The entries that could not be honoured come back.
 pub fn install_keymap(config: &gitpoulpi_config::Config) -> Vec<KeymapIssue> {
-    keymap::install_from_config_with(config, INSTALL_ID, Vec::new())
+    keymap::install_from_config_with(
+        config,
+        INSTALL_ID,
+        crate::sequence_run::repo::trusted_defs(),
+    )
 }
 
 /// Installs the keymap, how keys reach this frontend and the keystroke interceptor. The keymap itself

@@ -22,7 +22,10 @@ use gitpoulpi_link::hosting_task::{
 
 use super::testing::Profiles;
 
+mod protection;
 mod sources;
+
+pub use protection::{Ask as HostAsk, HostWish};
 
 /// What the last repository refresh said, as far as hosting cares.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

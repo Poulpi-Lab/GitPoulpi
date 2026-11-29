@@ -479,6 +479,17 @@ pub fn publish_jobs(jobs: Vec<JobInfo>) {
     process().jobs = jobs;
 }
 
+/// The part of the work and the percentage of the newest unfinished job of `kind`, for a view that waits on
+/// its answer (the purge screen).
+pub fn running_progress(kind: OperationKind) -> Option<(Option<String>, Option<u8>)> {
+    process()
+        .jobs
+        .iter()
+        .rev()
+        .find(|j| j.kind == kind && !j.state.is_finished())
+        .map(|j| (j.phase.clone(), j.progress))
+}
+
 /// The jobs that can be cancelled right now, oldest first.
 pub fn cancellable_jobs() -> Vec<JobInfo> {
     let mut jobs: Vec<JobInfo> = process()

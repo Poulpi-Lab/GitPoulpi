@@ -81,7 +81,7 @@ fn a_command_that_is_not_implemented_answers_in_the_status_line(cx: &mut TestApp
     let (window, _ws) = open(cx, repo.root(), dir.path());
     let outcome = cx
         .update_window(window, |_, w, cx| {
-            commands::run_id("palette.rewrite_purge", w, cx)
+            commands::run_id("palette.copy_diagnostics", w, cx)
         })
         .unwrap();
     assert_eq!(outcome, Outcome::NotAvailable);
@@ -213,19 +213,24 @@ fn the_palette_filters_moves_and_runs_a_row(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert!(dialog_open(cx, window));
     cx.update_window(window, |_, w, cx| {
-        picker.update(cx, |p, cx| p.set_query("purge", w, cx))
+        picker.update(cx, |p, cx| p.set_query("diagnostics", w, cx))
     })
     .unwrap();
     let (first, dim, reason) = picker.read_with(cx, |p, _| {
         let r = &p.rows()[0];
         (r.label.to_string(), r.dim, r.reason.clone())
     });
-    assert!(first.to_lowercase().contains("purge"), "{first}");
+    assert!(first.to_lowercase().contains("diagnostics"), "{first}");
     assert!(dim, "not implemented yet: dimmed");
     assert_eq!(
         reason.as_deref(),
         Some(gitpoulpi_desktop::strings::NOT_AVAILABLE_YET)
     );
+    // Moving needs more than one row: the whole list, then back to the one that is not there yet.
+    cx.update_window(window, |_, w, cx| {
+        picker.update(cx, |p, cx| p.set_query("", w, cx))
+    })
+    .unwrap();
     press(cx, window, "down");
     assert_eq!(picker.read_with(cx, |p, _| p.selected()), 1, "Down moves");
     press(cx, window, "up");
@@ -234,6 +239,10 @@ fn the_palette_filters_moves_and_runs_a_row(cx: &mut TestAppContext) {
         0,
         "Up moves back"
     );
+    cx.update_window(window, |_, w, cx| {
+        picker.update(cx, |p, cx| p.set_query("diagnostics", w, cx))
+    })
+    .unwrap();
     press(cx, window, "enter");
     assert!(!dialog_open(cx, window), "the palette closed");
     let text = status_text(cx).expect("the status line answers");

@@ -2872,6 +2872,10 @@ id = "palette.rewrite_identities"
 status = "done"
 
 [[action]]
+id = "palette.rewrite_purge"
+status = "done"
+
+[[action]]
 id = "palette.rewrite_rule_anonymise"
 status = "done"
 
@@ -3586,6 +3590,10 @@ status = "done"
 
 [[action]]
 id = "rewrite.duplicate_rule"
+status = "done"
+
+[[action]]
+id = "rewrite.host_howto"
 status = "done"
 
 [[action]]

@@ -24,7 +24,7 @@ use crate::theme::Skin;
 
 pub(super) fn button(
     skin: &Skin,
-    id: &'static str,
+    id: impl Into<gpui_kit::ElementId>,
     label: impl Into<SharedString>,
     primary: bool,
 ) -> gpui_kit::Stateful<gpui_kit::Div> {
@@ -400,11 +400,24 @@ impl RewriteView {
                         ))
                     }))
                     .child(
-                        button(skin, "rewrite-undo", t::BTN_UNDO.get(), true).on_click(
-                            cx.listener(|_, _, window, cx| {
-                                crate::commands::run_id("global.undo", window, cx);
-                            }),
-                        ),
+                        h_flex()
+                            .gap_2()
+                            .child(
+                                button(skin, "rewrite-undo", t::BTN_UNDO.get(), true).on_click(
+                                    cx.listener(|_, _, window, cx| {
+                                        crate::commands::run_id("global.undo", window, cx);
+                                    }),
+                                ),
+                            )
+                            .child(
+                                button(
+                                    skin,
+                                    "rewrite-purge-open",
+                                    msg::rewrite_purge::BUTTON_OPEN.get(),
+                                    false,
+                                )
+                                .on_click(cx.listener(|this, _, _, cx| this.open_purge(false, cx))),
+                            ),
                     )
                     .into_any_element(),
                 Run::Idle => match &self.plan {
@@ -637,6 +650,7 @@ impl RewriteView {
             .p_2()
             .border_t_1()
             .border_color(skin.border)
+            .children(self.howto_button(skin, cx))
             .child(
                 div()
                     .id("rewrite-notice")
@@ -698,6 +712,14 @@ impl Render for RewriteView {
             (None, Some(items)) => Some(self.load_menu_panel(&items, &skin, cx)),
             _ => None,
         };
+        let overlay: Option<AnyElement> = if self.purge_open() {
+            Some(self.purge_panel(&skin, cx))
+        } else if self.howto_open() {
+            Some(self.howto_panel(&skin, cx))
+        } else {
+            None
+        };
+        let overlay_open = overlay.is_some();
         v_flex()
             .id("rewrite")
             .key_context(super::CONTEXT)
@@ -715,38 +737,39 @@ impl Render for RewriteView {
                     cx.stop_propagation();
                 }
             }))
-            .child(self.header(&skin, cx))
-            .children(menus)
-            .child(
-                div()
-                    .id("rewrite-body")
-                    .flex_1()
-                    .min_h_0()
-                    .overflow_y_scroll()
-                    .child(
-                        h_flex()
-                            .items_start()
-                            .flex_wrap()
-                            .child(
-                                div()
-                                    .flex_1()
-                                    .min_w(px(240.0))
-                                    .child(self.rules_pane(&skin, cx)),
-                            )
-                            .child(
-                                div()
-                                    .flex_1()
-                                    .min_w(px(280.0))
-                                    .child(self.detail_pane(&skin, cx)),
-                            )
-                            .child(
-                                div()
-                                    .flex_1()
-                                    .min_w(px(300.0))
-                                    .child(self.preview_pane(&skin, cx)),
-                            ),
-                    ),
-            )
+            .children(overlay)
+            .when(!overlay_open, |d| {
+                d.child(self.header(&skin, cx)).children(menus).child(
+                    div()
+                        .id("rewrite-body")
+                        .flex_1()
+                        .min_h_0()
+                        .overflow_y_scroll()
+                        .child(
+                            h_flex()
+                                .items_start()
+                                .flex_wrap()
+                                .child(
+                                    div()
+                                        .flex_1()
+                                        .min_w(px(240.0))
+                                        .child(self.rules_pane(&skin, cx)),
+                                )
+                                .child(
+                                    div()
+                                        .flex_1()
+                                        .min_w(px(280.0))
+                                        .child(self.detail_pane(&skin, cx)),
+                                )
+                                .child(
+                                    div()
+                                        .flex_1()
+                                        .min_w(px(300.0))
+                                        .child(self.preview_pane(&skin, cx)),
+                                ),
+                        ),
+                )
+            })
             .child(self.footer(&skin, cx))
     }
 }

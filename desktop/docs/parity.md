@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 925 done, 19 terminal only, 30 to do.**
+**974 rows: 927 done, 19 terminal only, 28 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 356 | 9 | 10 |
-| palette command | 586 | 564 | 2 | 20 |
+| action | 375 | 357 | 9 | 9 |
+| palette command | 586 | 565 | 2 | 19 |
 | family | 13 | 5 | 8 | 0 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -355,7 +355,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `rewrite.protected_none` | rewrite | Leave Out All Protected Branches | Alt+U | done |
 | `rewrite.check_tools` | rewrite | Check the Tools Again | F6 | done |
 | `rewrite.analyze` | rewrite | Analyse the History Sizes | F7 | done |
-| `rewrite.host_howto` | rewrite | Explain the Host's Branch Protection | Alt+H | to do |
+| `rewrite.host_howto` | rewrite | Explain the Host's Branch Protection | Alt+H | done |
 | `rewrite.ai_rules` | rewrite | Create Rewrite Rules with AI | Alt+I | done |
 | `reword.apply` | reword | Apply the New Message | Ctrl+Enter / Ctrl+S | done |
 | `reword.deeper` | reword | Modify History Deeper | Alt+H | done |
@@ -453,7 +453,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.create_patch_at_selected_commit` | palette | Git: Create Patch from Selected Commit... |  | done |
 | `palette.create_patch_from_selected_commit_to_head` | palette | Git: Create Patch from Selected Commit to HEAD... |  | done |
 | `palette.create_patch_from_wip` | palette | Git: Create Patch from Working Tree Changes... |  | done |
-| `palette.rewrite_purge` | palette | Rewrite: Purge Old History... |  | to do |
+| `palette.rewrite_purge` | palette | Rewrite: Purge Old History... |  | done |
 | `palette.apply_patch` | palette | Git: Apply Patch... |  | done |
 | `palette.rewrite_rule_identity` | palette | Rewrite: Replace an Author... |  | done |
 | `palette.rewrite_rule_anonymise` | palette | Rewrite: Anonymise Authors... |  | done |

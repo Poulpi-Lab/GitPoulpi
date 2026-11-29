@@ -229,6 +229,11 @@ pub mod history {
     /// A `rebase.*` key with no interactive rebase popup open.
     pub const NO_REBASE_OPEN: &str =
         "Open the interactive rebase first: Interactively Rebase from Selected Commit";
+    /// `rewrite.host_howto` when no host can be named for the repository.
+    pub const NO_HOST: &str =
+        "No host can be named for this repository: it has no remote on a known host";
+    /// The purge screen asked while a preview or an apply runs.
+    pub const PURGE_BUSY: &str = "Wait for the preview or the apply to finish first";
     /// The tools check found every tool the enabled rules need.
     pub const TOOLS_OK: &str = "Every tool the rules need is installed";
     /// A recipe that extracts a subdirectory into a new repository.

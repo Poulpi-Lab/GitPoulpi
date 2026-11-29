@@ -62,6 +62,8 @@ pub struct IssueSeed {
     /// The repository's `repo-state.toml`, where watched issues live.
     pub state_path: PathBuf,
     pub user: Option<String>,
+    /// For [`IssueKind::Appeared`]: the watched issue and the branches a fetch brought for it.
+    pub appeared: Option<(u64, Vec<String>)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70,6 +72,8 @@ pub enum IssueKind {
     New(Option<usize>),
     /// Take over an issue's, a request's or a branch's work.
     PickUp,
+    /// A fetch brought the branch of a watched issue (the seed's `appeared`): the card offers to pick it up.
+    Appeared,
 }
 
 #[derive(Clone, Copy)]
@@ -188,9 +192,23 @@ impl IssueFlowDialog {
                 },
             ),
         ];
+        let appeared = seed
+            .appeared
+            .clone()
+            .filter(|_| kind == IssueKind::Appeared);
+        let phase = match &appeared {
+            Some((number, branches)) => Phase::Found {
+                number: Some(*number),
+                found: Found {
+                    branches: branches.clone(),
+                    ..Found::default()
+                },
+            },
+            None => Phase::Form,
+        };
         let this = Self {
             kind,
-            phase: Phase::Form,
+            phase,
             message: None,
             topic,
             title,
@@ -198,7 +216,7 @@ impl IssueFlowDialog {
             pick_after: true,
             rx: None,
             pick_rx: None,
-            pick_number: None,
+            pick_number: appeared.map(|(n, _)| n),
             cancel: Arc::new(AtomicBool::new(false)),
             issue: None,
             entered: Instant::now(),
@@ -215,6 +233,8 @@ impl IssueFlowDialog {
         let handle = match self.kind {
             IssueKind::New(_) => self.title.read(cx).focus_handle(cx),
             IssueKind::PickUp => self.reference.read(cx).focus_handle(cx),
+            // The card has no field: the dialog itself takes the keys (Enter picks up, Esc says later).
+            IssueKind::Appeared => self.focus.clone(),
         };
         window.defer(cx, move |window, cx| handle.focus(window, cx));
     }
@@ -271,6 +291,10 @@ impl IssueFlowDialog {
                 msg::issue_title_new(&label)
             }
             IssueKind::PickUp => msg::ISSUE_TITLE_PICK_UP.get().to_string(),
+            IssueKind::Appeared => {
+                let number = self.seed.appeared.as_ref().map_or(0, |(n, _)| *n);
+                msg::issue_title_appeared(number)
+            }
         }
     }
 
@@ -770,7 +794,7 @@ impl IssueFlowDialog {
         match &self.phase {
             Phase::Form => match self.kind {
                 IssueKind::New(_) => self.create_issue(window, cx),
-                IssueKind::PickUp => self.look_up(window, cx),
+                IssueKind::PickUp | IssueKind::Appeared => self.look_up(window, cx),
             },
             Phase::Found { .. } => self.begin_pick(window, cx),
             Phase::Done(_) | Phase::Failed(_) => window.close_dialog(cx),
@@ -795,7 +819,7 @@ impl IssueFlowDialog {
         match &self.phase {
             Phase::Form => Some(match self.kind {
                 IssueKind::New(_) => msg::ISSUE_BTN_CREATE.get(),
-                IssueKind::PickUp => msg::ISSUE_BTN_LOOK_UP.get(),
+                IssueKind::PickUp | IssueKind::Appeared => msg::ISSUE_BTN_LOOK_UP.get(),
             }),
             Phase::Found { found, .. } => found.best_branch().map(|_| msg::ISSUE_BTN_PICK_UP.get()),
             _ => None,
@@ -804,6 +828,9 @@ impl IssueFlowDialog {
 
     fn secondary_label(&self) -> Option<&'static str> {
         match &self.phase {
+            Phase::Found { .. } if self.kind == IssueKind::Appeared => {
+                Some(msg::ISSUE_BTN_LATER.get())
+            }
             Phase::Form | Phase::Found { .. } => Some(gitpoulpi_i18n::msg::dialog::CANCEL.get()),
             Phase::Working(..) | Phase::Picking => None,
             Phase::Waiting { .. } => Some(msg::ISSUE_BTN_STOP.get()),
@@ -884,7 +911,7 @@ impl Render for IssueFlowDialog {
                             )
                         });
                 }
-                IssueKind::PickUp => {
+                IssueKind::PickUp | IssueKind::Appeared => {
                     body = body.child(
                         v_flex()
                             .gap_1()
@@ -1080,20 +1107,9 @@ fn targets(ws: &Workspace, cx: &App) -> (Option<Target>, Option<Target>, Vec<Int
     (issue, code, integrations)
 }
 
-/// Opens New issue or Pick up for `cmd` on the tab.
-pub fn open(ws: &mut Workspace, cmd: FlowCmd, window: &mut Window, cx: &mut Context<Workspace>) {
-    let Some(view) = ws.flow_view().filter(|v| v.configured()) else {
-        return ws.say(msg::WHY_NOT_CONFIGURED.get(), cx);
-    };
-    let kind = match cmd {
-        FlowCmd::NewIssue(i) => IssueKind::New(Some(usize::from(i))),
-        FlowCmd::NewIssueAny => IssueKind::New(None),
-        _ => IssueKind::PickUp,
-    };
-    let (issue_target, code_target, integrations) = targets(ws, cx);
-    if matches!(kind, IssueKind::New(_)) && issue_target.is_none() {
-        return ws.say(msg::ISSUE_WHY_NO_TRACKER.get(), cx);
-    }
+/// The remote host-driven flows fetch from and track (`origin`, else the first), and the branches the tab
+/// has: the ones of that remote (without it) and the local ones.
+pub fn flow_branches(ws: &Workspace, cx: &App) -> (String, Vec<String>, Vec<String>) {
     let hosting = ws.refs.read(cx).hosting().read(cx);
     let remotes: Vec<String> = hosting
         .ui()
@@ -1106,9 +1122,8 @@ pub fn open(ws: &mut Workspace, cmd: FlowCmd, window: &mut Window, cx: &mut Cont
     } else {
         remotes.first().cloned().unwrap_or_default()
     };
-    let factory = hosting.ui().factory();
-    let remote_branches: Vec<String> = ws
-        .snapshot_refs(cx)
+    let refs = ws.snapshot_refs(cx);
+    let remote_branches = refs
         .iter()
         .filter_map(|r| match &r.kind {
             gitpoulpi_core::domain::RefKind::RemoteBranch { remote: rm, name }
@@ -1119,7 +1134,43 @@ pub fn open(ws: &mut Workspace, cmd: FlowCmd, window: &mut Window, cx: &mut Cont
             _ => None,
         })
         .collect();
-    let seed = IssueSeed {
+    let local = refs
+        .iter()
+        .filter_map(|r| match &r.kind {
+            gitpoulpi_core::domain::RefKind::LocalBranch { name } => Some(name.clone()),
+            _ => None,
+        })
+        .collect();
+    (remote, remote_branches, local)
+}
+
+/// Opens the card of a branch a fetch brought for a watched issue: Pick up takes it over, Later closes it
+/// (the issue is not offered again until the window restarts).
+pub fn open_appeared(
+    ws: &mut Workspace,
+    number: u64,
+    branches: Vec<String>,
+    window: &mut Window,
+    cx: &mut Context<Workspace>,
+) {
+    let Some(view) = ws.flow_view().filter(|v| v.configured()) else {
+        return ws.say(msg::WHY_NOT_CONFIGURED.get(), cx);
+    };
+    let seed = seed_for(ws, view, IssueKind::Appeared, Some((number, branches)), cx);
+    open_dialog(seed, window, cx);
+}
+
+fn seed_for(
+    ws: &Workspace,
+    view: Arc<FlowView>,
+    kind: IssueKind,
+    appeared: Option<(u64, Vec<String>)>,
+    cx: &App,
+) -> IssueSeed {
+    let (issue_target, code_target, integrations) = targets(ws, cx);
+    let factory = ws.refs.read(cx).hosting().read(cx).ui().factory();
+    let (remote, remote_branches, _) = flow_branches(ws, cx);
+    IssueSeed {
         view,
         kind,
         issue_target,
@@ -1134,6 +1185,23 @@ pub fn open(ws: &mut Workspace, cmd: FlowCmd, window: &mut Window, cx: &mut Cont
         repo_root: ws.backend().repo_root(),
         state_path: gitpoulpi_link::repo_state_path::repo_state_path(&ws.backend().repo_root()),
         user: gitpoulpi_link::live_settings::active_profile_author().map(|a| a.name),
+        appeared,
+    }
+}
+
+/// Opens New issue or Pick up for `cmd` on the tab.
+pub fn open(ws: &mut Workspace, cmd: FlowCmd, window: &mut Window, cx: &mut Context<Workspace>) {
+    let Some(view) = ws.flow_view().filter(|v| v.configured()) else {
+        return ws.say(msg::WHY_NOT_CONFIGURED.get(), cx);
     };
+    let kind = match cmd {
+        FlowCmd::NewIssue(i) => IssueKind::New(Some(usize::from(i))),
+        FlowCmd::NewIssueAny => IssueKind::New(None),
+        _ => IssueKind::PickUp,
+    };
+    let seed = seed_for(ws, view, kind, None, cx);
+    if matches!(kind, IssueKind::New(_)) && seed.issue_target.is_none() {
+        return ws.say(msg::ISSUE_WHY_NO_TRACKER.get(), cx);
+    }
     open_dialog(seed, window, cx);
 }

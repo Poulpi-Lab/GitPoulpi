@@ -70,6 +70,8 @@ impl Workspace {
                     }
                     // The sidebar groups its branches by the workflow's types.
                     this.refs.update(cx, |r, cx| r.rebuild(cx));
+                    // A fetch may have brought the branch of an issue a flow made.
+                    this.issue_watch_asked(cx);
                     cx.notify();
                 }
                 if std::mem::take(&mut this.flow.again) {

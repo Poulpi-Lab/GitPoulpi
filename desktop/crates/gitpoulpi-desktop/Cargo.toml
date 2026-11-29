@@ -22,7 +22,8 @@ path = "src/main.rs"
 # by default (the desktop build ships them); a build without them leaves the workbench and its commands out.
 default = ["history-rewrite", "rewrite-scripts", "ai"]
 history-rewrite = ["gitpoulpi-app/history-rewrite"]
-rewrite-scripts = ["history-rewrite", "gitpoulpi-app/rewrite-scripts"]
+# The embedded daemon runs the scripts: its feature goes along (the link depends on it without the defaults).
+rewrite-scripts = ["history-rewrite", "gitpoulpi-app/rewrite-scripts", "gitpoulpi-daemon/rewrite-scripts"]
 # AI (off until the user turns it on in Settings, never needs an account): the completion clients, the prompts and
 # the answer parsers of `gitpoulpi-ai`, as in the terminal UI. A build without it leaves every AI command out.
 ai = ["dep:gitpoulpi-ai", "dep:async-trait", "gitpoulpi-app/ai", "gitpoulpi-link/ai"]
@@ -36,6 +37,7 @@ gitpoulpi-core = { path = "../../../crates/gitpoulpi-core" }
 # lets the daemon list them and the shared section rule show those Refs sections.
 gitpoulpi-app = { path = "../../../crates/gitpoulpi-app", features = ["worktree", "submodule", "lfs", "hosting", "radar", "github", "gitlab", "azure-devops", "bitbucket", "jira", "trello", "gitea", "linear", "youtrack", "redmine", "gerrit", "local-issues", "conversation", "review", "board", "mermaid", "image-view"] }
 gitpoulpi-config = { path = "../../../crates/gitpoulpi-config" }
+gitpoulpi-daemon = { path = "../../../crates/gitpoulpi-daemon", default-features = false, optional = true }
 gitpoulpi-i18n = { path = "../../../crates/gitpoulpi-i18n" }
 gitpoulpi-ipc = { path = "../../../crates/gitpoulpi-ipc" }
 gitpoulpi-link = { path = "../../../crates/gitpoulpi-link", features = ["worktree", "submodule", "lfs", "hosting", "radar", "github", "gitlab", "conversation", "review"] }

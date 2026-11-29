@@ -11,8 +11,11 @@
 //! The Secrets, Identities and Size tabs are `analysis.rs` (the model, over `gitpoulpi_app::rewrite_analysis`
 //! and `gitpoulpi_link::rewrite_analysis`) and `render_analysis.rs` (the screen).
 //!
-//! What stayed in the terminal UI: the push and purge screens, the script editor with its check and test, the
-//! host's branch-protection how-to and the AI dialogs.
+//! The Script rule's editor (live check, test on selection, the AI that writes one) is `script.rs` and
+//! `script_ai.rs`.
+//!
+//! What stayed in the terminal UI: the push and purge screens, the script file load and save, the host's
+//! branch-protection how-to.
 
 #[cfg(feature = "ai")]
 mod ai_rules;
@@ -21,6 +24,9 @@ mod detail;
 mod render;
 mod render_analysis;
 pub mod scope;
+mod script;
+#[cfg(feature = "ai")]
+mod script_ai;
 
 use std::time::Instant;
 
@@ -52,9 +58,13 @@ pub use gitpoulpi_link::rewrite_model::{
     apply_blocker, save_recipe, saved_recipes, Notice, PlanState, RecipeStore, SavedRecipe,
 };
 use scope::{ProtectedEntry, ScopeContext, ScopeKind};
+pub use script::{result_lines, CheckView, ResultLine};
 
 /// The key context of the workbench.
 pub const CONTEXT: &str = "GpRewrite";
+
+/// How many of the newest commits "Test on selection" runs on when nothing is selected.
+const TEST_SAMPLE: usize = 20;
 
 /// Rows asked of the daemon per request.
 const PAGE: usize = 200;
@@ -165,6 +175,7 @@ pub struct RewriteView {
     identities: gitpoulpi_link::rewrite_analysis::IdentitiesState,
     /// The keys go to the list of the analysis tab on screen, not to the rules.
     preview_focus: bool,
+    script: script::ScriptState,
     /// Follows the cursor of the list of an analysis tab.
     list_scroll: gpui_kit::ScrollHandle,
     /// The task that collects the answers of the analysis tabs is running.
@@ -232,6 +243,7 @@ impl RewriteView {
             size: Default::default(),
             identities: Default::default(),
             preview_focus: false,
+            script: Default::default(),
             list_scroll: gpui_kit::ScrollHandle::new(),
             pumping: false,
             name,
@@ -258,8 +270,17 @@ impl RewriteView {
                     let _ = me.update(cx, |view, cx| view.open_ai_rules(window, cx));
                 });
             }
-            // The purge screen and the script editor (with its AI) are the terminal UI's.
-            RewriteEntry::Purge | RewriteEntry::ScriptAi => {}
+            RewriteEntry::ScriptAi => {
+                #[cfg(feature = "ai")]
+                {
+                    let me = cx.entity().downgrade();
+                    window.defer(cx, move |window, cx| {
+                        let _ = me.update(cx, |view, cx| view.open_ai_script_new(window, cx));
+                    });
+                }
+            }
+            // The purge screen is the terminal UI's.
+            RewriteEntry::Purge => {}
         }
         view
     }
@@ -380,6 +401,7 @@ impl RewriteView {
             None => self.detail = DetailForm::default(),
         }
         self.rebuild_widgets(window, cx);
+        self.schedule_check(cx);
         cx.notify();
     }
 
@@ -490,6 +512,9 @@ impl RewriteView {
         };
         if self.detail.edit(rule, at, input) {
             self.touch();
+        }
+        if self.script_ref().is_some() {
+            self.script_edited(cx);
         }
         // A choice may add or remove fields: the widgets follow; a text keeps its own.
         self.rebuild_widgets(window, cx);
@@ -670,7 +695,7 @@ impl RewriteView {
         self.rows = Rows::default();
         let fut = self.backend.call_typed::<RewritePlan>(
             OperationKind::RewritePreview,
-            serde_json::json!({ "recipe": self.request_recipe(), "vouched": [] }),
+            serde_json::json!({ "recipe": self.request_recipe(), "vouched": self.vouched_hashes() }),
         );
         cx.spawn(async move |this, cx| {
             let answer = fut.await;
@@ -1165,6 +1190,18 @@ pub fn scope_for(
     let mut ctx = ScopeContext {
         selection: if marked.len() > 1 { marked } else { Vec::new() },
         ..ScopeContext::default()
+    };
+    // "Test on selection" (a Script rule) runs on what is selected, else on the newest commits the Log shows.
+    let picked: Vec<gitpoulpi_core::domain::Oid> = if ctx.selection.len() > 1 {
+        ctx.selection.clone()
+    } else {
+        selected.into_iter().collect()
+    };
+    ctx.test_from_selection = !picked.is_empty();
+    ctx.test_commits = if picked.is_empty() {
+        graph.iter().take(TEST_SAMPLE).map(|n| n.id).collect()
+    } else {
+        picked
     };
     // What the AI may be sent when its box is ticked: author, date and subject of the newest commits the
     // Log shows (never anything else about them), and the branch and tag names.

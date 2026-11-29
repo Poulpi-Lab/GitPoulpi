@@ -178,6 +178,9 @@ impl RewriteView {
             }
             pane = pane.child(block);
         }
+        if let Some(script) = self.script_block(skin, cx) {
+            pane = pane.child(script);
+        }
         pane.into_any_element()
     }
 }

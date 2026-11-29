@@ -2416,6 +2416,10 @@ id = "palette.rewrite_rules_ai"
 status = "done"
 
 [[action]]
+id = "palette.rewrite_script_ai"
+status = "done"
+
+[[action]]
 id = "palette.rewrite_selected_commits"
 status = "done"
 

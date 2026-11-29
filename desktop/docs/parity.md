@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**973 rows: 735 done, 19 terminal only, 219 to do.**
+**973 rows: 736 done, 19 terminal only, 218 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 375 | 326 | 9 | 40 |
-| palette command | 585 | 408 | 2 | 175 |
+| palette command | 585 | 409 | 2 | 174 |
 | family | 13 | 1 | 8 | 4 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -478,7 +478,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.rewrite_rule_strip_exec` | palette | Rewrite: Remove the Executable Bit... |  | done |
 | `palette.rewrite_rule_reencode` | palette | Rewrite: Convert File Encoding... |  | done |
 | `palette.rewrite_rule_script` | palette | Rewrite: Run a Script... |  | done |
-| `palette.rewrite_script_ai` | palette | Rewrite: Write a Script with AI... |  | to do |
+| `palette.rewrite_script_ai` | palette | Rewrite: Write a Script with AI... |  | done |
 | `palette.rewrite_rules_ai` | palette | Rewrite: Create Rules with AI... |  | done |
 | `palette.rewrite_from_selected_commit` | palette | Rewrite: From the Selected Commit to HEAD... |  | done |
 | `palette.rewrite_selected_commits` | palette | Rewrite: Selected Commits... |  | done |

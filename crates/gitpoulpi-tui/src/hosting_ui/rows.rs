@@ -762,8 +762,7 @@ impl HostingUi {
     /// repository whose issues / pull requests are linked (`issues_source` /
     /// `pulls_source`), else nothing (`gitpoulpi_hosting::refs`, plan D7).
     pub(crate) fn token_bases(&self) -> crate::issue_tokens::TokenBases {
-        use gitpoulpi_config::ApiFamily;
-        use gitpoulpi_hosting::refs::{IssueLinker, KnownCard, PullLinker, RefContext};
+        use gitpoulpi_hosting::refs::KnownCard;
         let issue_target = self
             .issues_source
             .as_ref()
@@ -786,16 +785,7 @@ impl HostingUi {
             .unwrap_or_default();
         let cards: Vec<KnownCard> = issue_target
             .and(self.snapshot.as_ref())
-            .map(|s| {
-                s.issues
-                    .iter()
-                    .filter(|i| !i.web_url.is_empty())
-                    .map(|i| KnownCard {
-                        id_short: i.number,
-                        url: i.web_url.clone(),
-                    })
-                    .collect()
-            })
+            .map(|s| gitpoulpi_link::token_bases::known_cards(&s.issues))
             .unwrap_or_default();
         let key = format!(
             "{:?}|{:?}|{}|{:?}",
@@ -810,39 +800,15 @@ impl HostingUi {
             }
         }
         let integrations = (self.integrations)();
-        let mut bases = RefContext::default();
-        if let Some(t) = issue_target {
-            if let Some(i) = integrations.iter().find(|i| i.id == t.profile.id) {
-                if let Some(web_base) = gitpoulpi_hosting::integration_web_base(i) {
-                    let family = i.kind.family();
-                    bases.issues = Some(IssueLinker {
-                        family,
-                        web_base,
-                        project: t.project.clone(),
-                        project_keys,
-                        cards: if family == ApiFamily::Trello {
-                            cards
-                        } else {
-                            Vec::new()
-                        },
-                    });
-                }
-            }
-        }
-        if let Some(s) = pull {
-            if let Some(i) = integrations
-                .iter()
-                .find(|i| Some(&i.id) == s.profile_id.as_ref())
-            {
-                if let Some(web_base) = gitpoulpi_hosting::integration_web_base(i) {
-                    bases.pulls = Some(PullLinker {
-                        family: i.kind.family(),
-                        web_base,
-                        project: s.project.clone(),
-                    });
-                }
-            }
-        }
+        let bases = gitpoulpi_link::token_bases::build(
+            &integrations,
+            &gitpoulpi_link::token_bases::TokenSources {
+                issue: issue_target.map(|t| (t.profile.id.as_str(), t.project.as_str())),
+                project_keys,
+                cards,
+                pull: pull.map(|s| (s.profile_id.as_deref(), s.project.as_str())),
+            },
+        );
         *self.token_bases.borrow_mut() = Some((key, bases.clone()));
         bases
     }

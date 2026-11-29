@@ -10,6 +10,7 @@
 
 pub mod activity;
 pub mod commit_ops;
+pub mod default_remote;
 mod history;
 pub mod host;
 mod queries;

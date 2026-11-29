@@ -249,3 +249,101 @@ fn the_folder_menu_makes_a_file_in_the_folder_and_says_so_without_a_folder_row(
         gitpoulpi_i18n::msg::input::SELECT_FOLDER_ROW.get()
     );
 }
+
+#[gpui_kit::test]
+fn the_remote_rows_copy_the_link_choose_the_default_and_hide_the_remote_from_the_graph(
+    cx: &mut gpui_kit::TestAppContext,
+) {
+    let repo = repo();
+    repo.git(&["remote", "add", "up", "https://github.com/acme/widget.git"]);
+    repo.git(&["update-ref", "refs/remotes/up/main", "HEAD"]);
+    let (window, ws) = open(cx, &repo);
+    wait_until(cx, "the second remote", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.refs
+                .read(cx)
+                .row_labels(gitpoulpi_desktop::panels::refs::SectionKind::Remote)
+                .iter()
+                .any(|l| l.starts_with("up"))
+        })
+    });
+    select(
+        cx,
+        &ws,
+        gitpoulpi_desktop::ref_target::RefTarget::RemoteNode("up".into()),
+    );
+    // The link is the remote's web page.
+    run(cx, window, "palette.copy_remote_link");
+    wait_until(cx, "the link", |cx| {
+        cx.read_from_clipboard().and_then(|c| c.text()).as_deref()
+            == Some("https://github.com/acme/widget")
+    });
+    // A remote that is a folder has no web page.
+    select(
+        cx,
+        &ws,
+        gitpoulpi_desktop::ref_target::RefTarget::RemoteNode("origin".into()),
+    );
+    run(cx, window, "palette.copy_remote_link");
+    wait_until(cx, "the refusal", |cx| {
+        notice(cx, &ws).contains("not a web-hosted URL")
+    });
+    // The default: kept in the repository's state file, where Push reads it.
+    select(
+        cx,
+        &ws,
+        gitpoulpi_desktop::ref_target::RefTarget::RemoteNode("up".into()),
+    );
+    run(cx, window, "palette.set_default_remote");
+    assert_eq!(
+        gitpoulpi_desktop::daemon::default_remote::load(repo.root()).as_deref(),
+        Some("up")
+    );
+    assert_eq!(
+        notice(cx, &ws),
+        gitpoulpi_i18n::msg::remotes::default_now("up")
+    );
+    // Hide and show the whole remote in the graph.
+    run(cx, window, "palette.hide_remote_in_graph");
+    assert!(ws.read_with(cx, |ws, cx| ws.refs.read(cx).remote_is_hidden("up")));
+    assert_eq!(
+        notice(cx, &ws),
+        gitpoulpi_i18n::msg::remotes::remote_hidden("up")
+    );
+    run(cx, window, "palette.show_remote_in_graph");
+    assert!(!ws.read_with(cx, |ws, cx| ws.refs.read(cx).remote_is_hidden("up")));
+}
+
+#[test]
+fn push_goes_to_the_chosen_default_remote() {
+    use gitpoulpi_core::domain::{Oid, Ref, RefKind, RefVisibility, Remote};
+    let head = Ref {
+        kind: RefKind::LocalBranch {
+            name: "topic".into(),
+        },
+        target: Oid([0; 20]),
+        visibility: RefVisibility::Shown,
+        is_head: true,
+        upstream: None,
+        tag_sync: None,
+        multi_remote: None,
+    };
+    let remote = |n: &str| Remote {
+        name: n.into(),
+        fetch_url: String::new(),
+        push_url: None,
+    };
+    let remotes = [remote("origin"), remote("up")];
+    let to = |chosen: Option<&str>| match gitpoulpi_desktop::daemon::transfer::push_action_with(
+        chosen,
+        &[head.clone()],
+        &remotes,
+    )
+    .unwrap()
+    {
+        gitpoulpi_link::Action::Push { remote, .. } => remote,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(to(None), "origin");
+    assert_eq!(to(Some("up")), "up");
+}

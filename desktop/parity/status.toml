@@ -1494,6 +1494,10 @@ id = "palette.copy_ref_field_target_sha"
 status = "done"
 
 [[action]]
+id = "palette.copy_remote_link"
+status = "done"
+
+[[action]]
 id = "palette.copy_remote_name"
 status = "done"
 
@@ -1799,6 +1803,10 @@ status = "done"
 
 [[action]]
 id = "palette.force_push_with_lease"
+status = "done"
+
+[[action]]
+id = "palette.hide_remote_in_graph"
 status = "done"
 
 [[action]]
@@ -3000,11 +3008,19 @@ id = "palette.sequence_repo_trust"
 status = "done"
 
 [[action]]
+id = "palette.set_default_remote"
+status = "done"
+
+[[action]]
 id = "palette.set_upstream"
 status = "done"
 
 [[action]]
 id = "palette.show_grouped_push"
+status = "done"
+
+[[action]]
+id = "palette.show_remote_in_graph"
 status = "done"
 
 [[action]]

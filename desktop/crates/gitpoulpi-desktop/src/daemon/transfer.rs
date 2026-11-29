@@ -26,9 +26,18 @@ pub enum Transfer {
 /// (the upstream set so the next push needs no choice). Errors are status-line texts; with several
 /// remotes and no default the answer is to choose one (the Push to... command asks).
 pub fn push_action(refs: &[Ref], remotes: &[Remote]) -> Result<Action, String> {
+    push_action_with(None, refs, remotes)
+}
+
+/// [`push_action`] with the default remote the user chose for the repository, if any.
+pub fn push_action_with(
+    chosen: Option<&str>,
+    refs: &[Ref],
+    remotes: &[Remote],
+) -> Result<Action, String> {
     let names: Vec<String> = remotes.iter().map(|r| r.name.clone()).collect();
     let head = head_branch(refs);
-    let default = default_remote(None, refs, &names);
+    let default = default_remote(chosen, refs, &names);
     match push_plan(
         PushBehavior::Direct,
         head.as_ref(),
@@ -56,7 +65,8 @@ impl Backend {
                         serde_json::json!({}),
                     )
                     .await?;
-                Ok(self.submit_labelled(push_action(&refs, &remotes)?))
+                let chosen = super::default_remote::load(&self.repo_root());
+                Ok(self.submit_labelled(push_action_with(chosen.as_deref(), &refs, &remotes)?))
             }
             Transfer::Undo => self.start_undo_redo(Direction::Undo),
             Transfer::Redo => self.start_undo_redo(Direction::Redo),

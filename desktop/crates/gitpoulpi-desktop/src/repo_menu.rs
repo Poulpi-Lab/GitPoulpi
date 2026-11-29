@@ -23,10 +23,6 @@ fn danger(g: &str, label: impl Into<String>, op: RepoOp) -> Item {
     Item::danger(glyph(g, label.into()), RefOp::Repo(op))
 }
 
-fn later(g: &str, label: impl Into<String>) -> Item {
-    Item::later(glyph(g, label.into()))
-}
-
 fn file_row(g: &str, label: impl Into<String>, op: FileOp) -> Item {
     row(g, label, RepoOp::File(op))
 }
@@ -120,15 +116,27 @@ pub fn submodule_items(s: &Submodule) -> Vec<Item> {
 }
 
 /// The menu of a remote (its name in the REMOTE section).
-pub fn remote_items(name: &str) -> Vec<Item> {
+pub fn remote_items(name: &str, hidden: bool) -> Vec<Item> {
     use msg::remotes as m;
     vec![
         row("\u{27F2}", m::fetch_remote(name), RepoOp::RemoteFetch),
         Item::Separator,
         row("\u{2398}", m::COPY_NAME.get(), RepoOp::RemoteCopyName),
-        later("\u{2398}", m::COPY_LINK.get()),
-        later("\u{2713}", m::SET_DEFAULT.get()),
-        later("\u{25C9}", m::HIDE_REMOTE_IN_GRAPH.get()),
+        row("\u{2398}", m::COPY_LINK.get(), RepoOp::RemoteCopyLink),
+        row("\u{2713}", m::SET_DEFAULT.get(), RepoOp::RemoteSetDefault),
+        if hidden {
+            row(
+                "\u{25C9}",
+                m::SHOW_REMOTE_IN_GRAPH.get(),
+                RepoOp::RemoteGraph { hide: false },
+            )
+        } else {
+            row(
+                "\u{25C9}",
+                m::HIDE_REMOTE_IN_GRAPH.get(),
+                RepoOp::RemoteGraph { hide: true },
+            )
+        },
         Item::Separator,
         row("\u{270E}", m::edit_remote(name), RepoOp::RemoteEdit),
         danger("\u{2717}", m::remove_remote(name), RepoOp::RemoteRemove),

@@ -512,11 +512,14 @@ fn a_remote_has_a_menu_with_the_rows_in_the_terminal_uis_order(cx: &mut TestAppC
     assert!(at("Fetch origin") < at("Copy remote name"));
     assert!(at("Copy remote name") < at("Edit origin"));
     assert!(at("Edit origin") < at("Remove origin"));
-    // The rows the daemon has no operation for stay listed and dimmed.
+    // The link, the default and the graph rows are there and live.
     let menu = ws.read_with(cx, |ws, _| ws.ref_menu().cloned()).unwrap();
-    assert!(menu
-        .read_with(cx, |m, _| m.refusal(at("default")))
-        .is_some());
+    for needle in ["Copy link", "default remote", "Hide remote"] {
+        assert!(
+            menu.read_with(cx, |m, _| m.refusal(at(needle))).is_none(),
+            "{needle}"
+        );
+    }
     press(cx, window, "escape");
     // Copy puts the name on the clipboard.
     run_repo(

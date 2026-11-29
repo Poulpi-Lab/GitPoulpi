@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 890 done, 19 terminal only, 65 to do.**
+**974 rows: 894 done, 19 terminal only, 61 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 375 | 355 | 9 | 11 |
-| palette command | 586 | 532 | 2 | 52 |
+| palette command | 586 | 536 | 2 | 48 |
 | family | 13 | 3 | 8 | 2 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -558,9 +558,9 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.add_remote` | palette | Remote: Add Remote... |  | done |
 | `palette.remove_remote` | palette | Remote: Remove Remote... |  | done |
 | `palette.edit_remote` | palette | Remote: Edit Remote... |  | done |
-| `palette.set_default_remote` | palette | Remote: Set Default Remote... |  | to do |
+| `palette.set_default_remote` | palette | Remote: Set Default Remote... |  | done |
 | `palette.copy_remote_name` | palette | Remote: Copy Remote Name |  | done |
-| `palette.copy_remote_link` | palette | Remote: Copy Link to Remote |  | to do |
+| `palette.copy_remote_link` | palette | Remote: Copy Link to Remote |  | done |
 | `palette.fetch_remote` | palette | Remote: Fetch Remote... |  | done |
 | `palette.remote_actions` | palette | Remote: Actions for Selected Remote... | . | done |
 | `palette.sparse_checkout` | palette | Repository: Sparse Checkout... |  | to do |
@@ -577,8 +577,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.flow_resume` | palette | Flow: Continue or Abort Stopped Action... |  | to do |
 | `palette.flow_toggle_grouping` | palette | Flow: Toggle Grouped Branches |  | to do |
 | `palette.flow_settings` | palette | Flow: Workflow Settings... |  | done |
-| `palette.hide_remote_in_graph` | palette | Remote: Hide Remote in Graph... |  | to do |
-| `palette.show_remote_in_graph` | palette | Remote: Show Remote in Graph... |  | to do |
+| `palette.hide_remote_in_graph` | palette | Remote: Hide Remote in Graph... |  | done |
+| `palette.show_remote_in_graph` | palette | Remote: Show Remote in Graph... |  | done |
 | `palette.stash_apply` | palette | Git: Stash Apply |  | done |
 | `palette.stash_drop` | palette | Git: Stash Drop... |  | done |
 | `palette.checkout_selected_commit` | palette | Git: Check Out Selected Commit (detached HEAD) |  | done |

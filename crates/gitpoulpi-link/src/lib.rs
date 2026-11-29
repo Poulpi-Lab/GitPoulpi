@@ -78,6 +78,8 @@ mod build_features;
 mod client;
 
 pub mod activity;
+#[cfg(feature = "ai")]
+pub mod agent_launch;
 pub mod ai_data;
 #[cfg(feature = "ai")]
 pub mod ai_request;
@@ -157,6 +159,7 @@ pub mod sequence_progress;
 pub mod sequence_repo;
 pub mod session_paths;
 pub mod session_store;
+pub mod terminal_launch;
 #[cfg(feature = "hosting")]
 pub mod token_bases;
 #[cfg(feature = "hosting")]

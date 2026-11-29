@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**973 rows: 738 done, 19 terminal only, 216 to do.**
+**973 rows: 739 done, 19 terminal only, 215 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 375 | 326 | 9 | 40 |
-| palette command | 585 | 411 | 2 | 172 |
+| palette command | 585 | 412 | 2 | 171 |
 | family | 13 | 1 | 8 | 4 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -850,7 +850,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.toggle_column_changes` | palette | View: Toggle Changes Column |  | done |
 | `palette.toggle_column_sha` | palette | View: Toggle SHA Column |  | done |
 | `palette.log_column_chooser` | palette | View: Log: Choose the Columns to Show |  | done |
-| `palette.open_diff` | palette | Diff: Open Diff for Selected File | Enter | to do |
+| `palette.open_diff` | palette | Diff: Open Diff for Selected File | Enter | done |
 | `palette.close_diff` | palette | Diff: Close Diff View | Esc | done |
 | `palette.next_hunk` | palette | Diff: Next Hunk | n | done |
 | `palette.prev_hunk` | palette | Diff: Previous Hunk | p | done |

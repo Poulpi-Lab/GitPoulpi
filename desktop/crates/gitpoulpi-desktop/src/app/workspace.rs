@@ -209,6 +209,9 @@ impl Workspace {
                 window,
                 |this, _, ev: &RightEvent, window, cx| match ev {
                     RightEvent::Open { files, ix, source } => {
+                        if !this.make_room_for_diff(window, cx) {
+                            return;
+                        }
                         if this.open_image_diff(files, *ix, *source, window, cx) {
                             return;
                         }

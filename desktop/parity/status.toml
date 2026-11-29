@@ -1991,6 +1991,10 @@ id = "palette.next_hunk"
 status = "done"
 
 [[action]]
+id = "palette.open_diff"
+status = "done"
+
+[[action]]
 id = "palette.open_last_error"
 status = "done"
 

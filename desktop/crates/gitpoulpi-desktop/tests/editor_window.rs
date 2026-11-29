@@ -403,6 +403,10 @@ fn open_in_editor_opens_the_built_in_one_when_it_is_the_configured_editor(cx: &m
     let repo = repo_with_change();
     let (window, ws) = open_with_builtin_editor(cx, &repo);
     select_changed_file(cx, &ws);
+    // The click opened the file's diff (read in the background): the editor opens after it, over it.
+    wait_until(cx, "the diff", |cx| {
+        ws.read_with(cx, |ws, _| ws.diff_is_open())
+    });
     run(cx, window, "palette.file_menu_open_in_editor");
     wait_until(cx, "the editor", |cx| {
         ws.read_with(cx, |ws, _| ws.editor_view().is_some())
@@ -436,5 +440,72 @@ fn edit_file_opens_the_editor_from_the_file_menu_and_the_diff_key(cx: &mut TestA
     run(cx, window, "palette.file_menu_edit_file");
     wait_until(cx, "the editor", |cx| {
         ws.read_with(cx, |ws, _| ws.editor_view().is_some())
+    });
+}
+
+#[gpui_kit::test]
+fn opening_a_diff_over_the_editor_closes_a_clean_one_and_keeps_one_with_unsaved_work(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo_with_change();
+    let (window, ws) = open_working_diff(cx, &repo);
+    press(cx, window, "escape");
+    assert!(!ws.read_with(cx, |ws, _| ws.diff_is_open()));
+
+    // A clean editor is closed, and the diff opens as it does over the Log.
+    let editor = open_editor(cx, window, &ws, "notes.txt");
+    assert!(!editor.read_with(cx, |e, _| e.is_dirty()));
+    run(cx, window, "status.open_diff");
+    wait_until(cx, "the diff", |cx| {
+        ws.read_with(cx, |ws, _| ws.diff_is_open() && ws.editor_view().is_none())
+    });
+    assert!(!ws.read_with(cx, |ws, _| ws.view_open()));
+
+    // An editor holding unsaved work stays, nothing opens, and the status line says why.
+    press(cx, window, "escape");
+    let editor = open_editor(cx, window, &ws, "notes.txt");
+    type_text(cx, window, &editor, "kept\n");
+    assert!(editor.read_with(cx, |e, _| e.is_dirty()));
+    run(cx, window, "status.open_diff");
+    wait_until(cx, "the refusal", |cx| {
+        notice(cx, &ws).contains("Close the merge view or the editor first")
+    });
+    assert!(ws.read_with(cx, |ws, _| ws.view_open() && !ws.diff_is_open()));
+    assert!(text(cx, &editor).starts_with("kept\n"));
+    assert!(
+        notice(cx, &ws).contains("Close the merge view or the editor first"),
+        "{}",
+        notice(cx, &ws)
+    );
+}
+
+#[gpui_kit::test]
+fn the_palette_opens_the_diff_of_the_selected_commit_file_even_over_the_editor(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo();
+    let (window, ws) = open_log(cx, &repo, 3);
+    select(cx, &ws, oid(&repo, "HEAD"));
+    wait_until(cx, "the commit's files", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            !ws.right.read(cx).commit_file_paths().is_empty()
+        })
+    });
+    // Nothing selected in the commit's list: the status line says so and no diff opens.
+    run(cx, window, "palette.open_diff");
+    assert!(!ws.read_with(cx, |ws, _| ws.diff_is_open()));
+    ws.update(cx, |ws, cx| {
+        ws.right.update(cx, |r, cx| {
+            r.select_file(
+                "notes.txt",
+                gitpoulpi_desktop::ref_target::FileSide::Commit,
+                cx,
+            )
+        })
+    });
+    let _editor = open_editor(cx, window, &ws, "a.rs");
+    run(cx, window, "palette.open_diff");
+    wait_until(cx, "the commit file's diff", |cx| {
+        ws.read_with(cx, |ws, _| ws.diff_is_open() && ws.editor_view().is_none())
     });
 }

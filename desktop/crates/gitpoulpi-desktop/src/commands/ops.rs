@@ -263,6 +263,7 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
         C::ShowAllHiddenRefs => Op::RefsShowAllHidden,
         C::RefsFold(f @ (TreeFold::ExpandAll | TreeFold::CollapseAll)) => Op::RefsFold(f),
         C::ToggleSectionCollapse => Op::RefsToggleSection,
+        C::OpenDiff => Op::Status(StatusOp::OpenDiff),
         C::CloseDiff => Op::DiffClose,
         C::NextHunk => Op::DiffStepHunk { forward: true },
         C::PrevHunk => Op::DiffStepHunk { forward: false },

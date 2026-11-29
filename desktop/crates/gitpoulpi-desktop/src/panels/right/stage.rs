@@ -431,6 +431,13 @@ impl RightPanel {
 
     /// Enter, `d` and a double click: the cursor row's diff in the centre.
     pub fn open_selected_diff(&mut self, cx: &mut Context<Self>) {
+        // Showing a commit or a comparison: the file selected in its list (`Diff: Open Diff for Selected File`).
+        if matches!(self.mode, Mode::Commit(..) | Mode::Compare(..)) {
+            if !self.open_selected_commit_file(cx) {
+                self.say(msg::input::SELECT_FILE_STATUS_OR_COMMIT.get(), cx);
+            }
+            return;
+        }
         let Some((section, path)) = self.selection.cursor().cloned() else {
             return self.say(msg::input::SELECT_FILE_STATUS_OR_COMMIT.get(), cx);
         };

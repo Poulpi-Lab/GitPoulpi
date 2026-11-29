@@ -152,6 +152,15 @@ impl HttpResponse {
     }
 }
 
+/// A binary answer ([`HttpTransport::fetch_bytes`]): the status is left to
+/// the caller, because for a picture a 404 is an answer, not a failure.
+#[derive(Debug, Clone)]
+pub struct HttpBytes {
+    pub status: u16,
+    pub headers: BTreeMap<String, String>,
+    pub body: Vec<u8>,
+}
+
 /// GitHub answers `{"message": "Bad credentials"}`, GitLab answers
 /// `{"message": "401 Unauthorized"}` or `{"error": "..."}`. Reading the
 /// one the host actually sent beats printing the raw body, which for a
@@ -221,6 +230,17 @@ pub trait HttpTransport: Send + Sync {
     async fn download(&self, request: HttpRequest, progress: &Progress<'_>) -> Result<Vec<u8>> {
         let _ = (request, progress);
         Err(Error::Http("this transport cannot download files".into()))
+    }
+
+    /// One GET answered with its raw body and whatever status the host gave
+    /// (small pictures such as author avatars; redirects, including to a
+    /// CDN, are followed). The default refuses: only transports that can
+    /// carry bytes implement it.
+    async fn fetch_bytes(&self, request: HttpRequest) -> Result<HttpBytes> {
+        let _ = request;
+        Err(Error::Http(
+            "this transport cannot fetch binary bodies".into(),
+        ))
     }
 }
 
@@ -324,6 +344,41 @@ impl HttpTransport for RecordedTransport {
             }
         }
         Ok(bytes)
+    }
+
+    /// Answers from the files table (200), else from the responses table
+    /// (its status, headers and body as bytes).
+    async fn fetch_bytes(&self, request: HttpRequest) -> Result<HttpBytes> {
+        self.seen.lock().unwrap().push(request.clone());
+        let file = {
+            let files = self.files.lock().unwrap();
+            files
+                .iter()
+                .find(|(fragment, _)| request.url.contains(fragment.as_str()))
+                .map(|(_, bytes)| bytes.clone())
+        };
+        if let Some(body) = file {
+            return Ok(HttpBytes {
+                status: 200,
+                headers: BTreeMap::new(),
+                body,
+            });
+        }
+        let responses = self.responses.lock().unwrap();
+        match responses
+            .iter()
+            .find(|(fragment, _)| request.url.contains(fragment.as_str()))
+        {
+            Some((_, response)) => Ok(HttpBytes {
+                status: response.status,
+                headers: response.headers.clone(),
+                body: response.body.clone().into_bytes(),
+            }),
+            None => Err(Error::Http(format!(
+                "RecordedTransport has no response for {}",
+                request.url
+            ))),
+        }
     }
 
     async fn send(&self, request: HttpRequest) -> Result<HttpResponse> {
@@ -530,6 +585,46 @@ impl HttpTransport for ReqwestTransport {
             .await
             .map_err(|e| Error::Http(e.to_string()))?;
         Ok(HttpResponse {
+            status,
+            headers,
+            body,
+        })
+    }
+
+    /// One GET with its raw answer. A client of its own: pictures redirect
+    /// across origins (an avatar to its CDN), which the API client above
+    /// refuses; a redirect never carries `Authorization` to another host
+    /// (the library drops it).
+    async fn fetch_bytes(&self, request: HttpRequest) -> Result<HttpBytes> {
+        if let Some(why) = external_host_refusal(&request.url) {
+            return Err(Error::Http(why));
+        }
+        let client = reqwest::Client::builder()
+            .user_agent(concat!("gitpoulpi/", env!("CARGO_PKG_VERSION")))
+            .use_preconfigured_tls(crate::trust::tls::client_config().map_err(Error::Http)?)
+            .redirect(reqwest::redirect::Policy::limited(5))
+            .timeout(std::time::Duration::from_secs(5))
+            .pool_max_idle_per_host(0)
+            .build()
+            .map_err(|e| Error::Http(e.to_string()))?;
+        let url = request.url.clone();
+        let mut builder = client.get(&request.url);
+        for (name, value) in &request.headers {
+            builder = builder.header(name, value);
+        }
+        let response = builder.send().await.map_err(|e| send_error(&e, &url))?;
+        let status = response.status().as_u16();
+        let headers = response
+            .headers()
+            .iter()
+            .filter_map(|(k, v)| Some((k.as_str().to_string(), v.to_str().ok()?.to_string())))
+            .collect();
+        let body = response
+            .bytes()
+            .await
+            .map_err(|e| Error::Http(e.to_string()))?
+            .to_vec();
+        Ok(HttpBytes {
             status,
             headers,
             body,

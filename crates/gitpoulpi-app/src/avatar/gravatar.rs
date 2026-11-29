@@ -24,7 +24,7 @@
 //!   generated placeholder. That is the *not-found* signal this module
 //!   needs -- without it, every author with no Gravatar account would get
 //!   a generic mystery-person image indistinguishable from a real one,
-//!   and the initials fallback ([`super::initials`]) would never be
+//!   and the initials fallback ([`crate::avatar_badge`]) would never be
 //!   reached.
 //! - **`?s=`** sets the image's pixel size (square), documented on the
 //!   same page.
@@ -39,7 +39,7 @@ use sha2::{Digest, Sha256};
 
 /// The identifier Gravatar's docs call "the universal identifier": SHA-256
 /// of the trimmed, lowercased email, hex-encoded lowercase.
-pub(crate) fn email_hash(email: &str) -> String {
+pub fn email_hash(email: &str) -> String {
     let normalized = email.trim().to_lowercase();
     let digest = Sha256::digest(normalized.as_bytes());
     let mut out = String::with_capacity(64);
@@ -54,7 +54,7 @@ pub(crate) fn email_hash(email: &str) -> String {
 /// is the raw pixel size to request - callers pick it from the terminal's
 /// cell metrics and the supersample factor, the same way the commit graph
 /// does (`terminal_image::supersample`).
-pub(crate) fn avatar_url(email: &str, size: u32) -> String {
+pub fn avatar_url(email: &str, size: u32) -> String {
     format!(
         "https://gravatar.com/avatar/{}?s={}&d=404",
         email_hash(email),

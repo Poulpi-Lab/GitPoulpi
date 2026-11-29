@@ -30,24 +30,24 @@ use std::time::{Duration, SystemTime};
 /// A positive result is kept for a day: long enough that scrolling the
 /// Log all afternoon does not re-fetch anything, short enough that an
 /// author who sets up a Gravatar shows up within a session or two.
-pub(crate) const HIT_TTL: Duration = Duration::from_secs(24 * 60 * 60);
+pub const HIT_TTL: Duration = Duration::from_secs(24 * 60 * 60);
 /// A negative result (no Gravatar, or the fetch failed) is kept for six
 /// hours - long enough to stop a hopeless retry storm across a busy
 /// session, short enough that a transient network failure heals itself
 /// well within a working day rather than needing a cache clear.
-pub(crate) const NEGATIVE_TTL: Duration = Duration::from_secs(6 * 60 * 60);
+pub const NEGATIVE_TTL: Duration = Duration::from_secs(6 * 60 * 60);
 
 /// A GitHub `avatar_url` for an email is kept a week: accounts rarely
 /// change their picture URL (it is keyed by account id), and every
 /// re-ask spends the rate limit.
-pub(crate) const GITHUB_HIT_TTL: Duration = Duration::from_secs(7 * 24 * 60 * 60);
+pub const GITHUB_HIT_TTL: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 /// "GitHub links no account to this email" is kept a day: an author may
 /// add the address to their account, but not often.
-pub(crate) const GITHUB_NONE_TTL: Duration = Duration::from_secs(24 * 60 * 60);
+pub const GITHUB_NONE_TTL: Duration = Duration::from_secs(24 * 60 * 60);
 
 /// [`AvatarCache::get_github`]'s answer.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum GitHubLookup {
+pub enum GitHubLookup {
     Url(String),
     NoAccount,
     /// Never asked, or the answer expired: ask GitHub.
@@ -55,7 +55,7 @@ pub(crate) enum GitHubLookup {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Lookup {
+pub enum Lookup {
     /// A decodable image is on disk and still fresh.
     Hit(Vec<u8>),
     /// This author was looked up before and had no avatar, or the fetch
@@ -66,12 +66,12 @@ pub(crate) enum Lookup {
     Miss,
 }
 
-pub(crate) struct AvatarCache {
+pub struct AvatarCache {
     dir: PathBuf,
 }
 
 impl AvatarCache {
-    pub(crate) fn new(dir: PathBuf) -> Self {
+    pub fn new(dir: PathBuf) -> Self {
         Self { dir }
     }
 
@@ -88,7 +88,7 @@ impl AvatarCache {
     }
 
     /// What GitHub said about `hash`'s email, as of `now`.
-    pub(crate) fn get_github(&self, hash: &str, now: SystemTime) -> GitHubLookup {
+    pub fn get_github(&self, hash: &str, now: SystemTime) -> GitHubLookup {
         let path = self.github_path(hash);
         let Ok(mtime) = std::fs::metadata(&path).and_then(|m| m.modified()) else {
             return GitHubLookup::Miss;
@@ -109,7 +109,7 @@ impl AvatarCache {
 
     /// Records GitHub's answer: `Some(avatar_url)`, or `None` for "no
     /// account linked to this email".
-    pub(crate) fn put_github(&self, hash: &str, avatar_url: Option<&str>) -> std::io::Result<()> {
+    pub fn put_github(&self, hash: &str, avatar_url: Option<&str>) -> std::io::Result<()> {
         std::fs::create_dir_all(&self.dir)?;
         std::fs::write(self.github_path(hash), avatar_url.unwrap_or(""))
     }
@@ -117,7 +117,7 @@ impl AvatarCache {
     /// Looks up `hash` as of `now`. At most one file's worth of I/O per call
     /// (image *or* marker, whichever `stat`s first) plus the image bytes on a
     /// hit.
-    pub(crate) fn get(&self, hash: &str, now: SystemTime) -> Lookup {
+    pub fn get(&self, hash: &str, now: SystemTime) -> Lookup {
         if let Some(bytes) = fresh_file(&self.image_path(hash), now, HIT_TTL) {
             return Lookup::Hit(bytes);
         }
@@ -129,7 +129,7 @@ impl AvatarCache {
 
     /// Records a successful fetch. Clears any stale negative marker so a
     /// later-arriving avatar is not shadowed by an old miss.
-    pub(crate) fn put_hit(&self, hash: &str, bytes: &[u8]) -> std::io::Result<()> {
+    pub fn put_hit(&self, hash: &str, bytes: &[u8]) -> std::io::Result<()> {
         std::fs::create_dir_all(&self.dir)?;
         std::fs::write(self.image_path(hash), bytes)?;
         let _ = std::fs::remove_file(self.miss_path(hash));
@@ -138,7 +138,7 @@ impl AvatarCache {
 
     /// Records "no avatar" or "fetch failed" - the entry [`Lookup::Miss`]
     /// stops being returned for.
-    pub(crate) fn put_negative(&self, hash: &str) -> std::io::Result<()> {
+    pub fn put_negative(&self, hash: &str) -> std::io::Result<()> {
         std::fs::create_dir_all(&self.dir)?;
         std::fs::write(self.miss_path(hash), [])?;
         Ok(())

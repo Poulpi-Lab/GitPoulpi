@@ -9,7 +9,7 @@
 //! **bounded concurrency** instead of one thread per call.
 //!
 //! Which sources are tried, in which order, and what is remembered about
-//! each answer is `super::resolve`'s; this file is only the threading.
+//! each answer is `gitpoulpi_link::avatar::resolve`'s; this file is only the threading.
 //!
 //! ## Where each guarantee lives
 //!
@@ -21,7 +21,7 @@
 //!   lookups, occasionally an unbounded channel `send`) and
 //!   [`AvatarService::poll`] (an `mpsc::try_recv` loop), none of which can
 //!   block.
-//! - **Bounded concurrency and timeouts**: `resolve::ReqwestFetch`.
+//! - **Bounded concurrency and timeouts**: `gitpoulpi_link::avatar::TransportFetch`.
 //! - **No retry storms**: there is no retry. A definite "none" is cached
 //!   on disk; any answer, including "could not tell" (no network, a rate
 //!   limit), is kept in memory for the rest of the session, so an author
@@ -36,15 +36,17 @@ use std::sync::mpsc as std_mpsc;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-use super::bitbucket::BitbucketRepo;
-use super::cache::AvatarCache;
-use super::github::GitHubRepo;
-use super::gitlab::GitLabHost;
-use super::gravatar::email_hash;
 use super::identicon;
-use super::resolve::{self, Context, Fetch, Request, Resolution, TokenProvider};
 use crate::terminal_image::Bitmap;
+use gitpoulpi_app::avatar::bitbucket::BitbucketRepo;
+use gitpoulpi_app::avatar::github::GitHubRepo;
+use gitpoulpi_app::avatar::gitlab::GitLabHost;
+use gitpoulpi_app::avatar::gravatar::email_hash;
+use gitpoulpi_app::avatar::plan::MAX_SHAS_PER_AUTHOR;
+use gitpoulpi_app::avatar::{Hosting, Request};
 use gitpoulpi_config::{AvatarFallback, AvatarSources};
+use gitpoulpi_link::avatar::resolve::{self, GitLabTokens};
+use gitpoulpi_link::avatar::{AvatarCache, Context, Fetch, Resolution, TokenProvider};
 
 /// What is known about one author's avatar right now, from the render loop's
 /// point of view. Never blocks to produce; a lookup not yet answered reads as
@@ -99,7 +101,7 @@ pub(crate) struct AvatarService {
     github_repo: Option<GitHubRepo>,
     /// Connected hosting (GitLab host, GitHub token) and the source order
     /// (`ui.avatar_sources`), copied into each job as it is sent.
-    hosting: resolve::Hosting,
+    hosting: Hosting,
     /// `ui.avatar_fallback`.
     fallback: AvatarFallback,
     /// The identicon picture per author (Gravatar hash) whose lookup found
@@ -129,20 +131,20 @@ impl AvatarService {
         cache_dir: PathBuf,
         cell_px: u32,
         github_token: TokenProvider,
-        gitlab_tokens: resolve::GitLabTokens,
+        gitlab_tokens: GitLabTokens,
     ) -> AvatarService {
         // Without `avatar-fetch` there is no HTTP client in the binary: the
         // pipeline runs over `Offline` (disk cache, then identicon/initials).
         #[cfg(feature = "avatar-fetch")]
-        let fetch: Arc<dyn Fetch> = match resolve::ReqwestFetch::new() {
+        let fetch: Arc<dyn Fetch> = match gitpoulpi_link::avatar::TransportFetch::network() {
             Some(fetch) => Arc::new(fetch),
             // No HTTP client could be built (no TLS backend?): every
             // author falls back to the identicon or initials, and the
             // cache still serves.
-            None => Arc::new(Offline),
+            None => Arc::new(gitpoulpi_link::avatar::fetch::Offline),
         };
         #[cfg(not(feature = "avatar-fetch"))]
-        let fetch: Arc<dyn Fetch> = Arc::new(Offline);
+        let fetch: Arc<dyn Fetch> = Arc::new(gitpoulpi_link::avatar::fetch::Offline);
         Self::spawn_full(cache_dir, cell_px, fetch, github_token, gitlab_tokens)
     }
 
@@ -164,13 +166,13 @@ impl AvatarService {
         cell_px: u32,
         fetch: Arc<dyn Fetch>,
         github_token: TokenProvider,
-        gitlab_tokens: resolve::GitLabTokens,
+        gitlab_tokens: GitLabTokens,
     ) -> AvatarService {
         let (jobs_tx, jobs_rx) = std_mpsc::channel::<Request>();
         let (events_tx, events_rx) = std_mpsc::channel::<WorkerEvent>();
         let ctx = Context::new(AvatarCache::new(cache_dir), fetch, cell_px, github_token)
             .with_gitlab_tokens(gitlab_tokens);
-        let cell_px_shared = ctx.cell_px_handle();
+        let cell_px_shared = ctx.box_px_handle();
         std::thread::spawn(move || worker_main(ctx, jobs_rx, events_tx));
         AvatarService {
             jobs_tx,
@@ -179,7 +181,7 @@ impl AvatarService {
             inflight: HashSet::new(),
             hashes: HashMap::new(),
             github_repo: None,
-            hosting: resolve::Hosting::default(),
+            hosting: Hosting::default(),
             fallback: AvatarFallback::default(),
             identicons: HashMap::new(),
             cell_px,
@@ -384,7 +386,7 @@ impl AvatarService {
                     unique.push(sha.to_string());
                 }
             }
-            unique.truncate(resolve::MAX_SHAS_PER_AUTHOR);
+            unique.truncate(MAX_SHAS_PER_AUTHOR);
             // `send` only fails if the worker thread panicked, in which
             // case there is no receiver left to notice and nothing this
             // call can do beyond not panicking itself -- the author
@@ -399,15 +401,6 @@ impl AvatarService {
             });
         }
         hash
-    }
-}
-
-/// The network when no HTTP client could be built: every request fails.
-struct Offline;
-
-impl Fetch for Offline {
-    fn get<'a>(&'a self, _url: &'a str, _target: resolve::Target<'a>) -> resolve::FetchFuture<'a> {
-        Box::pin(async { None })
     }
 }
 
@@ -442,10 +435,20 @@ fn worker_main(
         let events_tx = events_tx.clone();
         runtime.spawn(async move {
             let event = match resolve::resolve(&job, &ctx, SystemTime::now()).await {
-                Resolution::Found(bitmap) => WorkerEvent::Ready {
-                    hash: job.hash,
-                    bitmap,
-                },
+                // The shared pipeline hands back the picture as the host
+                // sent it; the terminal wants it at its picture box.
+                Resolution::Found(image) => {
+                    let full = Bitmap {
+                        width: image.width,
+                        height: image.height,
+                        data: image.data,
+                    };
+                    let box_px = ctx.box_px();
+                    WorkerEvent::Ready {
+                        hash: job.hash,
+                        bitmap: crate::image_decode::downscale(&full, box_px, box_px),
+                    }
+                }
                 Resolution::None | Resolution::Unknown => {
                     WorkerEvent::Unavailable { hash: job.hash }
                 }
@@ -463,7 +466,7 @@ fn worker_main(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::avatar::resolve::tests::{png_of, Canned};
+    use gitpoulpi_link::avatar::testing::{png_of, Canned};
 
     fn no_token() -> TokenProvider {
         Box::new(|| None)

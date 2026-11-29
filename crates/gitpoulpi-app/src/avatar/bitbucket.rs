@@ -23,23 +23,23 @@ use gitpoulpi_config::{Integration, IntegrationKind};
 /// The Bitbucket Cloud repository a remote points at, and the integration
 /// that owns it.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct BitbucketRepo {
-    pub(crate) workspace: String,
-    pub(crate) slug: String,
+pub struct BitbucketRepo {
+    pub workspace: String,
+    pub slug: String,
     /// The integration whose credentials the lookup may use (never
     /// another host's: the API host is fixed).
-    pub(crate) integration: Integration,
+    pub integration: Integration,
 }
 
 impl BitbucketRepo {
     /// `workspace/slug`, lowercased: the session's "unreachable" key.
-    pub(crate) fn key(&self) -> String {
+    pub fn key(&self) -> String {
         format!("bb:{}/{}", self.workspace, self.slug).to_ascii_lowercase()
     }
 }
 
 /// An enabled Bitbucket Cloud profile.
-pub(crate) fn is_bitbucket(integration: &Integration) -> bool {
+pub fn is_bitbucket(integration: &Integration) -> bool {
     integration.enabled && integration.kind == IntegrationKind::Bitbucket
 }
 
@@ -47,7 +47,7 @@ pub(crate) fn is_bitbucket(integration: &Integration) -> bool {
 /// clone leaves in `.git/config`: `https://[user@]bitbucket.org/w/r(.git)`,
 /// `git@bitbucket.org:w/r.git`, `ssh://git@bitbucket.org(:22)/w/r.git`.
 /// `None` for any other host.
-pub(crate) fn repo_of_remote(url: &str) -> Option<(String, String)> {
+pub fn repo_of_remote(url: &str) -> Option<(String, String)> {
     let url = url.trim();
     let (host, path) = if let Some((_, rest)) = url.split_once("://") {
         let rest = rest.rsplit_once('@').map_or(rest, |(_, r)| r);
@@ -75,7 +75,7 @@ pub(crate) fn repo_of_remote(url: &str) -> Option<(String, String)> {
 
 /// The repository to ask: `origin` when it is on bitbucket.org, else the
 /// first remote that is, provided an enabled Bitbucket integration exists.
-pub(crate) fn pick_repo<'a>(
+pub fn pick_repo<'a>(
     remotes: impl IntoIterator<Item = (&'a str, &'a str)>,
     integrations: &[Integration],
 ) -> Option<BitbucketRepo> {
@@ -111,7 +111,7 @@ fn encode(s: &str) -> String {
 }
 
 /// `GET /2.0/repositories/{workspace}/{repo_slug}/commit/{commit}`.
-pub(crate) fn commit_api_url(repo: &BitbucketRepo, sha: &str) -> String {
+pub fn commit_api_url(repo: &BitbucketRepo, sha: &str) -> String {
     format!(
         "https://api.bitbucket.org/2.0/repositories/{}/{}/commit/{}",
         encode(&repo.workspace),
@@ -123,7 +123,7 @@ pub(crate) fn commit_api_url(repo: &BitbucketRepo, sha: &str) -> String {
 /// `author.user.links.avatar.href` out of a "get a commit" response. `None`
 /// when Bitbucket linked no account to the commit's email, or the body is
 /// not what the endpoint documents.
-pub(crate) fn author_avatar_url(body: &[u8]) -> Option<String> {
+pub fn author_avatar_url(body: &[u8]) -> Option<String> {
     let value: serde_json::Value = serde_json::from_slice(body).ok()?;
     let url = value
         .get("author")?
@@ -138,29 +138,28 @@ pub(crate) fn author_avatar_url(body: &[u8]) -> Option<String> {
 
 /// How a Bitbucket API call authenticates.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Auth {
+pub enum Auth {
     /// `email:api_token`.
     Basic { user: String, token: String },
     /// A token alone.
     Bearer(String),
 }
 
-/// The credentials of `integration`, if a token is stored: the account
-/// (email) with it makes Basic, a bare token Bearer - the same rule as
+/// The credentials for `integration` given its `token`: the account (email)
+/// with it makes Basic, a bare token Bearer - the same rule as
 /// `gitpoulpi-hosting`'s `auth_headers`, restated because this crate does
-/// not depend on it. Runs `git credential fill` at worst: call on the
-/// worker, never on the input thread.
-pub(crate) fn auth_of(integration: &Integration) -> Option<Auth> {
-    let token = super::token_of(integration)?;
+/// not depend on it. Looking the token up is the caller's (it may run
+/// `git credential fill`).
+pub fn auth_with(integration: &Integration, token: String) -> Auth {
     let user = integration.account.trim();
-    Some(if user.is_empty() {
+    if user.is_empty() {
         Auth::Bearer(token)
     } else {
         Auth::Basic {
             user: user.to_string(),
             token,
         }
-    })
+    }
 }
 
 #[cfg(test)]

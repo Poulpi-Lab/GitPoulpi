@@ -14,6 +14,7 @@
 pub mod about;
 pub mod ai_state;
 pub mod autostash_banner;
+pub mod avatar;
 pub mod avatar_badge;
 pub mod blame;
 pub mod clone_form;

@@ -51,6 +51,8 @@ gitpoulpi-i18n.workspace = true
 gitpoulpi-session.workspace = true
 gitpoulpi-log.workspace = true
 syntect.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
 unicode-width = "0.2"
 
 [dev-dependencies]

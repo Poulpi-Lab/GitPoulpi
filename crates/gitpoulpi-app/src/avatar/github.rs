@@ -26,7 +26,7 @@
 
 /// The GitHub account a noreply address names.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum NoReply {
+pub enum NoReply {
     /// `<id>+<login>@users.noreply.github.com`: the numeric id is stable
     /// across renames, so it is what the picture URL uses.
     Id(u64),
@@ -37,7 +37,7 @@ pub(crate) enum NoReply {
 const NOREPLY_DOMAIN: &str = "@users.noreply.github.com";
 
 /// The account a GitHub noreply `email` names, if it is one.
-pub(crate) fn parse_noreply(email: &str) -> Option<NoReply> {
+pub fn parse_noreply(email: &str) -> Option<NoReply> {
     let email = email.trim().to_ascii_lowercase();
     let local = email.strip_suffix(NOREPLY_DOMAIN)?;
     if let Some((id, login)) = local.split_once('+') {
@@ -63,7 +63,7 @@ fn is_login(s: &str) -> bool {
 }
 
 /// The picture URL for a noreply address, `size` pixels square.
-pub(crate) fn noreply_avatar_url(email: &str, size: u32) -> Option<String> {
+pub fn noreply_avatar_url(email: &str, size: u32) -> Option<String> {
     let size = size.clamp(1, 460);
     Some(match parse_noreply(email)? {
         NoReply::Id(id) => format!("https://avatars.githubusercontent.com/u/{id}?s={size}&v=4"),
@@ -73,15 +73,15 @@ pub(crate) fn noreply_avatar_url(email: &str, size: u32) -> Option<String> {
 
 /// A repository on github.com.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub(crate) struct GitHubRepo {
-    pub(crate) owner: String,
-    pub(crate) name: String,
+pub struct GitHubRepo {
+    pub owner: String,
+    pub name: String,
 }
 
 impl GitHubRepo {
     /// `owner/name`, lowercased: the key a repository that answered 404
     /// is remembered under for the session.
-    pub(crate) fn slug(&self) -> String {
+    pub fn slug(&self) -> String {
         format!("{}/{}", self.owner, self.name).to_ascii_lowercase()
     }
 }
@@ -91,7 +91,7 @@ impl GitHubRepo {
 /// `git@github.com:o/r.git`, `ssh://git@github.com(:22)/o/r.git`,
 /// `ssh.github.com` (port 443 SSH). `None` for any other host - a GitHub
 /// Enterprise server has its own API base and its own accounts.
-pub(crate) fn repo_of_remote(url: &str) -> Option<GitHubRepo> {
+pub fn repo_of_remote(url: &str) -> Option<GitHubRepo> {
     let url = url.trim();
     let (host, path) = if let Some((_, rest)) = url.split_once("://") {
         let rest = rest.rsplit_once('@').map(|(_, r)| r).unwrap_or(rest);
@@ -124,9 +124,7 @@ pub(crate) fn repo_of_remote(url: &str) -> Option<GitHubRepo> {
 
 /// The repository to ask, from the window's remotes as `(name, url)`:
 /// `origin` when it is on github.com, else the first remote that is.
-pub(crate) fn pick_repo<'a>(
-    remotes: impl IntoIterator<Item = (&'a str, &'a str)>,
-) -> Option<GitHubRepo> {
+pub fn pick_repo<'a>(remotes: impl IntoIterator<Item = (&'a str, &'a str)>) -> Option<GitHubRepo> {
     let mut first = None;
     for (name, url) in remotes {
         if let Some(repo) = repo_of_remote(url) {
@@ -140,7 +138,7 @@ pub(crate) fn pick_repo<'a>(
 }
 
 /// `GET /repos/{owner}/{repo}/commits/{sha}`.
-pub(crate) fn commit_api_url(repo: &GitHubRepo, sha: &str) -> String {
+pub fn commit_api_url(repo: &GitHubRepo, sha: &str) -> String {
     format!(
         "https://api.github.com/repos/{}/{}/commits/{sha}",
         repo.owner, repo.name
@@ -150,7 +148,7 @@ pub(crate) fn commit_api_url(repo: &GitHubRepo, sha: &str) -> String {
 /// `author.avatar_url` out of a "get a commit" response. `None` when
 /// GitHub has not linked the commit's email to an account (`author:
 /// null`) or the body is not what the endpoint documents.
-pub(crate) fn author_avatar_url(body: &[u8]) -> Option<String> {
+pub fn author_avatar_url(body: &[u8]) -> Option<String> {
     let value: serde_json::Value = serde_json::from_slice(body).ok()?;
     let url = value.get("author")?.get("avatar_url")?.as_str()?;
     url.starts_with("https://").then(|| url.to_string())
@@ -160,7 +158,7 @@ pub(crate) fn author_avatar_url(body: &[u8]) -> Option<String> {
 /// email is this address. Used only with a connected integration's token
 /// (the search API has its own, small, rate limit), after the commits API
 /// found nothing.
-pub(crate) fn search_users_url(email: &str) -> String {
+pub fn search_users_url(email: &str) -> String {
     let mut q = String::new();
     for b in email.trim().bytes() {
         if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
@@ -173,7 +171,7 @@ pub(crate) fn search_users_url(email: &str) -> String {
 }
 
 /// The first hit's `avatar_url` out of a user-search response.
-pub(crate) fn search_avatar_url(body: &[u8]) -> Option<String> {
+pub fn search_avatar_url(body: &[u8]) -> Option<String> {
     let value: serde_json::Value = serde_json::from_slice(body).ok()?;
     let url = value
         .get("items")?
@@ -186,7 +184,7 @@ pub(crate) fn search_avatar_url(body: &[u8]) -> Option<String> {
 
 /// `avatar_url` with the size parameter added (`avatar_url` already
 /// carries `?v=4`).
-pub(crate) fn sized(avatar_url: &str, size: u32) -> String {
+pub fn sized(avatar_url: &str, size: u32) -> String {
     let sep = if avatar_url.contains('?') { '&' } else { '?' };
     format!("{avatar_url}{sep}s={}", size.clamp(1, 460))
 }
@@ -320,5 +318,30 @@ mod tests {
             ),
             "https://api.github.com/repos/o/r/commits/abc"
         );
+    }
+}
+
+/// Whether `url` names the public code host itself (not an Enterprise
+/// server, not a look-alike host): the only host a token of that
+/// integration may be sent to.
+pub fn is_github_dot_com(url: &str) -> bool {
+    let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
+    let host = rest.split(['/', ':']).next().unwrap_or("");
+    matches!(
+        host.to_ascii_lowercase().as_str(),
+        "github.com" | "www.github.com" | "api.github.com"
+    )
+}
+
+#[cfg(test)]
+mod dot_com_tests {
+    use super::*;
+
+    #[test]
+    fn only_the_public_host_itself_counts() {
+        assert!(is_github_dot_com("https://github.com"));
+        assert!(is_github_dot_com("https://api.github.com/"));
+        assert!(!is_github_dot_com("https://github.com.evil.example"));
+        assert!(!is_github_dot_com("https://github.example.com"));
     }
 }

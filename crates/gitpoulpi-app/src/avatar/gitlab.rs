@@ -20,13 +20,13 @@ use gitpoulpi_config::{Integration, IntegrationKind};
 
 /// A connected GitLab instance a repository's remote points at.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub(crate) struct GitLabHost {
+pub struct GitLabHost {
     /// `https://gitlab.example.com`, no trailing slash, no path.
-    pub(crate) base: String,
+    pub base: String,
 }
 
 /// An enabled gitlab.com or self-managed GitLab profile.
-pub(crate) fn is_gitlab(integration: &Integration) -> bool {
+pub fn is_gitlab(integration: &Integration) -> bool {
     integration.enabled
         && matches!(
             integration.kind,
@@ -48,7 +48,7 @@ fn host_of(url: &str) -> Option<String> {
 
 /// The connected GitLab integration whose host is the remote's, as the
 /// host to ask. `origin` first, then any other remote.
-pub(crate) fn pick_host<'a>(
+pub fn pick_host<'a>(
     remotes: impl IntoIterator<Item = (&'a str, &'a str)>,
     integrations: &[Integration],
 ) -> Option<GitLabHost> {
@@ -77,7 +77,7 @@ pub(crate) fn pick_host<'a>(
 
 /// `scheme://host[:port]` of an integration URL (a trailing path or slash
 /// is dropped), `https` when no scheme is given.
-pub(crate) fn base_of(url: &str) -> String {
+pub fn base_of(url: &str) -> String {
     let url = url.trim();
     let (scheme, rest) = url.split_once("://").unwrap_or(("https", url));
     let host = rest.split('/').next().unwrap_or(rest);
@@ -100,7 +100,7 @@ fn encode(s: &str) -> String {
 /// `GET /api/v4/avatar?email=`. The address is lowercased: GitLab matches it
 /// as stored, and a commit's `Ada@Example.com` is the account's
 /// `ada@example.com` (email addresses compare without case in practice).
-pub(crate) fn avatar_api_url(host: &GitLabHost, email: &str, size: u32) -> String {
+pub fn avatar_api_url(host: &GitLabHost, email: &str, size: u32) -> String {
     format!(
         "{}/api/v4/avatar?email={}&size={}",
         host.base,
@@ -110,7 +110,7 @@ pub(crate) fn avatar_api_url(host: &GitLabHost, email: &str, size: u32) -> Strin
 }
 
 /// `GET /api/v4/users?search=`.
-pub(crate) fn users_search_url(host: &GitLabHost, email: &str) -> String {
+pub fn users_search_url(host: &GitLabHost, email: &str) -> String {
     format!(
         "{}/api/v4/users?search={}&per_page=1",
         host.base,
@@ -120,7 +120,7 @@ pub(crate) fn users_search_url(host: &GitLabHost, email: &str) -> String {
 
 /// Whether a picture URL is Gravatar's (GitLab's answer for "no such
 /// user").
-pub(crate) fn is_gravatar(url: &str) -> bool {
+pub fn is_gravatar(url: &str) -> bool {
     let rest = url.split_once("://").map_or(url, |(_, r)| r);
     let host = rest.split(['/', ':']).next().unwrap_or("");
     let host = host.to_ascii_lowercase();
@@ -130,7 +130,7 @@ pub(crate) fn is_gravatar(url: &str) -> bool {
 /// The picture URL out of either endpoint's body (an object, or the first
 /// element of an array), made absolute against the host. `None` for no
 /// user, for GitLab's Gravatar stand-in, or for a body that is not JSON.
-pub(crate) fn avatar_url(host: &GitLabHost, body: &[u8]) -> Option<String> {
+pub fn avatar_url(host: &GitLabHost, body: &[u8]) -> Option<String> {
     let value: serde_json::Value = serde_json::from_slice(body).ok()?;
     let user = match &value {
         serde_json::Value::Array(users) => users.first()?,

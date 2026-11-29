@@ -85,8 +85,8 @@ mcp = ["gitpoulpi-app/mcp"]
 lfs = ["gitpoulpi-link/lfs", "gitpoulpi-daemon/lfs", "gitpoulpi-cli-backend/lfs", "gitpoulpi-app/lfs"]
 worktree = ["gitpoulpi-link/worktree", "gitpoulpi-daemon/worktree", "gitpoulpi-cli-backend/worktree", "gitpoulpi-app/worktree"]
 submodule = ["gitpoulpi-link/submodule", "gitpoulpi-daemon/submodule", "gitpoulpi-cli-backend/submodule", "gitpoulpi-app/submodule"]
-# Author avatars fetched over HTTP (reqwest); off = initials/identicon only.
-avatar-fetch = ["dep:reqwest", "gitpoulpi-app/avatar-fetch"]
+# Author avatars fetched over HTTP (through gitpoulpi-hosting); off = initials/identicon only.
+avatar-fetch = ["gitpoulpi-app/avatar-fetch", "gitpoulpi-link/avatar-fetch"]
 # Image preview engine (GIF, WebP, BMP, ICO decoders); PNG/JPEG stay unconditional for avatars.
 image-view = ["dep:gif", "dep:image-webp", "gitpoulpi-app/image-view"]
 
@@ -143,8 +143,6 @@ arboard.workspace = true
 jpeg-decoder.workspace = true
 gif = { workspace = true, optional = true }
 image-webp = { workspace = true, optional = true }
-sha2.workspace = true
-reqwest = { workspace = true, optional = true }
 # The editor's syntax highlighting (`editor_highlight.rs`).
 syntect.workspace = true
 pulldown-cmark.workspace = true
@@ -160,6 +158,7 @@ gitpoulpi-logo-build.workspace = true
 toml.workspace = true
 
 [dev-dependencies]
+sha2.workspace = true
 gitpoulpi-logo-build.workspace = true
 gitpoulpi-hosting = { workspace = true, features = ["test-support"] }
 async-trait.workspace = true

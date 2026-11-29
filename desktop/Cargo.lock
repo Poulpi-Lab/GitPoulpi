@@ -2464,6 +2464,7 @@ dependencies = [
  "gitpoulpi-secrets",
  "gitpoulpi-session",
  "gitpoulpi-testkit",
+ "gitpoulpi-update",
  "gpui-kit",
  "png 0.17.16",
  "serde",

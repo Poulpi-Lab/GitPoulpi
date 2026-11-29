@@ -48,6 +48,7 @@ pub fn init(cx: &mut App, paths: Option<ConfigPaths>, overrides: &Overrides) -> 
     crate::form_dialog::init(cx);
     panels::diff::init(cx);
     panels::activity::init(cx);
+    crate::updates::init(cx);
     PrefsStore::watch(cx);
     Ok(())
 }

@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 910 done, 19 terminal only, 45 to do.**
+**974 rows: 921 done, 19 terminal only, 34 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 375 | 356 | 9 | 10 |
-| palette command | 586 | 549 | 2 | 35 |
+| palette command | 586 | 560 | 2 | 24 |
 | family | 13 | 5 | 8 | 0 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -688,17 +688,17 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.tab_open_agent_here` | palette | Tab: Open AI Agent Here |  | done |
 | `palette.change_profile` | palette | Repository: Change Profile... |  | to do |
 | `palette.about_licenses` | palette | Help: Licenses and Credits |  | to do |
-| `palette.updates_release_notes` | palette | Help: Release Notes |  | to do |
-| `palette.updates_security_notice` | palette | Updates: Open Security Notice |  | to do |
-| `palette.updates_copy_command` | palette | Updates: Copy Update Command |  | to do |
-| `palette.updates_run_in_terminal` | palette | Updates: Run Update Command in a Terminal |  | to do |
-| `palette.updates_check_now` | palette | Updates: Check for Updates Now |  | to do |
-| `palette.updates_download` | palette | Updates: Download |  | to do |
-| `palette.updates_update_now` | palette | Updates: Update Now |  | to do |
-| `palette.updates_restart` | palette | Updates: Restart to Update |  | to do |
-| `palette.updates_revert` | palette | Updates: Revert to the Previous Version |  | to do |
-| `palette.updates_skip` | palette | Updates: Skip This Version |  | to do |
-| `palette.updates_close_tab` | palette | Release Notes: Close Tab |  | to do |
+| `palette.updates_release_notes` | palette | Help: Release Notes |  | done |
+| `palette.updates_security_notice` | palette | Updates: Open Security Notice |  | done |
+| `palette.updates_copy_command` | palette | Updates: Copy Update Command |  | done |
+| `palette.updates_run_in_terminal` | palette | Updates: Run Update Command in a Terminal |  | done |
+| `palette.updates_check_now` | palette | Updates: Check for Updates Now |  | done |
+| `palette.updates_download` | palette | Updates: Download |  | done |
+| `palette.updates_update_now` | palette | Updates: Update Now |  | done |
+| `palette.updates_restart` | palette | Updates: Restart to Update |  | done |
+| `palette.updates_revert` | palette | Updates: Revert to the Previous Version |  | done |
+| `palette.updates_skip` | palette | Updates: Skip This Version |  | done |
+| `palette.updates_close_tab` | palette | Release Notes: Close Tab |  | done |
 | `palette.jobs_cancel_all` | palette | Jobs: Cancel All That Can Be Canceled |  | done |
 | `palette.copy_diagnostics` | palette | View: Copy Diagnostics |  | to do |
 | `palette.activity_level_toggle_error` | palette | Activity Log: Show or Hide Level Error |  | done |

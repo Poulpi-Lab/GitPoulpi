@@ -25,7 +25,7 @@ pub mod resolve;
 pub mod safety;
 pub mod safety_model;
 mod safety_render;
-mod widgets;
+pub(crate) mod widgets;
 
 use gpui_kit::App;
 

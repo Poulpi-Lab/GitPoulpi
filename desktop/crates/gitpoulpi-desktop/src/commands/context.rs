@@ -172,6 +172,9 @@ impl WindowState {
             operation_abortable: self.operation.is_some_and(|o| o.0),
             operation_skippable: self.operation.is_some_and(|o| o.1),
             merge_in_progress: self.operation.is_some_and(|o| o.2),
+            update_known: update_known(),
+            update_whys: gitpoulpi_link::updates::whys(),
+            notes_open: crate::updates::notes::is_open(),
             ai_enabled: ai_flags().0,
             ai_running: ai_flags().1,
             local_agent: has_local_agent(),
@@ -195,6 +198,12 @@ impl WindowState {
             })
         }
     }
+}
+
+/// A newer release is known (skipped or not): `Updates: Download` and `Skip` need one.
+fn update_known() -> bool {
+    let snap = gitpoulpi_link::updates::snapshot();
+    snap.available.is_some() || snap.skipped.is_some()
 }
 
 /// `(AI is on, a request runs)` for the palette's availability rules.

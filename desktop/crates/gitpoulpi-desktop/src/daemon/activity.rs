@@ -481,12 +481,18 @@ pub fn publish_jobs(jobs: Vec<JobInfo>) {
 
 /// The jobs that can be cancelled right now, oldest first.
 pub fn cancellable_jobs() -> Vec<JobInfo> {
-    process()
+    let mut jobs: Vec<JobInfo> = process()
         .jobs
         .iter()
         .filter(|j| j.is_cancellable())
         .cloned()
-        .collect()
+        .collect();
+    jobs.extend(
+        super::local_jobs::all()
+            .into_iter()
+            .filter(JobInfo::is_cancellable),
+    );
+    jobs
 }
 
 /// Whether the feed holds an error ("copy the last error" has something to copy).

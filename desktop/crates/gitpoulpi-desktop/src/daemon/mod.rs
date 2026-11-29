@@ -13,6 +13,7 @@ pub mod commit_ops;
 pub mod default_remote;
 mod history;
 pub mod host;
+pub mod local_jobs;
 mod queries;
 pub mod refs_ops;
 pub mod repo_make;

@@ -3301,6 +3301,50 @@ id = "palette.unstage_lines"
 status = "done"
 
 [[action]]
+id = "palette.updates_check_now"
+status = "done"
+
+[[action]]
+id = "palette.updates_close_tab"
+status = "done"
+
+[[action]]
+id = "palette.updates_copy_command"
+status = "done"
+
+[[action]]
+id = "palette.updates_download"
+status = "done"
+
+[[action]]
+id = "palette.updates_release_notes"
+status = "done"
+
+[[action]]
+id = "palette.updates_restart"
+status = "done"
+
+[[action]]
+id = "palette.updates_revert"
+status = "done"
+
+[[action]]
+id = "palette.updates_run_in_terminal"
+status = "done"
+
+[[action]]
+id = "palette.updates_security_notice"
+status = "done"
+
+[[action]]
+id = "palette.updates_skip"
+status = "done"
+
+[[action]]
+id = "palette.updates_update_now"
+status = "done"
+
+[[action]]
 id = "palette.use_sidebar_sections_for_all"
 status = "done"
 

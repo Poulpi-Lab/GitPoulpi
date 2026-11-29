@@ -271,15 +271,12 @@ pub mod file_views {
     }
 }
 
-// The About window, the Update panel and the keys that size panes (`info.rs`, `commands/nav_ops.rs`).
+// The About window and the keys that size panes (`info.rs`, `commands/nav_ops.rs`).
 /// The About window's one-line description.
 pub const ABOUT_TAGLINE: &str =
     "A lightweight Git client for people who prefer a desktop environment.";
-/// The footer of the About window and the Update panel.
+/// The footer of the About window.
 pub const INFO_HINT: &str = "1-3 or Enter: choose   Esc: close";
-/// The Update panel's note about how a build is updated.
-pub const UPDATE_CHECK_NOTE: &str =
-    "A build updates the way it was installed. The check runs once a day and keeps its answer in the data folder.";
 
 // The diff's whole-file layout, minimap and encodings (`panels/diff/source.rs`, `commands/diff_ops.rs`).
 /// A comparison or a diff whose sides the pane does not know cannot be read in another encoding.

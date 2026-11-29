@@ -22,7 +22,17 @@ use crate::commands::status;
 use crate::daemon::Shared;
 use crate::theme::Skin;
 
-pub use gitpoulpi_link::jobs_wording::{kind, label, reason, refusal, state as state_word, why};
+pub use gitpoulpi_link::jobs_wording::{kind, reason, refusal, state as state_word, why};
+
+/// How a job is worded: a local job carries its wording in its label, the daemon's are worded from
+/// their facts.
+pub fn label(job: &JobInfo) -> String {
+    if crate::daemon::local_jobs::is_local(job.id) {
+        job.label.clone()
+    } else {
+        gitpoulpi_link::jobs_wording::label(job)
+    }
+}
 
 /// Asks the daemon to cancel job `id`. A job that cannot be stopped says why in the status line instead
 /// and nothing is sent for it.
@@ -36,6 +46,11 @@ pub fn cancel(backend: &Shared, id: u64, cx: &mut App) {
         return;
     }
     let name = label(&job);
+    if crate::daemon::local_jobs::is_local(id) {
+        crate::daemon::local_jobs::cancel(id);
+        status::set(cx, m::canceled(name));
+        return;
+    }
     let fut = backend.cancel_job(id);
     cx.spawn(async move |cx| {
         let result = fut.await;

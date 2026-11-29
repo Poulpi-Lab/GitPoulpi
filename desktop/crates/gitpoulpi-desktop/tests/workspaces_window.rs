@@ -101,9 +101,27 @@ fn head(repo: &FixtureRepo) -> String {
     repo.git(&["rev-parse", "HEAD"]).trim().to_string()
 }
 
+/// The shared tasks (`gitpoulpi_link::workspace_task`: the save, the walks) find `workspaces.toml` through
+/// the ambient config folder, the way the program does. A test therefore points the process at its own
+/// folder for as long as it runs, and the tests of this file take turns.
+static SERIAL: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+thread_local! {
+    static TURN: std::cell::RefCell<Option<std::sync::MutexGuard<'static, ()>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
 /// A window outside any repository on a config folder that remembers `tabs`.
 fn window_with(cx: &mut TestAppContext, tabs: &[&Path]) -> (Win, tempfile::TempDir) {
+    isolate_process_env();
+    TURN.with(|t| {
+        let mut t = t.borrow_mut();
+        if t.is_none() {
+            *t = Some(SERIAL.lock().unwrap_or_else(|e| e.into_inner()));
+        }
+    });
     let dir = tempfile::tempdir().unwrap();
+    std::env::set_var("GITPOULPI_CONFIG_DIR", dir.path());
     let store = SessionStore::new(
         Some(gitpoulpi_config::ConfigPaths::for_dir(dir.path())),
         SESSION,
@@ -647,7 +665,7 @@ fn the_search_finds_branches_in_every_open_tab_and_enter_shows_the_one_chosen(
     wait_clock(cx, "the daemon's answers", |cx| {
         labels(cx).iter().any(|l| l.contains("feature-zeta"))
     });
-    assert!(v.read_with(cx, |v, _| v.dispatched) >= 1);
+    assert!(v.read_with(cx, |v, _| v.dispatched()) >= 1);
     // Enter shows it: `b`'s tab, with the branch selected in its Refs.
     press(cx, w.window, "enter");
     wait_clock(cx, "b's tab", |cx| w.active(cx) == Which::Repo(1));
@@ -686,7 +704,7 @@ fn the_search_scope_is_the_active_workspace_and_a_kind_chip_narrows_it(cx: &mut 
     // The Branch chip off (Alt+2): no branch is listed any more.
     cx.update(|cx| gitpoulpi_desktop::panels::workspaces::search::navigate("2", false, true, cx));
     wait_clock(cx, "the chip", |cx| {
-        !search_view(cx).read_with(cx, |v, _| v.chips[1])
+        !search_view(cx).read_with(cx, |v, _| v.chips()[1])
     });
     assert!(!labels(cx).iter().any(|l| l.contains("feature-beta")));
     // Alt+0: everything on again.
@@ -694,4 +712,146 @@ fn the_search_scope_is_the_active_workspace_and_a_kind_chip_narrows_it(cx: &mut 
     wait_clock(cx, "all kinds", |cx| {
         labels(cx).iter().any(|l| l.contains("feature-beta"))
     });
+}
+
+// ---- the Jobs list and the AI instructions ----------------------------------------------------
+
+/// The local jobs (this process's own) whose label starts with `prefix`.
+fn local_jobs_like(prefix: &str) -> Vec<gitpoulpi_ipc::JobInfo> {
+    gitpoulpi_desktop::daemon::local_jobs::all()
+        .into_iter()
+        .filter(|j| j.label.starts_with(prefix))
+        .collect()
+}
+
+#[gpui_kit::test]
+fn a_walk_is_a_job_of_the_jobs_list_that_ends_with_the_walk(cx: &mut TestAppContext) {
+    use gitpoulpi_ipc::JobState;
+    let a = repo_with_origin();
+    let b = repo_with_origin();
+    let (w, _o) = window_with(cx, &[]);
+    write_workspaces(&config(&w), &[("Jobsy", &[a.root(), b.root()])]);
+    open_tab(cx, &w);
+    select_workspace(cx, &w, "Jobsy");
+    press(cx, w.window, "shift-f");
+    // Listed at once, running, worded like the page's own progress line.
+    let first = m::fetching_progress("Jobsy", 0, 2);
+    let listed = local_jobs_like(&first);
+    assert_eq!(
+        listed.len(),
+        1,
+        "{:?}",
+        gitpoulpi_desktop::daemon::local_jobs::all()
+    );
+    assert_eq!(listed[0].state, JobState::Running);
+    assert!(gitpoulpi_desktop::daemon::local_jobs::is_local(
+        listed[0].id
+    ));
+    let id = listed[0].id;
+    wait_until(cx, "the walk's end", |cx| {
+        !view(cx, &w).read_with(cx, |v, _| v.busy())
+    });
+    let job = gitpoulpi_desktop::daemon::local_jobs::get(id).expect("kept after the end");
+    assert_eq!(job.state, JobState::Done);
+    assert!(
+        job.label.starts_with(&m::fetching_progress("Jobsy", 1, 2)),
+        "relabeled by the walk: {}",
+        job.label
+    );
+}
+
+#[gpui_kit::test]
+fn cancel_on_a_walk_job_stops_the_walk_and_the_job_ends_canceled(cx: &mut TestAppContext) {
+    use gitpoulpi_ipc::JobState;
+    let a = repo_with_origin();
+    let b = repo_with_origin();
+    let (w, _o) = window_with(cx, &[]);
+    write_workspaces(&config(&w), &[("Stoppy", &[a.root(), b.root()])]);
+    open_tab(cx, &w);
+    select_workspace(cx, &w, "Stoppy");
+    press(cx, w.window, "shift-p");
+    let id = local_jobs_like(&m::pulling_progress("Stoppy", 0, 2))
+        .first()
+        .expect("listed")
+        .id;
+    // The Jobs list's Cancel (and the palette's `Jobs: Cancel`) reach the walk through the job's closure.
+    assert!(gitpoulpi_desktop::daemon::local_jobs::cancel(id));
+    wait_until(cx, "the walk's end", |cx| {
+        !view(cx, &w).read_with(cx, |v, _| v.busy())
+    });
+    assert_eq!(
+        gitpoulpi_desktop::daemon::local_jobs::get(id)
+            .unwrap()
+            .state,
+        JobState::Canceled
+    );
+}
+
+#[gpui_kit::test]
+fn the_form_edits_the_ai_instructions_only_while_ai_is_on_and_saves_them(cx: &mut TestAppContext) {
+    use gitpoulpi_config::{RepoAiInstructions, RepoInstructionsMode};
+    let (w, _o) = window_with(cx, &[]);
+    open_tab(cx, &w);
+    // AI off (the default): the row is not there.
+    press(cx, w.window, "n");
+    assert!(!current_form(cx).read_with(cx, |f, _| f.has_ai()));
+    cx.update_window(w.window, |_, win, cx| {
+        use gpui_kit::component::WindowExt as _;
+        win.close_dialog(cx)
+    })
+    .unwrap();
+    cx.run_until_parked();
+
+    std::fs::write(config(&w).join("config.toml"), "[ai]\nenabled = true\n").unwrap();
+    press(cx, w.window, "n");
+    let f = current_form(cx);
+    assert!(f.read_with(cx, |f, _| f.has_ai()));
+    cx.update_window(w.window, |_, win, cx| {
+        f.update(cx, |f, cx| {
+            f.set_name("Acme", win, cx);
+            f.set_ai_text("Use the glossary.", win, cx);
+            f.set_ai_mode(RepoInstructionsMode::Replace, cx);
+            f.set_ai_scope("code_review", win, cx);
+            f.set_ai_text("Flag missing tests.", win, cx);
+            f.set_ai_scope("stash_message", win, cx);
+        });
+        // Two texts are set (the one on screen is empty); the summary counts them.
+        assert_eq!(f.update(cx, |f, cx| f.ai_sets(cx)), 2);
+        f.update(cx, |f, cx| f.save(win, cx));
+    })
+    .unwrap();
+    wait_until(cx, "the saved workspace", |_| {
+        store::load_in(&config(&w)).get("acme").is_some()
+    });
+    let ai = store::load_in(&config(&w)).get("acme").unwrap().ai();
+    assert_eq!(
+        ai.general,
+        RepoAiInstructions {
+            text: "Use the glossary.".into(),
+            mode: RepoInstructionsMode::Replace
+        }
+    );
+    assert_eq!(ai.actions["code_review"].text, "Flag missing tests.");
+    assert!(
+        !ai.actions.contains_key("stash_message"),
+        "an empty one is not kept"
+    );
+
+    // Edit shows what was saved, scope by scope.
+    let ws_view = view(cx, &w);
+    cx.update_window(w.window, |_, win, cx| {
+        ws_view.update(cx, |v, cx| v.form_edit("acme", win, cx))
+    })
+    .unwrap();
+    cx.run_until_parked();
+    let f = current_form(cx);
+    cx.update_window(w.window, |_, win, cx| {
+        f.update(cx, |f, cx| f.set_ai_scope("code_review", win, cx))
+    })
+    .unwrap();
+    assert_eq!(
+        f.read_with(cx, |f, _| f.ai_scope().to_string()),
+        "code_review"
+    );
+    assert_eq!(f.update(cx, |f, cx| f.ai_sets(cx)), 2);
 }

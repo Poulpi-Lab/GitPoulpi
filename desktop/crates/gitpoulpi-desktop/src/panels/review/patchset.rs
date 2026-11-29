@@ -7,6 +7,9 @@
 //! stays older than the new one, and Compare offers the target branch (the base) first.
 
 use gitpoulpi_i18n::msg::review_view as msg;
+use gitpoulpi_link::review_patchset::{
+    compare_choices, parse_pick, patch_set_choices, pick_compare, pick_patch_set,
+};
 use gpui_kit::{Context, Window};
 
 use super::ReviewView;
@@ -35,36 +38,28 @@ impl ReviewView {
         let Some(l) = &self.loaded else {
             return Vec::new();
         };
-        let sets = &l.host.detail.patch_sets;
-        let latest = sets.iter().map(|p| p.number).max();
-        sets.iter()
-            .rev()
-            .map(|p| {
-                let n = u64::from(p.number);
-                (
-                    p.number,
-                    if Some(p.number) == latest {
-                        msg::patch_set_latest(n)
-                    } else {
-                        msg::patch_set_item(n)
-                    },
-                )
+        patch_set_choices(&l.host.detail.patch_sets, self.shown_patch_set())
+            .map(|c| {
+                c.options
+                    .into_iter()
+                    .filter_map(|o| Some((parse_pick(&o.value)?, o.label)))
+                    .collect()
             })
-            .collect()
+            .unwrap_or_default()
     }
 
     /// What "Compare" offers: the base (`None`), then the patch sets older than the one shown.
     pub fn compare_options(&self) -> Vec<(Option<u32>, String)> {
-        let shown = self.shown_patch_set();
-        let mut out = vec![(None, msg::COMPARE_BASE.get().to_string())];
-        if let Some(l) = &self.loaded {
-            for p in l.host.detail.patch_sets.iter().rev() {
-                if Some(p.number) < shown {
-                    out.push((Some(p.number), msg::compare_item(u64::from(p.number))));
-                }
-            }
-        }
-        out
+        let sets = self
+            .loaded
+            .as_ref()
+            .map(|l| l.host.detail.patch_sets.as_slice())
+            .unwrap_or_default();
+        compare_choices(sets, self.shown_patch_set(), self.target.compare_patch_set)
+            .options
+            .into_iter()
+            .map(|o| (parse_pick(&o.value).filter(|n| *n != 0), o.label))
+            .collect()
     }
 
     /// The button's words: the patch set shown, or the placeholder.
@@ -149,33 +144,20 @@ impl ReviewView {
 
     /// Reads the review again at patch set `number`.
     pub fn pick_patch_set(&mut self, number: u32, cx: &mut Context<Self>) {
-        if self.shown_patch_set() == Some(number) {
-            return;
+        let shown = self.shown_patch_set();
+        if let Some(text) = pick_patch_set(&mut self.target, shown, number) {
+            self.say(text, cx);
+            self.load();
+            cx.notify();
         }
-        self.target.patch_set = Some(number);
-        // The old side must stay older than the new one.
-        if self.target.compare_patch_set.is_some_and(|k| k >= number) {
-            self.target.compare_patch_set = None;
-        }
-        self.say(msg::loading_patch_set(u64::from(number)), cx);
-        self.load();
-        cx.notify();
     }
 
     /// Reads the review again with the diff starting from patch set `from` (`None`: the target branch).
     pub fn pick_compare(&mut self, from: Option<u32>, cx: &mut Context<Self>) {
-        if self.target.compare_patch_set == from {
-            return;
+        if let Some(text) = pick_compare(&mut self.target, from) {
+            self.say(text, cx);
+            self.load();
+            cx.notify();
         }
-        self.target.compare_patch_set = from;
-        self.say(
-            match from {
-                Some(k) => msg::loading_compare(u64::from(k)),
-                None => msg::REFRESHING.get().to_string(),
-            },
-            cx,
-        );
-        self.load();
-        cx.notify();
     }
 }

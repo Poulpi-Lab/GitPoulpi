@@ -7,20 +7,20 @@
 //! cannot be stopped inside the daemon (it is a plain request bounded by the script's own limits): Cancel
 //! forgets the answer.
 //!
-//! Restated from the terminal UI (`rewrite_view/script.rs`, extraction request): `key_of`, `CheckView`,
-//! `result_lines`, the test blocker, the authored-hash list.
+//! The check line, the result table, the test blocker and the authored-hash list are the shared
+//! `gitpoulpi_link::rewrite_script` (the terminal UI reads the same ones).
 
-use std::collections::hash_map::DefaultHasher;
-use std::hash::{Hash, Hasher};
 use std::time::Duration;
 
 use gitpoulpi_core::domain::rewrite::script::{ScriptCheck, ScriptTestRow};
-use gitpoulpi_core::domain::rewrite::{
-    script_hash, RewriteField, RuleKind, ScriptRef, ScriptSource, ScriptTrust,
-};
+use gitpoulpi_core::domain::rewrite::{script_hash, RuleKind, ScriptRef, ScriptSource};
 use gitpoulpi_core::domain::{Oid, OperationKind};
 use gitpoulpi_i18n::msg::rewrite_view as t;
 use gitpoulpi_ipc::rewrite::{ScriptCheckArgs, ScriptTestArgs};
+use gitpoulpi_link::rewrite_script::{
+    check_view, key_of, result_lines, test_blocker, vouched_hashes, CheckOutcome, CheckView, ResultKind,
+    ResultLine, TestGate,
+};
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -37,12 +37,6 @@ const CHECK_DEBOUNCE: Duration = Duration::from_millis(350);
 
 /// How many authored hashes are remembered.
 const AUTHORED_MAX: usize = 64;
-
-/// What the live check last learned, and the text it is about.
-pub(super) enum CheckOutcome {
-    Done(Box<ScriptCheck>),
-    Failed(String),
-}
 
 /// A test of the script on some commits.
 #[derive(Default)]
@@ -79,100 +73,6 @@ pub struct ScriptState {
     pub(super) ai_mark: Option<u64>,
 }
 
-/// What the check line says.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum CheckView {
-    /// Nothing typed yet.
-    Empty,
-    Checking,
-    /// Compiles; the entry point found.
-    Ok(String),
-    /// Compiles but defines no `rewrite_commit`.
-    NoFunction,
-    /// An external script that nobody trusted yet.
-    Untrusted,
-    /// An external script that answered the dry handshake.
-    ExternalOk,
-    /// `script:LINE: ...` problems.
-    Problems(Vec<String>),
-    Failed(String),
-}
-
-/// Identifies the text of a script (not its parameters): the check's answer is only shown while this matches.
-pub(super) fn key_of(script: &ScriptRef) -> u64 {
-    let mut h = DefaultHasher::new();
-    std::mem::discriminant(&script.language).hash(&mut h);
-    match &script.source {
-        ScriptSource::Inline { text } => (0u8, text).hash(&mut h),
-        ScriptSource::File { path } => (1u8, path).hash(&mut h),
-    }
-    h.finish()
-}
-
-fn field_label(field: &RewriteField) -> &'static str {
-    match field {
-        RewriteField::AuthorName => t::FLD_AUTHOR_NAME,
-        RewriteField::AuthorEmail => t::FLD_AUTHOR_EMAIL,
-        RewriteField::AuthorDate => t::FLD_AUTHOR_DATE,
-        RewriteField::CommitterName => t::FLD_COMMITTER_NAME,
-        RewriteField::CommitterEmail => t::FLD_COMMITTER_EMAIL,
-        RewriteField::CommitterDate => t::FLD_COMMITTER_DATE,
-        RewriteField::Message => t::FLD_MESSAGE,
-        RewriteField::Tree => t::FLD_TREE,
-        RewriteField::Signature => t::FLD_SIGNATURE,
-        RewriteField::Encoding => t::FLD_ENCODING,
-    }
-    .get()
-}
-
-fn one_line(text: &str) -> String {
-    text.trim_end().replace(['\n', '\r'], " ")
-}
-
-/// A line of the result table: the short id on the first line of each commit, the text, whether it is a
-/// change.
-pub struct ResultLine {
-    pub commit: Option<String>,
-    pub text: String,
-    pub change: bool,
-}
-
-/// The table: a line per changed field, the script's `log` lines under their commit, and `no change` for a
-/// commit the script left as it was.
-pub fn result_lines(rows: &[ScriptTestRow]) -> Vec<ResultLine> {
-    let mut out = Vec::new();
-    for row in rows {
-        let mut first = Some(row.commit.to_string().chars().take(7).collect::<String>());
-        for change in &row.fields {
-            out.push(ResultLine {
-                commit: first.take(),
-                text: format!(
-                    "{}: {} -> {}",
-                    field_label(&change.field),
-                    one_line(&change.old),
-                    one_line(&change.new)
-                ),
-                change: true,
-            });
-        }
-        if row.fields.is_empty() {
-            out.push(ResultLine {
-                commit: first.take(),
-                text: t::SCRIPT_NO_CHANGE.get().to_string(),
-                change: false,
-            });
-        }
-        for line in &row.log {
-            out.push(ResultLine {
-                commit: first.take(),
-                text: t::script_log_line(one_line(line)),
-                change: false,
-            });
-        }
-    }
-    out
-}
-
 impl RewriteView {
     // ---- queries ---------------------------------------------------------------------------------------
 
@@ -205,29 +105,13 @@ impl RewriteView {
 
     /// What the check line says for the script under the cursor.
     pub fn check_view(&self) -> CheckView {
-        if self.script_blank() {
-            return CheckView::Empty;
-        }
-        let external = self.script_ref().is_some_and(|s| s.language.is_external());
-        match (&self.script.answer, self.script_key()) {
-            (Some((k, outcome)), Some(key)) if *k == key => match outcome {
-                CheckOutcome::Failed(why) => CheckView::Failed(why.clone()),
-                CheckOutcome::Done(check) if !check.problems.is_empty() => {
-                    CheckView::Problems(check.problems.clone())
-                }
-                CheckOutcome::Done(check) if external => match check.trust {
-                    ScriptTrust::Untrusted => CheckView::Untrusted,
-                    _ => CheckView::ExternalOk,
-                },
-                CheckOutcome::Done(check) => {
-                    match check.functions.iter().find(|f| *f == "rewrite_commit") {
-                        Some(f) => CheckView::Ok(f.clone()),
-                        None => CheckView::NoFunction,
-                    }
-                }
-            },
-            _ => CheckView::Checking,
-        }
+        check_view(
+            gitpoulpi_app::features::REWRITE_SCRIPTS,
+            self.script.answer.as_ref(),
+            self.script_key(),
+            self.script_blank(),
+            self.script_ref().is_some_and(|s| s.language.is_external()),
+        )
     }
 
     /// The reason a test cannot start now, if any.
@@ -235,21 +119,14 @@ impl RewriteView {
         if self.script_ref().is_none() {
             return Some(t::SCRIPT_TEST_FIX_FIRST.get().to_string());
         }
-        if matches!(self.script.test, TestState::Running { .. }) {
-            return Some(t::B_BUSY.get().to_string());
-        }
-        if self.script_blank()
-            || matches!(
-                self.check_view(),
-                CheckView::Problems(_) | CheckView::Failed(_)
-            )
-        {
-            return Some(t::SCRIPT_TEST_FIX_FIRST.get().to_string());
-        }
-        if self.scope_ctx.test_commits.is_empty() {
-            return Some(t::SCRIPT_TEST_NONE.get().to_string());
-        }
-        None
+        test_blocker(&TestGate {
+            built: gitpoulpi_app::features::REWRITE_SCRIPTS,
+            running: matches!(self.script.test, TestState::Running { .. }),
+            blank: self.script_blank(),
+            check: &self.check_view(),
+            missing_params: &[],
+            no_commits: self.scope_ctx.test_commits.is_empty(),
+        })
     }
 
     /// What the test would run on, in words.
@@ -298,18 +175,7 @@ impl RewriteView {
     /// The hashes of the recipe's external inline scripts that were typed in this window: sent with the
     /// requests, so they run without the trust question. Never a script that only came with a recipe.
     pub(super) fn vouched_hashes(&self) -> Vec<String> {
-        self.recipe
-            .rules
-            .iter()
-            .filter_map(|rule| match &rule.kind {
-                RuleKind::Script(s) if s.language.is_external() => match &s.source {
-                    ScriptSource::Inline { text } => Some(script_hash(text)),
-                    ScriptSource::File { .. } => None,
-                },
-                _ => None,
-            })
-            .filter(|h| self.script.authored.contains(h))
-            .collect()
+        vouched_hashes(&self.recipe.rules, &self.script.authored)
     }
 
     // ---- the check -------------------------------------------------------------------------------------
@@ -447,6 +313,7 @@ impl RewriteView {
     fn check_line(&self) -> (String, bool) {
         match self.check_view() {
             CheckView::Empty => (String::new(), false),
+            CheckView::NotBuilt => (t::SCRIPT_NOT_BUILT.get().to_string(), true),
             CheckView::Checking => (t::SCRIPT_CHECKING.get().to_string(), false),
             CheckView::Ok(f) => (t::script_check_ok(f), false),
             CheckView::NoFunction => (t::script_check_nofn("rewrite_commit"), true),
@@ -561,7 +428,7 @@ impl RewriteView {
                     .child(
                         div()
                             .min_w_0()
-                            .when(!line.change, |d| d.text_color(muted))
+                            .when(line.kind != ResultKind::Change, |d| d.text_color(muted))
                             .child(SharedString::from(line.text)),
                     ),
             );

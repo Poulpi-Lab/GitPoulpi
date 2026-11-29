@@ -5,7 +5,9 @@
 //! The lock comes with every refresh; the auto-stash record lives in the repository's state file, written
 //! by the daemon, and is read again on every refresh and on its change event.
 
-use gitpoulpi_core::domain::{IndexLock, OperationKind};
+use gitpoulpi_app::autostash_banner::{self, AutoStashBannerButton};
+use gitpoulpi_app::stuck_banner;
+use gitpoulpi_core::domain::IndexLock;
 use gitpoulpi_i18n::msg;
 use gitpoulpi_link::Action;
 use gitpoulpi_session::{PendingAutoStash, PendingAutoStashState, RepoState};
@@ -28,40 +30,6 @@ pub fn load_pending(root: &std::path::Path) -> Option<PendingAutoStash> {
     RepoState::load(&gitpoulpi_link::repo_state_path::repo_state_path(root))
         .ok()
         .and_then(|s| s.pending_auto_stash)
-}
-
-fn reason_word(reason: OperationKind) -> &'static str {
-    use msg::autostash as m;
-    match reason {
-        OperationKind::Checkout => m::REASON_CHECKOUT,
-        OperationKind::Merge => m::REASON_MERGE,
-        OperationKind::Rebase => m::REASON_REBASE,
-        OperationKind::Pull => m::REASON_PULL,
-        _ => m::REASON_OPERATION,
-    }
-    .get()
-}
-
-/// The auto-stash strip's words.
-pub fn pending_text(pending: &PendingAutoStash) -> String {
-    let word = reason_word(pending.reason);
-    let id = pending.stash_id.0;
-    match pending.state {
-        PendingAutoStashState::Conflicted => msg::autostash::banner_conflicted(word, id),
-        PendingAutoStashState::PopFailed => {
-            let text = msg::autostash::banner_pop_failed(word, id);
-            match pending
-                .error
-                .as_deref()
-                .map(str::trim)
-                .filter(|e| !e.is_empty())
-            {
-                Some(reason) => format!("{text} ({})", reason.lines().next().unwrap_or(reason)),
-                None => text,
-            }
-        }
-        PendingAutoStashState::Applied => msg::autostash::banner_applied(word, id),
-    }
 }
 
 /// One button of a strip.
@@ -95,61 +63,28 @@ impl Workspace {
         let Some(pending) = self.pending_stash.as_ref() else {
             return Vec::new();
         };
-        let conflicted = pending.state == PendingAutoStashState::Conflicted;
-        let pop = if pending.state == PendingAutoStashState::PopFailed {
-            msg::autostash::RETRY_POP.get()
-        } else {
-            msg::autostash::POP_NOW.get()
-        };
-        let mut out = vec![
-            Button {
-                id: "stash-pop",
-                label: pop.to_string(),
-                danger: false,
-                op: StuckOp::AutoStashPop,
-            },
-            Button {
-                id: "stash-show",
-                label: msg::autostash::SHOW_STASH.get().to_string(),
-                danger: false,
-                op: StuckOp::AutoStashShow,
-            },
-            Button {
-                id: "stash-over",
-                label: msg::autostash::START_OVER.get().to_string(),
-                danger: false,
-                op: StuckOp::AutoStashStartOver,
-            },
-            Button {
-                id: "stash-drop",
-                label: msg::autostash::DROP.get().to_string(),
-                danger: true,
-                op: StuckOp::AutoStashDrop,
-            },
-        ];
-        if conflicted {
-            out.insert(
-                0,
+        let conflicts = self.right.read(cx).conflict_count();
+        autostash_banner::buttons(pending)
+            .into_iter()
+            // Resolve opens the merge editor: only while the pop left conflicts to resolve.
+            .filter(|(b, _)| *b != AutoStashBannerButton::Resolve || conflicts > 0)
+            .map(|(b, label)| {
+                let (id, op) = match b {
+                    AutoStashBannerButton::Resolve => ("stash-resolve", StuckOp::ResolveConflicts),
+                    AutoStashBannerButton::Pop => ("stash-pop", StuckOp::AutoStashPop),
+                    AutoStashBannerButton::Finish => ("stash-finish", StuckOp::AutoStashFinish),
+                    AutoStashBannerButton::Show => ("stash-show", StuckOp::AutoStashShow),
+                    AutoStashBannerButton::StartOver => ("stash-over", StuckOp::AutoStashStartOver),
+                    AutoStashBannerButton::Drop => ("stash-drop", StuckOp::AutoStashDrop),
+                };
                 Button {
-                    id: "stash-finish",
-                    label: msg::autostash::FINISH.get().to_string(),
-                    danger: false,
-                    op: StuckOp::AutoStashFinish,
-                },
-            );
-            if self.right.read(cx).conflict_count() > 0 {
-                out.insert(
-                    0,
-                    Button {
-                        id: "stash-resolve",
-                        label: msg::merge::BANNER_RESOLVE.get().to_string(),
-                        danger: false,
-                        op: StuckOp::ResolveConflicts,
-                    },
-                );
-            }
-        }
-        out
+                    id,
+                    label: label.to_string(),
+                    danger: b.is_danger(),
+                    op,
+                }
+            })
+            .collect()
     }
 
     /// The strips above the panes: the stale lock, the pending auto-stash.
@@ -157,20 +92,23 @@ impl Workspace {
         let skin = cx.global::<Skin>().clone();
         let mut out = Vec::new();
         if let Some(lock) = self.index_lock.as_ref().filter(|l| l.stale) {
-            let text = msg::stuck_states::lock_banner(lock.age_secs);
-            let buttons = vec![Button {
-                id: "lock-remove",
-                label: msg::stuck_states::LOCK_REMOVE.get().to_string(),
-                danger: true,
-                op: StuckOp::IndexLockRemove,
-            }];
+            let text = stuck_banner::lock_text(lock);
+            let buttons = stuck_banner::lock_buttons()
+                .into_iter()
+                .map(|(b, label)| Button {
+                    id: "lock-remove",
+                    label: label.to_string(),
+                    danger: b.is_danger(),
+                    op: StuckOp::IndexLockRemove,
+                })
+                .collect();
             out.push(strip("stuck-lock", text, buttons, &skin, cx));
         }
         if let Some(pending) = self.pending_stash.as_ref() {
             let buttons = self.pending_buttons(cx);
             out.push(strip(
                 "stuck-autostash",
-                pending_text(pending),
+                autostash_banner::banner_text(pending),
                 buttons,
                 &skin,
                 cx,

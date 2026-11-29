@@ -272,7 +272,8 @@ fn push_without_a_remote_says_so(cx: &mut TestAppContext) {
     wait_for(cx, "the first load", |cx| commits(cx, &o.ws) == 3);
     press(cx, &o, Transfer::Push);
     wait_for(cx, "the refusal", |cx| {
-        notice_text(cx, &o.ws).is_some_and(|t| t == gitpoulpi_desktop::strings::PUSH_NO_REMOTE)
+        notice_text(cx, &o.ws)
+            .is_some_and(|t| t == gitpoulpi_i18n::msg::remotes::NO_REMOTE_ADD.get())
     });
 }
 

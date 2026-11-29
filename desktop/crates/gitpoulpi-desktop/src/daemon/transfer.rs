@@ -3,7 +3,9 @@
 //! One press is one submitted action, so one journal entry for Undo to take back. The link reports
 //! progress on its receivers and through the host; this file only decides *what* to submit.
 
-use gitpoulpi_core::domain::{Direction, PullOptions, PushOptions, Ref, RefKind, Remote};
+use gitpoulpi_config::PushBehavior;
+use gitpoulpi_core::domain::{Direction, PullOptions, Ref, Remote};
+use gitpoulpi_link::ref_drop::{default_remote, head_branch, push_plan, PushPlan};
 use gitpoulpi_link::Action;
 
 use super::Backend;
@@ -19,59 +21,24 @@ pub enum Transfer {
     Redo,
 }
 
-/// Where a push of the checked-out branch goes.
-///
-/// The branch's upstream when it has one (the remote is the longest known remote name that prefixes the
-/// upstream, since a remote may be named `grp/sub`); otherwise `origin`, or the only remote, with the
-/// upstream set so the next push needs no choice. Errors are status-line texts.
+/// Where a push of the checked-out branch goes: the shared plan (`gitpoulpi_link::ref_drop::push_plan`),
+/// always the direct one. The branch's upstream remote when it has one, else `origin` or the only remote
+/// (the upstream set so the next push needs no choice). Errors are status-line texts; with several
+/// remotes and no default the answer is to choose one (the Push to... command asks).
 pub fn push_action(refs: &[Ref], remotes: &[Remote]) -> Result<Action, String> {
-    let head = refs
-        .iter()
-        .find_map(|r| match (&r.kind, r.is_head) {
-            (RefKind::LocalBranch { name }, true) => Some((name.clone(), r.upstream.clone())),
-            _ => None,
-        })
-        .ok_or_else(|| strings::PUSH_DETACHED.to_string())?;
-    let (branch, upstream) = head;
-    if let Some(upstream) = upstream {
-        let remote = remotes
-            .iter()
-            .map(|r| r.name.as_str())
-            .filter(|n| {
-                upstream
-                    .strip_prefix(n)
-                    .is_some_and(|rest| rest.starts_with('/'))
-            })
-            .max_by_key(|n| n.len());
-        if let Some(remote) = remote {
-            return Ok(Action::Push {
-                remote: remote.to_string(),
-                opts: PushOptions {
-                    branch: Some(branch),
-                    ..PushOptions::default()
-                },
-            });
-        }
+    let names: Vec<String> = remotes.iter().map(|r| r.name.clone()).collect();
+    let head = head_branch(refs);
+    let default = default_remote(None, refs, &names);
+    match push_plan(
+        PushBehavior::Direct,
+        head.as_ref(),
+        default.as_deref(),
+        !remotes.is_empty(),
+    ) {
+        PushPlan::Direct(action, _) => Ok(action),
+        PushPlan::Ask => Err(strings::PUSH_CHOOSE_REMOTE.to_string()),
+        PushPlan::Refuse(why) => Err(why),
     }
-    let remote = remotes
-        .iter()
-        .find(|r| r.name == "origin")
-        .or_else(|| (remotes.len() == 1).then(|| &remotes[0]))
-        .ok_or_else(|| {
-            if remotes.is_empty() {
-                strings::PUSH_NO_REMOTE.to_string()
-            } else {
-                strings::PUSH_CHOOSE_REMOTE.to_string()
-            }
-        })?;
-    Ok(Action::Push {
-        remote: remote.name.clone(),
-        opts: PushOptions {
-            branch: Some(branch),
-            set_upstream: true,
-            ..PushOptions::default()
-        },
-    })
 }
 
 impl Backend {
@@ -127,7 +94,8 @@ impl Backend {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gitpoulpi_core::domain::{Oid, RefVisibility};
+    use gitpoulpi_core::domain::{Oid, PushOptions, RefKind, RefVisibility};
+    use gitpoulpi_i18n::msg::remotes as shared;
 
     fn branch(name: &str, head: bool, upstream: Option<&str>) -> Ref {
         Ref {
@@ -187,7 +155,7 @@ mod tests {
         let refs = [branch("topic", true, None)];
         assert_eq!(
             push_action(&refs, &[]).unwrap_err(),
-            strings::PUSH_NO_REMOTE
+            shared::NO_REMOTE_ADD.get()
         );
         assert_eq!(
             push_action(&refs, &[remote("a"), remote("b")]).unwrap_err(),
@@ -195,7 +163,7 @@ mod tests {
         );
         assert_eq!(
             push_action(&[branch("m", false, None)], &[remote("origin")]).unwrap_err(),
-            strings::PUSH_DETACHED
+            shared::DETACHED_PUSH.get()
         );
     }
 }

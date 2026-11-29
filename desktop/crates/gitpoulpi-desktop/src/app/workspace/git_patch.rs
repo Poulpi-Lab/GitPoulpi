@@ -3,14 +3,15 @@
 //! branch into another.
 //!
 //! One submitted action each, so one undo entry (a patch file written is not a repository change; an
-//! applied patch is journaled by the daemon). The link text is the terminal UI's rule restated here
-//! (`remote_link_url`); the request to share it is in the report.
+//! applied patch is journaled by the daemon). The link text is the terminal UI's rule shared with it
+//! (`gitpoulpi_link::remote_links`).
 
 use std::path::{Path, PathBuf};
 
-use gitpoulpi_core::domain::{Oid, PatchSource, Ref, RefKind, Remote};
-use gitpoulpi_hosting::{remote_web_base, well_known_kind};
+use gitpoulpi_app::patch_names::first_free_patch_name;
+use gitpoulpi_core::domain::{Oid, PatchSource, Ref, RefKind};
 use gitpoulpi_i18n::msg;
+use gitpoulpi_link::remote_links::{pick_remote, remote_link_url_for, LinkTarget};
 use gitpoulpi_link::Action;
 use gpui_kit::{ClipboardItem, Context, Window};
 
@@ -19,60 +20,6 @@ use crate::app::actions::with_workspace;
 use crate::daemon::commit_ops::short;
 use crate::dialogs::{self, Choice, Spec};
 use crate::form_dialog::{self, Field, FormSpec};
-
-/// What a link points at.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum LinkTarget {
-    /// A branch, by the name the remote spells it (`feature/x`).
-    Branch(String),
-    Commit(Oid),
-}
-
-/// The remote a link is about: the one named, else `origin`, else the first.
-pub fn pick_remote<'a>(remotes: &'a [Remote], preferred: Option<&str>) -> Option<&'a Remote> {
-    preferred
-        .and_then(|p| remotes.iter().find(|r| r.name == p))
-        .or_else(|| remotes.iter().find(|r| r.name == "origin"))
-        .or_else(|| remotes.first())
-}
-
-/// The browser URL of `target` on `remote`, or why there is none: GitHub-family hosts use
-/// `/tree/<branch>` and `/commit/<sha>`, GitLab ones `/-/tree/...`, Bitbucket `/branch/...`. A host that is
-/// neither configured as an integration nor well known is refused rather than guessed at.
-pub fn remote_link_url(
-    target: &LinkTarget,
-    remote: &Remote,
-    integrations: &[gitpoulpi_hosting::Integration],
-) -> Result<String, String> {
-    let unknown = || msg::remotes::HOST_NOT_RECOGNIZED.get().to_string();
-    let (web_base, project) = remote_web_base(&remote.fetch_url).ok_or_else(unknown)?;
-    let matched = gitpoulpi_link::pr_seed::matching_integration(remote, integrations);
-    let web_base = gitpoulpi_hosting::web_base_for(matched, web_base);
-    let family = matched
-        .map(|i| i.kind.family())
-        .or_else(|| well_known_kind(&web_base).map(|k| k.family()));
-    let spec = family
-        .map(gitpoulpi_hosting::spec_for)
-        .ok_or_else(unknown)?;
-    match target {
-        LinkTarget::Branch(name) => (spec.branch_url)(&web_base, &project, name),
-        LinkTarget::Commit(oid) => (spec.commit_url)(&web_base, &project, &oid.to_hex()),
-    }
-    .ok_or_else(unknown)
-}
-
-/// The first `<dir>/<base>.patch`, `<dir>/<base>-2.patch`, ... that does not exist: a patch left there
-/// earlier is never overwritten.
-pub fn first_free_patch_name(dir: &Path, base: &str) -> PathBuf {
-    let candidate = dir.join(format!("{base}.patch"));
-    if !candidate.exists() {
-        return candidate;
-    }
-    (2..)
-        .map(|n| dir.join(format!("{base}-{n}.patch")))
-        .find(|candidate| !candidate.exists())
-        .expect("an unbounded counter always finds a free name")
-}
 
 impl Workspace {
     /// The Create patch form: the folder and the file name (a free name is chosen when it is taken).
@@ -122,7 +69,7 @@ impl Workspace {
             .selected_message()
             .and_then(|m| m.lines().next().map(str::to_string))
             .unwrap_or_default();
-        let slug = gitpoulpi_core::workflow::slugify(&subject, 40);
+        let slug = gitpoulpi_app::patch_names::slugify(&subject);
         if slug.is_empty() {
             short(commit)
         } else {
@@ -248,7 +195,8 @@ impl Workspace {
                     return this.say(msg::remotes::NO_REMOTE.get(), cx);
                 };
                 let integrations = gitpoulpi_link::pr_seed::load_integrations();
-                match remote_link_url(&target, chosen, &integrations) {
+                let matched = gitpoulpi_link::pr_seed::matching_integration(chosen, &integrations);
+                match remote_link_url_for(&target, chosen, matched) {
                     Ok(url) => {
                         let what = match target {
                             LinkTarget::Branch(_) => msg::remotes::LINK_BRANCH.get(),

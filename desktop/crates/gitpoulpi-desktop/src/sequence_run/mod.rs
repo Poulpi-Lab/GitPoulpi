@@ -94,6 +94,19 @@ pub fn request_cancel() {
     with(|s| s.cancel = true);
 }
 
+/// The origin mark of the step that executes now (set while the step's command runs): a command that
+/// submits under its own ticket (the composer's commit) gives it to that ticket, so the journal entries
+/// it makes carry the run's mark like every other step's.
+static ORIGIN: Mutex<Option<gitpoulpi_core::domain::SequenceOrigin>> = Mutex::new(None);
+
+pub fn current_origin() -> Option<gitpoulpi_core::domain::SequenceOrigin> {
+    ORIGIN.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+fn set_current_origin(origin: Option<gitpoulpi_core::domain::SequenceOrigin>) {
+    *ORIGIN.lock().unwrap_or_else(|e| e.into_inner()) = origin;
+}
+
 /// The Continue request. While the run waits for its tab to be on screen, Continue goes there (the
 /// keyboard twin of the strip's "Go there").
 pub fn request_continue() {
@@ -403,7 +416,9 @@ fn carry_out(
             command,
             options,
         } => {
+            set_current_origin(Some(run.origin()));
             let result = steps::execute(run, step, ticket, command, &options, window, cx);
+            set_current_origin(None);
             queue.push_front(RunEvent::Executed(result));
         }
     }

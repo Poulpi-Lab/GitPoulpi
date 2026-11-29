@@ -252,9 +252,18 @@ impl RightPanel {
                 CommitPlan::Commit { message, status } => (message, status),
             };
         let action = staging::commit_action(message, self.amend, self.skip_hooks, &self.settings);
-        self.commit_ticket = Some(self.backend.submit_tracked(action));
-        // A sequence run armed its commit step: the outcome is reported under its ticket too.
+        // A sequence run armed its commit step: the outcome is reported under its ticket too, and the
+        // commit carries the run's mark so the journal groups it with the run's other steps.
         self.run_ticket = gitpoulpi_link::take_armed_for_dialog();
+        let ticket = gitpoulpi_link::issue();
+        if self.run_ticket.is_some() {
+            if let Some(origin) = crate::sequence_run::current_origin() {
+                gitpoulpi_link::set_origin(ticket, origin);
+            }
+        }
+        self.backend
+            .with_link(|link| link.submit_as(Some(ticket), action));
+        self.commit_ticket = Some(ticket);
         self.say(sent, cx);
         cx.notify();
     }

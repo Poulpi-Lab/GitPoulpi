@@ -734,16 +734,25 @@ fn a_walk_is_a_job_of_the_jobs_list_that_ends_with_the_walk(cx: &mut TestAppCont
     open_tab(cx, &w);
     select_workspace(cx, &w, "Jobsy");
     press(cx, w.window, "shift-f");
-    // Listed at once, running, worded like the page's own progress line.
-    let first = m::fetching_progress("Jobsy", 0, 2);
-    let listed = local_jobs_like(&first);
+    // Listed at once, worded like the page's own progress line. On a fast machine the walk may
+    // already be on its second repository (or done) when the list is read.
+    let listed: Vec<_> = gitpoulpi_desktop::daemon::local_jobs::all()
+        .into_iter()
+        .filter(|j| {
+            j.label.starts_with(&m::fetching_progress("Jobsy", 0, 2))
+                || j.label.starts_with(&m::fetching_progress("Jobsy", 1, 2))
+        })
+        .collect();
     assert_eq!(
         listed.len(),
         1,
         "{:?}",
         gitpoulpi_desktop::daemon::local_jobs::all()
     );
-    assert_eq!(listed[0].state, JobState::Running);
+    assert!(matches!(
+        listed[0].state,
+        JobState::Running | JobState::Done
+    ));
     assert!(gitpoulpi_desktop::daemon::local_jobs::is_local(
         listed[0].id
     ));

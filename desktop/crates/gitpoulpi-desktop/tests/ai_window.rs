@@ -2,8 +2,9 @@
 //! and an explanation are drafted off the UI thread and applied by the window that asked, "What is sent"
 //! shows the real prompt and Cancel sends nothing, the limit question, Escape / cancel leaves nothing, the
 //! composer creates ONE undo entry, a conflict suggestion lands in the merge Output, and the stash form
-//! takes a drafted name. A fake agent program stands in for the model (the real subprocess path);
-//! the config is a temporary directory's. Nothing here opens a socket.
+//! takes a drafted name. A fake client (the `ai::set_test_client` seam) stands in for the model, a fake agent
+//! program where the real subprocess path or "What is sent" is the point; the config is a temporary
+//! directory's. Nothing here opens a socket.
 #![cfg(feature = "ai")]
 
 mod commit_ops_common;
@@ -26,16 +27,46 @@ fn serial() -> MutexGuard<'static, ()> {
     SERIAL.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// A fake local agent program (a script): answers every request with `answer` (or never, with `hang`) and
-/// keeps each prompt it was given on stdin (`prompt.1`, `prompt.2`, ...). The profile that runs it is added to
-/// `config.toml` by [`use_client`], so a request takes the real subprocess path and opens no socket.
+/// What stands in for the model. Most tests use the client seam (`ai::set_test_client`): the request runs
+/// over a fake `AiClient` with no process and no socket (the seam skips the privacy pipeline, so it cannot
+/// show "What is sent"). The tests of that question, and the cancel of a hanging agent, use a fake local
+/// agent program (a script) instead: the real subprocess path, with the prompts it was given on stdin kept
+/// (`prompt.1`, `prompt.2`, ...). [`use_client`] adds the profile that runs it to `config.toml`.
 struct Fake {
+    answer: String,
+    /// `(system, user)` of each request the client was asked.
+    seen: Mutex<Vec<(String, String)>>,
+    agent: Option<Agent>,
+}
+
+struct Agent {
     dir: tempfile::TempDir,
     script: std::path::PathBuf,
 }
 
+#[async_trait::async_trait]
+impl gitpoulpi_ai::AiClient for Fake {
+    async fn complete(&self, system: &str, user: &str) -> gitpoulpi_ai::Result<String> {
+        self.seen
+            .lock()
+            .unwrap()
+            .push((system.to_string(), user.to_string()));
+        Ok(self.answer.clone())
+    }
+}
+
 impl Fake {
-    fn make(answer: &str, hang: bool) -> Arc<Self> {
+    /// Answers every request with `answer` over the client seam.
+    fn new(answer: &str) -> Arc<Self> {
+        Arc::new(Self {
+            answer: answer.to_string(),
+            seen: Mutex::default(),
+            agent: None,
+        })
+    }
+
+    /// The same answer from a fake agent program (or never, with `hang`).
+    fn make_agent(answer: &str, hang: bool) -> Arc<Self> {
         let dir = tempfile::tempdir().unwrap();
         let script = dir.path().join("agent.sh");
         let mut body = String::from(
@@ -53,23 +84,30 @@ impl Fake {
         std::fs::write(&script, body).unwrap();
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
-        Arc::new(Self { dir, script })
+        Arc::new(Self {
+            answer: String::new(),
+            seen: Mutex::default(),
+            agent: Some(Agent { dir, script }),
+        })
     }
 
-    fn new(answer: &str) -> Arc<Self> {
-        Self::make(answer, false)
+    fn agent(answer: &str) -> Arc<Self> {
+        Self::make_agent(answer, false)
     }
 
     fn hanging() -> Arc<Self> {
-        Self::make("", true)
+        Self::make_agent("", true)
     }
 
-    /// The prompts it was run with, oldest first: (nothing, everything sent). The agent gets the system
-    /// text and the request as one input.
+    /// The requests it was asked, oldest first: (system text, request). A fake agent gets both as one input,
+    /// so its system part is empty.
     fn calls(&self) -> Vec<(String, String)> {
+        let Some(agent) = &self.agent else {
+            return self.seen.lock().unwrap().clone();
+        };
         let mut n = 1;
         let mut out = Vec::new();
-        while let Ok(text) = std::fs::read_to_string(self.dir.path().join(format!("prompt.{n}"))) {
+        while let Ok(text) = std::fs::read_to_string(agent.dir.path().join(format!("prompt.{n}"))) {
             out.push((String::new(), text));
             n += 1;
         }
@@ -79,6 +117,7 @@ impl Fake {
 
 /// Writes `config.toml` of the isolated config directory.
 fn config(toml: &str) {
+    ai::set_test_client(None);
     isolate_process_env();
     let dir = std::env::var("GITPOULPI_CONFIG_DIR").unwrap();
     std::fs::write(std::path::Path::new(&dir).join("config.toml"), toml).unwrap();
@@ -93,16 +132,23 @@ fn config_on(no_preview: &[&str]) {
     config(&text);
 }
 
-/// Adds the fake agent as the AI profile to the config the test wrote.
+/// Adds the fake as the AI profile to the config the test wrote: its agent program, or (client seam) a
+/// profile that is never started because the client answers instead.
 fn use_client(fake: &Arc<Fake>) {
     let dir = std::env::var("GITPOULPI_CONFIG_DIR").unwrap();
     let path = std::path::Path::new(&dir).join("config.toml");
     let mut text = std::fs::read_to_string(&path).unwrap_or_default();
+    let command = match &fake.agent {
+        Some(agent) => agent.script.display().to_string(),
+        None => "/bin/true".to_string(),
+    };
     text.push_str(&format!(
-        "\n[[ai.profiles]]\nid = \"fake\"\nname = \"Fake agent\"\nkind = \"local_agent\"\ncommand = '{}'\nargs = []\n",
-        fake.script.display()
+        "\n[[ai.profiles]]\nid = \"fake\"\nname = \"Fake agent\"\nkind = \"local_agent\"\ncommand = '{command}'\nargs = []\n",
     ));
     std::fs::write(path, text).unwrap();
+    let client: Option<Arc<dyn gitpoulpi_ai::AiClient>> =
+        fake.agent.is_none().then(|| fake.clone() as _);
+    ai::set_test_client(client);
 }
 
 /// a.txt and b.txt edited, n.txt new and untracked.
@@ -199,7 +245,7 @@ fn a_commit_message_is_drafted_off_the_ui_thread_and_the_window_takes_it(cx: &mu
 fn what_is_sent_shows_the_real_prompt_and_cancel_sends_nothing(cx: &mut TestAppContext) {
     let _g = serial();
     config_on(&[]);
-    let fake = Fake::new("fix: shown first");
+    let fake = Fake::agent("fix: shown first");
     use_client(&fake);
     let repo = dirty();
     let (window, ws) = open_log(cx, &repo, 3);

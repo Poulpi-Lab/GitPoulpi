@@ -47,6 +47,7 @@ pub mod reword;
 pub mod rewrite_analysis;
 pub mod rewrite_rules;
 pub mod rewrite_scope;
+pub mod sections_scope;
 pub mod sequence_diff;
 pub mod sequences;
 pub mod settings;

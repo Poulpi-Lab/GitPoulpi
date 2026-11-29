@@ -140,10 +140,17 @@ mod tests {
             token: None,
             shown: false,
         };
-        let mut mcp = McpConfig::default();
-        mcp.tls = McpTls::Off;
-        assert_eq!(sec.fingerprint_text(&mcp), t::FINGERPRINT_OFF.get());
-        mcp.tls = McpTls::SelfSigned;
-        assert_eq!(sec.fingerprint_text(&mcp), t::FINGERPRINT_PENDING.get());
+        let with = |tls| McpConfig {
+            tls,
+            ..McpConfig::default()
+        };
+        assert_eq!(
+            sec.fingerprint_text(&with(McpTls::Off)),
+            t::FINGERPRINT_OFF.get()
+        );
+        assert_eq!(
+            sec.fingerprint_text(&with(McpTls::SelfSigned)),
+            t::FINGERPRINT_PENDING.get()
+        );
     }
 }

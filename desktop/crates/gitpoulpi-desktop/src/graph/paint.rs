@@ -41,6 +41,28 @@ fn node_r() -> f32 {
     let ceil_w = CW * 0.44;
     from_h.min(ceil_w).max(hw() * 2.4)
 }
+/// Node radius when the node holds an author avatar (a lane is two cells, 18 px, wide).
+pub const AVATAR_NODE_R: f32 = 8.5;
+
+/// Commits carry an author; the work-in-progress and stash markers do not.
+pub(super) fn avatarable(kind: NodeKind) -> bool {
+    matches!(kind, NodeKind::Commit | NodeKind::Ref | NodeKind::Merge)
+}
+
+/// Where the avatar of a row sits inside its graph cell: the centre of the node and the diameter of
+/// the picture, which fills the ring's inside. `None` when the row's node is not a commit.
+pub(super) fn avatar_circle(row: &GraphRow) -> Option<(f32, f32, f32)> {
+    let ix = row.lane * 2;
+    let cell = row.cells.get(ix)?;
+    let TreePart::Node { kind, .. } = cell.part else {
+        return None;
+    };
+    avatarable(kind).then(|| {
+        let diameter = 2.0 * (AVATAR_NODE_R - 2.0 * ring_hw() + 0.5);
+        (ix as f32 * CW + CW / 2.0, CH / 2.0, diameter)
+    })
+}
+
 fn ring_hw() -> f32 {
     (hw() * 0.80).max(0.6)
 }
@@ -52,6 +74,8 @@ struct Ctx<'a> {
     oy: f32,
     /// absolute y of this row's top, in cell pixels, for a dash phase continuous across rows
     phase_y: f32,
+    /// Commit nodes are drawn large enough to hold an author avatar.
+    big: bool,
     window: &'a mut Window,
 }
 
@@ -252,7 +276,11 @@ fn paint_cell(ctx: &mut Ctx, cell: &TreeCell, x0: f32, color: Hsla) {
             ctx.elbow(col, (cx, cy), ((x0, y0), (cw, ch)), (sx, sy));
         }
         TreePart::Node { kind, sides } => {
-            let r = node_r();
+            let r = if ctx.big && avatarable(kind) {
+                AVATAR_NODE_R
+            } else {
+                node_r()
+            };
             let rhw = ring_hw();
             let stop = r - rhw * 0.5;
             if sides.up {
@@ -269,6 +297,9 @@ fn paint_cell(ctx: &mut Ctx, cell: &TreeCell, x0: f32, color: Hsla) {
             }
             match kind {
                 NodeKind::Commit => ctx.ring(color, (cx, cy), r - rhw, rhw),
+                NodeKind::Ref if avatarable(kind) && ctx.big => {
+                    ctx.ring(color, (cx, cy), r - rhw, rhw)
+                }
                 NodeKind::Ref => ctx.disc(color, (cx, cy), r),
                 NodeKind::Merge => {
                     ctx.ring(color, (cx, cy), r - rhw, rhw);
@@ -312,19 +343,25 @@ pub(super) fn paint_row(
     row: &GraphRow,
     row_index: usize,
     connector: bool,
+    big: bool,
     pal: &Palette,
 ) {
     let mut ctx = Ctx {
         ox: bounds.origin.x.as_f32(),
         oy: bounds.origin.y.as_f32(),
         phase_y: row_index as f32 * CH,
+        big,
         window,
     };
     if connector {
         let node = row.lane * 2;
         if let Some(cell) = row.cells.get(node) {
             let cx = node as f32 * CW + CW / 2.0;
-            let end = cx - node_r() + ring_hw();
+            let r = match cell.part {
+                TreePart::Node { kind, .. } if big && avatarable(kind) => AVATAR_NODE_R,
+                _ => node_r(),
+            };
+            let end = cx - r + ring_hw();
             let cy = (CH / 2.0).floor() + 0.5;
             if end > 0.0 {
                 let color = pal.color(cell.color);

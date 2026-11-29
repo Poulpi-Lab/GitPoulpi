@@ -102,6 +102,8 @@ pub enum Op {
     LogView(super::log_ops::LogOp),
     /// The AI commands (`ai_ops.rs`).
     Ai(super::ai_ops::AiOp),
+    /// The commit column (`commit_column_ops.rs`).
+    CommitColumn(gitpoulpi_app::palette::vocab::commit_column::ColumnCmd),
 }
 
 /// What the working-changes pane does (its lists and the commit form).
@@ -228,6 +230,7 @@ pub fn op_for_action(action: Action) -> Option<Op> {
                 .or_else(|| super::diff_ops::for_action(action).map(Op::DiffToggle))
                 .or_else(|| super::log_ops::for_action(action).map(Op::LogView))
                 .or_else(|| super::ai_ops::for_action(action).map(Op::Ai))
+                .or_else(|| super::commit_column_ops::for_action(action).map(Op::CommitColumn))
         }
     })
 }
@@ -311,6 +314,7 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
                 .or_else(|| super::diff_ops::for_palette(command).map(Op::DiffToggle))
                 .or_else(|| super::log_ops::for_palette(command).map(Op::LogView))
                 .or_else(|| super::ai_ops::for_palette(command).map(Op::Ai))
+                .or_else(|| super::commit_column_ops::for_palette(command).map(Op::CommitColumn))
         }
     })
 }

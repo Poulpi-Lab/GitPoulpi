@@ -59,6 +59,44 @@ impl Workspace {
         self.pane_width_text(pane, cx)
     }
 
+    /// `Navigation: Reset Layout`: the side panes' widths, the Refs sections' and the commit message's
+    /// heights, the Log's and the commit column's column widths and the merge view's panes back to their
+    /// defaults. Which panes are shown stays.
+    pub fn reset_layout(&mut self, window: &mut Window, cx: &mut Context<Self>) -> String {
+        let defaults = gitpoulpi_config::DesktopUiConfig::default();
+        let (left, right) = (
+            defaults.left_pane_width as f32,
+            defaults.right_pane_width as f32,
+        );
+        let sizes = self.panes.read(cx).sizes().len();
+        if sizes >= 2 {
+            let last = sizes - 1;
+            if self.show_left {
+                self.panes
+                    .update(cx, |p, cx| p.resize_panel(0, px(left), window, cx));
+            }
+            if self.show_right {
+                self.panes
+                    .update(cx, |p, cx| p.resize_panel(last, px(right), window, cx));
+            }
+        }
+        crate::prefs::PrefsStore::set_panes(cx, self.show_left, self.show_right, left, right);
+        self.refs.update(cx, |r, cx| {
+            r.reset_section_sizes(cx);
+        });
+        self.right.update(cx, |r, cx| {
+            r.reset_message(cx);
+        });
+        self.log.update(cx, |l, cx| l.reset_widths(cx));
+        self.column.update(cx, |c, cx| {
+            c.reset_widths(cx);
+            c.reset_width(cx);
+        });
+        gitpoulpi_link::session_store::save_merge_layout(self.backend.session(), None, 0);
+        cx.notify();
+        msg::input::LAYOUT_RESET.get().to_string()
+    }
+
     /// `Refs pane: 23% of the width`, from the sizes the panes report.
     fn pane_width_text(&self, pane: SidePane, cx: &Context<Self>) -> String {
         let sizes: Vec<f32> = self

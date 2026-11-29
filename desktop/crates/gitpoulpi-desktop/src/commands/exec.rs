@@ -198,6 +198,7 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
         Op::DiffToggle(op) => super::diff_ops::run(op, window, cx),
         Op::LogView(op) => super::log_ops::run(op, window, cx),
         Op::Ai(op) => super::ai_ops::run(op, window, cx),
+        Op::CommitColumn(cmd) => super::commit_column_ops::run(cmd, window, cx),
         Op::DiffPart(op) => with_workspace(window, cx, move |ws, _, cx| {
             if !ws.diff_is_open() {
                 let why = gitpoulpi_i18n::msg::palette::WHY_THE_DIFF_VIEW_ISN_T_OPEN.get();

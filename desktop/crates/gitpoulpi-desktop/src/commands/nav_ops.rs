@@ -30,6 +30,8 @@ pub enum NavOp {
     ResetMessage,
     /// A notch of a side pane's width, `true` for wider.
     Pane(SidePane, bool),
+    /// Every size the user dragged or keyed back to its default.
+    ResetLayout,
 }
 
 /// The op of a key action, if the desktop implements it as a navigation op.
@@ -63,6 +65,7 @@ pub fn for_palette(command: PaletteCommand) -> Option<NavOp> {
         C::GrowCommitMessage => NavOp::Message(1),
         C::ShrinkCommitMessage => NavOp::Message(-1),
         C::ResetCommitMessageSize => NavOp::ResetMessage,
+        C::ResetLayout => NavOp::ResetLayout,
         C::ResizePane(PaneResize::RefsWider) => NavOp::Pane(SidePane::Refs, true),
         C::ResizePane(PaneResize::RefsNarrower) => NavOp::Pane(SidePane::Refs, false),
         C::ResizePane(PaneResize::StatusWider) => NavOp::Pane(SidePane::Status, true),
@@ -108,6 +111,10 @@ pub fn run(op: NavOp, window: &mut Window, cx: &mut App) {
         }),
         NavOp::ResetMessage => with_workspace(window, cx, |ws, _, cx| {
             let text = ws.right.update(cx, |r, cx| r.reset_message(cx));
+            ws.say(text, cx);
+        }),
+        NavOp::ResetLayout => with_workspace(window, cx, |ws, window, cx| {
+            let text = ws.reset_layout(window, cx);
             ws.say(text, cx);
         }),
         NavOp::Pane(pane, wider) => with_workspace(window, cx, move |ws, window, cx| {

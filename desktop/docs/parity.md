@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**973 rows: 700 done, 8 terminal only, 265 to do.**
+**973 rows: 730 done, 8 terminal only, 235 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 313 | 0 | 62 |
-| palette command | 585 | 386 | 0 | 199 |
+| action | 375 | 324 | 0 | 51 |
+| palette command | 585 | 405 | 0 | 180 |
 | family | 13 | 1 | 8 | 4 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -43,7 +43,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `global.undo` | global | Undo the Last Operation | Ctrl+Z | done |
 | `global.redo` | global | Redo the Undone Operation | Ctrl+Y / Ctrl+Shift+Z | done |
 | `global.undo_history` | global | Open the Undo History | Alt+Z | done |
-| `global.commit_column` | global | Show or Hide the Commit Column | Alt+C | to do |
+| `global.commit_column` | global | Show or Hide the Commit Column | Alt+C | done |
 | `global.undo_offer` | global | Restore the Branch to Where the Blocked Action Left It | Alt+Shift+Z | done |
 | `global.context_menu` | global | Context Menu | . / Menu / Shift+F10 | done |
 | `git_prefix.compose_commit` | git_prefix | Compose Commit Message | c / Ctrl+G c | done |
@@ -228,16 +228,16 @@ A palette command that is the only twin of a key action shares that action's row
 | `history.widen_list` | history | Widen the List | Alt+Right | done |
 | `history.narrow_list` | history | Narrow the List | Alt+Left | done |
 | `history.reset_split` | history | Reset the List Width | Alt+0 | done |
-| `commit_column.scroll_left` | commit_column | Scroll the Column Left | Shift+Left | to do |
-| `commit_column.scroll_right` | commit_column | Scroll the Column Right | Shift+Right | to do |
-| `commit_column.next_part` | commit_column | Size the Next Part | Tab | to do |
-| `commit_column.move_left` | commit_column | Move the Part Left | < | to do |
-| `commit_column.move_right` | commit_column | Move the Part Right | > | to do |
-| `commit_column.wider_part` | commit_column | Widen the Part | ] | to do |
-| `commit_column.narrower_part` | commit_column | Narrow the Part | [ | to do |
-| `commit_column.reset_widths` | commit_column | Reset the Part Widths | 0 | to do |
-| `commit_column.fit` | commit_column | Fit the Part to Its Content | = | to do |
-| `commit_column.fit_all` | commit_column | Fit All Parts to Content | + | to do |
+| `commit_column.scroll_left` | commit_column | Scroll the Column Left | Shift+Left | done |
+| `commit_column.scroll_right` | commit_column | Scroll the Column Right | Shift+Right | done |
+| `commit_column.next_part` | commit_column | Size the Next Part | Tab | done |
+| `commit_column.move_left` | commit_column | Move the Part Left | < | done |
+| `commit_column.move_right` | commit_column | Move the Part Right | > | done |
+| `commit_column.wider_part` | commit_column | Widen the Part | ] | done |
+| `commit_column.narrower_part` | commit_column | Narrow the Part | [ | done |
+| `commit_column.reset_widths` | commit_column | Reset the Part Widths | 0 | done |
+| `commit_column.fit` | commit_column | Fit the Part to Its Content | = | done |
+| `commit_column.fit_all` | commit_column | Fit All Parts to Content | + | done |
 | `file_insight.blame_card` | file_insight | Blame: Show or Hide the Detail Card | i | done |
 | `file_insight.blame_next` | file_insight | Blame: Next Hunk | n | done |
 | `file_insight.blame_prev` | file_insight | Blame: Previous Hunk | p | done |
@@ -420,7 +420,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.cycle_focus_back` | palette | Navigation: Cycle Focus to Previous Pane | Shift+Tab | to do |
 | `palette.clear_author_filter` | palette | Log: Clear Author Filter |  | done |
 | `palette.reset_refs_section_sizes` | palette | Navigation: Reset Refs Section Sizes |  | done |
-| `palette.reset_layout` | palette | Navigation: Reset Layout |  | to do |
+| `palette.reset_layout` | palette | Navigation: Reset Layout |  | done |
 | `palette.reset_commit_message_size` | palette | Commit Details: Reset Message Size |  | done |
 | `palette.scroll_commit_message_down` | palette | Commit Details: Scroll Message Down |  | to do |
 | `palette.scroll_commit_message_up` | palette | Commit Details: Scroll Message Up |  | to do |
@@ -875,24 +875,24 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.diff_choose_encoding` | palette | Diff: Choose Encoding... | C | done |
 | `palette.toggle_minimap` | palette | View: Toggle Minimap | M | done |
 | `palette.toggle_diff_intraline` | palette | Diff: Toggle Changed Words Highlight |  | to do |
-| `palette.commit_column_set_off` | palette | View: Commit Column: Hide |  | to do |
-| `palette.commit_column_set_file` | palette | View: Commit Column: File History |  | to do |
-| `palette.commit_column_set_graph` | palette | View: Commit Column: All Commits |  | to do |
-| `palette.commit_column_focus` | palette | View: Focus the Commit Column |  | to do |
-| `palette.commit_column_widen` | palette | View: Widen the Commit Column |  | to do |
-| `palette.commit_column_narrow` | palette | View: Narrow the Commit Column |  | to do |
-| `palette.commit_column_menu` | palette | View: Commit Column: Menu of the Selected Row |  | to do |
-| `palette.commit_column_columns_menu` | palette | View: Commit Column: Choose the Columns |  | to do |
-| `palette.commit_column_toggle_shown_refs` | palette | View: Commit Column: Toggle Ref |  | to do |
-| `palette.commit_column_toggle_shown_graph` | palette | View: Commit Column: Toggle Graph |  | to do |
-| `palette.commit_column_toggle_shown_author` | palette | View: Commit Column: Toggle Author |  | to do |
-| `palette.commit_column_toggle_shown_date` | palette | View: Commit Column: Toggle Date |  | to do |
-| `palette.commit_column_toggle_shown_changes` | palette | View: Commit Column: Toggle Changes |  | to do |
-| `palette.commit_column_toggle_shown_sha` | palette | View: Commit Column: Toggle SHA |  | to do |
-| `palette.commit_column_show_show_in_log` | palette | View: Commit Column: Show the Selected Row in the Log |  | to do |
-| `palette.commit_column_show_diff` | palette | View: Commit Column: Show the Changes of the File at the Selected Row |  | to do |
-| `palette.commit_column_show_file` | palette | View: Commit Column: Show the File as It Was at the Selected Row |  | to do |
-| `palette.commit_column_show_blame` | palette | View: Commit Column: Blame the File at the Selected Row |  | to do |
+| `palette.commit_column_set_off` | palette | View: Commit Column: Hide |  | done |
+| `palette.commit_column_set_file` | palette | View: Commit Column: File History |  | done |
+| `palette.commit_column_set_graph` | palette | View: Commit Column: All Commits |  | done |
+| `palette.commit_column_focus` | palette | View: Focus the Commit Column |  | done |
+| `palette.commit_column_widen` | palette | View: Widen the Commit Column |  | done |
+| `palette.commit_column_narrow` | palette | View: Narrow the Commit Column |  | done |
+| `palette.commit_column_menu` | palette | View: Commit Column: Menu of the Selected Row |  | done |
+| `palette.commit_column_columns_menu` | palette | View: Commit Column: Choose the Columns |  | done |
+| `palette.commit_column_toggle_shown_refs` | palette | View: Commit Column: Toggle Ref |  | done |
+| `palette.commit_column_toggle_shown_graph` | palette | View: Commit Column: Toggle Graph |  | done |
+| `palette.commit_column_toggle_shown_author` | palette | View: Commit Column: Toggle Author |  | done |
+| `palette.commit_column_toggle_shown_date` | palette | View: Commit Column: Toggle Date |  | done |
+| `palette.commit_column_toggle_shown_changes` | palette | View: Commit Column: Toggle Changes |  | done |
+| `palette.commit_column_toggle_shown_sha` | palette | View: Commit Column: Toggle SHA |  | done |
+| `palette.commit_column_show_show_in_log` | palette | View: Commit Column: Show the Selected Row in the Log |  | done |
+| `palette.commit_column_show_diff` | palette | View: Commit Column: Show the Changes of the File at the Selected Row |  | done |
+| `palette.commit_column_show_file` | palette | View: Commit Column: Show the File as It Was at the Selected Row |  | done |
+| `palette.commit_column_show_blame` | palette | View: Commit Column: Blame the File at the Selected Row |  | done |
 | `palette.editor_toggle_follow_selection` | palette | Editor: Toggle Follow Selection |  | done |
 | `palette.image_edit_in` | palette | Image: Edit In... | O | done |
 | `palette.image_edit_default` | palette | Image: Edit in Default Editor | o | done |

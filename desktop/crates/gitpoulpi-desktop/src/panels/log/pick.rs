@@ -31,7 +31,20 @@ impl LogPanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.focus.focus(window, cx);
+        self.click_row_in(ix, mods, None, window, cx)
+    }
+
+    /// A click on a row of the Log's list (`focus` `None`) or of the commit column's (its focus handle:
+    /// the keyboard stays there).
+    pub fn click_row_in(
+        &mut self,
+        ix: usize,
+        mods: Modifiers,
+        focus: Option<gpui_kit::FocusHandle>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        focus.as_ref().unwrap_or(&self.focus).focus(window, cx);
         let toggle = mods.control || (cfg!(target_os = "macos") && mods.platform);
         if toggle || mods.shift {
             let Some(key) = self.data.mark_at(ix) else {

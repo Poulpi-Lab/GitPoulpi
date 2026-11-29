@@ -294,6 +294,15 @@ pub fn column_width_px(column: &str, px: f32) -> String {
     format!("{column} width: {} px", px.round() as u32)
 }
 
+/// Status line after the commit column was resized: its width in logical pixels.
+pub fn commit_column_width(px: f32) -> String {
+    format!(
+        "{}: {} px wide",
+        gitpoulpi_i18n::msg::commit_column::TITLE.get(),
+        px.round() as i64
+    )
+}
+
 /// A column fitted to what it holds.
 pub fn column_fitted(column: &str, px: f32) -> String {
     format!("{column} fitted to its content: {} px", px.round() as u32)

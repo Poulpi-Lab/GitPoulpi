@@ -3,6 +3,7 @@
 
 pub mod activity;
 pub mod board;
+pub mod commit_column;
 pub mod diff;
 pub mod editor;
 pub mod file_views;

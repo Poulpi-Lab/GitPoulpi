@@ -49,6 +49,13 @@ impl DiffPane {
         self.source
     }
 
+    /// The commit the open diff is of one commit's changes against its parent (`None` for the working
+    /// changes and for a comparison).
+    pub fn single_commit(&self) -> Option<gitpoulpi_core::domain::Oid> {
+        self.commit
+            .filter(|_| self.compare.is_none() && self.source == super::DiffSource::Commit)
+    }
+
     /// The row the keyboard is on.
     pub fn cursor_row(&self) -> usize {
         self.cursor

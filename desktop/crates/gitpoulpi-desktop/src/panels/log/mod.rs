@@ -20,7 +20,7 @@ pub mod menu;
 pub mod menu_items;
 mod mermaid;
 mod ops;
-mod order;
+pub mod order;
 mod pick;
 mod pills;
 mod ref_menu;
@@ -358,11 +358,6 @@ impl Focusable for LogPanel {
 impl Render for LogPanel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
-        let palette = Palette {
-            lanes: skin.lanes.clone(),
-            wip: skin.wip,
-            stash: skin.stash,
-        };
         let total = self.data.entry_count();
         let layout = self.columns.layout();
 
@@ -391,26 +386,16 @@ impl Render for LogPanel {
             });
         }
 
-        let rows = rows::RowsContext {
-            me: cx.entity().downgrade(),
-            data: self.data.clone(),
-            selected: self.selected,
+        let rows = self.rows_context(
+            cx.entity().downgrade(),
             layout,
-            order: self.columns.order.shown(),
-            content: self
-                .columns
+            self.columns.order.shown(),
+            self.columns
                 .content_width()
                 .map(|w| (w, self.columns.hscroll)),
-            palette,
-            pill_cursor: self.pill_cursor(),
-            marked: self.marked_rows.clone(),
-            matches: self.search.match_set(),
-            query_active: self.search.active() || self.author_filter_on(),
-            more: !self.lazy.is_exhausted() && !self.lazy.is_at_ceiling(),
-            total,
-            dates: crate::prefs::PrefsStore::get(cx).dates().clone(),
-            tint: tint_share(crate::prefs::PrefsStore::get(cx).ui()),
-        };
+            None,
+            cx,
+        );
         let list = uniform_list("log-rows", total, move |range, _window, cx| {
             rows.render(range, cx)
         })
@@ -463,6 +448,61 @@ impl Render for LogPanel {
                     .child(Scrollbar::vertical(&self.scroll)),
             )
             .children(self.menu.clone())
+    }
+}
+
+impl LogPanel {
+    /// What the rows of a list of this Log need, for the Log's own list (`None`) and for the
+    /// commit column's (its focus handle: the same rows with that column's own widths and parts, and a menu that
+    /// adds the column's rows).
+    fn rows_context(
+        &self,
+        me: gpui_kit::WeakEntity<LogPanel>,
+        layout: crate::prefs::ColumnLayout,
+        order: Vec<order::LogColumn>,
+        content: Option<(f32, f32)>,
+        in_column: Option<FocusHandle>,
+        cx: &App,
+    ) -> rows::RowsContext {
+        let skin = cx.global::<Skin>();
+        rows::RowsContext {
+            me,
+            data: self.data.clone(),
+            selected: self.selected,
+            layout,
+            order,
+            content,
+            palette: Palette {
+                lanes: skin.lanes.clone(),
+                wip: skin.wip,
+                stash: skin.stash,
+            },
+            pill_cursor: self.pill_cursor(),
+            marked: self.marked_rows.clone(),
+            matches: self.search.match_set(),
+            query_active: self.search.active() || self.author_filter_on(),
+            more: !self.lazy.is_exhausted() && !self.lazy.is_at_ceiling(),
+            total: self.data.entry_count(),
+            dates: crate::prefs::PrefsStore::get(cx).dates().clone(),
+            tint: tint_share(crate::prefs::PrefsStore::get(cx).ui()),
+            in_column,
+        }
+    }
+
+    /// The rows of the commit column's list: this Log's own rows (same commits, order, lanes and
+    /// selection; a click picks the Log's selection) laid out with the column's widths and parts.
+    pub(crate) fn column_rows(
+        &self,
+        me: gpui_kit::WeakEntity<LogPanel>,
+        layout: crate::prefs::ColumnLayout,
+        order: Vec<order::LogColumn>,
+        content: Option<(f32, f32)>,
+        focus: FocusHandle,
+        cx: &App,
+    ) -> impl Fn(std::ops::Range<usize>, &mut Window, &mut App) -> Vec<gpui_kit::AnyElement> + 'static
+    {
+        let rows = self.rows_context(me, layout, order, content, Some(focus), cx);
+        move |range, _window, cx| rows.render(range, cx)
     }
 }
 

@@ -42,6 +42,8 @@ pub enum Action {
     Ai(super::ai::AiRowButton),
     /// A button of the Sequences page ([`super::sequences`]).
     Sequence(super::sequences::SeqButton),
+    /// A button of the Workflow page ([`super::workflow`]).
+    Workflow(super::workflow::WfButton),
     /// A page-level button of the Open in or Images editor list
     /// ([`super::lists::editors`]).
     Editor(
@@ -225,6 +227,8 @@ pub enum Target {
     Ai(super::ai::AiRowTarget),
     /// A row of the Sequences page ([`super::sequences`]).
     Sequence(super::sequences::SeqTarget),
+    /// A row of the Workflow page ([`super::workflow`]).
+    Workflow(super::workflow::WfTarget),
     /// A button press, no value.
     Action(Action),
     /// Decoration: nothing to commit.

@@ -122,6 +122,7 @@ impl From<shared::Row> for Field {
             Action::Editor(EditorsPage::OpenIn, button) => PrefAction::OpenIn(button),
             Action::Editor(EditorsPage::Images, button) => PrefAction::ImageEditor(button),
             Action::Sequence(button) => PrefAction::Sequence(button),
+            Action::Workflow(button) => PrefAction::Workflow(button),
             Action::Ai(button) => PrefAction::Ai(super::ai_page::button_of(button)),
             Action::Host(name) => {
                 unreachable!("the terminal UI builds the `{name}` row itself")
@@ -135,6 +136,7 @@ impl From<shared::Row> for Field {
             shared::Target::Editor(EditorsPage::OpenIn, field) => Target::OpenIn(field),
             shared::Target::Editor(EditorsPage::Images, field) => Target::ImageEditor(field),
             shared::Target::Sequence(target) => Target::Sequence(target),
+            shared::Target::Workflow(target) => Target::Workflow(target),
             shared::Target::Ai(target) => Target::Ai(super::ai_page::target_of(target)),
             shared::Target::Action(a) => Target::Action(action(a)),
             shared::Target::None => Target::None,

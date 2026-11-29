@@ -14,7 +14,6 @@ use gitpoulpi_desktop::dialogs;
 use gitpoulpi_desktop::settings::edit::Edit;
 use gitpoulpi_desktop::settings::{self, SettingsView, Vis};
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepoBuilder};
-use gpui_kit::component::WindowExt as _;
 use gpui_kit::{AnyWindowHandle, AppContext as _, Keystroke, TestAppContext};
 
 fn on_view<R>(
@@ -57,10 +56,9 @@ fn open_settings(cx: &mut TestAppContext, window: AnyWindowHandle, page: Page) {
     settle(cx, 4);
 }
 
-/// Settings (or a question over it) is on screen.
-fn is_open(cx: &mut TestAppContext, window: AnyWindowHandle) -> bool {
-    cx.update_window(window, |_, w, cx| w.has_active_dialog(cx))
-        .unwrap()
+/// The Settings panel is up (a question over it does not close it).
+fn is_open(cx: &mut TestAppContext, _window: AnyWindowHandle) -> bool {
+    cx.update(|cx| settings::current(cx).is_some())
 }
 
 #[gpui_kit::test]

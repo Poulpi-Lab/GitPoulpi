@@ -189,7 +189,7 @@ impl Shell {
         let dialog = window.has_active_dialog(cx);
         let overlay = if picker {
             Some("palette".to_string())
-        } else if dialog && crate::settings::current(cx).is_some() {
+        } else if crate::settings::current(cx).is_some() {
             Some("settings".to_string())
         } else if dialog {
             Some("dialog:question".to_string())
@@ -1037,7 +1037,7 @@ impl Shell {
         if !std::mem::take(&mut self.agent_overlay) {
             return;
         }
-        if crate::settings::current(cx).is_some() && window.has_active_dialog(cx) {
+        if crate::settings::current(cx).is_some() {
             crate::settings::close(window, cx);
         } else if window.has_active_dialog(cx) || crate::commands::picker::current(cx).is_some() {
             window.close_dialog(cx);

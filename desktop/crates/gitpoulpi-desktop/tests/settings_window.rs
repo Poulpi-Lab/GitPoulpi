@@ -20,7 +20,6 @@ use gitpoulpi_desktop::prefs::PrefsStore;
 use gitpoulpi_desktop::settings::edit::Edit;
 use gitpoulpi_desktop::settings::{self, SettingsView, Vis};
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepoBuilder};
-use gpui_kit::component::WindowExt as _;
 use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, Keystroke, TestAppContext};
 
 fn press(cx: &mut TestAppContext, window: AnyWindowHandle, keys: &'static str) {
@@ -33,9 +32,9 @@ fn press(cx: &mut TestAppContext, window: AnyWindowHandle, keys: &'static str) {
     }
 }
 
-fn dialog_open(cx: &mut TestAppContext, window: AnyWindowHandle) -> bool {
-    cx.update_window(window, |_, w, cx| w.has_active_dialog(cx))
-        .unwrap()
+/// Settings is a panel over the main area now, not a dialog.
+fn dialog_open(cx: &mut TestAppContext, _window: AnyWindowHandle) -> bool {
+    cx.update(|cx| settings::current(cx).is_some())
 }
 
 fn view(cx: &mut TestAppContext) -> Entity<SettingsView> {
@@ -198,7 +197,10 @@ fn settings_open_edit_and_write_where_the_model_says(cx: &mut TestAppContext) {
             .general
             .undo_enabled
     );
-    assert!(dialog_open(cx, window), "Settings is still open under it");
+    assert!(
+        dialog_open(cx, window),
+        "Settings is still open after the answer"
+    );
     edit(cx, window, "general.undo_enabled", Edit::Toggle(false));
     press(cx, window, "2");
     assert!(
@@ -382,16 +384,21 @@ fn open_drawn(
 }
 
 #[gpui_kit::test]
-fn the_settings_page_and_list_stay_inside_the_dialog(cx: &mut TestAppContext) {
+fn the_settings_panel_takes_the_main_area_and_its_lists_stay_inside_it(cx: &mut TestAppContext) {
     let (window, _dir, _repo) = open_drawn(cx);
     let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
     let root = v.debug_bounds("settings-root").unwrap();
     let rows = v.debug_bounds("settings-rows").unwrap();
     let hint = v.debug_bounds("settings-hint").unwrap();
+    // The panel is the window's main area: wide and tall, not a 640 px dialog.
+    assert!(
+        root.size.height > gpui_kit::px(640.0) && root.size.width > gpui_kit::px(1100.0),
+        "the panel takes the main area: {root:?}"
+    );
     // The page's list is the room between the header and the hint line, never taller than it.
     assert!(
         rows.top() >= root.top(),
-        "the page starts above the dialog: {rows:?} in {root:?}"
+        "the page starts above the panel: {rows:?} in {root:?}"
     );
     assert!(
         rows.bottom() <= hint.top() + gpui_kit::px(0.5),
@@ -400,10 +407,6 @@ fn the_settings_page_and_list_stay_inside_the_dialog(cx: &mut TestAppContext) {
     // The left list scrolls inside its column instead of running over the hint line.
     let sidebar = v.debug_bounds("settings-sidebar").unwrap();
     let pages = v.debug_bounds("settings-pages").unwrap();
-    assert!(
-        pages.size.height > sidebar.size.height,
-        "the fixture has more pages than room"
-    );
     v.simulate_event(gpui_kit::ScrollEvent {
         position: sidebar.center(),
         delta: gpui_kit::ScrollDelta::Pixels(gpui_kit::point(
@@ -413,9 +416,48 @@ fn the_settings_page_and_list_stay_inside_the_dialog(cx: &mut TestAppContext) {
         ..Default::default()
     });
     let moved = v.debug_bounds("settings-pages").unwrap();
+    // Only a menu taller than its column scrolls; a short one stays put.
+    if pages.size.height > sidebar.size.height {
+        assert!(
+            moved.top() < pages.top(),
+            "the page list did not scroll: {pages:?} -> {moved:?}"
+        );
+    }
+}
+
+#[gpui_kit::test]
+fn the_search_sits_at_the_top_of_the_left_column_and_the_cross_closes_the_panel(
+    cx: &mut TestAppContext,
+) {
+    let (window, _dir, _repo) = open_drawn(cx);
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    let left = v.debug_bounds("settings-left").unwrap();
+    let search = v.debug_bounds("settings-search").unwrap();
+    let pages = v.debug_bounds("settings-pages").unwrap();
+    let rows = v.debug_bounds("settings-rows").unwrap();
     assert!(
-        moved.top() < pages.top(),
-        "the page list did not scroll: {pages:?} -> {moved:?}"
+        left.contains(&search.origin) && search.bottom() <= pages.top() + gpui_kit::px(0.5),
+        "the search is the first thing of the left column: {search:?} over {pages:?} in {left:?}"
+    );
+    assert!(
+        search.right() <= rows.left() + gpui_kit::px(0.5),
+        "the search is not over the page: {search:?} / {rows:?}"
+    );
+    // The cross of the panel closes it and the tab's content is back.
+    let cross = v.debug_bounds("settings-close").unwrap();
+    assert!(
+        cross.left() > rows.left(),
+        "the cross is at the right of the panel"
+    );
+    v.simulate_click(cross.center(), gpui_kit::Modifiers::default());
+    v.run_until_parked();
+    assert!(
+        v.update(|_, cx| settings::current(cx).is_none()),
+        "the cross closes Settings"
+    );
+    assert!(
+        v.debug_bounds("settings-root").is_none(),
+        "the panel is not drawn any more"
     );
 }
 

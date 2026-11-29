@@ -106,6 +106,9 @@ pub struct Workspace {
     pub column: Entity<crate::panels::commit_column::CommitColumn>,
     center: Center,
     show_left: bool,
+    /// While a sub-mode (diff, merge, file view, ...) holds the centre, the Refs pane is collapsed for
+    /// room: the Log's own state, which comes back (and is what is saved) when the Log returns.
+    left_in_log: Option<bool>,
     show_right: bool,
     panes: Entity<ResizableState>,
     menu_bar: Entity<MenuBar>,
@@ -311,6 +314,7 @@ impl Workspace {
             column,
             center: Center::Log,
             show_left: layout.show_left,
+            left_in_log: None,
             show_right: layout.show_right,
             panes,
             menu_bar,
@@ -624,6 +628,41 @@ impl Workspace {
         gitpoulpi_link::undo_ui::avail(&state, d, busy)
     }
 
+    /// Whether the centre shows something other than the Log (a diff, the merge editor, a file view,
+    /// the blame, a file's history, a review, the rewrite workbench): the views that want the width.
+    /// The issue conversation and the board keep the Refs pane, as they are lists beside the Log.
+    fn center_takes_the_width(&self) -> bool {
+        !matches!(self.center, Center::Log | Center::Item | Center::Board)
+    }
+
+    /// The Refs pane follows the centre as the terminal UI's does: the first frame in a sub-mode
+    /// records the Log's state and collapses the pane, going back to the Log puts that state back.
+    /// A toggle made inside the sub-mode stands until the sub-mode is left. The collapse is never
+    /// saved as the user's own choice (`left_persisted`).
+    fn sync_left_auto(&mut self) {
+        match (self.center_takes_the_width(), self.left_in_log) {
+            (true, None) => {
+                self.left_in_log = Some(self.show_left);
+                self.show_left = false;
+            }
+            (false, Some(before)) => {
+                self.show_left = before;
+                self.left_in_log = None;
+            }
+            _ => {}
+        }
+    }
+
+    /// The Refs pane as the Log has it: what is saved, whatever the sub-mode did to the pane.
+    fn left_persisted(&self) -> bool {
+        self.left_in_log.unwrap_or(self.show_left)
+    }
+
+    /// Whether the Refs pane is on screen now (tests, agent state).
+    pub fn left_pane_shown(&self) -> bool {
+        self.show_left
+    }
+
     pub fn toggle_left(&mut self, cx: &mut Context<Self>) {
         self.show_left = !self.show_left;
         self.save_panes(cx);
@@ -664,7 +703,7 @@ impl Workspace {
             .flatten()
             .filter(|_| sizes.len() >= 2)
             .unwrap_or(stored.right_width);
-        PrefsStore::set_panes(cx, self.show_left, self.show_right, left, right);
+        PrefsStore::set_panes(cx, self.left_persisted(), self.show_right, left, right);
     }
 
     /// Writes the side panes' widths once a resize settles.
@@ -707,6 +746,18 @@ impl Workspace {
 impl Render for Workspace {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.renders.set(self.renders.get() + 1);
+        self.sync_left_auto();
+        if !self.show_left
+            && self
+                .refs
+                .read(cx)
+                .focus_handle(cx)
+                .contains_focused(window, cx)
+        {
+            // The pane that had the keyboard is gone: it goes to the Log.
+            let log = self.log.read(cx).focus_handle(cx);
+            window.defer(cx, move |window, cx| log.focus(window, cx));
+        }
         let skin = cx.global::<Skin>().clone();
         let layout = PrefsStore::get(cx).layout();
         let center = match self.center {

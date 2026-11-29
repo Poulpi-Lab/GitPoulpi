@@ -41,6 +41,24 @@ pub fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -
         }
     }
     let key = event.keystroke.key.as_str();
+    // Esc closes the panel (asking first about unsaved work); in the search field it first clears the
+    // search, and the sub-views of a page keep their own Esc.
+    if key == "escape" && !event.keystroke.modifiers.modified() {
+        let in_search = view.read(cx).search_focus(cx).is_focused(window);
+        if in_search && !view.read(cx).query().is_empty() {
+            view.update(cx, |v, cx| v.set_query("", window, cx));
+            return true;
+        }
+        let owned = !in_field && {
+            let v = view.read(cx);
+            (!v.auth_results().is_empty() && v.page() == Page::RepoAuth)
+                || (v.in_steps() && v.page() == Page::Sequences)
+        };
+        if !owned {
+            super::view::request_close(window, cx);
+            return true;
+        }
+    }
     if in_field {
         // From the search field, Down goes to the list.
         let in_search = view.read(cx).search_focus(cx).is_focused(window);

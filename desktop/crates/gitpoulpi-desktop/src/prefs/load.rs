@@ -20,6 +20,25 @@ pub struct Loaded {
     pub look: BTreeMap<String, String>,
     /// Recent repositories, newest first.
     pub recent: Vec<String>,
+    /// `[ui] menu_bar = "always"` of `desktop.toml` (or `GITPOULPI_DESKTOP_UI_MENU_BAR=always`): the
+    /// menu bar stays visible. The default, `auto`, hides it until Alt or F10.
+    pub menu_bar_always: bool,
+}
+
+/// Whether the menu bar is asked to stay visible. The shared `DesktopUiConfig` has no such key yet, so
+/// the desktop reads it from the raw file (a hand edit); the schema ignores unknown keys, so the file
+/// stays valid for every other reader.
+fn menu_bar_always(paths: &ConfigPaths, env: &impl Fn(&str) -> Option<String>) -> bool {
+    let word = env("GITPOULPI_DESKTOP_UI_MENU_BAR").or_else(|| {
+        let raw = std::fs::read_to_string(paths.desktop_file()).ok()?;
+        let table: toml::Table = raw.parse().ok()?;
+        table
+            .get("ui")?
+            .get("menu_bar")?
+            .as_str()
+            .map(str::to_string)
+    });
+    word.is_some_and(|w| w.trim().eq_ignore_ascii_case("always"))
 }
 
 impl Loaded {
@@ -37,7 +56,7 @@ impl Loaded {
         identity: &Identity,
         env: impl Fn(&str) -> Option<String>,
     ) -> Self {
-        let desktop = DesktopSettings::resolve_from(&paths.desktop_file(), env)
+        let desktop = DesktopSettings::resolve_from(&paths.desktop_file(), &env)
             .map(|s| s.config().clone())
             .unwrap_or_else(|_| DesktopConfig::load_or_default(paths));
         let common = Config::load(&paths.config_file()).unwrap_or_default();
@@ -51,6 +70,7 @@ impl Loaded {
             common,
             look,
             recent,
+            menu_bar_always: menu_bar_always(paths, &env),
         }
     }
 
@@ -63,6 +83,7 @@ impl Loaded {
             common: Config::default(),
             look,
             recent: Vec::new(),
+            menu_bar_always: false,
         }
     }
 }

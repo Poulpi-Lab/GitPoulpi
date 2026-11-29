@@ -11,7 +11,7 @@ use gitpoulpi_app::palette::{palette_entry, PaletteCommand};
 use gitpoulpi_i18n::msg;
 use gitpoulpi_link::undo_label::offer_of;
 use gitpoulpi_log::Level;
-use gpui_kit::{App, Window};
+use gpui_kit::{App, AppContext as _, Window};
 
 use super::status;
 use crate::app::workspace_of;
@@ -46,6 +46,10 @@ pub enum ActivityOp {
     Level(LevelCmd),
     CopyLastError,
     OpenLastError,
+    /// `View: Copy Diagnostics`: the environment, the latest problem and the log tail to the clipboard.
+    CopyDiagnostics,
+    /// `Activity Log: Run the Suggested Action` of the last error.
+    RunLastErrorRemedy,
     ShowJobs,
     CancelJob(u64),
     CancelAllJobs,
@@ -92,6 +96,8 @@ pub fn for_palette(command: PaletteCommand) -> Option<ActivityOp> {
         C::ActivityLevel(cmd) => ActivityOp::Level(cmd),
         C::CopyLastError => ActivityOp::CopyLastError,
         C::OpenLastError => ActivityOp::OpenLastError,
+        C::CopyDiagnostics => ActivityOp::CopyDiagnostics,
+        C::RunLastErrorRemedy => ActivityOp::RunLastErrorRemedy,
         C::Jobs(JobsCmd::Show) => ActivityOp::ShowJobs,
         C::Jobs(JobsCmd::Cancel(id)) => ActivityOp::CancelJob(id),
         C::Jobs(JobsCmd::CancelAll) => ActivityOp::CancelAllJobs,
@@ -202,6 +208,8 @@ pub fn run(op: ActivityOp, window: &mut Window, cx: &mut App) {
                 });
             }
         }
+        ActivityOp::CopyDiagnostics => copy_diagnostics(&backend, window, cx),
+        ActivityOp::RunLastErrorRemedy => run_last_error_remedy(&backend, window, cx),
         ActivityOp::ShowJobs => {
             jobs::open(window, cx);
         }
@@ -215,6 +223,72 @@ pub fn run(op: ActivityOp, window: &mut Window, cx: &mut App) {
             if group::open(window, cx).is_none() {
                 status::set(cx, msg::palette::WHY_NO_GROUPED_PUSH.get());
             }
+        }
+    }
+}
+
+/// Copies the diagnostics block. Reading the log files and asking git for its version wait on I/O, so the
+/// text is made on the background executor and the clipboard is written when it is ready.
+fn copy_diagnostics(backend: &crate::daemon::Shared, window: &mut Window, cx: &mut App) {
+    let size = window.viewport_size();
+    let facts = Some((
+        size.width.as_f32(),
+        size.height.as_f32(),
+        window.scale_factor(),
+    ));
+    let latest = backend.host().last_error();
+    // The least important level the open log shows; Info when it is closed.
+    let level = activity_log::current(cx)
+        .map(|v| {
+            let levels = v.read(cx).levels;
+            Level::ALL
+                .into_iter()
+                .rev()
+                .find(|l| levels.shows(*l))
+                .unwrap_or(Level::Error)
+        })
+        .unwrap_or(Level::Info);
+    window
+        .spawn(cx, async move |cx| {
+            let text = cx
+                .background_spawn(async move {
+                    let (records, _) =
+                        crate::daemon::activity::app_records(crate::daemon::activity::APP_RECORDS);
+                    activity::diagnostics::text(facts, latest.as_ref(), records, level)
+                })
+                .await;
+            let _ = cx.update(|_, cx| {
+                let first = text.lines().next().unwrap_or_default().to_string();
+                cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(text));
+                status::set(
+                    cx,
+                    msg::input::copied(msg::activity_log::WHAT_DIAGNOSTICS.get(), first),
+                );
+            });
+        })
+        .detach();
+}
+
+/// Carries out the first remedy of the newest error: a retry runs on the link in front, the Settings
+/// pages open.
+fn run_last_error_remedy(backend: &crate::daemon::Shared, window: &mut Window, cx: &mut App) {
+    use gitpoulpi_link::friendly::RemedyStep;
+    let remedy = backend
+        .host()
+        .last_error()
+        .and_then(|e| e.remedies().into_iter().next());
+    let Some(remedy) = remedy else {
+        return status::set(cx, msg::activity_log::WHY_NO_REMEDY.get());
+    };
+    match remedy.step() {
+        RemedyStep::Submit(action) => {
+            backend.submit(action);
+        }
+        RemedyStep::OpenIntegrations => {
+            crate::settings::open_integrations(None, false, window, cx);
+        }
+        RemedyStep::OpenRepoAuth => {
+            crate::settings::open(Some(gitpoulpi_app::settings::Page::RepoAuth), window, cx);
         }
     }
 }

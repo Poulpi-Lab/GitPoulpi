@@ -81,7 +81,7 @@ fn a_command_that_is_not_implemented_answers_in_the_status_line(cx: &mut TestApp
     let (window, _ws) = open(cx, repo.root(), dir.path());
     let outcome = cx
         .update_window(window, |_, w, cx| {
-            commands::run_id("palette.copy_diagnostics", w, cx)
+            commands::run_id("refs.scroll_left", w, cx)
         })
         .unwrap();
     assert_eq!(outcome, Outcome::NotAvailable);

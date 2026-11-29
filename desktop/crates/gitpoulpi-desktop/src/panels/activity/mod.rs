@@ -9,6 +9,7 @@
 //! | `log_model` | the Activity Log's filters (level, scope) and line texts |
 //! | `activity_log` | the Activity Log's state: the Git operations feed and the application log |
 //! | `activity_log_render` | painting the Activity Log and its keys, and opening it |
+//! | `diagnostics` | the "Copy Diagnostics" block: this window's environment around the shared report layout |
 //! | `jobs` | job wording, cancelling, and the jobs panel |
 //! | `group` | the progress of a grouped push, per remote |
 //! | `resolve` | the questions the link raises: a rejected push, a risky undo, forgetting a blocked entry |
@@ -17,6 +18,7 @@
 
 pub mod activity_log;
 mod activity_log_render;
+pub mod diagnostics;
 mod families;
 pub mod group;
 pub mod jobs;

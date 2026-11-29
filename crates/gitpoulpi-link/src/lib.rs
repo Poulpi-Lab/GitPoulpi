@@ -112,6 +112,7 @@ pub mod hosting_task;
 pub mod image_editor;
 #[cfg(feature = "hosting")]
 pub mod integrations_ssh;
+#[cfg(feature = "hosting")]
 pub mod issue_ref_picker;
 #[cfg(all(feature = "conversation", feature = "hosting"))]
 pub mod item_target;
@@ -148,6 +149,7 @@ pub mod session_paths;
 pub mod session_store;
 #[cfg(feature = "hosting")]
 pub mod token_bases;
+#[cfg(feature = "hosting")]
 pub mod token_check;
 pub mod ui_viewer;
 pub mod undo_label;

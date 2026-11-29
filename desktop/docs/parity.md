@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 746 done, 19 terminal only, 209 to do.**
+**974 rows: 751 done, 19 terminal only, 204 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 328 | 9 | 38 |
-| palette command | 586 | 416 | 2 | 168 |
+| action | 375 | 329 | 9 | 37 |
+| palette command | 586 | 420 | 2 | 164 |
 | family | 13 | 2 | 8 | 3 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -125,7 +125,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `refs.scroll_right` | refs | Scroll the Pane Right | Alt+Right | to do |
 | `log.toggle_file_mode` | log | Files: Path or Tree | m | done |
 | `log.lfs_only` | log | Files: LFS Only | o | done |
-| `log.view_all_files` | log | Files: View All Files | a | to do |
+| `log.view_all_files` | log | Files: View All Files | a | done |
 | `log.compare_selection` | log | Compare the Selected Rows | v | done |
 | `log.compare_swap` | log | Swap the Comparison Ends | x | done |
 | `log.compare_next` | log | Go to the Next Compared Row | n | done |
@@ -478,7 +478,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.rewrite_rule_strip_exec` | palette | Rewrite: Remove the Executable Bit... |  | done |
 | `palette.rewrite_rule_reencode` | palette | Rewrite: Convert File Encoding... |  | done |
 | `palette.rewrite_rule_script` | palette | Rewrite: Run a Script... |  | done |
-| `palette.rewrite_script_ai` | palette | Rewrite: Write a Script with AI... |  | to do |
+| `palette.rewrite_script_ai` | palette | Rewrite: Write a Script with AI... |  | done |
 | `palette.rewrite_rules_ai` | palette | Rewrite: Create Rules with AI... |  | done |
 | `palette.rewrite_from_selected_commit` | palette | Rewrite: From the Selected Commit to HEAD... |  | done |
 | `palette.rewrite_selected_commits` | palette | Rewrite: Selected Commits... |  | done |
@@ -749,8 +749,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.review_edit_reviewers` | palette | Review: Edit Reviewers... | p | done |
 | `palette.review_edit_labels` | palette | Review: Edit Labels... | l | done |
 | `palette.review_set_milestone` | palette | Review: Set Milestone... | m | done |
-| `palette.review_pick_patch_set` | palette | Review: Choose Patch Set... | P | to do |
-| `palette.review_compare_patch_set` | palette | Review: Compare Patch Sets... | D | to do |
+| `palette.review_pick_patch_set` | palette | Review: Choose Patch Set... | P | done |
+| `palette.review_compare_patch_set` | palette | Review: Compare Patch Sets... | D | done |
 | `palette.review_submit_change` | palette | Review: Submit Change... | U | to do |
 | `palette.review_abandon_change` | palette | Review: Abandon Change... | Q | to do |
 | `palette.review_toggle_layout` | palette | Review: Toggle Inline / Split Layout | V | done |
@@ -850,7 +850,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.toggle_column_changes` | palette | View: Toggle Changes Column |  | done |
 | `palette.toggle_column_sha` | palette | View: Toggle SHA Column |  | done |
 | `palette.log_column_chooser` | palette | View: Log: Choose the Columns to Show |  | done |
-| `palette.open_diff` | palette | Diff: Open Diff for Selected File | Enter | to do |
+| `palette.open_diff` | palette | Diff: Open Diff for Selected File | Enter | done |
 | `palette.close_diff` | palette | Diff: Close Diff View | Esc | done |
 | `palette.next_hunk` | palette | Diff: Next Hunk | n | done |
 | `palette.prev_hunk` | palette | Diff: Previous Hunk | p | done |

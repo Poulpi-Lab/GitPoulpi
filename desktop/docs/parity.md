@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 921 done, 19 terminal only, 34 to do.**
+**974 rows: 925 done, 19 terminal only, 30 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 375 | 356 | 9 | 10 |
-| palette command | 586 | 560 | 2 | 24 |
+| palette command | 586 | 564 | 2 | 20 |
 | family | 13 | 5 | 8 | 0 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -563,7 +563,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.copy_remote_link` | palette | Remote: Copy Link to Remote |  | done |
 | `palette.fetch_remote` | palette | Remote: Fetch Remote... |  | done |
 | `palette.remote_actions` | palette | Remote: Actions for Selected Remote... | . | done |
-| `palette.sparse_checkout` | palette | Repository: Sparse Checkout... |  | to do |
+| `palette.sparse_checkout` | palette | Repository: Sparse Checkout... |  | done |
 | `palette.repo_auth_open` | palette | Repository: SSH & Credentials... |  | done |
 | `palette.repo_auth_test` | palette | Repository: Test Connection |  | done |
 | `palette.repo_auth_defaults` | palette | Repository: Use Default Credentials |  | done |
@@ -686,8 +686,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.tab_menu_open_in_terminal` | palette | Tab: Open in Terminal |  | done |
 | `palette.tab_dir_terminal` | palette | Tab: Terminal Here |  | done |
 | `palette.tab_open_agent_here` | palette | Tab: Open AI Agent Here |  | done |
-| `palette.change_profile` | palette | Repository: Change Profile... |  | to do |
-| `palette.about_licenses` | palette | Help: Licenses and Credits |  | to do |
+| `palette.change_profile` | palette | Repository: Change Profile... |  | done |
+| `palette.about_licenses` | palette | Help: Licenses and Credits |  | done |
 | `palette.updates_release_notes` | palette | Help: Release Notes |  | done |
 | `palette.updates_security_notice` | palette | Updates: Open Security Notice |  | done |
 | `palette.updates_copy_command` | palette | Updates: Copy Update Command |  | done |
@@ -961,7 +961,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.hosting_integrations_preferences` | palette | Integrations: Manage This Repository's Profile |  | done |
 | `palette.hosting_connect_integration` | palette | Integrations: Connect Integration... |  | done |
 | `palette.hosting_radar_options` | palette | Settings: Radar Options of a Profile... |  | done |
-| `palette.trust_review` | palette | Integrations: Review security check |  | to do |
+| `palette.trust_review` | palette | Integrations: Review security check |  | done |
 | `palette.theme` | palette | App: Theme... |  | done |
 | `palette.conflict_lists` | palette | Conflicts: Edit Base Branch Lists... |  | done |
 | `palette.conflict_repo_page` | palette | Conflicts: Base Branches of This Repository... |  | done |

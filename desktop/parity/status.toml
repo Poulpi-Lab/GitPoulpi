@@ -1141,6 +1141,10 @@ id = "palette.abort_operation"
 status = "done"
 
 [[action]]
+id = "palette.about_licenses"
+status = "done"
+
+[[action]]
 id = "palette.activity_level_all"
 status = "done"
 
@@ -1340,6 +1344,10 @@ status = "done"
 id = "palette.browse_repository"
 status = "done"
 note = "Folder chooser of the operating system, then opens that repository (File menu)."
+
+[[action]]
+id = "palette.change_profile"
+status = "done"
 
 [[action]]
 id = "palette.checkout_selected_commit"
@@ -3100,6 +3108,10 @@ id = "palette.skip_operation"
 status = "done"
 
 [[action]]
+id = "palette.sparse_checkout"
+status = "done"
+
+[[action]]
 id = "palette.split_selected_commit"
 status = "done"
 
@@ -3282,6 +3294,10 @@ status = "done"
 
 [[action]]
 id = "palette.toggle_word_wrap"
+status = "done"
+
+[[action]]
+id = "palette.trust_review"
 status = "done"
 
 [[action]]

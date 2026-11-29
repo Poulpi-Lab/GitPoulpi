@@ -5,11 +5,11 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 803 done, 19 terminal only, 152 to do.**
+**974 rows: 808 done, 19 terminal only, 147 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 337 | 9 | 29 |
+| action | 375 | 342 | 9 | 24 |
 | palette command | 586 | 464 | 2 | 120 |
 | family | 13 | 2 | 8 | 3 |
 
@@ -157,7 +157,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `status.compose` | status | Focus the Commit Message | c | done |
 | `status.toggle_file_mode` | status | Files: Path or Tree | m | done |
 | `status.lfs_only` | status | Files: LFS Only | o | done |
-| `status.view_all_files` | status | Files: View All Files | a | to do |
+| `status.view_all_files` | status | Files: View All Files | a | done |
 | `status.amend` | status | Toggle Amend | Shift+A | done |
 | `status.skip_hooks` | status | Toggle Skip Hooks | Shift+H | done |
 | `status.collapse_all` | status | Collapse or Expand All Folders | z | done |
@@ -266,10 +266,10 @@ A palette command that is the only twin of a key action shares that action's row
 | `editor.find` | editor | Find | Ctrl+F | done |
 | `editor.find_next` | editor | Find Next (Shift: Previous) | F3 | done |
 | `editor.paste` | editor | Paste | Ctrl+V | done |
-| `editor.toggle_minimap` | editor | Toggle the Minimap | Alt+M | to do |
-| `editor_prompt.save` | editor_prompt | Unsaved Changes: Save and Close | s / Shift+S | to do |
-| `editor_prompt.discard` | editor_prompt | Unsaved Changes: Discard and Close | d / Shift+D | to do |
-| `editor_prompt.cancel` | editor_prompt | Unsaved Changes: Keep Editing | c / Shift+C | to do |
+| `editor.toggle_minimap` | editor | Toggle the Minimap | Alt+M | done |
+| `editor_prompt.save` | editor_prompt | Unsaved Changes: Save and Close | s / Shift+S | done |
+| `editor_prompt.discard` | editor_prompt | Unsaved Changes: Discard and Close | d / Shift+D | done |
+| `editor_prompt.cancel` | editor_prompt | Unsaved Changes: Keep Editing | c / Shift+C | done |
 | `merge.next_conflict` | merge | Next Conflict | F7 / Alt+Down | done |
 | `merge.prev_conflict` | merge | Previous Conflict | Shift+F7 / Alt+Up | done |
 | `merge.next_file` | merge | Next Conflicted File | Alt+PageDown | done |

@@ -63,6 +63,9 @@ pub const OPEN_A_REPOSITORY_FIRST: &str =
 pub const CLOSE_BUSY: &str =
     "Work is running for it. Closing the tab only closes this window's view of the repository: what the daemon already runs for it continues.";
 
+/// An editor prompt command ran while no unsaved-changes question is open.
+pub const NO_EDITOR_PROMPT: &str = "No unsaved-changes question is open";
+
 // Branch, tag and stash forms.
 /// The check box of the New branch form.
 pub const CHECKOUT_AFTER_CREATE: &str = "Check out the new branch";

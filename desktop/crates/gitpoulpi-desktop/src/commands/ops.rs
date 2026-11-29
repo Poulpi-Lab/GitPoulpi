@@ -207,7 +207,7 @@ pub fn op_for_action(action: Action) -> Option<Op> {
         A::StatusSkipHooks => Op::Status(StatusOp::ToggleSkipHooks),
         A::StatusStageToggle => Op::Status(StatusOp::ToggleStage),
         A::StatusOpenDiff => Op::Status(StatusOp::OpenDiff),
-        A::LogViewAllFiles => Op::Status(StatusOp::ToggleViewAll),
+        A::LogViewAllFiles | A::StatusViewAllFiles => Op::Status(StatusOp::ToggleViewAll),
         A::ComposerCommit => Op::Status(StatusOp::Commit),
         A::StatusCollapseAll => Op::Status(StatusOp::ToggleFoldAll),
         A::StatusExpandAll => Op::Status(StatusOp::Fold(TreeFold::ExpandAll)),

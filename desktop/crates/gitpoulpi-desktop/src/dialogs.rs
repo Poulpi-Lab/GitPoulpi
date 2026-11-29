@@ -25,13 +25,22 @@ pub struct Choice {
     pub label: String,
     /// Drawn in the danger colour (a discard).
     pub destructive: bool,
+    /// A letter that answers it (`s` for Save), besides its number.
+    pub key: Option<char>,
 }
 
 impl Choice {
+    /// Also answered by this letter (either case).
+    pub fn key(mut self, key: char) -> Self {
+        self.key = Some(key);
+        self
+    }
+
     pub fn new(label: impl Into<String>) -> Self {
         Self {
             label: label.into(),
             destructive: false,
+            key: None,
         }
     }
 
@@ -39,6 +48,7 @@ impl Choice {
         Self {
             label: label.into(),
             destructive: true,
+            key: None,
         }
     }
 }
@@ -123,6 +133,18 @@ impl ChoiceView {
             "y" if self.spec.yes_no_keys => self.answer(0, window, cx),
             "n" if self.spec.yes_no_keys => self.answer(last, window, cx),
             k => {
+                let mut letters = k.chars();
+                if let (Some(c), None) = (letters.next(), letters.next()) {
+                    let at = self
+                        .spec
+                        .choices
+                        .iter()
+                        .position(|ch| ch.key.is_some_and(|key| key.eq_ignore_ascii_case(&c)));
+                    if let Some(ix) = at {
+                        self.highlighted = Some(ix);
+                        return self.answer(ix, window, cx);
+                    }
+                }
                 if let Some(d) = k.parse::<usize>().ok().filter(|d| *d >= 1) {
                     if d <= self.spec.choices.len() {
                         self.highlighted = Some(d - 1);

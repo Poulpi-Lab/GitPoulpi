@@ -15,6 +15,7 @@
 mod find;
 pub mod ime;
 pub mod input;
+mod minimap;
 pub mod status;
 pub mod surface;
 pub(crate) mod view;
@@ -75,6 +76,9 @@ pub struct EditorPanel {
     find: Option<FindBar>,
     goto: Option<Entity<InputState>>,
     line_numbers: bool,
+    /// Where the minimap was painted, and whether the button is down on it (`minimap.rs`).
+    minimap_at: std::rc::Rc<std::cell::Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
+    minimap_drag: bool,
     _subs: Vec<Subscription>,
 }
 
@@ -124,6 +128,8 @@ impl EditorPanel {
             find: None,
             goto: None,
             line_numbers: ed.line_numbers,
+            minimap_at: Default::default(),
+            minimap_drag: false,
             _subs: Vec::new(),
         }
     }
@@ -260,9 +266,9 @@ impl EditorPanel {
                 title: msg::PROMPT_TITLE.get().to_string(),
                 lines: vec![msg::prompt_question(self.shown())],
                 choices: vec![
-                    Choice::new(msg::SAVE.get()),
-                    Choice::destructive(msg::DISCARD.get()),
-                    Choice::new(gitpoulpi_i18n::msg::dialog::CANCEL.get()),
+                    Choice::new(msg::SAVE.get()).key('s'),
+                    Choice::destructive(msg::DISCARD.get()).key('d'),
+                    Choice::new(gitpoulpi_i18n::msg::dialog::CANCEL.get()).key('c'),
                 ],
                 hint: String::new(),
                 highlight_first: true,

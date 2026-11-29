@@ -509,3 +509,58 @@ fn the_palette_opens_the_diff_of_the_selected_commit_file_even_over_the_editor(
         ws.read_with(cx, |ws, _| ws.diff_is_open() && ws.editor_view().is_none())
     });
 }
+
+#[gpui_kit::test]
+fn the_unsaved_changes_question_answers_to_its_letters_and_registry_rows(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open_log(cx, &repo, 3);
+    let editor = open_editor(cx, window, &ws, "notes.txt");
+    // Without the question open the rows say so.
+    run(cx, window, "editor_prompt.save");
+    assert!(!dialog_open(cx, window));
+    type_text(cx, window, &editor, "x");
+    press(cx, window, "escape");
+    assert!(dialog_open(cx, window));
+    // `c` keeps editing, the Cancel row does the same.
+    press(cx, window, "c");
+    assert!(ws.read_with(cx, |ws, _| ws.view_open()));
+    assert!(!dialog_open(cx, window));
+    press(cx, window, "escape");
+    run(cx, window, "editor_prompt.cancel");
+    assert!(ws.read_with(cx, |ws, _| ws.view_open()));
+    // `d` discards.
+    press(cx, window, "escape");
+    press(cx, window, "d");
+    assert!(!ws.read_with(cx, |ws, _| ws.view_open()));
+    assert_eq!(
+        std::fs::read_to_string(repo.root().join("notes.txt")).unwrap(),
+        "one\ntwo\nthree\n"
+    );
+    // The Save row saves and closes.
+    let editor = open_editor(cx, window, &ws, "notes.txt");
+    type_text(cx, window, &editor, "y");
+    press(cx, window, "escape");
+    run(cx, window, "editor_prompt.save");
+    wait_until(cx, "saved and closed", |cx| {
+        !ws.read_with(cx, |ws, _| ws.view_open())
+    });
+    assert!(std::fs::read_to_string(repo.root().join("notes.txt"))
+        .unwrap()
+        .contains('y'));
+}
+
+#[gpui_kit::test]
+fn the_editor_minimap_row_flips_the_shared_setting(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open_log(cx, &repo, 3);
+    let _editor = open_editor(cx, window, &ws, "notes.txt");
+    fn on(cx: &mut TestAppContext) -> bool {
+        cx.update(|cx| gitpoulpi_desktop::prefs::PrefsStore::get(cx).ui().minimap)
+    }
+    assert!(!on(cx));
+    run(cx, window, "editor.toggle_minimap");
+    assert!(on(cx));
+    frames(cx, window, 2);
+    run(cx, window, "editor.toggle_minimap");
+    assert!(!on(cx));
+}

@@ -168,7 +168,23 @@ id = "editor.save"
 status = "done"
 
 [[action]]
+id = "editor.toggle_minimap"
+status = "done"
+
+[[action]]
 id = "editor.undo"
+status = "done"
+
+[[action]]
+id = "editor_prompt.cancel"
+status = "done"
+
+[[action]]
+id = "editor_prompt.discard"
+status = "done"
+
+[[action]]
+id = "editor_prompt.save"
 status = "done"
 
 [[action]]
@@ -3234,4 +3250,8 @@ status = "done"
 
 [[action]]
 id = "status.toggle_file_mode"
+status = "done"
+
+[[action]]
+id = "status.view_all_files"
 status = "done"

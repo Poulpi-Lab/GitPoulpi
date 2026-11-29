@@ -64,3 +64,25 @@ fn view_all_files_lists_the_whole_tree_and_opens_an_unchanged_file_at_the_revisi
         1
     );
 }
+
+#[gpui_kit::test]
+fn the_status_pane_key_toggles_the_same_listing(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open_log(cx, &repo, 3);
+    select(cx, &ws, oid(&repo, "HEAD"));
+    wait_until(cx, "the commit's files", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.right.read(cx).commit_file_paths().len() == 1
+        })
+    });
+    run(cx, window, "status.view_all_files");
+    wait_until(cx, "the whole tree", |cx| {
+        ws.read_with(cx, |ws, cx| ws.right.read(cx).commit_file_paths().len() > 1)
+    });
+    run(cx, window, "status.view_all_files");
+    wait_until(cx, "the changed files again", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.right.read(cx).commit_file_paths().len() == 1
+        })
+    });
+}

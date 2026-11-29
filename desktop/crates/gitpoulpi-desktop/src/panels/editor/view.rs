@@ -213,7 +213,13 @@ impl Render for EditorPanel {
             .child(bar)
             .children(find_bar)
             .children(goto_bar)
-            .child(div().flex_1().min_h_0().child(body))
+            .child(
+                h_flex()
+                    .flex_1()
+                    .min_h_0()
+                    .child(div().flex_1().min_w_0().h_full().child(body))
+                    .when(Self::minimap_on(cx), |d| d.child(self.minimap(&skin, cx))),
+            )
             .child(status_bar)
     }
 }

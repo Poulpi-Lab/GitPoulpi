@@ -21,6 +21,8 @@ worktree = ["gitpoulpi-daemon/worktree"]
 submodule = ["gitpoulpi-daemon/submodule"]
 # Test helpers a frontend's own tests share (a link against an embedded daemon,
 # per-thread stores): never enabled by a normal build.
+# The AI request logic (`ai_request`), forwarded by the frontend's `ai`.
+ai = ["dep:gitpoulpi-ai", "dep:gitpoulpi-secrets", "dep:async-trait", "gitpoulpi-app/ai", "gitpoulpi-ai/network", "gitpoulpi-ai/terminal-agent"]
 test-support = ["dep:tempfile", "dep:async-trait", "gitpoulpi-hosting/test-support"]
 # The hosting reading model's tests (and the in-memory host fake a frontend's
 # tests share) need a request provider; the frontend forwards these.
@@ -34,6 +36,8 @@ gitlab = ["hosting", "gitpoulpi-hosting/gitlab", "gitpoulpi-app/gitlab"]
 
 [dependencies]
 gitpoulpi-app.workspace = true
+gitpoulpi-ai = { workspace = true, optional = true }
+gitpoulpi-secrets = { workspace = true, optional = true }
 gitpoulpi-config.workspace = true
 gitpoulpi-core.workspace = true
 gitpoulpi-daemon.workspace = true
@@ -42,6 +46,7 @@ gitpoulpi-hosting.workspace = true
 gitpoulpi-ipc.workspace = true
 gitpoulpi-secrets.workspace = true
 gitpoulpi-session.workspace = true
+gitpoulpi-update.workspace = true
 imara-diff.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -57,5 +62,5 @@ gitpoulpi-cli-backend.workspace = true
 tempfile.workspace = true
 # The tests read the optional parts and the French catalog: a build of this
 # crate alone turns them on for its own tests (a self dev-dependency).
-gitpoulpi-link = { path = ".", features = ["lfs", "worktree", "submodule", "test-support", "github", "gitlab", "radar", "review", "conversation"] }
+gitpoulpi-link = { path = ".", features = ["lfs", "worktree", "submodule", "test-support", "github", "gitlab", "radar", "review", "conversation", "ai"] }
 gitpoulpi-i18n = { workspace = true, features = ["lang-fr"] }

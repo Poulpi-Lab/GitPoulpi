@@ -78,6 +78,9 @@ mod build_features;
 mod client;
 
 pub mod activity;
+pub mod ai_data;
+#[cfg(feature = "ai")]
+pub mod ai_request;
 pub mod binary_hint;
 pub mod blame_pending;
 pub mod blame_runs;
@@ -114,6 +117,7 @@ pub mod live_settings;
 pub mod no_repository;
 pub mod oid_text;
 pub mod open_in;
+pub mod path_lookup;
 #[cfg(feature = "hosting")]
 pub mod pr_seed;
 pub mod radar;
@@ -140,6 +144,7 @@ pub mod token_check;
 pub mod ui_viewer;
 pub mod undo_label;
 pub mod undo_ui;
+pub mod update_plans;
 pub mod wip_view;
 pub mod workspace_search;
 pub mod workspaces_store;

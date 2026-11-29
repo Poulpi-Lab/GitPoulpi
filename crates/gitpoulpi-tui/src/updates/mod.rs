@@ -30,7 +30,7 @@ pub(crate) mod chip;
 pub(crate) mod handoff;
 pub(crate) mod notes;
 pub(crate) mod panel;
-pub(crate) mod plans;
+pub(crate) use gitpoulpi_link::update_plans as plans;
 pub(crate) mod terminal;
 
 use std::path::{Path, PathBuf};

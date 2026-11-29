@@ -42,45 +42,9 @@ use gitpoulpi_i18n::msg::settings_sequences as t;
 
 const WIN: dialog_kit::Win = dialog_kit::Win::movable("sequence_ai");
 
-/// What the user asked for, as the window sends it to the AI. The lists are
-/// empty unless the box was ticked; the window adds the remote names.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub(crate) struct SeqDraftRequest {
-    pub description: String,
-    /// Edit mode: the sequence to change.
-    pub edit: Option<SequenceDef>,
-    /// Ids in use (a new proposal gets another one).
-    pub taken_ids: Vec<String>,
-    /// The "send context" box was ticked.
-    pub context: bool,
-    pub remotes: Vec<String>,
-    pub ai_profiles: Vec<String>,
-    pub open_in_labels: Vec<String>,
-}
-
-// The only non-`Eq` part is a TOML value inside an option of a step; no
-// request is ever compared for ordering or hashed.
-impl Eq for SeqDraftRequest {}
-
-/// An entry of the answer that was left out, and why.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct SeqProblem {
-    /// 1-based position in the answer's steps; 0 for a field.
-    pub position: usize,
-    pub what: String,
-    pub reason: String,
-}
-
-/// What the model proposed: data, nothing else.
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) struct SeqDraftAnswer {
-    pub def: SequenceDef,
-    pub problems: Vec<SeqProblem>,
-    pub notes: Vec<String>,
-    pub suggested_shortcut: Option<String>,
-}
-
-impl Eq for SeqDraftAnswer {}
+#[cfg(test)]
+pub(crate) use gitpoulpi_link::ai_data::SeqProblem;
+pub(crate) use gitpoulpi_link::ai_data::{SeqDraftAnswer, SeqDraftRequest};
 
 /// What the dialog asks the window to do.
 #[derive(Debug, Clone, PartialEq)]

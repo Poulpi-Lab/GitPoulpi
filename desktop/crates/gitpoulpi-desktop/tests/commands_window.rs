@@ -213,14 +213,17 @@ fn the_palette_filters_moves_and_runs_a_row(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert!(dialog_open(cx, window));
     cx.update_window(window, |_, w, cx| {
-        picker.update(cx, |p, cx| p.set_query("diagnostics", w, cx))
+        picker.update(cx, |p, cx| p.set_query("scroll the pane left", w, cx))
     })
     .unwrap();
     let (first, dim, reason) = picker.read_with(cx, |p, _| {
         let r = &p.rows()[0];
         (r.label.to_string(), r.dim, r.reason.clone())
     });
-    assert!(first.to_lowercase().contains("diagnostics"), "{first}");
+    assert!(
+        first.to_lowercase().contains("scroll the pane left"),
+        "{first}"
+    );
     assert!(dim, "not implemented yet: dimmed");
     assert_eq!(
         reason.as_deref(),
@@ -240,7 +243,7 @@ fn the_palette_filters_moves_and_runs_a_row(cx: &mut TestAppContext) {
         "Up moves back"
     );
     cx.update_window(window, |_, w, cx| {
-        picker.update(cx, |p, cx| p.set_query("diagnostics", w, cx))
+        picker.update(cx, |p, cx| p.set_query("scroll the pane left", w, cx))
     })
     .unwrap();
     press(cx, window, "enter");

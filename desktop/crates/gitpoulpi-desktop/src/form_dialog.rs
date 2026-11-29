@@ -401,6 +401,29 @@ impl FormView {
         }
     }
 
+    /// Types `text` into the `ix`th field at its caret (a variable chosen from a list), and gives the field
+    /// the keyboard back.
+    pub fn insert_text(
+        &mut self,
+        ix: usize,
+        text: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match self.inputs.get(ix) {
+            Some(Slot::Line(input)) => {
+                input.update(cx, |i, cx| i.insert(text.to_string(), window, cx))
+            }
+            Some(Slot::Area(area)) => {
+                area.update(cx, |a, cx| a.insert(text.to_string(), window, cx))
+            }
+            _ => return,
+        }
+        if let Some(handle) = self.inputs[ix].focus(cx) {
+            handle.focus(window, cx);
+        }
+    }
+
     pub fn set_check(&mut self, ix: usize, on: bool, cx: &mut Context<Self>) {
         if let Some(c) = self.checks.get_mut(ix) {
             *c = on;

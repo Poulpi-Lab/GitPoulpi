@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 938 done, 30 terminal only, 6 to do.**
+**974 rows: 944 done, 30 terminal only, 0 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 359 | 15 | 1 |
-| palette command | 586 | 574 | 7 | 5 |
+| action | 375 | 360 | 15 | 0 |
+| palette command | 586 | 579 | 7 | 0 |
 | family | 13 | 5 | 8 | 0 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -364,7 +364,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `md_editor.preview` | md_editor | Markdown Editor: Toggle Write and Preview | Alt+P | done |
 | `md_editor.split` | md_editor | Markdown Editor: Toggle the Split View | Alt+L | done |
 | `md_editor.submit` | md_editor | Markdown Editor: Send the Text | Ctrl+Enter / Ctrl+S / Alt+Enter | done |
-| `md_editor.ai` | md_editor | Markdown Editor: Write with AI | Alt+E | to do |
+| `md_editor.ai` | md_editor | Markdown Editor: Write with AI | Alt+E | done |
 | `dialog.browse` | dialog | Browse for a Folder | Ctrl+B | done |
 | `dialog.sources` | dialog | Go to the Clone Sources | Alt+S | done |
 | `dialog.submit` | dialog | Submit the Pull Request Form | Ctrl+S | done |
@@ -700,7 +700,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.updates_skip` | palette | Updates: Skip This Version |  | done |
 | `palette.updates_close_tab` | palette | Release Notes: Close Tab |  | done |
 | `palette.jobs_cancel_all` | palette | Jobs: Cancel All That Can Be Canceled |  | done |
-| `palette.copy_diagnostics` | palette | View: Copy Diagnostics |  | to do |
+| `palette.copy_diagnostics` | palette | View: Copy Diagnostics |  | done |
 | `palette.activity_level_toggle_error` | palette | Activity Log: Show or Hide Level Error |  | done |
 | `palette.activity_level_toggle_warn` | palette | Activity Log: Show or Hide Level Warning |  | done |
 | `palette.activity_level_toggle_info` | palette | Activity Log: Show or Hide Level Info |  | done |
@@ -716,7 +716,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.activity_level_next_problem` | palette | Activity Log: Next Failed Operation |  | done |
 | `palette.activity_level_prev_problem` | palette | Activity Log: Previous Failed Operation |  | done |
 | `palette.copy_last_error` | palette | Activity Log: Copy the Last Error |  | done |
-| `palette.run_last_error_remedy` | palette | Activity Log: Run the Suggested Action |  | to do |
+| `palette.run_last_error_remedy` | palette | Activity Log: Run the Suggested Action |  | done |
 | `palette.open_last_error` | palette | Activity Log: Open the Last Error |  | done |
 | `palette.tab_dir_quit_cd` | palette | Tab: Quit and cd Here |  | terminal only: Only meaningful in a terminal: the shell is left in the repository's folder. |
 | `palette.move_repository_tab_false` | palette | Tab: Move Left |  | done |
@@ -803,8 +803,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.item_send` | palette | Conversation: Send the Comment |  | done |
 | `palette.item_toggle_internal` | palette | Conversation: Toggle Internal Note |  | done |
 | `palette.item_close` | palette | Conversation: Close | Esc | done |
-| `palette.composer_write_with_ai` | palette | Markdown Editor: Write with AI |  | to do |
-| `palette.composer_refresh_context` | palette | Markdown Editor: Refresh the AI Context |  | to do |
+| `palette.composer_write_with_ai` | palette | Markdown Editor: Write with AI |  | done |
+| `palette.composer_refresh_context` | palette | Markdown Editor: Refresh the AI Context |  | done |
 | `palette.hosting_open_issue_conversation` | palette | Hosting: Open Issue Conversation... |  | done |
 | `palette.review_suggest_review` | palette | Review: ✦ Draft Review... | s | done |
 | `palette.review_accept_suggestion` | palette | Review: Accept Suggestion | y | done |
@@ -900,7 +900,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.open_with_default` | palette | File: Open in Default App | o | done |
 | `palette.toggle_whitespace` | palette | Diff: Toggle Whitespace-Only Changes | s | done |
 | `palette.ai_generate_stash_message` | palette | AI: Generate Stash Message |  | done |
-| `palette.ai_insert_prompt_variable` | palette | AI: Insert Prompt Variable |  | to do |
+| `palette.ai_insert_prompt_variable` | palette | AI: Insert Prompt Variable |  | done |
 | `palette.ai_edit_profile` | palette | AI: Edit Profile... |  | done |
 | `palette.ai_open_agent` | palette | AI: Open the Agent... |  | done |
 | `palette.ai_explain_selected_commit` | palette | AI: Explain Selected Commit | Ctrl+G w | done |

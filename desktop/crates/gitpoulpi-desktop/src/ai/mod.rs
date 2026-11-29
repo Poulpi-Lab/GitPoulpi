@@ -11,7 +11,9 @@
 //! | `questions` | the "What is sent" and "Over the AI limit" dialogs |
 //! | `run`       | starting a request off the UI thread; the window that asked applies the answer |
 //! | `apply`     | what a window does with each answer (message fields, popup, plan, resolution) |
+//! | `instructions` | `AI: Insert Prompt Variable`: the global instructions with the Variables list |
 //! | `compose`   | the review of a commit plan and the one action that creates the commits |
+//! | `write`     | "Write with AI" in a Markdown text box (the conversation's comment box): the panel and its run |
 //!
 //! **Off by default and invisible while off**: [`enabled`] is false until the user turns AI on in
 //! Settings, and then the palette, menus, keys and buttons show AI commands. A request never runs on the
@@ -22,10 +24,12 @@ pub mod apply;
 pub mod compose;
 pub mod exec;
 pub mod gates;
+pub mod instructions;
 pub mod questions;
 pub mod request;
 pub mod run;
 pub mod state;
+pub mod write;
 
 pub use request::{AiAnswer, AiOutcome, AiRequest, ExplainTarget};
 pub use run::{start, SPARK};

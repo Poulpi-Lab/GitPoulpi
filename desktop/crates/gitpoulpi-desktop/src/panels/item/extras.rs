@@ -372,9 +372,9 @@ impl ItemView {
 
     // -- the composer's modes ------------------------------------------------------------------------------------
 
-    /// Whether the comment box has the keyboard.
+    /// Whether the comment box, or its AI panel, has the keyboard.
     pub fn composer_focused(&self, window: &Window, cx: &App) -> bool {
-        self.composer.read(cx).focus_handle(cx).is_focused(window)
+        self.composer.read(cx).focus_handle(cx).is_focused(window) || self.ai_focused(window, cx)
     }
 
     pub fn mode(&self) -> Mode {

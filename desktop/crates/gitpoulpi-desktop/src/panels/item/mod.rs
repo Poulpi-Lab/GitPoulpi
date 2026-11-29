@@ -10,6 +10,8 @@
 //! copies the entry's link, F5 refreshes, Esc closes. The same commands are in the palette
 //! (`palette.item_*`) and run through the one dispatcher.
 
+#[cfg(feature = "ai")]
+mod ai;
 pub(crate) mod cards;
 mod extras;
 pub(crate) mod render;
@@ -134,9 +136,55 @@ pub struct ItemView {
     focus: FocusHandle,
     _pump: Option<Task<()>>,
     _subs: Vec<Subscription>,
+    /// The session the window's requests run in; `None` derives it from the repository.
+    session: Option<String>,
+    /// The "Write with AI" panel of the comment box (made when it first opens).
+    #[cfg(feature = "ai")]
+    ai: Option<Entity<crate::ai::write::WriteAi>>,
+    #[cfg(feature = "ai")]
+    _ai_sub: Option<Subscription>,
 }
 
 impl EventEmitter<ItemEvent> for ItemView {}
+
+/// A build without AI has no helper: the palette's two rows find no text box with one.
+#[cfg(not(feature = "ai"))]
+impl ItemView {
+    pub fn set_session(&mut self, _: String) {}
+
+    pub fn composer_avail(
+        &self,
+        _: &App,
+    ) -> Option<gitpoulpi_app::palette::vocab::composer::ComposerAvail> {
+        None
+    }
+
+    pub fn run_composer(
+        &mut self,
+        _: gitpoulpi_app::palette::vocab::composer::ComposerCmd,
+        _: &mut Window,
+        _: &mut Context<Self>,
+    ) {
+    }
+
+    fn dismiss_ai(&mut self, _: &mut Context<Self>) {}
+
+    fn ai_panel_element(&self) -> Option<gpui_kit::AnyElement> {
+        None
+    }
+
+    fn ai_button(
+        &self,
+        _: &crate::theme::Skin,
+        _: &mut Context<Self>,
+    ) -> Option<gpui_kit::AnyElement> {
+        None
+    }
+
+    pub fn ai_focused(&self, _: &Window, _: &App) -> bool {
+        false
+    }
+}
 
 impl Focusable for ItemView {
     fn focus_handle(&self, _: &App) -> FocusHandle {
@@ -192,6 +240,11 @@ impl ItemView {
             focus: cx.focus_handle(),
             _pump: None,
             _subs: subs,
+            session: None,
+            #[cfg(feature = "ai")]
+            ai: None,
+            #[cfg(feature = "ai")]
+            _ai_sub: None,
         };
         this.read(Mode::Open);
         this.start_pump(cx);
@@ -294,6 +347,7 @@ impl ItemView {
             match result {
                 Ok(()) => {
                     self.compose = None;
+                    self.dismiss_ai(cx);
                     self.internal = false;
                     self.read(Mode::Refresh);
                 }

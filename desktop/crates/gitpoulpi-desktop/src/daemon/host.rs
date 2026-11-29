@@ -404,7 +404,9 @@ impl LinkHost for DesktopHost {
                 );
                 s.feed.set_failure(failure);
                 super::activity::set_remedy_present(
-                    s.feed.last_error().is_some_and(|e| !e.remedies().is_empty()),
+                    s.feed
+                        .last_error()
+                        .is_some_and(|e| !e.remedies().is_empty()),
                 );
                 drop(s);
                 self.notifier.bump();

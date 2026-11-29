@@ -39,7 +39,10 @@ impl Workspace {
             }
             AiOp::MergeSuggest => self.suggest_resolution(window, cx),
             AiOp::SplitCommit => self.ai_split_selected(window, cx),
-            AiOp::ComposeApply | AiOp::PopupCopy | AiOp::EditProfile => {}
+            AiOp::ComposeApply
+            | AiOp::PopupCopy
+            | AiOp::EditProfile
+            | AiOp::InsertPromptVariable => {}
         }
     }
 

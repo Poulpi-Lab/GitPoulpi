@@ -70,6 +70,8 @@ pub struct WindowState {
     /// What the hosting commands can do now, and what the open conversation can do (`None`: none is open).
     pub hosting: gitpoulpi_app::palette::vocab::hosting_command::HostingAvailability,
     pub item: Option<gitpoulpi_app::palette::vocab::item::ItemAvail>,
+    /// What the open text box's AI help can do (`None`: no text box with the help is open).
+    pub composer: Option<gitpoulpi_app::palette::vocab::composer::ComposerAvail>,
     /// What the open review can do (`None`: none is open).
     pub review: Option<gitpoulpi_app::palette::vocab::review::ReviewAvail>,
     /// What the open Kanban board allows (`None`: no board is on screen).
@@ -121,6 +123,7 @@ impl Default for WindowState {
             in_home: false,
             hosting: Default::default(),
             item: None,
+            composer: None,
             review: None,
             board: None,
             in_radar: false,
@@ -166,6 +169,7 @@ impl WindowState {
             group: self.group,
             hosting: self.hosting,
             item: self.item,
+            composer: self.composer,
             review: self.review,
             board: self.board,
             in_file_view: self.files.open,

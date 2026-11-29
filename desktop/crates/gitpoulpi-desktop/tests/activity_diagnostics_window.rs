@@ -66,7 +66,10 @@ fn copy_diagnostics_puts_the_environment_and_the_newest_failure_on_the_clipboard
     let text = clipboard(cx);
     assert!(text.contains("GitPoulpi desktop "), "{text}");
     assert!(text.contains("\nos: "), "{text}");
-    assert!(text.contains("\nwindow: "), "the window size and scale: {text}");
+    assert!(
+        text.contains("\nwindow: "),
+        "the window size and scale: {text}"
+    );
     assert!(text.contains("\ngit: git version"), "git's version: {text}");
     assert!(text.contains("latest problem:"), "{text}");
     assert!(text.contains("Could not resolve host"), "{text}");

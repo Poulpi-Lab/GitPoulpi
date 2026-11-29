@@ -12,7 +12,7 @@ use super::{Compose, ItemView};
 impl ItemView {
     // -- writing -----------------------------------------------------------------------------------------
 
-    fn focus_composer(&self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn focus_composer(&self, window: &mut Window, cx: &mut Context<Self>) {
         let handle = self.composer.read(cx).focus_handle(cx);
         handle.focus(window, cx);
     }
@@ -77,6 +77,7 @@ impl ItemView {
 
     pub fn cancel_compose(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.compose = None;
+        self.dismiss_ai(cx);
         self.set_composer("", window, cx);
         self.focus.focus(window, cx);
         cx.notify();

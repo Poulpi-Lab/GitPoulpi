@@ -37,10 +37,11 @@ command that is the only twin of a key action shares that action's row.
 
 ## The merge criterion
 
-`parity_is_complete` fails while any row is `to do`. It is ignored in the normal run; the `desktop`
-branch merges into `main` when it passes:
+`parity_is_complete` fails while any row is `to do`. It runs with the rest of the tests and passes now;
+a new shared command that the desktop does not run yet turns it red until the row is done or marked
+terminal only:
 
 ```sh
 cd desktop
-cargo test -p gitpoulpi-desktop parity_is_complete -- --ignored
+cargo test -p gitpoulpi-desktop parity_is_complete
 ```

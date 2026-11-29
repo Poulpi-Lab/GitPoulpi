@@ -632,6 +632,61 @@ fn closing_the_question_without_answering_stages_nothing(cx: &mut TestAppContext
 }
 
 #[gpui_kit::test]
+fn show_in_file_looks_at_the_first_finding_and_the_question_comes_back_untouched(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_desktop::commands::context::window_state;
+    let repo = base().build();
+    std::fs::write(repo.root().join(".env"), "TOKEN=abc\n").unwrap();
+    let (window, ws) = open_dirty(cx, &repo, 1, 0);
+    click(cx, &ws, StatusSection::Unstaged, 0, NONE);
+    // No question yet: the row says so and the context agrees.
+    run(cx, window, "palette.stage_guard_show_in_file");
+    assert_eq!(
+        notice(cx, &ws),
+        gitpoulpi_i18n::msg::palette::WHY_NO_SENSITIVE_FILES_QUESTION.get()
+    );
+    run(cx, window, "git_prefix.stage_file");
+    wait_until(cx, "the question", |cx| dialog_open(cx, window));
+    let state = cx
+        .update_window(window, |_, w, cx| window_state(w, cx))
+        .unwrap();
+    assert!(state.stage_guard_open && state.palette_context().stage_guard_open);
+    let choices = cx
+        .update(|cx| dialogs::current(cx).map(|d| d.read(cx).spec().choices.len()))
+        .unwrap();
+    assert_eq!(choices, 3, "stage anyway, cancel, show in file");
+
+    // The palette row answers "show in file": the question steps aside for the File View of the file.
+    run(cx, window, "palette.stage_guard_show_in_file");
+    wait_until(cx, "the file view", |cx| {
+        ws.read_with(cx, |ws, _| ws.insight_view().is_some())
+    });
+    assert!(!dialog_open(cx, window), "the question stepped aside");
+    let path = ws.read_with(cx, |ws, cx| {
+        ws.insight_view()
+            .map(|v| v.read(cx).target().path.display().to_string())
+    });
+    assert_eq!(path.as_deref(), Some(".env"));
+    assert!(staged_names(&repo).is_empty(), "looking stages nothing");
+
+    // Closing the File View brings the question back, still unanswered.
+    press(cx, window, "escape");
+    wait_until(cx, "the question again", |cx| dialog_open(cx, window));
+    assert!(ws.read_with(cx, |ws, _| ws.insight_view().is_none()));
+    answer(cx, window, 1);
+    cx.run_until_parked();
+    assert!(staged_names(&repo).is_empty(), "cancelling stages nothing");
+    // And the key S does the same from the question itself.
+    run(cx, window, "git_prefix.stage_file");
+    wait_until(cx, "the question once more", |cx| dialog_open(cx, window));
+    press(cx, window, "s");
+    wait_until(cx, "the file view by key", |cx| {
+        ws.read_with(cx, |ws, _| ws.insight_view().is_some())
+    });
+}
+
+#[gpui_kit::test]
 fn the_commands_are_available_where_the_terminal_ui_offers_them(cx: &mut TestAppContext) {
     use gitpoulpi_desktop::commands::context::window_state;
     let repo = dirty();

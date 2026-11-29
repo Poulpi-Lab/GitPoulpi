@@ -31,6 +31,7 @@
 //! | `log_ops`  | the Log's columns, author filter and Mermaid copy |
 //! | `agent_ops` | the view an AI agent offered (show, dismiss) and the way back |
 //! | `nav_ops`  | About, the Update panel, graph row tints and the keys that size panes, Refs sections and the commit message |
+//! | `extra_ops` | Sparse Checkout, Change Profile, Licenses and Credits, Review security check |
 //! | `small_ops` | the small palette commands that flip one thing or open one dialog |
 //! | `status`   | the one-line message shown in the status line |
 
@@ -44,6 +45,7 @@ pub mod context;
 pub mod diff_ops;
 pub mod editor_ops;
 pub mod exec;
+pub mod extra_ops;
 pub mod file_ops;
 pub mod flow_ops;
 pub mod git_ops;

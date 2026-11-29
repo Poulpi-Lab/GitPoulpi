@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 924 done, 19 terminal only, 31 to do.**
+**974 rows: 938 done, 19 terminal only, 17 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 358 | 9 | 8 |
-| palette command | 586 | 561 | 2 | 23 |
+| action | 375 | 359 | 9 | 7 |
+| palette command | 586 | 574 | 2 | 10 |
 | family | 13 | 5 | 8 | 0 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -355,7 +355,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `rewrite.protected_none` | rewrite | Leave Out All Protected Branches | Alt+U | done |
 | `rewrite.check_tools` | rewrite | Check the Tools Again | F6 | done |
 | `rewrite.analyze` | rewrite | Analyse the History Sizes | F7 | done |
-| `rewrite.host_howto` | rewrite | Explain the Host's Branch Protection | Alt+H | to do |
+| `rewrite.host_howto` | rewrite | Explain the Host's Branch Protection | Alt+H | done |
 | `rewrite.ai_rules` | rewrite | Create Rewrite Rules with AI | Alt+I | done |
 | `reword.apply` | reword | Apply the New Message | Ctrl+Enter / Ctrl+S | done |
 | `reword.deeper` | reword | Modify History Deeper | Alt+H | done |
@@ -453,7 +453,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.create_patch_at_selected_commit` | palette | Git: Create Patch from Selected Commit... |  | done |
 | `palette.create_patch_from_selected_commit_to_head` | palette | Git: Create Patch from Selected Commit to HEAD... |  | done |
 | `palette.create_patch_from_wip` | palette | Git: Create Patch from Working Tree Changes... |  | done |
-| `palette.rewrite_purge` | palette | Rewrite: Purge Old History... |  | to do |
+| `palette.rewrite_purge` | palette | Rewrite: Purge Old History... |  | done |
 | `palette.apply_patch` | palette | Git: Apply Patch... |  | done |
 | `palette.rewrite_rule_identity` | palette | Rewrite: Replace an Author... |  | done |
 | `palette.rewrite_rule_anonymise` | palette | Rewrite: Anonymise Authors... |  | done |
@@ -563,7 +563,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.copy_remote_link` | palette | Remote: Copy Link to Remote |  | done |
 | `palette.fetch_remote` | palette | Remote: Fetch Remote... |  | done |
 | `palette.remote_actions` | palette | Remote: Actions for Selected Remote... | . | done |
-| `palette.sparse_checkout` | palette | Repository: Sparse Checkout... |  | to do |
+| `palette.sparse_checkout` | palette | Repository: Sparse Checkout... |  | done |
 | `palette.repo_auth_open` | palette | Repository: SSH & Credentials... |  | done |
 | `palette.repo_auth_test` | palette | Repository: Test Connection |  | done |
 | `palette.repo_auth_defaults` | palette | Repository: Use Default Credentials |  | done |
@@ -686,8 +686,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.tab_menu_open_in_terminal` | palette | Tab: Open in Terminal |  | done |
 | `palette.tab_dir_terminal` | palette | Tab: Terminal Here |  | done |
 | `palette.tab_open_agent_here` | palette | Tab: Open AI Agent Here |  | done |
-| `palette.change_profile` | palette | Repository: Change Profile... |  | to do |
-| `palette.about_licenses` | palette | Help: Licenses and Credits |  | to do |
+| `palette.change_profile` | palette | Repository: Change Profile... |  | done |
+| `palette.about_licenses` | palette | Help: Licenses and Credits |  | done |
 | `palette.updates_release_notes` | palette | Help: Release Notes |  | done |
 | `palette.updates_security_notice` | palette | Updates: Open Security Notice |  | done |
 | `palette.updates_copy_command` | palette | Updates: Copy Update Command |  | done |
@@ -727,12 +727,12 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.undo_sequence` | palette | Edit: Undo Whole Sequence |  | done |
 | `palette.review_tab_overview` | palette | Review: Show Overview |  | done |
 | `palette.review_tab_files` | palette | Review: Show Files |  | done |
-| `palette.review_tab_commits` | palette | Review: Show Commits |  | to do |
+| `palette.review_tab_commits` | palette | Review: Show Commits |  | done |
 | `palette.review_add_comment` | palette | Review: Comment on Line... | c | done |
 | `palette.review_conversation_comment` | palette | Review: Comment on Conversation... | C | done |
 | `palette.review_reply` | palette | Review: Reply to Thread... | r | done |
 | `palette.review_toggle_resolve` | palette | Review: Resolve or Reopen Thread | x | done |
-| `palette.review_back_to_comment` | palette | Review: Back to Comment in Overview | Esc | to do |
+| `palette.review_back_to_comment` | palette | Review: Back to Comment in Overview | Esc | done |
 | `palette.review_toggle_thread` | palette | Review: Fold or Unfold Thread | z | done |
 | `palette.review_edit_pending` | palette | Review: Edit Pending Comment... | e | done |
 | `palette.review_delete_pending` | palette | Review: Delete Pending Comment | d | done |
@@ -751,15 +751,15 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.review_set_milestone` | palette | Review: Set Milestone... | m | done |
 | `palette.review_pick_patch_set` | palette | Review: Choose Patch Set... | P | done |
 | `palette.review_compare_patch_set` | palette | Review: Compare Patch Sets... | D | done |
-| `palette.review_submit_change` | palette | Review: Submit Change... | U | to do |
-| `palette.review_abandon_change` | palette | Review: Abandon Change... | Q | to do |
+| `palette.review_submit_change` | palette | Review: Submit Change... | U | done |
+| `palette.review_abandon_change` | palette | Review: Abandon Change... | Q | done |
 | `palette.review_toggle_layout` | palette | Review: Toggle Inline / Split Layout | V | done |
 | `palette.review_toggle_hunks_only` | palette | Review: Toggle Whole File / Only the Hunks | H | done |
 | `palette.review_toggle_whitespace` | palette | Review: Toggle Whitespace-Only Changes | S | done |
 | `palette.review_toggle_wrap` | palette | Review: Toggle Word Wrap | W | done |
 | `palette.review_next_hunk` | palette | Review: Next Hunk | J | done |
 | `palette.review_prev_hunk` | palette | Review: Previous Hunk | K | done |
-| `palette.review_choose_encoding` | palette | Review: Choose Encoding... | E | to do |
+| `palette.review_choose_encoding` | palette | Review: Choose Encoding... | E | done |
 | `palette.review_toggle_minimap` | palette | Review: Toggle Minimap | M | done |
 | `palette.review_scroll_left` | palette | Review: Scroll Diff Left | Left | done |
 | `palette.review_scroll_right` | palette | Review: Scroll Diff Right | Right | done |
@@ -902,12 +902,12 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.ai_generate_stash_message` | palette | AI: Generate Stash Message |  | done |
 | `palette.ai_insert_prompt_variable` | palette | AI: Insert Prompt Variable |  | to do |
 | `palette.ai_edit_profile` | palette | AI: Edit Profile... |  | done |
-| `palette.ai_open_agent` | palette | AI: Open the Agent... |  | to do |
+| `palette.ai_open_agent` | palette | AI: Open the Agent... |  | done |
 | `palette.ai_explain_selected_commit` | palette | AI: Explain Selected Commit | Ctrl+G w | done |
 | `palette.ai_split_selected_commit` | palette | AI: Split Selected Commit... |  | done |
 | `palette.ai_explain_wip` | palette | AI: Explain Working Changes | Ctrl+G w | done |
-| `palette.stage_guard_show_in_file` | palette | Sensitive Files: Show in File | S | to do |
-| `palette.composer_move_file` | palette | Composer: Move File to Commit... | m | to do |
+| `palette.stage_guard_show_in_file` | palette | Sensitive Files: Show in File | S | done |
+| `palette.composer_move_file` | palette | Composer: Move File to Commit... | m | done |
 | `palette.blame` | palette | Diff: Blame |  | done |
 | `palette.history` | palette | Diff: File History |  | done |
 | `palette.file_view` | palette | Diff: File View |  | done |
@@ -961,7 +961,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.hosting_integrations_preferences` | palette | Integrations: Manage This Repository's Profile |  | done |
 | `palette.hosting_connect_integration` | palette | Integrations: Connect Integration... |  | done |
 | `palette.hosting_radar_options` | palette | Settings: Radar Options of a Profile... |  | done |
-| `palette.trust_review` | palette | Integrations: Review security check |  | to do |
+| `palette.trust_review` | palette | Integrations: Review security check |  | done |
 | `palette.theme` | palette | App: Theme... |  | done |
 | `palette.conflict_lists` | palette | Conflicts: Edit Base Branch Lists... |  | done |
 | `palette.conflict_repo_page` | palette | Conflicts: Base Branches of This Repository... |  | done |

@@ -14,13 +14,16 @@
 //! The Script rule's editor (live check, test on selection, the AI that writes one) is `script.rs` and
 //! `script_ai.rs`.
 //!
-//! What stayed in the terminal UI: the push and purge screens, the script file load and save, the host's
-//! branch-protection how-to.
+//! The purge screen is `purge.rs`, the host's branch-protection how-to `howto.rs`.
+//!
+//! What stayed in the terminal UI: the push screen and the script file load and save.
 
 #[cfg(feature = "ai")]
 mod ai_rules;
 mod analysis;
 mod detail;
+mod howto;
+mod purge;
 mod render;
 mod render_analysis;
 pub mod scope;
@@ -58,6 +61,8 @@ pub use gitpoulpi_link::rewrite_model::{
     apply_blocker, save_recipe, saved_recipes, Notice, PlanState, RecipeStore, SavedRecipe,
 };
 pub use gitpoulpi_link::rewrite_script::{result_lines, CheckView, ResultLine};
+pub use howto::HostState;
+pub use purge::{fix_of, Fix, PurgeScreen};
 use scope::{ProtectedEntry, ScopeContext, ScopeKind};
 
 /// The key context of the workbench.
@@ -176,6 +181,10 @@ pub struct RewriteView {
     /// The keys go to the list of the analysis tab on screen, not to the rules.
     preview_focus: bool,
     script: script::ScriptState,
+    /// The purge screen, in place of the body while it is open.
+    purge: Option<PurgeScreen>,
+    /// The host's branch protection and its how-to.
+    host: HostState,
     /// Follows the cursor of the list of an analysis tab.
     list_scroll: gpui_kit::ScrollHandle,
     /// The task that collects the answers of the analysis tabs is running.
@@ -244,6 +253,8 @@ impl RewriteView {
             identities: Default::default(),
             preview_focus: false,
             script: Default::default(),
+            purge: None,
+            host: HostState::default(),
             list_scroll: gpui_kit::ScrollHandle::new(),
             pumping: false,
             name,
@@ -279,8 +290,7 @@ impl RewriteView {
                     });
                 }
             }
-            // The purge screen is the terminal UI's.
-            RewriteEntry::Purge => {}
+            RewriteEntry::Purge => view.open_purge(true, cx),
         }
         view
     }
@@ -668,6 +678,8 @@ impl RewriteView {
         if recipe.options.signatures.is_none() {
             recipe.options.signatures = self.signatures;
         }
+        // What the host protects counts as protected names (only once it was asked).
+        recipe.scope_options.host_protection = self.host().filter(|h| h.asked).cloned();
         recipe
     }
 
@@ -1035,6 +1047,12 @@ impl RewriteView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
+        if self.purge_open() && self.purge_key(key, cx) {
+            return true;
+        }
+        if self.howto_open() && self.howto_key(key, cx) {
+            return true;
+        }
         if let Some(at) = self.add_menu {
             let n = RuleTemplate::ALL.len();
             match key {
@@ -1110,6 +1128,7 @@ impl RewriteView {
             RewriteCmd::CheckTools => self.check_tools(cx),
             RewriteCmd::Analyze => self.analyse_from_anywhere(cx),
             RewriteCmd::AiRules => self.open_ai_rules(window, cx),
+            RewriteCmd::HostHowto => self.open_howto(cx),
         }
     }
 

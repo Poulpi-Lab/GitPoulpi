@@ -108,8 +108,11 @@ fn the_palette_row_open_code_is_offered_on_a_code_thread_and_runs_the_same_jump(
         assert_eq!(v.tab(), Tab::Files);
         assert_eq!(v.selected_note(), Some(NoteKind::Thread(0)));
     });
-    // Esc leaves the review for the Log: the conversation was replaced, not parked behind it.
+    // Esc on the code a comment opened goes back to the Overview (`Review: Back to Comment in Overview`);
+    // the next one leaves the review for the Log: the conversation was replaced, not parked behind it.
     focus_review(cx, window, &ws);
+    key(cx, window, "escape");
+    view(cx, &ws).read_with(cx, |v, _| assert_eq!(v.tab(), Tab::Overview));
     key(cx, window, "escape");
     assert!(review(cx, &ws).is_none());
     assert!(ws.read_with(cx, |ws, _| ws.item().is_none()));

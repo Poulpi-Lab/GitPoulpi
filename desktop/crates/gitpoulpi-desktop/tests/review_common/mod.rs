@@ -15,7 +15,7 @@ use gitpoulpi_desktop::panels::review::ReviewView;
 use gitpoulpi_hosting::conversation::{
     ConversationCaps, IdentityKind, ItemKey, ItemKind, PostingIdentity, TokenSource,
 };
-use gitpoulpi_hosting::review::ApiFileDiff;
+use gitpoulpi_hosting::review::{ApiCommit, ApiFileDiff};
 use gitpoulpi_hosting::{
     DiffSide, Error as HostingError, HostedProject, HostedSshKey, HostingClient, IssueFilter,
     IssueSummary, MergeState, PrFilter, PullRequestDetail, PullRequestState, PullRequestSummary,
@@ -241,6 +241,9 @@ impl HostingClient for Client {
                 })
                 .collect();
             detail.shown_patch_set = Some(patch_set.unwrap_or(3));
+            // What the server says this user may do with the change.
+            detail.can_submit = true;
+            detail.can_abandon = true;
         }
         Ok(detail)
     }
@@ -449,6 +452,53 @@ impl HostingClient for Client {
             file("src/lib.rs", LIB_PATCH, 2, 1),
             file("README.md", README_PATCH, 1, 0),
         ])
+    }
+    async fn pull_request_commits(
+        &self,
+        _: &str,
+        _: u64,
+    ) -> gitpoulpi_hosting::Result<Vec<ApiCommit>> {
+        self.note("commits".to_string());
+        let commit = |sha: &str, parent: &str, summary: &str| ApiCommit {
+            sha: sha.into(),
+            parents: vec![parent.into()],
+            author: "kai".into(),
+            date: "2026-09-28T09:00:00Z".into(),
+            summary: summary.into(),
+        };
+        // Oldest first, as the host lists them.
+        Ok(vec![
+            commit("1111111aaaa", "0000000", "first step"),
+            commit("2222222bbbb", "1111111aaaa", "second step"),
+        ])
+    }
+    async fn commit_diff(&self, _: &str, sha: &str) -> gitpoulpi_hosting::Result<Vec<ApiFileDiff>> {
+        self.note(format!("commit_diff {sha}"));
+        let (path, patch) = if sha.starts_with("1111111") {
+            ("README.md", README_PATCH)
+        } else {
+            ("src/lib.rs", LIB_PATCH)
+        };
+        Ok(vec![ApiFileDiff {
+            diff: parse_hunks(path, FileStatus::Modified, patch),
+            previous_path: None,
+            additions: 1,
+            deletions: 0,
+            omitted: None,
+        }])
+    }
+    async fn submit_change(&self, _: &str, number: u64) -> gitpoulpi_hosting::Result<()> {
+        self.note(format!("change-submit {number}"));
+        Ok(())
+    }
+    async fn abandon_change(
+        &self,
+        _: &str,
+        number: u64,
+        _: Option<&str>,
+    ) -> gitpoulpi_hosting::Result<()> {
+        self.note(format!("change-abandon {number}"));
+        Ok(())
     }
     async fn reply_to_thread(
         &self,

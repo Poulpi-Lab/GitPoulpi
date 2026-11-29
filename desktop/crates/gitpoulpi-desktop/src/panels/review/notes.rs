@@ -56,6 +56,9 @@ impl ReviewView {
 
     /// `]` / `[`: the next or previous file.
     pub fn step_file(&mut self, delta: isize, cx: &mut Context<Self>) {
+        if self.tab == gitpoulpi_app::palette::vocab::review::Tab::Commits {
+            return self.step_commit(delta, cx);
+        }
         self.diff.update(cx, |d, cx| d.step(delta, cx));
     }
 
@@ -198,6 +201,20 @@ impl ReviewView {
                 self.save();
                 self.load();
                 self.say(msg::review_submitted(outcome.comments as u64), cx);
+            }
+            Done::ChangeSubmitted | Done::ChangeAbandoned => {
+                let id = self.target.iid_label.clone();
+                self.say(
+                    if matches!(done, Done::ChangeSubmitted) {
+                        msg::change_submitted(&id)
+                    } else {
+                        msg::change_abandoned(&id)
+                    },
+                    cx,
+                );
+                self.load();
+                // The host changed the request: the lists of requests are out of date.
+                cx.emit(ReviewViewEvent::MetaSaved);
             }
             Done::Posted => {
                 self.compose = None;

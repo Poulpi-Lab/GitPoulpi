@@ -300,8 +300,26 @@ impl Workspace {
             },
         ));
         self.hist.split = None;
-        self.hist.rewrite = Some(view);
+        self.hist.rewrite = Some(view.clone());
+        self.give_rewrite_host(&view, cx);
         self.enter_history(window, cx);
+    }
+
+    /// Hands the workbench the repository's host (what its branch protection is, and the lookup of it for a
+    /// linked repository) once the repository's remotes are known.
+    fn give_rewrite_host(
+        &self,
+        view: &Entity<crate::history::rewrite::RewriteView>,
+        cx: &mut Context<Self>,
+    ) {
+        if !view.read(cx).wants_host() {
+            return;
+        }
+        let hosting = self.refs.read(cx).hosting().clone();
+        let wish = hosting.read(cx).ui().rewrite_host();
+        if let Some(wish) = wish {
+            view.update(cx, |v, cx| v.set_host(wish, cx));
+        }
     }
 
     /// The workbench, while it is open.
@@ -318,6 +336,10 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> bool {
         match self.hist.rewrite.clone() {
+            // The purge screen owns `r` (check again) while it is open, as an analysis list does.
+            Some(view) if self.center == Center::Rewrite && view.read(cx).purge_open() => {
+                view.update(cx, |v, cx| v.purge_key(key, cx))
+            }
             Some(view) if self.center == Center::Rewrite && view.read(cx).preview_focused() => {
                 view.update(cx, |v, cx| v.press_list_key(key, window, cx))
             }
@@ -334,6 +356,7 @@ impl Workspace {
     ) {
         match self.hist.rewrite.clone() {
             Some(view) if self.center == Center::Rewrite => {
+                self.give_rewrite_host(&view, cx);
                 view.update(cx, |v, cx| v.run(cmd, window, cx))
             }
             _ => self.say(strings::history::NO_REWRITE_OPEN, cx),

@@ -83,6 +83,11 @@ pub struct WindowState {
     /// An agent's view change waits behind the chip, and the window can go back to where an agent moved it from.
     pub agent_pending: bool,
     pub agent_back: bool,
+    /// The sensitive-files question is waiting for an answer.
+    pub stage_guard_open: bool,
+    /// The commit composer's review is open, and a file of it is selected.
+    pub compose_open: bool,
+    pub compose_file: bool,
 }
 
 impl Default for WindowState {
@@ -124,6 +129,9 @@ impl Default for WindowState {
             workspaces: WsFacts::default(),
             agent_pending: false,
             agent_back: false,
+            stage_guard_open: false,
+            compose_open: false,
+            compose_file: false,
         }
     }
 }
@@ -179,6 +187,9 @@ impl WindowState {
             operation_abortable: self.operation.is_some_and(|o| o.0),
             operation_skippable: self.operation.is_some_and(|o| o.1),
             merge_in_progress: self.operation.is_some_and(|o| o.2),
+            stage_guard_open: self.stage_guard_open,
+            compose_open: self.compose_open,
+            compose_file: self.compose_file,
             update_known: update_known(),
             update_whys: gitpoulpi_link::updates::whys(),
             notes_open: crate::updates::notes::is_open(),
@@ -245,6 +256,12 @@ pub fn window_state(window: &Window, cx: &App) -> WindowState {
     };
     if let Some(shell) = crate::app::tabs::shell_of(cx) {
         shell.read(cx).fill_state(&mut state, cx);
+    }
+    state.stage_guard_open = crate::sensitive::question_open();
+    #[cfg(feature = "ai")]
+    if let Some(compose) = crate::ai::compose::current(cx) {
+        state.compose_open = true;
+        state.compose_file = compose.read(cx).file_selected();
     }
     state
 }

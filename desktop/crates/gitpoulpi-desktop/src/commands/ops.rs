@@ -116,6 +116,8 @@ pub enum Op {
     Host(super::host_ops::HostOp),
     /// The small palette commands (`small_ops.rs`).
     Small(super::small_ops::SmallOp),
+    /// Sparse Checkout, Change Profile, Licenses, Review security check (`extra_ops.rs`).
+    Extra(super::extra_ops::ExtraOp),
     /// The commit column (`commit_column_ops.rs`).
     CommitColumn(gitpoulpi_app::palette::vocab::commit_column::ColumnCmd),
     /// The Flow menu and the branching-workflow dialogs (`flow_ops.rs`).
@@ -354,6 +356,7 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
                 .or_else(|| super::launch_ops::for_palette(command).map(Op::Launch))
                 .or_else(|| super::host_ops::for_palette(command).map(Op::Host))
                 .or_else(|| super::small_ops::for_palette(command).map(Op::Small))
+                .or_else(|| super::extra_ops::for_palette(command).map(Op::Extra))
                 .or_else(|| super::commit_column_ops::for_palette(command).map(Op::CommitColumn))
                 .or_else(|| super::flow_ops::for_palette(command).map(Op::Flow))
                 .or_else(|| super::agent_ops::for_palette(command).map(Op::Agent))

@@ -19,6 +19,7 @@ mod cards;
 mod cmds;
 mod code_jump;
 mod compose;
+mod extra;
 mod meta_edit;
 pub mod model;
 mod notes;
@@ -71,6 +72,10 @@ actions!(
         Checkout,
         TabOverview,
         TabFiles,
+        TabCommits,
+        SubmitChange,
+        AbandonChange,
+        ChooseEncoding,
         Accept,
         Dismiss,
         AcceptAll,
@@ -117,6 +122,10 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("b", Checkout, Some(CONTEXT)),
         KeyBinding::new("alt-1", TabOverview, Some(CONTEXT)),
         KeyBinding::new("alt-2", TabFiles, Some(CONTEXT)),
+        KeyBinding::new("alt-3", TabCommits, Some(CONTEXT)),
+        KeyBinding::new("shift-u", SubmitChange, Some(CONTEXT)),
+        KeyBinding::new("shift-q", AbandonChange, Some(CONTEXT)),
+        KeyBinding::new("shift-e", ChooseEncoding, Some(CONTEXT)),
         KeyBinding::new("y", Accept, Some(CONTEXT)),
         KeyBinding::new("n", Dismiss, Some(CONTEXT)),
         KeyBinding::new("shift-a", AcceptAll, Some(CONTEXT)),
@@ -200,6 +209,11 @@ pub struct ReviewView {
     ai_fake: Option<gitpoulpi_link::review_ai_worker::FakeModel>,
     tab: Tab,
     diff: Entity<DiffPane>,
+    /// The Commits page's own diff pane: what the selected commit changed.
+    commit_diff: Entity<DiffPane>,
+    /// The Files page was reached from a comment of the Overview (that thread's id).
+    ov_return: Option<String>,
+    commits: extra::CommitsState,
     composer: Entity<TextareaState>,
     compose: Option<Compose>,
     verdict: ReviewEvent,
@@ -244,6 +258,7 @@ impl ReviewView {
                 .placeholder(gitpoulpi_i18n::msg::review_view::COMPOSE_PLACEHOLDER.get())
         });
         let diff = cx.new(|cx| DiffPane::new(window, cx));
+        let commit_diff = cx.new(|cx| DiffPane::new(window, cx));
         let subs = vec![
             cx.subscribe_in(
                 &composer,
@@ -265,6 +280,15 @@ impl ReviewView {
                     DiffPaneEvent::Close => this.focus.focus(window, cx),
                     DiffPaneEvent::Say(text) => cx.emit(ReviewViewEvent::Say(text.clone())),
                     DiffPaneEvent::Part(_) | DiffPaneEvent::Read(_) => {}
+                },
+            ),
+            cx.subscribe_in(
+                &commit_diff,
+                window,
+                |this, _, ev: &DiffPaneEvent, _, cx| {
+                    if let DiffPaneEvent::Say(text) = ev {
+                        this.say(text.clone(), cx);
+                    }
                 },
             ),
             // The pane moved to another file (its arrows, `[` and `]`): the notes follow.
@@ -298,6 +322,9 @@ impl ReviewView {
             files: Arc::default(),
             tab: Tab::Files,
             diff,
+            commit_diff,
+            ov_return: None,
+            commits: Default::default(),
             composer,
             compose: None,
             verdict: ReviewEvent::Comment,
@@ -354,6 +381,7 @@ impl ReviewView {
             }
             cx.notify();
         }
+        self.drain_commits(cx);
         let done = self.call_rx.as_ref().and_then(|rx| rx.try_recv().ok());
         if let Some(result) = done {
             self.call_rx = None;
@@ -391,6 +419,8 @@ impl ReviewView {
         }
         self.loaded = Some(loaded);
         self.phase = Phase::Ready;
+        // The request was read again: so are its commits, when the page is open.
+        self.reset_commits(cx);
         let files = self.files.clone();
         self.diff
             .update(cx, |d, cx| d.show(files, keep, DiffSource::Commit, cx));

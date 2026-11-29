@@ -55,9 +55,28 @@ impl ReviewView {
                 )
                 .on_click(cx.listener(|this, _, _, cx| this.set_tab(Tab::Overview, cx))),
             )
+            .when(self.can_return(), |d| {
+                // After a jump from a comment: the way back, before the tabs.
+                d.child(
+                    button(
+                        "rv-back",
+                        format!("\u{2039} {}", msg::BACK_TO_OVERVIEW.get()),
+                        skin,
+                    )
+                    .on_click(cx.listener(|this, _, _, cx| this.back_to_comment(cx))),
+                )
+            })
             .child(
                 tab("rv-tab-files", msg::TAB_FILES.get(), self.tab == Tab::Files)
                     .on_click(cx.listener(|this, _, _, cx| this.set_tab(Tab::Files, cx))),
+            )
+            .child(
+                tab(
+                    "rv-tab-commits",
+                    msg::TAB_COMMITS.get(),
+                    self.tab == Tab::Commits,
+                )
+                .on_click(cx.listener(|this, _, _, cx| this.set_tab(Tab::Commits, cx))),
             )
             .when(self.has_patch_sets(), |d| {
                 d.child(
@@ -102,6 +121,41 @@ impl ReviewView {
                     ),
                 )
             })
+            // Gerrit: only what the server says this user can do right now.
+            .when(
+                self.loaded
+                    .as_ref()
+                    .is_some_and(|l| l.host.detail.can_submit),
+                |d| {
+                    d.child(
+                        button(
+                            "rv-submit-change",
+                            msg::SUBMIT_BUTTON.get().to_string(),
+                            skin,
+                        )
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.ask_change(extra::Change::Submit, window, cx)
+                        })),
+                    )
+                },
+            )
+            .when(
+                self.loaded
+                    .as_ref()
+                    .is_some_and(|l| l.host.detail.can_abandon),
+                |d| {
+                    d.child(
+                        button(
+                            "rv-abandon-change",
+                            msg::ABANDON_BUTTON.get().to_string(),
+                            skin,
+                        )
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.ask_change(extra::Change::Abandon, window, cx)
+                        })),
+                    )
+                },
+            )
             .child(
                 button(
                     "rv-finish",
@@ -439,6 +493,7 @@ impl ReviewView {
                 .into_any_element(),
             Phase::Ready => match self.tab {
                 Tab::Files => self.files_page(skin, cx),
+                Tab::Commits => self.commits_page(skin, cx),
                 _ => self.overview_page(skin, cx),
             },
         }
@@ -480,8 +535,12 @@ impl Render for ReviewView {
                     .key_context(CONTEXT)
                     .track_focus(&self.focus)
                     .on_action(cx.listener(|this, _: &Close, _, cx| {
-                        // Esc while a draft is being made stops it instead of closing.
-                        if !this.cancel_suggest(cx) {
+                        // Esc while a draft is being made stops it instead of closing; on the code a comment of
+                        // the Overview opened it goes back to that comment.
+                        if this.cancel_suggest(cx) {
+                        } else if this.can_return() {
+                            this.back_to_comment(cx)
+                        } else {
                             cx.emit(ReviewViewEvent::Close)
                         }
                     }))
@@ -519,6 +578,18 @@ impl Render for ReviewView {
                     .on_action(
                         cx.listener(|this, _: &TabFiles, _, cx| this.set_tab(Tab::Files, cx)),
                     )
+                    .on_action(
+                        cx.listener(|this, _: &TabCommits, _, cx| this.set_tab(Tab::Commits, cx)),
+                    )
+                    .on_action(cx.listener(|this, _: &SubmitChange, window, cx| {
+                        this.run_cmd(ReviewCmd::SubmitChange, window, cx);
+                    }))
+                    .on_action(cx.listener(|this, _: &AbandonChange, window, cx| {
+                        this.run_cmd(ReviewCmd::AbandonChange, window, cx);
+                    }))
+                    .on_action(cx.listener(|this, _: &ChooseEncoding, window, cx| {
+                        this.run_cmd(ReviewCmd::ChooseEncoding, window, cx);
+                    }))
                     .on_action(cx.listener(|this, _: &Accept, _, cx| this.accept_suggestion(cx)))
                     .on_action(cx.listener(|this, _: &Dismiss, _, cx| this.dismiss_suggestion(cx)))
                     .on_action(

@@ -1149,6 +1149,10 @@ id = "palette.abort_operation"
 status = "done"
 
 [[action]]
+id = "palette.about_licenses"
+status = "done"
+
+[[action]]
 id = "palette.activity_level_all"
 status = "done"
 
@@ -1226,6 +1230,10 @@ status = "done"
 
 [[action]]
 id = "palette.ai_generate_stash_message"
+status = "done"
+
+[[action]]
+id = "palette.ai_open_agent"
 status = "done"
 
 [[action]]
@@ -1354,6 +1362,10 @@ status = "done"
 note = "Folder chooser of the operating system, then opens that repository (File menu)."
 
 [[action]]
+id = "palette.change_profile"
+status = "done"
+
+[[action]]
 id = "palette.checkout_selected_commit"
 status = "done"
 
@@ -1447,6 +1459,10 @@ status = "done"
 
 [[action]]
 id = "palette.commit_column_widen"
+status = "done"
+
+[[action]]
+id = "palette.composer_move_file"
 status = "done"
 
 [[action]]
@@ -2692,6 +2708,10 @@ id = "palette.retry_failed_pushes"
 status = "done"
 
 [[action]]
+id = "palette.review_abandon_change"
+status = "done"
+
+[[action]]
 id = "palette.review_accept_all_suggestions"
 status = "done"
 
@@ -2704,7 +2724,15 @@ id = "palette.review_add_comment"
 status = "done"
 
 [[action]]
+id = "palette.review_back_to_comment"
+status = "done"
+
+[[action]]
 id = "palette.review_checkout"
+status = "done"
+
+[[action]]
+id = "palette.review_choose_encoding"
 status = "done"
 
 [[action]]
@@ -2816,7 +2844,15 @@ id = "palette.review_set_milestone"
 status = "done"
 
 [[action]]
+id = "palette.review_submit_change"
+status = "done"
+
+[[action]]
 id = "palette.review_suggest_review"
+status = "done"
+
+[[action]]
+id = "palette.review_tab_commits"
 status = "done"
 
 [[action]]
@@ -2873,6 +2909,10 @@ status = "done"
 
 [[action]]
 id = "palette.rewrite_identities"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_purge"
 status = "done"
 
 [[action]]
@@ -3112,7 +3152,15 @@ id = "palette.skip_operation"
 status = "done"
 
 [[action]]
+id = "palette.sparse_checkout"
+status = "done"
+
+[[action]]
 id = "palette.split_selected_commit"
+status = "done"
+
+[[action]]
+id = "palette.stage_guard_show_in_file"
 status = "done"
 
 [[action]]
@@ -3294,6 +3342,10 @@ status = "done"
 
 [[action]]
 id = "palette.toggle_word_wrap"
+status = "done"
+
+[[action]]
+id = "palette.trust_review"
 status = "done"
 
 [[action]]
@@ -3582,6 +3634,10 @@ status = "done"
 
 [[action]]
 id = "rewrite.duplicate_rule"
+status = "done"
+
+[[action]]
+id = "rewrite.host_howto"
 status = "done"
 
 [[action]]

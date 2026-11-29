@@ -92,6 +92,15 @@ impl Plan {
         let to = i
             .checked_add_signed(delta)
             .filter(|t| *t < self.items.len())?;
+        self.move_file_to(i, f, to)
+    }
+
+    /// Moves file `f` of commit `i` to the end of commit `to` (another one). Returns the index of the commit
+    /// that now holds it, and whether the source commit became empty and was removed.
+    pub fn move_file_to(&mut self, i: usize, f: usize, to: usize) -> Option<(usize, bool)> {
+        if i == to || to >= self.items.len() || i >= self.items.len() {
+            return None;
+        }
         if f >= self.items[i].files.len() {
             return None;
         }
@@ -138,8 +147,12 @@ pub struct ComposeView {
     plan: Plan,
     /// One message field per commit of `plan`, in the same order.
     fields: Vec<Entity<TextareaState>>,
+    /// The plan has a commit the fields do not yet (made in `render`, which has the window).
+    pending_fields: bool,
     error: Option<String>,
     on_create: Option<Created>,
+    /// The file the keys act on: commit `.0`, file `.1` of it.
+    selected: Option<(usize, usize)>,
     focus: FocusHandle,
 }
 
@@ -148,8 +161,10 @@ impl ComposeView {
         let mut view = Self {
             plan,
             fields: Vec::new(),
+            pending_fields: false,
             error: None,
             on_create: Some(on_create),
+            selected: None,
             focus: cx.focus_handle(),
         };
         let messages: Vec<String> = view.plan.items.iter().map(|i| i.message.clone()).collect();
@@ -210,6 +225,129 @@ impl ComposeView {
                 self.fields.remove(i);
             }
         }
+        self.selected = None;
+        cx.notify();
+    }
+
+    /// The file the keys act on, as `(commit, file)`.
+    pub fn selected(&self) -> Option<(usize, usize)> {
+        self.selected
+    }
+
+    /// A file is selected (what `Composer: Move File to Commit...` needs).
+    pub fn file_selected(&self) -> bool {
+        self.selected.is_some()
+    }
+
+    /// Selects file `f` of commit `i` and takes the keyboard to the review itself, so a letter is a key and
+    /// not text.
+    pub fn select_file(&mut self, i: usize, f: usize, window: &mut Window, cx: &mut Context<Self>) {
+        if self.plan.items.get(i).is_some_and(|c| f < c.files.len()) {
+            self.selected = Some((i, f));
+            self.focus.focus(window, cx);
+            cx.notify();
+        }
+    }
+
+    /// Up and Down: the previous or next file of the plan.
+    fn step_selection(&mut self, delta: isize, cx: &mut Context<Self>) {
+        let all: Vec<(usize, usize)> = self
+            .plan
+            .items
+            .iter()
+            .enumerate()
+            .flat_map(|(i, c)| (0..c.files.len()).map(move |f| (i, f)))
+            .collect();
+        if all.is_empty() {
+            return;
+        }
+        let at = self
+            .selected
+            .and_then(|s| all.iter().position(|x| *x == s))
+            .map_or(if delta < 0 { all.len() - 1 } else { 0 }, |p| {
+                (p as isize + delta).clamp(0, all.len() as isize - 1) as usize
+            });
+        self.selected = Some(all[at]);
+        cx.notify();
+    }
+
+    /// `m`: lists the other commits (and a new one) the selected file can go to.
+    pub fn start_move(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        use crate::dialogs::{self, Choice, Spec};
+        let Some((i, f)) = self.selected else {
+            self.error = Some(
+                gitpoulpi_i18n::msg::palette::WHY_SELECT_A_FILE_IN_THE_REVIEW_FIRST
+                    .get()
+                    .to_string(),
+            );
+            cx.notify();
+            return;
+        };
+        self.sync(cx);
+        // One entry per other commit, then "a new commit" when the file has company.
+        let mut targets: Vec<Option<usize>> = Vec::new();
+        let mut choices: Vec<Choice> = Vec::new();
+        for (k, item) in self.plan.items.iter().enumerate().filter(|(k, _)| *k != i) {
+            let summary = item.message.lines().next().unwrap_or_default();
+            choices.push(Choice::new(format!("{}. {summary}", k + 1)));
+            targets.push(Some(k));
+        }
+        if self.plan.items[i].files.len() > 1 {
+            choices.push(Choice::new(msg::NEW_COMMIT_OPTION.get()));
+            targets.push(None);
+        }
+        if choices.is_empty() {
+            self.error = Some(msg::NO_OTHER_COMMIT.get().to_string());
+            cx.notify();
+            return;
+        }
+        self.error = None;
+        let me = cx.entity().downgrade();
+        dialogs::open(
+            window,
+            cx,
+            Spec {
+                title: msg::SELECT_COMMIT.get().to_string(),
+                lines: vec![self.plan.items[i].files[f].clone()],
+                choices,
+                hint: String::new(),
+                highlight_first: true,
+                yes_no_keys: false,
+            },
+            move |ix, cx| {
+                let Some(target) = targets.get(ix).copied() else {
+                    return;
+                };
+                let _ = me.update(cx, |v, cx| v.finish_move(i, f, target, cx));
+            },
+            || {},
+        );
+    }
+
+    /// Gives file `f` of commit `i` to commit `target`, or to a new commit of its own (`None`).
+    fn finish_move(&mut self, i: usize, f: usize, target: Option<usize>, cx: &mut Context<Self>) {
+        self.sync(cx);
+        match target {
+            Some(to) => {
+                if let Some((at, removed)) = self.plan.move_file_to(i, f, to) {
+                    if removed {
+                        self.fields.remove(i);
+                    }
+                    let last = self.plan.items[at].files.len().saturating_sub(1);
+                    self.selected = Some((at, last));
+                }
+            }
+            None => {
+                // The field of the new commit is made with a window: the plan is changed here and the
+                // fields follow in `ensure_fields`.
+                if self.plan.split_out(i, f).is_some() {
+                    self.selected = Some((i + 1, 0));
+                    self.pending_fields = true;
+                } else {
+                    self.error = Some(msg::ONLY_FILE.get().to_string());
+                }
+            }
+        }
         cx.notify();
     }
 
@@ -255,8 +393,17 @@ impl Focusable for ComposeView {
 }
 
 impl Render for ComposeView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
+        if self.pending_fields {
+            // A commit the plan gained: its message field needs the window.
+            self.pending_fields = false;
+            let messages: Vec<String> = self.plan.items.iter().map(|i| i.message.clone()).collect();
+            self.fields = messages
+                .into_iter()
+                .map(|m| Self::field(m, window, cx))
+                .collect();
+        }
         let me = cx.entity().downgrade();
         let button = |id: SharedString, label: String, primary: bool| {
             div()
@@ -280,13 +427,36 @@ impl Render for ComposeView {
         for (i, item) in self.plan.items.iter().enumerate() {
             let mut files_col = v_flex().gap_1().pl_3();
             for (f, file) in item.files.iter().enumerate() {
-                let (m1, m2, m3) = (me.clone(), me.clone(), me.clone());
+                let (m1, m2, m3, m4) = (me.clone(), me.clone(), me.clone(), me.clone());
+                let m_pick = me.clone();
+                let on = self.selected == Some((i, f));
+                let selection = skin.selection;
                 files_col = files_col.child(
                     h_flex()
+                        .id(SharedString::from(format!("file-{i}-{f}")))
                         .gap_2()
                         .items_center()
                         .text_xs()
+                        .rounded(px(3.0))
+                        .cursor_pointer()
+                        .when(on, move |d| d.bg(selection))
+                        .on_click(move |_, window, cx| {
+                            let _ = m_pick.update(cx, |v, cx| v.select_file(i, f, window, cx));
+                        })
                         .child(div().flex_1().truncate().child(file.clone()))
+                        .child(
+                            button(
+                                SharedString::from(format!("move-{i}-{f}")),
+                                msg::CTL_MOVE.get().to_string(),
+                                false,
+                            )
+                            .on_click(move |_, window, cx| {
+                                let _ = m4.update(cx, |v, cx| {
+                                    v.select_file(i, f, window, cx);
+                                    v.start_move(window, cx);
+                                });
+                            }),
+                        )
                         .child(
                             button(
                                 SharedString::from(format!("prev-{i}-{f}")),
@@ -377,13 +547,30 @@ impl Render for ComposeView {
         }
         let (m_ok, m_cancel) = (me.clone(), me.clone());
         v_flex()
+            .id("compose")
             .key_context("GpCompose")
+            .track_focus(&self.focus)
             .on_key_down(
                 cx.listener(|this, ev: &gpui_kit::KeyDownEvent, window, cx| {
                     let ks = &ev.keystroke;
                     let enter = ks.key == "enter" && (ks.modifiers.control || ks.modifiers.alt);
                     if enter || (ks.modifiers.control && ks.key == "s") {
                         this.create(window, cx);
+                        return;
+                    }
+                    // The review's own keys, only while it has the keyboard (a message field keeps its
+                    // letters): `m` moves the selected file, the arrows pick one.
+                    if ks.modifiers.control || ks.modifiers.alt || ks.modifiers.platform {
+                        return;
+                    }
+                    if this.focus.is_focused(window) {
+                        match ks.key.as_str() {
+                            "m" => this.start_move(window, cx),
+                            "up" => this.step_selection(-1, cx),
+                            "down" => this.step_selection(1, cx),
+                            _ => return,
+                        }
+                        cx.stop_propagation();
                     }
                 }),
             )
@@ -517,6 +704,20 @@ mod tests {
         assert_eq!(p.items[1].files, vec!["b"]);
         p.items[0].message = "  ".into();
         assert!(p.problem().is_some());
+    }
+
+    #[test]
+    fn a_file_moves_to_any_other_commit_and_an_emptied_commit_goes() {
+        let mut p = Plan::new(vec![
+            ("one".into(), vec!["a".into()]),
+            ("two".into(), vec!["b".into()]),
+            ("three".into(), vec!["c".into()]),
+        ]);
+        assert_eq!(p.move_file_to(0, 0, 2), Some((1, true)));
+        assert_eq!(p.items.len(), 2);
+        assert_eq!(p.items[1].files, vec!["c", "a"]);
+        assert_eq!(p.move_file_to(1, 0, 1), None, "not to the same commit");
+        assert_eq!(p.move_file_to(1, 0, 5), None);
     }
 
     #[test]

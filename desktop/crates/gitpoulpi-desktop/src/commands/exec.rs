@@ -213,6 +213,7 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
         Op::Launch(op) => super::launch_ops::run(op, window, cx),
         Op::Host(op) => super::host_ops::run(op, window, cx),
         Op::Small(op) => super::small_ops::run(op, window, cx),
+        Op::Extra(op) => super::extra_ops::run(op, window, cx),
         Op::CommitColumn(cmd) => super::commit_column_ops::run(cmd, window, cx),
         Op::Flow(op) => super::flow_ops::run(op, window, cx),
         Op::Agent(op) => super::agent_ops::run(op, window, cx),

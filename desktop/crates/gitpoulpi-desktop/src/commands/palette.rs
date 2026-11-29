@@ -227,10 +227,7 @@ mod tests {
 
     #[test]
     fn a_command_not_implemented_yet_says_so() {
-        let rows = rows(
-            "purge old history",
-            WindowState::default().palette_context(),
-        );
+        let rows = rows("copy diagnostics", WindowState::default().palette_context());
         let row = rows.first().expect("a match");
         assert!(row.dim);
         assert_eq!(row.reason.as_deref(), Some(strings::NOT_AVAILABLE_YET));

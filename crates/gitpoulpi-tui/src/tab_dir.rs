@@ -22,7 +22,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 
-use gitpoulpi_config::launch::{self, LaunchVars};
+use gitpoulpi_config::launch;
 use gitpoulpi_config::open_in::{self, OpenInEntry};
 use gitpoulpi_config::{TabDirFollow, UiConfig};
 use gitpoulpi_i18n::msg;
@@ -40,24 +40,7 @@ static AUTO: AtomicBool = AtomicBool::new(false);
 static QUIT_CD: AtomicBool = AtomicBool::new(false);
 static TERMINAL: Mutex<TerminalSettings> = Mutex::new(TerminalSettings::new());
 
-#[derive(Debug, Clone)]
-struct TerminalSettings {
-    launch: String,
-    command: String,
-    ui_launch: String,
-    ui_launch_command: String,
-}
-
-impl TerminalSettings {
-    const fn new() -> Self {
-        Self {
-            launch: String::new(),
-            command: String::new(),
-            ui_launch: String::new(),
-            ui_launch_command: String::new(),
-        }
-    }
-}
+use gitpoulpi_link::terminal_launch::TerminalSettings;
 
 /// `--cwd-file`: where the TUI writes the folder on quit.
 pub(crate) fn set_cwd_file(file: Option<PathBuf>) {
@@ -111,12 +94,7 @@ pub(crate) fn install(ui: &UiConfig) {
     DETECTED.warm(detect_machine);
     install_open_in(ui);
     if let Ok(mut t) = TERMINAL.lock() {
-        *t = TerminalSettings {
-            launch: ui.terminal_launch.clone(),
-            command: ui.terminal_launch_command.clone(),
-            ui_launch: ui.launch.clone(),
-            ui_launch_command: ui.launch_command.clone(),
-        };
+        *t = TerminalSettings::from_ui(ui);
     }
 }
 
@@ -197,61 +175,30 @@ pub(crate) fn run(button: TabDirButton, path: Option<&Path>) -> Outcome {
     }
 }
 
-/// The template "Open terminal here" runs, or `None` for the platform's own
-/// terminal.
-fn terminal_template() -> Result<Option<String>, String> {
-    let t = TERMINAL
+/// The live terminal settings.
+pub(crate) fn terminal_settings() -> TerminalSettings {
+    TERMINAL
         .lock()
         .map(|t| t.clone())
-        .unwrap_or_else(|e| e.into_inner().clone());
-    launch::resolve_terminal_template(&t.launch, &t.command, &t.ui_launch, &t.ui_launch_command)
+        .unwrap_or_else(|e| e.into_inner().clone())
 }
 
 /// The argv of "Open terminal here" for `path`, `None` when the platform's
 /// own terminal applies. Split out so it is testable without spawning.
+#[cfg(test)]
 pub(crate) fn terminal_argv(path: &Path) -> Result<Option<Vec<String>>, String> {
-    let Some(template) = terminal_template()? else {
-        return Ok(None);
-    };
-    let repo = path.to_string_lossy().to_string();
-    launch::expand(
-        &template,
-        &LaunchVars {
-            repo: &repo,
-            session: "",
-            gitpoulpi: "",
-        },
-    )
-    .map(Some)
+    terminal_settings().argv(path)
 }
 
-/// Opens a terminal or pane in `path`, running the user's shell. Never waits
-/// for the terminal itself: a launcher that fails at once (tmux with no
-/// server) is reported later on the status line, a program that cannot be
-/// found right away.
+/// Opens a terminal or pane in `path`, running the user's shell (the launch
+/// itself is `gitpoulpi_link::terminal_launch::open_terminal`).
 pub(crate) fn open_terminal(path: &Path) -> Result<String, String> {
-    if !path.exists() {
-        return Err(msg::tab_dir::gone_from_disk(path.display()));
-    }
-    let (program, args) = match terminal_argv(path)? {
-        Some(argv) => (argv[0].clone(), argv[1..].to_vec()),
-        None => crate::repo_menu::terminal_command(
-            path,
-            crate::repo_menu::on_path,
-            std::env::var("TERMINAL").ok(),
-        ),
-    };
-    let label = msg::tab_dir::TERMINAL.get().trim().to_string();
-    let launch = Launch {
-        label: &label,
-        program: &program,
-        args: &args,
-        raw_args: None,
-        cwd: path,
-        info: &launch_repo_info(path),
-    };
-    start(&launch, external_tools::report_late_error)?;
-    Ok(msg::tab_dir::opened_terminal(path.display()))
+    gitpoulpi_link::terminal_launch::open_terminal(
+        &terminal_settings(),
+        path,
+        &launch_repo_info(path),
+        external_tools::report_late_error,
+    )
 }
 
 // ---------------------------------------------------------------- Open in
@@ -513,7 +460,6 @@ pub(crate) fn head_changed(path: &Path) {
 
 #[cfg(test)]
 pub(crate) use gitpoulpi_link::open_in::{exit_failure, is_cmd_start, wants_new_console};
-pub(crate) use gitpoulpi_link::open_in::{start, Launch};
 
 /// A run, prepared: the entry, its expanded argv and the facts.
 #[cfg(test)]

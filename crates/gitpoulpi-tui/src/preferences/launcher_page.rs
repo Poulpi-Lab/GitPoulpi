@@ -52,19 +52,12 @@ impl Default for LauncherState {
             pending: None,
             for_terminal: None,
             exe: std::env::current_exe().unwrap_or_default(),
-            env: Arc::new(launcher::Env::real),
+            env: Arc::new(launcher::real_env),
         }
     }
 }
 
-fn place_label(place: Place) -> &'static str {
-    match (place, Os::current()) {
-        (Place::Launcher, Os::Macos) => t::PLACE_APPLICATIONS.get(),
-        (Place::Launcher, _) => t::PLACE_LAUNCHER.get(),
-        (Place::Desktop, _) => t::PLACE_DESKTOP.get(),
-        (Place::StartMenu, _) => t::PLACE_START_MENU.get(),
-    }
-}
+use gitpoulpi_link::launcher::place_label;
 
 impl LauncherState {
     /// A job runs or waits.
@@ -106,12 +99,7 @@ impl PreferencesState {
         let config = self.config.clone();
         self.launcher.for_terminal = Some(self.launcher_key());
         std::thread::spawn(move || {
-            let mut env = make_env();
-            env.newest = gitpoulpi_config::dev_mode::launcher_newest(&config, &env.exe);
-            let done = op.map(|op| launcher::run(&env, &setting, &logo, op));
-            // A shortcut of ours never reads "outdated": it is rewritten first.
-            launcher::sync_shortcuts(&env, &setting, &logo);
-            let snapshot = launcher::snapshot(&env, &setting, &logo);
+            let (snapshot, done) = launcher::run_job(make_env(), &config, &setting, &logo, op);
             let _ = tx.send_notify(JobResult { snapshot, done });
         });
     }
@@ -177,13 +165,7 @@ impl PreferencesState {
     }
 
     pub(super) fn launcher_message(done: &Done) -> String {
-        match done {
-            Done::Installed(p) => t::done_created(place_label(*p)),
-            Done::Removed(p) => t::done_removed(place_label(*p)),
-            Done::NothingToRemove(p) => t::done_nothing(place_label(*p)),
-            Done::NoTerminal => t::NO_TERMINAL.get().to_string(),
-            Done::Failed(e) => t::failed(e),
-        }
+        launcher::done_message(done)
     }
 
     pub(super) fn launcher_button(&mut self, button: LauncherButton) {

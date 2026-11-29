@@ -7,11 +7,10 @@
 //!
 //! The hit rects come from the paint walk, never from a second layout.
 
-use super::machine::{PauseKind, Run, StepState};
-use crate::daemon_link::UserWait;
+use super::machine::{Run, StepState};
 use crate::operation_banner::{paint_strip, StripButton as Button};
 use crate::theme::th;
-use gitpoulpi_i18n::msg::sequence_run as m;
+use gitpoulpi_link::sequence_progress::ProgressButton;
 use ratatui::layout::Rect;
 use ratatui::style::Style;
 use ratatui::Frame;
@@ -32,52 +31,27 @@ const CROSS_ROOM: u16 = 5;
 /// The words of the strip at every length they can be drawn at, longest
 /// first.
 pub(crate) fn texts(run: &Run) -> Vec<String> {
-    let (k, n) = run.position();
-    let step = run.step_label();
-    let name = &run.name;
-    let long = match &run.state {
-        StepState::Failed { text, .. } => m::strip_failed(name, k, n, &step, text),
-        StepState::Paused(PauseKind::BeforeStep) => m::strip_next(name, k, n, &step),
-        StepState::Paused(PauseKind::ReviewMessage) => m::strip_review(name, k, n),
-        StepState::Paused(PauseKind::EmptyCommit) => m::strip_commit_message(name, k, n),
-        StepState::Paused(PauseKind::ComposeReview | PauseKind::Dialog(_)) => {
-            m::strip_dialog(name, k, n)
-        }
-        StepState::WaitingForUser(UserWait::PushRejected) => m::strip_push_rejected(name, k, n),
-        StepState::WaitingForUser(_) => m::strip_user(name, k, n),
-        StepState::WaitingForWindow => {
-            let tab = run
-                .ctx
-                .target_root
-                .file_name()
-                .map_or_else(String::new, |s| s.to_string_lossy().into_owned());
-            m::strip_waiting_tab(name, k, n, tab)
-        }
-        _ => m::strip_running(name, k, n, &step),
-    };
-    let short = match &run.state {
-        StepState::Failed { .. } => m::strip_stopped(name, k, n, &step),
-        _ => m::strip_running(name, k, n, &step),
-    };
-    vec![format!("\u{25b6} {long}"), format!("\u{25b6} {short}")]
+    run.progress()
+        .texts()
+        .into_iter()
+        .map(|t| format!("\u{25b6} {t}"))
+        .collect()
 }
 
 /// The buttons the state calls for (the close cross is separate).
 pub(crate) fn buttons(run: &Run) -> Vec<(StripButton, String)> {
-    let mut out = Vec::new();
-    if run.can_continue() {
-        out.push((StripButton::Continue, m::BUTTON_CONTINUE.get().to_string()));
-    }
-    match run.state {
-        StepState::WaitingForWindow => {
-            out.push((StripButton::GoThere, m::BUTTON_GO_THERE.get().to_string()));
-        }
-        StepState::Failed { .. } => {
-            out.push((StripButton::Details, m::BUTTON_DETAILS.get().to_string()));
-        }
-        _ => {}
-    }
-    out
+    run.progress()
+        .buttons
+        .into_iter()
+        .map(|b| {
+            let kind = match b {
+                ProgressButton::Continue => StripButton::Continue,
+                ProgressButton::GoThere => StripButton::GoThere,
+                ProgressButton::Details => StripButton::Details,
+            };
+            (kind, b.label())
+        })
+        .collect()
 }
 
 /// Draws the strip on `area`'s first row; returns each button's rect, the

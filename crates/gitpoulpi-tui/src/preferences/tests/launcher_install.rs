@@ -318,6 +318,7 @@ fn temp_machine(root: &Path) -> crate::launcher::Env {
     use gitpoulpi_config::desktop::Dirs;
     std::fs::create_dir_all(root.join("Desktop")).unwrap();
     crate::launcher::Env {
+        icons: crate::launcher::icon_set,
         os: gitpoulpi_config::open_in::Os::Linux,
         dirs: Dirs {
             applications: root.join("data/applications"),

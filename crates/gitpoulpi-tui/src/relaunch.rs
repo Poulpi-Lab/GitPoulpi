@@ -150,7 +150,6 @@ pub(crate) fn infer_launcher(flag: bool, relaunched: bool, console_processes: Op
 #[cfg(windows)]
 mod imp {
     use super::*;
-    use crate::launcher::Env;
     use gitpoulpi_config::desktop::alias::CMDLINE_ENV;
     use gitpoulpi_config::desktop::terminals;
     use gitpoulpi_config::open_in::Os;
@@ -250,11 +249,11 @@ mod imp {
             return false;
         }
         // Already in the chosen terminal (a shortcut started it there): the
-        // answer needs no `PATH` listing, so give it before `Env::real()`.
+        // answer needs no `PATH` listing, so give it before `crate::launcher::real_env()`.
         if surely_inside(&ui.launch_terminal, &|v| std::env::var_os(v).is_some()) {
             return false;
         }
-        let env = Env::real();
+        let env = crate::launcher::real_env();
         let terminal = env.resolve(&ui.launch_terminal);
         if !should_relaunch(true, false, Some(1), explorer, class.as_deref(), terminal) {
             return false;

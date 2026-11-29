@@ -39,7 +39,7 @@ struct JobResult {
 
 /// Where the machine comes from; the argument is the logo colorway (the
 /// icon). Tests give it temp directories and a memory registry.
-pub(super) type MakeEnv = Arc<dyn Fn(&str) -> folder_menu::Env + Send + Sync>;
+pub(super) use gitpoulpi_link::launcher_install::MakeFolderEnv as MakeEnv;
 
 /// The rows' own state.
 pub(super) struct FolderMenuState {
@@ -56,7 +56,7 @@ impl Default for FolderMenuState {
             rx: None,
             pending: None,
             env: Arc::new(|logo| {
-                crate::launcher::folder_menu_env(&crate::launcher::Env::real(), Some(logo))
+                crate::launcher::folder_menu_env(&crate::launcher::real_env(), Some(logo))
             }),
         }
     }

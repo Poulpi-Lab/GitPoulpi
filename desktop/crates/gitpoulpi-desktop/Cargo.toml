@@ -45,6 +45,7 @@ gitpoulpi-ipc = { path = "../../../crates/gitpoulpi-ipc" }
 gitpoulpi-link = { path = "../../../crates/gitpoulpi-link", features = ["worktree", "submodule", "lfs", "hosting", "radar", "github", "gitlab", "conversation", "review"] }
 gitpoulpi-hosting = { path = "../../../crates/gitpoulpi-hosting" }
 gitpoulpi-log = { path = "../../../crates/gitpoulpi-log" }
+gitpoulpi-update = { path = "../../../crates/gitpoulpi-update" }
 gitpoulpi-session = { path = "../../../crates/gitpoulpi-session" }
 # The credential helper the Integrations page keeps tokens in (never displayed, never written to a file).
 gitpoulpi-secrets = { path = "../../../crates/gitpoulpi-secrets" }

@@ -53,43 +53,23 @@ fn ctrl_n_a_opens_about_and_its_close_answer_closes_it(cx: &mut TestAppContext) 
 }
 
 #[gpui_kit::test]
-fn ctrl_n_u_shows_the_update_panel_with_what_the_last_check_knew(cx: &mut TestAppContext) {
-    use gitpoulpi_hosting::updates::{Release, UpdateState};
+fn ctrl_n_u_opens_the_update_panel_and_its_palette_twin_reuses_it(cx: &mut TestAppContext) {
     let prefs = tempfile::tempdir().unwrap();
     let ((window, _ws), _repo) = open_in(cx, prefs.path());
     press(cx, window, "ctrl-n u");
-    let spec = question(cx);
-    assert_eq!(spec.title, msg::updates::PANEL_TITLE.get());
-    assert!(spec
-        .lines
-        .contains(&msg::updates::head_current(env!("CARGO_PKG_VERSION"))));
-    assert_eq!(spec.choices.len(), 1, "nothing to download");
-    answer(cx, window, 0);
-    // A newer release in the cache (the file the terminal UI keeps too) is announced with a Download.
-    let state = UpdateState {
-        checked_at: 1,
-        latest: Some(Release {
-            tag: "v99.0.0".into(),
-            version: "99.0.0".into(),
-            prerelease: false,
-            notes: String::new(),
-            page_url: "https://example.org/releases/v99.0.0".into(),
-            asset: None,
-            checksum: None,
-        }),
-        ..UpdateState::default()
-    };
-    let data = gitpoulpi_config::ConfigPaths::for_dir(prefs.path()).data_dir();
-    state.save(&data.join("updates.json")).unwrap();
+    assert!(dialog_open(cx, window), "Ctrl+N u opens the panel");
+    let panel = cx
+        .update(|cx| gitpoulpi_desktop::updates::panel::current(cx))
+        .expect("the Update panel");
+    // Close is always there; what else depends on how this build was installed (see `updates_window`).
+    let acts = panel.read_with(cx, |p, _| p.buttons());
+    assert!(acts
+        .iter()
+        .any(|(a, _)| *a == gitpoulpi_desktop::updates::model::Act::Close));
     run(cx, window, "nav_prefix.updates");
-    let spec = question(cx);
-    assert!(
-        spec.lines.contains(&msg::updates::head_available("99.0.0")),
-        "{:?}",
-        spec.lines
-    );
-    assert_eq!(spec.choices.len(), 2);
-    assert_eq!(spec.choices[0].label, msg::updates::BTN_DOWNLOAD.get());
+    assert!(dialog_open(cx, window));
+    press(cx, window, "q");
+    assert!(!dialog_open(cx, window), "q closes it");
 }
 
 #[gpui_kit::test]

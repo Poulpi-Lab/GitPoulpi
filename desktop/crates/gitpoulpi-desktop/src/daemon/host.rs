@@ -149,6 +149,7 @@ pub struct DesktopHost {
 impl DesktopHost {
     /// The host of one link; `notifier` is what its wakes bump.
     pub fn new(notifier: Arc<Notifier>) -> Arc<DesktopHost> {
+        super::local_jobs::register(&notifier);
         Arc::new(DesktopHost {
             notifier,
             state: Mutex::new(State::default()),
@@ -166,23 +167,34 @@ impl DesktopHost {
 
     /// The jobs that have not ended, oldest first: what the status line counts.
     pub fn live_jobs(&self) -> Vec<JobInfo> {
-        self.lock()
+        let mut jobs: Vec<JobInfo> = self
+            .lock()
             .jobs
             .values()
             .filter(|j| !j.state.is_finished())
             .cloned()
-            .collect()
+            .collect();
+        jobs.extend(
+            super::local_jobs::all()
+                .into_iter()
+                .filter(|j| !j.state.is_finished()),
+        );
+        jobs
     }
 
     /// Every job the daemon still lists, the running ones first (then by id): the jobs panel.
     pub fn all_jobs(&self) -> Vec<JobInfo> {
         let mut jobs: Vec<JobInfo> = self.lock().jobs.values().cloned().collect();
+        jobs.extend(super::local_jobs::all());
         jobs.sort_by_key(|j| (j.state.is_finished(), j.id));
         jobs
     }
 
     /// The job with this id, finished or not.
     pub fn job(&self, id: u64) -> Option<JobInfo> {
+        if super::local_jobs::is_local(id) {
+            return super::local_jobs::get(id);
+        }
         self.lock().jobs.get(&id).cloned()
     }
 

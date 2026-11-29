@@ -212,13 +212,14 @@ impl PrefsStore {
 
     /// Takes a fresh read: what changed is applied and the window told.
     pub fn apply(cx: &mut App, loaded: Loaded) {
-        let (before_ui, before_keys, before_look, before_sequences) = {
+        let (before_ui, before_keys, before_look, before_sequences, before_updates) = {
             let s = Self::get(cx);
             (
                 s.ui().clone(),
                 s.desktop().keybindings.clone(),
                 s.loaded.look.clone(),
                 s.common().sequences.clone(),
+                s.common().updates.clone(),
             )
         };
         {
@@ -244,6 +245,9 @@ impl PrefsStore {
             }
         }
         crate::settings::values::refresh(Self::get(cx));
+        if Self::get(cx).common().updates != before_updates {
+            crate::updates::configure(cx);
+        }
         if let Some(shell) = crate::app::tabs::shell_of(cx) {
             shell.update(cx, |s, cx| s.settings_changed(cx));
         }

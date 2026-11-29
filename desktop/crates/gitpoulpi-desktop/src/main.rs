@@ -26,9 +26,13 @@ fn main() {
                 cx.quit();
                 return;
             }
+            // The once-a-day check (never in a test: it asks the network).
+            gitpoulpi_link::updates::start_background_check();
             if let Err(e) = app::open_launch_window(&launch, cx) {
                 eprintln!("gitpoulpi-desktop: cannot open the window: {e}");
                 cx.quit();
             }
         });
+    // An update that asked the window to end: the updater starts now that the files are free.
+    gitpoulpi_link::updates::auto::launch_if_requested();
 }

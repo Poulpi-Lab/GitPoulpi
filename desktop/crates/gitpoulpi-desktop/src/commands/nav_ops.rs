@@ -19,7 +19,8 @@ use crate::prefs::PrefsStore;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NavOp {
     About,
-    Updates,
+    /// An `Updates:` command (the panel, the release notes, the check, the self-update...).
+    Updates(UpdatesCommand),
     /// Row tints in the graph: off, or the lane colour behind each row.
     ToggleTints,
     /// A row more or fewer for the active Refs section.
@@ -38,7 +39,7 @@ pub enum NavOp {
 pub fn for_action(action: Action) -> Option<NavOp> {
     Some(match action {
         Action::NavOpenAbout => NavOp::About,
-        Action::NavShowUpdates => NavOp::Updates,
+        Action::NavShowUpdates => NavOp::Updates(UpdatesCommand::ShowPanel),
         Action::NavToggleGraphRowTints => NavOp::ToggleTints,
         Action::NavGrowSection => NavOp::Section(1),
         Action::NavShrinkSection => NavOp::Section(-1),
@@ -57,7 +58,7 @@ pub fn for_palette(command: PaletteCommand) -> Option<NavOp> {
     use PaletteCommand as C;
     Some(match command {
         C::AboutGitPoulpi => NavOp::About,
-        C::Updates(UpdatesCommand::ShowPanel) => NavOp::Updates,
+        C::Updates(command) => NavOp::Updates(command),
         C::ToggleGraphRowTints => NavOp::ToggleTints,
         C::GrowRefsSection => NavOp::Section(1),
         C::ShrinkRefsSection => NavOp::Section(-1),
@@ -92,7 +93,7 @@ pub fn toggle_tints(cx: &mut App) -> String {
 pub fn run(op: NavOp, window: &mut Window, cx: &mut App) {
     match op {
         NavOp::About => crate::info::open_about(window, cx),
-        NavOp::Updates => crate::info::open_updates(window, cx),
+        NavOp::Updates(command) => crate::updates::run(command, window, cx),
         NavOp::ToggleTints => {
             let text = toggle_tints(cx);
             status::set(cx, text);

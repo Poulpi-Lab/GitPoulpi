@@ -150,7 +150,6 @@ pub(crate) fn infer_launcher(flag: bool, relaunched: bool, console_processes: Op
 #[cfg(windows)]
 mod imp {
     use super::*;
-    use crate::launcher::Env;
     use gitpoulpi_config::desktop::alias::CMDLINE_ENV;
     use gitpoulpi_config::desktop::terminals;
     use gitpoulpi_config::open_in::Os;

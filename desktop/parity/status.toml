@@ -2244,6 +2244,10 @@ id = "palette.review_delete_pending"
 status = "done"
 
 [[action]]
+id = "palette.review_discard_draft"
+status = "done"
+
+[[action]]
 id = "palette.review_discard_review"
 status = "done"
 
@@ -2257,6 +2261,10 @@ status = "done"
 
 [[action]]
 id = "palette.review_edit_assignees"
+status = "done"
+
+[[action]]
+id = "palette.review_edit_draft_text"
 status = "done"
 
 [[action]]
@@ -2316,6 +2324,10 @@ id = "palette.review_set_milestone"
 status = "done"
 
 [[action]]
+id = "palette.review_suggest_review"
+status = "done"
+
+[[action]]
 id = "palette.review_tab_files"
 status = "done"
 
@@ -2345,6 +2357,14 @@ status = "done"
 
 [[action]]
 id = "palette.review_toggle_wrap"
+status = "done"
+
+[[action]]
+id = "palette.review_use_draft"
+status = "done"
+
+[[action]]
+id = "palette.review_use_summary"
 status = "done"
 
 [[action]]

@@ -19,7 +19,7 @@ pub struct Loaded {
     pub diffs: Vec<ApiFileDiff>,
 }
 
-fn runtime() -> Result<tokio::runtime::Runtime, String> {
+pub(super) fn runtime() -> Result<tokio::runtime::Runtime, String> {
     tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()

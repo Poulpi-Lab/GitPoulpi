@@ -30,6 +30,8 @@ impl Workspace {
             None => DraftStore::Remote(None),
         };
         let view = cx.new(|cx| ReviewView::new(target, factory, store, window, cx));
+        let session = self.backend.session().to_string();
+        view.update(cx, |v, _| v.set_session(&session));
         let sub = cx.subscribe_in(
             &view,
             window,

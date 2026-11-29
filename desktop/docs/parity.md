@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 751 done, 19 terminal only, 204 to do.**
+**974 rows: 756 done, 19 terminal only, 199 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 375 | 329 | 9 | 37 |
-| palette command | 586 | 420 | 2 | 164 |
+| palette command | 586 | 425 | 2 | 159 |
 | family | 13 | 2 | 8 | 3 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -806,16 +806,16 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.composer_write_with_ai` | palette | Markdown Editor: Write with AI |  | to do |
 | `palette.composer_refresh_context` | palette | Markdown Editor: Refresh the AI Context |  | to do |
 | `palette.hosting_open_issue_conversation` | palette | Hosting: Open Issue Conversation... |  | done |
-| `palette.review_suggest_review` | palette | Review: ✦ Draft Review... | s | to do |
+| `palette.review_suggest_review` | palette | Review: ✦ Draft Review... | s | done |
 | `palette.review_accept_suggestion` | palette | Review: Accept Suggestion | y | done |
 | `palette.review_edit_suggestion` | palette | Review: Edit and Accept Suggestion... | w | done |
 | `palette.review_dismiss_suggestion` | palette | Review: Dismiss Suggestion | n | done |
 | `palette.review_accept_all_suggestions` | palette | Review: Accept All Suggestions | A | done |
 | `palette.review_dismiss_all_suggestions` | palette | Review: Dismiss All Suggestions | N | done |
-| `palette.review_use_summary` | palette | Review: Use AI Summary in Review Text | i | to do |
-| `palette.review_use_draft` | palette | Review: ✦ Use the Draft... | u | to do |
-| `palette.review_edit_draft_text` | palette | Review: Edit the ✦ Draft Text... | t | to do |
-| `palette.review_discard_draft` | palette | Review: Discard the ✦ Draft | N | to do |
+| `palette.review_use_summary` | palette | Review: Use AI Summary in Review Text | i | done |
+| `palette.review_use_draft` | palette | Review: ✦ Use the Draft... | u | done |
+| `palette.review_edit_draft_text` | palette | Review: Edit the ✦ Draft Text... | t | done |
+| `palette.review_discard_draft` | palette | Review: Discard the ✦ Draft | N | done |
 | `palette.safety_undo_to` | palette | Undo History: Undo Up to Here... | u | done |
 | `palette.safety_redo_to` | palette | Undo History: Redo Up to Here... | y | done |
 | `palette.safety_undo_sequence` | palette | Undo History: Undo Whole Sequence | x | done |

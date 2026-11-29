@@ -4,7 +4,8 @@
 //! (the window's, or the one the Radar tab shows); with none open the palette's availability says so.
 //!
 //! Not run yet (they stay "to do" in the parity table): the Commits page, the Gerrit
-//! submit / abandon, the metadata pickers, the encoding menu, the minimap and a new AI run.
+//! submit / abandon, the encoding menu and the minimap. The ✦ rows (draft, use, edit text, summary, discard) run
+//! only in a build with the `ai` feature.
 
 use gitpoulpi_app::keymap::Action;
 use gitpoulpi_app::palette::vocab::review::ReviewCmd;

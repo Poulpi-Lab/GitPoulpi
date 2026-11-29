@@ -77,6 +77,31 @@ impl ReviewView {
                     .on_click(cx.listener(|this, _, window, cx| this.open_compare(window, cx))),
                 )
             })
+            .when(self.ai_on() && self.ai_run.is_none(), |d| {
+                d.child(
+                    button(
+                        "rv-draft",
+                        format!(
+                            "{} {}",
+                            crate::ai::SPARK,
+                            gitpoulpi_i18n::msg::review_ai::BUTTON.get()
+                        ),
+                        skin,
+                    )
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.run_cmd(ReviewCmd::SuggestReview, window, cx);
+                    })),
+                )
+            })
+            .when(self.ai_run.is_some(), |d| {
+                d.child(
+                    button("rv-draft-cancel", msg::CANCEL.get().to_string(), skin).on_click(
+                        cx.listener(|this, _, _, cx| {
+                            this.cancel_suggest(cx);
+                        }),
+                    ),
+                )
+            })
             .child(
                 button(
                     "rv-finish",
@@ -264,6 +289,12 @@ impl ReviewView {
                 msg::COMPOSE_TITLE_EDIT.get().to_string(),
                 msg::GOES_TO_PENDING.get().to_string(),
             ),
+            Compose::DraftText => (
+                gitpoulpi_i18n::msg::review_ai::COMPOSE_TITLE_DRAFT
+                    .get()
+                    .to_string(),
+                String::new(),
+            ),
             Compose::Reply { who, .. } => (
                 msg::COMPOSE_TITLE_REPLY.get().to_string(),
                 format!(
@@ -286,9 +317,10 @@ impl ReviewView {
         let finishing = mode == Compose::Finish;
         let blocked = self.send_blocked(cx);
         let send_label = match &mode {
-            Compose::Line { .. } | Compose::EditPending(_) | Compose::EditSuggestion(_) => {
-                msg::SAVE_COMMENT.get()
-            }
+            Compose::Line { .. }
+            | Compose::EditPending(_)
+            | Compose::EditSuggestion(_)
+            | Compose::DraftText => msg::SAVE_COMMENT.get(),
             Compose::Finish if self.calling => msg::SUBMITTING.get(),
             Compose::Finish => msg::SUBMIT_REVIEW.get(),
             _ if self.calling => msg::SENDING.get(),
@@ -447,7 +479,12 @@ impl Render for ReviewView {
                     .min_h_0()
                     .key_context(CONTEXT)
                     .track_focus(&self.focus)
-                    .on_action(cx.listener(|_, _: &Close, _, cx| cx.emit(ReviewViewEvent::Close)))
+                    .on_action(cx.listener(|this, _: &Close, _, cx| {
+                        // Esc while a draft is being made stops it instead of closing.
+                        if !this.cancel_suggest(cx) {
+                            cx.emit(ReviewViewEvent::Close)
+                        }
+                    }))
                     .on_action(cx.listener(|this, _: &NextFile, _, cx| this.step_file(1, cx)))
                     .on_action(cx.listener(|this, _: &PrevFile, _, cx| this.step_file(-1, cx)))
                     .on_action(cx.listener(|this, _: &NextNote, _, cx| this.step_note(1, cx)))
@@ -487,9 +524,26 @@ impl Render for ReviewView {
                     .on_action(
                         cx.listener(|this, _: &AcceptAll, _, cx| this.accept_all_suggestions(cx)),
                     )
-                    .on_action(
-                        cx.listener(|this, _: &DismissAll, _, cx| this.dismiss_all_suggestions(cx)),
-                    )
+                    .on_action(cx.listener(|this, _: &DismissAll, _, cx| {
+                        // `N` throws the whole ✦ draft away when there is one.
+                        if this.has_ai_draft() {
+                            this.discard_draft(cx)
+                        } else {
+                            this.dismiss_all_suggestions(cx)
+                        }
+                    }))
+                    .on_action(cx.listener(|this, _: &Suggest, window, cx| {
+                        this.run_cmd(ReviewCmd::SuggestReview, window, cx);
+                    }))
+                    .on_action(cx.listener(|this, _: &UseSummary, window, cx| {
+                        this.run_cmd(ReviewCmd::UseSummary, window, cx);
+                    }))
+                    .on_action(cx.listener(|this, _: &UseDraft, window, cx| {
+                        this.run_cmd(ReviewCmd::UseDraft, window, cx);
+                    }))
+                    .on_action(cx.listener(|this, _: &EditDraft, window, cx| {
+                        this.run_cmd(ReviewCmd::EditDraftText, window, cx);
+                    }))
                     .on_action(cx.listener(|this, _: &PatchSets, window, cx| {
                         this.run_cmd(ReviewCmd::PickPatchSet, window, cx);
                     }))

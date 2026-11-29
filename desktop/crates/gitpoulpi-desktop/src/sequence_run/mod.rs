@@ -8,8 +8,9 @@
 //! step's ticket *armed* (`gitpoulpi_link::arm`): the action the command submits reports under that
 //! ticket, so the machine knows when the step ended and the journal marks its entries as the run's.
 //!
-//! What the progress shows is the status line (`Sequence: Continue` and `Sequence: Cancel` are palette
-//! rows with the keys of the registry; the Jobs panel entry of the terminal UI is not drawn here).
+//! What the progress shows is the run strip above the panes (words, Continue and a cross that cancels, see
+//! [`strip`]) and the status line; `Sequence: Continue` and `Sequence: Cancel` are palette rows with the keys
+//! of the registry. The Jobs panel entry of the terminal UI is not drawn here.
 //! A run is not persisted: closing the window leaves one log line for an interrupted run.
 //!
 //! `repo` holds the repository's own `sequences.toml` and its trust.
@@ -337,8 +338,9 @@ fn carry_out(
     }
 }
 
-/// The line of the status line for the state of the run.
-fn show(run: &Run, cx: &mut App) {
+/// The words of the run strip for the state of the run, and whether it is a failure. `None` for a run that
+/// ended (the effects of the end said it).
+fn strip_text(run: &Run) -> Option<(String, bool)> {
     let (k, n) = run.position();
     let (k, n) = (k as u64, n as u64);
     let step = run.step_label();
@@ -357,15 +359,44 @@ fn show(run: &Run, cx: &mut App) {
         }
         StepState::WaitingForUser(_) => m::strip_user(&run.name, k, n),
         StepState::Failed { text, .. } => {
-            let notice = status::Notice::error(m::strip_failed(&run.name, k, n, step, text));
-            status::set_notice(cx, notice);
-            return;
+            return Some((m::strip_failed(&run.name, k, n, step, text), true));
         }
-        // The effects of the end already said it.
-        StepState::Done | StepState::Canceled => return,
+        StepState::Done | StepState::Canceled => return None,
     };
-    if status::current(cx).as_deref() != Some(text.as_str()) {
-        status::set(cx, text);
+    Some((text, false))
+}
+
+/// What the run strip above the panes shows while a run is on screen.
+pub struct Strip {
+    pub text: String,
+    /// The run failed and waits to be dismissed.
+    pub failed: bool,
+    /// Continue applies right now.
+    pub can_continue: bool,
+}
+
+/// The run strip (`None`: no run on screen). Its Continue is `Sequence: Continue`, its cross
+/// `Sequence: Cancel` (which also dismisses a failed run): the same requests as their keys and rows.
+pub fn strip() -> Option<Strip> {
+    with(|s| {
+        let run = s.run.as_ref()?;
+        let (text, failed) = strip_text(run)?;
+        Some(Strip {
+            text,
+            failed,
+            can_continue: run.can_continue(),
+        })
+    })
+}
+
+/// The line of the status line for the state of the run.
+fn show(run: &Run, cx: &mut App) {
+    match strip_text(run) {
+        Some((text, true)) => status::set_notice(cx, status::Notice::error(text)),
+        Some((text, false)) if status::current(cx).as_deref() != Some(text.as_str()) => {
+            status::set(cx, text);
+        }
+        _ => {}
     }
 }
 

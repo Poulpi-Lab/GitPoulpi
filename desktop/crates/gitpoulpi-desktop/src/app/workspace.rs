@@ -35,6 +35,7 @@ mod refs;
 mod repo;
 mod repo_lfs;
 mod review;
+mod sequence_strip;
 mod stage;
 pub mod views;
 
@@ -681,6 +682,7 @@ impl Render for Workspace {
             .bg(skin.bg)
             .text_color(skin.text)
             .children(self.operation_banner(cx))
+            .children(self.sequence_strip(cx))
             .child(
                 div()
                     .flex_1()

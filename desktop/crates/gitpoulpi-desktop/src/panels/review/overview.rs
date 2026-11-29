@@ -93,6 +93,9 @@ impl ReviewView {
                 col = col.child(line(format!("{name}: {text}"), skin.accent));
             }
         }
+        if self.has_ai_draft() {
+            col = col.child(self.draft_card(skin, cx));
+        }
         // The picker of each field the provider takes (the palette's `Review: Edit ...` rows).
         if self.can_edit_meta() {
             let mut row = div().flex().flex_wrap().gap(px(6.0)).pt(px(2.0));
@@ -152,5 +155,133 @@ impl ReviewView {
             ),
         )
         .into_any_element()
+    }
+
+    /// The ✦ draft: the review text, the verdict it recommends, the suggestions and what to do with them.
+    fn draft_card(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+        use gitpoulpi_i18n::msg::review_ai as ai;
+        let spark = crate::ai::SPARK;
+        let d = &self.ai;
+        let mut card = v_flex()
+            .id("rv-draft-card")
+            .gap(px(4.0))
+            .p(px(8.0))
+            .border_1()
+            .border_color(skin.accent)
+            .rounded(px(3.0))
+            .child(
+                div()
+                    .text_xs()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(skin.accent)
+                    .child(SharedString::from(format!(
+                        "{spark} {}",
+                        ai::DRAFT_TITLE.get()
+                    ))),
+            );
+        if self.ai_draft_stale() {
+            card = card.child(
+                div()
+                    .text_xs()
+                    .text_color(skin.danger)
+                    .child(ai::DRAFT_STALE.get()),
+            );
+        }
+        for note in &d.notes {
+            card = card.child(
+                div()
+                    .text_xs()
+                    .text_color(skin.muted)
+                    .child(SharedString::from(note.clone())),
+            );
+        }
+        if !d.body.trim().is_empty() {
+            card = card
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(skin.muted)
+                        .child(SharedString::from(format!(
+                            "{}  {}",
+                            ai::DRAFT_TEXT_LABEL.get(),
+                            super::render::verdict_label(d.verdict)
+                        ))),
+                )
+                .child(TextView::markdown("rv-draft-body", clean(&d.body)).selectable(true));
+        }
+        if !d.items.is_empty() {
+            card = card.child(
+                div()
+                    .pt(px(4.0))
+                    .text_xs()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(skin.muted)
+                    .child(SharedString::from(ai::suggestions_heading(
+                        d.items.len() as u64
+                    ))),
+            );
+            for (i, s) in d.items.iter().enumerate() {
+                let first = s.body.lines().next().unwrap_or_default();
+                card = card.child(
+                    div()
+                        .id(("rv-draft-item", i))
+                        .cursor_pointer()
+                        .text_xs()
+                        .text_color(skin.text)
+                        .truncate()
+                        .on_click(cx.listener(move |this, _, _, cx| this.show_suggestion(i, cx)))
+                        .child(SharedString::from(format!(
+                            "{}:{}  {}",
+                            s.path,
+                            s.line,
+                            clean(first)
+                        ))),
+                );
+            }
+        }
+        let mut row = div().flex().flex_wrap().gap(px(6.0)).pt(px(4.0));
+        row = row
+            .child(
+                button(
+                    "rv-draft-use",
+                    format!("{spark} {}", ai::USE_DRAFT.get()),
+                    skin,
+                )
+                .on_click(cx.listener(|this, _, window, cx| this.use_draft(window, cx))),
+            )
+            .child(
+                button("rv-draft-edit", ai::EDIT_DRAFT.get().to_string(), skin)
+                    .on_click(cx.listener(|this, _, window, cx| this.edit_draft_text(window, cx))),
+            );
+        if !d.items.is_empty() {
+            row = row
+                .child(
+                    button(
+                        "rv-draft-accept-all",
+                        ai::ACCEPT_ALL.get().to_string(),
+                        skin,
+                    )
+                    .on_click(cx.listener(|this, _, _, cx| this.accept_all_suggestions(cx))),
+                )
+                .child(
+                    button(
+                        "rv-draft-dismiss-all",
+                        ai::DISMISS_ALL.get().to_string(),
+                        skin,
+                    )
+                    .on_click(cx.listener(|this, _, _, cx| this.dismiss_all_suggestions(cx))),
+                );
+        }
+        // The cross of the card: throws the draft away (the key is `N`).
+        row = row.child(
+            button(
+                "rv-draft-discard",
+                ai::DISCARD_DRAFT.get().to_string(),
+                skin,
+            )
+            .text_color(skin.danger)
+            .on_click(cx.listener(|this, _, _, cx| this.discard_draft(cx))),
+        );
+        card.child(row).into_any_element()
     }
 }

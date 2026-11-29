@@ -57,8 +57,8 @@ use detail::DetailWidgets;
 pub use gitpoulpi_link::rewrite_model::{
     apply_blocker, save_recipe, saved_recipes, Notice, PlanState, RecipeStore, SavedRecipe,
 };
+pub use gitpoulpi_link::rewrite_script::{result_lines, CheckView, ResultLine};
 use scope::{ProtectedEntry, ScopeContext, ScopeKind};
-pub use script::{result_lines, CheckView, ResultLine};
 
 /// The key context of the workbench.
 pub const CONTEXT: &str = "GpRewrite";

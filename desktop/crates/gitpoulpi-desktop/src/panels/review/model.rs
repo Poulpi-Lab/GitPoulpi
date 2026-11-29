@@ -3,6 +3,7 @@
 //! No window in here, so the rules are tested without one.
 
 use gitpoulpi_hosting::{DiffSide, ReviewEvent, ReviewThread};
+use gitpoulpi_link::review_ai::Draft;
 use gitpoulpi_session::{AiItem, DraftComment, DraftSide, ReviewDraft};
 
 /// The host call and draft-file conversions are shared with the terminal UI.
@@ -29,7 +30,12 @@ pub struct Note {
 }
 
 /// The notes of `path`: its threads, its pending comments and its suggestions, by line.
-pub fn notes_for(path: &str, threads: &[ReviewThread], draft: &ReviewDraft) -> Vec<Note> {
+pub fn notes_for(
+    path: &str,
+    threads: &[ReviewThread],
+    draft: &ReviewDraft,
+    ai: &Draft,
+) -> Vec<Note> {
     let mut notes: Vec<Note> = Vec::new();
     for (i, t) in threads.iter().enumerate().filter(|(_, t)| t.path == path) {
         let (side, line) = t.anchor().unwrap_or((t.side, 0));
@@ -51,15 +57,13 @@ pub fn notes_for(path: &str, threads: &[ReviewThread], draft: &ReviewDraft) -> V
             side: from_draft(c.side),
         });
     }
-    if let Some(ai) = &draft.ai {
-        for (i, s) in ai.items.iter().enumerate().filter(|(_, s)| s.path == path) {
-            let place = s.place.as_ref();
-            notes.push(Note {
-                kind: NoteKind::Suggestion(i),
-                line: place.map_or(s.line, |p| p.line),
-                side: place.map_or(DiffSide::New, |p| from_draft(p.side)),
-            });
-        }
+    for (i, s) in ai.about(path) {
+        let place = s.place.as_ref();
+        notes.push(Note {
+            kind: NoteKind::Suggestion(i),
+            line: place.map_or(s.line, |p| p.line),
+            side: place.map_or(DiffSide::New, |p| p.side),
+        });
     }
     // Stable: on one line the threads come first, then pending, then suggestions.
     notes.sort_by_key(|n| n.line);
@@ -137,7 +141,7 @@ mod tests {
             comments: vec![comment("a.rs", 9), comment("b.rs", 1), comment("a.rs", 3)],
             ..Default::default()
         };
-        let notes = notes_for("a.rs", &[], &draft);
+        let notes = notes_for("a.rs", &[], &draft, &Draft::default());
         assert_eq!(
             notes.iter().map(|n| (n.kind, n.line)).collect::<Vec<_>>(),
             vec![(NoteKind::Pending(2), 3), (NoteKind::Pending(0), 9)]

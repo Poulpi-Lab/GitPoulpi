@@ -18,6 +18,7 @@
 //! any other key to `config.toml`, never `tui.toml`; the files are read again and applied at once.
 
 pub mod apply;
+pub mod capture;
 pub mod edit;
 mod input;
 pub mod integrations;
@@ -30,6 +31,7 @@ mod render;
 mod render_list;
 mod repo_edit;
 pub mod repo_pages;
+pub mod sequences_page;
 pub mod values;
 mod view;
 pub mod workflow_page;

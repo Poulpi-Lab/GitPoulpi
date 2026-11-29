@@ -121,7 +121,7 @@ fn label_of(action: Action) -> String {
 }
 
 /// Stores `chords` for `action`; the shipped keys are stored as "not modified".
-fn save(cx: &mut App, action: Action, chords: &[KeyChord]) -> Result<(), String> {
+pub(super) fn save(cx: &mut App, action: Action, chords: &[KeyChord]) -> Result<(), String> {
     let Some(def) = ACTIONS.iter().find(|d| d.action == action) else {
         return Ok(());
     };

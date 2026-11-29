@@ -62,6 +62,8 @@ pub fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -
             "home" => v.step(-10_000, cx),
             "end" => v.step(10_000, cx),
             "enter" | "space" => v.activate(window, cx),
+            // Esc on the steps face of the Sequences page goes back to the sequences.
+            "escape" if v.in_steps() && v.page() == Page::Sequences => v.close_steps(cx),
             _ => return false,
         }
         true

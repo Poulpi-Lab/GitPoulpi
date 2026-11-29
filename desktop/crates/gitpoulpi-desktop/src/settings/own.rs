@@ -50,11 +50,11 @@ impl SettingsView {
             return;
         }
         self.extras.selected.insert(kind, index);
-        if kind == ListKind::Workflow {
-            self.workflow_select(index, cx);
-            return;
+        match kind {
+            ListKind::Workflow => self.workflow_select(index, cx),
+            ListKind::Sequences => self.sequence_select(index, cx),
+            _ => self.rebuild(cx),
         }
-        self.rebuild(cx);
     }
 
     /// Builds the pages again from the files and the selections.
@@ -227,7 +227,11 @@ impl SettingsView {
         self.finished_with(result, cx);
     }
 
-    fn run_op(&mut self, kind: ListKind, op: ListOp, _: &mut Window, cx: &mut Context<Self>) {
+    fn run_op(&mut self, kind: ListKind, op: ListOp, window: &mut Window, cx: &mut Context<Self>) {
+        if kind == ListKind::Sequences && self.in_steps() && matches!(op, ListOp::Add(None)) {
+            self.pick_step(window, cx);
+            return;
+        }
         let result = self.apply_list_op(kind, &op, cx);
         self.finished_with(result, cx);
     }
@@ -241,8 +245,10 @@ impl SettingsView {
         let Some(pane) = self.list_pane().cloned() else {
             return Ok(None);
         };
-        if kind == ListKind::Workflow {
-            return self.workflow_op(op, cx);
+        match kind {
+            ListKind::Workflow => return self.workflow_op(op, cx),
+            ListKind::Sequences => return self.sequence_op(op, cx),
+            _ => {}
         }
         let config = PrefsStore::get(cx).common().clone();
         match lists::apply_op(kind, &config, &pane, op) {
@@ -355,6 +361,8 @@ impl SettingsView {
     pub fn press_action(&mut self, action: Action, window: &mut Window, cx: &mut Context<Self>) {
         if let Action::Workflow(button) = action {
             self.press_workflow(button, cx);
+        } else if let Action::Sequence(button) = action {
+            self.press_sequence(button, window, cx);
         } else if !self.press(action, window, cx) {
             self.press_repo(action, window, cx);
         }
@@ -401,8 +409,25 @@ impl SettingsView {
             return;
         };
         if page == EditorsPage::Images {
-            let text = crate::strings::not_available_yet(images_t::TEST.get());
-            self.say(Notice::error(text), cx);
+            // The editor opens a read-only copy of a sample picture, never a file of a repository.
+            let notice = match gitpoulpi_link::image_editor::materialise(
+                gitpoulpi_link::image_editor::SAMPLE_PNG,
+                "settings-test",
+                gitpoulpi_link::image_editor::SAMPLE_NAME,
+            ) {
+                Err(why) => Notice::error(open_t::test_failed(&entry.label, why)),
+                Ok(sample) => match gitpoulpi_link::image_editor::run_with(
+                    &list,
+                    at.min(list.len().saturating_sub(1)),
+                    &sample,
+                    &|_| gitpoulpi_link::open_in::RepoInfo::default(),
+                    &|run| crate::commands::file_ops::spawn(&run.argv, Some(&run.dir)),
+                ) {
+                    Ok(_) => Notice::info(images_t::tested(&entry.label)),
+                    Err(why) => Notice::error(open_t::test_failed(&entry.label, why)),
+                },
+            };
+            self.say(notice, cx);
             return;
         }
         let folder = super::active_root(cx);

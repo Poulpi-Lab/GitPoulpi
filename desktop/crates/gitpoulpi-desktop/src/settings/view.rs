@@ -481,6 +481,7 @@ impl SettingsView {
             .or_else(|| self.edit_integration(&item, &edit, cx))
             .or_else(|| match item.row.target {
                 Target::Workflow(t) => Some(self.edit_workflow(t, &item, &edit, cx)),
+                Target::Sequence(t) => Some(self.edit_sequence(t, &item, &edit, cx)),
                 _ => None,
             })
         {

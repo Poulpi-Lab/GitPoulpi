@@ -53,6 +53,8 @@ pub struct Extras {
     pub integrations_pending: bool,
     /// The draft of the Workflow page.
     pub workflow: super::workflow_page::WfState,
+    /// The selection of the Sequences page.
+    pub seq: super::sequences_page::SeqState,
 }
 
 /// The key a row that is not a plain config key is known by: its target (and button), unique on a page.
@@ -163,7 +165,8 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
         if let Some(kind) = ListKind::of(page) {
             let built = match kind {
                 ListKind::Workflow => super::workflow_page::build(extras, common),
-                ListKind::Sequences | ListKind::Ai => None,
+                ListKind::Sequences => Some(super::sequences_page::build(extras, common)),
+                ListKind::Ai => None,
                 _ => Some(lists::build(
                     kind,
                     store.common(),

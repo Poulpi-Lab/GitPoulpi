@@ -57,4 +57,5 @@ pub mod status_rows;
 pub mod surface;
 pub mod tag_where;
 pub mod text;
+pub mod workspace_switcher;
 pub mod worktree_form;

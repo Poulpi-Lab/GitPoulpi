@@ -176,6 +176,7 @@ pub mod update_plans;
 pub mod updates;
 pub mod wip_view;
 pub mod workspace_search;
+pub mod workspace_task;
 pub mod workspaces_store;
 
 pub(crate) mod commit_files_cache;

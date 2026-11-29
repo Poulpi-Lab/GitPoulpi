@@ -368,7 +368,7 @@ fn the_debounce_holds_the_request_back_and_an_edit_restarts_it() {
     assert!(search.animating());
     search.tick(first + DEBOUNCE * 2);
     assert_eq!(search.generation(), 1);
-    assert_eq!(search.pending.len(), 1);
+    assert_eq!(search.pending_len(), 1);
     // The spinner waits for the 150 ms rule.
     assert!(search.spinner().is_none());
 }

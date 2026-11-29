@@ -542,6 +542,7 @@ impl RepoManager {
 
 pub use input::{click, handle_event, menu_target, passes_through, ws_menu_for_hit};
 pub use render::{render, ManagerRender};
+#[allow(unused_imports)]
 pub use workspaces::{HomePage, WorkspacesPage, WsAction, WsEntry, WsHit, WsRepo};
 
 // Only the tests name these.

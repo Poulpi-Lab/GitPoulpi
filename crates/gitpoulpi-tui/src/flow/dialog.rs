@@ -16,16 +16,17 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
-use gitpoulpi_core::workflow::{FinishMode, Token};
+use gitpoulpi_core::workflow::Token;
 use gitpoulpi_i18n::msg::flow as msg;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 
 use super::actions::{
-    EventRx, FlowActions, FlowEvent, FlowOp, FlowPreview, FlowRequest, FlowStep, PreviewRx, Resume,
-    StepKind, StoppedFlow, TrustRx,
+    EventRx, FlowActions, FlowPreview, FlowRequest, FlowStep, PreviewRx, Resume, StepKind,
+    StoppedFlow, TrustRx,
 };
+use super::form::{hint_of, label_of};
 use super::form::{next_version, today_iso, Bump, StartForm, Suggestions};
 use super::hook_trust::{self, HookTrust, Pick};
 use super::view::FlowView;
@@ -33,24 +34,14 @@ use crate::combo::{Combo, ComboOption, ComboOutcome};
 use crate::dialog_kit::{self, ButtonState, CheckState};
 use crate::text_edit::FieldEditor;
 use crate::th;
+pub(crate) use gitpoulpi_link::flow::dialog_model::FlowKind;
+use gitpoulpi_link::flow::dialog_model::{
+    build_request, finish_asks, plain_title, step_text, untrusted, Applied, RequestInputs,
+    RunProgress, StepState,
+};
 
 /// A request in flight for longer than this shows a spinner.
 const SPIN_AFTER: Duration = Duration::from_millis(150);
-
-/// What the dialog is for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum FlowKind {
-    /// Start a topic branch; `Some(i)` fixes the type (the i-th of the
-    /// workflow), `None` lets the form's first row choose.
-    Start(Option<usize>),
-    Finish,
-    Sync,
-    Promote,
-    SetParent,
-    /// Continue or abort an action a conflict stopped (reopened after the
-    /// conflicts were resolved in the usual tools).
-    Resume,
-}
 
 /// What the window knows when it opens the dialog.
 #[derive(Clone)]
@@ -85,17 +76,8 @@ enum Focus {
     Abort,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum StepState {
-    Pending,
-    Running(Instant),
-    Done,
-    Failed,
-}
-
 struct Run {
-    steps: Vec<FlowStep>,
-    state: Vec<StepState>,
+    progress: RunProgress,
     rx: EventRx,
 }
 
@@ -127,14 +109,6 @@ enum Phase {
 struct TrustUi {
     pane: HookTrust,
     pending: Option<(TrustRx, Instant)>,
-}
-
-/// Whether the preview's hooks must be trusted before they may run.
-fn untrusted(preview: &FlowPreview) -> bool {
-    matches!(
-        preview.trust,
-        gitpoulpi_core::workflow::HooksTrust::Untrusted { .. }
-    ) && !preview.hook_lines.is_empty()
 }
 
 /// What the dialog asks its owner for.
@@ -176,30 +150,6 @@ pub(crate) struct FlowDialog {
     hits: Vec<(Rect, Focus)>,
     close: dialog_kit::CloseHit,
     edit: FieldEditor<Focus>,
-}
-
-fn label_of(token: Token) -> &'static str {
-    match token {
-        Token::Slug => msg::TOKEN_SLUG.get(),
-        Token::Issue => msg::TOKEN_ISSUE.get(),
-        Token::IssueKey => msg::TOKEN_ISSUE_KEY.get(),
-        Token::User => msg::TOKEN_USER.get(),
-        Token::Date => msg::TOKEN_DATE.get(),
-        Token::Version => msg::TOKEN_VERSION.get(),
-        Token::N => msg::TOKEN_N.get(),
-    }
-}
-
-fn hint_of(token: Token) -> &'static str {
-    match token {
-        Token::Slug => msg::HINT_SLUG.get(),
-        Token::Issue => msg::HINT_ISSUE.get(),
-        Token::IssueKey => msg::HINT_ISSUE_KEY.get(),
-        Token::User => msg::HINT_USER.get(),
-        Token::Date => msg::HINT_DATE.get(),
-        Token::Version => msg::HINT_VERSION.get(),
-        Token::N => msg::HINT_N.get(),
-    }
 }
 
 impl dialog_kit::Dismiss for FlowDialog {
@@ -275,7 +225,7 @@ impl FlowDialog {
         match kind {
             FlowKind::Start(_) => dialog.rebuild_start(),
             FlowKind::Finish => {
-                dialog.finish_asks = dialog.finish_asks();
+                dialog.finish_asks = finish_asks(&dialog.seed.view, &dialog.branch);
                 if dialog.finish_asks {
                     dialog.build_finish_mode();
                 } else {
@@ -365,23 +315,6 @@ impl FlowDialog {
         self.focus = self.first_focus();
     }
 
-    /// Whether the branch's type leaves the finish mode to the user.
-    fn finish_asks(&self) -> bool {
-        let Some(type_id) = self
-            .seed
-            .view
-            .branch(&self.branch)
-            .and_then(|b| b.type_id.clone())
-        else {
-            return false;
-        };
-        self.seed
-            .view
-            .topics()
-            .iter()
-            .any(|t| t.id == type_id && t.finish_mode == Some(FinishMode::Ask))
-    }
-
     fn build_finish_mode(&mut self) {
         self.target_combo = Combo::new(msg::PICK_TARGET.get());
         self.target_combo.set_options(vec![
@@ -403,16 +336,12 @@ impl FlowDialog {
             self.message = Some(msg::WHY_NOTHING_STOPPED.get().to_string());
             return;
         };
-        let state = (0..steps.len())
-            .map(|i| match i.cmp(&failed) {
-                std::cmp::Ordering::Less => StepState::Done,
-                std::cmp::Ordering::Equal => StepState::Failed,
-                std::cmp::Ordering::Greater => StepState::Pending,
-            })
-            .collect();
         let (_, rx) = std::sync::mpsc::channel();
         self.phase = Phase::Stopped {
-            run: Run { steps, state, rx },
+            run: Run {
+                progress: RunProgress::stopped_at(steps, failed),
+                rx,
+            },
             message,
             conflict: true,
         };
@@ -485,75 +414,27 @@ impl FlowDialog {
 
     /// The action the form describes, or why it cannot run yet.
     fn request(&self) -> Result<FlowRequest, String> {
-        let op = match self.kind {
-            FlowKind::Start(_) => {
-                let topic = self
-                    .seed
-                    .view
-                    .topics()
-                    .get(self.topic)
-                    .ok_or_else(|| msg::WHY_NO_SUCH_TYPE.get().to_string())?;
-                let name = self.form.name(|n| self.exists(n))?;
-                let start_point = self
+        build_request(
+            self.kind,
+            &RequestInputs {
+                view: &self.seed.view,
+                topic: self.topic,
+                fields: self.form.values(),
+                name: &|| self.form.name(|n| self.exists(n)),
+                start_point: self
                     .start_combo
                     .selected()
                     .map(str::to_string)
-                    .or_else(|| self.seed.current.clone())
-                    .ok_or_else(|| msg::WHY_NO_START_POINT.get().to_string())?;
-                FlowOp::Start {
-                    type_id: topic.id.clone(),
-                    fields: self.form.values(),
-                    name,
-                    start_point,
-                    publish: self.publish,
-                }
-            }
-            FlowKind::Finish => FlowOp::Finish {
-                branch: self.branch.clone(),
-                mode: match self.target_combo.selected().filter(|_| self.finish_asks) {
-                    Some("merge-request") => Some(FinishMode::MergeRequest),
-                    Some(_) => Some(FinishMode::LocalMerge),
-                    None => None,
-                },
-            },
-            FlowKind::Resume => return Err(String::new()),
-            FlowKind::Sync => FlowOp::Sync {
-                branch: self.branch.clone(),
+                    .or_else(|| self.seed.current.clone()),
+                publish: self.publish,
+                branch: &self.branch,
+                finish_asks: self.finish_asks,
+                target: self.target_combo.selected(),
                 with_children: self.with_children,
+                run_hooks: self.run_hooks,
+                concrete: &|r| self.concrete(r),
             },
-            FlowKind::Promote => {
-                let to = self
-                    .target_combo
-                    .selected()
-                    .ok_or_else(|| msg::WHY_NO_TARGET.get().to_string())?
-                    .to_string();
-                let parent = self
-                    .seed
-                    .view
-                    .report
-                    .workflow
-                    .bases
-                    .iter()
-                    .find(|b| b.name == to)
-                    .and_then(|b| b.parent.clone())
-                    .ok_or_else(|| msg::WHY_NO_TARGET.get().to_string())?;
-                let from = self.concrete(&parent).unwrap_or(parent);
-                let to = self.concrete(&to).unwrap_or(to);
-                FlowOp::Promote { from, to }
-            }
-            FlowKind::SetParent => FlowOp::SetParent {
-                branch: self.branch.clone(),
-                parent: self
-                    .target_combo
-                    .selected()
-                    .ok_or_else(|| msg::WHY_NO_TARGET.get().to_string())?
-                    .to_string(),
-            },
-        };
-        Ok(FlowRequest {
-            op,
-            run_hooks: self.run_hooks,
-        })
+        )
     }
 
     fn begin_preview(&mut self) {
@@ -578,14 +459,8 @@ impl FlowDialog {
             return;
         };
         let rx = self.actions.execute(&request);
-        let steps: Vec<FlowStep> = preview
-            .steps
-            .iter()
-            .filter(|s| s.kind != StepKind::Hook || self.run_hooks)
-            .cloned()
-            .collect();
-        let state = vec![StepState::Pending; steps.len()];
-        self.phase = Phase::Running(Run { steps, state, rx });
+        let progress = RunProgress::from_preview(preview, self.run_hooks);
+        self.phase = Phase::Running(Run { progress, rx });
         self.message = None;
     }
 
@@ -696,44 +571,24 @@ impl FlowDialog {
             Phase::Running(mut run) => {
                 let mut next: Option<End> = None;
                 while let Ok(event) = run.rx.try_recv() {
-                    match event {
-                        FlowEvent::StepStarted(i) => {
-                            if let Some(s) = run.state.get_mut(i) {
-                                *s = StepState::Running(Instant::now());
-                            }
-                        }
-                        FlowEvent::StepDone(i) => {
-                            if let Some(s) = run.state.get_mut(i) {
-                                *s = StepState::Done;
-                            }
-                        }
-                        FlowEvent::StepFailed {
-                            index,
-                            message,
-                            conflict,
-                        } => {
-                            if let Some(s) = run.state.get_mut(index) {
-                                *s = StepState::Failed;
-                            }
+                    match run.progress.apply(event) {
+                        Applied::Progress => {}
+                        Applied::MergeRequest(spec) => self.merge_request = Some(spec),
+                        Applied::Failed { message, conflict } => {
                             self.focus = Focus::Primary;
                             next = Some(End::Failed(message, conflict));
                             break;
                         }
-                        FlowEvent::Steps(steps) => {
-                            run.state = vec![StepState::Pending; steps.len()];
-                            run.steps = steps;
-                        }
-                        FlowEvent::MergeRequest(spec) => self.merge_request = Some(spec),
-                        FlowEvent::Finished => {
-                            for s in &mut run.state {
-                                if matches!(s, StepState::Pending | StepState::Running(_)) {
-                                    *s = StepState::Done;
-                                }
-                            }
+                        Applied::Finished => {
                             said = Some(if self.aborted {
                                 msg::ABORTED.get().to_string()
                             } else {
-                                msg::finished(self.title_plain())
+                                msg::finished(plain_title(
+                                    self.kind,
+                                    &self.seed.view,
+                                    self.topic,
+                                    &self.branch,
+                                ))
                             });
                             self.focus = Focus::Primary;
                             next = Some(End::Finished);
@@ -757,23 +612,6 @@ impl FlowDialog {
             other => other,
         };
         said
-    }
-
-    fn title_plain(&self) -> String {
-        match self.kind {
-            FlowKind::Start(_) => self
-                .seed
-                .view
-                .topics()
-                .get(self.topic)
-                .map(|t| msg::start_type(t.display_label()))
-                .unwrap_or_default(),
-            FlowKind::Finish => msg::title_finish(&self.branch),
-            FlowKind::Sync => msg::title_sync(&self.branch),
-            FlowKind::Promote => msg::TITLE_PROMOTE.get().to_string(),
-            FlowKind::SetParent => msg::title_set_parent(&self.branch),
-            FlowKind::Resume => msg::TITLE_RESUME.get().to_string(),
-        }
     }
 
     // -- focus ---------------------------------------------------------------
@@ -946,21 +784,9 @@ impl FlowDialog {
                 ..
             } => {
                 let rx = self.actions.resume(Resume::Continue);
-                self.phase = Phase::Running(Run {
-                    steps: run.steps,
-                    state: run
-                        .state
-                        .into_iter()
-                        .map(|s| {
-                            if s == StepState::Failed {
-                                StepState::Pending
-                            } else {
-                                s
-                            }
-                        })
-                        .collect(),
-                    rx,
-                });
+                let mut progress = run.progress;
+                progress.retry_failed();
+                self.phase = Phase::Running(Run { progress, rx });
                 FlowOutcome::Stay
             }
             Phase::Stopped {
@@ -1209,7 +1035,7 @@ impl FlowDialog {
     // -- drawing -------------------------------------------------------------
 
     fn title(&self) -> String {
-        self.title_plain()
+        plain_title(self.kind, &self.seed.view, self.topic, &self.branch)
     }
 
     fn primary_label(&self) -> Option<&'static str> {
@@ -1752,11 +1578,17 @@ impl FlowDialog {
         failure: Option<(&String, &str)>,
     ) {
         let mut y = inner.y;
-        for (i, step) in run.steps.iter().enumerate() {
+        for (i, step) in run.progress.steps.iter().enumerate() {
             if y >= bottom {
                 break;
             }
-            let (mark, color) = match run.state.get(i).copied().unwrap_or(StepState::Pending) {
+            let (mark, color) = match run
+                .progress
+                .state
+                .get(i)
+                .copied()
+                .unwrap_or(StepState::Pending)
+            {
                 StepState::Pending => ("[ ]".to_string(), th().ui.muted),
                 StepState::Running(since) => {
                     // In-flight: the spinner only after 150 ms.
@@ -1823,17 +1655,12 @@ impl FlowDialog {
 /// `1. text`, destructive steps in the warning colour with a marker.
 fn step_line(index: usize, step: &FlowStep) -> (String, Style) {
     let base = Style::default().bg(th().ui.panel);
-    match step.kind {
-        StepKind::Normal => (
-            format!("{}. {}", index + 1, step.text),
-            base.fg(th().ui.text),
-        ),
-        StepKind::Hook => (
-            format!("{}. $ {}", index + 1, step.text),
-            base.fg(th().ui.muted),
-        ),
+    let (text, kind) = step_text(index, step);
+    match kind {
+        StepKind::Normal => (text, base.fg(th().ui.text)),
+        StepKind::Hook => (text, base.fg(th().ui.muted)),
         StepKind::Destructive => (
-            format!("{}. ! {}", index + 1, step.text),
+            text,
             base.fg(th().status.warning).add_modifier(Modifier::BOLD),
         ),
     }

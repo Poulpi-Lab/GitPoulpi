@@ -12,6 +12,7 @@
 
 pub mod actions;
 pub mod daemon;
+pub mod dialog_model;
 pub mod issue;
 pub mod issue_watch;
 pub mod mr;

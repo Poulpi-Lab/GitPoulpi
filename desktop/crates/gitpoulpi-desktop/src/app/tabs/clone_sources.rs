@@ -18,6 +18,9 @@ use crate::commands::palette::{filtered, simple_texts};
 use crate::commands::picker::{self, PickRow};
 use crate::commands::status;
 
+/// What choosing a repository does.
+type Choose = Rc<dyn Fn(&HostedProject, &mut gpui_kit::App)>;
+
 fn row(label: String, shortcut: String, run: impl Fn(&mut gpui_kit::App) + 'static) -> PickRow {
     PickRow {
         label: label.into(),
@@ -39,11 +42,7 @@ fn note(label: String) -> PickRow {
 }
 
 /// The rows of the repository list: the loading line, the failure, or the matching repositories.
-pub fn repo_rows(
-    state: &ProjectsState,
-    query: &str,
-    choose: &Rc<dyn Fn(&HostedProject, &mut gpui_kit::App)>,
-) -> Vec<PickRow> {
+pub fn repo_rows(state: &ProjectsState, query: &str, choose: &Choose) -> Vec<PickRow> {
     match state {
         ProjectsState::Loading => vec![note(msg::clone::LOADING.get().to_string())],
         ProjectsState::Failed(why) => vec![note(msg::clone::list_failed(why.clone()))],
@@ -160,7 +159,7 @@ fn open_repos(
     };
     let state = Rc::new(RefCell::new(ProjectsState::Loading));
     let rx = start_projects(factory, integration, profiles, None);
-    let choose: Rc<dyn Fn(&HostedProject, &mut gpui_kit::App)> = {
+    let choose: Choose = {
         let me = me.clone();
         Rc::new(move |p, cx| match p.clone_url(false) {
             Some(url) => reopen(&me, url.to_string(), where_to.clone(), cx),

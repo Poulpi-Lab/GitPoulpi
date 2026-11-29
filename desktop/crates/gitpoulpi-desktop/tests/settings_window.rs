@@ -346,3 +346,79 @@ fn settings_open_edit_and_write_where_the_model_says(cx: &mut TestAppContext) {
     assert!(!dialog_open(cx, window));
     assert!(!paths.tui_file().exists(), "tui.toml was never written");
 }
+
+/// Opens Settings in a main window and draws it for real, so layout bounds exist.
+fn open_drawn(cx: &mut TestAppContext) -> (AnyWindowHandle, tempfile::TempDir, gitpoulpi_testkit::FixtureRepo) {
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .build();
+    let dir = tempfile::tempdir().unwrap();
+    let paths = ConfigPaths::for_dir(dir.path());
+    let backend = Backend::start(repo.root()).unwrap();
+    cx.executor().allow_parking();
+    cx.update(|cx| app::init(cx, Some(paths), &Overrides::default()).unwrap());
+    let (window, _ws): (AnyWindowHandle, Entity<Workspace>) =
+        cx.update(|cx| app::open_main_window(backend, cx).unwrap());
+    cx.run_until_parked();
+    press(cx, window, "ctrl-,");
+    for _ in 0..3 {
+        cx.update_window(window, |_, w, cx| {
+            w.refresh();
+            w.draw(cx).clear(cx);
+        })
+        .ok();
+        cx.run_until_parked();
+    }
+    (window, dir, repo)
+}
+
+#[gpui_kit::test]
+fn the_settings_page_and_list_stay_inside_the_dialog(cx: &mut TestAppContext) {
+    let (window, _dir, _repo) = open_drawn(cx);
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    let root = v.debug_bounds("settings-root").unwrap();
+    let rows = v.debug_bounds("settings-rows").unwrap();
+    let hint = v.debug_bounds("settings-hint").unwrap();
+    // The page's list is the room between the header and the hint line, never taller than it.
+    assert!(
+        rows.top() >= root.top(),
+        "the page starts above the dialog: {rows:?} in {root:?}"
+    );
+    assert!(
+        rows.bottom() <= hint.top() + gpui_kit::px(0.5),
+        "the page runs into the hint line: {rows:?} over {hint:?}"
+    );
+    // The left list scrolls inside its column instead of running over the hint line.
+    let sidebar = v.debug_bounds("settings-sidebar").unwrap();
+    let pages = v.debug_bounds("settings-pages").unwrap();
+    assert!(
+        pages.size.height > sidebar.size.height,
+        "the fixture has more pages than room"
+    );
+    v.simulate_event(gpui_kit::ScrollEvent {
+        position: sidebar.center(),
+        delta: gpui_kit::ScrollDelta::Pixels(gpui_kit::point(
+            gpui_kit::px(0.0),
+            gpui_kit::px(-80.0),
+        )),
+        ..Default::default()
+    });
+    let moved = v.debug_bounds("settings-pages").unwrap();
+    assert!(
+        moved.top() < pages.top(),
+        "the page list did not scroll: {pages:?} -> {moved:?}"
+    );
+}
+
+#[gpui_kit::test]
+fn the_repository_pages_sit_under_a_header_so_the_two_ai_pages_differ(cx: &mut TestAppContext) {
+    let (window, _dir, _repo) = open_drawn(cx);
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    assert!(
+        v.debug_bounds("settings-group-repo").is_some(),
+        "a header for the repository's pages"
+    );
+}

@@ -28,6 +28,7 @@
 pub mod ai;
 pub mod choice_labels;
 mod ctx;
+pub mod desktop_only;
 pub mod host;
 pub mod installation_edit;
 pub mod integrations;

@@ -48,6 +48,7 @@ pub const DESKTOP_ONLY_KEYS: &[&str] = &[
     "commit_column",
     "commit_column_mode",
     "commit_column_widths_px",
+    "menu_bar",
 ];
 
 /// Whether the commit column beside a diff / file view is shown: follow the
@@ -60,6 +61,18 @@ pub enum CommitColumnPref {
     Auto,
     On,
     Off,
+}
+
+/// Whether the desktop window's menu bar is always drawn, or hidden until
+/// `Alt` / `F10` reveals it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MenuBarPref {
+    /// Hidden until `Alt` or `F10` (default).
+    #[default]
+    Auto,
+    /// Always visible.
+    Always,
 }
 
 /// Which list the commit column shows when it is shown: the `File | All`
@@ -354,6 +367,9 @@ pub struct DesktopUiConfig {
     /// `commit_column_columns_visible` / `commit_column_columns_order`.
     #[serde(deserialize_with = "lenient_u32_map")]
     pub commit_column_widths_px: BTreeMap<String, u32>,
+    /// The window's menu bar: `auto` (hidden until `Alt` / `F10`, default) or
+    /// `always` (always visible).
+    pub menu_bar: MenuBarPref,
 }
 
 impl Default for DesktopUiConfig {
@@ -428,6 +444,7 @@ impl Default for DesktopUiConfig {
             commit_column: CommitColumnPref::default(),
             commit_column_mode: CommitColumnMode::default(),
             commit_column_widths_px: BTreeMap::new(),
+            menu_bar: MenuBarPref::default(),
         }
     }
 }

@@ -617,6 +617,10 @@ sidebar_sections_scope_help = "À qui appartient le choix des sections affichée
 log_columns_layout = "Disposition des colonnes"
 # context: help text of the Log column layout row; "fit" and "scroll" are the two choices
 log_columns_layout_help = "Comment le Log dispose ses colonnes. fit : chaque colonne tient dans le volet et seul Message s'adapte. scroll : les colonnes gardent leur largeur, Message aussi, et le tableau défile latéralement quand il est plus large que le volet."
+# context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
+menu_bar = "Menu bar"
+menu_bar_help = "Auto (default): the window's menu bar is hidden until you press Alt or F10. Always: it stays visible. Applies at once. Desktop window only."
+
 
 [settings_git]
 default_backend = "Moteur Git"
@@ -788,6 +792,11 @@ geometry_saved = "Enregistrés sur disque"
 geometry_never = "Jamais"
 layout_fit = "Ajuster au volet"
 layout_scroll = "Défilement latéral"
+# context: dropdown choice for the Menu bar setting: hidden until Alt or F10 is pressed
+menu_bar_auto = "Auto (Alt or F10)"
+# context: dropdown choice for the Menu bar setting: always visible
+menu_bar_always = "Always visible"
+
 
 [reltime]
 just_now = "à l'instant"

@@ -23,8 +23,10 @@ mod commit;
 mod commit_column;
 pub use commit::BannerButton;
 pub use nav::{SidePane, PANE_STEP};
+mod conflicts;
 mod file_menu;
 mod file_views;
+mod folder_menu;
 mod git_patch;
 mod git_sync;
 mod stuck;
@@ -260,6 +262,9 @@ impl Workspace {
                     }
                     RightEvent::FileMenu { path, side, at } => {
                         this.open_file_menu(path.clone(), *side, *at, window, cx)
+                    }
+                    RightEvent::FolderMenu { path, section } => {
+                        this.open_folder_menu(path.clone(), *section, window, cx)
                     }
                 },
             ),

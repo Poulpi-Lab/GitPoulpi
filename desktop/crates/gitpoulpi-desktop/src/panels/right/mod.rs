@@ -71,6 +71,11 @@ pub enum RightEvent {
         side: crate::ref_target::FileSide,
         at: gpui_kit::Point<gpui_kit::Pixels>,
     },
+    /// A right click (or the menu key) on a folder row of the working-changes lists.
+    FolderMenu {
+        path: String,
+        section: gitpoulpi_app::palette::vocab::status_pane::StatusSection,
+    },
 }
 
 enum Mode {

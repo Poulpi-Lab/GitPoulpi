@@ -229,6 +229,22 @@ pub fn show_in_folder(ext: &External, file: &Path) -> Result<String, String> {
     Ok(dir)
 }
 
+/// Opens `dir` itself in the file explorer: `general.file_explorer` with the folder as `{path}`, `{dir}` and
+/// `{file}`, else the system's default program.
+pub fn open_folder(ext: &External, dir: &Path) -> Result<String, String> {
+    let text = dir.to_string_lossy().into_owned();
+    if ext.explorer.trim().is_empty() {
+        spawn(&default_program_argv(dir), None)?;
+    } else {
+        let argv = expand_template(
+            &ext.explorer,
+            &[("path", &text), ("dir", &text), ("file", &text)],
+        )?;
+        spawn(&argv, None)?;
+    }
+    Ok(text)
+}
+
 // -- the worktree's "Open in" entries -------------------------------------------------------------------
 
 fn on_path(program: &str) -> bool {

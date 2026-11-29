@@ -51,6 +51,7 @@ pub mod launch_ops;
 pub mod log_ops;
 pub mod merge_ops;
 pub mod nav_ops;
+pub mod new_file;
 pub mod ops;
 pub mod palette;
 pub mod picker;

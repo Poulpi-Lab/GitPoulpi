@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 887 done, 19 terminal only, 68 to do.**
+**974 rows: 890 done, 19 terminal only, 65 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 375 | 355 | 9 | 11 |
-| palette command | 586 | 529 | 2 | 55 |
+| palette command | 586 | 532 | 2 | 52 |
 | family | 13 | 3 | 8 | 2 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -534,8 +534,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.file_menu_create_patch` | palette | Working Changes: Create Patch from Selected File... |  | done |
 | `palette.file_menu_edit_file` | palette | Working Changes: Edit Selected File |  | done |
 | `palette.file_menu_delete_file` | palette | Working Changes: Delete Selected File... |  | done |
-| `palette.open_folder_menu` | palette | Working Changes: Open Selected Folder Menu |  | to do |
-| `palette.create_file` | palette | Working Changes: Create File |  | to do |
+| `palette.open_folder_menu` | palette | Working Changes: Open Selected Folder Menu |  | done |
+| `palette.create_file` | palette | Working Changes: Create File |  | done |
 | `palette.edit_wip_message` | palette | Git: Edit WIP Commit Message (in the Log) |  | done |
 | `palette.pull_with_mode_merge` | palette | Git: Pull (fast-forward if possible) |  | done |
 | `palette.pull_with_mode_ff_only` | palette | Git: Pull (fast-forward only) |  | done |
@@ -604,7 +604,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.auto_stash_pop` | palette | Banner: Pop Pending Auto-Stash |  | done |
 | `palette.auto_stash_finish` | palette | Banner: Keep the Result of the Pending Auto-stash |  | done |
 | `palette.auto_stash_show` | palette | Banner: Show Pending Auto-Stash |  | done |
-| `palette.conflicts_show` | palette | Conflicts: Show Predicted Conflicts |  | to do |
+| `palette.conflicts_show` | palette | Conflicts: Show Predicted Conflicts |  | done |
 | `palette.auto_stash_drop` | palette | Banner: Drop Pending Auto-Stash... |  | done |
 | `palette.auto_stash_start_over` | palette | Banner: Start Over... |  | done |
 | `palette.reset_to_selected_commit_soft` | palette | Git: Reset Branch to Selected Commit (soft - keep index and working tree) |  | done |

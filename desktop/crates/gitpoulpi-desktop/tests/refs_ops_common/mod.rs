@@ -70,6 +70,11 @@ pub fn wait_until(
 
 /// Opens the window and waits until the Refs sidebar lists the fixture's branches.
 pub fn open(cx: &mut TestAppContext, repo: &FixtureRepo) -> Opened {
+    open_waiting(cx, repo, "topic")
+}
+
+/// Like [`open`] for a fixture whose local branch to wait for is `branch`.
+pub fn open_waiting(cx: &mut TestAppContext, repo: &FixtureRepo, branch: &str) -> Opened {
     let prefs = tempfile::tempdir().unwrap();
     let backend = Backend::start(repo.root()).unwrap();
     cx.executor().allow_parking();
@@ -87,7 +92,7 @@ pub fn open(cx: &mut TestAppContext, repo: &FixtureRepo) -> Opened {
     wait_until(cx, "the branches", |cx| {
         ws.read_with(cx, |ws, cx| {
             let labels = ws.refs.read(cx).row_labels(SectionKind::Local);
-            labels.iter().any(|l| l == "topic")
+            labels.iter().any(|l| l == branch)
                 && !ws.refs.read(cx).row_labels(SectionKind::Remote).is_empty()
         })
     });

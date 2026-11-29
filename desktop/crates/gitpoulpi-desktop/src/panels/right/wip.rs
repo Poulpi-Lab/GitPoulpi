@@ -218,6 +218,11 @@ impl RightPanel {
                                     let folder = r.folder;
                                     move |ev, _, cx| {
                                         if folder {
+                                            cx.stop_propagation();
+                                            let path = menu_path.clone();
+                                            let _ = me_menu.update(cx, |this, cx| {
+                                                this.folder_row_menu(path, section, cx)
+                                            });
                                             return;
                                         }
                                         cx.stop_propagation();

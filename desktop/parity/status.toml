@@ -1438,6 +1438,10 @@ id = "palette.conflict_repo_page"
 status = "done"
 
 [[action]]
+id = "palette.conflicts_show"
+status = "done"
+
+[[action]]
 id = "palette.continue_grouped_push"
 status = "done"
 
@@ -1511,6 +1515,10 @@ status = "done"
 
 [[action]]
 id = "palette.create_branch_at_selected_commit"
+status = "done"
+
+[[action]]
+id = "palette.create_file"
 status = "done"
 
 [[action]]
@@ -2272,6 +2280,10 @@ status = "done"
 
 [[action]]
 id = "palette.open_diff"
+status = "done"
+
+[[action]]
+id = "palette.open_folder_menu"
 status = "done"
 
 [[action]]

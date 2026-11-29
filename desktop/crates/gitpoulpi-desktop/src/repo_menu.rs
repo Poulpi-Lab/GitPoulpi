@@ -13,7 +13,6 @@ use crate::commands::repo_ops::RepoOp;
 use crate::daemon::repo_ops as rules;
 use crate::ref_menu::{glyph, Item};
 use crate::ref_target::FileSide;
-use crate::strings;
 
 fn row(g: &str, label: impl Into<String>, op: RepoOp) -> Item {
     Item::act(glyph(g, label.into()), RefOp::Repo(op))
@@ -67,11 +66,17 @@ pub fn worktree_items(w: &Worktree, entries: &[OpenInEntry]) -> Vec<Item> {
     }
     rows.push(if entries.is_empty() {
         Item::off(
-            glyph("\u{25B8}", strings::OPEN_IN_NONE.to_string()),
+            glyph(
+                "\u{25B8}",
+                msg::worktree_manage::MENU_OPEN_IN_NONE.get().to_string(),
+            ),
             m::MENU_OPEN_IN_NONE_WHY.get().to_string(),
         )
     } else {
-        sub(strings::OPEN_IN, open_in_rows(entries))
+        sub(
+            msg::worktree_manage::MENU_OPEN_IN.get(),
+            open_in_rows(entries),
+        )
     });
     if let Some(branch) = &w.branch {
         // The terminal UI merges the branch into another worktree's branch; the daemon's

@@ -9,6 +9,7 @@
 //! channel). Nothing here polls: no wake, no work.
 
 use gitpoulpi_core::domain::OperationState;
+use gitpoulpi_i18n::msg;
 use gitpoulpi_link::{LinkEvent, RefreshSummary};
 use gpui_kit::Context;
 
@@ -16,7 +17,6 @@ use super::workspace::Workspace;
 use crate::commands::status::{self, Notice};
 use crate::daemon::host::rejection_text;
 use crate::daemon::transfer::Transfer;
-use crate::strings;
 
 /// What the window remembers between two wakes.
 #[derive(Default)]
@@ -230,7 +230,7 @@ impl Workspace {
             .or_else(|| news.said.into_iter().last().map(Notice::info))
             .or_else(|| {
                 news.done
-                    .map(|title| Notice::info(strings::finished(&title)))
+                    .map(|title| Notice::info(msg::desktop::finished(&title)))
             })
             .or_else(|| drained.failure.map(Notice::error));
         if let Some(n) = notice {

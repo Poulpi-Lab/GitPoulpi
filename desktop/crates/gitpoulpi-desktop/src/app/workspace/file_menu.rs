@@ -18,7 +18,6 @@ use crate::commands::view_ops::OpenKind;
 use crate::daemon::repo_ops as rules;
 use crate::ref_target::{FileSide, RefTarget};
 use crate::repo_menu::{self, FileMenuInput};
-use crate::strings;
 
 impl Workspace {
     /// A right click (or the menu key) on a file row: the file's menu at `at`.
@@ -58,7 +57,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         let Some((path, side)) = self.file_of(target, cx) else {
-            return self.say(strings::SELECT_FILE, cx);
+            return self.say(msg::desktop::SELECT_FILE.get(), cx);
         };
         let root = self.backend.repo_root();
         let builtin = file_ops::editor_is_builtin(&file_ops::External::current(cx));
@@ -113,7 +112,7 @@ impl Workspace {
                 let target_path = if scope == RuleScope::Folder {
                     match rules::folder_of(&path) {
                         Some(f) => f,
-                        None => return self.say(strings::SELECT_FILE, cx),
+                        None => return self.say(msg::desktop::SELECT_FILE.get(), cx),
                     }
                 } else {
                     path.clone()
@@ -163,7 +162,7 @@ impl Workspace {
             FileOp::OpenInEditor | FileOp::OpenInDefault | FileOp::ShowInFolder => {
                 let file = file_ops::absolute(&root, &path);
                 if !file.exists() {
-                    return self.say(strings::FILE_NOT_ON_DISK, cx);
+                    return self.say(msg::desktop::FILE_NOT_ON_DISK.get(), cx);
                 }
                 let ext = file_ops::External::current(cx);
                 let started = match op {
@@ -172,10 +171,10 @@ impl Workspace {
                     _ => file_ops::show_in_folder(&ext, &file),
                 };
                 match started {
-                    Ok(what) => self.say(strings::launched(&what), cx),
+                    Ok(what) => self.say(msg::desktop::launched(&what), cx),
                     Err(why) => crate::commands::status::set_error(
                         cx,
-                        strings::launch_failed(&file.to_string_lossy(), &why),
+                        msg::menu_repo::start_failed(file.to_string_lossy(), &why),
                     ),
                 }
             }
@@ -191,7 +190,7 @@ impl Workspace {
                 };
                 match self.target_of(path.into(), side, cx) {
                     Some(target) => self.open_kind(kind, target, window, cx),
-                    None => self.say(strings::SELECT_FILE, cx),
+                    None => self.say(msg::desktop::SELECT_FILE.get(), cx),
                 }
             }
         }

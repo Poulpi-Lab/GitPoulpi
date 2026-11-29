@@ -16,7 +16,6 @@ use super::palette::{filtered, pick, simple_texts};
 use super::picker::{self, PickRow, Provider};
 use super::status;
 use crate::prefs::PrefsStore;
-use crate::strings;
 
 /// What a diff toggle does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -120,9 +119,9 @@ pub fn run(op: DiffOp, window: &mut Window, cx: &mut App) {
                 });
                 ws.say(
                     if whole {
-                        strings::DIFF_WHOLE_FILE
+                        msg::desktop::DIFF_WHOLE_FILE.get()
                     } else {
-                        strings::DIFF_HUNKS_ONLY
+                        msg::desktop::DIFF_HUNKS_ONLY.get()
                     },
                     cx,
                 );
@@ -135,7 +134,7 @@ pub fn run(op: DiffOp, window: &mut Window, cx: &mut App) {
                     match shown {
                         Some(true) => msg::input::SHOWING_RAW_POINTER.get(),
                         Some(false) => msg::input::SHOWING_LFS_CARD.get(),
-                        None => strings::DIFF_NOT_LFS,
+                        None => msg::desktop::DIFF_NOT_LFS.get(),
                     },
                     cx,
                 );

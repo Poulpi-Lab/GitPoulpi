@@ -5,6 +5,7 @@
 //! (`MergeRequest` / `MergeReply` of the link) and where a view's events become status lines, saves and
 //! the next conflicted file.
 
+use gitpoulpi_i18n::msg;
 use std::path::PathBuf;
 
 use gitpoulpi_app::merge_view::model::{MergeModel, PicksCache};
@@ -143,7 +144,7 @@ impl Workspace {
                 .as_ref()
                 .is_some_and(|m| m.read(cx).is_dirty());
         if dirty {
-            self.say(crate::strings::CLOSE_THE_VIEW_FIRST, cx);
+            self.say(msg::desktop::CLOSE_THE_VIEW_FIRST.get(), cx);
             return false;
         }
         self.close_view(window, cx);
@@ -587,7 +588,7 @@ impl Workspace {
                 });
             return match path {
                 Some(path) => self.open_view(View::Editor(path), window, cx),
-                None => self.say(crate::strings::SELECT_FILE, cx),
+                None => self.say(msg::desktop::SELECT_FILE.get(), cx),
             };
         }
         if let E::Copy(what) = op {

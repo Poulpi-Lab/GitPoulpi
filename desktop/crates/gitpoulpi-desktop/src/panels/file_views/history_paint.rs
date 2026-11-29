@@ -1,6 +1,7 @@
 //! Painting the File History's list: a row per commit (summary, author, date, size of the change), the
 //! message of an empty or failed list, and the header with its mode buttons.
 
+use gitpoulpi_i18n::msg;
 use std::sync::Arc;
 
 use gitpoulpi_app::palette::vocab::history::HistoryAction;
@@ -17,7 +18,6 @@ use gpui_kit::{
 use super::history::HistoryPanel;
 use super::ViewEvent;
 use crate::panels::editor::view::{back_button, bar_button};
-use crate::strings::file_views as text;
 use crate::theme::Skin;
 
 /// Height of one commit in the list: the summary line and the author line.
@@ -169,26 +169,26 @@ impl HistoryPanel {
             .child(div().flex_1())
             .child(mode_button(
                 "mode-diff",
-                text::MODE_DIFF,
+                msg::desktop::FILE_VIEWS_MODE_DIFF.get(),
                 ViewMode::Diff,
                 cx,
             ))
             .child(mode_button(
                 "mode-file",
-                text::MODE_FILE,
+                msg::desktop::FILE_VIEWS_MODE_FILE.get(),
                 ViewMode::File,
                 cx,
             ))
             .child(mode_button(
                 "mode-blame",
-                text::MODE_BLAME,
+                msg::diff_view::B_BLAME.get(),
                 ViewMode::Blame,
                 cx,
             ))
             .child(
                 act(
                     "mode-worktree",
-                    text::COMPARE_WORKTREE,
+                    msg::compare::WORKING_TREE.get(),
                     HistoryAction::CompareWorkingTree,
                     cx,
                 )
@@ -198,7 +198,13 @@ impl HistoryPanel {
             )
             .child(act("show-in-log", "Log", HistoryAction::ShowInLog, cx))
             .child(
-                act("restore", text::RESTORE, HistoryAction::Restore, cx).text_color(skin.danger),
+                act(
+                    "restore",
+                    msg::desktop::FILE_VIEWS_RESTORE.get(),
+                    HistoryAction::Restore,
+                    cx,
+                )
+                .text_color(skin.danger),
             )
     }
 }

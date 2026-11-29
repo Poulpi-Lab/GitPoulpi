@@ -95,7 +95,7 @@ impl ItemView {
                 d.child(
                     button(
                         "item-meta",
-                        crate::strings::ITEM_EDIT_METADATA.to_string(),
+                        msg::desktop::ITEM_EDIT_METADATA.get().to_string(),
                         skin,
                     )
                     .on_click(cx.listener(|this, _, window, cx| this.meta_menu(window, cx))),

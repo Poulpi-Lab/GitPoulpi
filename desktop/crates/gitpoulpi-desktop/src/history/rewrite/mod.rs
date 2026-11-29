@@ -644,7 +644,7 @@ impl RewriteView {
                     if fresh {
                         let text = match this.missing_tool_for_run() {
                             Some(name) => t::needs_tool(name),
-                            None => crate::strings::history::TOOLS_OK.to_string(),
+                            None => msg::desktop::HISTORY_TOOLS_OK.get().to_string(),
                         };
                         this.notice = Some(Notice { text, error: false });
                     }
@@ -696,7 +696,7 @@ impl RewriteView {
         match self.validation() {
             Validation::Invalid { text, .. } => return self.say(text, true, cx),
             Validation::NeedsExtractMode => {
-                return self.say(crate::strings::history::EXTRACT_NOT_HERE, true, cx)
+                return self.say(msg::desktop::HISTORY_EXTRACT_NOT_HERE.get(), true, cx)
             }
             Validation::Ok => {}
         }

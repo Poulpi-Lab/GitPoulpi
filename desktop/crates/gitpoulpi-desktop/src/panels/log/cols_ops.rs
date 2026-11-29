@@ -4,6 +4,7 @@
 //! to size, the right-click chooser for the rest). The order and the hidden columns are kept in
 //! `desktop.toml` (`order.rs`), the widths per repository (`columns.rs`).
 
+use gitpoulpi_i18n::msg;
 use std::rc::Rc;
 
 use gitpoulpi_app::palette::vocab::commit_column::Side;
@@ -16,7 +17,6 @@ use super::order::{self, LogColumn};
 use super::LogPanel;
 use crate::commands::picker::{self, PickRow, Provider, RunFn};
 use crate::prefs::PrefsStore;
-use crate::strings;
 
 /// What one `[` / `]` changes a width by, in pixels.
 pub const KEY_STEP: f32 = 16.0;
@@ -99,7 +99,7 @@ impl LogPanel {
     /// Shows or hides `col`. Returns the status line.
     pub fn toggle_column(&mut self, col: LogColumn, cx: &mut Context<Self>) -> String {
         if !order::drawn(col) {
-            return strings::COLUMN_NOT_DRAWN.to_string();
+            return msg::desktop::COLUMN_NOT_DRAWN.get().to_string();
         }
         if !self.columns.order.toggle(col) {
             return log_draw::ALWAYS_SHOWN.get().to_string();
@@ -110,7 +110,11 @@ impl LogPanel {
         self.save_order(cx);
         cx.notify();
         let shown = !self.columns.order.hidden.contains(&col);
-        strings::column_shown(order::title(col), shown)
+        if shown {
+            msg::desktop::column_shown(order::title(col))
+        } else {
+            msg::desktop::column_hidden(order::title(col))
+        }
     }
 
     /// Flips the `fit` and `scroll` layouts. Returns the status line.
@@ -202,7 +206,10 @@ impl LogPanel {
                     self.persist_columns(cx);
                     self.show_column(col);
                     cx.notify();
-                    strings::column_fitted(title, self.columns.widths.get(sized))
+                    msg::desktop::column_fitted_px(
+                        title,
+                        self.columns.widths.get(sized).round() as u32,
+                    )
                 }
                 None => m::COLUMN_FIT_MESSAGE.get().to_string(),
             },
@@ -221,7 +228,10 @@ impl LogPanel {
         self.persist_columns(cx);
         self.show_column(col);
         cx.notify();
-        strings::column_width_px(order::title(col), self.columns.widths.get(sized))
+        msg::desktop::column_width_px(
+            order::title(col),
+            self.columns.widths.get(sized).round() as u32,
+        )
     }
 
     /// The rows of the chooser: a check row per column, the layout, and the fit and reset actions.

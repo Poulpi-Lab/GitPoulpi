@@ -2541,6 +2541,7 @@ dependencies = [
  "async-trait",
  "gitpoulpi-ai",
  "gitpoulpi-app",
+ "gitpoulpi-cli-backend",
  "gitpoulpi-config",
  "gitpoulpi-core",
  "gitpoulpi-daemon",

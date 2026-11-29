@@ -88,7 +88,7 @@ impl DiffPane {
             });
             let Some(want) = want else {
                 cx.emit(DiffPaneEvent::Say(
-                    crate::strings::DIFF_SIDES_UNKNOWN.into(),
+                    msg::desktop::DIFF_SIDES_UNKNOWN.get().into(),
                 ));
                 self.encoding = None;
                 return (orig, None);

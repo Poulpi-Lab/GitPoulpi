@@ -254,7 +254,7 @@ impl Workspace {
     pub fn open_item(&mut self, target: ItemTarget, window: &mut Window, cx: &mut Context<Self>) {
         if self.view_open() {
             // The merge view or the editor may hold unsaved work: it is closed on purpose, never hidden.
-            self.say(crate::strings::CLOSE_THE_VIEW_FIRST, cx);
+            self.say(msg::desktop::CLOSE_THE_VIEW_FIRST.get(), cx);
             return;
         }
         let hosting = self.refs.read(cx).hosting().clone();

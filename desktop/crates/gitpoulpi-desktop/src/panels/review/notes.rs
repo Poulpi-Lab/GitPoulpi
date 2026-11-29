@@ -43,7 +43,7 @@ impl ReviewView {
     pub fn step_note(&mut self, delta: isize, cx: &mut Context<Self>) {
         let notes = self.notes(cx);
         if notes.is_empty() {
-            return self.say(crate::strings::REVIEW_NO_NOTES, cx);
+            return self.say(gitpoulpi_i18n::msg::desktop::REVIEW_NO_NOTES.get(), cx);
         }
         let at = self
             .note

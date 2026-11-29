@@ -18,6 +18,7 @@
 pub mod repo;
 mod steps;
 
+use gitpoulpi_i18n::msg;
 use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -165,7 +166,7 @@ pub fn follow_repository(cx: &mut App) {
 /// Starts `def` from the repository the active tab shows. A refusal is the status line's sentence.
 pub fn start(def: &SequenceDef, cx: &mut App) -> Result<(), String> {
     let root = crate::settings::active_root(cx)
-        .ok_or_else(|| crate::strings::OPEN_A_REPOSITORY_FIRST.to_string())?;
+        .ok_or_else(|| msg::desktop::OPEN_A_REPOSITORY_FIRST.get().to_string())?;
     if let Some(problem) = gitpoulpi_config::sequences::validate(def)
         .into_iter()
         .next()

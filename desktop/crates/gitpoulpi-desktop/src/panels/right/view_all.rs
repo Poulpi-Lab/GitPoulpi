@@ -4,6 +4,7 @@
 //! open the File View at that revision. While the listing is on its way, or when it failed, the changed files
 //! stay, so the pane never blanks out (an empty list would read as "this commit changed nothing").
 
+use gitpoulpi_i18n::msg;
 use std::sync::Arc;
 
 use gitpoulpi_core::domain::{Oid, OperationKind};
@@ -36,7 +37,7 @@ impl RightPanel {
     /// `a`: the whole tree, or the changed files again.
     pub fn toggle_view_all(&mut self, cx: &mut Context<Self>) {
         let Mode::Commit(node, _) = &self.mode else {
-            return self.say(crate::strings::VIEW_ALL_NEEDS_A_COMMIT, cx);
+            return self.say(msg::desktop::VIEW_ALL_NEEDS_A_COMMIT.get(), cx);
         };
         let at = node.id;
         self.view_all = !self.view_all;

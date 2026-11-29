@@ -13,7 +13,6 @@ use crate::app::actions::with_workspace;
 use crate::daemon::refs_ops::{self as rules, NewRef, Snapshot};
 use crate::form_dialog::{self, Field, FormSpec, FormView};
 use crate::ref_target::RefTarget;
-use crate::strings;
 
 impl Workspace {
     /// HEAD's commit: the checked-out branch's, else asked from the daemon (a detached HEAD).
@@ -99,8 +98,12 @@ impl Workspace {
             title,
             intro: Vec::new(),
             fields: vec![
-                Field::text(strings::NAME_LABEL, m::PLACEHOLDER_BRANCH.get(), name),
-                Field::check(strings::CHECKOUT_AFTER_CREATE, true),
+                Field::text(
+                    msg::desktop::NAME_LABEL.get(),
+                    m::PLACEHOLDER_BRANCH.get(),
+                    name,
+                ),
+                Field::check(msg::desktop::CHECKOUT_AFTER_CREATE.get(), true),
             ],
             submit: m::CREATE_BUTTON.get().to_string(),
             cancel: msg::dialog::CANCEL.get().to_string(),
@@ -205,12 +208,16 @@ impl Workspace {
             title,
             intro: Vec::new(),
             fields: vec![
-                Field::text(strings::NAME_LABEL, m::PLACEHOLDER_TAG.get(), typed.0),
+                Field::text(
+                    msg::desktop::NAME_LABEL.get(),
+                    m::PLACEHOLDER_TAG.get(),
+                    typed.0,
+                ),
                 Field::text(
                     if annotated {
-                        strings::TAG_MESSAGE
+                        msg::desktop::TAG_MESSAGE.get()
                     } else {
-                        strings::TAG_MESSAGE_OPTIONAL
+                        msg::desktop::TAG_MESSAGE_OPTIONAL.get()
                     },
                     msg::prompt_dialog::TAG_PLACEHOLDER.get(),
                     typed.1,
@@ -259,7 +266,7 @@ impl Workspace {
             title: msg::prompt_dialog::tag_annotate_title(&tag),
             intro: Vec::new(),
             fields: vec![Field::text(
-                strings::TAG_MESSAGE,
+                msg::desktop::TAG_MESSAGE.get(),
                 msg::prompt_dialog::TAG_PLACEHOLDER.get(),
                 "",
             )],
@@ -295,7 +302,7 @@ impl Workspace {
             title: msg::prompt_dialog::STASH_TITLE.get().to_string(),
             intro: Vec::new(),
             fields: vec![Field::text(
-                strings::STASH_MESSAGE_LABEL,
+                msg::desktop::STASH_MESSAGE_LABEL.get(),
                 msg::prompt_dialog::STASH_PLACEHOLDER.get(),
                 "",
             )],
@@ -334,7 +341,7 @@ impl Workspace {
             title: m::box_rename(&old),
             intro: Vec::new(),
             fields: vec![Field::text(
-                strings::NAME_LABEL,
+                msg::desktop::NAME_LABEL.get(),
                 m::PLACEHOLDER_BRANCH.get(),
                 &old,
             )],
@@ -383,9 +390,9 @@ impl Workspace {
         let refs = snap.refs;
         let spec = FormSpec {
             title: msg::prompt_dialog::upstream_title(&branch),
-            intro: vec![strings::UPSTREAM_EMPTY_UNSETS.to_string()],
+            intro: vec![msg::desktop::UPSTREAM_EMPTY_UNSETS.get().to_string()],
             fields: vec![Field::text(
-                strings::UPSTREAM_LABEL,
+                msg::desktop::UPSTREAM_LABEL.get(),
                 msg::prompt_dialog::UPSTREAM_PLACEHOLDER.get(),
                 &current,
             )],

@@ -456,7 +456,7 @@ fn the_row_menu_lists_the_rows_and_runs_one(cx: &mut TestAppContext) {
             .unwrap()
             .entries
             .iter()
-            .any(|e| matches!(e, gitpoulpi_desktop::panels::radar::menu::Entry::Disabled { why, .. } if why == gitpoulpi_desktop::strings::NOT_AVAILABLE_YET))
+            .any(|e| matches!(e, gitpoulpi_desktop::panels::radar::menu::Entry::Disabled { why, .. } if why == gitpoulpi_i18n::msg::desktop::NOT_AVAILABLE_YET.get()))
     });
     assert!(
         !disabled,

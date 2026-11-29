@@ -8,7 +8,6 @@ use gitpoulpi_i18n::msg;
 use gpui_kit::{App, Window};
 
 use crate::dialogs::{self, Choice, Spec};
-use crate::strings;
 
 /// The names of the features this build contains, space separated (`-` for none).
 pub fn built_features() -> String {
@@ -19,7 +18,7 @@ pub fn built_features() -> String {
 /// The lines of the About window.
 pub fn about_lines() -> Vec<String> {
     vec![
-        strings::ABOUT_TAGLINE.to_string(),
+        msg::desktop::ABOUT_TAGLINE.get().to_string(),
         msg::about::version(VERSION),
         msg::about::features(built_features()),
         msg::about::license(LICENSE),
@@ -41,7 +40,7 @@ pub fn open_about(window: &mut Window, cx: &mut App) {
         title: msg::about::TITLE.get().to_string(),
         lines: about_lines(),
         choices: about_choices(),
-        hint: strings::INFO_HINT.to_string(),
+        hint: msg::desktop::INFO_HINT.get().to_string(),
         highlight_first: false,
         yes_no_keys: false,
     };

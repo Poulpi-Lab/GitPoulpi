@@ -128,7 +128,7 @@ impl ReviewView {
     pub fn send_blocked(&self, cx: &gpui_kit::App) -> Option<&'static str> {
         let empty = self.composer_text(cx).trim().is_empty();
         match self.compose {
-            None => Some(crate::strings::REVIEW_NO_COMPOSER),
+            None => Some(gitpoulpi_i18n::msg::desktop::REVIEW_NO_COMPOSER.get()),
             Some(Compose::Finish) => {
                 (empty && self.draft.comments.is_empty() && self.verdict != ReviewEvent::Approve)
                     .then_some(msg::NOTHING_TO_SUBMIT.get())

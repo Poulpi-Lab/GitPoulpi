@@ -10,6 +10,7 @@
 //!   terminal (both honour the user's `ui.terminal_launch` template).
 //! - everything else runs as its palette command with the step's ticket armed.
 
+use gitpoulpi_i18n::msg;
 use std::path::{Path, PathBuf};
 
 use gitpoulpi_app::palette::{unavailable_reason, PaletteCommand};
@@ -138,9 +139,9 @@ pub(super) fn push_target(
     refs: &[Ref],
     remote: Option<&str>,
 ) -> Result<(String, String, bool), String> {
-    let head = head(refs).ok_or_else(|| crate::strings::PUSH_DETACHED.to_string())?;
+    let head = head(refs).ok_or_else(|| msg::desktop::PUSH_DETACHED.get().to_string())?;
     let RefKind::LocalBranch { name: branch } = &head.kind else {
-        return Err(crate::strings::PUSH_DETACHED.to_string());
+        return Err(msg::desktop::PUSH_DETACHED.get().to_string());
     };
     let known: Vec<(&str, String)> = refs
         .iter()
@@ -168,9 +169,9 @@ pub(super) fn push_target(
     } else if names.len() == 1 {
         names[0]
     } else if names.is_empty() {
-        return Err(crate::strings::PUSH_NO_REMOTE.to_string());
+        return Err(msg::desktop::PUSH_NO_REMOTE.get().to_string());
     } else {
-        return Err(crate::strings::PUSH_CHOOSE_REMOTE.to_string());
+        return Err(msg::desktop::PUSH_CHOOSE_REMOTE.get().to_string());
     };
     Ok((remote.to_string(), branch.clone(), set_upstream))
 }
@@ -439,7 +440,7 @@ fn push(
         return ExecResult::Refused(m::step_needs_option(label, "remote"));
     }
     let Some(facts) = facts(cx) else {
-        return ExecResult::Refused(crate::strings::OPEN_A_REPOSITORY_FIRST.to_string());
+        return ExecResult::Refused(msg::desktop::OPEN_A_REPOSITORY_FIRST.get().to_string());
     };
     let _ = window;
     match push_target(&facts.refs, remote) {
@@ -465,7 +466,7 @@ fn force_push(
 ) -> ExecResult {
     use crate::dialogs::{self, Choice, Spec};
     let Some(facts) = facts(cx) else {
-        return ExecResult::Refused(crate::strings::OPEN_A_REPOSITORY_FIRST.to_string());
+        return ExecResult::Refused(msg::desktop::OPEN_A_REPOSITORY_FIRST.get().to_string());
     };
     let (remote, branch, _) = match push_target(&facts.refs, options.text("remote")) {
         Ok(t) => t,
@@ -519,7 +520,7 @@ fn worktree(
     cx: &mut App,
 ) -> ExecResult {
     let Some(facts) = facts(cx) else {
-        return ExecResult::Refused(crate::strings::OPEN_A_REPOSITORY_FIRST.to_string());
+        return ExecResult::Refused(msg::desktop::OPEN_A_REPOSITORY_FIRST.get().to_string());
     };
     let name = options.text("name").map(|t| expanded(t, &facts));
     let reference = options.text("branch").map(str::to_string);
@@ -577,12 +578,12 @@ fn worktree_form(
         intro: Vec::new(),
         fields: vec![
             Field::text(
-                crate::strings::FOLDER_LABEL,
+                msg::worktree::FOLDER.get(),
                 msg::worktree::FOLDER_HINT.get(),
                 &path.to_string_lossy(),
             ),
             Field::text(
-                crate::strings::WORKTREE_BRANCH_LABEL,
+                msg::desktop::WORKTREE_BRANCH_LABEL.get(),
                 msg::worktree::NEED_BRANCH.get(),
                 &branch,
             ),

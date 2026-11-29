@@ -365,7 +365,7 @@ impl ItemView {
                 }
             })
             .collect();
-        let title = crate::strings::ITEM_EDIT_METADATA;
+        let title = msg::desktop::ITEM_EDIT_METADATA.get();
         let provider: Provider = Rc::new(move |q, _| filtered(rows.clone(), q));
         picker::open(window, cx, simple_texts(title, title), provider);
     }

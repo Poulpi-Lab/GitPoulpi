@@ -10,7 +10,6 @@ use super::Workspace;
 use crate::ai::{self, AiAnswer, AiOutcome, AiRequest, ExplainTarget};
 use crate::commands::ai_ops::AiOp;
 use crate::form_dialog::FormView;
-use crate::strings;
 
 impl Workspace {
     /// Runs an AI command on this window.
@@ -50,7 +49,7 @@ impl Workspace {
     /// on it (see `apply_ai`).
     fn ai_split_selected(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(oid) = self.log.read(cx).selected_commit() else {
-            return self.say(strings::ai::SELECT_COMMIT, cx);
+            return self.say(msg::worktree_manage::SELECT_A_COMMIT.get(), cx);
         };
         let (graph, refs) = self.log.read(cx).history_facts();
         if let Err(why) = gitpoulpi_app::reword::split_precheck(&graph, &refs, oid) {
@@ -73,7 +72,7 @@ impl Workspace {
             (log.selected_commit(), log.selected_message())
         };
         let Some(oid) = oid else {
-            return self.say(strings::ai::SELECT_COMMIT, cx);
+            return self.say(msg::worktree_manage::SELECT_A_COMMIT.get(), cx);
         };
         let short = crate::daemon::commit_ops::short(oid);
         let target = ExplainTarget::Commit {
@@ -307,7 +306,7 @@ impl Workspace {
         let this = cx.entity().downgrade();
         form.update(cx, |f, cx| {
             f.set_extra(
-                strings::ai::STASH_BUTTON.to_string(),
+                msg::desktop::AI_STASH_BUTTON.get().to_string(),
                 std::rc::Rc::new(move |window, cx| {
                     let _ = this.update(cx, |ws, cx| {
                         ws.start_ai(AiRequest::StashMessage, window, cx)

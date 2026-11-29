@@ -116,8 +116,13 @@ impl Render for EditorPanel {
                     .on_click(cx.listener(|this, _, window, cx| this.open_find(window, cx))),
             )
             .child(
-                bar_button("editor-goto", crate::strings::GO_TO_LINE, true, &skin)
-                    .on_click(cx.listener(|this, _, window, cx| this.open_goto(window, cx))),
+                bar_button(
+                    "editor-goto",
+                    gitpoulpi_i18n::msg::desktop::GO_TO_LINE.get(),
+                    true,
+                    &skin,
+                )
+                .on_click(cx.listener(|this, _, window, cx| this.open_goto(window, cx))),
             );
 
         let find_bar =

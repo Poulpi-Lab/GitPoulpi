@@ -7,6 +7,7 @@ use gitpoulpi_app::keymap::Action;
 use gitpoulpi_app::palette::vocab::editor::StatusMenu;
 use gitpoulpi_app::palette::vocab::status_pane::FileContextAction;
 use gitpoulpi_app::palette::PaletteCommand;
+use gitpoulpi_i18n::msg;
 use gpui_kit::{App, Window};
 
 use super::exec::with_workspace;
@@ -108,6 +109,6 @@ fn answer_prompt(answer: PromptAnswer, window: &mut Window, cx: &mut App) {
         PromptAnswer::Cancel => 2,
     };
     if !(open && crate::dialogs::answer_open(ix, window, cx)) {
-        super::status::set(cx, crate::strings::NO_EDITOR_PROMPT);
+        super::status::set(cx, msg::desktop::NO_EDITOR_PROMPT.get());
     }
 }

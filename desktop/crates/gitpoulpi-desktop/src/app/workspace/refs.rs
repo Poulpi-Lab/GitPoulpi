@@ -17,7 +17,6 @@ use crate::commands::repo_ops::RepoOp;
 use crate::daemon::refs_ops::{self as rules, Plan, Snapshot, TagDelete};
 use crate::dialogs::{self, Choice, Spec};
 use crate::ref_target::RefTarget;
-use crate::strings;
 
 impl Workspace {
     pub(super) fn snapshot(&self, cx: &gpui_kit::App) -> Snapshot {
@@ -377,14 +376,14 @@ impl Workspace {
     /// Shows the changes of a stash in the diff pane.
     pub(super) fn show_stash(&mut self, commit: Option<Oid>, cx: &mut Context<Self>) {
         let Some(commit) = commit else {
-            return self.say(strings::STASH_EMPTY, cx);
+            return self.say(msg::desktop::STASH_EMPTY.get(), cx);
         };
         let diff = self.backend.commit_diff(commit);
         cx.spawn(async move |this, cx| {
             let files = diff.await.unwrap_or_default();
             let _ = this.update(cx, |this, cx| {
                 if files.is_empty() {
-                    return this.say(strings::STASH_EMPTY, cx);
+                    return this.say(msg::desktop::STASH_EMPTY.get(), cx);
                 }
                 this.diff.update(cx, |d, cx| {
                     d.show_at(

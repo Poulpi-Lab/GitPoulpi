@@ -295,6 +295,6 @@ fn the_howto_of_a_repository_without_a_host_says_so(cx: &mut TestAppContext) {
         view(cx, &ws)
             .read_with(cx, |v, _| v.notice().map(|n| n.text.clone()))
             .as_deref(),
-        Some(gitpoulpi_desktop::strings::history::NO_HOST)
+        Some(gitpoulpi_i18n::msg::desktop::HISTORY_NO_HOST.get())
     );
 }

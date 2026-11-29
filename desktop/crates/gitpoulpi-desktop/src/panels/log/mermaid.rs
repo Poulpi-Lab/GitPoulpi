@@ -77,7 +77,7 @@ impl LogPanel {
             title: msg::mermaid::VIEW_TITLE.get().to_string(),
             lines,
             choices,
-            hint: crate::strings::INFO_HINT.to_string(),
+            hint: msg::desktop::INFO_HINT.get().to_string(),
             highlight_first: true,
             yes_no_keys: false,
         };

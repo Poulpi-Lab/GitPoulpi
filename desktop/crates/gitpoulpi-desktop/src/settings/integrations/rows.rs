@@ -12,7 +12,6 @@ use gitpoulpi_config::{
 use gitpoulpi_i18n::msg::{integrations as msg, radar_settings as radar};
 
 use crate::settings::model::Item;
-use crate::strings;
 
 /// The button names (`Action::Host`), the profile line's keys end in the profile's id.
 pub const EDIT: &str = "integration.edit";
@@ -87,7 +86,10 @@ fn describe(i: &Integration, facts: &Facts) -> String {
 fn profile_item(i: &Integration, facts: &Facts) -> Item {
     let mut buttons = vec![
         Btn::new(msg::EDIT.get(), Action::Host(EDIT)),
-        Btn::new(strings::INTEGRATION_CHECK, Action::Host(CHECK)),
+        Btn::new(
+            gitpoulpi_i18n::msg::desktop::INTEGRATION_CHECK.get(),
+            Action::Host(CHECK),
+        ),
     ];
     if i.user.is_some() && !i.kind.capabilities().local_folder {
         buttons.push(Btn::new(msg::DISCONNECT.get(), Action::Host(DISCONNECT)));

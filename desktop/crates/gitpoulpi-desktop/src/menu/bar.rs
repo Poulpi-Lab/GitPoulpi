@@ -7,6 +7,7 @@
 //! ones fold into one `...` menu that lists their submenus.
 
 use gitpoulpi_app::keymap;
+use gitpoulpi_i18n::msg;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -17,7 +18,6 @@ use gpui_kit::{
 
 use super::model::{self, Action, Group, Item, Menu};
 use crate::commands::{self, context::window_state, status};
-use crate::strings;
 use crate::theme::Skin;
 
 const BAR_HEIGHT: f32 = 28.0;
@@ -627,5 +627,5 @@ impl MenuBar {
 
 /// The text shown for a menu item that is not implemented, for tests and tooltips.
 pub fn not_available() -> &'static str {
-    strings::NOT_AVAILABLE_YET
+    msg::desktop::NOT_AVAILABLE_YET.get()
 }

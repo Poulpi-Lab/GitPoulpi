@@ -9,6 +9,7 @@
 //! The words of each way and step restate the terminal UI's `rewrite_view::host` (see the extraction
 //! requests).
 
+use gitpoulpi_i18n::msg;
 use std::time::Duration;
 
 use gitpoulpi_core::domain::rewrite::{HostProtection, HowStep, Loss, Way};
@@ -157,7 +158,7 @@ impl RewriteView {
     /// `rewrite.host_howto`: opens the how-to, or says why it cannot.
     pub fn open_howto(&mut self, cx: &mut Context<Self>) {
         if self.host().is_none() {
-            return self.say(crate::strings::history::NO_HOST, true, cx);
+            return self.say(msg::desktop::HISTORY_NO_HOST.get(), true, cx);
         }
         self.add_menu = None;
         self.load_menu = None;

@@ -25,7 +25,6 @@ use crate::panels::file_views::image::{ImagePanel, ImageSpec};
 use crate::panels::file_views::insight::{InsightPanel, Mode, Target};
 use crate::panels::file_views::{FileViewFacts, ViewEvent};
 use crate::ref_target::FileSide;
-use crate::strings;
 
 const UNBORN: Oid = Oid([0; 20]);
 
@@ -579,7 +578,7 @@ impl Workspace {
         match op {
             ViewOp::Open(kind) => match self.file_target(cx) {
                 Some(target) => self.open_kind(kind, target, window, cx),
-                None => self.say(strings::SELECT_FILE, cx),
+                None => self.say(msg::desktop::SELECT_FILE.get(), cx),
             },
             ViewOp::History(action) => match self
                 .views

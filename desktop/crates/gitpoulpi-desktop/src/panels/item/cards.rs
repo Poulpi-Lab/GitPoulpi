@@ -153,7 +153,7 @@ impl ItemView {
                         .child(
                             chip(
                                 "item-quote",
-                                crate::strings::ITEM_QUOTE.to_string(),
+                                msg::conversation_ui::BTN_QUOTE.get().to_string(),
                                 avail.quote.is_none(),
                             )
                             .on_click(

@@ -10,7 +10,6 @@ use super::{Center, Workspace};
 use crate::commands::history_ops::{HistoryOp, SplitCmd};
 use crate::history::split::{SplitEvent, SplitView};
 use crate::history::{rebase, reword};
-use crate::strings;
 
 /// The centre views of the history commands, and what they replaced.
 #[derive(Default)]
@@ -168,7 +167,7 @@ impl Workspace {
             Some(view) if self.center == Center::Rewrite => {
                 view.update(cx, |v, cx| v.run(cmd, window, cx))
             }
-            _ => self.say(strings::history::NO_SPLIT_OPEN, cx),
+            _ => self.say(msg::desktop::HISTORY_NO_SPLIT_OPEN.get(), cx),
         }
     }
 
@@ -364,7 +363,7 @@ impl Workspace {
                 self.give_rewrite_host(&view, cx);
                 view.update(cx, |v, cx| v.run(cmd, window, cx))
             }
-            _ => self.say(strings::history::NO_REWRITE_OPEN, cx),
+            _ => self.say(msg::desktop::HISTORY_NO_REWRITE_OPEN.get(), cx),
         }
     }
 }

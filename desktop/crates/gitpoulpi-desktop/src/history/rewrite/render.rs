@@ -137,7 +137,7 @@ impl RewriteView {
                     button(
                         skin,
                         "rewrite-ai-rules",
-                        crate::strings::ai::RULES_BUTTON,
+                        msg::desktop::AI_RULES_BUTTON.get(),
                         false,
                     )
                     .on_click(cx.listener(|this, _, window, cx| this.open_ai_rules(window, cx))),

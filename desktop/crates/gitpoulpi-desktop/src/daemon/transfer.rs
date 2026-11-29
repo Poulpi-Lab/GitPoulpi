@@ -5,11 +5,11 @@
 
 use gitpoulpi_config::PushBehavior;
 use gitpoulpi_core::domain::{Direction, PullOptions, Ref, Remote};
+use gitpoulpi_i18n::msg;
 use gitpoulpi_link::ref_drop::{default_remote, head_branch, push_plan, PushPlan};
 use gitpoulpi_link::Action;
 
 use super::Backend;
-use crate::strings;
 
 /// What a toolbar button or shortcut asks for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -45,7 +45,7 @@ pub fn push_action_with(
         !remotes.is_empty(),
     ) {
         PushPlan::Direct(action, _) => Ok(action),
-        PushPlan::Ask => Err(strings::PUSH_CHOOSE_REMOTE.to_string()),
+        PushPlan::Ask => Err(msg::desktop::PUSH_CHOOSE_REMOTE.get().to_string()),
         PushPlan::Refuse(why) => Err(why),
     }
 }
@@ -169,7 +169,7 @@ mod tests {
         );
         assert_eq!(
             push_action(&refs, &[remote("a"), remote("b")]).unwrap_err(),
-            strings::PUSH_CHOOSE_REMOTE
+            msg::desktop::PUSH_CHOOSE_REMOTE.get()
         );
         assert_eq!(
             push_action(&[branch("m", false, None)], &[remote("origin")]).unwrap_err(),

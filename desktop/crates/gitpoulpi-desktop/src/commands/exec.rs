@@ -4,6 +4,7 @@
 use gitpoulpi_app::palette::vocab::diff_view::DiffViewMode;
 use gitpoulpi_app::palette::vocab::radar::RadarCommand;
 use gitpoulpi_app::palette::vocab::tree_fold::TreeFold;
+use gitpoulpi_i18n::msg;
 use gpui_kit::{App, Focusable as _, Window};
 
 use super::catalog::{command_for_id, Command};
@@ -75,7 +76,7 @@ pub(super) fn with_workspace(
     match workspace_of(cx) {
         Some(ws) => ws.update(cx, |ws, cx| f(ws, window, cx)),
         // The Home tab is on screen: a command of a repository has nothing to act on.
-        None => status::set(cx, strings::OPEN_A_REPOSITORY_FIRST),
+        None => status::set(cx, msg::desktop::OPEN_A_REPOSITORY_FIRST.get()),
     }
 }
 

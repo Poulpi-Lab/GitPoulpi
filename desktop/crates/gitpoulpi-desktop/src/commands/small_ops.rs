@@ -3,6 +3,7 @@
 //! the window's workspace.
 
 use gitpoulpi_app::palette::PaletteCommand;
+use gitpoulpi_i18n::msg;
 use gpui_kit::{App, Window};
 
 use super::exec::with_workspace;
@@ -55,7 +56,7 @@ pub fn run(op: SmallOp, window: &mut Window, cx: &mut App) {
                 let at = ws.menu_origin(cx);
                 ws.open_file_menu(path, side, at, window, cx)
             }
-            None => ws.say(crate::strings::SELECT_FILE, cx),
+            None => ws.say(msg::desktop::SELECT_FILE.get(), cx),
         },
         SmallOp::CycleFocus { back } => ws.cycle_focus(back, window, cx),
         SmallOp::OpenFolderMenu => match ws.right.read(cx).cursor_folder() {

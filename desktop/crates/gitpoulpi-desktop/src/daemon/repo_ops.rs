@@ -345,7 +345,7 @@ pub fn lfs_track_action(patterns: Vec<String>) -> Action {
 pub fn validate_lfs_pattern(text: &str) -> Result<String, String> {
     let text = text.trim();
     if text.is_empty() || text.contains(['\n', '\r']) {
-        return Err(crate::strings::LFS_PATTERN_NEEDED.into());
+        return Err(msg::desktop::LFS_PATTERN_NEEDED.get().into());
     }
     Ok(text.to_string())
 }

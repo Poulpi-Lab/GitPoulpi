@@ -85,7 +85,9 @@ fn a_menu_row_that_cannot_run_stays_listed_with_its_reason_and_the_menu_closes_b
     assert!(row(msg::menu_log::SPLIT_COMMIT.get()).disabled.is_none());
     let unavailable = rows
         .iter()
-        .filter(|i| i.disabled.as_deref() == Some(gitpoulpi_desktop::strings::NOT_AVAILABLE_YET))
+        .filter(|i| {
+            i.disabled.as_deref() == Some(gitpoulpi_i18n::msg::desktop::NOT_AVAILABLE_YET.get())
+        })
         .count();
     // Patches and the link to the commit run now: no row of the commit menu is left unimplemented.
     assert_eq!(unavailable, 0, "{unavailable} rows are not available yet");

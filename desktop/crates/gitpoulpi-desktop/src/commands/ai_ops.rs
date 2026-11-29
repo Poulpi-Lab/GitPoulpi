@@ -9,6 +9,7 @@
 
 use gitpoulpi_app::keymap::Action;
 use gitpoulpi_app::palette::PaletteCommand;
+use gitpoulpi_i18n::msg;
 use gpui_kit::{App, Window};
 
 #[cfg_attr(not(feature = "ai"), allow(unused_imports))]
@@ -92,7 +93,7 @@ pub fn run(op: AiOp, window: &mut Window, cx: &mut App) {
         AiOp::InsertPromptVariable => crate::ai::instructions::open(window, cx),
         AiOp::ComposeApply => match crate::ai::compose::current(cx) {
             Some(view) => view.update(cx, |v, cx| v.create(window, cx)),
-            None => super::status::set(cx, crate::strings::ai::NO_RESULT),
+            None => super::status::set(cx, msg::desktop::AI_NO_RESULT.get()),
         },
         other => with_workspace(window, cx, move |ws, window, cx| {
             ws.run_ai_op(other, window, cx)

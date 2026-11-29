@@ -9,6 +9,7 @@
 
 use gitpoulpi_core::domain::rewrite::Scope;
 use gitpoulpi_core::domain::RepoRef;
+use gitpoulpi_i18n::msg;
 use gitpoulpi_i18n::msg::{rewrite_ai as t, rewrite_rules_ai as r};
 use gitpoulpi_link::ai_data::{ProposalProblem, RulesCtx, RulesProposal};
 use gitpoulpi_link::ai_request::{
@@ -21,7 +22,6 @@ use crate::ai::exec::Gates;
 use crate::ai::gates::Questions;
 use crate::dialogs::{self, Choice, Spec};
 use crate::form_dialog::{self, Field, FormSpec};
-use crate::strings;
 
 impl RewriteView {
     /// What goes along when the box is ticked: the scope on screen, the branch and tag names and the authors
@@ -83,7 +83,7 @@ impl RewriteView {
                 r::DLG_FOOTER.get().to_string(),
             ],
             fields,
-            submit: strings::ai::REVIEW_SENT_BUTTON.to_string(),
+            submit: msg::desktop::AI_REVIEW_SENT_BUTTON.get().to_string(),
             cancel: gitpoulpi_i18n::msg::dialog::CANCEL.get().to_string(),
         };
         let me = cx.entity().downgrade();

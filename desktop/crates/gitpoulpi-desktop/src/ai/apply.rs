@@ -1,6 +1,7 @@
 //! What a window does with an answer that has no pane of its own: the read-only result popup (an
 //! explanation) with its Copy.
 
+use gitpoulpi_i18n::msg;
 use gpui_kit::{App, ClipboardItem, Global, Window};
 
 use crate::commands::status;
@@ -22,8 +23,8 @@ pub fn show_text(title: String, text: String, window: &mut Window, cx: &mut App)
             title,
             lines: text.lines().map(str::to_string).collect(),
             choices: vec![
-                Choice::new(crate::strings::ai::COPY),
-                Choice::new(crate::strings::ai::CLOSE),
+                Choice::new(msg::desktop::AI_COPY.get()),
+                Choice::new(msg::desktop::AI_CLOSE.get()),
             ],
             hint: String::new(),
             highlight_first: true,
@@ -40,13 +41,13 @@ pub fn show_text(title: String, text: String, window: &mut Window, cx: &mut App)
 
 fn copy_text(text: String, cx: &mut App) {
     cx.write_to_clipboard(ClipboardItem::new_string(text));
-    status::set(cx, crate::strings::ai::COPIED);
+    status::set(cx, msg::desktop::AI_COPIED.get());
 }
 
 /// `ai_popup.copy`: copies the result the popup shows; says why when none is open.
 pub fn copy_shown(cx: &mut App) {
     match cx.try_global::<Shown>().and_then(|s| s.0.clone()) {
         Some(text) => copy_text(text, cx),
-        None => status::set(cx, crate::strings::ai::NO_RESULT),
+        None => status::set(cx, msg::desktop::AI_NO_RESULT.get()),
     }
 }

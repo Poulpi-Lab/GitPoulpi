@@ -6,6 +6,7 @@
 use gitpoulpi_app::keymap::Action;
 use gitpoulpi_app::palette::vocab::refs_sidebar::SidebarSection;
 use gitpoulpi_app::palette::{palette_entry, PaletteCommand};
+use gitpoulpi_i18n::msg;
 use gpui_kit::{App, Window};
 
 use crate::app::workspace_of;
@@ -71,6 +72,6 @@ pub fn for_palette(command: PaletteCommand) -> Option<RefsPaneOp> {
 pub fn run(op: RefsPaneOp, window: &mut Window, cx: &mut App) {
     match workspace_of(cx) {
         Some(ws) => ws.update(cx, |ws, cx| ws.run_refs_pane_op(op, window, cx)),
-        None => super::status::set(cx, crate::strings::OPEN_A_REPOSITORY_FIRST),
+        None => super::status::set(cx, msg::desktop::OPEN_A_REPOSITORY_FIRST.get()),
     }
 }

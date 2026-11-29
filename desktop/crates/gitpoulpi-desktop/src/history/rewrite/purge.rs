@@ -240,7 +240,7 @@ impl RewriteView {
     /// palette's way in).
     pub fn open_purge(&mut self, standalone: bool, cx: &mut Context<Self>) {
         if self.busy() {
-            return self.say(crate::strings::history::PURGE_BUSY, true, cx);
+            return self.say(msg::desktop::HISTORY_PURGE_BUSY.get(), true, cx);
         }
         self.add_menu = None;
         self.load_menu = None;

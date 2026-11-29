@@ -15,7 +15,7 @@ impl Workspace {
     pub fn open_board(&mut self, target: BoardTarget, window: &mut Window, cx: &mut Context<Self>) {
         if self.view_open() {
             // The merge view or the editor may hold unsaved work: it is closed on purpose, never hidden.
-            self.say(crate::strings::CLOSE_THE_VIEW_FIRST, cx);
+            self.say(msg::desktop::CLOSE_THE_VIEW_FIRST.get(), cx);
             return;
         }
         let factory = self.refs.read(cx).hosting().read(cx).ui().factory();

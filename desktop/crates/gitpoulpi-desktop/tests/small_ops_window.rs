@@ -449,7 +449,10 @@ fn the_files_menu_row_opens_the_menu_of_the_selected_file(cx: &mut gpui_kit::Tes
     dirty(&repo);
     let (window, ws) = open(cx, &repo);
     run(cx, window, "palette.files_open_menu");
-    assert_eq!(notice(cx, &ws), gitpoulpi_desktop::strings::SELECT_FILE);
+    assert_eq!(
+        notice(cx, &ws),
+        gitpoulpi_i18n::msg::desktop::SELECT_FILE.get()
+    );
     wait_until(cx, "the change", |cx| {
         ws.read_with(cx, |ws, cx| {
             ws.right.read(cx).section_len(StatusSection::Unstaged) == 1

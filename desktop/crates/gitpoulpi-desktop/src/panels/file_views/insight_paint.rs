@@ -1,6 +1,7 @@
 //! Painting the File View and Blame: the rows (line numbers, syntax colours, the annotation column and heat
 //! strip), the header with its buttons and legend, and the detail card of a hunk.
 
+use gitpoulpi_i18n::msg;
 use std::sync::Arc;
 
 use gitpoulpi_app::compare::relative_age;
@@ -21,7 +22,6 @@ use super::ViewEvent;
 use crate::fonts;
 use crate::panels::diff::syntax::Syntax;
 use crate::panels::editor::view::{back_button, bar_button};
-use crate::strings::file_views as text;
 use crate::theme::Skin;
 
 /// What a row needs, a snapshot the list closure owns.
@@ -158,7 +158,7 @@ impl Rows {
                     relative_age(self.now, line.timestamp)
                 };
                 let who = if hunk.uncommitted {
-                    text::NOT_COMMITTED.to_string()
+                    msg::wip::NOT_COMMITTED.get().to_string()
                 } else {
                     line.author_name.clone()
                 };
@@ -260,7 +260,7 @@ impl InsightPanel {
                     ))
                     .child(op(
                         "blame-info",
-                        text::CARD.to_string(),
+                        msg::desktop::FILE_VIEWS_CARD.get().to_string(),
                         blame_ready,
                         BlameOp::ToggleCard,
                         cx,

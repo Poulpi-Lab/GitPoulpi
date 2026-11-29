@@ -92,7 +92,7 @@ fn gated(a: Act, implemented: &dyn Fn(Act) -> bool) -> Entry {
     } else {
         Entry::Disabled {
             label: act_label(a).to_string(),
-            why: crate::strings::NOT_AVAILABLE_YET.to_string(),
+            why: msg::desktop::NOT_AVAILABLE_YET.get().to_string(),
         }
     }
 }

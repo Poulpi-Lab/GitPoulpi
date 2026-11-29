@@ -124,7 +124,7 @@ pub fn spec_of(config: &Config, repo_root: &Path) -> Spec {
 pub fn change(window: &mut Window, cx: &mut App) {
     let config = crate::prefs::PrefsStore::get(cx).common().clone();
     let Some(ws) = crate::app::workspace_of(cx) else {
-        status::set(cx, crate::strings::OPEN_A_REPOSITORY_FIRST);
+        status::set(cx, msg::desktop::OPEN_A_REPOSITORY_FIRST.get());
         return;
     };
     if config.profiles.len() < 2 {

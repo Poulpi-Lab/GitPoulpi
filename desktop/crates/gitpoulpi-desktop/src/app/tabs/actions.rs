@@ -86,6 +86,7 @@ impl Shell {
             tab_count: self.tabs.len(),
             favorite: favorites.contains(path),
             recent,
+            radar_closed: crate::panels::radar::offered() && self.radar_closed,
         }
     }
 
@@ -141,6 +142,7 @@ impl Shell {
         match act {
             A::Open => self.open_path(&path, window, cx),
             A::NewTab => self.new_tab(window, cx),
+            A::OpenRadar => self.open_radar(window, cx),
             A::Close | A::CloseOthers | A::CloseToTheRight => {
                 let kind = match act {
                     A::Close => CloseKind::This,

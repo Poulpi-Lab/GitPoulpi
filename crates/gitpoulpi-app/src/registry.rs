@@ -305,15 +305,38 @@ mod tests {
     }
 
     #[test]
-    fn nothing_but_the_settings_is_terminal_only_today() {
+    fn only_settings_scrolling_and_the_folder_picker_are_terminal_only() {
         for row in parity_rows() {
             if row.surface != Surface::Any {
+                let id = row.id.as_str();
                 assert!(
-                    row.id.starts_with("settings."),
-                    "{} is terminal-only: declare why in the parity plan first",
-                    row.id
+                    id.starts_with("settings.")
+                        || id.starts_with("folder_picker.")
+                        || id.starts_with("palette.scroll_commit_message_")
+                        || matches!(
+                            id,
+                            "log.details_scroll_left"
+                                | "log.details_scroll_right"
+                                | "log_files.scroll_left"
+                                | "log_files.scroll_right"
+                        ),
+                    "{id} is terminal-only: declare why in the parity plan first"
                 );
             }
         }
+        let rows = parity_rows();
+        let terminal = |id: &str| {
+            rows.iter()
+                .find(|r| r.id == id)
+                .unwrap_or_else(|| panic!("no row {id}"))
+                .surface
+                .terminal_only_reason()
+                .is_some()
+        };
+        assert!(terminal("log.details_scroll_left"));
+        assert!(terminal("log_files.scroll_right"));
+        assert!(terminal("palette.scroll_commit_message_up"));
+        assert!(terminal("folder_picker.choose"));
+        assert!(!terminal("refs.scroll_left"));
     }
 }

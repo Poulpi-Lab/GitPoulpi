@@ -968,6 +968,12 @@ pub struct PaletteEntry {
 }
 
 impl PaletteEntry {
+    /// The same entry, offered by the terminal UI only (`reason` in English).
+    pub const fn terminal_only(mut self, reason: &'static str) -> Self {
+        self.surface = Surface::TerminalOnly(reason);
+        self
+    }
+
     /// The row's name in the current language.
     pub fn name(&self) -> &'static str {
         self.text.unwrap_or_else(|| self.label.get())

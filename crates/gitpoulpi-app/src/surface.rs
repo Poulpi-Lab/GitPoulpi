@@ -67,3 +67,28 @@ pub fn settings_surface(key: &str) -> Surface {
         .find(|(k, _)| *k == key)
         .map_or(Surface::Any, |(_, reason)| Surface::TerminalOnly(reason))
 }
+
+const SCROLL_REASON: &str = "The terminal scrolls panes sideways; the desktop truncates text and resizes panes instead.";
+const FOLDER_PICKER_REASON: &str =
+    "The terminal's own folder picker; the desktop uses the native folder dialog.";
+
+/// The surface of a registered key action, by its config id. Most are `Any`;
+/// the pane-scrolling keys and the folder picker's exist only for the terminal.
+pub const fn action_surface(id: &str) -> Surface {
+    match id.as_bytes() {
+        b"log.details_scroll_left"
+        | b"log.details_scroll_right"
+        | b"log_files.scroll_left"
+        | b"log_files.scroll_right" => Surface::TerminalOnly(SCROLL_REASON),
+        b"folder_picker.choose"
+        | b"folder_picker.new_folder"
+        | b"folder_picker.filter"
+        | b"folder_picker.toggle_siblings"
+        | b"folder_picker.toggle_hidden" => Surface::TerminalOnly(FOLDER_PICKER_REASON),
+        _ => Surface::Any,
+    }
+}
+
+/// The reason the commit message's scroll palette commands are terminal-only.
+pub const MESSAGE_SCROLL_REASON: &str =
+    "The desktop shows the whole message in a resizable pane instead of scrolling it.";

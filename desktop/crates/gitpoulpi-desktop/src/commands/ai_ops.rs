@@ -11,6 +11,7 @@ use gitpoulpi_app::keymap::Action;
 use gitpoulpi_app::palette::PaletteCommand;
 use gpui_kit::{App, Window};
 
+#[cfg_attr(not(feature = "ai"), allow(unused_imports))]
 use super::exec::with_workspace;
 
 /// What an AI command does.

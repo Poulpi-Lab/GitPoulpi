@@ -183,6 +183,62 @@ pub fn add_web_tool(
     });
 }
 
+/// The scope the description's helper runs in: the repository the form was opened over.
+#[cfg(feature = "ai")]
+fn write_scope(root: &std::path::Path) -> gitpoulpi_link::md_ai::AiScope {
+    gitpoulpi_link::md_ai::AiScope {
+        session: gitpoulpi_config::default_session_name_from_root(root),
+        root: Some(root.to_path_buf()),
+    }
+}
+
+/// Gives the New issue form's description its "Write with AI" help (`Alt+E`): the helper is told the title
+/// as typed when a draft is asked for. A build without AI leaves the form as it is.
+#[cfg_attr(not(feature = "ai"), allow(unused_variables))]
+pub fn add_issue_write_ai(
+    form: &gpui_kit::Entity<crate::form_dialog::FormView>,
+    root: &std::path::Path,
+    cx: &mut gpui_kit::App,
+) {
+    #[cfg(feature = "ai")]
+    {
+        use gitpoulpi_link::md_ai::{AiContextSource, IssueBodySource};
+        let source: crate::form_dialog::ai::SourceFor = std::rc::Rc::new(|values: &Values| {
+            Ok(Box::new(IssueBodySource {
+                title: Arc::new(std::sync::Mutex::new(values.text(0).to_string())),
+            }) as Box<dyn AiContextSource>)
+        });
+        let ai = crate::form_dialog::ai::FormAi::new(write_scope(root), 1, true, source);
+        form.update(cx, |f, cx| f.set_write_ai(ai, cx));
+    }
+}
+
+/// The same for the Create pull request form: the helper is told the branch pair (the source of the
+/// request and the branch typed in the form as its target).
+#[cfg_attr(not(feature = "ai"), allow(unused_variables))]
+pub fn add_pull_write_ai(
+    form: &gpui_kit::Entity<crate::form_dialog::FormView>,
+    seed: &PullSeed,
+    root: &std::path::Path,
+    cx: &mut gpui_kit::App,
+) {
+    #[cfg(feature = "ai")]
+    {
+        use gitpoulpi_link::md_ai::{AiContextSource, PullRequestSource};
+        let source_branch = seed.source_branch.clone();
+        let source: crate::form_dialog::ai::SourceFor = std::rc::Rc::new(move |values: &Values| {
+            Ok(Box::new(PullRequestSource {
+                branches: Arc::new(std::sync::Mutex::new((
+                    source_branch.clone(),
+                    values.text(2).to_string(),
+                ))),
+            }) as Box<dyn AiContextSource>)
+        });
+        let ai = crate::form_dialog::ai::FormAi::new(write_scope(root), 1, false, source);
+        form.update(cx, |f, cx| f.set_write_ai(ai, cx));
+    }
+}
+
 /// Why the issue form cannot be submitted yet.
 pub fn issue_check(values: &Values) -> Result<(), String> {
     if values.text(0).is_empty() {

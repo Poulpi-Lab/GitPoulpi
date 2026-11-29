@@ -30,6 +30,7 @@ impl ReviewView {
         cx: &mut Context<Self>,
     ) {
         self.compose = Some(mode);
+        self.dismiss_write(cx);
         self.set_composer_text(text, window, cx);
         self.focus_composer(window, cx);
         cx.notify();
@@ -117,6 +118,7 @@ impl ReviewView {
 
     pub fn cancel_compose(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.compose = None;
+        self.dismiss_write(cx);
         self.set_composer_text("", window, cx);
         self.focus.focus(window, cx);
         cx.notify();
@@ -223,6 +225,7 @@ impl ReviewView {
 
     fn finish_compose(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.compose = None;
+        self.dismiss_write(cx);
         self.set_composer_text("", window, cx);
         self.focus.focus(window, cx);
         cx.notify();

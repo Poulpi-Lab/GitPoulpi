@@ -287,6 +287,16 @@ impl WriteAi {
         cx.notify();
     }
 
+    /// Escape in the panel: stops a run, else closes the panel. For an owner whose own Escape binding
+    /// would otherwise win over the panel's key handler.
+    pub fn escape(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.run.is_some() {
+            self.stop(cx);
+        } else {
+            self.close(window, cx);
+        }
+    }
+
     pub fn toggle(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.open {
             self.close(window, cx);

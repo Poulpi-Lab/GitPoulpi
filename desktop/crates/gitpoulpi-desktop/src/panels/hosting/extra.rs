@@ -251,5 +251,6 @@ impl HostingSections {
             move |v| forms::issue_web_url(&web_seed, v),
             cx,
         );
+        forms::add_issue_write_ai(&form, self.ui.repo_root(), cx);
     }
 }

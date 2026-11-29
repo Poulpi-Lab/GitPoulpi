@@ -102,7 +102,7 @@ impl ReviewView {
                         "rv-draft",
                         format!(
                             "{} {}",
-                            crate::ai::SPARK,
+                            crate::agent_view::SPARK,
                             gitpoulpi_i18n::msg::review_ai::BUTTON.get()
                         ),
                         skin,
@@ -406,7 +406,9 @@ impl ReviewView {
                 .flex_none()
                 .key_context(COMPOSE_CONTEXT)
                 .on_action(cx.listener(|this, _: &CancelCompose, window, cx| {
-                    this.cancel_compose(window, cx)
+                    if !this.write_escape(window, cx) {
+                        this.cancel_compose(window, cx)
+                    }
                 }))
                 .gap(px(6.0))
                 .p(px(8.0))
@@ -432,6 +434,7 @@ impl ReviewView {
                         ),
                 )
                 .child(Textarea::new(&self.composer))
+                .children(self.write_panel_element())
                 .child(verdicts)
                 .child(
                     h_flex()
@@ -447,6 +450,7 @@ impl ReviewView {
                                 cx.listener(|this, _, window, cx| this.cancel_compose(window, cx)),
                             ),
                         )
+                        .children(self.write_button(skin, cx))
                         .when(finishing, |d| {
                             d.child(
                                 button("rv-discard", msg::DISCARD_REVIEW.get().to_string(), skin)

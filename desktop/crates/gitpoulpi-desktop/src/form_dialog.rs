@@ -21,6 +21,8 @@ use gpui_kit::{
     StatefulInteractiveElement as _, Styled as _, Subscription, WeakEntity, Window,
 };
 
+pub mod ai;
+
 use crate::theme::Skin;
 
 gpui_kit::actions!(gp_form, [Submit]);
@@ -218,6 +220,9 @@ pub struct FormView {
     focus: FocusHandle,
     /// A button beside Cancel that runs something on the open form (the stash form's AI message).
     extra: Option<(String, ExtraRun)>,
+    /// The "Write with AI" help of a description (made when the form is opened over one).
+    #[cfg(feature = "ai")]
+    write: Option<ai::FormAi>,
     _subs: Vec<Subscription>,
 }
 
@@ -339,6 +344,8 @@ impl FormView {
             on_submit: Some(on_submit),
             focus: cx.focus_handle(),
             extra: None,
+            #[cfg(feature = "ai")]
+            write: None,
             _subs: subs,
         }
     }
@@ -451,6 +458,7 @@ impl FormView {
         let Some(done) = self.on_submit.take() else {
             return;
         };
+        self.dismiss_write(cx);
         window.close_dialog(cx);
         // After the dialog is gone: the answer may open another one.
         window.defer(cx, move |window, cx| done(values, window, cx));
@@ -458,6 +466,7 @@ impl FormView {
 
     fn cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.on_submit = None;
+        self.dismiss_write(cx);
         window.close_dialog(cx);
     }
 }
@@ -565,6 +574,7 @@ impl Render for FormView {
         let extra = self.extra.clone();
         let extra_key = self.extra.as_ref().map(|(_, run)| run.clone());
         let me_keys = me.clone();
+        let write_button = self.write_button(&skin, cx);
         v_flex()
             .key_context("GpForm")
             .on_key_down(move |ev, window, cx| {
@@ -583,6 +593,17 @@ impl Render for FormView {
                     if run_tool(&form, tool, window, cx) {
                         cx.stop_propagation();
                     }
+                }
+                // `Alt+E` of the Markdown editor: the description's "Write with AI".
+                let ai = crate::commands::keys::chord_of(ks).and_then(|chord| {
+                    gitpoulpi_app::keymap::current()
+                        .action_exact(gitpoulpi_app::keymap::Ctx::MdEditor, chord)
+                });
+                if let (Some(gitpoulpi_app::keymap::Action::MdEditorAi), Some(form)) =
+                    (ai, me_keys.upgrade())
+                {
+                    form.update(cx, |f, cx| f.toggle_write_ai(window, cx));
+                    cx.stop_propagation();
                 }
             })
             .on_action(cx.listener(|this, _: &Submit, window, cx| this.submit(window, cx)))
@@ -603,6 +624,7 @@ impl Render for FormView {
                     .map(|l| div().text_sm().child(SharedString::from(l.clone()))),
             )
             .child(body)
+            .children(self.write_panel_element())
             .when_some(self.error.clone(), |d, why| {
                 d.child(
                     div()
@@ -625,6 +647,7 @@ impl Render for FormView {
                             }
                         })
                     }))
+                    .children(write_button)
                     .when_some(extra, |d, (label, run)| {
                         d.child(
                             button("form-extra", label, false)

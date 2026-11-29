@@ -182,7 +182,7 @@ impl ItemView {
         let label = format!(
             "{}{} {}",
             if open { "\u{25CF} " } else { "" },
-            crate::ai::SPARK,
+            crate::agent_view::SPARK,
             msg::md_editor::AI_BUTTON.get()
         );
         Some(

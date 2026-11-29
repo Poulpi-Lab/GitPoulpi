@@ -160,7 +160,7 @@ impl ReviewView {
     /// The ✦ draft: the review text, the verdict it recommends, the suggestions and what to do with them.
     fn draft_card(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
         use gitpoulpi_i18n::msg::review_ai as ai;
-        let spark = crate::ai::SPARK;
+        let spark = crate::agent_view::SPARK;
         let d = &self.ai;
         let mut card = v_flex()
             .id("rv-draft-card")

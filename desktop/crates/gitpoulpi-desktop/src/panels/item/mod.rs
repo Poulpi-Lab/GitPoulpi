@@ -137,6 +137,7 @@ pub struct ItemView {
     _pump: Option<Task<()>>,
     _subs: Vec<Subscription>,
     /// The session the window's requests run in; `None` derives it from the repository.
+    #[cfg_attr(not(feature = "ai"), allow(dead_code))]
     session: Option<String>,
     /// The "Write with AI" panel of the comment box (made when it first opens).
     #[cfg(feature = "ai")]

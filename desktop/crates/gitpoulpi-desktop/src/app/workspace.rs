@@ -566,7 +566,12 @@ impl Workspace {
             composer: self
                 .item
                 .as_ref()
-                .and_then(|(v, _)| v.read(cx).composer_avail(cx)),
+                .and_then(|(v, _)| v.read(cx).composer_avail(cx))
+                .or_else(|| {
+                    self.review
+                        .as_ref()
+                        .and_then(|(v, _)| v.read(cx).composer_avail(cx))
+                }),
             review: self.review.as_ref().map(|(v, _)| v.read(cx).avail(cx)),
             pane,
             unstaged_selected: right.selected_in(StatusSection::Unstaged),

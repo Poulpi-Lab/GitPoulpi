@@ -345,9 +345,17 @@ impl Workspace {
             }
             HostingOp::Command(HostingCommand::InsertIssueRef) => self.pick_issue_ref(window, cx),
             HostingOp::Item(cmd) => self.run_item_cmd(cmd, window, cx),
-            HostingOp::Composer(cmd) => match self.item.as_ref().map(|(v, _)| v.clone()) {
+            HostingOp::Composer(cmd) => match self
+                .review
+                .as_ref()
+                .filter(|(v, _)| v.read(cx).composing().is_some())
+                .map(|(v, _)| v.clone())
+            {
                 Some(view) => view.update(cx, |v, cx| v.run_composer(cmd, window, cx)),
-                None => self.say(msg::md_editor::WHY_NO_COMPOSER.get(), cx),
+                None => match self.item.as_ref().map(|(v, _)| v.clone()) {
+                    Some(view) => view.update(cx, |v, cx| v.run_composer(cmd, window, cx)),
+                    None => self.say(msg::md_editor::WHY_NO_COMPOSER.get(), cx),
+                },
             },
             HostingOp::Board(cmd) => self.run_board_cmd(cmd, window, cx),
             HostingOp::SubmitForm | HostingOp::FormTool(_) => {}

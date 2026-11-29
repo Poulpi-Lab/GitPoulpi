@@ -202,6 +202,7 @@ impl HostingSections {
             move |v| forms::issue_web_url(&web_seed, v),
             cx,
         );
+        forms::add_issue_write_ai(&form, self.ui.repo_root(), cx);
     }
 
     fn submit_issue(
@@ -316,6 +317,7 @@ impl HostingSections {
             move |v: &form_dialog::Values| forms::pull_check(&seed, v)
         };
         let (web_seed, provider) = (seed.clone(), provider_name(seed.integration.kind));
+        let write_seed = seed.clone();
         let form = form_dialog::open(window, cx, form_spec, check, move |values, _, cx| {
             let request = forms::pull_request(&seed, &values);
             let _ = me.update(cx, |this, cx| this.submit_pull(seed.clone(), request, cx));
@@ -326,6 +328,7 @@ impl HostingSections {
             move |v| forms::pull_web_url(&web_seed, v),
             cx,
         );
+        forms::add_pull_write_ai(&form, &write_seed, self.ui.repo_root(), cx);
     }
 
     fn submit_pull(

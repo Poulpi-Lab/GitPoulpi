@@ -1,3 +1,4 @@
+#![cfg_attr(not(feature = "ai"), allow(dead_code))]
 //! The ✦ AI half of the review: asking the model for a draft review, keeping it until the reviewer
 //! decides, and turning it into pending comments and the Finish review text.
 //!
@@ -474,7 +475,10 @@ mod worker_side {
                 per_run,
             });
             self.ai_run = Some(Run { rx, cancel });
-            self.say(format!("{} {}", crate::ai::SPARK, msg::working(0)), cx);
+            self.say(
+                format!("{} {}", crate::agent_view::SPARK, msg::working(0)),
+                cx,
+            );
             // The task shows the questions the worker asks ("What is sent", the size limit) and takes
             // the answer; it ends with the run.
             self.ai_task = Some(cx.spawn_in(window, async move |this, cx| {

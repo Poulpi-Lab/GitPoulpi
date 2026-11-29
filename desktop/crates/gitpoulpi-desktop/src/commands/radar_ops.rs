@@ -102,6 +102,11 @@ pub fn hosted_item(cx: &App) -> Option<Entity<crate::panels::item::ItemView>> {
     showing(cx)?.read(cx).item().cloned()
 }
 
+/// The review the Radar tab shows, while it is on screen.
+pub fn hosted_review(cx: &App) -> Option<Entity<crate::panels::review::ReviewView>> {
+    showing(cx)?.read(cx).review().cloned()
+}
+
 /// Whether the Radar is the tab on screen (the window's Refresh reloads it).
 pub fn radar_showing(cx: &App) -> bool {
     showing(cx).is_some()

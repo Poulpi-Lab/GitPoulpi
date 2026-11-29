@@ -308,61 +308,9 @@ pub(crate) fn file_manager_command(path: &Path) -> (String, Vec<String>) {
     }
 }
 
-/// The program and arguments that open a terminal in `path`, best
-/// effort per platform:
-///
-/// - **Windows**: Windows Terminal (`wt -d <path>`) when `wt` is on
-///   `PATH`, else a new console window running `cmd`, started with `path`
-///   as its working directory (no arguments, see
-///   `tab_dir::wants_new_console`).
-/// - **macOS**: `open -a Terminal <path>`.
-/// - **Linux and the rest**: `$TERMINAL` when set, else
-///   `xdg-terminal-exec` when installed, else `x-terminal-emulator`
-///   (Debian's alternative), started with `path` as its working directory --
-///   which every terminal emulator inherits.
-///
-/// This is the `auto` of `ui.terminal_launch` when `ui.launch` is off; a
-/// preset or custom template (see `crate::tab_dir`) goes before it.
-pub(crate) fn terminal_command(
-    path: &Path,
-    on_path: impl Fn(&str) -> bool,
-    env_terminal: Option<String>,
-) -> (String, Vec<String>) {
-    let dir = path.display().to_string();
-    if cfg!(windows) {
-        if on_path("wt") {
-            ("wt".into(), vec!["-d".into(), dir])
-        } else {
-            // No arguments: the launcher starts it in `path` with its own
-            // console window, so the folder name never reaches a cmd line.
-            ("cmd".into(), Vec::new())
-        }
-    } else if cfg!(target_os = "macos") {
-        ("open".into(), vec!["-a".into(), "Terminal".into(), dir])
-    } else {
-        match env_terminal.filter(|t| !t.trim().is_empty()) {
-            Some(term) => (term, Vec::new()),
-            None if on_path("xdg-terminal-exec") => ("xdg-terminal-exec".into(), Vec::new()),
-            None => ("x-terminal-emulator".into(), Vec::new()),
-        }
-    }
-}
+pub(crate) use gitpoulpi_link::path_lookup::path_lookup;
 
-/// Whether `program` can be found on `PATH` (with Windows' executable
-/// extensions). A filesystem walk, no process spawned.
-pub(crate) fn on_path(program: &str) -> bool {
-    let Some(paths) = std::env::var_os("PATH") else {
-        return false;
-    };
-    let exts = path_exts();
-    std::env::split_paths(&paths).any(|dir| {
-        exts.iter()
-            .any(|ext| dir.join(format!("{program}{ext}")).is_file())
-    })
-}
-
-pub(crate) use gitpoulpi_link::path_lookup::{path_exts, path_lookup};
-
+#[cfg(test)]
 pub(crate) use gitpoulpi_link::open_in::resolve_program;
 
 /// Starts `program` detached: no stdin/stdout/stderr tied to this
@@ -568,27 +516,6 @@ mod tests {
         );
         assert!(prompt.contains("not touched on disk"));
         assert!(close_tabs_prompt(&["solo".into()]).starts_with("Close 1 tab: 'solo'?"));
-    }
-
-    #[test]
-    fn the_terminal_ladder_prefers_windows_terminal_then_falls_back() {
-        let dir = Path::new("/work/repo");
-        let (with_wt, args) = terminal_command(dir, |p| p == "wt", Some("kitty".into()));
-        let (without, without_args) = terminal_command(dir, |_| false, None);
-        if cfg!(windows) {
-            assert_eq!(with_wt, "wt");
-            assert_eq!(args[0], "-d");
-            assert_eq!(without, "cmd");
-            assert!(
-                without_args.is_empty(),
-                "the folder is the cwd, never an argument"
-            );
-        } else if cfg!(target_os = "macos") {
-            assert_eq!(with_wt, "open");
-        } else {
-            assert_eq!(with_wt, "kitty", "$TERMINAL wins");
-            assert_eq!(without, "x-terminal-emulator");
-        }
     }
 
     /// While a workspace is active the tab menu offers to add the repository

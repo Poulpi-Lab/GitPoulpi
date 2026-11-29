@@ -383,7 +383,7 @@ fn an_old_windows_shim_is_rewritten_by_the_read() {
     let file = m.alias.bin_dir.join("gp.cmd");
     std::fs::write(&file, old).unwrap();
     assert_eq!(alias::status(&m.alias, "gp").state, alias::State::Outdated);
-    crate::preferences::launcher_alias::sync_shims(&m);
+    gitpoulpi_link::launcher_alias::sync_shims(&m);
     assert_eq!(alias::status(&m.alias, "gp").state, alias::State::Installed);
     assert!(std::fs::read_to_string(&file)
         .unwrap()

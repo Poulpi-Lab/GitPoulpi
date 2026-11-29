@@ -78,6 +78,8 @@ mod build_features;
 mod client;
 
 pub mod activity;
+#[cfg(feature = "ai")]
+pub mod agent_launch;
 pub mod ai_data;
 #[cfg(feature = "ai")]
 pub mod ai_request;
@@ -117,8 +119,13 @@ pub mod issue_ref_picker;
 #[cfg(all(feature = "conversation", feature = "hosting"))]
 pub mod item_target;
 pub mod jobs_wording;
+pub mod launcher;
+pub mod launcher_alias;
+pub mod launcher_install;
 pub mod lfs_ui;
 pub mod live_settings;
+pub mod logo_colors;
+pub mod mcp_security;
 pub mod message_links;
 #[cfg(feature = "hosting")]
 pub mod meta_model;
@@ -151,9 +158,13 @@ pub mod rewrite_analysis;
 pub mod rewrite_model;
 pub mod rewrite_rules;
 pub mod rewrite_script;
+pub mod sequence_exec;
 pub mod sequence_machine;
+pub mod sequence_progress;
+pub mod sequence_repo;
 pub mod session_paths;
 pub mod session_store;
+pub mod terminal_launch;
 #[cfg(feature = "hosting")]
 pub mod token_bases;
 #[cfg(feature = "hosting")]

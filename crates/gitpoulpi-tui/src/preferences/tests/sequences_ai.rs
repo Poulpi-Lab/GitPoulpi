@@ -4,9 +4,7 @@
 //! built by hand, as the window would hand them over.
 
 use super::super::list_editor::{AddKind, ListOp};
-use super::super::sequences_ai::{
-    diff, FieldKind, SeqAiWish, SeqDraftAnswer, SeqProblem, StepDiff,
-};
+use super::super::sequences_ai::{SeqAiWish, SeqDraftAnswer, SeqProblem};
 use super::super::sequences_page::SeqButton;
 use super::*;
 use crossterm::event::{KeyEvent, KeyModifiers};
@@ -70,98 +68,6 @@ fn send(st: &mut PreferencesState, description: &str) -> SeqAiWish {
 
 fn lines(st: &mut PreferencesState) -> String {
     draw_screen(st)
-}
-
-// -- the diff model -------------------------------------------------------
-
-#[test]
-fn an_added_step_is_marked_added_and_the_others_stay_the_same() {
-    let old = def("a", "A", &["stage_all", "commit"]);
-    let new = def("a", "A", &["stage_all", "fetch", "commit"]);
-    let d = diff(&old, &new);
-    assert_eq!(
-        d.steps,
-        [
-            StepDiff::Same(0, 0),
-            StepDiff::Added(1),
-            StepDiff::Same(1, 2)
-        ]
-    );
-    assert!(d.fields.is_empty());
-    assert!(!d.is_empty());
-}
-
-#[test]
-fn a_removed_step_is_marked_removed() {
-    let old = def("a", "A", &["stage_all", "commit", "push"]);
-    let new = def("a", "A", &["stage_all", "push"]);
-    assert_eq!(
-        diff(&old, &new).steps,
-        [
-            StepDiff::Same(0, 0),
-            StepDiff::Removed(1),
-            StepDiff::Same(2, 1)
-        ]
-    );
-}
-
-#[test]
-fn a_step_with_another_pause_or_option_is_changed_not_replaced() {
-    let old = def("a", "A", &["stage_all", "commit"]);
-    let mut new = old.clone();
-    new.steps[1] = StepSpec::new("commit").with_pause(PauseMode::Always);
-    let d = diff(&old, &new);
-    assert_eq!(d.steps, [StepDiff::Same(0, 0), StepDiff::Changed(1, 1)]);
-    let mut other = old.clone();
-    other.steps[0] = StepSpec::new("stage_all").with_option("message", "x");
-    assert_eq!(
-        diff(&old, &other).steps,
-        [StepDiff::Changed(0, 0), StepDiff::Same(1, 1)]
-    );
-}
-
-#[test]
-fn a_replaced_command_is_one_removal_and_one_addition() {
-    let old = def("a", "A", &["stage_all", "commit"]);
-    let new = def("a", "A", &["stage_all", "stash_push"]);
-    let d = diff(&old, &new);
-    assert_eq!(
-        d.steps
-            .iter()
-            .filter(|s| matches!(s, StepDiff::Removed(1)))
-            .count(),
-        1
-    );
-    assert_eq!(
-        d.steps
-            .iter()
-            .filter(|s| matches!(s, StepDiff::Added(1)))
-            .count(),
-        1
-    );
-}
-
-#[test]
-fn changed_name_and_description_are_field_changes() {
-    let old = def("a", "A", &["commit"]);
-    let mut new = old.clone();
-    new.name = "B".into();
-    new.description = Some("why".into());
-    let d = diff(&old, &new);
-    assert_eq!(d.fields.len(), 2);
-    assert_eq!(d.fields[0].kind, FieldKind::Name);
-    assert_eq!(
-        (d.fields[0].old.as_str(), d.fields[0].new.as_str()),
-        ("A", "B")
-    );
-    assert_eq!(d.fields[1].kind, FieldKind::Description);
-    assert_eq!(d.fields[1].old, "");
-}
-
-#[test]
-fn identical_sequences_have_an_empty_diff() {
-    let old = def("a", "A", &["stage_all", "commit"]);
-    assert!(diff(&old, &old.clone()).is_empty());
 }
 
 // -- the entries ----------------------------------------------------------

@@ -1,24 +1,28 @@
-//! The Log's column header: widths, drag resize, double-click auto-fit.
+//! The Log's column header: widths, drag resize, double-click auto-fit, which columns are shown and in what
+//! order, the column the keys act on, and the `fit` / `scroll` layouts.
 //!
 //! The user's widths are preferences ([`ColumnWidths`]); what is drawn is `resolve(preferences, pane
 //! width)`, so a narrow window squeezes Ref and Graph first and never rewrites the preference. A drag
-//! starts from the width currently drawn and writes the preference of that one column.
+//! starts from the width currently drawn and writes the preference of that one column. In the `scroll`
+//! layout every shown column keeps its preferred width and the row is scrolled sideways instead.
 
 use std::cell::Cell;
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use gitpoulpi_i18n::msg;
+use gitpoulpi_config::LogColumnsLayout;
 use gpui_kit::component::h_flex;
 use gpui_kit::{
     div, px, App, Context, FontWeight, Hsla, InteractiveElement as _, IntoElement, MouseButton,
-    ParentElement as _, SharedString, Styled as _, TextRun, Window,
+    ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _, TextRun,
+    Window,
 };
 
+use super::order::{self, LogColumn, Order};
 use super::pills::{icons_width, pills_for};
 use super::LogPanel;
 use crate::graph::CW;
-use crate::prefs::{resolve, Col, ColumnLayout, ColumnWidths, PrefsStore};
+use crate::prefs::{resolve_shown, scroll_layout, Col, ColumnLayout, ColumnWidths, PrefsStore};
 use crate::theme::Skin;
 
 /// Pane width assumed until the first frame measures it.
@@ -37,20 +41,68 @@ pub(super) struct ColumnState {
     /// Width of the header row as last measured; read by the next render.
     avail: Rc<Cell<f32>>,
     pub drag: Option<Drag>,
+    /// Which columns are shown and in what order.
+    pub order: Order,
+    /// The column the keys act on (`Shift+C`), while one is picked.
+    pub picked: Option<LogColumn>,
+    /// The `scroll` layout is on, and how far the row is scrolled sideways.
+    pub scrolling: bool,
+    pub hscroll: f32,
 }
 
 impl ColumnState {
     pub fn for_repo(repo: &str, cx: &App) -> Self {
-        Self {
+        let mut this = Self {
             widths: PrefsStore::get(cx).columns_for(repo),
             avail: Rc::new(Cell::new(ASSUMED_WIDTH)),
             drag: None,
+            order: Order::default(),
+            picked: None,
+            scrolling: false,
+            hscroll: 0.0,
+        };
+        this.read_layout(cx);
+        this
+    }
+
+    /// Takes the order, the hidden columns and the layout from the settings.
+    pub fn read_layout(&mut self, cx: &App) {
+        let ui = PrefsStore::get(cx).ui();
+        self.order = Order::from_lists(&ui.log_columns_order, &ui.log_columns_hidden);
+        self.scrolling = ui.log_columns_layout == LogColumnsLayout::Scroll;
+        if self
+            .picked
+            .is_some_and(|c| !self.order.shown().contains(&c))
+        {
+            self.picked = None;
         }
     }
 
     /// The widths to draw for the measured pane.
     pub fn layout(&self) -> ColumnLayout {
-        resolve(&self.widths, self.avail.get())
+        let show = self.order.shown_sized();
+        if self.scrolling {
+            scroll_layout(&self.widths, self.avail.get(), &show).0
+        } else {
+            resolve_shown(&self.widths, self.avail.get(), &show)
+        }
+    }
+
+    /// The whole row's width in the `scroll` layout (`None` while the columns fit the pane).
+    pub fn content_width(&self) -> Option<f32> {
+        self.scrolling
+            .then(|| scroll_layout(&self.widths, self.avail.get(), &self.order.shown_sized()).1)
+    }
+
+    /// The pane width the layout was last resolved for.
+    pub fn measured(&self) -> f32 {
+        self.avail.get()
+    }
+
+    /// How far the row can be scrolled sideways.
+    pub fn max_scroll(&self) -> f32 {
+        self.content_width()
+            .map_or(0.0, |w| (w - self.avail.get()).max(0.0))
     }
 
     pub fn drag_to(&mut self, drag: Drag, x: f32) {
@@ -63,17 +115,6 @@ impl ColumnState {
         };
         self.widths.set(drag.col, drag.start_w + signed);
     }
-}
-
-fn column_label(col: Col) -> SharedString {
-    match col {
-        Col::Ref => msg::log_table::COL_REF.get(),
-        Col::Graph => msg::log_table::COL_GRAPH.get(),
-        Col::Author => msg::log_table::COL_AUTHOR.get(),
-        Col::Date => msg::log_table::COL_DATE.get(),
-        Col::Sha => msg::log_table::COL_SHA.get(),
-    }
-    .into()
 }
 
 fn text_width(window: &Window, text: &str, size: f32, bold: bool) -> f32 {
@@ -116,10 +157,11 @@ impl LogPanel {
         cx.notify();
     }
 
-    fn fit(&mut self, col: Col, window: &Window) {
+    /// The width `col`'s content needs, in pixels.
+    pub(super) fn natural_width(&self, col: Col, window: &Window) -> f32 {
         const SIZE: f32 = 13.0;
         const PAD: f32 = 18.0;
-        let width = match col {
+        match col {
             Col::Author => {
                 let mut seen = HashSet::new();
                 let mut w: f32 = 0.0;
@@ -149,7 +191,11 @@ impl LogPanel {
                 }
                 w
             }
-        };
+        }
+    }
+
+    pub(super) fn fit(&mut self, col: Col, window: &Window) {
+        let width = self.natural_width(col, window);
         self.columns.widths.set(col, width);
     }
 
@@ -161,15 +207,31 @@ impl LogPanel {
         cx.notify();
     }
 
-    fn header_cell(&self, label: SharedString, width: Option<f32>, skin: &Skin) -> gpui_kit::Div {
+    fn header_cell(
+        &self,
+        id: usize,
+        label: SharedString,
+        width: Option<f32>,
+        picked: bool,
+        skin: &Skin,
+    ) -> gpui_kit::Stateful<gpui_kit::Div> {
+        let (accent, hover) = (skin.accent, skin.hover);
         let cell = h_flex()
+            .id(("col-head", id))
             .h_full()
             .items_center()
             .px_2()
             .relative()
+            .cursor_pointer()
             .font_weight(FontWeight::SEMIBOLD)
-            .text_color(skin.header_fg)
+            .text_color(if picked { accent } else { skin.header_fg })
+            .hover(move |s| s.bg(hover))
             .child(div().truncate().child(label));
+        let cell = if picked {
+            cell.border_b_2().border_color(accent)
+        } else {
+            cell
+        };
         match width {
             Some(w) => cell.w(px(w)).flex_none(),
             None => cell.flex_1().min_w_0(),
@@ -248,9 +310,38 @@ impl LogPanel {
 
     pub(super) fn header(&self, skin: &Skin, cx: &mut Context<Self>) -> impl IntoElement {
         let l = self.columns.layout();
-        let fixed = |this: &Self, col: Col, left_edge: bool, cx: &mut Context<Self>| {
-            this.header_cell(column_label(col), Some(l.get(col)), skin)
-                .child(this.handle(col, left_edge, skin, cx))
+        let shown = self.columns.order.shown();
+        let message_at = shown.iter().position(|c| *c == LogColumn::Message);
+        let mut cells = h_flex().h_full().flex_none();
+        for (i, col) in shown.iter().copied().enumerate() {
+            let sized = order::sized(col);
+            let label: SharedString = order::title(col).into();
+            let mut cell = self.header_cell(
+                i,
+                label,
+                sized.map(|c| l.get(c)),
+                self.columns.picked == Some(col),
+                skin,
+            );
+            if let Some(c) = sized {
+                // Columns after Message hold their handle on the left edge: Message absorbs the change.
+                let left_edge = message_at.is_some_and(|m| i > m);
+                cell = cell.child(self.handle(c, left_edge, skin, cx));
+            }
+            if col == LogColumn::Author {
+                cell = cell.child(self.funnel(skin, cx));
+            }
+            let cell = cell
+                .on_click(cx.listener(move |this, _, _, cx| this.pick_column(Some(col), cx)))
+                .on_mouse_down(
+                    MouseButton::Right,
+                    cx.listener(|this, _, window, cx| this.open_column_chooser(window, cx)),
+                );
+            cells = cells.child(cell);
+        }
+        let strip = match self.columns.content_width() {
+            Some(w) => cells.w(px(w)).ml(px(-self.columns.hscroll)),
+            None => cells.w_full(),
         };
         h_flex()
             .relative()
@@ -258,15 +349,11 @@ impl LogPanel {
             .h(px(26.0))
             .w_full()
             .items_center()
+            .overflow_hidden()
             .border_b_1()
             .border_color(skin.border)
             .child(self.width_probe(cx))
-            .child(fixed(self, Col::Ref, false, cx))
-            .child(fixed(self, Col::Graph, false, cx))
-            .child(self.header_cell(msg::log_table::COL_MESSAGE.get().into(), None, skin))
-            .child(fixed(self, Col::Author, true, cx))
-            .child(fixed(self, Col::Date, true, cx))
-            .child(fixed(self, Col::Sha, true, cx))
+            .child(strip)
     }
 }
 
@@ -279,6 +366,10 @@ mod tests {
             widths: ColumnWidths::default(),
             avail: Rc::new(Cell::new(1200.0)),
             drag: None,
+            order: Order::default(),
+            picked: None,
+            scrolling: false,
+            hscroll: 0.0,
         }
     }
 

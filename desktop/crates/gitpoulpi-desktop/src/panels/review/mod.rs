@@ -234,7 +234,7 @@ impl ReviewView {
                 |this, _, ev: &DiffPaneEvent, window, cx| match ev {
                     DiffPaneEvent::Close => this.focus.focus(window, cx),
                     DiffPaneEvent::Say(text) => cx.emit(ReviewViewEvent::Say(text.clone())),
-                    DiffPaneEvent::Part(_) => {}
+                    DiffPaneEvent::Part(_) | DiffPaneEvent::Read(_) => {}
                 },
             ),
             // The pane moved to another file (its arrows, `[` and `]`): the notes follow.

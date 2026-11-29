@@ -181,12 +181,13 @@ fn radar(cx: &mut TestAppContext, f: &Fix) -> Entity<RadarView> {
         .expect("the Radar view")
 }
 
-/// Polls the worker until the board has `n` items and the round is over.
+/// Polls the worker until the board has `n` items and nothing is running: a folder scan that lands late
+/// clears the answers and asks again, so the round alone being over is not enough.
 fn wait_items(cx: &mut TestAppContext, view: &Entity<RadarView>, n: usize) {
     wait_until(cx, "the Radar's items", |cx| {
         view.update(cx, |v, _| {
             v.tick();
-            v.model.board.items.len() == n && !v.model.in_flight
+            v.model.board.items.len() == n && !v.model.busy()
         })
     });
 }
@@ -418,9 +419,12 @@ fn the_lists_and_the_filter_narrow_the_rows(cx: &mut TestAppContext) {
         msg::radar::VIEW_ISSUES.get()
     );
     view.update(cx, |v, _| v.model.set_view(View::All));
-    // The filter text: fuzzy on repository, number, title.
-    view.update(cx, |v, _| v.model.set_query("beta"));
-    assert!(items(cx, &view).iter().all(|i| i.starts_with("beta")));
+    // The filter text: fuzzy on repository (the checkout's folder name, random in a fixture), number and
+    // title, so the query is a title no random folder name can complete.
+    view.update(cx, |v, _| v.model.set_query("draft change"));
+    let mut got = items(cx, &view);
+    got.sort();
+    assert_eq!(got, ["alpha !3", "beta !3"]);
     view.update(cx, |v, _| v.model.set_query(""));
     // Show: only what is mine.
     view.update(cx, |v, _| {

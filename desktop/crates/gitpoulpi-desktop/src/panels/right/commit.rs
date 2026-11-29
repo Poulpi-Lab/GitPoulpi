@@ -147,6 +147,15 @@ impl RightPanel {
             .collect()
     }
 
+    /// What the files shown are the changes of: the commit, or the comparison's target.
+    pub fn shown_target(&self) -> (Option<Oid>, Option<gitpoulpi_core::domain::DiffTarget>) {
+        match &self.mode {
+            Mode::Commit(node, _) => (Some(node.id), None),
+            Mode::Compare(spec) => (None, Some(spec.target.clone())),
+            _ => (None, None),
+        }
+    }
+
     /// Whether the pane shows a commit (not the working changes or a comparison).
     pub fn shows_commit(&self) -> bool {
         matches!(self.mode, Mode::Commit(..))
@@ -357,7 +366,12 @@ impl RightPanel {
                                 // The whole message, selectable with the mouse (the text view shows the I-beam).
                                 div()
                                     .id("commit-message")
-                                    .max_h(px(220.0))
+                                    .when(self.message_rows == 0, |d| {
+                                        d.max_h(px(super::message::AUTO_MAX_PX))
+                                    })
+                                    .when(self.message_rows > 0, |d| {
+                                        d.h(px(super::message::rows_px(self.message_rows)))
+                                    })
                                     .overflow_y_scroll()
                                     .child(
                                         TextView::markdown(

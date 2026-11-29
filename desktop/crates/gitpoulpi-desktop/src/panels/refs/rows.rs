@@ -262,7 +262,12 @@ impl RefsPanel {
         let open = !self.closed.contains(&kind);
         let rows = section.rows.len();
         let tall = rows > 9;
-        let body_h = (rows.max(1) as f32 * ROW_H + 8.0).min(240.0);
+        // The rows the user asked for (`Ctrl+N +` / `-`), else the content up to a limit.
+        let user = self.user_rows(kind);
+        let body_h = match user {
+            Some(n) => Self::body_px(usize::from(n)),
+            None => Self::body_px(rows).min(240.0),
+        };
         let soloing = !self.solo.is_empty() && kind.ref_kind().is_some();
         let count_text = if soloing {
             let soloed = section
@@ -367,7 +372,7 @@ impl RefsPanel {
                 .relative()
                 .child(list)
                 .child(Scrollbar::vertical(&scroll));
-            boxed = if tall {
+            boxed = if tall && user.is_none() {
                 boxed
                     .flex_1()
                     .min_h(px(120.0))

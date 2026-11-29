@@ -255,6 +255,50 @@ pub mod file_views {
     }
 }
 
+// The About window, the Update panel and the keys that size panes (`info.rs`, `commands/nav_ops.rs`).
+/// The About window's one-line description.
+pub const ABOUT_TAGLINE: &str =
+    "A lightweight Git client for people who prefer a desktop environment.";
+/// The footer of the About window and the Update panel.
+pub const INFO_HINT: &str = "1-3 or Enter: choose   Esc: close";
+/// The Update panel's note about how a build is updated.
+pub const UPDATE_CHECK_NOTE: &str =
+    "A build updates the way it was installed. The check runs once a day and keeps its answer in the data folder.";
+
+// The diff's whole-file layout, minimap and encodings (`panels/diff/source.rs`, `commands/diff_ops.rs`).
+/// A comparison or a diff whose sides the pane does not know cannot be read in another encoding.
+pub const DIFF_SIDES_UNKNOWN: &str =
+    "This diff cannot be read in another encoding: its two sides are not known here";
+/// `r` on a file that is not a Git LFS pointer.
+pub const DIFF_NOT_LFS: &str = "This file is not a Git LFS pointer";
+/// The status line after `Shift+H`.
+pub const DIFF_WHOLE_FILE: &str = "Diff: the whole file";
+pub const DIFF_HUNKS_ONLY: &str = "Diff: only the hunks";
+
+// The Log's columns (`panels/log/cols_ops.rs`) and its author filter.
+/// A column the desktop does not draw (the terminal UI's per-commit change counts).
+pub const COLUMN_NOT_DRAWN: &str =
+    "The desktop app does not draw this column: it needs a statistic the Log does not fetch yet";
+
+/// The status line after a column was shown or hidden.
+pub fn column_shown(column: &str, shown: bool) -> String {
+    if shown {
+        format!("{column} column shown")
+    } else {
+        format!("{column} column hidden")
+    }
+}
+
+/// `[` / `]` on a picked column: its width, in pixels.
+pub fn column_width_px(column: &str, px: f32) -> String {
+    format!("{column} width: {} px", px.round() as u32)
+}
+
+/// A column fitted to what it holds.
+pub fn column_fitted(column: &str, px: f32) -> String {
+    format!("{column} fitted to its content: {} px", px.round() as u32)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

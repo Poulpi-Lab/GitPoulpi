@@ -28,6 +28,10 @@ id = "dialog.submit"
 status = "done"
 
 [[action]]
+id = "diff.choose_encoding"
+status = "done"
+
+[[action]]
 id = "diff.close"
 status = "done"
 
@@ -45,6 +49,10 @@ status = "done"
 
 [[action]]
 id = "diff.edit"
+status = "done"
+
+[[action]]
+id = "diff.lfs_raw"
 status = "done"
 
 [[action]]
@@ -72,7 +80,15 @@ id = "diff.stage_lines"
 status = "done"
 
 [[action]]
+id = "diff.toggle_hunks_only"
+status = "done"
+
+[[action]]
 id = "diff.toggle_layout"
+status = "done"
+
+[[action]]
+id = "diff.toggle_minimap"
 status = "done"
 
 [[action]]
@@ -567,7 +583,27 @@ id = "log.compare_swap"
 status = "done"
 
 [[action]]
+id = "log.copy_mermaid"
+status = "done"
+
+[[action]]
+id = "log.filter_author"
+status = "done"
+
+[[action]]
 id = "log.lfs_only"
+status = "done"
+
+[[action]]
+id = "log.pick_column"
+status = "done"
+
+[[action]]
+id = "log.scroll_left"
+status = "done"
+
+[[action]]
+id = "log.scroll_right"
 status = "done"
 
 [[action]]
@@ -575,11 +611,67 @@ id = "log.toggle_file_mode"
 status = "done"
 
 [[action]]
+id = "log_columns.fit"
+status = "done"
+
+[[action]]
 id = "log_columns.fit_all"
 status = "done"
 
 [[action]]
+id = "log_columns.layout"
+status = "done"
+
+[[action]]
+id = "log_columns.move_left"
+status = "done"
+
+[[action]]
+id = "log_columns.move_right"
+status = "done"
+
+[[action]]
+id = "log_columns.narrower"
+status = "done"
+
+[[action]]
+id = "log_columns.next"
+status = "done"
+
+[[action]]
+id = "log_columns.prev"
+status = "done"
+
+[[action]]
 id = "log_columns.reset_width"
+status = "done"
+
+[[action]]
+id = "log_columns.wider"
+status = "done"
+
+[[action]]
+id = "log_files.collapse_all"
+status = "done"
+
+[[action]]
+id = "log_files.collapse_all_folders"
+status = "done"
+
+[[action]]
+id = "log_files.collapse_below"
+status = "done"
+
+[[action]]
+id = "log_files.expand_all"
+status = "done"
+
+[[action]]
+id = "log_files.expand_below"
+status = "done"
+
+[[action]]
+id = "log_files.filter"
 status = "done"
 
 [[action]]
@@ -783,6 +875,10 @@ id = "merge_sides.unpick"
 status = "done"
 
 [[action]]
+id = "nav_prefix.about"
+status = "done"
+
+[[action]]
 id = "nav_prefix.activity_log"
 status = "done"
 
@@ -816,6 +912,14 @@ id = "nav_prefix.global_log"
 status = "done"
 
 [[action]]
+id = "nav_prefix.grow_message"
+status = "done"
+
+[[action]]
+id = "nav_prefix.grow_section"
+status = "done"
+
+[[action]]
 id = "nav_prefix.help"
 status = "done"
 note = "Opens the keybindings view."
@@ -825,7 +929,43 @@ id = "nav_prefix.jobs"
 status = "done"
 
 [[action]]
+id = "nav_prefix.refs_narrower"
+status = "done"
+
+[[action]]
+id = "nav_prefix.refs_wider"
+status = "done"
+
+[[action]]
+id = "nav_prefix.select_tab"
+status = "done"
+
+[[action]]
 id = "nav_prefix.settings"
+status = "done"
+
+[[action]]
+id = "nav_prefix.shrink_message"
+status = "done"
+
+[[action]]
+id = "nav_prefix.shrink_section"
+status = "done"
+
+[[action]]
+id = "nav_prefix.status_narrower"
+status = "done"
+
+[[action]]
+id = "nav_prefix.status_wider"
+status = "done"
+
+[[action]]
+id = "nav_prefix.toggle_graph_row_tints"
+status = "done"
+
+[[action]]
+id = "nav_prefix.updates"
 status = "done"
 
 [[action]]
@@ -986,6 +1126,10 @@ id = "palette.checkout_selected_ref"
 status = "done"
 
 [[action]]
+id = "palette.clear_author_filter"
+status = "done"
+
+[[action]]
 id = "palette.close_diff"
 status = "done"
 
@@ -1103,6 +1247,10 @@ status = "done"
 
 [[action]]
 id = "palette.delete_selected_tag_from_remote"
+status = "done"
+
+[[action]]
+id = "palette.diff_choose_encoding"
 status = "done"
 
 [[action]]
@@ -1567,6 +1715,10 @@ id = "palette.lfs_show_locks"
 status = "done"
 
 [[action]]
+id = "palette.lfs_toggle_raw_pointer"
+status = "done"
+
+[[action]]
 id = "palette.lfs_track_pattern"
 status = "done"
 
@@ -1584,6 +1736,10 @@ status = "done"
 
 [[action]]
 id = "palette.lfs_untrack_pattern"
+status = "done"
+
+[[action]]
+id = "palette.log_column_chooser"
 status = "done"
 
 [[action]]
@@ -1684,6 +1840,10 @@ status = "done"
 
 [[action]]
 id = "palette.open_new_menu"
+status = "done"
+
+[[action]]
+id = "palette.open_with"
 status = "done"
 
 [[action]]
@@ -1829,6 +1989,14 @@ status = "done"
 
 [[action]]
 id = "palette.rename_selected_branch"
+status = "done"
+
+[[action]]
+id = "palette.reset_commit_message_size"
+status = "done"
+
+[[action]]
+id = "palette.reset_refs_section_sizes"
 status = "done"
 
 [[action]]
@@ -2249,11 +2417,47 @@ status = "done"
 note = "Opens the theme picker."
 
 [[action]]
+id = "palette.toggle_column_author"
+status = "done"
+
+[[action]]
+id = "palette.toggle_column_changes"
+status = "done"
+
+[[action]]
+id = "palette.toggle_column_date"
+status = "done"
+
+[[action]]
+id = "palette.toggle_column_graph"
+status = "done"
+
+[[action]]
+id = "palette.toggle_column_message"
+status = "done"
+
+[[action]]
+id = "palette.toggle_column_ref"
+status = "done"
+
+[[action]]
+id = "palette.toggle_column_sha"
+status = "done"
+
+[[action]]
+id = "palette.toggle_diff_hunks_only"
+status = "done"
+
+[[action]]
 id = "palette.toggle_hide_in_graph"
 status = "done"
 
 [[action]]
 id = "palette.toggle_hide_selected_folder"
+status = "done"
+
+[[action]]
+id = "palette.toggle_minimap"
 status = "done"
 
 [[action]]

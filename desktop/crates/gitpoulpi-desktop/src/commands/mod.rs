@@ -24,19 +24,25 @@
 //! | `settings_ops` | the Settings commands: open, search, the pages, the generated `Settings: ...` rows |
 //! | `history_ops` | reword and amend, the interactive rebase, the split editor and the rewrite workbench |
 //! | `view_ops` | the File History, File View, Blame and image view: opening them and their commands |
+//! | `diff_ops` | the open diff's toggles: LFS card or raw, hunks only or whole file, minimap, encoding |
+//! | `log_ops`  | the Log's columns, author filter and Mermaid copy |
+//! | `nav_ops`  | About, the Update panel, graph row tints and the keys that size panes, Refs sections and the commit message |
 //! | `status`   | the one-line message shown in the status line |
 
 pub mod activity_ops;
 pub mod catalog;
 pub mod commit_ops;
 pub mod context;
+pub mod diff_ops;
 pub mod editor_ops;
 pub mod exec;
 pub mod file_ops;
 pub mod history_ops;
 pub mod hosting_ops;
 pub mod keys;
+pub mod log_ops;
 pub mod merge_ops;
+pub mod nav_ops;
 pub mod ops;
 pub mod palette;
 pub mod picker;

@@ -11,6 +11,7 @@ use gitpoulpi_core::domain::{lfs_change, FileDiff, LineOrigin};
 use gitpoulpi_i18n::msg::diff_view as msg;
 use std::sync::Arc;
 
+use super::gap;
 use super::syntax::Syntax;
 
 use crate::theme::DiffColors;
@@ -25,6 +26,10 @@ pub struct Opts {
     pub line_numbers: bool,
     /// Colour the code with the file's grammar (`editor.syntax_highlighting`).
     pub syntax: bool,
+    /// Only the hunks (`true`), or the whole file with the hunks in place (`diff_hunks_only`).
+    pub hunks_only: bool,
+    /// A Git LFS pointer as its raw text instead of the card.
+    pub lfs_raw: bool,
 }
 
 impl Opts {
@@ -35,6 +40,8 @@ impl Opts {
             show_whitespace: ui.diff_show_whitespace,
             line_numbers: true,
             syntax: true,
+            hunks_only: ui.diff_hunks_only,
+            lfs_raw: false,
         }
     }
 }
@@ -46,6 +53,8 @@ impl Default for Opts {
             show_whitespace: true,
             line_numbers: true,
             syntax: true,
+            hunks_only: true,
+            lfs_raw: false,
         }
     }
 }
@@ -107,10 +116,17 @@ fn single(text: String, role: DiffRole) -> Rows {
     }
 }
 
-/// Builds the rows of `file`: the LFS card, a notice when there is nothing to show, else every hunk
-/// that survives the whitespace toggle under its `@@` header.
+/// Builds the rows of `file` from its hunks alone.
+#[cfg(test)]
 pub fn build(file: &FileDiff, opts: Opts) -> Rows {
-    if let Some(change) = lfs_change(file) {
+    build_with(file, opts, None)
+}
+
+/// Builds the rows of `file`: the LFS card (or its raw text), a notice when there is nothing to show, else
+/// every hunk that survives the whitespace toggle under its `@@` header. With `full` (the file's new side,
+/// one entry per line) and `hunks_only` off, the unchanged stretches between the hunks are drawn too.
+pub fn build_with(file: &FileDiff, opts: Opts, full: Option<&[String]>) -> Rows {
+    if let Some(change) = lfs_change(file).filter(|_| !opts.lfs_raw) {
         let lines = styled::lfs_card(&change, None);
         let max = lines.iter().map(|l| l.plain().chars().count()).max();
         return Rows {
@@ -126,7 +142,8 @@ pub fn build(file: &FileDiff, opts: Opts) -> Rows {
         return single(msg::NOTICE_NO_CHANGES.get().to_string(), DiffRole::Notice);
     }
     let hunks = effective_hunks(file, opts.show_whitespace);
-    if hunks.is_empty() {
+    let full = full.filter(|_| !opts.hunks_only);
+    if hunks.is_empty() && full.is_none() {
         return single(
             msg::NOTICE_WHITESPACE_ONLY.get().to_string(),
             DiffRole::Notice,
@@ -136,8 +153,23 @@ pub fn build(file: &FileDiff, opts: Opts) -> Rows {
     let mut rows = Rows::default();
     // The two syntax streams: the old side (context and removed lines), the new side (context and added).
     let mut streams: [Vec<String>; 2] = [Vec::new(), Vec::new()];
+    // The next unchanged line on each side, 1-based.
+    let (mut next_old, mut next_new) = (1u32, 1u32);
     for eh in &hunks {
         let hunk = &eh.hunk;
+        if let Some(content) = full {
+            let first_new = gap::first_line(hunk.new_start, hunk.new_lines);
+            gap::emit(
+                &mut rows,
+                &mut streams,
+                content,
+                (next_old, next_new),
+                first_new,
+                opts,
+            );
+            next_old = gap::first_line(hunk.old_start, hunk.old_lines) + hunk.old_lines;
+            next_new = first_new + hunk.new_lines;
+        }
         rows.hunk_starts.push(rows.lines.len());
         rows.lines.push(Line::Full(styled::hunk_header(hunk)));
         rows.meta.push(DiffRow::header(hunk.id));
@@ -224,6 +256,17 @@ pub fn build(file: &FileDiff, opts: Opts) -> Rows {
                 rows.meta.push(row);
             }
         }
+    }
+    if let Some(content) = full {
+        let end = content.len() as u32 + 1;
+        gap::emit(
+            &mut rows,
+            &mut streams,
+            content,
+            (next_old, next_new),
+            end,
+            opts,
+        );
     }
     if opts.syntax {
         let [old, new] = streams;

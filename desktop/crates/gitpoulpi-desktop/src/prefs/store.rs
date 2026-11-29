@@ -15,6 +15,7 @@ use super::watch::{Fingerprint, Watch};
 use super::{ColumnWidths, LayoutPrefs, WindowPrefs};
 use crate::theme::{self, LaneTheme};
 
+mod log_columns;
 mod set;
 
 /// How often the files are looked at.

@@ -16,6 +16,7 @@ mod model;
 mod navigation;
 mod ops;
 mod rows;
+mod size;
 mod visibility;
 
 use std::collections::{HashMap, HashSet};
@@ -123,6 +124,8 @@ pub struct RefsPanel {
     solo: HashSet<String>,
     /// Sections the user folded away (the row list is skipped, the header stays).
     closed: HashSet<Kind>,
+    /// The sections' own heights (`size.rs`).
+    heights: Vec<u16>,
     sections: Vec<Arc<Section>>,
     scrolls: HashMap<Kind, UniformListScrollHandle>,
     /// The selected row: its section and `Row::key`, so a rebuild keeps it.
@@ -189,6 +192,7 @@ impl RefsPanel {
         })];
         let root = backend.repo_root();
         let (hidden, solo) = load_ref_visibility(&root);
+        let heights = gitpoulpi_link::session_store::layout(backend.session()).sidebar_heights;
         let hosting =
             cx.new(|cx| super::hosting::HostingSections::new(backend.clone(), window, cx));
         let mut this = Self {
@@ -204,6 +208,7 @@ impl RefsPanel {
             hidden,
             solo,
             closed: HashSet::new(),
+            heights,
             sections: Vec::new(),
             scrolls: HashMap::new(),
             cursor: None,

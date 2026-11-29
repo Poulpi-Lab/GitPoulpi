@@ -20,6 +20,7 @@
 //! | `help`    | the keybindings view |
 //! | `history` | rewriting history from the Log: reword and amend, the interactive rebase, the split editor, the rewrite workbench |
 //! | `hosting` | the PULL REQUESTS and ISSUES state: worker, rows, menus, actions, forms (the sections themselves are `panels::hosting`) |
+//! | `info`    | the About window and the Update panel |
 //! | `parity`  | the generated table of what the desktop covers compared with the terminal UI |
 //! | `graph`   | commit graph layout and painter behind a small interface |
 //! | `settings`| the Settings screen over the shared Settings model |
@@ -41,6 +42,7 @@ pub mod graph;
 pub mod help;
 pub mod history;
 pub mod hosting;
+pub mod info;
 pub mod menu;
 pub mod meta;
 pub mod panels;

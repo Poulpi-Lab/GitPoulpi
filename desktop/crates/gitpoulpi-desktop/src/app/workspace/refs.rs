@@ -358,10 +358,12 @@ impl Workspace {
                     return this.say(strings::STASH_EMPTY, cx);
                 }
                 this.diff.update(cx, |d, cx| {
-                    d.show(
+                    d.show_at(
                         std::sync::Arc::new(files),
                         0,
                         crate::panels::diff::DiffSource::Commit,
+                        Some(commit),
+                        None,
                         cx,
                     )
                 });

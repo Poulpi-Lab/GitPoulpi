@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**975 rows: 638 done, 8 terminal only, 329 to do.**
+**975 rows: 689 done, 8 terminal only, 278 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 271 | 0 | 104 |
-| palette command | 587 | 366 | 0 | 221 |
+| action | 375 | 306 | 0 | 69 |
+| palette command | 587 | 382 | 0 | 205 |
 | family | 13 | 1 | 8 | 4 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -85,25 +85,25 @@ A palette command that is the only twin of a key action shares that action's row
 | `nav_prefix.collapse_refs` | nav_prefix | Collapse or Restore Refs Pane | Shift+H / Ctrl+N H | done |
 | `nav_prefix.collapse_status` | nav_prefix | Collapse or Restore Status Pane | Shift+L / Ctrl+N L | done |
 | `nav_prefix.settings` | nav_prefix | Open Settings | , | done |
-| `nav_prefix.about` | nav_prefix | Open About | a | to do |
+| `nav_prefix.about` | nav_prefix | Open About | a | done |
 | `nav_prefix.activity_log` | nav_prefix | Open the Activity Log | Shift+A | done |
 | `nav_prefix.global_log` | nav_prefix | Open the global Activity Log | Shift+G | done |
 | `nav_prefix.jobs` | nav_prefix | Show the Background Jobs | Shift+J | done |
-| `nav_prefix.updates` | nav_prefix | Show the Update Panel | u | to do |
+| `nav_prefix.updates` | nav_prefix | Show the Update Panel | u | done |
 | `nav_prefix.help` | nav_prefix | Toggle Help | ? | done |
-| `nav_prefix.select_tab` | nav_prefix | Select Tab | Tab | to do |
+| `nav_prefix.select_tab` | nav_prefix | Select Tab | Tab | done |
 | `nav_prefix.change_theme` | nav_prefix | Change Theme | t | done |
 | `nav_prefix.change_language` | nav_prefix | Change Language | l | done |
 | `nav_prefix.change_graph_color_theme` | nav_prefix | Change Graph Color Theme | Shift+T | done |
-| `nav_prefix.toggle_graph_row_tints` | nav_prefix | Toggle Graph Row Tints | Shift+Y | to do |
-| `nav_prefix.grow_section` | nav_prefix | Grow Refs Section | + / = / Ctrl+N + | to do |
-| `nav_prefix.shrink_section` | nav_prefix | Shrink Refs Section | - / Ctrl+N - | to do |
-| `nav_prefix.grow_message` | nav_prefix | Grow Commit Message Block | ] / Ctrl+N ] | to do |
-| `nav_prefix.shrink_message` | nav_prefix | Shrink Commit Message Block | [ / Ctrl+N [ | to do |
-| `nav_prefix.refs_wider` | nav_prefix | Widen Refs Pane | Right / Ctrl+N Right | to do |
-| `nav_prefix.refs_narrower` | nav_prefix | Narrow Refs Pane | Left / Ctrl+N Left | to do |
-| `nav_prefix.status_wider` | nav_prefix | Widen Status Pane | Shift+Left / Ctrl+N Shift+Left | to do |
-| `nav_prefix.status_narrower` | nav_prefix | Narrow Status Pane | Shift+Right / Ctrl+N Shift+Right | to do |
+| `nav_prefix.toggle_graph_row_tints` | nav_prefix | Toggle Graph Row Tints | Shift+Y | done |
+| `nav_prefix.grow_section` | nav_prefix | Grow Refs Section | + / = / Ctrl+N + | done |
+| `nav_prefix.shrink_section` | nav_prefix | Shrink Refs Section | - / Ctrl+N - | done |
+| `nav_prefix.grow_message` | nav_prefix | Grow Commit Message Block | ] / Ctrl+N ] | done |
+| `nav_prefix.shrink_message` | nav_prefix | Shrink Commit Message Block | [ / Ctrl+N [ | done |
+| `nav_prefix.refs_wider` | nav_prefix | Widen Refs Pane | Right / Ctrl+N Right | done |
+| `nav_prefix.refs_narrower` | nav_prefix | Narrow Refs Pane | Left / Ctrl+N Left | done |
+| `nav_prefix.status_wider` | nav_prefix | Widen Status Pane | Shift+Left / Ctrl+N Shift+Left | done |
+| `nav_prefix.status_narrower` | nav_prefix | Narrow Status Pane | Shift+Right / Ctrl+N Shift+Right | done |
 | `nav_prefix.agent_show` | nav_prefix | Agent: Show the Pending View | Enter / Ctrl+N Enter | to do |
 | `nav_prefix.agent_back` | nav_prefix | Agent: Back (or Dismiss the Pending View) | Backspace | to do |
 | `nav_prefix.arrange_dialog` | nav_prefix | Arrange the open dialog (move, resize) | m / Ctrl+N m | to do |
@@ -129,29 +129,29 @@ A palette command that is the only twin of a key action shares that action's row
 | `log.compare_selection` | log | Compare the Selected Rows | v | done |
 | `log.compare_swap` | log | Swap the Comparison Ends | x | done |
 | `log.compare_next` | log | Go to the Next Compared Row | n | done |
-| `log.filter_author` | log | Filter the Log by Author | Shift+A | to do |
-| `log.pick_column` | log | Pick a Column to Move or Size | Shift+C | to do |
-| `log.scroll_left` | log | Scroll the Columns Left | Shift+Left | to do |
-| `log.scroll_right` | log | Scroll the Columns Right | Shift+Right | to do |
+| `log.filter_author` | log | Filter the Log by Author | Shift+A | done |
+| `log.pick_column` | log | Pick a Column to Move or Size | Shift+C | done |
+| `log.scroll_left` | log | Scroll the Columns Left | Shift+Left | done |
+| `log.scroll_right` | log | Scroll the Columns Right | Shift+Right | done |
 | `log.details_scroll_left` | log | Scroll the Pane Left | Alt+Left | to do |
 | `log.details_scroll_right` | log | Scroll the Pane Right | Alt+Right | to do |
-| `log.copy_mermaid` | log | Copy Commits as a Mermaid gitGraph | Shift+Y | to do |
-| `log_columns.next` | log_columns | Pick the Next Column | Tab | to do |
-| `log_columns.prev` | log_columns | Pick the Previous Column | Shift+BackTab | to do |
-| `log_columns.move_left` | log_columns | Move the Column Left | < | to do |
-| `log_columns.move_right` | log_columns | Move the Column Right | > | to do |
-| `log_columns.wider` | log_columns | Widen the Column | ] | to do |
-| `log_columns.narrower` | log_columns | Narrow the Column | [ | to do |
+| `log.copy_mermaid` | log | Copy Commits as a Mermaid gitGraph | Shift+Y | done |
+| `log_columns.next` | log_columns | Pick the Next Column | Tab | done |
+| `log_columns.prev` | log_columns | Pick the Previous Column | Shift+BackTab | done |
+| `log_columns.move_left` | log_columns | Move the Column Left | < | done |
+| `log_columns.move_right` | log_columns | Move the Column Right | > | done |
+| `log_columns.wider` | log_columns | Widen the Column | ] | done |
+| `log_columns.narrower` | log_columns | Narrow the Column | [ | done |
 | `log_columns.reset_width` | log_columns | Reset the Column Widths | 0 | done |
-| `log_columns.fit` | log_columns | Fit the Column to Its Content | = | to do |
+| `log_columns.fit` | log_columns | Fit the Column to Its Content | = | done |
 | `log_columns.fit_all` | log_columns | Fit All Columns to Content | + | done |
-| `log_columns.layout` | log_columns | Scroll Sideways or Fit the Pane | s | to do |
-| `log_files.collapse_all` | log_files | Collapse or Expand All Folders | z | to do |
-| `log_files.filter` | log_files | Filter the Changed Files | / | to do |
-| `log_files.expand_all` | log_files | Expand All Folders | = | to do |
-| `log_files.collapse_all_folders` | log_files | Collapse All Folders | - | to do |
-| `log_files.expand_below` | log_files | Expand the Folder and Its Subfolders | * / Shift+Right | to do |
-| `log_files.collapse_below` | log_files | Collapse the Folder and Its Subfolders | _ / Shift+Left | to do |
+| `log_columns.layout` | log_columns | Scroll Sideways or Fit the Pane | s | done |
+| `log_files.collapse_all` | log_files | Collapse or Expand All Folders | z | done |
+| `log_files.filter` | log_files | Filter the Changed Files | / | done |
+| `log_files.expand_all` | log_files | Expand All Folders | = | done |
+| `log_files.collapse_all_folders` | log_files | Collapse All Folders | - | done |
+| `log_files.expand_below` | log_files | Expand the Folder and Its Subfolders | * / Shift+Right | done |
+| `log_files.collapse_below` | log_files | Collapse the Folder and Its Subfolders | _ / Shift+Left | done |
 | `log_files.scroll_left` | log_files | Scroll the Pane Left | Alt+Left | to do |
 | `log_files.scroll_right` | log_files | Scroll the Pane Right | Alt+Right | to do |
 | `status.compose` | status | Focus the Commit Message | c | done |
@@ -193,7 +193,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `refs.remotes` | refs | Branch: Edit its Remotes | u | done |
 | `diff.close` | diff | Close the Diff | q | done |
 | `diff.edit` | diff | Edit in Working Directory | e | done |
-| `diff.lfs_raw` | diff | LFS: Card or Raw Pointer | r | to do |
+| `diff.lfs_raw` | diff | LFS: Card or Raw Pointer | r | done |
 | `diff.copy` | diff | Copy the Selection or Line | y / Ctrl+C | done |
 | `diff.stage_hunk` | diff | Stage or Unstage the Hunk | Space | done |
 | `diff.stage_lines` | diff | Stage or Unstage the Selected Lines | Enter | done |
@@ -203,9 +203,9 @@ A palette command that is the only twin of a key action shares that action's row
 | `diff.next_hunk` | diff | Next Hunk | n | done |
 | `diff.prev_hunk` | diff | Previous Hunk | p | done |
 | `diff.toggle_layout` | diff | Layout: Unified or Side by Side | m | done |
-| `diff.toggle_hunks_only` | diff | Hunks Only or Whole File | Shift+H | to do |
-| `diff.toggle_minimap` | diff | Toggle the Minimap | Shift+M | to do |
-| `diff.choose_encoding` | diff | Choose the Encoding | Shift+C | to do |
+| `diff.toggle_hunks_only` | diff | Hunks Only or Whole File | Shift+H | done |
+| `diff.toggle_minimap` | diff | Toggle the Minimap | Shift+M | done |
+| `diff.choose_encoding` | diff | Choose the Encoding | Shift+C | done |
 | `diff.toggle_wrap` | diff | Toggle Word Wrap | w | done |
 | `diff.toggle_whitespace` | diff | Show or Hide Whitespace-Only Changes | s | done |
 | `diff.merge_editor` | diff | Open the Merge Editor (Conflicted File) | Shift+E | done |
@@ -418,10 +418,10 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.focus_status_section_staged` | palette | Navigation: Focus Status > Staged | Ctrl+N <badge> | done |
 | `palette.cycle_focus` | palette | Navigation: Cycle Focus to Next Pane | Tab | to do |
 | `palette.cycle_focus_back` | palette | Navigation: Cycle Focus to Previous Pane | Shift+Tab | to do |
-| `palette.clear_author_filter` | palette | Log: Clear Author Filter |  | to do |
-| `palette.reset_refs_section_sizes` | palette | Navigation: Reset Refs Section Sizes |  | to do |
+| `palette.clear_author_filter` | palette | Log: Clear Author Filter |  | done |
+| `palette.reset_refs_section_sizes` | palette | Navigation: Reset Refs Section Sizes |  | done |
 | `palette.reset_layout` | palette | Navigation: Reset Layout |  | to do |
-| `palette.reset_commit_message_size` | palette | Commit Details: Reset Message Size |  | to do |
+| `palette.reset_commit_message_size` | palette | Commit Details: Reset Message Size |  | done |
 | `palette.scroll_commit_message_down` | palette | Commit Details: Scroll Message Down |  | to do |
 | `palette.scroll_commit_message_up` | palette | Commit Details: Scroll Message Up |  | to do |
 | `palette.open_message_link` | palette | Commit Details: Open Link in Message... |  | to do |
@@ -489,7 +489,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.lfs_push` | palette | LFS: Push Objects |  | done |
 | `palette.lfs_show_locks` | palette | LFS: Show Locks |  | done |
 | `palette.lfs_open_install_page` | palette | LFS: Open Install Page |  | done |
-| `palette.lfs_toggle_raw_pointer` | palette | LFS: Toggle Raw Pointer in Diff | r | to do |
+| `palette.lfs_toggle_raw_pointer` | palette | LFS: Toggle Raw Pointer in Diff | r | done |
 | `palette.lfs_track_selected_file` | palette | LFS: Track Selected File |  | done |
 | `palette.lfs_track_selected_extension` | palette | LFS: Track Selected File's Extension |  | done |
 | `palette.lfs_lock_selected_file` | palette | LFS: Lock Selected File |  | done |
@@ -842,14 +842,14 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.safety_reset_panes` | palette | Reflog / Lost Work: Reset Pane Sizes |  | to do |
 | `palette.safety_reset_dialog` | palette | Dialog: Reset Position and Size |  | to do |
 | `palette.refresh_all` | palette | View: Refresh (fetch, pull requests, issues) | F5 | to do |
-| `palette.toggle_column_ref` | palette | View: Toggle Ref Column |  | to do |
-| `palette.toggle_column_graph` | palette | View: Toggle Graph Column |  | to do |
-| `palette.toggle_column_message` | palette | View: Toggle Message Column |  | to do |
-| `palette.toggle_column_author` | palette | View: Toggle Author Column |  | to do |
-| `palette.toggle_column_date` | palette | View: Toggle Date Column |  | to do |
-| `palette.toggle_column_changes` | palette | View: Toggle Changes Column |  | to do |
-| `palette.toggle_column_sha` | palette | View: Toggle SHA Column |  | to do |
-| `palette.log_column_chooser` | palette | View: Log: Choose the Columns to Show |  | to do |
+| `palette.toggle_column_ref` | palette | View: Toggle Ref Column |  | done |
+| `palette.toggle_column_graph` | palette | View: Toggle Graph Column |  | done |
+| `palette.toggle_column_message` | palette | View: Toggle Message Column |  | done |
+| `palette.toggle_column_author` | palette | View: Toggle Author Column |  | done |
+| `palette.toggle_column_date` | palette | View: Toggle Date Column |  | done |
+| `palette.toggle_column_changes` | palette | View: Toggle Changes Column |  | done |
+| `palette.toggle_column_sha` | palette | View: Toggle SHA Column |  | done |
+| `palette.log_column_chooser` | palette | View: Log: Choose the Columns to Show |  | done |
 | `palette.open_diff` | palette | Diff: Open Diff for Selected File | Enter | to do |
 | `palette.close_diff` | palette | Diff: Close Diff View | Esc | done |
 | `palette.next_hunk` | palette | Diff: Next Hunk | n | done |
@@ -866,14 +866,14 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.copy_hunk` | palette | Diff: Copy Hunk Under the Cursor |  | done |
 | `palette.diff_mode_inline` | palette | Diff: Layout Inline (+/- in one column) | m | done |
 | `palette.diff_mode_split` | palette | Diff: Layout Split (before and after) | m | done |
-| `palette.toggle_diff_hunks_only` | palette | Diff: Toggle Hunks Only (whole file / only the changes) | H | to do |
+| `palette.toggle_diff_hunks_only` | palette | Diff: Toggle Hunks Only (whole file / only the changes) | H | done |
 | `palette.files_open_menu` | palette | Files: Open Menu of the Row or Selection | . | to do |
 | `palette.files_select_all` | palette | Files: Select All |  | done |
 | `palette.files_clear_selection` | palette | Files: Clear Selection |  | done |
 | `palette.files_toggle_selection` | palette | Files: Toggle Selection of the Current Row |  | done |
 | `palette.toggle_word_wrap` | palette | Diff: Toggle Word Wrap | w | done |
-| `palette.diff_choose_encoding` | palette | Diff: Choose Encoding... | C | to do |
-| `palette.toggle_minimap` | palette | View: Toggle Minimap | M | to do |
+| `palette.diff_choose_encoding` | palette | Diff: Choose Encoding... | C | done |
+| `palette.toggle_minimap` | palette | View: Toggle Minimap | M | done |
 | `palette.toggle_diff_intraline` | palette | Diff: Toggle Changed Words Highlight |  | to do |
 | `palette.commit_column_set_off` | palette | View: Commit Column: Hide |  | to do |
 | `palette.commit_column_set_file` | palette | View: Commit Column: File History |  | to do |
@@ -896,7 +896,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.editor_toggle_follow_selection` | palette | Editor: Toggle Follow Selection |  | done |
 | `palette.image_edit_in` | palette | Image: Edit In... | O | done |
 | `palette.image_edit_default` | palette | Image: Edit in Default Editor | o | done |
-| `palette.open_with` | palette | File: Open With... | O | to do |
+| `palette.open_with` | palette | File: Open With... | O | done |
 | `palette.open_with_default` | palette | File: Open in Default App | o | done |
 | `palette.toggle_whitespace` | palette | Diff: Toggle Whitespace-Only Changes | s | done |
 | `palette.ai_generate_commit_message` | palette | AI: Generate Commit Message | Ctrl+G i | to do |

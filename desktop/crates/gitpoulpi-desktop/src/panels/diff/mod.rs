@@ -7,10 +7,13 @@
 //! rows in view), word wrap with the line numbers kept in their own column, or one line per row with a
 //! horizontal scroll, and the theme's diff colours.
 
+mod gap;
+mod minimap;
 mod paint;
 pub mod review;
 mod rows;
 mod select;
+mod source;
 mod stage;
 pub(crate) mod syntax;
 
@@ -77,6 +80,9 @@ pub enum DiffPaneEvent {
     Part(PartRequest),
     /// A line for the status line (why a request did nothing).
     Say(String),
+    /// A read the pane needs (the file's whole text, or its two sides for another encoding): the window
+    /// sends it to the link and hands the answer back to [`DiffPane::offer`].
+    Read(gitpoulpi_link::FileInsightRequest),
 }
 
 /// Height of one text row.
@@ -111,6 +117,19 @@ pub struct DiffPane {
     body_bounds: Rc<Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
     cell_w: Rc<Cell<f32>>,
     content_w: Rc<Cell<f32>>,
+    /// The commit (or the comparison's ends) the diff is about, for reads of the file's sides.
+    commit: Option<gitpoulpi_core::domain::Oid>,
+    compare: Option<gitpoulpi_core::domain::DiffTarget>,
+    /// The encoding the file is read in (`None` is Auto-detect), and whether that read is still out.
+    encoding: Option<gitpoulpi_core::textconv::Charset>,
+    reading: bool,
+    /// The whole-file layout's new side: what was asked, the text that came, the diff it was asked for.
+    full_key: Option<gitpoulpi_link::FileInsightRequest>,
+    full_lines: Option<Arc<Vec<String>>>,
+    full_diff: Option<FileDiff>,
+    /// Where the minimap was painted, and whether the button is down on it (`minimap.rs`).
+    minimap_at: minimap::Placed,
+    minimap_drag: bool,
     focus: FocusHandle,
     /// Shown inside the File History: the History has the close control and the file buttons.
     embedded: bool,
@@ -144,6 +163,15 @@ impl DiffPane {
             body_bounds: Rc::default(),
             cell_w: Rc::new(Cell::new(7.0)),
             content_w: Rc::default(),
+            commit: None,
+            compare: None,
+            encoding: None,
+            reading: false,
+            full_key: None,
+            full_lines: None,
+            full_diff: None,
+            minimap_at: Rc::default(),
+            minimap_drag: false,
             focus: cx.focus_handle(),
             embedded: false,
             _task: None,
@@ -159,8 +187,21 @@ impl DiffPane {
         }
     }
 
-    /// Shows file `ix` of `files`; the arrows and `[` / `]` move through the rest.
+    /// Shows file `ix` of `files`; the arrows and `[` / `]` move through the rest. Without a commit the
+    /// file's other sides cannot be read: the whole-file layout and the encodings fall back to the hunks.
     pub fn show(
+        &mut self,
+        files: Arc<Vec<FileDiff>>,
+        ix: usize,
+        source: DiffSource,
+        cx: &mut Context<Self>,
+    ) {
+        self.commit = None;
+        self.compare = None;
+        self.open(files, ix, source, cx);
+    }
+
+    fn open(
         &mut self,
         files: Arc<Vec<FileDiff>>,
         ix: usize,
@@ -176,6 +217,12 @@ impl DiffPane {
     fn select(&mut self, ix: usize, cx: &mut Context<Self>) {
         self.selected = ix.min(self.files.len().saturating_sub(1));
         self.anchor = None;
+        // A fresh file: its pointer as the card, and the encoding it was last read in this session.
+        self.opts.lfs_raw = false;
+        self.encoding = self
+            .files
+            .get(self.selected)
+            .and_then(|f| gitpoulpi_link::diff_recode::remembered(&f.path));
         self.rebuild(cx);
     }
 
@@ -184,7 +231,7 @@ impl DiffPane {
     fn rebuild(&mut self, cx: &mut Context<Self>) {
         self.revision += 1;
         let rev = self.revision;
-        let Some(file) = self.files.get(self.selected).cloned() else {
+        let Some(orig) = self.files.get(self.selected).cloned() else {
             self.rows = Arc::default();
             self.list.reset(0);
             self.loading = false;
@@ -198,11 +245,14 @@ impl DiffPane {
                 .syntax_highlighting,
             ..self.opts
         };
+        let (file, full) = self.resolve_source(orig, cx);
         self.text_sel = None;
         self.loading = true;
         self._task = Some(cx.spawn(async move |this, cx| {
             let built = cx
-                .background_spawn(async move { rows::build(&file, opts) })
+                .background_spawn(async move {
+                    rows::build_with(&file, opts, full.as_deref().map(Vec::as_slice))
+                })
                 .await;
             let _ = this.update(cx, |this, cx| {
                 if this.revision != rev {
@@ -447,9 +497,11 @@ impl Render for DiffPane {
             let bounds = self.body_bounds.clone();
             self.cell_w.set(cw);
             self.content_w.set(content_w);
-            div()
+            let text = div()
                 .relative()
-                .size_full()
+                .h_full()
+                .flex_1()
+                .min_w_0()
                 .child(
                     gpui_kit::canvas(move |b, _, _| bounds.set(b), |_, _, _, _| {})
                         .absolute()
@@ -459,7 +511,11 @@ impl Render for DiffPane {
                 .child(Scrollbar::vertical(&self.list))
                 .when(!self.wrap, |d| {
                     d.child(Scrollbar::horizontal(&self.hscroll))
-                })
+                });
+            h_flex()
+                .size_full()
+                .child(text)
+                .when(Self::minimap_on(cx), |d| d.child(self.minimap(&skin, cx)))
                 .into_any_element()
         };
         v_flex()

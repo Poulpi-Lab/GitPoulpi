@@ -100,7 +100,7 @@ pub fn for_palette(command: PaletteCommand) -> Option<ViewOp> {
         C::ImageWidenBefore => ViewOp::Image(ImageOp::WidenBefore),
         C::ImageWidenAfter => ViewOp::Image(ImageOp::WidenAfter),
         C::ImageResetSplit => ViewOp::Image(ImageOp::ResetSplit),
-        C::ImageEditIn => ViewOp::Image(ImageOp::EditIn),
+        C::ImageEditIn | C::OpenWith => ViewOp::Image(ImageOp::EditIn),
         C::ImageEditDefault | C::OpenWithDefault => ViewOp::Image(ImageOp::EditDefault),
         _ => return None,
     })

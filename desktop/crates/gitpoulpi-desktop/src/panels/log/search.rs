@@ -92,12 +92,25 @@ pub(super) fn matching_rows(entries: &[Entry], nodes: &[CommitNode], query: &str
 }
 
 impl LogPanel {
+    /// The rows that match: the text hits, narrowed to the chosen authors' commits; with no text search
+    /// the author filter's own commits are the hits. No filter and no text is no hits.
     pub(super) fn recompute_matches(&mut self, cx: &mut Context<Self>) {
-        self.search.matches = matching_rows(
-            self.data.layout.entries(),
-            &self.data.nodes,
-            &self.search.query,
-        );
+        let entries = self.data.layout.entries();
+        let nodes = &self.data.nodes;
+        let text = (!self.search.query.is_empty())
+            .then(|| matching_rows(entries, nodes, &self.search.query));
+        self.search.matches = if self.authors.is_empty() {
+            text.unwrap_or_default()
+        } else {
+            let by_author = |ix: &usize| {
+                matches!(entries.get(*ix), Some(Entry::Commit(i))
+                    if super::authors::commit_by(&nodes[*i], &self.authors))
+            };
+            match text {
+                Some(t) => t.into_iter().filter(by_author).collect(),
+                None => (0..entries.len()).filter(by_author).collect(),
+            }
+        };
         self.search.match_ix = 0;
         cx.notify();
     }
@@ -122,7 +135,7 @@ impl LogPanel {
                 .focus(window, cx);
         } else {
             self.search.query.clear();
-            self.search.matches.clear();
+            self.recompute_matches(cx);
             self.focus.focus(window, cx);
         }
         cx.notify();

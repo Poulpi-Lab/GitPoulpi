@@ -368,6 +368,11 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         for mut outcome in outcomes {
+            // The diff in the centre asks for the file's text and its other encodings.
+            match self.diff.update(cx, |d, cx| d.offer(outcome, cx)) {
+                Some(rest) => outcome = rest,
+                None => continue,
+            }
             if let Some(h) = self.views.history.clone() {
                 match h.update(cx, |h, cx| h.offer(outcome, cx)) {
                     Some(rest) => outcome = rest,

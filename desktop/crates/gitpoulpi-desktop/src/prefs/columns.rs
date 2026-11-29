@@ -192,7 +192,43 @@ fn shrink(widths: &mut [f32; 5], group: &[Col], deficit: f32) -> f32 {
 
 /// Resolves `prefs` for a pane `available` pixels wide.
 pub fn resolve(prefs: &ColumnWidths, available: f32) -> ColumnLayout {
+    resolve_shown(prefs, available, &Col::ALL)
+}
+
+/// The `scroll` layout: every shown column keeps its preferred width, Message takes what is left but never
+/// less than [`SCROLL_MESSAGE_MIN`], and what does not fit scrolls. Returns the widths and the width of the
+/// whole row.
+pub fn scroll_layout(prefs: &ColumnWidths, available: f32, show: &[Col]) -> (ColumnLayout, f32) {
     let mut w = prefs.sanitized().to_array();
+    for c in Col::ALL {
+        if !show.contains(&c) {
+            w[c.ix()] = 0.0;
+        }
+    }
+    let fixed: f32 = w.iter().sum();
+    let message_w = (available.max(0.0) - fixed).max(SCROLL_MESSAGE_MIN);
+    let layout = ColumnLayout {
+        ref_w: w[0],
+        graph_w: w[1],
+        author_w: w[2],
+        date_w: w[3],
+        sha_w: w[4],
+        message_w,
+    };
+    (layout, fixed + message_w)
+}
+
+/// Message keeps at least this much in the `scroll` layout.
+pub const SCROLL_MESSAGE_MIN: f32 = 320.0;
+
+/// [`resolve`] for the columns in `show` only: a hidden column takes no room.
+pub fn resolve_shown(prefs: &ColumnWidths, available: f32, show: &[Col]) -> ColumnLayout {
+    let mut w = prefs.sanitized().to_array();
+    for c in Col::ALL {
+        if !show.contains(&c) {
+            w[c.ix()] = 0.0;
+        }
+    }
     let available = if available.is_finite() {
         available.max(0.0)
     } else {

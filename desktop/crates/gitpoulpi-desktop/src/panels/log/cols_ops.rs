@@ -1,0 +1,334 @@
+//! The Log's columns by keyboard and menu: `Shift+C` picks a column; while one is picked `Tab` / `Shift+Tab`
+//! change it, `<` / `>` move it, `[` / `]` size it, `=` fits it, `0` puts every width back and `s` switches
+//! the layout; `Esc` or `Enter` leave. Each is the twin of a header gesture (click to pick, a boundary drag
+//! to size, the right-click chooser for the rest). The order and the hidden columns are kept in
+//! `desktop.toml` (`order.rs`), the widths per repository (`columns.rs`).
+
+use std::rc::Rc;
+
+use gitpoulpi_app::palette::vocab::commit_column::Side;
+use gitpoulpi_app::palette::vocab::log_table::LogColumnCmd;
+use gitpoulpi_config::LogColumnsLayout;
+use gitpoulpi_i18n::msg::{log_draw, log_table as m};
+use gpui_kit::{Context, Window};
+
+use super::order::{self, LogColumn};
+use super::LogPanel;
+use crate::commands::picker::{self, PickRow, Provider, RunFn};
+use crate::prefs::PrefsStore;
+use crate::strings;
+
+/// What one `[` / `]` changes a width by, in pixels.
+pub const KEY_STEP: f32 = 16.0;
+/// What one `Shift+Left` / `Shift+Right` scrolls the columns by, in pixels.
+pub const SCROLL_STEP: f32 = 64.0;
+
+impl LogPanel {
+    /// The column the keys act on, while one is picked.
+    pub fn picked_column(&self) -> Option<LogColumn> {
+        self.columns.picked
+    }
+
+    /// Picks `col` (or drops the pick) and brings it into view.
+    pub fn pick_column(&mut self, col: Option<LogColumn>, cx: &mut Context<Self>) {
+        self.columns.picked = col;
+        if let Some(col) = col {
+            self.show_column(col);
+        }
+        cx.notify();
+    }
+
+    /// Leaves the column pick (`Esc`, `Enter`).
+    pub fn leave_column_pick(&mut self, cx: &mut Context<Self>) {
+        if self.columns.picked.take().is_some() {
+            cx.notify();
+        }
+    }
+
+    /// Where `col` starts in the row and how wide it is.
+    fn column_span(&self, col: LogColumn) -> Option<(f32, f32)> {
+        let l = self.columns.layout();
+        let mut x = 0.0;
+        for c in self.columns.order.shown() {
+            let w = order::sized(c).map_or(l.message_w, |s| l.get(s));
+            if c == col {
+                return Some((x, w));
+            }
+            x += w;
+        }
+        None
+    }
+
+    /// Scrolls the `scroll` layout so `col` is fully in view (nothing in the `fit` layout).
+    fn show_column(&mut self, col: LogColumn) {
+        if !self.columns.scrolling {
+            return;
+        }
+        let Some((x, w)) = self.column_span(col) else {
+            return;
+        };
+        let view = self.columns.measured();
+        let at = self.columns.hscroll;
+        let wanted = if x < at || w >= view {
+            x
+        } else if x + w > at + view {
+            x + w - view
+        } else {
+            at
+        };
+        self.columns.hscroll = wanted.clamp(0.0, self.columns.max_scroll());
+    }
+
+    /// Scrolls the columns sideways by `dx` pixels. `false` in the `fit` layout, where there is nothing to
+    /// scroll.
+    pub fn scroll_columns(&mut self, dx: f32, cx: &mut Context<Self>) -> bool {
+        if !self.columns.scrolling {
+            return false;
+        }
+        self.columns.hscroll = (self.columns.hscroll + dx).clamp(0.0, self.columns.max_scroll());
+        cx.notify();
+        true
+    }
+
+    /// Writes the order and the hidden columns.
+    fn save_order(&self, cx: &mut Context<Self>) {
+        let (order, hidden) = self.columns.order.names();
+        PrefsStore::set_log_columns(cx, order, hidden);
+    }
+
+    /// Shows or hides `col`. Returns the status line.
+    pub fn toggle_column(&mut self, col: LogColumn, cx: &mut Context<Self>) -> String {
+        if !order::drawn(col) {
+            return strings::COLUMN_NOT_DRAWN.to_string();
+        }
+        if !self.columns.order.toggle(col) {
+            return log_draw::ALWAYS_SHOWN.get().to_string();
+        }
+        if self.columns.picked == Some(col) && self.columns.order.hidden.contains(&col) {
+            self.columns.picked = None;
+        }
+        self.save_order(cx);
+        cx.notify();
+        let shown = !self.columns.order.hidden.contains(&col);
+        strings::column_shown(order::title(col), shown)
+    }
+
+    /// Flips the `fit` and `scroll` layouts. Returns the status line.
+    pub fn toggle_columns_layout(&mut self, cx: &mut Context<Self>) -> String {
+        let next = if self.columns.scrolling {
+            LogColumnsLayout::Fit
+        } else {
+            LogColumnsLayout::Scroll
+        };
+        PrefsStore::set_log_columns_layout(cx, next);
+        self.columns.scrolling = next == LogColumnsLayout::Scroll;
+        self.columns.hscroll = self.columns.hscroll.clamp(0.0, self.columns.max_scroll());
+        cx.notify();
+        match next {
+            LogColumnsLayout::Fit => m::LAYOUT_NOW_FIT.get().to_string(),
+            LogColumnsLayout::Scroll => m::LAYOUT_NOW_SCROLL.get().to_string(),
+        }
+    }
+
+    /// Runs a column command. Returns the status line (empty when there is nothing to say).
+    pub fn column_cmd(
+        &mut self,
+        cmd: LogColumnCmd,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> String {
+        match cmd {
+            LogColumnCmd::Chooser => {
+                self.open_column_chooser(window, cx);
+                return String::new();
+            }
+            LogColumnCmd::ScrollLeft | LogColumnCmd::ScrollRight => {
+                let dx = if cmd == LogColumnCmd::ScrollLeft {
+                    -SCROLL_STEP
+                } else {
+                    SCROLL_STEP
+                };
+                return if self.scroll_columns(dx, cx) {
+                    String::new()
+                } else {
+                    m::COLUMNS_FIT_PANE.get().to_string()
+                };
+            }
+            LogColumnCmd::ToggleLayout => return self.toggle_columns_layout(cx),
+            LogColumnCmd::ResetWidth => {
+                self.reset_widths(cx);
+                return m::COLUMN_WIDTH_RESET.get().to_string();
+            }
+            LogColumnCmd::FitAllToContent => {
+                self.fit_all(window, cx);
+                return m::COLUMNS_FITTED_ALL.get().to_string();
+            }
+            _ => {}
+        }
+        let order = &self.columns.order;
+        let current = self.columns.picked.filter(|c| order.shown().contains(c));
+        let col = match cmd {
+            LogColumnCmd::NextColumn => order.step_pick(current, true),
+            LogColumnCmd::PrevColumn => order.step_pick(current, false),
+            _ => current.or_else(|| order.step_pick(None, true)),
+        };
+        let Some(col) = col else {
+            return String::new();
+        };
+        self.pick_column(Some(col), cx);
+        let title = order::title(col);
+        match cmd {
+            LogColumnCmd::Pick | LogColumnCmd::NextColumn | LogColumnCmd::PrevColumn => {
+                m::column_picked(title)
+            }
+            LogColumnCmd::Move(side) => {
+                if self.columns.order.move_column(col, side) {
+                    self.save_order(cx);
+                    self.show_column(col);
+                    cx.notify();
+                    match side {
+                        Side::Left => m::column_moved_left(title),
+                        Side::Right => m::column_moved_right(title),
+                    }
+                } else {
+                    m::column_at_edge(title)
+                }
+            }
+            LogColumnCmd::Wider => self.resize_column(col, KEY_STEP, cx),
+            LogColumnCmd::Narrower => self.resize_column(col, -KEY_STEP, cx),
+            LogColumnCmd::FitToContent => match order::sized(col) {
+                Some(sized) => {
+                    self.fit(sized, window);
+                    self.persist_columns(cx);
+                    self.show_column(col);
+                    cx.notify();
+                    strings::column_fitted(title, self.columns.widths.get(sized))
+                }
+                None => m::COLUMN_FIT_MESSAGE.get().to_string(),
+            },
+            _ => String::new(),
+        }
+    }
+
+    /// `[` / `]`: the picked column `dx` pixels wider or narrower (the twin of dragging its boundary).
+    fn resize_column(&mut self, col: LogColumn, dx: f32, cx: &mut Context<Self>) -> String {
+        let Some(sized) = order::sized(col) else {
+            return m::COLUMN_FIT_MESSAGE.get().to_string();
+        };
+        // From what is drawn: a narrow window may be showing less than the preference.
+        let now = self.columns.layout().get(sized);
+        self.columns.widths.set(sized, now + dx);
+        self.persist_columns(cx);
+        self.show_column(col);
+        cx.notify();
+        strings::column_width_px(order::title(col), self.columns.widths.get(sized))
+    }
+
+    /// The rows of the chooser: a check row per column, the layout, and the fit and reset actions.
+    fn chooser_rows(&self, me: gpui_kit::WeakEntity<LogPanel>) -> Vec<PickRow> {
+        let row = |label: String, mark: String, run: RunFn| -> PickRow {
+            PickRow {
+                label: label.into(),
+                shortcut: mark.into(),
+                reason: None,
+                dim: false,
+                run,
+            }
+        };
+        let mut rows = Vec::new();
+        for col in order::ALL {
+            if !order::drawn(col) {
+                continue;
+            }
+            let on = !self.columns.order.hidden.contains(&col);
+            let title = order::title(col);
+            let label = if order::hideable(col) {
+                title.to_string()
+            } else {
+                format!("{title} {}", log_draw::ALWAYS_SHOWN.get())
+            };
+            let who = me.clone();
+            rows.push(row(
+                label,
+                if on { "[x]" } else { "[ ]" }.to_string(),
+                Rc::new(move |window, cx| {
+                    let _ = who.update(cx, |this, cx| {
+                        let text = this.toggle_column(col, cx);
+                        this.say(text, cx);
+                        // The checkboxes keep the chooser open.
+                        this.open_column_chooser(window, cx);
+                    });
+                }),
+            ));
+        }
+        let who = me.clone();
+        rows.push(row(
+            log_draw::COLUMN_MENU_SCROLL.get().to_string(),
+            if self.columns.scrolling { "[x]" } else { "[ ]" }.to_string(),
+            Rc::new(move |window, cx| {
+                let _ = who.update(cx, |this, cx| {
+                    let text = this.toggle_columns_layout(cx);
+                    this.say(text, cx);
+                    this.open_column_chooser(window, cx);
+                });
+            }),
+        ));
+        if let Some(col) = self.columns.picked.filter(|c| order::sized(*c).is_some()) {
+            let who = me.clone();
+            rows.push(row(
+                log_draw::column_menu_fit(order::title(col)),
+                String::new(),
+                Rc::new(move |window, cx| {
+                    let _ = who.update(cx, |this, cx| {
+                        let text = this.column_cmd(LogColumnCmd::FitToContent, window, cx);
+                        this.say(text, cx);
+                    });
+                }),
+            ));
+        }
+        let who = me.clone();
+        rows.push(row(
+            log_draw::COLUMN_MENU_FIT_ALL.get().to_string(),
+            String::new(),
+            Rc::new(move |window, cx| {
+                let _ = who.update(cx, |this, cx| {
+                    let text = this.column_cmd(LogColumnCmd::FitAllToContent, window, cx);
+                    this.say(text, cx);
+                });
+            }),
+        ));
+        rows.push(row(
+            log_draw::COLUMN_MENU_RESET.get().to_string(),
+            String::new(),
+            Rc::new(move |window, cx| {
+                let _ = me.update(cx, |this, cx| {
+                    let text = this.column_cmd(LogColumnCmd::ResetWidth, window, cx);
+                    this.say(text, cx);
+                });
+            }),
+        ));
+        rows
+    }
+
+    /// Opens the columns chooser (right-click the header, or the palette).
+    pub fn open_column_chooser(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let me = cx.entity().downgrade();
+        let provider: Provider = Rc::new(move |query, cx| {
+            let rows = me
+                .upgrade()
+                .map(|panel| panel.read(cx).chooser_rows(me.clone()))
+                .unwrap_or_default();
+            crate::commands::palette::filtered(rows, query)
+        });
+        let title = log_draw::COLUMNS_TITLE.get();
+        // After the update that asked: the list reads this panel.
+        window.defer(cx, move |window, cx| {
+            picker::open(
+                window,
+                cx,
+                crate::commands::palette::simple_texts(title, title),
+                provider,
+            );
+        });
+    }
+}

@@ -23,6 +23,7 @@ mod mermaid;
 mod ops;
 pub mod order;
 mod pick;
+pub mod pictures;
 mod pills;
 mod ref_menu;
 mod rows;
@@ -138,6 +139,8 @@ pub struct LogPanel {
     /// The chosen authors (`authors.rs`): their commits are the hits, every other row dims.
     authors: std::collections::BTreeSet<String>,
     focus: FocusHandle,
+    /// The authors' pictures (`pictures.rs`).
+    pictures: Arc<pictures::Pictures>,
     /// Paging: page size, ceiling, lazy on/off (shared with the terminal UI).
     lazy: LazyLog,
     /// The hidden and soloed refs, as the Refs sidebar edits them.
@@ -221,6 +224,11 @@ impl LogPanel {
             search,
             authors: authors::load(&root),
             focus: cx.focus_handle(),
+            pictures: Arc::new(pictures::Pictures::new(
+                cx.try_global::<pictures::AvatarSetup>().cloned(),
+                pictures::Pictures::shared_cache_dir(crate::prefs::PrefsStore::get(cx).paths()),
+                &crate::prefs::PrefsStore::get(cx).common().integrations,
+            )),
             lazy: LazyLog::new(settings),
             filter: gitpoulpi_app::graph::walk_filter(&hidden, &solo),
             hidden,
@@ -237,6 +245,18 @@ impl LogPanel {
         };
         this.reload(cx);
         this
+    }
+
+    /// The window's pictures, with the settings read now (`ui.avatar_sources`).
+    fn sync_pictures(&self, cx: &App) -> Arc<pictures::Pictures> {
+        self.pictures
+            .set_sources(crate::prefs::PrefsStore::get(cx).common().ui.avatar_sources);
+        self.pictures.clone()
+    }
+
+    /// The authors' pictures: what the Log draws and what the tests look at.
+    pub fn pictures(&self) -> Arc<pictures::Pictures> {
+        self.pictures.clone()
     }
 
     fn repo_key(&self) -> String {
@@ -500,6 +520,7 @@ impl LogPanel {
             tint: tint_share(crate::prefs::PrefsStore::get(cx).ui()),
             avatars: avatar::placement(crate::prefs::PrefsStore::get(cx).ui()),
             avatar_fallback: crate::prefs::PrefsStore::get(cx).ui().avatar_fallback,
+            pictures: self.sync_pictures(cx),
             in_column,
         }
     }

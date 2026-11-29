@@ -43,7 +43,7 @@ gitpoulpi-config = { path = "../../../crates/gitpoulpi-config" }
 gitpoulpi-daemon = { path = "../../../crates/gitpoulpi-daemon", default-features = false }
 gitpoulpi-i18n = { path = "../../../crates/gitpoulpi-i18n" }
 gitpoulpi-ipc = { path = "../../../crates/gitpoulpi-ipc" }
-gitpoulpi-link = { path = "../../../crates/gitpoulpi-link", features = ["worktree", "submodule", "lfs", "hosting", "radar", "github", "gitlab", "conversation", "review"] }
+gitpoulpi-link = { path = "../../../crates/gitpoulpi-link", features = ["worktree", "submodule", "lfs", "hosting", "radar", "github", "gitlab", "conversation", "review", "avatar-fetch"] }
 gitpoulpi-hosting = { path = "../../../crates/gitpoulpi-hosting" }
 gitpoulpi-log = { path = "../../../crates/gitpoulpi-log" }
 gitpoulpi-update = { path = "../../../crates/gitpoulpi-update" }
@@ -56,7 +56,7 @@ serde_json = "1"
 serde = { version = "1", features = ["derive"] }
 toml = "1.2"
 anyhow = "1"
-tokio = { version = "1", features = ["rt", "time", "sync", "macros"] }
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "time", "sync", "macros"] }
 
 [dev-dependencies]
 # The headless window test needs GPUI's test platform; the feature is only on for test builds.

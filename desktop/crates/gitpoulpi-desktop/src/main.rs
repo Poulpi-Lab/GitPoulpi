@@ -3,6 +3,8 @@
 use gitpoulpi_desktop::{app, cli};
 
 fn main() {
+    // The viewer id this window registers with names this frontend (`ui viewers` lists `desktop-...`).
+    gitpoulpi_link::ui_viewer::set_frontend("desktop");
     let cwd = std::env::current_dir().unwrap_or_else(|_| ".".into());
     let args = match cli::parse(std::env::args().skip(1), cwd) {
         Ok(a) => a,

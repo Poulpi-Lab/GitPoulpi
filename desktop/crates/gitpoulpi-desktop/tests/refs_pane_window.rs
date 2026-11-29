@@ -1,0 +1,228 @@
+//! Headless tests of the Refs pane's own commands on the real main window: the name filter, the branch
+//! hierarchy, fold below, mark and drop, moving between sections and showing or hiding them (kept per
+//! repository, or as the default on request).
+
+mod refs_ops_common;
+
+use gitpoulpi_desktop::panels::refs::SectionKind;
+use gitpoulpi_desktop::prefs::PrefsStore;
+use gitpoulpi_i18n::msg;
+use gitpoulpi_testkit::FixtureRepo;
+use gpui_kit::{AppContext as _, TestAppContext};
+use refs_ops_common::*;
+
+/// The fixture with nested branch names, so there are folders to fold.
+fn nested_repo() -> FixtureRepo {
+    let repo = repo();
+    for name in ["feat/one", "feat/sub/two", "feat/sub/three"] {
+        repo.git(&["branch", name]);
+    }
+    repo
+}
+
+fn locals(
+    cx: &mut TestAppContext,
+    ws: &gpui_kit::Entity<gitpoulpi_desktop::app::Workspace>,
+) -> Vec<String> {
+    ws.read_with(cx, |ws, cx| ws.refs.read(cx).row_labels(SectionKind::Local))
+}
+
+fn select_label(
+    cx: &mut TestAppContext,
+    ws: &gpui_kit::Entity<gitpoulpi_desktop::app::Workspace>,
+    kind: SectionKind,
+    label: &str,
+) {
+    ws.update(cx, |ws, cx| {
+        ws.refs.update(cx, |r, cx| {
+            assert!(r.focus_section(kind, cx));
+            for _ in 0..40 {
+                if r.selected_label().as_deref() == Some(label) {
+                    return;
+                }
+                r.move_selection(1, cx);
+            }
+            panic!("no row {label}");
+        })
+    });
+    cx.run_until_parked();
+}
+
+fn titles(
+    cx: &mut TestAppContext,
+    ws: &gpui_kit::Entity<gitpoulpi_desktop::app::Workspace>,
+) -> Vec<String> {
+    ws.read_with(cx, |ws, cx| ws.refs.read(cx).section_titles())
+}
+
+#[gpui_kit::test]
+fn the_hierarchy_view_flips_and_is_saved(cx: &mut TestAppContext) {
+    let repo = nested_repo();
+    let (window, ws) = open(cx, &repo);
+    let flat = locals(cx, &ws);
+    assert!(flat.iter().any(|l| l == "feat"), "{flat:?}");
+    run(cx, window, "refs.toggle_hierarchy");
+    let plain = locals(cx, &ws);
+    assert!(plain.iter().any(|l| l == "feat/one"), "{plain:?}");
+    assert!(!cx.update(|cx| PrefsStore::get(cx).ui().ref_tree), "saved");
+    run(cx, window, "refs.toggle_hierarchy");
+    assert_eq!(locals(cx, &ws), flat);
+    assert!(cx.update(|cx| PrefsStore::get(cx).ui().ref_tree));
+}
+
+#[gpui_kit::test]
+fn fold_below_folds_every_folder_inside_and_expand_below_opens_them_all(cx: &mut TestAppContext) {
+    let repo = nested_repo();
+    let (window, ws) = open(cx, &repo);
+    select_label(cx, &ws, SectionKind::Local, "feat");
+    let open_rows = locals(cx, &ws);
+    run(cx, window, "refs.collapse_below");
+    let folded = locals(cx, &ws);
+    assert!(folded.len() < open_rows.len(), "{folded:?}");
+    // One plain unfold shows the children, the inner folder is still folded.
+    ws.update(cx, |ws, cx| {
+        ws.refs.update(cx, |r, cx| r.expand_selected(cx))
+    });
+    let one_level = locals(cx, &ws);
+    assert!(one_level.len() > folded.len() && one_level.len() < open_rows.len());
+    run(cx, window, "refs.expand_below");
+    assert_eq!(locals(cx, &ws), open_rows);
+}
+
+#[gpui_kit::test]
+fn a_marked_ref_is_dropped_on_the_selected_one_and_the_mark_is_spent(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    select(cx, &ws, local("topic"));
+    run(cx, window, "refs.mark_drop");
+    assert!(notice(cx, &ws).contains("topic"));
+    // Marking it again clears the mark.
+    run(cx, window, "refs.mark_drop");
+    run(cx, window, "refs.drop_marked");
+    assert_eq!(notice(cx, &ws), msg::input::NO_REF_MARKED.get());
+    // Mark, go to the checked-out branch, drop: the drop menu opens.
+    run(cx, window, "refs.mark_drop");
+    select(cx, &ws, local("main"));
+    run(cx, window, "refs.drop_marked");
+    assert!(
+        ws.read_with(cx, |ws, _| ws.ref_menu().is_some()),
+        "the drop menu"
+    );
+    // The mark is spent.
+    press(cx, window, "escape");
+    run(cx, window, "refs.drop_marked");
+    assert_eq!(notice(cx, &ws), msg::input::NO_REF_MARKED.get());
+}
+
+#[gpui_kit::test]
+fn a_mark_cannot_be_dropped_on_itself(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    select(cx, &ws, local("topic"));
+    run(cx, window, "refs.mark_drop");
+    run(cx, window, "refs.drop_marked");
+    assert!(ws.read_with(cx, |ws, _| ws.ref_menu().is_none()));
+    assert!(notice(cx, &ws).contains("topic"));
+}
+
+#[gpui_kit::test]
+fn the_focus_and_step_commands_move_between_sections(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    run(cx, window, "palette.focus_refs_section_tags");
+    assert_eq!(
+        ws.read_with(cx, |ws, cx| ws.refs.read(cx).selected_label()),
+        Some("v1".to_string())
+    );
+    run(cx, window, "palette.focus_refs_section_local");
+    let first = ws.read_with(cx, |ws, cx| ws.refs.read(cx).selected_section());
+    assert_eq!(first, Some(SectionKind::Local));
+    run(cx, window, "palette.next_ref_section");
+    let next = ws.read_with(cx, |ws, cx| ws.refs.read(cx).selected_section());
+    assert_eq!(next, Some(SectionKind::Remote));
+    run(cx, window, "palette.prev_ref_section");
+    assert_eq!(
+        ws.read_with(cx, |ws, cx| ws.refs.read(cx).selected_section()),
+        Some(SectionKind::Local)
+    );
+}
+
+#[gpui_kit::test]
+fn a_section_is_hidden_per_repository_and_reset_brings_it_back(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    assert!(titles(cx, &ws)
+        .iter()
+        .any(|t| t.starts_with("TAGS") || t.contains("TAG")));
+    let before = titles(cx, &ws).len();
+    run(cx, window, "palette.toggle_sidebar_section_tags");
+    assert_eq!(titles(cx, &ws).len(), before - 1);
+    // The choice is kept for this repository, not as the default.
+    assert!(cx.update(|cx| PrefsStore::get(cx).ui().sidebar_sections_hidden.is_empty()));
+    run(cx, window, "palette.toggle_sidebar_section_tags");
+    assert_eq!(titles(cx, &ws).len(), before);
+    run(cx, window, "palette.toggle_sidebar_section_tags");
+    run(cx, window, "palette.reset_sidebar_sections");
+    assert_eq!(titles(cx, &ws).len(), before);
+    assert_eq!(notice(cx, &ws), msg::sidebar::SECTIONS_RESET_DONE.get());
+}
+
+#[gpui_kit::test]
+fn use_for_all_writes_the_default_and_the_last_section_stays(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    run(cx, window, "palette.toggle_sidebar_section_tags");
+    run(cx, window, "palette.use_sidebar_sections_for_all");
+    assert_eq!(
+        cx.update(|cx| PrefsStore::get(cx).ui().sidebar_sections_hidden.clone()),
+        vec!["tags".to_string()]
+    );
+    run(cx, window, "palette.toggle_sidebar_section_remote");
+    run(cx, window, "palette.toggle_sidebar_section_local");
+    assert_eq!(notice(cx, &ws), msg::sidebar::SECTIONS_LAST_ONE.get());
+    let left = titles(cx, &ws);
+    assert_eq!(left.len(), 1, "{left:?}");
+}
+
+#[gpui_kit::test]
+fn the_sections_form_ticks_what_is_shown_and_refuses_an_empty_pane(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    let before = titles(cx, &ws).len();
+    run(cx, window, "palette.sidebar_sections_menu");
+    let f = form(cx);
+    let spec_len = f.read_with(cx, |f, _| f.spec().fields.len());
+    assert!(spec_len >= 3);
+    // Untick every section: refused.
+    for i in 0..spec_len {
+        cx.update_window(window, |_, _, cx| {
+            f.update(cx, |f, cx| f.set_check(i, false, cx))
+        })
+        .unwrap();
+    }
+    submit(cx, window);
+    assert!(form_error(cx).is_some(), "at least one stays");
+    // Tick one back and untick Tags: submitted.
+    cx.update_window(window, |_, _, cx| {
+        f.update(cx, |f, cx| f.set_check(0, true, cx))
+    })
+    .unwrap();
+    submit(cx, window);
+    assert!(titles(cx, &ws).len() < before);
+}
+
+#[gpui_kit::test]
+fn clear_filter_empties_the_filter_box(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    cx.update_window(window, |_, w, cx| {
+        ws.update(cx, |ws, cx| {
+            ws.refs.update(cx, |r, cx| r.set_filter("topic", w, cx))
+        })
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert_eq!(locals(cx, &ws), vec!["topic".to_string()]);
+    run(cx, window, "palette.clear_refs_filter");
+    assert!(locals(cx, &ws).len() > 1);
+}

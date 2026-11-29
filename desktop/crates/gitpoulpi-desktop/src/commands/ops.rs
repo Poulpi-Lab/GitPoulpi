@@ -51,7 +51,7 @@ pub enum Op {
     RefsToggleSolo,
     RefsClearSolo,
     RefsShowAllHidden,
-    /// Fold or unfold the Refs folders (`ExpandAll` / `CollapseAll`; the "below" forms are not there yet).
+    /// Fold or unfold the Refs folders (all of them, or the selected folder and what is inside it).
     RefsFold(TreeFold),
     /// Fold or unfold the section the Refs selection is in.
     RefsToggleSection,
@@ -76,6 +76,8 @@ pub enum Op {
     Activity(super::activity_ops::ActivityOp),
     /// The pull and push variants, the grouped push and Refresh all (`git_ops.rs`).
     Sync(super::git_ops::GitOp),
+    /// The Refs pane's filter, hierarchy, mark and drop, sections (`refs_pane_ops.rs`).
+    RefsPane(super::refs_pane_ops::RefsPaneOp),
     /// Worktrees, submodules, remotes, LFS and the file menu (`repo_ops.rs`, `file_ops.rs`).
     Repo(super::repo_ops::RepoOp),
     /// Tabs, the Home and opening repositories (`tab_ops.rs`).
@@ -185,6 +187,7 @@ pub fn op_for_action(action: Action) -> Option<Op> {
         A::RefsSolo => Op::RefsToggleSolo,
         A::RefsClearSolo => Op::RefsClearSolo,
         A::RefsShowAll => Op::RefsShowAllHidden,
+        A::RefsFilter => Op::FocusRefsFilter,
         A::RefsExpandAll => Op::RefsFold(TreeFold::ExpandAll),
         A::RefsCollapseAll => Op::RefsFold(TreeFold::CollapseAll),
         A::DiffClose => Op::DiffClose,
@@ -226,6 +229,7 @@ pub fn op_for_action(action: Action) -> Option<Op> {
                 .or_else(|| super::merge_ops::for_action(action).map(Op::Merge))
                 .or_else(|| super::editor_ops::for_action(action).map(Op::Editor))
                 .or_else(|| super::git_ops::for_action(action).map(Op::Sync))
+                .or_else(|| super::refs_pane_ops::for_action(action).map(Op::RefsPane))
                 .or_else(|| super::repo_ops::for_action(action).map(Op::Repo))
                 .or_else(|| super::tab_ops::for_action(action).map(Op::Tab))
                 .or_else(|| super::hosting_ops::for_action(action).map(Op::Hosting))
@@ -270,7 +274,8 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
         C::ToggleSolo | C::ToggleSoloSelectedFolder => Op::RefsToggleSolo,
         C::StopSoloing => Op::RefsClearSolo,
         C::ShowAllHiddenRefs => Op::RefsShowAllHidden,
-        C::RefsFold(f @ (TreeFold::ExpandAll | TreeFold::CollapseAll)) => Op::RefsFold(f),
+        C::FilterRefs => Op::FocusRefsFilter,
+        C::RefsFold(f) => Op::RefsFold(f),
         C::ToggleSectionCollapse => Op::RefsToggleSection,
         C::OpenDiff => Op::Status(StatusOp::OpenDiff),
         C::CloseDiff => Op::DiffClose,
@@ -313,6 +318,7 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
                 .or_else(|| super::merge_ops::for_palette(command).map(Op::Merge))
                 .or_else(|| super::editor_ops::for_palette(command).map(Op::Editor))
                 .or_else(|| super::git_ops::for_palette(command).map(Op::Sync))
+                .or_else(|| super::refs_pane_ops::for_palette(command).map(Op::RefsPane))
                 .or_else(|| super::repo_ops::for_palette(command).map(Op::Repo))
                 .or_else(|| super::tab_ops::for_palette(command).map(Op::Tab))
                 .or_else(|| super::hosting_ops::for_palette(command).map(Op::Hosting))

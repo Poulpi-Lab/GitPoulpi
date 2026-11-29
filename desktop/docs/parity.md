@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 775 done, 19 terminal only, 180 to do.**
+**974 rows: 803 done, 19 terminal only, 152 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 331 | 9 | 35 |
-| palette command | 586 | 442 | 2 | 142 |
+| action | 375 | 337 | 9 | 29 |
+| palette command | 586 | 464 | 2 | 120 |
 | family | 13 | 2 | 8 | 3 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -109,18 +109,18 @@ A palette command that is the only twin of a key action shares that action's row
 | `nav_prefix.arrange_dialog` | nav_prefix | Arrange the open dialog (move, resize) | m / Ctrl+N m | to do |
 | `sequence.cancel` | sequence | Sequence: Cancel |  | done |
 | `sequence.continue` | sequence | Sequence: Continue |  | done |
-| `refs.filter` | refs | Filter Refs by Name | / | to do |
+| `refs.filter` | refs | Filter Refs by Name | / | done |
 | `refs.solo` | refs | Solo the Selection | o | done |
 | `refs.clear_solo` | refs | Stop Soloing | Shift+O | done |
-| `refs.toggle_hierarchy` | refs | Toggle Branch Hierarchy View | y | to do |
+| `refs.toggle_hierarchy` | refs | Toggle Branch Hierarchy View | y | done |
 | `refs.show_all` | refs | Show All Hidden Refs | Shift+H | done |
 | `refs.reveal` | refs | Reveal in Graph | g | done |
-| `refs.mark_drop` | refs | Mark as Drop Source | m | to do |
-| `refs.drop_marked` | refs | Drop the Marked Ref Here | Shift+M | to do |
+| `refs.mark_drop` | refs | Mark as Drop Source | m | done |
+| `refs.drop_marked` | refs | Drop the Marked Ref Here | Shift+M | done |
 | `refs.expand_all` | refs | Expand All Folders | = | done |
 | `refs.collapse_all` | refs | Collapse All Folders | - | done |
-| `refs.expand_below` | refs | Expand the Folder and Its Subfolders | * / Shift+Right | to do |
-| `refs.collapse_below` | refs | Collapse the Folder and Its Subfolders | _ / Shift+Left | to do |
+| `refs.expand_below` | refs | Expand the Folder and Its Subfolders | * / Shift+Right | done |
+| `refs.collapse_below` | refs | Collapse the Folder and Its Subfolders | _ / Shift+Left | done |
 | `refs.scroll_left` | refs | Scroll the Pane Left | Alt+Left | to do |
 | `refs.scroll_right` | refs | Scroll the Pane Right | Alt+Right | to do |
 | `log.toggle_file_mode` | log | Files: Path or Tree | m | done |
@@ -396,24 +396,24 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.focus_log` | palette | Navigation: Focus Log Pane | Ctrl+N <badge> | done |
 | `palette.focus_status` | palette | Navigation: Focus Status Pane | Ctrl+N <badge> | done |
 | `palette.focus_refs_filter` | palette | Navigation: Focus Refs Filter | Ctrl+N <badge> | done |
-| `palette.focus_refs_section_local` | palette | Navigation: Focus Refs > Local | Ctrl+N <badge> | to do |
-| `palette.focus_refs_section_remote` | palette | Navigation: Focus Refs > Remote | Ctrl+N <badge> | to do |
-| `palette.focus_refs_section_worktrees` | palette | Navigation: Focus Refs > Worktrees | Ctrl+N <badge> | to do |
-| `palette.focus_refs_section_submodules` | palette | Navigation: Focus Refs > Submodules | Ctrl+N <badge> | to do |
-| `palette.focus_refs_section_stashes` | palette | Navigation: Focus Refs > Stashes | Ctrl+N <badge> | to do |
-| `palette.focus_refs_section_tags` | palette | Navigation: Focus Refs > Tags | Ctrl+N <badge> | to do |
-| `palette.sidebar_sections_menu` | palette | Left pane: Show/Hide Sections... |  | to do |
-| `palette.reset_sidebar_sections` | palette | Left pane: Reset Sections to Default |  | to do |
-| `palette.use_sidebar_sections_for_all` | palette | Left pane: Apply These Sections to All Repositories |  | to do |
-| `palette.toggle_sidebar_section_local` | palette | Left pane: Show/Hide Local Branches |  | to do |
-| `palette.toggle_sidebar_section_remote` | palette | Left pane: Show/Hide Remotes |  | to do |
-| `palette.toggle_sidebar_section_worktrees` | palette | Left pane: Show/Hide Worktrees |  | to do |
-| `palette.show_worktrees_section` | palette | Sidebar: Show Worktrees Section |  | to do |
-| `palette.toggle_sidebar_section_stashes` | palette | Left pane: Show/Hide Stashes |  | to do |
-| `palette.toggle_sidebar_section_tags` | palette | Left pane: Show/Hide Tags |  | to do |
-| `palette.toggle_sidebar_section_pull_requests` | palette | Left pane: Show/Hide Pull requests |  | to do |
-| `palette.toggle_sidebar_section_issues` | palette | Left pane: Show/Hide Issues |  | to do |
-| `palette.toggle_sidebar_section_submodules` | palette | Left pane: Show/Hide Submodules |  | to do |
+| `palette.focus_refs_section_local` | palette | Navigation: Focus Refs > Local | Ctrl+N <badge> | done |
+| `palette.focus_refs_section_remote` | palette | Navigation: Focus Refs > Remote | Ctrl+N <badge> | done |
+| `palette.focus_refs_section_worktrees` | palette | Navigation: Focus Refs > Worktrees | Ctrl+N <badge> | done |
+| `palette.focus_refs_section_submodules` | palette | Navigation: Focus Refs > Submodules | Ctrl+N <badge> | done |
+| `palette.focus_refs_section_stashes` | palette | Navigation: Focus Refs > Stashes | Ctrl+N <badge> | done |
+| `palette.focus_refs_section_tags` | palette | Navigation: Focus Refs > Tags | Ctrl+N <badge> | done |
+| `palette.sidebar_sections_menu` | palette | Left pane: Show/Hide Sections... |  | done |
+| `palette.reset_sidebar_sections` | palette | Left pane: Reset Sections to Default |  | done |
+| `palette.use_sidebar_sections_for_all` | palette | Left pane: Apply These Sections to All Repositories |  | done |
+| `palette.toggle_sidebar_section_local` | palette | Left pane: Show/Hide Local Branches |  | done |
+| `palette.toggle_sidebar_section_remote` | palette | Left pane: Show/Hide Remotes |  | done |
+| `palette.toggle_sidebar_section_worktrees` | palette | Left pane: Show/Hide Worktrees |  | done |
+| `palette.show_worktrees_section` | palette | Sidebar: Show Worktrees Section |  | done |
+| `palette.toggle_sidebar_section_stashes` | palette | Left pane: Show/Hide Stashes |  | done |
+| `palette.toggle_sidebar_section_tags` | palette | Left pane: Show/Hide Tags |  | done |
+| `palette.toggle_sidebar_section_pull_requests` | palette | Left pane: Show/Hide Pull requests |  | done |
+| `palette.toggle_sidebar_section_issues` | palette | Left pane: Show/Hide Issues |  | done |
+| `palette.toggle_sidebar_section_submodules` | palette | Left pane: Show/Hide Submodules |  | done |
 | `palette.focus_status_section_unstaged` | palette | Navigation: Focus Status > Unstaged | Ctrl+N <badge> | done |
 | `palette.focus_status_section_staged` | palette | Navigation: Focus Status > Staged | Ctrl+N <badge> | done |
 | `palette.cycle_focus` | palette | Navigation: Cycle Focus to Next Pane | Tab | to do |
@@ -511,10 +511,10 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.toggle_solo` | palette | Refs: Toggle Solo on Selected Ref | o | done |
 | `palette.toggle_hide_selected_folder` | palette | Refs: Toggle Hide on Selected Folder/Remote |  | done |
 | `palette.toggle_solo_selected_folder` | palette | Refs: Toggle Solo on Selected Folder/Remote | o | done |
-| `palette.filter_refs` | palette | Refs: Filter by Name... | / | to do |
-| `palette.clear_refs_filter` | palette | Refs: Clear Name Filter | Esc | to do |
-| `palette.next_ref_section` | palette | Refs: Next Section | l | to do |
-| `palette.prev_ref_section` | palette | Refs: Previous Section | h | to do |
+| `palette.filter_refs` | palette | Refs: Filter by Name... | / | done |
+| `palette.clear_refs_filter` | palette | Refs: Clear Name Filter | Esc | done |
+| `palette.next_ref_section` | palette | Refs: Next Section | l | done |
+| `palette.prev_ref_section` | palette | Refs: Previous Section | h | done |
 | `palette.toggle_section_collapse` | palette | Refs: Expand or Collapse Active Section | Enter | done |
 | `palette.file_menu_discard` | palette | Working Changes: Discard Selected File... |  | done |
 | `palette.file_menu_ignore_file` | palette | Working Changes: Ignore Selected File |  | done |

@@ -33,6 +33,7 @@ mod nav;
 mod ref_forms;
 mod ref_menu_host;
 mod refs;
+mod refs_pane;
 mod repo;
 mod repo_lfs;
 mod review;

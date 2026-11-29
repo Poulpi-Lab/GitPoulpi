@@ -1250,6 +1250,10 @@ id = "palette.clear_author_filter"
 status = "done"
 
 [[action]]
+id = "palette.clear_refs_filter"
+status = "done"
+
+[[action]]
 id = "palette.close_diff"
 status = "done"
 
@@ -1590,6 +1594,10 @@ id = "palette.files_toggle_selection"
 status = "done"
 
 [[action]]
+id = "palette.filter_refs"
+status = "done"
+
+[[action]]
 id = "palette.flow_settings"
 status = "done"
 
@@ -1603,6 +1611,30 @@ status = "done"
 
 [[action]]
 id = "palette.focus_refs_filter"
+status = "done"
+
+[[action]]
+id = "palette.focus_refs_section_local"
+status = "done"
+
+[[action]]
+id = "palette.focus_refs_section_remote"
+status = "done"
+
+[[action]]
+id = "palette.focus_refs_section_stashes"
+status = "done"
+
+[[action]]
+id = "palette.focus_refs_section_submodules"
+status = "done"
+
+[[action]]
+id = "palette.focus_refs_section_tags"
+status = "done"
+
+[[action]]
+id = "palette.focus_refs_section_worktrees"
 status = "done"
 
 [[action]]
@@ -2035,6 +2067,10 @@ id = "palette.next_hunk"
 status = "done"
 
 [[action]]
+id = "palette.next_ref_section"
+status = "done"
+
+[[action]]
 id = "palette.open_diff"
 status = "done"
 
@@ -2064,6 +2100,10 @@ status = "done"
 
 [[action]]
 id = "palette.prev_hunk"
+status = "done"
+
+[[action]]
+id = "palette.prev_ref_section"
 status = "done"
 
 [[action]]
@@ -2277,6 +2317,10 @@ status = "done"
 
 [[action]]
 id = "palette.reset_refs_section_sizes"
+status = "done"
+
+[[action]]
+id = "palette.reset_sidebar_sections"
 status = "done"
 
 [[action]]
@@ -2668,6 +2712,14 @@ id = "palette.show_grouped_push"
 status = "done"
 
 [[action]]
+id = "palette.show_worktrees_section"
+status = "done"
+
+[[action]]
+id = "palette.sidebar_sections_menu"
+status = "done"
+
+[[action]]
 id = "palette.skip_operation"
 status = "done"
 
@@ -2785,6 +2837,38 @@ id = "palette.toggle_section_collapse"
 status = "done"
 
 [[action]]
+id = "palette.toggle_sidebar_section_issues"
+status = "done"
+
+[[action]]
+id = "palette.toggle_sidebar_section_local"
+status = "done"
+
+[[action]]
+id = "palette.toggle_sidebar_section_pull_requests"
+status = "done"
+
+[[action]]
+id = "palette.toggle_sidebar_section_remote"
+status = "done"
+
+[[action]]
+id = "palette.toggle_sidebar_section_stashes"
+status = "done"
+
+[[action]]
+id = "palette.toggle_sidebar_section_submodules"
+status = "done"
+
+[[action]]
+id = "palette.toggle_sidebar_section_tags"
+status = "done"
+
+[[action]]
+id = "palette.toggle_sidebar_section_worktrees"
+status = "done"
+
+[[action]]
 id = "palette.toggle_solo"
 status = "done"
 
@@ -2814,6 +2898,10 @@ status = "done"
 
 [[action]]
 id = "palette.unstage_lines"
+status = "done"
+
+[[action]]
+id = "palette.use_sidebar_sections_for_all"
 status = "done"
 
 [[action]]
@@ -2921,7 +3009,23 @@ id = "refs.collapse_all"
 status = "done"
 
 [[action]]
+id = "refs.collapse_below"
+status = "done"
+
+[[action]]
+id = "refs.drop_marked"
+status = "done"
+
+[[action]]
 id = "refs.expand_all"
+status = "done"
+
+[[action]]
+id = "refs.expand_below"
+status = "done"
+
+[[action]]
+id = "refs.filter"
 status = "done"
 
 [[action]]
@@ -2930,6 +3034,10 @@ status = "done"
 
 [[action]]
 id = "refs.hosting_filter"
+status = "done"
+
+[[action]]
+id = "refs.mark_drop"
 status = "done"
 
 [[action]]
@@ -2950,6 +3058,10 @@ status = "done"
 
 [[action]]
 id = "refs.solo"
+status = "done"
+
+[[action]]
+id = "refs.toggle_hierarchy"
 status = "done"
 
 [[action]]

@@ -1770,7 +1770,7 @@ impl RepoDialogs {
                         | RepoDialog::Review(_),
                     ) => {}
                     Some(RepoDialog::SavePatch { source, name, .. }) => {
-                        let dest = first_free_patch_name(&dir, name);
+                        let dest = gitpoulpi_app::patch_names::first_free_patch_name(&dir, name);
                         let source = source.clone();
                         self.dialog = None;
                         remember_folder(&dir);
@@ -2731,17 +2731,6 @@ fn finish_review_clone(root: &Path, carry: crate::after_clone::Carry, message: S
         }
         Err(why) => msg::radar::msg_cloned_link_failed(message, why),
     }
-}
-
-fn first_free_patch_name(dir: &Path, base: &str) -> PathBuf {
-    let candidate = dir.join(format!("{base}.patch"));
-    if !candidate.exists() {
-        return candidate;
-    }
-    (2..)
-        .map(|n| dir.join(format!("{base}-{n}.patch")))
-        .find(|candidate| !candidate.exists())
-        .expect("an unbounded counter always finds a free name")
 }
 
 /// Where the Repository Management tab's **Browse** entry opens: the

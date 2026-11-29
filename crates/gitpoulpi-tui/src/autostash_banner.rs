@@ -9,23 +9,11 @@
 //! the window reads it at open and again on `Event::PendingAutoStashChanged`
 //! (see `Activity::mark_pending_auto_stash_changed`).
 
-use gitpoulpi_core::domain::OperationKind;
-use gitpoulpi_session::{PendingAutoStash, PendingAutoStashState, RepoState};
+use gitpoulpi_session::{PendingAutoStash, RepoState};
 
 use super::*;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum AutoStashBannerButton {
-    /// Open the merge editor (only while the pop left conflicts).
-    Resolve,
-    Pop,
-    /// After a conflicted pop: keep the working tree, drop the stash.
-    Finish,
-    Show,
-    Drop,
-    /// Discard the stash's files' changes, undo the operation, pop again.
-    StartOver,
-}
+pub(crate) use gitpoulpi_app::autostash_banner::{banner_text, AutoStashBannerButton};
 
 /// The pending auto-stash record of the repository at `repo_root`, if any.
 pub(crate) fn load(repo_root: &std::path::Path) -> Option<PendingAutoStash> {
@@ -34,87 +22,18 @@ pub(crate) fn load(repo_root: &std::path::Path) -> Option<PendingAutoStash> {
         .and_then(|s| s.pending_auto_stash)
 }
 
-fn reason_word(reason: OperationKind) -> &'static str {
-    use gitpoulpi_i18n::msg::autostash as m;
-    match reason {
-        OperationKind::Checkout => m::REASON_CHECKOUT,
-        OperationKind::Merge => m::REASON_MERGE,
-        OperationKind::Rebase => m::REASON_REBASE,
-        OperationKind::Pull => m::REASON_PULL,
-        _ => m::REASON_OPERATION,
-    }
-    .get()
-}
-
-pub(crate) fn banner_text(pending: &PendingAutoStash) -> String {
-    let word = reason_word(pending.reason);
-    let id = pending.stash_id.0;
-    match pending.state {
-        PendingAutoStashState::Conflicted => {
-            gitpoulpi_i18n::msg::autostash::banner_conflicted(word, id)
-        }
-        PendingAutoStashState::PopFailed => {
-            let text = gitpoulpi_i18n::msg::autostash::banner_pop_failed(word, id);
-            match pending
-                .error
-                .as_deref()
-                .map(str::trim)
-                .filter(|e| !e.is_empty())
-            {
-                // git's own words, first line only: the strip is one row.
-                Some(reason) => format!("{text} ({})", reason.lines().next().unwrap_or(reason)),
-                None => text,
-            }
-        }
-        PendingAutoStashState::Applied => gitpoulpi_i18n::msg::autostash::banner_applied(word, id),
-    }
-}
-
 pub(crate) fn render(
     frame: &mut Frame,
     area: Rect,
     pending: &PendingAutoStash,
     hovered: Option<AutoStashBannerButton>,
 ) -> Vec<(Rect, AutoStashBannerButton)> {
-    let resolve = gitpoulpi_i18n::msg::merge::BANNER_RESOLVE.get();
-    let conflicted = pending.state == PendingAutoStashState::Conflicted;
-    let pop_label = if pending.state == PendingAutoStashState::PopFailed {
-        gitpoulpi_i18n::msg::autostash::RETRY_POP.get()
-    } else {
-        gitpoulpi_i18n::msg::autostash::POP_NOW.get()
-    };
-    let mut list = vec![
-        (AutoStashBannerButton::Pop, pop_label),
-        (
-            AutoStashBannerButton::Show,
-            gitpoulpi_i18n::msg::autostash::SHOW_STASH.get(),
-        ),
-        (
-            AutoStashBannerButton::StartOver,
-            gitpoulpi_i18n::msg::autostash::START_OVER.get(),
-        ),
-        (
-            AutoStashBannerButton::Drop,
-            gitpoulpi_i18n::msg::autostash::DROP.get(),
-        ),
-    ];
-    if conflicted {
-        // Pop stays: after a reset to where the stash applies cleanly it is
-        // the way to start over.
-        list.insert(
-            0,
-            (
-                AutoStashBannerButton::Finish,
-                gitpoulpi_i18n::msg::autostash::FINISH.get(),
-            ),
-        );
-        list.insert(0, (AutoStashBannerButton::Resolve, resolve));
-    }
+    let list = gitpoulpi_app::autostash_banner::buttons(pending);
     let strip: Vec<crate::operation_banner::StripButton<'_>> = list
         .iter()
         .map(|(b, label)| crate::operation_banner::StripButton {
             label,
-            danger: *b == AutoStashBannerButton::Drop,
+            danger: b.is_danger(),
             hovered: hovered == Some(*b),
             disabled: false,
         })
@@ -128,7 +47,8 @@ pub(crate) fn render(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gitpoulpi_core::domain::StashId;
+    use gitpoulpi_core::domain::{OperationKind, StashId};
+    use gitpoulpi_session::PendingAutoStashState;
 
     fn pending(state: PendingAutoStashState) -> PendingAutoStash {
         PendingAutoStash {
@@ -143,23 +63,9 @@ mod tests {
     }
 
     #[test]
-    fn the_text_says_what_happened_and_where_the_changes_are() {
-        let t = banner_text(&pending(PendingAutoStashState::Conflicted));
-        assert!(t.contains("pull") && t.contains("stash@{0}") && t.contains("conflicted"));
-        let t = banner_text(&pending(PendingAutoStashState::Applied));
-        assert!(t.contains("not restored"));
-    }
-
-    #[test]
-    fn a_failed_pop_says_nothing_was_restored_with_git_s_reason_and_offers_a_retry() {
+    fn a_failed_pop_offers_a_retry_button() {
         let mut p = pending(PendingAutoStashState::PopFailed);
-        p.error = Some("u.txt already exists, no checkout\nsecond line".into());
-        let t = banner_text(&p);
-        assert!(t.contains("failed") && t.contains("stash@{0}"), "{t}");
-        assert!(
-            t.contains("u.txt already exists") && !t.contains("second line"),
-            "{t}"
-        );
+        p.error = Some("x".into());
         use ratatui::backend::TestBackend;
         use ratatui::Terminal;
         let mut terminal = Terminal::new(TestBackend::new(200, 2)).unwrap();

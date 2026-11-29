@@ -220,7 +220,7 @@ mod scrollbar;
 #[cfg(test)]
 mod scrollbar_guard_tests;
 mod scrollbar_repeat;
-mod sections_scope;
+pub(crate) use gitpoulpi_app::sections_scope;
 mod sequence_run;
 mod session_store;
 mod sidebar_layout;

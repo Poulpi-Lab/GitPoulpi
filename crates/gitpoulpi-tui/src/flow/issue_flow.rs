@@ -23,6 +23,9 @@ use gitpoulpi_core::workflow::{IssueFlow, IssueFlowMode, WaitFor};
 use gitpoulpi_hosting::flow_engine::{self, Found, HostMade};
 use gitpoulpi_hosting::{CreatedIssue, HostingClient, Integration};
 use gitpoulpi_i18n::msg::flow as msg;
+pub(crate) use gitpoulpi_link::flow::issue::{
+    parse_reference, watch, DaemonPickUp, PickUp, Reference, Target,
+};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::Style;
@@ -36,25 +39,6 @@ use crate::th;
 
 /// A request in flight for longer than this shows a spinner.
 const SPIN_AFTER: Duration = Duration::from_millis(150);
-
-/// The integration and project one half of the flow talks to.
-#[derive(Clone)]
-pub(crate) struct Target {
-    pub(crate) integration: Integration,
-    pub(crate) project: String,
-}
-
-/// What takes a branch over: fetch, track, record the parent, check out.
-/// Production sends daemon requests; tests answer by hand. The answer is the
-/// status line, or why it failed.
-pub(crate) trait PickUp: Send + Sync {
-    fn pick_up(
-        &self,
-        remote: &str,
-        branch: &str,
-        parent: Option<&str>,
-    ) -> Receiver<Result<String, String>>;
-}
 
 /// What the window knows when it opens the dialog.
 #[derive(Clone)]
@@ -186,51 +170,6 @@ fn client_of(seed: &IssueFlowSeed, target: &Target) -> Result<Box<dyn HostingCli
 
 fn type_ids(seed: &IssueFlowSeed) -> Vec<String> {
     seed.view.topics().iter().map(|t| t.id.clone()).collect()
-}
-
-/// `#12`, `12`, `!5` or a branch name.
-enum Reference {
-    Issue(u64),
-    Request(u64),
-    Branch(String),
-}
-
-fn parse_reference(text: &str) -> Option<Reference> {
-    let t = text.trim();
-    if t.is_empty() {
-        return None;
-    }
-    if let Some(n) = t
-        .strip_prefix('#')
-        .or(Some(t).filter(|s| s.bytes().all(|b| b.is_ascii_digit())))
-    {
-        if let Ok(n) = n.trim().parse::<u64>() {
-            return Some(Reference::Issue(n));
-        }
-    }
-    if let Some(n) = t.strip_prefix('!') {
-        if let Ok(n) = n.trim().parse::<u64>() {
-            return Some(Reference::Request(n));
-        }
-    }
-    Some(Reference::Branch(t.to_string()))
-}
-
-/// Records / forgets a watched issue in the repository state file.
-fn watch(
-    path: &std::path::Path,
-    issue: Option<gitpoulpi_session::WatchedIssue>,
-    forget: Option<u64>,
-) {
-    if let Ok(mut state) = gitpoulpi_session::RepoState::load(path) {
-        if let Some(i) = issue {
-            state.watch_issue(i);
-        }
-        if let Some(n) = forget {
-            state.unwatch_issue(n);
-        }
-        let _ = state.save(path);
-    }
 }
 
 impl IssueFlowDialog {
@@ -926,71 +865,6 @@ impl IssueFlowDialog {
 
 mod render;
 pub(crate) use render::issue_flow_rect;
-
-/// Production [`PickUp`]: a fetch, then the `pick_up` flow action, as daemon
-/// requests. A thread polls the replies (they are polled, not awaited), so
-/// the render thread never waits.
-pub(crate) struct DaemonPickUp {
-    pub(crate) requester: crate::daemon_link::Requester,
-}
-
-fn wait_reply<T>(reply: &crate::daemon_link::Reply<T>) -> Result<T, String> {
-    let give_up = Instant::now() + Duration::from_secs(600);
-    loop {
-        if let Some(answer) = reply.take() {
-            return answer.map_err(|e| e.to_string());
-        }
-        if Instant::now() > give_up {
-            return Err(gitpoulpi_i18n::msg::flow::LOST.get().to_string());
-        }
-        std::thread::sleep(Duration::from_millis(20));
-    }
-}
-
-impl PickUp for DaemonPickUp {
-    fn pick_up(
-        &self,
-        remote: &str,
-        branch: &str,
-        parent: Option<&str>,
-    ) -> Receiver<Result<String, String>> {
-        let (tx, rx) = channel();
-        let requester = self.requester.clone();
-        let (remote, branch, parent) = (
-            remote.to_string(),
-            branch.to_string(),
-            parent.map(str::to_string),
-        );
-        std::thread::spawn(move || {
-            use gitpoulpi_core::domain::{FetchOutcome, OperationKind};
-            use gitpoulpi_core::workflow::{FlowOutcome, FlowStatus};
-            let result = (|| {
-                let fetch = requester.call::<FetchOutcome>(
-                    OperationKind::Fetch,
-                    serde_json::json!({ "remote": remote, "opts": crate::live_settings::fetch_options() }),
-                );
-                wait_reply(&fetch)?;
-                let run = requester.call::<FlowOutcome>(
-                    OperationKind::FlowRun,
-                    serde_json::json!({
-                        "action": "pick_up",
-                        "branch": branch,
-                        "parent": parent,
-                        "remote": remote,
-                    }),
-                );
-                let outcome = wait_reply(&run)?;
-                match outcome.status {
-                    FlowStatus::Done | FlowStatus::NothingToDo => Ok(msg::issue_picked(&branch)),
-                    _ => Err(outcome.message),
-                }
-            })();
-            let _ = tx.send(result);
-            crate::redraw::poke();
-        });
-        rx
-    }
-}
 
 #[cfg(test)]
 mod tests;

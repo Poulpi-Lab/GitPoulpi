@@ -12,7 +12,7 @@ use gitpoulpi_core::workflow::MergeRequestSpec;
 static PENDING: Mutex<Option<(MergeRequestSpec, Instant)>> = Mutex::new(None);
 
 /// A finished run wants this merge request opened.
-pub(crate) fn offer(spec: MergeRequestSpec) {
+pub fn offer(spec: MergeRequestSpec) {
     if let Ok(mut slot) = PENDING.lock() {
         *slot = Some((spec, Instant::now()));
     }
@@ -25,11 +25,11 @@ pub(crate) fn offer(spec: MergeRequestSpec) {
 }
 
 /// How long the window waits for its refs to show the pushed branch.
-pub(crate) const WAIT: std::time::Duration = std::time::Duration::from_secs(3);
+pub const WAIT: std::time::Duration = std::time::Duration::from_secs(3);
 
 /// The offered request, once `ready(spec, waited)` says the window can open
 /// it (its refs know the pushed branch, or it waited long enough).
-pub(crate) fn take_when(
+pub fn take_when(
     ready: impl Fn(&MergeRequestSpec, std::time::Duration) -> bool,
 ) -> Option<MergeRequestSpec> {
     let mut slot = PENDING.lock().ok()?;

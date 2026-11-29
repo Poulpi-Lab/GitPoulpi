@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex};
 
 /// What an action does.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum FlowOp {
+pub enum FlowOp {
     /// Create (and check out) a topic branch of `type_id`.
     Start {
         type_id: String,
@@ -46,7 +46,7 @@ pub(crate) enum FlowOp {
 
 impl FlowOp {
     /// The lower-case verb the CLI/daemon would call it.
-    pub(crate) fn verb(&self) -> &'static str {
+    pub fn verb(&self) -> &'static str {
         match self {
             FlowOp::Start { .. } => "start",
             FlowOp::Finish { .. } => "finish",
@@ -59,15 +59,15 @@ impl FlowOp {
 
 /// An action plus whether its hooks may run.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct FlowRequest {
-    pub(crate) op: FlowOp,
+pub struct FlowRequest {
+    pub op: FlowOp,
     /// The user ticked "run hooks": without it hooks are skipped.
-    pub(crate) run_hooks: bool,
+    pub run_hooks: bool,
 }
 
 /// How a step is drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum StepKind {
+pub enum StepKind {
     Normal,
     /// A hook (a shell command from the workflow file).
     Hook,
@@ -77,13 +77,13 @@ pub(crate) enum StepKind {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct FlowStep {
-    pub(crate) text: String,
-    pub(crate) kind: StepKind,
+pub struct FlowStep {
+    pub text: String,
+    pub kind: StepKind,
 }
 
 impl FlowStep {
-    pub(crate) fn new(text: impl Into<String>, kind: StepKind) -> Self {
+    pub fn new(text: impl Into<String>, kind: StepKind) -> Self {
         Self {
             text: text.into(),
             kind,
@@ -93,27 +93,27 @@ impl FlowStep {
 
 /// What an action would do, before it does it.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub(crate) struct FlowPreview {
-    pub(crate) steps: Vec<FlowStep>,
+pub struct FlowPreview {
+    pub steps: Vec<FlowStep>,
     /// The shell commands that would run (a subset of `steps` of kind
     /// `Hook`, repeated so the dialog can list them under a warning).
-    pub(crate) hooks: Vec<String>,
+    pub hooks: Vec<String>,
     /// Why the action cannot run at all (dirty tree, target behind, ...).
-    pub(crate) blockers: Vec<String>,
+    pub blockers: Vec<String>,
     /// Things worth knowing; the action still runs.
-    pub(crate) warnings: Vec<String>,
+    pub warnings: Vec<String>,
     /// What Undo will not take back, in words (highlighted).
-    pub(crate) irreversible: Vec<String>,
+    pub irreversible: Vec<String>,
     /// Whether the hooks may run (the daemon decides from the repository's
     /// trust records); `Untrusted` makes the dialog ask before running.
-    pub(crate) trust: gitpoulpi_core::workflow::HooksTrust,
+    pub trust: gitpoulpi_core::workflow::HooksTrust,
     /// The exact hook commands as `(phase, command)`, verbatim.
-    pub(crate) hook_lines: Vec<(String, String)>,
+    pub hook_lines: Vec<(String, String)>,
 }
 
 /// Progress of a running action.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum FlowEvent {
+pub enum FlowEvent {
     StepStarted(usize),
     StepDone(usize),
     /// A step stopped. With `conflict` the repository is mid-merge and the
@@ -132,21 +132,21 @@ pub(crate) enum FlowEvent {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Resume {
+pub enum Resume {
     Continue,
     Abort,
 }
 
 /// The answer of a preview request.
-pub(crate) type PreviewRx = Receiver<Result<FlowPreview, String>>;
+pub type PreviewRx = Receiver<Result<FlowPreview, String>>;
 /// The event stream of a running action.
-pub(crate) type EventRx = Receiver<FlowEvent>;
+pub type EventRx = Receiver<FlowEvent>;
 /// The answer of `trust_hooks`: nothing, or why the daemon refused.
-pub(crate) type TrustRx = Receiver<Result<(), String>>;
+pub type TrustRx = Receiver<Result<(), String>>;
 
 /// What the Flow dialogs call. Implemented over W2's daemon requests; the
 /// fake below stands in for tests.
-pub(crate) trait FlowActions: Send + Sync {
+pub trait FlowActions: Send + Sync {
     /// The steps `request` would run, without running them.
     fn preview(&self, request: &FlowRequest) -> PreviewRx;
     /// Runs `request`. Events arrive on the channel; `Finished` is last.
@@ -171,16 +171,16 @@ pub(crate) trait FlowActions: Send + Sync {
 
 /// An action stopped on a conflict, as the dialog shows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct StoppedFlow {
-    pub(crate) title: String,
-    pub(crate) steps: Vec<FlowStep>,
-    pub(crate) failed: usize,
-    pub(crate) message: String,
+pub struct StoppedFlow {
+    pub title: String,
+    pub steps: Vec<FlowStep>,
+    pub failed: usize,
+    pub message: String,
 }
 
 /// One call the fake saw.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Call {
+pub enum Call {
     Preview(FlowRequest),
     Execute(FlowRequest),
     Resume(Resume),
@@ -190,20 +190,20 @@ pub(crate) enum Call {
 /// A scripted [`FlowActions`]: records every call, answers previews with
 /// `preview`, and plays an execute as one event pair per previewed step
 /// (with an optional delay so in-flight feedback can be seen).
-pub(crate) struct FakeFlowActions {
-    pub(crate) calls: Mutex<Vec<Call>>,
-    pub(crate) preview: Mutex<Result<FlowPreview, String>>,
+pub struct FakeFlowActions {
+    pub calls: Mutex<Vec<Call>>,
+    pub preview: Mutex<Result<FlowPreview, String>>,
     /// Delay before each answer or event (milliseconds), 0 = at once.
-    pub(crate) delay_ms: u64,
+    pub delay_ms: u64,
     /// The step that fails (`index`, message, conflict), if any.
-    pub(crate) fail_at: Mutex<Option<(usize, String, bool)>>,
+    pub fail_at: Mutex<Option<(usize, String, bool)>>,
     /// Appended one JSON line per call (the PTY tests read it).
-    pub(crate) log: Option<std::path::PathBuf>,
+    pub log: Option<std::path::PathBuf>,
 }
 
 impl FakeFlowActions {
     #[cfg_attr(not(test), allow(dead_code))]
-    pub(crate) fn new(preview: FlowPreview) -> Arc<Self> {
+    pub fn new(preview: FlowPreview) -> Arc<Self> {
         Arc::new(Self {
             calls: Mutex::new(Vec::new()),
             preview: Mutex::new(Ok(preview)),
@@ -214,7 +214,7 @@ impl FakeFlowActions {
     }
 
     #[cfg_attr(not(test), allow(dead_code))]
-    pub(crate) fn calls(&self) -> Vec<Call> {
+    pub fn calls(&self) -> Vec<Call> {
         self.calls.lock().map(|c| c.clone()).unwrap_or_default()
     }
 
@@ -370,7 +370,7 @@ impl FlowActions for FakeFlowActions {
 
 /// The actions the window's dialogs use: the fake named by
 /// `GITPOULPI_FLOW_FAKE` (a test seam), else the daemon's flow requests.
-pub(crate) fn default_actions(requester: crate::daemon_link::Requester) -> Arc<dyn FlowActions> {
+pub fn default_actions(requester: crate::client::Requester) -> Arc<dyn FlowActions> {
     match std::env::var_os("GITPOULPI_FLOW_FAKE") {
         Some(path) if !path.is_empty() => Arc::new(FakeFlowActions {
             calls: Mutex::new(Vec::new()),

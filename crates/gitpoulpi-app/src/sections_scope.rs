@@ -11,16 +11,17 @@
 //! only and every toggle writes it; the repository's own choice is kept (in
 //! memory and in its state file) for when the setting is switched back.
 
-use crate::refs_sidebar::{hidden_from_names, hidden_to_names, SidebarSection};
+use crate::palette::vocab::refs_sidebar::SidebarSection;
+use crate::refs_sections::{hidden_from_names, hidden_to_names};
 use gitpoulpi_session::RepoState;
 use std::collections::HashSet;
 use std::path::Path;
 
 #[derive(Debug, Clone, Default)]
-pub(crate) struct SectionsScope {
+pub struct SectionsScope {
     /// The global default, as loaded from config or set by "Use for all" (and,
     /// under the `global` scope, by every toggle).
-    pub(crate) default: HashSet<SidebarSection>,
+    pub default: HashSet<SidebarSection>,
     /// This repository's own choice, when it has one. Kept (and saved) while
     /// the `global` scope is on, so switching back loses nothing.
     own_set: Option<HashSet<SidebarSection>>,
@@ -34,7 +35,7 @@ impl SectionsScope {
     /// The effective hidden set and the scope for a repository: its own
     /// stored choice when it has one, else the default; always the default
     /// under the `global` scope.
-    pub(crate) fn resolve(
+    pub fn resolve(
         default: HashSet<SidebarSection>,
         own: Option<&[String]>,
         global: bool,
@@ -59,19 +60,18 @@ impl SectionsScope {
     }
 
     /// Whether this repository has a choice of its own.
-    #[cfg(test)]
-    pub(crate) fn has_own(&self) -> bool {
+    pub fn has_own(&self) -> bool {
         self.own_set.is_some()
     }
 
     /// Whether the `global` scope is on.
-    pub(crate) fn is_global(&self) -> bool {
+    pub fn is_global(&self) -> bool {
         self.global
     }
 
     /// A toggle was made: the set now on screen is stored where the scope
     /// says (the default when global, else this repository's own).
-    pub(crate) fn touch(&mut self, hidden: &HashSet<SidebarSection>) {
+    pub fn touch(&mut self, hidden: &HashSet<SidebarSection>) {
         if self.global {
             self.default.clone_from(hidden);
         } else {
@@ -81,7 +81,7 @@ impl SectionsScope {
 
     /// "Reset to default": drop this repository's choice (under the `global`
     /// scope, show every section).
-    pub(crate) fn reset(&mut self, hidden: &mut HashSet<SidebarSection>) {
+    pub fn reset(&mut self, hidden: &mut HashSet<SidebarSection>) {
         if self.global {
             hidden.clear();
             self.default.clear();
@@ -92,7 +92,7 @@ impl SectionsScope {
     }
 
     /// "Use for all repositories": the current set becomes the default.
-    pub(crate) fn use_for_all(&mut self, hidden: &HashSet<SidebarSection>) {
+    pub fn use_for_all(&mut self, hidden: &HashSet<SidebarSection>) {
         self.default.clone_from(hidden);
         if !self.global {
             self.own_set = Some(hidden.clone());
@@ -101,7 +101,7 @@ impl SectionsScope {
 
     /// The setting flipped while the window is open: swap in the other set.
     /// Nothing is dropped, each slot keeps its own value.
-    pub(crate) fn follow_scope(&mut self, hidden: &mut HashSet<SidebarSection>, global: bool) {
+    pub fn follow_scope(&mut self, hidden: &mut HashSet<SidebarSection>, global: bool) {
         if global != self.global {
             self.global = global;
             *hidden = self.active();
@@ -111,7 +111,7 @@ impl SectionsScope {
     /// What changed since the last save: `(default to write, own to write)`.
     /// The own choice is `Some(None)` when it was dropped.
     #[allow(clippy::type_complexity)]
-    pub(crate) fn take_changes(
+    pub fn take_changes(
         &mut self,
     ) -> (Option<HashSet<SidebarSection>>, Option<Option<Vec<String>>>) {
         let default = (self.default != self.saved_default).then(|| {
@@ -129,14 +129,14 @@ impl SectionsScope {
 
 /// Writes (or drops, with `None`) the repository's own choice, keeping the
 /// rest of its state file.
-pub(crate) fn save_own(state_path: &Path, own: Option<Vec<String>>) {
+pub fn save_own(state_path: &Path, own: Option<Vec<String>>) {
     let mut state = RepoState::load(state_path).unwrap_or_default();
     state.sidebar_sections_hidden = own;
     let _ = state.save(state_path);
 }
 
 /// The repository's stored choice, if it made one.
-pub(crate) fn load_own(state_path: &Path) -> Option<Vec<String>> {
+pub fn load_own(state_path: &Path) -> Option<Vec<String>> {
     RepoState::load(state_path)
         .ok()
         .and_then(|s| s.sidebar_sections_hidden)

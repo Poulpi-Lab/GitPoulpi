@@ -13,14 +13,14 @@ use gitpoulpi_core::workflow::{branches_for_issue, Workflow};
 
 /// A watched issue whose branch is now on the remote.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Appeared {
-    pub(crate) number: u64,
-    pub(crate) title: String,
-    pub(crate) branches: Vec<String>,
+pub struct Appeared {
+    pub number: u64,
+    pub title: String,
+    pub branches: Vec<String>,
 }
 
 /// Pure: which watched issues have a remote branch that is not local yet.
-pub(crate) fn appeared(
+pub fn appeared(
     workflow: &Workflow,
     watched: &[gitpoulpi_session::WatchedIssue],
     remote_branches: &[String],
@@ -45,7 +45,7 @@ pub(crate) fn appeared(
 }
 
 #[derive(Default)]
-pub(crate) struct IssueWatch {
+pub struct IssueWatch {
     asked_at: Option<u64>,
     rx: Option<Receiver<Vec<Appeared>>>,
     pending: Vec<Appeared>,
@@ -58,7 +58,7 @@ impl IssueWatch {
     /// Called every frame with the refs generation. Asks again when the refs
     /// changed; returns the next appeared branch once `can_show` (no dialog
     /// is open).
-    pub(crate) fn tick(
+    pub fn tick(
         &mut self,
         refs_gen: u64,
         can_show: bool,

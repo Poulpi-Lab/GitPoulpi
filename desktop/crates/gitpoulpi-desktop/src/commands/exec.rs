@@ -204,6 +204,7 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
         Op::Ai(op) => super::ai_ops::run(op, window, cx),
         Op::Sequence(op) => super::sequence_ops::run(op, window, cx),
         Op::Launch(op) => super::launch_ops::run(op, window, cx),
+        Op::Host(op) => super::host_ops::run(op, window, cx),
         Op::CommitColumn(cmd) => super::commit_column_ops::run(cmd, window, cx),
         Op::DiffPart(op) => with_workspace(window, cx, move |ws, _, cx| {
             if !ws.diff_is_open() {

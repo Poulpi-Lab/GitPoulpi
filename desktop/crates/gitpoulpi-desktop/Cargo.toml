@@ -29,6 +29,8 @@ rewrite-scripts = ["history-rewrite", "gitpoulpi-app/rewrite-scripts", "gitpoulp
 ai = ["dep:gitpoulpi-ai", "dep:async-trait", "gitpoulpi-app/ai", "gitpoulpi-link/ai"]
 
 [dependencies]
+# The shortcut icons (the pixel octopus in the installation's colour) are PNG files.
+png = "0.17"
 # Pinned exactly: the toolkit moves fast and its API changes between minors.
 gpui-kit = { version = "=0.11.0", features = ["tree-sitter-rust", "tree-sitter-toml", "tree-sitter-markdown", "tree-sitter-bash", "tree-sitter-yaml", "tree-sitter-javascript", "tree-sitter-typescript"] }
 

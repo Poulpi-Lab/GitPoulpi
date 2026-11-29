@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 756 done, 19 terminal only, 199 to do.**
+**974 rows: 767 done, 19 terminal only, 188 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 375 | 329 | 9 | 37 |
-| palette command | 586 | 425 | 2 | 159 |
+| palette command | 586 | 436 | 2 | 148 |
 | family | 13 | 2 | 8 | 3 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -684,8 +684,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.tab_menu_copy_path` | palette | Tab: Copy Repository Path |  | done |
 | `palette.tab_menu_open_in_file_manager` | palette | Tab: Open in File Manager |  | done |
 | `palette.tab_menu_open_in_terminal` | palette | Tab: Open in Terminal |  | done |
-| `palette.tab_dir_terminal` | palette | Tab: Terminal Here |  | to do |
-| `palette.tab_open_agent_here` | palette | Tab: Open AI Agent Here |  | to do |
+| `palette.tab_dir_terminal` | palette | Tab: Terminal Here |  | done |
+| `palette.tab_open_agent_here` | palette | Tab: Open AI Agent Here |  | done |
 | `palette.change_profile` | palette | Repository: Change Profile... |  | to do |
 | `palette.about_licenses` | palette | Help: Licenses and Credits |  | to do |
 | `palette.updates_release_notes` | palette | Help: Release Notes |  | to do |
@@ -965,17 +965,17 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.theme` | palette | App: Theme... |  | done |
 | `palette.conflict_lists` | palette | Conflicts: Edit Base Branch Lists... |  | done |
 | `palette.conflict_repo_page` | palette | Conflicts: Base Branches of This Repository... |  | done |
-| `palette.launcher_create` | palette | Launcher: Create Shortcut |  | to do |
-| `palette.launcher_create_desktop` | palette | Launcher: Create Desktop Shortcut |  | to do |
-| `palette.launcher_remove` | palette | Launcher: Remove Shortcuts |  | to do |
-| `palette.launcher_alias_create` | palette | Launcher: Create Command Alias |  | to do |
-| `palette.launcher_alias_remove` | palette | Launcher: Remove Command Alias |  | to do |
-| `palette.mcp_suggest_port` | palette | MCP: Suggest a free port |  | to do |
-| `palette.launcher_path_add` | palette | Launcher: Add to PATH |  | to do |
-| `palette.launcher_path_remove` | palette | Launcher: Remove from PATH |  | to do |
+| `palette.launcher_create` | palette | Launcher: Create Shortcut |  | done |
+| `palette.launcher_create_desktop` | palette | Launcher: Create Desktop Shortcut |  | done |
+| `palette.launcher_remove` | palette | Launcher: Remove Shortcuts |  | done |
+| `palette.launcher_alias_create` | palette | Launcher: Create Command Alias |  | done |
+| `palette.launcher_alias_remove` | palette | Launcher: Remove Command Alias |  | done |
+| `palette.mcp_suggest_port` | palette | MCP: Suggest a free port |  | done |
+| `palette.launcher_path_add` | palette | Launcher: Add to PATH |  | done |
+| `palette.launcher_path_remove` | palette | Launcher: Remove from PATH |  | done |
 | `palette.launcher_folder_menu_install` | palette | Launcher: Install Open in GitPoulpi Menu |  | to do |
 | `palette.launcher_folder_menu_remove` | palette | Launcher: Remove Open in GitPoulpi Menu |  | to do |
-| `palette.launcher_become_primary` | palette | Launcher: Become the Primary Installation |  | to do |
+| `palette.launcher_become_primary` | palette | Launcher: Become the Primary Installation |  | done |
 | `palette.launcher_remove_legacy` | palette | Launcher: Remove Legacy Launchers |  | to do |
 | `palette.launcher_forget_gone` | palette | Launcher: Forget Gone Installations |  | to do |
 | `settings.*` | settings | Settings: <setting> |  | done |

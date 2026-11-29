@@ -1,29 +1,93 @@
-//! The machine's pages of Settings through the real window: the Launcher page's installation rows
-//! (name, version, environment, written to this installation's entry after the shared checks), the MCP
-//! page (the port of the bind in force, never a token), and the SSH page (a key pair generated in the
-//! isolated home, "Forget all usernames and passwords" asking first and clearing the in-memory store).
+//! The machine's rows of Settings > Launcher and Agents & MCP through the real window: the installation's
+//! logo colorway, one state and Create / Remove per shortcut place, the command alias and PATH rows, the
+//! primary handover, and the MCP access token (masked, copied, rotated, never drawn). Every directory is a
+//! temp one (shortcuts, the alias folder, the user PATH in memory); the token file is the isolated config
+//! folder's. No socket and no real terminal.
 //!
 //! The keymap and the language are process-wide, so this binary holds one test.
 
-use std::sync::Arc;
+#![cfg(unix)]
 
-use gitpoulpi_app::settings::{Action, Control, Page};
-use gitpoulpi_config::{set_list_in_file, Config, ConfigPaths, Integration, IntegrationKind};
-use gitpoulpi_desktop::app::{self, Overrides, Workspace};
-use gitpoulpi_desktop::daemon::Backend;
-use gitpoulpi_desktop::settings::integrations::{self, Env};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use gitpoulpi_app::settings::{Control, Page};
+use gitpoulpi_config::desktop::alias;
+use gitpoulpi_config::desktop::path::{self as user_path, UserPath, UserPathValues};
+use gitpoulpi_config::desktop::{Dirs, InstallCtx, Place, State};
+use gitpoulpi_config::open_in::Os;
+use gitpoulpi_config::Config;
+use gitpoulpi_desktop::app::{self, Overrides};
+use gitpoulpi_desktop::prefs::PrefsStore;
 use gitpoulpi_desktop::settings::{self, SettingsView, Vis};
-use gitpoulpi_secrets::{InMemoryTokens, TokenStore};
+use gitpoulpi_link::launcher::Env;
+use gitpoulpi_link::launcher_alias::Machine;
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepoBuilder};
-use gpui_kit::component::WindowExt as _;
-use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, Keystroke, TestAppContext};
+use gpui_kit::{AnyWindowHandle, AppContext as _, TestAppContext};
 
-fn press(cx: &mut TestAppContext, window: AnyWindowHandle, key: &'static str) {
-    cx.update_window(window, |_, w, cx| {
-        w.dispatch_keystroke(Keystroke::parse(key).unwrap(), cx);
-    })
-    .unwrap();
-    cx.run_until_parked();
+struct Memory(Mutex<UserPathValues>);
+
+impl UserPath for Memory {
+    fn read(&self) -> Result<UserPathValues, String> {
+        Ok(self.0.lock().unwrap().clone())
+    }
+    fn write(&self, path: &str, added: Option<&str>) -> Result<(), String> {
+        *self.0.lock().unwrap() = UserPathValues {
+            path: path.into(),
+            added: added.map(String::from),
+        };
+        Ok(())
+    }
+}
+
+fn temp_env(root: &Path) -> Env {
+    std::fs::create_dir_all(root.join("Desktop")).unwrap();
+    Env {
+        icons: settings::host_page::icon_set,
+        os: Os::Linux,
+        dirs: Dirs {
+            applications: root.join("data/applications"),
+            icon_root: root.join("data/icons/hicolor"),
+            desktop: Some(root.join("Desktop")),
+            ..Dirs::default()
+        },
+        exe: PathBuf::from("/opt/gp/gitpoulpi"),
+        launch_exe: None,
+        newest: false,
+        has: Arc::new(|p| matches!(p, "kitty" | "foot")),
+        which: Arc::new(|_| None),
+        refresh_icon_cache: false,
+        ctx: InstallCtx::legacy(),
+        submenu: String::new(),
+    }
+}
+
+fn temp_machine(root: &Path) -> Machine {
+    let alias = alias::Env {
+        os: Os::Linux,
+        bin_dir: root.join("home/.local/bin"),
+        exe: PathBuf::from("/opt/gp/gitpoulpi"),
+        newest: false,
+        path_var: Some("/usr/bin".into()),
+        pathext: None,
+        ctx: InstallCtx::legacy(),
+        cargo_home: None,
+    };
+    let path = user_path::Env {
+        os: Os::Linux,
+        home: root.join("home"),
+        config_home: root.join("home/.config"),
+        wanted: vec![PathBuf::from("/opt/gp"), alias.bin_dir.clone()],
+        path_var: Some("/usr/bin".into()),
+        keep: Vec::new(),
+    };
+    Machine {
+        alias,
+        path,
+        user: Arc::new(Memory(Mutex::new(UserPathValues::default()))),
+        registry: Arc::new(gitpoulpi_config::desktop::registry::MemoryRegistry::new()),
+    }
 }
 
 fn on_view<R>(
@@ -41,177 +105,222 @@ fn on_view<R>(
     out
 }
 
-fn key_where(
-    cx: &mut TestAppContext,
-    window: AnyWindowHandle,
-    want: impl Fn(&str) -> bool,
-) -> String {
-    on_view(cx, window, |v, _, _| {
-        v.visible().iter().find_map(|l| match l {
-            Vis::Item(p, i) => v
-                .item(*p, *i)
-                .and_then(|it| it.key.clone())
-                .filter(|k| want(k)),
-            _ => None,
-        })
-    })
-    .expect("the row is on the page")
-}
-
-fn open(cx: &mut TestAppContext, window: AnyWindowHandle, page: Page) {
-    cx.update_window(window, |_, w, cx| {
-        settings::open(Some(page), w, cx);
-    })
-    .unwrap();
-    cx.run_until_parked();
-}
-
-fn settle(cx: &mut TestAppContext, turns: usize) {
-    for _ in 0..turns {
-        std::thread::sleep(std::time::Duration::from_millis(60));
-        cx.executor()
-            .advance_clock(std::time::Duration::from_millis(200));
+fn until(cx: &mut TestAppContext, what: &str, mut done: impl FnMut(&mut TestAppContext) -> bool) {
+    let deadline = Instant::now() + Duration::from_secs(30);
+    loop {
         cx.run_until_parked();
+        if done(cx) {
+            return;
+        }
+        assert!(Instant::now() < deadline, "timed out waiting for {what}");
+        std::thread::sleep(Duration::from_millis(25));
+        cx.executor().advance_clock(Duration::from_millis(100));
     }
 }
 
+fn state_of(cx: &mut TestAppContext, window: AnyWindowHandle, place: Place) -> Option<State> {
+    on_view(cx, window, |v, _, cx| {
+        v.host_facts(cx)
+            .places
+            .iter()
+            .find(|(p, _)| *p == place)
+            .and_then(|(_, s)| *s)
+    })
+}
+
+fn row_labels(cx: &mut TestAppContext, window: AnyWindowHandle) -> Vec<String> {
+    on_view(cx, window, |v, _, _| {
+        v.visible()
+            .iter()
+            .filter_map(|l| match l {
+                Vis::Item(p, i) => v.item(*p, *i).map(|it| it.row.label.clone()),
+                _ => None,
+            })
+            .collect()
+    })
+}
+
 #[gpui_kit::test]
-fn the_machine_pages_write_the_installation_the_port_and_the_ssh_key(cx: &mut TestAppContext) {
+fn the_launcher_alias_token_colour_and_primary_rows_act_on_a_temp_machine(cx: &mut TestAppContext) {
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()
         .with_initial()
         .unwrap()
         .build();
-    let dir = tempfile::tempdir().unwrap();
-    let paths = ConfigPaths::for_dir(dir.path());
-    let profile = Integration::new("lab", IntegrationKind::Gitlab, "https://gitlab.example.com");
-    set_list_in_file(
-        &paths.config_file(),
-        "integrations",
-        std::slice::from_ref(&profile),
-    )
-    .unwrap();
-    let backend = Backend::start(repo.root()).unwrap();
+    let prefs = PathBuf::from(std::env::var("GITPOULPI_CONFIG_DIR").unwrap());
+    std::fs::write(prefs.join("config.toml"), "").unwrap();
+    let machine_dir = tempfile::tempdir().unwrap();
+    let root = machine_dir.path().to_path_buf();
+    std::fs::create_dir_all(root.join("home")).unwrap();
+
+    let backend = gitpoulpi_desktop::daemon::Backend::start(repo.root()).unwrap();
     cx.executor().allow_parking();
-    cx.update(|cx| app::init(cx, Some(paths.clone()), &Overrides::default()).unwrap());
-    let tokens = Arc::new(InMemoryTokens::default());
-    tokens.store(&profile.token_ref, "glpat-secret").unwrap();
     cx.update(|cx| {
-        integrations::install(
+        app::init(
             cx,
-            Env {
-                tokens: tokens.clone(),
-                transport: None,
-            },
+            Some(gitpoulpi_config::ConfigPaths::for_dir(&prefs)),
+            &Overrides::default(),
         )
+        .unwrap()
     });
-    let (window, _ws): (AnyWindowHandle, Entity<Workspace>) =
-        cx.update(|cx| app::open_main_window(backend, cx).unwrap());
+    let (window, _ws) = cx.update(|cx| app::open_main_window(backend, cx).unwrap());
+    cx.update_window(window, |_, w, cx| {
+        settings::open(Some(Page::Launcher), w, cx);
+    })
+    .unwrap();
     cx.run_until_parked();
-    let id = cx.update(|cx| {
-        gitpoulpi_desktop::prefs::PrefsStore::get(cx)
-            .identity()
-            .id
-            .clone()
+    {
+        let (env_root, machine_root) = (root.clone(), root.clone());
+        on_view(cx, window, move |v, _, cx| {
+            v.set_host_machine(
+                move || temp_env(&env_root),
+                move || temp_machine(&machine_root),
+                cx,
+            )
+        });
+    }
+
+    // ---- The page lists the machine's rows: a state and a button per place, the alias and PATH lines.
+    until(cx, "the shortcuts to be read", |cx| {
+        state_of(cx, window, Place::Launcher) == Some(State::NotInstalled)
+    });
+    let labels = row_labels(cx, window);
+    for wanted in ["Terminal", "Octopus colour", "Command alias", "Become the primary"] {
+        assert!(
+            labels.iter().any(|l| l.contains(wanted)),
+            "{wanted} in {labels:?}"
+        );
+    }
+    // The terminal choice lists what is installed on the (temp) machine.
+    let terminals = on_view(cx, window, |v, _, cx| v.host_facts(cx).terminals);
+    assert!(
+        terminals.iter().any(|(id, _)| id == "kitty"),
+        "{terminals:?}"
+    );
+
+    // ---- Create and Remove a shortcut: files in the temp applications folder, never the real one.
+    // The palette row does what the page's button does.
+    cx.update_window(window, |_, w, cx| {
+        gitpoulpi_desktop::commands::run_id("palette.launcher_create", w, cx)
+    })
+    .unwrap();
+    cx.run_until_parked();
+    until(cx, "the shortcut", |cx| {
+        state_of(cx, window, Place::Launcher) == Some(State::Installed)
+    });
+    let desktop_file = root.join("data/applications/gitpoulpi.desktop");
+    let text = std::fs::read_to_string(&desktop_file).unwrap();
+    assert!(text.contains("--launcher"), "{text}");
+    // The icon is the octopus in the installation's colour.
+    assert!(root.join("data/icons/hicolor").exists());
+    on_view(cx, window, |v, w, cx| {
+        v.press_host("launcher.remove.launcher", w, cx)
+    });
+    until(cx, "the removal", |cx| {
+        state_of(cx, window, Place::Launcher) == Some(State::NotInstalled)
+    });
+    assert!(!desktop_file.exists());
+
+    // ---- The colourways: a compiled one is written, another word is refused.
+    let slugs: Vec<String> = gitpoulpi_link::logo_colors::ways()
+        .iter()
+        .map(|w| w.slug.clone())
+        .collect();
+    let other = slugs.iter().find(|s| s.as_str() != "ocean").unwrap().clone();
+    let id = cx.update(|cx| PrefsStore::get(cx).identity().id.clone());
+    on_view(cx, window, |v, _, cx| {
+        v.write_installation("logo_color", &other, cx).unwrap();
+        assert!(v.write_installation("logo_color", "no-such-colour", cx).is_err());
+    });
+    let config = Config::load(&prefs.join("config.toml")).unwrap();
+    assert_eq!(config.installation.settings[&id].logo_color, other);
+
+    // ---- The command alias: a name, Create writes the file in the temp bin folder, Remove takes it away.
+    on_view(cx, window, |v, _, cx| {
+        v.write_installation("command_alias", "gpt", cx).unwrap();
+        assert!(v.write_installation("command_alias", "bad name", cx).is_err());
+    });
+    until(cx, "the alias to be read", |cx| {
+        on_view(cx, window, |v, _, cx| v.host_facts(cx).tools_read)
+    });
+    on_view(cx, window, |v, w, cx| v.press_host("alias.create", w, cx));
+    let alias_file = root.join("home/.local/bin/gpt");
+    // A link to the (absent) program: look at the link itself.
+    let there = |p: &Path| p.symlink_metadata().is_ok();
+    until(cx, "the alias file", |_| there(&alias_file));
+    on_view(cx, window, |v, w, cx| v.press_host("alias.remove", w, cx));
+    until(cx, "the alias removal", |_| !there(&alias_file));
+    // PATH: added in memory, never the real profile.
+    on_view(cx, window, |v, w, cx| v.press_host("path.add", w, cx));
+    until(cx, "PATH to be added", |cx| {
+        on_view(cx, window, |v, _, cx| {
+            v.host_facts(cx).path_state == Some(user_path::State::Added)
+        })
     });
 
-    // ---- Launcher: the installation's name goes to its own entry; a bad name says why.
-    open(cx, window, Page::Launcher);
-    let name = key_where(cx, window, |k| k == "installation.name");
-    on_view(cx, window, |v, w, cx| v.type_in(&name, "Desk:top", w, cx));
-    assert!(on_view(cx, window, |v, _, _| v.message().is_some()));
-    assert!(Config::load(&paths.config_file())
-        .unwrap()
-        .installation
-        .settings
-        .get(&id)
-        .is_none_or(|e| e.name.is_empty()));
-    on_view(cx, window, |v, w, cx| v.type_in(&name, "Desktop", w, cx));
-    let entry = |paths: &ConfigPaths| {
-        Config::load(&paths.config_file())
-            .unwrap()
-            .installation
-            .settings
-            .get(&id)
-            .cloned()
-            .unwrap_or_default()
-    };
-    assert_eq!(entry(&paths).name, "Desktop");
-    let version = key_where(cx, window, |k| k == "installation.name_with_version");
+    // ---- The MCP token: made, masked, copied (never shown) and rotated.
     on_view(cx, window, |v, w, cx| {
+        v.set_page(Page::AgentsMcp, w, cx);
+        v.press_host("mcp.create", w, cx);
+    });
+    let first = on_view(cx, window, |v, _, _| v.host_token()).expect("a token was made");
+    let shown = on_view(cx, window, |v, _, _| {
+        let mut all = Vec::new();
+        for p in 0..v.pages().len() {
+            for i in 0..64 {
+                if let Some(it) = v.item(p, i) {
+                    all.push(format!("{:?}", it.row.control));
+                    all.push(it.row.label.clone());
+                }
+            }
+        }
+        all.join("\n")
+    });
+    assert!(!shown.contains(&first), "the token is never a row's text");
+    on_view(cx, window, |v, w, cx| v.press_host("mcp.copy", w, cx));
+    let copied = cx.update(|cx| cx.read_from_clipboard().and_then(|c| c.text()));
+    assert_eq!(copied.as_deref(), Some(first.as_str()));
+    let message = on_view(cx, window, |v, _, _| {
+        v.message().map(|m| m.text.clone()).unwrap_or_default()
+    });
+    assert!(!message.contains(&first), "{message}");
+    on_view(cx, window, |v, w, cx| v.press_host("mcp.rotate", w, cx));
+    let second = on_view(cx, window, |v, _, _| v.host_token()).unwrap();
+    assert_ne!(first, second, "rotating replaces the token");
+
+    // ---- The primary handover: this installation becomes the primary, then resigns.
+    on_view(cx, window, |v, w, cx| {
+        v.set_page(Page::Launcher, w, cx);
         v.edit(
-            &version,
+            "installation.primary",
             gitpoulpi_desktop::settings::edit::Edit::Toggle(true),
             w,
             cx,
-        )
+        );
     });
-    assert!(entry(&paths).name_with_version);
-    let env = key_where(cx, window, |k| k == "installation.env");
-    on_view(cx, window, |v, w, cx| v.type_in(&env, "work", w, cx));
-    assert_eq!(entry(&paths).env, "work");
-
-    // ---- MCP: the port is the port of the bind in force; a word is refused.
-    open(cx, window, Page::AgentsMcp);
-    assert_eq!(on_view(cx, window, |v, _, _| v.page()), Page::AgentsMcp);
-    let port = key_where(cx, window, |k| k == "mcp.port");
-    on_view(cx, window, |v, w, cx| v.type_in(&port, "abc", w, cx));
-    assert!(on_view(cx, window, |v, _, _| v.message().is_some()));
-    on_view(cx, window, |v, w, cx| v.type_in(&port, "4477", w, cx));
-    assert!(
-        Config::load(&paths.config_file())
-            .unwrap()
-            .mcp
-            .bind
-            .ends_with(":4477"),
-        "{:?}",
-        Config::load(&paths.config_file()).unwrap().mcp.bind
-    );
-    // No row of the page ever shows a token.
-    assert!(!on_view(cx, window, |v, _, _| {
-        v.visible().iter().any(|l| match l {
-            Vis::Item(p, i) => v.item(*p, *i).is_some_and(
-                |it| matches!(&it.row.control, Control::Text(t) if t.contains("glpat")),
-            ),
-            _ => false,
+    until(cx, "the handover", |cx| {
+        cx.update(|cx| {
+            let store = PrefsStore::get(cx);
+            store.common().installation.primary.as_deref() == Some(id.as_str())
         })
-    }));
-
-    // ---- SSH: a key pair is generated in the isolated home and its paths are stored.
-    open(cx, window, Page::Ssh);
-    on_view(cx, window, |v, w, cx| {
-        v.press_action(Action::GenerateSshKey, w, cx)
     });
-    settle(cx, 6);
-    let private = Config::load(&paths.config_file())
-        .unwrap()
-        .ssh
-        .private_key_path
-        .clone()
-        .unwrap_or_default();
-    assert!(
-        private.contains("gitpoulpi_") && std::path::Path::new(&private).exists(),
-        "{private}"
-    );
-    assert!(on_view(cx, window, |v, _, _| v
-        .message()
-        .is_some_and(|m| !m.error)));
-
-    // ---- Forget asks first: Cancel keeps the token, the answer clears it.
     on_view(cx, window, |v, w, cx| {
-        v.press_action(Action::ForgetCredentials, w, cx)
+        v.edit(
+            "installation.primary",
+            gitpoulpi_desktop::settings::edit::Edit::Toggle(false),
+            w,
+            cx,
+        );
     });
-    assert!(cx
-        .update_window(window, |_, w, cx| w.has_active_dialog(cx))
-        .unwrap());
-    press(cx, window, "1");
-    settle(cx, 2);
-    assert!(tokens.load(&profile.token_ref).unwrap().is_some());
-    on_view(cx, window, |v, w, cx| {
-        v.press_action(Action::ForgetCredentials, w, cx)
+    until(cx, "the resignation", |cx| {
+        cx.update(|cx| PrefsStore::get(cx).common().installation.primary.is_none())
     });
-    press(cx, window, "2");
-    settle(cx, 4);
-    assert!(tokens.load(&profile.token_ref).unwrap().is_none());
+    // Whatever the page offers, a Control::Toggle row exists for the role.
+    let has_toggle = on_view(cx, window, |v, _, _| {
+        v.item_of("installation.primary")
+            .and_then(|(p, i)| v.item(p, i))
+            .is_some_and(|it| matches!(it.row.control, Control::Toggle(_)))
+    });
+    assert!(has_toggle);
 }

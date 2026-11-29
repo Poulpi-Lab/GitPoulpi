@@ -24,6 +24,7 @@ pub mod capture;
 pub mod close_guard;
 pub mod edit;
 mod input;
+pub mod host_page;
 pub mod installation_page;
 pub mod integrations;
 pub mod keys_page;

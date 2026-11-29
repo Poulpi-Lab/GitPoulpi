@@ -6,7 +6,7 @@ use std::sync::mpsc;
 use std::sync::Arc;
 
 use gitpoulpi_ipc::{HostingChange, HostingItemKind};
-pub(super) use gitpoulpi_link::review_load::{runtime, start_git, start_host, Call, Done};
+pub(super) use gitpoulpi_link::review_load::{start_host, Call, Done};
 
 use super::model::ReviewTarget;
 use crate::hosting_task::ClientFactory;

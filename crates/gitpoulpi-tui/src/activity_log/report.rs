@@ -54,35 +54,16 @@ pub(crate) fn environment() -> Vec<String> {
     out
 }
 
-/// `git --version`, asked once on a thread of its own: the first report may
-/// not have it yet, the next one does.
+/// `git --version` (the shared probe in `gitpoulpi-link`, asked once on a
+/// thread of its own).
 fn git_version() -> String {
-    static VERSION: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-    static ASKED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-    if let Some(v) = VERSION.get() {
-        return v.clone();
-    }
-    if !ASKED.swap(true, std::sync::atomic::Ordering::SeqCst) {
-        let _ = std::thread::Builder::new()
-            .name("git-version".into())
-            .spawn(|| {
-                let text = std::process::Command::new(gitpoulpi_cli_backend::git_program())
-                    .arg("--version")
-                    .output()
-                    .ok()
-                    .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
-                    .filter(|t| !t.is_empty())
-                    .unwrap_or_else(|| "not found".to_string());
-                let _ = VERSION.set(text);
-            });
-    }
-    "(still being asked)".to_string()
+    gitpoulpi_link::git_version::git_version()
 }
 
 /// Starts the `git --version` probe early (opening the Activity Log, the
 /// first failure), so a report made a moment later has it.
 pub(crate) fn warm_up() {
-    let _ = git_version();
+    gitpoulpi_link::git_version::warm_up();
 }
 
 /// The neutral shape of `entry` for the report text. The action text is

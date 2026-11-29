@@ -54,6 +54,11 @@ pub struct Reveal {
     note: Option<String>,
     pushed: bool,
     until: Instant,
+    /// `ui show commit`'s `files` and `focus`, applied once the commit is selected.
+    files: bool,
+    focus: Option<gitpoulpi_ipc::ui::PaneId>,
+    /// The commit is selected; what is left is waiting for the right pane to reach it.
+    selected: bool,
 }
 
 /// The result of applying one intent.
@@ -730,14 +735,18 @@ impl Shell {
             }
             UiIntent::Back => self.agent_apply_back(window, cx),
             UiIntent::ShowCommit {
-                repo, commit, also, ..
+                repo,
+                commit,
+                also,
+                files,
+                focus,
             } => {
                 if !self.agent_tab(repo, window, cx) {
                     return not_found(msg::tabs::not_in_repo(&repo.0));
                 }
                 let note = (!also.is_empty())
                     .then(|| en(|| msg::agent_reason::others_not_in_log(also.len() as u64)));
-                self.agent_start_reveal(*commit, note, false, window, cx)
+                self.agent_start_reveal(*commit, note, false, (*files, *focus), window, cx)
             }
             UiIntent::ShowRef { repo, name } => {
                 if !self.agent_tab(repo, window, cx) {
@@ -748,7 +757,9 @@ impl Shell {
                 };
                 let found = ws.update(cx, |w, cx| w.agent_select_ref(name, cx));
                 match found {
-                    Some(oid) => self.agent_start_reveal(oid, None, true, window, cx),
+                    Some(oid) => {
+                        self.agent_start_reveal(oid, None, true, (false, None), window, cx)
+                    }
                     None => not_found(en(|| msg::agent_reason::no_ref_named(name))),
                 }
             }
@@ -874,10 +885,14 @@ impl Shell {
         oid: Oid,
         note: Option<String>,
         moved: bool,
+        extras: (bool, Option<gitpoulpi_ipc::ui::PaneId>),
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Applied {
         let reveal = Box::new(Reveal {
+            files: extras.0,
+            focus: extras.1,
+            selected: false,
             id: None,
             origin: local_origin(),
             what: String::new(),
@@ -891,7 +906,7 @@ impl Shell {
             return refused_unsupported();
         };
         ws.update(cx, |w, cx| w.agent_show_log(window, cx));
-        self.agent_step(reveal, &ws, cx)
+        self.agent_step(reveal, &ws, window, cx)
     }
 
     /// One look at the Log: select the commit, give up, or ask for more.
@@ -899,13 +914,35 @@ impl Shell {
         &mut self,
         mut reveal: Box<Reveal>,
         ws: &gpui_kit::Entity<Workspace>,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Applied {
-        match ws.update(cx, |w, cx| w.agent_commit_step(reveal.oid, cx)) {
-            CommitStep::Selected => match reveal.note.take() {
-                Some(note) => Applied::Partial(note),
-                None => Applied::Done,
-            },
+        let step = if reveal.selected {
+            CommitStep::Selected
+        } else {
+            ws.update(cx, |w, cx| w.agent_commit_step(reveal.oid, cx))
+        };
+        match step {
+            CommitStep::Selected => {
+                reveal.selected = true;
+                let (oid, files, focus) = (reveal.oid, reveal.files, reveal.focus);
+                let reached = ws.update(cx, |w, cx| {
+                    w.agent_commit_extras(oid, files, focus, window, cx)
+                });
+                if !reached {
+                    return if Instant::now() < reveal.until {
+                        Applied::Waiting(reveal)
+                    } else {
+                        Applied::Partial(en(|| {
+                            msg::agent_reason::LOG_COMMIT_TIMEOUT.get().to_string()
+                        }))
+                    };
+                }
+                match reveal.note.take() {
+                    Some(note) => Applied::Partial(note),
+                    None => Applied::Done,
+                }
+            }
             CommitStep::Waiting if Instant::now() < reveal.until => Applied::Waiting(reveal),
             CommitStep::Waiting => {
                 let why = en(|| msg::agent_reason::LOG_COMMIT_TIMEOUT.get().to_string());
@@ -954,7 +991,7 @@ impl Shell {
             reveal.what.clone(),
             reveal.pushed,
         );
-        let result = self.agent_step(reveal, &ws, cx);
+        let result = self.agent_step(reveal, &ws, window, cx);
         if let Applied::Waiting(mut again) = result {
             again.id = id;
             again.origin = origin;

@@ -17,6 +17,11 @@ impl RightPanel {
         self.view_all
     }
 
+    /// The pane shows the commit `oid` (the selection has reached it).
+    pub fn shows_commit_at(&self, oid: Oid) -> bool {
+        matches!(&self.mode, Mode::Commit(node, _) if node.id == oid)
+    }
+
     /// The whole tree of the commit on show, once it was listed.
     pub(super) fn tree_on_show(&self) -> Option<Arc<Vec<std::path::PathBuf>>> {
         let Mode::Commit(node, _) = &self.mode else {

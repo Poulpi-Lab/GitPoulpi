@@ -12,7 +12,7 @@ use gitpoulpi_daemon::join::{self, AddArgs, AddOutcome};
 use gitpoulpi_desktop::app::tabs::model::Which;
 use gitpoulpi_desktop::prefs::PrefsStore;
 use gitpoulpi_ipc::ui::{DeferReason, UiIntent, UiOutcome};
-use gpui_kit::TestAppContext;
+use gpui_kit::{AppContext as _, Focusable as _, TestAppContext};
 
 use agent_common::*;
 use tabs_common::*;
@@ -199,7 +199,7 @@ fn in_ask_mode_the_view_waits_behind_the_chip_until_the_user_shows_or_dismisses_
 }
 
 #[gpui_kit::test]
-fn what_this_window_cannot_show_is_refused_and_so_is_everything_when_the_user_turned_control_off(
+fn a_proposal_for_a_commit_the_log_lacks_is_not_found_and_everything_is_refused_when_the_user_turned_control_off(
     cx: &mut TestAppContext,
 ) {
     let a = repo_with(2);
@@ -219,10 +219,9 @@ fn what_this_window_cannot_show_is_refused_and_so_is_everything_when_the_user_tu
         },
         origin(UiControl::Auto),
     );
-    assert!(
-        matches!(&out, UiOutcome::Refused { reason } if reason.contains("not supported")),
-        "{out:?}"
-    );
+    // The proposals have their own tests (`agent_propose_window`): a start point the Log does not have is not
+    // found, and nothing opens.
+    assert!(matches!(&out, UiOutcome::NotFound { .. }), "{out:?}");
 
     // The master switch off: the window answers, but refuses everything.
     cx.update(|cx| {
@@ -262,4 +261,89 @@ fn a_notify_is_a_toast_and_the_state_names_the_tabs(cx: &mut TestAppContext) {
     assert_eq!(state.tabs.len(), 1);
     assert!(state.tabs[0].active);
     assert_eq!(state.central.as_deref(), Some("log"));
+}
+
+fn show_commit(
+    cx: &mut TestAppContext,
+    root: &std::path::Path,
+    commit: gitpoulpi_core::domain::Oid,
+    files: bool,
+    focus: Option<gitpoulpi_ipc::ui::PaneId>,
+) -> UiOutcome {
+    show(
+        cx,
+        root,
+        UiIntent::ShowCommit {
+            repo: RepoId::from_path(root),
+            commit,
+            also: vec![],
+            files,
+            focus,
+        },
+        origin(UiControl::Auto),
+    )
+}
+
+#[gpui_kit::test]
+fn show_commit_files_lists_the_whole_tree_and_focus_puts_the_keyboard_in_the_pane(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_ipc::ui::PaneId;
+    let a = repo_with(4);
+    let w = open_session(cx, a.root());
+    let ws = w.ws(cx, 0);
+    wait_commits(cx, &ws, 4);
+    wait_registered(cx, a.root());
+    let log = ws.read_with(cx, |ws, _| ws.log.clone());
+    let commit = log
+        .read_with(cx, |l, _| l.graph().nodes.get(1).map(|n| n.id))
+        .unwrap();
+    let view_all =
+        |cx: &mut TestAppContext| ws.read_with(cx, |ws, cx| ws.right.read(cx).view_all_on());
+    let focused = |cx: &mut TestAppContext, pane: PaneId| {
+        let ws = ws.clone();
+        cx.update_window(w.window, |_, window, cx| {
+            let ws = ws.read(cx);
+            match pane {
+                PaneId::Status => ws
+                    .right
+                    .read(cx)
+                    .focus_handle(cx)
+                    .contains_focused(window, cx),
+                PaneId::Refs => ws
+                    .refs
+                    .read(cx)
+                    .focus_handle(cx)
+                    .contains_focused(window, cx),
+                PaneId::Log => ws
+                    .log
+                    .read(cx)
+                    .focus_handle(cx)
+                    .contains_focused(window, cx),
+            }
+        })
+        .unwrap()
+    };
+
+    // Without the flags the selection is all that changes.
+    let out = show_commit(cx, a.root(), commit, false, None);
+    assert!(matches!(out, UiOutcome::Applied { .. }), "{out:?}");
+    assert!(!view_all(cx), "the whole tree is not listed unasked");
+
+    // `files`: the commit's whole tree in the right pane; `focus: status`: the keyboard goes there.
+    let out = show_commit(cx, a.root(), commit, true, Some(PaneId::Status));
+    assert!(matches!(out, UiOutcome::Applied { .. }), "{out:?}");
+    assert!(view_all(cx), "the whole tree is listed");
+    assert!(
+        focused(cx, PaneId::Status),
+        "the right pane has the keyboard"
+    );
+
+    // `focus: refs`: the Refs sidebar takes it.
+    let out = show_commit(cx, a.root(), commit, false, Some(PaneId::Refs));
+    assert!(matches!(out, UiOutcome::Applied { .. }), "{out:?}");
+    assert!(
+        focused(cx, PaneId::Refs),
+        "the Refs sidebar has the keyboard"
+    );
 }

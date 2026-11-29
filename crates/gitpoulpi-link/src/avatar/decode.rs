@@ -1,5 +1,4 @@
-//! Turning the bytes Gravatar answers with into a [`Bitmap`] sized for the
-//! avatar's cell box.
+//! Turning the bytes a host answers with into an [`RgbaImage`].
 //!
 //! Two formats, because Gravatar serves both depending on what the user
 //! uploaded: PNG (via the `png` crate, already a dependency for the
@@ -14,7 +13,7 @@
 //! synthetic images built in the tests below, with no network and no
 //! filesystem.
 
-use crate::terminal_image::Bitmap;
+use gitpoulpi_app::avatar::RgbaImage;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ImageFormat {
@@ -32,18 +31,18 @@ fn sniff(bytes: &[u8]) -> Option<ImageFormat> {
     }
 }
 
-/// Decodes `bytes` into an RGB [`Bitmap`], `None` for anything that is
+/// Decodes `bytes` into an RGB [`RgbaImage`], `None` for anything that is
 /// not a recognisable PNG or JPEG (including a host's HTML error page,
 /// which is what a misconfigured or down Gravatar can answer with even
 /// on a 200).
-pub(crate) fn decode(bytes: &[u8]) -> Option<Bitmap> {
+pub fn decode(bytes: &[u8]) -> Option<RgbaImage> {
     match sniff(bytes)? {
         ImageFormat::Png => decode_png(bytes),
         ImageFormat::Jpeg => decode_jpeg(bytes),
     }
 }
 
-fn decode_png(bytes: &[u8]) -> Option<Bitmap> {
+fn decode_png(bytes: &[u8]) -> Option<RgbaImage> {
     // `png::Decoder` wants `BufRead + Seek`; a plain `&[u8]` is neither,
     // `std::io::Cursor` makes it both without a copy.
     let decoder = png::Decoder::new(std::io::Cursor::new(bytes));
@@ -58,7 +57,7 @@ fn decode_png(bytes: &[u8]) -> Option<Bitmap> {
         info.width,
         info.height,
     )?;
-    Some(Bitmap::from_rgb(info.width, info.height, &rgb))
+    Some(RgbaImage::from_rgb(info.width, info.height, &rgb))
 }
 
 /// Normalises whatever PNG color type/depth the encoder used into plain
@@ -125,7 +124,7 @@ fn to_rgb(
     Some(out)
 }
 
-fn decode_jpeg(bytes: &[u8]) -> Option<Bitmap> {
+fn decode_jpeg(bytes: &[u8]) -> Option<RgbaImage> {
     let mut decoder = jpeg_decoder::Decoder::new(bytes);
     let pixels = decoder.decode().ok()?;
     let info = decoder.info()?;
@@ -138,20 +137,20 @@ fn decode_jpeg(bytes: &[u8]) -> Option<Bitmap> {
         jpeg_decoder::PixelFormat::CMYK32 => return None,
         jpeg_decoder::PixelFormat::L16 => return None,
     };
-    Some(Bitmap::from_rgb(width, height, &rgb))
+    Some(RgbaImage::from_rgb(width, height, &rgb))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn encode_png(bitmap: &Bitmap) -> Vec<u8> {
+    fn encode_png(image: &RgbaImage) -> Vec<u8> {
         let mut out = Vec::new();
-        let mut encoder = png::Encoder::new(&mut out, bitmap.width, bitmap.height);
+        let mut encoder = png::Encoder::new(&mut out, image.width, image.height);
         encoder.set_color(png::ColorType::Rgba);
         encoder.set_depth(png::BitDepth::Eight);
         let mut writer = encoder.write_header().unwrap();
-        writer.write_image_data(&bitmap.data).unwrap();
+        writer.write_image_data(&image.data).unwrap();
         drop(writer);
         out
     }
@@ -165,7 +164,7 @@ mod tests {
 
     #[test]
     fn a_round_tripped_png_decodes_back_to_the_same_pixels() {
-        let original = Bitmap::new(4, 3, (10, 20, 30));
+        let original = RgbaImage::new(4, 3, (10, 20, 30));
         let bytes = encode_png(&original);
         let decoded = decode(&bytes).expect("a PNG this module wrote must decode");
         assert_eq!(decoded.width, 4);

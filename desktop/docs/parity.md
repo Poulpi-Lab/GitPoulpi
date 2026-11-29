@@ -5,11 +5,11 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**973 rows: 739 done, 19 terminal only, 215 to do.**
+**973 rows: 740 done, 19 terminal only, 214 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 326 | 9 | 40 |
+| action | 375 | 327 | 9 | 39 |
 | palette command | 585 | 412 | 2 | 171 |
 | family | 13 | 1 | 8 | 4 |
 
@@ -125,7 +125,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `refs.scroll_right` | refs | Scroll the Pane Right | Alt+Right | to do |
 | `log.toggle_file_mode` | log | Files: Path or Tree | m | done |
 | `log.lfs_only` | log | Files: LFS Only | o | done |
-| `log.view_all_files` | log | Files: View All Files | a | to do |
+| `log.view_all_files` | log | Files: View All Files | a | done |
 | `log.compare_selection` | log | Compare the Selected Rows | v | done |
 | `log.compare_swap` | log | Swap the Comparison Ends | x | done |
 | `log.compare_next` | log | Go to the Next Compared Row | n | done |

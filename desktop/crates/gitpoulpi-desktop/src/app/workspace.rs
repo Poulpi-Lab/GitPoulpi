@@ -225,6 +225,20 @@ impl Workspace {
                         this.diff.read(cx).focus_handle(cx).focus(window, cx);
                         cx.notify();
                     }
+                    RightEvent::ViewFile { path, at } => {
+                        let target = file_views::FileTarget {
+                            path: path.clone(),
+                            at: *at,
+                            worktree: false,
+                            staged: false,
+                        };
+                        this.open_file_view(
+                            target,
+                            crate::panels::file_views::insight::Mode::File,
+                            window,
+                            cx,
+                        )
+                    }
                     RightEvent::MergeFile(path) => {
                         this.open_view(views::View::Merge(Some(path.clone())), window, cx)
                     }

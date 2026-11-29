@@ -675,6 +675,10 @@ id = "log.toggle_file_mode"
 status = "done"
 
 [[action]]
+id = "log.view_all_files"
+status = "done"
+
+[[action]]
 id = "log_columns.fit"
 status = "done"
 

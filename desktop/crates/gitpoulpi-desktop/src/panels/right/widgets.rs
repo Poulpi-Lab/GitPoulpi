@@ -121,7 +121,7 @@ impl RightPanel {
                                         .flex_none()
                                         .text_color(color)
                                         .font_weight(FontWeight::BOLD)
-                                        .child(glyph)
+                                        .child(if r.unchanged { "" } else { glyph })
                                         .into_any_element()
                                 })
                                 .child(
@@ -133,7 +133,7 @@ impl RightPanel {
                                         .text_color(text)
                                         .child(r.label()),
                                 )
-                                .when(!r.folder && commit_list, |d| {
+                                .when(!r.folder && commit_list && !r.unchanged, |d| {
                                     d.child(
                                         div()
                                             .flex_none()
@@ -257,10 +257,7 @@ impl RightPanel {
                             .get()
                             .trim_end_matches(char::is_whitespace)
                     ))
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.view_all = !this.view_all;
-                        cx.notify();
-                    })),
+                    .on_click(cx.listener(|this, _, _, cx| this.toggle_view_all(cx))),
             )
     }
 }

@@ -17,6 +17,8 @@ pub struct FileRow {
     pub renamed_from: Option<String>,
     /// Index into the diff set (commit mode) or status list (working mode); `usize::MAX` for folders.
     pub ix: usize,
+    /// "View all files": a file this commit did not change (no status, no counts).
+    pub unchanged: bool,
 }
 
 impl FileRow {
@@ -30,6 +32,15 @@ impl FileRow {
             folder: false,
             renamed_from: None,
             ix,
+            unchanged: false,
+        }
+    }
+
+    /// A file of the whole tree that the commit left as it was.
+    pub fn untouched(path: String, ix: usize) -> Self {
+        Self {
+            unchanged: true,
+            ..Self::file(path, FileStatus::Modified, 0, 0, ix)
         }
     }
 
@@ -103,6 +114,7 @@ pub fn tree_rows(rows: Vec<FileRow>) -> Vec<FileRow> {
                     folder: true,
                     renamed_from: None,
                     ix: usize::MAX,
+                    unchanged: false,
                 });
             }
         }

@@ -19,6 +19,7 @@ mod files;
 mod message;
 mod stage;
 mod status;
+mod view_all;
 mod widgets;
 mod wip;
 
@@ -62,6 +63,8 @@ pub enum RightEvent {
     SwapCompare,
     /// A parent of the shown commit was clicked: select it in the Log.
     SelectParent(Oid),
+    /// A file this commit left as it was (View all files): the File View at the commit.
+    ViewFile { path: std::path::PathBuf, at: Oid },
     /// A right click (or the menu key) on a file row: the window opens the file menu there.
     FileMenu {
         path: String,
@@ -93,6 +96,8 @@ pub struct RightPanel {
     tree: bool,
     sort_az: bool,
     view_all: bool,
+    /// "View all files": the whole tree of the commit on show, with the commit it was listed at.
+    tree_paths: Option<(Oid, Arc<Vec<std::path::PathBuf>>)>,
     filter: Entity<InputState>,
     summary: Entity<InputState>,
     description: Entity<TextareaState>,
@@ -187,6 +192,7 @@ impl RightPanel {
             tree: false,
             sort_az: true,
             view_all: false,
+            tree_paths: None,
             filter,
             summary,
             description,
@@ -290,6 +296,9 @@ impl RightPanel {
     fn load_commit(&mut self, oid: Oid, mode: Mode, cx: &mut Context<Self>) {
         let fut = self.backend.commit_diff(oid);
         self.load_with(mode, fut, cx);
+        if self.view_all {
+            self.load_tree(oid, cx);
+        }
     }
 
     /// Shows `mode` and fills the file list from `fut` (a commit's diff or a comparison's).
@@ -329,6 +338,22 @@ impl RightPanel {
                 let (adds, dels) = count_lines(f);
                 rows.push(FileRow::file(path, f.status, adds, dels, ix));
             }
+            // "View all files": the rest of the tree at this revision follows the changed files; a file the
+            // listing does not have (a deleted one) keeps its changed row.
+            if let Some(tree) = self.tree_on_show() {
+                let changed: HashSet<String> = rows.iter().map(|r| r.path.clone()).collect();
+                let mut next = self.files.len();
+                for p in tree.iter() {
+                    let path = p.to_string_lossy().into_owned();
+                    if changed.contains(&path)
+                        || (!q.is_empty() && !path.to_lowercase().contains(&q))
+                    {
+                        continue;
+                    }
+                    rows.push(FileRow::untouched(path, next));
+                    next += 1;
+                }
+            }
         }
         rows.sort_by(|a, b| a.path.cmp(&b.path));
         if !self.sort_az {
@@ -346,6 +371,20 @@ impl RightPanel {
 
     fn open_commit_file(&mut self, ix: usize, cx: &mut Context<Self>) {
         self.selected = Some(ix);
+        // A file the commit did not change (View all files): there is no diff, its content at the revision.
+        if ix >= self.files.len() {
+            if let (Some(row), Mode::Commit(node, _)) = (
+                self.rows.iter().find(|r| r.ix == ix && !r.folder),
+                &self.mode,
+            ) {
+                cx.emit(RightEvent::ViewFile {
+                    path: row.path.clone().into(),
+                    at: node.id,
+                });
+            }
+            cx.notify();
+            return;
+        }
         cx.emit(RightEvent::Open {
             files: self.files.clone(),
             ix,

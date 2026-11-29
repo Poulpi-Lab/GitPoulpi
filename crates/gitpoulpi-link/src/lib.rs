@@ -159,6 +159,7 @@ pub mod review_model;
 #[cfg(all(feature = "review", feature = "hosting"))]
 pub mod review_patchset;
 pub mod rewrite_analysis;
+pub mod rewrite_host;
 pub mod rewrite_model;
 pub mod rewrite_rules;
 pub mod rewrite_script;

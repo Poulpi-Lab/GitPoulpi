@@ -403,7 +403,7 @@ pub fn launcher_items(facts: &HostFacts) -> Vec<Item> {
     }
     if !facts.gone.is_empty() {
         rows.push(Row::plain(
-            &t::other_installation(&facts.gone.join(", ")),
+            &t::other_installation(facts.gone.join(", ")),
             Control::Info(t::other_installation_gone("")),
             Target::None,
         ));

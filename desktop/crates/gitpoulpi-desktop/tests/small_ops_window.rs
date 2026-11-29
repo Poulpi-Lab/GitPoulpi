@@ -338,7 +338,7 @@ fn push_goes_to_the_chosen_default_remote() {
     let remotes = [remote("origin"), remote("up")];
     let to = |chosen: Option<&str>| match gitpoulpi_desktop::daemon::transfer::push_action_with(
         chosen,
-        &[head.clone()],
+        std::slice::from_ref(&head),
         &remotes,
     )
     .unwrap()

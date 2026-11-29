@@ -127,6 +127,7 @@ pub mod lfs_ui;
 pub mod live_settings;
 pub mod logo_colors;
 pub mod mcp_security;
+pub mod md_ai;
 pub mod message_links;
 #[cfg(feature = "hosting")]
 pub mod meta_model;

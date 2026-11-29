@@ -36,138 +36,24 @@ use crate::dialog_kit::{self, ButtonState, CheckState};
 use crate::text_edit::FieldEditor;
 use crate::th;
 
+#[cfg(test)]
+pub(crate) use gitpoulpi_link::md_ai::Fake;
 #[cfg(feature = "ai")]
-pub(crate) use gitpoulpi_ai::hosting_reply::{Exchange, ReplyRequest};
-
-/// A build without AI never builds a request: the type only has to exist.
-#[cfg(not(feature = "ai"))]
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ReplyRequest;
-
-/// Likewise: no exchange is ever kept without AI.
-#[cfg(not(feature = "ai"))]
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Exchange;
-
-/// State a form shares with the source it handed the editor (the issue
-/// form's title, the pull request form's branches).
-pub(crate) type Shared<T> = Arc<Mutex<T>>;
+pub(crate) use gitpoulpi_link::md_ai::ReplyTemplate;
+pub(crate) use gitpoulpi_link::md_ai::{
+    attach_exchange, load_recent, record_answer, remember_hint, save_recent, AiContextSource,
+    AiScope, AiTask, Answer, Exchange,
+};
+// Only the forms of a build with hosting bind them.
+#[allow(unused_imports)]
+pub(crate) use gitpoulpi_link::md_ai::{IssueBodySource, PullRequestSource, Shared};
 
 /// Rows the open panel takes at most.
 const PANEL_ROWS: u16 = 5;
 /// Rows of text the panel always leaves to the editor.
 const KEEP_TEXT_ROWS: u16 = 3;
-/// Instructions remembered.
-const RECENT_MAX: usize = 8;
 /// Cells of one Recent entry.
 const RECENT_CELLS: usize = 22;
-
-/// What to draft.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum AiTask {
-    /// A comment, a thread answer, a review comment or summary, an issue
-    /// description (`AiAction::HostingReply` / `AiAction::IssueBody`).
-    Reply(Box<ReplyRequest>),
-    /// The description of a pull request from `source` into `target`
-    /// (`AiAction::PullRequestDescription`): the daemon reads the commits and
-    /// the diff.
-    PullRequest {
-        source: String,
-        target: String,
-        hint: String,
-        draft: Option<String>,
-    },
-}
-
-/// What a text is about, asked when the user runs the helper. The owner of
-/// the editor implements it (the review's comment box and Finish summary, the
-/// issue form and the pull request form here; the conversation view's reply).
-pub(crate) trait AiContextSource {
-    /// The request for `hint` (what the user wants in this text) and `draft`
-    /// (their own text to improve; `None` writes a new one). `Err` is a
-    /// sentence for the panel ("Pick the branches first").
-    fn task(&self, hint: &str, draft: Option<&str>) -> Result<AiTask, String>;
-
-    /// Whether "Let the AI read the repository" makes sense for this text
-    /// (a pull request description is written from its diff instead).
-    fn reads_repository(&self) -> bool {
-        true
-    }
-}
-
-/// Where a run reads its settings and instructions from.
-#[derive(Debug, Clone, Default)]
-pub(crate) struct AiScope {
-    pub(crate) session: String,
-    /// The repository the text is about, when there is a clone: its
-    /// preferences and workspace instructions layer over the global ones, and
-    /// a pull request description is read from it.
-    pub(crate) root: Option<std::path::PathBuf>,
-}
-
-/// A fixed request template: the review's comment box and Finish summary
-/// know the thread and the item when they open, so the request is built then.
-#[cfg(feature = "ai")]
-pub(crate) struct ReplyTemplate(pub(crate) ReplyRequest);
-
-#[cfg(feature = "ai")]
-impl AiContextSource for ReplyTemplate {
-    fn task(&self, hint: &str, draft: Option<&str>) -> Result<AiTask, String> {
-        let mut request = self.0.clone();
-        request.hint = hint.to_string();
-        request.draft = draft.map(str::to_string);
-        Ok(AiTask::Reply(Box::new(request)))
-    }
-}
-
-/// The new-issue form's description: the title the form holds right now.
-pub(crate) struct IssueBodySource {
-    pub(crate) title: Shared<String>,
-}
-
-impl AiContextSource for IssueBodySource {
-    fn task(&self, hint: &str, draft: Option<&str>) -> Result<AiTask, String> {
-        #[cfg(feature = "ai")]
-        {
-            use gitpoulpi_ai::hosting_reply::ReplyTarget;
-            let title = self.title.lock().map(|t| t.clone()).unwrap_or_default();
-            let mut request = ReplyRequest::new(ReplyTarget::IssueBody { title });
-            request.hint = hint.to_string();
-            request.draft = draft.map(str::to_string);
-            Ok(AiTask::Reply(Box::new(request)))
-        }
-        #[cfg(not(feature = "ai"))]
-        {
-            let _ = (hint, draft, &self.title);
-            Err(gitpoulpi_core::Error::NotBuilt { feature: "ai" }.to_string())
-        }
-    }
-}
-
-/// The pull request form's description: the branch pair the form holds now.
-pub(crate) struct PullRequestSource {
-    /// `(source, target)` branch names; empty until chosen.
-    pub(crate) branches: Shared<(String, String)>,
-}
-
-impl AiContextSource for PullRequestSource {
-    fn reads_repository(&self) -> bool {
-        false
-    }
-
-    fn task(&self, hint: &str, draft: Option<&str>) -> Result<AiTask, String> {
-        let (source, target) = self.branches.lock().map(|b| b.clone()).unwrap_or_default();
-        if source.trim().is_empty() || target.trim().is_empty() {
-            return Err(msg::AI_PICK_BRANCHES.get().to_string());
-        }
-        Ok(AiTask::PullRequest {
-            source,
-            target,
-            hint: hint.to_string(),
-            draft: draft.map(str::to_string),
-        })
-    }
-}
 
 /// What the panel's focus is on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -222,8 +108,6 @@ enum Note {
     Error(String),
 }
 
-pub(crate) type Answer = Result<String, String>;
-
 /// A running request.
 struct Run {
     rx: mpsc::Receiver<Answer>,
@@ -235,10 +119,6 @@ struct Run {
     /// answer joins the exchange. `None` for a task that is not a reply.
     asked: Option<(String, Option<String>)>,
 }
-
-/// A test's stand-in for the model: the task in, the text out.
-#[cfg(test)]
-pub(crate) type Fake = Arc<dyn Fn(&AiTask) -> Answer + Send + Sync>;
 
 pub(crate) struct AiHelp {
     scope: AiScope,
@@ -280,36 +160,6 @@ pub(crate) struct AiHelp {
 impl Drop for AiHelp {
     fn drop(&mut self) {
         self.stop();
-    }
-}
-
-// -- the Recent list -----------------------------------------------------------
-
-const RECENT_FILE: &str = "ai-hints.toml";
-
-#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
-struct RecentFile {
-    #[serde(default)]
-    recent: Vec<String>,
-}
-
-fn load_recent(dir: &std::path::Path) -> VecDeque<String> {
-    std::fs::read_to_string(dir.join(RECENT_FILE))
-        .ok()
-        .and_then(|s| toml::from_str::<RecentFile>(&s).ok())
-        .map(|f| f.recent.into_iter().take(RECENT_MAX).collect())
-        .unwrap_or_default()
-}
-
-fn save_recent(dir: &std::path::Path, recent: &VecDeque<String>) {
-    let file = RecentFile {
-        recent: recent.iter().cloned().collect(),
-    };
-    let Ok(text) = toml::to_string(&file) else {
-        return;
-    };
-    if std::fs::create_dir_all(dir).is_ok() {
-        let _ = std::fs::write(dir.join(RECENT_FILE), text);
     }
 }
 
@@ -501,7 +351,7 @@ impl AiHelp {
                 return;
             }
         };
-        let asked = self.attach_exchange(&mut task, &hint, draft);
+        let asked = attach_exchange(&self.exchange, &mut task, &hint, draft);
         if !hint.is_empty() {
             self.remember(&hint);
         }
@@ -532,52 +382,6 @@ impl AiHelp {
         });
     }
 
-    /// Gives a reply task what came before it in this sitting, and returns
-    /// what the run is asked with, to record its answer under.
-    #[cfg(feature = "ai")]
-    fn attach_exchange(
-        &self,
-        task: &mut AiTask,
-        hint: &str,
-        draft: Option<&str>,
-    ) -> Option<(String, Option<String>)> {
-        match task {
-            AiTask::Reply(request) => {
-                request.exchange = self.exchange.clone();
-                Some((hint.to_string(), draft.map(str::to_string)))
-            }
-            AiTask::PullRequest { .. } => None,
-        }
-    }
-
-    #[cfg(not(feature = "ai"))]
-    fn attach_exchange(
-        &self,
-        _: &mut AiTask,
-        _: &str,
-        _: Option<&str>,
-    ) -> Option<(String, Option<String>)> {
-        None
-    }
-
-    /// The answer of a finished run joins the exchange.
-    #[cfg(feature = "ai")]
-    fn record(&mut self, asked: Option<(String, Option<String>)>, answer: &Answer) {
-        if let (Some((hint, draft)), Ok(text)) = (asked, answer) {
-            gitpoulpi_ai::hosting_reply::exchange::push_capped(
-                &mut self.exchange,
-                Exchange {
-                    hint,
-                    draft,
-                    answer: text.clone(),
-                },
-            );
-        }
-    }
-
-    #[cfg(not(feature = "ai"))]
-    fn record(&mut self, _: Option<(String, Option<String>)>, _: &Answer) {}
-
     /// The requests of this sitting that go back to the model (tests).
     #[cfg(test)]
     pub(crate) fn exchange_len(&self) -> usize {
@@ -585,9 +389,7 @@ impl AiHelp {
     }
 
     fn remember(&mut self, hint: &str) {
-        self.recent.retain(|h| h != hint);
-        self.recent.push_front(hint.to_string());
-        self.recent.truncate(RECENT_MAX);
+        remember_hint(&mut self.recent, hint);
         self.recall = None;
         if let Some(dir) = &self.dir {
             save_recent(dir, &self.recent);
@@ -601,7 +403,7 @@ impl AiHelp {
             Ok(answer) => {
                 self.context_line = run.context.lock().ok().and_then(|mut c| c.take());
                 let asked = self.run.take().and_then(|r| r.asked);
-                self.record(asked, &answer);
+                record_answer(&mut self.exchange, asked, &answer);
                 Some(answer)
             }
             Err(mpsc::TryRecvError::Empty) => None,

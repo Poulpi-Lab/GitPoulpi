@@ -45,40 +45,6 @@ pub(crate) use gitpoulpi_link::ai_request::{
     AiOutcome, AiRequest, ExplainTarget, PromptPreview,
 };
 
-use gitpoulpi_ai::assist::Job;
-use gitpoulpi_config::AiAction;
-
-/// [`gitpoulpi_link::ai_request::pull_request_hinted`] with the terminal's gates.
-pub(crate) async fn pull_request_hinted(
-    config: &AiConfig,
-    session: &str,
-    repo: &RepoRef,
-    source: &str,
-    target: &str,
-    hint: &str,
-    draft: Option<&str>,
-) -> Result<gitpoulpi_ai::parse::PullRequestText, String> {
-    gitpoulpi_link::ai_request::pull_request_hinted(
-        &TermGates, config, session, repo, source, target, hint, draft,
-    )
-    .await
-}
-
-/// [`gitpoulpi_link::ai_request::prepare_for_root`] with the terminal's gates.
-pub(crate) fn prepare_for_root(
-    config: &AiConfig,
-    session: &str,
-    root: &std::path::Path,
-    action: AiAction,
-) -> Result<Job, String> {
-    gitpoulpi_link::ai_request::prepare_for_root(&TermGates, config, session, root, action)
-}
-
-/// [`gitpoulpi_link::ai_request::prepare_remote`] with the terminal's gates.
-pub(crate) fn prepare_remote(config: &AiConfig, action: AiAction) -> Result<Job, String> {
-    gitpoulpi_link::ai_request::prepare_remote(&TermGates, config, action)
-}
-
 /// The system prompt a script request would send (no key is read).
 pub(crate) fn rewrite_prompt_preview(
     session: &str,

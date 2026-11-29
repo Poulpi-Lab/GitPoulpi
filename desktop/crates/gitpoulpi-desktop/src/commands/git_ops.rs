@@ -10,6 +10,19 @@ use gpui_kit::{App, Window};
 
 use crate::app::workspace_of;
 
+/// The stuck-state commands: the stale index lock and the pending auto-stash.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StuckOp {
+    IndexLockRemove,
+    AutoStashPop,
+    AutoStashFinish,
+    AutoStashShow,
+    AutoStashDrop,
+    AutoStashStartOver,
+    /// A strip's Resolve button: the merge view on the first conflicted file.
+    ResolveConflicts,
+}
+
 /// What a pull, push or refresh command does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GitOp {
@@ -54,6 +67,10 @@ pub enum GitOp {
     CopyCommitLink,
     /// Merge the selected worktree's branch into another worktree's.
     WorktreeMerge,
+    /// The stale index lock and the pending auto-stash (`stuck.rs`).
+    Stuck(StuckOp),
+    /// Select the WIP row of the Log and take the keyboard to its commit message.
+    EditWipMessage,
 }
 
 /// The op of a key action, if the desktop implements it as a git op.
@@ -97,6 +114,13 @@ pub fn for_palette(command: PaletteCommand) -> Option<GitOp> {
         C::CopySelectedBranchLink => GitOp::CopyBranchLink,
         C::CopySelectedCommitLink => GitOp::CopyCommitLink,
         C::WorktreeMergeSelected => GitOp::WorktreeMerge,
+        C::IndexLockRemove => GitOp::Stuck(StuckOp::IndexLockRemove),
+        C::AutoStashPop => GitOp::Stuck(StuckOp::AutoStashPop),
+        C::AutoStashFinish => GitOp::Stuck(StuckOp::AutoStashFinish),
+        C::AutoStashShow => GitOp::Stuck(StuckOp::AutoStashShow),
+        C::AutoStashDrop => GitOp::Stuck(StuckOp::AutoStashDrop),
+        C::AutoStashStartOver => GitOp::Stuck(StuckOp::AutoStashStartOver),
+        C::EditWipMessage => GitOp::EditWipMessage,
         _ => return None,
     })
 }

@@ -36,6 +36,9 @@ pub(super) struct Drained {
     /// The merge, cherry-pick, revert or rebase in progress as the newest refresh read it (`None`
     /// inside: nothing is in progress). Absent when no refresh arrived or the read failed.
     operation: Option<Option<OperationState>>,
+    /// The index lock as the newest refresh read it, and whether the auto-stash record may have changed.
+    index_lock: Option<Option<gitpoulpi_core::domain::IndexLock>>,
+    pending_stash: bool,
     errors: Vec<String>,
     messages: Vec<String>,
     failure: Option<String>,
@@ -67,6 +70,8 @@ impl Drained {
     pub(super) fn is_empty(&self) -> bool {
         self.changed.is_none()
             && self.operation.is_none()
+            && self.index_lock.is_none()
+            && !self.pending_stash
             && self.errors.is_empty()
             && self.messages.is_empty()
             && self.failure.is_none()
@@ -88,6 +93,8 @@ impl Drained {
             (a, b) => a.or(b),
         };
         self.operation = newer.operation.or(self.operation.take());
+        self.index_lock = newer.index_lock.or(self.index_lock.take());
+        self.pending_stash |= newer.pending_stash;
         self.lfs = newer.lfs.or(self.lfs.take());
         self.failure = newer.failure.or(self.failure.take());
         self.visibility |= newer.visibility;
@@ -137,6 +144,10 @@ fn sort(events: Vec<LinkEvent>) -> Drained {
                 if let Ok(state) = &outcome.operation_state_result {
                     d.operation = Some(state.clone());
                 }
+                if let Ok(lock) = &outcome.index_lock_result {
+                    d.index_lock = Some(lock.clone());
+                }
+                d.pending_stash = true;
                 if let Some(lfs) = &outcome.lfs {
                     d.lfs = Some(lfs.clone());
                 }
@@ -162,6 +173,9 @@ fn sort(events: Vec<LinkEvent>) -> Drained {
             LinkEvent::UndoConfirm(confirm) => d.undo_confirms.push(confirm),
             LinkEvent::ActionMessage(text) => d.messages.push(text),
             LinkEvent::RefVisibilityChanged => d.visibility = true,
+            LinkEvent::PendingAutoStashChanged | LinkEvent::PendingAutoStashGone(_) => {
+                d.pending_stash = true
+            }
             LinkEvent::AutoStashNeeded(needed) => d.autostash.push(needed),
             LinkEvent::Failed(why) => d.failure = Some(why),
             // The journal moving is the wake itself: the toolbar asks the link when it draws. The
@@ -230,6 +244,12 @@ impl Workspace {
                 Some(gitpoulpi_core::domain::OperationState::Merge { .. })
             );
             self.right.update(cx, |r, cx| r.set_merging(merging, cx));
+        }
+        if let Some(lock) = drained.index_lock {
+            self.index_lock = lock;
+        }
+        if drained.pending_stash {
+            self.pending_stash = super::workspace::load_pending_stash(&self.backend.repo_root());
         }
         if drained.visibility {
             self.refs.update(cx, |r, cx| r.on_visibility_event(cx));

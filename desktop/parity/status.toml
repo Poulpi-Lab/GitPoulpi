@@ -1168,6 +1168,26 @@ id = "palette.apply_patch"
 status = "done"
 
 [[action]]
+id = "palette.auto_stash_drop"
+status = "done"
+
+[[action]]
+id = "palette.auto_stash_finish"
+status = "done"
+
+[[action]]
+id = "palette.auto_stash_pop"
+status = "done"
+
+[[action]]
+id = "palette.auto_stash_show"
+status = "done"
+
+[[action]]
+id = "palette.auto_stash_start_over"
+status = "done"
+
+[[action]]
 id = "palette.blame"
 status = "done"
 
@@ -1508,6 +1528,10 @@ id = "palette.edit_remote"
 status = "done"
 
 [[action]]
+id = "palette.edit_wip_message"
+status = "done"
+
+[[action]]
 id = "palette.editor_menu_convert"
 status = "done"
 
@@ -1845,6 +1869,10 @@ status = "done"
 
 [[action]]
 id = "palette.image_edit_in"
+status = "done"
+
+[[action]]
+id = "palette.index_lock_remove"
 status = "done"
 
 [[action]]

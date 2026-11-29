@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 817 done, 19 terminal only, 138 to do.**
+**974 rows: 824 done, 19 terminal only, 131 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 375 | 342 | 9 | 24 |
-| palette command | 586 | 473 | 2 | 111 |
+| palette command | 586 | 480 | 2 | 104 |
 | family | 13 | 2 | 8 | 3 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -536,7 +536,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.file_menu_delete_file` | palette | Working Changes: Delete Selected File... |  | done |
 | `palette.open_folder_menu` | palette | Working Changes: Open Selected Folder Menu |  | to do |
 | `palette.create_file` | palette | Working Changes: Create File |  | to do |
-| `palette.edit_wip_message` | palette | Git: Edit WIP Commit Message (in the Log) |  | to do |
+| `palette.edit_wip_message` | palette | Git: Edit WIP Commit Message (in the Log) |  | done |
 | `palette.pull_with_mode_merge` | palette | Git: Pull (fast-forward if possible) |  | done |
 | `palette.pull_with_mode_ff_only` | palette | Git: Pull (fast-forward only) |  | done |
 | `palette.pull_with_mode_rebase` | palette | Git: Pull (rebase) |  | done |
@@ -600,13 +600,13 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.am_continue` | palette | git am: Continue |  | done |
 | `palette.am_skip` | palette | git am: Skip This Patch |  | done |
 | `palette.am_abort` | palette | git am: Abort |  | done |
-| `palette.index_lock_remove` | palette | Repository: Remove Stale index.lock |  | to do |
-| `palette.auto_stash_pop` | palette | Banner: Pop Pending Auto-Stash |  | to do |
-| `palette.auto_stash_finish` | palette | Banner: Keep the Result of the Pending Auto-stash |  | to do |
-| `palette.auto_stash_show` | palette | Banner: Show Pending Auto-Stash |  | to do |
+| `palette.index_lock_remove` | palette | Repository: Remove Stale index.lock |  | done |
+| `palette.auto_stash_pop` | palette | Banner: Pop Pending Auto-Stash |  | done |
+| `palette.auto_stash_finish` | palette | Banner: Keep the Result of the Pending Auto-stash |  | done |
+| `palette.auto_stash_show` | palette | Banner: Show Pending Auto-Stash |  | done |
 | `palette.conflicts_show` | palette | Conflicts: Show Predicted Conflicts |  | to do |
-| `palette.auto_stash_drop` | palette | Banner: Drop Pending Auto-Stash... |  | to do |
-| `palette.auto_stash_start_over` | palette | Banner: Start Over... |  | to do |
+| `palette.auto_stash_drop` | palette | Banner: Drop Pending Auto-Stash... |  | done |
+| `palette.auto_stash_start_over` | palette | Banner: Start Over... |  | done |
 | `palette.reset_to_selected_commit_soft` | palette | Git: Reset Branch to Selected Commit (soft - keep index and working tree) |  | done |
 | `palette.reset_to_selected_commit_hard` | palette | Git: Reset Branch to Selected Commit (hard - discard everything)... |  | done |
 | `palette.resolve_conflict_with_ours` | palette | Git: Resolve Conflict Using Ours (this branch) |  | done |

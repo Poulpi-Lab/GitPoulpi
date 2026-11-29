@@ -51,6 +51,8 @@ pub struct Extras {
     pub integrations: super::integrations::Facts,
     /// A token check is running.
     pub integrations_pending: bool,
+    /// The draft of the Workflow page.
+    pub workflow: super::workflow_page::WfState,
 }
 
 /// The key a row that is not a plain config key is known by: its target (and button), unique on a page.
@@ -159,15 +161,21 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
         }
         let mut list = None;
         if let Some(kind) = ListKind::of(page) {
-            let built = lists::build(
-                kind,
-                store.common(),
-                extras.selected.get(&kind).copied().unwrap_or(0),
-            );
-            items.extend(built.general.into_iter().map(own_item));
-            let at = items.len();
-            items.extend(built.detail.into_iter().map(own_item));
-            list = Some((built.pane, at));
+            let built = match kind {
+                ListKind::Workflow => super::workflow_page::build(extras, common),
+                ListKind::Sequences | ListKind::Ai => None,
+                _ => Some(lists::build(
+                    kind,
+                    store.common(),
+                    extras.selected.get(&kind).copied().unwrap_or(0),
+                )),
+            };
+            if let Some(built) = built {
+                items.extend(built.general.into_iter().map(own_item));
+                let at = items.len();
+                items.extend(built.detail.into_iter().map(own_item));
+                list = Some((built.pane, at));
+            }
         }
         if items.iter().any(Item::selectable)
             || page == Page::Keybindings

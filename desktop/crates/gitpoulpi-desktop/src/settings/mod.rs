@@ -32,6 +32,7 @@ mod repo_edit;
 pub mod repo_pages;
 pub mod values;
 mod view;
+pub mod workflow_page;
 
 pub use input::on_keystroke;
 pub use integrations::IntOp;

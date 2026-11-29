@@ -50,12 +50,17 @@ impl SettingsView {
             return;
         }
         self.extras.selected.insert(kind, index);
+        if kind == ListKind::Workflow {
+            self.workflow_select(index, cx);
+            return;
+        }
         self.rebuild(cx);
     }
 
     /// Builds the pages again from the files and the selections.
     pub(super) fn rebuild(&mut self, cx: &mut Context<Self>) {
         self.pages = super::model::pages_with(PrefsStore::get(cx), &self.extras);
+        self.inputs_stale = true;
         let n = self.visible().len();
         self.selected = self.selected.min(n.saturating_sub(1));
         cx.notify();
@@ -236,6 +241,9 @@ impl SettingsView {
         let Some(pane) = self.list_pane().cloned() else {
             return Ok(None);
         };
+        if kind == ListKind::Workflow {
+            return self.workflow_op(op, cx);
+        }
         let config = PrefsStore::get(cx).common().clone();
         match lists::apply_op(kind, &config, &pane, op) {
             Some(out) => self.write_outcome(kind, out, cx).map(Some),
@@ -345,7 +353,9 @@ impl SettingsView {
 
     /// A button of a row: the one thing a press does, wherever the row is from.
     pub fn press_action(&mut self, action: Action, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.press(action, window, cx) {
+        if let Action::Workflow(button) = action {
+            self.press_workflow(button, cx);
+        } else if !self.press(action, window, cx) {
             self.press_repo(action, window, cx);
         }
     }

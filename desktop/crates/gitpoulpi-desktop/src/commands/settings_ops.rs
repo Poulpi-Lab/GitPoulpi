@@ -82,6 +82,9 @@ pub fn for_palette(command: PaletteCommand) -> Option<SettingsOp> {
         PaletteCommand::Hosting(HostingCommand::RadarOptions) => SettingsOp::RadarOptions,
         PaletteCommand::ConflictLists => SettingsOp::Page(Page::ConflictGlobal),
         PaletteCommand::ConflictRepoPage => SettingsOp::Page(Page::ConflictPrevention),
+        PaletteCommand::Flow(gitpoulpi_app::palette::vocab::flow::FlowCmd::Settings) => {
+            SettingsOp::Page(Page::Workflow)
+        }
         _ => return None,
     })
 }

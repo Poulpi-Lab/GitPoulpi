@@ -102,6 +102,29 @@ impl SettingsView {
                     )
                     .into_any_element()
             }
+            Control::Area(text) if super::workflow_page::hook_target(item).is_some() => {
+                let (me, key) = (me.clone(), key.clone());
+                let first = text.lines().next().unwrap_or_default();
+                let shown = if first.is_empty() {
+                    screen::NOT_SET.get().to_string()
+                } else {
+                    first.to_string()
+                };
+                button(("set-hook", ix), shown, false, skin)
+                    .on_click(move |_, window, cx| {
+                        let key = key.clone();
+                        let _ = me.update(cx, |v, cx| {
+                            if let Some(t) = v
+                                .item_of(&key)
+                                .and_then(|(p, i)| v.item(p, i))
+                                .and_then(super::workflow_page::hook_target)
+                            {
+                                v.open_hook_editor(t, window, cx);
+                            }
+                        });
+                    })
+                    .into_any_element()
+            }
             Control::Number { .. } | Control::Text(_) | Control::Area(_) => {
                 let Some(input) = self.inputs.get(&key) else {
                     return muted(row.value_text(|t| t.to_string()), skin);

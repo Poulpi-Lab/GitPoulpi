@@ -271,7 +271,7 @@ impl SettingsView {
                         Some(p) => TrustGate::load(&p),
                         None => TrustGate::ambient(),
                     };
-                    check::run_check(&tokens, job, typed, env.transport, trust, &gate)
+                    check::run_check(&*tokens, job, typed, env.transport, trust, &gate)
                 })
                 .await;
             let _ = this.update(cx, |this, cx| this.checked(integration, answer, cx));

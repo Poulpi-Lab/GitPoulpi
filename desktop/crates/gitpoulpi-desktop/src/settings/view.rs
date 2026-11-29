@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use gitpoulpi_app::settings::{search, Control, Page};
+use gitpoulpi_app::settings::{search, Control, Page, Target};
 use gitpoulpi_i18n::msg::settings_screen as screen;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::WindowExt as _;
@@ -56,6 +56,8 @@ pub struct SettingsView {
     pub(super) scroll: ScrollHandle,
     pub(super) focus: FocusHandle,
     seen_epoch: u64,
+    /// The pages were rebuilt since the text inputs were last matched to them.
+    pub(super) inputs_stale: bool,
     _subs: Vec<Subscription>,
     input_subs: Vec<Subscription>,
 }
@@ -95,10 +97,12 @@ impl SettingsView {
             scroll: ScrollHandle::new(),
             focus: cx.focus_handle(),
             seen_epoch: PrefsStore::get(cx).epoch(),
+            inputs_stale: false,
             _subs: subs,
             input_subs: Vec::new(),
         };
         this.ask_daemon(cx);
+        this.ask_workflow_branches(cx);
         this.probe_tokens(cx);
         this.reload(window, cx);
         this.selected = this.first_selectable(0);
@@ -379,11 +383,14 @@ impl SettingsView {
     pub(super) fn refresh_if_stale(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if PrefsStore::get(cx).epoch() != self.seen_epoch {
             self.reload(window, cx);
+        } else if self.inputs_stale {
+            self.sync_inputs(window, cx);
         }
     }
 
     /// One text input per row that is typed into; they keep what is being typed while it has the keyboard.
     fn sync_inputs(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.inputs_stale = false;
         let mut wanted: Vec<(String, String)> = Vec::new();
         for m in &self.pages {
             for item in &m.items {
@@ -433,6 +440,9 @@ impl SettingsView {
 
     /// Types `text` in the row's field and commits it, as Enter does.
     pub fn type_in(&mut self, key: &str, text: &str, window: &mut Window, cx: &mut Context<Self>) {
+        if self.inputs_stale {
+            self.sync_inputs(window, cx);
+        }
         if let Some(input) = self.inputs.get(key) {
             input.update(cx, |i, cx| i.set_value(text.to_string(), window, cx));
         }
@@ -469,6 +479,10 @@ impl SettingsView {
             .edit_own(&item, &edit, cx)
             .or_else(|| self.edit_repo(&item, &edit, cx))
             .or_else(|| self.edit_integration(&item, &edit, cx))
+            .or_else(|| match item.row.target {
+                Target::Workflow(t) => Some(self.edit_workflow(t, &item, &edit, cx)),
+                _ => None,
+            })
         {
             self.finished(result, cx);
             return;
@@ -497,6 +511,10 @@ impl SettingsView {
                 let Some(key) = item.key.clone() else { return };
                 if super::own::first_button(&item).is_some() {
                     self.press_key(&key, 0, window, cx);
+                    return;
+                }
+                if let Some(target) = super::workflow_page::hook_target(&item) {
+                    self.open_hook_editor(target, window, cx);
                     return;
                 }
                 match &item.row.control {

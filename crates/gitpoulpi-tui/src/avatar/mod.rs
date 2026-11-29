@@ -47,21 +47,18 @@
 //! header explains why it is one picture per row rather than one strip for
 //! the column.
 
-mod bitbucket;
-mod cache;
 mod detail_image;
-mod github;
-mod gitlab;
-mod gravatar;
 mod identicon;
 mod initials;
 mod log_images;
-mod resolve;
 mod service;
 
-use gitpoulpi_config::{
-    AvatarFallback, AvatarPlacement, AvatarSources, Integration, IntegrationKind,
-};
+// The frontend-neutral parts live in the shared crates: the sources, the
+// plan and the identicon pattern in `gitpoulpi_app::avatar`, the cache and
+// the fetching in `gitpoulpi_link::avatar`.
+use gitpoulpi_app::avatar::{bitbucket, github, gitlab};
+
+use gitpoulpi_config::{AvatarFallback, AvatarPlacement, AvatarSources, Integration};
 use ratatui::style::Color;
 
 use crate::terminal_image::Capability;
@@ -70,11 +67,11 @@ pub(crate) use bitbucket::pick_repo as pick_bitbucket_repo;
 pub(crate) use detail_image::{detail_size, DetailAvatarImage};
 pub(crate) use github::pick_repo as pick_github_repo;
 pub(crate) use gitlab::pick_host as pick_gitlab_host;
+pub(crate) use gitpoulpi_link::avatar::tokens::{github_token_provider, gitlab_token_provider};
 pub(crate) use log_images::{
     card_avatar_mode, log_avatar_mode, slot_area, AvatarSlot, LogAvatarImages, LogAvatarMode,
     PictureKey, RowTint, SLOT_COLS,
 };
-pub(crate) use resolve::TokenProvider;
 pub(crate) use service::{AvatarQuery, AvatarService, AvatarStatus};
 
 /// Whether *anything* about avatars should be attempted at all (network,
@@ -149,84 +146,9 @@ impl LiveSettings {
     }
 }
 
-/// Where the GitHub API token comes from, for the avatar worker: the
-/// first `[[integrations]]` entry of kind `github` on github.com, its
-/// `GITPOULPI_TOKEN_<ID>` environment variable first, then the token the
-/// Preferences screen stored under its `token_ref`. `None` (the
-/// unauthenticated 60-an-hour limit, public repositories only) when no
-/// such integration exists. Evaluated lazily on the worker thread: the
-/// store is `git credential fill`, a subprocess.
-///
-/// The environment-variable rule is `gitpoulpi_hosting::token_env_var`'s,
-/// restated because this crate does not depend on `gitpoulpi-hosting`.
-pub(crate) fn github_token_provider(integrations: &[Integration]) -> TokenProvider {
-    let integration = integrations
-        .iter()
-        .find(|i| i.kind == IntegrationKind::Github && is_github_dot_com(&i.url))
-        .cloned();
-    Box::new(move || token_of(&integration?))
-}
-
-/// The token of one integration: its `GITPOULPI_TOKEN_<ID>` environment
-/// variable, else the one stored under its `token_ref`.
-pub(super) fn token_of(integration: &Integration) -> Option<String> {
-    use gitpoulpi_secrets::TokenStore;
-    let var: String = integration
-        .id
-        .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() {
-                c.to_ascii_uppercase()
-            } else {
-                '_'
-            }
-        })
-        .collect();
-    if let Some(token) = std::env::var(format!("GITPOULPI_TOKEN_{var}"))
-        .ok()
-        .filter(|t| !t.trim().is_empty())
-    {
-        return Some(token);
-    }
-    gitpoulpi_secrets::CredentialHelperTokens::new()
-        .load(&integration.token_ref)
-        .ok()
-        .flatten()
-}
-
 /// Whether an enabled github.com integration is connected (the avatar
 /// worker may then use its token for the user search).
-pub(crate) fn github_connected(integrations: &[Integration]) -> bool {
-    integrations
-        .iter()
-        .any(|i| i.kind == IntegrationKind::Github && i.enabled && is_github_dot_com(&i.url))
-}
-
-/// The GitLab token for a host (`https://host`), from the enabled
-/// `gitlab` integration whose URL is that host. Never returns another
-/// host's token.
-pub(crate) fn gitlab_token_provider(integrations: &[Integration]) -> resolve::GitLabTokens {
-    let integrations: Vec<Integration> = integrations
-        .iter()
-        .filter(|i| gitlab::is_gitlab(i))
-        .cloned()
-        .collect();
-    Box::new(move |base| {
-        let integration = integrations
-            .iter()
-            .find(|i| gitlab::base_of(&i.url).eq_ignore_ascii_case(base))?;
-        token_of(integration)
-    })
-}
-
-fn is_github_dot_com(url: &str) -> bool {
-    let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
-    let host = rest.split(['/', ':']).next().unwrap_or("");
-    matches!(
-        host.to_ascii_lowercase().as_str(),
-        "github.com" | "www.github.com" | "api.github.com"
-    )
-}
+pub(crate) use gitpoulpi_app::avatar::github_connected;
 
 /// The initials badge for one author: text plus a deterministic color.
 /// Never fails, never does I/O - the thing every other representation in
@@ -411,21 +333,6 @@ mod tests {
             log_avatar_mode(AvatarPlacement::Author, capability(Protocol::None)),
             LogAvatarMode::Glyph
         );
-    }
-
-    /// Only a github.com integration's token is ever handed to the
-    /// avatar worker - a GitLab or GitHub Enterprise token must never
-    /// reach api.github.com.
-    #[test]
-    fn the_token_comes_only_from_a_github_dot_com_integration() {
-        let none = github_token_provider(&[
-            Integration::new("gl", IntegrationKind::Gitlab, "https://gitlab.com"),
-            Integration::new("ghe", IntegrationKind::Github, "https://github.example.com"),
-        ]);
-        assert_eq!(none(), None);
-        assert!(is_github_dot_com("https://github.com"));
-        assert!(is_github_dot_com("https://api.github.com/"));
-        assert!(!is_github_dot_com("https://github.com.evil.example"));
     }
 
     /// Red if this returns `true` unconditionally: a text-only terminal must

@@ -420,6 +420,7 @@ impl Bitmap {
 
     /// An opaque bitmap from packed RGB bytes (what the PNG/JPEG decoders
     /// produce). `rgb` must hold `width * height * 3` bytes.
+    #[cfg(test)]
     pub(crate) fn from_rgb(width: u32, height: u32, rgb: &[u8]) -> Bitmap {
         let mut data = Vec::with_capacity(rgb.len() / 3 * 4);
         for p in rgb.as_chunks::<3>().0 {

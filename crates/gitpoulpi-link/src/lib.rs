@@ -85,6 +85,7 @@ pub mod ai_data;
 pub mod ai_request;
 #[cfg(feature = "ai")]
 pub mod ai_vars;
+pub mod avatar;
 pub mod binary_hint;
 pub mod blame_pending;
 pub mod blame_runs;

@@ -1,7 +1,6 @@
 //! Image decoding shared by the author avatars and the image view.
 //!
-//! * [`avatar`]: the original PNG/JPEG-to-opaque-RGB decoder the avatars
-//!   use. Always built (avatars never need the `image-view` feature).
+//! * The avatars' PNG/JPEG decoder is `gitpoulpi_link::avatar::decode`.
 //! * [`resample`]: area-average / bilinear resizing. Always built.
 //! * With the `image-view` feature: [`decode_rgba`], the full decoder.
 //!   PNG (every depth, palette, `tRNS`), JPEG, GIF (first frame), WebP
@@ -12,10 +11,8 @@
 //!
 //! Everything is a pure function of bytes already in memory.
 
-mod avatar;
 mod resample;
 
-pub(crate) use avatar::decode;
 pub(crate) use resample::{downscale, sample_bilinear};
 
 #[cfg(feature = "image-view")]

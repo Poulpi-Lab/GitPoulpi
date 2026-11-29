@@ -33,6 +33,10 @@ conversation = ["gitpoulpi-app/conversation"]
 review = ["conversation", "gitpoulpi-app/review"]
 github = ["hosting", "gitpoulpi-hosting/github", "gitpoulpi-app/github"]
 gitlab = ["hosting", "gitpoulpi-hosting/gitlab", "gitpoulpi-app/gitlab"]
+bitbucket = ["hosting", "gitpoulpi-hosting/bitbucket", "gitpoulpi-app/bitbucket"]
+# The real HTTP client for author avatars (`avatar::TransportFetch::network`);
+# off, the pipeline still serves from the disk cache.
+avatar-fetch = ["gitpoulpi-hosting/network", "gitpoulpi-app/avatar-fetch"]
 
 [dependencies]
 gitpoulpi-app.workspace = true
@@ -48,6 +52,8 @@ gitpoulpi-secrets.workspace = true
 gitpoulpi-session.workspace = true
 gitpoulpi-update.workspace = true
 imara-diff.workspace = true
+jpeg-decoder.workspace = true
+png.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 toml.workspace = true
@@ -66,5 +72,5 @@ gitpoulpi-testkit.workspace = true
 tempfile.workspace = true
 # The tests read the optional parts and the French catalog: a build of this
 # crate alone turns them on for its own tests (a self dev-dependency).
-gitpoulpi-link = { path = ".", features = ["lfs", "worktree", "submodule", "test-support", "github", "gitlab", "radar", "review", "conversation", "ai"] }
+gitpoulpi-link = { path = ".", features = ["lfs", "worktree", "submodule", "test-support", "github", "gitlab", "bitbucket", "avatar-fetch", "radar", "review", "conversation", "ai"] }
 gitpoulpi-i18n = { workspace = true, features = ["lang-fr"] }

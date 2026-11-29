@@ -18,6 +18,7 @@
 //! | `radar`       | the Radar tab, right after the Home: opening, closing, the view's events |
 
 mod actions;
+mod agent;
 pub mod bar;
 pub mod clone_sources;
 mod make;
@@ -131,6 +132,16 @@ pub struct Shell {
     /// The same, once its clone started: by destination folder.
     pub(crate) clone_carry: Vec<(PathBuf, gitpoulpi_link::radar::pending::Pending)>,
     _subs: Vec<Subscription>,
+    /// The window as a viewer of an AI agent's view intents (`agent.rs`).
+    pub(crate) agent: crate::agent_view::AgentView,
+    /// A commit an agent asked for, on its way to the Log.
+    agent_reveal: Option<Box<agent::Reveal>>,
+    /// Settings, Help or the palette was opened by an intent (Back closes it).
+    agent_overlay: bool,
+    _agent_pump: Option<gpui_kit::Task<()>>,
+    _agent_timer: Option<gpui_kit::Task<()>>,
+    _agent_keys: Option<Subscription>,
+    _agent_focus: Option<Subscription>,
 }
 
 impl Shell {
@@ -181,6 +192,15 @@ impl Shell {
             clone_then: None,
             clone_carry: Vec::new(),
             _subs: subs,
+            agent: crate::agent_view::AgentView::new(
+                PrefsStore::get(cx).ui().allow_agent_view_control,
+            ),
+            agent_reveal: None,
+            agent_overlay: false,
+            _agent_pump: None,
+            _agent_timer: None,
+            _agent_keys: None,
+            _agent_focus: None,
         }
     }
 
@@ -264,6 +284,8 @@ impl Shell {
         }
         st.in_workspaces = self.active == Which::Workspaces;
         st.workspaces = self.workspace_facts(cx);
+        st.agent_pending = self.agent_pending();
+        st.agent_back = self.agent_can_back();
         if st.in_home || st.in_workspaces {
             st.pane = gitpoulpi_app::keymap::Ctx::Home;
         }
@@ -429,6 +451,8 @@ impl Shell {
         self.active = which;
         self.close_menu_quietly(cx);
         self.enter(which, window, cx);
+        // The daemon routes an agent's request by what this window shows.
+        self.publish_agent_presence();
         cx.notify();
     }
 
@@ -645,6 +669,7 @@ impl Shell {
             }
         }
         status::set(cx, msg::tabs::closed_tabs(paths.len() as u64));
+        self.publish_agent_presence();
         cx.notify();
     }
 
@@ -720,6 +745,9 @@ impl Shell {
 
 impl Render for Shell {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // The tabs may have changed: the daemon routes an agent's request by what this window shows.
+        self.publish_agent_presence();
+        let chip = self.agent_chip(cx);
         let skin = cx.global::<Skin>().clone();
         let position = Self::tabs_position(cx);
         let (content, menu_bar, path) = match self.active {
@@ -778,6 +806,7 @@ impl Render for Shell {
             .text_color(skin.text)
             .child(title)
             .child(menu_bar)
+            .children(chip)
             .children(top.map(|b| {
                 div()
                     .flex_none()

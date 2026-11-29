@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 888 done, 19 terminal only, 67 to do.**
+**974 rows: 891 done, 19 terminal only, 64 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 356 | 9 | 10 |
-| palette command | 586 | 528 | 2 | 56 |
+| action | 375 | 358 | 9 | 8 |
+| palette command | 586 | 529 | 2 | 55 |
 | family | 13 | 4 | 8 | 1 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -104,8 +104,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `nav_prefix.refs_narrower` | nav_prefix | Narrow Refs Pane | Left / Ctrl+N Left | done |
 | `nav_prefix.status_wider` | nav_prefix | Widen Status Pane | Shift+Left / Ctrl+N Shift+Left | done |
 | `nav_prefix.status_narrower` | nav_prefix | Narrow Status Pane | Shift+Right / Ctrl+N Shift+Right | done |
-| `nav_prefix.agent_show` | nav_prefix | Agent: Show the Pending View | Enter / Ctrl+N Enter | to do |
-| `nav_prefix.agent_back` | nav_prefix | Agent: Back (or Dismiss the Pending View) | Backspace | to do |
+| `nav_prefix.agent_show` | nav_prefix | Agent: Show the Pending View | Enter / Ctrl+N Enter | done |
+| `nav_prefix.agent_back` | nav_prefix | Agent: Back (or Dismiss the Pending View) | Backspace | done |
 | `nav_prefix.arrange_dialog` | nav_prefix | Arrange the open dialog (move, resize) | m / Ctrl+N m | to do |
 | `sequence.cancel` | sequence | Sequence: Cancel |  | done |
 | `sequence.continue` | sequence | Sequence: Continue |  | done |
@@ -920,7 +920,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.sequence_create_ai` | palette | Sequence: Create with AI... |  | done |
 | `palette.search_settings` | palette | App: Search Settings... |  | done |
 | `palette.keybindings` | palette | App: Keybindings... |  | done |
-| `palette.agent_dismiss_pending` | palette | Agent: Dismiss Pending View |  | to do |
+| `palette.agent_dismiss_pending` | palette | Agent: Dismiss Pending View |  | done |
 | `palette.sequence_repo_review` | palette | Sequence: Review This Repository's Sequences |  | done |
 | `palette.sequence_repo_trust` | palette | Sequence: Trust This Repository's Sequences |  | done |
 | `palette.sequence_repo_ignore` | palette | Sequence: Ignore This Repository's Sequences |  | done |

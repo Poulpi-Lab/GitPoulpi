@@ -29,10 +29,12 @@
 //! | `commit_column_ops` | the commit column beside a commit's file view: show, hide, size, parts, menu |
 //! | `diff_ops` | the open diff's toggles: LFS card or raw, hunks only or whole file, minimap, encoding |
 //! | `log_ops`  | the Log's columns, author filter and Mermaid copy |
+//! | `agent_ops` | the view an AI agent offered (show, dismiss) and the way back |
 //! | `nav_ops`  | About, the Update panel, graph row tints and the keys that size panes, Refs sections and the commit message |
 //! | `status`   | the one-line message shown in the status line |
 
 pub mod activity_ops;
+pub mod agent_ops;
 pub mod ai_ops;
 pub mod catalog;
 pub mod commit_column_ops;

@@ -185,6 +185,14 @@ impl HomeView {
         self.focus_search(window, cx);
     }
 
+    /// Types `text` into the search: the list filters at once (an agent's `show home`).
+    pub fn set_filter(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.input
+            .update(cx, |i, cx| i.set_value(text.to_string(), window, cx));
+        self.model.set_query(text);
+        cx.notify();
+    }
+
     pub fn focus_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.input.read(cx).focus_handle(cx).focus(window, cx);
     }

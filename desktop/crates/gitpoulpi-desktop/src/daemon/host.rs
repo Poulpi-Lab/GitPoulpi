@@ -256,7 +256,9 @@ impl LinkHost for DesktopHost {
     fn before_exit(&self, _link: &LinkContext) {}
 
     fn raise_window(&self, _link: &LinkContext) -> Result<String, String> {
-        Err(strings::NO_RAISE.to_string())
+        // The window raises itself on its next tick (it runs on the window's thread, not this one).
+        crate::agent_view::request_raise();
+        Ok(strings::RAISED.to_string())
     }
 
     fn ask_sensitive_stage(

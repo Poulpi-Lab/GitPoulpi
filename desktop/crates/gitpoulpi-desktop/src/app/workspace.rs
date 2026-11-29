@@ -15,13 +15,16 @@ use gpui_kit::{
     Task, Window, WindowBounds,
 };
 
+mod agent;
 #[cfg(feature = "ai")]
 mod ai;
 mod autostash;
 mod board;
 mod commit;
 mod commit_column;
+pub use agent::CommitStep;
 pub use commit::BannerButton;
+pub use file_views::FileTarget;
 pub use nav::{SidePane, PANE_STEP};
 mod file_menu;
 mod file_views;

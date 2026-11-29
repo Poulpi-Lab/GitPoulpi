@@ -80,6 +80,9 @@ pub struct WindowState {
     /// The Workspaces tab is on screen.
     pub in_workspaces: bool,
     pub workspaces: WsFacts,
+    /// An agent's view change waits behind the chip, and the window can go back to where an agent moved it from.
+    pub agent_pending: bool,
+    pub agent_back: bool,
 }
 
 impl Default for WindowState {
@@ -119,6 +122,8 @@ impl Default for WindowState {
             radar_row: false,
             in_workspaces: false,
             workspaces: WsFacts::default(),
+            agent_pending: false,
+            agent_back: false,
         }
     }
 }
@@ -143,6 +148,8 @@ impl WindowState {
             management_row_selected: self.workspaces.row,
             radar_open: self.in_radar,
             radar_row: self.radar_row,
+            agent_pending: self.agent_pending,
+            agent_back: self.agent_back,
             has_stash: self.refs.has_stash,
             has_remotes: self.refs.has_remotes,
             safety_tab: self.safety_tab,

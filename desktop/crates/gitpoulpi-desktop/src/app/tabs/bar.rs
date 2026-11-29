@@ -116,7 +116,10 @@ impl Shell {
             let m = marks[ix].unwrap_or_default();
             let name = SharedString::from(tab.name.clone());
             let ghost = name.clone();
-            let mark = if m.operation {
+            let mark = if self.agent_marks(&tab.path) {
+                // An agent moved this tab's view; until the user's next key or click.
+                Some((crate::agent_view::SPARK, accent))
+            } else if m.operation {
                 Some(("\u{26A0}", warning))
             } else if m.dirty {
                 Some(("\u{25CF}", warning))

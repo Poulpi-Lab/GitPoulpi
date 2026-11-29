@@ -262,6 +262,11 @@ impl LogPanel {
         self.lazy.is_exhausted()
     }
 
+    /// Whether the first row is the working changes.
+    pub fn has_wip_row(&self) -> bool {
+        matches!(self.data.key_at(0), Some(data::RowKey::Wip))
+    }
+
     /// The selected row.
     pub fn selected_row(&self) -> usize {
         self.selected

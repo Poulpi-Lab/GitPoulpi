@@ -118,6 +118,8 @@ pub enum Op {
     CommitColumn(gitpoulpi_app::palette::vocab::commit_column::ColumnCmd),
     /// The Flow menu and the branching-workflow dialogs (`flow_ops.rs`).
     Flow(super::flow_ops::FlowOp),
+    /// The view an AI agent offered, and the way back (`agent_ops.rs`).
+    Agent(super::agent_ops::AgentOp),
 }
 
 /// What the working-changes pane does (its lists and the commit form).
@@ -256,6 +258,7 @@ pub fn op_for_action(action: Action) -> Option<Op> {
                 .or_else(|| super::sequence_ops::for_action(action).map(Op::Sequence))
                 .or_else(|| super::commit_column_ops::for_action(action).map(Op::CommitColumn))
                 .or_else(|| super::flow_ops::for_action(action).map(Op::Flow))
+                .or_else(|| super::agent_ops::for_action(action).map(Op::Agent))
         }
     })
 }
@@ -350,6 +353,7 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
                 .or_else(|| super::host_ops::for_palette(command).map(Op::Host))
                 .or_else(|| super::commit_column_ops::for_palette(command).map(Op::CommitColumn))
                 .or_else(|| super::flow_ops::for_palette(command).map(Op::Flow))
+                .or_else(|| super::agent_ops::for_palette(command).map(Op::Agent))
         }
     })
 }

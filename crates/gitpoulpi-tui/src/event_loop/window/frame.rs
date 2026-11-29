@@ -927,7 +927,12 @@ impl WindowState {
                     &self.log_order,
                 )
                 .map(|oid| oid.to_hex()),
-                central_area: self.log_area,
+                central_area: crate::ui_viewer::Area {
+                    x: self.log_area.x,
+                    y: self.log_area.y,
+                    width: self.log_area.width,
+                    height: self.log_area.height,
+                },
                 diff: agent_diff,
                 file: agent_file,
                 merge: self.merge.as_ref().map(|v| v.agent_state()),

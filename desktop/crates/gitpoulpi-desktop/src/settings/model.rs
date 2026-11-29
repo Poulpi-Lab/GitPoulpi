@@ -4,8 +4,8 @@
 //! `desktop.toml`) and says where each row writes.
 
 use gitpoulpi_app::settings::{
-    self as shared, desktop_key, offered_to, pages, search, Control, Facts, Interface, Page,
-    PoolCtx, Row, Target,
+    self as shared, desktop_key, offered_to, pages, search, Action, Control, Facts, Interface,
+    Page, PoolCtx, Row, Target,
 };
 use gitpoulpi_config::split::{home_of, Home};
 use gitpoulpi_config::Config;
@@ -232,10 +232,17 @@ fn item_of(mut row: Row, store: &PrefsStore) -> Option<Item> {
         // A heading, or a live preview that follows its pattern row; never a button or a colour strip
         // (the buttons need the machine, the strip the terminal's palette).
         return match (&row.target, &row.control) {
+            // The SSH page's two buttons: they need nothing of the terminal.
+            (Target::Action(Action::GenerateSshKey | Action::ForgetCredentials), _) => {
+                Some(own_item(row))
+            }
             (Target::Action(_), _) | (_, Control::Swatches(_) | Control::Buttons(_)) => None,
             _ => Some(Item { row, key: None }),
         };
     };
+    if let Some(host) = super::installation_page::host_item(&row, shared_key, store) {
+        return host;
+    }
     if !offered_to(Interface::Desktop, shared_key)
         || !is_plain_key(shared_key)
         || matches!(row.control, Control::Buttons(_))

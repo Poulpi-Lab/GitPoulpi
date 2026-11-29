@@ -369,6 +369,8 @@ impl SettingsView {
             self.press_sequence(button, window, cx);
         } else if let Action::RepoAuth(button) = action {
             self.press_repo_auth(button, window, cx);
+        } else if matches!(action, Action::GenerateSshKey | Action::ForgetCredentials) {
+            self.press_ssh(action, window, cx);
         } else if matches!(action, Action::Ai(_)) {
             #[cfg(feature = "ai")]
             if let Action::Ai(button) = action {

@@ -92,6 +92,11 @@ impl PrefsStore {
         self.epoch
     }
 
+    /// The installation this window is (a stand-in one when the config folder came from outside).
+    pub fn identity(&self) -> &Identity {
+        &self.identity
+    }
+
     pub fn paths(&self) -> Option<&ConfigPaths> {
         self.paths.as_ref()
     }

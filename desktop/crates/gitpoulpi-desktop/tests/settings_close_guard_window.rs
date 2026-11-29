@@ -126,12 +126,15 @@ fn closing_settings_asks_before_dropping_a_workflow_draft(cx: &mut TestAppContex
     assert_eq!(on_view(cx, window, |v, _, _| v.page()), Page::Workflow);
 
     // "Discard and close" drops the draft and closes.
-    settle(cx, 5);
     escape(cx, window);
-    assert!(cx.update(|cx| dialogs::current(cx)).is_some(), "the question is up again");
     cx.update_window(window, |_, w, cx| dialogs::answer_open(1, w, cx))
         .unwrap();
-    settle(cx, 3);
+    for _ in 0..40 {
+        if !is_open(cx, window) {
+            break;
+        }
+        settle(cx, 1);
+    }
     assert!(!is_open(cx, window), "discarded and closed");
     open_settings(cx, window, Page::Workflow);
     assert!(

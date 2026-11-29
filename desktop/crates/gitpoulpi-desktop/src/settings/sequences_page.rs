@@ -556,7 +556,7 @@ impl SettingsView {
             return self.say(Notice::error(t::SHORTCUT_REPO_UNTRUSTED_HELP.get()), cx);
         }
         match crate::sequence_run::start_def(&cur, window, cx) {
-            Ok(()) => window.defer(cx, |window, cx| super::close(window, cx)),
+            Ok(()) => window.defer(cx, super::close),
             Err(why) => self.say(Notice::error(why), cx),
         }
     }

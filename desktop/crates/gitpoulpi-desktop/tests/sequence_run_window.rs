@@ -158,7 +158,7 @@ fn a_sequence_runs_its_steps_pauses_continues_and_cancels(cx: &mut TestAppContex
 
     // ---- Cancel stops it at the pause and leaves the repository alone.
     start(cx, window, "careful");
-    drive(cx, window, "the pause", || sequence_run::can_continue());
+    drive(cx, window, "the pause", sequence_run::can_continue);
     run(cx, window, "palette.sequence_cancel");
     drive(cx, window, "the run to end", || !sequence_run::visible());
     assert!(!staged(&repo));

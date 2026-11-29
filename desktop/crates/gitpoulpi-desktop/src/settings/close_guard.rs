@@ -18,10 +18,6 @@ pub fn may_close(window: &mut Window, cx: &mut App) -> bool {
     if !view.read(cx).workflow_dirty(cx) {
         return true;
     }
-    // One question at a time: a second Esc answers the first.
-    if dialogs::current(cx).is_some() {
-        return false;
-    }
     let handle = window.window_handle();
     dialogs::open(
         window,

@@ -135,8 +135,7 @@ pub fn open_agent(profile: &AiProfile, repo_root: &Path) -> Result<String, Strin
             .unwrap_or_else(gitpoulpi_ai::agent_terminal::dedicated_dir);
     std::fs::create_dir_all(&folder).map_err(|e| msg::open_agent_failed(e.to_string()))?;
     let (argv, ran, shown) = plan(profile, &folder, std::env::var("TERMINAL").ok());
-    crate::commands::file_ops::spawn(&argv, Some(&folder))
-        .map_err(|e| msg::open_agent_failed(e))?;
+    crate::commands::file_ops::spawn(&argv, Some(&folder)).map_err(msg::open_agent_failed)?;
     Ok(if ran {
         msg::opened_agent(folder.display().to_string())
     } else {

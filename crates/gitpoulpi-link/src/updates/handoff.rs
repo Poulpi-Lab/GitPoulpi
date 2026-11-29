@@ -35,30 +35,30 @@ const STATUS_MAX_AGE_SECS: u64 = 24 * 60 * 60;
 
 /// The test override for the updater to start (debug builds only).
 #[cfg(debug_assertions)]
-pub(crate) const UPDATER_EXE_ENV: &str = "GITPOULPI_UPDATER_EXE";
+pub const UPDATER_EXE_ENV: &str = "GITPOULPI_UPDATER_EXE";
 
 /// What a job is made of.
 #[derive(Debug, Clone)]
-pub(crate) struct Inputs {
-    pub(crate) action: Action,
-    pub(crate) install_dir: PathBuf,
-    pub(crate) from_version: String,
-    pub(crate) to_version: String,
-    pub(crate) staged: Staged,
-    pub(crate) manager_argv: Option<Vec<String>>,
-    pub(crate) elevation: Elevation,
+pub struct Inputs {
+    pub action: Action,
+    pub install_dir: PathBuf,
+    pub from_version: String,
+    pub to_version: String,
+    pub staged: Staged,
+    pub manager_argv: Option<Vec<String>>,
+    pub elevation: Elevation,
     /// This process, to be started again afterwards.
-    pub(crate) own_exe: PathBuf,
-    pub(crate) args: Vec<String>,
-    pub(crate) cwd: PathBuf,
-    pub(crate) pid: u32,
-    pub(crate) config_dir: PathBuf,
-    pub(crate) status_path: PathBuf,
-    pub(crate) environment: Option<String>,
-    pub(crate) install_id: Option<String>,
+    pub own_exe: PathBuf,
+    pub args: Vec<String>,
+    pub cwd: PathBuf,
+    pub pid: u32,
+    pub config_dir: PathBuf,
+    pub status_path: PathBuf,
+    pub environment: Option<String>,
+    pub install_id: Option<String>,
 }
 
-pub(crate) fn build_job(i: Inputs) -> UpdateJob {
+pub fn build_job(i: Inputs) -> UpdateJob {
     UpdateJob {
         schema: gitpoulpi_update::job::SCHEMA,
         action: i.action,
@@ -86,24 +86,24 @@ pub(crate) fn build_job(i: Inputs) -> UpdateJob {
 
 /// The files the handoff uses, under `<data dir>/updates/`.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Paths {
-    pub(crate) dir: PathBuf,
-    pub(crate) job: PathBuf,
-    pub(crate) status: PathBuf,
+pub struct Paths {
+    pub dir: PathBuf,
+    pub job: PathBuf,
+    pub status: PathBuf,
     /// Where the updater runs from.
-    pub(crate) bin: PathBuf,
+    pub bin: PathBuf,
     /// Where an archive for an elevated worker waits (all-users installs).
-    pub(crate) download: PathBuf,
+    pub download: PathBuf,
 }
 
-#[cfg(test)]
-pub(crate) fn paths_in(data_dir: &Path) -> Paths {
+#[doc(hidden)]
+pub fn paths_in(data_dir: &Path) -> Paths {
     paths_under(data_dir.join("updates"))
 }
 
 /// The files under an installation's own updates folder
 /// (`ConfigPaths::updates_dir`).
-pub(crate) fn paths_under(dir: PathBuf) -> Paths {
+pub fn paths_under(dir: PathBuf) -> Paths {
     Paths {
         job: dir.join("job.json"),
         status: dir.join("status.json"),
@@ -114,17 +114,17 @@ pub(crate) fn paths_under(dir: PathBuf) -> Paths {
 }
 
 /// The real location, `None` without a config location.
-pub(crate) fn paths() -> Option<Paths> {
+pub fn paths() -> Option<Paths> {
     gitpoulpi_config::ConfigPaths::discover().map(|p| paths_under(p.updates_dir()))
 }
 
-pub(crate) fn updater_name(target: &str) -> String {
+pub fn updater_name(target: &str) -> String {
     release::exe_name("gitpoulpi-updater", target)
 }
 
 /// The updater to copy: a staged new one, else the installed one. `exists`
 /// is the file check, so the choice is tested without files.
-pub(crate) fn pick_updater(
+pub fn pick_updater(
     install_dir: &Path,
     target: &str,
     exists: &dyn Fn(&Path) -> bool,
@@ -143,14 +143,14 @@ pub(crate) fn pick_updater(
 
 /// What [`prepare`] made ready for [`launch`].
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Prepared {
-    pub(crate) updater: PathBuf,
-    pub(crate) job: PathBuf,
+pub struct Prepared {
+    pub updater: PathBuf,
+    pub job: PathBuf,
 }
 
 /// Writes the job and copies the updater. Blocking file work: a worker
 /// thread calls it. The error is English technical text for the status line.
-pub(crate) fn prepare(job: &UpdateJob, paths: &Paths, target: &str) -> Result<Prepared, String> {
+pub fn prepare(job: &UpdateJob, paths: &Paths, target: &str) -> Result<Prepared, String> {
     #[cfg(debug_assertions)]
     let source = std::env::var_os(UPDATER_EXE_ENV)
         .filter(|v| !v.is_empty())
@@ -183,7 +183,7 @@ pub(crate) fn prepare(job: &UpdateJob, paths: &Paths, target: &str) -> Result<Pr
 
 /// Starts the updater in place of this process (Unix) or detached, then
 /// exits (Windows). Returns only when it could not start.
-pub(crate) fn launch(prepared: &Prepared) -> String {
+pub fn launch(prepared: &Prepared) -> String {
     let mut cmd = std::process::Command::new(&prepared.updater);
     cmd.arg("run").arg("--job").arg(&prepared.job);
     #[cfg(unix)]
@@ -215,7 +215,7 @@ pub(crate) fn launch(prepared: &Prepared) -> String {
 /// The status line for a finished update, `None` while it is still running
 /// or when it is too old to matter. `running` is this build's version: after
 /// a successful update it is the new one.
-pub(crate) fn status_line(status: &UpdateStatus, running: &str, now: u64) -> Option<String> {
+pub fn status_line(status: &UpdateStatus, running: &str, now: u64) -> Option<String> {
     if !status.is_final() || now.saturating_sub(status.at) > STATUS_MAX_AGE_SECS {
         return None;
     }
@@ -229,7 +229,7 @@ pub(crate) fn status_line(status: &UpdateStatus, running: &str, now: u64) -> Opt
 /// Reads the updater's last status (once): a final one is consumed, so the
 /// line shows on one start only. Blocking file work: not for the render
 /// thread.
-pub(crate) fn startup_status(status_path: &Path, running: &str, now: u64) -> Option<String> {
+pub fn startup_status(status_path: &Path, running: &str, now: u64) -> Option<String> {
     let text = std::fs::read_to_string(status_path).ok()?;
     let status = UpdateStatus::parse(&text)?;
     if status.is_final() {

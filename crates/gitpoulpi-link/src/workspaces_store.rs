@@ -219,10 +219,79 @@ pub fn replace_repo_in(config_dir: &Path, id: &str, old: &Path, new: &Path) -> O
 
 /// Removes `path` from workspace `id`. `Some(true)` when it was there.
 pub fn remove_repo(id: &str, path: &Path) -> Option<bool> {
-    let dir = config_dir()?;
-    let mut all = load_in(&dir);
+    remove_repo_in(&config_dir()?, id, path)
+}
+
+pub fn remove_repo_in(config_dir: &Path, id: &str, path: &Path) -> Option<bool> {
+    let mut all = load_in(config_dir);
     let was = all.get_mut(id)?.remove_repo(path);
-    save_in(&dir, &all).then_some(was)
+    save_in(config_dir, &all).then_some(was)
+}
+
+/// Deletes workspace `id` for `session`: the window leaves it first when it
+/// is the active one ([`forget`]), then the entry is dropped from
+/// `workspaces.toml`. Returns whether the window moved to "no workspace".
+pub fn delete(session: &str, id: &str) -> bool {
+    config_dir().is_some_and(|d| delete_in(&d, session, id))
+}
+
+pub fn delete_in(config_dir: &Path, session: &str, id: &str) -> bool {
+    let left = forget_in(config_dir, session, id);
+    let mut all = load_in(config_dir);
+    all.delete(id);
+    save_in(config_dir, &all);
+    left
+}
+
+/// The Home page's rows from `workspaces.toml`; the profile names resolved
+/// from `profiles` (`(id, name)`). A repository is `present` when its folder
+/// still holds one.
+pub fn entries(
+    all: &Workspaces,
+    profiles: &[(String, String)],
+) -> Vec<gitpoulpi_app::home_workspaces::WsEntry> {
+    use gitpoulpi_app::home_workspaces::{WsEntry, WsRepo};
+    all.workspaces
+        .iter()
+        .map(|w| WsEntry {
+            id: w.id.clone(),
+            name: w.name.clone(),
+            color: w.color.clone(),
+            description: w.description.clone(),
+            profile: w.profile.as_deref().and_then(|id| {
+                profiles
+                    .iter()
+                    .find(|(p, _)| p == id)
+                    .map(|(_, name)| name.clone())
+            }),
+            repos: w
+                .repos
+                .iter()
+                .map(|p| WsRepo {
+                    path: p.clone(),
+                    name: p
+                        .file_name()
+                        .map(|n| n.to_string_lossy().into_owned())
+                        .unwrap_or_else(|| p.display().to_string()),
+                    present: is_repository(p),
+                    remote: w.remote_of(p).map(str::to_string),
+                })
+                .collect(),
+        })
+        .collect()
+}
+
+/// `[[profiles]]` as (id, name).
+pub fn profiles() -> Vec<(String, String)> {
+    gitpoulpi_config::Settings::resolve_ambient()
+        .map(|s| {
+            s.config()
+                .profiles
+                .iter()
+                .map(|p| (p.id.clone(), p.name.clone()))
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -358,5 +427,50 @@ mod tests {
             Some("git@h:o/c.git")
         );
         assert_eq!(add_repo_in(dir.path(), "nope", &c, None), None);
+    }
+
+    #[test]
+    fn removing_a_repository_goes_through_the_file() {
+        let (dir, a, b) = setup();
+        assert_eq!(remove_repo_in(dir.path(), "acme", &a), Some(true));
+        assert_eq!(remove_repo_in(dir.path(), "acme", &a), Some(false));
+        assert_eq!(remove_repo_in(dir.path(), "nope", &b), None);
+        assert_eq!(load_in(dir.path()).get("acme").unwrap().repos, vec![b]);
+    }
+
+    #[test]
+    fn deleting_the_active_workspace_leaves_it_first_and_drops_the_entry() {
+        let (dir, _a, _b) = setup();
+        switch_in(dir.path(), "s", Some("acme"));
+        assert!(delete_in(dir.path(), "s", "acme"));
+        assert_eq!(active_id_in(dir.path(), "s"), None);
+        assert!(load_in(dir.path()).get("acme").is_none());
+        assert!(!load_session_in(dir.path(), "s")
+            .1
+            .workspace_tabs
+            .contains_key("acme"));
+    }
+
+    #[test]
+    fn deleting_another_workspace_does_not_move_the_window() {
+        let (dir, _a, _b) = setup();
+        assert!(!delete_in(dir.path(), "s", "acme"));
+        assert!(load_in(dir.path()).workspaces.is_empty());
+    }
+
+    #[test]
+    fn the_page_rows_name_the_profile_and_flag_a_missing_folder() {
+        let (dir, a, b) = setup();
+        std::fs::remove_dir_all(&b).unwrap();
+        let mut all = load_in(dir.path());
+        all.get_mut("acme").unwrap().profile = Some("work".into());
+        let rows = entries(&all, &[("work".into(), "Work".into())]);
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].profile.as_deref(), Some("Work"));
+        assert_eq!(rows[0].repos[0].path, a);
+        assert!(rows[0].repos[0].present);
+        assert!(!rows[0].repos[1].present);
+        assert_eq!(rows[0].repos[1].name, "b");
+        assert_eq!(entries(&all, &[])[0].profile, None);
     }
 }

@@ -17,7 +17,7 @@ pub(crate) mod chip;
 pub(crate) mod dialog;
 pub(crate) mod menu;
 pub(crate) mod store;
-pub(crate) mod task;
+pub(crate) use gitpoulpi_link::workspace_task as task;
 pub(crate) mod watch;
 
 use gitpoulpi_i18n::{msg::workspaces as m, M};

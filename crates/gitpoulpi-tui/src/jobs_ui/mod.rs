@@ -64,7 +64,7 @@ pub(crate) fn is_local(id: u64) -> bool {
 }
 
 /// How a client-side job is stopped.
-pub(super) type LocalCancel = std::sync::Arc<dyn Fn() + Send + Sync>;
+pub(super) type LocalCancel = gitpoulpi_link::updates::host::LocalCancel;
 
 /// A `JobCancel` waiting for its answer.
 struct Pending {

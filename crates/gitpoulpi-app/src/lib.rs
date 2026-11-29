@@ -11,6 +11,7 @@
 //!
 //! `tests/dependency_guard.rs` fails if a UI crate ever becomes a dependency.
 
+pub mod about;
 pub mod ai_state;
 pub mod autostash_banner;
 pub mod avatar_badge;
@@ -61,4 +62,5 @@ pub mod stuck_banner;
 pub mod surface;
 pub mod tag_where;
 pub mod text;
+pub mod workspace_switcher;
 pub mod worktree_form;

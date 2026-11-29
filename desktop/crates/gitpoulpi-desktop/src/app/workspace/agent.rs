@@ -137,6 +137,42 @@ impl Workspace {
         CommitStep::Missing
     }
 
+    /// What `ui show commit` asks beyond the selection: the whole tree of the commit in the right pane
+    /// (`files`) and where the keyboard goes (`focus`). `false` while the right pane has not reached the
+    /// commit yet (the selection's event is still on its way): look again.
+    pub fn agent_commit_extras(
+        &mut self,
+        oid: Oid,
+        files: bool,
+        focus: Option<gitpoulpi_ipc::ui::PaneId>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        use gitpoulpi_ipc::ui::PaneId;
+        if (files || focus == Some(PaneId::Status)) && !self.right.read(cx).shows_commit_at(oid) {
+            return false;
+        }
+        if files && !self.right.read(cx).view_all_on() {
+            self.right.update(cx, |r, cx| r.toggle_view_all(cx));
+        }
+        match focus {
+            Some(PaneId::Refs) => {
+                if !self.show_left {
+                    self.toggle_left(cx);
+                }
+                self.refs.read(cx).focus_handle(cx).focus(window, cx);
+            }
+            Some(PaneId::Status) => {
+                if !self.show_right {
+                    self.toggle_right(cx);
+                }
+                self.right.read(cx).focus_handle(cx).focus(window, cx);
+            }
+            Some(PaneId::Log) | None => {}
+        }
+        true
+    }
+
     /// Selects the working-changes row of the Log.
     pub fn agent_select_wip(&mut self, cx: &mut Context<Self>) -> bool {
         if !self.log.read(cx).has_wip_row() {

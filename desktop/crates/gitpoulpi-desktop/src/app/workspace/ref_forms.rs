@@ -5,12 +5,13 @@
 use gitpoulpi_core::domain::Oid;
 use gitpoulpi_i18n::msg;
 use gitpoulpi_link::Action;
-use gpui_kit::{Context, Window};
+use gpui_kit::{Context, Entity, Window};
 
 use super::Workspace;
+use crate::agent_view::proposal::Mark;
 use crate::app::actions::with_workspace;
 use crate::daemon::refs_ops::{self as rules, NewRef, Snapshot};
-use crate::form_dialog::{self, Field, FormSpec};
+use crate::form_dialog::{self, Field, FormSpec, FormView};
 use crate::ref_target::RefTarget;
 use crate::strings;
 
@@ -72,6 +73,19 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.new_branch_form_marked(at, at_commit, name, None, window, cx);
+    }
+
+    /// The new-branch form; an agent's proposal (`mark`) marks the title and hears what the user submits.
+    pub(super) fn new_branch_form_marked(
+        &mut self,
+        at: Oid,
+        at_commit: bool,
+        name: &str,
+        mark: Option<Mark>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<FormView> {
         use msg::menu_inline as m;
         let refs = self.snapshot(cx).refs;
         let sha = gitpoulpi_core::domain::short(at);
@@ -80,6 +94,7 @@ impl Workspace {
         } else {
             m::BOX_NEW_BRANCH.get().to_string()
         };
+        let title = proposed_title(title, mark.as_ref());
         let spec = FormSpec {
             title,
             intro: Vec::new(),
@@ -96,12 +111,15 @@ impl Workspace {
             spec,
             move |v| rules::validate_new_ref(NewRef::Branch, v.text(0), &refs).map(|_| ()),
             move |v, _, cx| {
+                if let Some(mark) = &mark {
+                    mark.confirm(v.text(0));
+                }
                 let (name, checkout) = (v.text(0).to_string(), v.check(1));
                 with_workspace(cx, move |ws, _, cx| {
                     ws.create_branch(name, at, at_commit, checkout, cx)
                 });
             },
-        );
+        )
     }
 
     /// Creates the branch. Checked out as well, it is the terminal UI's action (create, then check
@@ -158,6 +176,22 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.new_tag_form_marked(at, at_commit, annotated, ("", ""), None, window, cx);
+    }
+
+    /// The new-tag form with `(name, message)` typed; an agent's proposal (`mark`) marks the title and hears
+    /// what the user submits.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn new_tag_form_marked(
+        &mut self,
+        at: Oid,
+        at_commit: bool,
+        annotated: bool,
+        typed: (&str, &str),
+        mark: Option<Mark>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<FormView> {
         use msg::menu_inline as m;
         let refs = self.snapshot(cx).refs;
         let sha = gitpoulpi_core::domain::short(at);
@@ -166,11 +200,12 @@ impl Workspace {
             (true, false) => m::box_new_tag_at(&sha),
             (true, true) => m::box_new_annotated_tag_at(&sha),
         };
+        let title = proposed_title(title, mark.as_ref());
         let spec = FormSpec {
             title,
             intro: Vec::new(),
             fields: vec![
-                Field::text(strings::NAME_LABEL, m::PLACEHOLDER_TAG.get(), ""),
+                Field::text(strings::NAME_LABEL, m::PLACEHOLDER_TAG.get(), typed.0),
                 Field::text(
                     if annotated {
                         strings::TAG_MESSAGE
@@ -178,7 +213,7 @@ impl Workspace {
                         strings::TAG_MESSAGE_OPTIONAL
                     },
                     msg::prompt_dialog::TAG_PLACEHOLDER.get(),
-                    "",
+                    typed.1,
                 ),
             ],
             submit: m::CREATE_BUTTON.get().to_string(),
@@ -196,6 +231,9 @@ impl Workspace {
                 Ok(())
             },
             move |v, _, cx| {
+                if let Some(mark) = &mark {
+                    mark.confirm(&format!("{}\n{}", v.text(0), v.text(1)));
+                }
                 let name = v.text(0).to_string();
                 let message = Some(v.text(1).to_string()).filter(|m| !m.is_empty());
                 with_workspace(cx, move |ws, _, cx| {
@@ -208,7 +246,7 @@ impl Workspace {
                     ws.say(said, cx);
                 });
             },
-        );
+        )
     }
 
     pub(super) fn start_annotate(
@@ -369,5 +407,17 @@ impl Workspace {
                 });
             },
         );
+    }
+}
+
+/// `title`, followed by "Proposed by <agent>" when an agent's proposal filled the form in.
+pub(super) fn proposed_title(title: String, mark: Option<&Mark>) -> String {
+    match mark {
+        Some(mark) => format!(
+            "{title} {} {}",
+            crate::agent_view::SPARK,
+            msg::ui_intent::proposed_by(mark.client())
+        ),
+        None => title,
     }
 }

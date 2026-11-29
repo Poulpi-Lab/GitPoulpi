@@ -222,7 +222,7 @@ pub fn start_def(def: &SequenceDef, window: &mut Window, cx: &mut App) -> Result
     Ok(())
 }
 
-fn find_def(slug: &str, cx: &App) -> Option<SequenceDef> {
+pub fn find_def(slug: &str, cx: &App) -> Option<SequenceDef> {
     let config = crate::prefs::PrefsStore::get(cx).common().clone();
     gitpoulpi_config::sequences::visible_sequences(&config, crate::commands::keys::INSTALL_ID, None)
         .into_iter()

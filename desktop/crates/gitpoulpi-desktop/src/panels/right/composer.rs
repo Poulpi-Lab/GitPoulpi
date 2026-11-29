@@ -106,6 +106,35 @@ impl RightPanel {
         cx.notify();
     }
 
+    /// An agent's proposal: `summary` and `description` are typed into the form and the keyboard goes to the
+    /// summary. Nothing is committed: the user's own commit is the only confirm; emptying the form rejects.
+    pub fn agent_propose_message(
+        &mut self,
+        summary: &str,
+        description: &str,
+        mark: crate::agent_view::proposal::Mark,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.set_message(summary, description, window, cx);
+        mark.set_proposed(&format!("{summary}\n\n{description}"));
+        self.proposal = Some(mark);
+        self.focus_summary(window, cx);
+    }
+
+    /// Whether the form holds any text (a proposal is rejected once it does not).
+    pub fn has_message(&self, cx: &gpui_kit::App) -> bool {
+        !self.summary.read(cx).value().trim().is_empty() || self.has_description(cx)
+    }
+
+    /// The agent whose proposal filled the form in, while the form still holds text.
+    pub fn proposed_by(&self, cx: &gpui_kit::App) -> Option<String> {
+        self.proposal
+            .as_ref()
+            .filter(|_| self.has_message(cx))
+            .map(|m| m.client())
+    }
+
     pub fn is_amending(&self) -> bool {
         self.amend
     }
@@ -251,6 +280,9 @@ impl RightPanel {
                 CommitPlan::Rejected(error) => return self.say(error, cx),
                 CommitPlan::Commit { message, status } => (message, status),
             };
+        if let Some(mark) = &self.proposal {
+            mark.confirm(&format!("{summary}\n\n{description}"));
+        }
         let action = staging::commit_action(message, self.amend, self.skip_hooks, &self.settings);
         // A sequence run armed its commit step: the outcome is reported under its ticket too, and the
         // commit carries the run's mark so the journal groups it with the run's other steps.

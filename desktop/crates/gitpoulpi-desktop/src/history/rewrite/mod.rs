@@ -53,6 +53,7 @@ use gpui_kit::{
     AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable, Subscription, Window,
 };
 
+use crate::agent_view::proposal::Mark;
 use crate::commands::history_ops::RewriteCmd;
 use crate::daemon::Shared;
 use crate::dialogs::{self, Choice, Spec};
@@ -189,6 +190,8 @@ pub struct RewriteView {
     list_scroll: gpui_kit::ScrollHandle,
     /// The task that collects the answers of the analysis tabs is running.
     pumping: bool,
+    /// An agent's proposal filled the workbench in: it hears when the user applies the recipe.
+    proposal: Option<Mark>,
     name: Entity<InputState>,
     window: gpui_kit::AnyWindowHandle,
     focus: FocusHandle,
@@ -257,6 +260,7 @@ impl RewriteView {
             host: HostState::default(),
             list_scroll: gpui_kit::ScrollHandle::new(),
             pumping: false,
+            proposal: None,
             name,
             window: window.window_handle(),
             focus: cx.focus_handle(),
@@ -850,6 +854,9 @@ impl RewriteView {
         let Some(plan) = &self.plan else {
             return;
         };
+        if let Some(mark) = &self.proposal {
+            mark.confirm(&self.recipe_text());
+        }
         self.generation += 1;
         let generation = self.generation;
         let args = ApplyArgs {
@@ -1000,6 +1007,32 @@ impl RewriteView {
         }
         self.add_menu = None;
         self.load_menu = Some(items);
+        cx.notify();
+    }
+
+    /// What a recipe reads as, for "edited" to compare.
+    fn recipe_text(&self) -> String {
+        serde_json::to_string(&self.recipe).unwrap_or_default()
+    }
+
+    /// An agent's proposal: `recipe` becomes the workbench's, marked as proposed. Nothing is previewed, applied,
+    /// purged or pushed: the user previews and applies.
+    pub fn propose(
+        &mut self,
+        recipe: Recipe,
+        mark: Mark,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.recipe = recipe;
+        self.rules.reset();
+        self.signatures = None;
+        self.discard(cx);
+        let name = self.recipe.name.clone();
+        self.name.update(cx, |s, cx| s.set_value(name, window, cx));
+        self.reset_detail(window, cx);
+        mark.set_proposed(&self.recipe_text());
+        self.proposal = Some(mark);
         cx.notify();
     }
 

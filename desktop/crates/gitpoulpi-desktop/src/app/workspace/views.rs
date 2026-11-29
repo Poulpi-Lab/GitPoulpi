@@ -342,6 +342,8 @@ impl Workspace {
         ));
         self.views.merge = Some(panel.clone());
         self.enter(Center::Merge);
+        // An agent's `ui propose resolution`: its picks or content go into the Output.
+        self.agent_take_conflict_proposal(&path, &panel, cx);
         // An agent's `ui show conflict`: the conflict it named is the current one.
         if let Some((wanted, conflict)) = self.views.agent_conflict.take() {
             if wanted == path {

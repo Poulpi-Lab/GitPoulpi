@@ -27,6 +27,7 @@ use gpui_kit::{
 
 use super::facts::short;
 use super::message::{FieldNews, MessageFields};
+use crate::agent_view::proposal::Mark;
 use crate::commands::history_ops::SplitCmd;
 use crate::daemon::Shared;
 use crate::theme::Skin;
@@ -63,6 +64,8 @@ pub struct SplitView {
     load: Load,
     parts: Vec<PartFields>,
     error: Option<String>,
+    /// An agent's proposal filled the editor in: it hears what the user applies.
+    proposal: Option<Mark>,
     focus: FocusHandle,
 }
 
@@ -93,6 +96,7 @@ impl SplitView {
             load: Load::Loading,
             parts: Vec::new(),
             error: None,
+            proposal: None,
             focus: cx.focus_handle(),
         }
     }
@@ -115,6 +119,7 @@ impl SplitView {
             load: Load::Loading,
             parts: Vec::new(),
             error: None,
+            proposal: None,
             focus: cx.focus_handle(),
         };
         view.summary = source.message.lines().next().unwrap_or("").to_string();
@@ -187,6 +192,19 @@ impl SplitView {
     }
 
     // ---- reading (render and tests) ------------------------------------------------------------------
+
+    /// The commit being split.
+    pub fn commit(&self) -> Oid {
+        self.commit
+    }
+
+    /// Marks the editor as an agent's proposal. Nothing is split: the user's own Apply is the only confirm.
+    pub fn propose(&mut self, mark: Mark) {
+        if let Some(model) = self.model() {
+            mark.set_proposed(&plan_text(&model.request().parts));
+        }
+        self.proposal = Some(mark);
+    }
 
     pub fn model(&self) -> Option<&SplitModel> {
         match &self.load {
@@ -392,9 +410,11 @@ impl SplitView {
             self.error = Some(refusal_text(why));
             return cx.notify();
         }
-        self.backend.submit(Action::SplitCommit {
-            req: model.request(),
-        });
+        let req = model.request();
+        if let Some(mark) = &self.proposal {
+            mark.confirm(&plan_text(&req.parts));
+        }
+        self.backend.submit(Action::SplitCommit { req });
         cx.emit(SplitEvent::Say(t::SPLITTING.get().to_string()));
         cx.emit(SplitEvent::Close { back_to: None });
     }
@@ -514,6 +534,12 @@ impl Focusable for SplitView {
     }
 }
 
+/// What a split plan reads as, for "edited" to compare: the plan itself (messages and pieces), so moving a
+/// change is an edit too.
+fn plan_text(parts: &[gitpoulpi_core::domain::SplitPart]) -> String {
+    serde_json::to_string(parts).unwrap_or_default()
+}
+
 impl Render for SplitView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
@@ -540,7 +566,14 @@ impl Render for SplitView {
                 .when(on, move |d| d.bg(sel))
                 .child(label)
         };
-        let title = t::title(short(self.commit), &self.summary);
+        let mut title = t::title(short(self.commit), &self.summary);
+        if let Some(mark) = &self.proposal {
+            title = format!(
+                "{title} {} {}",
+                crate::agent_view::SPARK,
+                msg::ui_intent::proposed_by(mark.client())
+            );
+        }
         let head = h_flex()
             .gap_2()
             .items_center()

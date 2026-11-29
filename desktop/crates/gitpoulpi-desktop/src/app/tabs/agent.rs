@@ -54,6 +54,11 @@ pub struct Reveal {
     note: Option<String>,
     pushed: bool,
     until: Instant,
+    /// `ui show commit`'s `files` and `focus`, applied once the commit is selected.
+    files: bool,
+    focus: Option<gitpoulpi_ipc::ui::PaneId>,
+    /// The commit is selected; what is left is waiting for the right pane to reach it.
+    selected: bool,
 }
 
 /// The result of applying one intent.
@@ -63,6 +68,8 @@ pub(super) enum Applied {
     Waiting(Box<Reveal>),
     /// A look (a diff, a file, a conflict) on its way to the screen.
     Looking(Box<super::agent_look::Look>),
+    /// A proposal's dialog opened pre-filled (its id): answered `Proposed`; the dialog's own banner says who.
+    Proposed(String),
     Not(Box<UiOutcome>),
 }
 
@@ -207,6 +214,7 @@ impl Shell {
             right_panel: Some("commit_detail".into()),
             overlay,
             input_busy: dialog || picker,
+            proposals: self.agent.proposals.records(),
             log: Some(serde_json::json!({
                 "selected_commit": selected.map(|o| o.to_string()),
             })),
@@ -249,9 +257,7 @@ impl Shell {
         // of the spark on a tab.
         self._agent_keys = Some(cx.observe_keystrokes(|this, ev, window, cx| {
             this.agent.note_input();
-            if ev.keystroke.key == "escape"
-                && this.agent.has_pending()
-                && !window.has_active_dialog(cx)
+            if ev.keystroke.key == "escape" && this.agent_pending() && !window.has_active_dialog(cx)
             {
                 this.agent_dismiss(cx);
             }
@@ -273,6 +279,9 @@ impl Shell {
         if let Some(l) = &self.agent_look {
             due.push(Instant::now() + REVEAL_POLL);
             due.push(l.deadline());
+        }
+        if self.agent.proposals.active().is_some() {
+            due.push(Instant::now() + REVEAL_POLL);
         }
         let Some(at) = due.into_iter().min() else {
             self._agent_timer = None;
@@ -303,6 +312,8 @@ impl Shell {
         if !self.agent.is_attached(self.bridge_serial()) {
             return;
         }
+        // What the user decided about a proposal before this tick's answers are built.
+        self.agent_propose_tick(window, cx);
         for request in self.home_backend.with_link(|l| l.ui().take_inbound()) {
             match request {
                 Inbound::State { id, include_text } => {
@@ -432,7 +443,10 @@ impl Shell {
 
     /// Shows the offered view (the chip's button, `Ctrl+N Enter`, the palette).
     pub fn agent_show(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.agent.accept_pending() {
+        // A proposed sequence run: Run is the user's go-ahead.
+        if self.agent.proposals.sequence_pending() {
+            self.agent_proposal_run(window, cx);
+        } else if self.agent.accept_pending() {
             self.agent_tick(window, cx);
         } else {
             status::set(cx, msg::palette::WHY_NO_AGENT_VIEW_IS_WAITING.get());
@@ -441,7 +455,9 @@ impl Shell {
 
     /// Drops the offered view (the chip's cross, Esc, the palette).
     pub fn agent_dismiss(&mut self, cx: &mut Context<Self>) {
-        if self.agent.drop_chip() {
+        if self.agent.proposals.sequence_pending() {
+            self.agent_proposal_dismiss(cx);
+        } else if self.agent.drop_chip() {
             cx.notify();
         } else {
             status::set(cx, msg::palette::WHY_NO_AGENT_VIEW_IS_WAITING.get());
@@ -450,7 +466,7 @@ impl Shell {
 
     /// `Ctrl+N Backspace`: drops the offered view when there is one, else goes back.
     pub fn agent_back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.agent.has_pending() {
+        if self.agent_pending() {
             return self.agent_dismiss(cx);
         }
         if self.agent.depth() == 0 {
@@ -467,7 +483,7 @@ impl Shell {
 
     /// Whether an offered view waits behind the chip.
     pub fn agent_pending(&self) -> bool {
-        self.agent.has_pending()
+        self.agent.has_pending() || self.agent.proposals.sequence_pending()
     }
 
     /// The text of the chip, `None` when there is none.
@@ -528,12 +544,15 @@ impl Shell {
         if let Some(id) = self.agent_supersede_look() {
             self.report_outcome(id, UiOutcome::refused("superseded"));
         }
-        let pushed = snapshot && self.agent_moves_view(&intent);
+        // A proposal opens a dialog over the view: nothing for Back to undo.
+        let pushed = snapshot
+            && !matches!(intent, UiIntent::Propose { .. })
+            && self.agent_moves_view(&intent);
         if pushed {
             let view = self.capture_view(cx);
             self.agent.push_snapshot(view);
         }
-        let result = self.apply_agent_intent(&intent, window, cx);
+        let result = self.apply_agent_intent(&intent, &origin, window, cx);
         self.conclude_agent_intent(
             id,
             &origin,
@@ -590,6 +609,24 @@ impl Shell {
                 look.what = what.to_string();
                 self.agent_look = Some(look);
             }
+            Applied::Proposed(proposal) => {
+                // The dialog's own "Proposed by" banner says who; no toast.
+                self.agent.note_applied();
+                if !is_local(origin) {
+                    let marked = self.active_path();
+                    self.agent.mark_tab(marked);
+                }
+                if let Some(id) = id {
+                    let state = self.agent_state(false, window, cx);
+                    self.report_outcome(
+                        id,
+                        UiOutcome::Proposed {
+                            id: proposal,
+                            state,
+                        },
+                    );
+                }
+            }
             Applied::Not(outcome) => {
                 if pushed {
                     self.agent.pop_snapshot();
@@ -644,6 +681,7 @@ impl Shell {
     fn apply_agent_intent(
         &mut self,
         intent: &UiIntent,
+        origin: &UiOrigin,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Applied {
@@ -697,14 +735,18 @@ impl Shell {
             }
             UiIntent::Back => self.agent_apply_back(window, cx),
             UiIntent::ShowCommit {
-                repo, commit, also, ..
+                repo,
+                commit,
+                also,
+                files,
+                focus,
             } => {
                 if !self.agent_tab(repo, window, cx) {
                     return not_found(msg::tabs::not_in_repo(&repo.0));
                 }
                 let note = (!also.is_empty())
                     .then(|| en(|| msg::agent_reason::others_not_in_log(also.len() as u64)));
-                self.agent_start_reveal(*commit, note, false, window, cx)
+                self.agent_start_reveal(*commit, note, false, (*files, *focus), window, cx)
             }
             UiIntent::ShowRef { repo, name } => {
                 if !self.agent_tab(repo, window, cx) {
@@ -715,7 +757,9 @@ impl Shell {
                 };
                 let found = ws.update(cx, |w, cx| w.agent_select_ref(name, cx));
                 match found {
-                    Some(oid) => self.agent_start_reveal(oid, None, true, window, cx),
+                    Some(oid) => {
+                        self.agent_start_reveal(oid, None, true, (false, None), window, cx)
+                    }
                     None => not_found(en(|| msg::agent_reason::no_ref_named(name))),
                 }
             }
@@ -766,8 +810,14 @@ impl Shell {
                 }
                 self.agent_show_file(intent, path, *at, *mode, window, cx)
             }
-            // A proposal's dialog has no agent surface in this window yet: refused, never silently ignored.
-            _ => refused_unsupported(),
+            UiIntent::Propose { repo, id, proposal } => {
+                if !self.agent_tab(repo, window, cx) {
+                    return not_found(msg::tabs::not_in_repo(&repo.0));
+                }
+                self.agent_apply_propose(id, proposal, origin, window, cx)
+            }
+            // A toast is answered before it gets here.
+            UiIntent::Notify { .. } => refused_unsupported(),
         }
     }
 
@@ -835,10 +885,14 @@ impl Shell {
         oid: Oid,
         note: Option<String>,
         moved: bool,
+        extras: (bool, Option<gitpoulpi_ipc::ui::PaneId>),
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Applied {
         let reveal = Box::new(Reveal {
+            files: extras.0,
+            focus: extras.1,
+            selected: false,
             id: None,
             origin: local_origin(),
             what: String::new(),
@@ -852,7 +906,7 @@ impl Shell {
             return refused_unsupported();
         };
         ws.update(cx, |w, cx| w.agent_show_log(window, cx));
-        self.agent_step(reveal, &ws, cx)
+        self.agent_step(reveal, &ws, window, cx)
     }
 
     /// One look at the Log: select the commit, give up, or ask for more.
@@ -860,13 +914,35 @@ impl Shell {
         &mut self,
         mut reveal: Box<Reveal>,
         ws: &gpui_kit::Entity<Workspace>,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Applied {
-        match ws.update(cx, |w, cx| w.agent_commit_step(reveal.oid, cx)) {
-            CommitStep::Selected => match reveal.note.take() {
-                Some(note) => Applied::Partial(note),
-                None => Applied::Done,
-            },
+        let step = if reveal.selected {
+            CommitStep::Selected
+        } else {
+            ws.update(cx, |w, cx| w.agent_commit_step(reveal.oid, cx))
+        };
+        match step {
+            CommitStep::Selected => {
+                reveal.selected = true;
+                let (oid, files, focus) = (reveal.oid, reveal.files, reveal.focus);
+                let reached = ws.update(cx, |w, cx| {
+                    w.agent_commit_extras(oid, files, focus, window, cx)
+                });
+                if !reached {
+                    return if Instant::now() < reveal.until {
+                        Applied::Waiting(reveal)
+                    } else {
+                        Applied::Partial(en(|| {
+                            msg::agent_reason::LOG_COMMIT_TIMEOUT.get().to_string()
+                        }))
+                    };
+                }
+                match reveal.note.take() {
+                    Some(note) => Applied::Partial(note),
+                    None => Applied::Done,
+                }
+            }
             CommitStep::Waiting if Instant::now() < reveal.until => Applied::Waiting(reveal),
             CommitStep::Waiting => {
                 let why = en(|| msg::agent_reason::LOG_COMMIT_TIMEOUT.get().to_string());
@@ -915,7 +991,7 @@ impl Shell {
             reveal.what.clone(),
             reveal.pushed,
         );
-        let result = self.agent_step(reveal, &ws, cx);
+        let result = self.agent_step(reveal, &ws, window, cx);
         if let Applied::Waiting(mut again) = result {
             again.id = id;
             again.origin = origin;

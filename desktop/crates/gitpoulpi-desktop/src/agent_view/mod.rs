@@ -13,13 +13,17 @@
 //! One link carries the whole window: the Home link, which lives as long as the window and belongs to no
 //! repository, so a tab switch never re-attaches. Nothing here can mutate a repository.
 
+pub mod proposal;
+
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use gitpoulpi_core::domain::{Oid, RepoId, UiControl};
 use gitpoulpi_i18n::msg::ui_intent as msg;
-use gitpoulpi_ipc::ui::{sanitize_display, DeferReason, UiIntent, UiOrigin, ViewerInfo};
+use gitpoulpi_ipc::ui::{
+    sanitize_display, DeferReason, Proposal, ProposalStatus, UiIntent, UiOrigin, ViewerInfo,
+};
 use gitpoulpi_link::ui_viewer::{is_local, Queued, Wishes, CHIP_FOR, DWELL, RECENT_INPUT};
 
 /// The mark of an agent in the chip and the toasts (the terminal UI's `AI_SPARK`).
@@ -74,6 +78,8 @@ pub struct AgentView {
     back: Vec<Snapshot>,
     /// The tab an agent last moved, marked with a spark until the user's next key or click.
     marked: Option<PathBuf>,
+    /// The agent's proposals and what the user decided (`ui state`'s `proposals`).
+    pub proposals: proposal::Proposals,
 }
 
 impl AgentView {
@@ -91,6 +97,7 @@ impl AgentView {
             wishes: Wishes::default(),
             back: Vec::new(),
             marked: None,
+            proposals: proposal::Proposals::default(),
         }
     }
 
@@ -204,18 +211,40 @@ impl AgentView {
 
     /// Offers `intent` on the chip instead of applying it (a newer offer replaces the older one).
     pub fn offer(&mut self, intent: UiIntent, origin: UiOrigin) {
+        // A proposal the chip held is replaced: it expires.
+        self.drop_chip_as(ProposalStatus::Expired);
+        let client = sanitize_display(&origin.client);
+        if let UiIntent::Propose { id, proposal, .. } = &intent {
+            self.proposals
+                .record(id, proposal.kind(), &client, ProposalStatus::Offered);
+        }
         self.chip = Some(Chip {
             what: describe(&intent),
-            client: sanitize_display(&origin.client),
+            client,
             intent,
             origin,
             at: Instant::now(),
         });
     }
 
-    /// Drops the chip; whether there was one.
+    /// Drops the chip (the user's choice: a proposal on it is rejected); whether there was one.
     pub fn drop_chip(&mut self) -> bool {
-        self.chip.take().is_some()
+        self.drop_chip_as(ProposalStatus::Rejected)
+    }
+
+    /// Removes the chip; a proposal on it is settled with `status`.
+    fn drop_chip_as(&mut self, status: ProposalStatus) -> bool {
+        match self.chip.take() {
+            Some(Chip {
+                intent: UiIntent::Propose { id, .. },
+                ..
+            }) => {
+                self.proposals.settle(&id, status);
+                true
+            }
+            Some(_) => true,
+            None => false,
+        }
     }
 
     /// Drops a chip that waited longer than [`CHIP_FOR`]; whether it did.
@@ -225,7 +254,7 @@ impl AgentView {
             .as_ref()
             .is_some_and(|c| c.at.elapsed() > CHIP_FOR)
         {
-            self.chip = None;
+            self.drop_chip_as(ProposalStatus::Expired);
             return true;
         }
         false
@@ -378,13 +407,35 @@ pub fn describe(intent: &UiIntent) -> String {
         UiIntent::ShowWip { path: Some(p), .. } => msg::wip_path(p),
         UiIntent::ShowWip { .. } => msg::WIP.get().into(),
         UiIntent::ShowConflict { path, .. } => msg::conflicts(path),
+        UiIntent::Propose { proposal, .. } => describe_proposal(proposal, None),
         other => other.kind().trim_start_matches("show_").replace('_', " "),
     }
 }
 
-/// The chip's sentence: who wants to show what, and how to accept it. `accept` is the key chord.
+/// What the chip and the banner call a proposal. `sequence` is the name of the sequence a run proposal
+/// names, when the window knows it (else its id).
+pub fn describe_proposal(proposal: &Proposal, sequence: Option<&str>) -> String {
+    let short = |oid: &Oid| oid.to_string().chars().take(8).collect::<String>();
+    match proposal {
+        Proposal::ConflictResolution { path, .. } => msg::prop_resolution(path),
+        Proposal::Reword { commit, .. } => msg::prop_reword(short(commit)),
+        Proposal::SplitCommit { commit, .. } => msg::prop_split(short(commit)),
+        Proposal::Rewrite { recipe } => msg::prop_rewrite(recipe.rules.len() as u64),
+        Proposal::CommitMessage { .. } => msg::PROP_COMMIT_MESSAGE.get().into(),
+        Proposal::Branch { name, start_point } => msg::prop_branch(name, short(start_point)),
+        Proposal::Tag { name, target, .. } => msg::prop_tag(name, short(target)),
+        Proposal::SequenceRun { id } => msg::prop_sequence(sequence.unwrap_or(id)),
+    }
+}
+
+/// The chip's sentence: who wants to show (or proposes) what, and how to accept it. `accept` is the key
+/// chord.
 pub fn chip_text(chip: &Chip, accept: &str) -> String {
-    msg::chip_show(&chip.client, &chip.what, accept)
+    if matches!(chip.intent, UiIntent::Propose { .. }) {
+        msg::chip_propose(&chip.client, &chip.what, accept)
+    } else {
+        msg::chip_show(&chip.client, &chip.what, accept)
+    }
 }
 
 /// The toast of an applied intent. `back` is the chord that goes back.

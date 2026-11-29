@@ -163,7 +163,13 @@ impl MergePanel {
         let then = self.saving.take().unwrap_or(Then::Stay);
         cx.notify();
         match result {
-            Ok(()) if stage || self.card.is_some() => Saved::Staged,
+            Ok(()) if stage || self.card.is_some() => {
+                // An agent's proposal: this is the user's confirm.
+                if let Some(mark) = &self.proposal {
+                    mark.confirm(&self.model.output_text());
+                }
+                Saved::Staged
+            }
             Ok(()) => Saved::Kept(then),
             Err(Error::ConflictRefused(ConflictRefusal::Stale)) => {
                 if !matches!(self.strip, Some(Strip::Resolved)) {

@@ -159,7 +159,7 @@ pub(super) fn handle(cx: &mut CommandCtx<'_>, env: &KeyEnv<'_>, key: KeyEvent) -
                         // opened in the built-in editor and shows
                         // up in Unstaged as untracked.
                         RefNameOp::CreateFile(folder) => {
-                            match crate::new_file::create(cx.repo_root, folder, &name) {
+                            match gitpoulpi_app::new_file::create(cx.repo_root, folder, &name) {
                                 Ok(relative) => {
                                     cx.link.request_refresh();
                                     *cx.last_message =

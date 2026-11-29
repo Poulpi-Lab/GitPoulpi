@@ -37,6 +37,46 @@ impl Remedy {
     }
 }
 
+/// What carrying out a [`Remedy`] asks of the frontend: run an action on the
+/// link in front, or open a Settings page.
+#[derive(Debug, Clone, PartialEq)]
+pub enum RemedyStep {
+    Submit(Action),
+    OpenIntegrations,
+    /// Open this repository's SSH & credentials page.
+    OpenRepoAuth,
+}
+
+impl Remedy {
+    /// What the button does, for any frontend to carry out.
+    pub fn step(self) -> RemedyStep {
+        match self {
+            Remedy::PullFirst => RemedyStep::Submit(Action::Pull(Default::default())),
+            Remedy::OpenIntegrations => RemedyStep::OpenIntegrations,
+            Remedy::OpenRepoAuth => RemedyStep::OpenRepoAuth,
+            Remedy::StashAndRetry(action) => {
+                RemedyStep::Submit(Action::AutoStashed(Box::new(action)))
+            }
+            Remedy::Retry(action) => RemedyStep::Submit(action),
+        }
+    }
+}
+
+/// The buttons offered for a failure ([`remedies`]), minus those that need
+/// the link in front when the failure happened in another repository
+/// (`elsewhere`): only Open Integrations does not depend on it.
+pub fn offered_remedies(
+    kind: FailureKind,
+    action: Option<&Action>,
+    context: AuthContext,
+    elsewhere: bool,
+) -> Vec<Remedy> {
+    remedies(kind, action, context)
+        .into_iter()
+        .filter(|r| matches!(r, Remedy::OpenIntegrations) || !elsewhere)
+        .collect()
+}
+
 /// The failed action and its arguments, for the error report: the variant's
 /// debug text, redacted and cut at a length a chat can take.
 pub fn action_text(action: &Action) -> String {
@@ -251,6 +291,24 @@ pub fn remedy(kind: FailureKind, action: Option<&Action>) -> Option<Remedy> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_failure_elsewhere_keeps_only_open_integrations_and_steps_map_to_actions() {
+        use super::*;
+        let ctx = AuthContext {
+            repo_auth: true,
+            integration: true,
+        };
+        let all = offered_remedies(FailureKind::AuthFailed, None, ctx, false);
+        assert_eq!(all, [Remedy::OpenRepoAuth, Remedy::OpenIntegrations]);
+        let away = offered_remedies(FailureKind::AuthFailed, None, ctx, true);
+        assert_eq!(away, [Remedy::OpenIntegrations]);
+        assert_eq!(Remedy::OpenRepoAuth.step(), RemedyStep::OpenRepoAuth);
+        assert!(matches!(
+            Remedy::PullFirst.step(),
+            RemedyStep::Submit(Action::Pull(_))
+        ));
+    }
+
     use super::*;
     use gitpoulpi_core::domain::PullOptions;
 

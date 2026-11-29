@@ -319,6 +319,18 @@ mod tests {
                                 | "log.details_scroll_right"
                                 | "log_files.scroll_left"
                                 | "log_files.scroll_right"
+                                | "refs.scroll_left"
+                                | "refs.scroll_right"
+                                | "status.scroll_left"
+                                | "status.scroll_right"
+                                | "nav_prefix.arrange_dialog"
+                                | "palette.arrange"
+                                | "palette.safety_arrange_dialog"
+                                | "palette.safety_reset_dialog"
+                                | "palette.safety_next_pane"
+                                | "palette.safety_path_tree"
+                                | "palette.safety_reset_panes"
+                                | "palette.tab_dir_quit_cd"
                         ),
                     "{id} is terminal-only: declare why in the parity plan first"
                 );
@@ -337,6 +349,9 @@ mod tests {
         assert!(terminal("log_files.scroll_right"));
         assert!(terminal("palette.scroll_commit_message_up"));
         assert!(terminal("folder_picker.choose"));
-        assert!(!terminal("refs.scroll_left"));
+        assert!(terminal("refs.scroll_left"));
+        assert!(terminal("palette.tab_dir_quit_cd"));
+        assert!(terminal("palette.safety_reset_dialog"));
+        assert!(!terminal("log.scroll_left"));
     }
 }

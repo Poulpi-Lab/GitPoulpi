@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 845 done, 19 terminal only, 110 to do.**
+**974 rows: 851 done, 19 terminal only, 104 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 375 | 352 | 9 | 14 |
-| palette command | 586 | 491 | 2 | 93 |
+| palette command | 586 | 497 | 2 | 87 |
 | family | 13 | 2 | 8 | 3 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -669,12 +669,12 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.radar_drafts` | palette | Radar: Show Drafts | d | done |
 | `palette.radar_act_turn_on` | palette | Radar: Turn On Account-Wide Review Requests... | T | done |
 | `palette.radar_menu` | palette | Radar: Row Menu... | . | done |
-| `palette.radar_column_pick` | palette | Radar: Pick Column | C | to do |
-| `palette.radar_column_wider` | palette | Radar: Widen Column | ] | to do |
-| `palette.radar_column_narrower` | palette | Radar: Narrow Column | [ | to do |
-| `palette.radar_column_reset` | palette | Radar: Reset Column Widths | 0 | to do |
-| `palette.radar_column_fit` | palette | Radar: Fit Column to Its Content | = | to do |
-| `palette.radar_column_fit_all` | palette | Radar: Fit All Columns to Content | + | to do |
+| `palette.radar_column_pick` | palette | Radar: Pick Column | C | done |
+| `palette.radar_column_wider` | palette | Radar: Widen Column | ] | done |
+| `palette.radar_column_narrower` | palette | Radar: Narrow Column | [ | done |
+| `palette.radar_column_reset` | palette | Radar: Reset Column Widths | 0 | done |
+| `palette.radar_column_fit` | palette | Radar: Fit Column to Its Content | = | done |
+| `palette.radar_column_fit_all` | palette | Radar: Fit All Columns to Content | + | done |
 | `palette.radar_back` | palette | Radar: Back to Home | Esc | done |
 | `palette.radar_close_tab` | palette | Radar: Close Tab |  | done |
 | `palette.open_new_menu` | palette | Tab: New... |  | done |

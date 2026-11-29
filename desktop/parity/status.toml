@@ -2344,6 +2344,30 @@ id = "palette.radar_close_tab"
 status = "done"
 
 [[action]]
+id = "palette.radar_column_fit"
+status = "done"
+
+[[action]]
+id = "palette.radar_column_fit_all"
+status = "done"
+
+[[action]]
+id = "palette.radar_column_narrower"
+status = "done"
+
+[[action]]
+id = "palette.radar_column_pick"
+status = "done"
+
+[[action]]
+id = "palette.radar_column_reset"
+status = "done"
+
+[[action]]
+id = "palette.radar_column_wider"
+status = "done"
+
+[[action]]
 id = "palette.radar_drafts"
 status = "done"
 

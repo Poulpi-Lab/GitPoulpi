@@ -17,6 +17,7 @@
 //! ([`offered`]); the view is created when the tab is first shown, and dropped when it is closed.
 
 pub mod acts;
+pub mod columns;
 mod host_call;
 pub mod labels;
 pub mod menu;
@@ -105,6 +106,8 @@ pub struct RadarView {
     /// A host call is in flight.
     pub acting: bool,
     follow: bool,
+    /// The column the keyboard sizes (`C`).
+    pub col_pick: Option<columns::Col>,
     active: bool,
     pump: Option<Task<()>>,
     /// The hosting factory the conversation view reads through.
@@ -155,6 +158,7 @@ impl RadarView {
             menu: None,
             acting: false,
             follow: true,
+            col_pick: None,
             active: false,
             pump: None,
             factory,
@@ -259,7 +263,10 @@ impl RadarView {
             RadarCommand::Menu => self.open_menu_at_selected(window, cx),
             RadarCommand::Back => cx.emit(RadarEvent::Back),
             RadarCommand::CloseTab => cx.emit(RadarEvent::CloseTab),
-            RadarCommand::Column(_) => {}
+            RadarCommand::Column(c) => {
+                let text = self.model.column_command(&mut self.col_pick, c);
+                self.say(text, cx);
+            }
         }
     }
 

@@ -58,7 +58,6 @@ fn command_implemented(command: RadarCommand) -> bool {
         // The review opens in the app, through the host's API (no clone); the one that clones first stays to do.
         RadarCommand::Act(Act::CloneReview) => false,
         RadarCommand::Act(act) => act_implemented(act),
-        RadarCommand::Column(_) => false,
         _ => true,
     }
 }

@@ -655,3 +655,37 @@ fn the_metadata_pickers_open_on_a_row_of_the_radar_and_know_what_a_row_cannot_ta
     assert!(!dialog_open(cx, f.w.window));
     assert_eq!(notice(cx), msg::radar::MSG_NOT_PR.get());
 }
+
+#[gpui_kit::test]
+fn the_columns_are_sized_by_palette_and_keys_and_kept_in_radar_toml(cx: &mut TestAppContext) {
+    use gitpoulpi_desktop::panels::radar::columns::Col;
+    features::install_radar_enabled_local(true);
+    let f = fixture(cx);
+    let view = open_radar(cx, &f);
+    // Pick starts on the repository column; the palette row widens it by one key step.
+    f.w.run(cx, "palette.radar_column_pick");
+    assert_eq!(view.read_with(cx, |v, _| v.col_pick), Some(Col::Repo));
+    f.w.run(cx, "palette.radar_column_wider");
+    assert_eq!(state(&f).columns.repo, Some(22));
+    // While a column is picked the bare keys size it, Pick moves on, `0` resets.
+    press(cx, f.w.window, "]");
+    assert_eq!(state(&f).columns.repo, Some(24));
+    press(cx, f.w.window, "[");
+    press(cx, f.w.window, "[");
+    assert_eq!(state(&f).columns.repo, Some(20));
+    f.w.run(cx, "palette.radar_column_pick");
+    assert_eq!(view.read_with(cx, |v, _| v.col_pick), Some(Col::Branches));
+    press(cx, f.w.window, "0");
+    assert!(state(&f).columns.is_auto());
+    // Fit all sizes only where the automatic width does not show the content.
+    f.w.run(cx, "palette.radar_column_fit_all");
+    let sized = state(&f).columns;
+    assert!(
+        sized.repo.is_none() && sized.age.is_none(),
+        "short entries stay automatic: {sized:?}"
+    );
+    // Esc leaves the column mode first, the Radar stays.
+    press(cx, f.w.window, "escape");
+    assert_eq!(view.read_with(cx, |v, _| v.col_pick), None);
+    assert_eq!(f.w.active(cx), Which::Radar);
+}

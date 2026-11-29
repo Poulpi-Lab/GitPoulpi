@@ -448,6 +448,11 @@ impl Shell {
             self.ensure_workspaces(window, cx);
         }
         let old = self.active;
+        // Settings takes the main area: another tab shows its own content, so the panel closes first
+        // (and may ask about unsaved work).
+        if old != which && !crate::settings::request_close(window, cx) {
+            return;
+        }
         if old != which {
             self.leave(old, cx);
             self.previous = self.active_path_of(old);
@@ -803,6 +808,11 @@ impl Render for Shell {
         };
         let left = if vertical { bar.take() } else { None };
         let bottom = bar.take();
+        // Settings is a panel over the main area, whichever tab is active.
+        let content = match crate::settings::current(cx) {
+            Some(panel) => panel.into_any_element(),
+            None => content,
+        };
         let body = div().flex_1().min_h_0().min_w_0().child(content);
         v_flex()
             .id("workspace")

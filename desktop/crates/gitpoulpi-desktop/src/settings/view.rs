@@ -6,10 +6,9 @@ use std::collections::HashMap;
 use gitpoulpi_app::settings::{search, Control, Page, Target};
 use gitpoulpi_i18n::msg::settings_screen as screen;
 use gpui_kit::component::input::{InputEvent, InputState};
-use gpui_kit::component::WindowExt as _;
 use gpui_kit::{
-    px, App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global, ParentElement as _,
-    ScrollHandle, Styled as _, Subscription, WeakEntity, Window,
+    App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global, ScrollHandle,
+    Subscription, WeakFocusHandle, Window,
 };
 
 use super::apply;
@@ -22,12 +21,18 @@ use crate::prefs::PrefsStore;
 /// The key context of the view, for the keystroke interceptor.
 pub const CONTEXT: &str = "GpSettings";
 
-struct Open(WeakEntity<SettingsView>);
+/// The open panel: the view (kept alive while the panel is up) and where the keyboard was, so closing
+/// puts it back.
+struct Open {
+    view: Entity<SettingsView>,
+    previous: Option<WeakFocusHandle>,
+}
 impl Global for Open {}
 
-/// The open Settings view, if any.
+/// The open Settings view, if any. Settings is a panel that takes the main area of the window: the
+/// shell draws it instead of the tab's content for as long as this is `Some`.
 pub fn current(cx: &App) -> Option<Entity<SettingsView>> {
-    cx.try_global::<Open>().and_then(|o| o.0.upgrade())
+    cx.try_global::<Open>().map(|o| o.view.clone())
 }
 
 /// What a line of the list is.
@@ -612,29 +617,20 @@ impl Focusable for SettingsView {
 
 /// Opens Settings (or brings the open one to `page`).
 pub fn open(page: Option<Page>, window: &mut Window, cx: &mut App) -> Entity<SettingsView> {
-    // A view whose dialog was closed may still be alive for a moment: it is not "open".
-    if let Some(view) = current(cx).filter(|_| window.has_active_dialog(cx)) {
+    if let Some(view) = current(cx) {
         if let Some(p) = page {
             view.update(cx, |v, cx| v.set_page(p, window, cx));
         }
         return view;
     }
+    let previous = window.focused(cx).map(|h| h.downgrade());
     let view = cx.new(|cx| SettingsView::new(page, window, cx));
-    cx.set_global(Open(view.downgrade()));
-    window.open_dialog(cx, {
-        let view = view.clone();
-        move |dialog, _, _| {
-            let view = view.clone();
-            dialog
-                .close_button(true)
-                .overlay_closable(true)
-                // Esc, the cross and a click outside: unsaved work asks first.
-                .on_cancel(|_, window, cx| super::close_guard::may_close(window, cx))
-                .w(px(1040.0))
-                .p_0()
-                .content(move |content, _, _| content.child(view.clone()))
-        }
+    cx.set_global(Open {
+        view: view.clone(),
+        previous,
     });
+    // The shell draws the panel instead of the tab's content.
+    window.refresh();
     let focus = view.clone();
     window.defer(cx, move |window, cx| {
         let handle = focus.read(cx).focus.clone();
@@ -643,9 +639,28 @@ pub fn open(page: Option<Page>, window: &mut Window, cx: &mut App) -> Entity<Set
     view
 }
 
-/// Closes Settings when it is the dialog in front.
+/// Closes Settings (Esc, the cross, a command): unsaved work asks first. `true` when the panel is gone.
+pub fn request_close(window: &mut Window, cx: &mut App) -> bool {
+    if current(cx).is_none() {
+        return true;
+    }
+    if !super::close_guard::may_close(window, cx) {
+        return false;
+    }
+    close(window, cx);
+    true
+}
+
+/// Closes Settings without asking (the question was answered, or there was nothing to keep): the
+/// keyboard goes back to where it was.
 pub fn close(window: &mut Window, cx: &mut App) {
-    if current(cx).is_some() {
-        window.close_dialog(cx);
+    let Some(open) = cx.try_global::<Open>() else {
+        return;
+    };
+    let previous = open.previous.clone().and_then(|h| h.upgrade());
+    cx.remove_global::<Open>();
+    window.refresh();
+    if let Some(handle) = previous {
+        window.defer(cx, move |window, cx| handle.focus(window, cx));
     }
 }

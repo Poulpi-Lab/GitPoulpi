@@ -1,10 +1,9 @@
-//! The Settings close guard: closing the screen (Esc, the cross, a click outside) asks first when the
+//! The Settings close guard: closing the screen (Esc, the cross) asks first when the
 //! Workflow draft was edited and not saved. [Go to it] shows the page, [Discard and close] drops the
-//! draft and closes, [Cancel] (Esc) keeps Settings as it is. The question is the dialog's `on_cancel`
-//! hook: it returns `false` (the dialog stays) while it asks.
+//! draft and closes, [Cancel] (Esc) keeps Settings as it is. [`may_close`] returns `false` (the panel
+//! stays) while it asks.
 
 use gitpoulpi_i18n::msg::settings_screen as screen;
-use gpui_kit::component::WindowExt as _;
 use gpui_kit::{App, Window};
 
 use super::view::current;
@@ -43,8 +42,8 @@ pub fn may_close(window: &mut Window, cx: &mut App) -> bool {
                     }),
                     1 => {
                         view.update(cx, |v, _| v.drop_workflow_draft());
-                        // The question is closing too: both go.
-                        window.close_all_dialogs(cx);
+                        // The question closes itself with its choice.
+                        super::view::close(window, cx);
                     }
                     _ => {}
                 });

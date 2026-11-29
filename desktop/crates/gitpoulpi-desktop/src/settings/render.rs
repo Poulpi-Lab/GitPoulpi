@@ -364,10 +364,10 @@ impl Render for SettingsView {
         let me = cx.entity().downgrade();
         let vis = self.visible();
 
-        let mut sidebar = v_flex()
-            .debug_selector(|| "settings-pages".into())
-            .gap_0p5()
-            .p_2();
+        // The section menu is a plain list as in the terminal UI: group headers, then one row per
+        // page, the selected one highlighted (no frames around the items).
+        let mut sidebar = v_flex().debug_selector(|| "settings-pages".into()).pb_2();
+        sidebar = sidebar.child(group_header(screen::PREFERENCES.get(), &skin));
         let mut in_repo_group = false;
         for (n, page) in self.pages().into_iter().enumerate() {
             // The repository's pages sit under their own header (as in the terminal UI): the global AI
@@ -377,20 +377,26 @@ impl Render for SettingsView {
                 sidebar = sidebar.child(
                     div()
                         .debug_selector(|| "settings-group-repo".into())
-                        .px_2()
-                        .pt(px(12.0))
-                        .pb_1()
-                        .text_xs()
-                        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                        .text_color(skin.muted)
-                        .child(screen::REPO_SPECIFIC.get()),
+                        .child(group_header(screen::REPO_SPECIFIC.get(), &skin)),
                 );
             }
             let me = me.clone();
             let on = self.query().is_empty() && page == self.page();
             sidebar = sidebar.child(
-                button(("set-page", n), page_title(page), on, &skin)
+                div()
+                    .id(("set-page", n))
                     .w_full()
+                    .h(px(26.0))
+                    .px_3()
+                    .flex()
+                    .items_center()
+                    .truncate()
+                    .text_sm()
+                    .cursor_pointer()
+                    .text_color(if on { skin.text } else { skin.muted })
+                    .when(on, |d| d.bg(skin.selection))
+                    .hover(|d| d.bg(skin.hover).text_color(skin.text))
+                    .child(page_title(page))
                     .on_click(move |_, window, cx| {
                         let _ = me.update(cx, |v, cx| v.set_page(page, window, cx));
                     }),
@@ -482,14 +488,14 @@ impl Render for SettingsView {
             .overflow_hidden()
             .key_context(CONTEXT)
             .track_focus(&gpui_kit::Focusable::focus_handle(self, cx))
-            .w_full()
-            .h(px(640.0))
+            .size_full()
+            .bg(skin.bg)
+            .text_color(skin.text)
             .child(
                 h_flex()
                     .px_3()
-                    .pt_2()
-                    .pb_2()
-                    .pr(px(48.0))
+                    .h(px(34.0))
+                    .flex_none()
                     .gap_3()
                     .items_center()
                     .border_b_1()
@@ -503,8 +509,16 @@ impl Render for SettingsView {
                     )
                     .child(
                         div()
-                            .w(px(300.0))
-                            .child(Input::new(&self.search).cleanable(true)),
+                            .id("settings-close")
+                            .debug_selector(|| "settings-close".into())
+                            .px_2()
+                            .rounded(px(3.0))
+                            .cursor_pointer()
+                            .hover(|d| d.bg(skin.hover))
+                            .child("\u{2715}")
+                            .on_click(|_, window, cx| {
+                                super::request_close(window, cx);
+                            }),
                     ),
             )
             .child(
@@ -513,17 +527,30 @@ impl Render for SettingsView {
                     .min_h_0()
                     .overflow_hidden()
                     .child(
-                        div()
-                            .id("settings-sidebar")
-                            .debug_selector(|| "settings-sidebar".into())
-                            .overflow_y_scroll()
-                            .w(px(210.0))
+                        v_flex()
+                            .debug_selector(|| "settings-left".into())
+                            .w(px(230.0))
                             .flex_none()
                             .h_full()
                             .bg(skin.side_bg)
                             .border_r_1()
                             .border_color(skin.border)
-                            .child(sidebar),
+                            .child(
+                                div()
+                                    .debug_selector(|| "settings-search".into())
+                                    .flex_none()
+                                    .p_2()
+                                    .child(Input::new(&self.search).cleanable(true)),
+                            )
+                            .child(
+                                div()
+                                    .id("settings-sidebar")
+                                    .debug_selector(|| "settings-sidebar".into())
+                                    .overflow_y_scroll()
+                                    .flex_1()
+                                    .min_h_0()
+                                    .child(sidebar),
+                            ),
                     )
                     .child(list),
             )
@@ -549,6 +576,18 @@ impl Render for SettingsView {
                     )),
             )
     }
+}
+
+/// A group header of the section menu (muted, bold, as the terminal UI draws it).
+fn group_header(text: &str, skin: &Skin) -> gpui_kit::Div {
+    div()
+        .px_3()
+        .pt(px(10.0))
+        .pb_1()
+        .text_xs()
+        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+        .text_color(skin.muted)
+        .child(SharedString::from(text.to_string()))
 }
 
 fn page_title(page: Page) -> String {

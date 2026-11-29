@@ -329,7 +329,8 @@ mod worker_side {
     }
 
     impl ReviewView {
-        /// "✦ Draft review...": one explicit run, with the defaults of `[ai.review]` (no options dialog).
+        /// "✦ Draft review...": the options dialog, prefilled from the defaults. The run starts when the
+        /// reviewer confirms it.
         pub fn suggest_review(&mut self, window: &mut gpui_kit::Window, cx: &mut Context<Self>) {
             if !self.ai_on() {
                 return self.say(msg::WHY_OFF.get(), cx);
@@ -337,12 +338,106 @@ mod worker_side {
             if self.ai_run.is_some() {
                 return self.say(msg::WHY_BUSY.get(), cx);
             }
-            let Some(loaded) = self.loaded.as_ref() else {
+            if self.loaded.is_none() {
                 return self.say(msg::WHY_NOT_LOADED.get(), cx);
-            };
+            }
             if self.files.is_empty() {
                 return self.say(msg::WHY_NO_DIFF.get(), cx);
             }
+            let defaults = crate::panels::review::options::load_defaults(
+                self.target.repo_root.as_deref(),
+                self.remote_file().as_deref(),
+                &self.target.remote_key(),
+            );
+            let me = cx.entity().downgrade();
+            let held = defaults.clone();
+            let form = crate::form_dialog::open(
+                window,
+                cx,
+                crate::panels::review::options::form_spec(&defaults),
+                |_| Ok(()),
+                move |values, window, cx| {
+                    let choice = crate::panels::review::options::choice_of(&held, &values);
+                    let _ = me.update(cx, |this, cx| this.on_options(choice, window, cx));
+                },
+            );
+            let extra = crate::panels::review::options::extra_field(&defaults);
+            let root = defaults.repo_root.clone();
+            form.update(cx, |f, cx| {
+                f.add_tool(
+                    crate::form_dialog::Tool::Browse,
+                    gitpoulpi_i18n::msg::dialog::BROWSE.get().to_string(),
+                    move |_, window, cx| {
+                        let root = root.clone();
+                        crate::form_dialog::choose_path(false, window, cx, move |path, window, cx| {
+                            // A file of the clone is kept relative to it.
+                            let text = root
+                                .as_deref()
+                                .and_then(|r| path.strip_prefix(r).ok())
+                                .unwrap_or(&path)
+                                .to_string_lossy()
+                                .into_owned();
+                            if let Some(form) = crate::form_dialog::current(cx) {
+                                form.update(cx, |f, cx| f.set_text(extra, &text, window, cx));
+                            }
+                        });
+                    },
+                    cx,
+                );
+            });
+        }
+
+        /// `remote-reviews.toml`, for a request reviewed without a clone.
+        fn remote_file(&self) -> Option<std::path::PathBuf> {
+            match &self.store {
+                DraftStore::Remote(file) => file.clone(),
+                DraftStore::Repo(_) => None,
+            }
+        }
+
+        /// The options dialog's Run: keeps the choices as the repository's defaults when asked, then starts.
+        fn on_options(
+            &mut self,
+            choice: crate::panels::review::options::Choice,
+            window: &mut gpui_kit::Window,
+            cx: &mut Context<Self>,
+        ) {
+            let saved = choice.save.as_ref().map(|values| {
+                crate::panels::review::options::save_defaults(
+                    self.target.repo_root.as_deref(),
+                    self.remote_file().as_deref(),
+                    &self.target.remote_key(),
+                    &choice.state_dir,
+                    values,
+                )
+            });
+            self.run_suggest(choice.per_run, window, cx);
+            match saved {
+                Some(Ok(())) => self.say(
+                    gitpoulpi_i18n::msg::review_options::DEFAULTS_SAVED.get(),
+                    cx,
+                ),
+                Some(Err(why)) => self.say(
+                    gitpoulpi_i18n::msg::review_options::save_failed(why),
+                    cx,
+                ),
+                None => {}
+            }
+        }
+
+        /// One explicit run, with the choices of the options dialog over the defaults of `[ai.review]`.
+        pub fn run_suggest(
+            &mut self,
+            per_run: gitpoulpi_config::RepoAiReview,
+            window: &mut gpui_kit::Window,
+            cx: &mut Context<Self>,
+        ) {
+            if self.ai_run.is_some() {
+                return self.say(msg::WHY_BUSY.get(), cx);
+            }
+            let Some(loaded) = self.loaded.as_ref() else {
+                return self.say(msg::WHY_NOT_LOADED.get(), cx);
+            };
             let detail = &loaded.host.detail;
             let questions = Questions::new(crate::hosting::wake::notifier());
             let cancel = Arc::new(AtomicBool::new(false));
@@ -372,7 +467,7 @@ mod worker_side {
                     DraftStore::Repo(_) => None,
                 },
                 integrations: self.target.all.clone(),
-                per_run: Default::default(),
+                per_run,
             });
             self.ai_run = Some(Run { rx, cancel });
             self.say(format!("{} {}", crate::ai::SPARK, msg::working(0)), cx);

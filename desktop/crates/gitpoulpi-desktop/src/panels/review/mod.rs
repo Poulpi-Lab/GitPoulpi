@@ -22,6 +22,8 @@ mod compose;
 mod meta_edit;
 pub mod model;
 mod notes;
+#[cfg(feature = "ai")]
+pub mod options;
 mod overview;
 mod patchset;
 mod render;

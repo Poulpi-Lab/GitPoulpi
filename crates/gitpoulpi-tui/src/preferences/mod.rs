@@ -75,9 +75,9 @@ pub(crate) use launcher_alias::ToolsButton;
 pub(crate) use launcher_install::fake_current;
 pub(crate) use launcher_install::InstallButton;
 pub(crate) use repo_pages::SparseRequest;
-#[cfg(feature = "ai")]
-pub(crate) use sequences_ai::SeqProblem;
-pub(crate) use sequences_ai::{SeqAiWish, SeqDraftAnswer, SeqDraftRequest};
+pub(crate) use sequences_ai::SeqAiWish;
+#[cfg(not(feature = "ai"))]
+pub(crate) use sequences_ai::{SeqDraftAnswer, SeqDraftRequest};
 mod images_page;
 mod input;
 mod keybindings_page;

@@ -56,7 +56,7 @@ lang-cs = ["gitpoulpi-i18n/lang-cs"]
 lang-sv = ["gitpoulpi-i18n/lang-sv"]
 lang-tr = ["gitpoulpi-i18n/lang-tr"]
 lang-qps = ["gitpoulpi-i18n/lang-qps"]
-ai = ["dep:gitpoulpi-ai", "dep:async-trait", "gitpoulpi-app/ai"]
+ai = ["dep:gitpoulpi-ai", "dep:async-trait", "gitpoulpi-app/ai", "gitpoulpi-link/ai"]
 # Internal: "at least one hosting provider". Never enabled alone.
 hosting = ["gitpoulpi-link/hosting", "gitpoulpi-daemon/hosting", "gitpoulpi-ai?/conversation", "gitpoulpi-app/hosting"]
 github = ["hosting", "gitpoulpi-hosting/github", "gitpoulpi-app/github", "gitpoulpi-link/github"]

@@ -139,6 +139,13 @@ fn a_sequence_runs_its_steps_pauses_continues_and_cancels(cx: &mut TestAppContex
     });
     assert!(!staged(&repo), "nothing ran before Continue");
     assert!(sequence_run::can_continue());
+    // The run strip above the panes says where the run is and offers Continue (the key and the palette
+    // row do the same); drawing it must not trouble the window.
+    let strip = sequence_run::strip().expect("a strip while a run waits");
+    assert!(strip.can_continue && !strip.failed, "{}", strip.text);
+    assert!(strip.text.contains("Careful") && strip.text.contains("1/1"), "{}", strip.text);
+    cx.update_window(window, |_, w, _| w.refresh()).unwrap();
+    cx.run_until_parked();
     // A second start is refused while one runs.
     start(cx, window, "stage");
     assert!(
@@ -161,6 +168,7 @@ fn a_sequence_runs_its_steps_pauses_continues_and_cancels(cx: &mut TestAppContex
     drive(cx, window, "the pause", sequence_run::can_continue);
     run(cx, window, "palette.sequence_cancel");
     drive(cx, window, "the run to end", || !sequence_run::visible());
+    assert!(sequence_run::strip().is_none(), "the strip goes with the run");
     assert!(!staged(&repo));
     assert!(notice(cx, &ws).contains("canceled"), "{}", notice(cx, &ws));
 

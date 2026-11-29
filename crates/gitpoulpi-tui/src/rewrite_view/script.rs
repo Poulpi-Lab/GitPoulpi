@@ -305,21 +305,7 @@ fn one_line(text: &str) -> String {
     text.trim_end().replace(['\n', '\r'], " ")
 }
 
-/// A refused script as the panel and the table word it: the commit it failed
-/// on (short id) when there is one, and the reason.
-pub(crate) fn failure_lines(detail: &str) -> (Option<Oid>, Vec<String>) {
-    let (commit, reason) = parse_script_failure(detail);
-    let mut lines = Vec::new();
-    match commit {
-        Some(oid) => lines.push(format!(
-            "{}: {}",
-            super::preview::short(&oid),
-            reason.lines().next().unwrap_or("")
-        )),
-        None => lines.extend(reason.lines().map(str::to_string)),
-    }
-    (commit, lines)
-}
+pub(crate) use gitpoulpi_link::rewrite_model::failure_lines;
 
 // ------------------------------------------------------------ the editor
 
@@ -377,12 +363,7 @@ pub(crate) struct ScriptState {
     pub ai: super::script_ai::AiState,
 }
 
-/// What the question "trust this script?" goes on to do once answered yes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum AfterTrust {
-    Preview,
-    Test,
-}
+pub(crate) use gitpoulpi_link::rewrite_model::AfterTrust;
 
 impl ScriptState {
     /// The check line for the script whose key is `key`.

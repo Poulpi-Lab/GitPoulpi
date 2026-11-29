@@ -30,7 +30,7 @@ use gitpoulpi_core::domain::{CommitGraph, Ref};
 use super::*;
 use crate::log_menu::FfVerdict;
 use context_menu::glyph_label;
-use gitpoulpi_i18n::msg::{menu_drop as msg, menu_log, menu_ref};
+use gitpoulpi_i18n::msg::{menu_drop as msg, menu_ref};
 
 /// The glyph that tags the ref marked for a keyboard drop (`Refs: Mark as
 /// Drop Source`): the black diamond, text presentation in every monospace
@@ -223,14 +223,9 @@ pub(crate) fn plan_drop(
 }
 
 /// The interactive-rebase popup for `source`'s commits that `target`
-/// lacks, replayed onto `target` (`git rebase -i --onto target
-/// <merge-base>`), built from the loaded graph.
-///
-/// Refuses what the popup cannot model: a merge commit in the range
-/// (interactive rebase would flatten it) or history that has scrolled out
-/// of the loaded page. `checkout` is the branch to check out before
-/// starting (the popup rebases the checked-out branch), `None` when
-/// `source` already is.
+/// lacks, replayed onto `target` (see
+/// `gitpoulpi_link::rebase_seed::rebase_seed_onto` for the walk and its
+/// refusals).
 pub(crate) fn rebase_form_onto(
     graph: &CommitGraph,
     source: &str,
@@ -238,44 +233,8 @@ pub(crate) fn rebase_form_onto(
     target_tip: Oid,
     checkout: Option<String>,
 ) -> Result<RebaseForm, String> {
-    let by_id: std::collections::HashMap<Oid, &gitpoulpi_core::domain::CommitNode> =
-        graph.nodes.iter().map(|n| (n.id, n)).collect();
-    // Everything `target` already contains.
-    let mut known = std::collections::HashSet::new();
-    let mut stack = vec![target_tip];
-    while let Some(id) = stack.pop() {
-        if !known.insert(id) {
-            continue;
-        }
-        if let Some(node) = by_id.get(&id) {
-            stack.extend(node.parents.iter().copied());
-        }
-    }
-    let mut rows = Vec::new();
-    let mut cur = source_tip;
-    let base = loop {
-        if known.contains(&cur) {
-            break cur;
-        }
-        let Some(node) = by_id.get(&cur) else {
-            return Err(msg::HISTORY_SCROLLED.get().into());
-        };
-        if node.parents.len() > 1 {
-            return Err(menu_log::MERGE_IN_WAY.get().into());
-        }
-        rows.push(RebaseRow::pick(node.id, &node.summary, &node.message));
-        match node.parents.first() {
-            Some(parent) => cur = *parent,
-            None => return Err(msg::shares_no_history(source)),
-        }
-    };
-    if rows.is_empty() {
-        return Err(msg::nothing_to_replay(source));
-    }
-    let onto = (target_tip != base).then_some(target_tip);
-    let mut form = RebaseForm::new(source.to_string(), Some(base), onto, rows);
-    form.checkout = checkout;
-    Ok(form)
+    gitpoulpi_link::rebase_seed::rebase_seed_onto(graph, source, source_tip, target_tip, checkout)
+        .map(RebaseForm::from_seed)
 }
 
 #[cfg(test)]

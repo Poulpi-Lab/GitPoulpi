@@ -46,6 +46,8 @@ pub enum RewriteCmd {
     ProtectedAll,
     ProtectedNone,
     CheckTools,
+    Analyze,
+    AiRules,
 }
 
 /// What a history command does.
@@ -133,6 +135,8 @@ fn rewrite_key(action: Action) -> Option<HistoryOp> {
         A::RewriteProtectedAll => C::ProtectedAll,
         A::RewriteProtectedNone => C::ProtectedNone,
         A::RewriteCheckTools => C::CheckTools,
+        A::RewriteAnalyze => C::Analyze,
+        A::RewriteAiRules if cfg!(feature = "ai") => C::AiRules,
         _ => return None,
     }))
 }
@@ -151,14 +155,10 @@ pub fn for_palette(command: PaletteCommand) -> Option<HistoryOp> {
         C::SplitSelectedCommit => HistoryOp::SplitCommit,
         C::InteractiveRebaseFromSelectedCommit => HistoryOp::InteractiveRebase,
         C::RebaseContinue => HistoryOp::RebaseContinue,
-        // The AI rows are the AI feature's, the purge and identities screens are the terminal UI's for now:
-        // their rows stay to do.
-        C::Rewrite(
-            RewriteEntry::ScriptAi
-            | RewriteEntry::RulesAi
-            | RewriteEntry::Purge
-            | RewriteEntry::Identities,
-        ) => return None,
+        // The script editor with its AI and the purge screen are the terminal UI's for now: their rows stay
+        // to do.
+        C::Rewrite(RewriteEntry::ScriptAi | RewriteEntry::Purge) => return None,
+        C::Rewrite(RewriteEntry::RulesAi) if !cfg!(feature = "ai") => return None,
         C::Rewrite(entry) if cfg!(feature = "history-rewrite") => {
             if matches!(entry, RewriteEntry::Rule(t) if !template_on(t)) {
                 return None;
@@ -206,10 +206,14 @@ mod tests {
     }
 
     #[test]
-    fn the_ai_rows_are_not_implemented() {
+    fn the_script_ai_row_is_not_implemented_but_the_rules_ai_row_is() {
         assert_eq!(
-            for_palette(PaletteCommand::Rewrite(RewriteEntry::RulesAi)),
+            for_palette(PaletteCommand::Rewrite(RewriteEntry::ScriptAi)),
             None
+        );
+        assert_eq!(
+            for_palette(PaletteCommand::Rewrite(RewriteEntry::RulesAi)).is_some(),
+            cfg!(all(feature = "ai", feature = "history-rewrite"))
         );
     }
 }

@@ -97,6 +97,43 @@ impl SplitView {
         }
     }
 
+    /// The editor opened on what the AI proposed: the commit's changes, already read, and the plan the model
+    /// made for them. A plan that is not there leaves the plain editor with the reason in its note.
+    pub fn from_ai(
+        backend: Shared,
+        source: SplitSource,
+        plan: Result<Vec<gitpoulpi_core::domain::SplitPart>, String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let commit = source.commit;
+        let mut view = Self {
+            backend,
+            commit,
+            summary: String::new(),
+            back_to: None,
+            load: Load::Loading,
+            parts: Vec::new(),
+            error: None,
+            focus: cx.focus_handle(),
+        };
+        view.summary = source.message.lines().next().unwrap_or("").to_string();
+        let model = match plan {
+            Ok(parts) => SplitModel::with_parts(source, parts),
+            Err(why) => {
+                let mut model = SplitModel::new(source);
+                model.note(t::ai_failed(&why));
+                model
+            }
+        };
+        for message in messages_of(&model) {
+            let part = view.part_fields(&message, window, cx);
+            view.parts.push(part);
+        }
+        view.load = Load::Ready(Box::new(model));
+        view
+    }
+
     fn on_source(
         &mut self,
         answer: Result<SplitSource, gitpoulpi_core::Error>,

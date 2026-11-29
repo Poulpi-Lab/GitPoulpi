@@ -1117,6 +1117,10 @@ id = "palette.ai_generate_stash_message"
 status = "done"
 
 [[action]]
+id = "palette.ai_split_selected_commit"
+status = "done"
+
+[[action]]
 id = "palette.amend_selected_commit_description"
 status = "done"
 
@@ -2316,6 +2320,10 @@ id = "palette.rewrite_from_selected_commit"
 status = "done"
 
 [[action]]
+id = "palette.rewrite_identities"
+status = "done"
+
+[[action]]
 id = "palette.rewrite_rule_anonymise"
 status = "done"
 
@@ -2401,6 +2409,10 @@ status = "done"
 
 [[action]]
 id = "palette.rewrite_rule_trailer"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rules_ai"
 status = "done"
 
 [[action]]
@@ -2802,6 +2814,14 @@ status = "done"
 
 [[action]]
 id = "rewrite.add_rule"
+status = "done"
+
+[[action]]
+id = "rewrite.ai_rules"
+status = "done"
+
+[[action]]
+id = "rewrite.analyze"
 status = "done"
 
 [[action]]

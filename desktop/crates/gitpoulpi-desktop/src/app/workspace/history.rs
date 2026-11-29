@@ -104,6 +104,32 @@ impl Workspace {
         }
         let backend = self.backend.clone();
         let view = cx.new(|cx| SplitView::new(backend, commit, back_to, window, cx));
+        self.show_split(view, window, cx);
+    }
+
+    /// The split editor on what the AI proposed for the selected commit (`gitpoulpi_link::ai_request`'s
+    /// `Split` answer): the plan is loaded into the editor as parts the user reviews and edits, and nothing is
+    /// split until they apply it (one undo entry, like a hand split).
+    #[cfg(feature = "ai")]
+    pub fn open_ai_split(
+        &mut self,
+        source: gitpoulpi_core::domain::SplitSource,
+        plan: Result<Vec<gitpoulpi_core::domain::SplitPart>, String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use gitpoulpi_i18n::msg::split_ui as m;
+        let said = match &plan {
+            Ok(_) => m::AI_PLAN_READY.get().to_string(),
+            Err(why) => m::ai_failed(why),
+        };
+        let backend = self.backend.clone();
+        let view = cx.new(|cx| SplitView::from_ai(backend, source, plan, window, cx));
+        self.show_split(view, window, cx);
+        self.say(said, cx);
+    }
+
+    fn show_split(&mut self, view: Entity<SplitView>, window: &mut Window, cx: &mut Context<Self>) {
         self.hist.subs.clear();
         self.hist.subs.push(cx.subscribe_in(
             &view,
@@ -245,7 +271,8 @@ impl Workspace {
         } else {
             Vec::new()
         };
-        let (graph, _) = self.log.read(cx).history_facts();
+        let (graph, refs) = self.log.read(cx).history_facts();
+        let refs = refs.unwrap_or_default();
         let parent = selected.and_then(|c| {
             graph
                 .iter()
@@ -253,7 +280,8 @@ impl Workspace {
                 .find(|n| n.id == c)
                 .and_then(|n| n.parents.first().copied())
         });
-        let ctx = crate::history::rewrite::scope_for(entry, selected, marked, parent);
+        let nodes = graph.as_ref().map(|g| g.nodes.as_slice()).unwrap_or(&[]);
+        let ctx = crate::history::rewrite::scope_for(entry, selected, marked, parent, nodes, &refs);
         let store = RecipeStore {
             repo_root: self.backend.repo_root(),
             config_dir: crate::prefs::PrefsStore::get(cx)
@@ -281,6 +309,22 @@ impl Workspace {
         self.hist.rewrite.as_ref()
     }
 
+    /// A plain key the workbench's analysis list owns while it has the keys, although a global action is
+    /// bound to it (`r`). `true` when the list took it.
+    pub fn rewrite_list_key(
+        &mut self,
+        key: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        match self.hist.rewrite.clone() {
+            Some(view) if self.center == Center::Rewrite && view.read(cx).preview_focused() => {
+                view.update(cx, |v, cx| v.press_list_key(key, window, cx))
+            }
+            _ => false,
+        }
+    }
+
     /// Runs a `rewrite.*` key on the open workbench.
     pub fn run_rewrite_cmd(
         &mut self,
@@ -299,6 +343,10 @@ impl Workspace {
 
 #[cfg(not(feature = "history-rewrite"))]
 impl Workspace {
+    pub fn rewrite_list_key(&mut self, _: &str, _: &mut Window, _: &mut Context<Self>) -> bool {
+        false
+    }
+
     pub fn open_rewrite(
         &mut self,
         _entry: gitpoulpi_app::palette::vocab::rewrite_view::RewriteEntry,

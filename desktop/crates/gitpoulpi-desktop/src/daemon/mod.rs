@@ -125,6 +125,18 @@ impl Backend {
         f(&self.open().link)
     }
 
+    /// A handle to send requests on the link's connection with (the shared `rewrite_analysis` runs use it).
+    pub fn requester(&self) -> Requester {
+        self.open().requester.clone()
+    }
+
+    /// The latest progress of a history-rewrite job (a scan, an analysis, a preview) the link heard of.
+    pub fn rewrite_progress(
+        &self,
+    ) -> Option<(u64, gitpoulpi_core::domain::rewrite::RewriteProgress)> {
+        self.with_link(|l| l.activity_handle().rewrite_progress())
+    }
+
     /// One request on the link's connection. The answer is a future any executor can poll: the link
     /// thread fills it and wakes the host, which wakes whoever waits.
     pub fn call<T: DeserializeOwned + Send + 'static>(

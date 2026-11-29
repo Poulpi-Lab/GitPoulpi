@@ -104,6 +104,10 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
             cx,
         ),
         Op::Refresh => with_workspace(window, cx, |ws, window, cx| {
+            // `r` is Remove (or Refresh) on the list of a workbench analysis tab that has the keys.
+            if ws.rewrite_list_key("r", window, cx) {
+                return;
+            }
             ws.refs.update(cx, |r, cx| r.reload(cx));
             ws.log.update(cx, |l, cx| l.reload(cx));
             ws.refresh_hosting(window, cx);

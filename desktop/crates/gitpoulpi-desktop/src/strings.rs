@@ -329,6 +329,10 @@ pub mod ai {
     pub const COMPOSE_BUTTON: &str = "\u{2726} Split into commits";
     /// Nothing is waiting for an AI result copy.
     pub const NO_RESULT: &str = "There is no AI result to copy";
+    /// The form of a drafting request: the button that shows exactly what would be sent.
+    pub const REVIEW_SENT_BUTTON: &str = "Review what is sent...";
+    /// The workbench's button that drafts rules (the sparkle first).
+    pub const RULES_BUTTON: &str = "\u{2726} Create Rules with AI...";
 }
 
 #[cfg(test)]

@@ -25,7 +25,7 @@ history-rewrite = ["gitpoulpi-app/history-rewrite"]
 rewrite-scripts = ["history-rewrite", "gitpoulpi-app/rewrite-scripts"]
 # AI (off until the user turns it on in Settings, never needs an account): the completion clients, the prompts and
 # the answer parsers of `gitpoulpi-ai`, as in the terminal UI. A build without it leaves every AI command out.
-ai = ["dep:gitpoulpi-ai", "dep:async-trait", "gitpoulpi-app/ai"]
+ai = ["dep:gitpoulpi-ai", "dep:async-trait", "gitpoulpi-app/ai", "gitpoulpi-link/ai"]
 
 [dependencies]
 # Pinned exactly: the toolkit moves fast and its API changes between minors.

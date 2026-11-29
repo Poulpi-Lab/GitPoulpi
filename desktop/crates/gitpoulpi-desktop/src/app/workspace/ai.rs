@@ -38,8 +38,23 @@ impl Workspace {
                 self.start_ai(AiRequest::Compose, window, cx)
             }
             AiOp::MergeSuggest => self.suggest_resolution(window, cx),
+            AiOp::SplitCommit => self.ai_split_selected(window, cx),
             AiOp::ComposeApply | AiOp::PopupCopy | AiOp::EditProfile => {}
         }
+    }
+
+    /// "AI: Split Selected Commit": asks for a plan for the selected commit; the answer opens the split editor
+    /// on it (see `apply_ai`).
+    fn ai_split_selected(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(oid) = self.log.read(cx).selected_commit() else {
+            return self.say(strings::ai::SELECT_COMMIT, cx);
+        };
+        let (graph, refs) = self.log.read(cx).history_facts();
+        if let Err(why) = gitpoulpi_app::reword::split_precheck(&graph, &refs, oid) {
+            return self.say(why, cx);
+        }
+        let short = crate::daemon::commit_ops::short(oid);
+        self.start_ai(AiRequest::SplitCommit { oid, short }, window, cx);
     }
 
     fn explain_wip(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -188,6 +203,11 @@ impl Workspace {
         let answer = match answer {
             Ok(answer) => answer,
             Err(why) => {
+                // The changes could not be read for the AI: the plain editor asks again and says why if it
+                // fails too.
+                if let AiRequest::SplitCommit { oid, .. } = &request {
+                    self.open_split(*oid, None, window, cx);
+                }
                 if let AiRequest::ResolveConflict { .. } = request {
                     if let Some(view) = self.merge_view().cloned() {
                         view.update(cx, |v, cx| {
@@ -251,10 +271,10 @@ impl Workspace {
                 }
                 self.say(line, cx);
             }
-            // The split editor takes its plan in a later change.
-            (_, AiAnswer::Split { .. })
-            | (_, AiAnswer::Explanation(_))
-            | (_, AiAnswer::Resolution(_)) => {}
+            (_, AiAnswer::Split { source, plan }) => self.open_ai_split(*source, plan, window, cx),
+            // The rules answer is the workbench's (it asked itself, `history::rewrite::ai_rules`); the
+            // rest are the pull-request, worktree-name, script and sequence drafts of other areas.
+            _ => {}
         }
     }
 

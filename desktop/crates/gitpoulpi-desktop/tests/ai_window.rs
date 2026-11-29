@@ -2,7 +2,7 @@
 //! and an explanation are drafted off the UI thread and applied by the window that asked, "What is sent"
 //! shows the real prompt and Cancel sends nothing, the limit question, Escape / cancel leaves nothing, the
 //! composer creates ONE undo entry, a conflict suggestion lands in the merge Output, and the stash form
-//! takes a drafted name. A fake completion client stands in for the network and for every agent program;
+//! takes a drafted name. A fake agent program stands in for the model (the real subprocess path);
 //! the config is a temporary directory's. Nothing here opens a socket.
 #![cfg(feature = "ai")]
 
@@ -11,7 +11,6 @@ mod commit_ops_common;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use commit_ops_common::*;
-use gitpoulpi_ai::AiClient;
 use gitpoulpi_core::domain::OperationState;
 use gitpoulpi_desktop::ai;
 use gitpoulpi_desktop::app::{BannerButton, Workspace};
@@ -27,46 +26,54 @@ fn serial() -> MutexGuard<'static, ()> {
     SERIAL.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Answers every request with `answer` (or never, with `hang`) and remembers what it was sent.
+/// A fake local agent program (a script): answers every request with `answer` (or never, with `hang`) and
+/// keeps each prompt it was given on stdin (`prompt.1`, `prompt.2`, ...). The profile that runs it is added to
+/// `config.toml` by [`use_client`], so a request takes the real subprocess path and opens no socket.
 struct Fake {
-    answer: String,
-    hang: bool,
-    calls: Mutex<Vec<(String, String)>>,
+    dir: tempfile::TempDir,
+    script: std::path::PathBuf,
 }
 
 impl Fake {
+    fn make(answer: &str, hang: bool) -> Arc<Self> {
+        let dir = tempfile::tempdir().unwrap();
+        let script = dir.path().join("agent.sh");
+        let mut body = String::from(
+            "#!/bin/sh\nd=$(dirname \"$0\")\nn=$(( $(ls \"$d\" | grep -c '^prompt\\.') + 1 ))\ncat > \"$d/prompt.$n\"\n",
+        );
+        if hang {
+            body.push_str("sleep 600\n");
+        }
+        for line in answer.lines() {
+            body.push_str(&format!(
+                "printf '%s\\n' '{}'\n",
+                line.replace('\'', "'\\''")
+            ));
+        }
+        std::fs::write(&script, body).unwrap();
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        Arc::new(Self { dir, script })
+    }
+
     fn new(answer: &str) -> Arc<Self> {
-        Arc::new(Self {
-            answer: answer.to_string(),
-            hang: false,
-            calls: Mutex::new(Vec::new()),
-        })
+        Self::make(answer, false)
     }
 
     fn hanging() -> Arc<Self> {
-        Arc::new(Self {
-            answer: String::new(),
-            hang: true,
-            calls: Mutex::new(Vec::new()),
-        })
+        Self::make("", true)
     }
 
+    /// The prompts it was run with, oldest first: (nothing, everything sent). The agent gets the system
+    /// text and the request as one input.
     fn calls(&self) -> Vec<(String, String)> {
-        self.calls.lock().unwrap().clone()
-    }
-}
-
-#[async_trait::async_trait]
-impl AiClient for Fake {
-    async fn complete(&self, system: &str, user: &str) -> gitpoulpi_ai::Result<String> {
-        self.calls
-            .lock()
-            .unwrap()
-            .push((system.to_string(), user.to_string()));
-        if self.hang {
-            std::future::pending::<()>().await;
+        let mut n = 1;
+        let mut out = Vec::new();
+        while let Ok(text) = std::fs::read_to_string(self.dir.path().join(format!("prompt.{n}"))) {
+            out.push((String::new(), text));
+            n += 1;
         }
-        Ok(self.answer.clone())
+        out
     }
 }
 
@@ -86,9 +93,16 @@ fn config_on(no_preview: &[&str]) {
     config(&text);
 }
 
+/// Adds the fake agent as the AI profile to the config the test wrote.
 fn use_client(fake: &Arc<Fake>) {
-    let client: Arc<dyn AiClient> = fake.clone();
-    ai::set_test_client(Some(client));
+    let dir = std::env::var("GITPOULPI_CONFIG_DIR").unwrap();
+    let path = std::path::Path::new(&dir).join("config.toml");
+    let mut text = std::fs::read_to_string(&path).unwrap_or_default();
+    text.push_str(&format!(
+        "\n[[ai.profiles]]\nid = \"fake\"\nname = \"Fake agent\"\nkind = \"local_agent\"\ncommand = '{}'\nargs = []\n",
+        fake.script.display()
+    ));
+    std::fs::write(path, text).unwrap();
 }
 
 /// a.txt and b.txt edited, n.txt new and untracked.
@@ -352,7 +366,8 @@ fn a_dropped_commit_of_the_plan_stays_uncommitted(cx: &mut TestAppContext) {
     let _g = serial();
     config_on(&["commit_composer"]);
     let plan = r#"[{"message":"feat: a","files":["a.txt"]},{"message":"feat: rest","files":["b.txt","n.txt"]}]"#;
-    use_client(&Fake::new(plan));
+    let _fake = Fake::new(plan);
+    use_client(&_fake);
     let repo = dirty();
     let before = subjects(&repo);
     let (window, _ws) = open_log(cx, &repo, 3);
@@ -378,7 +393,8 @@ fn a_dropped_commit_of_the_plan_stays_uncommitted(cx: &mut TestAppContext) {
 fn the_stash_form_takes_a_drafted_name_and_stashes_with_it(cx: &mut TestAppContext) {
     let _g = serial();
     config_on(&["stash_message"]);
-    use_client(&Fake::new("wip: half done"));
+    let _fake = Fake::new("wip: half done");
+    use_client(&_fake);
     let repo = dirty();
     let (window, _ws) = open_log(cx, &repo, 3);
     run(cx, window, "palette.ai_generate_stash_message");

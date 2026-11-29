@@ -37,6 +37,14 @@ pub enum RefOp {
     DeleteBranchAndRemote,
     DeleteTagFromRemote,
     PushTag,
+    /// Download a remote-only tag.
+    FetchTag,
+    /// Use the remote's version of a tag that differs.
+    TakeRemoteTag,
+    /// Force push a tag that differs.
+    ForcePushTag,
+    /// Move the selected tag to the Log's selected commit.
+    MoveTagToCommit,
     PushAllTags,
     AnnotateTag,
     Copy(RefField),
@@ -50,6 +58,8 @@ pub enum RefOp {
     StashShow,
     /// Show the ref's commit in the Log.
     Reveal,
+    /// The Create pull request form for the selected local branch.
+    StartPullRequest,
     ToggleHide,
     ToggleSolo,
     /// The keyboard twin of dragging the selected ref onto the checked-out branch.
@@ -97,8 +107,13 @@ pub fn for_palette(command: PaletteCommand) -> Option<RefOp> {
         C::DeleteSelectedBranchAndRemote => RefOp::DeleteBranchAndRemote,
         C::DeleteSelectedTagFromRemote => RefOp::DeleteTagFromRemote,
         C::PushSelectedTag => RefOp::PushTag,
+        C::FetchSelectedTag => RefOp::FetchTag,
+        C::TakeRemoteSelectedTag => RefOp::TakeRemoteTag,
+        C::ForcePushSelectedTag => RefOp::ForcePushTag,
+        C::MoveSelectedTagToSelectedCommit => RefOp::MoveTagToCommit,
         C::PushAllUnpushedTags => RefOp::PushAllTags,
         C::RevealSelectedRefInGraph => RefOp::Reveal,
+        C::StartPullRequestFromSelectedBranch => RefOp::StartPullRequest,
         C::AnnotateSelectedTag => RefOp::AnnotateTag,
         C::CopyRefField(f) => RefOp::Copy(f),
         C::StashPush => RefOp::StashPush,

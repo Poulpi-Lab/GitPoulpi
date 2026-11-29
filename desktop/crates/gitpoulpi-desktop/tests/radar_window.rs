@@ -449,8 +449,8 @@ fn the_row_menu_lists_the_rows_and_runs_one(cx: &mut TestAppContext) {
         .iter()
         .any(|l| l.starts_with(msg::radar::ACT_MERGE.get())));
     assert!(labels.iter().any(|l| l == msg::radar::ACT_PIN.get()));
-    // Rows the desktop does not run yet are listed, and say so when chosen.
-    let todo = view.read_with(cx, |v, _| {
+    // The rows that need the repository's tab are there and enabled.
+    let disabled = view.read_with(cx, |v, _| {
         v.menu
             .as_ref()
             .unwrap()
@@ -458,7 +458,10 @@ fn the_row_menu_lists_the_rows_and_runs_one(cx: &mut TestAppContext) {
             .iter()
             .any(|e| matches!(e, gitpoulpi_desktop::panels::radar::menu::Entry::Disabled { why, .. } if why == gitpoulpi_desktop::strings::NOT_AVAILABLE_YET))
     });
-    assert!(todo, "check out is not there yet");
+    assert!(
+        !disabled,
+        "every row of a cloned request runs on the desktop"
+    );
     // Escape closes it; Enter runs the selected row (Open in Browser).
     press(cx, f.w.window, "escape");
     assert!(view.read_with(cx, |v, _| v.menu.is_none()));
@@ -538,7 +541,7 @@ fn merge_close_and_ready_ask_first_and_call_the_host_once(cx: &mut TestAppContex
 }
 
 #[gpui_kit::test]
-fn what_the_desktop_does_not_run_yet_says_so_and_the_palette_gates_the_row_commands(
+fn the_palette_gates_the_row_commands_and_check_out_opens_the_repositorys_tab(
     cx: &mut TestAppContext,
 ) {
     features::install_radar_enabled_local(true);
@@ -552,12 +555,13 @@ fn what_the_desktop_does_not_run_yet_says_so_and_the_palette_gates_the_row_comma
     );
     let view = open_radar(cx, &f);
     select(cx, &view, "alpha !1");
+    // Check out opens the repository's tab, where the request's branch is checked out once its lists are in.
     press(cx, f.w.window, "c");
-    assert!(
-        notice(cx).to_lowercase().contains("not available yet"),
-        "{}",
-        notice(cx)
-    );
+    wait_until(cx, "the repository tab", |cx| {
+        matches!(f.w.active(cx), Which::Repo(_))
+    });
+    f.w.run(cx, "global.radar");
+    assert_eq!(f.w.active(cx), Which::Radar);
     // The palette's own row runs the same action as the key.
     f.w.run(cx, "palette.radar_act_pin");
     assert_eq!(state(&f).pins.len(), 1);
@@ -654,4 +658,38 @@ fn the_metadata_pickers_open_on_a_row_of_the_radar_and_know_what_a_row_cannot_ta
     f.w.run(cx, "palette.radar_act_edit_reviewers");
     assert!(!dialog_open(cx, f.w.window));
     assert_eq!(notice(cx), msg::radar::MSG_NOT_PR.get());
+}
+
+#[gpui_kit::test]
+fn the_columns_are_sized_by_palette_and_keys_and_kept_in_radar_toml(cx: &mut TestAppContext) {
+    use gitpoulpi_desktop::panels::radar::columns::Col;
+    features::install_radar_enabled_local(true);
+    let f = fixture(cx);
+    let view = open_radar(cx, &f);
+    // Pick starts on the repository column; the palette row widens it by one key step.
+    f.w.run(cx, "palette.radar_column_pick");
+    assert_eq!(view.read_with(cx, |v, _| v.col_pick), Some(Col::Repo));
+    f.w.run(cx, "palette.radar_column_wider");
+    assert_eq!(state(&f).columns.repo, Some(22));
+    // While a column is picked the bare keys size it, Pick moves on, `0` resets.
+    press(cx, f.w.window, "]");
+    assert_eq!(state(&f).columns.repo, Some(24));
+    press(cx, f.w.window, "[");
+    press(cx, f.w.window, "[");
+    assert_eq!(state(&f).columns.repo, Some(20));
+    f.w.run(cx, "palette.radar_column_pick");
+    assert_eq!(view.read_with(cx, |v, _| v.col_pick), Some(Col::Branches));
+    press(cx, f.w.window, "0");
+    assert!(state(&f).columns.is_auto());
+    // Fit all sizes only where the automatic width does not show the content.
+    f.w.run(cx, "palette.radar_column_fit_all");
+    let sized = state(&f).columns;
+    assert!(
+        sized.repo.is_none() && sized.age.is_none(),
+        "short entries stay automatic: {sized:?}"
+    );
+    // Esc leaves the column mode first, the Radar stays.
+    press(cx, f.w.window, "escape");
+    assert_eq!(view.read_with(cx, |v, _| v.col_pick), None);
+    assert_eq!(f.w.active(cx), Which::Radar);
 }

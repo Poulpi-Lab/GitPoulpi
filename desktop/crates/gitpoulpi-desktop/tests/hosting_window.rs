@@ -321,6 +321,35 @@ fn the_new_issue_form_asks_for_a_title_and_creates_the_issue_on_the_host(cx: &mu
 }
 
 #[gpui_kit::test]
+fn the_forms_open_the_providers_web_form_with_the_web_key_and_stay_open(cx: &mut TestAppContext) {
+    let repo = repo();
+    let host = Host::new();
+    let (window, ws) = open(cx, &repo, &host, true);
+    run(cx, window, "palette.hosting_create_issue");
+    type_into(cx, window, 0, "Typed on the form");
+    // `Alt+W` (the registry's `dialog.web`) opens the provider's form and says so; the dialog stays.
+    run(cx, window, "dialog.web");
+    let said = notice(cx, &ws);
+    assert!(said.contains("form in your browser"), "{said}");
+    assert!(dialog_open(cx, window), "the form is still there");
+    assert_eq!(
+        host.saw("create_issue"),
+        0,
+        "nothing was created through the API"
+    );
+    // The address carries what was typed.
+    let seed = hosting(cx, &ws)
+        .read_with(cx, |h, _| h.ui().issue_seed())
+        .expect("a seed");
+    let url = gitpoulpi_desktop::hosting::forms::issue_web_url(
+        &seed,
+        &form(cx).read_with(cx, |f, cx| f.values(cx)),
+    )
+    .unwrap();
+    assert!(url.contains("Typed") && url.contains("new"), "{url}");
+}
+
+#[gpui_kit::test]
 fn the_create_pull_request_form_checks_the_branches_and_creates_the_request(
     cx: &mut TestAppContext,
 ) {

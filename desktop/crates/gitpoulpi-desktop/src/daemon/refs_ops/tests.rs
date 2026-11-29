@@ -289,3 +289,64 @@ fn the_qualified_spelling_is_git_s() {
     );
     assert_eq!(qualified_ref_name(&RefTarget::Stash(1)), None);
 }
+
+#[test]
+fn the_tag_fetch_take_and_force_push_plans_follow_where_the_tag_differs() {
+    // A tag only a remote has: Fetch asks the default remote that has it.
+    let remote_only = Snapshot::new(
+        vec![
+            remote("origin", "main", 1),
+            tag(
+                "t",
+                Some(TagSync {
+                    pushed_to: vec!["origin".into()],
+                    differs_on: vec![],
+                    local: false,
+                }),
+            ),
+        ],
+        vec![],
+    );
+    assert!(matches!(
+        tag_fetch_plan(&remote_only, "t"),
+        Plan::Submit { action: Action::TagFetch { remote, .. }, .. } if remote == "origin"
+    ));
+    // A tag no remote has: nothing to fetch, and nothing to take or force push either.
+    let only_here = Snapshot::new(vec![tag("t", Some(TagSync::default()))], vec![]);
+    assert!(matches!(tag_fetch_plan(&only_here, "t"), Plan::Say(_)));
+    assert!(matches!(
+        tag_take_remote_plan(&only_here, "t"),
+        Plan::Say(_)
+    ));
+    assert!(matches!(tag_force_push_plan(&only_here, "t"), Plan::Say(_)));
+    // A tag that differs: take the remote's at once, replace the remote's only after asking.
+    let differs = Snapshot::new(
+        vec![
+            remote("origin", "main", 1),
+            tag(
+                "t",
+                Some(TagSync {
+                    pushed_to: vec![],
+                    differs_on: vec!["origin".into()],
+                    local: true,
+                }),
+            ),
+        ],
+        vec![],
+    );
+    assert!(matches!(
+        tag_take_remote_plan(&differs, "t"),
+        Plan::Submit {
+            action: Action::TagTakeRemote { .. },
+            ..
+        }
+    ));
+    assert!(matches!(
+        tag_force_push_plan(&differs, "t"),
+        Plan::Confirm {
+            danger: true,
+            action: Action::TagForcePush { .. },
+            ..
+        }
+    ));
+}

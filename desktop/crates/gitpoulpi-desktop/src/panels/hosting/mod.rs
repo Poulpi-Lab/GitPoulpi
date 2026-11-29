@@ -8,6 +8,7 @@
 //! the browser, Shift+F10 or `.` opens the row menu. Every mouse gesture has one of these: a click is
 //! Enter, a right click is the menu key, the header's `+` is `n`.
 
+mod carried;
 mod commands;
 mod extra;
 pub use extra::is_extra;
@@ -57,6 +58,8 @@ pub enum HostingEvent {
     },
     /// Put this line in the status line.
     Say(String),
+    /// An action of the Radar whose refs are in: the window runs it (the worktree form, the new branch).
+    Carried(gitpoulpi_link::radar::pending::Pending),
 }
 
 /// The row a command or a key acts on: the list and the row's place in it.
@@ -80,6 +83,8 @@ pub struct HostingSections {
     repo_picker: Option<gpui_kit::WeakEntity<crate::commands::picker::Picker>>,
     repo_choices: std::rc::Rc<std::cell::RefCell<picks::RepoChoices>>,
     repo_profile: Option<String>,
+    /// What the Radar carried here, until it ran (`carried.rs`).
+    carried: Option<(gitpoulpi_link::radar::pending::Pending, std::time::Instant)>,
     focus: FocusHandle,
     _pump: Option<Task<()>>,
     _timer: Option<Task<()>>,
@@ -137,6 +142,7 @@ impl HostingSections {
             repo_picker: None,
             repo_choices: Default::default(),
             repo_profile: None,
+            carried: None,
             focus: cx.focus_handle(),
             _pump: None,
             _timer: None,
@@ -167,6 +173,7 @@ impl HostingSections {
             cx.emit(HostingEvent::Say(text));
         }
         self.schedule(cx);
+        self.run_carried(cx);
         if changed {
             self.sync_repo_choices();
             if let Some(picker) = self.repo_picker.as_ref().and_then(|p| p.upgrade()) {
@@ -220,6 +227,7 @@ impl HostingSections {
     ) {
         self.ui.on_refresh(std::time::Instant::now(), remotes, refs);
         self.schedule(cx);
+        self.run_carried(cx);
         cx.notify();
     }
 

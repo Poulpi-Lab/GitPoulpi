@@ -102,6 +102,8 @@ fn start(
 
 fn ask(cx: &mut gpui_kit::TestAppContext, window: gpui_kit::AnyWindowHandle, ws: &Ws) {
     key(cx, window, "s");
+    // The key opens the Review options; Run starts the draft.
+    hosting::submit(cx, window);
     wait_until(cx, "the draft", |cx| {
         view(cx, ws).read_with(cx, |v, _| v.ai_draft().has_draft())
     });
@@ -138,6 +140,7 @@ fn a_draft_is_made_only_when_asked_and_only_with_ai_on(cx: &mut gpui_kit::TestAp
     assert_eq!(host.saw("submit") + host.saw("reply") + host.saw("post"), 0);
     // The palette row asks again.
     run(cx, window, "palette.review_suggest_review");
+    hosting::submit(cx, window);
     wait_until(cx, "the second run", |_| runs.load(Ordering::SeqCst) == 2);
 }
 
@@ -264,6 +267,7 @@ fn escape_stops_a_run_and_its_answer_is_dropped(cx: &mut gpui_kit::TestAppContex
     });
     focus_review(cx, window, &ws);
     key(cx, window, "s");
+    hosting::submit(cx, window);
     assert!(v.read_with(cx, |v, _| v.ai_running()));
     // A second ask while one runs says so.
     key(cx, window, "s");
@@ -342,6 +346,7 @@ fn the_what_is_sent_question_comes_first_and_cancel_sends_nothing(
     focus_review(cx, window, &ws);
     let v = view(cx, &ws);
     key(cx, window, "s");
+    hosting::submit(cx, window);
     wait_until(cx, "the question", |cx| {
         cx.update(|cx| gitpoulpi_desktop::dialogs::current(cx).is_some())
     });
@@ -354,6 +359,7 @@ fn the_what_is_sent_question_comes_first_and_cancel_sends_nothing(
     assert!(!v.read_with(cx, |v, _| v.ai_draft().has_draft()));
     // Send: the agent is asked once, with the diff, and its answer is the draft.
     key(cx, window, "s");
+    hosting::submit(cx, window);
     wait_until(cx, "the question", |cx| {
         cx.update(|cx| gitpoulpi_desktop::dialogs::current(cx).is_some())
     });
@@ -371,5 +377,59 @@ fn the_what_is_sent_question_comes_first_and_cancel_sends_nothing(
     assert_eq!(
         v.read_with(cx, |v, _| v.ai_draft().body.clone()),
         "Looks fine."
+    );
+}
+
+#[gpui_kit::test]
+fn the_review_options_open_first_run_with_the_choices_and_keep_them_when_asked(
+    cx: &mut gpui_kit::TestAppContext,
+) {
+    let _g = serial();
+    ai_config(true, false);
+    let host = Host::new();
+    let repo = repo();
+    let runs = Arc::new(AtomicUsize::new(0));
+    let (window, ws) = start(cx, &host, &repo, &runs);
+    // The key only opens the dialog: nothing runs before Run.
+    key(cx, window, "s");
+    assert!(hosting::dialog_open(cx, window));
+    assert_eq!(runs.load(Ordering::SeqCst), 0);
+    let form = hosting::form(cx);
+    let title = form.read_with(cx, |f, _| f.spec().title.clone());
+    assert!(title.contains("Review options"), "{title}");
+    // Cancelling runs nothing and keeps nothing.
+    key(cx, window, "escape");
+    assert_eq!(runs.load(Ordering::SeqCst), 0);
+    // Untick CLAUDE.md, ask to keep the choices, run.
+    key(cx, window, "s");
+    let form = hosting::form(cx);
+    let fields = form.read_with(cx, |f, _| f.spec().fields.len());
+    // [run choice,] CLAUDE.md, AGENTS.md, extra file, no extra file, save.
+    let (claude, save) = (fields - 5, fields - 1);
+    form.update(cx, |f, cx| {
+        f.set_check(claude, false, cx);
+        f.set_check(save, true, cx);
+    });
+    hosting::submit(cx, window);
+    wait_until(cx, "the draft", |cx| {
+        view(cx, &ws).read_with(cx, |v, _| v.ai_draft().has_draft())
+    });
+    assert_eq!(runs.load(Ordering::SeqCst), 1);
+    let state = gitpoulpi_session::RepoState::load(
+        &gitpoulpi_link::repo_state_path::repo_state_path(repo.root()),
+    )
+    .unwrap_or_default();
+    assert_eq!(state.preferences.ai_review.include_claude_md, Some(false));
+    assert_eq!(
+        state.preferences.ai_review.include_agents_md, None,
+        "what agrees with the global defaults is not pinned"
+    );
+    // The next dialog starts from the kept choice.
+    key(cx, window, "s");
+    let form = hosting::form(cx);
+    let values = form.read_with(cx, |f, cx| f.values(cx));
+    assert!(
+        !values.check(claude),
+        "CLAUDE.md stays unticked for this repository"
     );
 }

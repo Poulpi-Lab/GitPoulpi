@@ -112,6 +112,8 @@ pub struct RefsPanel {
     refs: Vec<Ref>,
     stashes: Vec<Stash>,
     worktrees: Vec<Worktree>,
+    /// The repository has at least one remote (the palette's remote-gated commands).
+    has_remotes: bool,
     submodules: Vec<Submodule>,
     /// Where each tag lives, for the place marker and its tooltip.
     tags: Arc<HashMap<String, TagInfo>>,
@@ -200,6 +202,7 @@ impl RefsPanel {
             refs: Vec::new(),
             stashes: Vec::new(),
             worktrees: Vec::new(),
+            has_remotes: false,
             submodules: Vec::new(),
             tags: Arc::default(),
             hidden_sections: HashSet::new(),
@@ -250,6 +253,7 @@ impl RefsPanel {
                 this.tags = Arc::new(snapshot_of(&refs));
                 this.hosting
                     .update(cx, |h, cx| h.on_repo_refresh(&remotes, &refs, cx));
+                this.has_remotes = !remotes.is_empty();
                 this.refs = refs;
                 this.stashes = stashes;
                 this.worktrees = worktrees;

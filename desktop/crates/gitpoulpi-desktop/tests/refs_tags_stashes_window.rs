@@ -110,6 +110,124 @@ fn a_tag_is_pushed_and_deleted_locally_or_on_the_remote_after_asking(cx: &mut Te
     });
 }
 
+fn tag_oid(repo: &gitpoulpi_testkit::FixtureRepo, name: &str) -> String {
+    repo.git(&["rev-parse", &format!("refs/tags/{name}^{{commit}}")])
+        .trim()
+        .to_string()
+}
+
+fn wait_place(
+    cx: &mut TestAppContext,
+    ws: &gpui_kit::Entity<gitpoulpi_desktop::app::Workspace>,
+    window: gpui_kit::AnyWindowHandle,
+    name: &'static str,
+    want: gitpoulpi_core::domain::TagWhere,
+) {
+    // A fetch refreshes the mirror of what the remotes have.
+    run(cx, window, "global.refresh_all");
+    run(cx, window, "palette.refresh");
+    wait_until(cx, "the tag's place", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            let p = ws.refs.read(cx).snapshot().tag_place(name);
+            p.place == Some(want)
+        })
+    });
+}
+
+#[gpui_kit::test]
+fn a_tag_moves_to_the_selected_commit_and_undo_puts_it_back(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    let before = tag_oid(&repo, "v1");
+    let topic = repo.git(&["rev-parse", "topic"]).trim().to_string();
+    // No commit selected on the WIP row: it says so.
+    select(cx, &ws, RefTarget::Tag("v1".into()));
+    let oid = gitpoulpi_core::domain::Oid::from_hex(&topic).unwrap();
+    ws.update(cx, |ws, cx| {
+        ws.log.update(cx, |l, cx| l.select_oid(oid, cx))
+    });
+    cx.run_until_parked();
+    select(cx, &ws, RefTarget::Tag("v1".into()));
+    run(cx, window, "palette.move_selected_tag_to_selected_commit");
+    wait_until(cx, "the tag moved", |_| tag_oid(&repo, "v1") == topic);
+    undo(cx, window, &ws);
+    wait_until(cx, "the move undone", |_| tag_oid(&repo, "v1") == before);
+}
+
+#[gpui_kit::test]
+fn a_differing_tag_is_taken_from_the_remote_or_force_pushed_after_asking(cx: &mut TestAppContext) {
+    use gitpoulpi_core::domain::TagWhere;
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    let main = tag_oid(&repo, "v1");
+    // Pushing a tag from the app is what sets the remote's tag mirror up.
+    select(cx, &ws, RefTarget::Tag("v1".into()));
+    run(cx, window, "palette.push_selected_tag");
+    wait_until(cx, "v1 on the remote", |_| {
+        remote_has(&repo, "refs/tags/v1")
+    });
+
+    // A tag that differs from the remote's: use the remote's version (one undo entry) ...
+    repo.git(&["tag", "-f", "v1", "topic"]);
+    wait_place(cx, &ws, window, "v1", TagWhere::Differs);
+    select(cx, &ws, RefTarget::Tag("v1".into()));
+    run(cx, window, "palette.take_remote_selected_tag");
+    wait_until(cx, "the remote's version", |_| tag_oid(&repo, "v1") == main);
+    undo(cx, window, &ws);
+    wait_until(cx, "the take undone", |_| tag_oid(&repo, "v1") != main);
+
+    // ... or replace the remote's: asks first, nothing is sent before the answer.
+    wait_place(cx, &ws, window, "v1", TagWhere::Differs);
+    select(cx, &ws, RefTarget::Tag("v1".into()));
+    run(cx, window, "palette.force_push_selected_tag");
+    assert!(
+        dialog_open(cx, window),
+        "replacing the remote's tag asks first"
+    );
+    answer(cx, window, 1);
+    let remote_tag = |repo: &gitpoulpi_testkit::FixtureRepo| {
+        repo.git(&["ls-remote", "origin", "refs/tags/v1"])
+            .split_whitespace()
+            .next()
+            .map(str::to_string)
+    };
+    assert_eq!(
+        remote_tag(&repo),
+        Some(main.clone()),
+        "cancel sends nothing"
+    );
+    run(cx, window, "palette.force_push_selected_tag");
+    answer(cx, window, 0);
+    wait_until(cx, "the remote's tag replaced", |_| {
+        remote_tag(&repo) == Some(tag_oid(&repo, "v1"))
+    });
+}
+
+#[gpui_kit::test]
+fn the_palette_knows_whether_the_repository_has_a_remote(cx: &mut TestAppContext) {
+    let with = repo();
+    let (_window, ws) = open(cx, &with);
+    wait_until(cx, "the remotes", |cx| {
+        ws.read_with(cx, |ws, cx| ws.refs.read(cx).selection_facts().has_remotes)
+    });
+    let state = gitpoulpi_desktop::commands::context::WindowState {
+        refs: ws.read_with(cx, |ws, cx| ws.refs.read(cx).selection_facts()),
+        ..Default::default()
+    };
+    assert!(state.palette_context().has_remotes, "Push is offered");
+}
+
+#[gpui_kit::test]
+fn a_repository_without_a_remote_does_not_offer_remote_commands(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (_window, ws) = open(cx, &repo);
+    repo.git(&["remote", "remove", "origin"]);
+    ws.update(cx, |ws, cx| ws.refs.update(cx, |r, cx| r.reload(cx)));
+    wait_until(cx, "no remote", |cx| {
+        ws.read_with(cx, |ws, cx| !ws.refs.read(cx).selection_facts().has_remotes)
+    });
+}
+
 // -- stashes ----------------------------------------------------------------------------------------
 
 #[gpui_kit::test]

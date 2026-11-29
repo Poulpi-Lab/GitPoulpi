@@ -17,6 +17,7 @@
 //! ([`offered`]); the view is created when the tab is first shown, and dropped when it is closed.
 
 pub mod acts;
+pub mod columns;
 mod host_call;
 pub mod labels;
 pub mod menu;
@@ -76,6 +77,12 @@ impl Global for TestWiring {}
 pub enum RadarEvent {
     /// Switch to the repository's tab (open it when it is not one).
     OpenRepo(PathBuf),
+    /// The same, then run the action in that tab once it is ready.
+    OpenRepoThen(PathBuf, gitpoulpi_link::radar::pending::Pending),
+    /// The Clone dialog, on this URL.
+    Clone(String),
+    /// The Clone dialog, on this URL, then the action in the new repository's tab.
+    CloneThen(String, gitpoulpi_link::radar::pending::Pending),
     /// Back to the Home tab (`Esc`).
     Back,
     /// Close the Radar tab.
@@ -105,6 +112,8 @@ pub struct RadarView {
     /// A host call is in flight.
     pub acting: bool,
     follow: bool,
+    /// The column the keyboard sizes (`C`).
+    pub col_pick: Option<columns::Col>,
     active: bool,
     pump: Option<Task<()>>,
     /// The hosting factory the conversation view reads through.
@@ -155,6 +164,7 @@ impl RadarView {
             menu: None,
             acting: false,
             follow: true,
+            col_pick: None,
             active: false,
             pump: None,
             factory,
@@ -259,7 +269,10 @@ impl RadarView {
             RadarCommand::Menu => self.open_menu_at_selected(window, cx),
             RadarCommand::Back => cx.emit(RadarEvent::Back),
             RadarCommand::CloseTab => cx.emit(RadarEvent::CloseTab),
-            RadarCommand::Column(_) => {}
+            RadarCommand::Column(c) => {
+                let text = self.model.column_command(&mut self.col_pick, c);
+                self.say(text, cx);
+            }
         }
     }
 
@@ -277,6 +290,9 @@ impl RadarView {
             Out::None => {}
             Out::Say(text) => self.say(text, cx),
             Out::OpenRepo(path) => cx.emit(RadarEvent::OpenRepo(path)),
+            Out::OpenRepoThen(path, then) => cx.emit(RadarEvent::OpenRepoThen(path, *then)),
+            Out::Clone(url) => cx.emit(RadarEvent::Clone(url)),
+            Out::CloneThen(url, then) => cx.emit(RadarEvent::CloneThen(url, *then)),
             Out::OpenUrl(url) => self.open_url(&url, cx),
             Out::Review(target) => self.open_review(*target, window, cx),
             Out::Conversation(target) => self.open_item(*target, window, cx),
@@ -322,10 +338,7 @@ impl RadarView {
                         view.update(cx, |v, cx| v.open_code((**code).clone(), cx));
                     }
                 }
-                ItemEvent::Checkout(_) => {
-                    let text = crate::strings::not_available_yet(labels::act_label(Act::Checkout));
-                    this.say(text, cx)
-                }
+                ItemEvent::Checkout(_) => this.act(Act::Checkout, window, cx),
             },
         );
         let focus = view.read(cx).focus_handle(cx);

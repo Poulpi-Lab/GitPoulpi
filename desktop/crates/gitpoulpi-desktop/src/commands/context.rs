@@ -144,6 +144,7 @@ impl WindowState {
             radar_open: self.in_radar,
             radar_row: self.radar_row,
             has_stash: self.refs.has_stash,
+            has_remotes: self.refs.has_remotes,
             safety_tab: self.safety_tab,
             undo_offer: self.undo_offer,
             undo_sequence: self.undo_sequence,

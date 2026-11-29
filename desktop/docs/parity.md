@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 856 done, 19 terminal only, 99 to do.**
+**974 rows: 876 done, 19 terminal only, 79 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 352 | 9 | 14 |
-| palette command | 586 | 502 | 2 | 82 |
+| action | 375 | 355 | 9 | 11 |
+| palette command | 586 | 519 | 2 | 65 |
 | family | 13 | 2 | 8 | 3 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -365,10 +365,10 @@ A palette command that is the only twin of a key action shares that action's row
 | `md_editor.split` | md_editor | Markdown Editor: Toggle the Split View | Alt+L | done |
 | `md_editor.submit` | md_editor | Markdown Editor: Send the Text | Ctrl+Enter / Ctrl+S / Alt+Enter | done |
 | `md_editor.ai` | md_editor | Markdown Editor: Write with AI | Alt+E | to do |
-| `dialog.browse` | dialog | Browse for a Folder | Ctrl+B | to do |
-| `dialog.sources` | dialog | Go to the Clone Sources | Alt+S | to do |
+| `dialog.browse` | dialog | Browse for a Folder | Ctrl+B | done |
+| `dialog.sources` | dialog | Go to the Clone Sources | Alt+S | done |
 | `dialog.submit` | dialog | Submit the Pull Request Form | Ctrl+S | done |
-| `dialog.web` | dialog | Open the Provider's Web Form | Alt+W | to do |
+| `dialog.web` | dialog | Open the Provider's Web Form | Alt+W | done |
 | `folder_picker.choose` | folder_picker | Choose the Folder | Ctrl+S / Ctrl+Enter | terminal only: The terminal's own folder picker; the desktop uses the native folder dialog. |
 | `folder_picker.new_folder` | folder_picker | New Folder | Alt+N | terminal only: The terminal's own folder picker; the desktop uses the native folder dialog. |
 | `folder_picker.filter` | folder_picker | Filter the Folder's Entries | Ctrl+F / / | terminal only: The terminal's own folder picker; the desktop uses the native folder dialog. |
@@ -437,7 +437,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.fast_forward_current_to_selected` | palette | Refs: Fast-Forward Current Branch to Selected |  | done |
 | `palette.create_worktree_from_selected_ref` | palette | Refs: Create Worktree from Selected Branch or Tag... |  | done |
 | `palette.reflog_selected_branch` | palette | Refs: Reflog of the Selected Branch... |  | done |
-| `palette.start_pull_request_from_selected_branch` | palette | Refs: Start a Pull Request from Selected Branch... |  | to do |
+| `palette.start_pull_request_from_selected_branch` | palette | Refs: Start a Pull Request from Selected Branch... |  | done |
 | `palette.open_worktree_in_tab` | palette | Refs: Open Worktree in Tab |  | done |
 | `palette.worktree_open_in_selected` | palette | Refs: Open Worktree In... |  | done |
 | `palette.worktree_merge_selected` | palette | Refs: Merge Worktree Branch Into... |  | done |
@@ -502,11 +502,11 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.create_annotated_tag_at_selected_commit` | palette | Git: Annotated Tag at Selected Commit... |  | done |
 | `palette.push_selected_tag` | palette | Refs: Push Selected Tag to Default Remote |  | done |
 | `palette.delete_selected_tag_from_remote` | palette | Refs: Delete Selected Tag from Its Remote... |  | done |
-| `palette.fetch_selected_tag` | palette | Git: Fetch Selected Tag |  | to do |
-| `palette.take_remote_selected_tag` | palette | Git: Use the Remote's Version of the Selected Tag |  | to do |
-| `palette.force_push_selected_tag` | palette | Git: Force Push the Selected Tag to Its Remote |  | to do |
+| `palette.fetch_selected_tag` | palette | Git: Fetch Selected Tag |  | done |
+| `palette.take_remote_selected_tag` | palette | Git: Use the Remote's Version of the Selected Tag |  | done |
+| `palette.force_push_selected_tag` | palette | Git: Force Push the Selected Tag to Its Remote |  | done |
 | `palette.annotate_selected_tag` | palette | Refs: Annotate Selected Tag... |  | done |
-| `palette.move_selected_tag_to_selected_commit` | palette | Refs: Move Selected Tag to Selected Commit... |  | to do |
+| `palette.move_selected_tag_to_selected_commit` | palette | Refs: Move Selected Tag to Selected Commit... |  | done |
 | `palette.toggle_hide_in_graph` | palette | Refs: Toggle Hide in Graph |  | done |
 | `palette.toggle_solo` | palette | Refs: Toggle Solo on Selected Ref | o | done |
 | `palette.toggle_hide_selected_folder` | palette | Refs: Toggle Hide on Selected Folder/Remote |  | done |
@@ -643,10 +643,10 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.radar_search` | palette | Radar: Search | / | done |
 | `palette.radar_act_open_browser` | palette | Radar: Open in Browser | o | done |
 | `palette.radar_act_open_repo` | palette | Radar: Open Repository | Enter | done |
-| `palette.radar_act_checkout` | palette | Radar: Check Out Branch | c | to do |
-| `palette.radar_act_worktree` | palette | Radar: Create Worktree... | t | to do |
-| `palette.radar_act_show` | palette | Radar: Show in Repository | s | to do |
-| `palette.radar_act_start_work` | palette | Radar: Start Work on Issue... | n | to do |
+| `palette.radar_act_checkout` | palette | Radar: Check Out Branch | c | done |
+| `palette.radar_act_worktree` | palette | Radar: Create Worktree... | t | done |
+| `palette.radar_act_show` | palette | Radar: Show in Repository | s | done |
+| `palette.radar_act_start_work` | palette | Radar: Start Work on Issue... | n | done |
 | `palette.radar_act_pin` | palette | Radar: Pin or Unpin | p | done |
 | `palette.radar_act_snooze` | palette | Radar: Snooze... | z | done |
 | `palette.radar_act_review` | palette | Radar: Review Request... | e | done |
@@ -654,9 +654,9 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.radar_act_merge` | palette | Radar: Merge Request... | m | done |
 | `palette.radar_act_close_item` | palette | Radar: Close... | x | done |
 | `palette.radar_act_ready` | palette | Radar: Mark as Ready | y | done |
-| `palette.radar_act_clone_repo` | palette | Radar: Clone Repository... | g | to do |
+| `palette.radar_act_clone_repo` | palette | Radar: Clone Repository... | g | done |
 | `palette.radar_act_review_api` | palette | Radar: Review Through the API |  | done |
-| `palette.radar_act_clone_review` | palette | Radar: Clone and Review... |  | to do |
+| `palette.radar_act_clone_review` | palette | Radar: Clone and Review... |  | done |
 | `palette.radar_act_edit_assignees` | palette | Radar: Edit Assignees... |  | done |
 | `palette.radar_act_edit_reviewers` | palette | Radar: Edit Reviewers... |  | done |
 | `palette.radar_act_edit_labels` | palette | Radar: Edit Labels... |  | done |
@@ -669,12 +669,12 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.radar_drafts` | palette | Radar: Show Drafts | d | done |
 | `palette.radar_act_turn_on` | palette | Radar: Turn On Account-Wide Review Requests... | T | done |
 | `palette.radar_menu` | palette | Radar: Row Menu... | . | done |
-| `palette.radar_column_pick` | palette | Radar: Pick Column | C | to do |
-| `palette.radar_column_wider` | palette | Radar: Widen Column | ] | to do |
-| `palette.radar_column_narrower` | palette | Radar: Narrow Column | [ | to do |
-| `palette.radar_column_reset` | palette | Radar: Reset Column Widths | 0 | to do |
-| `palette.radar_column_fit` | palette | Radar: Fit Column to Its Content | = | to do |
-| `palette.radar_column_fit_all` | palette | Radar: Fit All Columns to Content | + | to do |
+| `palette.radar_column_pick` | palette | Radar: Pick Column | C | done |
+| `palette.radar_column_wider` | palette | Radar: Widen Column | ] | done |
+| `palette.radar_column_narrower` | palette | Radar: Narrow Column | [ | done |
+| `palette.radar_column_reset` | palette | Radar: Reset Column Widths | 0 | done |
+| `palette.radar_column_fit` | palette | Radar: Fit Column to Its Content | = | done |
+| `palette.radar_column_fit_all` | palette | Radar: Fit All Columns to Content | + | done |
 | `palette.radar_back` | palette | Radar: Back to Home | Esc | done |
 | `palette.radar_close_tab` | palette | Radar: Close Tab |  | done |
 | `palette.open_new_menu` | palette | Tab: New... |  | done |

@@ -8,6 +8,7 @@ use gitpoulpi_app::palette::vocab::radar::Act;
 use gitpoulpi_hosting::MergeMethod;
 use gitpoulpi_i18n::msg;
 use gitpoulpi_link::radar::model::{Item, ItemKind, Row};
+use gitpoulpi_link::radar::pending::Pending;
 use gitpoulpi_session::SnoozeFor;
 
 use super::labels::snooze_label;
@@ -50,6 +51,12 @@ pub enum Out {
     Say(String),
     /// Switch to the repository's tab (open it when it is not one).
     OpenRepo(PathBuf),
+    /// The same, then run this in that tab once its refs or lists are in.
+    OpenRepoThen(PathBuf, Box<Pending>),
+    /// The Clone dialog on this row's project.
+    Clone(String),
+    /// The Clone dialog, then this in the new repository's tab.
+    CloneThen(String, Box<Pending>),
     OpenUrl(String),
     /// Ask how long to snooze item `index` of the board.
     Snooze(usize),
@@ -195,6 +202,47 @@ impl RadarModel {
                 Out::OpenUrl(item.url)
             }
             Act::OpenRepo => self.open_repo(&item),
+            Act::Checkout => {
+                if item.kind != ItemKind::Pr {
+                    return self.say(msg::radar::MSG_NOT_PR.get().to_string());
+                }
+                self.open_repo_then(
+                    &item,
+                    Pending::CheckoutPr {
+                        number: item.number,
+                    },
+                )
+            }
+            Act::Worktree => match (&item.kind, &item.branch) {
+                (ItemKind::Pr, Some(branch)) => self.open_repo_then(
+                    &item,
+                    Pending::Worktree {
+                        branch: branch.clone(),
+                    },
+                ),
+                _ => self.say(msg::radar::MSG_NOT_PR.get().to_string()),
+            },
+            Act::Show => match item.kind {
+                ItemKind::Wip => self.open_repo(&item),
+                kind => self.open_repo_then(
+                    &item,
+                    Pending::Show {
+                        pr: kind == ItemKind::Pr,
+                        number: item.number,
+                    },
+                ),
+            },
+            Act::StartWork => {
+                if item.kind != ItemKind::Issue {
+                    return self.say(msg::radar::MSG_ONLY_ISSUE.get().to_string());
+                }
+                let branch = crate::hosting::issue_branch_name(item.number, &item.title);
+                self.open_repo_then(&item, Pending::StartWork { branch })
+            }
+            Act::CloneRepo => match why_not(&item, Act::CloneRepo) {
+                Some(why) => self.say(why),
+                None => Out::Clone(item.clone_url.clone()),
+            },
             Act::Pin => {
                 let pinned = self.state.toggle_pin(&item.key);
                 self.save_state();
@@ -215,6 +263,7 @@ impl RadarModel {
             }
             Act::Conversation => self.conversation(&item),
             Act::Review | Act::ReviewApi => self.review(&item),
+            Act::CloneReview => self.clone_review(&item),
             Act::Merge | Act::CloseItem | Act::Ready => self.host_act(&item, act),
             Act::EditAssignees | Act::EditReviewers | Act::EditLabels | Act::SetMilestone => {
                 self.meta_act(&item, act)
@@ -377,6 +426,35 @@ impl RadarModel {
             repo_root: item.repo.clone(),
             bases: Default::default(),
         }))
+    }
+
+    /// "Clone and Review": a cloned row is reviewed at once, else the Clone dialog opens and the review
+    /// follows in the new repository's tab.
+    fn clone_review(&mut self, item: &Item) -> Out {
+        if item.kind != ItemKind::Pr {
+            return self.say(msg::hosting_ui::WHY_NO_REVIEW.get().to_string());
+        }
+        if item.repo.is_some() {
+            return self.review(item);
+        }
+        if let Some(why) = why_not(item, Act::CloneRepo) {
+            return self.say(why);
+        }
+        Out::CloneThen(
+            item.clone_url.clone(),
+            Box::new(Pending::Review {
+                number: item.number,
+                repo: None,
+                link: None,
+            }),
+        )
+    }
+
+    fn open_repo_then(&mut self, item: &Item, then: Pending) -> Out {
+        match self.open_repo(item) {
+            Out::OpenRepo(path) => Out::OpenRepoThen(path, Box::new(then)),
+            other => other,
+        }
     }
 
     fn open_repo(&mut self, item: &Item) -> Out {

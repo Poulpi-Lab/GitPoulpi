@@ -2,7 +2,7 @@
 //! filter, the two checkboxes), the grouped list, the status line and the footer. Every click is the
 //! twin of a key and of a palette command (`RadarView::command`, `RadarView::act`).
 
-use gitpoulpi_app::palette::vocab::radar::{Act, RadarCommand};
+use gitpoulpi_app::palette::vocab::radar::{Act, ColumnCmd, RadarCommand};
 use gitpoulpi_hosting::ChecksState;
 use gitpoulpi_i18n::msg;
 use gitpoulpi_link::hosting_task::age_label;
@@ -15,6 +15,7 @@ use gpui_kit::{
     StatefulInteractiveElement as _, Styled as _, Window,
 };
 
+use super::columns::{self, Col};
 use super::labels::{act_label, heading_title, row_title};
 use super::menu::{buttons, Entry};
 use super::{Pick, RadarEvent, RadarView, CONTEXT};
@@ -326,6 +327,7 @@ impl RadarView {
         } else {
             item.host_project.clone()
         };
+        let cols = self.model.state.columns;
         let mut actions = h_flex().flex_none().w(px(150.0)).gap_1().justify_end();
         for act in acts {
             let reason = super::acts::why_not(item, act);
@@ -389,7 +391,8 @@ impl RadarView {
             .child(div().w(px(16.0)).text_color(accent).child(kind))
             .child(
                 div()
-                    .w(px(150.0))
+                    .flex_none()
+                    .w(px(columns::width_px(&cols, Col::Repo)))
                     .truncate()
                     .font_weight(gpui_kit::FontWeight::MEDIUM)
                     .text_color(if cloned { text } else { muted })
@@ -398,7 +401,9 @@ impl RadarView {
             .child(
                 h_flex()
                     .id(("radar-num", ix))
-                    .w(px(96.0))
+                    .flex_none()
+                    .w(px(columns::width_px(&cols, Col::Num)))
+                    .overflow_hidden()
                     .gap_1()
                     .text_color(muted)
                     .tooltip(move |window, cx| {
@@ -426,7 +431,8 @@ impl RadarView {
             )
             .child(
                 div()
-                    .w(px(190.0))
+                    .flex_none()
+                    .w(px(columns::width_px(&cols, Col::Branches)))
                     .truncate()
                     .text_xs()
                     .text_color(muted)
@@ -434,12 +440,21 @@ impl RadarView {
             )
             .child(
                 div()
-                    .w(px(90.0))
+                    .flex_none()
+                    .w(px(columns::width_px(&cols, Col::Author)))
                     .truncate()
                     .text_color(muted)
                     .child(item.author.clone()),
             )
-            .child(div().w(px(44.0)).text_xs().text_color(muted).child(age))
+            .child(
+                div()
+                    .flex_none()
+                    .w(px(columns::width_px(&cols, Col::Age)))
+                    .truncate()
+                    .text_xs()
+                    .text_color(muted)
+                    .child(age),
+            )
             .child(actions)
             .child(
                 div()
@@ -471,6 +486,52 @@ impl RadarView {
                     this.open_menu(ev.position, cx);
                 }),
             )
+            .into_any_element()
+    }
+
+    /// The titles of the sizable columns, above the list; the picked one is lit. A click on a title picks it.
+    fn column_header(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+        let cols = self.model.state.columns;
+        let (muted, accent, hover) = (skin.muted, skin.accent, skin.hover);
+        let cell = |col: Col, cx: &mut Context<Self>| {
+            let picked = self.col_pick == Some(col);
+            div()
+                .id(("radar-col", col as usize))
+                .flex_none()
+                .w(px(columns::width_px(&cols, col)))
+                .truncate()
+                .text_xs()
+                .text_color(if picked { accent } else { muted })
+                .when(picked, |d| d.font_weight(gpui_kit::FontWeight::BOLD))
+                .cursor_pointer()
+                .hover(move |d| d.bg(hover))
+                .child(col.name())
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.col_pick = Some(col);
+                    let text = msg::radar::column_picked(
+                        col.name(),
+                        columns::width(&this.model.state.columns, col) as u64,
+                    );
+                    this.say(text, cx);
+                }))
+        };
+        h_flex()
+            .id("radar-columns")
+            .flex_none()
+            .h(px(20.0))
+            .px_3()
+            .gap_2()
+            .items_center()
+            .child(div().flex_none().w(px(16.0)))
+            .child(div().flex_none().w(px(16.0)))
+            .child(cell(Col::Repo, cx))
+            .child(cell(Col::Num, cx))
+            .child(div().flex_1().min_w_0())
+            .child(cell(Col::Branches, cx))
+            .child(cell(Col::Author, cx))
+            .child(cell(Col::Age, cx))
+            .child(div().flex_none().w(px(150.0)))
+            .child(div().flex_none().w(px(18.0)))
             .into_any_element()
     }
 
@@ -706,6 +767,28 @@ impl RadarView {
             self.command(RadarCommand::Menu, window, cx);
             return true;
         }
+        if self.col_pick.is_some() {
+            let typed = ks.key_char.as_deref().unwrap_or(key);
+            let cmd = match typed {
+                "[" => Some(ColumnCmd::Narrower),
+                "]" => Some(ColumnCmd::Wider),
+                "0" => Some(ColumnCmd::Reset),
+                "=" => Some(ColumnCmd::Fit),
+                "+" => Some(ColumnCmd::FitAll),
+                _ if key == "tab" => Some(ColumnCmd::Pick),
+                _ => None,
+            };
+            if let Some(cmd) = cmd {
+                return self.take(window, cx, move |t, w, cx| {
+                    t.command(RadarCommand::Column(cmd), w, cx)
+                });
+            }
+            if key == "escape" || key == "enter" {
+                self.col_pick = None;
+                cx.notify();
+                return true;
+            }
+        }
         match key {
             "escape" => return self.escape(cx),
             "up" => self.model.step(-1),
@@ -797,6 +880,7 @@ fn command_of(typed: &str) -> Option<Keyed> {
         "v" => Keyed::Cmd(C::View),
         "f" => Keyed::Cmd(C::Filter),
         "P" => Keyed::Cmd(C::Profile),
+        "C" => Keyed::Cmd(C::Column(ColumnCmd::Pick)),
         "/" => Keyed::Cmd(C::Search),
         "." => Keyed::Cmd(C::Menu),
         "q" => Keyed::Quit,
@@ -904,6 +988,7 @@ impl Render for RadarView {
                     .truncate()
                     .child(SharedString::from(status)),
             )
+            .child(self.column_header(&skin, cx))
             .child(
                 div()
                     .id("radar-list")

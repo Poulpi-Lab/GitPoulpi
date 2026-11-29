@@ -49,9 +49,6 @@ impl HostingUi {
 
     /// The seed of the Create pull request form, or why there is none.
     pub fn pull_seed(&self) -> Result<PullSeed, String> {
-        let snap = self
-            .linked_snapshot()
-            .ok_or_else(|| msg::hosting_ui::WHY_NOT_LINKED.get().to_string())?;
         let inputs = self
             .inputs()
             .ok_or_else(|| msg::hosting_ui::WHY_NOT_LINKED.get().to_string())?;
@@ -59,6 +56,15 @@ impl HostingUi {
             .head_branch
             .clone()
             .ok_or_else(|| msg::hosting_ui::WHY_NO_HEAD_PR.get().to_string())?;
+        self.pull_seed_for(local_branch)
+    }
+
+    /// The seed of the Create pull request form for `local_branch` (a branch chosen in the Refs pane, not
+    /// the checked-out one), or why there is none.
+    pub fn pull_seed_for(&self, local_branch: String) -> Result<PullSeed, String> {
+        let snap = self
+            .linked_snapshot()
+            .ok_or_else(|| msg::hosting_ui::WHY_NOT_LINKED.get().to_string())?;
         let all = self.profiles();
         // The shared seed rule: the branch as the remote spells it and the branch to merge into.
         let seed =
@@ -108,6 +114,73 @@ pub fn issue_spec(seed: &IssueSeed) -> FormSpec {
         submit: msg::issue_form::CREATE.get().to_string(),
         cancel: msg::issue_form::CANCEL.get().to_string(),
     }
+}
+
+/// The provider's own new-issue form, prefilled with the fields as typed (needs no token).
+pub fn issue_web_url(seed: &IssueSeed, values: &Values) -> Result<String, String> {
+    let no_web = || msg::issue_form::NO_WEB.get().to_string();
+    if seed.integration.kind.capabilities().local_folder {
+        return Err(no_web());
+    }
+    let base = gitpoulpi_hosting::integration_web_base(&seed.integration).ok_or_else(no_web)?;
+    let request = issue_request(seed, values);
+    Ok(gitpoulpi_hosting::new_issue_form_url(
+        seed.integration.kind,
+        &base,
+        &seed.project,
+        &request.title,
+        &request.body,
+        &request.labels,
+    ))
+}
+
+/// The provider's own new pull / merge request form, prefilled with the fields as typed.
+pub fn pull_web_url(seed: &PullSeed, values: &Values) -> Result<String, String> {
+    let base = gitpoulpi_hosting::integration_web_base(&seed.integration)
+        .ok_or_else(|| msg::issue_form::NO_WEB.get().to_string())?;
+    let request = pull_request(seed, values);
+    Ok(gitpoulpi_hosting::new_pull_request_form_url(
+        seed.integration.kind,
+        &base,
+        &gitpoulpi_hosting::PullRequestForm {
+            project: &request.project,
+            source_project: None,
+            source_branch: &request.source_branch,
+            target_branch: Some(&request.target_branch),
+            title: &request.title,
+            body: &request.body,
+            draft: request.draft,
+        },
+    ))
+}
+
+/// What the Web tool does with the address: opens it and says so, the dialog stays open.
+pub fn open_web(url: Result<String, String>, provider: &str, cx: &mut gpui_kit::App) {
+    use crate::commands::status;
+    match url {
+        Ok(url) => {
+            cx.open_url(&url);
+            status::set(cx, msg::repo_dialogs::web_form_opened(provider));
+        }
+        Err(why) => status::set(cx, why),
+    }
+}
+
+/// Gives a New issue / Create pull request form its Web tool (`Alt+W`).
+pub fn add_web_tool(
+    form: &gpui_kit::Entity<crate::form_dialog::FormView>,
+    provider: String,
+    url: impl Fn(&Values) -> Result<String, String> + 'static,
+    cx: &mut gpui_kit::App,
+) {
+    form.update(cx, |f, cx| {
+        f.add_tool(
+            crate::form_dialog::Tool::Web,
+            msg::issue_form::HINT_WEB.get().to_string(),
+            move |values, _, cx| open_web(url(values), &provider, cx),
+            cx,
+        )
+    });
 }
 
 /// Why the issue form cannot be submitted yet.

@@ -72,7 +72,19 @@ id = "composer.insert_issue_ref"
 status = "done"
 
 [[action]]
+id = "dialog.browse"
+status = "done"
+
+[[action]]
+id = "dialog.sources"
+status = "done"
+
+[[action]]
 id = "dialog.submit"
+status = "done"
+
+[[action]]
+id = "dialog.web"
 status = "done"
 
 [[action]]
@@ -1622,6 +1634,10 @@ id = "palette.fetch_remote"
 status = "done"
 
 [[action]]
+id = "palette.fetch_selected_tag"
+status = "done"
+
+[[action]]
 id = "palette.file_menu_copy_path"
 status = "done"
 
@@ -1763,6 +1779,10 @@ status = "done"
 
 [[action]]
 id = "palette.focus_status_section_unstaged"
+status = "done"
+
+[[action]]
+id = "palette.force_push_selected_tag"
 status = "done"
 
 [[action]]
@@ -2219,6 +2239,10 @@ id = "palette.move_repository_tab_true"
 status = "done"
 
 [[action]]
+id = "palette.move_selected_tag_to_selected_commit"
+status = "done"
+
+[[action]]
 id = "palette.next_hunk"
 status = "done"
 
@@ -2311,6 +2335,18 @@ id = "palette.push_to_selected_remotes"
 status = "done"
 
 [[action]]
+id = "palette.radar_act_checkout"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_clone_repo"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_clone_review"
+status = "done"
+
+[[action]]
 id = "palette.radar_act_close_item"
 status = "done"
 
@@ -2364,11 +2400,23 @@ id = "palette.radar_act_set_milestone"
 status = "done"
 
 [[action]]
+id = "palette.radar_act_show"
+status = "done"
+
+[[action]]
 id = "palette.radar_act_snooze"
 status = "done"
 
 [[action]]
+id = "palette.radar_act_start_work"
+status = "done"
+
+[[action]]
 id = "palette.radar_act_turn_on"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_worktree"
 status = "done"
 
 [[action]]
@@ -2377,6 +2425,30 @@ status = "done"
 
 [[action]]
 id = "palette.radar_close_tab"
+status = "done"
+
+[[action]]
+id = "palette.radar_column_fit"
+status = "done"
+
+[[action]]
+id = "palette.radar_column_fit_all"
+status = "done"
+
+[[action]]
+id = "palette.radar_column_narrower"
+status = "done"
+
+[[action]]
+id = "palette.radar_column_pick"
+status = "done"
+
+[[action]]
+id = "palette.radar_column_reset"
+status = "done"
+
+[[action]]
+id = "palette.radar_column_wider"
 status = "done"
 
 [[action]]
@@ -2912,6 +2984,10 @@ id = "palette.stage_lines"
 status = "done"
 
 [[action]]
+id = "palette.start_pull_request_from_selected_branch"
+status = "done"
+
+[[action]]
 id = "palette.stash_apply"
 status = "done"
 
@@ -2965,6 +3041,10 @@ status = "done"
 
 [[action]]
 id = "palette.tab_open_agent_here"
+status = "done"
+
+[[action]]
+id = "palette.take_remote_selected_tag"
 status = "done"
 
 [[action]]

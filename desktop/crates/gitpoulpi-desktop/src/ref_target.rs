@@ -77,6 +77,8 @@ pub struct SelectionFacts {
     pub tag_differs: bool,
     /// The repository has at least one stash.
     pub has_stash: bool,
+    /// The repository has at least one remote.
+    pub has_remotes: bool,
 }
 
 #[cfg(test)]

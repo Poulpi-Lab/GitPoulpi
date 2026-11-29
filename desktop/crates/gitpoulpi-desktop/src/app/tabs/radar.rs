@@ -68,9 +68,31 @@ impl Shell {
         cx.notify();
     }
 
+    /// Hands an action of the Radar to the tab of the repository enclosing `path`, when it is one.
+    pub(crate) fn carry_to(
+        &mut self,
+        path: &std::path::Path,
+        then: Option<gitpoulpi_link::radar::pending::Pending>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(then) = then else { return };
+        let Some(root) = crate::daemon::find_root(path) else {
+            return;
+        };
+        if let Some(ws) = self.index_of(&root).and_then(|i| self.workspace_at(i)) {
+            ws.update(cx, |w, cx| w.carry_radar(then, cx));
+        }
+    }
+
     fn on_radar_event(&mut self, ev: RadarEvent, window: &mut Window, cx: &mut Context<Self>) {
         match ev {
             RadarEvent::OpenRepo(path) => self.open_path(&path, window, cx),
+            RadarEvent::OpenRepoThen(path, then) => {
+                self.open_path(&path, window, cx);
+                self.carry_to(&path, Some(then), cx);
+            }
+            RadarEvent::Clone(url) => self.clone_dialog_with(&url, window, cx),
+            RadarEvent::CloneThen(url, then) => self.clone_dialog_then(&url, then, window, cx),
             RadarEvent::Back => self.activate(Which::Home, window, cx),
             RadarEvent::CloseTab => self.close_radar(window, cx),
             RadarEvent::Say(text) => status::set(cx, text),

@@ -267,6 +267,13 @@ impl LogPanel {
         self.selected
     }
 
+    /// The commits the Log has loaded, as the graph the shared rules read.
+    pub fn graph(&self) -> gitpoulpi_core::domain::CommitGraph {
+        gitpoulpi_core::domain::CommitGraph {
+            nodes: self.data.nodes.as_ref().clone(),
+        }
+    }
+
     /// The commit of the selected row (`None` on the WIP, a stash or an empty Log).
     pub fn selected_commit(&self) -> Option<Oid> {
         match self.data.key_at(self.selected)? {

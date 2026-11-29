@@ -7,6 +7,7 @@
 //! | `state`   | [`HostingUi`]: the worker, the refresh policy, the snapshot, the folds and search texts, the sources |
 //! | `act`     | [`HostingAct`]: what a menu row or a command does, and the [`Effect`] the window carries out |
 //! | `menus`   | the rows of the context menus of a pull request, an issue and the Reconnect row |
+//! | `carry`   | what the Radar carries to a repository's tab: what it waits for, the reveal of a row |
 //! | `local`   | the local Markdown issue source: close, reopen, Obsidian, the Base |
 //! | `push_review` | "Push for review": the branches a Gerrit change can target |
 //! | `forms`   | the New issue and Create pull request forms and what submits them |
@@ -18,6 +19,7 @@
 
 pub mod act;
 pub mod board;
+pub mod carry;
 pub mod forms;
 pub mod local;
 pub mod menus;

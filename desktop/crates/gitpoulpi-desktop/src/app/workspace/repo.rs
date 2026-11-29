@@ -253,6 +253,57 @@ impl Workspace {
         });
     }
 
+    /// The Create worktree form for a request's branch: the local branch when there is one, else a new local
+    /// branch started at the remote one (what the terminal UI's `radar_worktree` does).
+    pub(super) fn radar_worktree(
+        &mut self,
+        branch: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use gitpoulpi_core::domain::{RefKind, WorktreeStart};
+        let snap = self.snapshot(cx);
+        let worktrees = self.refs.read(cx).worktrees().to_vec();
+        let local = snap
+            .refs
+            .iter()
+            .any(|r| matches!(&r.kind, RefKind::LocalBranch { name } if name == branch));
+        let remote = snap.refs.iter().find_map(|r| match &r.kind {
+            RefKind::RemoteBranch { remote, name } if name == branch => {
+                Some((remote.clone(), r.target))
+            }
+            _ => None,
+        });
+        let seed = match (local, remote) {
+            (true, _) => WorktreeSeed {
+                start: WorktreeStart::Branch(branch.to_string()),
+                label: branch.to_string(),
+                new_branch: String::new(),
+                branch_busy: worktrees
+                    .iter()
+                    .any(|w| w.branch.as_deref() == Some(branch))
+                    || snap.refs.iter().any(|r| {
+                        r.is_head
+                            && matches!(&r.kind, RefKind::LocalBranch { name } if name == branch)
+                    }),
+            },
+            (false, Some((remote, target))) => WorktreeSeed {
+                start: WorktreeStart::Commit(target),
+                label: format!("{remote}/{branch}"),
+                new_branch: branch.to_string(),
+                branch_busy: false,
+            },
+            (false, None) => {
+                let hint = gitpoulpi_app::keymap::paren(
+                    &gitpoulpi_app::keymap::current(),
+                    gitpoulpi_app::keymap::Action::GitFetchAll,
+                );
+                return self.say(msg::input::branch_not_here(branch, hint), cx);
+            }
+        };
+        self.worktree_form(seed, false, window, cx);
+    }
+
     fn worktree_from_ref(
         &mut self,
         target: Option<RefTarget>,
@@ -342,12 +393,20 @@ impl Workspace {
                 rules::plan_worktree(&seed, v.text(0), v.text(1), &refs, &worktrees).map(|_| ())
             }
         };
-        form_dialog::open(window, cx, spec, check, move |v, _, cx| {
+        let form = form_dialog::open(window, cx, spec, check, move |v, _, cx| {
             let planned = rules::plan_worktree(&seed, v.text(0), v.text(1), &refs, &worktrees);
             let open = v.check(2);
             if let Ok((path, opts)) = planned {
                 with_workspace(cx, move |ws, _, cx| ws.add_worktree(path, opts, open, cx));
             }
+        });
+        form.update(cx, |f, cx| {
+            f.add_tool(
+                form_dialog::Tool::Browse,
+                msg::dialog::BROWSE.get().to_string(),
+                |_, window, cx| form_dialog::browse_into(0, true, window, cx),
+                cx,
+            );
         });
     }
 

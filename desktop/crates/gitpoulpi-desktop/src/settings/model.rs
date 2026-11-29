@@ -59,6 +59,9 @@ pub struct Extras {
     pub auth: super::repo_auth_page::AuthState,
     /// The lines of the last connection test, shown until closed.
     pub auth_results: Vec<String>,
+    /// The AI profiles page's selection, tests and key probes.
+    #[cfg(feature = "ai")]
+    pub ai: super::ai_page::AiState,
 }
 
 /// The key a row that is not a plain config key is known by: its target (and button), unique on a page.
@@ -176,6 +179,9 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
             let built = match kind {
                 ListKind::Workflow => super::workflow_page::build(extras, common),
                 ListKind::Sequences => Some(super::sequences_page::build(extras, common)),
+                #[cfg(feature = "ai")]
+                ListKind::Ai => Some(super::ai_page::build(extras, common)),
+                #[cfg(not(feature = "ai"))]
                 ListKind::Ai => None,
                 _ => Some(lists::build(
                     kind,

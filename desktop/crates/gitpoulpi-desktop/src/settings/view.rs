@@ -104,6 +104,8 @@ impl SettingsView {
         this.ask_daemon(cx);
         this.ask_workflow_branches(cx);
         this.ask_repo_auth(cx);
+        #[cfg(feature = "ai")]
+        this.probe_ai_keys(cx);
         this.probe_tokens(cx);
         this.reload(window, cx);
         this.selected = this.first_selectable(0);
@@ -396,7 +398,7 @@ impl SettingsView {
         for m in &self.pages {
             for item in &m.items {
                 if let (Some(key), Some(text)) = (&item.key, typed_text(&item.row.control)) {
-                    if item.row.coming.is_none() {
+                    if item.row.coming.is_none() && !is_secret_row(item) {
                         wanted.push((key.clone(), text));
                     }
                 }
@@ -483,6 +485,8 @@ impl SettingsView {
             .or_else(|| match item.row.target {
                 Target::Workflow(t) => Some(self.edit_workflow(t, &item, &edit, cx)),
                 Target::Sequence(t) => Some(self.edit_sequence(t, &item, &edit, cx)),
+                #[cfg(feature = "ai")]
+                Target::Ai(t) => Some(self.edit_ai(t, &item, &edit, cx)),
                 Target::RepoAuth(t) => Some(self.edit_repo_auth(t, &item, &edit, cx)),
                 _ => None,
             })
@@ -514,6 +518,11 @@ impl SettingsView {
                 let Some(key) = item.key.clone() else { return };
                 if super::own::first_button(&item).is_some() {
                     self.press_key(&key, 0, window, cx);
+                    return;
+                }
+                if is_secret_row(&item) {
+                    #[cfg(feature = "ai")]
+                    self.open_ai_key_form(window, cx);
                     return;
                 }
                 if let Some(target) = super::workflow_page::hook_target(&item) {
@@ -562,6 +571,15 @@ impl SettingsView {
         self.message = Some(notice);
         cx.notify();
     }
+}
+
+/// A row whose value is a secret: it has no text input, so what it says ("stored") can never be taken
+/// for what was typed.
+pub fn is_secret_row(item: &Item) -> bool {
+    matches!(
+        item.row.target,
+        Target::Ai(gitpoulpi_app::settings::ai::AiRowTarget::ProfileKey)
+    )
 }
 
 /// The text a typed row holds now, `None` for a row that is not typed into.

@@ -53,6 +53,8 @@ impl SettingsView {
         match kind {
             ListKind::Workflow => self.workflow_select(index, cx),
             ListKind::Sequences => self.sequence_select(index, cx),
+            #[cfg(feature = "ai")]
+            ListKind::Ai => self.ai_select(index, cx),
             _ => self.rebuild(cx),
         }
     }
@@ -248,6 +250,8 @@ impl SettingsView {
         match kind {
             ListKind::Workflow => return self.workflow_op(op, cx),
             ListKind::Sequences => return self.sequence_op(op, cx),
+            #[cfg(feature = "ai")]
+            ListKind::Ai => return self.ai_op(op, cx),
             _ => {}
         }
         let config = PrefsStore::get(cx).common().clone();
@@ -365,6 +369,11 @@ impl SettingsView {
             self.press_sequence(button, window, cx);
         } else if let Action::RepoAuth(button) = action {
             self.press_repo_auth(button, window, cx);
+        } else if matches!(action, Action::Ai(_)) {
+            #[cfg(feature = "ai")]
+            if let Action::Ai(button) = action {
+                self.press_ai(button, window, cx);
+            }
         } else if !self.press(action, window, cx) {
             self.press_repo(action, window, cx);
         }

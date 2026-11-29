@@ -103,6 +103,6 @@ pub fn set_test_client(client: Option<Arc<dyn AiClient>>) {
     *lock(&TEST_CLIENT) = client;
 }
 
-pub(super) fn test_client() -> Option<Arc<dyn AiClient>> {
+pub(crate) fn test_client() -> Option<Arc<dyn AiClient>> {
     lock(&TEST_CLIENT).clone()
 }

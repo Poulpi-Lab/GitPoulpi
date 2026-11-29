@@ -125,6 +125,20 @@ impl SettingsView {
                     })
                     .into_any_element()
             }
+            Control::Text(status) if super::view::is_secret_row(item) => {
+                // The key is typed in a masked form and never shown: the row says whether one is stored.
+                let me = me.clone();
+                button(("set-secret", ix), status.clone(), false, skin)
+                    .on_click(move |_, window, cx| {
+                        let _ = me.update(cx, |v, cx| {
+                            #[cfg(feature = "ai")]
+                            v.open_ai_key_form(window, cx);
+                            #[cfg(not(feature = "ai"))]
+                            let _ = (v, window, cx);
+                        });
+                    })
+                    .into_any_element()
+            }
             Control::Number { .. } | Control::Text(_) | Control::Area(_) => {
                 let Some(input) = self.inputs.get(&key) else {
                     return muted(row.value_text(|t| t.to_string()), skin);

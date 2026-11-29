@@ -30,6 +30,8 @@ pub struct Opts {
     pub hunks_only: bool,
     /// A Git LFS pointer as its raw text instead of the card.
     pub lfs_raw: bool,
+    /// Mark the changed words inside a changed line (`ui.diff_intraline`).
+    pub intraline: bool,
 }
 
 impl Opts {
@@ -42,6 +44,7 @@ impl Opts {
             syntax: true,
             hunks_only: ui.diff_hunks_only,
             lfs_raw: false,
+            intraline: ui.diff_intraline,
         }
     }
 }
@@ -55,6 +58,7 @@ impl Default for Opts {
             syntax: true,
             hunks_only: true,
             lfs_raw: false,
+            intraline: true,
         }
     }
 }
@@ -200,9 +204,13 @@ pub fn build_with(file: &FileDiff, opts: Opts, full: Option<&[String]>) -> Rows 
             })
             .collect();
         // The emphasis is computed on the text as painted (tabs expanded).
-        let emph = intraline::hunk_emphasis(&hunk.lines, |s| {
-            expand_tabs(s.trim_end_matches(['\n', '\r']))
-        });
+        let emph = if opts.intraline {
+            intraline::hunk_emphasis(&hunk.lines, |s| {
+                expand_tabs(s.trim_end_matches(['\n', '\r']))
+            })
+        } else {
+            vec![Vec::new(); hunk.lines.len()]
+        };
         if opts.split {
             for (left, right) in split_pairs(hunk) {
                 let half = |side: Option<(usize, u32)>| {

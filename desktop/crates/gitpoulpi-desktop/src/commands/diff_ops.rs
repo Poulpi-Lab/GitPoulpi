@@ -24,6 +24,8 @@ pub enum DiffOp {
     LfsRaw,
     HunksOnly,
     Minimap,
+    /// Mark the changed words of a changed line, or not (`ui.diff_intraline`).
+    Intraline,
     ChooseEncoding,
 }
 
@@ -44,6 +46,7 @@ pub fn for_palette(command: PaletteCommand) -> Option<DiffOp> {
         PaletteCommand::LfsToggleRawPointer => DiffOp::LfsRaw,
         PaletteCommand::ToggleDiffHunksOnly => DiffOp::HunksOnly,
         PaletteCommand::ToggleMinimap => DiffOp::Minimap,
+        PaletteCommand::ToggleDiffIntraline => DiffOp::Intraline,
         PaletteCommand::DiffChooseEncoding => DiffOp::ChooseEncoding,
         _ => return None,
     })
@@ -95,6 +98,16 @@ pub fn run(op: DiffOp, window: &mut Window, cx: &mut App) {
         };
         return status::set(cx, text);
     }
+    if op == DiffOp::Intraline {
+        let next = !PrefsStore::get(cx).ui().diff_intraline;
+        let text = match PrefsStore::set_setting(cx, "desktop.ui.diff_intraline", &next.to_string())
+        {
+            Ok(()) if next => msg::diff_actions::INTRALINE_ON.get().to_string(),
+            Ok(()) => msg::diff_actions::INTRALINE_OFF.get().to_string(),
+            Err(why) => format!("ui.diff_intraline: {why}"),
+        };
+        return status::set(cx, text);
+    }
     with_workspace(window, cx, move |ws, window, cx| {
         if !ws.diff_is_open() {
             return ws.say(msg::palette::WHY_THE_DIFF_VIEW_ISN_T_OPEN.get(), cx);
@@ -131,7 +144,7 @@ pub fn run(op: DiffOp, window: &mut Window, cx: &mut App) {
                 let current = ws.diff.read(cx).encoding();
                 open_encoding_picker(current, window, cx);
             }
-            DiffOp::Minimap => {}
+            DiffOp::Minimap | DiffOp::Intraline => {}
         }
     });
 }

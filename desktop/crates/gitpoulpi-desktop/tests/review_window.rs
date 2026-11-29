@@ -688,3 +688,38 @@ fn a_review_changes_nothing_in_the_repository_and_the_undo_journal(
         "posting to the host is not journaled"
     );
 }
+
+#[gpui_kit::test]
+fn the_review_runs_hunks_only_scroll_and_minimap_rows_on_its_own_diff(
+    cx: &mut gpui_kit::TestAppContext,
+) {
+    let host = Host::new();
+    let repo = repo();
+    let (window, ws) = open_review(cx, &host, &repo);
+    focus_review(cx, window, &ws);
+    let diff = view(cx, &ws).read_with(cx, |v, _| v.diff().clone());
+    let hunks = diff.read_with(cx, |d, _| d.hunks_only());
+    run(cx, window, "palette.review_toggle_hunks_only");
+    assert_eq!(diff.read_with(cx, |d, _| d.hunks_only()), !hunks);
+    assert!(
+        !notice(cx).to_lowercase().contains("not available yet"),
+        "{}",
+        notice(cx)
+    );
+    // The window's own diff is not the review's.
+    assert!(ws.read_with(cx, |ws, cx| ws.diff.read(cx).hunks_only()));
+    for id in ["palette.review_scroll_right", "palette.review_scroll_left"] {
+        run(cx, window, id);
+        assert!(
+            !notice(cx).to_lowercase().contains("not available yet"),
+            "{id}: {}",
+            notice(cx)
+        );
+    }
+    let before = cx.update(|cx| gitpoulpi_desktop::prefs::PrefsStore::get(cx).ui().minimap);
+    run(cx, window, "palette.review_toggle_minimap");
+    assert_eq!(
+        cx.update(|cx| gitpoulpi_desktop::prefs::PrefsStore::get(cx).ui().minimap),
+        !before
+    );
+}

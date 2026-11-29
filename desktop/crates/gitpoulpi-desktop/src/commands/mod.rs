@@ -29,6 +29,7 @@
 //! | `diff_ops` | the open diff's toggles: LFS card or raw, hunks only or whole file, minimap, encoding |
 //! | `log_ops`  | the Log's columns, author filter and Mermaid copy |
 //! | `nav_ops`  | About, the Update panel, graph row tints and the keys that size panes, Refs sections and the commit message |
+//! | `small_ops` | the small palette commands that flip one thing or open one dialog |
 //! | `status`   | the one-line message shown in the status line |
 
 pub mod activity_ops;
@@ -60,6 +61,7 @@ pub mod repo_ops;
 pub mod review_ops;
 pub mod sequence_ops;
 pub mod settings_ops;
+pub mod small_ops;
 pub mod staging;
 pub mod status;
 pub mod tab_ops;

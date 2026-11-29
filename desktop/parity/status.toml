@@ -711,6 +711,10 @@ id = "integrations.remove"
 status = "done"
 
 [[action]]
+id = "jobs.*"
+status = "done"
+
+[[action]]
 id = "log.compare_next"
 status = "done"
 
@@ -2688,6 +2692,14 @@ id = "palette.review_reply"
 status = "done"
 
 [[action]]
+id = "palette.review_scroll_left"
+status = "done"
+
+[[action]]
+id = "palette.review_scroll_right"
+status = "done"
+
+[[action]]
 id = "palette.review_set_milestone"
 status = "done"
 
@@ -2704,7 +2716,15 @@ id = "palette.review_tab_overview"
 status = "done"
 
 [[action]]
+id = "palette.review_toggle_hunks_only"
+status = "done"
+
+[[action]]
 id = "palette.review_toggle_layout"
+status = "done"
+
+[[action]]
+id = "palette.review_toggle_minimap"
 status = "done"
 
 [[action]]
@@ -3081,7 +3101,15 @@ id = "palette.toggle_column_sha"
 status = "done"
 
 [[action]]
+id = "palette.toggle_commit_file_sort"
+status = "done"
+
+[[action]]
 id = "palette.toggle_diff_hunks_only"
+status = "done"
+
+[[action]]
+id = "palette.toggle_diff_intraline"
 status = "done"
 
 [[action]]

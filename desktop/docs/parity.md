@@ -5,13 +5,13 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 876 done, 19 terminal only, 79 to do.**
+**974 rows: 883 done, 19 terminal only, 72 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 375 | 355 | 9 | 11 |
-| palette command | 586 | 519 | 2 | 65 |
-| family | 13 | 2 | 8 | 3 |
+| palette command | 586 | 525 | 2 | 59 |
+| family | 13 | 3 | 8 | 2 |
 
 A palette command that is the only twin of a key action shares that action's row.
 
@@ -425,7 +425,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.scroll_commit_message_down` | palette | Commit Details: Scroll Message Down |  | terminal only: The desktop shows the whole message in a resizable pane instead of scrolling it. |
 | `palette.scroll_commit_message_up` | palette | Commit Details: Scroll Message Up |  | terminal only: The desktop shows the whole message in a resizable pane instead of scrolling it. |
 | `palette.open_message_link` | palette | Commit Details: Open Link in Message... |  | to do |
-| `palette.toggle_commit_file_sort` | palette | Files: Toggle Commit File Sort (A-Z / Z-A) |  | to do |
+| `palette.toggle_commit_file_sort` | palette | Files: Toggle Commit File Sort (A-Z / Z-A) |  | done |
 | `palette.checkout_selected_ref` | palette | Refs: Check Out Selected Ref |  | done |
 | `palette.copy_ref_field_name` | palette | Refs: Copy Ref Name |  | done |
 | `palette.copy_ref_field_full_ref` | palette | Refs: Copy Full Ref (refs/heads/...) |  | done |
@@ -754,15 +754,15 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.review_submit_change` | palette | Review: Submit Change... | U | to do |
 | `palette.review_abandon_change` | palette | Review: Abandon Change... | Q | to do |
 | `palette.review_toggle_layout` | palette | Review: Toggle Inline / Split Layout | V | done |
-| `palette.review_toggle_hunks_only` | palette | Review: Toggle Whole File / Only the Hunks | H | to do |
+| `palette.review_toggle_hunks_only` | palette | Review: Toggle Whole File / Only the Hunks | H | done |
 | `palette.review_toggle_whitespace` | palette | Review: Toggle Whitespace-Only Changes | S | done |
 | `palette.review_toggle_wrap` | palette | Review: Toggle Word Wrap | W | done |
 | `palette.review_next_hunk` | palette | Review: Next Hunk | J | done |
 | `palette.review_prev_hunk` | palette | Review: Previous Hunk | K | done |
 | `palette.review_choose_encoding` | palette | Review: Choose Encoding... | E | to do |
-| `palette.review_toggle_minimap` | palette | Review: Toggle Minimap | M | to do |
-| `palette.review_scroll_left` | palette | Review: Scroll Diff Left | Left | to do |
-| `palette.review_scroll_right` | palette | Review: Scroll Diff Right | Right | to do |
+| `palette.review_toggle_minimap` | palette | Review: Toggle Minimap | M | done |
+| `palette.review_scroll_left` | palette | Review: Scroll Diff Left | Left | done |
+| `palette.review_scroll_right` | palette | Review: Scroll Diff Right | Right | done |
 | `palette.review_copy_text` | palette | Review: Copy Selected Text or Line | Ctrl+C | done |
 | `palette.board_move_to` | palette | Board: Move Card To... | m | done |
 | `palette.board_move_left` | palette | Board: Move Card Left |  | done |
@@ -874,7 +874,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.toggle_word_wrap` | palette | Diff: Toggle Word Wrap | w | done |
 | `palette.diff_choose_encoding` | palette | Diff: Choose Encoding... | C | done |
 | `palette.toggle_minimap` | palette | View: Toggle Minimap | M | done |
-| `palette.toggle_diff_intraline` | palette | Diff: Toggle Changed Words Highlight |  | to do |
+| `palette.toggle_diff_intraline` | palette | Diff: Toggle Changed Words Highlight |  | done |
 | `palette.commit_column_set_off` | palette | View: Commit Column: Hide |  | done |
 | `palette.commit_column_set_file` | palette | View: Commit Column: File History |  | done |
 | `palette.commit_column_set_graph` | palette | View: Commit Column: All Commits |  | done |
@@ -989,5 +989,5 @@ A palette command that is the only twin of a key action shares that action's row
 | `settings.ui.relaunch_in_terminal` | settings | Settings: ui relaunch in terminal |  | terminal only: Restarting the terminal UI inside another terminal window. |
 | `flow.start.*` | flow | Flow: Start <type> |  | to do |
 | `flow.new_issue.*` | flow | Flow: New issue <type> |  | to do |
-| `jobs.*` | jobs | Jobs: Cancel <job> |  | to do |
+| `jobs.*` | jobs | Jobs: Cancel <job> |  | done |
 | `sequence.*` | sequence | Sequence: <name> |  | done |

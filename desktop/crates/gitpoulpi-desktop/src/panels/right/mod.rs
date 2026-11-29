@@ -329,6 +329,17 @@ impl RightPanel {
         cx.notify();
     }
 
+    /// The palette's Toggle Commit File Sort: A-Z or Z-A, said in words.
+    pub fn toggle_sort(&mut self, cx: &mut Context<Self>) -> &'static str {
+        self.sort_az = !self.sort_az;
+        self.rebuild_rows(cx);
+        if self.sort_az {
+            gitpoulpi_i18n::msg::input::FILES_SORTED_ASC.get()
+        } else {
+            gitpoulpi_i18n::msg::input::FILES_SORTED_DESC.get()
+        }
+    }
+
     fn rebuild_rows(&mut self, cx: &mut Context<Self>) {
         let q = self.filter.read(cx).value().to_lowercase();
         let mut rows: Vec<FileRow> = Vec::new();

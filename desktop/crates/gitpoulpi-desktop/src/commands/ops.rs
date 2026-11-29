@@ -114,6 +114,8 @@ pub enum Op {
     Launch(super::launch_ops::LaunchOp),
     /// The machine rows of Settings: shortcuts, aliases, PATH, the primary role (`host_ops.rs`).
     Host(super::host_ops::HostOp),
+    /// The small palette commands (`small_ops.rs`).
+    Small(super::small_ops::SmallOp),
     /// The commit column (`commit_column_ops.rs`).
     CommitColumn(gitpoulpi_app::palette::vocab::commit_column::ColumnCmd),
 }
@@ -345,6 +347,7 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
                 .or_else(|| super::sequence_ops::for_palette(command).map(Op::Sequence))
                 .or_else(|| super::launch_ops::for_palette(command).map(Op::Launch))
                 .or_else(|| super::host_ops::for_palette(command).map(Op::Host))
+                .or_else(|| super::small_ops::for_palette(command).map(Op::Small))
                 .or_else(|| super::commit_column_ops::for_palette(command).map(Op::CommitColumn))
         }
     })
@@ -369,6 +372,7 @@ pub fn implemented_ids() -> BTreeSet<String> {
             ParityKind::Family => {
                 super::settings_ops::FAMILIES_DONE.contains(&r.id.as_str())
                     || super::sequence_ops::FAMILIES_DONE.contains(&r.id.as_str())
+                    || super::activity_ops::FAMILIES_DONE.contains(&r.id.as_str())
             }
         })
         .map(|r| r.id)

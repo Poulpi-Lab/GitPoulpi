@@ -1,5 +1,4 @@
 use super::*;
-use crate::preferences::ai_page::prompt_vars::{completion_at, matching};
 
 fn open_editor(dir: &Path) -> PreferencesState {
     let mut state = state(dir);
@@ -11,29 +10,6 @@ fn open_editor(dir: &Path) -> PreferencesState {
 
 fn text(state: &PreferencesState) -> String {
     state.ai.prompt.as_ref().unwrap().text.clone()
-}
-
-#[test]
-fn completion_is_found_only_inside_an_open_variable() {
-    let c = completion_at("say ${re", 8).unwrap();
-    assert_eq!((c.start, c.prefix.as_str()), (4, "re"));
-    assert_eq!(completion_at("${", 2).unwrap().prefix, "");
-    assert!(completion_at("$${re", 5).is_none(), "escaped");
-    assert!(completion_at("{re", 3).is_none());
-    assert!(completion_at("${repo} x", 9).is_none(), "closed variable");
-    assert!(completion_at("${a b", 5).is_none());
-}
-
-#[test]
-fn matching_puts_prefix_matches_first_then_contains() {
-    assert_eq!(matching("re"), ["repo", "ref", "remote"]);
-    let all = matching("");
-    assert_eq!(all.len(), gitpoulpi_ai::vars::VARIABLES.len());
-    assert_eq!(matching("UIL"), ["uilang"]);
-    assert!(matching("zzz").is_empty());
-    // "commit" completes `commit` and `commit_subject`; "mit" only contains.
-    assert_eq!(matching("commit"), ["commit", "commit_subject"]);
-    assert_eq!(matching("mit"), ["commit", "commit_subject"]);
 }
 
 #[test]

@@ -6,77 +6,8 @@ use super::*;
 use crate::combo::{Combo, ComboOption, ComboOutcome};
 use gitpoulpi_ai::vars::{self, VARIABLES};
 
-/// What the user's caret sits in: a `${prefix` being typed.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct Completion {
-    /// Byte offset of the `$`.
-    pub(super) start: usize,
-    pub(super) prefix: String,
-}
-
-/// The `${prefix` the caret is right after, when there is one (not an
-/// escaped `$${`).
-pub(super) fn completion_at(text: &str, cursor: usize) -> Option<Completion> {
-    let before = &text[..cursor];
-    let word = before
-        .rfind(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
-        .map_or(0, |i| i + 1);
-    let head = &before[..word];
-    let dollar = head.strip_suffix('{')?;
-    if !dollar.ends_with('$') {
-        return None;
-    }
-    let start = dollar.len() - 1;
-    // `$${` is the escape for a literal `${`.
-    if dollar[..start].ends_with('$') {
-        return None;
-    }
-    Some(Completion {
-        start,
-        prefix: before[word..].to_string(),
-    })
-}
-
-/// The variables a prefix completes to: those starting with it first, then
-/// those containing it.
-pub(super) fn matching(prefix: &str) -> Vec<&'static str> {
-    let p = prefix.to_ascii_lowercase();
-    let names = VARIABLES.iter().map(|v| v.name);
-    let mut out: Vec<&'static str> = names.clone().filter(|n| n.starts_with(&p)).collect();
-    out.extend(names.filter(|n| !n.starts_with(&p) && n.contains(&p)));
-    out
-}
-
-/// The sentence describing variable `name`.
-pub(super) fn description(name: &str) -> &'static str {
-    match name {
-        "uilang" => msg::VAR_UILANG,
-        "repo" => msg::VAR_REPO,
-        "branch" => msg::VAR_BRANCH,
-        "ref" => msg::VAR_REF,
-        "commit" => msg::VAR_COMMIT,
-        "commit_subject" => msg::VAR_COMMIT_SUBJECT,
-        "date" => msg::VAR_DATE,
-        "time" => msg::VAR_TIME,
-        "datetime" => msg::VAR_DATETIME,
-        "user" => msg::VAR_USER,
-        "email" => msg::VAR_EMAIL,
-        "remote" => msg::VAR_REMOTE,
-        "host" => msg::VAR_HOST,
-        "files" => msg::VAR_FILES,
-        _ => msg::VAR_ACTION,
-    }
-    .get()
-}
-
-/// "description (e.g. example)" for variable `name`.
-pub(super) fn hint(name: &str) -> String {
-    let example = VARIABLES
-        .iter()
-        .find(|v| v.name == name)
-        .map_or("", |v| v.example);
-    msg::variable_hint(description(name), example)
-}
+pub(super) use gitpoulpi_ai::vars::{completion_at, matching, Completion};
+pub(super) use gitpoulpi_link::ai_vars::{description, hint};
 
 /// The Variables dropdown, the autocomplete popup and their hit rects.
 pub(super) struct VarUi {

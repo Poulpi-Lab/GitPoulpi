@@ -52,6 +52,8 @@ pub mod remote_rules;
 pub mod repo_facts;
 pub mod reword;
 pub mod rewrite_analysis;
+pub mod rewrite_host;
+pub mod rewrite_purge;
 pub mod rewrite_rules;
 pub mod rewrite_scope;
 pub mod sections_scope;

@@ -18,8 +18,10 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::Style;
 
-use gitpoulpi_core::domain::rewrite::{HostProtection, HowStep, Loss, PushRefStatus, Way};
-use gitpoulpi_i18n::{msg::rewrite_host as h, M};
+use gitpoulpi_app::rewrite_host as model;
+use gitpoulpi_app::rewrite_host::HowtoLine as Line;
+use gitpoulpi_core::domain::rewrite::{HostProtection, PushRefStatus};
+use gitpoulpi_i18n::msg::rewrite_host as h;
 
 use super::bars::BarId;
 use super::render::{bold, dim, plain, row_bg, wrap, RewriteHit};
@@ -28,12 +30,7 @@ use crate::dialog_kit::{self, ButtonState};
 use crate::th;
 
 /// What the window learned about the repository's host.
-pub(crate) struct HostHandle {
-    /// The host and its settings pages (nothing asked yet).
-    pub base: HostProtection,
-    /// The answer of the lookup, when the repository is linked.
-    pub answer: Option<mpsc::Receiver<HostProtection>>,
-}
+pub(crate) use gitpoulpi_link::rewrite_host::HostHandle;
 
 /// The host side of the workbench.
 pub(crate) struct HostState {
@@ -68,53 +65,6 @@ impl Default for HostState {
 pub(crate) struct Howto {
     pub scroll: usize,
     pub link: usize,
-}
-
-/// One line of the overlay.
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum Line {
-    Heading(String),
-    Text(String),
-    Dim(String),
-    /// Link `.0` of the flat list.
-    Link(usize, String),
-    Gap,
-}
-
-fn way_label(way: Way) -> M {
-    match way {
-        Way::LiftProtection => h::WAY_LIFT,
-        Way::NewBranchName => h::WAY_RENAME,
-        Way::Recreate => h::WAY_RECREATE,
-    }
-}
-
-fn step_label(step: HowStep) -> M {
-    match step {
-        HowStep::LiftGithub => h::STEP_LIFT_GITHUB,
-        HowStep::LiftGitlab => h::STEP_LIFT_GITLAB,
-        HowStep::LiftAzure => h::STEP_LIFT_AZURE,
-        HowStep::LiftBitbucket => h::STEP_LIFT_BITBUCKET,
-        HowStep::LiftOther => h::STEP_LIFT_OTHER,
-        HowStep::PushNewName => h::STEP_PUSH_NEW_NAME,
-        HowStep::SwitchGithub => h::STEP_SWITCH_GITHUB,
-        HowStep::SwitchGitlab => h::STEP_SWITCH_GITLAB,
-        HowStep::SwitchAzure => h::STEP_SWITCH_AZURE,
-        HowStep::SwitchBitbucket => h::STEP_SWITCH_BITBUCKET,
-        HowStep::SwitchOther => h::STEP_SWITCH_OTHER,
-        HowStep::Recreate => h::STEP_RECREATE,
-    }
-}
-
-fn loss_label(loss: Loss) -> M {
-    match loss {
-        Loss::PullRequests => h::LOSS_PULL_REQUESTS,
-        Loss::Issues => h::LOSS_ISSUES,
-        Loss::Forks => h::LOSS_FORKS,
-        Loss::Stars => h::LOSS_STARS,
-        Loss::CiSettings => h::LOSS_CI,
-        Loss::Webhooks => h::LOSS_WEBHOOKS,
-    }
 }
 
 impl RewriteView {
@@ -159,8 +109,7 @@ impl RewriteView {
 
     /// "protected on GitHub" when the host protects `name` (short or full).
     pub(crate) fn host_label(&self, name: &str) -> Option<String> {
-        let host = self.host()?;
-        host.covers(name).then(|| h::protected_on(host.provider()))
+        model::host_label(self.host()?, name)
     }
 
     /// The branches the host protects that stand in the way: the ones of the
@@ -170,26 +119,14 @@ impl RewriteView {
         let Some(host) = self.host() else {
             return Vec::new();
         };
-        let short = |n: &str| n.strip_prefix("refs/heads/").unwrap_or(n).to_string();
-        let mut out: Vec<String> = self
-            .protected()
-            .iter()
-            .filter(|e| host.covers(&e.name))
-            .map(|e| short(&e.name))
-            .collect();
-        if let Some(sent) = &self.push.sent {
-            for r in sent
-                .results
+        let protected = self.protected();
+        let refused = self.push.sent.iter().flat_map(|sent| {
+            sent.results
                 .iter()
                 .filter(|r| r.status == PushRefStatus::RejectedProtectedByHost)
-            {
-                let name = short(&r.name);
-                if !out.contains(&name) {
-                    out.push(name);
-                }
-            }
-        }
-        out
+                .map(|r| r.name.as_str())
+        });
+        model::howto_branches(host, protected.iter().map(|e| e.name.as_str()), refused)
     }
 
     /// Whether the "How to get through" button is offered: a branch the host
@@ -199,7 +136,7 @@ impl RewriteView {
         let Some(host) = self.host() else {
             return false;
         };
-        (self.host.refused && !host.patterns.is_empty()) || !self.howto_branches().is_empty()
+        model::howto_offered(host, self.host.refused, &self.howto_branches())
     }
 
     // ------------------------------------------------------------ the how-to
@@ -216,68 +153,14 @@ impl RewriteView {
 
     /// The links of the overlay, in the order they are listed.
     pub(crate) fn howto_links(&self) -> Vec<String> {
-        let Some(host) = self.host() else {
-            return Vec::new();
-        };
-        host.howto(&[])
-            .ways
-            .into_iter()
-            .flat_map(|w| w.links)
-            .collect()
+        self.host().map(model::howto_links).unwrap_or_default()
     }
 
     fn howto_lines(&self, width: usize) -> Vec<Line> {
         let Some(host) = self.host() else {
             return Vec::new();
         };
-        let mut branches = self.howto_branches();
-        if branches.is_empty() {
-            branches = host.patterns.clone();
-        }
-        let names = if branches.is_empty() {
-            h::ANY_BRANCH.get().to_string()
-        } else {
-            branches.join(", ")
-        };
-        let howto = host.howto(&branches);
-        let mut lines: Vec<Line> = wrap(&h::intro(&names, host.provider()), width)
-            .into_iter()
-            .map(Line::Text)
-            .collect();
-        let note = match (&host.unknown, host.asked) {
-            (Some(why), true) => Some(h::unknown(why)),
-            (None, false) => Some(h::NOT_ASKED.get().to_string()),
-            _ => None,
-        };
-        if let Some(note) = note {
-            lines.extend(wrap(&note, width).into_iter().map(Line::Dim));
-        }
-        let mut link = 0;
-        for way in &howto.ways {
-            lines.push(Line::Gap);
-            lines.push(Line::Heading(way_label(way.way).get().to_string()));
-            for step in &way.steps {
-                lines.extend(
-                    wrap(step_label(*step).get(), width.saturating_sub(2))
-                        .into_iter()
-                        .map(|l| Line::Text(format!("  {l}"))),
-                );
-            }
-            for url in &way.links {
-                lines.push(Line::Link(link, url.clone()));
-                link += 1;
-            }
-            if way.way == Way::Recreate {
-                let losses: Vec<&str> = howto.losses.iter().map(|l| loss_label(*l).get()).collect();
-                let text = format!("{}: {}.", h::LOSES.get(), losses.join("; "));
-                lines.extend(
-                    wrap(&text, width.saturating_sub(2))
-                        .into_iter()
-                        .map(|l| Line::Dim(format!("  {l}"))),
-                );
-            }
-        }
-        lines
+        model::howto_lines(host, self.howto_branches(), width, &wrap)
     }
 
     fn picked_link(&self) -> Option<String> {
@@ -376,11 +259,7 @@ impl RewriteView {
 
     /// The Refs tab's dim line when the host's protection could not be read.
     pub(super) fn host_unknown_line(&self) -> Option<String> {
-        let host = self.host()?;
-        match (&host.unknown, host.asked) {
-            (Some(why), true) => Some(h::refs_unknown(why)),
-            _ => None,
-        }
+        model::unknown_line(self.host()?)
     }
 
     pub(super) fn paint_howto(

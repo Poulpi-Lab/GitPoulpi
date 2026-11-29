@@ -83,6 +83,8 @@ pub mod agent_launch;
 pub mod ai_data;
 #[cfg(feature = "ai")]
 pub mod ai_request;
+#[cfg(feature = "ai")]
+pub mod ai_vars;
 pub mod binary_hint;
 pub mod blame_pending;
 pub mod blame_runs;
@@ -104,6 +106,7 @@ pub mod external_tools;
 pub mod flow;
 pub mod folder_listing;
 pub mod friendly;
+pub mod git_version;
 pub mod history_model;
 #[cfg(feature = "hosting")]
 pub mod hosting_menu;
@@ -158,7 +161,10 @@ pub mod review_load;
 pub mod review_model;
 #[cfg(all(feature = "review", feature = "hosting"))]
 pub mod review_patchset;
+#[cfg(all(feature = "review", feature = "hosting"))]
+pub mod review_source;
 pub mod rewrite_analysis;
+pub mod rewrite_host;
 pub mod rewrite_model;
 pub mod rewrite_rules;
 pub mod rewrite_script;
@@ -174,6 +180,7 @@ pub mod terminal_launch;
 pub mod token_bases;
 #[cfg(feature = "hosting")]
 pub mod token_check;
+pub mod trust_review;
 pub mod ui_viewer;
 pub mod undo_label;
 pub mod undo_ui;

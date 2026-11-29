@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 932 done, 19 terminal only, 23 to do.**
+**974 rows: 935 done, 19 terminal only, 20 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 375 | 357 | 9 | 9 |
-| palette command | 586 | 570 | 2 | 14 |
+| palette command | 586 | 573 | 2 | 11 |
 | family | 13 | 5 | 8 | 0 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -902,12 +902,12 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.ai_generate_stash_message` | palette | AI: Generate Stash Message |  | done |
 | `palette.ai_insert_prompt_variable` | palette | AI: Insert Prompt Variable |  | to do |
 | `palette.ai_edit_profile` | palette | AI: Edit Profile... |  | done |
-| `palette.ai_open_agent` | palette | AI: Open the Agent... |  | to do |
+| `palette.ai_open_agent` | palette | AI: Open the Agent... |  | done |
 | `palette.ai_explain_selected_commit` | palette | AI: Explain Selected Commit | Ctrl+G w | done |
 | `palette.ai_split_selected_commit` | palette | AI: Split Selected Commit... |  | done |
 | `palette.ai_explain_wip` | palette | AI: Explain Working Changes | Ctrl+G w | done |
-| `palette.stage_guard_show_in_file` | palette | Sensitive Files: Show in File | S | to do |
-| `palette.composer_move_file` | palette | Composer: Move File to Commit... | m | to do |
+| `palette.stage_guard_show_in_file` | palette | Sensitive Files: Show in File | S | done |
+| `palette.composer_move_file` | palette | Composer: Move File to Commit... | m | done |
 | `palette.blame` | palette | Diff: Blame |  | done |
 | `palette.history` | palette | Diff: File History |  | done |
 | `palette.file_view` | palette | Diff: File View |  | done |

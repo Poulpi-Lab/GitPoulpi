@@ -1221,6 +1221,10 @@ id = "palette.ai_generate_stash_message"
 status = "done"
 
 [[action]]
+id = "palette.ai_open_agent"
+status = "done"
+
+[[action]]
 id = "palette.ai_split_selected_commit"
 status = "done"
 
@@ -1443,6 +1447,10 @@ status = "done"
 
 [[action]]
 id = "palette.commit_column_widen"
+status = "done"
+
+[[action]]
+id = "palette.composer_move_file"
 status = "done"
 
 [[action]]
@@ -3137,6 +3145,10 @@ status = "done"
 
 [[action]]
 id = "palette.split_selected_commit"
+status = "done"
+
+[[action]]
+id = "palette.stage_guard_show_in_file"
 status = "done"
 
 [[action]]

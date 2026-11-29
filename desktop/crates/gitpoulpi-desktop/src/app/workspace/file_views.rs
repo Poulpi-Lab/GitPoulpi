@@ -155,6 +155,51 @@ impl Workspace {
         cx.notify();
     }
 
+    /// "Show in file" of the sensitive-files question: the File View of `path` in the working tree, the
+    /// cursor on `line` once the file is read.
+    pub fn show_sensitive_file(
+        &mut self,
+        path: String,
+        line: Option<u32>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let target = FileTarget {
+            path: PathBuf::from(path),
+            at: self.head_or_unborn(cx),
+            worktree: true,
+            staged: false,
+        };
+        self.open_file_view(target, Mode::File, window, cx);
+        let (Some(line), Some(panel)) = (line, self.views.insight.clone()) else {
+            return;
+        };
+        // The file is read in the background: the cursor goes to the line once its rows are there.
+        let panel = panel.downgrade();
+        cx.spawn(async move |_, cx| {
+            for _ in 0..200 {
+                cx.background_executor()
+                    .timer(std::time::Duration::from_millis(25))
+                    .await;
+                let landed = panel
+                    .update(cx, |p, cx| {
+                        let at = (line as usize).saturating_sub(1);
+                        if p.rows() > at {
+                            p.select(at, cx);
+                            true
+                        } else {
+                            false
+                        }
+                    })
+                    .unwrap_or(true);
+                if landed {
+                    break;
+                }
+            }
+        })
+        .detach();
+    }
+
     /// The image view on `spec`.
     pub fn open_image(&mut self, spec: ImageSpec, window: &mut Window, cx: &mut Context<Self>) {
         let backend = self.backend.clone();
@@ -230,7 +275,11 @@ impl Workspace {
 
     fn on_view_event(&mut self, ev: &ViewEvent, window: &mut Window, cx: &mut Context<Self>) {
         match ev {
-            ViewEvent::Close => self.close_view(window, cx),
+            ViewEvent::Close => {
+                self.close_view(window, cx);
+                // The sensitive-files question stepped aside for this file: it comes back.
+                crate::sensitive::peek_closed(self.backend.clone(), window, cx);
+            }
             ViewEvent::Say(text) => self.say(text.clone(), cx),
             ViewEvent::ShowInLog(commit) => {
                 self.close_view(window, cx);

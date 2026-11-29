@@ -16,7 +16,7 @@ use gitpoulpi_app::graph as app;
 use gitpoulpi_core::domain::{CommitNode, Oid, Ref, Stash};
 use gpui_kit::{Bounds, Hsla, Pixels, Window};
 
-pub use paint::{Palette, AVATAR_NODE_R, CH, CW, PAD_X};
+pub use paint::{Palette, AVATAR_NODE_R, CH, CONNECTOR_Y, CW, PAD_X};
 
 /// One row of the Log, in display order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

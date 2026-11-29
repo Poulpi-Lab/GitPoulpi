@@ -297,12 +297,12 @@ impl Shell {
         // The chip: the workspace the window is in, or "No workspace"; it appears once a workspace exists.
         let chip = (self.workspaces_offered() && self.ws_chip.visible()).then(|| {
             let skin = cx.global::<Skin>().clone();
-            let (label, dot) = match self.ws_chip.active_look() {
-                Some((name, color)) => (
-                    name.to_string(),
-                    crate::panels::workspaces::view::color_of(&skin, color),
+            let (label, dot) = match self.ws_chip.look() {
+                Some(look) if !look.none => (
+                    look.label,
+                    crate::panels::workspaces::view::color_of(&skin, look.color.as_deref()),
                 ),
-                None => (msg::workspaces::CHIP_NONE.get().to_string(), muted),
+                _ => (msg::workspaces::CHIP_NONE.get().to_string(), muted),
             };
             h_flex()
                 .id("tab-ws-chip")

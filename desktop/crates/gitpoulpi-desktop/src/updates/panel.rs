@@ -30,6 +30,9 @@ use crate::panels::activity::widgets::chip;
 use crate::theme::Skin;
 
 /// The open panel, for the commands and the status line's echo.
+/// How often an open window looks at the state again.
+const REFRESH: std::time::Duration = std::time::Duration::from_millis(250);
+
 struct Open(WeakEntity<UpdatePanel>);
 impl Global for Open {}
 
@@ -41,10 +44,10 @@ pub struct UpdatePanel {
 
 impl UpdatePanel {
     fn new(cx: &mut Context<Self>) -> Self {
-        let notifier = crate::hosting::wake::notifier();
-        let mut epoch = notifier.epoch();
+        // Repaints while open (the download's percentage, the answer of a check): a look every moment,
+        // never a wait on a process-wide wake-up.
         let watch = cx.spawn(async move |this, cx| loop {
-            notifier.changed(&mut epoch).await;
+            cx.background_executor().timer(REFRESH).await;
             if this.update(cx, |_, cx| cx.notify()).is_err() {
                 break;
             }

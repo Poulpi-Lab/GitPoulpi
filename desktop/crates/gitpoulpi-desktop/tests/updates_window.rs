@@ -232,6 +232,8 @@ fn the_palette_rows_say_why_they_do_nothing_and_run_the_shared_actions(cx: &mut 
     seed(prefs.path(), Some(release("99.1.0")), None);
     reload(cx);
     shared::finish(shared::Outcome::Answered, true);
+    // The settings watcher's periodic look (its timer fires `PrefsStore::check`) takes the line.
+    cx.update(gitpoulpi_desktop::prefs::PrefsStore::check);
     cx.run_until_parked();
     assert_eq!(notice(cx, &ws), msg::updates::msg_available("99.1.0"));
 
@@ -336,6 +338,7 @@ fn a_download_is_a_job_the_jobs_list_shows_and_cancels(cx: &mut TestAppContext) 
         "the download was told to stop"
     );
     shared::auto::finish_download(id, "99.0.0", Err(gitpoulpi_update::UpdateError::Canceled));
+    cx.update(gitpoulpi_desktop::prefs::PrefsStore::check);
     cx.run_until_parked();
     assert_eq!(backend.host().job(id).unwrap().state, JobState::Canceled);
     assert!(!backend.host().live_jobs().iter().any(|j| j.id == id));

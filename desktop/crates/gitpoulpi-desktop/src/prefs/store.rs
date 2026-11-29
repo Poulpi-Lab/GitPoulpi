@@ -260,6 +260,7 @@ impl PrefsStore {
             return;
         }
         crate::sequence_run::follow_repository(cx);
+        crate::updates::tick(cx);
         let store = cx.global_mut::<PrefsStore>();
         let Some(paths) = store.paths.clone() else {
             return;

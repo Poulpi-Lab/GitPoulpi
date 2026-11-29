@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use gitpoulpi_app::features::{self, Feature};
 use gitpoulpi_app::palette::vocab::repo_menu::{RepoMenuAction, WsMenu};
 use gitpoulpi_app::palette::WorkspaceCommand as C;
+use gitpoulpi_app::workspace_switcher::{self as switcher, ChipLook, SwitcherEntry};
 use gitpoulpi_i18n::msg::workspaces as m;
 use gitpoulpi_link::workspaces_store as store;
 use gpui_kit::{AppContext as _, Context, Entity, Window};
@@ -21,11 +22,11 @@ use crate::commands::context::WsFacts;
 use crate::commands::status;
 use crate::panels::workspaces::{data, Bulk, WorkspacesView, WsEvent};
 
-/// What the chip in the tab bar shows: the workspaces there are and the one the window is in.
+/// What the chip in the tab bar shows: the workspaces there are and the one the window is in (the shared
+/// `gitpoulpi_app::workspace_switcher` decides how it reads).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Chip {
-    /// (id, name, colour)
-    pub known: Vec<(String, String, Option<String>)>,
+    pub known: Vec<SwitcherEntry>,
     pub active: Option<String>,
 }
 
@@ -39,7 +40,11 @@ impl Chip {
             known: all
                 .workspaces
                 .iter()
-                .map(|w| (w.id.clone(), w.name.clone(), w.color.clone()))
+                .map(|w| SwitcherEntry {
+                    id: w.id.clone(),
+                    name: w.name.clone(),
+                    color: w.color.clone(),
+                })
                 .collect(),
             active: store::active_in(dir, store.session()).map(|w| w.id),
         }
@@ -47,16 +52,12 @@ impl Chip {
 
     /// Worth drawing: a workspace exists or one is active.
     pub fn visible(&self) -> bool {
-        !self.known.is_empty() || self.active.is_some()
+        switcher::visible(&self.known, self.active.as_deref())
     }
 
-    /// The active workspace's name and colour, else `None` (the chip then says "No workspace").
-    pub fn active_look(&self) -> Option<(&str, Option<&str>)> {
-        let id = self.active.as_deref()?;
-        self.known
-            .iter()
-            .find(|(i, _, _)| i == id)
-            .map(|(_, n, c)| (n.as_str(), c.as_deref()))
+    /// How the chip looks (`None`: it is not drawn).
+    pub fn look(&self) -> Option<ChipLook> {
+        switcher::look(&self.known, self.active.as_deref())
     }
 }
 
@@ -121,14 +122,9 @@ impl Shell {
         if self.workspaces.is_some() {
             return;
         }
-        let profiles = data::profiles(crate::prefs::PrefsStore::get(cx).common());
-        let (session, store, home, tabs) = (
-            self.session.clone(),
-            self.store.clone(),
-            self.home_backend.clone(),
-            self.tab_paths(),
-        );
-        let view = cx.new(|cx| WorkspacesView::new(&session, store, home, tabs, profiles, cx));
+        let profiles = store::profiles();
+        let (session, store, tabs) = (self.session.clone(), self.store.clone(), self.tab_paths());
+        let view = cx.new(|cx| WorkspacesView::new(&session, store, tabs, profiles, cx));
         let sub = cx.subscribe_in(&view, window, |this, _, ev: &WsEvent, window, cx| {
             this.on_workspaces_event(ev.clone(), window, cx)
         });
@@ -266,7 +262,9 @@ impl Shell {
         }
     }
 
-    /// `Add to workspace` / `Remove from workspace`: the active workspace gets (or loses) `path`.
+    /// `Add to workspace` / `Remove from workspace`: the active workspace gets (or loses) `path`. Adding
+    /// records the repository's origin, which the shared task asks the daemon for; its line comes when it
+    /// has finished.
     pub(super) fn membership(&mut self, add: bool, path: &Path, cx: &mut Context<Self>) {
         let (Some(id), Some(dir)) = (
             self.ws_chip.active.clone(),
@@ -274,7 +272,25 @@ impl Shell {
         ) else {
             return status::set(cx, m::NO_WORKSPACE_ACTIVE.get());
         };
-        let text = crate::panels::workspaces::membership(&dir, &id, add, path);
+        if !add {
+            let text = crate::panels::workspaces::remove_member(&dir, &id, path);
+            return self.membership_done(text, cx);
+        }
+        let rx = gitpoulpi_link::workspace_task::add_with_origin(
+            self.session.clone(),
+            id,
+            path.to_path_buf(),
+        );
+        cx.spawn(async move |this, cx| {
+            if let Some(text) = crate::panels::workspaces::ended(&rx).await {
+                let _ = this.update(cx, |s, cx| s.membership_done(text, cx));
+            }
+        })
+        .detach();
+    }
+
+    /// A membership change is on disk: the page and the chip follow, the line is said.
+    fn membership_done(&mut self, text: String, cx: &mut Context<Self>) {
         if let Some(view) = self.workspaces() {
             view.update(cx, |v, cx| v.reload(cx));
         }
@@ -310,8 +326,8 @@ impl Shell {
                 self.ws_chip
                     .known
                     .iter()
-                    .find(|(i, _, _)| *i == id)
-                    .map(|(_, n, _)| n.clone())
+                    .find(|e| e.id == id)
+                    .map(|e| e.name.clone())
                     .unwrap_or(id),
             ),
             None => m::LEFT.get().to_string(),
@@ -370,24 +386,17 @@ impl Shell {
         use std::rc::Rc;
         let (me, win) = (cx.weak_entity(), self.window);
         let chip = self.ws_chip.clone();
-        // None = "No workspace", Some(None) = Manage, Some(Some(id)) = a workspace.
-        let mut rows: Vec<(String, String, Pick)> = vec![(
-            m::COMBO_NONE.get().to_string(),
-            active_mark(chip.active.is_none()),
-            Pick::Switch(None),
-        )];
-        for (id, name, _) in &chip.known {
-            rows.push((
-                name.clone(),
-                active_mark(chip.active.as_deref() == Some(id.as_str())),
-                Pick::Switch(Some(id.clone())),
-            ));
-        }
-        rows.push((
-            m::COMBO_MANAGE.get().to_string(),
-            String::new(),
-            Pick::Manage,
-        ));
+        // The shared rows: "No workspace", every workspace, "Manage workspaces...".
+        let rows: Vec<(String, String, switcher::Pick)> = switcher::rows(&chip.known)
+            .into_iter()
+            .map(|row| {
+                let on = match switcher::pick_of(&row.value) {
+                    switcher::Pick::Switch(target) => target == chip.active,
+                    switcher::Pick::Manage => false,
+                };
+                (row.label, active_mark(on), switcher::pick_of(&row.value))
+            })
+            .collect();
         let provider: Provider = Rc::new(move |query: &str, _: &gpui_kit::App| {
             let q = query.trim().to_lowercase();
             let mut scored: Vec<(i32, PickRow)> = rows
@@ -411,10 +420,10 @@ impl Shell {
                                 cx.defer(move |cx| {
                                     let _ = win.update(cx, |_, window, cx| {
                                         let _ = me.update(cx, |s, cx| match pick {
-                                            Pick::Switch(target) => {
+                                            switcher::Pick::Switch(target) => {
                                                 s.switch_workspace(target, false, window, cx)
                                             }
-                                            Pick::Manage => s.open_workspaces(window, cx),
+                                            switcher::Pick::Manage => s.open_workspaces(window, cx),
                                         });
                                     });
                                 });
@@ -632,13 +641,6 @@ fn active_mark(on: bool) -> String {
     }
 }
 
-/// What a pick in the switcher asks for.
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum Pick {
-    Switch(Option<String>),
-    Manage,
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -675,15 +677,24 @@ mod tests {
     fn the_chip_shows_once_a_workspace_exists_and_names_the_active_one() {
         assert!(!Chip::default().visible());
         let chip = Chip {
-            known: vec![("acme".into(), "Acme".into(), Some("green".into()))],
+            known: vec![SwitcherEntry {
+                id: "acme".into(),
+                name: "Acme".into(),
+                color: Some("green".into()),
+            }],
             active: Some("acme".into()),
         };
         assert!(chip.visible());
-        assert_eq!(chip.active_look(), Some(("Acme", Some("green"))));
+        let look = chip.look().unwrap();
+        assert_eq!(
+            (look.label.as_str(), look.color.as_deref()),
+            ("Acme", Some("green"))
+        );
+        assert!(!look.none);
         let none = Chip {
             active: None,
             ..chip
         };
-        assert!(none.visible() && none.active_look().is_none());
+        assert!(none.visible() && none.look().unwrap().none);
     }
 }

@@ -25,6 +25,9 @@ use crate::theme::Skin;
 /// `CHANGELOG.md` of the repository, compiled into the build.
 const CHANGELOG: &str = include_str!("../../../../../CHANGELOG.md");
 
+/// How often the open window looks at the state again.
+const REFRESH: std::time::Duration = std::time::Duration::from_millis(250);
+
 static OPEN: AtomicBool = AtomicBool::new(false);
 
 /// Whether the window is open (the palette's `Close Tab` row reads it).
@@ -181,10 +184,10 @@ impl Drop for NotesView {
 
 impl NotesView {
     fn new(cx: &mut Context<Self>) -> Self {
-        let notifier = crate::hosting::wake::notifier();
-        let mut epoch = notifier.epoch();
+        // Repaints while open (the download's percentage, the answer of a check): a look every moment,
+        // never a wait on a process-wide wake-up.
         let watch = cx.spawn(async move |this, cx| loop {
-            notifier.changed(&mut epoch).await;
+            cx.background_executor().timer(REFRESH).await;
             if this.update(cx, |_, cx| cx.notify()).is_err() {
                 break;
             }

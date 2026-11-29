@@ -1,11 +1,17 @@
-//! The New / Edit workspace form, a dialog: a name, a description, a colour, a default profile and the
-//! repositories the workspace groups (the ones the session knows, checked or not, and `Add folder...`).
-//! The terminal UI's `workspace_ui::dialog` over the toolkit's fields.
+//! The New / Edit workspace form, a dialog: a name, a description, a colour, a default profile, the
+//! repositories the workspace groups (the ones the session knows, checked or not, and `Add folder...`)
+//! and, while AI is on, the AI instructions of the workspace. The terminal UI's `workspace_ui::dialog` over
+//! the toolkit's fields; the draft is the shared `gitpoulpi_link::workspace_task::Draft`.
 //!
 //! Keyboard: Tab moves between the fields, Enter in the name (or `Ctrl+S`) saves, Escape and the close
-//! control cancel; the colour and the profile are radio groups, the repositories check boxes.
+//! control cancel; the colour, the profile, the AI scope and its way of combining are radio groups, the
+//! repositories check boxes. The AI text is one text area switched between "every action" and each action
+//! by the scope group; empty text means nothing there.
 
+use gitpoulpi_config::{AiAction, RepoAiInstructions, RepoInstructionsMode, WorkspaceAi};
+use gitpoulpi_i18n::msg::workspace_ai as ai_m;
 use gitpoulpi_i18n::msg::workspaces as m;
+use gitpoulpi_link::workspace_task::Draft;
 use gpui_kit::component::{
     checkbox::Checkbox,
     h_flex,
@@ -21,7 +27,7 @@ use gpui_kit::{
 };
 use std::path::PathBuf;
 
-use super::data::{name_problem, Draft, COLORS};
+use super::data::{name_problem, COLORS};
 use crate::theme::Skin;
 
 /// What the form starts from.
@@ -41,6 +47,9 @@ pub struct Seed {
     pub profiles: Vec<(String, String)>,
     /// The names of the other workspaces.
     pub taken_names: Vec<String>,
+    /// The workspace's AI instructions; `None` while AI is off (the form then never shows them and a save
+    /// leaves what the workspace has).
+    pub ai: Option<WorkspaceAi>,
 }
 
 type Saved = Box<dyn FnOnce(Draft, &mut Window, &mut App)>;
@@ -56,9 +65,31 @@ pub struct WsForm {
     profile: Option<String>,
     /// Every listed repository, with whether it is checked.
     repos: Vec<(PathBuf, String, bool)>,
+    /// The AI instructions as edited so far (the scope on screen is written back by [`Self::ai_commit`]).
+    ai: Option<WorkspaceAi>,
+    /// `""`: every action, else an action key.
+    ai_scope: String,
+    ai_mode: RepoInstructionsMode,
+    ai_text: Entity<TextareaState>,
     error: Option<String>,
     on_save: Option<Saved>,
     _subs: Vec<Subscription>,
+}
+
+/// The actions the scope group lists, in the registry's order.
+fn ai_actions() -> Vec<(&'static str, &'static str)> {
+    #[cfg(feature = "ai")]
+    {
+        AiAction::ALL
+            .iter()
+            .map(|a| (a.key(), gitpoulpi_link::ai_request::action_label(*a)))
+            .collect()
+    }
+    #[cfg(not(feature = "ai"))]
+    {
+        let _ = AiAction::ALL;
+        Vec::new()
+    }
 }
 
 impl WsForm {
@@ -81,6 +112,20 @@ impl WsForm {
                 s
             })
         };
+        let ai_text = cx.new(|cx| {
+            TextareaState::new(window, cx)
+                .auto_grow(3, 8)
+                .placeholder(ai_m::PLACEHOLDER.get())
+        });
+        let ai = seed.ai.clone();
+        let ai_mode = ai
+            .as_ref()
+            .map(|a| a.general.mode)
+            .unwrap_or(RepoInstructionsMode::Add);
+        if let Some(a) = &ai {
+            let text = a.general.text.clone();
+            ai_text.update(cx, |t, cx| t.set_value(text, window, cx));
+        }
         let subs = vec![
             cx.subscribe_in(
                 &name,
@@ -132,6 +177,10 @@ impl WsForm {
             name,
             description,
             repos,
+            ai,
+            ai_scope: String::new(),
+            ai_mode,
+            ai_text,
             error: None,
             on_save: Some(on_save),
             _subs: subs,
@@ -195,6 +244,79 @@ impl WsForm {
             .collect()
     }
 
+    // ---- the AI instructions -------------------------------------------------------------------------
+
+    /// Writes the scope on screen (text and way of combining) back into the set.
+    fn ai_commit(&mut self, cx: &App) {
+        let text = self.ai_text.read(cx).value().to_string();
+        let mode = self.ai_mode;
+        let scope = self.ai_scope.clone();
+        if let Some(ai) = self.ai.as_mut() {
+            let entry = RepoAiInstructions { text, mode };
+            if scope.is_empty() {
+                ai.general = entry;
+            } else {
+                ai.actions.insert(scope, entry);
+            }
+        }
+    }
+
+    /// Shows the instructions of `scope` (`""`: every action).
+    pub fn set_ai_scope(&mut self, scope: &str, window: &mut Window, cx: &mut Context<Self>) {
+        if self.ai.is_none() {
+            return;
+        }
+        self.ai_commit(cx);
+        self.ai_scope = scope.to_string();
+        let entry = self
+            .ai
+            .as_ref()
+            .map(|a| {
+                if scope.is_empty() {
+                    a.general.clone()
+                } else {
+                    a.actions.get(scope).cloned().unwrap_or_default()
+                }
+            })
+            .unwrap_or_default();
+        self.ai_mode = entry.mode;
+        self.ai_text
+            .update(cx, |t, cx| t.set_value(entry.text, window, cx));
+        cx.notify();
+    }
+
+    pub fn set_ai_mode(&mut self, mode: RepoInstructionsMode, cx: &mut Context<Self>) {
+        self.ai_mode = mode;
+        cx.notify();
+    }
+
+    pub fn set_ai_text(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.ai_text
+            .update(cx, |t, cx| t.set_value(text.to_string(), window, cx));
+    }
+
+    /// The scope on screen: `""` for every action, else an action key.
+    pub fn ai_scope(&self) -> &str {
+        &self.ai_scope
+    }
+
+    /// Whether the form shows the AI instructions (AI is on).
+    pub fn has_ai(&self) -> bool {
+        self.ai.is_some()
+    }
+
+    /// How many instruction texts the form holds, the scope on screen included.
+    pub fn ai_sets(&mut self, cx: &App) -> usize {
+        self.ai_commit(cx);
+        self.ai.as_ref().map_or(0, |a| {
+            usize::from(!a.general.text.trim().is_empty())
+                + a.actions
+                    .values()
+                    .filter(|e| !e.text.trim().is_empty())
+                    .count()
+        })
+    }
+
     pub fn error(&self) -> Option<&str> {
         self.error.as_deref()
     }
@@ -205,11 +327,12 @@ impl WsForm {
     }
 
     /// What the form holds, or why it cannot be saved.
-    pub fn draft(&self, cx: &App) -> Result<Draft, String> {
+    pub fn draft(&mut self, cx: &App) -> Result<Draft, String> {
         let name = self.name.read(cx).value().trim().to_string();
         if let Some(why) = name_problem(&name, &self.seed.taken_names) {
             return Err(why);
         }
+        self.ai_commit(cx);
         Ok(Draft {
             id: self.seed.id.clone(),
             name,
@@ -217,6 +340,7 @@ impl WsForm {
             description: self.description.read(cx).value().trim().to_string(),
             profile: self.profile.clone().filter(|p| !p.is_empty()),
             repos: self.members(),
+            ai: self.ai.clone(),
         })
     }
 
@@ -360,6 +484,69 @@ impl Render for WsForm {
                 .hover(|d| d.bg(skin.hover))
                 .child(text)
         };
+        let ai_block = self.ai.is_some().then(|| {
+            let sets = self.ai_sets(cx);
+            let mut scopes: Vec<(String, String)> =
+                vec![(String::new(), ai_m::SCOPE_ALL.get().to_string())];
+            scopes.extend(
+                ai_actions()
+                    .into_iter()
+                    .map(|(key, name)| (key.to_string(), name.to_string())),
+            );
+            let scope_row =
+                h_flex()
+                    .gap_3()
+                    .flex_wrap()
+                    .children(scopes.into_iter().enumerate().map(|(ix, (key, name))| {
+                        let me = me.clone();
+                        let on = self.ai_scope == key;
+                        Radio::new(("ws-ai-scope", ix))
+                            .label(name)
+                            .checked(on)
+                            .on_click(move |_, window, cx| {
+                                let key = key.clone();
+                                let _ =
+                                    me.update(cx, |this, cx| this.set_ai_scope(&key, window, cx));
+                            })
+                    }));
+            let mode_row = h_flex().gap_3().flex_wrap().children(
+                [
+                    (RepoInstructionsMode::Add, ai_m::MODE_ADD.get()),
+                    (RepoInstructionsMode::Replace, ai_m::MODE_REPLACE.get()),
+                ]
+                .into_iter()
+                .enumerate()
+                .map(|(ix, (mode, name))| {
+                    let me = me.clone();
+                    Radio::new(("ws-ai-mode", ix))
+                        .label(name)
+                        .checked(self.ai_mode == mode)
+                        .on_click(move |_, _, cx| {
+                            let _ = me.update(cx, |this, cx| this.set_ai_mode(mode, cx));
+                        })
+                }),
+            );
+            v_flex()
+                .gap_1()
+                .child(
+                    h_flex()
+                        .gap_2()
+                        .items_center()
+                        .child(label(ai_m::FIELD.get().into()))
+                        .child(div().flex_1())
+                        .child(label(if sets == 0 {
+                            ai_m::NONE.get().to_string().into()
+                        } else {
+                            ai_m::sets(sets as u64).into()
+                        })),
+                )
+                .child(label(ai_m::BOX_HELP.get().into()))
+                .child(label(ai_m::SCOPE.get().into()))
+                .child(scope_row)
+                .child(label(ai_m::MODE.get().into()))
+                .child(mode_row)
+                .child(Textarea::new(&self.ai_text))
+        });
         let (me_ok, me_cancel, me_add) = (me.clone(), me.clone(), me.clone());
         let title = if self.seed.id.is_some() {
             m::DIALOG_TITLE_EDIT.get()
@@ -446,6 +633,7 @@ impl Render for WsForm {
                             .into_any_element()
                     }),
             )
+            .when_some(ai_block, |d, block| d.child(block))
             .when_some(self.error.clone(), |d, why| {
                 d.child(
                     div()

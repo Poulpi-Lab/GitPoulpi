@@ -5,7 +5,9 @@
 //! workspace (Fetch all, Pull all, Clone missing) and the rows' menus.
 //!
 //! What touches the window's tab list (switching to a workspace) is an event the shell carries out
-//! ([`WsEvent`]); everything else (the file, the forms, the walks) is done here.
+//! ([`WsEvent`]); everything else (the file, the forms, the walks) is done here, over the shared
+//! `gitpoulpi_link::workspace_task` (the save, the walks Fetch all / Pull all / Clone missing: threads of
+//! their own that report on a channel) and `workspaces_store`. A walk is also a job of the Jobs list.
 
 pub mod data;
 pub mod form;
@@ -13,19 +15,20 @@ pub mod search;
 pub mod view;
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
 use gitpoulpi_app::home_workspaces::{WorkspacesPage, WsAction, WsRow};
-use gitpoulpi_core::domain::{CloneOptions, OperationKind, PullMode, PullOptions};
 use gitpoulpi_i18n::msg::workspaces as m;
+use gitpoulpi_ipc::JobState;
+use gitpoulpi_link::workspace_task::{self as task, Draft, Missing, Receiver};
 use gitpoulpi_link::workspaces_store as store;
 use gpui_kit::{
     Context, EventEmitter, FocusHandle, Focusable, Pixels, Point, ScrollHandle, Task, Window,
 };
 
 use crate::app::tabs::store::{is_repository, SessionStore};
-use crate::daemon::{Backend, Shared};
+use crate::daemon::local_jobs;
 
 pub const CONTEXT: &str = "GpWorkspaces";
 
@@ -58,17 +61,22 @@ pub enum WsEvent {
 
 impl EventEmitter<WsEvent> for WorkspacesView {}
 
-/// A walk over a workspace's repositories.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Bulk {
-    Fetch,
-    Pull,
+/// A walk over a workspace's repositories (the shared task's).
+pub use gitpoulpi_link::workspace_task::Bulk;
+
+/// A running walk: the entry in the Jobs list and the task that follows its reports. Dropping it (the tab
+/// closes) stops the walk before its next repository.
+struct Job {
+    stop: Arc<std::sync::atomic::AtomicBool>,
+    local: u64,
+    _task: Task<()>,
 }
 
-/// A running walk: Cancel sets the flag, the walk looks at it before each repository.
-struct Job {
-    stop: Arc<AtomicBool>,
-    _task: Task<()>,
+impl Drop for Job {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+        local_jobs::finish(self.local, JobState::Canceled, None);
+    }
 }
 
 /// What a command does on the tab (the registry's `Management` commands and the `home.*` keys).
@@ -88,12 +96,13 @@ pub struct WorkspacesView {
     store: SessionStore,
     profiles: Vec<(String, String)>,
     tabs: Vec<PathBuf>,
-    home_backend: Shared,
     focus: FocusHandle,
     scroll: ScrollHandle,
     /// The one-line message at the bottom: what just happened, or why it did not.
     pub message: Option<String>,
     job: Option<Job>,
+    /// The save in flight (it asks the daemon for each new repository's origin).
+    saving: Option<Task<()>>,
     hover: Option<usize>,
 }
 
@@ -101,7 +110,6 @@ impl WorkspacesView {
     pub fn new(
         session: &str,
         store: SessionStore,
-        home_backend: Shared,
         tabs: Vec<PathBuf>,
         profiles: Vec<(String, String)>,
         cx: &mut Context<Self>,
@@ -113,11 +121,11 @@ impl WorkspacesView {
             store,
             profiles,
             tabs,
-            home_backend,
             focus: cx.focus_handle(),
             scroll: ScrollHandle::new(),
             message: None,
             job: None,
+            saving: None,
             hover: None,
         };
         this.reload(cx);
@@ -227,9 +235,13 @@ impl WorkspacesView {
                 seed.description = w.description.clone();
                 seed.profile = w.profile.clone();
                 seed.members = w.repos.clone();
+                seed.ai = ai_on().then(|| w.ai());
             }
             None if from_tabs => seed.members = self.tabs.clone(),
             None => {}
+        }
+        if id.is_none() {
+            seed.ai = ai_on().then(Default::default);
         }
         Some(seed)
     }
@@ -265,29 +277,14 @@ impl WorkspacesView {
         self.open_form(seed, window, cx);
     }
 
-    /// The form's answer: written to `workspaces.toml`.
-    pub fn save_draft(&mut self, draft: data::Draft, cx: &mut Context<Self>) {
-        let Some(dir) = self.dir(cx) else { return };
-        match data::save(&dir, &draft) {
-            Ok((id, name, created)) => {
-                self.reload(cx);
-                if let Some(i) = self.page.rows().iter().position(
-                    |r| matches!(r, WsRow::Workspace(w) if self.page.entries[*w].id == id),
-                ) {
-                    self.page.selected = i;
-                }
-                cx.emit(WsEvent::Changed);
-                self.say(
-                    if created {
-                        m::created(name)
-                    } else {
-                        m::saved(name)
-                    },
-                    cx,
-                );
-            }
-            Err(why) => self.say(why, cx),
+    /// The form's answer: written to `workspaces.toml` by the shared task (which asks the daemon for the
+    /// origin of each repository the workspace does not know one for yet).
+    pub fn save_draft(&mut self, draft: Draft, cx: &mut Context<Self>) {
+        if self.dir(cx).is_none() {
+            return;
         }
+        let rx = task::save(self.session.clone(), draft);
+        self.saving = Some(self.follow(rx, None, cx));
     }
 
     // ---- delete, remove, locate --------------------------------------------------------------------------
@@ -336,10 +333,7 @@ impl WorkspacesView {
     pub fn delete_now(&mut self, id: &str, cx: &mut Context<Self>) {
         let Some(dir) = self.dir(cx) else { return };
         let name = self.name_of(id);
-        let left = store::forget_in(&dir, &self.session, id);
-        let mut all = store::load_in(&dir);
-        all.delete(id);
-        store::save_in(&dir, &all);
+        let left = store::delete_in(&dir, &self.session, id);
         self.reload(cx);
         if left {
             cx.emit(WsEvent::Left);
@@ -351,16 +345,12 @@ impl WorkspacesView {
     /// Takes `path` out of workspace `id` (it stays on disk).
     pub fn remove_repo(&mut self, id: &str, path: &Path, cx: &mut Context<Self>) {
         let Some(dir) = self.dir(cx) else { return };
-        let mut all = store::load_in(&dir);
         let name = self.name_of(id);
         let shown = data::label(path);
-        let Some(ws) = all.get_mut(id) else {
-            return self.say(m::SELECT_FIRST.get().to_string(), cx);
+        let was = match store::remove_repo_in(&dir, id, path) {
+            Some(was) => was,
+            None => return self.say(m::save_failed(path.display()), cx),
         };
-        let was = ws.remove_repo(path);
-        if !store::save_in(&dir, &all) {
-            return self.say(m::save_failed(path.display()), cx);
-        }
         self.reload(cx);
         cx.emit(WsEvent::Changed);
         self.say(
@@ -421,9 +411,109 @@ impl WorkspacesView {
         Some((w.name.clone(), w.repos.clone()))
     }
 
-    /// Fetch all / Pull all in workspace `id`: one repository after the other, each on its own link to
-    /// the session's daemon. A pull only fast-forwards (a walk must never stop on a conflict in the one
-    /// nobody is looking at); a failing repository is listed at the end and the walk goes on.
+    /// Follows what a shared task reports until it ends: progress lines go to the page (and the walk's
+    /// entry in the Jobs list), the end says how it went. The task's threads wake the window through the
+    /// redraw poke, so nothing here polls on a timer.
+    fn follow(&mut self, rx: Receiver, job: Option<u64>, cx: &mut Context<Self>) -> Task<()> {
+        let notifier = crate::hosting::wake::notifier();
+        cx.spawn(async move |this, cx| loop {
+            let mut seen = notifier.epoch();
+            let mut ended = false;
+            while let Some(event) = rx.try_recv() {
+                let stopped = rx.stopped();
+                match this.update(cx, |t, cx| t.on_task_event(event, job, stopped, cx)) {
+                    Ok(end) => ended |= end,
+                    Err(_) => return,
+                }
+            }
+            if ended {
+                return;
+            }
+            notifier.changed(&mut seen).await;
+        })
+    }
+
+    /// One report of a shared task; `true` when it was the last.
+    fn on_task_event(
+        &mut self,
+        event: task::Event,
+        job: Option<u64>,
+        stopped: bool,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        use task::Event as E;
+        match event {
+            E::Progress(line) => {
+                if let Some(id) = job {
+                    local_jobs::relabel(id, line.clone());
+                }
+                self.page.progress = Some(line);
+                cx.notify();
+                false
+            }
+            E::Done(text) => {
+                if let Some(id) = job {
+                    let state = if stopped {
+                        JobState::Canceled
+                    } else {
+                        JobState::Done
+                    };
+                    local_jobs::finish(id, state, None);
+                }
+                self.finish_job(text, cx);
+                true
+            }
+            E::Saved { id, name, created } => {
+                self.saving = None;
+                self.reload(cx);
+                if let Some(i) = self.page.rows().iter().position(
+                    |r| matches!(r, WsRow::Workspace(w) if self.page.entries[*w].id == id),
+                ) {
+                    self.page.selected = i;
+                }
+                cx.emit(WsEvent::Changed);
+                self.say(
+                    if created {
+                        m::created(name)
+                    } else {
+                        m::saved(name)
+                    },
+                    cx,
+                );
+                true
+            }
+            E::Failed(why) => {
+                if let Some(id) = job {
+                    local_jobs::finish(id, JobState::Failed, Some(why.clone()));
+                }
+                self.saving = None;
+                self.say(why, cx);
+                true
+            }
+        }
+    }
+
+    /// Lists a walk in the Jobs list and follows it; its Cancel is the task's own.
+    fn start_walk(&mut self, mut rx: Receiver, first: String, cx: &mut Context<Self>) {
+        let stop = rx.stopper();
+        let flag = stop.clone();
+        let local = local_jobs::start(
+            first.clone(),
+            Arc::new(move || flag.store(true, Ordering::SeqCst)),
+        );
+        rx.job = local;
+        self.page.progress = Some(first);
+        let task = self.follow(rx, Some(local), cx);
+        self.job = Some(Job {
+            stop,
+            local,
+            _task: task,
+        });
+        cx.notify();
+    }
+
+    /// Fetch all / Pull all in workspace `id`: the shared task walks its repositories one after the
+    /// other, each failing one listed at the end. A pull only fast-forwards.
     pub fn start_bulk(&mut self, id: &str, kind: Bulk, cx: &mut Context<Self>) {
         let Some((name, repos)) = self.repos_of(id) else {
             return self.say(m::SELECT_FIRST.get().to_string(), cx);
@@ -434,67 +524,33 @@ impl WorkspacesView {
         if self.job.is_some() {
             return self.say(m::BUSY.get().to_string(), cx);
         }
-        let progress = move |name: &str, done: usize, total: usize| match kind {
-            Bulk::Fetch => m::fetching_progress(name, done as u64, total as u64),
-            Bulk::Pull => m::pulling_progress(name, done as u64, total as u64),
+        let total = repos.len() as u64;
+        let first = match kind {
+            Bulk::Fetch => m::fetching_progress(&name, 0, total),
+            Bulk::Pull => m::pulling_progress(&name, 0, total),
         };
-        self.page.progress = Some(progress(&name, 0, repos.len()));
-        let stop = Arc::new(AtomicBool::new(false));
-        let (flag, session) = (stop.clone(), self.session.clone());
-        let task = cx.spawn(async move |this, cx| {
-            let total = repos.len();
-            let (mut done, mut failed) = (0usize, Vec::<String>::new());
-            for (i, path) in repos.iter().enumerate() {
-                if flag.load(Ordering::SeqCst) {
-                    break;
-                }
-                let line = progress(&name, i, total);
-                if this
-                    .update(cx, |t, cx| {
-                        t.page.progress = Some(line);
-                        cx.notify();
-                    })
-                    .is_err()
-                {
-                    return;
-                }
-                let shown = data::label(path);
-                if !path.exists() {
-                    failed.push(m::failure(shown, m::MISSING_ON_DISK.get()));
-                    continue;
-                }
-                match walk_one(&session, path, kind).await {
-                    Ok(()) => done += 1,
-                    Err(e) => failed.push(m::failure(shown, e)),
-                }
-            }
-            let (done, total, list) = (done as u64, total as u64, failed.join("; "));
-            let text = match (kind, failed.is_empty()) {
-                (Bulk::Fetch, true) => m::fetch_done(&name, done, total),
-                (Bulk::Fetch, false) => m::fetch_done_failed(&name, done, total, list),
-                (Bulk::Pull, true) => m::pull_done(&name, done, total),
-                (Bulk::Pull, false) => m::pull_done_failed(&name, done, total, list),
-            };
-            let _ = this.update(cx, |t, cx| t.finish_job(text, cx));
-        });
-        self.job = Some(Job { stop, _task: task });
-        cx.notify();
+        let mut rx = task::bulk(self.session.clone(), kind, name.clone(), repos);
+        rx.workspace = name;
+        self.start_walk(rx, first, cx);
     }
 
     /// Clone missing (`only`: just that repository): each missing repository again from its recorded
-    /// remote, on the Home link, so the jobs indicator shows it.
+    /// remote.
     pub fn start_clone(&mut self, id: &str, only: Option<&Path>, cx: &mut Context<Self>) {
         let Some(dir) = self.dir(cx) else { return };
         let all = store::load_in(&dir);
         let Some(ws) = all.get(id) else {
             return self.say(m::SELECT_FIRST.get().to_string(), cx);
         };
-        let missing: Vec<(PathBuf, Option<String>)> = ws
+        let missing: Vec<Missing> = ws
             .repos
             .iter()
             .filter(|p| !is_repository(p))
             .filter(|p| only.is_none_or(|o| gitpoulpi_session::same_repo_path(o, p)))
-            .map(|p| (p.clone(), ws.remote_of(p).map(str::to_string)))
+            .map(|p| Missing {
+                path: p.clone(),
+                url: ws.remote_of(p).map(str::to_string),
+            })
             .collect();
         let name = ws.name.clone();
         if missing.is_empty() {
@@ -503,46 +559,10 @@ impl WorkspacesView {
         if self.job.is_some() {
             return self.say(m::BUSY.get().to_string(), cx);
         }
-        self.page.progress = Some(m::cloning_progress(&name, 0, missing.len() as u64));
-        let stop = Arc::new(AtomicBool::new(false));
-        let (flag, home) = (stop.clone(), self.home_backend.clone());
-        let task = cx.spawn(async move |this, cx| {
-            let total = missing.len();
-            let (mut done, mut failed) = (0usize, Vec::<String>::new());
-            for (i, (path, url)) in missing.iter().enumerate() {
-                if flag.load(Ordering::SeqCst) {
-                    break;
-                }
-                let line = m::cloning_progress(&name, i as u64, total as u64);
-                if this
-                    .update(cx, |t, cx| {
-                        t.page.progress = Some(line);
-                        cx.notify();
-                    })
-                    .is_err()
-                {
-                    return;
-                }
-                let shown = data::label(path);
-                let Some(url) = url else {
-                    failed.push(m::failure(shown, m::NO_REMOTE.get()));
-                    continue;
-                };
-                match home.clone_repo(url, path, &CloneOptions::default()).await {
-                    Ok(_) => done += 1,
-                    Err(e) => failed.push(m::failure(shown, e)),
-                }
-            }
-            let (done, total) = (done as u64, total as u64);
-            let text = if failed.is_empty() {
-                m::clone_done(&name, done, total)
-            } else {
-                m::clone_done_failed(&name, done, total, failed.join("; "))
-            };
-            let _ = this.update(cx, |t, cx| t.finish_job(text, cx));
-        });
-        self.job = Some(Job { stop, _task: task });
-        cx.notify();
+        let first = m::cloning_progress(&name, 0, missing.len() as u64);
+        let mut rx = task::clone_missing(self.session.clone(), name.clone(), missing);
+        rx.workspace = name;
+        self.start_walk(rx, first, cx);
     }
 
     // ---- what a row or a command asks ------------------------------------------------------------------
@@ -727,60 +747,50 @@ impl Focusable for WorkspacesView {
     }
 }
 
-/// One repository of a walk: its own link to the session's daemon, one request, then the link ends.
-async fn walk_one(session: &str, path: &Path, kind: Bulk) -> Result<(), String> {
-    let backend = Backend::start_in(session.to_string(), path).map_err(|e| e.to_string())?;
-    let value = match kind {
-        Bulk::Fetch => {
-            let opts = gitpoulpi_link::live_settings::fetch_options();
-            backend
-                .call::<serde_json::Value>(
-                    OperationKind::FetchAll,
-                    serde_json::json!({ "opts": opts }),
-                )
-                .await
-        }
-        Bulk::Pull => {
-            let opts = PullOptions {
-                mode: PullMode::FastForwardOnly,
-                remote: None,
-                ..PullOptions::default()
-            };
-            backend
-                .call::<serde_json::Value>(OperationKind::Pull, serde_json::json!({ "opts": opts }))
-                .await
-        }
-    };
-    value.map(|_| ())
+/// Whether the AI instructions row belongs in the form (AI is on).
+fn ai_on() -> bool {
+    #[cfg(feature = "ai")]
+    {
+        crate::ai::enabled()
+    }
+    #[cfg(not(feature = "ai"))]
+    {
+        false
+    }
 }
 
-/// `Add to workspace` / `Remove from workspace` on a tab or a row: the workspace `id` gets (or loses)
-/// the repository at `path`. The line to say.
-pub fn membership(config_dir: &Path, id: &str, add: bool, path: &Path) -> String {
-    let all = store::load_in(config_dir);
-    let Some(ws) = all.get(id) else {
+/// `Remove from workspace` on a tab or a row: workspace `id` loses the repository at `path` (it stays on
+/// disk). The line to say.
+pub fn remove_member(config_dir: &Path, id: &str, path: &Path) -> String {
+    let Some(name) = store::load_in(config_dir).get(id).map(|w| w.name.clone()) else {
         return m::NO_WORKSPACE_ACTIVE.get().to_string();
     };
-    let (name, repo) = (ws.name.clone(), data::label(path));
-    if add {
-        let origin = data::origin_of(path);
-        match store::add_repo_in(config_dir, id, path, origin.as_deref()) {
-            Some(true) => m::added_to(repo, name),
-            Some(false) => m::already_in(repo, name),
-            None => m::save_failed(path.display()),
+    let repo = data::label(path);
+    match store::remove_repo_in(config_dir, id, path) {
+        Some(true) => m::removed_from(repo, name),
+        Some(false) => m::not_in(repo, name),
+        None => m::save_failed(path.display()),
+    }
+}
+
+/// How a shared task ended: the line it ended with (its last report), waiting on the window's wake-ups.
+pub async fn ended(rx: &Receiver) -> Option<String> {
+    let notifier = crate::hosting::wake::notifier();
+    loop {
+        let mut seen = notifier.epoch();
+        while let Some(event) = rx.try_recv() {
+            match event {
+                task::Event::Done(text) | task::Event::Failed(text) => return Some(text),
+                task::Event::Saved { name, created, .. } => {
+                    return Some(if created {
+                        m::created(name)
+                    } else {
+                        m::saved(name)
+                    })
+                }
+                task::Event::Progress(_) => {}
+            }
         }
-    } else {
-        let mut all = all;
-        let Some(ws) = all.get_mut(id) else {
-            return m::NO_WORKSPACE_ACTIVE.get().to_string();
-        };
-        if !ws.remove_repo(path) {
-            return m::not_in(repo, name);
-        }
-        if store::save_in(config_dir, &all) {
-            m::removed_from(repo, name)
-        } else {
-            m::save_failed(path.display())
-        }
+        notifier.changed(&mut seen).await;
     }
 }

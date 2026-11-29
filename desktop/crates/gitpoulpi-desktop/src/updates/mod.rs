@@ -3,9 +3,9 @@
 //! Update panel ([`panel`]) and the Release notes window ([`notes`]).
 //!
 //! The state is process-wide, like the check it belongs to: [`init`] publishes `[updates]` of the
-//! settings (and again whenever they change), installs the host and starts a watcher that turns the
-//! machine's wake-ups into the status line's lines and, when an update asks the window to end so the
-//! updater can swap the files, into a quit. The once-a-day background check is started by `main`, never by
+//! settings (and again whenever they change) and installs the host; the settings watcher's periodic look
+//! ([`tick`]) turns what the machine left into the status line's lines and, when an update asks the window
+//! to end so the updater can swap the files, into a quit. The once-a-day background check is started by `main`, never by
 //! a test. Nothing here blocks the window: the actions start threads of their own.
 
 pub mod model;
@@ -62,20 +62,14 @@ pub fn configure(cx: &App) {
     shared::configure(PrefsStore::get(cx).common(), state);
 }
 
-/// At start: publishes the settings and watches the machine for what the window must show.
+/// At start: publishes the settings and plugs the host in.
 pub fn init(cx: &mut App) {
     configure(cx);
-    let notifier = crate::hosting::wake::notifier();
-    let mut epoch = notifier.epoch();
-    cx.spawn(async move |cx| loop {
-        notifier.changed(&mut epoch).await;
-        cx.update(tick);
-    })
-    .detach();
 }
 
-/// What a wake-up may carry: a line for the status line (and the open panel), and the quit an update asked
-/// for.
+/// What the machine left for the window: a line for the status line (and the open panel), and the quit an
+/// update asked for. Taken by the settings watcher's periodic look (`PrefsStore::check`), so a finished check
+/// or download answers within a moment without a watcher of its own on a process-wide wake-up.
 pub fn tick(cx: &mut App) {
     if let Some(line) = shared::take_message() {
         panel::note(&line, cx);

@@ -20,23 +20,22 @@ use gitpoulpi_update::plan::{self, PlanContext, Procedure};
 
 /// What was read from the machine.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Facts {
-    pub(crate) resolved: Resolved,
+pub struct Facts {
+    pub resolved: Resolved,
     /// The machine policy (the file; the registry layer is the updater's).
-    pub(crate) policy: Policy,
+    pub policy: Policy,
     /// `/etc/apt/sources.list.d/gitpoulpi*` exists.
-    pub(crate) apt_source_present: bool,
+    pub apt_source_present: bool,
     /// The first of `yay` / `paru` on `PATH`.
-    pub(crate) aur_helper: Option<String>,
+    pub aur_helper: Option<String>,
     /// `cargo-binstall` is on `PATH`.
-    pub(crate) binstall: bool,
+    pub binstall: bool,
 }
 
 impl Facts {
     /// Reads the machine. Blocking (file reads, a write probe, a `PATH`
     /// walk): call from a background thread.
-    #[cfg_attr(not(feature = "hosting"), allow(dead_code))]
-    pub(crate) fn detect() -> Self {
+    pub fn detect() -> Self {
         let exe = std::env::current_exe().unwrap_or_default();
         // The real Inno uninstall key on Windows: an old marker without
         // `channel=` resolves to inno-user / inno-machine through it.
@@ -54,7 +53,7 @@ impl Facts {
             }
             policy = loaded.policy;
         }
-        let lookup = crate::repo_menu::path_lookup();
+        let lookup = crate::path_lookup::path_lookup();
         let aur_helper = ["yay", "paru"]
             .into_iter()
             .find(|h| lookup(h))
@@ -70,7 +69,7 @@ impl Facts {
 
     /// The install channel the updater would swap (`Swap` procedures only
     /// exist for these).
-    pub(crate) fn channel(&self) -> Channel {
+    pub fn channel(&self) -> Channel {
         self.resolved.channel
     }
 }
@@ -78,7 +77,6 @@ impl Facts {
 /// The folder apt keeps its sources in; a debug build lets a test point at
 /// another one (`GITPOULPI_APT_SOURCES_DIR`).
 #[cfg(unix)]
-#[cfg_attr(not(feature = "hosting"), allow(dead_code))]
 fn apt_sources_dir() -> std::path::PathBuf {
     #[cfg(debug_assertions)]
     if let Some(dir) = std::env::var_os("GITPOULPI_APT_SOURCES_DIR").filter(|d| !d.is_empty()) {
@@ -88,7 +86,6 @@ fn apt_sources_dir() -> std::path::PathBuf {
 }
 
 #[cfg(unix)]
-#[cfg_attr(not(feature = "hosting"), allow(dead_code))]
 fn apt_source_present() -> bool {
     std::fs::read_dir(apt_sources_dir())
         .map(|entries| {
@@ -102,22 +99,21 @@ fn apt_source_present() -> bool {
 }
 
 #[cfg(not(unix))]
-#[cfg_attr(not(feature = "hosting"), allow(dead_code))]
 fn apt_source_present() -> bool {
     false
 }
 
 /// The procedures for the release the chip announces and for going back.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Plans {
-    pub(crate) effective: EffectiveUpdates,
-    pub(crate) procedure: Procedure,
-    pub(crate) revert: Procedure,
+pub struct Plans {
+    pub effective: EffectiveUpdates,
+    pub procedure: Procedure,
+    pub revert: Procedure,
 }
 
 /// The plans for `facts` (`None`: not read yet, which behaves like a build
 /// with no install record). `user` is `config.toml [updates]`.
-pub(crate) fn plans(
+pub fn plans(
     facts: Option<&Facts>,
     user: &UpdatesConfig,
     to_version: &str,
@@ -148,7 +144,7 @@ pub(crate) fn plans(
 }
 
 /// The text the panel and the settings page show after "Installed with".
-pub(crate) fn channel_label(channel: Channel) -> String {
+pub fn channel_label(channel: Channel) -> String {
     let text = match channel {
         Channel::Install(c) => match c {
             InstallChannel::Archive => msg::VIA_ARCHIVE,
@@ -175,8 +171,7 @@ pub(crate) fn channel_label(channel: Channel) -> String {
 /// design, 1.5): the policy's `check` first, else the channel's own default.
 /// `api_base` is the GitHub API root (the test override applies), `feed` the
 /// marker's internal feed.
-#[cfg_attr(not(feature = "hosting"), allow(dead_code))]
-pub(crate) fn choose_source(
+pub fn choose_source(
     facts: Option<&Facts>,
     eff: &EffectiveUpdates,
     api_base: String,

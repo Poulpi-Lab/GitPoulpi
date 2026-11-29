@@ -36,7 +36,7 @@ fn row(st: &PreferencesState, target: WfTarget) -> usize {
 /// Selects what the list would: a kind and an index within its group.
 fn select(st: &mut PreferencesState, kind: WfKind, at: usize) {
     st.wf_draft();
-    st.workflow.kind = kind;
+    st.workflow.draft.sel.kind = kind;
     // A rule's rows are on the list tab, everything else on General.
     let tab = if kind == WfKind::General {
         SubTab::General
@@ -46,9 +46,9 @@ fn select(st: &mut PreferencesState, kind: WfKind, at: usize) {
     st.remember_sub_tab(PrefSection::Workflow, tab);
     match kind {
         WfKind::General => {}
-        WfKind::Base => st.workflow.base = at,
-        WfKind::Topic => st.workflow.topic = at,
-        WfKind::Finish => st.workflow.finish = at,
+        WfKind::Base => st.workflow.draft.sel.base = at,
+        WfKind::Topic => st.workflow.draft.sel.topic = at,
+        WfKind::Finish => st.workflow.draft.sel.finish = at,
     }
 }
 
@@ -344,7 +344,10 @@ fn editing_bases_and_topics_keeps_the_references_between_them() {
     let before = wf.topics.len();
     op(&mut st, ListOp::Add(Some(1)));
     assert_eq!(st.wf_draft().topics.len(), before + 1);
-    assert_eq!(st.workflow.topic, before, "the new type is selected");
+    assert_eq!(
+        st.workflow.draft.sel.topic, before,
+        "the new type is selected"
+    );
     op(&mut st, ListOp::Add(Some(2)));
     assert_eq!(st.wf_draft().topics[before].finish.len(), 1);
     // Back on the topic type, move it up within its group.
@@ -357,7 +360,7 @@ fn editing_bases_and_topics_keeps_the_references_between_them() {
             to: at - 1,
         },
     );
-    assert_eq!(st.workflow.topic, before - 1);
+    assert_eq!(st.workflow.draft.sel.topic, before - 1);
     assert_eq!(st.wf_draft().topics[before - 1].id, "topic");
 }
 
@@ -675,6 +678,6 @@ fn an_unchanged_order_stores_no_order_in_the_override() {
     let shared = WorkflowTemplate::GitFlow.workflow();
     let mut draft = shared.clone();
     draft.topics[0].label = "Feat".into();
-    let ovr = workflow_page::override_from(&shared, &draft);
+    let ovr = gitpoulpi_app::settings::workflow::override_from(&shared, &draft);
     assert!(ovr.topic_order.is_empty() && ovr.base_order.is_empty());
 }

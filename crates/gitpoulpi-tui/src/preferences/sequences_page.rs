@@ -34,9 +34,8 @@ use crate::keymap::{Action, Keymap};
 use crate::sequence_run::registry;
 use gitpoulpi_app::settings::sequences as shared;
 use gitpoulpi_config::sequences::{
-    self as seqs, OptionKind, Scope, SequenceDef, StepKind, StepSpec, KEYBINDINGS_CONTEXT,
+    self as seqs, OptionKind, Scope, SequenceDef, StepKind, StepSpec,
 };
-use gitpoulpi_config::{reset_keybinding_in_file, set_keybinding_in_file};
 use gitpoulpi_i18n::msg::settings_sequences as t;
 pub(super) use shared::{option_label, pause_label, pause_modes, scope_label, SCOPES};
 
@@ -60,19 +59,6 @@ pub(super) struct SequencesPage {
     km_gen: u64,
     /// Tests pin the installation id (reading the real one seeds the config).
     pub(super) install: Option<String>,
-}
-
-/// `[keybindings.sequence] <id>` as the file has it (a string or a list).
-fn chords_in_file(path: &Path, id: &str) -> Vec<String> {
-    // Through the loader: the bindings live in `tui.toml` once it exists.
-    gitpoulpi_config::Config::load(path)
-        .ok()
-        .and_then(|c| {
-            c.keybindings
-                .get(KEYBINDINGS_CONTEXT, id)
-                .map(<[String]>::to_vec)
-        })
-        .unwrap_or_default()
 }
 
 impl PreferencesState {
@@ -259,11 +245,16 @@ impl PreferencesState {
         let was_trusted = repo
             .as_deref()
             .map(crate::sequence_run::repo::trusted_before_edit);
-        if let Err(err) = seqs::remove_sequence(def.scope, &def.id, &path, repo.as_deref()) {
-            self.message = Some(t::write_failed(err));
+        let install = self.seq_install_id();
+        let cx = shared::write::WriteCtx {
+            config_file: &path,
+            repo: repo.as_deref(),
+            install_id: &install,
+        };
+        if let Err(message) = shared::write::remove(&cx, def) {
+            self.message = Some(message);
             return;
         }
-        let _ = reset_keybinding_in_file(&path, KEYBINDINGS_CONTEXT, &def.id);
         self.seq_reload();
         self.seq_retrust(was_trusted);
         let len = self.seq_entries().len();
@@ -281,16 +272,18 @@ impl PreferencesState {
             return;
         };
         let repo_dir = self.seq_repo();
-        let result = seqs::reorder_sequences(Scope::Installation, &installation_ids, &path, None)
-            .and_then(|_| {
-                seqs::reorder_sequences(Scope::Repo, &repo_ids, &path, repo_dir.as_deref())
-            });
-        match result {
-            Ok(_) => {
+        let install = self.seq_install_id();
+        let cx = shared::write::WriteCtx {
+            config_file: &path,
+            repo: repo_dir.as_deref(),
+            install_id: &install,
+        };
+        match shared::write::reorder(&cx, &installation_ids, &repo_ids) {
+            Ok(()) => {
                 self.seq.index = to;
                 self.seq_reload();
             }
-            Err(err) => self.message = Some(t::write_failed(err)),
+            Err(message) => self.message = Some(message),
         }
     }
 
@@ -356,42 +349,18 @@ impl PreferencesState {
             return false;
         };
         let repo = self.seq_repo();
-        if new.scope == Scope::Repo && repo.is_none() {
-            self.message = Some(t::NO_REPO.get().into());
-            return false;
-        }
-        if new.scope != Scope::Installation {
-            new.owner = None;
-        }
-        let id_changed = old.is_some_and(|o| o.id != new.id);
-        let repo_changed =
-            old.is_some_and(|o| (o.scope == Scope::Repo) != (new.scope == Scope::Repo));
         let was_trusted = repo
             .as_deref()
             .map(crate::sequence_run::repo::trusted_before_edit);
-        let chords = match old {
-            Some(o) if id_changed => chords_in_file(&path, &o.id),
-            _ => Vec::new(),
+        let install = self.seq_install_id();
+        let cx = shared::write::WriteCtx {
+            config_file: &path,
+            repo: repo.as_deref(),
+            install_id: &install,
         };
-        if let Some(o) = old.filter(|_| id_changed || repo_changed) {
-            if let Err(err) = seqs::remove_sequence(o.scope, &o.id, &path, repo.as_deref()) {
-                self.message = Some(t::write_failed(err));
-                return false;
-            }
-        }
-        if let Err(err) = seqs::save_sequence(&new, &path, &self.seq_install_id(), repo.as_deref())
-        {
-            self.message = Some(t::write_failed(err));
+        if let Err(message) = shared::write::commit(&cx, old, &mut new) {
+            self.message = Some(message);
             return false;
-        }
-        if let Some(o) = old {
-            // The key follows an id; a repository sequence has none yet.
-            if id_changed || (repo_changed && new.scope == Scope::Repo) {
-                let _ = reset_keybinding_in_file(&path, KEYBINDINGS_CONTEXT, &o.id);
-                if id_changed && new.scope != Scope::Repo && !chords.is_empty() {
-                    let _ = set_keybinding_in_file(&path, KEYBINDINGS_CONTEXT, &new.id, &chords);
-                }
-            }
         }
         self.seq_reload();
         self.seq_retrust(was_trusted);

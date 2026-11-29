@@ -7,6 +7,13 @@
 //! [`ListOp`] into [`apply_op`], which changes the draft and returns the
 //! selection afterwards. Nothing is written to a file here: Save does that.
 
+mod draft;
+mod rows;
+mod values;
+
+pub use draft::{branch_names, shared_path, ButtonOutcome, HookEdit, WfCtx, WorkflowDraft};
+pub use values::{override_from, WfButton, WfTarget};
+
 use super::lists::{unique_id, AddKind, ListItem, ListOp, ListSpec, Mark};
 use gitpoulpi_core::workflow::{BaseBranch, BranchPattern, FinishTarget, TopicType, Workflow};
 use gitpoulpi_i18n::msg::settings_workflow as t;

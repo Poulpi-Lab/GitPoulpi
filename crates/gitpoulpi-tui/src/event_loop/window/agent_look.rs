@@ -28,7 +28,10 @@ use std::path::PathBuf;
 use crate::diff_view::{self, DiffHighlight, DiffViewMode};
 use crate::event_loop::*;
 use crate::file_view::FileInsightData;
-use crate::ui_viewer::{CommitGoal, HighlightReveal, Reveal, ShowReveal, ViewReveal, REVEAL_POLL};
+use crate::ui_viewer::{
+    h_offset_for, scroll_for, CommitGoal, HighlightReveal, Reveal, ShowReveal, ViewReveal,
+    REVEAL_POLL,
+};
 use gitpoulpi_ipc::ui::{
     DiffAt, DiffLayout, DiffSide, FileAt, FileMode, LineRange, UiIntent, UiOrigin, UiOutcome,
 };
@@ -38,8 +41,6 @@ use super::agent_view::{en, Applied};
 
 /// How long one step may take.
 const STEP_DEADLINE: Duration = Duration::from_secs(6);
-/// Columns of left context kept when scrolling to a column.
-const COLUMN_CONTEXT: usize = 8;
 
 fn not_found(what: impl Into<String>) -> Applied {
     Applied::Not(Box::new(UiOutcome::NotFound { what: what.into() }))
@@ -60,21 +61,6 @@ fn side_index(side: DiffSide) -> usize {
         DiffSide::Old => 0,
         DiffSide::New => 1,
     }
-}
-
-/// The horizontal scroll that brings (1-based) `column` into view with a
-/// little context to its left; `0` while it fits without scrolling.
-pub(crate) fn h_offset_for(column: usize) -> usize {
-    if column <= COLUMN_CONTEXT + 2 {
-        0
-    } else {
-        column - COLUMN_CONTEXT
-    }
-}
-
-/// The first scrolled row that shows `row` a third of the way down.
-pub(crate) fn scroll_for(row: usize, height: usize) -> usize {
-    row.saturating_sub(height / 3)
 }
 
 impl WindowState {
@@ -714,22 +700,4 @@ pub(in crate::event_loop) fn file_state_json(
         "h_offset": insight.h_offset,
         "highlight": insight.highlight.map(|(a, b)| [a + 1, b + 1]),
     }))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_column_scrolls_with_left_context_and_a_near_one_does_not() {
-        assert_eq!(h_offset_for(1), 0);
-        assert_eq!(h_offset_for(10), 0);
-        assert_eq!(h_offset_for(90), 82);
-    }
-
-    #[test]
-    fn a_row_lands_a_third_of_the_way_down() {
-        assert_eq!(scroll_for(2, 30), 0);
-        assert_eq!(scroll_for(120, 30), 110);
-    }
 }

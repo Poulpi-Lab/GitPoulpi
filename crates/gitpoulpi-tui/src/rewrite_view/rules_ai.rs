@@ -47,47 +47,9 @@ pub(super) fn sent_bg_for_test() -> ratatui::style::Color {
     sent_bg()
 }
 
-/// What the user agreed to send about the repository. All empty unless the
-/// box was ticked.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct RulesCtx {
-    /// The scope on screen, in English (it goes to the model).
-    pub scope: String,
-    pub current_branch: Option<String>,
-    /// Local branch and tag names.
-    pub refs: Vec<String>,
-    /// Distinct authors of the newest commits shown: (name, email).
-    pub authors: Vec<(String, String)>,
-}
-
-/// The run options the answer stated; `None` leaves the workbench's value.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct ProposalSettings {
-    pub include_tags: Option<bool>,
-    pub committer: Option<CommitterPolicy>,
-    pub prune_empty: Option<PruneEmpty>,
-    pub update_message_hashes: Option<bool>,
-    pub keep_backup_refs: Option<bool>,
-}
-
-/// An entry of the answer that was left out, and why.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ProposalProblem {
-    /// 1-based position in the answer's rules; 0 for the scope or a setting.
-    pub position: usize,
-    pub what: String,
-    pub reason: String,
-}
-
-/// What the model proposed: data for the workbench, nothing else.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct RulesProposal {
-    pub scope: Option<Scope>,
-    pub settings: ProposalSettings,
-    pub rules: Vec<Rule>,
-    pub problems: Vec<ProposalProblem>,
-    pub notes: Vec<String>,
-}
+pub(crate) use gitpoulpi_link::ai_data::{
+    ProposalProblem, ProposalSettings, RulesCtx, RulesProposal,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum RulesFocus {

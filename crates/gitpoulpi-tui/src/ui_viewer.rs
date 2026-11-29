@@ -23,12 +23,11 @@
 //! Nothing here can mutate a repository.
 
 use crate::th;
-use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 use crate::wide_edge::Clear;
 use crossterm::event::{Event, KeyCode, MouseButton, MouseEventKind};
-use gitpoulpi_core::domain::{RepoId, UiControl};
+
 use gitpoulpi_ipc::ui::{
     sanitize_display, ProposalStatus, UiIntent, UiOrigin, UiOutcome, UiReportArgs, UiReportBody,
     UiState, UiTab, ViewerInfo,
@@ -40,57 +39,7 @@ use ratatui::text::Line;
 use ratatui::widgets::Paragraph;
 use ratatui::Frame;
 
-/// How long a `notify` toast stays up.
-const TOAST_FOR: Duration = Duration::from_secs(6);
-/// How long the "Shown by ..." toast of an applied intent stays up.
-const SHOWN_FOR: Duration = Duration::from_secs(4);
-/// A deferred intent offered on the chip expires after this.
-pub(crate) const CHIP_FOR: Duration = Duration::from_secs(60);
-/// Two applied intents are at least this far apart, so the screen never strobes.
-pub(crate) const DWELL: Duration = Duration::from_millis(400);
-/// An intent that arrives this soon after the user's last key or click is
-/// deferred: the user is in the middle of something.
-pub(crate) const RECENT_INPUT: Duration = Duration::from_millis(1500);
-/// An intent still unapplied this long after it arrived (held back by the
-/// dwell, or the window was busy) is dropped as `Refused("stale")`: the agent
-/// gave up waiting (the daemon's own timeout is 8 s) and the screen it
-/// meant has moved on. `GITPOULPI_UI_STALE_MS` overrides it (tests).
-pub(crate) fn stale_after() -> Duration {
-    static MS: OnceLock<u64> = OnceLock::new();
-    Duration::from_millis(*MS.get_or_init(|| {
-        std::env::var("GITPOULPI_UI_STALE_MS")
-            .ok()
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(8000)
-    }))
-}
-/// The most lines `ui state --text` returns.
-const TEXT_LINES: usize = 200;
-
 pub(crate) use gitpoulpi_link::ui_viewer::*;
-
-/// What the window knows about itself this frame, as plain data.
-pub(crate) struct Facts {
-    pub(crate) active_repo: RepoId,
-    /// Every tab's repository and whether it is the active one.
-    pub(crate) tabs: Vec<(RepoId, bool)>,
-    pub(crate) central: &'static str,
-    pub(crate) focus: &'static str,
-    pub(crate) right_panel: &'static str,
-    pub(crate) overlay: Option<&'static str>,
-    pub(crate) input_busy: bool,
-    pub(crate) log_selected: Option<usize>,
-    pub(crate) selected_commit: Option<String>,
-    /// The central pane, for `ui state --text`.
-    pub(crate) central_area: Rect,
-    /// The Settings screen's page id and the row an agent landed on.
-    pub(crate) settings: Option<(&'static str, Option<String>)>,
-    /// The open diff / file, for `ui state` (`agent_look.rs`).
-    pub(crate) diff: Option<serde_json::Value>,
-    pub(crate) file: Option<serde_json::Value>,
-    /// The open merge editor, for `ui state`.
-    pub(crate) merge: Option<serde_json::Value>,
-}
 
 /// A deferred intent offered on the footer chip.
 struct Chip {
@@ -100,147 +49,6 @@ struct Chip {
     origin: UiOrigin,
     at: Instant,
     rect: Rect,
-}
-
-/// An intent waiting for the window's next tick.
-pub(crate) struct Queued {
-    pub(crate) id: u64,
-    pub(crate) intent: UiIntent,
-    pub(crate) origin: UiOrigin,
-    /// When the window received it (the stale-drop clock).
-    pub(crate) at: Instant,
-}
-
-/// The answer an applied intent gets after the next drawn frame.
-enum Report {
-    Applied,
-    Partial(String),
-    /// A proposal's dialog opened (its id).
-    Proposed(String),
-}
-
-/// What the user chose on the chip or from the palette, for the next tick.
-#[derive(Default)]
-struct Wishes {
-    accept: bool,
-    back: bool,
-    /// A view the user chose from the window itself (the workspace search's
-    /// Enter): applied like an intent, but not announced as an agent's.
-    go: Option<UiIntent>,
-}
-
-/// The `UiOrigin::client` of a view the user chose in this window: applied
-/// through the intent machinery (tab switch carried across the window
-/// restart, Log paging, Back) without the "shown by" toast or the tab mark.
-pub(crate) const LOCAL_CLIENT: &str = "workspace-search";
-
-/// Whether `origin` is the user's own choice: made in this window (see
-/// [`LOCAL_CLIENT`]) or typed in a terminal (`gitpoulpi --add`).
-pub(crate) fn is_local(origin: &UiOrigin) -> bool {
-    origin.client == LOCAL_CLIENT || origin.client == gitpoulpi_ipc::ui::ADD_CLIENT
-}
-
-/// The origin of a view the user chose in this window.
-pub(crate) fn local_origin() -> UiOrigin {
-    UiOrigin {
-        client: LOCAL_CLIENT.into(),
-        label: None,
-        control: UiControl::Auto,
-    }
-}
-
-/// An asynchronous follow-up of a view change: ticked once per window tick
-/// until it lands or its deadline passes.
-pub(crate) enum Reveal {
-    /// Put the Log's selection back on a commit once the Log has it.
-    SelectCommit {
-        oid: gitpoulpi_core::domain::Oid,
-        until: Instant,
-    },
-    /// An agent's `show commit` / `show ref` waiting for the Log to page in
-    /// the commit.
-    Show(Box<ShowReveal>),
-    /// An agent's `show diff` / `show file`: select the commit, wait for
-    /// the file and its rows, then place the view.
-    View(Box<ViewReveal>),
-    /// An agent's `highlight` on a diff, waiting for the whole-file layout
-    /// it widened the diff to (the line was outside every hunk).
-    Highlight(Box<HighlightReveal>),
-}
-
-/// How often a pending reveal looks at the window again (the Log page it
-/// waits for lands on a channel the tick does not own).
-pub(crate) const REVEAL_POLL: Duration = Duration::from_millis(50);
-
-/// The commit an agent asked to see, and what goes with it.
-pub(crate) struct CommitGoal {
-    pub(crate) oid: gitpoulpi_core::domain::Oid,
-    pub(crate) also: Vec<gitpoulpi_core::domain::Oid>,
-    pub(crate) files: bool,
-    pub(crate) focus: Option<gitpoulpi_ipc::ui::PaneId>,
-}
-
-/// An intent whose answer waits for an asynchronous step.
-pub(crate) struct ShowReveal {
-    /// The daemon's id when the agent is still waiting for the answer.
-    pub(crate) id: Option<u64>,
-    pub(crate) origin: UiOrigin,
-    /// What the toast calls it.
-    pub(crate) what: String,
-    pub(crate) goal: CommitGoal,
-    /// Already decided to answer `Partial` with this note when the rest
-    /// works out (a ref row selected, its commit unreachable).
-    pub(crate) note: Option<String>,
-    /// The view already moved (a ref row is selected): failing to reach the
-    /// commit is a `Partial`, not a `NotFound`.
-    pub(crate) moved: bool,
-    /// The Back stack got a snapshot for this intent.
-    pub(crate) pushed: bool,
-    pub(crate) started: Instant,
-    /// The current step's deadline.
-    pub(crate) until: Instant,
-    pub(crate) poll_at: Instant,
-    pub(crate) pages: u32,
-}
-
-/// An agent's `show diff` / `show file` on its way to the screen.
-pub(crate) struct ViewReveal {
-    pub(crate) id: Option<u64>,
-    pub(crate) origin: UiOrigin,
-    pub(crate) what: String,
-    /// The intent being shown (`ShowDiff` or `ShowFile`).
-    pub(crate) goal: UiIntent,
-    /// The commit a diff of a commit is shown from, while it is paged in
-    /// and selected in the Log.
-    pub(crate) select: Option<Box<ShowReveal>>,
-    /// A `Partial` note to answer with once the rest works out.
-    pub(crate) note: Option<String>,
-    /// The Diff view / File View is open (the view moved).
-    pub(crate) opened: bool,
-    /// The diff was switched to the whole-file layout to reach a line.
-    pub(crate) widened: bool,
-    pub(crate) pushed: bool,
-    pub(crate) started: Instant,
-    /// The current step's deadline.
-    pub(crate) until: Instant,
-    pub(crate) poll_at: Instant,
-    /// Test hook (`GITPOULPI_UI_REVEAL_HOLD_MS`): do nothing before this, so
-    /// a test can press a key while the reveal is pending.
-    pub(crate) hold_until: Option<Instant>,
-}
-
-/// A `highlight` that widened the open diff and waits for its rows.
-pub(crate) struct HighlightReveal {
-    pub(crate) id: Option<u64>,
-    pub(crate) origin: UiOrigin,
-    pub(crate) what: String,
-    /// The side (0 old, 1 new) and first line of the band.
-    pub(crate) side: usize,
-    pub(crate) from: u32,
-    pub(crate) pushed: bool,
-    pub(crate) started: Instant,
-    pub(crate) until: Instant,
-    pub(crate) poll_at: Instant,
 }
 
 pub(crate) struct UiViewer {
@@ -623,7 +431,15 @@ impl UiViewer {
                 Inbound::State { id, include_text } => {
                     let mut state = self.state(facts);
                     if include_text {
-                        state.text = Some(visible_text(buffer, facts.central_area));
+                        state.text = Some(visible_text(
+                            buffer,
+                            Rect::new(
+                                facts.central_area.x,
+                                facts.central_area.y,
+                                facts.central_area.width,
+                                facts.central_area.height,
+                            ),
+                        ));
                     }
                     bridge.report(UiReportArgs {
                         id,
@@ -831,6 +647,7 @@ fn visible_text(buffer: &Buffer, area: Rect) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use gitpoulpi_core::domain::{RepoId, UiControl};
 
     fn facts() -> Facts {
         Facts {
@@ -843,7 +660,12 @@ mod tests {
             input_busy: false,
             log_selected: Some(0),
             selected_commit: None,
-            central_area: Rect::new(0, 0, 10, 2),
+            central_area: Area {
+                x: 0,
+                y: 0,
+                width: 10,
+                height: 2,
+            },
             settings: None,
             diff: None,
             file: None,

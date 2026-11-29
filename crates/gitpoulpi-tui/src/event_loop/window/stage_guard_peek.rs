@@ -49,7 +49,7 @@ impl WindowState {
                         (self.file_insight_area.height.saturating_sub(2) as usize).max(1);
                     let row = (line as usize).saturating_sub(1).min(len - 1);
                     insight.selected = row;
-                    insight.offset = super::agent_look::scroll_for(row, viewport);
+                    insight.offset = crate::ui_viewer::scroll_for(row, viewport);
                     insight.clamp(viewport);
                     insight.highlight = Some((row, row));
                 }

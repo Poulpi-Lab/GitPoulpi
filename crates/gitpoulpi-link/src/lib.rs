@@ -78,6 +78,9 @@ mod build_features;
 mod client;
 
 pub mod activity;
+pub mod ai_data;
+#[cfg(feature = "ai")]
+pub mod ai_request;
 pub mod binary_hint;
 pub mod blame_pending;
 pub mod blame_runs;
@@ -103,6 +106,9 @@ pub mod hosting_menu;
 pub mod hosting_rows;
 #[cfg(feature = "hosting")]
 pub mod hosting_task;
+pub mod image_editor;
+#[cfg(feature = "hosting")]
+pub mod integrations_ssh;
 #[cfg(all(feature = "conversation", feature = "hosting"))]
 pub mod item_target;
 pub mod jobs_wording;
@@ -111,6 +117,7 @@ pub mod live_settings;
 pub mod no_repository;
 pub mod oid_text;
 pub mod open_in;
+pub mod path_lookup;
 #[cfg(feature = "hosting")]
 pub mod pr_seed;
 pub mod radar;
@@ -126,14 +133,18 @@ pub mod repo_state_path;
 pub mod review_load;
 #[cfg(all(feature = "review", feature = "hosting"))]
 pub mod review_model;
+pub mod rewrite_analysis;
 pub mod rewrite_model;
 pub mod rewrite_rules;
 pub mod sequence_machine;
 pub mod session_paths;
 pub mod session_store;
+#[cfg(feature = "hosting")]
+pub mod token_check;
 pub mod ui_viewer;
 pub mod undo_label;
 pub mod undo_ui;
+pub mod update_plans;
 pub mod wip_view;
 pub mod workspace_search;
 pub mod workspaces_store;

@@ -246,12 +246,14 @@ pub const PALETTE_COMMANDS: &[PaletteEntry] = &[
         msg::palette::COMMIT_DETAILS_SCROLL_MESSAGE_DOWN,
         "",
         PaletteCommand::ScrollCommitMessageDown,
-    ),
+    )
+    .terminal_only(crate::surface::MESSAGE_SCROLL_REASON),
     entry(
         msg::palette::COMMIT_DETAILS_SCROLL_MESSAGE_UP,
         "",
         PaletteCommand::ScrollCommitMessageUp,
-    ),
+    )
+    .terminal_only(crate::surface::MESSAGE_SCROLL_REASON),
     entry(
         msg::palette::COMMIT_DETAILS_OPEN_LINK,
         "",

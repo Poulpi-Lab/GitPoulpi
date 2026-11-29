@@ -307,7 +307,7 @@ macro_rules! actions {
                 shadows_parent: false,
                 hint: None,
                 requires: actions!(@req $($req)?),
-                surface: $crate::surface::Surface::Any,
+                surface: $crate::surface::action_surface($id),
             }),*
         ];
     };

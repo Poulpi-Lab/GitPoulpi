@@ -11,6 +11,12 @@
 //! The blocks a frontend adds itself (the code review context rows) are
 //! marked by a [`RepoAiPiece::Slot`] at the place they go.
 
+mod profile;
+
+pub use profile::{
+    arg_purpose_text, env_purpose_text, profile_rows, ProfileCtx, TestView, ENV_MASK,
+};
+
 use super::lists::ai_profiles::{mode_label, profile_option};
 use super::{Action, Control, Row, Target};
 use gitpoulpi_config::{AiAction, AiConfig, RepoInstructionsMode};
@@ -184,13 +190,52 @@ pub enum AiRowTarget {
     ActionProfile(AiScope, AiAction),
     /// A section's instructions, edited in the multi-line editor.
     Instructions(AiScope, AiSection),
+    // -- the selected connection profile ([`profile_rows`]) --
+    ProfileName,
+    ProfileKind,
+    ProfileModel,
+    ProfileBaseUrl,
+    ProfileKey,
+    ProfileCommand,
+    ProfileArgs,
+    /// The kind of agent (what the suggestions follow), apart from the
+    /// command.
+    ProfileHarness,
+    /// The value of the n-th environment variable of the profile (in key
+    /// order).
+    ProfileEnv(usize),
+    /// A combo: pick a suggested variable name or type `NAME` / `NAME=value`.
+    ProfileEnvAdd,
+    /// The HTTP provider preset combo.
+    ProfilePreset,
+    /// The local agent's option toggles (a combo whose pick adds or removes
+    /// the option's arguments).
+    ProfileOptions,
+    /// The local agent's model, written as the harness's flag in the
+    /// arguments.
+    ProfileAgentModel,
+    /// Headless or the virtual terminal.
+    ProfileRunMode,
+    /// The agent's working folder.
+    ProfileWorkdir,
+    /// Seconds before the agent is given up on.
+    ProfileTimeout,
 }
 
-/// A button of the repository AI page.
+/// A button of the AI pages.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AiRowButton {
     /// Drop this repository's override for an action.
     ResetRepo(AiAction),
+    /// "Test connection" of the selected profile.
+    Test,
+    /// Open the agent once, visibly, in its working folder, so the user
+    /// answers its first-run questions (folder trust, login...).
+    OpenAgent,
+    /// Type a new value for the n-th environment variable of the profile.
+    EnvEdit(usize),
+    /// Drop the n-th environment variable (its `[x]` button).
+    EnvRemove(usize),
 }
 
 /// What [`repo_rows`] needs.

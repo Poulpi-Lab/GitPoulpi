@@ -93,13 +93,34 @@ pub(super) fn target_of(target: gitpoulpi_app::settings::ai::AiRowTarget) -> AiT
         R::RepoMode => AiTarget::RepoMode,
         R::ActionProfile(scope, action) => AiTarget::ActionProfile(scope, action),
         R::Instructions(scope, section) => AiTarget::Instructions(scope, section),
+        R::ProfileName => AiTarget::ProfileName,
+        R::ProfileKind => AiTarget::ProfileKind,
+        R::ProfileModel => AiTarget::ProfileModel,
+        R::ProfileBaseUrl => AiTarget::ProfileBaseUrl,
+        R::ProfileKey => AiTarget::ProfileKey,
+        R::ProfileCommand => AiTarget::ProfileCommand,
+        R::ProfileArgs => AiTarget::ProfileArgs,
+        R::ProfileHarness => AiTarget::ProfileHarness,
+        R::ProfileEnv(n) => AiTarget::ProfileEnv(n),
+        R::ProfileEnvAdd => AiTarget::ProfileEnvAdd,
+        R::ProfilePreset => AiTarget::ProfilePreset,
+        R::ProfileOptions => AiTarget::ProfileOptions,
+        R::ProfileAgentModel => AiTarget::ProfileAgentModel,
+        R::ProfileRunMode => AiTarget::ProfileRunMode,
+        R::ProfileWorkdir => AiTarget::ProfileWorkdir,
+        R::ProfileTimeout => AiTarget::ProfileTimeout,
     }
 }
 
 /// The shared repository AI page's button as this page's.
 pub(super) fn button_of(button: gitpoulpi_app::settings::ai::AiRowButton) -> AiButton {
+    use gitpoulpi_app::settings::ai::AiRowButton as R;
     match button {
-        gitpoulpi_app::settings::ai::AiRowButton::ResetRepo(action) => AiButton::ResetRepo(action),
+        R::ResetRepo(action) => AiButton::ResetRepo(action),
+        R::Test => AiButton::Test,
+        R::OpenAgent => AiButton::OpenAgent,
+        R::EnvEdit(n) => AiButton::EnvEdit(n),
+        R::EnvRemove(n) => AiButton::EnvRemove(n),
     }
 }
 
@@ -234,56 +255,6 @@ impl AiPage {
     }
 }
 
-/// Splits `text` into arguments on whitespace, honouring double quotes.
-/// What a secret environment value shows as.
-const ENV_MASK: &str = "\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}";
-
-fn arg_purpose_text(purpose: gitpoulpi_ai::presets::ArgPurpose) -> &'static str {
-    use gitpoulpi_ai::presets::ArgPurpose as P;
-    match purpose {
-        P::NoTools => msg::ARG_NO_TOOLS,
-        P::NoSession => msg::ARG_NO_SESSION,
-        P::PlainText => msg::ARG_PLAIN_TEXT,
-        P::OneTurn => msg::ARG_ONE_TURN,
-        P::LowEffort => msg::ARG_LOW_EFFORT,
-        P::Quiet => msg::ARG_QUIET,
-        P::ReadOnly => msg::ARG_READ_ONLY,
-        P::NoPrompts => msg::ARG_NO_PROMPTS,
-        P::NoGitRepo => msg::ARG_NO_GIT_REPO,
-        P::NoStream => msg::ARG_NO_STREAM,
-        P::InlineScreen => msg::ARG_INLINE_SCREEN,
-        P::NoEdits => msg::ARG_NO_EDITS,
-        P::NoProjectContext => msg::ARG_NO_PROJECT_CONTEXT,
-        P::NoUpdate => msg::ARG_NO_UPDATE,
-        P::NoTelemetry => msg::ARG_NO_TELEMETRY,
-        P::Offline => msg::ARG_OFFLINE,
-    }
-    .get()
-}
-
-fn env_purpose_text(purpose: gitpoulpi_ai::presets::EnvPurpose) -> &'static str {
-    use gitpoulpi_ai::presets::EnvPurpose as P;
-    match purpose {
-        P::ApiKey => msg::ENV_API_KEY,
-        P::ConfigDir => msg::ENV_CONFIG_DIR,
-        P::DefaultModel => msg::ENV_DEFAULT_MODEL,
-        P::Effort => msg::ENV_EFFORT,
-        P::ThinkingBudget => msg::ENV_THINKING_BUDGET,
-        P::MaxOutput => msg::ENV_MAX_OUTPUT,
-        P::NoTelemetry => msg::ENV_NO_TELEMETRY,
-        P::NoTraffic => msg::ENV_NO_TRAFFIC,
-        P::NoUpdate => msg::ENV_NO_UPDATE,
-        P::BaseUrl => msg::ENV_BASE_URL,
-        P::Host => msg::ENV_HOST,
-        P::Proxy => msg::ENV_PROXY,
-        P::NoColor => msg::ENV_NO_COLOR,
-        P::Offline => msg::ENV_OFFLINE,
-        P::Permissions => msg::ENV_PERMISSIONS,
-        P::Timeout => msg::ENV_TIMEOUT,
-    }
-    .get()
-}
-
 /// A new agent type: each mode starts from the type's own defaults; a type
 /// with no terminal mode goes back to headless.
 fn reset_args_for(profile: &mut AiProfile, h: &'static gitpoulpi_ai::presets::Harness) {
@@ -295,8 +266,10 @@ fn reset_args_for(profile: &mut AiProfile, h: &'static gitpoulpi_ai::presets::Ha
     }
 }
 
+#[cfg(test)]
+pub(super) use gitpoulpi_app::settings::lists::ai_profiles::join_args;
 pub(super) use gitpoulpi_app::settings::lists::ai_profiles::{
-    action_label, join_args, profile_option, provider_label, split_args,
+    action_label, profile_option, split_args,
 };
 
 pub(super) fn first_line_preview(text: &str) -> String {

@@ -41,6 +41,7 @@ pub mod registry;
 pub mod remote_rules;
 pub mod repo_facts;
 pub mod reword;
+pub mod rewrite_analysis;
 pub mod rewrite_rules;
 pub mod rewrite_scope;
 pub mod sequences;

@@ -103,6 +103,9 @@ pub mod hosting_menu;
 pub mod hosting_rows;
 #[cfg(feature = "hosting")]
 pub mod hosting_task;
+pub mod image_editor;
+#[cfg(feature = "hosting")]
+pub mod integrations_ssh;
 #[cfg(all(feature = "conversation", feature = "hosting"))]
 pub mod item_target;
 pub mod jobs_wording;
@@ -132,6 +135,8 @@ pub mod rewrite_rules;
 pub mod sequence_machine;
 pub mod session_paths;
 pub mod session_store;
+#[cfg(feature = "hosting")]
+pub mod token_check;
 pub mod ui_viewer;
 pub mod undo_label;
 pub mod undo_ui;

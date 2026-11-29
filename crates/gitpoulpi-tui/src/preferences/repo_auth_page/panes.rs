@@ -19,16 +19,7 @@ use crate::th;
 const WHEEL_LINES: usize = 3;
 
 /// How a line of a pane is painted.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Kind {
-    Heading,
-    Normal,
-    Muted,
-    Good,
-    Bad,
-    /// A command, shown verbatim.
-    Command,
-}
+pub(super) use gitpoulpi_app::settings::repo_auth::results::LineKind as Kind;
 
 /// A bordered, scrollable list of lines.
 #[derive(Default)]

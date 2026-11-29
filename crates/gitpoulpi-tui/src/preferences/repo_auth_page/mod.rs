@@ -44,50 +44,10 @@ use self::panes::{CommandConfirm, ConfirmEvent, ResultsEvent, ResultsPane};
 use self::pin::{KeyAcl, PinMove};
 use super::*;
 
-pub(super) use self::draft::split_command;
+pub(crate) use gitpoulpi_app::settings::repo_auth::{RaButton, RaTarget};
 
 /// How long a test runs before its spinner shows.
 const SPINNER_AFTER: Duration = Duration::from_millis(150);
-
-/// The rows of this page that are not plain config keys.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum RaTarget {
-    HttpsSource,
-    Username,
-    IgnoreHelpers,
-    Account,
-    Helper,
-    Command,
-    Hosts,
-    Cache,
-    /// "Use for the hosting API" of a token command.
-    UseForHosting,
-    /// The repository's assignment block (Allowed / Blocked), saved at once.
-    Assignment,
-    /// The repository's "Post as" name, saved at once.
-    PostAs,
-    SshSource,
-    Key,
-    SshAccount,
-    KnownHosts,
-    Strict,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum RaButton {
-    Test,
-    Save,
-    Revert,
-    /// Asks first, then [`RaButton::Clear`].
-    UseDefaults,
-    /// What the "Use defaults" question runs.
-    Clear,
-    ImportHelper,
-    /// Moves the repository's own `core.sshCommand` key pin into the profile.
-    MovePin,
-    /// Makes the key file readable by this account only.
-    RestrictKey,
-}
 
 /// A connection test in flight: the fetch check first, then the push check
 /// (one after the other: the daemon keeps one credential outcome per
@@ -141,11 +101,6 @@ impl RepoAuthPage {
     fn dirty(&self) -> bool {
         self.draft != self.baseline
     }
-}
-
-/// `host` of a remote URL, for ordering accounts.
-fn host_of(url: &str) -> Option<String> {
-    crate::remotes_ui::split_remote_url(url).map(|(_, host, _)| host.to_ascii_lowercase())
 }
 
 impl PreferencesState {
@@ -619,21 +574,11 @@ impl PreferencesState {
     // -- the rows ---------------------------------------------------------------
 
     fn ra_https_kinds(&self) -> Vec<HttpsKind> {
-        let mut kinds = vec![HttpsKind::System];
-        if self.ra_has_accounts() {
-            kinds.push(HttpsKind::Account);
-        }
-        kinds.push(HttpsKind::Helper);
-        kinds.push(HttpsKind::TokenCommand);
-        kinds
+        gitpoulpi_app::settings::repo_auth::https_kinds(self.ra_has_accounts())
     }
 
     fn ra_ssh_kinds(&self) -> Vec<SshKind> {
-        let mut kinds = vec![SshKind::System, SshKind::KeyFile];
-        if self.ra_has_accounts() {
-            kinds.push(SshKind::AccountKey);
-        }
-        kinds
+        gitpoulpi_app::settings::repo_auth::ssh_kinds(self.ra_has_accounts())
     }
 
     /// The account choice needs the hosting feature (the integrations).
@@ -644,430 +589,43 @@ impl PreferencesState {
     /// The accounts to pick from: those whose host is one of this
     /// repository's remotes first.
     pub(super) fn ra_accounts(&self) -> Vec<(String, String)> {
-        let hosts: Vec<String> = self
-            .repo_auth
-            .view
-            .remotes
-            .iter()
-            .filter_map(|r| host_of(&r.url))
-            .collect();
-        let mut accounts: Vec<(bool, String, String)> = self
-            .config
-            .integrations
-            .iter()
-            .filter_map(|i| {
-                let host = i.host()?;
-                let matches = hosts.iter().any(|h| {
-                    let bare = host.split(':').next().unwrap_or(&host).to_ascii_lowercase();
-                    *h == bare
-                });
-                Some((matches, i.id.clone(), t::account_option(&i.id, &host)))
-            })
-            .collect();
-        accounts.sort_by_key(|(matches, ..)| !*matches);
-        accounts
-            .into_iter()
-            .map(|(_, id, label)| (id, label))
-            .collect()
-    }
-
-    fn ra_account_choice(&self, selected: &str, target: RaTarget, label: &str) -> Field {
-        let accounts = self.ra_accounts();
-        let mut options = vec![t::ACCOUNT_NONE.get().to_string()];
-        options.extend(accounts.iter().map(|(_, l)| l.clone()));
-        let index = accounts
-            .iter()
-            .position(|(id, _)| id == selected)
-            .map_or(0, |i| i + 1);
-        Field::plain(
-            label,
-            Control::Choice { options, index },
-            Target::RepoAuth(target),
+        gitpoulpi_app::settings::repo_auth::accounts(
+            &self.repo_auth.view.remotes,
+            &self.config.integrations,
         )
     }
 
-    fn ra_scope_line(&self) -> String {
-        match self.integrations.scope_notes(&self.repo_auth.draft.account) {
-            None => t::SCOPE_UNKNOWN.get().to_string(),
-            Some((missing, excess)) => {
-                let mut parts = Vec::new();
-                if !missing.is_empty() {
-                    parts.push(t::scope_missing(missing.join(", ")));
-                }
-                if !excess.is_empty() {
-                    parts.push(t::scope_excess(excess.join(", ")));
-                }
-                if parts.is_empty() {
-                    t::SCOPE_OK.get().to_string()
-                } else {
-                    parts.join("; ")
-                }
-            }
-        }
-    }
-
-    fn ra_ssh_program(&self) -> String {
-        let want_global = self.repo_auth.draft.ssh != SshKind::System;
-        self.repo_auth
-            .view
-            .overrides
-            .iter()
-            .filter(|o| o.key.eq_ignore_ascii_case("core.sshCommand"))
-            .find(|o| !want_global || matches!(o.scope.as_str(), "global" | "system"))
-            .map_or_else(
-                || t::SSH_PROGRAM_DEFAULT.get().to_string(),
-                |o| o.value.clone(),
-            )
-    }
-
     pub(super) fn repo_auth_fields(&self) -> Vec<Field> {
+        use gitpoulpi_app::settings::repo_auth as shared;
         let ra = &self.repo_auth;
-        let d = &ra.draft;
-        let target = Target::RepoAuth;
-        let mut f = vec![Field::plain(
-            t::INTRO.get(),
-            Control::Info(String::new()),
-            Target::None,
-        )];
-
-        // -- HTTPS ----------------------------------------------------------------
-        f.push(Field::heading(t::HEADING_HTTPS.get()));
-        let kinds = self.ra_https_kinds();
-        let labels: Vec<String> = kinds
-            .iter()
-            .map(|k| {
-                match k {
-                    HttpsKind::System => t::HTTPS_SYSTEM,
-                    HttpsKind::Account => t::HTTPS_ACCOUNT,
-                    HttpsKind::Helper => t::HTTPS_HELPER,
-                    HttpsKind::TokenCommand => t::HTTPS_TOKEN_COMMAND,
-                }
-                .get()
-                .to_string()
-            })
-            .collect();
-        f.push(Field::plain(
-            t::HTTPS_SOURCE.get(),
-            Control::Choice {
-                options: labels,
-                index: kinds.iter().position(|k| *k == d.https).unwrap_or(0),
-            },
-            target(RaTarget::HttpsSource),
-        ));
-        let username = |label: &str| {
-            Field::plain(
-                label,
-                Control::Text(d.username.clone()),
-                target(RaTarget::Username),
-            )
-            .with_help(t::USERNAME_HELP.get())
-        };
-        match d.https {
-            HttpsKind::System => {
-                f.push(username(t::USERNAME.get()));
-                f.push(
-                    Field::plain(
-                        t::IGNORE_HELPERS.get(),
-                        Control::Toggle(d.ignore_repo_helpers),
-                        target(RaTarget::IgnoreHelpers),
-                    )
-                    .with_help(t::IGNORE_HELPERS_HELP.get()),
-                );
-                let helpers = self.ra_repo_helpers();
-                if helpers.is_empty() {
-                    f.push(Field::plain(
-                        t::NO_REPO_HELPERS.get(),
-                        Control::Info(String::new()),
-                        Target::None,
-                    ));
-                }
-                for (value, origin) in helpers {
-                    f.push(Field::plain(
-                        t::REPO_HELPER_LABEL.get(),
-                        Control::Info(t::repo_helper_line(value, origin)),
-                        Target::None,
-                    ));
-                }
-            }
-            HttpsKind::Account => {
-                f.push(self.ra_account_choice(&d.account, RaTarget::Account, t::ACCOUNT.get()));
-                f.push(username(t::USERNAME.get()));
-                f.push(Field::plain(
-                    t::SCOPE_LABEL.get(),
-                    Control::Info(self.ra_scope_line()),
-                    Target::None,
-                ));
-            }
-            HttpsKind::Helper => {
-                f.push(
-                    Field::plain(
-                        t::HELPER_LABEL.get(),
-                        Control::Text(d.helper.clone()),
-                        target(RaTarget::Helper),
-                    )
-                    .with_help(t::HELPER_HELP.get())
-                    .with_danger(t::COMMAND_WARNING.get()),
-                );
-                f.push(Field::buttons(
-                    "",
-                    vec![Btn::new(
-                        t::IMPORT_HELPER.get(),
-                        PrefAction::RepoAuth(RaButton::ImportHelper),
-                    )],
-                ));
-                f.push(username(t::USERNAME.get()));
-                f.push(
-                    Field::plain(
-                        t::HOSTS_LABEL.get(),
-                        Control::Text(d.hosts.clone()),
-                        target(RaTarget::Hosts),
-                    )
-                    .with_help(t::HOSTS_HELP.get()),
-                );
-            }
-            HttpsKind::TokenCommand => {
-                f.push(
-                    Field::plain(
-                        t::COMMAND_LABEL.get(),
-                        Control::Text(d.command.clone()),
-                        target(RaTarget::Command),
-                    )
-                    .with_help(t::COMMAND_HELP.get())
-                    .with_danger(t::COMMAND_WARNING.get()),
-                );
-                let preview = match split_command(&d.command) {
-                    Ok(argv) if !argv.is_empty() => argv
-                        .iter()
-                        .map(|a| format!("[{a}]"))
-                        .collect::<Vec<_>>()
-                        .join(" "),
-                    _ => String::new(),
-                };
-                f.push(Field::plain(
-                    t::ARGV_LABEL.get(),
-                    Control::Info(preview),
-                    Target::None,
-                ));
-                f.push(
-                    Field::plain(
-                        t::HOSTS_LABEL.get(),
-                        Control::Text(d.hosts.clone()),
-                        target(RaTarget::Hosts),
-                    )
-                    .with_help(t::HOSTS_HELP.get()),
-                );
-                f.push(
-                    Field::plain(
-                        t::CACHE_LABEL.get(),
-                        Control::Text(d.cache.clone()),
-                        target(RaTarget::Cache),
-                    )
-                    .with_help(t::CACHE_HELP.get()),
-                );
-                f.push(
-                    Field::plain(
-                        t::USE_FOR_HOSTING.get(),
-                        Control::Toggle(d.use_for_hosting),
-                        target(RaTarget::UseForHosting),
-                    )
-                    .with_help(t::USE_FOR_HOSTING_HELP.get()),
-                );
-                f.push(username(t::USERNAME.get()));
-            }
-        }
-
-        // -- SSH ------------------------------------------------------------------
-        f.push(Field::heading(t::HEADING_SSH.get()));
-        let kinds = self.ra_ssh_kinds();
-        let labels: Vec<String> = kinds
-            .iter()
-            .map(|k| {
-                match k {
-                    SshKind::System => t::SSH_SYSTEM,
-                    SshKind::KeyFile => t::SSH_KEY_FILE,
-                    SshKind::AccountKey => t::SSH_ACCOUNT_KEY,
-                }
-                .get()
-                .to_string()
-            })
-            .collect();
-        f.push(Field::plain(
-            t::SSH_SOURCE.get(),
-            Control::Choice {
-                options: labels,
-                index: kinds.iter().position(|k| *k == d.ssh).unwrap_or(0),
-            },
-            target(RaTarget::SshSource),
-        ));
-        match d.ssh {
-            SshKind::System => {}
-            SshKind::KeyFile => {
-                let mut options: Vec<(String, String)> = Vec::new();
-                for key in ra.keys.iter().flatten() {
-                    options.push((key.clone(), key.clone()));
-                }
-                let exposed = self.ra_key_exposed();
-                let mut key_row = Field::plain(
-                    t::KEY_PATH.get(),
-                    Control::Combo {
-                        options,
-                        value: d.key.clone(),
-                        custom: true,
-                    },
-                    target(RaTarget::Key),
-                )
-                .with_help(t::KEY_HELP.get());
-                if exposed {
-                    key_row = key_row.with_danger(t::ACL_WARNING.get());
-                }
-                f.push(key_row);
-                if exposed {
-                    f.push(Field::buttons(
-                        "",
-                        vec![Btn::new(
-                            t::ACL_BUTTON.get(),
-                            PrefAction::RepoAuth(RaButton::RestrictKey),
-                        )],
-                    ));
-                }
-            }
-            SshKind::AccountKey => {
-                f.push(self.ra_account_choice(
-                    &d.ssh_account,
-                    RaTarget::SshAccount,
-                    t::ACCOUNT.get(),
-                ));
-            }
-        }
-        if d.ssh != SshKind::System {
-            f.push(
-                Field::plain(
-                    t::KNOWN_HOSTS.get(),
-                    Control::Text(d.known_hosts.clone()),
-                    target(RaTarget::KnownHosts),
-                )
-                .with_help(t::KNOWN_HOSTS_HELP.get()),
-            );
-            f.push(
-                Field::plain(
-                    t::STRICT_HOST.get(),
-                    Control::Toggle(d.strict),
-                    target(RaTarget::Strict),
-                )
-                .with_help(t::STRICT_HOST_HELP.get()),
-            );
-        }
-        f.push(Field::plain(
-            t::SSH_PROGRAM_LABEL.get(),
-            Control::Info(self.ra_ssh_program()),
-            Target::None,
-        ));
-
-        f.extend(self.ra_pin_rows());
-
-        // -- Hosting ----------------------------------------------------------------
-        f.push(Field::heading(t::HEADING_HOSTING.get()));
-        f.push(
-            Field::plain(
-                t::ASSIGNMENT_LABEL.get(),
-                Control::Choice {
-                    options: vec![
-                        t::ASSIGNMENT_ALLOWED.get().to_string(),
-                        t::ASSIGNMENT_BLOCKED.get().to_string(),
-                    ],
-                    index: usize::from(self.repo_state.assignment_blocked),
-                },
-                target(RaTarget::Assignment),
-            )
-            .with_help(t::ASSIGNMENT_HELP.get()),
-        );
-        f.push(
-            Field::plain(
-                t::POST_AS_LABEL.get(),
-                Control::Text(self.repo_state.hosting_post_as.clone().unwrap_or_default()),
-                target(RaTarget::PostAs),
-            )
-            .with_help(t::POST_AS_HELP.get()),
-        );
-
-        // -- Remotes ----------------------------------------------------------------
-        f.push(Field::heading(t::HEADING_REMOTES.get()));
-        if ra.view.remotes.is_empty() {
-            f.push(Field::plain(
-                t::NO_REMOTES.get(),
-                Control::Info(String::new()),
-                Target::None,
-            ));
-        }
-        for r in &ra.view.remotes {
-            f.push(Field::plain(
-                &r.remote,
-                Control::Info(t::remote_value(
-                    format!("{:?}", r.transport).to_ascii_lowercase(),
-                    &r.identity,
-                )),
-                Target::None,
-            ));
-        }
-        for o in &ra.view.overrides {
-            let line = if o.overridden {
-                t::override_overridden(&o.key, &o.value, &o.origin)
-            } else {
-                t::override_competes(&o.key, &o.value, &o.origin)
-            };
-            f.push(Field::plain(
-                &line,
-                Control::Info(String::new()),
-                Target::None,
-            ));
-        }
-        for w in &ra.view.warnings {
-            f.push(Field::plain(w, Control::Info(String::new()), Target::None));
-        }
-        if let Some(why) = &ra.view.unavailable {
-            f.push(Field::plain(
-                t::UNAVAILABLE_LABEL.get(),
-                Control::Info(why.clone()),
-                Target::None,
-            ));
-        }
-
-        // -- Buttons and the status line -----------------------------------------------
+        let accounts = self.ra_accounts();
         let dirty = ra.dirty();
-        let busy = ra.set.is_some() || ra.clear.is_some() || ra.test.is_some();
-        let mut test = Btn::new(t::BUTTON_TEST.get(), PrefAction::RepoAuth(RaButton::Test));
-        test.enabled = !busy;
-        let mut save = Btn::new(t::BUTTON_SAVE.get(), PrefAction::RepoAuth(RaButton::Save));
-        save.enabled = dirty && !busy;
-        let mut revert = Btn::new(
-            t::BUTTON_REVERT.get(),
-            PrefAction::RepoAuth(RaButton::Revert),
-        );
-        revert.enabled = dirty;
-        let defaults = Btn::new(
-            t::BUTTON_DEFAULTS.get(),
-            PrefAction::RepoAuth(RaButton::UseDefaults),
-        );
-        f.push(Field::buttons("", vec![test, save, revert, defaults]));
-        let status = match &ra.test {
-            Some(run) if run.started.elapsed() >= SPINNER_AFTER => Some(t::test_running(
-                crate::activity::spinner_frame(run.started.elapsed()),
-            )),
-            Some(_) => None,
-            None if !ra.loaded => Some(t::LOADING.get().to_string()),
-            None => ra
-                .status
-                .clone()
-                .or_else(|| dirty.then(|| t::DIRTY_NOTE.get().to_string())),
+        let test = match &ra.test {
+            Some(run) if run.started.elapsed() >= SPINNER_AFTER => shared::TestState::Spinner(
+                t::test_running(crate::activity::spinner_frame(run.started.elapsed())),
+            ),
+            Some(_) => shared::TestState::Quiet,
+            None => shared::TestState::Idle,
         };
-        if let Some(text) = status {
-            f.push(Field::plain(
-                &text,
-                Control::Info(String::new()),
-                Target::None,
-            ));
-        }
-        f
+        let cx = shared::RowsCtx {
+            draft: &ra.draft,
+            dirty,
+            view: &ra.view,
+            accounts_offered: self.ra_has_accounts(),
+            accounts: &accounts,
+            scope_notes: self.integrations.scope_notes(&ra.draft.account),
+            repo_helpers: self.ra_repo_helpers(),
+            keys: ra.keys.as_deref().unwrap_or(&[]),
+            key_exposed: self.ra_key_exposed(),
+            assignment_blocked: self.repo_state.assignment_blocked,
+            post_as: self.repo_state.hosting_post_as.as_deref().unwrap_or(""),
+            loaded: ra.loaded,
+            busy: ra.set.is_some() || ra.clear.is_some() || ra.test.is_some(),
+            pin_move_busy: ra.set.is_some() || ra.pin_move.unset.is_some(),
+            test,
+            status: ra.status.as_deref(),
+        };
+        shared::rows(&cx).into_iter().map(Field::from).collect()
     }
 }
 

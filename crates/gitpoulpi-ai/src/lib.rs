@@ -26,7 +26,7 @@ pub mod assist;
 pub mod hosting_reply;
 pub mod limits;
 pub mod parse;
-pub mod presets;
+pub use gitpoulpi_config::ai_presets as presets;
 pub mod privacy;
 pub mod prompts;
 pub mod review;

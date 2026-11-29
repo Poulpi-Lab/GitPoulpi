@@ -27,7 +27,7 @@ use ratatui::buffer::Buffer;
 use super::*;
 use crate::combo::{Combo, ComboOption, ComboOutcome};
 use crate::dialog_kit::{self, ButtonState};
-use crate::keymap::conflict::{self, Analysis, Conflict, Level};
+use crate::keymap::conflict::{Conflict, Level};
 use crate::keymap::{self, Action as Bind, Ctx, KeyChord, Keymap, KeymapIssue, ACTIONS};
 use gitpoulpi_i18n::msg::keys_page as msg;
 
@@ -64,6 +64,7 @@ use gitpoulpi_app::settings::keybindings as shared;
 #[cfg(test)]
 pub(super) use shared::matches_query;
 pub(super) use shared::Show;
+use shared::{Btn, Capture, CaptureKey, CaptureStep, KeyKind};
 
 /// What a key or click asks of the screen around the page.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -71,42 +72,6 @@ pub(super) enum Nav {
     Stay,
     Sections,
     Close,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Btn {
-    Replace,
-    Save,
-    TypeIt,
-    Cancel,
-    ConfirmReset,
-}
-
-impl Btn {
-    fn label(self) -> &'static str {
-        match self {
-            Btn::Replace => msg::BTN_REPLACE.get(),
-            Btn::Save => msg::BTN_SAVE.get(),
-            Btn::TypeIt => msg::BTN_TYPE_IT.get(),
-            Btn::Cancel => msg::BTN_CANCEL.get(),
-            Btn::ConfirmReset => msg::BTN_RESET_ALL.get(),
-        }
-    }
-}
-
-/// The capture popup's state.
-#[derive(Debug, Clone)]
-pub(super) struct Capture {
-    /// Index into `ACTIONS`.
-    action: usize,
-    /// Add an alternative chord rather than replace the chords.
-    add: bool,
-    chord: Option<KeyChord>,
-    /// The "Type it instead" field, while it is open.
-    typing: Option<String>,
-    error: Option<String>,
-    analysis: Analysis,
-    focus: usize,
 }
 
 #[derive(Debug, Clone)]
@@ -193,17 +158,6 @@ fn split_id(id: &str) -> (&str, &str) {
 
 fn ctx_title(ctx: Ctx) -> &'static str {
     ctx.title().get()
-}
-
-/// The translated text of a chord parse error (`ChordError`'s own `Display`
-/// stays English: it is also what `config.toml` diagnostics say).
-fn chord_error_text(error: &keymap::chord::ChordError) -> String {
-    use keymap::chord::ChordError;
-    match error {
-        ChordError::Empty => msg::CHORD_EMPTY.get().to_string(),
-        ChordError::UnknownKey(k) => msg::chord_unknown_key(k),
-        ChordError::AltGr => msg::CHORD_ALTGR.get().to_string(),
-    }
 }
 
 impl KeybindingsPage {
@@ -407,64 +361,7 @@ impl KeybindingsPage {
         if self.selected_def().is_none() {
             return;
         }
-        self.popup = Some(Popup::Capture(Capture {
-            action: self.selected,
-            add,
-            chord: None,
-            typing: None,
-            error: None,
-            analysis: Analysis::default(),
-            focus: 0,
-        }));
-    }
-}
-
-impl Capture {
-    fn def(&self) -> &'static crate::keymap::action::ActionDef {
-        &ACTIONS[self.action]
-    }
-
-    /// The chords the action would have after Save.
-    fn new_chords(&self, km: &Keymap) -> Vec<KeyChord> {
-        let Some(chord) = self.chord else {
-            return Vec::new();
-        };
-        let mut chords = if self.add {
-            km.chords_of(self.def().action).to_vec()
-        } else {
-            Vec::new()
-        };
-        if !chords.iter().any(|c| c.class() == chord.class()) {
-            chords.push(chord);
-        }
-        chords
-    }
-
-    fn set_chord(&mut self, chord: KeyChord, km: &Keymap) {
-        self.chord = Some(chord);
-        self.error = None;
-        self.focus = 0;
-        let new = self.new_chords(km);
-        self.analysis = conflict::analyse(
-            km,
-            crate::keymap::term::current_transport(),
-            self.def().action,
-            &new,
-        );
-    }
-
-    fn buttons(&self) -> Vec<Btn> {
-        let mut out = Vec::new();
-        if self.chord.is_some() && self.analysis.refusal.is_none() {
-            out.push(if self.analysis.replace.is_some() {
-                Btn::Replace
-            } else {
-                Btn::Save
-            });
-        }
-        out.push(Btn::TypeIt);
-        out.push(Btn::Cancel);
-        out
+        self.popup = Some(Popup::Capture(Capture::new(self.selected, add)));
     }
 }
 
@@ -838,57 +735,32 @@ impl PreferencesState {
                 _ => {}
             },
             Some(Popup::Capture(mut cap)) => {
-                let km_snapshot = self.keys.km.clone();
-                let mut done = false;
-                if let Some(text) = cap.typing.as_mut() {
-                    match key.code {
-                        KeyCode::Esc => cap.typing = None,
-                        KeyCode::Enter => match KeyChord::parse(text) {
-                            Ok(chord) => {
-                                cap.typing = None;
-                                cap.set_chord(chord, &km_snapshot);
-                            }
-                            Err(e) => cap.error = Some(msg::bad_chord(text, chord_error_text(&e))),
-                        },
-                        KeyCode::Backspace => {
-                            text.pop();
-                        }
-                        KeyCode::Char(c) if !key.modifiers.contains(KeyModifiers::CONTROL) => {
-                            text.push(c);
-                        }
-                        _ => {}
+                let typing = cap.typing.is_some();
+                let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+                let kind = match key.code {
+                    KeyCode::Esc => KeyKind::Esc,
+                    KeyCode::Enter => KeyKind::Enter,
+                    KeyCode::Tab => KeyKind::Tab,
+                    KeyCode::BackTab => KeyKind::BackTab,
+                    KeyCode::Left => KeyKind::Left,
+                    KeyCode::Right => KeyKind::Right,
+                    KeyCode::Backspace => KeyKind::Backspace,
+                    KeyCode::Char(c) if !ctrl => KeyKind::Char(c),
+                    _ => KeyKind::Other,
+                };
+                let chord = if typing {
+                    None
+                } else {
+                    KeyChord::from_event(key)
+                };
+                let step = cap.key(CaptureKey { kind, chord }, &self.keys.km);
+                match step {
+                    CaptureStep::Close => self.keys.popup = None,
+                    CaptureStep::Stay => self.keys.popup = Some(Popup::Capture(cap)),
+                    CaptureStep::Activate(btn) => {
+                        self.keys.popup = Some(Popup::Capture(cap));
+                        self.keys_activate(btn);
                     }
-                } else if key.code == KeyCode::Esc {
-                    done = true;
-                    self.keys.popup = None;
-                } else if cap.chord.is_some()
-                    && matches!(
-                        key.code,
-                        KeyCode::Enter
-                            | KeyCode::Tab
-                            | KeyCode::BackTab
-                            | KeyCode::Left
-                            | KeyCode::Right
-                    )
-                {
-                    let buttons = cap.buttons();
-                    match key.code {
-                        KeyCode::Enter => {
-                            let btn = buttons[cap.focus.min(buttons.len() - 1)];
-                            self.keys.popup = Some(Popup::Capture(cap));
-                            self.keys_activate(btn);
-                            return;
-                        }
-                        KeyCode::Tab | KeyCode::Right => {
-                            cap.focus = (cap.focus + 1) % buttons.len()
-                        }
-                        _ => cap.focus = (cap.focus + buttons.len() - 1) % buttons.len(),
-                    }
-                } else if let Some(chord) = KeyChord::from_event(key) {
-                    cap.set_chord(chord, &km_snapshot);
-                }
-                if !done {
-                    self.keys.popup = Some(Popup::Capture(cap));
                 }
             }
             None => {}
@@ -1066,19 +938,11 @@ impl PreferencesState {
     /// page's Shortcut button): the very popup, conflict analysis and save
     /// path of the Keyboard shortcuts page, over a fresh view of the keymap.
     pub(super) fn keys_open_capture_for(&mut self, action: Bind) -> bool {
-        let Some(index) = ACTIONS.iter().position(|d| d.action == action) else {
+        let Some(capture) = Capture::for_action(action) else {
             return false;
         };
         self.keys = KeybindingsPage::new(Keymap::from_config(&self.config.keybindings));
-        self.keys.popup = Some(Popup::Capture(Capture {
-            action: index,
-            add: false,
-            chord: None,
-            typing: None,
-            error: None,
-            analysis: Analysis::default(),
-            focus: 0,
-        }));
+        self.keys.popup = Some(Popup::Capture(capture));
         true
     }
 

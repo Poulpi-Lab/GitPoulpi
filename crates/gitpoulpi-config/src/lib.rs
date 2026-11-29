@@ -1,4 +1,5 @@
 mod ai;
+pub mod ai_presets;
 pub mod browser;
 pub mod desktop;
 pub mod desktop_ui_file;

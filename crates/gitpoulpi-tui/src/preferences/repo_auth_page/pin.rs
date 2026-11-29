@@ -128,41 +128,7 @@ impl PreferencesState {
     /// The `core.sshCommand` this repository sets for itself, from the view's
     /// overrides (local or worktree scope).
     pub(super) fn ra_pin(&self) -> Option<String> {
-        self.repo_auth
-            .view
-            .overrides
-            .iter()
-            .find(|o| {
-                o.key.eq_ignore_ascii_case("core.sshCommand")
-                    && matches!(o.scope.as_str(), "local" | "worktree")
-            })
-            .map(|o| o.value.clone())
-    }
-
-    /// The rows of the pin: its command, read-only, and the button that moves
-    /// it into GitPoulpi (or why it cannot be moved).
-    pub(super) fn ra_pin_rows(&self) -> Vec<Field> {
-        let Some(pin) = self.ra_pin() else {
-            return Vec::new();
-        };
-        let mut rows =
-            vec![
-                Field::plain(t::PIN_LABEL.get(), Control::Info(pin.clone()), Target::None)
-                    .with_help(t::PIN_HELP.get()),
-            ];
-        if gitpoulpi_core::repo_config::key_of_ssh_command(&pin).is_some() {
-            let ra = &self.repo_auth;
-            let mut button = Btn::new(t::PIN_MOVE.get(), PrefAction::RepoAuth(RaButton::MovePin));
-            button.enabled = ra.set.is_none() && ra.pin_move.unset.is_none();
-            rows.push(Field::buttons("", vec![button]));
-        } else {
-            rows.push(Field::plain(
-                t::PIN_OTHER.get(),
-                Control::Info(String::new()),
-                Target::None,
-            ));
-        }
-        rows
+        gitpoulpi_app::settings::repo_auth::pin(&self.repo_auth.view)
     }
 
     /// "Move into GitPoulpi": saves the equivalent key-file profile, then

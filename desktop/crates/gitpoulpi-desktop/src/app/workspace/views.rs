@@ -47,7 +47,7 @@ pub struct Views {
     /// "Full file" stays on for the session.
     full_file: bool,
     /// What the open view replaced (the Log or a file diff): closing goes back to it.
-    under: Option<Center>,
+    pub(super) under: Option<Center>,
     pub(super) subs: Vec<Subscription>,
 }
 

@@ -110,6 +110,25 @@ fn rule() -> Item {
     }
 }
 
+/// The commit column's menu: what the file view beside it can do at the commit, then the Log's own rows.
+pub fn with_column_rows(items: Vec<Item>, ctx: &MenuCtx) -> Vec<Item> {
+    use gitpoulpi_app::palette::vocab::commit_column::ColumnCmd;
+    use gitpoulpi_app::palette::vocab::log_menu::ColumnOp;
+    let mut out: Vec<Item> = ColumnOp::ALL
+        .into_iter()
+        .map(|op| {
+            row(
+                op.label(),
+                PaletteCommand::CommitColumn(ColumnCmd::Show(op)),
+                ctx,
+            )
+        })
+        .collect();
+    out.push(rule());
+    out.extend(items);
+    out
+}
+
 fn copy_label(field: CommitField) -> String {
     let label = field_label(field);
     let mut chars = label.chars();

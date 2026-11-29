@@ -45,6 +45,8 @@ pub(super) struct RowsContext {
     pub dates: gitpoulpi_app::dates::DateSettings,
     /// The share of the lane colour a row is tinted with (`graph_lane_background = row_tint`), or none.
     pub tint: Option<f32>,
+    /// The rows are the commit column's: their menu adds the column's rows.
+    pub in_column: Option<gpui_kit::FocusHandle>,
 }
 
 /// The cells of one row that differ by kind.
@@ -79,6 +81,8 @@ impl RowsContext {
         let entry = entries[ix];
         let me = self.me.clone();
         let me_menu = self.me.clone();
+        let in_column = self.in_column.clone();
+        let in_column_menu = in_column.clone();
         let l = self.layout;
         let cells = match entry {
             Entry::Commit(ci) => self.commit_cells(entry, ci, dim, skin),
@@ -169,7 +173,9 @@ impl RowsContext {
                 let me = me.clone();
                 move |ev: &ClickEvent, window, cx| {
                     let mods = ev.modifiers();
-                    let _ = me.update(cx, |this, cx| this.click_row(ix, mods, window, cx));
+                    let _ = me.update(cx, |this, cx| {
+                        this.click_row_in(ix, mods, in_column.clone(), window, cx)
+                    });
                 }
             })
             .on_mouse_down(
@@ -180,7 +186,7 @@ impl RowsContext {
                     let palette =
                         crate::commands::context::window_state(window, cx).palette_context();
                     let _ = me_menu.update(cx, |this, cx| {
-                        this.open_menu_on(ix, at, palette, window, cx)
+                        this.open_menu_on_in(ix, at, palette, in_column_menu.clone(), window, cx)
                     });
                 },
             )

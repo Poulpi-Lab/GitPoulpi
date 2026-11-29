@@ -1,0 +1,258 @@
+//! Painting the commit column: its title row with the close cross, the parts' header, the Log's rows, the
+//! scrollbar and the splitter on its right edge.
+
+use gitpoulpi_i18n::msg::commit_column as m;
+use gpui_kit::assets::IconName as AssetIcon;
+use gpui_kit::component::{h_flex, scroll::Scrollbar, v_flex, Icon};
+use gpui_kit::prelude::FluentBuilder as _;
+use gpui_kit::{
+    div, px, uniform_list, Context, FontWeight, InteractiveElement as _, IntoElement, MouseButton,
+    MouseMoveEvent, MouseUpEvent, ParentElement as _, Render, ScrollStrategy, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Window,
+};
+
+use super::{
+    ColumnEvent, CommitColumn, Drag, Leave, OpenMenu, PageDown, PageUp, RowDown, RowEnd, RowHome,
+    RowUp, CONTEXT, MIN_WIDTH,
+};
+use crate::panels::log::order;
+use crate::theme::Skin;
+
+impl CommitColumn {
+    /// Moves the Log's selection (the column's keys are the Log's: Up and Down pick a commit).
+    fn step(&mut self, delta: isize, cx: &mut Context<Self>) {
+        self.log.update(cx, |l, cx| {
+            let ix = l.selected_row().saturating_add_signed(delta);
+            l.select(ix, cx);
+        });
+    }
+
+    fn jump(&mut self, last: bool, cx: &mut Context<Self>) {
+        self.log.update(cx, |l, cx| {
+            let ix = if last {
+                l.row_count().saturating_sub(1)
+            } else {
+                0
+            };
+            l.select(ix, cx);
+        });
+    }
+
+    fn header(&self, skin: &Skin, cx: &mut Context<Self>) -> impl IntoElement {
+        let (layout, whole) = self.layout();
+        let shown = self.order.shown();
+        let mut cells = h_flex().h_full().flex_none();
+        for (i, col) in shown.iter().copied().enumerate() {
+            let sized = order::sized(col);
+            let picked = self.part == col;
+            let (accent, hover) = (skin.accent, skin.hover);
+            let label: SharedString = order::title(col).into();
+            let cell = h_flex()
+                .id(("commit-col-head", i))
+                .h_full()
+                .items_center()
+                .px_2()
+                .cursor_pointer()
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(if picked { accent } else { skin.header_fg })
+                .hover(move |s| s.bg(hover))
+                .child(div().truncate().child(label))
+                .when(picked, |d| d.border_b_2().border_color(accent));
+            let cell = match sized {
+                Some(c) => cell.w(px(layout.get(c))).flex_none(),
+                None => match whole {
+                    Some(_) => cell.w(px(layout.message_w)).flex_none(),
+                    None => cell.flex_1().min_w_0(),
+                },
+            };
+            cells = cells.child(
+                cell.on_click(cx.listener(move |this, _, _, cx| this.pick(col, cx)))
+                    .on_mouse_down(
+                        MouseButton::Right,
+                        cx.listener(|this, _, window, cx| this.open_chooser(window, cx)),
+                    ),
+            );
+        }
+        let strip = match whole {
+            Some(w) => cells.w(px(w)).ml(px(-self.hscroll)),
+            None => cells.w_full(),
+        };
+        let avail = self.avail.clone();
+        let me = cx.entity().downgrade();
+        let probe = gpui_kit::canvas(
+            move |bounds, _, cx| {
+                let width = bounds.size.width.as_f32();
+                if (avail.get() - width).abs() > 0.5 {
+                    avail.set(width);
+                    let me = me.clone();
+                    cx.defer(move |cx| {
+                        let _ = me.update(cx, |_, cx| cx.notify());
+                    });
+                }
+            },
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .size_full();
+        h_flex()
+            .relative()
+            .flex_none()
+            .h(px(26.0))
+            .w_full()
+            .items_center()
+            .overflow_hidden()
+            .border_b_1()
+            .border_color(skin.border)
+            .child(probe)
+            .child(strip)
+    }
+
+    fn title_row(&self, skin: &Skin, cx: &mut Context<Self>) -> impl IntoElement {
+        let hover = skin.hover;
+        h_flex()
+            .flex_none()
+            .h(px(28.0))
+            .px_2()
+            .gap_2()
+            .items_center()
+            .border_b_1()
+            .border_color(skin.border)
+            .child(
+                div()
+                    .flex_1()
+                    .truncate()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(m::TITLE.get()),
+            )
+            .child(
+                div()
+                    .id("commit-column-close")
+                    .p(px(4.0))
+                    .rounded(px(3.0))
+                    .cursor_pointer()
+                    .hover(move |d| d.bg(hover))
+                    .child(
+                        Icon::new(AssetIcon::Close)
+                            .size(px(12.0))
+                            .text_color(skin.muted),
+                    )
+                    .on_click(cx.listener(|_, _, _, cx| cx.emit(ColumnEvent::Close))),
+            )
+    }
+
+    /// The splitter on the right edge: a drag widens or narrows the column.
+    fn splitter(&self, skin: &Skin, cx: &mut Context<Self>) -> impl IntoElement {
+        let hover = skin.border_focused;
+        let width = self.width();
+        div()
+            .id("commit-column-splitter")
+            .absolute()
+            .top_0()
+            .right(px(-3.0))
+            .h_full()
+            .w(px(6.0))
+            .cursor_col_resize()
+            .hover(move |s| s.bg(hover.opacity(0.35)))
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
+                    this.drag = Some(Drag {
+                        start_x: ev.position.x.as_f32(),
+                        start_w: width,
+                    });
+                    cx.stop_propagation();
+                }),
+            )
+    }
+}
+
+impl Render for CommitColumn {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let skin = cx.global::<Skin>().clone();
+        if let Some(drag) = self.drag {
+            // Track the pointer window-wide while the splitter is held.
+            let entity = cx.entity();
+            window.on_mouse_event({
+                let entity = entity.clone();
+                move |ev: &MouseMoveEvent, phase, _window, cx| {
+                    if phase.bubble() {
+                        entity.update(cx, |this, cx| {
+                            let w = drag.start_w + ev.position.x.as_f32() - drag.start_x;
+                            this.width = w.max(MIN_WIDTH);
+                            cx.notify();
+                        });
+                    }
+                }
+            });
+            window.on_mouse_event(move |_: &MouseUpEvent, phase, _window, cx| {
+                if phase.bubble() {
+                    entity.update(cx, |this, cx| {
+                        this.drag = None;
+                        cx.notify();
+                    });
+                }
+            });
+        }
+        let (rows_total, selected) = {
+            let log = self.log.read(cx);
+            (log.row_count(), log.selected_row())
+        };
+        // The list follows the selection when it moved (a key, a click in the Log), not on every frame.
+        if self.followed.get() != Some(selected) {
+            self.followed.set(Some(selected));
+            self.scroll
+                .scroll_to_item(selected, ScrollStrategy::Nearest);
+        }
+        let (layout, whole) = self.layout();
+        let content = whole.map(|w| (w, self.hscroll));
+        let rows = self.log.read(cx).column_rows(
+            self.log.downgrade(),
+            layout,
+            self.order.shown(),
+            content,
+            self.focus.clone(),
+            cx,
+        );
+        let list = uniform_list(
+            "commit-column-rows",
+            rows_total,
+            move |range, window, cx| rows(range, window, cx),
+        )
+        .size_full()
+        .track_scroll(&self.scroll);
+        let focused = self.focus.contains_focused(window, cx);
+        v_flex()
+            .id("commit-column")
+            .relative()
+            .size_full()
+            .key_context(CONTEXT)
+            .track_focus(&self.focus)
+            .on_action(cx.listener(|this, _: &RowUp, _, cx| this.step(-1, cx)))
+            .on_action(cx.listener(|this, _: &RowDown, _, cx| this.step(1, cx)))
+            .on_action(cx.listener(|this, _: &PageUp, _, cx| this.step(-20, cx)))
+            .on_action(cx.listener(|this, _: &PageDown, _, cx| this.step(20, cx)))
+            .on_action(cx.listener(|this, _: &RowHome, _, cx| this.jump(false, cx)))
+            .on_action(cx.listener(|this, _: &RowEnd, _, cx| this.jump(true, cx)))
+            .on_action(cx.listener(|_, _: &OpenMenu, _, cx| cx.emit(ColumnEvent::Menu)))
+            .on_action(cx.listener(|_, _: &Leave, _, cx| cx.emit(ColumnEvent::Leave)))
+            .border_1()
+            .border_color(if focused {
+                skin.border_focused
+            } else {
+                skin.border
+            })
+            .rounded(px(3.0))
+            .child(self.title_row(&skin, cx))
+            .child(self.header(&skin, cx))
+            .child(
+                div()
+                    .relative()
+                    .flex_1()
+                    .min_h_0()
+                    .child(list)
+                    .child(Scrollbar::vertical(&self.scroll)),
+            )
+            .child(self.splitter(&skin, cx))
+            .children(self.log.read(cx).menu().cloned())
+    }
+}

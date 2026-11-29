@@ -39,6 +39,7 @@ pub fn init(cx: &mut App, paths: Option<ConfigPaths>, overrides: &Overrides) -> 
     actions::init(cx);
     commands::keys::install(&issues, cx);
     panels::log::init(cx);
+    panels::commit_column::init(cx);
     panels::refs::init(cx);
     panels::hosting::init(cx);
     panels::item::init(cx);

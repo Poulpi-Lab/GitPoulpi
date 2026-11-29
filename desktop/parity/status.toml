@@ -20,6 +20,46 @@ id = "ai_popup.copy"
 status = "done"
 
 [[action]]
+id = "commit_column.fit"
+status = "done"
+
+[[action]]
+id = "commit_column.fit_all"
+status = "done"
+
+[[action]]
+id = "commit_column.move_left"
+status = "done"
+
+[[action]]
+id = "commit_column.move_right"
+status = "done"
+
+[[action]]
+id = "commit_column.narrower_part"
+status = "done"
+
+[[action]]
+id = "commit_column.next_part"
+status = "done"
+
+[[action]]
+id = "commit_column.reset_widths"
+status = "done"
+
+[[action]]
+id = "commit_column.scroll_left"
+status = "done"
+
+[[action]]
+id = "commit_column.scroll_right"
+status = "done"
+
+[[action]]
+id = "commit_column.wider_part"
+status = "done"
+
+[[action]]
 id = "compose.apply"
 status = "done"
 
@@ -341,6 +381,10 @@ status = "done"
 
 [[action]]
 id = "global.close_tab"
+status = "done"
+
+[[action]]
+id = "global.commit_column"
 status = "done"
 
 [[action]]
@@ -1171,6 +1215,78 @@ status = "done"
 
 [[action]]
 id = "palette.close_diff"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_columns_menu"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_focus"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_menu"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_narrow"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_set_file"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_set_graph"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_set_off"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_show_blame"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_show_diff"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_show_file"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_show_show_in_log"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_toggle_shown_author"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_toggle_shown_changes"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_toggle_shown_date"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_toggle_shown_graph"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_toggle_shown_refs"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_toggle_shown_sha"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_widen"
 status = "done"
 
 [[action]]
@@ -2033,6 +2149,10 @@ status = "done"
 
 [[action]]
 id = "palette.reset_commit_message_size"
+status = "done"
+
+[[action]]
+id = "palette.reset_layout"
 status = "done"
 
 [[action]]

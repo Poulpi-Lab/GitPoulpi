@@ -158,7 +158,7 @@ impl LogPanel {
     }
 
     /// The width `col`'s content needs, in pixels.
-    pub(super) fn natural_width(&self, col: Col, window: &Window) -> f32 {
+    pub(crate) fn natural_width(&self, col: Col, window: &Window) -> f32 {
         const SIZE: f32 = 13.0;
         const PAD: f32 = 18.0;
         match col {

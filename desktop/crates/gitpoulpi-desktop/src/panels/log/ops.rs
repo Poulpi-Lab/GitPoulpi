@@ -259,13 +259,27 @@ impl LogPanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.open_menu_on_in(ix, at, palette, None, window, cx)
+    }
+
+    /// The menu of row `ix` of the Log's list (`column` `None`) or of the commit column's (its focus
+    /// handle: the menu adds the column's rows and gives the keyboard back to it).
+    pub fn open_menu_on_in(
+        &mut self,
+        ix: usize,
+        at: Point<Pixels>,
+        palette: PaletteContext,
+        column: Option<gpui_kit::FocusHandle>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let key = self.data.mark_at(ix);
         if !key.as_ref().is_some_and(|k| self.marks.contains(k)) {
             self.select(ix, cx);
             self.marks.reset_to(key);
         }
-        self.focus.focus(window, cx);
-        self.open_menu_at(at, palette, window, cx);
+        column.as_ref().unwrap_or(&self.focus).focus(window, cx);
+        self.open_menu_at(at, palette, column, window, cx);
     }
 
     /// The menu key / Shift+F10 / `.`: the menu of the selected row, beside it.
@@ -279,7 +293,23 @@ impl LogPanel {
             return self.say(msg::input::SELECT_COMMIT_NOT_WIP.get(), cx);
         }
         let at = self.row_anchor();
-        self.open_menu_at(at, palette, window, cx);
+        self.open_menu_at(at, palette, None, window, cx);
+    }
+
+    /// The commit column's menu on the selected row (its menu key and palette row): the column's rows,
+    /// then the Log's. `at` is where the column's list is.
+    pub fn open_column_menu(
+        &mut self,
+        at: Point<Pixels>,
+        palette: PaletteContext,
+        focus: gpui_kit::FocusHandle,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.selected_commit().is_none() && self.marks.is_empty() {
+            return self.say(msg::input::SELECT_COMMIT_NOT_WIP.get(), cx);
+        }
+        self.open_menu_at(at, palette, Some(focus), window, cx);
     }
 
     /// Where a keyboard-opened menu appears: under the selected row when the list knows where it is,
@@ -301,6 +331,7 @@ impl LogPanel {
         &mut self,
         at: Point<Pixels>,
         palette: PaletteContext,
+        column: Option<gpui_kit::FocusHandle>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -327,8 +358,11 @@ impl LogPanel {
             Some(n) => format!("{} {}", short(commit), n.summary),
             None => short(commit),
         };
-        let items = build(&ctx);
-        let back_to = self.focus.clone();
+        let mut items = build(&ctx);
+        if column.is_some() {
+            items = super::menu_items::with_column_rows(items, &ctx);
+        }
+        let back_to = column.unwrap_or_else(|| self.focus.clone());
         let menu = cx.new(|cx| CommitMenu::new(title, items, at, back_to, window, cx));
         self._menu_sub = Some(cx.subscribe(&menu, |this, _, _: &super::menu::Closed, cx| {
             this.menu = None;

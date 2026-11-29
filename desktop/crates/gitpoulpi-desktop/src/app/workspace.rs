@@ -20,6 +20,7 @@ mod ai;
 mod autostash;
 mod board;
 mod commit;
+mod commit_column;
 pub use commit::BannerButton;
 pub use nav::{SidePane, PANE_STEP};
 mod file_menu;
@@ -87,6 +88,8 @@ pub struct Workspace {
     pub log: Entity<LogPanel>,
     pub right: Entity<RightPanel>,
     pub diff: Entity<DiffPane>,
+    /// The commit column beside a commit's file view (`commit_column.rs`).
+    pub column: Entity<crate::panels::commit_column::CommitColumn>,
     center: Center,
     show_left: bool,
     show_right: bool,
@@ -151,6 +154,9 @@ impl Workspace {
         let log = cx.new(|cx| LogPanel::new(backend.clone(), window, cx));
         let right = cx.new(|cx| RightPanel::new(backend.clone(), window, cx));
         let diff = cx.new(|cx| DiffPane::new(window, cx));
+        let column = cx.new(|cx| {
+            crate::panels::commit_column::CommitColumn::new(log.clone(), backend.session(), cx)
+        });
         let panes = cx.new(|_| ResizableState::default());
         let menu_bar = cx.new(MenuBar::new);
         crate::menu::register(&menu_bar, cx);
@@ -163,7 +169,19 @@ impl Workspace {
                     this.on_hosting_event(ev, window, cx)
                 },
             ),
-            cx.subscribe(&log, |this, _, ev: &LogEvent, cx| this.on_log_event(ev, cx)),
+            cx.subscribe_in(&log, window, |this, _, ev: &LogEvent, window, cx| {
+                this.on_log_event(ev, cx);
+                if let LogEvent::Selected(Selection::Commit(node)) = ev {
+                    this.follow_column(node.id, window, cx);
+                }
+            }),
+            cx.subscribe_in(
+                &column,
+                window,
+                |this, _, ev: &crate::panels::commit_column::ColumnEvent, window, cx| {
+                    this.on_column_event(ev, window, cx)
+                },
+            ),
             cx.subscribe_in(
                 &refs,
                 window,
@@ -246,6 +264,7 @@ impl Workspace {
             log,
             right,
             diff,
+            column,
             center: Center::Log,
             show_left: layout.show_left,
             show_right: layout.show_right,
@@ -428,6 +447,8 @@ impl Workspace {
             Ctx::MdEditor
         } else if right.composer_focused(window, cx) {
             Ctx::Composer
+        } else if has(self.column.read(cx).focus_handle(cx)) {
+            Ctx::CommitColumn
         } else if has(self.refs.read(cx).focus_handle(cx)) {
             Ctx::Refs
         } else if has(self.log.read(cx).focus_handle(cx)) {
@@ -578,6 +599,7 @@ impl Workspace {
     pub fn settings_changed(&mut self, cx: &mut Context<Self>) {
         self.refs.update(cx, |r, cx| r.reload(cx));
         self.log.update(cx, |l, cx| l.settings_changed(cx));
+        self.column.update(cx, |c, cx| c.settings_changed(cx));
         let ui = PrefsStore::get(cx).ui().clone();
         self.diff.update(cx, |d, cx| d.apply_settings(&ui, cx));
         self.right.update(cx, |r, cx| r.settings_changed(cx));
@@ -587,7 +609,7 @@ impl Workspace {
 }
 
 impl Render for Workspace {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.renders.set(self.renders.get() + 1);
         let skin = cx.global::<Skin>().clone();
         let layout = PrefsStore::get(cx).layout();
@@ -617,6 +639,7 @@ impl Render for Workspace {
                 .history_element()
                 .unwrap_or_else(|| self.log.clone().into_any_element()),
         };
+        let center = self.with_column(center, window, cx);
         let mut panes = h_resizable("gp-panes").with_state(&self.panes);
         if self.show_left {
             panes = panes.child(

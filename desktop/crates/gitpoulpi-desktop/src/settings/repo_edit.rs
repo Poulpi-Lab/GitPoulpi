@@ -67,7 +67,7 @@ impl SettingsView {
     }
 
     /// Saves a change of the repository's own preferences into its file.
-    fn save_prefs(
+    pub(super) fn save_prefs(
         &mut self,
         change: impl FnOnce(&mut RepoPreferences) -> bool,
     ) -> Result<(), String> {
@@ -116,7 +116,7 @@ impl SettingsView {
         Some(result)
     }
 
-    fn after_repo_write(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn after_repo_write(&mut self, cx: &mut Context<Self>) {
         if let Some(snap) = self.extras.repo.as_mut() {
             snap.reread_prefs();
         }

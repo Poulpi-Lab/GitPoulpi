@@ -25,6 +25,8 @@ pub const ADD: &str = "integration.add";
 pub const PROFILE_KEY: &str = "@integration:";
 /// The key of an Add button, then the group (`hosting` or `trackers`).
 pub const ADD_KEY: &str = "@integration-add:";
+/// The key of the SSH key line of a profile, then its id.
+pub const SSH_KEY: &str = "@ssh:";
 /// The key prefix of a Radar row, then the profile's id and the field.
 pub const RADAR_KEY: &str = "@radar:";
 
@@ -35,8 +37,12 @@ pub struct Facts {
     pub presence: HashMap<String, bool>,
     /// The scopes a token lacks, by profile id.
     pub warnings: HashMap<String, Vec<String>>,
-    /// The profile whose Radar block is shown.
+    /// The profile whose Radar and SSH key blocks are shown.
     pub focus: Option<String>,
+    /// `SHA256:...` of each profile's public key file, read off the window's thread.
+    pub fingerprints: HashMap<String, String>,
+    /// The key job running: the profile and what it says it does.
+    pub ssh_job: Option<(String, String)>,
 }
 
 /// The kinds this build offers, in the page's order.
@@ -245,9 +251,15 @@ pub fn items(config: &Config, facts: &Facts) -> Vec<Item> {
         .focus
         .as_deref()
         .and_then(|id| config.integrations.iter().find(|i| i.id == id))
-        .or_else(|| config.integrations.iter().find(|i| i.user.is_some()));
-    if let Some(i) = focus.filter(|i| i.user.is_some()) {
-        out.extend(radar_items(i));
+        .or_else(|| config.integrations.iter().find(|i| i.user.is_some()))
+        .or_else(|| config.integrations.first());
+    if let Some(i) = focus {
+        if i.kind.capabilities().ssh_keys {
+            out.extend(super::ssh_keys::items(i, facts));
+        }
+        if i.user.is_some() {
+            out.extend(radar_items(i));
+        }
     }
     out
 }
@@ -255,6 +267,9 @@ pub fn items(config: &Config, facts: &Facts) -> Vec<Item> {
 /// The id of the profile a key names (`@integration:<id>`), or the profile of a Radar row.
 pub fn profile_of_key(key: &str) -> Option<&str> {
     if let Some(id) = key.strip_prefix(PROFILE_KEY) {
+        return Some(id);
+    }
+    if let Some(id) = key.strip_prefix(SSH_KEY) {
         return Some(id);
     }
     key.strip_prefix(RADAR_KEY)

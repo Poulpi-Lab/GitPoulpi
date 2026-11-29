@@ -41,6 +41,13 @@ pub struct AuthState {
     keys_scanned: bool,
     /// The next answer of the daemon replaces the unsaved edits (after a save, a clear or a revert).
     reset_on_get: bool,
+    /// The key text the permission check was started for, and what it found (other accounts can read it).
+    acl_path: Option<String>,
+    acl_exposed: bool,
+    /// "Restrict to my account" runs.
+    acl_fixing: bool,
+    /// "Move into GitPoulpi" runs (the profile save, then the removal of the pin).
+    pin_move_busy: bool,
 }
 
 impl AuthState {
@@ -74,12 +81,14 @@ pub fn rows(extras: &Extras, config: &Config) -> Option<Vec<Row>> {
         scope_notes: None,
         repo_helpers,
         keys: &ra.keys,
-        key_exposed: false,
+        key_exposed: ra.acl_exposed
+            && ra.acl_path.as_deref() == Some(ra.draft.key.trim())
+            && ra.draft.ssh == shared::SshKind::KeyFile,
         assignment_blocked: state.assignment_blocked,
         post_as: state.hosting_post_as.as_deref().unwrap_or(""),
         loaded: ra.loaded,
-        busy: ra.busy || ra.testing,
-        pin_move_busy: false,
+        busy: ra.busy || ra.testing || ra.acl_fixing,
+        pin_move_busy: ra.pin_move_busy,
         test: if ra.testing {
             TestState::Spinner(t::test_running("\u{2026}"))
         } else {
@@ -128,6 +137,15 @@ fn read_stored(
         .ok()
         .flatten()
         .map(|record| record.profile())
+}
+
+/// `~` and `~/...` as the home folder (ssh does the same for `-i`).
+fn expand(text: &str) -> std::path::PathBuf {
+    let rest = text.strip_prefix("~/").or_else(|| text.strip_prefix("~\\"));
+    match (rest, gitpoulpi_config::home_dir()) {
+        (Some(rest), Some(home)) => home.join(rest),
+        _ => std::path::PathBuf::from(text),
+    }
 }
 
 fn backend(cx: &gpui_kit::App) -> Option<crate::daemon::Shared> {
@@ -335,11 +353,157 @@ impl SettingsView {
                     None => ra.status = Some(t::IMPORT_NONE.get().to_string()),
                 }
             }
-            RaButton::MovePin | RaButton::RestrictKey => {
-                let text = crate::strings::not_available_yet(t::BUTTON_DEFAULTS.get());
-                self.ra().status = Some(text);
-            }
+            RaButton::MovePin => self.move_pin(cx),
+            RaButton::RestrictKey => self.restrict_key(cx),
         }
+        self.rebuild(cx);
+    }
+
+    /// Starts the permission check when the draft's key changed (a key on a slow share would stall a
+    /// frame, so it runs off the window's thread). Called on every rebuild: it does nothing when the
+    /// key is the one already looked at.
+    pub(super) fn refresh_key_acl(&mut self, cx: &mut Context<Self>) {
+        let ra = self.ra();
+        let want = (ra.loaded
+            && ra.draft.ssh == shared::SshKind::KeyFile
+            && !ra.draft.key.trim().is_empty())
+        .then(|| ra.draft.key.trim().to_string());
+        if ra.acl_path == want {
+            return;
+        }
+        ra.acl_path = want.clone();
+        ra.acl_exposed = false;
+        let Some(key) = want else { return };
+        cx.spawn(async move |this, cx| {
+            let path = key.clone();
+            let exposed = cx
+                .background_executor()
+                .spawn(
+                    async move { gitpoulpi_config::secure_fs::readable_by_others(&expand(&path)) },
+                )
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                // The draft moved on while the check ran: its own check follows.
+                if this.ra().acl_path.as_deref() == Some(key.as_str()) {
+                    this.ra().acl_exposed = exposed;
+                    this.rebuild(cx);
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// "Restrict to my account": `chmod 600` (Unix) or a user-only DACL (Windows) on the key file, off
+    /// the window's thread; the check then looks again.
+    fn restrict_key(&mut self, cx: &mut Context<Self>) {
+        let ra = self.ra();
+        let key = ra.draft.key.trim().to_string();
+        if ra.acl_fixing || key.is_empty() {
+            return;
+        }
+        ra.acl_fixing = true;
+        cx.spawn(async move |this, cx| {
+            let done = cx
+                .background_executor()
+                .spawn(async move {
+                    gitpoulpi_config::secure_fs::restrict_to_user(&expand(&key))
+                        .map_err(|e| e.to_string())
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                let ra = this.ra();
+                ra.acl_fixing = false;
+                match done {
+                    Ok(()) => {
+                        ra.status = Some(t::ACL_DONE.get().to_string());
+                        // Look again: the answer decides whether the warning goes.
+                        ra.acl_path = None;
+                    }
+                    Err(why) => ra.status = Some(t::acl_failed(why)),
+                }
+                this.rebuild(cx);
+            });
+        })
+        .detach();
+        self.rebuild(cx);
+    }
+
+    /// "Move into GitPoulpi": saves the equivalent key-file profile, then (when that is saved) unsets
+    /// the repository's own `core.sshCommand`. The profile write is a setting and the unset is not
+    /// journaled either (nothing is lost: the key is now in the profile), so neither is undoable; a
+    /// failed save leaves the pin alone and a failed unset leaves both, which sign in with the same key.
+    fn move_pin(&mut self, cx: &mut Context<Self>) {
+        let Some(backend) = backend(cx) else { return };
+        let Some(key) = shared::pin(&self.extras.auth.view)
+            .and_then(|pin| gitpoulpi_core::repo_config::key_of_ssh_command(&pin))
+        else {
+            return;
+        };
+        let ra = self.ra();
+        if ra.pin_move_busy {
+            return;
+        }
+        if ra.dirty() {
+            ra.status = Some(t::PIN_SAVE_FIRST.get().to_string());
+            return;
+        }
+        if !matches!(
+            ra.stored.ssh,
+            None | Some(gitpoulpi_core::domain::SshAuth::System)
+        ) {
+            ra.status = Some(t::PIN_SSH_TAKEN.get().to_string());
+            return;
+        }
+        let mut profile = ra.stored.clone();
+        profile.ssh = Some(gitpoulpi_core::domain::SshAuth::KeyFile {
+            key: key.clone(),
+            known_hosts: None,
+            strict_host_key: false,
+        });
+        ra.pin_move_busy = true;
+        ra.status = Some(t::SAVING.get().to_string());
+        let args = RepoAuthSetArgs {
+            profile,
+            confirm: false,
+        };
+        let set = backend.call::<serde_json::Value>(
+            OperationKind::RepoAuthSet,
+            serde_json::to_value(&args).unwrap_or_default(),
+        );
+        let unset = backend.call::<serde_json::Value>(
+            OperationKind::SetSshCommand,
+            serde_json::json!({ "command": null }),
+        );
+        cx.spawn(async move |this, cx| {
+            let saved = set.await;
+            // The pin goes only once the profile is saved.
+            let outcome = match saved {
+                Ok(_) => Some(unset.await),
+                Err(why) => {
+                    drop(unset);
+                    let _ = this.update(cx, |this, cx| {
+                        let ra = this.ra();
+                        ra.pin_move_busy = false;
+                        ra.status = Some(t::refused(why));
+                        this.rebuild(cx);
+                    });
+                    return;
+                }
+            };
+            let _ = this.update(cx, |this, cx| {
+                let ra = this.ra();
+                ra.pin_move_busy = false;
+                ra.status = Some(match outcome {
+                    Some(Ok(_)) => t::pin_moved(key),
+                    Some(Err(why)) => t::pin_unset_failed(why),
+                    None => String::new(),
+                });
+                ra.reset_on_get = true;
+                this.ask_repo_auth(cx);
+                this.rebuild(cx);
+            });
+        })
+        .detach();
         self.rebuild(cx);
     }
 

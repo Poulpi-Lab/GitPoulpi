@@ -55,6 +55,7 @@ impl SettingsView {
     /// Reads which profiles have a token stored, off the window's thread.
     pub(in crate::settings) fn probe_tokens(&mut self, cx: &mut Context<Self>) {
         let tokens = check::env(cx).tokens;
+        self.probe_fingerprints(cx);
         let refs: Vec<String> = PrefsStore::get(cx)
             .common()
             .integrations
@@ -131,6 +132,10 @@ impl SettingsView {
     ) -> bool {
         if key.starts_with(ADD_KEY) && name == ADD {
             self.pick_product(window, cx);
+            return true;
+        }
+        if let Some(id) = key.strip_prefix(rows::SSH_KEY) {
+            self.ssh_press(id, name, window, cx);
             return true;
         }
         let Some(id) = key.strip_prefix(rows::PROFILE_KEY) else {
@@ -336,7 +341,7 @@ impl SettingsView {
         self.rebuild(cx);
     }
 
-    fn write_integrations(
+    pub(super) fn write_integrations(
         &mut self,
         list: &[Integration],
         cx: &mut Context<Self>,

@@ -74,6 +74,8 @@ pub enum Op {
     Refs(super::refs_ops::RefOp),
     /// The undo history, Activity Log, jobs and grouped push (`activity_ops.rs`).
     Activity(super::activity_ops::ActivityOp),
+    /// The pull and push variants, the grouped push and Refresh all (`git_ops.rs`).
+    Sync(super::git_ops::GitOp),
     /// Worktrees, submodules, remotes, LFS and the file menu (`repo_ops.rs`, `file_ops.rs`).
     Repo(super::repo_ops::RepoOp),
     /// Tabs, the Home and opening repositories (`tab_ops.rs`).
@@ -223,6 +225,7 @@ pub fn op_for_action(action: Action) -> Option<Op> {
                 .or_else(|| super::activity_ops::for_action(action).map(Op::Activity))
                 .or_else(|| super::merge_ops::for_action(action).map(Op::Merge))
                 .or_else(|| super::editor_ops::for_action(action).map(Op::Editor))
+                .or_else(|| super::git_ops::for_action(action).map(Op::Sync))
                 .or_else(|| super::repo_ops::for_action(action).map(Op::Repo))
                 .or_else(|| super::tab_ops::for_action(action).map(Op::Tab))
                 .or_else(|| super::hosting_ops::for_action(action).map(Op::Hosting))
@@ -309,6 +312,7 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
                 .or_else(|| super::activity_ops::for_palette(command).map(Op::Activity))
                 .or_else(|| super::merge_ops::for_palette(command).map(Op::Merge))
                 .or_else(|| super::editor_ops::for_palette(command).map(Op::Editor))
+                .or_else(|| super::git_ops::for_palette(command).map(Op::Sync))
                 .or_else(|| super::repo_ops::for_palette(command).map(Op::Repo))
                 .or_else(|| super::tab_ops::for_palette(command).map(Op::Tab))
                 .or_else(|| super::hosting_ops::for_palette(command).map(Op::Hosting))

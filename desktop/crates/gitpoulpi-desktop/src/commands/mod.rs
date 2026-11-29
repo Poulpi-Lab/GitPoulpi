@@ -40,6 +40,7 @@ pub mod diff_ops;
 pub mod editor_ops;
 pub mod exec;
 pub mod file_ops;
+pub mod git_ops;
 pub mod history_ops;
 pub mod hosting_ops;
 pub mod keys;

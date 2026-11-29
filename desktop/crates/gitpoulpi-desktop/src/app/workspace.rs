@@ -25,6 +25,7 @@ pub use commit::BannerButton;
 pub use nav::{SidePane, PANE_STEP};
 mod file_menu;
 mod file_views;
+mod git_sync;
 mod history;
 mod hosting;
 mod issue_refs;

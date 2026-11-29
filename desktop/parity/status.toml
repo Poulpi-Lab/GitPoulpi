@@ -328,6 +328,10 @@ id = "git_prefix.pull"
 status = "done"
 
 [[action]]
+id = "git_prefix.pull_all_branches"
+status = "done"
+
+[[action]]
 id = "git_prefix.push"
 status = "done"
 
@@ -449,6 +453,10 @@ status = "done"
 id = "global.refresh"
 status = "done"
 note = "Reloads the refs and the Log."
+
+[[action]]
+id = "global.refresh_all"
+status = "done"
 
 [[action]]
 id = "global.select_tab"
@@ -1041,6 +1049,10 @@ id = "nav_prefix.updates"
 status = "done"
 
 [[action]]
+id = "palette.abort_grouped_push"
+status = "done"
+
+[[action]]
 id = "palette.abort_operation"
 status = "done"
 
@@ -1122,6 +1134,18 @@ status = "done"
 
 [[action]]
 id = "palette.ai_split_selected_commit"
+status = "done"
+
+[[action]]
+id = "palette.am_abort"
+status = "done"
+
+[[action]]
+id = "palette.am_continue"
+status = "done"
+
+[[action]]
+id = "palette.am_skip"
 status = "done"
 
 [[action]]
@@ -1218,6 +1242,10 @@ id = "palette.checkout_selected_ref"
 status = "done"
 
 [[action]]
+id = "palette.choose_pull_button_action"
+status = "done"
+
+[[action]]
 id = "palette.clear_author_filter"
 status = "done"
 
@@ -1307,6 +1335,10 @@ status = "done"
 
 [[action]]
 id = "palette.conflict_repo_page"
+status = "done"
+
+[[action]]
+id = "palette.continue_grouped_push"
 status = "done"
 
 [[action]]
@@ -1583,6 +1615,10 @@ status = "done"
 
 [[action]]
 id = "palette.focus_status_section_unstaged"
+status = "done"
+
+[[action]]
+id = "palette.force_push_with_lease"
 status = "done"
 
 [[action]]
@@ -2031,7 +2067,51 @@ id = "palette.prev_hunk"
 status = "done"
 
 [[action]]
+id = "palette.pull_all_branches_with_mode_ff_only"
+status = "done"
+
+[[action]]
+id = "palette.pull_all_branches_with_mode_merge"
+status = "done"
+
+[[action]]
+id = "palette.pull_all_branches_with_mode_rebase"
+status = "done"
+
+[[action]]
+id = "palette.pull_from_all_sources"
+status = "done"
+
+[[action]]
+id = "palette.pull_from_one_remote"
+status = "done"
+
+[[action]]
+id = "palette.pull_with_mode_ff_only"
+status = "done"
+
+[[action]]
+id = "palette.pull_with_mode_merge"
+status = "done"
+
+[[action]]
+id = "palette.pull_with_mode_rebase"
+status = "done"
+
+[[action]]
 id = "palette.push_selected_tag"
+status = "done"
+
+[[action]]
+id = "palette.push_to_all_targets"
+status = "done"
+
+[[action]]
+id = "palette.push_to_remote"
+status = "done"
+
+[[action]]
+id = "palette.push_to_selected_remotes"
 status = "done"
 
 [[action]]
@@ -2140,7 +2220,15 @@ id = "palette.radar_view"
 status = "done"
 
 [[action]]
+id = "palette.rebase_abort"
+status = "done"
+
+[[action]]
 id = "palette.rebase_continue"
+status = "done"
+
+[[action]]
+id = "palette.rebase_skip"
 status = "done"
 
 [[action]]
@@ -2149,6 +2237,10 @@ status = "done"
 
 [[action]]
 id = "palette.reflog_selected_branch"
+status = "done"
+
+[[action]]
+id = "palette.refresh_all"
 status = "done"
 
 [[action]]
@@ -2205,6 +2297,10 @@ status = "done"
 
 [[action]]
 id = "palette.resolve_conflict_with_theirs"
+status = "done"
+
+[[action]]
+id = "palette.retry_failed_pushes"
 status = "done"
 
 [[action]]

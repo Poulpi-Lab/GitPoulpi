@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 751 done, 19 terminal only, 204 to do.**
+**974 rows: 775 done, 19 terminal only, 180 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 329 | 9 | 37 |
-| palette command | 586 | 420 | 2 | 164 |
+| action | 375 | 331 | 9 | 35 |
+| palette command | 586 | 442 | 2 | 142 |
 | family | 13 | 2 | 8 | 3 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -36,7 +36,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `global.help` | global | Help | ? | done |
 | `global.quit` | global | Quit | q | done |
 | `global.refresh` | global | Refresh | r | done |
-| `global.refresh_all` | global | Refresh (fetch, pull requests, issues) | F5 | to do |
+| `global.refresh_all` | global | Refresh (fetch, pull requests, issues) | F5 | done |
 | `global.find_in_log` | global | Search the Commit Graph | f | done |
 | `global.workspace_search` | global | Search the Workspace | Ctrl+Alt+F | to do |
 | `global.select_tab` | global | Select Tab | t / Ctrl+N Tab | done |
@@ -57,7 +57,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `git_prefix.stage_file` | git_prefix | Stage Selected File | s / Ctrl+G s | done |
 | `git_prefix.unstage_file` | git_prefix | Unstage Selected File | u / Ctrl+G u | done |
 | `git_prefix.pull` | git_prefix | Pull | p / Ctrl+G p | done |
-| `git_prefix.pull_all_branches` | git_prefix | Pull All Branches | Ctrl+P / Ctrl+G Ctrl+P | to do |
+| `git_prefix.pull_all_branches` | git_prefix | Pull All Branches | Ctrl+P / Ctrl+G Ctrl+P | done |
 | `git_prefix.push` | git_prefix | Push | Shift+P / Ctrl+G P | done |
 | `git_prefix.open_linked_pr` | git_prefix | Open Linked Pull Request | g / Ctrl+G g | done |
 | `git_prefix.push_tags` | git_prefix | Push All Tags | Shift+U / Ctrl+G U | done |
@@ -537,23 +537,23 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.open_folder_menu` | palette | Working Changes: Open Selected Folder Menu |  | to do |
 | `palette.create_file` | palette | Working Changes: Create File |  | to do |
 | `palette.edit_wip_message` | palette | Git: Edit WIP Commit Message (in the Log) |  | to do |
-| `palette.pull_with_mode_merge` | palette | Git: Pull (fast-forward if possible) |  | to do |
-| `palette.pull_with_mode_ff_only` | palette | Git: Pull (fast-forward only) |  | to do |
-| `palette.pull_with_mode_rebase` | palette | Git: Pull (rebase) |  | to do |
-| `palette.pull_all_branches_with_mode_merge` | palette | Git: Pull All Branches (fast-forward if possible) |  | to do |
-| `palette.pull_all_branches_with_mode_ff_only` | palette | Git: Pull All Branches (fast-forward only) |  | to do |
-| `palette.pull_all_branches_with_mode_rebase` | palette | Git: Pull All Branches (rebase) |  | to do |
-| `palette.choose_pull_button_action` | palette | Git: Pull Options... |  | to do |
-| `palette.push_to_remote` | palette | Git: Push to Remote... |  | to do |
-| `palette.push_to_selected_remotes` | palette | Git: Push to Selected Remotes... |  | to do |
-| `palette.push_to_all_targets` | palette | Git: Push to All Targets |  | to do |
-| `palette.pull_from_all_sources` | palette | Git: Pull from All Sources |  | to do |
-| `palette.pull_from_one_remote` | palette | Git: Pull from One Remote... |  | to do |
+| `palette.pull_with_mode_merge` | palette | Git: Pull (fast-forward if possible) |  | done |
+| `palette.pull_with_mode_ff_only` | palette | Git: Pull (fast-forward only) |  | done |
+| `palette.pull_with_mode_rebase` | palette | Git: Pull (rebase) |  | done |
+| `palette.pull_all_branches_with_mode_merge` | palette | Git: Pull All Branches (fast-forward if possible) |  | done |
+| `palette.pull_all_branches_with_mode_ff_only` | palette | Git: Pull All Branches (fast-forward only) |  | done |
+| `palette.pull_all_branches_with_mode_rebase` | palette | Git: Pull All Branches (rebase) |  | done |
+| `palette.choose_pull_button_action` | palette | Git: Pull Options... |  | done |
+| `palette.push_to_remote` | palette | Git: Push to Remote... |  | done |
+| `palette.push_to_selected_remotes` | palette | Git: Push to Selected Remotes... |  | done |
+| `palette.push_to_all_targets` | palette | Git: Push to All Targets |  | done |
+| `palette.pull_from_all_sources` | palette | Git: Pull from All Sources |  | done |
+| `palette.pull_from_one_remote` | palette | Git: Pull from One Remote... |  | done |
 | `palette.show_grouped_push` | palette | Git: Show Grouped Push |  | done |
-| `palette.continue_grouped_push` | palette | Git: Continue Grouped Push |  | to do |
-| `palette.abort_grouped_push` | palette | Git: Abort Grouped Push |  | to do |
-| `palette.retry_failed_pushes` | palette | Git: Retry Failed Pushes |  | to do |
-| `palette.force_push_with_lease` | palette | Git: Force Push (with lease)... |  | to do |
+| `palette.continue_grouped_push` | palette | Git: Continue Grouped Push |  | done |
+| `palette.abort_grouped_push` | palette | Git: Abort Grouped Push |  | done |
+| `palette.retry_failed_pushes` | palette | Git: Retry Failed Pushes |  | done |
+| `palette.force_push_with_lease` | palette | Git: Force Push (with lease)... |  | done |
 | `palette.set_upstream` | palette | Git: Remotes of Branch... |  | done |
 | `palette.add_remote` | palette | Remote: Add Remote... |  | done |
 | `palette.remove_remote` | palette | Remote: Remove Remote... |  | done |
@@ -595,11 +595,11 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.split_selected_commit` | palette | Git: Split Selected Commit... |  | done |
 | `palette.interactive_rebase_from_selected_commit` | palette | Git: Interactively Rebase from Selected Commit... |  | done |
 | `palette.rebase_continue` | palette | Rebase: Continue |  | done |
-| `palette.rebase_skip` | palette | Rebase: Skip |  | to do |
-| `palette.rebase_abort` | palette | Rebase: Abort |  | to do |
-| `palette.am_continue` | palette | git am: Continue |  | to do |
-| `palette.am_skip` | palette | git am: Skip This Patch |  | to do |
-| `palette.am_abort` | palette | git am: Abort |  | to do |
+| `palette.rebase_skip` | palette | Rebase: Skip |  | done |
+| `palette.rebase_abort` | palette | Rebase: Abort |  | done |
+| `palette.am_continue` | palette | git am: Continue |  | done |
+| `palette.am_skip` | palette | git am: Skip This Patch |  | done |
+| `palette.am_abort` | palette | git am: Abort |  | done |
 | `palette.index_lock_remove` | palette | Repository: Remove Stale index.lock |  | to do |
 | `palette.auto_stash_pop` | palette | Banner: Pop Pending Auto-Stash |  | to do |
 | `palette.auto_stash_finish` | palette | Banner: Keep the Result of the Pending Auto-stash |  | to do |
@@ -841,7 +841,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.safety_path_tree` | palette | Reflog / Lost Work: Path or Tree File List | v | to do |
 | `palette.safety_reset_panes` | palette | Reflog / Lost Work: Reset Pane Sizes |  | to do |
 | `palette.safety_reset_dialog` | palette | Dialog: Reset Position and Size |  | to do |
-| `palette.refresh_all` | palette | View: Refresh (fetch, pull requests, issues) | F5 | to do |
+| `palette.refresh_all` | palette | View: Refresh (fetch, pull requests, issues) | F5 | done |
 | `palette.toggle_column_ref` | palette | View: Toggle Ref Column |  | done |
 | `palette.toggle_column_graph` | palette | View: Toggle Graph Column |  | done |
 | `palette.toggle_column_message` | palette | View: Toggle Message Column |  | done |

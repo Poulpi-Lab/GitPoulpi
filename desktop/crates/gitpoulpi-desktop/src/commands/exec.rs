@@ -188,6 +188,7 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
         Op::Commit(op) => super::commit_ops::run(op, window, cx),
         Op::Refs(op) => super::refs_ops::run(op, window, cx),
         Op::Activity(op) => super::activity_ops::run(op, window, cx),
+        Op::Sync(op) => super::git_ops::run(op, window, cx),
         Op::Repo(op) => super::repo_ops::run(op, window, cx),
         Op::Tab(op) => super::tab_ops::run(op, window, cx),
         Op::Hosting(op) => super::hosting_ops::run(op, window, cx),

@@ -322,7 +322,8 @@ impl BoardView {
         let to = at
             .saturating_add(delta)
             .clamp(0, (list.len() as isize - 1).max(0));
-        self.select(self.sel_col, Some(to as usize));
+        let col = self.sel_col;
+        self.select(col, Some(to as usize));
     }
 
     /// Left / Right: the neighbouring column, on the card nearest the same

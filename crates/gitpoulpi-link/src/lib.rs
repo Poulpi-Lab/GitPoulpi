@@ -84,6 +84,8 @@ pub mod ai_request;
 pub mod binary_hint;
 pub mod blame_pending;
 pub mod blame_runs;
+#[cfg(feature = "hosting")]
+pub mod board_model;
 pub mod clone_dest;
 pub mod clone_sources;
 pub mod commit_settings;

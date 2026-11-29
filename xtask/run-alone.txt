@@ -42,3 +42,7 @@ gitpoulpi-tui::pty_repo_auth_hosting::the_hosting_toggle_is_saved_with_the_profi
 gitpoulpi-cli::personas::a_copy_named_gitpoulpi_tui_is_the_tui
 gitpoulpi-tui::pty_settings_mcp_security::the_security_rows_work_by_mouse_and_keyboard
 gitpoulpi-tui::pty_text_select_help::a_drag_over_the_help_selects_it_ctrl_c_copies_it_and_the_tabs_keep_the_hand
+
+# Reads the discovery file of a daemon another link started; under load the file
+# can lag the check. Seen red twice in a loaded gitpoulpi-link run, green alone.
+gitpoulpi-link::lib::client::link_lifetime_tests::the_embedded_daemon_outlives_the_window_that_started_it

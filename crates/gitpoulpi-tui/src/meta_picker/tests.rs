@@ -497,7 +497,7 @@ fn a_value_row_is_the_arrow_lit_as_a_whole_and_its_checkbox_the_hand() {
 fn the_wheel_and_the_bar_move_the_list_and_a_paint_does_not_undo_them() {
     let mut p = picker(MetaField::Labels, None, false);
     for i in 0..40 {
-        p.items.push(Item {
+        p.items.push(gitpoulpi_link::meta_model::Item {
             value: format!("extra{i}"),
             label: format!("extra{i}"),
             detail: String::new(),

@@ -22,154 +22,29 @@
 
 mod edit;
 mod fields;
-mod load;
 mod render;
 #[cfg(test)]
 mod tests;
 
 pub(crate) use edit::{MetaEdit, MetaEditOutcome};
 pub(crate) use fields::MetaFields;
-pub(crate) use load::MetaTarget;
+#[allow(unused_imports)]
+pub(crate) use gitpoulpi_link::meta_model::{
+    supports, supports_field, Applied, MetaField, MetaSelection, MetaTarget, MilestoneRef,
+};
 
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
-use gitpoulpi_hosting::ItemMeta;
 use ratatui::layout::Rect;
-use ratatui::style::Color;
 
 use crate::combo::{Combo, ComboOption, ComboOutcome};
 use crate::dialog_kit;
-use load::Loaded;
+use gitpoulpi_link::meta_model::{self as model, Loaded, PickList};
 
 /// A request in flight for longer than this shows a spinner.
 pub(crate) const SPIN_AFTER: Duration = Duration::from_millis(150);
-
-/// Whether GitPoulpi can edit assignees, reviewers, labels and milestones
-/// on this provider. GitHub, GitLab, Gitea / Forgejo, Linear, YouTrack, Redmine and
-/// the local Markdown source: nothing about metadata shows for any other
-/// provider.
-pub(crate) fn supports(kind: gitpoulpi_config::IntegrationKind) -> bool {
-    gitpoulpi_app::provider_caps::supports_metadata(kind)
-}
-
-/// Whether `field` can be edited on this provider: everything that takes
-/// metadata does, except that Redmine has no labels (the picker is hidden,
-/// not offered empty).
-pub(crate) fn supports_field(kind: gitpoulpi_config::IntegrationKind, field: MetaField) -> bool {
-    supports(kind)
-        && !(field == MetaField::Labels && kind.family() == gitpoulpi_config::ApiFamily::Redmine)
-}
-
-/// What a picker chooses.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub(crate) enum MetaField {
-    Assignees,
-    Reviewers,
-    Labels,
-    Milestone,
-}
-
-impl MetaField {
-    /// The popup's title.
-    pub(crate) fn title(self) -> &'static str {
-        match self {
-            MetaField::Assignees => gitpoulpi_i18n::msg::meta_picker::TITLE_ASSIGNEES.get(),
-            MetaField::Reviewers => gitpoulpi_i18n::msg::meta_picker::TITLE_REVIEWERS.get(),
-            MetaField::Labels => gitpoulpi_i18n::msg::meta_picker::TITLE_LABELS.get(),
-            MetaField::Milestone => gitpoulpi_i18n::msg::meta_picker::TITLE_MILESTONE.get(),
-        }
-    }
-
-    /// The short name on a form's chip.
-    pub(crate) fn chip(self) -> &'static str {
-        match self {
-            MetaField::Assignees => gitpoulpi_i18n::msg::meta_picker::CHIP_ASSIGNEES.get(),
-            MetaField::Reviewers => gitpoulpi_i18n::msg::meta_picker::CHIP_REVIEWERS.get(),
-            MetaField::Labels => gitpoulpi_i18n::msg::meta_picker::CHIP_LABELS.get(),
-            MetaField::Milestone => gitpoulpi_i18n::msg::meta_picker::CHIP_MILESTONE.get(),
-        }
-    }
-
-    pub(crate) fn is_single(self) -> bool {
-        self == MetaField::Milestone
-    }
-}
-
-/// A chosen milestone: what an edit sends and what a chip shows.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct MilestoneRef {
-    pub(crate) id: u64,
-    pub(crate) title: String,
-}
-
-/// What a picker applied.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Applied {
-    /// Logins (assignees or reviewers) or label names.
-    List(MetaField, Vec<String>),
-    /// `None` clears the milestone.
-    Milestone(Option<MilestoneRef>),
-}
-
-/// What a create form carries besides its text.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct MetaSelection {
-    pub(crate) assignees: Vec<String>,
-    pub(crate) reviewers: Vec<String>,
-    pub(crate) labels: Vec<String>,
-    pub(crate) milestone: Option<MilestoneRef>,
-}
-
-impl MetaSelection {
-    pub(crate) fn apply(&mut self, applied: Applied) {
-        match applied {
-            Applied::List(MetaField::Assignees, list) => self.assignees = list,
-            Applied::List(MetaField::Reviewers, list) => self.reviewers = list,
-            Applied::List(_, list) => self.labels = list,
-            Applied::Milestone(m) => self.milestone = m,
-        }
-    }
-
-    pub(crate) fn list(&self, field: MetaField) -> &[String] {
-        match field {
-            MetaField::Assignees => &self.assignees,
-            MetaField::Reviewers => &self.reviewers,
-            _ => &self.labels,
-        }
-    }
-
-    /// What a form chip shows after its name: the choices, or "none".
-    pub(crate) fn summary(&self, field: MetaField) -> String {
-        if field == MetaField::Milestone {
-            return match &self.milestone {
-                Some(m) => m.title.clone(),
-                None => gitpoulpi_i18n::msg::meta_picker::NONE.get().to_string(),
-            };
-        }
-        let list = self.list(field);
-        match list {
-            [] => gitpoulpi_i18n::msg::meta_picker::NONE.get().to_string(),
-            [only] => only.clone(),
-            [first, rest @ ..] => format!("{first} +{}", rest.len()),
-        }
-    }
-}
-
-/// One candidate row.
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) struct Item {
-    /// What is sent: a login, a label name or a milestone id.
-    pub(crate) value: String,
-    pub(crate) label: String,
-    /// A person's name, a label's description, a milestone's due date.
-    pub(crate) detail: String,
-    /// A label's colour swatch.
-    pub(crate) color: Option<Color>,
-    /// A person's initials badge (the avatar fallback, no request).
-    pub(crate) badge: Option<(String, Color)>,
-}
 
 #[derive(Debug, Clone, PartialEq)]
 enum Status {
@@ -205,28 +80,13 @@ pub(crate) enum PickerOutcome {
 }
 
 pub(crate) struct MetaPicker {
-    field: MetaField,
+    /// The candidate rows, the checked values and the cursor window.
+    list: PickList,
     target: MetaTarget,
     rx: Option<mpsc::Receiver<Loaded>>,
     since: Instant,
     status: Status,
-    items: Vec<Item>,
-    /// The checked values, in the order they were checked.
-    checked: Vec<String>,
-    /// The user has toggled something: the loaded current values no longer
-    /// replace the choice.
-    touched: bool,
-    query: String,
     edit: crate::text_edit::FieldEditor<()>,
-    /// Indexes into `items` that match the filter, best first.
-    shown: Vec<usize>,
-    /// A local Markdown folder takes values nobody used yet: the typed text
-    /// is offered as a row of its own.
-    free_entry: bool,
-    /// The index in `items` of that row, while it is on offer.
-    free: Option<usize>,
-    cursor: usize,
-    offset: usize,
     /// What the window was last scrolled to the cursor for (cursor, rows): a
     /// wheel turn or a bar drag moves it away and it stays until that changes.
     followed: (usize, usize),
@@ -237,7 +97,6 @@ pub(crate) struct MetaPicker {
     hits: Vec<(Rect, Hit)>,
     bar: Option<crate::scrollbar::Track>,
     bar_drag: crate::scrollbar::BarDrag,
-    rows_visible: usize,
     message: Option<String>,
     /// The frame and its close cross as the last render painted them.
     frame: Rect,
@@ -255,7 +114,7 @@ impl MetaPicker {
         preselected: &MetaSelection,
     ) -> Self {
         let free_entry = target.integration.kind.capabilities().local_folder && !field.is_single();
-        let rx = load::start_load(factory, &target, field);
+        let rx = model::start_load(factory, &target, field);
         let mut combo =
             Combo::new(gitpoulpi_i18n::msg::meta_picker::MILESTONE_PLACEHOLDER.get()).with_search();
         combo.loading = true;
@@ -267,22 +126,14 @@ impl MetaPicker {
                 .collect(),
             other => preselected.list(other).to_vec(),
         };
+        let list = PickList::new(field, free_entry, checked);
         Self {
-            free_entry,
-            field,
+            list,
             target,
             rx: Some(rx),
             since: Instant::now(),
             status: Status::Loading,
-            items: Vec::new(),
-            checked,
-            touched: false,
-            query: String::new(),
             edit: Default::default(),
-            free: None,
-            shown: Vec::new(),
-            cursor: 0,
-            offset: 0,
             followed: (usize::MAX, 0),
             focus: if field.is_single() {
                 Focus::Combo
@@ -294,7 +145,6 @@ impl MetaPicker {
             hits: Vec::new(),
             bar: None,
             bar_drag: Default::default(),
-            rows_visible: 8,
             message: None,
             frame: Rect::default(),
             close: Default::default(),
@@ -323,15 +173,8 @@ impl MetaPicker {
         self.rx = None;
         match loaded.items {
             Ok(items) => {
-                self.items = items;
-                self.free = None;
+                self.list.receive(items, loaded.current);
                 self.status = Status::Ready;
-                if !self.touched {
-                    if let Some(current) = loaded.current {
-                        self.checked = current_values(self.field, &current);
-                    }
-                }
-                self.refilter();
                 if self.field.is_single() {
                     self.fill_combo();
                 }
@@ -346,18 +189,12 @@ impl MetaPicker {
     }
 
     fn fill_combo(&mut self) {
-        let mut options = vec![ComboOption::new(
-            gitpoulpi_i18n::msg::meta_picker::NO_MILESTONE.get(),
-            "",
-        )];
-        options.extend(self.items.iter().map(|i| {
-            let label = if i.detail.is_empty() {
-                i.label.clone()
-            } else {
-                format!("{}  ({})", i.label, i.detail)
-            };
-            ComboOption::new(label, i.value.clone())
-        }));
+        let options = self
+            .list
+            .milestone_options()
+            .into_iter()
+            .map(|(label, value)| ComboOption::new(label, value))
+            .collect();
         self.combo.set_options(options);
         self.combo.loading = false;
         // The checked milestone, else "no milestone" when there is a
@@ -367,116 +204,15 @@ impl MetaPicker {
         self.combo.open();
     }
 
-    /// Re-ranks the rows for the filter text.
-    fn refilter(&mut self) {
-        // The previous offer of the typed text: dropped, unless it was
-        // ticked (then it is an ordinary row from now on).
-        if let Some(i) = self.free.take() {
-            if let Some(item) = self.items.get_mut(i) {
-                if self.checked.contains(&item.value) {
-                    item.label = item.value.clone();
-                    item.detail.clear();
-                } else {
-                    self.items.remove(i);
-                }
-            }
-        }
-        let typed = self.query.trim().to_string();
-        if self.free_entry
-            && !typed.is_empty()
-            && !self
-                .items
-                .iter()
-                .any(|i| i.value.eq_ignore_ascii_case(&typed))
-        {
-            self.items.push(Item {
-                value: typed.clone(),
-                label: gitpoulpi_i18n::msg::local_issues::add_value(&typed),
-                detail: String::new(),
-                color: None,
-                badge: None,
-            });
-            self.free = Some(self.items.len() - 1);
-        }
-        let q = self.query.trim().to_lowercase();
-        let mut scored: Vec<(i32, usize)> = self
-            .items
-            .iter()
-            .enumerate()
-            .filter_map(|(i, item)| {
-                if q.is_empty() {
-                    return Some((0, i));
-                }
-                let hay = format!("{} {}", item.label, item.detail).to_lowercase();
-                gitpoulpi_core::fuzzy::score_lower(&hay, &q, gitpoulpi_core::fuzzy::Anchor::Whole)
-                    .map(|s| (s, i))
-            })
-            .collect();
-        if !q.is_empty() {
-            scored.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
-        }
-        self.shown = scored.into_iter().map(|(_, i)| i).collect();
-        if let Some(free) = self.free {
-            self.shown.retain(|i| *i != free);
-            self.shown.insert(0, free);
-        }
-        self.cursor = self.cursor.min(self.shown.len().saturating_sub(1));
-        self.offset = 0;
-        self.keep_visible();
-    }
-
-    fn keep_visible(&mut self) {
-        let rows = self.rows_visible.max(1);
-        if self.cursor < self.offset {
-            self.offset = self.cursor;
-        } else if self.cursor >= self.offset + rows {
-            self.offset = self.cursor + 1 - rows;
-        }
-    }
-
     fn toggle_at(&mut self, shown_index: usize) {
-        let Some(&i) = self.shown.get(shown_index) else {
-            return;
-        };
-        self.cursor = shown_index;
-        self.touched = true;
-        let value = self.items[i].value.clone();
-        if let Some(at) = self.checked.iter().position(|c| *c == value) {
-            self.checked.remove(at);
-        } else {
-            self.checked.push(value);
+        if self.list.toggle_at(shown_index) {
+            self.message = None;
         }
-        self.message = None;
     }
 
     /// What `Apply` sends.
     fn applied(&self) -> Applied {
-        if self.field.is_single() {
-            let chosen = self.combo.selected().filter(|v| !v.is_empty());
-            return Applied::Milestone(chosen.and_then(|v| {
-                let id = v.parse::<u64>().ok()?;
-                let title = self
-                    .items
-                    .iter()
-                    .find(|i| i.value == v)
-                    .map(|i| i.label.clone())?;
-                Some(MilestoneRef { id, title })
-            }));
-        }
-        // Keep the host's own order for what was loaded, then anything
-        // checked that the list does not know (a label typed elsewhere).
-        let mut out: Vec<String> = self
-            .items
-            .iter()
-            .filter(|i| self.checked.contains(&i.value))
-            .map(|i| i.value.clone())
-            .collect();
-        for c in &self.checked {
-            if !out.contains(c) {
-                out.push(c.clone());
-            }
-        }
-        Applied::List(self.field, out)
+        self.list.applied(self.combo.selected())
     }
 
     /// Whether the user may apply now: the host answered (or failed with
@@ -659,7 +395,7 @@ impl MetaPicker {
                 } else {
                     self.edit.dialog_mouse(
                         Some(()),
-                        &self.query,
+                        &self.list.query,
                         mouse.kind,
                         mouse.column,
                         mouse.row,
@@ -669,8 +405,13 @@ impl MetaPicker {
             MouseEventKind::ScrollUp => self.scroll(-(crate::popup_list::WHEEL_STEP as isize)),
             MouseEventKind::ScrollDown => self.scroll(crate::popup_list::WHEEL_STEP as isize),
             MouseEventKind::Up(MouseButton::Left) => {
-                self.edit
-                    .dialog_mouse(Some(()), &self.query, mouse.kind, mouse.column, mouse.row);
+                self.edit.dialog_mouse(
+                    Some(()),
+                    &self.list.query,
+                    mouse.kind,
+                    mouse.column,
+                    mouse.row,
+                );
             }
             MouseEventKind::Down(MouseButton::Left) => match hit {
                 Some(Hit::Row(i)) => {
@@ -682,7 +423,7 @@ impl MetaPicker {
                     self.edit.sync(Some(()));
                     self.edit.dialog_mouse(
                         Some(()),
-                        &self.query,
+                        &self.list.query,
                         mouse.kind,
                         mouse.column,
                         mouse.row,
@@ -726,12 +467,16 @@ impl dialog_kit::Dismiss for MetaPicker {
     }
 }
 
-/// The values an item currently has for `field`.
-fn current_values(field: MetaField, current: &ItemMeta) -> Vec<String> {
-    match field {
-        MetaField::Assignees => current.assignees.clone(),
-        MetaField::Reviewers => current.reviewers.clone(),
-        MetaField::Labels => current.labels.clone(),
-        MetaField::Milestone => current.milestone.iter().map(|m| m.id.to_string()).collect(),
+impl std::ops::Deref for MetaPicker {
+    type Target = PickList;
+
+    fn deref(&self) -> &PickList {
+        &self.list
+    }
+}
+
+impl std::ops::DerefMut for MetaPicker {
+    fn deref_mut(&mut self) -> &mut PickList {
+        &mut self.list
     }
 }

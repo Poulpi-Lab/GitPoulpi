@@ -117,6 +117,8 @@ pub mod item_target;
 pub mod jobs_wording;
 pub mod lfs_ui;
 pub mod live_settings;
+#[cfg(feature = "hosting")]
+pub mod meta_model;
 pub mod no_repository;
 pub mod oid_text;
 pub mod open_in;

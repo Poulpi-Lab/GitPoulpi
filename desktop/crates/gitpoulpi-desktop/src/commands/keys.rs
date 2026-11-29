@@ -252,6 +252,12 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
     let Some(chord) = chord_of(&event.keystroke) else {
         return;
     };
+    // Esc stops a running AI request ("Esc cancels" in its status line).
+    #[cfg(feature = "ai")]
+    if chord.key == Key::Esc && !chord.mods.ctrl && !chord.mods.alt && crate::ai::cancel() {
+        cx.stop_propagation();
+        return;
+    }
     // The Radar's own letters (`r`, `o`, `p`, ...) are its keys, not the global ones.
     if !is_command_chord(chord)
         && event

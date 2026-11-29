@@ -5,6 +5,7 @@
 //!
 //! | Module    | Role |
 //! |-----------|------|
+//! | `ai`      | AI (behind the `ai` feature): requests off the UI thread, the questions before one is sent, the composer |
 //! | `app`     | startup, the main window, chrome (title bar, tabs, toolbar, status line), palette, actions |
 //! | `daemon`  | the link to the session daemon (`gitpoulpi-link`): typed reads, the link host, Fetch/Pull/Push/Undo/Redo, the Log's page fetching (paging itself is `gitpoulpi_app::graph::LazyLog`) |
 //! | `panels`  | Refs sidebar, Log, right pane, diff view (syntax colours, text selection), the conversation and review views, the merge conflict view and the built-in text editor |
@@ -30,6 +31,8 @@
 //! | `strings` | the few texts that are not catalog strings |
 //! | `util`    | dates and the diff patch bridge |
 
+#[cfg(feature = "ai")]
+pub mod ai;
 pub mod app;
 pub mod cli;
 pub mod commands;

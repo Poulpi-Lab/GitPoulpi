@@ -157,8 +157,13 @@ pub struct FormView {
     validate: Validate,
     on_submit: Option<Submitted>,
     focus: FocusHandle,
+    /// A button beside Cancel that runs something on the open form (the stash form's AI message).
+    extra: Option<(String, ExtraRun)>,
     _subs: Vec<Subscription>,
 }
+
+/// What the extra button does.
+pub type ExtraRun = Rc<dyn Fn(&mut Window, &mut App)>;
 
 impl FormView {
     fn new(
@@ -263,8 +268,15 @@ impl FormView {
             validate,
             on_submit: Some(on_submit),
             focus: cx.focus_handle(),
+            extra: None,
             _subs: subs,
         }
+    }
+
+    /// Adds the extra button (and `Ctrl+G` for it).
+    pub fn set_extra(&mut self, label: String, run: ExtraRun, cx: &mut Context<Self>) {
+        self.extra = Some((label, run));
+        cx.notify();
     }
 
     fn revalidate(&mut self, cx: &mut Context<Self>) {
@@ -406,8 +418,16 @@ impl Render for FormView {
                 .child(label)
         };
         let (me_ok, me_cancel) = (me.clone(), me.clone());
+        let extra = self.extra.clone();
+        let extra_key = self.extra.as_ref().map(|(_, run)| run.clone());
         v_flex()
             .key_context("GpForm")
+            .on_key_down(move |ev, window, cx| {
+                let ks = &ev.keystroke;
+                if let (true, true, Some(run)) = (ks.modifiers.control, ks.key == "g", &extra_key) {
+                    run(window, cx);
+                }
+            })
             .on_action(cx.listener(|this, _: &Submit, window, cx| this.submit(window, cx)))
             .w_full()
             .p_3()
@@ -439,6 +459,12 @@ impl Render for FormView {
                 h_flex()
                     .gap_2()
                     .justify_end()
+                    .when_some(extra, |d, (label, run)| {
+                        d.child(
+                            button("form-extra", label, false)
+                                .on_click(move |_, window, cx| run(window, cx)),
+                        )
+                    })
                     .child(
                         button("form-cancel", self.spec.cancel.clone(), false).on_click(
                             move |_, window, cx| {

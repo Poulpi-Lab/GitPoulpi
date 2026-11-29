@@ -149,6 +149,8 @@ impl WindowState {
             operation_abortable: self.operation.is_some_and(|o| o.0),
             operation_skippable: self.operation.is_some_and(|o| o.1),
             merge_in_progress: self.operation.is_some_and(|o| o.2),
+            ai_enabled: ai_flags().0,
+            ai_running: ai_flags().1,
             ..PaletteContext::from_summary(PaletteSummary {
                 settings_open: false,
                 in_refs_pane: self.pane == Ctx::Refs,
@@ -168,6 +170,18 @@ impl WindowState {
                 current_tab_index: self.tab_index,
             })
         }
+    }
+}
+
+/// `(AI is on, a request runs)` for the palette's availability rules.
+fn ai_flags() -> (bool, bool) {
+    #[cfg(feature = "ai")]
+    {
+        (crate::ai::enabled(), crate::ai::running())
+    }
+    #[cfg(not(feature = "ai"))]
+    {
+        (false, false)
     }
 }
 

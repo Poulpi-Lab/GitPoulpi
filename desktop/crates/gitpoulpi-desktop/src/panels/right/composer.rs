@@ -305,6 +305,53 @@ impl RightPanel {
 
     // ---- the view ----------------------------------------------------------------------------------
 
+    /// The AI buttons of the form (draft the message, split into commits); absent while AI is off. They
+    /// run the same commands as the palette and the keys.
+    #[cfg(feature = "ai")]
+    fn ai_row(&self, skin: &Skin, cx: &mut Context<Self>) -> Option<gpui_kit::Div> {
+        use gitpoulpi_app::palette::PaletteCommand as C;
+        if !crate::ai::enabled() {
+            return None;
+        }
+        let button = |id: &'static str, label: &'static str, command: C| {
+            div()
+                .id(id)
+                .px_2()
+                .h(px(24.0))
+                .flex()
+                .items_center()
+                .rounded(px(3.0))
+                .border_1()
+                .border_color(skin.border)
+                .text_xs()
+                .cursor_pointer()
+                .hover(|d| d.bg(skin.hover))
+                .child(label)
+                .on_click(cx.listener(move |_, _, window, cx| {
+                    crate::commands::run(crate::commands::Command::Palette(command), window, cx);
+                }))
+        };
+        Some(
+            h_flex()
+                .gap(px(6.0))
+                .child(button(
+                    "ai-message",
+                    crate::strings::ai::MESSAGE_BUTTON,
+                    C::AiGenerateCommitMessage,
+                ))
+                .child(button(
+                    "ai-compose",
+                    crate::strings::ai::COMPOSE_BUTTON,
+                    C::AiComposeCommits,
+                )),
+        )
+    }
+
+    #[cfg(not(feature = "ai"))]
+    fn ai_row(&self, _: &Skin, _: &mut Context<Self>) -> Option<gpui_kit::Div> {
+        None
+    }
+
     pub(super) fn composer_view(&self, skin: &Skin, cx: &mut Context<Self>) -> gpui_kit::Div {
         let staged = self.section_len(StatusSection::Staged);
         let blocker = self.commit_blocker(cx);
@@ -378,6 +425,7 @@ impl RightPanel {
                         .child(author),
                 )
             })
+            .children(self.ai_row(skin, cx))
             .child(
                 div()
                     .id("commit")

@@ -94,6 +94,8 @@ pub enum Op {
     History(super::history_ops::HistoryOp),
     /// The File History, File View, Blame and image view (`view_ops.rs`).
     Views(super::view_ops::ViewOp),
+    /// The AI commands (`ai_ops.rs`).
+    Ai(super::ai_ops::AiOp),
 }
 
 /// What the working-changes pane does (its lists and the commit form).
@@ -216,6 +218,7 @@ pub fn op_for_action(action: Action) -> Option<Op> {
                 .or_else(|| super::review_ops::for_action(action).map(Op::Review))
                 .or_else(|| super::history_ops::for_action(action).map(Op::History))
                 .or_else(|| super::view_ops::for_action(action).map(Op::Views))
+                .or_else(|| super::ai_ops::for_action(action).map(Op::Ai))
         }
     })
 }
@@ -295,6 +298,7 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
                 .or_else(|| super::review_ops::for_palette(command).map(Op::Review))
                 .or_else(|| super::history_ops::for_palette(command).map(Op::History))
                 .or_else(|| super::view_ops::for_palette(command).map(Op::Views))
+                .or_else(|| super::ai_ops::for_palette(command).map(Op::Ai))
         }
     })
 }

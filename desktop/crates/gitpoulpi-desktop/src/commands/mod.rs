@@ -27,6 +27,7 @@
 //! | `status`   | the one-line message shown in the status line |
 
 pub mod activity_ops;
+pub mod ai_ops;
 pub mod catalog;
 pub mod commit_ops;
 pub mod context;

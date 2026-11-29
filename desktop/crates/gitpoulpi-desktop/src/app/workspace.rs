@@ -15,6 +15,8 @@ use gpui_kit::{
     Task, Window, WindowBounds,
 };
 
+#[cfg(feature = "ai")]
+mod ai;
 mod autostash;
 mod board;
 mod commit;

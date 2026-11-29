@@ -24,10 +24,20 @@ fn repo() -> FixtureRepo {
         .commit_file("a.txt", "a\n", "add a")
         .unwrap()
         .build();
-    for (file, who) in [("b.txt", "Zed <zed@example.org>"), ("c.txt", "Ada <ada@example.org>")] {
+    for (file, who) in [
+        ("b.txt", "Zed <zed@example.org>"),
+        ("c.txt", "Ada <ada@example.org>"),
+    ] {
         std::fs::write(repo.root().join(file), "x\n").unwrap();
         repo.git(&["add", "--", file]);
-        repo.git(&["commit", "-q", "-m", &format!("add {file}"), "--author", who]);
+        repo.git(&[
+            "commit",
+            "-q",
+            "-m",
+            &format!("add {file}"),
+            "--author",
+            who,
+        ]);
     }
     repo
 }
@@ -36,7 +46,10 @@ fn open_log_in(
     cx: &mut TestAppContext,
     repo: &FixtureRepo,
     prefs: &Path,
-) -> (gpui_kit::AnyWindowHandle, gpui_kit::Entity<gitpoulpi_desktop::app::Workspace>) {
+) -> (
+    gpui_kit::AnyWindowHandle,
+    gpui_kit::Entity<gitpoulpi_desktop::app::Workspace>,
+) {
     let (window, ws) = open(cx, repo.root(), prefs);
     wait_until(cx, "the Log", |cx| {
         ws.read_with(cx, |ws, cx| ws.log.read(cx).row_count()) >= 4
@@ -45,7 +58,10 @@ fn open_log_in(
     (window, ws)
 }
 
-fn shown(cx: &mut TestAppContext, ws: &gpui_kit::Entity<gitpoulpi_desktop::app::Workspace>) -> Vec<C> {
+fn shown(
+    cx: &mut TestAppContext,
+    ws: &gpui_kit::Entity<gitpoulpi_desktop::app::Workspace>,
+) -> Vec<C> {
     ws.read_with(cx, |ws, cx| ws.log.read(cx).shown_columns())
 }
 
@@ -58,7 +74,8 @@ fn shift_c_picks_a_column_and_the_keys_move_size_and_fit_it(cx: &mut TestAppCont
     let repo = repo();
     let prefs = tempfile::tempdir().unwrap();
     let (window, ws) = open_log_in(cx, &repo, prefs.path());
-    let picked = |cx: &mut TestAppContext| ws.read_with(cx, |ws, cx| ws.log.read(cx).picked_column());
+    let picked =
+        |cx: &mut TestAppContext| ws.read_with(cx, |ws, cx| ws.log.read(cx).picked_column());
     assert_eq!(
         shown(cx, &ws),
         [C::Ref, C::Graph, C::Message, C::Author, C::Date, C::Sha]
@@ -86,7 +103,9 @@ fn shift_c_picks_a_column_and_the_keys_move_size_and_fit_it(cx: &mut TestAppCont
         [C::Ref, C::Graph, C::Message, C::Author, C::Date, C::Sha]
     );
     // `]` and `[` size the picked column by a step and keep it.
-    let width = |cx: &mut TestAppContext| ws.read_with(cx, |ws, cx| ws.log.read(cx).column_layout().graph_w);
+    let width = |cx: &mut TestAppContext| {
+        ws.read_with(cx, |ws, cx| ws.log.read(cx).column_layout().graph_w)
+    };
     let before = width(cx);
     press(cx, window, "]");
     let wider = width(cx);
@@ -120,10 +139,16 @@ fn a_column_can_be_hidden_and_shown_and_the_choice_is_kept(cx: &mut TestAppConte
     let prefs = tempfile::tempdir().unwrap();
     let (window, ws) = open_log_in(cx, &repo, prefs.path());
     run(cx, window, "palette.toggle_column_date");
-    assert_eq!(shown(cx, &ws), [C::Ref, C::Graph, C::Message, C::Author, C::Sha]);
+    assert_eq!(
+        shown(cx, &ws),
+        [C::Ref, C::Graph, C::Message, C::Author, C::Sha]
+    );
     assert_eq!(notice(cx, &ws), "Date column hidden");
     let file = desktop_toml(prefs.path());
-    assert!(file.contains("log_columns_hidden") && file.contains("date"), "{file}");
+    assert!(
+        file.contains("log_columns_hidden") && file.contains("date"),
+        "{file}"
+    );
     // Message cannot go.
     run(cx, window, "palette.toggle_column_message");
     assert!(shown(cx, &ws).contains(&C::Message));
@@ -143,7 +168,10 @@ fn a_column_can_be_hidden_and_shown_and_the_choice_is_kept(cx: &mut TestAppConte
     .unwrap();
     cx.run_until_parked();
     assert!(!shown(cx, &ws).contains(&C::Author));
-    assert!(cx.update(|cx| picker::current(cx)).is_some(), "it came back");
+    assert!(
+        cx.update(|cx| picker::current(cx)).is_some(),
+        "it came back"
+    );
 }
 
 #[gpui_kit::test]
@@ -173,16 +201,23 @@ fn shift_a_filters_the_log_by_author_dims_the_rest_and_keeps_the_choice(cx: &mut
     let repo = repo();
     let prefs = tempfile::tempdir().unwrap();
     let (window, ws) = open_log_in(cx, &repo, prefs.path());
-    let on = |cx: &mut TestAppContext| ws.read_with(cx, |ws, cx| ws.log.read(cx).author_filter_on());
-    let hits = |cx: &mut TestAppContext| ws.read_with(cx, |ws, cx| ws.log.read(cx).match_rows().len());
+    let on =
+        |cx: &mut TestAppContext| ws.read_with(cx, |ws, cx| ws.log.read(cx).author_filter_on());
+    let hits =
+        |cx: &mut TestAppContext| ws.read_with(cx, |ws, cx| ws.log.read(cx).match_rows().len());
     assert!(!on(cx));
     press(cx, window, "shift-a");
-    let list = cx.update(|cx| picker::current(cx)).expect("the author list");
+    let list = cx
+        .update(|cx| picker::current(cx))
+        .expect("the author list");
     let labels: Vec<String> = list.read_with(cx, |p, _| {
         p.rows().iter().map(|r| r.label.to_string()).collect()
     });
     assert_eq!(labels[0], msg::author_filter::CLEAR.get());
-    assert!(labels.iter().any(|l| l.contains("zed@example.org")), "{labels:?}");
+    assert!(
+        labels.iter().any(|l| l.contains("zed@example.org")),
+        "{labels:?}"
+    );
     cx.update_window(window, |_, w, cx| {
         list.update(cx, |p, cx| p.set_query("zed", w, cx));
         list.update(cx, |p, cx| p.confirm(w, cx));
@@ -230,15 +265,55 @@ fn shift_y_copies_the_selected_commits_as_a_mermaid_git_graph(cx: &mut TestAppCo
         .unwrap()
         .read_with(cx, |q, _| q.spec().clone());
     assert_eq!(spec.title, msg::mermaid::VIEW_TITLE.get());
-    assert!(spec.lines.iter().any(|l| l.contains("gitGraph")), "{:?}", spec.lines);
+    assert!(
+        spec.lines.iter().any(|l| l.contains("gitGraph")),
+        "{:?}",
+        spec.lines
+    );
     assert!(
         spec.choices[0].label.contains('2'),
         "the two selected commits: {}",
         spec.choices[0].label
     );
     answer(cx, window, 0);
-    let copied = cx.read_from_clipboard().and_then(|c| c.text()).unwrap_or_default();
+    let copied = cx
+        .read_from_clipboard()
+        .and_then(|c| c.text())
+        .unwrap_or_default();
     assert!(copied.contains("gitGraph"), "{copied}");
     assert!(notice(cx, &ws).starts_with("copied"), "{}", notice(cx, &ws));
     let _: Oid = head;
+}
+
+#[gpui_kit::test]
+fn the_log_files_keys_fold_the_commits_folders_in_tree_mode(cx: &mut TestAppContext) {
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("d/e/x.txt", "x\n", "add x")
+        .unwrap()
+        .commit_file("d/y.txt", "y\n", "add y")
+        .unwrap()
+        .build();
+    let prefs = tempfile::tempdir().unwrap();
+    let (window, ws) = open(cx, repo.root(), prefs.path());
+    wait_until(cx, "the Log", |cx| {
+        ws.read_with(cx, |ws, cx| ws.log.read(cx).row_count()) >= 3
+    });
+    select(cx, &ws, oid_of_head(&repo));
+    run(cx, window, "log.toggle_file_mode");
+    let files =
+        |cx: &mut TestAppContext| ws.read_with(cx, |ws, cx| ws.right.read(cx).commit_file_paths());
+    wait_until(cx, "the files", |cx| !files(cx).is_empty());
+    run(cx, window, "log_files.collapse_all_folders");
+    assert!(ws.read_with(cx, |ws, cx| ws.right.read(cx).commit_folded_count()) > 0);
+    assert!(files(cx).is_empty(), "every file is under a folded folder");
+    run(cx, window, "log_files.expand_all");
+    assert!(!files(cx).is_empty());
+    run(cx, window, "log_files.collapse_all");
+    assert!(files(cx).is_empty());
+    run(cx, window, "log_files.collapse_all");
+    assert!(!files(cx).is_empty(), "z unfolds when some are folded");
 }

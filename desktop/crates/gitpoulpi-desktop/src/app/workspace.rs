@@ -436,7 +436,11 @@ impl Workspace {
                 Ctx::Log
             }
         } else if has(self.right.read(cx).focus_handle(cx)) {
-            Ctx::Status
+            if self.right.read(cx).shows_commit() {
+                Ctx::LogFiles
+            } else {
+                Ctx::Status
+            }
         } else if has(self.diff.read(cx).focus_handle(cx)) {
             Ctx::Diff
         } else {

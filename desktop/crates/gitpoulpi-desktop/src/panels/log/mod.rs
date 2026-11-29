@@ -16,9 +16,9 @@ pub mod compare;
 mod data;
 mod history;
 mod load;
-mod mermaid;
 pub mod menu;
 pub mod menu_items;
+mod mermaid;
 mod ops;
 mod order;
 mod pick;
@@ -179,13 +179,13 @@ fn load_settings(cx: &gpui_kit::App) -> (LogLoadSettings, CommitCountMethod) {
 /// How much of the lane colour a row's band keeps (the terminal UI's levels), `None` with the tints off.
 fn tint_share(ui: &gitpoulpi_config::DesktopUiConfig) -> Option<f32> {
     use gitpoulpi_config::{GraphLaneBackground, GraphRowTintStrength as S};
-    (ui.graph_lane_background == GraphLaneBackground::RowTint).then(|| {
+    (ui.graph_lane_background == GraphLaneBackground::RowTint).then_some(
         match ui.graph_row_tint_strength {
             S::Strong => 0.22,
             S::Medium => 0.14,
             S::Subtle => 0.09,
-        }
-    })
+        },
+    )
 }
 
 impl EventEmitter<LogEvent> for LogPanel {}

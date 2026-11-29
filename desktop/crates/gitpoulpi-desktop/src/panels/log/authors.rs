@@ -19,7 +19,7 @@ use gpui_kit::{
 };
 
 use super::LogPanel;
-use crate::commands::picker::{self, PickRow, Provider};
+use crate::commands::picker::{self, PickRow, Provider, RunFn};
 use crate::theme::Skin;
 
 /// The funnel glyph of the Author header (outline: no filter; filled: active).
@@ -190,12 +190,8 @@ impl LogPanel {
     }
 
     /// The rows of the author list: Clear, then every author with a mark on the chosen ones.
-    fn author_rows(
-        &self,
-        me: WeakEntity<LogPanel>,
-    ) -> Vec<(String, String, Rc<dyn Fn(&mut Window, &mut gpui_kit::App)>)> {
-        let mut rows: Vec<(String, String, Rc<dyn Fn(&mut Window, &mut gpui_kit::App)>)> =
-            Vec::new();
+    fn author_rows(&self, me: WeakEntity<LogPanel>) -> Vec<(String, String, RunFn)> {
+        let mut rows: Vec<(String, String, RunFn)> = Vec::new();
         let clear_me = me.clone();
         rows.push((
             m::CLEAR.get().to_string(),
@@ -208,7 +204,11 @@ impl LogPanel {
             }),
         ));
         for a in build_authors(&self.data.nodes, &self.authors) {
-            let mark = if self.authors.contains(&a.key) { "*" } else { "" };
+            let mark = if self.authors.contains(&a.key) {
+                "*"
+            } else {
+                ""
+            };
             let label = if a.email.is_empty() {
                 a.name.clone()
             } else {
@@ -317,7 +317,9 @@ mod tests {
     fn a_chosen_author_with_no_loaded_commit_stays_in_the_list() {
         let chosen: BTreeSet<String> = ["gone@example.org".to_string()].into();
         let list = build_authors(&[node(1, "Ada", "ada@example.org")], &chosen);
-        assert!(list.iter().any(|a| a.key == "gone@example.org" && a.commits == 0));
+        assert!(list
+            .iter()
+            .any(|a| a.key == "gone@example.org" && a.commits == 0));
     }
 
     #[test]

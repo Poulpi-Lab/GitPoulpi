@@ -37,7 +37,7 @@ pub fn about_lines() -> Vec<String> {
     vec![
         strings::ABOUT_TAGLINE.to_string(),
         msg::about::version(VERSION),
-        msg::about::features(&built_features()),
+        msg::about::features(built_features()),
         msg::about::license(LICENSE),
     ]
 }

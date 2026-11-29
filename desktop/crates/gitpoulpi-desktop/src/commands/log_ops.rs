@@ -4,6 +4,7 @@
 
 use gitpoulpi_app::keymap::Action;
 use gitpoulpi_app::palette::vocab::log_table::{LogColumn, LogColumnCmd};
+use gitpoulpi_app::palette::vocab::tree_fold::TreeFold;
 use gitpoulpi_app::palette::PaletteCommand;
 use gpui_kit::{App, Window};
 
@@ -21,6 +22,16 @@ pub enum LogOp {
     ClearAuthor,
     /// The selected commits as a Mermaid gitGraph.
     CopyMermaid,
+    /// Fold the commit's changed-file folders, or take the keyboard to their filter.
+    Files(FilesOp),
+}
+
+/// A command of the commit's changed files list (`log_files`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FilesOp {
+    Fold(TreeFold),
+    ToggleFoldAll,
+    Filter,
 }
 
 /// The op of a key action, if the desktop implements it as a Log op.
@@ -44,6 +55,12 @@ pub fn for_action(action: Action) -> Option<LogOp> {
         Action::LogScrollRight => LogOp::Column(L::ScrollRight),
         Action::LogFilterAuthor => LogOp::FilterAuthor,
         Action::LogCopyMermaid => LogOp::CopyMermaid,
+        Action::LogFilesCollapseAll => LogOp::Files(FilesOp::ToggleFoldAll),
+        Action::LogFilesFilter => LogOp::Files(FilesOp::Filter),
+        Action::LogFilesExpandAll => LogOp::Files(FilesOp::Fold(TreeFold::ExpandAll)),
+        Action::LogFilesCollapseAllFolders => LogOp::Files(FilesOp::Fold(TreeFold::CollapseAll)),
+        Action::LogFilesExpandBelow => LogOp::Files(FilesOp::Fold(TreeFold::ExpandBelow)),
+        Action::LogFilesCollapseBelow => LogOp::Files(FilesOp::Fold(TreeFold::CollapseBelow)),
         _ => return None,
     })
 }
@@ -84,6 +101,14 @@ pub fn run(op: LogOp, window: &mut Window, cx: &mut App) {
             LogOp::ClearAuthor => ws.log.update(cx, |l, cx| l.clear_author_filter(cx)),
             LogOp::CopyMermaid => {
                 ws.log.update(cx, |l, cx| l.copy_mermaid(window, cx));
+                String::new()
+            }
+            LogOp::Files(op) => {
+                ws.right.update(cx, |r, cx| match op {
+                    FilesOp::Fold(f) => r.commit_fold(f, cx),
+                    FilesOp::ToggleFoldAll => r.commit_toggle_fold_all(cx),
+                    FilesOp::Filter => r.focus_commit_filter(window, cx),
+                });
                 String::new()
             }
         };

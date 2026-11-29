@@ -70,7 +70,10 @@ impl ColumnState {
         let ui = PrefsStore::get(cx).ui();
         self.order = Order::from_lists(&ui.log_columns_order, &ui.log_columns_hidden);
         self.scrolling = ui.log_columns_layout == LogColumnsLayout::Scroll;
-        if self.picked.is_some_and(|c| !self.order.shown().contains(&c)) {
+        if self
+            .picked
+            .is_some_and(|c| !self.order.shown().contains(&c))
+        {
             self.picked = None;
         }
     }
@@ -87,9 +90,8 @@ impl ColumnState {
 
     /// The whole row's width in the `scroll` layout (`None` while the columns fit the pane).
     pub fn content_width(&self) -> Option<f32> {
-        self.scrolling.then(|| {
-            scroll_layout(&self.widths, self.avail.get(), &self.order.shown_sized()).1
-        })
+        self.scrolling
+            .then(|| scroll_layout(&self.widths, self.avail.get(), &self.order.shown_sized()).1)
     }
 
     /// The pane width the layout was last resolved for.

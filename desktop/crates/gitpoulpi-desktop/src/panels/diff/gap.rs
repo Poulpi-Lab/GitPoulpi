@@ -41,8 +41,10 @@ pub(super) fn emit(
         streams[0].push(text.clone());
         streams[1].push(text.clone());
         let (o_ix, n_ix) = (streams[0].len() - 1, streams[1].len() - 1);
-        let mut meta = DiffRow::default();
-        meta.numbers = [Some(old), Some(new)];
+        let meta = DiffRow {
+            numbers: [Some(old), Some(new)],
+            ..DiffRow::default()
+        };
         if opts.split {
             let half =
                 |n| styled::split_side_line(&LineOrigin::Context, &text, n, &[], opts.line_numbers);

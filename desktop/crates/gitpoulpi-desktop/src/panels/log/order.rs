@@ -159,7 +159,13 @@ impl Order {
         let Some(i) = current.and_then(|c| shown.iter().position(|v| *v == c)) else {
             return Some(shown[0]);
         };
-        Some(shown[if forward { (i + 1) % n } else { (i + n - 1) % n }])
+        Some(
+            shown[if forward {
+                (i + 1) % n
+            } else {
+                (i + n - 1) % n
+            }],
+        )
     }
 
     /// Swaps `col` with its shown neighbour on `side` (hidden columns keep their places). `false` at the
@@ -242,7 +248,10 @@ mod tests {
     fn picking_steps_through_the_shown_columns_and_wraps() {
         let o = Order::default();
         assert_eq!(o.step_pick(None, true), Some(LogColumn::Ref));
-        assert_eq!(o.step_pick(Some(LogColumn::Sha), true), Some(LogColumn::Ref));
+        assert_eq!(
+            o.step_pick(Some(LogColumn::Sha), true),
+            Some(LogColumn::Ref)
+        );
         assert_eq!(
             o.step_pick(Some(LogColumn::Ref), false),
             Some(LogColumn::Sha)

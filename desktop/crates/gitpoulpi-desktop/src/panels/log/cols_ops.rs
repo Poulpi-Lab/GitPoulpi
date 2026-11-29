@@ -14,7 +14,7 @@ use gpui_kit::{Context, Window};
 
 use super::order::{self, LogColumn};
 use super::LogPanel;
-use crate::commands::picker::{self, PickRow, Provider};
+use crate::commands::picker::{self, PickRow, Provider, RunFn};
 use crate::prefs::PrefsStore;
 use crate::strings;
 
@@ -226,10 +226,7 @@ impl LogPanel {
 
     /// The rows of the chooser: a check row per column, the layout, and the fit and reset actions.
     fn chooser_rows(&self, me: gpui_kit::WeakEntity<LogPanel>) -> Vec<PickRow> {
-        let row = |label: String,
-                   mark: String,
-                   run: Rc<dyn Fn(&mut Window, &mut gpui_kit::App)>|
-         -> PickRow {
+        let row = |label: String, mark: String, run: RunFn| -> PickRow {
             PickRow {
                 label: label.into(),
                 shortcut: mark.into(),

@@ -53,14 +53,22 @@ impl LogPanel {
             .unwrap_or_default();
         let opts = Self::mermaid_options(cx);
         let text = script(&picked, head, &opts);
-        let mut lines: Vec<String> = text.lines().take(PREVIEW_LINES).map(str::to_string).collect();
+        let mut lines: Vec<String> = text
+            .lines()
+            .take(PREVIEW_LINES)
+            .map(str::to_string)
+            .collect();
         if text.lines().count() > PREVIEW_LINES {
             lines.push("...".into());
         }
-        let mut choices = vec![Choice::new(msg::mermaid::scope_selection(picked.len() as u64))];
+        let mut choices = vec![Choice::new(msg::mermaid::scope_selection(
+            picked.len() as u64
+        ))];
         let mut texts = vec![text];
         if head.is_some() && to_head.len() > picked.len() {
-            choices.push(Choice::new(msg::mermaid::scope_to_head(to_head.len() as u64)));
+            choices.push(Choice::new(msg::mermaid::scope_to_head(
+                to_head.len() as u64
+            )));
             texts.push(script(&to_head, head, &opts));
         }
         choices.push(Choice::new(msg::undo_safety::BTN_CLOSE.get()));

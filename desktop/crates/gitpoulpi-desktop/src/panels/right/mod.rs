@@ -10,6 +10,7 @@
 //! | `composer` | the commit form: rules, commit, amend, skip hooks, the template |
 //! | `commit`   | the selected commit's details and files |
 
+mod cfold;
 mod commit;
 mod compare;
 mod composer;
@@ -109,6 +110,8 @@ pub struct RightPanel {
     selection: Selection,
     /// Folders folded in Tree mode.
     collapsed: HashSet<String>,
+    /// Folders folded in the commit's changed files (`cfold.rs`).
+    commit_collapsed: HashSet<String>,
     /// The commit message block's own height in rows, `0` for automatic (`message.rs`).
     message_rows: u16,
     selected: Option<usize>,
@@ -197,6 +200,7 @@ impl RightPanel {
             commit_ticket: None,
             selection: Selection::default(),
             collapsed: HashSet::new(),
+            commit_collapsed: HashSet::new(),
             message_rows,
             selected: None,
             scroll: UniformListScrollHandle::new(),
@@ -334,6 +338,9 @@ impl RightPanel {
             rows = tree_rows(rows);
         }
         self.rows = rows;
+        if self.tree {
+            self.apply_commit_folds();
+        }
         cx.notify();
     }
 

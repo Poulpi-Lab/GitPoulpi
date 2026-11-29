@@ -80,7 +80,13 @@ impl Workspace {
                     .update(cx, |p, cx| p.resize_panel(last, px(right), window, cx));
             }
         }
-        crate::prefs::PrefsStore::set_panes(cx, self.show_left, self.show_right, left, right);
+        crate::prefs::PrefsStore::set_panes(
+            cx,
+            self.left_persisted(),
+            self.show_right,
+            left,
+            right,
+        );
         self.refs.update(cx, |r, cx| {
             r.reset_section_sizes(cx);
         });

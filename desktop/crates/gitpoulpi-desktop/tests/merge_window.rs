@@ -479,6 +479,19 @@ fn a_narrow_window_shows_the_sides_as_tabs_and_the_menu_of_a_conflicted_file_lea
         ws.read_with(cx, |ws, _| ws.merge_view().is_some())
     });
     let panel = ws.read_with(cx, |ws, _| ws.merge_view().cloned()).unwrap();
+    // Measured in a wide window first (the Refs pane is collapsed for the view).
+    cx.simulate_window_resize(
+        window,
+        gpui_kit::size(gpui_kit::px(1600.0), gpui_kit::px(900.0)),
+    );
+    for _ in 0..3 {
+        cx.update_window(window, |_, w, cx| {
+            w.refresh();
+            w.draw(cx).clear(cx);
+        })
+        .ok();
+        cx.run_until_parked();
+    }
     assert!(!panel.read_with(cx, |p, _| p.is_narrow()));
     cx.simulate_window_resize(
         window,

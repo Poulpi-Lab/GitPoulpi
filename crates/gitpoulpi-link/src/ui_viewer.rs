@@ -17,6 +17,20 @@ use gitpoulpi_ipc::ui::{
     UiIntent, UiOrigin, UiOutcome, UiReportArgs, UiReportBody, UiState, ViewerId, ViewerInfo,
 };
 
+static FRONTEND: OnceLock<String> = OnceLock::new();
+
+/// Names the frontend in this process' viewer id (`<frontend>-<pid>-<time>`),
+/// so `gitpoulpi ui viewers` tells a terminal window from a desktop one. Call
+/// it once, before the first `viewer_id()`; later calls (and calls after the
+/// id exists) are ignored. Unset, the id starts with `tui`.
+pub fn set_frontend(name: &str) {
+    let _ = FRONTEND.set(name.to_owned());
+}
+
+fn build_id(frontend: &str, pid: u32, nanos: u32) -> String {
+    format!("{frontend}-{pid}-{nanos:x}")
+}
+
 /// This process' viewer id, created once: every window the process restarts
 /// into (a tab switch) re-attaches with it, so the daemon sees one viewer.
 pub fn viewer_id() -> &'static ViewerId {
@@ -25,7 +39,8 @@ pub fn viewer_id() -> &'static ViewerId {
         let nanos = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.subsec_nanos());
-        ViewerId(format!("tui-{}-{nanos:x}", std::process::id()))
+        let frontend = FRONTEND.get().map_or("tui", String::as_str);
+        ViewerId(build_id(frontend, std::process::id(), nanos))
     })
 }
 
@@ -355,6 +370,14 @@ pub fn scroll_for(row: usize, height: usize) -> usize {
 #[cfg(test)]
 mod look_tests {
     use super::*;
+
+    #[test]
+    fn id_names_the_frontend_and_defaults_to_tui() {
+        assert_eq!(build_id("desktop", 7, 0xab), "desktop-7-ab");
+        assert_eq!(build_id("tui", 7, 0xab), "tui-7-ab");
+        // No test sets the frontend, so the process id keeps the default.
+        assert!(viewer_id().0.starts_with("tui-"));
+    }
 
     #[test]
     fn a_column_scrolls_with_left_context_and_a_near_one_does_not() {

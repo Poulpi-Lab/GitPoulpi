@@ -4,4 +4,5 @@
 //! - [`view`]: the daemon's workflow report and the grouped sidebar rows.
 
 pub mod form;
+pub mod hook_trust;
 pub mod view;

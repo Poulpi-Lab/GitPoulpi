@@ -11,6 +11,10 @@
 //! the scrollbar, 1/2 or Up/Down + Enter answer like a click, Esc goes back.
 
 use crossterm::event::{KeyCode, KeyEvent, MouseButton, MouseEvent, MouseEventKind};
+pub(crate) use gitpoulpi_app::flow::hook_trust::Pick;
+pub(crate) use gitpoulpi_app::flow::hook_trust::{
+    hook_lines, visible, wrap_hard, wrap_words, LineKind as Kind,
+};
 use gitpoulpi_core::workflow::HookInfo;
 use gitpoulpi_i18n::msg::flow_hook_trust as msg;
 use ratatui::buffer::Buffer;
@@ -20,19 +24,9 @@ use ratatui::style::{Modifier, Style};
 use crate::dialog_kit;
 use crate::scrollbar::{self, BarDrag, Track};
 use crate::th;
-use crate::ui_kit::display_width;
 
 /// How many lines one wheel notch scrolls.
 const WHEEL_LINES: usize = 3;
-
-/// What the user chose.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Pick {
-    /// "Trust and run".
-    Trust,
-    /// "Run without hooks".
-    Skip,
-}
 
 /// What an input did.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,14 +38,6 @@ pub(crate) enum Event {
     /// Esc: back to the preview, nothing answered.
     Cancel,
     Pick(Pick),
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Kind {
-    Heading,
-    Phase,
-    Command,
-    Blank,
 }
 
 pub(crate) struct HookTrust {
@@ -73,70 +59,6 @@ pub(crate) struct HookTrust {
     answers: [Rect; 2],
 }
 
-/// A control character is shown as `\x1b`, never sent to the terminal:
-/// a command must not be able to repaint the screen it is judged on.
-pub(crate) fn visible(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for c in text.chars() {
-        match c {
-            '\t' => out.push_str("    "),
-            c if c.is_control() => out.push_str(&format!("\\x{:02x}", c as u32)),
-            c => out.push(c),
-        }
-    }
-    out
-}
-
-fn push_hooks(lines: &mut Vec<(Kind, String)>, heading: &str, hooks: &[(String, String)]) {
-    lines.push((Kind::Heading, heading.to_string()));
-    for (phase, command) in hooks {
-        lines.push((Kind::Phase, visible(phase)));
-        for (i, line) in command.split('\n').enumerate() {
-            let prefix = if i == 0 { "$ " } else { "  " };
-            lines.push((Kind::Command, format!("{prefix}{}", visible(line))));
-        }
-    }
-}
-
-/// Cuts `text` into pieces of at most `width` columns, anywhere (a command
-/// is shown whole, never truncated).
-pub(crate) fn wrap_hard(text: &str, width: usize) -> Vec<String> {
-    let width = width.max(1);
-    let mut out = vec![String::new()];
-    let mut used = 0usize;
-    for ch in text.chars() {
-        let w = display_width(&ch.to_string());
-        if used > 0 && used + w > width {
-            out.push(String::new());
-            used = 0;
-        }
-        if let Some(last) = out.last_mut() {
-            last.push(ch);
-        }
-        used += w;
-    }
-    out
-}
-
-/// Greedy word wrap on spaces, by display width.
-pub(crate) fn wrap_words(text: &str, width: usize) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    let mut line = String::new();
-    for word in text.split(' ') {
-        if !line.is_empty() && display_width(&line) + 1 + display_width(word) > width {
-            out.push(std::mem::take(&mut line));
-        }
-        if !line.is_empty() {
-            line.push(' ');
-        }
-        line.push_str(word);
-    }
-    if !line.is_empty() {
-        out.push(line);
-    }
-    out
-}
-
 impl HookTrust {
     /// `now`: the commands the repository wants to run; `previous`: the list
     /// trusted before when the file changed since.
@@ -145,16 +67,7 @@ impl HookTrust {
         now: &[(String, String)],
         previous: Option<&[HookInfo]>,
     ) -> Self {
-        let mut lines = Vec::new();
-        push_hooks(&mut lines, msg::COMMANDS_HEADING.get(), now);
-        if let Some(old) = previous {
-            lines.push((Kind::Blank, String::new()));
-            let old: Vec<(String, String)> = old
-                .iter()
-                .map(|h| (h.phase.clone(), h.command.clone()))
-                .collect();
-            push_hooks(&mut lines, msg::PREVIOUS_HEADING.get(), &old);
-        }
+        let lines = hook_lines(now, previous);
         Self {
             hash,
             changed: previous.is_some(),

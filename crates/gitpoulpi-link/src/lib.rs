@@ -137,6 +137,7 @@ pub mod open_in;
 pub mod path_lookup;
 #[cfg(feature = "hosting")]
 pub mod pr_seed;
+pub mod profile_choice;
 pub mod radar;
 pub mod rebase_plan;
 pub mod rebase_seed;

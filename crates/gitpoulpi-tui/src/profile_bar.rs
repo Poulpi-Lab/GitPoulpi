@@ -29,21 +29,15 @@ use crate::chrome::HitTarget;
 use crate::combo::{Combo, ComboOption, ComboOutcome};
 use crate::display_width;
 use gitpoulpi_config::{Config, Profile};
-use gitpoulpi_i18n::msg::profile_bar as msg;
+use gitpoulpi_link::profile_choice::{self, ProfileChoice};
 
 /// The widest the field gets, in cells.
 const MAX_FIELD: u16 = 40;
 
 #[derive(Default)]
 struct State {
-    profiles: Vec<Profile>,
-    /// `general.active_profile`.
-    global: String,
-    /// This repository's own choice (`None` inherits).
-    repo: Option<String>,
-    /// The active workspace, when this repository is one of its members:
-    /// its name and its default profile id.
-    workspace: Option<(String, Option<String>)>,
+    /// The resolution's inputs (`gitpoulpi_link::profile_choice`).
+    choice: ProfileChoice,
     /// What `load_repo` was given, so a workspace change can re-resolve.
     session: String,
     repo_root: Option<std::path::PathBuf>,
@@ -52,10 +46,12 @@ struct State {
 }
 
 static STATE: Mutex<State> = Mutex::new(State {
-    profiles: Vec::new(),
-    global: String::new(),
-    repo: None,
-    workspace: None,
+    choice: ProfileChoice {
+        profiles: Vec::new(),
+        global: String::new(),
+        repo: None,
+        workspace: None,
+    },
     session: String::new(),
     repo_root: None,
     popup: None,
@@ -63,17 +59,8 @@ static STATE: Mutex<State> = Mutex::new(State {
 });
 
 /// Where the profile in effect comes from.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Source {
-    /// This repository's own choice.
-    Repository,
-    /// The active workspace's default (its name).
-    Workspace(String),
-    /// `general.active_profile`.
-    Global,
-    /// No profile: the identity of the system's own configuration.
-    None,
-}
+#[cfg(test)]
+pub(crate) use gitpoulpi_link::profile_choice::Source;
 
 fn with<R>(f: impl FnOnce(&mut State) -> R) -> R {
     let mut guard = STATE.lock().unwrap_or_else(|e| e.into_inner());
@@ -81,74 +68,12 @@ fn with<R>(f: impl FnOnce(&mut State) -> R) -> R {
 }
 
 impl State {
-    fn find(&self, id: &str) -> Option<&Profile> {
-        self.profiles.iter().find(|p| p.id == id)
-    }
-
-    /// The profile the *inherited* choice gives: the active workspace's
-    /// default when it names an existing profile, else the global one.
-    fn inherited(&self) -> (Option<&Profile>, Source) {
-        if let Some((name, Some(id))) = &self.workspace {
-            if let Some(p) = self.find(id) {
-                return (Some(p), Source::Workspace(name.clone()));
-            }
-        }
-        match self.find(&self.global) {
-            Some(p) => (Some(p), Source::Global),
-            None => (None, Source::None),
-        }
-    }
-
-    /// The profile commits use here and where it comes from: the
-    /// repository's choice if it still names a profile, else what is
-    /// inherited.
-    fn resolved(&self) -> (Option<&Profile>, Source) {
-        match self.repo.as_deref().and_then(|id| self.find(id)) {
-            Some(p) => (Some(p), Source::Repository),
-            None => self.inherited(),
-        }
-    }
-
-    fn effective(&self) -> Option<&Profile> {
-        self.resolved().0
-    }
-
-    fn default_label(&self) -> String {
-        match self.inherited() {
-            (Some(p), Source::Workspace(ws)) => {
-                gitpoulpi_i18n::msg::workspaces::default_from_workspace(&p.name, ws)
-            }
-            (Some(p), _) => msg::default_named(&p.name),
-            (None, _) => msg::DEFAULT_GIT.get().to_string(),
-        }
-    }
-
-    /// The field's text: the repository's profile, else the inherited one
-    /// with its source.
-    fn shown_label(&self) -> String {
-        match self.resolved() {
-            (Some(p), Source::Repository) => p.name.clone(),
-            (Some(p), Source::Workspace(ws)) => {
-                gitpoulpi_i18n::msg::workspaces::from_workspace(&p.name, ws)
-            }
-            _ => self.default_label(),
-        }
-    }
-
-    /// The workspace default applies here (so the field is worth showing
-    /// even with a single profile).
-    fn workspace_applies(&self) -> bool {
-        matches!(self.inherited().1, Source::Workspace(_))
-    }
-
     fn options(&self) -> Vec<ComboOption> {
-        let mut out = vec![ComboOption::new(self.default_label(), "")];
-        out.extend(
-            self.profiles
-                .iter()
-                .map(|p| ComboOption::new(p.name.clone(), p.id.clone())),
-        );
-        out
+        self.choice
+            .options()
+            .into_iter()
+            .map(|(label, value)| ComboOption::new(label, value))
+            .collect()
     }
 }
 
@@ -156,8 +81,8 @@ impl State {
 /// settings change). Republishes the commit author.
 pub(crate) fn install(config: &Config) {
     with(|s| {
-        s.profiles = config.profiles.clone();
-        s.global = config.general.active_profile.clone();
+        s.choice.profiles = config.profiles.clone();
+        s.choice.global = config.general.active_profile.clone();
     });
     crate::live_settings::publish_author(effective());
 }
@@ -165,11 +90,9 @@ pub(crate) fn install(config: &Config) {
 /// Reads this repository's stored choice and the active workspace's default
 /// (the window's startup).
 pub(crate) fn load_repo(repo_root: &Path, session: &str) {
-    let choice = gitpoulpi_session::RepoState::load(&crate::remotes_ui::repo_state_path(repo_root))
-        .ok()
-        .and_then(|state| state.preferences.profile);
+    let choice = profile_choice::stored(repo_root);
     with(|s| {
-        s.repo = choice;
+        s.choice.repo = choice;
         s.session = session.to_string();
         s.repo_root = Some(repo_root.to_path_buf());
     });
@@ -187,25 +110,25 @@ pub(crate) fn refresh_workspace() {
             .map(|w| (w.name, w.profile)),
         _ => None,
     };
-    with(|s| s.workspace = workspace);
+    with(|s| s.choice.workspace = workspace);
     crate::live_settings::publish_author(effective());
 }
 
 /// Where the profile in effect comes from.
 #[cfg(test)]
 pub(crate) fn source() -> Source {
-    with(|s| s.resolved().1)
+    with(|s| s.choice.resolved().1)
 }
 
 /// The profile this repository's commits use, if any.
 pub(crate) fn effective() -> Option<Profile> {
-    with(|s| s.effective().cloned())
+    with(|s| s.choice.effective().cloned())
 }
 
 /// Two profiles or more, or a workspace's default is in effect: the combobox
 /// is worth showing.
 pub(crate) fn visible() -> bool {
-    with(|s| s.profiles.len() >= 2 || s.workspace_applies())
+    with(|s| s.choice.visible())
 }
 
 /// Cells the field takes: the longest label, the field's padding and arrow.
@@ -225,7 +148,7 @@ pub(crate) fn field_width() -> u16 {
 pub(crate) fn render_field(buf: &mut Buffer, rect: Rect, hovered: bool) {
     let (label, open) = with(|s| {
         (
-            s.shown_label(),
+            s.choice.shown_label(),
             s.popup.as_ref().is_some_and(Combo::is_open),
         )
     });
@@ -245,12 +168,7 @@ pub(crate) fn open() {
     with(|s| {
         let mut combo = Combo::new("");
         combo.set_options(s.options());
-        combo.select(Some(
-            s.repo
-                .clone()
-                .filter(|id| s.find(id).is_some())
-                .unwrap_or_default(),
-        ));
+        combo.select(Some(s.choice.selected_value()));
         combo.open();
         s.popup = Some(combo);
     });
@@ -332,29 +250,19 @@ pub(crate) struct Chosen {
 /// Stores a pick (`""` = default) in the repository's state and republishes
 /// the commit author. `Err` is the status line's complaint.
 pub(crate) fn choose(repo_root: &Path, id: &str) -> Result<Chosen, String> {
-    let path = crate::remotes_ui::repo_state_path(repo_root);
-    let mut state = gitpoulpi_session::RepoState::load(&path).map_err(|e| e.to_string())?;
     let choice = (!id.is_empty()).then(|| id.to_string());
-    state.preferences.profile = choice.clone();
-    state.save(&path).map_err(|e| e.to_string())?;
-    with(|s| s.repo = choice.clone());
+    profile_choice::store(repo_root, choice.as_deref())?;
+    with(|s| s.choice.repo = choice.clone());
     crate::live_settings::publish_author(effective());
     let profile = effective();
-    let identity = profile
-        .as_ref()
-        .filter(|p| !p.author_name.is_empty() && !p.author_email.is_empty())
-        .map(|p| (p.author_name.clone(), p.author_email.clone()));
-    let message = match (&choice, &profile) {
-        (None, _) => msg::CLEARED.get().to_string(),
-        (Some(_), Some(p)) => msg::set_only(&p.name),
-        (Some(_), None) => msg::CLEARED.get().to_string(),
-    };
+    let identity = profile_choice::identity_of(profile.as_ref());
+    let message = profile_choice::chosen_message(choice.as_deref(), profile.as_ref());
     Ok(Chosen { message, identity })
 }
 
 /// The tooltip of the field.
 pub(crate) fn tooltip() -> &'static str {
-    msg::TOOLTIP.get()
+    profile_choice::tooltip()
 }
 
 /// The name a status line gives the profile now in effect.
@@ -378,80 +286,18 @@ mod tests {
         c
     }
 
-    /// The resolution the field shows is the one `Config::profile_for` gives
-    /// (the CLI's), with the repository's own choice on top.
+    /// The resolution itself is tested in `gitpoulpi_link::profile_choice`;
+    /// this checks the window's process-wide state feeds it.
     #[test]
-    fn who_wins_is_the_repository_then_the_workspace_then_the_global_default() {
-        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        use gitpoulpi_session::Workspace;
-        let cfg = config("home");
-        install(&cfg);
-        let mut ws = Workspace {
-            id: "acme".into(),
-            name: "Acme".into(),
-            profile: Some("work".into()),
-            ..Workspace::default()
-        };
-        ws.repos.push("/r/in".into());
-        let set = |ws: &Workspace, repo: Option<&str>, member: &str| {
-            with(|s| {
-                s.repo = repo.map(str::to_string);
-                s.workspace = ws
-                    .contains(std::path::Path::new(member))
-                    .then(|| (ws.name.clone(), ws.profile.clone()));
-            });
-        };
-        // Neither a choice nor membership: the global default.
-        set(&ws, None, "/r/out");
-        assert_eq!(
-            (effective().unwrap().id, source()),
-            ("home".into(), Source::Global)
-        );
-        // A member: the workspace's profile, named in the field.
-        set(&ws, None, "/r/in");
-        assert_eq!(
-            (effective().unwrap().id, source()),
-            ("work".into(), Source::Workspace("Acme".into()))
-        );
-        assert_eq!(
-            ws.profile_for(&cfg, std::path::Path::new("/r/in"))
-                .unwrap()
-                .id,
-            "work",
-            "the CLI's resolution agrees"
-        );
-        assert_eq!(with(|s| s.shown_label()), "Work - from workspace Acme");
-        assert_eq!(
-            with(|s| s.default_label()),
-            "Default: Work (workspace Acme)"
-        );
-        // The by-hand choice of this repository wins over both.
-        set(&ws, Some("home"), "/r/in");
-        assert_eq!(
-            (effective().unwrap().id, source()),
-            ("home".into(), Source::Repository)
-        );
-        assert_eq!(with(|s| s.shown_label()), "Home");
-        // A workspace profile naming nothing stops applying, quietly.
-        ws.profile = Some("deleted".into());
-        set(&ws, None, "/r/in");
-        assert_eq!(
-            (effective().unwrap().id, source()),
-            ("home".into(), Source::Global)
-        );
-        with(|s| s.workspace = None);
-        install(&Config::default());
-    }
-
-    #[test]
-    fn the_repository_choice_beats_the_global_default_and_a_stale_id_falls_back() {
+    fn the_process_wide_state_resolves_and_shows_the_field() {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         install(&config("home"));
-        with(|s| s.repo = Some("work".into()));
-        assert_eq!(effective().unwrap().id, "work");
-        with(|s| s.repo = Some("gone".into()));
-        assert_eq!(effective().unwrap().id, "home");
-        with(|s| s.repo = None);
+        with(|s| s.choice.repo = Some("work".into()));
+        assert_eq!(
+            (effective().unwrap().id, source()),
+            ("work".into(), Source::Repository)
+        );
+        with(|s| s.choice.repo = None);
         assert!(visible());
         install(&Config::default());
         assert!(!visible());

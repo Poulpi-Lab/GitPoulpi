@@ -228,7 +228,7 @@ mod tests {
     #[test]
     fn a_command_not_implemented_yet_says_so() {
         let rows = rows(
-            "flow start branch",
+            "purge old history",
             WindowState::default().palette_context(),
         );
         let row = rows.first().expect("a match");

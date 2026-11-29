@@ -5,13 +5,13 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 876 done, 19 terminal only, 79 to do.**
+**974 rows: 888 done, 19 terminal only, 67 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 355 | 9 | 11 |
-| palette command | 586 | 519 | 2 | 65 |
-| family | 13 | 2 | 8 | 3 |
+| action | 375 | 356 | 9 | 10 |
+| palette command | 586 | 528 | 2 | 56 |
+| family | 13 | 4 | 8 | 1 |
 
 A palette command that is the only twin of a key action shares that action's row.
 
@@ -75,7 +75,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `git_prefix.stash_pop` | git_prefix | Pop Stash | o / Ctrl+G o | done |
 | `git_prefix.delete_ref` | git_prefix | Delete Selected Ref or Drop Stash | d / Ctrl+G d | done |
 | `git_prefix.lfs_menu` | git_prefix | Open the LFS Menu | l | done |
-| `git_prefix.flow_menu` | git_prefix | Open the Flow Menu | Shift+W | to do |
+| `git_prefix.flow_menu` | git_prefix | Open the Flow Menu | Shift+W | done |
 | `git_prefix.lfs_fetch_all` | git_prefix | LFS: Fetch All Objects | Shift+F | done |
 | `git_prefix.lfs_checkout` | git_prefix | LFS: Check Out All Files | Shift+K | done |
 | `git_prefix.lfs_pull` | git_prefix | LFS: Pull Objects | Shift+L | done |
@@ -567,15 +567,15 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.repo_auth_open` | palette | Repository: SSH & Credentials... |  | done |
 | `palette.repo_auth_test` | palette | Repository: Test Connection |  | done |
 | `palette.repo_auth_defaults` | palette | Repository: Use Default Credentials |  | done |
-| `palette.flow_start_any` | palette | Flow: Start Branch... |  | to do |
-| `palette.flow_new_issue_any` | palette | Flow: New Issue... |  | to do |
-| `palette.flow_pick_up` | palette | Flow: Pick Up Host Branch... |  | to do |
-| `palette.flow_finish` | palette | Flow: Finish Current Branch... |  | to do |
-| `palette.flow_sync` | palette | Flow: Sync with Parent... |  | to do |
-| `palette.flow_promote` | palette | Flow: Promote... |  | to do |
-| `palette.flow_set_parent` | palette | Flow: Set Parent... |  | to do |
-| `palette.flow_resume` | palette | Flow: Continue or Abort Stopped Action... |  | to do |
-| `palette.flow_toggle_grouping` | palette | Flow: Toggle Grouped Branches |  | to do |
+| `palette.flow_start_any` | palette | Flow: Start Branch... |  | done |
+| `palette.flow_new_issue_any` | palette | Flow: New Issue... |  | done |
+| `palette.flow_pick_up` | palette | Flow: Pick Up Host Branch... |  | done |
+| `palette.flow_finish` | palette | Flow: Finish Current Branch... |  | done |
+| `palette.flow_sync` | palette | Flow: Sync with Parent... |  | done |
+| `palette.flow_promote` | palette | Flow: Promote... |  | done |
+| `palette.flow_set_parent` | palette | Flow: Set Parent... |  | done |
+| `palette.flow_resume` | palette | Flow: Continue or Abort Stopped Action... |  | done |
+| `palette.flow_toggle_grouping` | palette | Flow: Toggle Grouped Branches |  | done |
 | `palette.flow_settings` | palette | Flow: Workflow Settings... |  | done |
 | `palette.hide_remote_in_graph` | palette | Remote: Hide Remote in Graph... |  | to do |
 | `palette.show_remote_in_graph` | palette | Remote: Show Remote in Graph... |  | to do |
@@ -987,7 +987,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `settings.ui.mouse_enabled` | settings | Settings: ui mouse enabled |  | terminal only: Whether the terminal reports the mouse; a desktop window always has it. |
 | `settings.ui.launch_terminal` | settings | Settings: ui launch terminal |  | terminal only: Which terminal the launcher starts the terminal UI in. |
 | `settings.ui.relaunch_in_terminal` | settings | Settings: ui relaunch in terminal |  | terminal only: Restarting the terminal UI inside another terminal window. |
-| `flow.start.*` | flow | Flow: Start <type> |  | to do |
-| `flow.new_issue.*` | flow | Flow: New issue <type> |  | to do |
+| `flow.start.*` | flow | Flow: Start <type> |  | done |
+| `flow.new_issue.*` | flow | Flow: New issue <type> |  | done |
 | `jobs.*` | jobs | Jobs: Cancel <job> |  | to do |
 | `sequence.*` | sequence | Sequence: <name> |  | done |

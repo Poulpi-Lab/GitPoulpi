@@ -268,6 +268,14 @@ id = "file_insight.open_commit"
 status = "done"
 
 [[action]]
+id = "flow.new_issue.*"
+status = "done"
+
+[[action]]
+id = "flow.start.*"
+status = "done"
+
+[[action]]
 id = "git_prefix.ai_commit_message"
 status = "done"
 
@@ -313,6 +321,10 @@ status = "done"
 
 [[action]]
 id = "git_prefix.fetch_all"
+status = "done"
+
+[[action]]
+id = "git_prefix.flow_menu"
 status = "done"
 
 [[action]]
@@ -1730,7 +1742,43 @@ id = "palette.filter_refs"
 status = "done"
 
 [[action]]
+id = "palette.flow_finish"
+status = "done"
+
+[[action]]
+id = "palette.flow_new_issue_any"
+status = "done"
+
+[[action]]
+id = "palette.flow_pick_up"
+status = "done"
+
+[[action]]
+id = "palette.flow_promote"
+status = "done"
+
+[[action]]
+id = "palette.flow_resume"
+status = "done"
+
+[[action]]
+id = "palette.flow_set_parent"
+status = "done"
+
+[[action]]
 id = "palette.flow_settings"
+status = "done"
+
+[[action]]
+id = "palette.flow_start_any"
+status = "done"
+
+[[action]]
+id = "palette.flow_sync"
+status = "done"
+
+[[action]]
+id = "palette.flow_toggle_grouping"
 status = "done"
 
 [[action]]

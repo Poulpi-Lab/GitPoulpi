@@ -7,8 +7,9 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use gitpoulpi_app::palette::vocab::refs_sidebar::SidebarSection;
 use gitpoulpi_app::refs_sections::{linked_worktree_count, visible_sections_with};
 use gitpoulpi_app::refs_tree::{
-    folder_fully_in, group_refs, hidden_in_graph, hidden_through_remote, ref_display_rows,
-    ref_full_name, refs_under_folder, remote_hidden, CollapsedFolders, RefRowKind, RefTreeRow,
+    folder_fully_in, group_refs, hidden_in_graph, hidden_through_remote,
+    ref_display_rows_with_flow, ref_full_name, refs_under_folder, remote_hidden, CollapsedFolders,
+    RefRowKind, RefTreeRow,
 };
 use gitpoulpi_app::tag_where::{snapshot_of, TagInfo};
 use gitpoulpi_core::domain::{
@@ -200,11 +201,18 @@ pub fn build_sections(input: &Inputs) -> Vec<Section> {
             _ => {
                 let rk = kind.ref_kind().expect("a ref section");
                 let list = groups.names(rk).to_vec();
-                let rows =
-                    ref_display_rows(&list, rk, input.hierarchical, input.collapsed, &remotes)
-                        .into_iter()
-                        .map(|row| ref_row(row, rk, &info, &tags, input.collapsed))
-                        .collect();
+                let flow = crate::flow::store::grouping();
+                let rows = ref_display_rows_with_flow(
+                    &list,
+                    rk,
+                    input.hierarchical,
+                    input.collapsed,
+                    &remotes,
+                    flow.as_deref(),
+                )
+                .into_iter()
+                .map(|row| ref_row(row, rk, &info, &tags, input.collapsed))
+                .collect();
                 (rows, list)
             }
         };
@@ -361,7 +369,11 @@ pub fn row_hidden(section: &Section, row: &Row, hidden: &HashSet<String>) -> boo
             if remote_section && hidden_through_remote(hidden, path) {
                 return true;
             }
-            let under = refs_under_folder(None, &section.names, path);
+            let under = refs_under_folder(
+                crate::flow::store::grouping().as_deref(),
+                &section.names,
+                path,
+            );
             !under.is_empty()
                 && under
                     .iter()
@@ -375,9 +387,14 @@ pub fn row_hidden(section: &Section, row: &Row, hidden: &HashSet<String>) -> boo
 pub fn row_soloed(section: &Section, row: &Row, solo: &HashSet<String>) -> bool {
     match &row.kind {
         RowKind::Ref { full_name, .. } => solo.contains(full_name),
-        RowKind::Folder { path, .. } if section.kind.ref_kind().is_some() => {
-            folder_fully_in(solo, &refs_under_folder(None, &section.names, path))
-        }
+        RowKind::Folder { path, .. } if section.kind.ref_kind().is_some() => folder_fully_in(
+            solo,
+            &refs_under_folder(
+                crate::flow::store::grouping().as_deref(),
+                &section.names,
+                path,
+            ),
+        ),
         _ => false,
     }
 }

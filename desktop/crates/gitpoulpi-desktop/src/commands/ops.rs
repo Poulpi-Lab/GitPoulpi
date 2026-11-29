@@ -116,6 +116,8 @@ pub enum Op {
     Host(super::host_ops::HostOp),
     /// The commit column (`commit_column_ops.rs`).
     CommitColumn(gitpoulpi_app::palette::vocab::commit_column::ColumnCmd),
+    /// The Flow menu and the branching-workflow dialogs (`flow_ops.rs`).
+    Flow(super::flow_ops::FlowOp),
 }
 
 /// What the working-changes pane does (its lists and the commit form).
@@ -253,6 +255,7 @@ pub fn op_for_action(action: Action) -> Option<Op> {
                 .or_else(|| super::ai_ops::for_action(action).map(Op::Ai))
                 .or_else(|| super::sequence_ops::for_action(action).map(Op::Sequence))
                 .or_else(|| super::commit_column_ops::for_action(action).map(Op::CommitColumn))
+                .or_else(|| super::flow_ops::for_action(action).map(Op::Flow))
         }
     })
 }
@@ -346,6 +349,7 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
                 .or_else(|| super::launch_ops::for_palette(command).map(Op::Launch))
                 .or_else(|| super::host_ops::for_palette(command).map(Op::Host))
                 .or_else(|| super::commit_column_ops::for_palette(command).map(Op::CommitColumn))
+                .or_else(|| super::flow_ops::for_palette(command).map(Op::Flow))
         }
     })
 }
@@ -369,6 +373,7 @@ pub fn implemented_ids() -> BTreeSet<String> {
             ParityKind::Family => {
                 super::settings_ops::FAMILIES_DONE.contains(&r.id.as_str())
                     || super::sequence_ops::FAMILIES_DONE.contains(&r.id.as_str())
+                    || super::flow_ops::FAMILIES_DONE.contains(&r.id.as_str())
             }
         })
         .map(|r| r.id)
@@ -430,6 +435,6 @@ mod tests {
         ] {
             assert!(ids.contains(id), "{id}");
         }
-        assert!(!ids.contains("git_prefix.flow_menu"));
+        assert!(ids.contains("git_prefix.flow_menu"));
     }
 }

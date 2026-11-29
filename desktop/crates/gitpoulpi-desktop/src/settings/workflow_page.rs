@@ -250,6 +250,7 @@ impl SettingsView {
                 // cannot shadow a teammate's later edit of the file.
                 let dropped = self.set_workflow_override(None);
                 self.extras.workflow.reload();
+                cx.defer(crate::flow::reload);
                 match dropped {
                     Ok(()) => self.say(Notice::info(said), cx),
                     Err(why) => self.say(Notice::error(why), cx),
@@ -267,6 +268,7 @@ impl SettingsView {
         match self.set_workflow_override(ovr) {
             Ok(()) => {
                 self.extras.workflow.reload();
+                cx.defer(crate::flow::reload);
                 self.say(Notice::info(WorkflowDraft::saved_mine_text()), cx);
             }
             Err(why) => self.say(Notice::error(why), cx),

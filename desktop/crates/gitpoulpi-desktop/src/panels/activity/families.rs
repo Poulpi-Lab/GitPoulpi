@@ -89,6 +89,9 @@ pub fn install() {
         settings_value_text: crate::settings::values::value_text,
         // A failed entry's suggested action (pull first, stash and retry) is not offered here yet.
         last_error_has_remedy: || false,
+        flow_entries: crate::flow::cmd::entries,
+        flow_signature: crate::flow::cmd::signature,
+        flow_unavailable: crate::flow::cmd::unavailable,
         ..Families::NONE
     });
 }

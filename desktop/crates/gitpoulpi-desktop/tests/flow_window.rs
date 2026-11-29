@@ -1,0 +1,443 @@
+//! Headless tests of the Flow dialogs on the real main window: a repository with a git-flow workflow
+//! (main, develop), the daemon's own plan and run behind the dialog. Start makes a feature branch from
+//! its form and is ONE undo entry; Finish, Sync, Promote and Set parent go through the same preview;
+//! committed hooks ask before they run (Run without hooks, Trust and run); a conflict stops a run and
+//! Continue or Abort answers; the palette says why a command cannot run.
+
+mod refs_ops_common;
+
+use gitpoulpi_core::domain::Direction;
+use gitpoulpi_core::workflow::{Hooks, Workflow, WorkflowTemplate};
+use gitpoulpi_desktop::app::{self, Overrides, Workspace};
+use gitpoulpi_desktop::daemon::Backend;
+use gitpoulpi_desktop::flow::dialog::{self, FlowDialog, Pick};
+use gitpoulpi_i18n::msg;
+use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
+use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, TestAppContext};
+use refs_ops_common::{dialog_open, head, notice, run, wait_until};
+
+type Opened = (AnyWindowHandle, Entity<Workspace>);
+
+fn git_flow() -> Workflow {
+    WorkflowTemplate::GitFlow.workflow()
+}
+
+/// main <- develop, HEAD on develop.
+fn flow_repo(workflow: Option<&Workflow>) -> FixtureRepo {
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .commit_file("a.txt", "base\n", "init")
+        .unwrap()
+        .branch("develop")
+        .unwrap()
+        .checkout("develop")
+        .unwrap()
+        .build();
+    if let Some(workflow) = workflow {
+        write_workflow(&repo, workflow);
+    }
+    repo
+}
+
+fn write_workflow(repo: &FixtureRepo, workflow: &Workflow) {
+    // The state directory is ignored, so the file survives every checkout and never makes the tree dirty.
+    let exclude = repo.root().join(".git").join("info").join("exclude");
+    std::fs::create_dir_all(exclude.parent().unwrap()).unwrap();
+    std::fs::write(&exclude, "/.gitpoulpi/\n").unwrap();
+    let path = gitpoulpi_session::workflow_path_for(
+        repo.root(),
+        gitpoulpi_config::DEFAULT_REPO_DATA_LOCATION,
+    );
+    gitpoulpi_session::save_shared(&path, workflow, true).unwrap();
+}
+
+fn open(cx: &mut TestAppContext, repo: &FixtureRepo, configured: bool) -> Opened {
+    let prefs = tempfile::tempdir().unwrap();
+    let backend = Backend::start(repo.root()).unwrap();
+    cx.executor().allow_parking();
+    cx.update(|cx| {
+        app::init(
+            cx,
+            Some(gitpoulpi_config::ConfigPaths::for_dir(prefs.path())),
+            &Overrides::default(),
+        )
+        .unwrap()
+    });
+    std::mem::forget(prefs);
+    let opened = cx.update(|cx| app::open_main_window(backend, cx).unwrap());
+    let ws = opened.1.clone();
+    wait_until(cx, "the report", |cx| {
+        ws.read_with(cx, |ws, _| {
+            ws.flow_view().is_some_and(|v| v.configured() == configured)
+        })
+    });
+    opened
+}
+
+fn dialog_of(cx: &mut TestAppContext) -> Entity<FlowDialog> {
+    cx.update(|cx| dialog::current(cx))
+        .expect("a Flow dialog is open")
+}
+
+fn on_dialog<R>(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    f: impl FnOnce(&mut FlowDialog, &mut gpui_kit::Window, &mut gpui_kit::Context<FlowDialog>) -> R,
+) -> R {
+    let d = dialog_of(cx);
+    let out = cx
+        .update_window(window, |_, w, cx| d.update(cx, |d, cx| f(d, w, cx)))
+        .unwrap();
+    cx.run_until_parked();
+    out
+}
+
+fn phase(cx: &mut TestAppContext) -> &'static str {
+    let d = dialog_of(cx);
+    d.read_with(cx, |d, _| d.phase_name())
+}
+
+fn wait_phase(cx: &mut TestAppContext, what: &'static str) {
+    wait_until(cx, what, |cx| phase(cx) == what);
+}
+
+fn primary(cx: &mut TestAppContext, window: AnyWindowHandle) {
+    on_dialog(cx, window, |d, w, cx| d.primary(w, cx));
+}
+
+fn has_branch(repo: &FixtureRepo, name: &str) -> bool {
+    !repo.git(&["branch", "--list", name]).trim().is_empty()
+}
+
+/// Starts `feature/<slug>` through the dialog and waits until it is done.
+fn start_feature(cx: &mut TestAppContext, window: AnyWindowHandle, slug: &str) {
+    run(cx, window, "palette.flow_start_any");
+    assert!(dialog_open(cx, window), "the Start dialog opens");
+    on_dialog(cx, window, |d, w, cx| d.set_field(0, slug, w, cx));
+    primary(cx, window);
+    wait_phase(cx, "preview");
+    primary(cx, window);
+    wait_phase(cx, "done");
+}
+
+#[gpui_kit::test]
+fn start_makes_the_branch_from_its_form_and_is_one_undo_entry(cx: &mut TestAppContext) {
+    let repo = flow_repo(Some(&git_flow()));
+    let (window, ws) = open(cx, &repo, true);
+    run(cx, window, "palette.flow_start_any");
+    assert!(dialog_open(cx, window));
+    assert_eq!(dialog_of(cx).read_with(cx, |d, _| d.title()), {
+        let topics = ws.read_with(cx, |ws, _| ws.flow_view().unwrap().topics().to_vec());
+        msg::flow::start_type(topics[0].display_label())
+    });
+    // The form shows the name the fields render to, or why they do not.
+    assert!(dialog_of(cx).read_with(cx, |d, _| d.name()).is_err());
+    on_dialog(cx, window, |d, w, cx| d.set_field(0, "login page", w, cx));
+    assert_eq!(
+        dialog_of(cx).read_with(cx, |d, _| d.name()).unwrap(),
+        "feature/login-page"
+    );
+    primary(cx, window);
+    wait_phase(cx, "preview");
+    let lines = dialog_of(cx).read_with(cx, |d, _| d.step_lines());
+    assert!(lines.len() >= 2, "{lines:?}");
+    assert!(
+        !has_branch(&repo, "feature/login-page"),
+        "a preview changes nothing"
+    );
+    primary(cx, window);
+    wait_phase(cx, "done");
+    assert!(has_branch(&repo, "feature/login-page"));
+    assert_eq!(head(&repo), "feature/login-page");
+    // One action, one undo entry: a single Undo takes the branch and the checkout back.
+    run(cx, window, "global.undo");
+    wait_until(cx, "the branch gone", |_| {
+        !has_branch(&repo, "feature/login-page")
+    });
+    assert_eq!(head(&repo), "develop");
+    assert!(
+        ws.read_with(cx, |ws, _| ws.backend().can_undo_redo(Direction::Redo)),
+        "the undo went to the redo stack"
+    );
+}
+
+#[gpui_kit::test]
+fn a_refused_form_says_why_and_the_commands_say_why_they_cannot_run(cx: &mut TestAppContext) {
+    let repo = flow_repo(Some(&git_flow()));
+    let (window, ws) = open(cx, &repo, true);
+    // Finish needs a topic branch; develop is a base.
+    run(cx, window, "palette.flow_finish");
+    assert_eq!(notice(cx, &ws), msg::flow::WHY_NOT_A_TOPIC.get());
+    assert!(!dialog_open(cx, window));
+    run(cx, window, "palette.flow_resume");
+    assert_eq!(notice(cx, &ws), msg::flow::WHY_NOTHING_STOPPED.get());
+    // An empty form is refused on Preview, with the reason, and stays a form.
+    run(cx, window, "palette.flow_start_any");
+    primary(cx, window);
+    assert_eq!(phase(cx), "form");
+    assert!(dialog_of(cx).read_with(cx, |d, _| d.message().is_some()));
+}
+
+#[gpui_kit::test]
+fn finish_merges_the_topic_branch_back_through_its_preview(cx: &mut TestAppContext) {
+    let repo = flow_repo(Some(&git_flow()));
+    let (window, _ws) = open(cx, &repo, true);
+    start_feature(cx, window, "done");
+    answer_close(cx, window);
+    repo.git(&["commit", "-q", "--allow-empty", "-m", "work"]);
+    run(cx, window, "palette.flow_finish");
+    // Finish has no form: it goes straight to the preview.
+    wait_until(cx, "the preview", |cx| phase(cx) == "preview");
+    let lines = dialog_of(cx).read_with(cx, |d, _| d.step_lines());
+    assert!(!lines.is_empty(), "{lines:?}");
+    primary(cx, window);
+    wait_phase(cx, "done");
+    assert_eq!(head(&repo), "develop");
+    assert!(
+        !has_branch(&repo, "feature/done"),
+        "the finished branch is deleted"
+    );
+}
+
+/// Closes a finished dialog (its main button is Close).
+fn answer_close(cx: &mut TestAppContext, window: AnyWindowHandle) {
+    on_dialog(cx, window, |d, w, cx| d.primary(w, cx));
+    assert!(!dialog_open(cx, window), "Close closes the dialog");
+}
+
+fn hooked(hook: &str) -> Workflow {
+    let mut w = git_flow();
+    w.hooks = Hooks {
+        after_start: vec![hook.to_string()],
+        before_finish: Vec::new(),
+    };
+    w
+}
+
+fn hook_command() -> String {
+    if cfg!(windows) {
+        "echo hello> hook-ran.txt".into()
+    } else {
+        "echo hello > hook-ran.txt".into()
+    }
+}
+
+#[gpui_kit::test]
+fn untrusted_hooks_ask_before_anything_runs_and_skipping_runs_without_them(
+    cx: &mut TestAppContext,
+) {
+    let repo = flow_repo(Some(&hooked(&hook_command())));
+    let (window, _ws) = open(cx, &repo, true);
+    run(cx, window, "palette.flow_start_any");
+    on_dialog(cx, window, |d, w, cx| d.set_field(0, "hooked", w, cx));
+    primary(cx, window);
+    wait_phase(cx, "preview");
+    assert!(dialog_of(cx).read_with(cx, |d, _| !d.trust_open()));
+    // Primary on an untrusted preview opens the question; nothing ran, nothing was made.
+    primary(cx, window);
+    assert!(dialog_of(cx).read_with(cx, |d, _| d.trust_open()));
+    let lines = dialog_of(cx).read_with(cx, |d, _| d.trust_lines());
+    assert!(
+        lines.iter().any(|l| l.contains(&hook_command())),
+        "the commands are shown verbatim: {lines:?}"
+    );
+    assert!(!has_branch(&repo, "feature/hooked"));
+    // Enter answers nothing until an answer was chosen.
+    primary(cx, window);
+    assert!(dialog_of(cx).read_with(cx, |d, _| d.trust_open()));
+    assert_eq!(phase(cx), "preview");
+    on_dialog(cx, window, |d, w, cx| d.hook_trust_pick(Pick::Skip, w, cx));
+    wait_phase(cx, "done");
+    assert!(has_branch(&repo, "feature/hooked"));
+    assert!(
+        !repo.root().join("hook-ran.txt").exists(),
+        "Run without hooks never runs a hook"
+    );
+}
+
+#[gpui_kit::test]
+fn trusting_the_hooks_remembers_the_answer_and_runs_them(cx: &mut TestAppContext) {
+    let repo = flow_repo(Some(&hooked(&hook_command())));
+    let (window, _ws) = open(cx, &repo, true);
+    run(cx, window, "palette.flow_start_any");
+    on_dialog(cx, window, |d, w, cx| d.set_field(0, "trusted", w, cx));
+    primary(cx, window);
+    wait_phase(cx, "preview");
+    primary(cx, window);
+    assert!(dialog_of(cx).read_with(cx, |d, _| d.trust_open()));
+    on_dialog(cx, window, |d, w, cx| d.hook_trust_pick(Pick::Trust, w, cx));
+    wait_phase(cx, "done");
+    assert!(
+        repo.root().join("hook-ran.txt").exists(),
+        "the trusted hook ran"
+    );
+    // Remembered: the next preview does not ask again.
+    answer_close(cx, window);
+    run(cx, window, "palette.flow_start_any");
+    on_dialog(cx, window, |d, w, cx| d.set_field(0, "again", w, cx));
+    primary(cx, window);
+    wait_phase(cx, "preview");
+    primary(cx, window);
+    assert!(
+        dialog_of(cx).read_with(cx, |d, _| !d.trust_open()),
+        "a trusted file asks no more"
+    );
+}
+
+#[gpui_kit::test]
+fn sync_brings_the_parent_into_the_branch_through_its_preview(cx: &mut TestAppContext) {
+    let repo = flow_repo(Some(&git_flow()));
+    let (window, _ws) = open(cx, &repo, true);
+    start_feature(cx, window, "sy");
+    answer_close(cx, window);
+    repo.git(&["checkout", "-q", "develop"]);
+    repo.git(&["commit", "-q", "--allow-empty", "-m", "develop moved"]);
+    repo.git(&["checkout", "-q", "feature/sy"]);
+    run(cx, window, "palette.flow_sync");
+    assert!(dialog_open(cx, window));
+    assert_eq!(phase(cx), "form", "Sync asks about the stack first");
+    primary(cx, window);
+    wait_phase(cx, "preview");
+    assert!(!dialog_of(cx).read_with(cx, |d, _| d.step_lines().is_empty()));
+    primary(cx, window);
+    wait_phase(cx, "done");
+    repo.git(&["merge-base", "--is-ancestor", "develop", "feature/sy"]);
+}
+
+#[gpui_kit::test]
+fn promote_brings_a_branch_into_its_environment_branch(cx: &mut TestAppContext) {
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .commit_file("a.txt", "base\n", "init")
+        .unwrap()
+        .branch("pre-production")
+        .unwrap()
+        .branch("production")
+        .unwrap()
+        .checkout("main")
+        .unwrap()
+        .commit_file("b.txt", "b\n", "ready for the environments")
+        .unwrap()
+        .build();
+    write_workflow(&repo, &WorkflowTemplate::GitlabFlow.workflow());
+    let (window, _ws) = open(cx, &repo, true);
+    run(cx, window, "palette.flow_promote");
+    assert!(dialog_open(cx, window));
+    let targets = dialog_of(cx).read_with(cx, |d, _| d.target_labels());
+    assert_eq!(targets.len(), 2, "{targets:?}");
+    // The first environment branch is chosen: pre-production takes main.
+    primary(cx, window);
+    wait_phase(cx, "preview");
+    primary(cx, window);
+    wait_phase(cx, "done");
+    repo.git(&["merge-base", "--is-ancestor", "main", "pre-production"]);
+    assert!(
+        repo.try_git(&["merge-base", "--is-ancestor", "main", "production"])
+            .is_none(),
+        "one step at a time"
+    );
+}
+
+#[gpui_kit::test]
+fn set_parent_records_the_new_parent(cx: &mut TestAppContext) {
+    let repo = flow_repo(Some(&git_flow()));
+    let (window, ws) = open(cx, &repo, true);
+    start_feature(cx, window, "sp");
+    answer_close(cx, window);
+    run(cx, window, "palette.flow_set_parent");
+    assert!(dialog_open(cx, window));
+    on_dialog(cx, window, |d, w, cx| d.set_point("main", w, cx));
+    primary(cx, window);
+    wait_phase(cx, "preview");
+    primary(cx, window);
+    wait_phase(cx, "done");
+    wait_until(cx, "the report shows the parent", |cx| {
+        ws.read_with(cx, |ws, _| {
+            ws.flow_view()
+                .and_then(|v| v.branch("feature/sp").and_then(|b| b.parent.clone()))
+                .is_some_and(|p| p.name == "main")
+        })
+    });
+}
+
+#[gpui_kit::test]
+fn the_flow_menu_lists_the_rows_and_the_palette_rows_follow_the_workflow(cx: &mut TestAppContext) {
+    let repo = flow_repo(Some(&git_flow()));
+    let (window, ws) = open(cx, &repo, true);
+    let labels: Vec<String> = gitpoulpi_desktop::flow::cmd::menu_rows()
+        .into_iter()
+        .map(|(l, _)| l)
+        .collect();
+    let topics = ws.read_with(cx, |ws, _| ws.flow_view().unwrap().topics().to_vec());
+    assert!(labels.contains(&msg::flow::start_type(topics[0].display_label())));
+    assert!(labels.contains(&msg::flow::MENU_FINISH.get().to_string()));
+    assert!(labels.contains(&msg::flow::MENU_SETTINGS.get().to_string()));
+    // The generated palette rows: one Start and one New issue per type.
+    let entries = gitpoulpi_desktop::flow::cmd::entries();
+    assert_eq!(entries.len(), topics.len() * 2);
+    // The menu command opens a list of those rows.
+    run(cx, window, "git_prefix.flow_menu");
+    assert!(dialog_open(cx, window), "the Flow menu is a list");
+}
+
+#[gpui_kit::test]
+fn without_a_workflow_every_command_says_so(cx: &mut TestAppContext) {
+    let repo = flow_repo(None);
+    let (window, ws) = open(cx, &repo, false);
+    for id in [
+        "palette.flow_start_any",
+        "palette.flow_sync",
+        "git_prefix.flow_menu",
+    ] {
+        run(cx, window, id);
+        assert_eq!(notice(cx, &ws), msg::flow::WHY_NOT_CONFIGURED.get(), "{id}");
+        assert!(!dialog_open(cx, window), "{id}");
+    }
+    assert!(gitpoulpi_desktop::flow::cmd::entries().is_empty());
+}
+
+#[gpui_kit::test]
+fn a_saved_workflow_file_is_read_again_without_a_ref_moving(cx: &mut TestAppContext) {
+    let repo = flow_repo(None);
+    let (window, ws) = open(cx, &repo, false);
+    run(cx, window, "palette.flow_start_any");
+    assert!(!dialog_open(cx, window));
+    // The Settings page writes the file and asks every tab to read it again.
+    write_workflow(&repo, &git_flow());
+    cx.update(gitpoulpi_desktop::flow::reload);
+    wait_until(cx, "the report", |cx| {
+        ws.read_with(cx, |ws, _| ws.flow_view().is_some_and(|v| v.configured()))
+    });
+    run(cx, window, "palette.flow_start_any");
+    assert!(
+        dialog_open(cx, window),
+        "the commands follow the new workflow"
+    );
+}
+
+#[gpui_kit::test]
+fn the_grouping_toggle_switches_the_sidebar_between_types_and_plain_lists(cx: &mut TestAppContext) {
+    use gitpoulpi_desktop::panels::refs::SectionKind;
+    let repo = flow_repo(Some(&git_flow()));
+    let (window, ws) = open(cx, &repo, true);
+    start_feature(cx, window, "g");
+    answer_close(cx, window);
+    let labels = |cx: &mut TestAppContext| {
+        ws.read_with(cx, |ws, cx| ws.refs.read(cx).row_labels(SectionKind::Local))
+    };
+    wait_until(cx, "the grouped rows", |cx| labels(cx).len() > 3);
+    let grouped = labels(cx);
+    run(cx, window, "palette.flow_toggle_grouping");
+    let plain = labels(cx);
+    assert_ne!(grouped, plain, "grouped {grouped:?} vs plain {plain:?}");
+    assert!(plain.iter().any(|l| l == "develop"));
+    assert_eq!(
+        notice(cx, &ws),
+        msg::flow::MENU_GROUP_ON.get(),
+        "the status line says which lists are shown"
+    );
+    run(cx, window, "palette.flow_toggle_grouping");
+    assert_eq!(labels(cx), grouped);
+}

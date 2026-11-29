@@ -81,7 +81,7 @@ fn a_command_that_is_not_implemented_answers_in_the_status_line(cx: &mut TestApp
     let (window, _ws) = open(cx, repo.root(), dir.path());
     let outcome = cx
         .update_window(window, |_, w, cx| {
-            commands::run_id("git_prefix.flow_menu", w, cx)
+            commands::run_id("palette.rewrite_purge", w, cx)
         })
         .unwrap();
     assert_eq!(outcome, Outcome::NotAvailable);
@@ -97,9 +97,9 @@ fn the_git_prefix_chord_reaches_the_command_and_says_it_is_not_there_yet(cx: &mu
     let repo = fixture();
     let dir = tempfile::tempdir().unwrap();
     let (window, _ws) = open(cx, repo.root(), dir.path());
-    press(cx, window, "ctrl-g");
+    press(cx, window, "ctrl-n");
     assert!(status_text(cx).is_some(), "the prefix key shows a hint");
-    press(cx, window, "shift-w");
+    press(cx, window, "m");
     let text = status_text(cx).expect("a message");
     assert!(text.contains("not available yet"), "{text}");
 }
@@ -213,14 +213,14 @@ fn the_palette_filters_moves_and_runs_a_row(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert!(dialog_open(cx, window));
     cx.update_window(window, |_, w, cx| {
-        picker.update(cx, |p, cx| p.set_query("flow start", w, cx))
+        picker.update(cx, |p, cx| p.set_query("purge", w, cx))
     })
     .unwrap();
     let (first, dim, reason) = picker.read_with(cx, |p, _| {
         let r = &p.rows()[0];
         (r.label.to_string(), r.dim, r.reason.clone())
     });
-    assert!(first.to_lowercase().contains("flow"), "{first}");
+    assert!(first.to_lowercase().contains("purge"), "{first}");
     assert!(dim, "not implemented yet: dimmed");
     assert_eq!(
         reason.as_deref(),

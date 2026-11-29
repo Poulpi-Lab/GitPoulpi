@@ -20,6 +20,7 @@
 mod actions;
 mod agent;
 mod agent_look;
+mod agent_propose;
 pub mod bar;
 pub mod clone_sources;
 mod make;
@@ -751,6 +752,7 @@ impl Render for Shell {
         // The tabs may have changed: the daemon routes an agent's request by what this window shows.
         self.publish_agent_presence();
         let chip = self.agent_chip(cx);
+        let proposal_banner = self.agent_proposal_banner(cx);
         let skin = cx.global::<Skin>().clone();
         let position = Self::tabs_position(cx);
         let (content, menu_bar, path) = match self.active {
@@ -810,6 +812,7 @@ impl Render for Shell {
             .child(title)
             .child(menu_bar)
             .children(chip)
+            .children(proposal_banner)
             .children(top.map(|b| {
                 div()
                     .flex_none()

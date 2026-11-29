@@ -23,6 +23,7 @@ use gpui_kit::{
 
 use super::facts::{self, short, Block};
 use super::message::{FieldNews, MessageFields};
+use crate::agent_view::proposal::Mark;
 use crate::commands::status;
 use crate::daemon::Shared;
 use crate::dialogs::{self, Choice, Spec};
@@ -63,6 +64,8 @@ pub struct RewordView {
     /// Apply was pressed once on a pushed commit: the next press rewrites.
     confirming: bool,
     error: Option<String>,
+    /// An agent's proposal filled the popup in: it hears what the user applies.
+    proposal: Option<Mark>,
     backend: Shared,
     focus: FocusHandle,
     _subs: Vec<Subscription>,
@@ -133,6 +136,7 @@ impl RewordView {
             author,
             confirming: false,
             error: None,
+            proposal: None,
             backend,
             focus: cx.focus_handle(),
             _subs: subs,
@@ -164,9 +168,29 @@ impl RewordView {
         self.confirming
     }
 
+    /// The message the fields hold now.
+    pub fn message(&self, cx: &App) -> String {
+        self.fields.text(cx)
+    }
+
     /// Types `message` into the fields (as if typed: it takes a pending confirmation back).
     pub fn set_message(&mut self, message: &str, window: &mut Window, cx: &mut Context<Self>) {
         self.fields.set(message, window, cx);
+        self.edited(cx);
+    }
+
+    /// Marks the popup as an agent's proposal, its fields set to `message`. Nothing is applied: the user's own
+    /// Apply is the only confirm.
+    pub fn propose(
+        &mut self,
+        mark: Mark,
+        message: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.fields.set(message, window, cx);
+        mark.set_proposed(&self.fields.text(cx));
+        self.proposal = Some(mark);
         self.edited(cx);
     }
 
@@ -259,6 +283,9 @@ impl RewordView {
                 t::submitted_amend(&sha),
             )
         };
+        if let Some(mark) = &self.proposal {
+            mark.confirm(&self.fields.text(cx));
+        }
         self.backend.submit(action);
         window.close_dialog(cx);
         status::set(cx, said);
@@ -347,9 +374,14 @@ impl Render for RewordView {
                     .text_base()
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                     .child(format!(
-                        "{} {}",
+                        "{} {}{}",
                         title.trim(),
-                        short(self.seed.reword.commit)
+                        short(self.seed.reword.commit),
+                        self.proposal.as_ref().map_or(String::new(), |m| format!(
+                            " {} {}",
+                            crate::agent_view::SPARK,
+                            msg::ui_intent::proposed_by(m.client())
+                        ))
                     )),
             )
             .child(self.fields.render(

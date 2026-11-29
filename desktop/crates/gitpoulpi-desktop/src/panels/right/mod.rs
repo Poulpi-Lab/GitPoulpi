@@ -119,6 +119,8 @@ pub struct RightPanel {
     commit_ticket: Option<gitpoulpi_link::Ticket>,
     /// The ticket of the sequence step that asked for this commit.
     run_ticket: Option<gitpoulpi_link::Ticket>,
+    /// An agent's proposal filled the form in: it hears the message the user commits (`composer.rs`).
+    proposal: Option<crate::agent_view::proposal::Mark>,
     selection: Selection,
     /// Folders folded in Tree mode.
     collapsed: HashSet<String>,
@@ -212,6 +214,7 @@ impl RightPanel {
             template_applied: false,
             commit_ticket: None,
             run_ticket: None,
+            proposal: None,
             selection: Selection::default(),
             collapsed: HashSet::new(),
             commit_collapsed: HashSet::new(),

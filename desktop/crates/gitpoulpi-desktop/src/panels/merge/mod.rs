@@ -17,6 +17,7 @@ pub mod cards;
 mod commands;
 mod keys;
 pub mod labels;
+mod propose;
 mod rows;
 mod save;
 mod view;
@@ -154,6 +155,8 @@ pub struct MergePanel {
     cursor: usize,
     bounds: Rc<Cell<Bounds<Pixels>>>,
     line_numbers: bool,
+    /// An agent's proposal filled the Output in: it hears what the user saves (`propose.rs`).
+    proposal: Option<crate::agent_view::proposal::Mark>,
 }
 
 impl EventEmitter<MergeEvent> for MergePanel {}
@@ -213,6 +216,7 @@ impl MergePanel {
             cursor: 0,
             bounds: Rc::default(),
             line_numbers: ed.line_numbers,
+            proposal: None,
         };
         panel.reveal_current();
         panel
@@ -348,7 +352,7 @@ impl MergePanel {
             "conflicts": counter.total,
             "left": counter.left,
             "dirty": self.model.is_dirty(),
-            "proposed": false,
+            "proposed": self.proposal.is_some(),
         })
     }
 

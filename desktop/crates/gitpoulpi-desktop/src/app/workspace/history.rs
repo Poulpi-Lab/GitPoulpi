@@ -129,7 +129,12 @@ impl Workspace {
         self.say(said, cx);
     }
 
-    fn show_split(&mut self, view: Entity<SplitView>, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn show_split(
+        &mut self,
+        view: Entity<SplitView>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.hist.subs.clear();
         self.hist.subs.push(cx.subscribe_in(
             &view,

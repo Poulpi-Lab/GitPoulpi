@@ -95,6 +95,19 @@ impl MergePanel {
                     .min_w_0()
                     .child(tr::title(self.path.display())),
             )
+            .when_some(self.proposed_by(), |d, client| {
+                d.child(
+                    div()
+                        .id("merge-proposed")
+                        .text_xs()
+                        .text_color(skin.accent)
+                        .child(format!(
+                            "{} {}",
+                            crate::agent_view::SPARK,
+                            gitpoulpi_i18n::msg::ui_intent::proposed_by(client)
+                        )),
+                )
+            })
             .child(
                 div()
                     .text_xs()

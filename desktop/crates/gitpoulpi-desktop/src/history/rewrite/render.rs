@@ -67,6 +67,19 @@ impl RewriteView {
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                     .child(t::TITLE.get().trim().to_string()),
             )
+            .when_some(self.proposal.as_ref(), |d, mark| {
+                d.child(
+                    div()
+                        .id("rewrite-proposed")
+                        .text_xs()
+                        .text_color(skin.accent)
+                        .child(format!(
+                            "{} {}",
+                            crate::agent_view::SPARK,
+                            msg::ui_intent::proposed_by(mark.client())
+                        )),
+                )
+            })
             .child(div().w(px(200.0)).child(Input::new(&self.name)))
             .child(
                 div()

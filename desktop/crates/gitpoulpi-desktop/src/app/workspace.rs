@@ -16,6 +16,7 @@ use gpui_kit::{
 };
 
 pub mod agent;
+pub mod agent_propose;
 #[cfg(feature = "ai")]
 mod ai;
 mod autostash;
@@ -131,6 +132,8 @@ pub struct Workspace {
     pub(super) views: views::Views,
     /// The split editor and the rewrite workbench (`history.rs`).
     pub(super) hist: history::HistoryViews,
+    /// What the tab remembers of an agent's proposal it shows (`agent_propose.rs`).
+    pub(super) agent_prop: agent_propose::State,
     /// The branching workflow's report (`flow.rs`).
     pub(super) flow: flow::FlowState,
     /// Watched issues whose branch a fetch brought (`issue_watch.rs`).
@@ -324,6 +327,7 @@ impl Workspace {
             live: LiveState::default(),
             views: Default::default(),
             hist: Default::default(),
+            agent_prop: Default::default(),
             flow: Default::default(),
             issue_watch: Default::default(),
             _pump: None,

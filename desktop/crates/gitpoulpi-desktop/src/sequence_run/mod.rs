@@ -393,12 +393,10 @@ pub fn strip() -> Option<Strip> {
 fn show(run: &Run, cx: &mut App) {
     match strip_text(run) {
         Some((text, true)) => status::set_notice(cx, status::Notice::error(text)),
-        Some((text, false)) => {
-            if status::current(cx).as_deref() != Some(text.as_str()) {
-                status::set(cx, text);
-            }
+        Some((text, false)) if status::current(cx).as_deref() != Some(text.as_str()) => {
+            status::set(cx, text);
         }
-        None => {}
+        _ => {}
     }
 }
 

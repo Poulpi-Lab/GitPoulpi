@@ -27,6 +27,7 @@ pub mod features;
 pub mod file_selection;
 pub mod flow;
 pub mod graph;
+pub mod group_plan;
 pub mod highlight;
 pub mod home;
 pub mod home_workspaces;

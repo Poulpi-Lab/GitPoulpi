@@ -5,12 +5,15 @@
 
 use std::cell::Cell;
 
-use gitpoulpi_core::domain::{
-    GroupAction, GroupMode, GroupRunStatus, Oid, PlannedTarget, Remote, RemoteClass,
-    RemoteGroupPlan, RemoteGroupRunRequest, RemoteGroupStatus, RemoteRelation, RunTarget,
-    TargetRef, TargetStatus,
+use gitpoulpi_app::group_plan as gp;
+pub(crate) use gitpoulpi_app::group_plan::{
+    action_from_key, action_key, action_label, run_row_text, state_text, Phase, RunRow, RunState,
+    StateTone,
 };
-use gitpoulpi_i18n::msg::push_group as msg;
+use gitpoulpi_core::domain::{
+    GroupAction, GroupMode, Oid, PlannedTarget, Remote, RemoteGroupPlan, RemoteGroupRunRequest,
+    RemoteGroupStatus, TargetRef,
+};
 
 use crate::combo::{Combo, ComboOption};
 use crate::daemon_link::Reply;
@@ -224,37 +227,14 @@ impl PlanRow {
 
     /// Steps the choice through the allowed actions (`delta` -1 / +1).
     pub fn step(&mut self, delta: isize) {
-        let at = self
-            .t
-            .allowed
-            .iter()
-            .position(|a| *a == self.chosen)
-            .unwrap_or(0) as isize;
-        let n = self.t.allowed.len() as isize;
-        if n > 0 {
-            let to = (at + delta).rem_euclid(n) as usize;
-            self.choose(self.t.allowed[to]);
+        if !self.t.allowed.is_empty() {
+            self.choose(gp::step_choice(&self.t, self.chosen, delta));
         }
     }
 
     /// The conflict line under the row, when the chosen action integrates.
     pub fn conflict_line(&self) -> Option<String> {
-        let integrates = matches!(
-            self.chosen,
-            GroupAction::MergeFrom | GroupAction::RebaseOnto
-        );
-        (integrates && !self.t.conflicts.is_empty()).then(|| {
-            msg::conflicts(
-                self.t.conflicts.len() as u64,
-                self.t
-                    .conflicts
-                    .iter()
-                    .take(3)
-                    .cloned()
-                    .collect::<Vec<_>>()
-                    .join(", "),
-            )
-        })
+        gp::conflict_line(&self.t, self.chosen)
     }
 
     pub fn lines(&self) -> u16 {
@@ -263,55 +243,14 @@ impl PlanRow {
 
     /// Whether this row is a problem "Skip problems" sets aside.
     pub fn is_problem(&self) -> bool {
-        self.t.error.is_some()
-            || self.t.missing
-            || matches!(
-                self.t.relation,
-                RemoteRelation::Diverged { .. } | RemoteRelation::Unrelated
-            )
-            || (self.t.allowed == [GroupAction::Skip]
-                && self.t.relation != RemoteRelation::UpToDate)
+        gp::is_problem(&self.t)
     }
 
-    /// Commits a force push takes off the remote: the ones it has and local
-    /// lacks (for a rewritten branch they are older copies of local commits).
-    pub fn replaced(&self) -> u32 {
-        self.t.behind
-    }
-}
-
-pub(crate) fn action_key(a: GroupAction) -> &'static str {
-    match a {
-        GroupAction::Push => "push",
-        GroupAction::FastForwardFrom => "ff",
-        GroupAction::MergeFrom => "merge",
-        GroupAction::RebaseOnto => "rebase",
-        GroupAction::ForceWithLease => "force",
-        GroupAction::Skip => "skip",
-    }
-}
-
-pub(crate) fn action_from_key(key: &str) -> Option<GroupAction> {
-    [
-        GroupAction::Push,
-        GroupAction::FastForwardFrom,
-        GroupAction::MergeFrom,
-        GroupAction::RebaseOnto,
-        GroupAction::ForceWithLease,
-        GroupAction::Skip,
-    ]
-    .into_iter()
-    .find(|a| action_key(*a) == key)
-}
-
-pub(crate) fn action_label(a: GroupAction, remote: &str) -> String {
-    match a {
-        GroupAction::Push => msg::ACTION_PUSH.get().to_string(),
-        GroupAction::FastForwardFrom => msg::action_fast_forward(remote),
-        GroupAction::MergeFrom => msg::action_merge(remote),
-        GroupAction::RebaseOnto => msg::action_rebase(remote),
-        GroupAction::ForceWithLease => msg::ACTION_FORCE.get().to_string(),
-        GroupAction::Skip => msg::ACTION_SKIP.get().to_string(),
+    fn decision(&self) -> gp::Decision<'_> {
+        gp::Decision {
+            target: &self.t,
+            chosen: self.chosen,
+        }
     }
 }
 
@@ -406,28 +345,13 @@ impl PlanView {
         self.reply.is_none() && self.error.is_none() && !self.rows.is_empty()
     }
 
-    /// Whether every row's default is one that needs no decision: a plain
-    /// push (or the twin of an earlier row, skipped); for a pull, a
-    /// fast-forward, a merge or rebase (never with `ff_only`) or nothing.
-    /// The same rule as the CLI's `default_is_unattended`.
+    fn decisions(&self) -> Vec<gp::Decision<'_>> {
+        self.rows.iter().map(PlanRow::decision).collect()
+    }
+
+    /// Whether every row's default is one that needs no decision.
     pub fn unattended(&self) -> bool {
-        self.ready()
-            && self.rows.iter().all(|r| {
-                if r.t.error.is_some() || r.t.missing {
-                    return false;
-                }
-                match self.mode {
-                    GroupMode::Push => {
-                        r.chosen == GroupAction::Push
-                            || (r.chosen == GroupAction::Skip && r.t.same_url_as.is_some())
-                    }
-                    GroupMode::Pull => match r.chosen {
-                        GroupAction::MergeFrom | GroupAction::RebaseOnto => !self.ff_only,
-                        GroupAction::FastForwardFrom | GroupAction::Skip => true,
-                        _ => false,
-                    },
-                }
-            })
+        self.ready() && gp::unattended(self.mode, self.ff_only, &self.decisions())
     }
 
     pub fn skip_problems(&mut self) {
@@ -438,320 +362,27 @@ impl PlanView {
 
     /// The remotes a force push replaces commits on, and how many.
     pub fn force_rows(&self) -> Vec<(&str, u32)> {
-        self.rows
-            .iter()
-            .filter(|r| r.chosen == GroupAction::ForceWithLease)
-            .map(|r| (r.t.remote.as_str(), r.replaced()))
-            .collect()
+        gp::force_rows(&self.decisions())
     }
 
-    /// Remotes that already hold the local commits while a row rebases:
-    /// the rebase rewrites them, so those remotes will need a force push.
+    /// Remotes that already hold the local commits while a row rebases.
     pub fn rebase_warning(&self) -> Vec<&str> {
-        if !self
-            .rows
-            .iter()
-            .any(|r| r.chosen == GroupAction::RebaseOnto)
-        {
-            return Vec::new();
-        }
-        self.rows
-            .iter()
-            .filter(|r| r.chosen != GroupAction::Skip && r.chosen != GroupAction::RebaseOnto)
-            .filter(|r| {
-                RemoteClass {
-                    relation: r.t.relation,
-                    rewritten: r.t.rewritten,
-                }
-                .holds_local(r.t.local_unmatched)
-            })
-            .map(|r| r.t.remote.as_str())
-            .collect()
+        gp::rebase_warning(&self.decisions())
     }
 
     /// The "Then: ..." line.
     pub fn then_line(&self) -> String {
-        let mut steps: Vec<String> = Vec::new();
-        for r in &self.rows {
-            match r.chosen {
-                GroupAction::FastForwardFrom => {
-                    steps.push(msg::step_fast_forward(&r.t.remote));
-                }
-                GroupAction::MergeFrom => steps.push(msg::step_merge(&r.t.remote)),
-                GroupAction::RebaseOnto => steps.push(msg::step_rebase(&r.t.remote)),
-                _ => {}
-            }
-        }
-        let sends = self
-            .rows
-            .iter()
-            .filter(|r| r.chosen != GroupAction::Skip)
-            .count();
-        if sends > 0 && self.mode == GroupMode::Push {
-            steps.push(msg::step_push(sends as u64));
-        }
-        if steps.is_empty() {
-            return msg::THEN_NOTHING.get().to_string();
-        }
-        msg::then_line(steps.join(msg::THEN_JOIN.get()))
+        gp::then_line(self.mode, &self.decisions())
     }
 
     /// The request a Run sends: the decisions in plan order.
     pub fn request(&self, branch: &str) -> RemoteGroupRunRequest {
-        RemoteGroupRunRequest {
-            branch: branch.to_string(),
-            mode: self.mode,
-            targets: self
-                .rows
-                .iter()
-                .map(|r| RunTarget::from_planned(&r.t, r.chosen))
-                .collect(),
-            tags: self.tags,
-            prefer_rebase: self.prefer_rebase,
-            ..Default::default()
-        }
-    }
-}
-
-/// The state cell of a plan row: its words and what colour says about it.
-pub(crate) fn state_text(t: &PlannedTarget) -> (String, StateTone) {
-    let counts = |a: u32, b: u32| {
-        let mut out = String::new();
-        if a > 0 {
-            out.push_str(&format!("\u{2191}{a}"));
-        }
-        if b > 0 {
-            if !out.is_empty() {
-                out.push(' ');
-            }
-            out.push_str(&format!("\u{2193}{b}"));
-        }
-        out
-    };
-    if t.missing {
-        return (msg::STATE_MISSING.get().to_string(), StateTone::Bad);
-    }
-    if t.error.is_some() {
-        return (msg::STATE_UNREACHABLE.get().to_string(), StateTone::Bad);
-    }
-    let (words, tone) = match t.relation {
-        RemoteRelation::UpToDate => (msg::STATE_UP_TO_DATE.get().to_string(), StateTone::Good),
-        RemoteRelation::LocalAhead(n) => {
-            let word = if t.allowed == [GroupAction::Skip] {
-                (msg::STATE_REFUSED.get(), StateTone::Bad)
-            } else {
-                (msg::STATE_READY.get(), StateTone::Warn)
-            };
-            return (format!("\u{2191}{n} {}", word.0), word.1);
-        }
-        RemoteRelation::RemoteAhead(n) => {
-            return (
-                format!("\u{2193}{n} {}", msg::STATE_BEHIND.get()),
-                StateTone::Warn,
-            )
-        }
-        RemoteRelation::Diverged { ahead, behind } => {
-            let word = if t.rewritten {
-                msg::STATE_REWRITTEN.get()
-            } else {
-                msg::STATE_DIVERGED.get()
-            };
-            return (
-                format!("{} {word}", counts(ahead, behind)),
-                if t.rewritten {
-                    StateTone::Warn
-                } else {
-                    StateTone::Bad
-                },
-            );
-        }
-        RemoteRelation::Absent => (msg::STATE_NEW.get().to_string(), StateTone::Muted),
-        RemoteRelation::Unrelated => (msg::STATE_UNRELATED.get().to_string(), StateTone::Bad),
-    };
-    (words, tone)
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum StateTone {
-    Good,
-    Warn,
-    Bad,
-    Muted,
-}
-
-// ---------------------------------------------------------------------
-// Step 3: the run
-// ---------------------------------------------------------------------
-
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) struct RunRow {
-    pub remote: String,
-    pub branch: String,
-    /// `None` until the first progress report: waiting.
-    pub status: Option<TargetStatus>,
-    pub detail: Option<String>,
-    /// What the integration did (a merge, a rebase, a fast-forward).
-    pub integrated: Option<gitpoulpi_core::domain::Integration>,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) enum Phase {
-    Going,
-    Ended(GroupRunStatus),
-    /// The run request itself was refused (a pending run elsewhere ...).
-    Failed(String),
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) struct RunState {
-    pub branch: String,
-    pub mode: GroupMode,
-    pub run_id: Option<String>,
-    pub request: RemoteGroupRunRequest,
-    pub rows: Vec<RunRow>,
-    pub phase: Phase,
-    pub message: String,
-}
-
-impl RunState {
-    pub fn from_request(request: &RemoteGroupRunRequest) -> Self {
-        Self {
-            branch: request.branch.clone(),
-            mode: request.mode,
-            run_id: None,
-            request: request.clone(),
-            rows: request
-                .targets
-                .iter()
-                .map(|t| RunRow {
-                    remote: t.remote.clone(),
-                    branch: t.branch.clone(),
-                    status: None,
-                    detail: None,
-                    integrated: None,
-                })
-                .collect(),
-            phase: Phase::Going,
-            message: String::new(),
-        }
-    }
-
-    pub fn going(&self) -> bool {
-        self.phase == Phase::Going
-    }
-
-    /// Some target failed, was rejected, or is unknown.
-    pub fn has_retryable(&self) -> bool {
-        self.rows.iter().any(|r| {
-            matches!(
-                r.status,
-                Some(
-                    TargetStatus::Failed { .. }
-                        | TargetStatus::Rejected { .. }
-                        | TargetStatus::Unknown
-                        | TargetStatus::NotAttempted
-                )
-            )
-        }) || (matches!(
-            self.phase,
-            Phase::Ended(GroupRunStatus::Problems | GroupRunStatus::Canceled)
-        ))
-    }
-}
-
-/// One progress row's words: (glyph, text, tone).
-pub(crate) fn run_row_text(row: &RunRow) -> (&'static str, String, StateTone) {
-    let (glyph, text, tone) = run_row_base(row);
-    match row.integrated {
-        Some(i) if tone == StateTone::Good && row.status != Some(TargetStatus::UpToDate) => {
-            (glyph, format!("{}, {text}", integrated_text(i)), tone)
-        }
-        _ => (glyph, text, tone),
-    }
-}
-
-fn run_row_base(row: &RunRow) -> (&'static str, String, StateTone) {
-    let why = |d: &Option<String>| d.clone().unwrap_or_default();
-    match &row.status {
-        None | Some(TargetStatus::NotAttempted) => (
-            "\u{00B7}",
-            msg::RUN_WAITING.get().to_string(),
-            StateTone::Muted,
-        ),
-        Some(TargetStatus::Integrating) => (
-            "\u{2026}",
-            msg::RUN_MERGING.get().to_string(),
-            StateTone::Warn,
-        ),
-        Some(TargetStatus::Pushing) => (
-            "\u{2026}",
-            msg::RUN_PUSHING.get().to_string(),
-            StateTone::Warn,
-        ),
-        Some(TargetStatus::Integrated) => (
-            "\u{2713}",
-            msg::RUN_INTEGRATED.get().to_string(),
-            StateTone::Good,
-        ),
-        Some(TargetStatus::Pushed { created: true }) => (
-            "\u{2713}",
-            msg::RUN_CREATED.get().to_string(),
-            StateTone::Good,
-        ),
-        Some(TargetStatus::Pushed { created: false }) => (
-            "\u{2713}",
-            msg::RUN_PUSHED.get().to_string(),
-            StateTone::Good,
-        ),
-        Some(TargetStatus::UpToDate) => (
-            "\u{2713}",
-            msg::RUN_UP_TO_DATE.get().to_string(),
-            StateTone::Good,
-        ),
-        Some(TargetStatus::Skipped) => (
-            "\u{00B7}",
-            msg::RUN_SKIPPED.get().to_string(),
-            StateTone::Muted,
-        ),
-        Some(TargetStatus::Rejected { reason }) => (
-            "\u{2717}",
-            msg::run_rejected(row.detail.clone().unwrap_or_else(|| format!("{reason:?}"))),
-            StateTone::Bad,
-        ),
-        Some(TargetStatus::Failed { kind }) => (
-            "\u{2717}",
-            msg::run_failed(row.detail.clone().unwrap_or_else(|| format!("{kind:?}"))),
-            StateTone::Bad,
-        ),
-        Some(TargetStatus::RemoteMissing) => (
-            "\u{2717}",
-            msg::RUN_MISSING.get().to_string(),
-            StateTone::Bad,
-        ),
-        Some(TargetStatus::Unknown) => (
-            "?",
-            format!(
-                "{}{}",
-                msg::RUN_UNKNOWN.get(),
-                if why(&row.detail).is_empty() {
-                    String::new()
-                } else {
-                    format!(" - {}", why(&row.detail))
-                }
-            ),
-            StateTone::Warn,
-        ),
-    }
-}
-
-/// The integration word for a final status where the target was combined
-/// (a merge, a rebase, a fast-forward) rather than only pushed.
-pub(crate) fn integrated_text(i: gitpoulpi_core::domain::Integration) -> String {
-    use gitpoulpi_core::domain::Integration as I;
-    match i {
-        I::FastForwarded => msg::RUN_FAST_FORWARDED.get().to_string(),
-        I::Merged => msg::RUN_MERGED.get().to_string(),
-        I::Rebased => msg::RUN_REBASED.get().to_string(),
-        I::UpToDate => msg::RUN_UP_TO_DATE.get().to_string(),
+        gp::run_request(
+            branch,
+            self.mode,
+            self.tags,
+            self.prefer_rebase,
+            &self.decisions(),
+        )
     }
 }

@@ -119,6 +119,7 @@ fn put_back(run: Run) {
 /// rebuilds the keymap (a trusted file's sequences get rows and shortcuts), and a file that waits for
 /// an answer says so once in the status line.
 pub fn follow_repository(cx: &mut App) {
+    crate::launch::drain_late(cx);
     let changed = match crate::settings::active_root(cx) {
         Some(root) => repo::sync(&root),
         None => repo::forget(),
@@ -128,7 +129,7 @@ pub fn follow_repository(cx: &mut App) {
     }
     crate::prefs::PrefsStore::reinstall_keymap(cx);
     if let Some(notice) = repo::notice() {
-        status::set(cx, notice.text());
+        status::set(cx, repo::notice_text(&notice));
     }
 }
 

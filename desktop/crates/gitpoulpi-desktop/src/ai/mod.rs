@@ -18,7 +18,6 @@
 //! UI thread, Escape cancels it, and an answer that changes the repository (the composer) is one undo
 //! entry.
 
-pub mod agent_launch;
 pub mod apply;
 pub mod compose;
 pub mod exec;

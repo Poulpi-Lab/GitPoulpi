@@ -21,7 +21,6 @@ use gitpoulpi_config::sequences::{
 };
 use gitpoulpi_config::Config;
 use gitpoulpi_i18n::msg::{settings_screen as screen, settings_sequences as t};
-use gitpoulpi_session::{inspect_repo_sequences, RepoState, SequencesTrust};
 use gpui_kit::{Context, Window};
 
 use super::edit::Edit;
@@ -131,37 +130,6 @@ pub fn build(extras: &Extras, config: &Config) -> Built {
     })
 }
 
-fn state_file(root: &Path) -> PathBuf {
-    gitpoulpi_link::repo_state_path::repo_state_path(root)
-}
-
-/// The user's own edit of the repository's file may count as trusted when it was trusted (or there was
-/// nothing to trust) before they wrote; a file other people wrote stays untrusted whatever is added.
-fn trusted_before_edit(root: &Path, state: &Path) -> bool {
-    let st = RepoState::load(state).unwrap_or_default();
-    matches!(
-        inspect_repo_sequences(root, &st).trust,
-        SequencesTrust::Trusted | SequencesTrust::None
-    )
-}
-
-fn retrust_after_edit(root: &Path, state: &Path, was_trusted: bool) {
-    if !was_trusted {
-        return;
-    }
-    let mut st = RepoState::load(state).unwrap_or_default();
-    let seen = inspect_repo_sequences(root, &st);
-    if seen.defs.is_empty() {
-        return;
-    }
-    st.trust_sequences(
-        &seen.hash,
-        seen.defs.iter().map(|d| d.id.clone()).collect(),
-        gitpoulpi_session::now_seconds(),
-    );
-    let _ = st.save(state);
-}
-
 impl SettingsView {
     pub(super) fn seq_config(&self, cx: &Context<Self>) -> Config {
         PrefsStore::get(cx).common().clone()
@@ -219,11 +187,7 @@ impl SettingsView {
         cx: &mut Context<Self>,
     ) -> Result<(), String> {
         let repo = repo_dir(&self.extras);
-        let state = repo.as_deref().map(state_file);
-        let was = repo
-            .as_deref()
-            .zip(state.as_deref())
-            .map(|(r, s)| trusted_before_edit(r, s));
+        let was = repo.as_deref().map(crate::sequence_run::repo::trusted_before_edit);
         // The shortcut of the desktop lives in `desktop.toml`: it follows a renamed id too.
         let moved_chords = old
             .filter(|o| o.id != new.id)
@@ -258,8 +222,8 @@ impl SettingsView {
             PrefsStore::reset_keybinding(cx, KEYBINDINGS_CONTEXT, &old_id)?;
             PrefsStore::set_keybinding(cx, KEYBINDINGS_CONTEXT, &new.id, &chords)?;
         }
-        if let (Some(r), Some(s), Some(was)) = (repo.as_deref(), state.as_deref(), was) {
-            retrust_after_edit(r, s, was);
+        if let (Some(r), Some(was)) = (repo.as_deref(), was) {
+            crate::sequence_run::repo::retrust_after_edit(r, was);
         }
         self.select_sequence_id(&new.id, cx);
         self.rebuild(cx);
@@ -481,11 +445,7 @@ impl SettingsView {
 
     fn seq_remove(&mut self, def: &SequenceDef, cx: &mut Context<Self>) -> Result<(), String> {
         let repo = repo_dir(&self.extras);
-        let state = repo.as_deref().map(state_file);
-        let was = repo
-            .as_deref()
-            .zip(state.as_deref())
-            .map(|(r, s)| trusted_before_edit(r, s));
+        let was = repo.as_deref().map(crate::sequence_run::repo::trusted_before_edit);
         let mut failure = None;
         PrefsStore::write_config_file(cx, |path| {
             let wcx = shared::write::WriteCtx {
@@ -503,8 +463,8 @@ impl SettingsView {
         }
         // The desktop's own key of the removed sequence goes with it.
         let _ = PrefsStore::reset_keybinding(cx, KEYBINDINGS_CONTEXT, &def.id);
-        if let (Some(r), Some(s), Some(was)) = (repo.as_deref(), state.as_deref(), was) {
-            retrust_after_edit(r, s, was);
+        if let (Some(r), Some(was)) = (repo.as_deref(), was) {
+            crate::sequence_run::repo::retrust_after_edit(r, was);
         }
         let len = self.seq_entries(cx).len();
         self.extras.seq.index = self.extras.seq.index.min(len.saturating_sub(1));

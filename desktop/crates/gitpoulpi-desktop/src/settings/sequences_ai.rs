@@ -11,6 +11,7 @@
 //! other edit of the page, and nothing is ever run.
 
 use gitpoulpi_app::keymap::KeyChord;
+use gitpoulpi_app::sequence_diff::{self, FieldKind, SeqDiff, StepDiff};
 use gitpoulpi_config::sequences::{self as seqs, PauseMode, SequenceDef, StepSpec};
 use gitpoulpi_i18n::msg::sequence_ai as ai;
 use gitpoulpi_i18n::msg::settings_sequences as t;
@@ -23,53 +24,6 @@ use crate::commands::status::Notice;
 use crate::dialogs::{self, Choice, Spec};
 use crate::form_dialog::{self, Field, FormSpec};
 use crate::strings;
-
-/// What happened to one step of the sequence.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum StepDiff {
-    /// Kept as it is: (old index, new index).
-    Same(usize, usize),
-    /// The same command with another pause or other options.
-    Changed(usize, usize),
-    Added(usize),
-    Removed(usize),
-}
-
-/// Steps are matched by their command (a longest common subsequence), so an inserted step does not make
-/// every later one look changed; a matched pair is `Same` or `Changed` by its pause and options.
-pub fn diff_steps(old: &[StepSpec], new: &[StepSpec]) -> Vec<StepDiff> {
-    let (n, m) = (old.len(), new.len());
-    let mut lcs = vec![vec![0usize; m + 1]; n + 1];
-    for i in (0..n).rev() {
-        for j in (0..m).rev() {
-            lcs[i][j] = if old[i].run == new[j].run {
-                lcs[i + 1][j + 1] + 1
-            } else {
-                lcs[i + 1][j].max(lcs[i][j + 1])
-            };
-        }
-    }
-    let mut out = Vec::new();
-    let (mut i, mut j) = (0, 0);
-    while i < n || j < m {
-        if i < n && j < m && old[i].run == new[j].run && lcs[i][j] == lcs[i + 1][j + 1] + 1 {
-            out.push(if old[i] == new[j] {
-                StepDiff::Same(i, j)
-            } else {
-                StepDiff::Changed(i, j)
-            });
-            i += 1;
-            j += 1;
-        } else if i < n && (j >= m || lcs[i + 1][j] >= lcs[i][j + 1]) {
-            out.push(StepDiff::Removed(i));
-            i += 1;
-        } else {
-            out.push(StepDiff::Added(j));
-            j += 1;
-        }
-    }
-    out
-}
 
 fn pause_text(mode: PauseMode) -> &'static str {
     match mode {
@@ -121,15 +75,8 @@ pub fn proposal(edit: Option<&SequenceDef>, answer: SeqDraftAnswer) -> Proposal 
         def.name = def.id.clone();
     }
     let mut lines: Vec<String> = Vec::new();
-    let delta = edit.map(|old| diff_steps(&old.steps, &def.steps));
-    let no_change = edit.is_some_and(|old| {
-        old.name == def.name
-            && old.description.clone().unwrap_or_default()
-                == def.description.clone().unwrap_or_default()
-            && delta
-                .as_ref()
-                .is_some_and(|d| d.iter().all(|s| matches!(s, StepDiff::Same(..))))
-    });
+    let delta = edit.map(|old| sequence_diff::diff(old, &def));
+    let no_change = delta.as_ref().is_some_and(SeqDiff::is_empty);
     match (edit, &delta) {
         (Some(old), Some(delta)) => diff_lines(old, &def, delta, no_change, &mut lines),
         _ => new_lines(&def, &mut lines),
@@ -201,7 +148,7 @@ fn new_lines(def: &SequenceDef, lines: &mut Vec<String>) {
 fn diff_lines(
     old: &SequenceDef,
     new: &SequenceDef,
-    delta: &[StepDiff],
+    delta: &SeqDiff,
     no_change: bool,
     lines: &mut Vec<String>,
 ) {
@@ -216,17 +163,14 @@ fn diff_lines(
             s.to_string()
         }
     };
-    if old.name != new.name {
+    for f in &delta.fields {
+        let label = match f.kind {
+            FieldKind::Name => t::NAME.get(),
+            FieldKind::Description => t::DESCRIPTION.get(),
+        };
         lines.push(format!(
             "~ {}",
-            ai::res_field_changed(t::NAME.get(), shown(&old.name), shown(&new.name))
-        ));
-    }
-    let text = |d: &SequenceDef| d.description.clone().unwrap_or_default();
-    if text(old) != text(new) {
-        lines.push(format!(
-            "~ {}",
-            ai::res_field_changed(t::DESCRIPTION.get(), shown(&text(old)), shown(&text(new)))
+            ai::res_field_changed(label, shown(&f.old), shown(&f.new))
         ));
     }
     lines.push(String::new());
@@ -238,7 +182,7 @@ fn diff_lines(
             s
         }
     };
-    for s in delta {
+    for s in &delta.steps {
         lines.push(match *s {
             StepDiff::Same(_, j) => format!("  {}. {}", j + 1, step_line(&new.steps[j])),
             StepDiff::Added(j) => format!("+ {}. {}", j + 1, step_line(&new.steps[j])),
@@ -511,8 +455,8 @@ mod tests {
         let old = def(&["stage_all", "push"]);
         let new = def(&["stage_all", "commit", "push"]);
         assert_eq!(
-            diff_steps(&old.steps, &new.steps),
-            vec![
+            sequence_diff::diff(&old, &new).steps,
+            [
                 StepDiff::Same(0, 0),
                 StepDiff::Added(1),
                 StepDiff::Same(1, 2)
@@ -526,8 +470,8 @@ mod tests {
         let mut new = def(&["push"]);
         new.steps[0].pause = PauseMode::Always;
         assert_eq!(
-            diff_steps(&old.steps, &new.steps),
-            vec![StepDiff::Changed(0, 0)]
+            sequence_diff::diff(&old, &new).steps,
+            [StepDiff::Changed(0, 0)]
         );
     }
 }

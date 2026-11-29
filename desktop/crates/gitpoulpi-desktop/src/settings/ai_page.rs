@@ -421,7 +421,7 @@ impl SettingsView {
                 let profile = PrefsStore::get(cx).common().ai.profiles[i].clone();
                 // Without a repository the agent runs in its own dedicated folder.
                 let root = super::active_root(cx).unwrap_or_default();
-                let notice = match crate::ai::agent_launch::open_agent(&profile, &root) {
+                let notice = match crate::launch::open_agent(PrefsStore::get(cx).common(), &profile, &root) {
                     Ok(done) => Notice::info(done),
                     Err(why) => Notice::error(why),
                 };

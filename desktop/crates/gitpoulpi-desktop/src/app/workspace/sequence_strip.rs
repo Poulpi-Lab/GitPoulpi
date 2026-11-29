@@ -74,7 +74,7 @@ impl Workspace {
                         "sequence-continue",
                         ProgressButton::Continue.label(),
                         &skin,
-                        || sequence_run::request_continue(),
+                        sequence_run::request_continue,
                     ))
                 })
                 .when(strip.go_there, |d| {
@@ -82,7 +82,7 @@ impl Workspace {
                         "sequence-go-there",
                         ProgressButton::GoThere.label(),
                         &skin,
-                        || sequence_run::request_go_there(),
+                        sequence_run::request_go_there,
                     ))
                 })
                 .when(strip.details.is_some(), |d| {
@@ -90,7 +90,7 @@ impl Workspace {
                         "sequence-details",
                         ProgressButton::Details.label(),
                         &skin,
-                        || sequence_run::request_details(),
+                        sequence_run::request_details,
                     ))
                 })
                 .child(

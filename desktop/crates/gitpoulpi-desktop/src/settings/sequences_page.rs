@@ -187,7 +187,9 @@ impl SettingsView {
         cx: &mut Context<Self>,
     ) -> Result<(), String> {
         let repo = repo_dir(&self.extras);
-        let was = repo.as_deref().map(crate::sequence_run::repo::trusted_before_edit);
+        let was = repo
+            .as_deref()
+            .map(crate::sequence_run::repo::trusted_before_edit);
         // The shortcut of the desktop lives in `desktop.toml`: it follows a renamed id too.
         let moved_chords = old
             .filter(|o| o.id != new.id)
@@ -445,7 +447,9 @@ impl SettingsView {
 
     fn seq_remove(&mut self, def: &SequenceDef, cx: &mut Context<Self>) -> Result<(), String> {
         let repo = repo_dir(&self.extras);
-        let was = repo.as_deref().map(crate::sequence_run::repo::trusted_before_edit);
+        let was = repo
+            .as_deref()
+            .map(crate::sequence_run::repo::trusted_before_edit);
         let mut failure = None;
         PrefsStore::write_config_file(cx, |path| {
             let wcx = shared::write::WriteCtx {

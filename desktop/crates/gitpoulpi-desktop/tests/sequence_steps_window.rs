@@ -130,7 +130,11 @@ fn drive(
         if done() {
             return;
         }
-        assert!(Instant::now() < deadline, "timed out waiting for {what}: {:?}", sequence_run::progress());
+        assert!(
+            Instant::now() < deadline,
+            "timed out waiting for {what}: {:?}",
+            sequence_run::progress()
+        );
         std::thread::sleep(Duration::from_millis(25));
     }
 }
@@ -183,26 +187,37 @@ fn the_steps_use_the_shared_executor_and_the_users_terminal(cx: &mut TestAppCont
     wait_until(cx, "the Log", |cx| {
         ws.read_with(cx, |ws, cx| ws.log.read(cx).row_count()) >= 2
     });
-    let branch = repo.git(&["rev-parse", "--abbrev-ref", "HEAD"]).trim().to_string();
+    let branch = repo
+        .git(&["rev-parse", "--abbrev-ref", "HEAD"])
+        .trim()
+        .to_string();
 
     // ---- A commit step with a `message` template commits with the expanded message.
     run_to_end(cx, window, "msg");
-    wait_until(cx, "the commit", |_| subjects(&repo)[0] == format!("wip on {branch}"));
+    wait_until(cx, "the commit", |_| {
+        subjects(&repo)[0] == format!("wip on {branch}")
+    });
 
     // One run, one undo entry: the commit step carries the run's mark, so "Undo the run" takes back the
     // commit and the staging both. Then the run is made again for the steps below.
     wait_until(cx, "the run to be one journal sequence", |cx| {
         ws.read_with(cx, |ws, _| {
-            ws.backend().with_link(|l| l.journal_state().sequence.is_some())
+            ws.backend()
+                .with_link(|l| l.journal_state().sequence.is_some())
         })
     });
     run(cx, window, "palette.undo_sequence");
     wait_until(cx, "the undo of the run", |_| {
         subjects(&repo)[0] != format!("wip on {branch}")
-            && repo.git(&["diff", "--cached", "--name-only"]).trim().is_empty()
+            && repo
+                .git(&["diff", "--cached", "--name-only"])
+                .trim()
+                .is_empty()
     });
     run_to_end(cx, window, "msg");
-    wait_until(cx, "the commit again", |_| subjects(&repo)[0] == format!("wip on {branch}"));
+    wait_until(cx, "the commit again", |_| {
+        subjects(&repo)[0] == format!("wip on {branch}")
+    });
 
     // ---- A push step with a `remote` pushes without a chooser, under the run's ticket.
     run_to_end(cx, window, "pushit");

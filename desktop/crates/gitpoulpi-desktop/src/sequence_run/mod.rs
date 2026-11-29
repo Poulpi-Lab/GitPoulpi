@@ -312,7 +312,9 @@ fn show_details(text: &str, window: &mut Window, cx: &mut App) {
         Spec {
             title: ProgressButton::Details.label(),
             lines: text.lines().map(str::to_string).collect(),
-            choices: vec![Choice::new(gitpoulpi_i18n::msg::sequence_run::REPO_REVIEW_CLOSE.get())],
+            choices: vec![Choice::new(
+                gitpoulpi_i18n::msg::sequence_run::REPO_REVIEW_CLOSE.get(),
+            )],
             hint: String::new(),
             highlight_first: true,
             yes_no_keys: false,
@@ -375,7 +377,10 @@ fn gather(run: &Run, queue: &mut VecDeque<RunEvent>, window: &mut Window, cx: &m
     let target_open = open_tabs
         .iter()
         .any(|p| gitpoulpi_link::sequence_machine::same_dir(p, &target));
-    if run.state == StepState::WaitingForWindow && !run.ctx.target_seen && !target_open && target.is_dir()
+    if run.state == StepState::WaitingForWindow
+        && !run.ctx.target_seen
+        && !target_open
+        && target.is_dir()
     {
         crate::app::tabs::open_in_tab(target, cx);
     }

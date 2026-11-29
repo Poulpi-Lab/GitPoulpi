@@ -15,7 +15,9 @@ use std::path::{Path, PathBuf};
 use gitpoulpi_app::palette::{unavailable_reason, PaletteCommand};
 use gitpoulpi_config::sequences::PauseMode;
 use gitpoulpi_config::AiAction;
-use gitpoulpi_core::domain::{PushOptions, Ref, RefKind, Worktree, WorktreeAddOptions, WorktreeStart};
+use gitpoulpi_core::domain::{
+    PushOptions, Ref, RefKind, Worktree, WorktreeAddOptions, WorktreeStart,
+};
 use gitpoulpi_i18n::msg::sequence_run as m;
 use gitpoulpi_link::sequence_exec::{self as exec, Plan};
 use gitpoulpi_link::sequence_machine::{DialogKind, ExecResult, Run, StepOptions};
@@ -55,7 +57,10 @@ fn head_name(refs: &[Ref]) -> String {
     }
 }
 
-fn branch_choices(refs: &[Ref], worktrees: &[Worktree]) -> Vec<gitpoulpi_app::worktree_form::BranchChoice> {
+fn branch_choices(
+    refs: &[Ref],
+    worktrees: &[Worktree],
+) -> Vec<gitpoulpi_app::worktree_form::BranchChoice> {
     refs.iter()
         .filter_map(|r| match &r.kind {
             RefKind::LocalBranch { name } => Some(gitpoulpi_app::worktree_form::BranchChoice {
@@ -87,19 +92,26 @@ pub(super) fn plan_worktree(
     name: &str,
     reference: Option<&str>,
 ) -> Result<(PathBuf, WorktreeAddOptions), String> {
-    use gitpoulpi_app::worktree_form::{default_worktree_path, seed_from_head, seed_to_choose, WorktreeFields};
+    use gitpoulpi_app::worktree_form::{
+        default_worktree_path, seed_from_head, seed_to_choose, WorktreeFields,
+    };
     let Some(seed) = (if choose {
         seed_to_choose(&facts.refs, &facts.worktrees)
     } else {
         seed_from_head(&facts.refs, &facts.worktrees)
     }) else {
-        return Err(gitpoulpi_i18n::msg::worktree_manage::NO_HEAD.get().to_string());
+        return Err(gitpoulpi_i18n::msg::worktree_manage::NO_HEAD
+            .get()
+            .to_string());
     };
     let branches = branch_choices(&facts.refs, &facts.worktrees);
     let (start, busy) = match reference {
         Some(r) => (
             WorktreeStart::Branch(r.to_string()),
-            branches.iter().find(|b| b.name == r).map_or(false, |b| b.busy),
+            branches
+                .iter()
+                .find(|b| b.name == r)
+                .is_some_and(|b| b.busy),
         ),
         None => (seed.start.clone(), seed.branch_busy),
     };
@@ -133,7 +145,9 @@ pub(super) fn push_target(
     let known: Vec<(&str, String)> = refs
         .iter()
         .filter_map(|r| match &r.kind {
-            RefKind::RemoteBranch { remote, name } => Some((remote.as_str(), format!("{remote}/{name}"))),
+            RefKind::RemoteBranch { remote, name } => {
+                Some((remote.as_str(), format!("{remote}/{name}")))
+            }
             _ => None,
         })
         .collect();
@@ -191,7 +205,13 @@ fn refusal(label: &str, cx: &App) -> ExecResult {
 }
 
 /// Runs `command` with `ticket` armed for the action it submits. `true`: the ticket was used.
-fn run_armed(command: PaletteCommand, ticket: Ticket, plan: Plan, window: &mut Window, cx: &mut App) -> bool {
+fn run_armed(
+    command: PaletteCommand,
+    ticket: Ticket,
+    plan: Plan,
+    window: &mut Window,
+    cx: &mut App,
+) -> bool {
     gitpoulpi_link::arm(ticket, exec::accepts(plan));
     status::clear(cx);
     commands::run(Command::Palette(command), window, cx);
@@ -246,7 +266,15 @@ pub(super) fn execute(
         Plan::Instant => instant(&step.id, run, cx),
         Plan::Commit => commit(command, ticket, options, &label, window, cx),
         Plan::Ai(kind) => ai(command, ticket, plan, kind, &label, window, cx),
-        Plan::Compose => ai(command, ticket, plan, AiAction::CommitComposer, &label, window, cx),
+        Plan::Compose => ai(
+            command,
+            ticket,
+            plan,
+            AiAction::CommitComposer,
+            &label,
+            window,
+            cx,
+        ),
         Plan::Push => push(ticket, options, never, &label, window, cx),
         Plan::ForcePush => force_push(ticket, options, &label, window, cx),
         Plan::Worktree { choose } => worktree(ticket, options, never, choose, &label, window, cx),
@@ -282,7 +310,9 @@ fn instant(id: &str, run: &Run, cx: &mut App) -> ExecResult {
     let result = if id == "tab_dir_terminal" {
         crate::launch::terminal_here(&config, folder)
     } else {
-        let entries = crate::commands::file_ops::open_in_entries(&crate::commands::file_ops::External::of(&config));
+        let entries = crate::commands::file_ops::open_in_entries(
+            &crate::commands::file_ops::External::of(&config),
+        );
         match entries.first() {
             Some(entry) => gitpoulpi_link::open_in::run_entry(
                 entry,
@@ -349,8 +379,14 @@ fn commit(
     }
     // Not committed: no message is the usual reason, and the run waits for the person to give one (the
     // commit then takes the armed ticket).
-    let empty = crate::app::workspace_of(cx)
-        .is_some_and(|ws| ws.read(cx).right.read(cx).summary_text(cx).trim().is_empty());
+    let empty = crate::app::workspace_of(cx).is_some_and(|ws| {
+        ws.read(cx)
+            .right
+            .read(cx)
+            .summary_text(cx)
+            .trim()
+            .is_empty()
+    });
     if empty && !dialog_open(window, cx) {
         return ExecResult::EmptyCommit;
     }
@@ -359,8 +395,8 @@ fn commit(
     }
     gitpoulpi_link::disarm();
     // The composer's own reason (it says it on the status line a moment later, too late for the run).
-    let blocker = crate::app::workspace_of(cx)
-        .and_then(|ws| ws.read(cx).right.read(cx).commit_blocker(cx));
+    let blocker =
+        crate::app::workspace_of(cx).and_then(|ws| ws.read(cx).right.read(cx).commit_blocker(cx));
     match blocker {
         Some(why) => ExecResult::Refused(why.to_string()),
         None => refusal(label, cx),
@@ -446,7 +482,9 @@ fn force_push(
         window,
         cx,
         Spec {
-            title: gitpoulpi_i18n::msg::confirm_button::FORCE_PUSH.get().to_string(),
+            title: gitpoulpi_i18n::msg::confirm_button::FORCE_PUSH
+                .get()
+                .to_string(),
             lines,
             choices: vec![
                 Choice::destructive(gitpoulpi_i18n::msg::confirm_button::FORCE_PUSH.get()),
@@ -495,7 +533,11 @@ fn worktree(
                     cx,
                     gitpoulpi_i18n::msg::repo_dialogs::creating_worktree(path.display()),
                 );
-                submit_as(cx, ticket, crate::daemon::repo_ops::worktree_add_action(path, opts));
+                submit_as(
+                    cx,
+                    ticket,
+                    crate::daemon::repo_ops::worktree_add_action(path, opts),
+                );
                 ExecResult::Submitted
             }
             Err(why) => ExecResult::Refused(why),
@@ -560,7 +602,8 @@ fn worktree_form(
     let check = {
         let (seed, refs, worktrees) = (seed.clone(), refs.clone(), worktrees.clone());
         move |v: &form_dialog::Values| {
-            crate::daemon::repo_ops::plan_worktree(&seed, v.text(0), v.text(1), &refs, &worktrees).map(|_| ())
+            crate::daemon::repo_ops::plan_worktree(&seed, v.text(0), v.text(1), &refs, &worktrees)
+                .map(|_| ())
         }
     };
     gitpoulpi_link::arm(ticket, exec::accepts(Plan::Action));
@@ -568,11 +611,12 @@ fn worktree_form(
         if let Ok((path, opts)) =
             crate::daemon::repo_ops::plan_worktree(&seed, v.text(0), v.text(1), &refs, &worktrees)
         {
-            status::set(
+            status::set(cx, msg::repo_dialogs::creating_worktree(path.display()));
+            submit_as(
                 cx,
-                msg::repo_dialogs::creating_worktree(path.display()),
+                ticket,
+                crate::daemon::repo_ops::worktree_add_action(path, opts),
             );
-            submit_as(cx, ticket, crate::daemon::repo_ops::worktree_add_action(path, opts));
             gitpoulpi_link::disarm();
         }
     });
@@ -613,13 +657,28 @@ mod tests {
 
     #[test]
     fn a_push_goes_where_the_step_says_else_to_the_upstream_else_origin() {
-        let refs = [local("main", true, Some("up/main")), rb("up", "main"), rb("origin", "main")];
+        let refs = [
+            local("main", true, Some("up/main")),
+            rb("up", "main"),
+            rb("origin", "main"),
+        ];
         assert_eq!(push_target(&refs, Some("other")).unwrap().0, "other");
         let (remote, branch, set) = push_target(&refs, None).unwrap();
-        assert_eq!((remote.as_str(), branch.as_str(), set), ("up", "main", false));
-        let refs = [local("main", true, None), rb("origin", "main"), rb("up", "main")];
+        assert_eq!(
+            (remote.as_str(), branch.as_str(), set),
+            ("up", "main", false)
+        );
+        let refs = [
+            local("main", true, None),
+            rb("origin", "main"),
+            rb("up", "main"),
+        ];
         let (remote, _, set) = push_target(&refs, None).unwrap();
-        assert_eq!((remote.as_str(), set), ("origin", true), "a first push sets the upstream");
+        assert_eq!(
+            (remote.as_str(), set),
+            ("origin", true),
+            "a first push sets the upstream"
+        );
         let refs = [local("main", true, None), rb("a", "x"), rb("b", "x")];
         assert!(push_target(&refs, None).unwrap_err().contains("remote"));
         let refs = [local("main", false, None)];

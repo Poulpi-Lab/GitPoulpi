@@ -186,7 +186,12 @@ fn the_launcher_alias_token_colour_and_primary_rows_act_on_a_temp_machine(cx: &m
         state_of(cx, window, Place::Launcher) == Some(State::NotInstalled)
     });
     let labels = row_labels(cx, window);
-    for wanted in ["Terminal", "Octopus colour", "Command alias", "Become the primary"] {
+    for wanted in [
+        "Terminal",
+        "Octopus colour",
+        "Command alias",
+        "Become the primary",
+    ] {
         assert!(
             labels.iter().any(|l| l.contains(wanted)),
             "{wanted} in {labels:?}"
@@ -227,11 +232,17 @@ fn the_launcher_alias_token_colour_and_primary_rows_act_on_a_temp_machine(cx: &m
         .iter()
         .map(|w| w.slug.clone())
         .collect();
-    let other = slugs.iter().find(|s| s.as_str() != "ocean").unwrap().clone();
+    let other = slugs
+        .iter()
+        .find(|s| s.as_str() != "ocean")
+        .unwrap()
+        .clone();
     let id = cx.update(|cx| PrefsStore::get(cx).identity().id.clone());
     on_view(cx, window, |v, _, cx| {
         v.write_installation("logo_color", &other, cx).unwrap();
-        assert!(v.write_installation("logo_color", "no-such-colour", cx).is_err());
+        assert!(v
+            .write_installation("logo_color", "no-such-colour", cx)
+            .is_err());
     });
     let config = Config::load(&prefs.join("config.toml")).unwrap();
     assert_eq!(config.installation.settings[&id].logo_color, other);
@@ -239,7 +250,9 @@ fn the_launcher_alias_token_colour_and_primary_rows_act_on_a_temp_machine(cx: &m
     // ---- The command alias: a name, Create writes the file in the temp bin folder, Remove takes it away.
     on_view(cx, window, |v, _, cx| {
         v.write_installation("command_alias", "gpt", cx).unwrap();
-        assert!(v.write_installation("command_alias", "bad name", cx).is_err());
+        assert!(v
+            .write_installation("command_alias", "bad name", cx)
+            .is_err());
     });
     until(cx, "the alias to be read", |cx| {
         on_view(cx, window, |v, _, cx| v.host_facts(cx).tools_read)

@@ -113,7 +113,12 @@ pub fn host_item(
             row.control = Control::Combo {
                 options: gitpoulpi_link::logo_colors::ways()
                     .iter()
-                    .map(|w| (gitpoulpi_link::logo_colors::name(&w.slug).to_string(), w.slug.clone()))
+                    .map(|w| {
+                        (
+                            gitpoulpi_link::logo_colors::name(&w.slug).to_string(),
+                            w.slug.clone(),
+                        )
+                    })
                     .collect(),
                 value: gitpoulpi_link::logo_colors::ways()
                     [gitpoulpi_link::logo_colors::index_of(&eff.logo_color)]
@@ -129,7 +134,10 @@ pub fn host_item(
         "installation.command_alias" | "installation.command_alias_add" => {
             let add = key.ends_with("_add");
             let (value, warning) = if add {
-                (eff.command_alias_add.clone(), host.alias_add_warning.clone())
+                (
+                    eff.command_alias_add.clone(),
+                    host.alias_add_warning.clone(),
+                )
             } else {
                 (eff.command_alias.clone(), host.alias_warning.clone())
             };
@@ -249,7 +257,11 @@ impl SettingsView {
             Err(refusal) => return Err(refusal.text()),
         };
         let value = value.to_string();
-        let old_name = installation::launcher_name(&eff.name, eff.name_with_version, env!("CARGO_PKG_VERSION"));
+        let old_name = installation::launcher_name(
+            &eff.name,
+            eff.name_with_version,
+            env!("CARGO_PKG_VERSION"),
+        );
         self.write_entry(cx, |entry| shared::apply(entry, field, &text, &value))?;
         // The primary also owns the keys older builds read.
         if eff.primary {

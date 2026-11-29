@@ -290,7 +290,10 @@ pub fn launcher_items(facts: &HostFacts) -> Vec<Item> {
         rows.push(create);
     }
     if facts.tools_read && facts.alias_any {
-        rows.push(Row::button(t::ALIAS_REMOVE.get(), Action::Host(ALIAS_REMOVE)));
+        rows.push(Row::button(
+            t::ALIAS_REMOVE.get(),
+            Action::Host(ALIAS_REMOVE),
+        ));
     }
     // ---- PATH ----
     rows.push(Row::plain(
@@ -326,7 +329,10 @@ pub fn terminal_options(facts: &HostFacts) -> Vec<(String, String)> {
     };
     let mut options = vec![
         (auto, "auto".to_string()),
-        (t::TERMINAL_OS_DEFAULT.get().to_string(), "default".to_string()),
+        (
+            t::TERMINAL_OS_DEFAULT.get().to_string(),
+            "default".to_string(),
+        ),
     ];
     options.extend(
         facts
@@ -499,9 +505,7 @@ impl SettingsView {
             }
             Some(snap) => {
                 facts.tools_read = true;
-                let main = (snap.name == name)
-                    .then_some(snap.alias.as_ref())
-                    .flatten();
+                let main = (snap.name == name).then_some(snap.alias.as_ref()).flatten();
                 let add = (snap.name_add == name_add)
                     .then_some(snap.alias_add.as_ref())
                     .flatten();
@@ -524,9 +528,8 @@ impl SettingsView {
                     .map(|(n, _)| n.clone())
                     .collect();
                 facts.alias_any = !snap.existing.is_empty();
-                let installed = |s: Option<&alias::Status>| {
-                    s.map(|s| s.state) == Some(alias::State::Installed)
-                };
+                let installed =
+                    |s: Option<&alias::Status>| s.map(|s| s.state) == Some(alias::State::Installed);
                 let main_done = invalid.is_some() || installed(main);
                 let add_done = invalid_add.is_some() || installed(add);
                 let nothing_named = invalid.is_some() && invalid_add.is_some();

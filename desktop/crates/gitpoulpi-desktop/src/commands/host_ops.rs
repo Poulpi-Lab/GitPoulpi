@@ -15,7 +15,9 @@ use crate::settings::host_page as hp;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HostOp {
     /// Create the shortcut of the OS's first place, or the Desktop one.
-    CreateShortcut { desktop: bool },
+    CreateShortcut {
+        desktop: bool,
+    },
     RemoveShortcuts,
     AliasCreate,
     AliasRemove,

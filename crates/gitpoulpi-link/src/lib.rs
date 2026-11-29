@@ -130,12 +130,19 @@ pub mod repo_probe;
 pub mod repo_remotes;
 pub mod repo_state_path;
 #[cfg(all(feature = "review", feature = "hosting"))]
+pub mod review_ai;
+#[cfg(all(feature = "review", feature = "hosting", feature = "ai"))]
+pub mod review_ai_worker;
+#[cfg(all(feature = "review", feature = "hosting"))]
 pub mod review_load;
 #[cfg(all(feature = "review", feature = "hosting"))]
 pub mod review_model;
+#[cfg(all(feature = "review", feature = "hosting"))]
+pub mod review_patchset;
 pub mod rewrite_analysis;
 pub mod rewrite_model;
 pub mod rewrite_rules;
+pub mod rewrite_script;
 pub mod sequence_machine;
 pub mod session_paths;
 pub mod session_store;

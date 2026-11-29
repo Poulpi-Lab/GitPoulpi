@@ -9,8 +9,11 @@
 //! The hit rect is the one the field was painted in (`Combo::field_rect`).
 
 use crossterm::event::{MouseButton, MouseEvent, MouseEventKind};
-use gitpoulpi_hosting::review::patch_set_of_ref;
 use gitpoulpi_i18n::msg::review_view as msg;
+use gitpoulpi_link::review_patchset::{
+    compare_choices, parse_pick, patch_set_choices, pick_compare, pick_patch_set, wanted_patch_set,
+    Choices,
+};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 
@@ -28,32 +31,15 @@ const COMPARE_WIDTH: u16 = 26;
 impl ReviewView {
     /// Builds the combobox from the host data that just arrived.
     pub(super) fn sync_patch_sets(&mut self) {
-        let Some(h) = &self.host else {
+        let choices = self
+            .host
+            .as_ref()
+            .and_then(|h| patch_set_choices(&h.detail.patch_sets, h.detail.shown_patch_set));
+        let Some(choices) = choices else {
             self.ps_combo = None;
             return;
         };
-        let sets = &h.detail.patch_sets;
-        if sets.is_empty() {
-            self.ps_combo = None;
-            return;
-        }
-        let latest = sets.iter().map(|p| p.number).max();
-        let mut combo = Combo::new(msg::PATCH_SET_PLACEHOLDER.get());
-        combo.set_options(
-            sets.iter()
-                .rev()
-                .map(|p| {
-                    let label = if Some(p.number) == latest {
-                        msg::patch_set_latest(u64::from(p.number))
-                    } else {
-                        msg::patch_set_item(u64::from(p.number))
-                    };
-                    ComboOption::new(label, p.number.to_string())
-                })
-                .collect(),
-        );
-        combo.select(h.detail.shown_patch_set.map(|n| n.to_string()));
-        self.ps_combo = Some(combo);
+        self.ps_combo = Some(combo_of(msg::PATCH_SET_PLACEHOLDER.get(), choices));
         self.sync_compare();
     }
 
@@ -64,32 +50,18 @@ impl ReviewView {
             self.cmp_combo = None;
             return;
         };
-        let shown = h.detail.shown_patch_set;
-        let mut options = vec![ComboOption::new(msg::COMPARE_BASE.get(), "0")];
-        for p in h.detail.patch_sets.iter().rev() {
-            if Some(p.number) < shown {
-                options.push(ComboOption::new(
-                    msg::compare_item(u64::from(p.number)),
-                    p.number.to_string(),
-                ));
-            }
-        }
-        let mut combo = Combo::new(msg::COMPARE_PLACEHOLDER.get());
-        combo.set_options(options);
-        combo.select(Some(
-            self.target
-                .compare_patch_set
-                .map_or_else(|| "0".to_string(), |k| k.to_string()),
-        ));
-        self.cmp_combo = Some(combo);
+        let choices = compare_choices(
+            &h.detail.patch_sets,
+            h.detail.shown_patch_set,
+            self.target.compare_patch_set,
+        );
+        self.cmp_combo = Some(combo_of(msg::COMPARE_PLACEHOLDER.get(), choices));
     }
 
     /// The patch set the git side should show: the one picked, else the one
     /// the list named (a Gerrit change ref), else what the host reports.
     pub(super) fn wanted_patch_set(&self) -> Option<u32> {
-        self.target
-            .patch_set
-            .or_else(|| patch_set_of_ref(&self.target.source_branch))
+        wanted_patch_set(&self.target)
     }
 
     /// After the host's answer: the code must be the patch set the host
@@ -109,16 +81,10 @@ impl ReviewView {
     /// Reads the review again at patch set `number`.
     pub(super) fn pick_patch_set(&mut self, number: u32) {
         let shown = self.host.as_ref().and_then(|h| h.detail.shown_patch_set);
-        if shown == Some(number) {
-            return;
+        if let Some(status) = pick_patch_set(&mut self.target, shown, number) {
+            self.message = Some(status);
+            self.refresh();
         }
-        self.target.patch_set = Some(number);
-        // The old side must stay older than the new one.
-        if self.target.compare_patch_set.is_some_and(|k| k >= number) {
-            self.target.compare_patch_set = None;
-        }
-        self.message = Some(msg::loading_patch_set(u64::from(number)));
-        self.refresh();
     }
 
     /// Opens the list (the key and the palette row).
@@ -132,15 +98,10 @@ impl ReviewView {
     /// Reads the review again with the diff starting from patch set `from`
     /// (`None`: the target branch).
     fn pick_compare(&mut self, from: Option<u32>) {
-        if self.target.compare_patch_set == from {
-            return;
+        if let Some(status) = pick_compare(&mut self.target, from) {
+            self.message = Some(status);
+            self.refresh();
         }
-        self.target.compare_patch_set = from;
-        self.message = Some(match from {
-            Some(k) => msg::loading_compare(u64::from(k)),
-            None => msg::REFRESHING.get().to_string(),
-        });
-        self.refresh();
     }
 
     /// Opens the "compare with" list (the key and the palette row).
@@ -163,7 +124,7 @@ impl ReviewView {
 
     fn on_ps_outcome(&mut self, outcome: ComboOutcome) {
         if let ComboOutcome::Picked(value) = outcome {
-            if let Ok(number) = value.parse::<u32>() {
+            if let Some(number) = parse_pick(&value) {
                 self.pick_patch_set(number);
             }
         }
@@ -171,7 +132,7 @@ impl ReviewView {
 
     fn on_cmp_outcome(&mut self, outcome: ComboOutcome) {
         if let ComboOutcome::Picked(value) = outcome {
-            if let Ok(number) = value.parse::<u32>() {
+            if let Some(number) = parse_pick(&value) {
                 self.pick_compare((number != 0).then_some(number));
             }
         }
@@ -296,6 +257,20 @@ impl ReviewView {
         // The title is the verb: "Discard review" over a submit is a lie.
         self.confirm = Some((what, super::popups::Confirm::new(yes, prompt, yes)));
     }
+}
+
+/// The combobox of a picker's choices.
+fn combo_of(placeholder: &str, choices: Choices) -> Combo {
+    let mut combo = Combo::new(placeholder);
+    combo.set_options(
+        choices
+            .options
+            .into_iter()
+            .map(|o| ComboOption::new(o.label, o.value))
+            .collect(),
+    );
+    combo.select(choices.selected);
+    combo
 }
 
 /// One combobox's mouse: `Some` when it used the event (a list is open, or

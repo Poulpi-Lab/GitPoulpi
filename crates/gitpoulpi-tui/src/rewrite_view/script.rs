@@ -96,11 +96,7 @@ pub(crate) fn set_scripts_built(on: bool) {
 
 // ------------------------------------------------------------- the check
 
-/// What the live check last learned.
-pub(crate) enum CheckOutcome {
-    Done(Box<ScriptCheck>),
-    Failed(String),
-}
+pub(crate) use gitpoulpi_link::rewrite_script::CheckOutcome;
 
 /// The debounced, one-at-a-time check of the script under the rule cursor.
 #[derive(Default)]
@@ -176,51 +172,7 @@ impl CheckState {
     }
 }
 
-/// Identifies the text of a script (not its parameters): the check's answer
-/// is only shown while this still matches.
-pub(crate) fn key_of(script: &ScriptRef) -> u64 {
-    let mut h = DefaultHasher::new();
-    std::mem::discriminant(&script.language).hash(&mut h);
-    match &script.source {
-        ScriptSource::Inline { text } => (0u8, text).hash(&mut h),
-        ScriptSource::File { path } => (1u8, path).hash(&mut h),
-    }
-    h.finish()
-}
-
-/// What the check line says.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum CheckView {
-    /// The build has no scripts.
-    NotBuilt,
-    /// Nothing typed yet.
-    Empty,
-    Checking,
-    /// Compiles; the entry point found.
-    Ok(String),
-    /// Compiles but defines no `rewrite_commit`.
-    NoFunction,
-    /// An external script that nobody trusted yet (it was not started).
-    Untrusted,
-    /// An external script that answered the dry handshake.
-    ExternalOk,
-    /// `script:LINE: ...` problems.
-    Problems(Vec<String>),
-    Failed(String),
-}
-
-/// The line numbers a list of `script:LINE: message` problems is about.
-pub(crate) fn problem_lines(problems: &[String]) -> HashSet<usize> {
-    problems
-        .iter()
-        .filter_map(|p| {
-            // `syntax error: script:3: ...` or `script:3: ...`.
-            let rest = &p[p.find("script:")? + "script:".len()..];
-            let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
-            digits.parse().ok()
-        })
-        .collect()
-}
+pub(crate) use gitpoulpi_link::rewrite_script::{key_of, problem_lines, CheckView};
 
 // -------------------------------------------------------------- the test
 
@@ -247,63 +199,7 @@ pub(crate) enum TestState {
     Canceled,
 }
 
-/// One line of the result table.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ResultLine {
-    /// The short id, on the first line of each commit.
-    pub commit: Option<String>,
-    pub text: String,
-    pub kind: ResultKind,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum ResultKind {
-    Change,
-    Unchanged,
-    Log,
-}
-
-/// The table: a line per changed field (`Author name: alex -> ALEX`), the
-/// script's `log` lines under their commit, and `no change` for a commit the
-/// script left as it was.
-pub(crate) fn result_lines(rows: &[ScriptTestRow]) -> Vec<ResultLine> {
-    let mut out = Vec::new();
-    for row in rows {
-        let short = super::preview::short(&row.commit);
-        let mut first = Some(short);
-        for change in &row.fields {
-            out.push(ResultLine {
-                commit: first.take(),
-                text: format!(
-                    "{}: {} -> {}",
-                    super::preview::field_label(&change.field).get(),
-                    one_line(&change.old),
-                    one_line(&change.new)
-                ),
-                kind: ResultKind::Change,
-            });
-        }
-        if row.fields.is_empty() {
-            out.push(ResultLine {
-                commit: first.take(),
-                text: t::SCRIPT_NO_CHANGE.get().to_string(),
-                kind: ResultKind::Unchanged,
-            });
-        }
-        for line in &row.log {
-            out.push(ResultLine {
-                commit: first.take(),
-                text: t::script_log_line(one_line(line)),
-                kind: ResultKind::Log,
-            });
-        }
-    }
-    out
-}
-
-fn one_line(text: &str) -> String {
-    text.trim_end().replace(['\n', '\r'], " ")
-}
+pub(crate) use gitpoulpi_link::rewrite_script::{one_line, result_lines, ResultKind, ResultLine};
 
 pub(crate) use gitpoulpi_link::rewrite_model::failure_lines;
 
@@ -368,35 +264,13 @@ pub(crate) use gitpoulpi_link::rewrite_model::AfterTrust;
 impl ScriptState {
     /// The check line for the script whose key is `key`.
     pub(crate) fn check_view(&self, key: Option<u64>, empty: bool, external: bool) -> CheckView {
-        if !scripts_built() {
-            return CheckView::NotBuilt;
-        }
-        if empty {
-            return CheckView::Empty;
-        }
-        match (&self.check.answer, key) {
-            (Some((k, outcome)), Some(key)) if *k == key => match outcome {
-                CheckOutcome::Failed(why) => CheckView::Failed(why.clone()),
-                CheckOutcome::Done(check) if !check.problems.is_empty() => {
-                    CheckView::Problems(check.problems.clone())
-                }
-                CheckOutcome::Done(check) if external => match check.trust {
-                    ScriptTrust::Untrusted => CheckView::Untrusted,
-                    _ => CheckView::ExternalOk,
-                },
-                CheckOutcome::Done(check) => {
-                    match check
-                        .functions
-                        .iter()
-                        .find(|f| f.as_str() == "rewrite_commit")
-                    {
-                        Some(f) => CheckView::Ok(f.clone()),
-                        None => CheckView::NoFunction,
-                    }
-                }
-            },
-            _ => CheckView::Checking,
-        }
+        gitpoulpi_link::rewrite_script::check_view(
+            scripts_built(),
+            self.check.answer.as_ref(),
+            key,
+            empty,
+            external,
+        )
     }
 }
 
@@ -447,33 +321,20 @@ impl RewriteView {
 
     /// The reason a test cannot start now, if any.
     pub(crate) fn test_blocker(&self) -> Option<String> {
-        if !scripts_built() {
-            return Some(t::SCRIPT_NOT_BUILT.get().to_string());
-        }
-        if matches!(self.script.test, TestState::Running { .. }) {
-            return Some(t::B_BUSY.get().to_string());
-        }
-        if self.script_blank() {
-            return Some(t::SCRIPT_TEST_FIX_FIRST.get().to_string());
-        }
-        if matches!(
-            self.check_view(),
-            CheckView::Problems(_) | CheckView::Failed(_)
-        ) {
-            return Some(t::SCRIPT_TEST_FIX_FIRST.get().to_string());
-        }
-        if let Some(s) = self.script_ref() {
-            if let Some(header) = script_header(s, self.detail.file_header.as_ref()) {
-                let missing = header.missing_params(&s.params);
-                if !missing.is_empty() {
-                    return Some(t::script_test_params_first(missing.join(", ")));
-                }
-            }
-        }
-        if self.scope_ctx.test_commits.is_empty() {
-            return Some(t::SCRIPT_TEST_NONE.get().to_string());
-        }
-        None
+        let missing = match self.script_ref() {
+            Some(s) => script_header(s, self.detail.file_header.as_ref())
+                .map(|header| header.missing_params(&s.params))
+                .unwrap_or_default(),
+            None => Vec::new(),
+        };
+        gitpoulpi_link::rewrite_script::test_blocker(&gitpoulpi_link::rewrite_script::TestGate {
+            built: scripts_built(),
+            running: matches!(self.script.test, TestState::Running { .. }),
+            blank: self.script_blank(),
+            check: &self.check_view(),
+            missing_params: &missing,
+            no_commits: self.scope_ctx.test_commits.is_empty(),
+        })
     }
 
     /// What the test would run on, in words.
@@ -1017,18 +878,7 @@ impl RewriteView {
     /// this window: sent with the requests, so they run without the trust
     /// question. Never a script that only came with a recipe or a file.
     pub(crate) fn vouched_hashes(&self) -> Vec<String> {
-        self.recipe
-            .rules
-            .iter()
-            .filter_map(|rule| match &rule.kind {
-                RuleKind::Script(s) if s.language.is_external() => match &s.source {
-                    ScriptSource::Inline { text } => Some(script_hash(text)),
-                    ScriptSource::File { .. } => None,
-                },
-                _ => None,
-            })
-            .filter(|h| self.script.authored.contains(h))
-            .collect()
+        gitpoulpi_link::rewrite_script::vouched_hashes(&self.recipe.rules, &self.script.authored)
     }
 
     /// The daemon refused a script nobody trusted: ask. No answer is
@@ -1889,33 +1739,4 @@ pub(super) fn detail_check_line(view: &RewriteView, width: usize) -> Option<(Str
         .into_iter()
         .next()
         .map(|l| (l, bad))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn problem_lines_are_read_from_the_prefix() {
-        let lines = problem_lines(&[
-            "script:3: unexpected symbol near 'x'".into(),
-            "script:12: '=' expected".into(),
-            "header line 2: unknown header key `foo`".into(),
-        ]);
-        assert_eq!(lines, HashSet::from([3, 12]));
-    }
-
-    #[test]
-    fn language_is_part_of_the_key_and_params_are_not() {
-        let mut a = ScriptRef {
-            language: ScriptLanguage::Lua,
-            source: ScriptSource::Inline { text: "x".into() },
-            params: Default::default(),
-        };
-        let key = key_of(&a);
-        a.params.insert("p".into(), "1".into());
-        assert_eq!(key_of(&a), key);
-        a.language = ScriptLanguage::Shell;
-        assert_ne!(key_of(&a), key);
-    }
 }

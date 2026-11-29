@@ -252,9 +252,9 @@ fn the_ai_draft_reads_the_hosts_files_and_is_kept_in_remote_reviews() {
     }));
     r.view.start_suggest(Default::default());
     wait(&mut r.view, "the draft", |v| !v.sug.running());
-    assert_eq!(r.view.sug.summary, "2 files: src/a.rs, docs/moons.md");
-    assert_eq!(r.view.sug.verdict, ReviewEvent::RequestChanges);
-    assert_eq!(r.view.sug.items.len(), 1);
+    assert_eq!(r.view.sug.draft.summary, "2 files: src/a.rs, docs/moons.md");
+    assert_eq!(r.view.sug.draft.verdict, ReviewEvent::RequestChanges);
+    assert_eq!(r.view.sug.draft.items.len(), 1);
     let file = r.remote_file();
     let kept = file
         .draft("gitlab.example.com/g/p", &r.view.target.draft_key())
@@ -268,8 +268,10 @@ fn the_ai_draft_reads_the_hosts_files_and_is_kept_in_remote_reviews() {
 fn the_context_files_are_read_from_the_host_at_the_requests_base() {
     use gitpoulpi_ai::review_context::{gather, EffectiveReviewContext};
     let r = api_rig();
-    let source = crate::review_view::ai_context::ViewContext {
-        source: std::sync::Mutex::new(r.view.source.clone()),
+    let source = gitpoulpi_link::review_ai_worker::ViewContext {
+        source: Arc::new(crate::review_view::ai_worker::CodeAdapter(
+            std::sync::Mutex::new(r.view.source.clone()),
+        )),
         base: r.view.git.as_ref().unwrap().diff_base,
         cancel: Arc::new(std::sync::atomic::AtomicBool::new(false)),
         integrations: Vec::new(),
@@ -302,8 +304,8 @@ fn the_context_files_are_read_from_the_host_at_the_requests_base() {
 #[cfg(feature = "ai")]
 #[test]
 fn the_repositorys_review_values_come_from_its_state_or_the_projects_entry() {
-    use crate::review_view::ai_context::{effective, own_values};
     use gitpoulpi_config::{AiReviewContext, RepoAiReview, RunInRepo};
+    use gitpoulpi_link::review_ai_worker::{effective, own_values};
     let dir = tempfile::tempdir().unwrap();
     // A clone: its repo-state.toml.
     let root = dir.path().join("clone");

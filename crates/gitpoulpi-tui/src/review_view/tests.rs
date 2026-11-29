@@ -1199,7 +1199,8 @@ fn the_review_is_pending_scoped_per_request() {
 
 // -- the ✦ suggestions ---------------------------------------------------------------
 
-use super::model::{Item, Place, Sev};
+use super::model::{Item, Sev};
+use gitpoulpi_link::review_model::Place;
 
 fn item(line: u32, sev: Sev, body: &str) -> Item {
     Item {
@@ -1340,7 +1341,7 @@ fn accepting_a_suggestion_makes_one_pending_comment_and_sends_nothing() {
         (r.view.pending[0].line, r.view.pending[0].body.as_str()),
         (11, "First remark.")
     );
-    assert_eq!(r.view.sug.items.len(), 1, "the accepted one is gone");
+    assert_eq!(r.view.sug.draft.items.len(), 1, "the accepted one is gone");
     let s = r.screen();
     assert!(
         s.contains("1 pending comment") && s.contains("Pending - line 11"),
@@ -1371,8 +1372,8 @@ fn dismissing_drops_the_suggestion_and_adds_no_comment() {
     r.cursor_on("added one");
     r.key(plain(KeyCode::Char('n')));
     assert!(r.view.pending.is_empty());
-    assert_eq!(r.view.sug.items.len(), 1);
-    assert_eq!(r.view.sug.items[0].body, "Keep.");
+    assert_eq!(r.view.sug.draft.items.len(), 1);
+    assert_eq!(r.view.sug.draft.items[0].body, "Keep.");
 }
 
 #[test]
@@ -1392,7 +1393,7 @@ fn edit_then_accept_sends_the_edited_words_to_the_pending_list() {
     r.key(ctrl('s'));
     assert_eq!(r.view.pending.len(), 1);
     assert_eq!(r.view.pending[0].body, "Draft remark - better");
-    assert!(r.view.sug.items.is_empty());
+    assert!(r.view.sug.draft.items.is_empty());
 }
 
 #[test]
@@ -1417,7 +1418,7 @@ fn accept_all_goes_to_pending_only_and_the_buttons_do_the_same_as_the_keys() {
     let rect = r.rect_of(Hit::SugAcceptAll);
     r.click(rect);
     assert_eq!(r.view.pending.len(), 2);
-    assert!(r.view.sug.items.is_empty());
+    assert!(r.view.sug.draft.items.is_empty());
     assert!(r.submitted.lock().unwrap().is_empty());
     assert!(r.calls.0.lock().unwrap().is_empty());
 }
@@ -1494,7 +1495,7 @@ fn a_suggestion_whose_file_is_not_in_the_diff_cannot_be_accepted_but_stays() {
     r.suggest(vec![ghost], "");
     r.key(plain(KeyCode::Char('y')));
     assert!(r.view.pending.is_empty());
-    assert_eq!(r.view.sug.items.len(), 1, "still listed");
+    assert_eq!(r.view.sug.draft.items.len(), 1, "still listed");
     assert!(r.view.message.as_deref().unwrap().contains("nowhere to go"));
 }
 
@@ -1602,7 +1603,7 @@ fn use_draft_accepts_the_open_suggestions_and_fills_finish_review_and_cancel_kee
     r.screen();
     r.key(plain(KeyCode::Char('u')));
     assert_eq!(r.view.pending.len(), 2, "both suggestions are pending");
-    assert!(r.view.sug.items.is_empty());
+    assert!(r.view.sug.draft.items.is_empty());
     let (event, body) = r.view.finish.as_ref().expect("Finish review").filled();
     assert_eq!(event, ReviewEvent::RequestChanges);
     assert_eq!(body, "Please fix the loop bound.");
@@ -1699,14 +1700,14 @@ fn edit_text_changes_the_draft_text_and_discard_throws_the_whole_draft_away() {
     );
     r.type_text(" More.");
     r.key(ctrl('s'));
-    assert_eq!(r.view.sug.body, "First words. More.");
+    assert_eq!(r.view.sug.draft.body, "First words. More.");
     assert_eq!(r.view.read_draft().ai.unwrap().body, "First words. More.");
     // The buttons do what the keys do.
     r.screen();
     let rect = r.rect_of(Hit::DiscardDraft);
     r.click(rect);
     assert!(!r.view.has_draft());
-    assert!(r.view.sug.items.is_empty() && r.view.sug.body.is_empty());
+    assert!(r.view.sug.draft.items.is_empty() && r.view.sug.draft.body.is_empty());
     assert!(r.view.read_draft().ai.is_none());
     assert!(!r.screen().contains("AI review draft"));
     // `N` does it from the keyboard.
@@ -1732,13 +1733,13 @@ fn the_draft_comes_back_on_reopen_and_is_marked_stale_when_the_head_moved() {
     drop(view);
     let mut again = open_with(dir, GITHUB_CAPS, true);
     assert!(again.view.has_draft());
-    assert_eq!(again.view.sug.verdict, ReviewEvent::Approve);
-    assert_eq!(again.view.sug.items.len(), 1);
+    assert_eq!(again.view.sug.draft.verdict, ReviewEvent::Approve);
+    assert_eq!(again.view.sug.draft.items.len(), 1);
     let s = again.screen();
     assert!(s.contains("Words.") && s.contains("Name it"), "{s}");
     assert!(!s.contains("changed since this draft"), "{s}");
     // The head moved since.
-    again.view.sug.head_sha = "9".repeat(40);
+    again.view.sug.draft.head_sha = "9".repeat(40);
     assert!(again.screen().contains("changed since this draft"));
 }
 

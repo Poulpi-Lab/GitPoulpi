@@ -36,6 +36,7 @@ gitlab = ["hosting", "gitpoulpi-hosting/gitlab", "gitpoulpi-app/gitlab"]
 
 [dependencies]
 gitpoulpi-app.workspace = true
+gitpoulpi-cli-backend.workspace = true
 gitpoulpi-ai = { workspace = true, optional = true }
 gitpoulpi-config.workspace = true
 gitpoulpi-core.workspace = true
@@ -62,7 +63,6 @@ gitpoulpi-logo-build.workspace = true
 [dev-dependencies]
 gitpoulpi-logo-build.workspace = true
 gitpoulpi-testkit.workspace = true
-gitpoulpi-cli-backend.workspace = true
 tempfile.workspace = true
 # The tests read the optional parts and the French catalog: a build of this
 # crate alone turns them on for its own tests (a self dev-dependency).

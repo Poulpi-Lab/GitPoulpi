@@ -8,7 +8,10 @@ pub mod model;
 pub mod rows;
 pub mod styled;
 
-pub use model::{hunk_at, selected_lines, AnnotSide, AnnotTag, DiffRow, DiffText, RowChange};
+pub use model::{
+    hunk_at, line_span, row_of_line, selected_lines, AnnotSide, AnnotTag, DiffRow, DiffText,
+    RowChange,
+};
 pub use rows::{
     effective_hunks, line_numbers, split_change, split_pairs, EffectiveHunk, SplitSide,
 };

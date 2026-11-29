@@ -244,6 +244,47 @@ pub fn scan(text: &str) -> Vec<(std::ops::Range<usize>, &str)> {
     out
 }
 
+/// What the user's caret sits in: a `${prefix` being typed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Completion {
+    /// Byte offset of the `$`.
+    pub start: usize,
+    pub prefix: String,
+}
+
+/// The `${prefix` the caret (a byte offset on a char boundary) is right
+/// after, when there is one (not an escaped `$${`).
+pub fn completion_at(text: &str, cursor: usize) -> Option<Completion> {
+    let before = &text[..cursor];
+    let word = before
+        .rfind(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+        .map_or(0, |i| i + 1);
+    let head = &before[..word];
+    let dollar = head.strip_suffix('{')?;
+    if !dollar.ends_with('$') {
+        return None;
+    }
+    let start = dollar.len() - 1;
+    // `$${` is the escape for a literal `${`.
+    if dollar[..start].ends_with('$') {
+        return None;
+    }
+    Some(Completion {
+        start,
+        prefix: before[word..].to_string(),
+    })
+}
+
+/// The variables a prefix completes to: those starting with it first, then
+/// those containing it.
+pub fn matching(prefix: &str) -> Vec<&'static str> {
+    let p = prefix.to_ascii_lowercase();
+    let names = VARIABLES.iter().map(|v| v.name);
+    let mut out: Vec<&'static str> = names.clone().filter(|n| n.starts_with(&p)).collect();
+    out.extend(names.filter(|n| !n.starts_with(&p) && n.contains(&p)));
+    out
+}
+
 /// The names in `text` that are not variables, each once, in order.
 pub fn unknown_in(text: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
@@ -297,6 +338,29 @@ pub fn expand(text: &str, ctx: &PromptContext) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn completion_is_found_only_inside_an_open_variable() {
+        let c = completion_at("say ${re", 8).unwrap();
+        assert_eq!((c.start, c.prefix.as_str()), (4, "re"));
+        assert_eq!(completion_at("${", 2).unwrap().prefix, "");
+        assert!(completion_at("$${re", 5).is_none(), "escaped");
+        assert!(completion_at("{re", 3).is_none());
+        assert!(completion_at("${repo} x", 9).is_none(), "closed variable");
+        assert!(completion_at("${a b", 5).is_none());
+    }
+
+    #[test]
+    fn matching_puts_prefix_matches_first_then_contains() {
+        assert_eq!(matching("re"), ["repo", "ref", "remote"]);
+        let all = matching("");
+        assert_eq!(all.len(), VARIABLES.len());
+        assert_eq!(matching("UIL"), ["uilang"]);
+        assert!(matching("zzz").is_empty());
+        // "commit" completes `commit` and `commit_subject`; "mit" only contains.
+        assert_eq!(matching("commit"), ["commit", "commit_subject"]);
+        assert_eq!(matching("mit"), ["commit", "commit_subject"]);
+    }
 
     fn ctx() -> PromptContext {
         PromptContext {

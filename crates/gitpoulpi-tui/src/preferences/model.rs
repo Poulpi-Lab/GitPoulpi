@@ -19,35 +19,7 @@ pub(crate) trait PrefSectionExt: Sized {
 
 impl PrefSectionExt for PrefSection {
     fn from_page(page: gitpoulpi_ipc::ui::SettingsPage) -> Self {
-        use gitpoulpi_ipc::ui::SettingsPage as P;
-        match page {
-            P::General => PrefSection::General,
-            P::Launcher => PrefSection::Launcher,
-            P::ConflictPreventionGlobal => PrefSection::ConflictGlobal,
-            P::Sync => PrefSection::Sync,
-            P::Profiles => PrefSection::Profiles,
-            P::Ssh => PrefSection::Ssh,
-            P::Integrations => PrefSection::Integrations,
-            P::Ai => PrefSection::Ai,
-            P::AgentsMcp => PrefSection::AgentsMcp,
-            P::Appearance | P::UiCustomization => PrefSection::Appearance,
-            P::LogGraph => PrefSection::LogGraph,
-            P::DiffEditor | P::Editor => PrefSection::DiffEditor,
-            P::OpenIn => PrefSection::OpenIn,
-            P::Images => PrefSection::Images,
-            P::KeyboardMouse | P::KeyboardShortcuts => PrefSection::Keybindings,
-            P::Sequences => PrefSection::Sequences,
-            P::GitEncoding => PrefSection::GitAndEncoding,
-            P::RepoAi => PrefSection::RepoAi,
-            P::Workflow => PrefSection::Workflow,
-            P::SparseCheckout => PrefSection::SparseCheckout,
-            P::Lfs => PrefSection::Lfs,
-            P::Commit => PrefSection::Commit,
-            P::MergeBehavior => PrefSection::MergeBehavior,
-            P::CommitTemplate => PrefSection::CommitTemplate,
-            P::ConflictPrevention => PrefSection::ConflictPrevention,
-            P::SshCredentials => PrefSection::RepoAuth,
-        }
+        gitpoulpi_link::settings_page::page_of(page)
     }
 }
 

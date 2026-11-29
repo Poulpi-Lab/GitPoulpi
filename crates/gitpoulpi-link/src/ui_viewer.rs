@@ -3,6 +3,9 @@
 //! outgoing reports and presence). Plain data; the painting stays in
 //! `ui_viewer`, which re-exports this.
 
+pub mod plan;
+pub mod proposals;
+
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};

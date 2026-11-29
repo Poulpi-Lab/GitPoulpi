@@ -458,31 +458,37 @@ impl WindowState {
     pub(super) fn tick_show_reveal(&mut self, show: Box<ShowReveal>) {
         let (id, origin, what, pushed) =
             (show.id, show.origin.clone(), show.what.clone(), show.pushed);
-        let result = if self.ui_viewer.input_since(show.started) {
-            // The user always wins.
-            Applied::Not(Box::new(UiOutcome::refused(en(|| {
-                gitpoulpi_i18n::msg::agent_reason::USER_TOOK_OVER
+        let kind = plan::RevealKind::Show { moved: show.moved };
+        let result = match plan::gate(
+            self.ui_viewer.input_since(show.started),
+            Instant::now(),
+            show.until,
+            kind,
+        ) {
+            plan::Gate::Stop { reason, partial } => {
+                let why = en(|| {
+                    match reason {
+                        plan::StopReason::UserTookOver => {
+                            gitpoulpi_i18n::msg::agent_reason::USER_TOOK_OVER
+                        }
+                        plan::StopReason::Timeout => {
+                            gitpoulpi_i18n::msg::agent_reason::LOG_COMMIT_TIMEOUT
+                        }
+                    }
                     .get()
                     .to_string()
-            }))))
-        } else if Instant::now() >= show.until {
-            if show.moved {
-                Applied::Partial(en(|| {
-                    gitpoulpi_i18n::msg::agent_reason::LOG_COMMIT_TIMEOUT
-                        .get()
-                        .to_string()
-                }))
-            } else {
-                Applied::Not(Box::new(UiOutcome::refused(en(|| {
-                    gitpoulpi_i18n::msg::agent_reason::LOG_COMMIT_TIMEOUT
-                        .get()
-                        .to_string()
-                }))))
+                });
+                if partial {
+                    Applied::Partial(why)
+                } else {
+                    Applied::Not(Box::new(UiOutcome::refused(why)))
+                }
             }
-        } else {
-            let mut show = show;
-            show.poll_at = Instant::now() + REVEAL_POLL;
-            self.step_show(show)
+            plan::Gate::Proceed => {
+                let mut show = show;
+                show.poll_at = Instant::now() + REVEAL_POLL;
+                self.step_show(show)
+            }
         };
         self.conclude_agent_intent(id, &origin, &what, pushed, result);
     }

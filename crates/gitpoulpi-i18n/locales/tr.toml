@@ -10856,3 +10856,196 @@ status_none = "Temizlenecek yazar filtresi yok"
 help = "Log'u yazara göre filtrele: aramadaki gibi diğer yazarları soluklaştırır"
 # context: help overlay line for Esc in the Log while an author filter is on
 help_esc = "Yazar filtresini kaldır (seçim gibi daha yakın bir şey Esc istemiyorsa)"
+
+# The desktop frontend's own wording (every other text of the desktop app is a key of the terminal UI's sections).
+[desktop]
+# context: status line after an action finished; {title} is the label of the button that started it
+finished = "{title}: tamamlandı"
+# context: status line while daemon jobs run
+jobs_running = { one = "{n} iş çalışıyor", other = "{n} iş çalışıyor" }
+# context: the reason shown for a command the desktop app does not implement yet (palette row, disabled menu item, status line)
+not_available_yet = "Masaüstü uygulamasında henüz yok"
+# context: status line when a command that the desktop app does not implement yet is run; {what} is the command's name
+not_available_yet_what = "{what} - masaüstü uygulamasında henüz yok"
+# context: refusal when a command that acts on a repository is run while the Home tab is on screen
+open_a_repository_first = "Önce bir depo sekmesi açın: bu komut bir depo üzerinde çalışır"
+# context: added to the question for closing a tab that has work running
+close_busy = "Sekme için iş çalışıyor. Sekmeyi kapatmak yalnızca bu pencerenin depo görünümünü kapatır: daemon'un onun için zaten çalıştırdığı işler sürer."
+# context: refusal when an editor prompt command runs while no unsaved-changes question is open
+no_editor_prompt = "Açık bir kaydedilmemiş değişiklik sorusu yok"
+# context: push refusal when HEAD is on no branch
+push_detached = { git = "{$Push} edilecek bir şey yok: {$HEAD} bir dalda değil", local = "Gönderilecek bir şey yok: {$HEAD} bir dalda değil" }
+# context: push refusal in a repository without remotes
+push_no_remote = { git = "{$Push} edilecek uzak depo yok: deponun uzak deposu yok", local = "Gönderilecek uzak depo yok: deponun uzak deposu yok" }
+# context: push refusal for a branch without upstream when several remotes exist and none is origin
+push_choose_remote = { git = "Bu dalın upstream'i yok ve depoda birden çok uzak depo var: seçmek için bir kez terminal arayüzünden veya CLI'dan {$push} edin", local = "Bu dalın upstream'i yok ve depoda birden çok uzak depo var: seçmek için bir kez terminal arayüzünden veya CLI'dan gönderin" }
+# context: label of the file name field of the Create patch form
+patch_name = "Dosya adı (.patch olmadan)"
+# context: label of the patch file field of the Apply patch form
+patch_file = "Yama dosyası"
+# context: refusal of the Create patch form: the folder typed does not exist
+patch_no_folder = "Böyle bir klasör yok"
+# context: refusal of the Create patch form: the file name has a folder in it
+patch_bad_name = "İçinde klasör bulunmayan bir dosya adı girin"
+# context: refusal of the Apply patch form: the patch file typed does not exist
+patch_no_file = "Böyle bir yama dosyası yok"
+# context: label of the check box of the New branch form
+checkout_after_create = "Yeni dalı checkout yap"
+# context: label of the message field of the New tag form; a message makes the tag annotated
+tag_message_optional = { git = "Mesaj (isteğe bağlı: mesaj {$tag}'i açıklamalı yapar)", local = "Mesaj (isteğe bağlı: mesaj etiketi açıklamalı yapar)" }
+# context: label of the message field of an annotated tag form
+tag_message = "Mesaj"
+# context: label of the upstream field of the Set upstream form
+upstream_label = "Upstream (bir uzak dal, örneğin origin/main)"
+# context: line under the upstream field of the Set upstream form
+upstream_empty_unsets = "Upstream'i kaldırmak için alanı boş bırakın."
+# context: label of the message field of the Stash form
+stash_message_label = "Mesaj (isteğe bağlı)"
+# context: status line when the changes of a stash that holds none are asked for
+stash_empty = { git = "Bu {$stash}'in gösterilecek değişikliği yok", local = "Bu saklamanın gösterilecek değişikliği yok" }
+# context: label of the name field of the branch, tag and stash forms
+name_label = "Ad"
+# context: button that closes a read-only list
+close = "Kapat"
+# context: label of the pattern field of the LFS track and untrack forms
+lfs_pattern_label = "Desen (örneğin *.psd)"
+# context: refusal when an LFS form is confirmed with an empty pattern
+lfs_pattern_needed = "bir desen yazın, örneğin *.psd"
+# context: label of the branch field of the Create worktree form
+worktree_branch_label = "Worktree dalı (yeni bir ad, checkout edilecek mevcut bir dal veya boş)"
+# context: label of the check box of the Create worktree form
+open_worktree_after = "Oluşturduktan sonra yeni worktree'yi aç"
+# context: label of the push URL field of the Add and Edit remote forms
+remote_push_url_label = { git = "{$Push} URL'si (boş: {$fetch} URL'siyle aynı)", local = "Gönderme URL'si (boş: getirme URL'siyle aynı)" }
+# context: refusal when a file command is run with no file selected
+select_file = "önce çalışma değişikliklerinde veya bir {$commit}'in dosyalarında bir dosya seçin"
+# context: refusal when the file command needs the file to be on disk
+file_not_on_disk = "dosya diskte değil"
+# context: status line after an external program started; {what} is the program's name
+launched = "{what} açıldı"
+# context: status line when Git LFS is not initialised in the repository
+lfs_not_initialized = "Git LFS bu depoda başlatılmadı"
+# context: first line of the LFS status dialog
+lfs_files_line = { one = "{n} dosya LFS ile saklanıyor", other = "{n} dosya LFS ile saklanıyor" }
+# context: one tracked pattern line of the LFS status for a lockable pattern; {pattern} is a glob such as *.psd
+lfs_pattern_lockable = "{pattern} (kilitlenebilir)"
+# context: title line of the file history view; {path} is the file's path
+history_title = "{path} geçmişi"
+# context: title of the file blame view; {path} is the file's path
+blame_title = "{path} için Blame"
+# context: refusal when the file has no history
+no_file_history = "bu dosyanın henüz geçmişi yok"
+# context: menu bar heading
+menu_file = "Dosya"
+# context: menu bar heading
+menu_edit = "Düzenle"
+# context: menu bar heading
+menu_view = "Görünüm"
+# context: menu bar heading
+menu_repository = "Depo"
+# context: menu bar heading
+menu_git = "Git"
+# context: menu bar heading
+menu_tools = "Araçlar"
+# context: status line when the pill cursor keys are used on a commit that has no branch, tag or remote branch
+no_refs_on_commit = { git = "Bu {$commit}'in dalı, {$tag}'i veya uzak dalı yok", local = "Bu commit'in dalı, etiketi veya uzak dalı yok" }
+# context: status line when View all files is run on the working changes
+view_all_needs_a_commit = "Tüm dosyaları göster bir {$commit}'in dosyalarını listeler: Log'da birini seçin"
+# context: refusal when a conversation is asked for while the merge view or the editor is open
+close_the_view_first = "Önce {$merge} görünümünü veya düzenleyiciyi kapatın"
+# context: status line after an issue or a request was created on the host; {label} names the kind, {url} is its address
+created = "{label} oluşturuldu: {url}"
+# context: destructive answer of the "changed on disk" question of the editor
+overwrite = "Üzerine yaz"
+# context: button of the editor that jumps to a line
+go_to_line = "Satıra git"
+# context: placeholder of the go-to-line field
+go_to_line_placeholder = "Satır numarası"
+# context: refusal of the go-to-line field
+go_to_line_invalid = "Bu bir satır numarası değil"
+# context: status line when the notes panel under a file's diff has nothing to step to
+review_no_notes = "bu dosyada yorum dizisi, bekleyen yorum veya öneri yok"
+# context: status line when Send was asked while no review comment composer is open
+review_no_composer = "önce bir yorum açın veya İncelemeyi bitir deyin"
+# context: button of an integration profile that checks its stored token again
+integration_check = "Denetle"
+# context: label of the field of the form that rebinds a shortcut
+keybinding_field = "Tuşlar (birden çoksa virgülle ayırın)"
+# context: second line of the "reset all keybindings" question; keep [keybindings] and desktop.toml as is
+keybindings_reset_file = "[keybindings] tablosu desktop.toml dosyasından kaldırılır."
+# context: button of the conversation bar that lists the metadata fields (assignees, reviewers, labels, milestone)
+item_edit_metadata = "Düzenle..."
+# context: refusal of a split.* key with no split editor open; the command name after the colon is a palette command
+history_no_split_open = "Önce bölme düzenleyicisini açın: Seçili {$Commit}'i Böl"
+# context: refusal of a rewrite.* key with no history rewrite workbench open; the command name after the colon is a palette command
+history_no_rewrite_open = "Önce geçmiş yeniden yazma ekranını açın: Yeniden Yaz: Geçmiş Ekranı"
+# context: refusal of a rebase.* key with no interactive rebase popup open; the command name after the colon is a palette command
+history_no_rebase_open = "Önce etkileşimli {$rebase} penceresini açın: Seçili {$Commit}'ten Etkileşimli {$Rebase}"
+# context: refusal when no host can be named for the repository (the history rewrite how-to for hosts)
+history_no_host = "Bu depo için bir barındırıcı belirlenemiyor: bilinen bir barındırıcıda uzak deposu yok"
+# context: refusal when the purge screen is asked while a preview or an apply runs
+history_purge_busy = "Önce önizlemenin veya uygulamanın bitmesini bekleyin"
+# context: status line when the tools check found every tool the enabled rules need
+history_tools_ok = "Kuralların ihtiyaç duyduğu her araç kurulu"
+# context: refusal of a recipe that extracts a subdirectory into a new repository
+history_extract_not_here = "Bir alt klasörü yeni bir depoya ayıklamak masaüstü uygulamasında henüz yok"
+# context: header button of the Blame view that shows or hides the detail card of the cursor line's hunk
+file_views_card = "Ayrıntılar"
+# context: header button of the file History: the file's diff of the selected commit
+file_views_mode_diff = "{$Diff}"
+# context: header button of the file History: the file at the selected commit
+file_views_mode_file = "Dosya"
+# context: button of the History row menu and header: the working tree gets the selected version of the file
+file_views_restore = "Geri yükle"
+# context: header button of the image view: open the picture in the system's default program
+file_views_open_default = "Varsayılan uygulamada aç"
+# context: header button of the image view: open the picture in an editor chosen from a menu
+file_views_edit_in = "Şununla düzenle..."
+# context: message of the image view's pane when the picture could not be shown
+file_views_not_shown = "Gösterilecek resim yok"
+# context: card of the image view for a format that is recognised but cannot be drawn (TIFF, AVIF, HEIC)
+file_views_cannot_draw = "Bu biçim tanınıyor ama çizilemiyor."
+# context: the About window's one-line description
+about_tagline = "Masaüstü ortamını tercih edenler için hafif bir Git istemcisi."
+# context: footer of the About window; keep the keys as they are
+info_hint = "1-3 veya Enter: seç   Esc: kapat"
+# context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding
+diff_sides_unknown = "Bu {$diff} başka bir kodlamayla okunamaz: iki tarafı burada bilinmiyor"
+# context: refusal when the key that converts an LFS pointer is used on a file that is not a Git LFS pointer
+diff_not_lfs = "Bu dosya bir Git LFS işaretçisi değil"
+# context: status line after the key that shows the diff as the whole file
+diff_whole_file = "{$Diff}: tüm dosya"
+# context: status line after the key that shows the diff as the hunks only
+diff_hunks_only = "{$Diff}: yalnızca hunk'lar"
+# context: refusal when a Log column is asked that the desktop app does not draw (the terminal UI's per-commit change counts)
+column_not_drawn = { git = "Masaüstü uygulaması bu sütunu çizmiyor: Log'un henüz {$fetch} etmediği bir istatistik gerekiyor", local = "Masaüstü uygulaması bu sütunu çizmiyor: Log'un henüz getirmediği bir istatistik gerekiyor" }
+# context: status line after a Log column was shown; {column} is the column's header
+column_shown = "{column} sütunu gösterildi"
+# context: status line after a Log column was hidden; {column} is the column's header
+column_hidden = "{column} sütunu gizlendi"
+# context: status line after a picked Log column was resized; {column} is its header, {px} its width in pixels
+column_width_px = "{column} genişliği: {px} px"
+# context: status line after the commit column was resized; {column} is the column's header, {px} its width in logical pixels
+commit_column_width = "{column}: {px} px genişliğinde"
+# context: status line after a Log column was fitted to what it holds; {column} is its header, {px} its width in pixels
+column_fitted_px = "{column} içeriğine sığdırıldı: {px} px"
+# context: button of the AI result popup that copies the answer
+ai_copy = "Kopyala"
+# context: button of the AI result popup that closes it
+ai_close = "Kapat"
+# context: status line after the AI result was copied
+ai_copied = "YZ sonucu kopyalandı"
+# context: status line when the merge conflict the AI was asked about is not in the merge view any more
+ai_conflict_gone = "bu çakışma artık {$merge} görünümünde değil"
+# context: label of the stash form's AI button
+ai_stash_button = "YZ mesajı (Ctrl+G)"
+# context: label of the commit form's AI button that drafts a message; the AI star is drawn before it by the code
+ai_message_button = "YZ mesajı"
+# context: label of the commit form's AI button that splits the changes into several commits; the AI star is drawn before it by the code
+ai_compose_button = "Böl: {$commits}"
+# context: refusal when there is no AI result to copy
+ai_no_result = "Kopyalanacak YZ sonucu yok"
+# context: button of a drafting request's form that shows exactly what would be sent to the AI
+ai_review_sent_button = "Gönderilenleri incele..."
+# context: label of the workbench's button that drafts rewrite rules with the AI; the AI star is drawn before it by the code
+ai_rules_button = "YZ ile Kural Oluştur..."

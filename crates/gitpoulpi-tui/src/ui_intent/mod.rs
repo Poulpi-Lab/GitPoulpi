@@ -13,7 +13,7 @@
 //!
 //! The applying itself is `event_loop/window/agent_view.rs`.
 
-pub(crate) mod plan;
+pub(crate) use gitpoulpi_link::ui_viewer::plan;
 pub(crate) mod proposal;
 mod snapshot;
 
@@ -159,22 +159,11 @@ pub(crate) fn describe(intent: &UiIntent) -> String {
 
 /// What the chip and the banner call a proposal.
 pub(crate) fn describe_proposal(proposal: &Proposal) -> String {
-    let short =
-        |oid: &gitpoulpi_core::domain::Oid| oid.to_string().chars().take(8).collect::<String>();
-    match proposal {
-        Proposal::ConflictResolution { path, .. } => msg::prop_resolution(path),
-        Proposal::Reword { commit, .. } => msg::prop_reword(short(commit)),
-        Proposal::SplitCommit { commit, .. } => msg::prop_split(short(commit)),
-        Proposal::Rewrite { recipe } => msg::prop_rewrite(recipe.rules.len() as u64),
-        Proposal::CommitMessage { .. } => msg::PROP_COMMIT_MESSAGE.get().into(),
-        Proposal::Branch { name, start_point } => msg::prop_branch(name, short(start_point)),
-        Proposal::Tag { name, target, .. } => msg::prop_tag(name, short(target)),
-        Proposal::SequenceRun { id } => msg::prop_sequence(
-            crate::sequence_run::registry::slot_of(id)
-                .and_then(crate::sequence_run::registry::info)
-                .map_or_else(|| id.clone(), |info| info.name),
-        ),
-    }
+    gitpoulpi_link::ui_viewer::proposals::describe_proposal(proposal, |id| {
+        crate::sequence_run::registry::slot_of(id)
+            .and_then(crate::sequence_run::registry::info)
+            .map(|info| info.name)
+    })
 }
 
 #[cfg(test)]

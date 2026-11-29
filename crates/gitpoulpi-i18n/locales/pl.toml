@@ -10840,3 +10840,196 @@ status_none = "Brak filtra autora do wyczyszczenia"
 help = "Filtruj Log według autora: przyciemnia pozostałych autorów jak wyszukiwanie"
 # context: help overlay line for Esc in the Log while an author filter is on
 help_esc = "Porzuć filtr autora (gdy nic bliższego, jak zaznaczenie, nie potrzebuje Esc)"
+
+# The desktop frontend's own wording (every other text of the desktop app is a key of the terminal UI's sections).
+[desktop]
+# context: status line after an action finished; {title} is the label of the button that started it
+finished = "{title}: gotowe"
+# context: status line while daemon jobs run
+jobs_running = { one = "{n} zadanie w toku", few = "{n} zadania w toku", many = "{n} zadań w toku", other = "{n} zadania w toku" }
+# context: the reason shown for a command the desktop app does not implement yet (palette row, disabled menu item, status line)
+not_available_yet = "Jeszcze niedostępne w aplikacji desktopowej"
+# context: status line when a command that the desktop app does not implement yet is run; {what} is the command's name
+not_available_yet_what = "{what} - jeszcze niedostępne w aplikacji desktopowej"
+# context: refusal when a command that acts on a repository is run while the Home tab is on screen
+open_a_repository_first = "Najpierw otwórz kartę repozytorium: to polecenie działa na repozytorium"
+# context: added to the question for closing a tab that has work running
+close_busy = "Trwa w niej praca. Zamknięcie karty zamyka tylko widok repozytorium w tym oknie: to, co demon już dla niego uruchomił, działa dalej."
+# context: refusal when an editor prompt command runs while no unsaved-changes question is open
+no_editor_prompt = "Żadne pytanie o niezapisane zmiany nie jest otwarte"
+# context: push refusal when HEAD is on no branch
+push_detached = { git = "Nic do push: {$HEAD} nie jest na żadnej gałęzi", local = "Nie ma czego wypchnąć: {$HEAD} nie jest na żadnej gałęzi" }
+# context: push refusal in a repository without remotes
+push_no_remote = { git = "Nic do push: repozytorium nie ma zdalnego", local = "Nie ma dokąd wypchnąć: repozytorium nie ma zdalnego" }
+# context: push refusal for a branch without upstream when several remotes exist and none is origin
+push_choose_remote = { git = "Ta gałąź nie ma upstreamu, a repozytorium ma kilka zdalnych: zrób raz push z interfejsu terminala lub CLI, aby wybrać", local = "Ta gałąź nie ma upstreamu, a repozytorium ma kilka zdalnych: wypchnij ją raz z interfejsu terminala lub CLI, aby wybrać" }
+# context: label of the file name field of the Create patch form
+patch_name = "Nazwa pliku (bez .patch)"
+# context: label of the patch file field of the Apply patch form
+patch_file = "Plik patcha"
+# context: refusal of the Create patch form: the folder typed does not exist
+patch_no_folder = "Ten folder nie istnieje"
+# context: refusal of the Create patch form: the file name has a folder in it
+patch_bad_name = "Podaj nazwę pliku bez folderu"
+# context: refusal of the Apply patch form: the patch file typed does not exist
+patch_no_file = "Ten plik patcha nie istnieje"
+# context: label of the check box of the New branch form
+checkout_after_create = "Zrób checkout nowej gałęzi"
+# context: label of the message field of the New tag form; a message makes the tag annotated
+tag_message_optional = "Opis (opcjonalny: opis tworzy adnotowany {$tag})"
+# context: label of the message field of an annotated tag form
+tag_message = "Opis"
+# context: label of the upstream field of the Set upstream form
+upstream_label = "Upstream (gałąź zdalna, na przykład origin/main)"
+# context: line under the upstream field of the Set upstream form
+upstream_empty_unsets = "Zostaw pole puste, aby usunąć upstream."
+# context: label of the message field of the Stash form
+stash_message_label = "Opis (opcjonalny)"
+# context: status line when the changes of a stash that holds none are asked for
+stash_empty = "Ten {$stash} nie ma zmian do pokazania"
+# context: label of the name field of the branch, tag and stash forms
+name_label = "Nazwa"
+# context: button that closes a read-only list
+close = "Zamknij"
+# context: label of the pattern field of the LFS track and untrack forms
+lfs_pattern_label = "Wzorzec (na przykład *.psd)"
+# context: refusal when an LFS form is confirmed with an empty pattern
+lfs_pattern_needed = "wpisz wzorzec, na przykład *.psd"
+# context: label of the branch field of the Create worktree form
+worktree_branch_label = "Gałąź worktree (nowa nazwa, istniejąca gałąź do checkoutu lub puste)"
+# context: label of the check box of the Create worktree form
+open_worktree_after = "Otwórz nowy worktree po utworzeniu"
+# context: label of the push URL field of the Add and Edit remote forms
+remote_push_url_label = { git = "URL push (puste: taki sam jak URL fetch)", local = "URL wypychania (puste: taki sam jak URL pobierania)" }
+# context: refusal when a file command is run with no file selected
+select_file = { git = "najpierw zaznacz plik w zmianach roboczych lub w plikach commita", local = "najpierw zaznacz plik w zmianach roboczych lub w plikach zatwierdzenia" }
+# context: refusal when the file command needs the file to be on disk
+file_not_on_disk = "pliku nie ma na dysku"
+# context: status line after an external program started; {what} is the program's name
+launched = "otwarto {what}"
+# context: status line when Git LFS is not initialised in the repository
+lfs_not_initialized = "Git LFS nie jest zainicjowany w tym repozytorium"
+# context: first line of the LFS status dialog
+lfs_files_line = { one = "{n} plik przechowywany w LFS", few = "{n} pliki przechowywane w LFS", many = "{n} plików przechowywanych w LFS", other = "{n} pliku przechowywanego w LFS" }
+# context: one tracked pattern line of the LFS status for a lockable pattern; {pattern} is a glob such as *.psd
+lfs_pattern_lockable = "{pattern} (blokowalny)"
+# context: title line of the file history view; {path} is the file's path
+history_title = "Historia {path}"
+# context: title of the file blame view; {path} is the file's path
+blame_title = "Blame {path}"
+# context: refusal when the file has no history
+no_file_history = "ten plik nie ma jeszcze historii"
+# context: menu bar heading
+menu_file = "Plik"
+# context: menu bar heading
+menu_edit = "Edycja"
+# context: menu bar heading
+menu_view = "Widok"
+# context: menu bar heading
+menu_repository = "Repozytorium"
+# context: menu bar heading
+menu_git = "Git"
+# context: menu bar heading
+menu_tools = "Narzędzia"
+# context: status line when the pill cursor keys are used on a commit that has no branch, tag or remote branch
+no_refs_on_commit = { git = "Ten commit nie ma gałęzi, taga ani gałęzi zdalnej", local = "To zatwierdzenie nie ma gałęzi, znacznika ani gałęzi zdalnej" }
+# context: status line when View all files is run on the working changes
+view_all_needs_a_commit = { git = "Wszystkie pliki pokazuje pliki commita: zaznacz jeden w Logu", local = "Wszystkie pliki pokazuje pliki zatwierdzenia: zaznacz jedno w Logu" }
+# context: refusal when a conversation is asked for while the merge view or the editor is open
+close_the_view_first = { git = "Najpierw zamknij widok merge lub edytor", local = "Najpierw zamknij widok scalenia lub edytor" }
+# context: status line after an issue or a request was created on the host; {label} names the kind, {url} is its address
+created = "utworzono {label}: {url}"
+# context: destructive answer of the "changed on disk" question of the editor
+overwrite = "Nadpisz"
+# context: button of the editor that jumps to a line
+go_to_line = "Przejdź do linii"
+# context: placeholder of the go-to-line field
+go_to_line_placeholder = "Numer linii"
+# context: refusal of the go-to-line field
+go_to_line_invalid = "To nie jest numer linii"
+# context: status line when the notes panel under a file's diff has nothing to step to
+review_no_notes = "ten plik nie ma wątku komentarzy, oczekującego komentarza ani sugestii"
+# context: status line when Send was asked while no review comment composer is open
+review_no_composer = "najpierw otwórz komentarz albo Zakończ przegląd"
+# context: button of an integration profile that checks its stored token again
+integration_check = "Sprawdź"
+# context: label of the field of the form that rebinds a shortcut
+keybinding_field = "Klawisze (kilka oddzielonych przecinkami)"
+# context: second line of the "reset all keybindings" question; keep [keybindings] and desktop.toml as is
+keybindings_reset_file = "Tabela [keybindings] zostanie usunięta z desktop.toml."
+# context: button of the conversation bar that lists the metadata fields (assignees, reviewers, labels, milestone)
+item_edit_metadata = "Edytuj..."
+# context: refusal of a split.* key with no split editor open; the command name after the colon is a palette command
+history_no_split_open = { git = "Najpierw otwórz edytor podziału: Podziel zaznaczony commit", local = "Najpierw otwórz edytor podziału: Podziel zaznaczone zatwierdzenie" }
+# context: refusal of a rewrite.* key with no history rewrite workbench open; the command name after the colon is a palette command
+history_no_rewrite_open = "Najpierw otwórz warsztat przepisywania historii: Przepisz historię"
+# context: refusal of a rebase.* key with no interactive rebase popup open; the command name after the colon is a palette command
+history_no_rebase_open = { git = "Najpierw otwórz interaktywny rebase: Interaktywny rebase od zaznaczonego commita", local = "Najpierw otwórz interaktywny rebase: Interaktywny rebase od zaznaczonego zatwierdzenia" }
+# context: refusal when no host can be named for the repository (the history rewrite how-to for hosts)
+history_no_host = "Nie można nazwać hosta dla tego repozytorium: nie ma zdalnego na znanym hoście"
+# context: refusal when the purge screen is asked while a preview or an apply runs
+history_purge_busy = "Najpierw poczekaj na koniec podglądu lub zastosowania"
+# context: status line when the tools check found every tool the enabled rules need
+history_tools_ok = "Wszystkie narzędzia potrzebne regułom są zainstalowane"
+# context: refusal of a recipe that extracts a subdirectory into a new repository
+history_extract_not_here = "Wyodrębnianie podkatalogu do nowego repozytorium nie jest jeszcze dostępne w aplikacji desktopowej"
+# context: header button of the Blame view that shows or hides the detail card of the cursor line's hunk
+file_views_card = "Szczegóły"
+# context: header button of the file History: the file's diff of the selected commit
+file_views_mode_diff = "{$Diff}"
+# context: header button of the file History: the file at the selected commit
+file_views_mode_file = "Plik"
+# context: button of the History row menu and header: the working tree gets the selected version of the file
+file_views_restore = "Przywróć"
+# context: header button of the image view: open the picture in the system's default program
+file_views_open_default = "Otwórz w domyślnej aplikacji"
+# context: header button of the image view: open the picture in an editor chosen from a menu
+file_views_edit_in = "Edytuj w..."
+# context: message of the image view's pane when the picture could not be shown
+file_views_not_shown = "Brak obrazu do pokazania"
+# context: card of the image view for a format that is recognised but cannot be drawn (TIFF, AVIF, HEIC)
+file_views_cannot_draw = "Ten format jest rozpoznawany, ale nie jest rysowany."
+# context: the About window's one-line description
+about_tagline = "Lekki klient Git dla osób, które wolą środowisko graficzne."
+# context: footer of the About window; keep the keys as they are
+info_hint = "1-3 lub Enter: wybierz   Esc: zamknij"
+# context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding
+diff_sides_unknown = { git = "Ten diff nie może być odczytany w innym kodowaniu: jego dwie strony nie są tu znane", local = "Te różnice nie mogą być odczytane w innym kodowaniu: ich dwie strony nie są tu znane" }
+# context: refusal when the key that converts an LFS pointer is used on a file that is not a Git LFS pointer
+diff_not_lfs = "Ten plik nie jest wskaźnikiem Git LFS"
+# context: status line after the key that shows the diff as the whole file
+diff_whole_file = "{$Diff}: cały plik"
+# context: status line after the key that shows the diff as the hunks only
+diff_hunks_only = "{$Diff}: tylko hunki"
+# context: refusal when a Log column is asked that the desktop app does not draw (the terminal UI's per-commit change counts)
+column_not_drawn = { git = "Aplikacja desktopowa nie rysuje tej kolumny: wymaga statystyki, której Log jeszcze nie robi fetch", local = "Aplikacja desktopowa nie rysuje tej kolumny: wymaga statystyki, której Log jeszcze nie pobiera" }
+# context: status line after a Log column was shown; {column} is the column's header
+column_shown = "Pokazano kolumnę {column}"
+# context: status line after a Log column was hidden; {column} is the column's header
+column_hidden = "Ukryto kolumnę {column}"
+# context: status line after a picked Log column was resized; {column} is its header, {px} its width in pixels
+column_width_px = "Szerokość {column}: {px} px"
+# context: status line after the commit column was resized; {column} is the column's header, {px} its width in logical pixels
+commit_column_width = "{column}: szerokość {px} px"
+# context: status line after a Log column was fitted to what it holds; {column} is its header, {px} its width in pixels
+column_fitted_px = "Dopasowano {column} do zawartości: {px} px"
+# context: button of the AI result popup that copies the answer
+ai_copy = "Kopiuj"
+# context: button of the AI result popup that closes it
+ai_close = "Zamknij"
+# context: status line after the AI result was copied
+ai_copied = "Skopiowano wynik AI"
+# context: status line when the merge conflict the AI was asked about is not in the merge view any more
+ai_conflict_gone = { git = "ten konflikt nie jest już w widoku merge", local = "ten konflikt nie jest już w widoku scalenia" }
+# context: label of the stash form's AI button
+ai_stash_button = "Opis AI (Ctrl+G)"
+# context: label of the commit form's AI button that drafts a message; the AI star is drawn before it by the code
+ai_message_button = "Opis AI"
+# context: label of the commit form's AI button that splits the changes into several commits; the AI star is drawn before it by the code
+ai_compose_button = "Podziel na {$commits}"
+# context: refusal when there is no AI result to copy
+ai_no_result = "Brak wyniku AI do skopiowania"
+# context: button of a drafting request's form that shows exactly what would be sent to the AI
+ai_review_sent_button = "Przejrzyj, co zostanie wysłane..."
+# context: label of the workbench's button that drafts rewrite rules with the AI; the AI star is drawn before it by the code
+ai_rules_button = "Utwórz reguły z AI..."

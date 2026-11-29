@@ -10,6 +10,7 @@
 //! | `daemon`  | the link to the session daemon (`gitpoulpi-link`): typed reads, the link host, Fetch/Pull/Push/Undo/Redo, the Log's page fetching (paging itself is `gitpoulpi_app::graph::LazyLog`) |
 //! | `panels`  | Refs sidebar, Log, right pane, diff view (syntax colours, text selection), the conversation and review views, the merge conflict view and the built-in text editor |
 //! | `dialogs` | question dialogs (a title, lines, numbered answers): the discard confirmation, the sensitive-files question |
+//! | `flow`    | branching workflows: the report, the Flow menu's rows, the Start / Finish / Sync / Promote / Set parent dialog, the issue flows |
 //! | `form_dialog` | small forms in a dialog (text fields, check boxes, a reason line when the entry is refused): the branch, tag, rename, stash and upstream forms |
 //! | `ref_menu` | the ref context menu: the terminal UI's rows and order for a branch, remote branch, tag or stash, and the view that shows them |
 //! | `ref_target` | what a ref command acts on (a Refs row or a Log pill) and the selection facts the palette reads |
@@ -39,6 +40,7 @@ pub mod cli;
 pub mod commands;
 pub mod daemon;
 pub mod dialogs;
+pub mod flow;
 pub mod fonts;
 pub mod form_dialog;
 pub mod graph;

@@ -262,6 +262,32 @@ impl HostingSections {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.open_pull_form(branch, None, window, cx)
+    }
+
+    /// The Create pull request form of a merge-request finish: the branch the flow pushed, the target the
+    /// workflow names and a title made from the branch.
+    pub fn create_pull_request_from_flow(
+        &mut self,
+        spec: gitpoulpi_core::workflow::MergeRequestSpec,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.open_pull_form(
+            Some(spec.source.clone()),
+            Some((spec.target.clone(), spec.title.clone())),
+            window,
+            cx,
+        )
+    }
+
+    fn open_pull_form(
+        &mut self,
+        branch: Option<String>,
+        prefill: Option<(String, String)>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         // A Gerrit change is made by pushing, not by a form.
         if self.ui.gerrit_pulls() {
             return self.push_for_review(window, cx);
@@ -270,26 +296,30 @@ impl HostingSections {
             Some(branch) => self.ui.pull_seed_for(branch),
             None => self.ui.pull_seed(),
         };
-        let seed = match seed {
+        let mut seed = match seed {
             Ok(seed) => seed,
             Err(why) => return self.say(why, cx),
         };
+        let mut form_spec = forms::pull_spec(&seed);
+        if let Some((target, title)) = prefill {
+            if !target.is_empty() {
+                seed.target = target.clone();
+                form_spec = forms::pull_spec(&seed);
+            }
+            if let Some(form_dialog::Field::Text { value, .. }) = form_spec.fields.first_mut() {
+                *value = title;
+            }
+        }
         let me = cx.entity().downgrade();
         let check = {
             let seed = seed.clone();
             move |v: &form_dialog::Values| forms::pull_check(&seed, v)
         };
         let (web_seed, provider) = (seed.clone(), provider_name(seed.integration.kind));
-        let form = form_dialog::open(
-            window,
-            cx,
-            forms::pull_spec(&seed),
-            check,
-            move |values, _, cx| {
-                let request = forms::pull_request(&seed, &values);
-                let _ = me.update(cx, |this, cx| this.submit_pull(seed.clone(), request, cx));
-            },
-        );
+        let form = form_dialog::open(window, cx, form_spec, check, move |values, _, cx| {
+            let request = forms::pull_request(&seed, &values);
+            let _ = me.update(cx, |this, cx| this.submit_pull(seed.clone(), request, cx));
+        });
         forms::add_web_tool(
             &form,
             provider.to_string(),

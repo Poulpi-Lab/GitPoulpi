@@ -1,0 +1,602 @@
+//! Painting the Flow dialog: the form of each kind, the preview, the steps of a run and the hook-trust
+//! question, with the buttons of the phase. The rows and words are the terminal UI's (`flow/dialog.rs`):
+//! the same labels, the same step marks, the same buttons.
+
+use gitpoulpi_app::flow::form::label_of;
+use gitpoulpi_app::flow::hook_trust::{LineKind, Pick};
+use gitpoulpi_core::workflow::Token;
+use gitpoulpi_i18n::msg::flow as msg;
+use gitpoulpi_i18n::msg::flow_hook_trust as trust_msg;
+use gitpoulpi_link::flow::actions::StepKind;
+use gitpoulpi_link::flow::dialog_model::{step_text, untrusted, StepState};
+use gpui_kit::component::{checkbox::Checkbox, h_flex, input::Input, v_flex};
+use gpui_kit::prelude::FluentBuilder as _;
+use gpui_kit::{
+    div, px, AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, Render,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Window,
+};
+
+use super::trust::Event;
+use super::{FlowDialog, FlowKind, Phase, SPIN_AFTER};
+use crate::theme::Skin;
+
+fn text(s: impl Into<SharedString>) -> gpui_kit::Div {
+    div().text_sm().child(s.into())
+}
+
+impl FlowDialog {
+    fn label(&self, skin: &Skin, s: &str) -> gpui_kit::Div {
+        div()
+            .text_xs()
+            .text_color(skin.muted)
+            .child(SharedString::from(s.to_string()))
+    }
+
+    /// A branch name shown as a fixed value under its label.
+    fn value_row(&self, skin: &Skin, label: &str, value: &str) -> gpui_kit::Div {
+        v_flex()
+            .gap_1()
+            .child(self.label(skin, label))
+            .child(text(value.to_string()))
+    }
+
+    /// An exclusive choice drawn as check boxes (Tab and Space reach them).
+    fn choice_row(
+        &self,
+        skin: &Skin,
+        id: &'static str,
+        label: &str,
+        options: &[String],
+        selected: usize,
+        cx: &mut Context<Self>,
+        pick: impl Fn(&mut Self, usize, &mut Window, &mut Context<Self>) + Clone + 'static,
+    ) -> gpui_kit::Div {
+        let mut row = h_flex().gap_3().flex_wrap();
+        for (o, label) in options.iter().enumerate() {
+            let pick = pick.clone();
+            row = row.child(
+                Checkbox::new((id, o))
+                    .label(label.clone())
+                    .checked(selected == o)
+                    .on_click(cx.listener(move |this, _, window, cx| pick(this, o, window, cx))),
+            );
+        }
+        v_flex().gap_1().child(self.label(skin, label)).child(row)
+    }
+
+    fn form(&mut self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+        let mut body = v_flex().gap_2();
+        match self.kind {
+            FlowKind::Start(_) => {
+                let labels = self.topic_labels();
+                body = body.child(self.choice_row(
+                    skin,
+                    "flow-type",
+                    msg::FIELD_TYPE.get(),
+                    &labels,
+                    self.topic,
+                    cx,
+                    |this, i, window, cx| this.pick_topic(i, window, cx),
+                ));
+                if self.has_issue_picker() {
+                    let issues: Vec<String> = self
+                        .issues()
+                        .iter()
+                        .take(8)
+                        .map(|(r, t)| format!("{r}  {t}"))
+                        .collect();
+                    let picked = self.picked_issue();
+                    body = body.child(self.choice_row(
+                        skin,
+                        "flow-issue",
+                        msg::FIELD_ISSUE.get(),
+                        &issues,
+                        picked.unwrap_or(usize::MAX),
+                        cx,
+                        |this, i, window, cx| this.pick_issue(i, window, cx),
+                    ));
+                }
+                for (i, input) in self.inputs.fields.iter().enumerate() {
+                    let token = self.form.fields[i].token;
+                    body = body.child(
+                        v_flex()
+                            .gap_1()
+                            .child(self.label(skin, label_of(token)))
+                            .child(Input::new(input).cleanable(true)),
+                    );
+                }
+                if let Some(point) = &self.inputs.point {
+                    body = body.child(
+                        v_flex()
+                            .gap_1()
+                            .child(self.label(skin, msg::FIELD_START_FROM.get()))
+                            .child(Input::new(point).cleanable(true)),
+                    );
+                }
+                body = body.child(
+                    Checkbox::new("flow-publish")
+                        .label(msg::PUBLISH.get())
+                        .checked(self.publish)
+                        .on_click(cx.listener(|this, _, _, cx| this.toggle_publish(cx))),
+                );
+                let (name, color) = match self.name() {
+                    Ok(name) => (name, skin.success),
+                    Err(why) => (why, skin.warning),
+                };
+                body = body
+                    .child(self.label(skin, msg::FIELD_NAME.get()))
+                    .child(
+                        div()
+                            .id("flow-name")
+                            .text_sm()
+                            .font_weight(gpui_kit::FontWeight::BOLD)
+                            .text_color(color)
+                            .child(SharedString::from(name)),
+                    )
+                    .child(self.label(skin, msg::TOKEN_HELP.get()));
+            }
+            FlowKind::Sync => {
+                body = body
+                    .child(self.value_row(skin, msg::FIELD_BRANCH.get(), &self.branch))
+                    .child(
+                        Checkbox::new("flow-children")
+                            .label(msg::WITH_CHILDREN.get())
+                            .checked(self.with_children)
+                            .on_click(cx.listener(|this, _, _, cx| this.toggle_children(cx))),
+                    );
+            }
+            FlowKind::Promote => {
+                let options: Vec<String> = self.targets.iter().map(|(l, _)| l.clone()).collect();
+                body = body.child(self.choice_row(
+                    skin,
+                    "flow-target",
+                    msg::FIELD_PROMOTE.get(),
+                    &options,
+                    self.target,
+                    cx,
+                    |this, i, _, cx| this.pick_target(i, cx),
+                ));
+            }
+            FlowKind::SetParent => {
+                body = body.child(self.value_row(skin, msg::FIELD_BRANCH.get(), &self.branch));
+                if let Some(point) = &self.inputs.point {
+                    body = body.child(
+                        v_flex()
+                            .gap_1()
+                            .child(self.label(skin, msg::FIELD_PARENT.get()))
+                            .child(Input::new(point).cleanable(true)),
+                    );
+                }
+            }
+            FlowKind::Finish if self.finish_asks => {
+                let options: Vec<String> = self.targets.iter().map(|(l, _)| l.clone()).collect();
+                body = body
+                    .child(self.value_row(skin, msg::FIELD_BRANCH.get(), &self.branch))
+                    .child(self.choice_row(
+                        skin,
+                        "flow-target",
+                        msg::FIELD_FINISH_BY.get(),
+                        &options,
+                        self.target,
+                        cx,
+                        |this, i, _, cx| this.pick_target(i, cx),
+                    ));
+            }
+            FlowKind::Finish | FlowKind::Resume => {}
+        }
+        body.into_any_element()
+    }
+
+    /// The issue whose reference the `{issue}` or `{issue_key}` field holds, among the listed ones.
+    fn picked_issue(&self) -> Option<usize> {
+        let held = |t: Token| self.form.value(t).trim().to_string();
+        let (issue, key) = (held(Token::Issue), held(Token::IssueKey));
+        self.issues().iter().take(8).position(|(r, _)| {
+            let digits: String = r
+                .trim_start_matches('#')
+                .chars()
+                .take_while(char::is_ascii_digit)
+                .collect();
+            (!issue.is_empty() && digits == issue) || (!key.is_empty() && *r == key)
+        })
+    }
+
+    fn preview_body(&mut self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+        let Phase::Preview(preview) = &self.phase else {
+            return div().into_any_element();
+        };
+        let mut body = v_flex().gap_1();
+        for why in &preview.blockers {
+            body = body.child(text(why.clone()).id("flow-blocker").text_color(skin.danger));
+        }
+        if !preview.steps.is_empty() {
+            body = body.child(
+                text(msg::STEPS_HEADING.get())
+                    .font_weight(gpui_kit::FontWeight::BOLD)
+                    .text_color(skin.accent),
+            );
+        }
+        for (i, step) in preview.steps.iter().enumerate() {
+            body = body.child(self.step_line(skin, i, step));
+        }
+        if !preview.irreversible.is_empty() {
+            body = body.child(
+                text(msg::IRREVERSIBLE_HEADING.get())
+                    .mt_2()
+                    .font_weight(gpui_kit::FontWeight::BOLD)
+                    .text_color(skin.warning),
+            );
+            for line in &preview.irreversible {
+                body = body.child(text(format!("! {line}")).text_color(skin.warning));
+            }
+        }
+        for line in &preview.warnings {
+            body = body.child(text(line.clone()).text_color(skin.muted));
+        }
+        if !preview.hooks.is_empty() {
+            body = body.child(
+                text(msg::HOOKS_WARNING.get())
+                    .mt_2()
+                    .font_weight(gpui_kit::FontWeight::BOLD)
+                    .text_color(skin.warning),
+            );
+            for hook in &preview.hooks {
+                body = body.child(text(format!("$ {hook}")).pl_3());
+            }
+            if untrusted(preview) {
+                body = body.child(text(trust_msg::UNTRUSTED_NOTE.get()).text_color(skin.muted));
+            } else {
+                body = body.child(
+                    Checkbox::new("flow-hooks")
+                        .label(msg::RUN_HOOKS.get())
+                        .checked(self.run_hooks)
+                        .on_click(cx.listener(|this, _, _, cx| this.toggle_hooks(cx))),
+                );
+            }
+        }
+        body.into_any_element()
+    }
+
+    fn step_line(
+        &self,
+        skin: &Skin,
+        index: usize,
+        step: &gitpoulpi_link::flow::actions::FlowStep,
+    ) -> gpui_kit::Div {
+        let (line, kind) = step_text(index, step);
+        let color = match kind {
+            StepKind::Normal => skin.text,
+            StepKind::Hook => skin.muted,
+            StepKind::Destructive => skin.warning,
+        };
+        text(line)
+            .text_color(color)
+            .when(kind == StepKind::Destructive, |d| {
+                d.font_weight(gpui_kit::FontWeight::BOLD)
+            })
+    }
+
+    fn steps_body(&self, skin: &Skin, failure: Option<(&str, &str)>) -> AnyElement {
+        let run = match &self.phase {
+            Phase::Running(r) | Phase::Done(r) | Phase::Stopped { run: r, .. } => r,
+            _ => return div().into_any_element(),
+        };
+        let mut body = v_flex().gap_1();
+        for (i, step) in run.progress.steps.iter().enumerate() {
+            let (mark, color) = match run
+                .progress
+                .state
+                .get(i)
+                .copied()
+                .unwrap_or(StepState::Pending)
+            {
+                StepState::Pending => ("[ ]", skin.muted),
+                StepState::Running(_) => ("[>]", skin.accent),
+                StepState::Done => ("[x]", skin.success),
+                StepState::Failed => ("[!]", skin.danger),
+            };
+            let style = match step.kind {
+                StepKind::Destructive => skin.warning,
+                _ => skin.text,
+            };
+            body = body.child(
+                h_flex()
+                    .gap_2()
+                    .child(text(mark).text_color(color))
+                    .child(text(step.text.clone()).text_color(style)),
+            );
+        }
+        if let Some((message, help)) = failure {
+            body = body.child(
+                text(message.to_string())
+                    .id("flow-failure")
+                    .mt_2()
+                    .text_color(skin.danger),
+            );
+            if !help.is_empty() {
+                body = body.child(text(help.to_string()).text_color(skin.muted));
+            }
+        }
+        body.into_any_element()
+    }
+
+    /// The question about the committed hooks: the commands verbatim in a scroll pane and the two answers.
+    fn trust_body(&mut self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+        let Some(ui) = &self.trust else {
+            return div().into_any_element();
+        };
+        let mut lines = v_flex().gap_0();
+        for (kind, line) in ui.pane.lines() {
+            let line = SharedString::from(line.clone());
+            lines = lines.child(match kind {
+                LineKind::Heading => div()
+                    .text_sm()
+                    .font_weight(gpui_kit::FontWeight::BOLD)
+                    .text_color(skin.accent)
+                    .child(line),
+                LineKind::Phase => div().text_sm().text_color(skin.muted).child(line),
+                LineKind::Command => div()
+                    .text_sm()
+                    .pl_3()
+                    .font_family(crate::fonts::MONO_FAMILY)
+                    .text_color(skin.text)
+                    .child(line),
+                LineKind::Blank => div().h(px(8.0)),
+            });
+        }
+        let heading = if ui.pane.changed {
+            trust_msg::HEADING_CHANGED.get()
+        } else {
+            trust_msg::QUESTION.get()
+        };
+        let cursor = ui.pane.cursor();
+        let waiting = ui.pending.is_some();
+        let answer = |id: &'static str, n: usize, label: &str, pick: Pick| {
+            div()
+                .id(id)
+                .px_3()
+                .h(px(28.0))
+                .flex()
+                .items_center()
+                .rounded(px(3.0))
+                .border_1()
+                .border_color(if cursor == Some(n - 1) {
+                    skin.accent
+                } else {
+                    skin.border
+                })
+                .text_sm()
+                .text_color(skin.text)
+                .cursor_pointer()
+                .hover(|d| d.bg(skin.hover))
+                .child(SharedString::from(format!("{n}. {label}")))
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    if !waiting {
+                        this.hook_trust_pick(pick, window, cx);
+                    }
+                }))
+        };
+        v_flex()
+            .gap_2()
+            .child(text(heading).font_weight(gpui_kit::FontWeight::BOLD))
+            .child(
+                div()
+                    .id("flow-trust-pane")
+                    .max_h(px(220.0))
+                    .p_2()
+                    .border_1()
+                    .border_color(skin.border)
+                    .rounded(px(3.0))
+                    .overflow_y_scroll()
+                    .track_scroll(&ui.pane.scroll)
+                    .child(lines),
+            )
+            .child(
+                h_flex()
+                    .gap_2()
+                    .child(answer(
+                        "flow-trust",
+                        1,
+                        trust_msg::ANSWER_TRUST.get(),
+                        Pick::Trust,
+                    ))
+                    .child(answer(
+                        "flow-skip",
+                        2,
+                        trust_msg::ANSWER_SKIP.get(),
+                        Pick::Skip,
+                    )),
+            )
+            .child(text(trust_msg::HINT.get()).text_color(skin.muted))
+            .when(waiting, |d| {
+                d.child(text(trust_msg::TRUSTING.get()).text_color(skin.muted))
+            })
+            .into_any_element()
+    }
+
+    pub(super) fn primary_label(&self) -> Option<&'static str> {
+        match &self.phase {
+            Phase::Form => Some(msg::BTN_PREVIEW.get()),
+            Phase::Previewing { .. } | Phase::Running(_) => None,
+            Phase::Preview(_) if self.trust.is_some() => None,
+            Phase::Preview(p) => p.blockers.is_empty().then(|| match self.kind {
+                FlowKind::Start(_) => msg::BTN_START.get(),
+                FlowKind::Finish => msg::BTN_FINISH.get(),
+                FlowKind::Sync => msg::BTN_SYNC.get(),
+                FlowKind::Promote => msg::BTN_PROMOTE.get(),
+                FlowKind::SetParent => msg::BTN_SET_PARENT.get(),
+                FlowKind::Resume => msg::BTN_CONTINUE.get(),
+            }),
+            Phase::Stopped { conflict, .. } => conflict.then(|| msg::BTN_CONTINUE.get()),
+            Phase::Done(_) => None,
+        }
+    }
+
+    pub(super) fn secondary_label(&self) -> Option<&'static str> {
+        match &self.phase {
+            Phase::Form | Phase::Previewing { .. } => {
+                Some(gitpoulpi_i18n::msg::dialog::CANCEL.get())
+            }
+            Phase::Preview(_) if self.trust.is_some() => {
+                Some(gitpoulpi_i18n::msg::dialog::CANCEL.get())
+            }
+            Phase::Preview(_) if self.has_form() => Some(msg::BTN_BACK.get()),
+            Phase::Preview(_) => Some(gitpoulpi_i18n::msg::dialog::CANCEL.get()),
+            Phase::Running(_) => None,
+            Phase::Stopped { .. } | Phase::Done(_) => Some(msg::BTN_CLOSE.get()),
+        }
+    }
+
+    /// The keys of the phases that have no text field: Enter (the main button), Escape (the second),
+    /// `a` (Abort after a conflict) and the hook-trust question's own.
+    fn on_key(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if let Some(ui) = &mut self.trust {
+            if ui.pending.is_some() {
+                return true;
+            }
+            return match ui.pane.on_key(key) {
+                Event::Cancel => {
+                    self.secondary(window, cx);
+                    true
+                }
+                Event::Pick(pick) => {
+                    self.hook_trust_pick(pick, window, cx);
+                    true
+                }
+                Event::Handled => {
+                    cx.notify();
+                    true
+                }
+                Event::Ignored => false,
+            };
+        }
+        match key {
+            "escape" => {
+                self.secondary(window, cx);
+                true
+            }
+            "enter" if !matches!(self.phase, Phase::Form) => {
+                self.primary(window, cx);
+                true
+            }
+            "a" if self.is_conflict() => {
+                self.abort(window, cx);
+                true
+            }
+            _ => false,
+        }
+    }
+}
+
+impl Render for FlowDialog {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let skin = cx.global::<Skin>().clone();
+        let waited = self.entered.elapsed() >= SPIN_AFTER;
+        let body: AnyElement = match &self.phase {
+            Phase::Form => self.form(&skin, cx),
+            Phase::Previewing { .. } => text(if waited { msg::READING_PLAN.get() } else { "" })
+                .text_color(skin.muted)
+                .into_any_element(),
+            Phase::Preview(_) if self.trust.is_some() => self.trust_body(&skin, cx),
+            Phase::Preview(_) => self.preview_body(&skin, cx),
+            Phase::Running(_) | Phase::Done(_) => self.steps_body(&skin, None),
+            Phase::Stopped {
+                message, conflict, ..
+            } => {
+                let help = if *conflict {
+                    msg::CONFLICT_HELP.get()
+                } else {
+                    ""
+                };
+                self.steps_body(&skin, Some((message, help)))
+            }
+        };
+        let shown: Option<(String, gpui_kit::Hsla)> = match &self.message {
+            Some(m) => Some((m.clone(), skin.danger)),
+            None if matches!(self.phase, Phase::Done(_)) => {
+                Some((msg::DONE.get().to_string(), skin.success))
+            }
+            None => None,
+        };
+        let button = |id: &'static str, label: &str, primary: bool| {
+            div()
+                .id(id)
+                .px_3()
+                .h(px(28.0))
+                .flex()
+                .items_center()
+                .rounded(px(3.0))
+                .border_1()
+                .border_color(if primary { skin.accent } else { skin.border })
+                .text_sm()
+                .text_color(skin.text)
+                .cursor_pointer()
+                .hover(|d| d.bg(skin.hover))
+                .child(SharedString::from(label.to_string()))
+        };
+        let mut buttons = h_flex().gap_2().justify_end();
+        if let Some(label) = self.secondary_label() {
+            buttons = buttons.child(
+                button("flow-secondary", label, false)
+                    .on_click(cx.listener(|this, _, window, cx| this.secondary(window, cx))),
+            );
+        }
+        if self.is_conflict() {
+            buttons = buttons.child(
+                button("flow-abort", msg::BTN_ABORT.get(), false)
+                    .on_click(cx.listener(|this, _, window, cx| this.abort(window, cx))),
+            );
+        }
+        if let Some(label) = self.primary_label() {
+            buttons = buttons.child(
+                button("flow-primary", label, true)
+                    .on_click(cx.listener(|this, _, window, cx| this.primary(window, cx))),
+            );
+        }
+        let body_scroll = div()
+            .id("flow-body")
+            .max_h(px(420.0))
+            .overflow_y_scroll()
+            .child(body);
+        v_flex()
+            .key_context("GpFlow")
+            .track_focus(&self.focus)
+            .on_key_down(
+                cx.listener(|this, ev: &gpui_kit::KeyDownEvent, window, cx| {
+                    let ks = &ev.keystroke;
+                    if ks.modifiers.control || ks.modifiers.alt || ks.modifiers.platform {
+                        return;
+                    }
+                    // A text field has the keys of its own: only Escape reaches the dialog from there.
+                    let in_form = matches!(this.phase, Phase::Form);
+                    if in_form && ks.key != "escape" {
+                        return;
+                    }
+                    if this.on_key(&ks.key, window, cx) {
+                        cx.stop_propagation();
+                    }
+                }),
+            )
+            .w_full()
+            .p_3()
+            .gap_3()
+            .child(
+                div()
+                    .pr(px(32.0))
+                    .text_base()
+                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .child(SharedString::from(self.title())),
+            )
+            .child(body_scroll)
+            .when_some(shown, |d, (text_, color)| {
+                d.child(
+                    div()
+                        .id("flow-message")
+                        .text_sm()
+                        .text_color(color)
+                        .child(SharedString::from(text_)),
+                )
+            })
+            .child(buttons)
+    }
+}

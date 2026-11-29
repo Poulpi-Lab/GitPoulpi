@@ -25,6 +25,7 @@ pub use commit::BannerButton;
 pub use nav::{SidePane, PANE_STEP};
 mod file_menu;
 mod file_views;
+mod flow;
 mod git_patch;
 mod git_sync;
 mod stuck;
@@ -124,6 +125,8 @@ pub struct Workspace {
     pub(super) views: views::Views,
     /// The split editor and the rewrite workbench (`history.rs`).
     pub(super) hist: history::HistoryViews,
+    /// The branching workflow's report (`flow.rs`).
+    pub(super) flow: flow::FlowState,
     pub(super) _pump: Option<Task<()>>,
     /// The window this workspace is shown in: where the link's questions (the sensitive-files one) go.
     pub(super) window: AnyWindowHandle,
@@ -310,6 +313,7 @@ impl Workspace {
             live: LiveState::default(),
             views: Default::default(),
             hist: Default::default(),
+            flow: Default::default(),
             _pump: None,
             window: window.window_handle(),
             _save_window: None,
@@ -319,6 +323,7 @@ impl Workspace {
             renders: std::cell::Cell::new(0),
         };
         this.start_pump(cx);
+        this.ask_flow_report(cx);
         this
     }
 
@@ -330,6 +335,7 @@ impl Workspace {
         }
         self.active = active;
         if active {
+            self.show_flow_report();
             self.on_link_wake(cx);
         }
     }

@@ -17,6 +17,7 @@
 //! | `refs_ops` | the branch, tag and stash ops: which ids map to a `RefOp`, and running one |
 //! | `repo_ops` | the worktree, submodule, remote and LFS ops; `file_ops` the file menu's ops and the programs they start |
 //! | `hosting_ops` | the hosting commands: the PULL REQUESTS and ISSUES sections, their choosers, the create forms and the conversation view |
+//! | `flow_ops` | the Flow commands: the Flow menu, Start, Finish, Sync, Promote, Set Parent, Continue or Abort, the issue flows, the grouping toggle |
 //! | `tab_ops`  | the tab, Home and "open a repository" commands: new, close, next, previous, move, pick, Browse, Clone, Init, the Home list |
 //! | `merge_ops` | the merge conflict view's commands (every `MergeCmd`), resolving a file with one side |
 //! | `editor_ops` | the built-in editor's commands and the diff's copy commands |
@@ -41,6 +42,7 @@ pub mod diff_ops;
 pub mod editor_ops;
 pub mod exec;
 pub mod file_ops;
+pub mod flow_ops;
 pub mod git_ops;
 pub mod history_ops;
 pub mod host_ops;

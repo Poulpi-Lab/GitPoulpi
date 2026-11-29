@@ -42,6 +42,13 @@ pub trait AiGates: Send + Sync {
         via: String,
         action_label: String,
     ) -> Arc<dyn gitpoulpi_ai::SendGate>;
+    /// The model to ask instead of the one the profile names: a test seam
+    /// (a fake model, no subprocess, no network). Every request prepared
+    /// through these gates runs over it. `None` (the default) keeps the
+    /// profile's own client.
+    fn client(&self) -> Option<Arc<dyn gitpoulpi_ai::AiClient>> {
+        None
+    }
 }
 
 pub use crate::ai_data::{
@@ -396,6 +403,7 @@ fn with_limits(gates: &dyn AiGates, job: Job) -> Job {
         job.limit.limits = gitpoulpi_ai::Limits::from_config(&settings.config().ai.limits);
     }
     job.with_limit_gate(gates.limit_gate())
+        .with_client(gates.client())
 }
 
 /// The job with the privacy settings as the files say now (a window's copy of
@@ -1192,5 +1200,70 @@ mod finished_tests {
         record_finished(finished_of(&done));
         assert_eq!(take_finished(AiAction::CommitMessage), None);
         assert_eq!(take_finished(AiAction::CommitComposer), Some(AiEnd::Ok));
+    }
+}
+
+#[cfg(test)]
+mod client_seam_tests {
+    use super::*;
+
+    struct Fake;
+
+    #[async_trait::async_trait]
+    impl gitpoulpi_ai::AiClient for Fake {
+        async fn complete(&self, _: &str, user: &str) -> gitpoulpi_ai::Result<String> {
+            Ok(format!("fake:{user}"))
+        }
+    }
+
+    struct Nobody;
+
+    #[async_trait::async_trait]
+    impl gitpoulpi_ai::LimitGate for Nobody {
+        async fn ask(&self, _: &[gitpoulpi_ai::Cut]) -> gitpoulpi_ai::LimitAnswer {
+            gitpoulpi_ai::LimitAnswer::Cancel
+        }
+    }
+
+    struct Gates(bool);
+
+    impl AiGates for Gates {
+        fn limit_gate(&self) -> Arc<dyn gitpoulpi_ai::LimitGate> {
+            Arc::new(Nobody)
+        }
+        fn send_gate(&self, _: AiAction, _: String, _: String) -> Arc<dyn gitpoulpi_ai::SendGate> {
+            unreachable!("not previewed here")
+        }
+        fn client(&self) -> Option<Arc<dyn gitpoulpi_ai::AiClient>> {
+            self.0
+                .then(|| Arc::new(Fake) as Arc<dyn gitpoulpi_ai::AiClient>)
+        }
+    }
+
+    fn job() -> Job {
+        let config = AiConfig {
+            enabled: true,
+            ..AiConfig::default()
+        };
+        Job::prepare(
+            &config,
+            AiAction::CommitMessage,
+            None,
+            &gitpoulpi_secrets::InMemoryTokens::default(),
+        )
+        .unwrap()
+    }
+
+    /// A frontend's gates can hand the request a fake model: the job runs
+    /// over it, with no subprocess and no network.
+    #[tokio::test]
+    async fn gates_can_inject_the_model() {
+        let job = with_limits(&Gates(true), job());
+        assert_eq!(job.run("hello").await.unwrap(), "fake:hello");
+    }
+
+    #[test]
+    fn without_a_client_the_profile_keeps_its_own() {
+        assert!(with_limits(&Gates(false), job()).client_override.is_none());
     }
 }

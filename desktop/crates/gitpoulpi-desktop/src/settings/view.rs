@@ -128,6 +128,11 @@ impl SettingsView {
         self.pages.iter().map(|p| p.page).collect()
     }
 
+    /// The folder name of the repository the repo-specific pages are about.
+    pub fn repo_label(&self) -> Option<&str> {
+        self.extras.repo.as_ref().map(|r| r.label.as_str())
+    }
+
     pub fn page(&self) -> Page {
         self.page
     }

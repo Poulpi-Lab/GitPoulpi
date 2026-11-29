@@ -16,7 +16,7 @@ use gitpoulpi_app::graph as app;
 use gitpoulpi_core::domain::{CommitNode, Oid, Ref, Stash};
 use gpui_kit::{Bounds, Hsla, Pixels, Window};
 
-pub use paint::{Palette, CH, CW};
+pub use paint::{Palette, AVATAR_NODE_R, CH, CW};
 
 /// One row of the Log, in display order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -140,16 +140,23 @@ impl RowGraphic {
         palette.color(self.0.color)
     }
 
-    /// Paints the row into `bounds`. With `connector`, the line from the Ref column's pill to the node.
+    /// Where the avatar goes in the row's graph cell (centre x, centre y, diameter), for a commit row.
+    pub fn avatar_circle(&self) -> Option<(f32, f32, f32)> {
+        paint::avatar_circle(&self.0)
+    }
+
+    /// Paints the row into `bounds`. With `connector`, the line from the Ref column's pill to the
+    /// node. With `big`, commit nodes are drawn large to hold an avatar.
     pub fn paint(
         &self,
         window: &mut Window,
         bounds: Bounds<Pixels>,
         row_index: usize,
         connector: bool,
+        big: bool,
         palette: &Palette,
     ) {
-        paint::paint_row(window, bounds, &self.0, row_index, connector, palette);
+        paint::paint_row(window, bounds, &self.0, row_index, connector, big, palette);
     }
 }
 

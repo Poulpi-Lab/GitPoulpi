@@ -10,6 +10,7 @@
 //! `columns` (widths, header, resize), `rows` (one row's cells), `pills` (ref pills).
 
 mod authors;
+pub mod avatar;
 mod cols_ops;
 mod columns;
 pub mod compare;
@@ -497,6 +498,8 @@ impl LogPanel {
             total: self.data.entry_count(),
             dates: crate::prefs::PrefsStore::get(cx).dates().clone(),
             tint: tint_share(crate::prefs::PrefsStore::get(cx).ui()),
+            avatars: avatar::placement(crate::prefs::PrefsStore::get(cx).ui()),
+            avatar_fallback: crate::prefs::PrefsStore::get(cx).ui().avatar_fallback,
             in_column,
         }
     }

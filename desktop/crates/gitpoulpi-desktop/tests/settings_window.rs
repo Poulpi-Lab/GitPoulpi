@@ -470,3 +470,38 @@ fn the_repository_pages_sit_under_a_header_so_the_two_ai_pages_differ(cx: &mut T
         "a header for the repository's pages"
     );
 }
+
+#[gpui_kit::test]
+fn the_two_groups_have_their_own_headers_and_the_repo_pages_sit_under_the_repo_one(
+    cx: &mut TestAppContext,
+) {
+    let (window, _dir, _repo) = open_drawn(cx);
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    let global = v
+        .debug_bounds("settings-group-global")
+        .expect("global header");
+    let repo = v.debug_bounds("settings-group-repo").expect("repo header");
+    assert!(global.bottom() <= repo.top(), "the global header is first");
+    let pages = v.update(|_, cx| settings::current(cx).unwrap().read(cx).pages());
+    let first_repo = pages
+        .iter()
+        .position(|p| p.is_repo_scoped())
+        .expect("a repo page");
+    assert!(first_repo > 0, "global pages come first");
+    for n in 0..pages.len() {
+        let b = v
+            .debug_bounds(Box::leak(format!("settings-page-{n}").into_boxed_str()))
+            .unwrap_or_else(|| panic!("page row {n} drawn"));
+        if n < first_repo {
+            assert!(
+                b.top() >= global.bottom() && b.bottom() <= repo.top() + gpui_kit::px(0.5),
+                "global page {n} sits between the headers: {b:?}"
+            );
+        } else {
+            assert!(
+                b.top() >= repo.top() + gpui_kit::px(1.0),
+                "repo page {n} sits under the repo header: {b:?} / {repo:?}"
+            );
+        }
+    }
+}

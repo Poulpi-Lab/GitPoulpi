@@ -14,6 +14,7 @@ use gpui_kit::{
     WeakEntity,
 };
 
+use super::avatar;
 use super::data::LogData;
 use super::order::LogColumn;
 use super::pills::{pill_element, pills_for};
@@ -45,6 +46,9 @@ pub(super) struct RowsContext {
     pub dates: gitpoulpi_app::dates::DateSettings,
     /// The share of the lane colour a row is tinted with (`graph_lane_background = row_tint`), or none.
     pub tint: Option<f32>,
+    /// `ui.avatars` and `ui.avatar_fallback`: where author avatars are drawn, and what stands in for a picture.
+    pub avatars: gitpoulpi_config::AvatarPlacement,
+    pub avatar_fallback: gitpoulpi_config::AvatarFallback,
     /// The rows are the commit column's: their menu adds the column's rows.
     pub in_column: Option<gpui_kit::FocusHandle>,
 }
@@ -55,6 +59,8 @@ struct Cells {
     graphic: Option<(RowGraphic, bool)>,
     message: gpui_kit::Div,
     author: String,
+    /// The commit author (name, email) for the avatar.
+    who: Option<(String, String)>,
     date: String,
     sha: String,
 }
@@ -94,6 +100,8 @@ impl RowsContext {
             .tint
             .zip(cells.graphic.as_ref())
             .map(|(k, (g, _))| g.lane_color(&self.palette).opacity(k));
+        let in_graph = self.avatars == gitpoulpi_config::AvatarPlacement::Graph;
+        let in_author = self.avatars == gitpoulpi_config::AvatarPlacement::Author;
         let graph_cell = {
             let el = div()
                 .w(px(l.graph_w))
@@ -104,15 +112,27 @@ impl RowsContext {
             match cells.graphic {
                 Some((graphic, connector)) => {
                     let palette = self.palette.clone();
+                    // Avatars in the commit circles: the nodes grow and the picture sits inside.
+                    let big = in_graph;
+                    let circle = graphic.avatar_circle().filter(|_| big);
+                    let avatar = circle.zip(cells.who.as_ref()).map(|((cx, cy, d), (n, e))| {
+                        div()
+                            .debug_selector(move || format!("log-avatar-graph-{ix}"))
+                            .absolute()
+                            .left(px(cx - d / 2.0))
+                            .top(px(cy - d / 2.0))
+                            .child(avatar::avatar(n, e, self.avatar_fallback, d, skin))
+                    });
                     el.child(
                         gpui_kit::canvas(
                             |_, _, _| (),
                             move |bounds, _, window, _| {
-                                graphic.paint(window, bounds, ix, connector, &palette)
+                                graphic.paint(window, bounds, ix, connector, big, &palette)
                             },
                         )
                         .size_full(),
                     )
+                    .children(avatar)
                 }
                 None => el,
             }
@@ -139,7 +159,25 @@ impl RowsContext {
             ),
             Some(graph_cell.into_any_element()),
             Some(cells.message.into_any_element()),
-            Some(text_cell(cells.author, l.author_w).into_any_element()),
+            Some(match cells.who.as_ref().filter(|_| in_author) {
+                // A round picture at the start of the Author column.
+                Some((n, e)) => h_flex()
+                    .w(px(l.author_w))
+                    .flex_none()
+                    .px_2()
+                    .gap_1p5()
+                    .items_center()
+                    .overflow_hidden()
+                    .text_color(skin.muted)
+                    .child(
+                        div()
+                            .debug_selector(move || format!("log-avatar-author-{ix}"))
+                            .child(avatar::avatar(n, e, self.avatar_fallback, 16.0, skin)),
+                    )
+                    .child(div().flex_1().min_w_0().truncate().child(cells.author))
+                    .into_any_element(),
+                None => text_cell(cells.author, l.author_w).into_any_element(),
+            }),
             Some(text_cell(cells.date, l.date_w).into_any_element()),
             Some(text_cell(cells.sha, l.sha_w).into_any_element()),
         ];
@@ -258,6 +296,7 @@ impl RowsContext {
             graphic: graphic.map(|g| (g, has_pill)),
             message,
             author: node.author_name.clone(),
+            who: Some((node.author_name.clone(), node.author_email.clone())),
             date: self.dates.format_time(node.timestamp),
             sha: node.id.to_hex()[..7].to_string(),
         }
@@ -310,6 +349,7 @@ impl RowsContext {
             graphic: self.data.layout.graphic(entry).map(|g| (g, false)),
             message,
             author: String::new(),
+            who: None,
             date: String::new(),
             sha: String::new(),
         }
@@ -340,6 +380,7 @@ impl RowsContext {
             graphic: self.data.layout.graphic(entry).map(|g| (g, false)),
             message,
             author: id,
+            who: None,
             date,
             sha,
         }

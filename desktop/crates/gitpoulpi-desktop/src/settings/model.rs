@@ -151,6 +151,16 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
             items.extend(page_items(table, pool.clone(), store, &extras.host));
         }
         let mut items = tidy(items, ListKind::of(page).is_some());
+        // The rows only this window has (`desktop.ui.menu_bar`), on the page the shared model names.
+        for only in gitpoulpi_app::settings::desktop_only::desktop_only_rows(store.ui().menu_bar)
+            .into_iter()
+            .filter(|o| o.page == page)
+        {
+            items.push(Item {
+                row: only.row,
+                key: Some(only.key.to_string()),
+            });
+        }
         let repo_rows = extras
             .repo
             .as_ref()

@@ -125,6 +125,10 @@ pub struct Shell {
     group_seen: bool,
     /// Clones in flight (destination folders), so a second one into the same folder is refused.
     pub(crate) cloning: Vec<PathBuf>,
+    /// What the Radar wants run in the tab of the repository the open Clone dialog makes.
+    pub(crate) clone_then: Option<gitpoulpi_link::radar::pending::Pending>,
+    /// The same, once its clone started: by destination folder.
+    pub(crate) clone_carry: Vec<(PathBuf, gitpoulpi_link::radar::pending::Pending)>,
     _subs: Vec<Subscription>,
 }
 
@@ -173,6 +177,8 @@ impl Shell {
             menu: None,
             group_seen,
             cloning: Vec::new(),
+            clone_then: None,
+            clone_carry: Vec::new(),
             _subs: subs,
         }
     }

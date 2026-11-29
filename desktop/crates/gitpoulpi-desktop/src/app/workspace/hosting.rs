@@ -37,6 +37,29 @@ impl Workspace {
                 self.open_hosting_menu(menu.clone(), *at, window, cx)
             }
             HostingEvent::Effect(effect) => self.carry_effect(effect.clone(), window, cx),
+            HostingEvent::Carried(action) => self.run_radar_pending(action.clone(), window, cx),
+        }
+    }
+
+    /// An action of the Radar for this tab: the sections hold it until the refs or the host's lists are in.
+    pub fn carry_radar(&mut self, action: gitpoulpi_link::radar::pending::Pending, cx: &mut Context<Self>) {
+        let hosting = self.refs.read(cx).hosting().clone();
+        hosting.update(cx, |h, cx| h.carry(action, cx));
+    }
+
+    /// The carried actions whose forms are the window's: the new-branch prompt named after an issue, the
+    /// Create worktree form on a request's branch.
+    fn run_radar_pending(
+        &mut self,
+        action: gitpoulpi_link::radar::pending::Pending,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use gitpoulpi_link::radar::pending::Pending;
+        match action {
+            Pending::StartWork { branch } => self.carry_effect(Effect::NewBranch(branch), window, cx),
+            Pending::Worktree { branch } => self.radar_worktree(&branch, window, cx),
+            _ => {}
         }
     }
 

@@ -246,6 +246,37 @@ fn a_clone_from_a_local_bare_repository_runs_as_a_job_and_opens_in_a_tab(cx: &mu
 }
 
 #[gpui_kit::test]
+fn a_clone_the_radar_asked_for_runs_its_action_in_the_new_tab(cx: &mut TestAppContext) {
+    use gitpoulpi_link::radar::pending::Pending;
+    let (_keep, bare) = bare_remote();
+    let (w, _o) = home_with(cx, &[], &[]);
+    let dest_parent = tempfile::tempdir().unwrap();
+    let url = bare.to_str().unwrap().to_string();
+    cx.update_window(w.window, |_, window, cx| {
+        w.shell.update(cx, |s, cx| {
+            s.clone_dialog_then(
+                &url,
+                Pending::StartWork {
+                    branch: "7-from-radar".into(),
+                },
+                window,
+                cx,
+            )
+        })
+    })
+    .unwrap();
+    cx.run_until_parked();
+    type_into(cx, w.window, 1, dest_parent.path().to_str().unwrap());
+    submit(cx, w.window);
+    // The clone ends in a tab, and the new-branch prompt of the carried action opens on it.
+    wait_until(cx, "the new-branch prompt", |cx| {
+        w.shell.read_with(cx, |s, _| s.tab_count()) == 1 && dialog_open(cx, w.window)
+    });
+    let name = form(cx).read_with(cx, |f, cx| f.values(cx).text(0).to_string());
+    assert_eq!(name, "7-from-radar");
+}
+
+#[gpui_kit::test]
 fn init_makes_a_repository_with_the_chosen_branch_and_opens_it(cx: &mut TestAppContext) {
     let (w, _o) = home_with(cx, &[], &[]);
     let parent = tempfile::tempdir().unwrap();

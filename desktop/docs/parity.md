@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 851 done, 19 terminal only, 104 to do.**
+**974 rows: 857 done, 19 terminal only, 98 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 375 | 352 | 9 | 14 |
-| palette command | 586 | 497 | 2 | 87 |
+| palette command | 586 | 503 | 2 | 81 |
 | family | 13 | 2 | 8 | 3 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -643,10 +643,10 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.radar_search` | palette | Radar: Search | / | done |
 | `palette.radar_act_open_browser` | palette | Radar: Open in Browser | o | done |
 | `palette.radar_act_open_repo` | palette | Radar: Open Repository | Enter | done |
-| `palette.radar_act_checkout` | palette | Radar: Check Out Branch | c | to do |
-| `palette.radar_act_worktree` | palette | Radar: Create Worktree... | t | to do |
-| `palette.radar_act_show` | palette | Radar: Show in Repository | s | to do |
-| `palette.radar_act_start_work` | palette | Radar: Start Work on Issue... | n | to do |
+| `palette.radar_act_checkout` | palette | Radar: Check Out Branch | c | done |
+| `palette.radar_act_worktree` | palette | Radar: Create Worktree... | t | done |
+| `palette.radar_act_show` | palette | Radar: Show in Repository | s | done |
+| `palette.radar_act_start_work` | palette | Radar: Start Work on Issue... | n | done |
 | `palette.radar_act_pin` | palette | Radar: Pin or Unpin | p | done |
 | `palette.radar_act_snooze` | palette | Radar: Snooze... | z | done |
 | `palette.radar_act_review` | palette | Radar: Review Request... | e | done |
@@ -654,9 +654,9 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.radar_act_merge` | palette | Radar: Merge Request... | m | done |
 | `palette.radar_act_close_item` | palette | Radar: Close... | x | done |
 | `palette.radar_act_ready` | palette | Radar: Mark as Ready | y | done |
-| `palette.radar_act_clone_repo` | palette | Radar: Clone Repository... | g | to do |
+| `palette.radar_act_clone_repo` | palette | Radar: Clone Repository... | g | done |
 | `palette.radar_act_review_api` | palette | Radar: Review Through the API |  | done |
-| `palette.radar_act_clone_review` | palette | Radar: Clone and Review... |  | to do |
+| `palette.radar_act_clone_review` | palette | Radar: Clone and Review... |  | done |
 | `palette.radar_act_edit_assignees` | palette | Radar: Edit Assignees... |  | done |
 | `palette.radar_act_edit_reviewers` | palette | Radar: Edit Reviewers... |  | done |
 | `palette.radar_act_edit_labels` | palette | Radar: Edit Labels... |  | done |

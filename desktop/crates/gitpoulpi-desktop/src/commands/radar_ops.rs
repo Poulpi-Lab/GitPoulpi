@@ -33,6 +33,12 @@ pub fn act_implemented(act: Act) -> bool {
         act,
         Act::OpenBrowser
             | Act::OpenRepo
+            | Act::Checkout
+            | Act::Worktree
+            | Act::Show
+            | Act::StartWork
+            | Act::CloneRepo
+            | Act::CloneReview
             | Act::Pin
             | Act::Snooze
             | Act::Unsnooze
@@ -55,8 +61,6 @@ pub fn act_implemented(act: Act) -> bool {
 /// Whether the desktop runs the Radar command.
 fn command_implemented(command: RadarCommand) -> bool {
     match command {
-        // The review opens in the app, through the host's API (no clone); the one that clones first stays to do.
-        RadarCommand::Act(Act::CloneReview) => false,
         RadarCommand::Act(act) => act_implemented(act),
         _ => true,
     }
@@ -137,10 +141,9 @@ mod tests {
             Some(RadarOp::Command(RadarCommand::Refresh))
         );
         assert_eq!(
-            for_palette(PaletteCommand::Radar(RadarCommand::Act(Act::Checkout))),
-            None,
-            "what needs the repository's window is not there yet"
+            for_palette(PaletteCommand::Radar(RadarCommand::Act(Act::CloneReview))),
+            Some(RadarOp::Command(RadarCommand::Act(Act::CloneReview)))
         );
-        assert!(act_implemented(Act::Merge) && !act_implemented(Act::Worktree));
+        assert!(act_implemented(Act::Merge) && act_implemented(Act::Worktree));
     }
 }

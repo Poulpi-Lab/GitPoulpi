@@ -2275,6 +2275,18 @@ id = "palette.push_to_selected_remotes"
 status = "done"
 
 [[action]]
+id = "palette.radar_act_checkout"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_clone_repo"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_clone_review"
+status = "done"
+
+[[action]]
 id = "palette.radar_act_close_item"
 status = "done"
 
@@ -2328,11 +2340,23 @@ id = "palette.radar_act_set_milestone"
 status = "done"
 
 [[action]]
+id = "palette.radar_act_show"
+status = "done"
+
+[[action]]
 id = "palette.radar_act_snooze"
 status = "done"
 
 [[action]]
+id = "palette.radar_act_start_work"
+status = "done"
+
+[[action]]
 id = "palette.radar_act_turn_on"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_worktree"
 status = "done"
 
 [[action]]

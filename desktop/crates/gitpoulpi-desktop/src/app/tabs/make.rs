@@ -77,6 +77,24 @@ impl Shell {
     }
 
     pub fn clone_dialog_with(&mut self, url: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.clone_then = None;
+        self.clone_form(url, window, cx);
+    }
+
+    /// The Clone dialog the Radar opens for "Clone and Review": once cloned, the request is reviewed in the
+    /// repository's tab.
+    pub fn clone_dialog_then(
+        &mut self,
+        url: &str,
+        then: gitpoulpi_link::radar::pending::Pending,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.clone_then = Some(then);
+        self.clone_form(url, window, cx);
+    }
+
+    fn clone_form(&mut self, url: &str, window: &mut Window, cx: &mut Context<Self>) {
         let root = PrefsStore::get(cx)
             .common()
             .repos
@@ -133,6 +151,9 @@ impl Shell {
             return status::set(cx, msg::repo_dialogs::clone_already(dest.display()));
         }
         self.cloning.push(dest.clone());
+        if let Some(then) = self.clone_then.take() {
+            self.clone_carry.push((dest.clone(), then));
+        }
         status::set(cx, msg::repo_dialogs::clone_started(store::name_for(&dest)));
         let fut = self.home_backend.clone_repo(&url, &dest, &opts);
         cx.spawn(async move |this, cx| {
@@ -217,6 +238,11 @@ impl Shell {
         cx: &mut Context<Self>,
     ) {
         self.cloning.retain(|d| *d != dest);
+        let then = self
+            .clone_carry
+            .iter()
+            .position(|(d, _)| *d == dest)
+            .map(|i| self.clone_carry.remove(i).1);
         match result {
             Ok(repo) => {
                 let text = if cloned {
@@ -228,7 +254,10 @@ impl Shell {
                 let (win, me, root) = (self.window, cx.weak_entity(), repo.root);
                 cx.defer(move |cx| {
                     let _ = win.update(cx, |_, window, cx| {
-                        let _ = me.update(cx, |s, cx| s.open_path(&root, window, cx));
+                        let _ = me.update(cx, |s, cx| {
+                            s.open_path(&root, window, cx);
+                            s.carry_to(&root, then, cx);
+                        });
                     });
                 });
             }

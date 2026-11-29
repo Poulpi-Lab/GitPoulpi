@@ -63,13 +63,22 @@ impl Rows {
             .text_color(skin.muted)
             .child(format!("{}", ix + 1));
         let code = div()
+            .debug_selector(|| format!("blame-code-{ix}"))
             .flex_1()
             .min_w_0()
             .pl(px(6.0))
-            .overflow_x_hidden()
+            // A gap before the annotation column and an ellipsis where the line is cut: the code never
+            // runs into, or under, the annotation next to it.
+            .pr(px(8.0))
+            .overflow_hidden()
+            .text_ellipsis()
             .cursor_text()
             .whitespace_nowrap()
-            .child(code_text(text, runs.as_deref(), skin.bg, skin.text));
+            .child(
+                div()
+                    .debug_selector(|| format!("blame-text-{ix}"))
+                    .child(code_text(text, runs.as_deref(), skin.bg, skin.text)),
+            );
         let me = self.me.clone();
         let mut row = h_flex()
             .id(("frow", ix))
@@ -121,6 +130,7 @@ impl Rows {
         let (down, menu) = (self.me.clone(), self.me.clone());
         let mut cell = div()
             .id(("ann", ix))
+            .debug_selector(|| format!("blame-ann-{ix}"))
             .flex_none()
             .w(px(self.ann_px))
             .h_full()

@@ -102,7 +102,7 @@ impl ReviewView {
                         "rv-draft",
                         format!(
                             "{} {}",
-                            crate::ai::SPARK,
+                            crate::agent_view::SPARK,
                             gitpoulpi_i18n::msg::review_ai::BUTTON.get()
                         ),
                         skin,

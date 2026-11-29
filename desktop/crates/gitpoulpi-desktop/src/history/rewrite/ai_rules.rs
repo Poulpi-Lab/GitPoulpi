@@ -77,7 +77,7 @@ impl RewriteView {
             fields.push(Field::check(r::DLG_REPLACE.get(), false));
         }
         let spec = FormSpec {
-            title: format!("{} {}", crate::ai::SPARK, r::DLG_TITLE.get()),
+            title: format!("{} {}", crate::agent_view::SPARK, r::DLG_TITLE.get()),
             intro: vec![
                 r::DLG_CONTEXT_OFF.get().to_string(),
                 r::DLG_FOOTER.get().to_string(),
@@ -328,7 +328,7 @@ impl RewriteView {
             window,
             cx,
             Spec {
-                title: format!("{} {}", crate::ai::SPARK, r::DLG_TITLE.get()),
+                title: format!("{} {}", crate::agent_view::SPARK, r::DLG_TITLE.get()),
                 lines,
                 choices: vec![Choice::new(r::RES_CLOSE.get())],
                 hint: String::new(),

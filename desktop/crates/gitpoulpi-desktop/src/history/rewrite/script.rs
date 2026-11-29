@@ -357,7 +357,7 @@ impl RewriteView {
                     .text_color(skin.accent)
                     .child(format!(
                         "{} {}",
-                        crate::ai::SPARK,
+                        crate::agent_view::SPARK,
                         gitpoulpi_i18n::msg::rewrite_ai::BANNER.get()
                     )),
             );
@@ -394,7 +394,7 @@ impl RewriteView {
                             "rewrite-script-ai",
                             format!(
                                 "{} {}",
-                                crate::ai::SPARK,
+                                crate::agent_view::SPARK,
                                 gitpoulpi_i18n::msg::rewrite_ai::BTN_WRITE.get()
                             ),
                             false,

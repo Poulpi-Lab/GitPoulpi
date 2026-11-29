@@ -241,7 +241,7 @@ pub fn form_spec(defaults: &Defaults) -> FormSpec {
     ));
     fields.push(Field::check(msg::SAVE_DEFAULTS.get(), false));
     FormSpec {
-        title: format!("{} {}", crate::ai::SPARK, msg::TITLE.get()),
+        title: format!("{} {}", crate::agent_view::SPARK, msg::TITLE.get()),
         intro: defaults.run_blocked.clone().into_iter().collect(),
         fields,
         submit: msg::RUN.get().to_string(),

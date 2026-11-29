@@ -15,6 +15,9 @@ cargo fmt --all --check
 echo "== cargo clippy --workspace --all-targets -- -D warnings"
 cargo clippy --workspace --all-targets -- -D warnings
 
+echo "== cargo check -p gitpoulpi-desktop --no-default-features (every optional feature off)"
+cargo check -p gitpoulpi-desktop --no-default-features
+
 echo "== cargo test --workspace --no-fail-fast"
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT

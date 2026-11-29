@@ -1221,6 +1221,13 @@ impl RewriteView {
 impl RewriteView {
     /// A build without AI has no drafting.
     pub fn open_ai_rules(&mut self, _window: &mut Window, _cx: &mut Context<Self>) {}
+
+    /// Nor does a script get written by a model.
+    pub fn script_ai_offered(&self) -> bool {
+        false
+    }
+
+    pub fn open_ai_script(&mut self, _window: &mut Window, _cx: &mut Context<Self>) {}
 }
 
 impl Focusable for RewriteView {

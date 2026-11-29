@@ -75,7 +75,7 @@ impl RewriteView {
             intro.push(t::DLG_REPLACES.get().to_string());
         }
         let spec = FormSpec {
-            title: format!("{} {}", crate::ai::SPARK, t::DLG_TITLE.get()),
+            title: format!("{} {}", crate::agent_view::SPARK, t::DLG_TITLE.get()),
             intro,
             fields,
             submit: strings::ai::REVIEW_SENT_BUTTON.to_string(),

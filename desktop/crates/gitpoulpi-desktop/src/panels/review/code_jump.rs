@@ -14,6 +14,7 @@ impl ReviewView {
     /// Opens the Files page on the code `code` is about (now, or once the request is read).
     pub fn open_code(&mut self, code: CodeRef, cx: &mut Context<Self>) {
         self.set_tab(Tab::Files, cx);
+        self.ov_return = Some(code.thread_id.clone());
         self.goto = Some(code);
         self.apply_goto(cx);
     }

@@ -8,7 +8,7 @@ use gitpoulpi_i18n::msg::review_view as msg;
 use gpui_kit::{App, ClipboardItem, Context, Window};
 
 use super::model::NoteKind;
-use super::{ReviewView, ReviewViewEvent};
+use super::{extra, ReviewView, ReviewViewEvent};
 use crate::meta::MetaField;
 
 impl ReviewView {
@@ -39,8 +39,14 @@ impl ReviewView {
             can_edit_meta: self.can_edit_meta(),
             assignment_blocked: self.assignment_blocked(),
             patch_sets: self.has_patch_sets(),
-            can_submit: false,
-            can_abandon: false,
+            can_submit: self
+                .loaded
+                .as_ref()
+                .is_some_and(|l| l.host.detail.can_submit),
+            can_abandon: self
+                .loaded
+                .as_ref()
+                .is_some_and(|l| l.host.detail.can_abandon),
             busy: self.calling,
             // The suggestions an earlier run left in the draft can be decided with AI off; a new run needs it on.
             ai: self.ai_on() || suggestions > 0,
@@ -50,7 +56,7 @@ impl ReviewView {
             on_suggestion: matches!(note, Some(NoteKind::Suggestion(_))) || on_overview_list,
             has_summary: !self.ai.summary.trim().is_empty(),
             has_draft: self.has_ai_draft(),
-            can_return: false,
+            can_return: self.can_return(),
         }
     }
 
@@ -61,6 +67,11 @@ impl ReviewView {
             cmd,
             C::TabOverview
                 | C::TabFiles
+                | C::TabCommits
+                | C::BackToComment
+                | C::SubmitChange
+                | C::AbandonChange
+                | C::ChooseEncoding
                 | C::AddComment
                 | C::ConversationComment
                 | C::Reply
@@ -119,6 +130,11 @@ impl ReviewView {
         match cmd {
             C::TabOverview => self.set_tab(Tab::Overview, cx),
             C::TabFiles => self.set_tab(Tab::Files, cx),
+            C::TabCommits => self.set_tab(Tab::Commits, cx),
+            C::BackToComment => self.back_to_comment(cx),
+            C::SubmitChange => self.ask_change(extra::Change::Submit, window, cx),
+            C::AbandonChange => self.ask_change(extra::Change::Abandon, window, cx),
+            C::ChooseEncoding => self.choose_encoding(cx),
             C::AddComment => self.start_comment(window, cx),
             C::ConversationComment => self.start_conversation(window, cx),
             C::Reply => self.start_reply(window, cx),
@@ -176,8 +192,14 @@ impl ReviewView {
     }
 
     pub fn set_tab(&mut self, tab: Tab, cx: &mut Context<Self>) {
+        // Leaving the code a comment opened: the way back is spent.
+        if tab != Tab::Files {
+            self.goto = None;
+            self.ov_return = None;
+        }
         if self.tab != tab {
             self.tab = tab;
+            self.ensure_commits(cx);
             cx.notify();
         }
     }

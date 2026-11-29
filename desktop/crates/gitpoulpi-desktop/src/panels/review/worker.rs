@@ -6,7 +6,7 @@
 
 use std::sync::{mpsc, Arc};
 
-use gitpoulpi_hosting::review::ApiFileDiff;
+use gitpoulpi_hosting::review::{ApiCommit, ApiFileDiff};
 use gitpoulpi_hosting::{HostingClient, MetaKind, ReviewComment, ReviewOutcome, ReviewSubmission};
 use gitpoulpi_link::hosting_task::{error_text, request_task_failed, ClientFactory};
 use gitpoulpi_link::redraw::NotifySend as _;
@@ -83,6 +83,10 @@ pub enum Call {
     Post {
         body: String,
     },
+    /// Merge the change on the server (Gerrit). Not undoable.
+    SubmitChange,
+    /// Abandon the change on the server (Gerrit). Not undoable.
+    AbandonChange,
 }
 
 /// What a call did, for the view to apply.
@@ -98,6 +102,8 @@ pub enum Done {
     },
     Submitted(ReviewOutcome),
     Posted,
+    ChangeSubmitted,
+    ChangeAbandoned,
 }
 
 pub fn call(
@@ -145,6 +151,62 @@ async fn perform(
             .post_item_comment(project, &target.item_target().key, &body, false)
             .await
             .map(|_| Done::Posted),
+        Call::SubmitChange => client
+            .submit_change(project, number)
+            .await
+            .map(|()| Done::ChangeSubmitted),
+        Call::AbandonChange => client
+            .abandon_change(project, number, None)
+            .await
+            .map(|()| Done::ChangeAbandoned),
     }
     .map_err(|e| error_text(&e))
+}
+
+/// The request's commits, oldest first (the Commits page lists them newest first). A host that cannot list
+/// them still gets the Files page: the answer is then an error the page shows.
+pub fn commits(
+    factory: Arc<dyn ClientFactory>,
+    target: ReviewTarget,
+) -> mpsc::Receiver<Result<Vec<ApiCommit>, String>> {
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        let result = runtime().and_then(|rt| {
+            rt.block_on(async {
+                let client = factory
+                    .client(&target.integration, &target.all)
+                    .map_err(|e| error_text(&e))?;
+                client
+                    .pull_request_commits(&target.project, target.number)
+                    .await
+                    .map_err(|e| error_text(&e))
+            })
+        });
+        let _ = tx.send_notify(result);
+    });
+    rx
+}
+
+/// What one commit of the request changed (against its first parent), with the commit's id.
+pub fn commit_diff(
+    factory: Arc<dyn ClientFactory>,
+    target: ReviewTarget,
+    sha: String,
+) -> mpsc::Receiver<(String, Result<Vec<ApiFileDiff>, String>)> {
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        let result = runtime().and_then(|rt| {
+            rt.block_on(async {
+                let client = factory
+                    .client(&target.integration, &target.all)
+                    .map_err(|e| error_text(&e))?;
+                client
+                    .commit_diff(&target.project, &sha)
+                    .await
+                    .map_err(|e| error_text(&e))
+            })
+        });
+        let _ = tx.send_notify((sha, result));
+    });
+    rx
 }

@@ -2688,6 +2688,10 @@ id = "palette.retry_failed_pushes"
 status = "done"
 
 [[action]]
+id = "palette.review_abandon_change"
+status = "done"
+
+[[action]]
 id = "palette.review_accept_all_suggestions"
 status = "done"
 
@@ -2700,7 +2704,15 @@ id = "palette.review_add_comment"
 status = "done"
 
 [[action]]
+id = "palette.review_back_to_comment"
+status = "done"
+
+[[action]]
 id = "palette.review_checkout"
+status = "done"
+
+[[action]]
+id = "palette.review_choose_encoding"
 status = "done"
 
 [[action]]
@@ -2812,7 +2824,15 @@ id = "palette.review_set_milestone"
 status = "done"
 
 [[action]]
+id = "palette.review_submit_change"
+status = "done"
+
+[[action]]
 id = "palette.review_suggest_review"
+status = "done"
+
+[[action]]
+id = "palette.review_tab_commits"
 status = "done"
 
 [[action]]

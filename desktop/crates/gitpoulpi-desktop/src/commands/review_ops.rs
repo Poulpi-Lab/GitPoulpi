@@ -3,8 +3,8 @@
 //! dispatch line per direction and `exec.rs` one line to run it. They act on the review that is on screen
 //! (the window's, or the one the Radar tab shows); with none open the palette's availability says so.
 //!
-//! Not run yet (they stay "to do" in the parity table): the Commits page, the Gerrit
-//! submit / abandon, the encoding menu and the minimap. The ✦ rows (draft, use, edit text, summary, discard) run
+//! The Commits page, the way back to a comment, the Gerrit submit / abandon and the encoding row run too
+//! (`panels/review/extra.rs`). The ✦ rows (draft, use, edit text, summary, discard) run
 //! only in a build with the `ai` feature.
 
 use gitpoulpi_app::keymap::Action;
@@ -69,8 +69,11 @@ mod tests {
         );
         assert_eq!(
             for_palette(PaletteCommand::Review(ReviewCmd::TabCommits)),
-            None,
-            "the Commits page is not there yet"
+            Some(ReviewOp::Cmd(ReviewCmd::TabCommits))
+        );
+        assert_eq!(
+            for_palette(PaletteCommand::Review(ReviewCmd::SubmitChange)),
+            Some(ReviewOp::Cmd(ReviewCmd::SubmitChange))
         );
         assert_eq!(
             for_palette(PaletteCommand::Review(ReviewCmd::PickPatchSet)),

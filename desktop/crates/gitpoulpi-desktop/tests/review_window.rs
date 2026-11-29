@@ -640,13 +640,9 @@ fn the_palette_grays_out_review_rows_with_the_shared_reasons_and_reaches_the_res
         Some(msg::WHY_NO_PENDING.get())
     );
     assert_eq!(C::FinishReview.unavailable(Some(avail)), None);
-    // Rows the view does not run say so instead of doing nothing.
-    run(cx, window, "palette.review_tab_commits");
-    assert!(
-        notice(cx).to_lowercase().contains("not available yet"),
-        "{}",
-        notice(cx)
-    );
+    // A row that cannot run now says why instead of doing nothing (nothing opened the code from a comment).
+    run(cx, window, "palette.review_back_to_comment");
+    assert_eq!(notice(cx), msg::WHY_NO_RETURN.get());
     // The layout, whitespace and wrap toggles act on the review's own diff, not the window's.
     let diff = view(cx, &ws).read_with(cx, |v, _| v.diff().clone());
     let split = diff.read_with(cx, |d, _| d.is_split());

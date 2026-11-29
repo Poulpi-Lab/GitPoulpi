@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 927 done, 19 terminal only, 28 to do.**
+**974 rows: 932 done, 19 terminal only, 23 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 375 | 357 | 9 | 9 |
-| palette command | 586 | 565 | 2 | 19 |
+| palette command | 586 | 570 | 2 | 14 |
 | family | 13 | 5 | 8 | 0 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -727,12 +727,12 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.undo_sequence` | palette | Edit: Undo Whole Sequence |  | done |
 | `palette.review_tab_overview` | palette | Review: Show Overview |  | done |
 | `palette.review_tab_files` | palette | Review: Show Files |  | done |
-| `palette.review_tab_commits` | palette | Review: Show Commits |  | to do |
+| `palette.review_tab_commits` | palette | Review: Show Commits |  | done |
 | `palette.review_add_comment` | palette | Review: Comment on Line... | c | done |
 | `palette.review_conversation_comment` | palette | Review: Comment on Conversation... | C | done |
 | `palette.review_reply` | palette | Review: Reply to Thread... | r | done |
 | `palette.review_toggle_resolve` | palette | Review: Resolve or Reopen Thread | x | done |
-| `palette.review_back_to_comment` | palette | Review: Back to Comment in Overview | Esc | to do |
+| `palette.review_back_to_comment` | palette | Review: Back to Comment in Overview | Esc | done |
 | `palette.review_toggle_thread` | palette | Review: Fold or Unfold Thread | z | done |
 | `palette.review_edit_pending` | palette | Review: Edit Pending Comment... | e | done |
 | `palette.review_delete_pending` | palette | Review: Delete Pending Comment | d | done |
@@ -751,15 +751,15 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.review_set_milestone` | palette | Review: Set Milestone... | m | done |
 | `palette.review_pick_patch_set` | palette | Review: Choose Patch Set... | P | done |
 | `palette.review_compare_patch_set` | palette | Review: Compare Patch Sets... | D | done |
-| `palette.review_submit_change` | palette | Review: Submit Change... | U | to do |
-| `palette.review_abandon_change` | palette | Review: Abandon Change... | Q | to do |
+| `palette.review_submit_change` | palette | Review: Submit Change... | U | done |
+| `palette.review_abandon_change` | palette | Review: Abandon Change... | Q | done |
 | `palette.review_toggle_layout` | palette | Review: Toggle Inline / Split Layout | V | done |
 | `palette.review_toggle_hunks_only` | palette | Review: Toggle Whole File / Only the Hunks | H | done |
 | `palette.review_toggle_whitespace` | palette | Review: Toggle Whitespace-Only Changes | S | done |
 | `palette.review_toggle_wrap` | palette | Review: Toggle Word Wrap | W | done |
 | `palette.review_next_hunk` | palette | Review: Next Hunk | J | done |
 | `palette.review_prev_hunk` | palette | Review: Previous Hunk | K | done |
-| `palette.review_choose_encoding` | palette | Review: Choose Encoding... | E | to do |
+| `palette.review_choose_encoding` | palette | Review: Choose Encoding... | E | done |
 | `palette.review_toggle_minimap` | palette | Review: Toggle Minimap | M | done |
 | `palette.review_scroll_left` | palette | Review: Scroll Diff Left | Left | done |
 | `palette.review_scroll_right` | palette | Review: Scroll Diff Right | Right | done |

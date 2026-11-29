@@ -29,6 +29,8 @@ pub enum HostingOp {
     Board(BoardCmd),
     /// `Ctrl+S` in a form: submits the open one.
     SubmitForm,
+    /// `Ctrl+B`, `Alt+S`, `Alt+W` in a form: its Browse, Sources or web form tool.
+    FormTool(crate::form_dialog::Tool),
 }
 
 /// The hosting commands the desktop runs.
@@ -106,6 +108,9 @@ pub fn for_action(action: Action) -> Option<HostingOp> {
         Action::MdEditorSplit => HostingOp::Item(ItemCmd::ToggleSplit),
         Action::MdEditorSubmit => HostingOp::Item(ItemCmd::Send),
         Action::DialogSubmit => HostingOp::SubmitForm,
+        Action::DialogBrowse | Action::DialogSources | Action::DialogWeb => {
+            HostingOp::FormTool(crate::form_dialog::Tool::of(action)?)
+        }
         // A palette command bound to a key of its own.
         Action::Palette(_) => return palette_entry(action).and_then(|e| for_palette(e.command)),
         _ => return None,
@@ -129,6 +134,12 @@ pub fn run(op: HostingOp, window: &mut Window, cx: &mut App) {
         view.update(cx, |v, cx| {
             v.run_cmd(cmd, window, cx);
         });
+        return;
+    }
+    if let HostingOp::FormTool(tool) = op {
+        if let Some(form) = crate::form_dialog::current(cx) {
+            crate::form_dialog::run_tool(&form, tool, window, cx);
+        }
         return;
     }
     if op == HostingOp::SubmitForm {

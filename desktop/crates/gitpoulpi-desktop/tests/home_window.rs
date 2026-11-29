@@ -277,6 +277,92 @@ fn a_clone_the_radar_asked_for_runs_its_action_in_the_new_tab(cx: &mut TestAppCo
 }
 
 #[gpui_kit::test]
+fn browse_puts_the_chosen_folder_into_the_clone_and_init_forms(cx: &mut TestAppContext) {
+    use std::rc::Rc;
+    let (w, _o) = home_with(cx, &[], &[]);
+    let chosen = tempfile::tempdir().unwrap();
+    let path = chosen.path().to_path_buf();
+    let wanted = Rc::new(std::cell::RefCell::new(Vec::new()));
+    let seen = wanted.clone();
+    cx.update(|cx| {
+        cx.set_global(gitpoulpi_desktop::form_dialog::Chooser(Rc::new(
+            move |dirs| {
+                seen.borrow_mut().push(dirs);
+                Some(path.clone())
+            },
+        )))
+    });
+    // `Ctrl+B` is the registry's `dialog.browse`: the clone form's "where to" field takes the folder.
+    w.run(cx, "global.clone");
+    w.run(cx, "dialog.browse");
+    let at = form(cx).read_with(cx, |f, cx| f.values(cx).text(1).to_string());
+    assert_eq!(at, chosen.path().to_string_lossy());
+    assert_eq!(*wanted.borrow(), [true], "a folder was asked for");
+    // The Init form's first field is its parent folder.
+    press(cx, w.window, "escape");
+    w.run(cx, "palette.create_repository");
+    w.run(cx, "dialog.browse");
+    let at = form(cx).read_with(cx, |f, cx| f.values(cx).text(0).to_string());
+    assert_eq!(at, chosen.path().to_string_lossy());
+}
+
+#[gpui_kit::test]
+fn the_clone_sources_list_the_accounts_repositories_and_put_the_chosen_url_back(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_config::{ConnectedUser, Integration, IntegrationKind};
+    use gitpoulpi_desktop::commands::picker;
+    use gitpoulpi_link::hosting_task::fake::{project, FakeFactory};
+    use std::sync::Arc;
+    let (w, _o) = home_with(cx, &[], &[]);
+    let mut profile = Integration::new("corp", IntegrationKind::GitlabSelfManaged, "https://gitlab.example.com");
+    profile.user = Some(ConnectedUser {
+        login: "me".into(),
+        name: String::new(),
+        id: String::new(),
+    });
+    let mut factory = FakeFactory::new();
+    factory.projects = vec![project("g/alpha"), project("g/beta")];
+    cx.update(|cx| {
+        gitpoulpi_desktop::hosting::testing::install(
+            Arc::new(factory),
+            Arc::new(move || vec![profile.clone()]),
+            cx,
+        )
+    });
+    w.run(cx, "global.clone");
+    type_into(cx, w.window, 0, "typed-so-far");
+    // `Alt+S` (the registry's `dialog.sources`) lists the URL form and the connected account.
+    w.run(cx, "dialog.sources");
+    let labels = |cx: &mut TestAppContext| -> Vec<String> {
+        let p = cx.update(|cx| picker::current(cx)).expect("a list is open");
+        p.read_with(cx, |p, _| p.rows().iter().map(|r| r.label.to_string()).collect())
+    };
+    let sources = labels(cx);
+    assert!(sources[0].contains("URL") && sources[1].contains("GitLab"), "{sources:?}");
+    let pick = |cx: &mut TestAppContext, text: &str| {
+        let p = cx.update(|cx| picker::current(cx)).expect("a list is open");
+        cx.update_window(w.window, |_, window, cx| {
+            p.update(cx, |p, cx| p.set_query(text, window, cx));
+            p.update(cx, |p, cx| p.confirm(window, cx))
+        })
+        .unwrap();
+        cx.run_until_parked();
+    };
+    pick(cx, "GitLab");
+    wait_until(cx, "the repositories", |cx| {
+        labels(cx).iter().any(|l| l == "g/beta")
+    });
+    pick(cx, "g/beta");
+    // The Clone form is back with the repository's URL.
+    wait_until(cx, "the clone form", |cx| {
+        cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx)).is_some()
+    });
+    let url = form(cx).read_with(cx, |f, cx| f.values(cx).text(0).to_string());
+    assert_eq!(url, "https://gitlab.example.com/g/beta.git");
+}
+
+#[gpui_kit::test]
 fn init_makes_a_repository_with_the_chosen_branch_and_opens_it(cx: &mut TestAppContext) {
     let (w, _o) = home_with(cx, &[], &[]);
     let parent = tempfile::tempdir().unwrap();

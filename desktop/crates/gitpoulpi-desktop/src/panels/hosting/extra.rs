@@ -7,6 +7,7 @@ use std::rc::Rc;
 use gitpoulpi_app::palette::vocab::hosting_command::HostingCommand;
 use gitpoulpi_hosting::IssueState;
 use gitpoulpi_i18n::msg;
+use gitpoulpi_link::hosting_rows::provider_name;
 use gpui_kit::{App, Context, Window};
 
 use super::HostingSections;
@@ -226,7 +227,8 @@ impl HostingSections {
         cx: &mut Context<Self>,
     ) {
         let me = cx.entity().downgrade();
-        form_dialog::open(
+        let (web_seed, provider) = (seed.clone(), provider_name(seed.integration.kind));
+        let form = form_dialog::open(
             window,
             cx,
             forms::issue_spec(&seed),
@@ -242,6 +244,12 @@ impl HostingSections {
                     this.submit_issue_in(seed, request, status, on_created, cx)
                 });
             },
+        );
+        forms::add_web_tool(
+            &form,
+            provider.to_string(),
+            move |v| forms::issue_web_url(&web_seed, v),
+            cx,
         );
     }
 }

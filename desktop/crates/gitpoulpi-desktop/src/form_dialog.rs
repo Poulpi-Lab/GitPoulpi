@@ -53,6 +53,12 @@ pub enum Field {
         label: String,
         placeholder: String,
     },
+    /// One of a few answers, drawn as exclusive check boxes (Tab and Space reach them).
+    Choice {
+        label: String,
+        options: Vec<String>,
+        selected: usize,
+    },
 }
 
 impl Field {
@@ -76,6 +82,14 @@ impl Field {
             label: label.into(),
             placeholder: placeholder.into(),
             value: value.to_string(),
+        }
+    }
+
+    pub fn choice(label: impl Into<String>, options: Vec<String>, selected: usize) -> Self {
+        Field::Choice {
+            label: label.into(),
+            options,
+            selected,
         }
     }
 
@@ -104,6 +118,8 @@ pub struct FormSpec {
 pub struct Values {
     pub texts: Vec<String>,
     pub checks: Vec<bool>,
+    /// The chosen option of each [`Field::Choice`] (0 for the other fields).
+    pub choices: Vec<usize>,
 }
 
 impl Values {
@@ -115,7 +131,47 @@ impl Values {
     pub fn check(&self, i: usize) -> bool {
         self.checks.get(i).copied().unwrap_or(false)
     }
+
+    /// The option chosen in the `i`th field.
+    pub fn choice(&self, i: usize) -> usize {
+        self.choices.get(i).copied().unwrap_or(0)
+    }
 }
+
+/// A command of a form beyond its fields: the keys of the registry's `dialog` context.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tool {
+    /// Browse for a folder or a file (`Ctrl+B`).
+    Browse,
+    /// Go to the clone sources (`Alt+S`).
+    Sources,
+    /// Open the provider's web form (`Alt+W`).
+    Web,
+}
+
+impl Tool {
+    /// The tool a `dialog` key action stands for.
+    pub fn of(action: gitpoulpi_app::keymap::Action) -> Option<Self> {
+        use gitpoulpi_app::keymap::Action as A;
+        match action {
+            A::DialogBrowse => Some(Tool::Browse),
+            A::DialogSources => Some(Tool::Sources),
+            A::DialogWeb => Some(Tool::Web),
+            _ => None,
+        }
+    }
+
+    fn id(self) -> &'static str {
+        match self {
+            Tool::Browse => "form-tool-browse",
+            Tool::Sources => "form-tool-sources",
+            Tool::Web => "form-tool-web",
+        }
+    }
+}
+
+/// What a tool does: it gets what the fields hold, and may write into the open form.
+pub type ToolRun = Rc<dyn Fn(&Values, &mut Window, &mut App)>;
 
 pub type Validate = Rc<dyn Fn(&Values) -> Result<(), String>>;
 type Submitted = Box<dyn FnOnce(Values, &mut Window, &mut App)>;
@@ -152,6 +208,9 @@ pub struct FormView {
     spec: FormSpec,
     inputs: Vec<Slot>,
     checks: Vec<bool>,
+    choices: Vec<usize>,
+    /// The tools of this form, as buttons beside Cancel and as keys.
+    tools: Vec<(Tool, String, ToolRun)>,
     error: Option<String>,
     touched: bool,
     validate: Validate,
@@ -175,6 +234,7 @@ impl FormView {
     ) -> Self {
         let mut inputs = Vec::new();
         let mut checks = Vec::new();
+        let mut choices = Vec::new();
         let mut subs = Vec::new();
         for field in &spec.fields {
             match field {
@@ -257,12 +317,22 @@ impl FormView {
                     inputs.push(Slot::None);
                     checks.push(*checked);
                 }
+                Field::Choice { .. } => {
+                    inputs.push(Slot::None);
+                    checks.push(false);
+                }
             }
+            choices.push(match field {
+                Field::Choice { selected, .. } => *selected,
+                _ => 0,
+            });
         }
         Self {
             spec,
             inputs,
             checks,
+            choices,
+            tools: Vec::new(),
             error: None,
             touched: false,
             validate,
@@ -289,6 +359,33 @@ impl FormView {
         Values {
             texts: self.inputs.iter().map(|i| i.value(cx)).collect(),
             checks: self.checks.clone(),
+            choices: self.choices.clone(),
+        }
+    }
+
+    /// Adds a tool: a button beside Cancel, and the key of its `dialog` action.
+    pub fn add_tool(
+        &mut self,
+        tool: Tool,
+        label: String,
+        run: impl Fn(&Values, &mut Window, &mut App) + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        self.tools.retain(|(t, _, _)| *t != tool);
+        self.tools.push((tool, label, Rc::new(run)));
+        cx.notify();
+    }
+
+
+    /// Whether this form has `tool`.
+    pub fn has_tool(&self, tool: Tool) -> bool {
+        self.tools.iter().any(|(t, _, _)| *t == tool)
+    }
+
+    pub fn set_choice(&mut self, ix: usize, option: usize, cx: &mut Context<Self>) {
+        if let Some(c) = self.choices.get_mut(ix) {
+            *c = option;
+            cx.notify();
         }
     }
 
@@ -387,6 +484,31 @@ impl Render for FormView {
                         );
                     }
                 }
+                Field::Choice { label, options, .. } => {
+                    let mut row = h_flex().gap_3().flex_wrap();
+                    for (o, text) in options.iter().enumerate() {
+                        let me = me.clone();
+                        row = row.child(
+                            Checkbox::new(("form-choice", ix * 16 + o))
+                                .label(text.clone())
+                                .checked(self.choices[ix] == o)
+                                .on_click(move |_, _, cx| {
+                                    let _ = me.update(cx, |this, cx| this.set_choice(ix, o, cx));
+                                }),
+                        );
+                    }
+                    body = body.child(
+                        v_flex()
+                            .gap_1()
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .text_color(skin.muted)
+                                    .child(SharedString::from(label.clone())),
+                            )
+                            .child(row),
+                    );
+                }
                 Field::Check { label, .. } => {
                     let me = me.clone();
                     body = body.child(
@@ -420,12 +542,25 @@ impl Render for FormView {
         let (me_ok, me_cancel) = (me.clone(), me.clone());
         let extra = self.extra.clone();
         let extra_key = self.extra.as_ref().map(|(_, run)| run.clone());
+        let me_keys = me.clone();
         v_flex()
             .key_context("GpForm")
             .on_key_down(move |ev, window, cx| {
                 let ks = &ev.keystroke;
                 if let (true, true, Some(run)) = (ks.modifiers.control, ks.key == "g", &extra_key) {
                     run(window, cx);
+                }
+                // The `dialog` keys of the registry: Browse, Sources, the provider's web form.
+                let tool = crate::commands::keys::chord_of(ks)
+                    .and_then(|chord| {
+                        gitpoulpi_app::keymap::current()
+                            .action_exact(gitpoulpi_app::keymap::Ctx::Dialog, chord)
+                    })
+                    .and_then(Tool::of);
+                if let (Some(tool), Some(form)) = (tool, me_keys.upgrade()) {
+                    if run_tool(&form, tool, window, cx) {
+                        cx.stop_propagation();
+                    }
                 }
             })
             .on_action(cx.listener(|this, _: &Submit, window, cx| this.submit(window, cx)))
@@ -459,6 +594,15 @@ impl Render for FormView {
                 h_flex()
                     .gap_2()
                     .justify_end()
+                    .children(self.tools.iter().map(|(tool, label, run)| {
+                        let (tool, run, me) = (*tool, run.clone(), me.clone());
+                        button(tool.id(), label.clone(), false).on_click(move |_, window, cx| {
+                            let values = me.update(cx, |this, cx| this.values(cx));
+                            if let Ok(values) = values {
+                                run(&values, window, cx);
+                            }
+                        })
+                    }))
                     .when_some(extra, |d, (label, run)| {
                         d.child(
                             button("form-extra", label, false)
@@ -509,6 +653,70 @@ pub fn open(
         handle.focus(window, cx);
     });
     view
+}
+
+/// Runs `tool` of `form` when it has it (the tool may write into the form, so the form is not borrowed
+/// while it runs). False when the form has no such tool.
+pub fn run_tool(form: &Entity<FormView>, tool: Tool, window: &mut Window, cx: &mut App) -> bool {
+    let found = form.read_with(cx, |f, cx| {
+        f.tools
+            .iter()
+            .find(|(t, _, _)| *t == tool)
+            .map(|(_, _, run)| (run.clone(), f.values(cx)))
+    });
+    let Some((run, values)) = found else {
+        return false;
+    };
+    run(&values, window, cx);
+    true
+}
+
+/// What stands in for the system's file chooser in a test: gets whether a folder is wanted.
+#[derive(Clone)]
+pub struct Chooser(pub Rc<dyn Fn(bool) -> Option<std::path::PathBuf>>);
+impl Global for Chooser {}
+
+/// The system's chooser for a folder (`directories`) or a file; `done` gets the chosen path, once.
+pub fn choose_path(
+    directories: bool,
+    window: &mut Window,
+    cx: &mut App,
+    done: impl FnOnce(std::path::PathBuf, &mut Window, &mut App) + 'static,
+) {
+    if let Some(chooser) = cx.try_global::<Chooser>().cloned() {
+        if let Some(path) = (chooser.0)(directories) {
+            done(path, window, cx);
+        }
+        return;
+    }
+    let rx = cx.prompt_for_paths(gpui_kit::PathPromptOptions {
+        files: !directories,
+        directories,
+        multiple: false,
+        prompt: None,
+    });
+    let handle = window.window_handle();
+    cx.spawn(async move |cx| {
+        if let Ok(Ok(Some(paths))) = rx.await {
+            if let Some(path) = paths.into_iter().next() {
+                cx.update(|cx| {
+                    let _ = handle.update(cx, |_, window, cx| done(path, window, cx));
+                });
+            }
+        }
+    })
+    .detach();
+}
+
+/// Browse for a folder (or a file) into the `ix`th field of the open form: the tool every form that asks
+/// for a place gives to `Ctrl+B`.
+pub fn browse_into(ix: usize, directories: bool, window: &mut Window, cx: &mut App) {
+    choose_path(directories, window, cx, move |path, window, cx| {
+        if let Some(form) = current(cx) {
+            let text = path.to_string_lossy().into_owned();
+            form.update(cx, |f, cx| f.set_text(ix, &text, window, cx));
+        }
+    });
 }
 
 /// The open form, if any.

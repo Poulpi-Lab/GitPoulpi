@@ -3,7 +3,7 @@
 
 use gitpoulpi_app::palette::vocab::hosting_command::{command_unavailable_from, HostingCommand};
 use gitpoulpi_i18n::msg;
-use gitpoulpi_link::hosting_rows::HostingList;
+use gitpoulpi_link::hosting_rows::{provider_name, HostingList};
 use gpui_kit::{Context, Window};
 
 use super::HostingSections;
@@ -185,7 +185,8 @@ impl HostingSections {
             return self.say(msg::hosting_ui::ISSUES_PICK_BOTH.get().to_string(), cx);
         };
         let me = cx.entity().downgrade();
-        form_dialog::open(
+        let (web_seed, provider) = (seed.clone(), provider_name(seed.integration.kind));
+        let form = form_dialog::open(
             window,
             cx,
             forms::issue_spec(&seed),
@@ -194,6 +195,12 @@ impl HostingSections {
                 let request = forms::issue_request(&seed, &values);
                 let _ = me.update(cx, |this, cx| this.submit_issue(seed.clone(), request, cx));
             },
+        );
+        forms::add_web_tool(
+            &form,
+            provider.to_string(),
+            move |v| forms::issue_web_url(&web_seed, v),
+            cx,
         );
     }
 
@@ -257,7 +264,8 @@ impl HostingSections {
             let seed = seed.clone();
             move |v: &form_dialog::Values| forms::pull_check(&seed, v)
         };
-        form_dialog::open(
+        let (web_seed, provider) = (seed.clone(), provider_name(seed.integration.kind));
+        let form = form_dialog::open(
             window,
             cx,
             forms::pull_spec(&seed),
@@ -266,6 +274,12 @@ impl HostingSections {
                 let request = forms::pull_request(&seed, &values);
                 let _ = me.update(cx, |this, cx| this.submit_pull(seed.clone(), request, cx));
             },
+        );
+        forms::add_web_tool(
+            &form,
+            provider.to_string(),
+            move |v| forms::pull_web_url(&web_seed, v),
+            cx,
         );
     }
 

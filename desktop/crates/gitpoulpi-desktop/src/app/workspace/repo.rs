@@ -386,12 +386,20 @@ impl Workspace {
                 rules::plan_worktree(&seed, v.text(0), v.text(1), &refs, &worktrees).map(|_| ())
             }
         };
-        form_dialog::open(window, cx, spec, check, move |v, _, cx| {
+        let form = form_dialog::open(window, cx, spec, check, move |v, _, cx| {
             let planned = rules::plan_worktree(&seed, v.text(0), v.text(1), &refs, &worktrees);
             let open = v.check(2);
             if let Ok((path, opts)) = planned {
                 with_workspace(cx, move |ws, _, cx| ws.add_worktree(path, opts, open, cx));
             }
+        });
+        form.update(cx, |f, cx| {
+            f.add_tool(
+                form_dialog::Tool::Browse,
+                msg::dialog::BROWSE.get().to_string(),
+                |_, window, cx| form_dialog::browse_into(0, true, window, cx),
+                cx,
+            );
         });
     }
 

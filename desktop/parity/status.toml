@@ -72,7 +72,19 @@ id = "composer.insert_issue_ref"
 status = "done"
 
 [[action]]
+id = "dialog.browse"
+status = "done"
+
+[[action]]
+id = "dialog.sources"
+status = "done"
+
+[[action]]
 id = "dialog.submit"
+status = "done"
+
+[[action]]
+id = "dialog.web"
 status = "done"
 
 [[action]]

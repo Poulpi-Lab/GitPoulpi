@@ -338,7 +338,7 @@ impl Workspace {
             HostingOp::Command(HostingCommand::InsertIssueRef) => self.pick_issue_ref(window, cx),
             HostingOp::Item(cmd) => self.run_item_cmd(cmd, window, cx),
             HostingOp::Board(cmd) => self.run_board_cmd(cmd, window, cx),
-            HostingOp::SubmitForm => {}
+            HostingOp::SubmitForm | HostingOp::FormTool(_) => {}
             HostingOp::Command(cmd) => hosting.update(cx, |h, cx| h.run_command(cmd, window, cx)),
             HostingOp::CreateHere => hosting.update(cx, |h, cx| h.create_here(window, cx)),
             HostingOp::FilterHere => hosting.update(cx, |h, cx| h.filter_here(window, cx)),

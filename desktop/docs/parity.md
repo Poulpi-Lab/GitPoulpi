@@ -5,11 +5,11 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 857 done, 19 terminal only, 98 to do.**
+**974 rows: 860 done, 19 terminal only, 95 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 352 | 9 | 14 |
+| action | 375 | 355 | 9 | 11 |
 | palette command | 586 | 503 | 2 | 81 |
 | family | 13 | 2 | 8 | 3 |
 
@@ -365,10 +365,10 @@ A palette command that is the only twin of a key action shares that action's row
 | `md_editor.split` | md_editor | Markdown Editor: Toggle the Split View | Alt+L | done |
 | `md_editor.submit` | md_editor | Markdown Editor: Send the Text | Ctrl+Enter / Ctrl+S / Alt+Enter | done |
 | `md_editor.ai` | md_editor | Markdown Editor: Write with AI | Alt+E | to do |
-| `dialog.browse` | dialog | Browse for a Folder | Ctrl+B | to do |
-| `dialog.sources` | dialog | Go to the Clone Sources | Alt+S | to do |
+| `dialog.browse` | dialog | Browse for a Folder | Ctrl+B | done |
+| `dialog.sources` | dialog | Go to the Clone Sources | Alt+S | done |
 | `dialog.submit` | dialog | Submit the Pull Request Form | Ctrl+S | done |
-| `dialog.web` | dialog | Open the Provider's Web Form | Alt+W | to do |
+| `dialog.web` | dialog | Open the Provider's Web Form | Alt+W | done |
 | `folder_picker.choose` | folder_picker | Choose the Folder | Ctrl+S / Ctrl+Enter | terminal only: The terminal's own folder picker; the desktop uses the native folder dialog. |
 | `folder_picker.new_folder` | folder_picker | New Folder | Alt+N | terminal only: The terminal's own folder picker; the desktop uses the native folder dialog. |
 | `folder_picker.filter` | folder_picker | Filter the Folder's Entries | Ctrl+F / / | terminal only: The terminal's own folder picker; the desktop uses the native folder dialog. |

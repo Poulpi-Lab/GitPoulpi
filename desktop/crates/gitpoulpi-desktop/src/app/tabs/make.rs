@@ -7,6 +7,7 @@ use std::path::PathBuf;
 
 use gitpoulpi_core::domain::{CloneOptions, InitOptions, RepoRef};
 use gitpoulpi_i18n::msg;
+use gpui_kit::component::WindowExt as _;
 use gpui_kit::{Context, Window};
 
 use super::{store, Shell};
@@ -78,7 +79,7 @@ impl Shell {
 
     pub fn clone_dialog_with(&mut self, url: &str, window: &mut Window, cx: &mut Context<Self>) {
         self.clone_then = None;
-        self.clone_form(url, window, cx);
+        self.clone_form(url, None, window, cx);
     }
 
     /// The Clone dialog the Radar opens for "Clone and Review": once cloned, the request is reviewed in the
@@ -91,16 +92,26 @@ impl Shell {
         cx: &mut Context<Self>,
     ) {
         self.clone_then = Some(then);
-        self.clone_form(url, window, cx);
+        self.clone_form(url, None, window, cx);
     }
 
-    fn clone_form(&mut self, url: &str, window: &mut Window, cx: &mut Context<Self>) {
-        let root = PrefsStore::get(cx)
-            .common()
-            .repos
-            .clone_root_or_default()
-            .map(|p| p.to_string_lossy().into_owned())
-            .unwrap_or_default();
+    /// The Clone form on `url`; `where_to` replaces the configured clone root (a form reopened by the
+    /// sources picker keeps what was typed).
+    pub(super) fn clone_form(
+        &mut self,
+        url: &str,
+        where_to: Option<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let root = where_to.unwrap_or_else(|| {
+            PrefsStore::get(cx)
+                .common()
+                .repos
+                .clone_root_or_default()
+                .map(|p| p.to_string_lossy().into_owned())
+                .unwrap_or_default()
+        });
         let spec = FormSpec {
             title: msg::clone::TITLE.get().to_string(),
             intro: Vec::new(),
@@ -121,7 +132,7 @@ impl Shell {
             submit: msg::clone::GO.get().to_string(),
             cancel: msg::dialog::CANCEL.get().to_string(),
         };
-        form_dialog::open(
+        let form = form_dialog::open(
             window,
             cx,
             spec,
@@ -136,6 +147,26 @@ impl Shell {
                 }
             },
         );
+        form.update(cx, |f, cx| {
+            f.add_tool(
+                form_dialog::Tool::Browse,
+                msg::dialog::BROWSE.get().to_string(),
+                |_, window, cx| form_dialog::browse_into(1, true, window, cx),
+                cx,
+            );
+            f.add_tool(
+                form_dialog::Tool::Sources,
+                msg::clone::CLONE_FROM.get().to_string(),
+                |values, window, cx| {
+                    let (url, where_to) = (values.text(0).to_string(), values.text(1).to_string());
+                    window.close_dialog(cx);
+                    if let Some(shell) = super::shell_of(cx) {
+                        shell.update(cx, |s, cx| s.clone_sources(url, where_to, window, cx));
+                    }
+                },
+                cx,
+            );
+        });
     }
 
     /// Sends the clone to the daemon and opens the result when it ends.
@@ -196,7 +227,7 @@ impl Shell {
             submit: msg::dialog::CREATE.get().to_string(),
             cancel: msg::dialog::CANCEL.get().to_string(),
         };
-        form_dialog::open(
+        let form = form_dialog::open(
             window,
             cx,
             spec,
@@ -207,6 +238,14 @@ impl Shell {
                 }
             },
         );
+        form.update(cx, |f, cx| {
+            f.add_tool(
+                form_dialog::Tool::Browse,
+                msg::dialog::BROWSE.get().to_string(),
+                |_, window, cx| form_dialog::browse_into(0, true, window, cx),
+                cx,
+            );
+        });
     }
 
     pub fn start_init(
@@ -280,6 +319,7 @@ mod tests {
         Values {
             texts: texts.iter().map(|t| t.to_string()).collect(),
             checks: vec![false],
+            ..Values::default()
         }
     }
 

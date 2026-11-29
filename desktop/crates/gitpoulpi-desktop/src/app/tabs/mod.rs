@@ -19,6 +19,7 @@
 
 mod actions;
 pub mod bar;
+pub mod clone_sources;
 mod make;
 pub mod menu;
 pub mod model;

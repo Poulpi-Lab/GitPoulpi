@@ -140,6 +140,7 @@ pub mod rebase_plan;
 pub mod rebase_seed;
 pub mod redraw;
 pub mod ref_drop;
+pub mod remote_links;
 pub mod rename_pairs;
 pub mod repo_probe;
 pub mod repo_remotes;

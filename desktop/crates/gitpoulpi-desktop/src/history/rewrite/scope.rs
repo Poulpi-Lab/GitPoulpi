@@ -2,12 +2,12 @@
 //! here is the part the desktop has a control for: the current branch, every local branch and the Log's
 //! selection (the shared module also offers a ref list and a range this window has no picker for).
 
+use gitpoulpi_app::rewrite_scope as shared;
 pub use gitpoulpi_app::rewrite_scope::{
     check_all_protected, protected_entries, set_kind, set_since, since, toggle_protected,
     toggle_tags, uncheck_all_protected, ProtectedEntry, ScopeContext, ScopeKind,
 };
 use gitpoulpi_core::domain::rewrite::{Recipe, Scope};
-use gitpoulpi_app::rewrite_scope as shared;
 
 /// The scope kinds the desktop has a control for.
 const OFFERED: [ScopeKind; 3] = [

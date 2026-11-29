@@ -22,12 +22,12 @@ use gpui_kit::{
 };
 
 use super::facts::{self, short, Block};
-use gitpoulpi_app::reword::AmendSeed;
 use super::message::{FieldNews, MessageFields};
 use crate::commands::status;
 use crate::daemon::Shared;
 use crate::dialogs::{self, Choice, Spec};
 use crate::theme::Skin;
+use gitpoulpi_app::reword::AmendSeed;
 
 /// The key context of the popup: the interceptor resolves `reword.*` chords in it.
 pub const CONTEXT: &str = "GpReword";
@@ -346,7 +346,11 @@ impl Render for RewordView {
                     .pr(px(32.0))
                     .text_base()
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                    .child(format!("{} {}", title.trim(), short(self.seed.reword.commit))),
+                    .child(format!(
+                        "{} {}",
+                        title.trim(),
+                        short(self.seed.reword.commit)
+                    )),
             )
             .child(self.fields.render(
                 msg::composer::SUMMARY.get().to_string(),

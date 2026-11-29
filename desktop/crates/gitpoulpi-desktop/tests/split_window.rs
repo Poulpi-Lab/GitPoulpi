@@ -118,12 +118,8 @@ fn a_new_commit_by_key_and_moving_it_keeps_its_changes_with_it(cx: &mut TestAppC
     assert_eq!(view.read_with(cx, |v, _| v.part_count()), 3);
     let owner = |cx: &mut TestAppContext| {
         view.read_with(cx, |v, _| {
-            v.model().map(|m| {
-                format!(
-                    "{:?}",
-                    m.row_owner(gitpoulpi_app::split::SplitRow::File(1))
-                )
-            })
+            v.model()
+                .map(|m| format!("{:?}", m.row_owner(gitpoulpi_app::split::SplitRow::File(1))))
         })
     };
     assert_eq!(owner(cx).as_deref(), Some("Part(2)"));

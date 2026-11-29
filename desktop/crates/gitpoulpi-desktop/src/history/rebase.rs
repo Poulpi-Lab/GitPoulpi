@@ -21,11 +21,11 @@ use gpui_kit::{
 };
 
 use super::facts::short;
-use gitpoulpi_link::rebase_seed::{self, RebaseSeed};
 use super::message::{FieldNews, MessageFields};
 use crate::commands::status;
 use crate::daemon::Shared;
 use crate::theme::Skin;
+use gitpoulpi_link::rebase_seed::{self, RebaseSeed};
 
 /// The key context of the popup.
 pub const CONTEXT: &str = "GpRebase";

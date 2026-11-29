@@ -308,7 +308,11 @@ impl RowsContext {
                         .min_w(px(4.0))
                         .h(px(1.0))
                         .bg(lane)
-                        .ml(px(2.0)),
+                        .ml(px(2.0))
+                        // Not centred: its top is the graph connector's pixel row, so both halves
+                        // are one straight line.
+                        .self_start()
+                        .mt(px(crate::graph::CONNECTOR_Y)),
                 )
             });
         // The terminal UI draws every Message cell bold, muted when the row is dimmed by a search.

@@ -124,8 +124,7 @@ impl ColumnMode {
     }
 }
 
-/// How many parts a row can have (`Part::ORDER.len()`).
-pub(crate) const PARTS: usize = 7;
+pub(crate) use gitpoulpi_app::palette::vocab::commit_column::PARTS;
 
 /// The parts shown when the user chose nothing, by `Part::slot` (lanes,
 /// author, date, refs, message, changes, sha): Refs, Changes and Sha are
@@ -996,95 +995,16 @@ impl CommitColumn {
 }
 
 pub(crate) trait PartExt: Sized {
-    /// Every part, in the order a row shows them.
-    const ORDER: [Part; PARTS];
     /// The header's word: the Log's own column titles.
     fn title(self) -> &'static str;
-    /// The part the keyboard sizes after this one, among the shown ones.
-    fn next_sized(self, shown: [bool; PARTS]) -> Part;
-    /// Its slot in the saved widths and in the shown flags.
-    fn slot(self) -> usize;
-    /// The Log column this part mirrors: its name in the saved list of
-    /// shown parts (`LogColumn::config_name`) and its header word.
-    fn log_column(self) -> crate::log_table::LogColumn;
-    /// The part a saved column name stands for.
-    fn from_name(name: &str) -> Option<Part>;
-    /// Whether the menu may hide it: the message never goes, as in the Log.
-    fn hideable(self) -> bool;
     /// The least width a part keeps.
     fn min_width(self) -> usize;
 }
 
 impl PartExt for Part {
-    /// Every part, in the order a row shows them.
-    const ORDER: [Part; PARTS] = [
-        Part::Refs,
-        Part::Graph,
-        Part::Title,
-        Part::Author,
-        Part::Date,
-        Part::Changes,
-        Part::Sha,
-    ];
-    /// The header's word: the Log's own column titles.
     fn title(self) -> &'static str {
-        use crate::log_table::LogColumn;
-        match self {
-            Part::Refs => LogColumn::Ref.title(),
-            Part::Graph => LogColumn::Graph.title(),
-            Part::Title => LogColumn::Message.title(),
-            Part::Author => LogColumn::Author.title(),
-            Part::Date => LogColumn::Date.title(),
-            Part::Changes => LogColumn::Changes.title(),
-            Part::Sha => LogColumn::Sha.title(),
-        }
+        self.log_column().title()
     }
-    /// The part the keyboard sizes after this one, among the shown ones.
-    fn next_sized(self, shown: [bool; PARTS]) -> Part {
-        let at = Part::ORDER.iter().position(|p| *p == self).unwrap_or(0);
-        (1..=Part::ORDER.len())
-            .map(|i| Part::ORDER[(at + i) % Part::ORDER.len()])
-            .find(|p| shown[p.slot()])
-            .unwrap_or(self)
-    }
-    /// Its slot in the saved widths and in the shown flags.
-    fn slot(self) -> usize {
-        match self {
-            Part::Graph => 0,
-            Part::Author => 1,
-            Part::Date => 2,
-            Part::Refs => 3,
-            Part::Title => 4,
-            Part::Changes => 5,
-            Part::Sha => 6,
-        }
-    }
-    /// The Log column this part mirrors: its name in the saved list of
-    /// shown parts (`LogColumn::config_name`) and its header word.
-    fn log_column(self) -> crate::log_table::LogColumn {
-        use crate::log_table::LogColumn;
-        match self {
-            Part::Refs => LogColumn::Ref,
-            Part::Graph => LogColumn::Graph,
-            Part::Title => LogColumn::Message,
-            Part::Author => LogColumn::Author,
-            Part::Date => LogColumn::Date,
-            Part::Changes => LogColumn::Changes,
-            Part::Sha => LogColumn::Sha,
-        }
-    }
-    /// The part a saved column name stands for.
-    fn from_name(name: &str) -> Option<Part> {
-        Part::ORDER
-            .iter()
-            .copied()
-            .find(|p| p.log_column().config_name() == name)
-    }
-    /// Whether the menu may hide it: the message never goes, as in the Log.
-    fn hideable(self) -> bool {
-        self != Part::Title
-    }
-    /// The least width a part keeps.
     fn min_width(self) -> usize {
         match self {
             Part::Refs => picture::MIN_REFS,

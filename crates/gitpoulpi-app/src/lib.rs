@@ -13,6 +13,7 @@
 
 pub mod ai_state;
 pub mod clone_form;
+pub mod commit_follow;
 pub mod commit_form;
 pub mod compare;
 pub mod dates;

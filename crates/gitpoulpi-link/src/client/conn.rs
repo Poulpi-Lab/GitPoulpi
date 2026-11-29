@@ -262,9 +262,39 @@ pub(super) fn refuse_while_updating(
     }
 }
 
+/// One start lock per discovery file (or per session name without one):
+/// two links of one session starting together must not each find no live
+/// daemon and each spawn their own. The second waits, then finds the
+/// first's published daemon.
+fn start_lock(key: &str) -> Arc<tokio::sync::Mutex<()>> {
+    type Locks = Vec<(String, Arc<tokio::sync::Mutex<()>>)>;
+    static LOCKS: std::sync::Mutex<Locks> = std::sync::Mutex::new(Vec::new());
+    let mut locks = LOCKS.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((_, lock)) = locks.iter().find(|(k, _)| k == key) {
+        return lock.clone();
+    }
+    let lock = Arc::new(tokio::sync::Mutex::new(()));
+    locks.push((key.to_string(), lock.clone()));
+    lock
+}
+
 /// [`ensure_daemon_at`] with the config paths given (the update lock lives
-/// there), for the tests.
+/// there), for the tests. Serialised per discovery file.
 pub(super) async fn ensure_daemon_in(
+    port_file: Option<&std::path::Path>,
+    session: &str,
+    paths: Option<&gitpoulpi_config::ConfigPaths>,
+) -> Result<gitpoulpi_ipc::Endpoint, String> {
+    let key = port_file.map_or_else(
+        || format!("session:{session}"),
+        |p| p.to_string_lossy().into_owned(),
+    );
+    let lock = start_lock(&key);
+    let _guard = lock.lock().await;
+    ensure_daemon_unlocked(port_file, session, paths).await
+}
+
+async fn ensure_daemon_unlocked(
     port_file: Option<&std::path::Path>,
     session: &str,
     paths: Option<&gitpoulpi_config::ConfigPaths>,

@@ -43,6 +43,17 @@ pub enum GitOp {
     AmContinue,
     AmSkip,
     AmAbort,
+    /// Create patch from the selected commit, from it to HEAD, from the working changes.
+    PatchAtCommit,
+    PatchToHead,
+    PatchFromWip,
+    /// Apply a patch file.
+    ApplyPatch,
+    /// Copy the link to the selected branch / commit on its remote.
+    CopyBranchLink,
+    CopyCommitLink,
+    /// Merge the selected worktree's branch into another worktree's.
+    WorktreeMerge,
 }
 
 /// The op of a key action, if the desktop implements it as a git op.
@@ -79,6 +90,13 @@ pub fn for_palette(command: PaletteCommand) -> Option<GitOp> {
         C::AmContinue => GitOp::AmContinue,
         C::AmSkip => GitOp::AmSkip,
         C::AmAbort => GitOp::AmAbort,
+        C::CreatePatchAtSelectedCommit => GitOp::PatchAtCommit,
+        C::CreatePatchFromSelectedCommitToHead => GitOp::PatchToHead,
+        C::CreatePatchFromWip => GitOp::PatchFromWip,
+        C::ApplyPatch => GitOp::ApplyPatch,
+        C::CopySelectedBranchLink => GitOp::CopyBranchLink,
+        C::CopySelectedCommitLink => GitOp::CopyCommitLink,
+        C::WorktreeMergeSelected => GitOp::WorktreeMerge,
         _ => return None,
     })
 }

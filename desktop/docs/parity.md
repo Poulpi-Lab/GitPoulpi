@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 808 done, 19 terminal only, 147 to do.**
+**974 rows: 817 done, 19 terminal only, 138 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 375 | 342 | 9 | 24 |
-| palette command | 586 | 464 | 2 | 120 |
+| palette command | 586 | 473 | 2 | 111 |
 | family | 13 | 2 | 8 | 3 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -440,7 +440,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.start_pull_request_from_selected_branch` | palette | Refs: Start a Pull Request from Selected Branch... |  | to do |
 | `palette.open_worktree_in_tab` | palette | Refs: Open Worktree in Tab |  | done |
 | `palette.worktree_open_in_selected` | palette | Refs: Open Worktree In... |  | done |
-| `palette.worktree_merge_selected` | palette | Refs: Merge Worktree Branch Into... |  | to do |
+| `palette.worktree_merge_selected` | palette | Refs: Merge Worktree Branch Into... |  | done |
 | `palette.worktree_remove_selected` | palette | Refs: Remove Worktree... |  | done |
 | `palette.create_worktree_menu` | palette | Refs: Create Worktree... | + | done |
 | `palette.create_worktree_from_current_branch` | palette | Refs: Create Worktree from Current Branch |  | done |
@@ -450,11 +450,11 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.submodule_open_selected` | palette | Refs: Submodule Open in Tab |  | done |
 | `palette.submodule_update_all` | palette | Git: Update All Submodules |  | done |
 | `palette.create_worktree_at_selected_commit` | palette | Git: Create Worktree at Selected Commit... |  | done |
-| `palette.create_patch_at_selected_commit` | palette | Git: Create Patch from Selected Commit... |  | to do |
-| `palette.create_patch_from_selected_commit_to_head` | palette | Git: Create Patch from Selected Commit to HEAD... |  | to do |
-| `palette.create_patch_from_wip` | palette | Git: Create Patch from Working Tree Changes... |  | to do |
+| `palette.create_patch_at_selected_commit` | palette | Git: Create Patch from Selected Commit... |  | done |
+| `palette.create_patch_from_selected_commit_to_head` | palette | Git: Create Patch from Selected Commit to HEAD... |  | done |
+| `palette.create_patch_from_wip` | palette | Git: Create Patch from Working Tree Changes... |  | done |
 | `palette.rewrite_purge` | palette | Rewrite: Purge Old History... |  | to do |
-| `palette.apply_patch` | palette | Git: Apply Patch... |  | to do |
+| `palette.apply_patch` | palette | Git: Apply Patch... |  | done |
 | `palette.rewrite_rule_identity` | palette | Rewrite: Replace an Author... |  | done |
 | `palette.rewrite_rule_anonymise` | palette | Rewrite: Anonymise Authors... |  | done |
 | `palette.rewrite_rule_mailmap` | palette | Rewrite: Apply .mailmap to History... |  | done |
@@ -497,8 +497,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.lfs_force_unlock_selected_file` | palette | LFS: Force Unlock Selected File |  | done |
 | `palette.delete_selected_remote_branch` | palette | Refs: Delete Selected Branch from Its Remote... |  | done |
 | `palette.delete_selected_branch_and_remote` | palette | Refs: Delete Selected Branch Locally and on Its Remote... |  | done |
-| `palette.copy_selected_branch_link` | palette | Refs: Copy Link to Selected Branch on Remote |  | to do |
-| `palette.copy_selected_commit_link` | palette | Git: Copy Link to Selected Commit on Remote |  | to do |
+| `palette.copy_selected_branch_link` | palette | Refs: Copy Link to Selected Branch on Remote |  | done |
+| `palette.copy_selected_commit_link` | palette | Git: Copy Link to Selected Commit on Remote |  | done |
 | `palette.create_annotated_tag_at_selected_commit` | palette | Git: Annotated Tag at Selected Commit... |  | done |
 | `palette.push_selected_tag` | palette | Refs: Push Selected Tag to Default Remote |  | done |
 | `palette.delete_selected_tag_from_remote` | palette | Refs: Delete Selected Tag from Its Remote... |  | done |
@@ -531,9 +531,9 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.file_menu_open_in_default` | palette | Working Changes: Open Selected File in Default Program |  | done |
 | `palette.file_menu_show_in_folder` | palette | Working Changes: Show Selected File in Folder |  | done |
 | `palette.file_menu_copy_path` | palette | Working Changes: Copy Selected File Path |  | done |
-| `palette.file_menu_create_patch` | palette | Working Changes: Create Patch from Selected File... |  | to do |
+| `palette.file_menu_create_patch` | palette | Working Changes: Create Patch from Selected File... |  | done |
 | `palette.file_menu_edit_file` | palette | Working Changes: Edit Selected File |  | done |
-| `palette.file_menu_delete_file` | palette | Working Changes: Delete Selected File... |  | to do |
+| `palette.file_menu_delete_file` | palette | Working Changes: Delete Selected File... |  | done |
 | `palette.open_folder_menu` | palette | Working Changes: Open Selected Folder Menu |  | to do |
 | `palette.create_file` | palette | Working Changes: Create File |  | to do |
 | `palette.edit_wip_message` | palette | Git: Edit WIP Commit Message (in the Log) |  | to do |

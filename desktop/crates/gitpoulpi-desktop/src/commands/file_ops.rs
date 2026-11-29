@@ -29,6 +29,10 @@ pub enum FileOp {
     TreatExtensionBinary,
     TreatExtensionText,
     StashFile,
+    /// Create patch from this file's working changes.
+    CreatePatch,
+    /// Delete the file from disk (asks first).
+    DeleteFile,
     OpenInEditor,
     OpenInDefault,
     ShowInFolder,
@@ -66,6 +70,8 @@ pub fn for_file_action(action: FileContextAction) -> Option<FileOp> {
         A::TreatExtensionBinary => FileOp::TreatExtensionBinary,
         A::TreatExtensionText => FileOp::TreatExtensionText,
         A::StashFile => FileOp::StashFile,
+        A::CreatePatch => FileOp::CreatePatch,
+        A::DeleteFile => FileOp::DeleteFile,
         A::FileHistory => FileOp::History,
         A::FileBlame => FileOp::Blame,
         A::OpenInEditor => FileOp::OpenInEditor,

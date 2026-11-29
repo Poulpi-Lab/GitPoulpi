@@ -66,6 +66,15 @@ pub const CLOSE_BUSY: &str =
 /// An editor prompt command ran while no unsaved-changes question is open.
 pub const NO_EDITOR_PROMPT: &str = "No unsaved-changes question is open";
 
+// Patches.
+/// The Create patch form's labels and refusals.
+pub const PATCH_FOLDER: &str = "Folder";
+pub const PATCH_NAME: &str = "File name (without .patch)";
+pub const PATCH_FILE: &str = "Patch file";
+pub const PATCH_NO_FOLDER: &str = "That folder does not exist";
+pub const PATCH_BAD_NAME: &str = "Give a file name without a folder in it";
+pub const PATCH_NO_FILE: &str = "That patch file does not exist";
+
 // Branch, tag and stash forms.
 /// The check box of the New branch form.
 pub const CHECKOUT_AFTER_CREATE: &str = "Check out the new branch";

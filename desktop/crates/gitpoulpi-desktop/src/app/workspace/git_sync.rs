@@ -102,6 +102,13 @@ impl Workspace {
                 };
                 self.banner_click(button, window, cx);
             }
+            GitOp::PatchAtCommit => self.patch_at_commit(window, cx),
+            GitOp::PatchToHead => self.patch_to_head(window, cx),
+            GitOp::PatchFromWip => self.patch_from_wip(window, cx),
+            GitOp::ApplyPatch => self.start_apply_patch(window, cx),
+            GitOp::CopyBranchLink => self.copy_branch_link(cx),
+            GitOp::CopyCommitLink => self.copy_commit_link(cx),
+            GitOp::WorktreeMerge => self.start_worktree_merge(window, cx),
             GitOp::PullAllBranches(mode) => {
                 let request = PullAllBranchesRequest {
                     head_mode: mode.map(core_pull_mode),
@@ -253,7 +260,7 @@ impl Workspace {
     }
 
     /// Reads the remotes, then runs `then` with them.
-    fn list_remotes(
+    pub(super) fn list_remotes(
         &mut self,
         cx: &mut Context<Self>,
         then: impl FnOnce(&mut Self, Vec<Remote>, &mut Window, &mut Context<Self>) + 'static,

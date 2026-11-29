@@ -81,6 +81,8 @@ impl Workspace {
                     staging::run_status(r, status_op, window, cx)
                 });
             }
+            FileOp::CreatePatch => self.patch_of_file(path, window, cx),
+            FileOp::DeleteFile => self.ask_delete_file(path, window, cx),
             FileOp::IgnoreFile | FileOp::IgnoreExtension | FileOp::IgnoreFolder => {
                 let scope = match op {
                     FileOp::IgnoreFile => RuleScope::File,

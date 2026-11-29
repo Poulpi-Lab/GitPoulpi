@@ -102,6 +102,7 @@ pub mod friendly;
 pub mod history_model;
 #[cfg(feature = "hosting")]
 pub mod hosting_menu;
+pub mod hosting_notify;
 #[cfg(feature = "hosting")]
 pub mod hosting_rows;
 #[cfg(feature = "hosting")]

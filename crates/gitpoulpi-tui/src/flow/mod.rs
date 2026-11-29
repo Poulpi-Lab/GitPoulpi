@@ -12,16 +12,14 @@
 //!
 //! The Settings page lives with the other pages (`preferences/workflow_page`).
 
-pub(crate) mod actions;
+pub(crate) use gitpoulpi_link::flow::{actions, daemon, mr};
 pub(crate) mod cmd;
-pub(crate) mod daemon;
 pub(crate) mod dialog;
 pub(crate) mod hook_trust;
 #[cfg(feature = "hosting")]
 pub(crate) mod issue_flow;
 #[cfg(feature = "hosting")]
 pub(crate) mod issue_watch;
-pub(crate) mod mr;
 pub(crate) mod source;
 pub(crate) mod view;
 
@@ -36,6 +34,3 @@ pub(crate) use source::FlowSource;
 pub(crate) mod test_support;
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod daemon_tests;

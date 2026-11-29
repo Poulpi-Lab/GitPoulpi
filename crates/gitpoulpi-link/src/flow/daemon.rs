@@ -27,8 +27,8 @@ use super::actions::{
     EventRx, FlowActions, FlowEvent, FlowOp, FlowPreview, FlowRequest, FlowStep, PreviewRx, Resume,
     StepKind, StoppedFlow, TrustRx,
 };
-use crate::daemon_link::error_text::error_text;
-use crate::daemon_link::{Reply, Requester};
+use crate::client::error_text::error_text;
+use crate::client::{Reply, Requester};
 
 /// A reply that has not come after this long is given up on (the bridge
 /// thread must not live forever when the link died silently).
@@ -52,22 +52,22 @@ fn stopped_slot() -> std::sync::MutexGuard<'static, Option<Stopped>> {
 }
 
 /// Whether an action is waiting to be continued or aborted.
-pub(crate) fn has_stopped() -> bool {
+pub fn has_stopped() -> bool {
     stopped_slot().is_some()
 }
 
-pub(crate) struct DaemonFlowActions {
+pub struct DaemonFlowActions {
     requester: Requester,
 }
 
 impl DaemonFlowActions {
-    pub(crate) fn new(requester: Requester) -> Self {
+    pub fn new(requester: Requester) -> Self {
         Self { requester }
     }
 }
 
 /// The wire request for what the dialog built.
-pub(crate) fn to_wire(request: &FlowRequest) -> wf::FlowRequest {
+pub fn to_wire(request: &FlowRequest) -> wf::FlowRequest {
     let mut wire = wf::FlowRequest {
         run_hooks: request.run_hooks,
         ..Default::default()
@@ -118,7 +118,7 @@ fn args(wire: &wf::FlowRequest) -> serde_json::Value {
     serde_json::to_value(wire).unwrap_or_default()
 }
 
-pub(crate) fn step_of(step: &wf::FlowStep) -> FlowStep {
+pub fn step_of(step: &wf::FlowStep) -> FlowStep {
     let kind = match step {
         wf::FlowStep::Hook { .. } => StepKind::Hook,
         s if s.irreversible() => StepKind::Destructive,
@@ -127,7 +127,7 @@ pub(crate) fn step_of(step: &wf::FlowStep) -> FlowStep {
     FlowStep::new(step.describe(), kind)
 }
 
-pub(crate) fn preview_of(plan: &FlowPlan) -> FlowPreview {
+pub fn preview_of(plan: &FlowPlan) -> FlowPreview {
     FlowPreview {
         steps: plan.steps.iter().map(step_of).collect(),
         hooks: plan.hooks.iter().map(|h| h.command.clone()).collect(),
@@ -178,7 +178,7 @@ fn bridge<T, U>(
 /// The events one outcome stands for. `offset` is the index of the first
 /// report in the dialog's step list (a continuation reports from the step
 /// it stopped at).
-pub(crate) fn outcome_events(outcome: &FlowOutcome, offset: usize) -> Vec<FlowEvent> {
+pub fn outcome_events(outcome: &FlowOutcome, offset: usize) -> Vec<FlowEvent> {
     let mut events = Vec::new();
     if offset == 0 {
         events.push(FlowEvent::Steps(

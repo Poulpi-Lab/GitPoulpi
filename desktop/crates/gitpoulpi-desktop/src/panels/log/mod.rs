@@ -9,14 +9,18 @@
 //! Split by concern: `data` (what is loaded), `load` (fetching and paging), `search` (find bar),
 //! `columns` (widths, header, resize), `rows` (one row's cells), `pills` (ref pills).
 
+mod authors;
+mod cols_ops;
 mod columns;
 pub mod compare;
 mod data;
 mod history;
 mod load;
+mod mermaid;
 pub mod menu;
 pub mod menu_items;
 mod ops;
+mod order;
 mod pick;
 mod pills;
 mod ref_menu;
@@ -130,6 +134,8 @@ pub struct LogPanel {
     scroll: UniformListScrollHandle,
     columns: ColumnState,
     search: SearchState,
+    /// The chosen authors (`authors.rs`): their commits are the hits, every other row dims.
+    authors: std::collections::BTreeSet<String>,
     focus: FocusHandle,
     /// Paging: page size, ceiling, lazy on/off (shared with the terminal UI).
     lazy: LazyLog,
@@ -188,13 +194,15 @@ impl LogPanel {
     /// The settings files changed: the column widths and the date patterns are taken again.
     pub fn settings_changed(&mut self, cx: &mut Context<Self>) {
         self.columns.widths = crate::prefs::PrefsStore::get(cx).columns_for(&self.repo_key());
+        self.columns.read_layout(cx);
         cx.notify();
     }
 
     pub fn new(backend: Shared, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let (search, subs) = SearchState::new(window, cx);
         let columns = ColumnState::for_repo(&backend.repo_root().to_string_lossy(), cx);
-        let (hidden, solo) = gitpoulpi_app::refs_tree::load_ref_visibility(&backend.repo_root());
+        let root = backend.repo_root();
+        let (hidden, solo) = gitpoulpi_app::refs_tree::load_ref_visibility(&root);
         let (settings, count_method) = load_settings(cx);
         let mut this = Self {
             backend,
@@ -210,6 +218,7 @@ impl LogPanel {
             scroll: UniformListScrollHandle::new(),
             columns,
             search,
+            authors: authors::load(&root),
             focus: cx.focus_handle(),
             lazy: LazyLog::new(settings),
             filter: gitpoulpi_app::graph::walk_filter(&hidden, &solo),
@@ -387,11 +396,16 @@ impl Render for LogPanel {
             data: self.data.clone(),
             selected: self.selected,
             layout,
+            order: self.columns.order.shown(),
+            content: self
+                .columns
+                .content_width()
+                .map(|w| (w, self.columns.hscroll)),
             palette,
             pill_cursor: self.pill_cursor(),
             marked: self.marked_rows.clone(),
             matches: self.search.match_set(),
-            query_active: self.search.active(),
+            query_active: self.search.active() || self.author_filter_on(),
             more: !self.lazy.is_exhausted() && !self.lazy.is_at_ceiling(),
             total,
             dates: crate::prefs::PrefsStore::get(cx).dates().clone(),

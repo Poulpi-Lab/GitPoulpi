@@ -121,10 +121,12 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
             ws.right.read(cx).focus_handle(cx).focus(window, cx)
         }),
         Op::FitColumns => with_workspace(window, cx, |ws, window, cx| {
-            ws.log.update(cx, |l, cx| l.fit_all(window, cx))
+            ws.log.update(cx, |l, cx| l.fit_all(window, cx));
+            ws.say(gitpoulpi_i18n::msg::log_table::COLUMNS_FITTED_ALL.get(), cx);
         }),
         Op::ResetColumns => with_workspace(window, cx, |ws, _, cx| {
-            ws.log.update(cx, |l, cx| l.reset_widths(cx))
+            ws.log.update(cx, |l, cx| l.reset_widths(cx));
+            ws.say(gitpoulpi_i18n::msg::log_table::COLUMN_WIDTH_RESET.get(), cx);
         }),
         Op::Git(what) => with_workspace(window, cx, move |ws, _, cx| ws.transfer(what, cx)),
         Op::RefsToggleHide => with_workspace(window, cx, |ws, _, cx| {
@@ -194,6 +196,7 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
         Op::Views(op) => super::view_ops::run(op, window, cx),
         Op::Nav(op) => super::nav_ops::run(op, window, cx),
         Op::DiffToggle(op) => super::diff_ops::run(op, window, cx),
+        Op::LogView(op) => super::log_ops::run(op, window, cx),
         Op::DiffPart(op) => with_workspace(window, cx, move |ws, _, cx| {
             if !ws.diff_is_open() {
                 let why = gitpoulpi_i18n::msg::palette::WHY_THE_DIFF_VIEW_ISN_T_OPEN.get();

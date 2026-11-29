@@ -98,6 +98,8 @@ pub enum Op {
     Nav(super::nav_ops::NavOp),
     /// The open diff's LFS, hunks-only, minimap and encoding toggles (`diff_ops.rs`).
     DiffToggle(super::diff_ops::DiffOp),
+    /// The Log's columns, author filter and Mermaid copy (`log_ops.rs`).
+    LogView(super::log_ops::LogOp),
 }
 
 /// What the working-changes pane does (its lists and the commit form).
@@ -222,6 +224,7 @@ pub fn op_for_action(action: Action) -> Option<Op> {
                 .or_else(|| super::view_ops::for_action(action).map(Op::Views))
                 .or_else(|| super::nav_ops::for_action(action).map(Op::Nav))
                 .or_else(|| super::diff_ops::for_action(action).map(Op::DiffToggle))
+                .or_else(|| super::log_ops::for_action(action).map(Op::LogView))
         }
     })
 }
@@ -303,6 +306,7 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
                 .or_else(|| super::view_ops::for_palette(command).map(Op::Views))
                 .or_else(|| super::nav_ops::for_palette(command).map(Op::Nav))
                 .or_else(|| super::diff_ops::for_palette(command).map(Op::DiffToggle))
+                .or_else(|| super::log_ops::for_palette(command).map(Op::LogView))
         }
     })
 }

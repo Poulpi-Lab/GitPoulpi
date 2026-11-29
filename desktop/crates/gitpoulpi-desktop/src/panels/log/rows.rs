@@ -15,6 +15,7 @@ use gpui_kit::{
 };
 
 use super::data::LogData;
+use super::order::LogColumn;
 use super::pills::{pill_element, pills_for};
 use super::LogPanel;
 use crate::graph::{Entry, Palette, RowGraphic, CH};
@@ -28,6 +29,10 @@ pub(super) struct RowsContext {
     pub data: LogData,
     pub selected: usize,
     pub layout: ColumnLayout,
+    /// The columns shown, left to right, and in the `scroll` layout the row's width and how far it is
+    /// scrolled.
+    pub order: Vec<LogColumn>,
+    pub content: Option<(f32, f32)>,
     pub palette: Palette,
     /// The commit whose pill cursor is on, and which pill (see `LogPanel::pill_cursor`).
     pub pill_cursor: Option<(gitpoulpi_core::domain::Oid, usize)>,
@@ -118,9 +123,42 @@ impl RowsContext {
                 .child(text)
         };
         let (selection, hover) = (skin.selection, skin.hover);
+        // Each column's cell, laid out in the order the user chose (a hidden column has none).
+        let mut parts: [Option<gpui_kit::AnyElement>; 6] = [
+            Some(
+                cells
+                    .ref_cell
+                    .w(px(l.ref_w))
+                    .flex_none()
+                    .h_full()
+                    .into_any_element(),
+            ),
+            Some(graph_cell.into_any_element()),
+            Some(cells.message.into_any_element()),
+            Some(text_cell(cells.author, l.author_w).into_any_element()),
+            Some(text_cell(cells.date, l.date_w).into_any_element()),
+            Some(text_cell(cells.sha, l.sha_w).into_any_element()),
+        ];
+        let ordered: Vec<gpui_kit::AnyElement> = self
+            .order
+            .iter()
+            .filter_map(|c| {
+                let slot = match c {
+                    LogColumn::Ref => 0,
+                    LogColumn::Graph => 1,
+                    LogColumn::Message => 2,
+                    LogColumn::Author => 3,
+                    LogColumn::Date => 4,
+                    LogColumn::Sha => 5,
+                    LogColumn::Changes => return None,
+                };
+                parts[slot].take()
+            })
+            .collect();
         h_flex()
             .id(("row", ix))
             .w_full()
+            .when_some(self.content, |d, (w, x)| d.w(px(w)).ml(px(-x)))
             .h(px(CH))
             .flex_none()
             .items_center()
@@ -146,12 +184,7 @@ impl RowsContext {
                     });
                 },
             )
-            .child(cells.ref_cell.w(px(l.ref_w)).flex_none().h_full())
-            .child(graph_cell)
-            .child(cells.message)
-            .child(text_cell(cells.author, l.author_w))
-            .child(text_cell(cells.date, l.date_w))
-            .child(text_cell(cells.sha, l.sha_w))
+            .children(ordered)
             .into_any_element()
     }
 

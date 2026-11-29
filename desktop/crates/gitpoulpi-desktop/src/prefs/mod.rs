@@ -13,7 +13,10 @@ mod load;
 mod store;
 mod watch;
 
-pub use columns::{resolve, Col, ColumnLayout, ColumnWidths, MESSAGE_FLOOR, MESSAGE_MIN};
+pub use columns::{
+    resolve, resolve_shown, scroll_layout, Col, ColumnLayout, ColumnWidths, MESSAGE_FLOOR,
+    MESSAGE_MIN,
+};
 pub use load::Loaded;
 pub use store::{Overrides, PrefsStore};
 

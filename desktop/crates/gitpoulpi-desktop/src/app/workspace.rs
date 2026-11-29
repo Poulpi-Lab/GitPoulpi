@@ -429,7 +429,12 @@ impl Workspace {
         } else if has(self.refs.read(cx).focus_handle(cx)) {
             Ctx::Refs
         } else if has(self.log.read(cx).focus_handle(cx)) {
-            Ctx::Log
+            // While a column is picked its keys (Tab, `<`, `[` ...) come first, then the Log's.
+            if self.log.read(cx).picked_column().is_some() {
+                Ctx::LogColumns
+            } else {
+                Ctx::Log
+            }
         } else if has(self.right.read(cx).focus_handle(cx)) {
             Ctx::Status
         } else if has(self.diff.read(cx).focus_handle(cx)) {

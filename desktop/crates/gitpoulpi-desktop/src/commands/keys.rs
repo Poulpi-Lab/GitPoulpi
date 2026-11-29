@@ -144,9 +144,19 @@ pub fn resolve(km: &Keymap, pane: Ctx, chord: KeyChord) -> Resolved {
     if matches!(pane, Ctx::MergeSides | Ctx::MergeCard) {
         contexts.push(Ctx::Merge);
     }
+    // Picking a column leaves the rest of the Log's keys where they were.
+    if pane == Ctx::LogColumns {
+        contexts.push(Ctx::Log);
+    }
     if pane != Ctx::Global {
         contexts.push(Ctx::Global);
     }
+    // The column mode spells its previous-column key `Shift+BackTab`; a window sends `Shift+Tab`.
+    let chord = if pane == Ctx::LogColumns && chord.key == Key::Tab && chord.mods.shift {
+        KeyChord::new(chord.mods, Key::BackTab)
+    } else {
+        chord
+    };
     let exact = |c: KeyChord| contexts.iter().find_map(|ctx| km.action_exact(*ctx, c));
     let found = if is_command_chord(chord) {
         exact(chord).or_else(|| {
@@ -283,6 +293,16 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
     let km = keymap::current();
     let state = window_state(window, cx);
     let pane = state.pane;
+    // `Esc` and `Enter` end the Log's column mode (the keys the terminal UI's mode takes first).
+    if pane == Ctx::LogColumns
+        && matches!(chord.key, Key::Esc | Key::Enter)
+        && !chord.mods.ctrl
+        && !chord.mods.alt
+    {
+        cx.stop_propagation();
+        super::log_ops::leave_column_pick(window, cx);
+        return;
+    }
     let mut found = resolve(&km, pane, chord);
     // The File History's right half: Tab and the splitter keys still belong to the History.
     if found == Resolved::Nothing && pane == Ctx::Diff && state.files.history {

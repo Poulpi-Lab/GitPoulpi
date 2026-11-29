@@ -173,6 +173,7 @@ pub mod ui_viewer;
 pub mod undo_label;
 pub mod undo_ui;
 pub mod update_plans;
+pub mod updates;
 pub mod wip_view;
 pub mod workspace_search;
 pub mod workspaces_store;

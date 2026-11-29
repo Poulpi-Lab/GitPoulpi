@@ -29,17 +29,12 @@ use crate::logo_colors;
 use crate::{display_width, th};
 use gitpoulpi_i18n::msg::about as msg;
 
-/// The project's address, from the workspace manifest.
-pub(crate) const REPOSITORY_URL: &str = env!("CARGO_PKG_REPOSITORY");
-/// The user documentation's address.
-pub(crate) const DOCS_URL: &str = concat!(env!("CARGO_PKG_REPOSITORY"), "/tree/main/docs/user");
-const LICENSE: &str = env!("CARGO_PKG_LICENSE");
-/// The license text on GitHub.
-const LICENSE_URL: &str = concat!(env!("CARGO_PKG_REPOSITORY"), "/blob/main/LICENSE");
+pub(crate) use gitpoulpi_app::about::{
+    short_url, split_crate, DOCS_URL, LICENSE, LICENSE_URL, REPOSITORY_URL, VERSION,
+};
 /// `name version url license` per line: the external crates the build uses directly
 /// (`build_crates.rs`).
 const CRATES: &str = include_str!(concat!(env!("OUT_DIR"), "/third_party_crates.txt"));
-const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The third-party license notices and credits (`THIRD-PARTY-LICENSES.txt`),
 /// shown by the Licenses view.
 const NOTICES: &str = gitpoulpi_core::licenses::THIRD_PARTY;
@@ -138,28 +133,6 @@ enum Target {
     Crates,
     /// Shows the licenses and credits text.
     Licenses,
-}
-
-/// A crate line `name version url license` as its four columns (the license
-/// is an SPDX expression and has spaces of its own; the url is `-` when the
-/// crate has no link).
-fn split_crate(line: &str) -> (&str, &str, &str, &str) {
-    let (name, rest) = line.split_once(' ').unwrap_or((line, ""));
-    let (version, rest) = rest.split_once(' ').unwrap_or((rest, ""));
-    let (url, license) = rest.split_once(' ').unwrap_or((rest, "?"));
-    // Semver build metadata (`1.2.1+spec-1.1.0`) only widens the column.
-    let version = version.split_once('+').map_or(version, |(v, _)| v);
-    (
-        name,
-        version,
-        if url.is_empty() { "-" } else { url },
-        license,
-    )
-}
-
-/// A crate's web address without its scheme, as the list shows it.
-fn short_url(url: &str) -> &str {
-    url.split_once("://").map_or(url, |(_, rest)| rest)
 }
 
 /// Moves the crate row Enter opens by `delta`, scrolling it into view.
@@ -648,20 +621,6 @@ fn button_is_left(mouse: &crossterm::event::MouseEvent) -> bool {
     mouse.kind == crossterm::event::MouseEventKind::Down(crossterm::event::MouseButton::Left)
 }
 
-/// The compiled-in optional features, space separated.
-fn features() -> String {
-    let on: Vec<&str> = crate::build_features::FLAGS
-        .iter()
-        .filter(|(_, on)| *on)
-        .map(|(name, _)| *name)
-        .collect();
-    if on.is_empty() {
-        "-".to_string()
-    } else {
-        on.join(" ")
-    }
-}
-
 /// How a text line is painted.
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Look {
@@ -687,7 +646,12 @@ fn lines(width: usize) -> Vec<(String, Look)> {
             Look::Link(Target::Url(LICENSE_URL), Some('i')),
         ),
     ];
-    for text in wrap(&msg::features(features()), width) {
+    for text in wrap(
+        &msg::features(gitpoulpi_app::about::features_line(
+            &crate::build_features::FLAGS,
+        )),
+        width,
+    ) {
         out.push((text, Look::Plain));
     }
     for (key, text, url) in [
@@ -1380,30 +1344,6 @@ mod tests {
         assert_eq!(at(120, 13), (1, 0), "far right, on the eyes' row");
         assert_eq!(look_toward(None, logo), (0, 0), "no pointer yet");
     }
-
-    #[test]
-    fn a_crate_line_splits_into_name_version_and_license() {
-        assert_eq!(
-            split_crate("serde 1.0.1 https://github.com/serde-rs/serde MIT OR Apache-2.0"),
-            (
-                "serde",
-                "1.0.1",
-                "https://github.com/serde-rs/serde",
-                "MIT OR Apache-2.0"
-            )
-        );
-        assert_eq!(split_crate("x 1.0.0 - ?"), ("x", "1.0.0", "-", "?"));
-        assert_eq!(
-            split_crate("toml 1.2.1+spec-1.1.0 https://x MIT").1,
-            "1.2.1",
-            "build metadata is not displayed"
-        );
-        assert_eq!(
-            short_url("https://crates.io/crates/x/1.0.0"),
-            "crates.io/crates/x/1.0.0"
-        );
-    }
-
     #[test]
     fn every_crate_has_a_web_address_and_a_registry_crate_a_crates_io_one() {
         let all: Vec<_> = crates().map(split_crate).collect();

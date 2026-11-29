@@ -15,11 +15,7 @@ use gitpoulpi_config::open_in::Os;
 use gitpoulpi_i18n::msg::updates as msg;
 
 /// The program and arguments that run `command` in a new terminal window.
-pub(crate) fn invocation(
-    os: Os,
-    has: &dyn Fn(&str) -> bool,
-    command: &str,
-) -> (String, Vec<String>) {
+pub fn invocation(os: Os, has: &dyn Fn(&str) -> bool, command: &str) -> (String, Vec<String>) {
     match os {
         Os::Macos => {
             let script = command.replace('\\', "\\\\").replace('"', "\\\"");
@@ -80,11 +76,11 @@ fn prefix(os: Os, id: &str) -> Option<Vec<String>> {
 
 /// Starts a terminal running `command`. Returns at once; the thread reports
 /// through the updates status line.
-pub(crate) fn open(command: String) {
+pub fn open(command: String) {
     let spawned = std::thread::Builder::new()
         .name("update-terminal".into())
         .spawn(move || {
-            let lookup = crate::repo_menu::path_lookup();
+            let lookup = crate::path_lookup::path_lookup();
             let (program, args) = invocation(Os::current(), &lookup, &command);
             let line = match std::process::Command::new(&program)
                 .args(&args)

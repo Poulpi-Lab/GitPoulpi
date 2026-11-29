@@ -20,9 +20,12 @@ path = "src/main.rs"
 [features]
 # The same names as the terminal UI's: the history-rewrite workbench and its Lua script rules. They are on
 # by default (the desktop build ships them); a build without them leaves the workbench and its commands out.
-default = ["history-rewrite", "rewrite-scripts"]
+default = ["history-rewrite", "rewrite-scripts", "ai"]
 history-rewrite = ["gitpoulpi-app/history-rewrite"]
 rewrite-scripts = ["history-rewrite", "gitpoulpi-app/rewrite-scripts"]
+# AI (off until the user turns it on in Settings, never needs an account): the completion clients, the prompts and
+# the answer parsers of `gitpoulpi-ai`, as in the terminal UI. A build without it leaves every AI command out.
+ai = ["dep:gitpoulpi-ai", "dep:async-trait", "gitpoulpi-app/ai"]
 
 [dependencies]
 # Pinned exactly: the toolkit moves fast and its API changes between minors.
@@ -41,11 +44,13 @@ gitpoulpi-log = { path = "../../../crates/gitpoulpi-log" }
 gitpoulpi-session = { path = "../../../crates/gitpoulpi-session" }
 # The credential helper the Integrations page keeps tokens in (never displayed, never written to a file).
 gitpoulpi-secrets = { path = "../../../crates/gitpoulpi-secrets" }
+gitpoulpi-ai = { path = "../../../crates/gitpoulpi-ai", default-features = false, features = ["network", "terminal-agent", "conversation"], optional = true }
+async-trait = { version = "0.1", optional = true }
 serde_json = "1"
 serde = { version = "1", features = ["derive"] }
 toml = "1.2"
 anyhow = "1"
-tokio = { version = "1", features = ["rt", "time"] }
+tokio = { version = "1", features = ["rt", "time", "sync", "macros"] }
 
 [dev-dependencies]
 # The headless window test needs GPUI's test platform; the feature is only on for test builds.

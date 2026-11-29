@@ -16,6 +16,14 @@ id = "activity_log.scroll_right"
 status = "done"
 
 [[action]]
+id = "ai_popup.copy"
+status = "done"
+
+[[action]]
+id = "compose.apply"
+status = "done"
+
+[[action]]
 id = "composer.commit"
 status = "done"
 
@@ -189,6 +197,18 @@ status = "done"
 
 [[action]]
 id = "file_insight.open_commit"
+status = "done"
+
+[[action]]
+id = "git_prefix.ai_commit_message"
+status = "done"
+
+[[action]]
+id = "git_prefix.ai_compose"
+status = "done"
+
+[[action]]
+id = "git_prefix.ai_explain"
 status = "done"
 
 [[action]]
@@ -687,6 +707,10 @@ id = "md_editor.submit"
 status = "done"
 
 [[action]]
+id = "merge.ai_suggest"
+status = "done"
+
+[[action]]
 id = "merge.focus_a"
 status = "done"
 
@@ -1030,6 +1054,22 @@ status = "done"
 
 [[action]]
 id = "palette.add_remote"
+status = "done"
+
+[[action]]
+id = "palette.ai_edit_profile"
+status = "done"
+
+[[action]]
+id = "palette.ai_explain_selected_commit"
+status = "done"
+
+[[action]]
+id = "palette.ai_explain_wip"
+status = "done"
+
+[[action]]
+id = "palette.ai_generate_stash_message"
 status = "done"
 
 [[action]]
@@ -2534,6 +2574,10 @@ status = "done"
 
 [[action]]
 id = "preferences.search"
+status = "done"
+
+[[action]]
+id = "prompt.ai_stash_message"
 status = "done"
 
 [[action]]

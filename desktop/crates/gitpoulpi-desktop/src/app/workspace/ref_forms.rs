@@ -264,7 +264,7 @@ impl Workspace {
             submit: msg::prompt_dialog::STASH_BUTTON.get().to_string(),
             cancel: msg::dialog::CANCEL.get().to_string(),
         };
-        form_dialog::open(
+        let form = form_dialog::open(
             window,
             cx,
             spec,
@@ -277,6 +277,10 @@ impl Workspace {
                 });
             },
         );
+        #[cfg(feature = "ai")]
+        self.offer_ai_stash_message(&form, cx);
+        #[cfg(not(feature = "ai"))]
+        let _ = form;
     }
 
     pub(super) fn start_rename(

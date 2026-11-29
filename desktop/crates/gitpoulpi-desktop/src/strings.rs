@@ -299,6 +299,29 @@ pub fn column_fitted(column: &str, px: f32) -> String {
     format!("{column} fitted to its content: {} px", px.round() as u32)
 }
 
+/// The AI commands (`crate::ai`): the few lines no catalog key words.
+pub mod ai {
+    /// The result popup's Copy answer.
+    pub const COPY: &str = "Copy";
+    /// The result popup's Close answer.
+    pub const CLOSE: &str = "Close";
+    /// The status line after the result was copied.
+    pub const COPIED: &str = "Copied the AI result";
+    /// A command of the AI that needs the Log's selection.
+    pub const SELECT_COMMIT: &str = "Select a commit in the Log first";
+    /// The conflict of the merge view the AI was asked about is not there any more.
+    pub const CONFLICT_GONE: &str = "that conflict is not in the merge view any more";
+    /// The AI request was stopped by the user (the status line).
+    pub const CANCELED: &str = "AI request canceled";
+    /// The stash form's AI button.
+    pub const STASH_BUTTON: &str = "AI message (Ctrl+G)";
+    /// The commit form's AI buttons.
+    pub const MESSAGE_BUTTON: &str = "\u{2726} AI message";
+    pub const COMPOSE_BUTTON: &str = "\u{2726} Split into commits";
+    /// Nothing is waiting for an AI result copy.
+    pub const NO_RESULT: &str = "There is no AI result to copy";
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

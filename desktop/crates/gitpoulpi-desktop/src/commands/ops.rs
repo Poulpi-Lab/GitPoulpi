@@ -100,6 +100,8 @@ pub enum Op {
     DiffToggle(super::diff_ops::DiffOp),
     /// The Log's columns, author filter and Mermaid copy (`log_ops.rs`).
     LogView(super::log_ops::LogOp),
+    /// The AI commands (`ai_ops.rs`).
+    Ai(super::ai_ops::AiOp),
 }
 
 /// What the working-changes pane does (its lists and the commit form).
@@ -225,6 +227,7 @@ pub fn op_for_action(action: Action) -> Option<Op> {
                 .or_else(|| super::nav_ops::for_action(action).map(Op::Nav))
                 .or_else(|| super::diff_ops::for_action(action).map(Op::DiffToggle))
                 .or_else(|| super::log_ops::for_action(action).map(Op::LogView))
+                .or_else(|| super::ai_ops::for_action(action).map(Op::Ai))
         }
     })
 }
@@ -307,6 +310,7 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
                 .or_else(|| super::nav_ops::for_palette(command).map(Op::Nav))
                 .or_else(|| super::diff_ops::for_palette(command).map(Op::DiffToggle))
                 .or_else(|| super::log_ops::for_palette(command).map(Op::LogView))
+                .or_else(|| super::ai_ops::for_palette(command).map(Op::Ai))
         }
     })
 }

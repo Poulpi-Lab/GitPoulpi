@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**975 rows: 689 done, 8 terminal only, 278 to do.**
+**973 rows: 700 done, 8 terminal only, 265 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 306 | 0 | 69 |
-| palette command | 587 | 382 | 0 | 205 |
+| action | 375 | 313 | 0 | 62 |
+| palette command | 585 | 386 | 0 | 199 |
 | family | 13 | 1 | 8 | 4 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -48,10 +48,10 @@ A palette command that is the only twin of a key action shares that action's row
 | `global.context_menu` | global | Context Menu | . / Menu / Shift+F10 | done |
 | `git_prefix.compose_commit` | git_prefix | Compose Commit Message | c / Ctrl+G c | done |
 | `git_prefix.commit_now` | git_prefix | Commit Staged Changes Now | Enter / Ctrl+G Enter | done |
-| `git_prefix.ai_compose` | git_prefix | AI: Split Changes into Commits | Shift+C | to do |
-| `git_prefix.ai_explain` | git_prefix | AI: Explain Changes | w | to do |
+| `git_prefix.ai_compose` | git_prefix | AI: Split Changes into Commits | Shift+C / Ctrl+G C | done |
+| `git_prefix.ai_explain` | git_prefix | AI: Explain Changes | w | done |
 | `git_prefix.stash_message` | git_prefix | Stash with Message | m / Ctrl+G m | done |
-| `git_prefix.ai_commit_message` | git_prefix | AI: Write Commit Message | i | to do |
+| `git_prefix.ai_commit_message` | git_prefix | AI: Write Commit Message | i / Ctrl+G i | done |
 | `git_prefix.stage_all` | git_prefix | Stage All Changes | a / Ctrl+G a | done |
 | `git_prefix.discard_all` | git_prefix | Discard All Changes | x / Ctrl+G x | done |
 | `git_prefix.stage_file` | git_prefix | Stage Selected File | s / Ctrl+G s | done |
@@ -286,7 +286,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `merge.reset_panes` | merge | Reset the Pane Sizes | Alt+0 | done |
 | `merge.save` | merge | Save without Marking Resolved | Alt+S | done |
 | `merge.save_resolve` | merge | Save and Mark Resolved | Ctrl+S | done |
-| `merge.ai_suggest` | merge | ✦ Suggest a Resolution (AI) | Alt+I | to do |
+| `merge.ai_suggest` | merge | ✦ Suggest a Resolution (AI) | Alt+I | done |
 | `merge.unpick` | merge | Unpick This Conflict (Back to Unresolved) | Alt+U | done |
 | `merge.reset_all` | merge | Reset the Whole File to the Original Conflicts | Alt+R | done |
 | `merge.focus_a` | merge | Focus the Current (A) Pane | Alt+1 | done |
@@ -330,7 +330,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `rebase.split` | rebase | Split the Row's Commit | t | done |
 | `rebase.move_up` | rebase | Move the Row Up | Ctrl+Up / Alt+Up | done |
 | `rebase.move_down` | rebase | Move the Row Down | Ctrl+Down / Alt+Down | done |
-| `compose.apply` | compose | Create the Commits | Ctrl+S / Ctrl+Enter / Alt+Enter | to do |
+| `compose.apply` | compose | Create the Commits | Ctrl+S / Ctrl+Enter / Alt+Enter | done |
 | `split.line_mode` | split | Toggle Line Selection | v | done |
 | `split.move_up` | split | Move the Commit Up | Alt+Up / Shift+K | done |
 | `split.move_down` | split | Move the Commit Down | Alt+Down / Shift+J | done |
@@ -382,7 +382,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `preferences.list_move_down` | preferences | Move the Selected List Item Down | Alt+Down | done |
 | `preferences.prev_tab` | preferences | Previous Tab of the Settings Page | Alt+Left | done |
 | `preferences.next_tab` | preferences | Next Tab of the Settings Page | Alt+Right | done |
-| `ai_popup.copy` | ai_popup | Copy the Result | c | to do |
+| `ai_popup.copy` | ai_popup | Copy the Result | c | done |
 | `activity_log.scroll_left` | activity_log | Scroll the Activity Log Left | Left | done |
 | `activity_log.scroll_right` | activity_log | Scroll the Activity Log Right | Right | done |
 | `integrations.add` | integrations | Add a Profile | a | done |
@@ -391,7 +391,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `integrations.remove` | integrations | Remove the Selected Profile | d / Delete | done |
 | `palette.configure_shortcut` | palette | Palette: Set the Highlighted Command's Shortcut | Alt+K | done |
 | `palette.arrange` | palette | Dialog: Move or Resize the Dialog in Front | Alt+G | to do |
-| `prompt.ai_stash_message` | prompt | AI: Generate Stash Message | Ctrl+G | to do |
+| `prompt.ai_stash_message` | prompt | AI: Generate Stash Message | Ctrl+G | done |
 | `palette.focus_refs` | palette | Navigation: Focus Refs Pane | Ctrl+N <badge> | done |
 | `palette.focus_log` | palette | Navigation: Focus Log Pane | Ctrl+N <badge> | done |
 | `palette.focus_status` | palette | Navigation: Focus Status Pane | Ctrl+N <badge> | done |
@@ -899,15 +899,13 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.open_with` | palette | File: Open With... | O | done |
 | `palette.open_with_default` | palette | File: Open in Default App | o | done |
 | `palette.toggle_whitespace` | palette | Diff: Toggle Whitespace-Only Changes | s | done |
-| `palette.ai_generate_commit_message` | palette | AI: Generate Commit Message | Ctrl+G i | to do |
-| `palette.ai_generate_stash_message` | palette | AI: Generate Stash Message |  | to do |
+| `palette.ai_generate_stash_message` | palette | AI: Generate Stash Message |  | done |
 | `palette.ai_insert_prompt_variable` | palette | AI: Insert Prompt Variable |  | to do |
-| `palette.ai_edit_profile` | palette | AI: Edit Profile... |  | to do |
+| `palette.ai_edit_profile` | palette | AI: Edit Profile... |  | done |
 | `palette.ai_open_agent` | palette | AI: Open the Agent... |  | to do |
-| `palette.ai_explain_selected_commit` | palette | AI: Explain Selected Commit | Ctrl+G w | to do |
+| `palette.ai_explain_selected_commit` | palette | AI: Explain Selected Commit | Ctrl+G w | done |
 | `palette.ai_split_selected_commit` | palette | AI: Split Selected Commit... |  | to do |
-| `palette.ai_explain_wip` | palette | AI: Explain Working Changes | Ctrl+G w | to do |
-| `palette.ai_compose_commits` | palette | AI: Compose Commits from Working Changes... | Ctrl+G C | to do |
+| `palette.ai_explain_wip` | palette | AI: Explain Working Changes | Ctrl+G w | done |
 | `palette.stage_guard_show_in_file` | palette | Sensitive Files: Show in File | S | to do |
 | `palette.composer_move_file` | palette | Composer: Move File to Commit... | m | to do |
 | `palette.blame` | palette | Diff: Blame |  | done |

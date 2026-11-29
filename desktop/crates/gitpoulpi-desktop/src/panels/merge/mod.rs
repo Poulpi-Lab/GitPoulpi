@@ -11,6 +11,8 @@
 //! | `cards.rs` | what replaces the panes when the conflict is not text (binary, deleted on one side, ...) |
 //! | `labels.rs`| the side labels and the operation's description in the UI language |
 
+#[cfg(feature = "ai")]
+mod ai;
 pub mod cards;
 mod commands;
 mod keys;

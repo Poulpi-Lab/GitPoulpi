@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 860 done, 19 terminal only, 95 to do.**
+**974 rows: 864 done, 19 terminal only, 91 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 375 | 355 | 9 | 11 |
-| palette command | 586 | 503 | 2 | 81 |
+| palette command | 586 | 507 | 2 | 77 |
 | family | 13 | 2 | 8 | 3 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -502,11 +502,11 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.create_annotated_tag_at_selected_commit` | palette | Git: Annotated Tag at Selected Commit... |  | done |
 | `palette.push_selected_tag` | palette | Refs: Push Selected Tag to Default Remote |  | done |
 | `palette.delete_selected_tag_from_remote` | palette | Refs: Delete Selected Tag from Its Remote... |  | done |
-| `palette.fetch_selected_tag` | palette | Git: Fetch Selected Tag |  | to do |
-| `palette.take_remote_selected_tag` | palette | Git: Use the Remote's Version of the Selected Tag |  | to do |
-| `palette.force_push_selected_tag` | palette | Git: Force Push the Selected Tag to Its Remote |  | to do |
+| `palette.fetch_selected_tag` | palette | Git: Fetch Selected Tag |  | done |
+| `palette.take_remote_selected_tag` | palette | Git: Use the Remote's Version of the Selected Tag |  | done |
+| `palette.force_push_selected_tag` | palette | Git: Force Push the Selected Tag to Its Remote |  | done |
 | `palette.annotate_selected_tag` | palette | Refs: Annotate Selected Tag... |  | done |
-| `palette.move_selected_tag_to_selected_commit` | palette | Refs: Move Selected Tag to Selected Commit... |  | to do |
+| `palette.move_selected_tag_to_selected_commit` | palette | Refs: Move Selected Tag to Selected Commit... |  | done |
 | `palette.toggle_hide_in_graph` | palette | Refs: Toggle Hide in Graph |  | done |
 | `palette.toggle_solo` | palette | Refs: Toggle Solo on Selected Ref | o | done |
 | `palette.toggle_hide_selected_folder` | palette | Refs: Toggle Hide on Selected Folder/Remote |  | done |

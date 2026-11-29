@@ -381,18 +381,21 @@ pub fn items_for(target: &RefTarget, snap: &Snapshot, facts: MenuFacts) -> Vec<I
                 )),
                 Some(TagWhere::Remote) => {
                     let remote = place.remotes.first().cloned().unwrap_or_default();
-                    rows.push(Item::later(glyph("\u{2B07}", t::fetch_tag(&name, &remote))));
+                    rows.push(Item::act(
+                        glyph("\u{2B07}", t::fetch_tag(&name, &remote)),
+                        RefOp::FetchTag,
+                    ));
                 }
                 Some(TagWhere::Differs) => {
                     for remote in &place.differs_on {
-                        rows.push(Item::later(glyph(
-                            "\u{2B07}",
-                            t::take_remote(&name, remote),
-                        )));
-                        rows.push(Item::later(glyph(
-                            "\u{2B06}",
-                            t::force_push_tag(&name, remote),
-                        )));
+                        rows.push(Item::act(
+                            glyph("\u{2B07}", t::take_remote(&name, remote)),
+                            RefOp::TakeRemoteTag,
+                        ));
+                        rows.push(Item::danger(
+                            glyph("\u{2B06}", t::force_push_tag(&name, remote)),
+                            RefOp::ForcePushTag,
+                        ));
                     }
                 }
                 _ => {}

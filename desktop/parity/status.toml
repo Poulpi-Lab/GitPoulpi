@@ -1634,6 +1634,10 @@ id = "palette.fetch_remote"
 status = "done"
 
 [[action]]
+id = "palette.fetch_selected_tag"
+status = "done"
+
+[[action]]
 id = "palette.file_menu_copy_path"
 status = "done"
 
@@ -1775,6 +1779,10 @@ status = "done"
 
 [[action]]
 id = "palette.focus_status_section_unstaged"
+status = "done"
+
+[[action]]
+id = "palette.force_push_selected_tag"
 status = "done"
 
 [[action]]
@@ -2192,6 +2200,10 @@ status = "done"
 
 [[action]]
 id = "palette.move_repository_tab_true"
+status = "done"
+
+[[action]]
+id = "palette.move_selected_tag_to_selected_commit"
 status = "done"
 
 [[action]]
@@ -2981,6 +2993,10 @@ status = "done"
 
 [[action]]
 id = "palette.tab_menu_toggle_favorite"
+status = "done"
+
+[[action]]
+id = "palette.take_remote_selected_tag"
 status = "done"
 
 [[action]]

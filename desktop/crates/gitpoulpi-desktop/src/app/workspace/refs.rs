@@ -124,6 +124,28 @@ impl Workspace {
                 }
                 _ => say(self, msg::input::SELECT_REF_REFS.get(), cx),
             },
+            RefOp::FetchTag | RefOp::TakeRemoteTag | RefOp::ForcePushTag => match selected {
+                Some(RefTarget::Tag(n)) => {
+                    let plan = match op {
+                        RefOp::FetchTag => rules::tag_fetch_plan(&snap, &n),
+                        RefOp::TakeRemoteTag => rules::tag_take_remote_plan(&snap, &n),
+                        _ => rules::tag_force_push_plan(&snap, &n),
+                    };
+                    self.carry_out(plan, window, cx)
+                }
+                _ => say(self, msg::input::SELECT_REF_REFS.get(), cx),
+            },
+            RefOp::MoveTagToCommit => match (selected, self.log.read(cx).selected_commit()) {
+                (Some(RefTarget::Tag(n)), Some(commit)) => {
+                    let graph = self.log.read(cx).graph();
+                    let plan = rules::tag_move_plan(&snap, &n, commit, Some(&graph));
+                    self.carry_out(plan, window, cx)
+                }
+                (Some(RefTarget::Tag(_)), None) => {
+                    say(self, msg::input::SELECT_COMMIT_NOT_WIP.get(), cx)
+                }
+                _ => say(self, msg::input::SELECT_REF_REFS.get(), cx),
+            },
             RefOp::PushAllTags => self.carry_out(rules::push_all_tags_plan(&snap), window, cx),
             RefOp::AnnotateTag => match selected {
                 Some(RefTarget::Tag(n)) => self.start_annotate(n, window, cx),

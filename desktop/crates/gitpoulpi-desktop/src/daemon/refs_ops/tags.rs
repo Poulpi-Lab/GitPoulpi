@@ -44,6 +44,109 @@ pub fn push_all_tags_plan(snap: &Snapshot) -> Plan {
     }
 }
 
+/// The remote a "tag that differs" action runs against: the default remote when the tag differs on it,
+/// else the first remote it differs on.
+fn differing_remote(snap: &Snapshot, name: &str) -> Option<String> {
+    let on = snap.tag_place(name).differs_on;
+    match default_remote(snap) {
+        Some(d) if on.contains(&d) => Some(d),
+        _ => on.into_iter().next(),
+    }
+}
+
+/// "Fetch this tag": downloads a remote-only tag from the default remote when it has it, else the first
+/// remote that has it.
+pub fn tag_fetch_plan(snap: &Snapshot, name: &str) -> Plan {
+    let remotes = snap.tag_place(name).remotes;
+    let remote = match default_remote(snap) {
+        Some(d) if remotes.contains(&d) => Some(d),
+        _ => remotes.into_iter().next(),
+    };
+    match remote {
+        Some(remote) => {
+            let said = msg::tag_where::msg_fetching(name, &remote);
+            Plan::submit(
+                Action::TagFetch {
+                    remote,
+                    name: name.to_string(),
+                },
+                said,
+            )
+        }
+        None => Plan::Say(msg::input::no_remote_has(name)),
+    }
+}
+
+/// "Use the remote's version": moves the local tag to what the remote has (from the mirror, no network).
+pub fn tag_take_remote_plan(snap: &Snapshot, name: &str) -> Plan {
+    match differing_remote(snap, name) {
+        Some(remote) => Plan::submit(
+            Action::TagTakeRemote {
+                remote,
+                name: name.to_string(),
+            },
+            msg::tag_where::msg_taking_remote(name),
+        ),
+        None => Plan::Say(msg::tag_where::msg_not_differing(name)),
+    }
+}
+
+/// "Force push the tag": replaces the remote's tag for everyone, so it asks first.
+pub fn tag_force_push_plan(snap: &Snapshot, name: &str) -> Plan {
+    match differing_remote(snap, name) {
+        Some(remote) => Plan::Confirm {
+            title: msg::tag_where::confirm_force_push(name, &remote),
+            lines: Vec::new(),
+            confirm: msg::confirm_button::FORCE_PUSH.get().to_string(),
+            danger: true,
+            said: msg::menu_ref::pushing(name, &remote),
+            action: Action::TagForcePush {
+                remote,
+                name: name.to_string(),
+            },
+        },
+        None => Plan::Say(msg::tag_where::msg_not_differing(name)),
+    }
+}
+
+/// Move tag `name` to `commit`: at once when it is a fast-forward (or the loaded graph cannot tell),
+/// after a question when the tag would no longer be an ancestor, nothing when it is already there.
+pub fn tag_move_plan(
+    snap: &Snapshot,
+    name: &str,
+    commit: Oid,
+    graph: Option<&gitpoulpi_core::domain::CommitGraph>,
+) -> Plan {
+    use gitpoulpi_app::ref_rules::{ff_verdict, FfVerdict};
+    let Some(tag) = snap.refs.iter().find(|r| r.tag_name() == Some(name)) else {
+        return Plan::Say(msg::git_actions::gone(name, ""));
+    };
+    let verdict = graph.map_or(FfVerdict::Unknown, |g| ff_verdict(g, tag.target, commit));
+    let label = gitpoulpi_core::domain::short(commit);
+    let remotes = snap.tag_place(name).remotes;
+    let moving = |force: bool| Action::TagMove {
+        name: name.to_string(),
+        target: commit,
+        force,
+        target_label: label.clone(),
+        remotes: remotes.clone(),
+    };
+    match verdict {
+        FfVerdict::AlreadyThere => Plan::Say(msg::input::nothing_to_do(name, &label)),
+        FfVerdict::Ahead | FfVerdict::Diverged => Plan::Confirm {
+            title: msg::menu_drop::confirm_move_not_ff(name, &label),
+            lines: Vec::new(),
+            confirm: msg::confirm_button::MOVE_TAG.get().to_string(),
+            danger: false,
+            said: msg::menu_drop::moving_tag(name, &label),
+            action: moving(true),
+        },
+        FfVerdict::Possible | FfVerdict::Unknown => {
+            Plan::submit(moving(false), msg::menu_drop::moving_tag(name, &label))
+        }
+    }
+}
+
 /// `refs/heads/main` from a target.
 pub fn qualified_ref_name(target: &RefTarget) -> Option<String> {
     let name = target.name();

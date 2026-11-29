@@ -126,6 +126,12 @@ impl MenuBar {
         self.open
     }
 
+    /// Whether the bar is drawn: always when the preference says so, else while Alt is held or a menu is
+    /// open (F10, a mnemonic, a click), and so hidden again after a choice or Esc.
+    pub fn is_shown(&self, alt_held: bool, cx: &App) -> bool {
+        alt_held || self.open.is_some() || crate::prefs::PrefsStore::get(cx).menu_bar_always()
+    }
+
     /// Opens the menu with this mnemonic (a folded one opens the `...` menu on its submenu).
     pub fn open_mnemonic(&mut self, c: char, window: &mut Window, cx: &mut Context<Self>) -> bool {
         let Some(real) = self
@@ -359,6 +365,7 @@ impl Render for MenuBar {
 
         let mut bar = h_flex()
             .id("gp-menu-bar")
+            .debug_selector(|| "gp-menu-bar".into())
             .key_context("GpMenu")
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, ev, window, cx| this.on_key(ev, window, cx)))

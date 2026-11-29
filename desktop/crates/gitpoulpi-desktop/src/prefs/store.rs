@@ -121,6 +121,11 @@ impl PrefsStore {
         &self.dates
     }
 
+    /// `ui.menu_bar = "always"`: the menu bar never hides (the default, `auto`, shows it on Alt or F10).
+    pub fn menu_bar_always(&self) -> bool {
+        self.loaded.menu_bar_always
+    }
+
     /// Recent repositories, newest first.
     pub fn recent(&self) -> &[String] {
         &self.loaded.recent

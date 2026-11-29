@@ -753,7 +753,7 @@ impl Shell {
 }
 
 impl Render for Shell {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // The tabs may have changed: the daemon routes an agent's request by what this window shows.
         self.publish_agent_presence();
         let chip = self.agent_chip(cx);
@@ -798,6 +798,12 @@ impl Render for Shell {
                 ),
             },
         };
+        // The menu bar is hidden until Alt is held or F10 / a mnemonic opens a menu (unless the
+        // preference keeps it): the window's content gets the row.
+        let menu_bar = menu_bar
+            .read(cx)
+            .is_shown(window.modifiers().alt, cx)
+            .then_some(menu_bar);
         let title = super::chrome::title_bar(path, &self.logo, cx);
         let vertical = position == TabsPosition::Left;
         let mut bar = Some(self.tab_bar(vertical, cx));
@@ -819,8 +825,9 @@ impl Render for Shell {
             .size_full()
             .bg(skin.bg)
             .text_color(skin.text)
+            .on_modifiers_changed(cx.listener(|_, _, _, cx| cx.notify()))
             .child(title)
-            .child(menu_bar)
+            .children(menu_bar)
             .children(chip)
             .children(proposal_banner)
             .children(top.map(|b| {

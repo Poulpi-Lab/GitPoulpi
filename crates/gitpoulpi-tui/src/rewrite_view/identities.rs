@@ -10,77 +10,25 @@
 //! "Use .mailmap instead" (`paint_mailmap_offer`), with the matching
 //! identities already ticked.
 
-use std::cell::Cell;
-use std::collections::HashSet;
-
 use crossterm::event::{KeyCode, KeyEvent};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::Style;
 
-use gitpoulpi_core::domain::rewrite::{
-    CompiledMatch, Ident, IdentityList, MailmapAdded, PushState, RewritePlan, RuleKind, Scope,
-};
-use gitpoulpi_core::domain::OperationKind;
+use gitpoulpi_core::domain::rewrite::RewritePlan;
 use gitpoulpi_i18n::msg::{rewrite_identities as m, rewrite_view as t};
-use gitpoulpi_ipc::mailmap::{AddArgs, IdentitiesArgs};
 
 use super::bars::BarId;
 use super::head;
 use super::render::{bad, bold, dim, plain, row_bg, warn, wrap, RewriteHit, Ui};
 use super::{Focus, Notice, PreviewTab, RewriteKeyOutcome, RewriteView};
-use crate::daemon_link::Reply;
 use crate::dialog_kit;
 use crate::th;
 
-/// The dialog that picks which identity the others become.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct MergePick {
-    /// The ticked identities, then the ones a rule offered, in that order.
-    pub candidates: Vec<Candidate>,
-    pub cursor: usize,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Candidate {
-    pub ident: Ident,
-    /// Commits it authored (0 for an identity only a rule names).
-    pub commits: u64,
-}
-
-pub(crate) struct Loaded {
-    pub list: IdentityList,
-    /// The scope the list was read for, to tell when the recipe's moved on.
-    pub scope: Scope,
-}
-
-#[derive(Default)]
-pub(crate) struct IdentitiesState {
-    pub(super) load: Option<(Reply<IdentityList>, Scope)>,
-    pub loaded: Option<Loaded>,
-    pub cursor: usize,
-    pub ticked: HashSet<Ident>,
-    /// Identities an identity rule would set, offered as the canonical one
-    /// even though no commit carries them yet.
-    pub extras: Vec<Ident>,
-    /// Ticks to make when the list arrives (the rule's matches).
-    select_rules: Vec<CompiledMatch>,
-    pub pick: Option<MergePick>,
-    pub(super) saving: Option<Reply<MailmapAdded>>,
-    /// What the last merge wrote (Undo is offered while it is the latest).
-    pub done: Option<MailmapAdded>,
-    pub error: Option<String>,
-    /// First row shown.
-    pub(super) top: Cell<usize>,
-}
-
-fn show(i: &Ident) -> String {
-    if i.name.is_empty() {
-        format!("<{}>", i.email)
-    } else {
-        format!("{} <{}>", i.name, i.email)
-    }
-}
+pub(crate) use gitpoulpi_app::rewrite_analysis::identities::{
+    offer_matches, show, Candidate, MergePick,
+};
+pub(crate) use gitpoulpi_link::rewrite_analysis::IdentitiesState;
 
 impl RewriteView {
     // ------------------------------------------------------------- queries
@@ -90,28 +38,18 @@ impl RewriteView {
     }
 
     fn identity_rows(&self) -> &[gitpoulpi_core::domain::rewrite::IdentityCount] {
-        self.identities
-            .loaded
-            .as_ref()
-            .map_or(&[][..], |l| &l.list.identities)
+        self.identities.rows()
     }
 
     pub(crate) fn ticked_identities(&self) -> usize {
-        self.identity_rows()
-            .iter()
-            .filter(|r| self.identities.ticked.contains(&r.ident()))
-            .count()
+        self.identities.ticked_count()
     }
 
     /// "Merge into..." has something to merge: two identities to choose
     /// between, one of them ticked.
     pub(crate) fn can_merge(&self) -> bool {
-        let ticked = self.ticked_identities();
-        ticked >= 1
-            && ticked + self.identities.extras.len() >= 2
-            && !self.busy()
-            && self.identities.saving.is_none()
-            && self.identities.load.is_none()
+        self.identities
+            .can_merge(self.busy() || self.identities.in_flight())
     }
 
     // -------------------------------------------------------------- daemon
@@ -123,15 +61,11 @@ impl RewriteView {
         }
         self.identities.error = None;
         let scope = self.recipe.scope.clone();
-        let args = IdentitiesArgs {
-            scope: scope.clone(),
-            options: self.recipe.scope_options.clone(),
-        };
-        let reply = self.requester.call(
-            OperationKind::MailmapIdentities,
-            serde_json::to_value(args).unwrap_or_default(),
-        );
-        self.identities.load = Some((reply, scope));
+        self.identities.load = Some(gitpoulpi_link::rewrite_analysis::load_identities(
+            &self.requester,
+            scope,
+            &self.recipe.scope_options,
+        ));
     }
 
     /// Collects the answers and reads the list when the tab is on screen.
@@ -146,26 +80,10 @@ impl RewriteView {
                     .map(|(_, s)| s)
                     .unwrap_or_default();
                 match answer {
-                    Ok(list) => {
-                        let rows = &list.identities;
-                        self.identities.cursor =
-                            self.identities.cursor.min(rows.len().saturating_sub(1));
-                        // A tick for an identity the list no longer has goes.
-                        let known: HashSet<Ident> = rows.iter().map(|r| r.ident()).collect();
-                        self.identities.ticked.retain(|i| known.contains(i));
-                        let rules = std::mem::take(&mut self.identities.select_rules);
-                        if !rules.is_empty() {
-                            for row in rows {
-                                if rules.iter().any(|r| r.matches(&row.ident())) {
-                                    self.identities.ticked.insert(row.ident());
-                                }
-                            }
-                        }
-                        self.identities.loaded = Some(Loaded { list, scope });
-                    }
+                    Ok(list) => self.identities.loaded_list(list, scope),
                     Err(error) => {
                         self.identities.error =
-                            Some(crate::daemon_link::error_text::error_text(&error));
+                            Some(gitpoulpi_link::rewrite_analysis::error_line(&error));
                     }
                 }
             }
@@ -183,15 +101,13 @@ impl RewriteView {
                             },
                             error: false,
                         });
-                        self.identities.done = (added.added > 0).then_some(added);
-                        self.identities.ticked.clear();
-                        self.identities.extras.clear();
+                        self.identities.merged(added);
                         // What the list says is mapped has changed.
                         self.load_identities();
                     }
                     Err(error) => {
                         self.identities.error =
-                            Some(crate::daemon_link::error_text::error_text(&error));
+                            Some(gitpoulpi_link::rewrite_analysis::error_line(&error));
                     }
                 }
             }
@@ -202,40 +118,28 @@ impl RewriteView {
             && self.identities.load.is_none()
             && self.identities.error.is_none()
             && !self.busy()
+            && self.identities.needs_load(&self.recipe.scope)
         {
-            let stale = match &self.identities.loaded {
-                None => true,
-                Some(l) => l.scope != self.recipe.scope,
-            };
-            if stale {
-                self.load_identities();
-            }
+            self.load_identities();
         }
     }
 
     // ----------------------------------------------------------- the list
 
     pub(crate) fn move_identity_cursor(&mut self, delta: isize) {
-        let last = self.identity_rows().len().saturating_sub(1);
-        self.identities.cursor =
-            (self.identities.cursor as isize + delta).clamp(0, last as isize) as usize;
+        self.identities.move_cursor(delta);
     }
 
     pub(crate) fn toggle_identity(&mut self, index: usize) {
-        let Some(ident) = self.identity_rows().get(index).map(|r| r.ident()) else {
-            return;
-        };
-        if !self.identities.ticked.remove(&ident) {
-            self.identities.ticked.insert(ident);
-        }
+        self.identities.toggle(index);
     }
 
     pub(crate) fn check_all_identities(&mut self) {
-        self.identities.ticked = self.identity_rows().iter().map(|r| r.ident()).collect();
+        self.identities.check_all();
     }
 
     pub(crate) fn uncheck_all_identities(&mut self) {
-        self.identities.ticked.clear();
+        self.identities.uncheck_all();
     }
 
     // ------------------------------------------------------------- merging
@@ -243,7 +147,7 @@ impl RewriteView {
     /// "Merge into...": the dialog that picks the identity to keep.
     pub(crate) fn open_merge_pick(&mut self) {
         if !self.can_merge() {
-            if self.ticked_identities() + self.identities.extras.len() < 2 && !self.busy() {
+            if !self.identities.has_two_to_merge() && !self.busy() {
                 self.notice = Some(Notice {
                     text: m::NEED_TWO.get().to_string(),
                     error: true,
@@ -251,63 +155,35 @@ impl RewriteView {
             }
             return;
         }
-        let mut candidates: Vec<Candidate> = self
-            .identity_rows()
-            .iter()
-            .filter(|r| self.identities.ticked.contains(&r.ident()))
-            .map(|r| Candidate {
-                ident: r.ident(),
-                commits: r.as_author,
-            })
-            .collect();
-        // The one with most commits is the natural choice, listed first.
-        candidates.sort_by_key(|c| std::cmp::Reverse(c.commits));
-        for extra in &self.identities.extras {
-            if !candidates.iter().any(|c| c.ident == *extra) {
-                candidates.push(Candidate {
-                    ident: extra.clone(),
-                    commits: 0,
-                });
-            }
-        }
         self.notice = None;
-        self.identities.pick = Some(MergePick {
-            candidates,
-            cursor: 0,
-        });
+        self.identities.open_pick();
     }
 
     /// Candidate `index` becomes the canonical identity: the others are
     /// mapped to it.
     pub(crate) fn merge_into(&mut self, index: usize) {
-        let Some(args) = self.merge_args(index) else {
+        let Some((canonical, from)) = self.merge_plan(index) else {
             return;
         };
         self.identities.error = None;
         self.identities.done = None;
-        self.identities.saving = Some(self.requester.call(
-            OperationKind::MailmapAdd,
-            serde_json::to_value(args).unwrap_or_default(),
+        self.identities.saving = Some(gitpoulpi_link::rewrite_analysis::save_merge(
+            &self.requester,
+            canonical,
+            from,
         ));
     }
 
     /// What candidate `index` being kept asks of the daemon; closes the
     /// dialog.
-    pub(super) fn merge_args(&mut self, index: usize) -> Option<AddArgs> {
-        let pick = self.identities.pick.take()?;
-        let canonical = pick.candidates.get(index)?.ident.clone();
-        let from: Vec<Ident> = pick
-            .candidates
-            .iter()
-            .enumerate()
-            .filter(|(i, _)| *i != index)
-            .map(|(_, c)| c.ident.clone())
-            .collect();
-        Some(AddArgs {
-            canonical,
-            from,
-            file: None,
-        })
+    pub(super) fn merge_plan(
+        &mut self,
+        index: usize,
+    ) -> Option<(
+        gitpoulpi_core::domain::rewrite::Ident,
+        Vec<gitpoulpi_core::domain::rewrite::Ident>,
+    )> {
+        self.identities.merge_plan(index)
     }
 
     pub(crate) fn close_merge_pick(&mut self) {
@@ -326,42 +202,14 @@ impl RewriteView {
     }
 
     fn offer_matches(&self, plan: &RewritePlan) -> bool {
-        let pushed = plan
-            .refs
-            .iter()
-            .any(|r| matches!(r.pushed, PushState::OnRemote { .. }));
-        if !pushed {
-            return false;
-        }
-        self.recipe.rules.iter().enumerate().any(|(i, rule)| {
-            rule.enabled
-                && matches!(&rule.kind, RuleKind::Identity(_))
-                && plan.per_rule.iter().any(|c| c.rule == i && c.commits > 0)
-        })
+        offer_matches(plan, &self.recipe.rules)
     }
 
     /// "Use .mailmap": the Identities tab with the identities the rule
     /// matches ticked and the identity it would set offered as the one to keep.
     pub(crate) fn use_mailmap_instead(&mut self) {
-        let mut rules = Vec::new();
-        let mut extras = Vec::new();
-        for rule in &self.recipe.rules {
-            if !rule.enabled {
-                continue;
-            }
-            let RuleKind::Identity(r) = &rule.kind else {
-                continue;
-            };
-            if let Ok(m) = CompiledMatch::new(&r.when) {
-                rules.push(m);
-            }
-            if let (Some(name), Some(email)) = (&r.set.name, &r.set.email) {
-                let ident = Ident::new(name, email);
-                if !extras.contains(&ident) {
-                    extras.push(ident);
-                }
-            }
-        }
+        let (rules, extras) =
+            gitpoulpi_app::rewrite_analysis::identities::mailmap_selection(&self.recipe.rules);
         self.focus = Focus::Preview;
         self.tab = PreviewTab::Identities;
         self.refusal = None;

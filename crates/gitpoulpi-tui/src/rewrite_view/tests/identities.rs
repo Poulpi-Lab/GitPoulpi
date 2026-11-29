@@ -171,16 +171,15 @@ fn choosing_one_sends_the_others_as_the_lines_to_write_and_esc_leaves() {
     assert!(v.identities.saving.is_none(), "Esc writes nothing");
 
     v.open_merge_pick();
-    let args = v.merge_args(0).unwrap();
-    assert_eq!(args.canonical, Ident::new("Alex Doe", "alex@example.org"));
+    let (canonical, from) = v.merge_plan(0).unwrap();
+    assert_eq!(canonical, Ident::new("Alex Doe", "alex@example.org"));
     assert_eq!(
-        args.from,
+        from,
         vec![
             Ident::new("alex", "alex@old.example.com"),
             Ident::new("Alexander", "alex@laptop.example.com")
         ]
     );
-    assert_eq!(args.file, None);
 
     // The key and the click do it too.
     v.open_merge_pick();

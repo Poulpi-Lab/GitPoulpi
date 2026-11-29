@@ -41,13 +41,19 @@ pub struct Views {
     pub insight: Option<Entity<crate::panels::file_views::insight::InsightPanel>>,
     pub image: Option<Entity<crate::panels::file_views::image::ImagePanel>>,
     /// The file the daemon is reading for the merge view.
-    opening: Option<PathBuf>,
+    pub(super) opening: Option<PathBuf>,
     /// Picks and Output of files left with work in them, restored when the same stages are opened again.
     cache: PicksCache,
     /// "Full file" stays on for the session.
     full_file: bool,
     /// What the open view replaced (the Log or a file diff): closing goes back to it.
     pub(super) under: Option<Center>,
+    /// An agent's `ui show conflict` waiting for the file to open: the path and the 0-based conflict, and
+    /// afterwards whether that conflict existed (`agent.rs`).
+    pub(super) agent_conflict: Option<(PathBuf, Option<usize>)>,
+    pub(super) agent_conflict_done: Option<bool>,
+    /// The diff an agent asked for and how its opening stands (`agent.rs`).
+    pub(super) agent_diff: Option<super::agent::DiffWish>,
     pub(super) subs: Vec<Subscription>,
 }
 
@@ -203,7 +209,7 @@ impl Workspace {
 
     // -- the merge view: opening -----------------------------------------------------------------------
 
-    fn request_merge_file(&mut self, path: PathBuf, cx: &mut Context<Self>) {
+    pub(super) fn request_merge_file(&mut self, path: PathBuf, cx: &mut Context<Self>) {
         if self.views.opening.is_some() {
             return;
         }
@@ -336,6 +342,15 @@ impl Workspace {
         ));
         self.views.merge = Some(panel.clone());
         self.enter(Center::Merge);
+        // An agent's `ui show conflict`: the conflict it named is the current one.
+        if let Some((wanted, conflict)) = self.views.agent_conflict.take() {
+            if wanted == path {
+                let ok = conflict.is_none_or(|c| panel.update(cx, |p, cx| p.agent_go_to(c, cx)));
+                self.views.agent_conflict_done = Some(ok);
+            } else {
+                self.views.agent_conflict = Some((wanted, conflict));
+            }
+        }
         crate::commands::status::clear(cx);
         let focus = panel.read(cx).focus_handle(cx);
         focus.focus(window, cx);

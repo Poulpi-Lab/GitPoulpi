@@ -7,6 +7,7 @@
 //! rows in view), word wrap with the line numbers kept in their own column, or one line per row with a
 //! horizontal scroll, and the theme's diff colours.
 
+mod agent;
 mod gap;
 mod minimap;
 mod paint;
@@ -21,6 +22,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
 
+pub use agent::Band;
 use gitpoulpi_core::domain::{FileDiff, LineOrigin};
 use gitpoulpi_i18n::msg;
 use gpui_kit::assets::IconName as AssetIcon;
@@ -130,6 +132,8 @@ pub struct DiffPane {
     /// Where the minimap was painted, and whether the button is down on it (`minimap.rs`).
     minimap_at: minimap::Placed,
     minimap_drag: bool,
+    /// The band an agent tinted.
+    agent_band: Option<Band>,
     focus: FocusHandle,
     /// Shown inside the File History: the History has the close control and the file buttons.
     embedded: bool,
@@ -172,6 +176,7 @@ impl DiffPane {
             full_diff: None,
             minimap_at: Rc::default(),
             minimap_drag: false,
+            agent_band: None,
             focus: cx.focus_handle(),
             embedded: false,
             _task: None,
@@ -217,6 +222,7 @@ impl DiffPane {
     fn select(&mut self, ix: usize, cx: &mut Context<Self>) {
         self.selected = ix.min(self.files.len().saturating_sub(1));
         self.anchor = None;
+        self.agent_band = None;
         // A fresh file: its pointer as the card, and the encoding it was last read in this session.
         self.opts.lfs_raw = false;
         self.encoding = self
@@ -468,6 +474,7 @@ impl Render for DiffPane {
             text_w: (self.rows.max_chars as f32 + 2.0) * cw,
             cw,
             cursor: self.cursor,
+            band: self.agent_band,
             selection: self.selection(),
             text_sel: self.text_sel,
             source: self.source,

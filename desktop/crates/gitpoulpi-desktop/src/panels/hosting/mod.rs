@@ -355,6 +355,20 @@ impl HostingSections {
             .collect()
     }
 
+    /// An agent's `ui show pr` / `issue`: the item's row, unfolded and selected.
+    pub fn agent_reveal(
+        &mut self,
+        list: HostingList,
+        number: u64,
+        cx: &mut Context<Self>,
+    ) -> crate::hosting::carry::Reveal {
+        let found = self.ui.reveal(list, number);
+        if let crate::hosting::carry::Reveal::Row(row) = &found {
+            self.select(list, row.clone(), cx);
+        }
+        found
+    }
+
     pub fn select(&mut self, list: HostingList, row: HostingRow, cx: &mut Context<Self>) {
         let at = self.rows(list).iter().position(|r| *r == row);
         self.cursor = Some(Cursor { list, row });

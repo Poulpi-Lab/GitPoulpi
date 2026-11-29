@@ -68,6 +68,8 @@ pub struct InsightPanel {
     /// The detail card of the cursor line's hunk is shown.
     pub(super) card: bool,
     pub(super) goto: Option<Entity<InputState>>,
+    /// The lines (0-based, inclusive) an agent's `ui show file` / `ui highlight` tinted.
+    pub(super) highlight: Option<(usize, usize)>,
     /// The annotation column's width in columns, and the side it is on.
     pub(super) ann_cols: u16,
     pub(super) ann_left: bool,
@@ -102,6 +104,7 @@ impl InsightPanel {
             focus: cx.focus_handle(),
             card: false,
             goto: None,
+            highlight: None,
             ann_cols,
             ann_left,
             menu: None,
@@ -133,6 +136,7 @@ impl InsightPanel {
         self.body = Body::Loading;
         self.syntax = None;
         self.cursor = 0;
+        self.highlight = None;
         self.list.reset(0);
         self.asked = Some(request.clone());
         self.backend.with_link(|l| l.request_file_insight(request));
@@ -572,6 +576,7 @@ impl Render for InsightPanel {
                     skin: skin.clone(),
                     cw,
                     cursor: self.cursor,
+                    highlight: self.highlight,
                     ann_px: self.ann_cols as f32 * cw,
                     ann_left: self.ann_left,
                     digits: self.rows().to_string().len(),

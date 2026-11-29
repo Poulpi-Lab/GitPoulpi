@@ -367,6 +367,14 @@ pub fn describe(intent: &UiIntent) -> String {
         }
         UiIntent::ShowRef { name, .. } => msg::ref_name(name),
         UiIntent::ShowSearch { query, .. } => msg::search(query),
+        UiIntent::ShowHosting {
+            item: gitpoulpi_ipc::ui::HostingItem::Pr(n),
+            ..
+        } => msg::pull_request(n),
+        UiIntent::ShowHosting {
+            item: gitpoulpi_ipc::ui::HostingItem::Issue(n),
+            ..
+        } => msg::issue(n),
         UiIntent::ShowWip { path: Some(p), .. } => msg::wip_path(p),
         UiIntent::ShowWip { .. } => msg::WIP.get().into(),
         UiIntent::ShowConflict { path, .. } => msg::conflicts(path),

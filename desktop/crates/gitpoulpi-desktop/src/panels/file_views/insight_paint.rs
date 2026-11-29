@@ -32,6 +32,7 @@ pub(super) struct Rows {
     pub(super) skin: Skin,
     pub(super) cw: f32,
     pub(super) cursor: usize,
+    pub(super) highlight: Option<(usize, usize)>,
     pub(super) ann_px: f32,
     pub(super) ann_left: bool,
     pub(super) digits: usize,
@@ -83,6 +84,10 @@ impl Rows {
             } else {
                 gpui_kit::transparent_black()
             })
+            .when(
+                self.highlight.is_some_and(|(a, b)| ix >= a && ix <= b),
+                |d| d.bg(skin.warning.opacity(0.18)),
+            )
             .when(selected, |d| d.bg(skin.selection))
             .on_click(move |_, window, cx| {
                 let _ = me.update(cx, |p, cx| {

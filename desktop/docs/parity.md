@@ -5,13 +5,13 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 888 done, 19 terminal only, 67 to do.**
+**974 rows: 910 done, 19 terminal only, 45 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 375 | 356 | 9 | 10 |
-| palette command | 586 | 528 | 2 | 56 |
-| family | 13 | 4 | 8 | 1 |
+| palette command | 586 | 549 | 2 | 35 |
+| family | 13 | 5 | 8 | 0 |
 
 A palette command that is the only twin of a key action shares that action's row.
 
@@ -416,16 +416,16 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.toggle_sidebar_section_submodules` | palette | Left pane: Show/Hide Submodules |  | done |
 | `palette.focus_status_section_unstaged` | palette | Navigation: Focus Status > Unstaged | Ctrl+N <badge> | done |
 | `palette.focus_status_section_staged` | palette | Navigation: Focus Status > Staged | Ctrl+N <badge> | done |
-| `palette.cycle_focus` | palette | Navigation: Cycle Focus to Next Pane | Tab | to do |
-| `palette.cycle_focus_back` | palette | Navigation: Cycle Focus to Previous Pane | Shift+Tab | to do |
+| `palette.cycle_focus` | palette | Navigation: Cycle Focus to Next Pane | Tab | done |
+| `palette.cycle_focus_back` | palette | Navigation: Cycle Focus to Previous Pane | Shift+Tab | done |
 | `palette.clear_author_filter` | palette | Log: Clear Author Filter |  | done |
 | `palette.reset_refs_section_sizes` | palette | Navigation: Reset Refs Section Sizes |  | done |
 | `palette.reset_layout` | palette | Navigation: Reset Layout |  | done |
 | `palette.reset_commit_message_size` | palette | Commit Details: Reset Message Size |  | done |
 | `palette.scroll_commit_message_down` | palette | Commit Details: Scroll Message Down |  | terminal only: The desktop shows the whole message in a resizable pane instead of scrolling it. |
 | `palette.scroll_commit_message_up` | palette | Commit Details: Scroll Message Up |  | terminal only: The desktop shows the whole message in a resizable pane instead of scrolling it. |
-| `palette.open_message_link` | palette | Commit Details: Open Link in Message... |  | to do |
-| `palette.toggle_commit_file_sort` | palette | Files: Toggle Commit File Sort (A-Z / Z-A) |  | to do |
+| `palette.open_message_link` | palette | Commit Details: Open Link in Message... |  | done |
+| `palette.toggle_commit_file_sort` | palette | Files: Toggle Commit File Sort (A-Z / Z-A) |  | done |
 | `palette.checkout_selected_ref` | palette | Refs: Check Out Selected Ref |  | done |
 | `palette.copy_ref_field_name` | palette | Refs: Copy Ref Name |  | done |
 | `palette.copy_ref_field_full_ref` | palette | Refs: Copy Full Ref (refs/heads/...) |  | done |
@@ -534,8 +534,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.file_menu_create_patch` | palette | Working Changes: Create Patch from Selected File... |  | done |
 | `palette.file_menu_edit_file` | palette | Working Changes: Edit Selected File |  | done |
 | `palette.file_menu_delete_file` | palette | Working Changes: Delete Selected File... |  | done |
-| `palette.open_folder_menu` | palette | Working Changes: Open Selected Folder Menu |  | to do |
-| `palette.create_file` | palette | Working Changes: Create File |  | to do |
+| `palette.open_folder_menu` | palette | Working Changes: Open Selected Folder Menu |  | done |
+| `palette.create_file` | palette | Working Changes: Create File |  | done |
 | `palette.edit_wip_message` | palette | Git: Edit WIP Commit Message (in the Log) |  | done |
 | `palette.pull_with_mode_merge` | palette | Git: Pull (fast-forward if possible) |  | done |
 | `palette.pull_with_mode_ff_only` | palette | Git: Pull (fast-forward only) |  | done |
@@ -558,9 +558,9 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.add_remote` | palette | Remote: Add Remote... |  | done |
 | `palette.remove_remote` | palette | Remote: Remove Remote... |  | done |
 | `palette.edit_remote` | palette | Remote: Edit Remote... |  | done |
-| `palette.set_default_remote` | palette | Remote: Set Default Remote... |  | to do |
+| `palette.set_default_remote` | palette | Remote: Set Default Remote... |  | done |
 | `palette.copy_remote_name` | palette | Remote: Copy Remote Name |  | done |
-| `palette.copy_remote_link` | palette | Remote: Copy Link to Remote |  | to do |
+| `palette.copy_remote_link` | palette | Remote: Copy Link to Remote |  | done |
 | `palette.fetch_remote` | palette | Remote: Fetch Remote... |  | done |
 | `palette.remote_actions` | palette | Remote: Actions for Selected Remote... | . | done |
 | `palette.sparse_checkout` | palette | Repository: Sparse Checkout... |  | to do |
@@ -577,8 +577,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.flow_resume` | palette | Flow: Continue or Abort Stopped Action... |  | done |
 | `palette.flow_toggle_grouping` | palette | Flow: Toggle Grouped Branches |  | done |
 | `palette.flow_settings` | palette | Flow: Workflow Settings... |  | done |
-| `palette.hide_remote_in_graph` | palette | Remote: Hide Remote in Graph... |  | to do |
-| `palette.show_remote_in_graph` | palette | Remote: Show Remote in Graph... |  | to do |
+| `palette.hide_remote_in_graph` | palette | Remote: Hide Remote in Graph... |  | done |
+| `palette.show_remote_in_graph` | palette | Remote: Show Remote in Graph... |  | done |
 | `palette.stash_apply` | palette | Git: Stash Apply |  | done |
 | `palette.stash_drop` | palette | Git: Stash Drop... |  | done |
 | `palette.checkout_selected_commit` | palette | Git: Check Out Selected Commit (detached HEAD) |  | done |
@@ -604,7 +604,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.auto_stash_pop` | palette | Banner: Pop Pending Auto-Stash |  | done |
 | `palette.auto_stash_finish` | palette | Banner: Keep the Result of the Pending Auto-stash |  | done |
 | `palette.auto_stash_show` | palette | Banner: Show Pending Auto-Stash |  | done |
-| `palette.conflicts_show` | palette | Conflicts: Show Predicted Conflicts |  | to do |
+| `palette.conflicts_show` | palette | Conflicts: Show Predicted Conflicts |  | done |
 | `palette.auto_stash_drop` | palette | Banner: Drop Pending Auto-Stash... |  | done |
 | `palette.auto_stash_start_over` | palette | Banner: Start Over... |  | done |
 | `palette.reset_to_selected_commit_soft` | palette | Git: Reset Branch to Selected Commit (soft - keep index and working tree) |  | done |
@@ -754,15 +754,15 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.review_submit_change` | palette | Review: Submit Change... | U | to do |
 | `palette.review_abandon_change` | palette | Review: Abandon Change... | Q | to do |
 | `palette.review_toggle_layout` | palette | Review: Toggle Inline / Split Layout | V | done |
-| `palette.review_toggle_hunks_only` | palette | Review: Toggle Whole File / Only the Hunks | H | to do |
+| `palette.review_toggle_hunks_only` | palette | Review: Toggle Whole File / Only the Hunks | H | done |
 | `palette.review_toggle_whitespace` | palette | Review: Toggle Whitespace-Only Changes | S | done |
 | `palette.review_toggle_wrap` | palette | Review: Toggle Word Wrap | W | done |
 | `palette.review_next_hunk` | palette | Review: Next Hunk | J | done |
 | `palette.review_prev_hunk` | palette | Review: Previous Hunk | K | done |
 | `palette.review_choose_encoding` | palette | Review: Choose Encoding... | E | to do |
-| `palette.review_toggle_minimap` | palette | Review: Toggle Minimap | M | to do |
-| `palette.review_scroll_left` | palette | Review: Scroll Diff Left | Left | to do |
-| `palette.review_scroll_right` | palette | Review: Scroll Diff Right | Right | to do |
+| `palette.review_toggle_minimap` | palette | Review: Toggle Minimap | M | done |
+| `palette.review_scroll_left` | palette | Review: Scroll Diff Left | Left | done |
+| `palette.review_scroll_right` | palette | Review: Scroll Diff Right | Right | done |
 | `palette.review_copy_text` | palette | Review: Copy Selected Text or Line | Ctrl+C | done |
 | `palette.board_move_to` | palette | Board: Move Card To... | m | done |
 | `palette.board_move_left` | palette | Board: Move Card Left |  | done |
@@ -867,14 +867,14 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.diff_mode_inline` | palette | Diff: Layout Inline (+/- in one column) | m | done |
 | `palette.diff_mode_split` | palette | Diff: Layout Split (before and after) | m | done |
 | `palette.toggle_diff_hunks_only` | palette | Diff: Toggle Hunks Only (whole file / only the changes) | H | done |
-| `palette.files_open_menu` | palette | Files: Open Menu of the Row or Selection | . | to do |
+| `palette.files_open_menu` | palette | Files: Open Menu of the Row or Selection | . | done |
 | `palette.files_select_all` | palette | Files: Select All |  | done |
 | `palette.files_clear_selection` | palette | Files: Clear Selection |  | done |
 | `palette.files_toggle_selection` | palette | Files: Toggle Selection of the Current Row |  | done |
 | `palette.toggle_word_wrap` | palette | Diff: Toggle Word Wrap | w | done |
 | `palette.diff_choose_encoding` | palette | Diff: Choose Encoding... | C | done |
 | `palette.toggle_minimap` | palette | View: Toggle Minimap | M | done |
-| `palette.toggle_diff_intraline` | palette | Diff: Toggle Changed Words Highlight |  | to do |
+| `palette.toggle_diff_intraline` | palette | Diff: Toggle Changed Words Highlight |  | done |
 | `palette.commit_column_set_off` | palette | View: Commit Column: Hide |  | done |
 | `palette.commit_column_set_file` | palette | View: Commit Column: File History |  | done |
 | `palette.commit_column_set_graph` | palette | View: Commit Column: All Commits |  | done |
@@ -973,11 +973,11 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.mcp_suggest_port` | palette | MCP: Suggest a free port |  | done |
 | `palette.launcher_path_add` | palette | Launcher: Add to PATH |  | done |
 | `palette.launcher_path_remove` | palette | Launcher: Remove from PATH |  | done |
-| `palette.launcher_folder_menu_install` | palette | Launcher: Install Open in GitPoulpi Menu |  | to do |
-| `palette.launcher_folder_menu_remove` | palette | Launcher: Remove Open in GitPoulpi Menu |  | to do |
+| `palette.launcher_folder_menu_install` | palette | Launcher: Install Open in GitPoulpi Menu |  | done |
+| `palette.launcher_folder_menu_remove` | palette | Launcher: Remove Open in GitPoulpi Menu |  | done |
 | `palette.launcher_become_primary` | palette | Launcher: Become the Primary Installation |  | done |
-| `palette.launcher_remove_legacy` | palette | Launcher: Remove Legacy Launchers |  | to do |
-| `palette.launcher_forget_gone` | palette | Launcher: Forget Gone Installations |  | to do |
+| `palette.launcher_remove_legacy` | palette | Launcher: Remove Legacy Launchers |  | done |
+| `palette.launcher_forget_gone` | palette | Launcher: Forget Gone Installations |  | done |
 | `settings.*` | settings | Settings: <setting> |  | done |
 | `settings.ui.color_depth` | settings | Settings: ui color depth |  | terminal only: The colour depth of the terminal; a desktop window always has full colour. |
 | `settings.ui.kitty_keyboard` | settings | Settings: ui kitty keyboard |  | terminal only: The kitty keyboard protocol is a way for a terminal to report keys. |
@@ -989,5 +989,5 @@ A palette command that is the only twin of a key action shares that action's row
 | `settings.ui.relaunch_in_terminal` | settings | Settings: ui relaunch in terminal |  | terminal only: Restarting the terminal UI inside another terminal window. |
 | `flow.start.*` | flow | Flow: Start <type> |  | done |
 | `flow.new_issue.*` | flow | Flow: New issue <type> |  | done |
-| `jobs.*` | jobs | Jobs: Cancel <job> |  | to do |
+| `jobs.*` | jobs | Jobs: Cancel <job> |  | done |
 | `sequence.*` | sequence | Sequence: <name> |  | done |

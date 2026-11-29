@@ -5,11 +5,12 @@
 //! Every command is one submitted action, so one undo entry. The rules are the shared ones
 //! (`gitpoulpi_link::ref_drop`, `daemon::repo_ops::remote_of_branch`); this file only asks and submits.
 
+use gitpoulpi_app::group_plan::{self, Decision};
 use gitpoulpi_config::PullButtonMode;
 use gitpoulpi_core::domain::OperationState;
 use gitpoulpi_core::domain::{
     GroupAction, GroupMode, OperationKind, PullAllBranchesRequest, PullMode, PullOptions, Remote,
-    RemoteGroupPlan, RemoteGroupPlanRequest, RemoteGroupRunRequest, RunTarget, TargetRef,
+    RemoteGroupPlan, RemoteGroupPlanRequest, TargetRef,
 };
 use gitpoulpi_i18n::msg;
 use gitpoulpi_link::ref_drop::{head_branch, pull_action, push_action, HeadBranch};
@@ -50,19 +51,6 @@ fn question(title: String, lines: Vec<String>, choices: Vec<Choice>, confirm: bo
         hint: msg::diff_actions::CONFIRM_HINT.get().to_string(),
         highlight_first: false,
         yes_no_keys: confirm,
-    }
-}
-
-/// What a planned target does, in words (the shared push-group wording).
-fn action_words(t: &gitpoulpi_core::domain::PlannedTarget, action: GroupAction) -> String {
-    use msg::push_group as g;
-    match action {
-        GroupAction::Push => g::ACTION_PUSH.get().to_string(),
-        GroupAction::FastForwardFrom => g::action_fast_forward(&t.remote),
-        GroupAction::MergeFrom => g::action_merge(&t.remote),
-        GroupAction::RebaseOnto => g::action_rebase(&t.remote),
-        GroupAction::ForceWithLease => g::ACTION_FORCE.get().to_string(),
-        GroupAction::Skip => g::ACTION_SKIP.get().to_string(),
     }
 }
 
@@ -507,19 +495,17 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let targets: Vec<RunTarget> = plan
+        let decisions: Vec<Decision<'_>> = plan
             .targets
             .iter()
-            .map(|t| RunTarget::from_planned(t, t.suggested))
+            .map(|t| Decision {
+                target: t,
+                chosen: t.suggested,
+            })
             .collect();
         let remotes: Vec<String> = plan.targets.iter().map(|t| t.remote.clone()).collect();
-        let request = RemoteGroupRunRequest {
-            branch: plan.branch.clone(),
-            mode: plan.mode,
-            targets,
-            prefer_rebase,
-            ..RemoteGroupRunRequest::default()
-        };
+        let request =
+            group_plan::run_request(&plan.branch, plan.mode, false, prefer_rebase, &decisions);
         let said = match plan.mode {
             GroupMode::Push => msg::remotes::pushing_to_all(&plan.branch, remotes.join(", ")),
             GroupMode::Pull => msg::remotes::pulling_from_all(&plan.branch, remotes.join(", ")),
@@ -549,7 +535,7 @@ impl Workspace {
                     "{}/{}: {}",
                     t.remote,
                     t.branch,
-                    action_words(t, t.suggested)
+                    group_plan::action_label(t.suggested, &t.remote)
                 )
             })
             .collect();

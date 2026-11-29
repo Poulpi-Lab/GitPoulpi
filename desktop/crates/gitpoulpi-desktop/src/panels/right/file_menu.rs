@@ -104,6 +104,52 @@ impl RightPanel {
         cx.emit(RightEvent::FileMenu { path, side, at });
     }
 
+    /// The folder row the cursor is on in the working-changes lists (Tree mode), with its list.
+    pub fn cursor_folder(&self) -> Option<(String, StatusSection)> {
+        if !self.shows_working_changes() {
+            return None;
+        }
+        let (section, path) = self.selection.cursor()?.clone();
+        let (rows, _) = self.section_view(section);
+        rows.iter()
+            .any(|r| r.folder && r.path == path)
+            .then_some((path, section))
+    }
+
+    /// Every file `section` lists at or beneath `folder` (shown or folded away).
+    pub fn files_under(&self, section: StatusSection, folder: &str) -> Vec<String> {
+        let below = format!("{folder}/");
+        section_paths(&self.status, section)
+            .into_iter()
+            .filter(|p| folder.is_empty() || p.starts_with(&below))
+            .collect()
+    }
+
+    /// A right click on a folder row: the row is selected (it does not fold) and the window is asked for
+    /// the folder's menu.
+    pub(super) fn folder_row_menu(
+        &mut self,
+        path: String,
+        section: StatusSection,
+        cx: &mut Context<Self>,
+    ) {
+        let (rows, files) = self.section_view(section);
+        if let Some(ix) = rows.iter().position(|r| r.folder && r.path == path) {
+            if !self.selection.contains(section, &rows[ix]) {
+                self.selection.click(
+                    &ListView {
+                        section,
+                        rows: &rows,
+                        files: &files,
+                    },
+                    ix,
+                );
+            }
+        }
+        cx.emit(RightEvent::FolderMenu { path, section });
+        cx.notify();
+    }
+
     /// `Some(files)`: the working-changes lists keep only those files ("LFS only"); `None`: all of them.
     pub fn set_lfs_only(&mut self, only: Option<HashSet<String>>, cx: &mut Context<Self>) {
         if self.lfs_only == only {

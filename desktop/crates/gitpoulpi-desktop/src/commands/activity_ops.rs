@@ -19,6 +19,10 @@ use crate::panels::activity::log_model::{Levels, LogTab, Scope};
 use crate::panels::activity::safety_model::{Act, Tab};
 use crate::panels::activity::{self, activity_log, group, jobs, resolve, safety};
 
+/// The generated families this module implements: `Jobs: Cancel <job>`, one palette row per job that can
+/// be cancelled now (`panels/activity/families.rs`), run as [`ActivityOp::CancelJob`].
+pub const FAMILIES_DONE: &[&str] = &["jobs.*"];
+
 /// What an undo-history, Activity Log, jobs or grouped-push command does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ActivityOp {

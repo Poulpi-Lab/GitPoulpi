@@ -436,17 +436,23 @@ impl Workspace {
             return;
         };
         let root = self.backend.repo_root();
-        let argv: Vec<String> = ["git", "mergetool", "--no-prompt", "--"]
-            .into_iter()
-            .map(String::from)
-            .chain([path.to_string_lossy().into_owned()])
-            .collect();
-        match file_ops::spawn(&argv, Some(&root)) {
-            Ok(()) => self.say(tr::msg_external_started(path.display()), cx),
-            Err(why) => {
-                crate::commands::status::set_error(cx, tr::ext_start_failed("git mergetool", why))
-            }
-        }
+        let template = file_ops::External::current(cx).merge_tool;
+        // A template waits for the tool and stages its result: off the render thread.
+        cx.spawn(async move |this, cx| {
+            let shown = path.clone();
+            let done = cx
+                .background_executor()
+                .spawn(async move { file_ops::open_external_merge(&root, &path, &template) })
+                .await;
+            let _ = this.update(cx, |this, cx| match done {
+                Ok(()) => this.say(tr::msg_external_started(shown.display()), cx),
+                Err(why) => crate::commands::status::set_error(
+                    cx,
+                    tr::ext_start_failed("git mergetool", why),
+                ),
+            });
+        })
+        .detach();
     }
 
     fn on_merge_saved(

@@ -145,6 +145,8 @@ pub struct External {
     pub explorer: String,
     /// `general.external_diff_tool`: a template with `{local}` and `{remote}`; empty is `git difftool`.
     pub diff_tool: String,
+    /// `general.external_merge_tool`: a template with `{base}`, `{local}`, `{remote}` and `{merged}`; empty is `git mergetool`.
+    pub merge_tool: String,
     pub open_in: Option<Vec<OpenInEntry>>,
 }
 
@@ -154,6 +156,7 @@ impl External {
             editor: config.general.external_editor.clone(),
             explorer: config.general.file_explorer.clone(),
             diff_tool: config.general.external_diff_tool.clone(),
+            merge_tool: config.general.external_merge_tool.clone(),
             open_in: config.ui.open_in.clone(),
         }
     }
@@ -226,6 +229,22 @@ pub fn show_in_folder(ext: &External, file: &Path) -> Result<String, String> {
     Ok(dir)
 }
 
+/// Opens `dir` itself in the file explorer: `general.file_explorer` with the folder as `{path}`, `{dir}` and
+/// `{file}`, else the system's default program.
+pub fn open_folder(ext: &External, dir: &Path) -> Result<String, String> {
+    let text = dir.to_string_lossy().into_owned();
+    if ext.explorer.trim().is_empty() {
+        spawn(&default_program_argv(dir), None)?;
+    } else {
+        let argv = expand_template(
+            &ext.explorer,
+            &[("path", &text), ("dir", &text), ("file", &text)],
+        )?;
+        spawn(&argv, None)?;
+    }
+    Ok(text)
+}
+
 // -- the worktree's "Open in" entries -------------------------------------------------------------------
 
 fn on_path(program: &str) -> bool {
@@ -276,8 +295,9 @@ pub fn absolute(root: &Path, rel: &str) -> PathBuf {
 }
 
 /// Opens the change of `rel` (repository-relative) in the diff tool: `staged` compares HEAD with the index,
-/// otherwise the index with the working-tree file. With no template that is `git difftool`; with one the
-/// two sides are written to temporary files first (git is read off the calling thread by the caller).
+/// otherwise the index with the working-tree file. With no template that is `git difftool` (started through
+/// [`spawn`], so tests record it); with one the shared helper writes the two sides to temporary files first
+/// (it reads git, so the caller runs this off the render thread).
 pub fn open_external_diff(
     root: &Path,
     rel: &str,
@@ -296,47 +316,27 @@ pub fn open_external_diff(
         argv.extend(["--".to_string(), rel]);
         return spawn(&argv, Some(root));
     }
-    let blob = |spec: &str| -> Result<Vec<u8>, String> {
-        let out = Command::new("git")
-            .args(["show", spec])
-            .current_dir(root)
-            .stdin(Stdio::null())
-            .output()
-            .map_err(|e| e.to_string())?;
-        if out.status.success() {
-            Ok(out.stdout)
-        } else {
-            Err(String::from_utf8_lossy(&out.stderr).trim().to_string())
-        }
-    };
-    let dir = std::env::temp_dir().join(format!("gitpoulpi-diff-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let name = Path::new(&rel)
-        .file_name()
-        .map_or_else(|| "file".into(), |n| n.to_string_lossy().into_owned());
-    let local = dir.join(format!("LOCAL_{name}"));
-    // A file new to the index or HEAD has nothing to compare against.
-    let against = if staged {
-        format!("HEAD:{rel}")
-    } else {
-        format!(":{rel}")
-    };
-    std::fs::write(&local, blob(&against).unwrap_or_default()).map_err(|e| e.to_string())?;
-    let remote = if staged {
-        let file = dir.join(format!("INDEX_{name}"));
-        std::fs::write(&file, blob(&format!(":{rel}"))?).map_err(|e| e.to_string())?;
-        file
-    } else {
-        root.join(&rel)
-    };
-    let argv = expand_template(
+    gitpoulpi_link::external_tools::open_external_diff_blocking(
+        root,
+        Path::new(&rel),
+        staged,
         template,
-        &[
-            ("local", &local.to_string_lossy()),
-            ("remote", &remote.to_string_lossy()),
-        ],
-    )?;
-    spawn(&argv, Some(root))
+    )
+}
+
+/// Hands a conflicted file to the merge tool: `git mergetool` with no template (started through [`spawn`]),
+/// else the shared helper runs the template on the stages and stages the result (blocking: off the render
+/// thread).
+pub fn open_external_merge(root: &Path, rel: &Path, template: &str) -> Result<(), String> {
+    if template.trim().is_empty() {
+        let argv: Vec<String> = ["git", "mergetool", "--no-prompt", "--"]
+            .into_iter()
+            .map(String::from)
+            .chain([rel.to_string_lossy().into_owned()])
+            .collect();
+        return spawn(&argv, Some(root));
+    }
+    gitpoulpi_link::external_tools::open_external_merge_blocking(root, rel, template)
 }
 
 #[cfg(test)]

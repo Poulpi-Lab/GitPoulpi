@@ -317,6 +317,22 @@ impl DiffPane {
         cx.notify();
     }
 
+    /// Left / Right: scrolls the unwrapped lines sideways by `dx` pixels (negative: left), within the
+    /// content. With word wrap on there is nothing to scroll.
+    pub fn scroll_x(&mut self, dx: f32, cx: &mut Context<Self>) {
+        let mut at = self.hscroll.offset();
+        let reach = self.hscroll.max_offset().x.as_f32();
+        // The offset runs from 0 (the start of the lines) to minus the overflow.
+        at.x = px((at.x.as_f32() - dx).clamp(-reach.max(0.0), 0.0));
+        self.hscroll.set_offset(at);
+        cx.notify();
+    }
+
+    /// The sideways scroll of the unwrapped lines, in pixels from the start.
+    pub fn scrolled_x(&self) -> f32 {
+        -self.hscroll.offset().x.as_f32()
+    }
+
     /// `n` / `p`: the next or previous hunk header at the top of the pane.
     pub fn step_hunk(&mut self, forward: bool, cx: &mut Context<Self>) {
         let top = self.list.logical_scroll_top().item_ix;

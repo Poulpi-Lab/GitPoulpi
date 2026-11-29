@@ -98,6 +98,19 @@ impl RefsPanel {
         self.visibility_changed(cx);
     }
 
+    /// Hides every branch of `remote` from the graph (the ones fetched later too), or shows the remote
+    /// again.
+    pub fn set_remote_hidden(&mut self, remote: &str, hide: bool, cx: &mut Context<Self>) {
+        gitpoulpi_app::refs_tree::set_remote_hidden(&mut self.hidden, remote, hide);
+        self.note = None;
+        self.visibility_changed(cx);
+    }
+
+    /// Whether `remote` is hidden from the graph as a whole.
+    pub fn remote_is_hidden(&self, remote: &str) -> bool {
+        gitpoulpi_app::refs_tree::remote_hidden(&self.hidden, remote)
+    }
+
     /// Shows every hidden ref (and remote) again.
     pub fn show_all_hidden(&mut self, cx: &mut Context<Self>) {
         if self.hidden.is_empty() {

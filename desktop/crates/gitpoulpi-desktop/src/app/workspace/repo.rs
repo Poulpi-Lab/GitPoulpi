@@ -130,11 +130,37 @@ impl Workspace {
                 }
                 None => self.say(msg::remotes::SELECT_REMOTE_FIRST.get(), cx),
             },
+            RepoOp::RemoteCopyLink => match self.remote_of(&target, cx) {
+                Some(name) => self.copy_remote_link(name, cx),
+                None => self.say(msg::remotes::SELECT_REMOTE_FIRST.get(), cx),
+            },
+            RepoOp::RemoteSetDefault => match self.remote_of(&target, cx) {
+                Some(name) => {
+                    crate::daemon::default_remote::save(&self.backend.repo_root(), Some(&name));
+                    self.say(msg::remotes::default_now(&name), cx);
+                }
+                None => self.say(msg::remotes::SELECT_REMOTE_FIRST.get(), cx),
+            },
+            RepoOp::RemoteGraph { hide } => match self.remote_of(&target, cx) {
+                Some(name) => {
+                    self.refs
+                        .update(cx, |r, cx| r.set_remote_hidden(&name, hide, cx));
+                    self.say(
+                        if hide {
+                            msg::remotes::remote_hidden(&name)
+                        } else {
+                            msg::remotes::remote_shown(&name)
+                        },
+                        cx,
+                    );
+                }
+                None => self.say(msg::remotes::SELECT_REMOTE_FIRST.get(), cx),
+            },
             RepoOp::RemoteActions => match self.remote_of(&target, cx) {
                 Some(name) => {
                     let at = self.menu_origin(cx);
                     self.show_items(
-                        repo_menu::remote_items(&name),
+                        repo_menu::remote_items(&name, self.refs.read(cx).remote_is_hidden(&name)),
                         RefTarget::RemoteNode(name),
                         at,
                         window,
@@ -192,7 +218,10 @@ impl Workspace {
                 let refs = self.refs.read(cx);
                 rules::find_submodule(refs.submodules(), p).map(repo_menu::submodule_items)
             }
-            RefTarget::RemoteNode(name) => Some(repo_menu::remote_items(name)),
+            RefTarget::RemoteNode(name) => Some(repo_menu::remote_items(
+                name,
+                self.refs.read(cx).remote_is_hidden(name),
+            )),
             _ => None,
         }
     }
@@ -558,6 +587,35 @@ impl Workspace {
     // -- remotes ---------------------------------------------------------------------------------------
 
     /// The remote a target names: a remote node, a remote branch's remote, else the only remote.
+    /// Copies the web page of `remote` (the link a browser opens), when the remote is a web-hosted one.
+    fn copy_remote_link(&mut self, remote: String, cx: &mut Context<Self>) {
+        let remotes = self.backend.remotes();
+        cx.spawn(async move |this, cx| {
+            let remotes = remotes.await;
+            let _ = this.update(cx, |this, cx| {
+                let found = remotes
+                    .unwrap_or_default()
+                    .into_iter()
+                    .find(|r| r.name == remote);
+                let Some(found) = found else {
+                    return this.say(msg::remotes::SELECT_REMOTE_FIRST.get(), cx);
+                };
+                match gitpoulpi_hosting::remote_web_base(&found.fetch_url) {
+                    Some((base, project)) => {
+                        let url = format!("{base}/{project}");
+                        cx.write_to_clipboard(ClipboardItem::new_string(url.clone()));
+                        this.say(
+                            msg::input::copied(msg::remotes::WHAT_REMOTE_LINK.get(), url),
+                            cx,
+                        );
+                    }
+                    None => this.say(msg::remotes::not_web_url(&found.fetch_url), cx),
+                }
+            });
+        })
+        .detach();
+    }
+
     fn remote_of(&self, target: &Option<RefTarget>, cx: &gpui_kit::App) -> Option<String> {
         let names = self.snapshot(cx).remote_names();
         match target {

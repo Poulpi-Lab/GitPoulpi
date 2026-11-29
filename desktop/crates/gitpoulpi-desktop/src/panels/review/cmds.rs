@@ -83,6 +83,10 @@ impl ReviewView {
                 | C::AcceptAllSuggestions
                 | C::DismissAllSuggestions
                 | C::ToggleLayout
+                | C::ToggleHunksOnly
+                | C::ScrollLeft
+                | C::ScrollRight
+                | C::ToggleMinimap
                 | C::ToggleWhitespace
                 | C::ToggleWrap
                 | C::NextHunk
@@ -138,8 +142,22 @@ impl ReviewView {
             C::ToggleLayout => self.diff.update(cx, |d, cx| d.toggle_layout(cx)),
             C::ToggleWhitespace => self.diff.update(cx, |d, cx| d.toggle_whitespace(cx)),
             C::ToggleWrap => self.diff.update(cx, |d, cx| d.toggle_wrap(cx)),
-            C::NextHunk => self.diff.update(cx, |d, cx| d.step_hunk(true, cx)),
-            C::PrevHunk => self.diff.update(cx, |d, cx| d.step_hunk(false, cx)),
+            C::ToggleHunksOnly => self.diff.update(cx, |d, cx| d.toggle_hunks_only(cx)),
+            C::ScrollLeft => self.diff.update(cx, |d, cx| d.scroll_x(-64.0, cx)),
+            C::ScrollRight => self.diff.update(cx, |d, cx| d.scroll_x(64.0, cx)),
+            C::ToggleMinimap => {
+                // The settings re-read every window, which cannot happen while this one is updating.
+                cx.defer(|cx| {
+                    let next = !crate::prefs::PrefsStore::get(cx).ui().minimap;
+                    if let Err(why) = crate::prefs::PrefsStore::set_setting(
+                        cx,
+                        "desktop.ui.minimap",
+                        &next.to_string(),
+                    ) {
+                        crate::commands::status::set(cx, format!("ui.minimap: {why}"));
+                    }
+                });
+            }
             C::CopyText => self.copy_text(cx),
             C::EditAssignees => self.edit_meta(MetaField::Assignees, window, cx),
             C::EditReviewers => self.edit_meta(MetaField::Reviewers, window, cx),

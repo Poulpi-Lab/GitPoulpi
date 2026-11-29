@@ -42,6 +42,14 @@ pub enum RepoOp {
     RemoteRemove,
     RemoteFetch,
     RemoteCopyName,
+    /// The web page of the remote, to the clipboard.
+    RemoteCopyLink,
+    /// The remote Push and Fetch use for this repository.
+    RemoteSetDefault,
+    /// Hide all of the remote's branches from the graph, or show them again.
+    RemoteGraph {
+        hide: bool,
+    },
     /// The selected remote's whole menu.
     RemoteActions,
     /// The branch's remotes form (its upstream).
@@ -114,6 +122,10 @@ pub fn for_palette(command: PaletteCommand) -> Option<RepoOp> {
         C::RemoveRemote => RepoOp::RemoteRemove,
         C::FetchRemote => RepoOp::RemoteFetch,
         C::CopyRemoteName => RepoOp::RemoteCopyName,
+        C::CopyRemoteLink => RepoOp::RemoteCopyLink,
+        C::SetDefaultRemote => RepoOp::RemoteSetDefault,
+        C::HideRemoteInGraph => RepoOp::RemoteGraph { hide: true },
+        C::ShowRemoteInGraph => RepoOp::RemoteGraph { hide: false },
         C::RemoteActions => RepoOp::RemoteActions,
         C::LfsMenu => RepoOp::LfsMenu,
         C::FilesToggleLfsOnly => RepoOp::LfsOnly,

@@ -23,9 +23,11 @@ mod commit;
 mod commit_column;
 pub use commit::BannerButton;
 pub use nav::{SidePane, PANE_STEP};
+mod conflicts;
 mod file_menu;
 mod file_views;
 mod flow;
+mod folder_menu;
 mod git_patch;
 mod git_sync;
 mod stuck;
@@ -264,6 +266,9 @@ impl Workspace {
                     RightEvent::FileMenu { path, side, at } => {
                         this.open_file_menu(path.clone(), *side, *at, window, cx)
                     }
+                    RightEvent::FolderMenu { path, section } => {
+                        this.open_folder_menu(path.clone(), *section, window, cx)
+                    }
                 },
             ),
             cx.subscribe_in(
@@ -425,6 +430,41 @@ impl Workspace {
             self.board = None;
             self.center = Center::Log;
             cx.notify();
+        }
+    }
+
+    /// Tab / Shift+Tab: the keyboard goes to the next (or previous) of Refs, Log and Working Changes,
+    /// skipping a pane that is folded away. Without one of them focused it starts from the Log.
+    pub fn cycle_focus(&mut self, back: bool, window: &mut Window, cx: &mut Context<Self>) {
+        #[derive(Clone, Copy, PartialEq)]
+        enum Pane {
+            Refs,
+            Log,
+            Status,
+        }
+        let mut panes = Vec::new();
+        if self.show_left {
+            panes.push(Pane::Refs);
+        }
+        panes.push(Pane::Log);
+        if self.show_right {
+            panes.push(Pane::Status);
+        }
+        let on = |handle: gpui_kit::FocusHandle| handle.contains_focused(window, cx);
+        let here = if on(self.refs.read(cx).focus_handle(cx)) {
+            Pane::Refs
+        } else if on(self.right.read(cx).focus_handle(cx)) {
+            Pane::Status
+        } else {
+            Pane::Log
+        };
+        let at = panes.iter().position(|p| *p == here).unwrap_or(0);
+        let n = panes.len();
+        let next = panes[if back { (at + n - 1) % n } else { (at + 1) % n }];
+        match next {
+            Pane::Refs => self.refs.read(cx).focus_handle(cx).focus(window, cx),
+            Pane::Log => self.focus_log(window, cx),
+            Pane::Status => self.right.read(cx).focus_handle(cx).focus(window, cx),
         }
     }
 

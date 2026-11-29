@@ -723,6 +723,10 @@ id = "integrations.remove"
 status = "done"
 
 [[action]]
+id = "jobs.*"
+status = "done"
+
+[[action]]
 id = "log.compare_next"
 status = "done"
 
@@ -1446,6 +1450,10 @@ id = "palette.conflict_repo_page"
 status = "done"
 
 [[action]]
+id = "palette.conflicts_show"
+status = "done"
+
+[[action]]
 id = "palette.continue_grouped_push"
 status = "done"
 
@@ -1498,6 +1506,10 @@ id = "palette.copy_ref_field_target_sha"
 status = "done"
 
 [[action]]
+id = "palette.copy_remote_link"
+status = "done"
+
+[[action]]
 id = "palette.copy_remote_name"
 status = "done"
 
@@ -1519,6 +1531,10 @@ status = "done"
 
 [[action]]
 id = "palette.create_branch_at_selected_commit"
+status = "done"
+
+[[action]]
+id = "palette.create_file"
 status = "done"
 
 [[action]]
@@ -1559,6 +1575,14 @@ status = "done"
 
 [[action]]
 id = "palette.create_worktree_menu"
+status = "done"
+
+[[action]]
+id = "palette.cycle_focus"
+status = "done"
+
+[[action]]
+id = "palette.cycle_focus_back"
 status = "done"
 
 [[action]]
@@ -1730,6 +1754,10 @@ id = "palette.files_clear_selection"
 status = "done"
 
 [[action]]
+id = "palette.files_open_menu"
+status = "done"
+
+[[action]]
 id = "palette.files_select_all"
 status = "done"
 
@@ -1835,6 +1863,10 @@ status = "done"
 
 [[action]]
 id = "palette.force_push_with_lease"
+status = "done"
+
+[[action]]
+id = "palette.hide_remote_in_graph"
 status = "done"
 
 [[action]]
@@ -2131,6 +2163,18 @@ id = "palette.launcher_create_desktop"
 status = "done"
 
 [[action]]
+id = "palette.launcher_folder_menu_install"
+status = "done"
+
+[[action]]
+id = "palette.launcher_folder_menu_remove"
+status = "done"
+
+[[action]]
+id = "palette.launcher_forget_gone"
+status = "done"
+
+[[action]]
 id = "palette.launcher_path_add"
 status = "done"
 
@@ -2140,6 +2184,10 @@ status = "done"
 
 [[action]]
 id = "palette.launcher_remove"
+status = "done"
+
+[[action]]
+id = "palette.launcher_remove_legacy"
 status = "done"
 
 [[action]]
@@ -2303,11 +2351,19 @@ id = "palette.open_diff"
 status = "done"
 
 [[action]]
+id = "palette.open_folder_menu"
+status = "done"
+
+[[action]]
 id = "palette.open_last_error"
 status = "done"
 
 [[action]]
 id = "palette.open_merge_editor"
+status = "done"
+
+[[action]]
+id = "palette.open_message_link"
 status = "done"
 
 [[action]]
@@ -2736,6 +2792,14 @@ id = "palette.review_reply"
 status = "done"
 
 [[action]]
+id = "palette.review_scroll_left"
+status = "done"
+
+[[action]]
+id = "palette.review_scroll_right"
+status = "done"
+
+[[action]]
 id = "palette.review_set_milestone"
 status = "done"
 
@@ -2752,7 +2816,15 @@ id = "palette.review_tab_overview"
 status = "done"
 
 [[action]]
+id = "palette.review_toggle_hunks_only"
+status = "done"
+
+[[action]]
 id = "palette.review_toggle_layout"
+status = "done"
+
+[[action]]
+id = "palette.review_toggle_minimap"
 status = "done"
 
 [[action]]
@@ -3000,11 +3072,19 @@ id = "palette.sequence_repo_trust"
 status = "done"
 
 [[action]]
+id = "palette.set_default_remote"
+status = "done"
+
+[[action]]
 id = "palette.set_upstream"
 status = "done"
 
 [[action]]
 id = "palette.show_grouped_push"
+status = "done"
+
+[[action]]
+id = "palette.show_remote_in_graph"
 status = "done"
 
 [[action]]
@@ -3129,7 +3209,15 @@ id = "palette.toggle_column_sha"
 status = "done"
 
 [[action]]
+id = "palette.toggle_commit_file_sort"
+status = "done"
+
+[[action]]
 id = "palette.toggle_diff_hunks_only"
+status = "done"
+
+[[action]]
+id = "palette.toggle_diff_intraline"
 status = "done"
 
 [[action]]

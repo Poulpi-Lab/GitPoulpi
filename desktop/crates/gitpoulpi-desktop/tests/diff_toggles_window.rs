@@ -246,3 +246,93 @@ fn shift_c_chooses_the_encoding_the_file_is_read_in_and_staging_stays_off(cx: &m
     });
     assert_eq!(notice(cx, &ws), msg::diff_view::ENC_AUTO_CHOSEN.get());
 }
+
+/// Whether any painted row carries a word-level background on top of its row colour.
+fn has_changed_words(cx: &mut TestAppContext, pane: &Entity<DiffPane>) -> bool {
+    (0..pane.read_with(cx, |p, _| p.row_count())).any(|row| {
+        let pieces = pane.read_with(cx, |p, cx| p.row_pieces(row, 0, cx));
+        let mut backs: Vec<_> = pieces.iter().map(|(_, _, bg)| *bg).collect();
+        backs.dedup();
+        backs.len() > 1
+    })
+}
+
+#[gpui_kit::test]
+fn the_palette_toggles_the_changed_words_highlight_and_keeps_it(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws, pane) = open_diff(cx, &repo, "notes.txt");
+    let on = |cx: &mut TestAppContext| cx.update(|cx| PrefsStore::get(cx).ui().diff_intraline);
+    assert!(on(cx), "on by default");
+    assert!(
+        has_changed_words(cx, &pane),
+        "the changed word is marked: {}",
+        all_text(cx, &pane)
+    );
+    run(cx, window, "palette.toggle_diff_intraline");
+    assert!(!on(cx));
+    assert_eq!(notice(cx, &ws), msg::diff_actions::INTRALINE_OFF.get());
+    wait_until(cx, "the diff without the marks", |cx| {
+        frames(cx, window, 1);
+        !has_changed_words(cx, &pane)
+    });
+    run(cx, window, "palette.toggle_diff_intraline");
+    assert!(on(cx));
+    assert_eq!(notice(cx, &ws), msg::diff_actions::INTRALINE_ON.get());
+    wait_until(cx, "the marks again", |cx| {
+        frames(cx, window, 1);
+        has_changed_words(cx, &pane)
+    });
+}
+
+#[gpui_kit::test]
+fn the_diff_scrolls_sideways_within_its_lines_and_stays_inside(cx: &mut TestAppContext) {
+    isolate_process_env();
+    let wide = "x".repeat(600);
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("wide.txt", &format!("{wide}\n"), "add wide")
+        .unwrap()
+        .build();
+    std::fs::write(repo.root().join("wide.txt"), format!("{wide}y\n")).unwrap();
+    let prefs = tempfile::tempdir().unwrap();
+    let (window, ws) = open(cx, repo.root(), prefs.path());
+    std::mem::forget(prefs);
+    wait_until(cx, "the working changes", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.right.read(cx).section_len(StatusSection::Unstaged)
+        }) == 1
+    });
+    ws.update(cx, |ws, cx| {
+        ws.right.update(cx, |r, cx| {
+            r.click_row(StatusSection::Unstaged, 0, NONE, cx)
+        })
+    });
+    run(cx, window, "status.open_diff");
+    let pane = ws.read_with(cx, |ws, _| ws.diff.clone());
+    wait_until(cx, "the diff", |cx| {
+        ws.read_with(cx, |ws, _| ws.diff_is_open()) && pane.read_with(cx, |p, _| p.row_count() > 1)
+    });
+    // Wrapping off: the lines keep their width and the pane scrolls.
+    if pane.read_with(cx, |p, _| p.wraps()) {
+        run(cx, window, "palette.toggle_word_wrap");
+    }
+    frames(cx, window, 3);
+    assert_eq!(pane.read_with(cx, |p, _| p.scrolled_x()), 0.0);
+    pane.update(cx, |p, cx| p.scroll_x(64.0, cx));
+    frames(cx, window, 1);
+    assert_eq!(pane.read_with(cx, |p, _| p.scrolled_x()), 64.0);
+    pane.update(cx, |p, cx| p.scroll_x(-1000.0, cx));
+    assert_eq!(
+        pane.read_with(cx, |p, _| p.scrolled_x()),
+        0.0,
+        "never before the start"
+    );
+    pane.update(cx, |p, cx| p.scroll_x(1.0e7, cx));
+    let end = pane.read_with(cx, |p, _| p.scrolled_x());
+    assert!(
+        end > 64.0 && end < 1.0e7,
+        "stops at the end of the lines: {end}"
+    );
+}

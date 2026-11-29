@@ -25,6 +25,11 @@ pub enum HostOp {
     PathRemove,
     SuggestPort,
     BecomePrimary,
+    FolderMenu {
+        install: bool,
+    },
+    RemoveLegacy,
+    ForgetGone,
 }
 
 /// The op of a palette command.
@@ -40,6 +45,10 @@ pub fn for_palette(command: PaletteCommand) -> Option<HostOp> {
         C::LauncherPathRemove => HostOp::PathRemove,
         C::McpSuggestPort => HostOp::SuggestPort,
         C::LauncherBecomePrimary => HostOp::BecomePrimary,
+        C::LauncherFolderMenuInstall => HostOp::FolderMenu { install: true },
+        C::LauncherFolderMenuRemove => HostOp::FolderMenu { install: false },
+        C::LauncherRemoveLegacy => HostOp::RemoveLegacy,
+        C::LauncherForgetGone => HostOp::ForgetGone,
         _ => return None,
     })
 }
@@ -94,6 +103,23 @@ pub fn run(op: HostOp, window: &mut Window, cx: &mut App) {
                 v.press_host(hp::MCP_SUGGEST, window, cx);
             }
             HostOp::BecomePrimary => v.set_primary(true, window, cx),
+            HostOp::FolderMenu { install } => {
+                v.press_host(
+                    if install {
+                        hp::FOLDER_INSTALL
+                    } else {
+                        hp::FOLDER_REMOVE
+                    },
+                    window,
+                    cx,
+                );
+            }
+            HostOp::RemoveLegacy => {
+                v.press_host(hp::LEGACY_REMOVE, window, cx);
+            }
+            HostOp::ForgetGone => {
+                v.press_host(hp::FORGET_GONE, window, cx);
+            }
         }
     });
 }

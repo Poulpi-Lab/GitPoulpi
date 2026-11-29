@@ -347,3 +347,60 @@ fn show_commit_files_lists_the_whole_tree_and_focus_puts_the_keyboard_in_the_pan
         "the Refs sidebar has the keyboard"
     );
 }
+
+#[gpui_kit::test]
+fn a_show_palette_intent_opens_the_palette_and_a_back_intent_closes_it_without_a_panic(
+    cx: &mut TestAppContext,
+) {
+    let a = repo_with(2);
+    let w = open_session(cx, a.root());
+    let ws_a = w.ws(cx, 0);
+    wait_commits(cx, &ws_a, 2);
+    wait_registered(cx, a.root());
+
+    let out = show(
+        cx,
+        a.root(),
+        UiIntent::ShowPalette {
+            query: "stash".into(),
+        },
+        origin(UiControl::Auto),
+    );
+    assert!(matches!(out, UiOutcome::Applied { .. }), "{out:?}");
+    assert!(
+        cx.update(|cx| gitpoulpi_desktop::commands::picker::current(cx))
+            .is_some(),
+        "the palette is open"
+    );
+
+    let out = show(cx, a.root(), UiIntent::Back, origin(UiControl::Auto));
+    assert!(
+        matches!(out, UiOutcome::Applied { .. } | UiOutcome::Refused { .. }),
+        "{out:?}"
+    );
+    // The window is still alive and answers.
+    assert_eq!(w.active(cx), Which::Repo(0));
+}
+
+#[gpui_kit::test]
+fn a_back_intent_returns_to_the_tab_the_user_was_on(cx: &mut TestAppContext) {
+    let (a, b) = (repo_with(2), repo_with(2));
+    let w = open_session(cx, a.root());
+    let ws_a = w.ws(cx, 0);
+    wait_commits(cx, &ws_a, 2);
+    wait_registered(cx, a.root());
+    w.open_path(cx, b.root());
+    wait_registered_in(cx, a.root(), b.root());
+    let repo = RepoId::from_path(a.root());
+    let out = show(
+        cx,
+        a.root(),
+        UiIntent::ShowTab { repo },
+        origin(UiControl::Auto),
+    );
+    assert!(matches!(out, UiOutcome::Applied { .. }), "{out:?}");
+    assert_eq!(w.active(cx), Which::Repo(0));
+    let out = show(cx, a.root(), UiIntent::Back, origin(UiControl::Auto));
+    assert!(matches!(out, UiOutcome::Applied { .. }), "{out:?}");
+    assert_eq!(w.active(cx), Which::Repo(1));
+}

@@ -717,7 +717,7 @@ impl Shell {
                 }
             }
             UiIntent::ShowPalette { query } => {
-                let state = crate::commands::context::window_state(window, cx);
+                let state = crate::commands::context::window_state_in(window, self, cx);
                 let picker = crate::commands::palette::open_with_state(state, window, cx);
                 let text = sanitize_with_limit(query, 100);
                 picker.update(cx, |p, cx| p.set_query(&text, window, cx));

@@ -54,8 +54,8 @@ pub(crate) use layout::marker as line_marker;
 pub(crate) use layout::{h_scroll_max, h_track_content, minimap_row};
 pub(crate) use model::DiffTextExt;
 pub(crate) use model::{
-    diff_bar, hunk_at, render_diff_with, selected_lines, DiffBarRender, DiffRender, DiffRenderOpts,
-    DiffRow,
+    diff_bar, hunk_at, line_span, render_diff_with, row_of_line, selected_lines, DiffBarRender,
+    DiffRender, DiffRenderOpts, DiffRow,
 };
 // What the review's diff pane builds on (the hook that feeds its rows into
 // this render, and the pieces of the paint walk it shares).
@@ -508,23 +508,6 @@ impl DiffHighlight {
     fn covers(&self, row: &DiffRow) -> bool {
         row.numbers[self.side].is_some_and(|n| (self.from..=self.to).contains(&n))
     }
-}
-
-/// The first rendered row showing `line` on `side` (`0` old, `1` new).
-pub(crate) fn row_of_line(rows: &[DiffRow], side: usize, line: u32) -> Option<usize> {
-    rows.iter().position(|r| r.numbers[side] == Some(line))
-}
-
-/// The file lines (new side, else old) the rows `first..last` show, as
-/// `(first, last)`: what `ui state` reports as `visible_lines`.
-pub(crate) fn line_span(rows: &[DiffRow], first: usize, last: usize) -> Option<(u32, u32)> {
-    let numbered = |side: usize| {
-        let slice = rows.get(first..last.min(rows.len()))?;
-        let mut it = slice.iter().filter_map(|r| r.numbers[side]);
-        let lo = it.next()?;
-        Some((lo, slice.iter().rev().find_map(|r| r.numbers[side])?))
-    };
-    numbered(1).or_else(|| numbered(0))
 }
 
 impl DiffViewState {

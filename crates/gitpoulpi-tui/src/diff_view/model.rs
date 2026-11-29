@@ -10,7 +10,8 @@ use gitpoulpi_i18n::msg::diff_view as msg;
 use std::rc::Rc;
 
 pub(crate) use gitpoulpi_app::diff::{
-    hunk_at, selected_lines, AnnotSide, AnnotTag, DiffRow, DiffText, RowChange,
+    hunk_at, line_span, row_of_line, selected_lines, AnnotSide, AnnotTag, DiffRow, DiffText,
+    RowChange,
 };
 
 use gitpoulpi_core::domain::{FileDiff, Hunk, LineOrigin};

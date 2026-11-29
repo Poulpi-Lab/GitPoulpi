@@ -1,22 +1,28 @@
 //! The pure part of the show intents (see the mcp-show-ui design
 //! sections 5.1 and 5.2): what to do next about a commit that may not be
 //! loaded yet, and which ref a name means. No terminal, no window state, so
-//! it is unit-tested here; `event_loop/window/agent_show.rs` applies it.
+//! it is unit-tested here; a frontend's window applies it (the TUI's
+//! `event_loop/window/agent_show.rs` and `agent_look.rs`).
+//!
+//! Besides the Log paging ([`commit_step`]) it holds the two decisions every
+//! frontend's reveal tick shares: whether a pending reveal may still run
+//! ([`gate`]) and where a diff line is ([`line_step`]).
 
+use std::time::Instant;
+
+use gitpoulpi_app::diff::{row_of_line, DiffRow};
+use gitpoulpi_app::refs_tree::{ref_full_name, RefRowKind, RefTreeRow};
 use gitpoulpi_core::domain::{Oid, Ref, RefKind};
-
-use crate::refs_sidebar::ref_full_name;
-use crate::refs_tree::{RefRowKind, RefTreeRow};
 
 /// Past this many pages paged in for one intent, the commit is "older than
 /// the first N commits loaded" (plan section 5.2).
-pub(crate) const MAX_PAGES: u32 = 20;
+pub const MAX_PAGES: u32 = 20;
 /// ... or past this many commits held, whichever comes first.
-pub(crate) const MAX_COMMITS: usize = 10_000;
+pub const MAX_COMMITS: usize = 10_000;
 
 /// Where a commit is, as far as the loaded Log can say.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Presence {
+pub enum Presence {
     /// A row of the Log as drawn (the display index).
     Shown(usize),
     /// Loaded, but the soloed refs hide it: never unhidden for an agent.
@@ -27,22 +33,22 @@ pub(crate) enum Presence {
 
 /// What the window knows about the lazy Log.
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct LogFacts {
-    pub(crate) presence: Presence,
+pub struct LogFacts {
+    pub presence: Presence,
     /// Commits held.
-    pub(crate) loaded: usize,
+    pub loaded: usize,
     /// Pages this intent already asked for.
-    pub(crate) pages: u32,
+    pub pages: u32,
     /// A page request is in flight.
-    pub(crate) loading: bool,
+    pub loading: bool,
     /// The lazy loader would ask for one more page now (lazy loading is on,
     /// history is not exhausted, the configured ceiling is not reached).
-    pub(crate) can_page: bool,
+    pub can_page: bool,
 }
 
 /// The next step towards showing a commit.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum CommitStep {
+pub enum CommitStep {
     /// Select this display row.
     Select(usize),
     /// Loaded but hidden by the soloed refs: answer `Partial`.
@@ -55,7 +61,7 @@ pub(crate) enum CommitStep {
     GiveUp(String),
 }
 
-pub(crate) fn commit_step(f: &LogFacts) -> CommitStep {
+pub fn commit_step(f: &LogFacts) -> CommitStep {
     match f.presence {
         Presence::Shown(row) => CommitStep::Select(row),
         Presence::Filtered => CommitStep::Hidden,
@@ -74,20 +80,107 @@ pub(crate) fn commit_step(f: &LogFacts) -> CommitStep {
     }
 }
 
+/// Which kind of pending reveal is being ticked: it decides whether
+/// giving up is a refusal or a `Partial` (the view already moved).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RevealKind {
+    /// `show commit` / `show ref`; `moved`: a ref row is already selected.
+    Show { moved: bool },
+    /// `show diff` / `show file`; `opened`: the view is already open.
+    View { opened: bool },
+    /// A `highlight` waiting for the whole-file rows: always `Partial`.
+    Highlight,
+}
+
+/// Why a pending reveal stops before its next step.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StopReason {
+    /// The user pressed a key or clicked since it started: the user wins.
+    UserTookOver,
+    /// The current step's deadline passed.
+    Timeout,
+}
+
+/// Whether a pending reveal runs its next step, or ends.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Gate {
+    Proceed,
+    /// End with `reason`; `partial`: answer `Partial` (else `Refused`).
+    Stop {
+        reason: StopReason,
+        partial: bool,
+    },
+}
+
+/// The check every reveal tick makes first: the user's input beats
+/// everything, then the step deadline.
+pub fn gate(input_since_start: bool, now: Instant, until: Instant, kind: RevealKind) -> Gate {
+    let moved = match kind {
+        RevealKind::Show { moved } => moved,
+        RevealKind::View { opened } => opened,
+        RevealKind::Highlight => true,
+    };
+    if input_since_start {
+        // Only a highlight answers a takeover as `Partial`.
+        return Gate::Stop {
+            reason: StopReason::UserTookOver,
+            partial: kind == RevealKind::Highlight,
+        };
+    }
+    if now >= until {
+        return Gate::Stop {
+            reason: StopReason::Timeout,
+            partial: moved,
+        };
+    }
+    Gate::Proceed
+}
+
+/// What to do about a diff line an agent named.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LineStep {
+    /// Put the cursor on this row and scroll to it.
+    Place(usize),
+    /// Outside every hunk: switch to the whole-file layout once and wait.
+    Widen,
+    /// Outside every hunk and the layout was the agent's choice.
+    NotInHunk,
+    /// Not on that side of the whole file.
+    NotInSide,
+}
+
+/// Finds `line` on `side` (`0` old, `1` new) among the drawn `rows`.
+/// `hunks_only`: the diff shows only the hunks; `layout_chosen`: the intent
+/// set the layout itself (`whole_file`), so it is never widened for it.
+pub fn line_step(
+    rows: &[DiffRow],
+    side: usize,
+    line: u32,
+    hunks_only: bool,
+    layout_chosen: bool,
+) -> LineStep {
+    match row_of_line(rows, side, line) {
+        Some(row) => LineStep::Place(row),
+        None if hunks_only && !layout_chosen => LineStep::Widen,
+        None if hunks_only => LineStep::NotInHunk,
+        None => LineStep::NotInSide,
+    }
+}
+
 /// A ref a name stands for.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct RefTarget {
-    pub(crate) kind: RefRowKind,
+pub struct RefTarget {
+    pub kind: RefRowKind,
     /// The name the sidebar's rows key on (`ref_full_name`): a branch or
     /// tag's bare name, a remote branch's `remote/name`.
-    pub(crate) name: String,
-    pub(crate) target: Oid,
+    pub name: String,
+    pub target: Oid,
 }
 
 /// Finds the ref called `wanted`: a full name (`refs/heads/x`,
 /// `refs/remotes/origin/x`, `refs/tags/v1`) or a short one, tried as a local
 /// branch, then a remote branch, then a tag.
-pub(crate) fn find_ref(refs: &[Ref], wanted: &str) -> Option<RefTarget> {
+pub fn find_ref(refs: &[Ref], wanted: &str) -> Option<RefTarget> {
     let (only, short) = if let Some(rest) = wanted.strip_prefix("refs/heads/") {
         (Some(RefRowKind::Local), rest)
     } else if let Some(rest) = wanted.strip_prefix("refs/remotes/") {
@@ -118,7 +211,7 @@ pub(crate) fn find_ref(refs: &[Ref], wanted: &str) -> Option<RefTarget> {
 
 /// The collapse keys of the folders above the leaf `leaf` in `rows` (the
 /// section's rows with nothing collapsed): what to open so the row shows.
-pub(crate) fn folders_to_open(rows_all: &[RefTreeRow], leaf: &str) -> Vec<String> {
+pub fn folders_to_open(rows_all: &[RefTreeRow], leaf: &str) -> Vec<String> {
     let Some(at) = rows_all.iter().position(|r| r.leaf_name() == Some(leaf)) else {
         return Vec::new();
     };
@@ -141,7 +234,7 @@ pub(crate) fn folders_to_open(rows_all: &[RefTreeRow], leaf: &str) -> Vec<String
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::refs_tree::ref_display_rows;
+    use gitpoulpi_app::refs_tree::ref_display_rows;
     use gitpoulpi_core::domain::RefVisibility;
     use std::collections::HashSet;
 
@@ -201,6 +294,56 @@ mod tests {
             ..facts(Presence::Missing)
         };
         assert_eq!(commit_step(&last), CommitStep::Wait);
+    }
+
+    #[test]
+    fn the_user_beats_the_deadline_and_a_timeout_is_partial_only_once_moved() {
+        let now = Instant::now();
+        let later = now + std::time::Duration::from_secs(1);
+        let show = RevealKind::Show { moved: false };
+        assert_eq!(gate(false, now, later, show), Gate::Proceed);
+        assert_eq!(
+            gate(true, later, now, show),
+            Gate::Stop {
+                reason: StopReason::UserTookOver,
+                partial: false
+            }
+        );
+        assert_eq!(
+            gate(false, later, now, show),
+            Gate::Stop {
+                reason: StopReason::Timeout,
+                partial: false
+            }
+        );
+        let opened = RevealKind::View { opened: true };
+        assert_eq!(
+            gate(false, later, now, opened),
+            Gate::Stop {
+                reason: StopReason::Timeout,
+                partial: true
+            }
+        );
+        assert_eq!(
+            gate(true, now, later, RevealKind::Highlight),
+            Gate::Stop {
+                reason: StopReason::UserTookOver,
+                partial: true
+            }
+        );
+    }
+
+    #[test]
+    fn a_line_outside_the_hunks_widens_once_unless_the_layout_was_chosen() {
+        let row = |n| DiffRow {
+            numbers: [Some(n), Some(n)],
+            ..Default::default()
+        };
+        let rows = vec![row(10), row(11)];
+        assert_eq!(line_step(&rows, 1, 11, true, false), LineStep::Place(1));
+        assert_eq!(line_step(&rows, 1, 50, true, false), LineStep::Widen);
+        assert_eq!(line_step(&rows, 1, 50, true, true), LineStep::NotInHunk);
+        assert_eq!(line_step(&rows, 0, 50, false, false), LineStep::NotInSide);
     }
 
     fn r(kind: RefKind, byte: u8) -> Ref {

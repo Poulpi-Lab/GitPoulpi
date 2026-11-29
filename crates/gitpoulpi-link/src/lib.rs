@@ -137,6 +137,7 @@ pub mod open_in;
 pub mod path_lookup;
 #[cfg(feature = "hosting")]
 pub mod pr_seed;
+pub mod profile_choice;
 pub mod radar;
 pub mod rebase_plan;
 pub mod rebase_seed;
@@ -167,6 +168,7 @@ pub mod sequence_progress;
 pub mod sequence_repo;
 pub mod session_paths;
 pub mod session_store;
+pub mod settings_page;
 pub mod terminal_launch;
 #[cfg(feature = "hosting")]
 pub mod token_bases;

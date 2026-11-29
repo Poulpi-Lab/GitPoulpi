@@ -1419,3 +1419,19 @@ async fn a_live_update_lock_refuses_the_embedded_daemon_start() {
     assert_eq!(conn::refuse_while_updating(Some(&paths), None, now), Ok(()));
     assert_eq!(conn::refuse_while_updating(None, None, now), Ok(()));
 }
+
+/// Two links of one session starting together share one daemon: without
+/// the per-session start lock each finds no live daemon and spawns its own
+/// (two different ports).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn concurrent_starts_of_one_session_spawn_one_daemon() {
+    let dir = tempfile::tempdir().unwrap();
+    let port_file = dir.path().join("session.port");
+    let (a, b) = tokio::join!(
+        conn::ensure_daemon_in(Some(&port_file), "one-daemon-test", None),
+        conn::ensure_daemon_in(Some(&port_file), "one-daemon-test", None),
+    );
+    let (a, b) = (a.unwrap(), b.unwrap());
+    assert_eq!(a.port, b.port, "one daemon, not two");
+    conn::remove_published_port_files();
+}

@@ -13,7 +13,7 @@
 //!
 //! The applying itself is `event_loop/window/agent_view.rs`.
 
-pub(crate) mod plan;
+pub(crate) use gitpoulpi_link::ui_viewer::plan;
 pub(crate) mod proposal;
 mod snapshot;
 

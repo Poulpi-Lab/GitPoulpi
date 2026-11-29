@@ -12,6 +12,7 @@
 //! RefsPanel::activate), [`toggle_hidden`](RefsPanel::toggle_hidden), [`toggle_solo`](
 //! RefsPanel::toggle_solo) and friends, which the keys below call and a shared keymap can call too.
 
+mod commands;
 mod model;
 mod navigation;
 mod ops;
@@ -24,7 +25,6 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use gitpoulpi_app::palette::vocab::refs_sidebar::SidebarSection;
-use gitpoulpi_app::refs_sections::hidden_from_names;
 use gitpoulpi_app::refs_tree::{
     hide_folder, load_collapsed, load_ref_visibility, refs_title, refs_under_folder,
     save_collapsed, split_hidden, toggle_folder_membership, toggle_hide_ref, CollapsedFolders,
@@ -243,7 +243,10 @@ impl RefsPanel {
             let _ = this.update(cx, |this, cx| {
                 let ui = crate::prefs::PrefsStore::get(cx).ui();
                 this.hierarchical = ui.ref_tree;
-                this.hidden_sections = hidden_from_names(&ui.sidebar_sections_hidden);
+                this.hidden_sections =
+                    crate::prefs::sidebar::effective(cx, &this.backend.repo_root());
+                let shown = this.hidden_sections.clone();
+                this.hosting.update(cx, |h, cx| h.set_hidden(shown, cx));
                 this.tags = Arc::new(snapshot_of(&refs));
                 this.hosting
                     .update(cx, |h, cx| h.on_repo_refresh(&remotes, &refs, cx));

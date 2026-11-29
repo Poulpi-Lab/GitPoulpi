@@ -59,6 +59,22 @@ impl PrefsStore {
         Ok(())
     }
 
+    /// Writes a list setting of `desktop.toml` (`ui.sidebar_sections_hidden`): `set_setting` cannot, a list
+    /// has no text form. `Err` is the message to show; nothing changed then.
+    pub fn set_list(cx: &mut App, key: &str, items: &[String]) -> Result<(), String> {
+        let store = cx.global_mut::<PrefsStore>();
+        let Some(paths) = store.paths.clone() else {
+            return Err(screen::NO_CONFIG_DIR.get().to_string());
+        };
+        let identity = store.identity.clone();
+        DesktopConfig::set_list_in_file(&paths, key, items).map_err(|e| e.to_string())?;
+        let loaded = Loaded::read(&paths, &identity);
+        let store = cx.global_mut::<PrefsStore>();
+        store.watch.rebase(Fingerprint::of(&paths));
+        Self::apply(cx, loaded);
+        Ok(())
+    }
+
     /// Binds `action` (`ctx` and name as in `[keybindings.<ctx>]`) to `chords`; an empty list unbinds it.
     pub fn set_keybinding(
         cx: &mut App,

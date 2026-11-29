@@ -168,7 +168,23 @@ id = "editor.save"
 status = "done"
 
 [[action]]
+id = "editor.toggle_minimap"
+status = "done"
+
+[[action]]
 id = "editor.undo"
+status = "done"
+
+[[action]]
+id = "editor_prompt.cancel"
+status = "done"
+
+[[action]]
+id = "editor_prompt.discard"
+status = "done"
+
+[[action]]
+id = "editor_prompt.save"
 status = "done"
 
 [[action]]
@@ -328,6 +344,10 @@ id = "git_prefix.pull"
 status = "done"
 
 [[action]]
+id = "git_prefix.pull_all_branches"
+status = "done"
+
+[[action]]
 id = "git_prefix.push"
 status = "done"
 
@@ -394,17 +414,14 @@ status = "done"
 [[action]]
 id = "global.find_in_log"
 status = "done"
-note = "Opens the Log's find bar."
 
 [[action]]
 id = "global.git_prefix"
 status = "done"
-note = "First key of the two-key chord; the next key is looked up in the git_prefix context."
 
 [[action]]
 id = "global.help"
 status = "done"
-note = "Opens the keybindings view."
 
 [[action]]
 id = "global.home"
@@ -413,7 +430,6 @@ status = "done"
 [[action]]
 id = "global.nav_prefix"
 status = "done"
-note = "First key of the two-key chord; the next key is looked up in the nav_prefix context."
 
 [[action]]
 id = "global.new_tab"
@@ -426,7 +442,6 @@ status = "done"
 [[action]]
 id = "global.palette"
 status = "done"
-note = "Opens the command palette (shared catalogue, shortcuts, fuzzy matching, reasons)."
 
 [[action]]
 id = "global.prev_tab"
@@ -435,7 +450,6 @@ status = "done"
 [[action]]
 id = "global.quit"
 status = "done"
-note = "Quits the app."
 
 [[action]]
 id = "global.radar"
@@ -448,7 +462,10 @@ status = "done"
 [[action]]
 id = "global.refresh"
 status = "done"
-note = "Reloads the refs and the Log."
+
+[[action]]
+id = "global.refresh_all"
+status = "done"
 
 [[action]]
 id = "global.select_tab"
@@ -957,27 +974,22 @@ status = "done"
 [[action]]
 id = "nav_prefix.change_graph_color_theme"
 status = "done"
-note = "Opens the graph colour picker."
 
 [[action]]
 id = "nav_prefix.change_language"
 status = "done"
-note = "Opens the language picker."
 
 [[action]]
 id = "nav_prefix.change_theme"
 status = "done"
-note = "Opens the theme picker."
 
 [[action]]
 id = "nav_prefix.collapse_refs"
 status = "done"
-note = "Shows or hides the Refs sidebar."
 
 [[action]]
 id = "nav_prefix.collapse_status"
 status = "done"
-note = "Shows or hides the right-hand details pane."
 
 [[action]]
 id = "nav_prefix.global_log"
@@ -994,7 +1006,6 @@ status = "done"
 [[action]]
 id = "nav_prefix.help"
 status = "done"
-note = "Opens the keybindings view."
 
 [[action]]
 id = "nav_prefix.jobs"
@@ -1038,6 +1049,10 @@ status = "done"
 
 [[action]]
 id = "nav_prefix.updates"
+status = "done"
+
+[[action]]
+id = "palette.abort_grouped_push"
 status = "done"
 
 [[action]]
@@ -1125,6 +1140,18 @@ id = "palette.ai_split_selected_commit"
 status = "done"
 
 [[action]]
+id = "palette.am_abort"
+status = "done"
+
+[[action]]
+id = "palette.am_continue"
+status = "done"
+
+[[action]]
+id = "palette.am_skip"
+status = "done"
+
+[[action]]
 id = "palette.amend_selected_commit_description"
 status = "done"
 
@@ -1134,6 +1161,30 @@ status = "done"
 
 [[action]]
 id = "palette.annotate_selected_tag"
+status = "done"
+
+[[action]]
+id = "palette.apply_patch"
+status = "done"
+
+[[action]]
+id = "palette.auto_stash_drop"
+status = "done"
+
+[[action]]
+id = "palette.auto_stash_finish"
+status = "done"
+
+[[action]]
+id = "palette.auto_stash_pop"
+status = "done"
+
+[[action]]
+id = "palette.auto_stash_show"
+status = "done"
+
+[[action]]
+id = "palette.auto_stash_start_over"
 status = "done"
 
 [[action]]
@@ -1207,7 +1258,6 @@ status = "done"
 [[action]]
 id = "palette.browse_repository"
 status = "done"
-note = "Folder chooser of the operating system, then opens that repository (File menu)."
 
 [[action]]
 id = "palette.checkout_selected_commit"
@@ -1218,7 +1268,15 @@ id = "palette.checkout_selected_ref"
 status = "done"
 
 [[action]]
+id = "palette.choose_pull_button_action"
+status = "done"
+
+[[action]]
 id = "palette.clear_author_filter"
+status = "done"
+
+[[action]]
+id = "palette.clear_refs_filter"
 status = "done"
 
 [[action]]
@@ -1310,6 +1368,10 @@ id = "palette.conflict_repo_page"
 status = "done"
 
 [[action]]
+id = "palette.continue_grouped_push"
+status = "done"
+
+[[action]]
 id = "palette.copy_commit_field_author_email"
 status = "done"
 
@@ -1362,6 +1424,14 @@ id = "palette.copy_remote_name"
 status = "done"
 
 [[action]]
+id = "palette.copy_selected_branch_link"
+status = "done"
+
+[[action]]
+id = "palette.copy_selected_commit_link"
+status = "done"
+
+[[action]]
 id = "palette.copy_selected_text"
 status = "done"
 
@@ -1371,6 +1441,18 @@ status = "done"
 
 [[action]]
 id = "palette.create_branch_at_selected_commit"
+status = "done"
+
+[[action]]
+id = "palette.create_patch_at_selected_commit"
+status = "done"
+
+[[action]]
+id = "palette.create_patch_from_selected_commit_to_head"
+status = "done"
+
+[[action]]
+id = "palette.create_patch_from_wip"
 status = "done"
 
 [[action]]
@@ -1446,6 +1528,10 @@ id = "palette.edit_remote"
 status = "done"
 
 [[action]]
+id = "palette.edit_wip_message"
+status = "done"
+
+[[action]]
 id = "palette.editor_menu_convert"
 status = "done"
 
@@ -1486,11 +1572,23 @@ id = "palette.file_menu_copy_path"
 status = "done"
 
 [[action]]
+id = "palette.file_menu_create_patch"
+status = "done"
+
+[[action]]
+id = "palette.file_menu_delete_file"
+status = "done"
+
+[[action]]
 id = "palette.file_menu_discard"
 status = "done"
 
 [[action]]
 id = "palette.file_menu_edit_file"
+status = "done"
+
+[[action]]
+id = "palette.file_menu_external_diff"
 status = "done"
 
 [[action]]
@@ -1558,6 +1656,10 @@ id = "palette.files_toggle_selection"
 status = "done"
 
 [[action]]
+id = "palette.filter_refs"
+status = "done"
+
+[[action]]
 id = "palette.flow_settings"
 status = "done"
 
@@ -1574,6 +1676,30 @@ id = "palette.focus_refs_filter"
 status = "done"
 
 [[action]]
+id = "palette.focus_refs_section_local"
+status = "done"
+
+[[action]]
+id = "palette.focus_refs_section_remote"
+status = "done"
+
+[[action]]
+id = "palette.focus_refs_section_stashes"
+status = "done"
+
+[[action]]
+id = "palette.focus_refs_section_submodules"
+status = "done"
+
+[[action]]
+id = "palette.focus_refs_section_tags"
+status = "done"
+
+[[action]]
+id = "palette.focus_refs_section_worktrees"
+status = "done"
+
+[[action]]
 id = "palette.focus_status"
 status = "done"
 
@@ -1583,6 +1709,10 @@ status = "done"
 
 [[action]]
 id = "palette.focus_status_section_unstaged"
+status = "done"
+
+[[action]]
+id = "palette.force_push_with_lease"
 status = "done"
 
 [[action]]
@@ -1746,6 +1876,10 @@ id = "palette.image_edit_in"
 status = "done"
 
 [[action]]
+id = "palette.index_lock_remove"
+status = "done"
+
+[[action]]
 id = "palette.interactive_rebase_from_selected_commit"
 status = "done"
 
@@ -1848,7 +1982,6 @@ status = "done"
 [[action]]
 id = "palette.keybindings"
 status = "done"
-note = "Opens the keybindings view."
 
 [[action]]
 id = "palette.keybindings_reset_all"
@@ -1999,6 +2132,10 @@ id = "palette.next_hunk"
 status = "done"
 
 [[action]]
+id = "palette.next_ref_section"
+status = "done"
+
+[[action]]
 id = "palette.open_diff"
 status = "done"
 
@@ -2031,7 +2168,55 @@ id = "palette.prev_hunk"
 status = "done"
 
 [[action]]
+id = "palette.prev_ref_section"
+status = "done"
+
+[[action]]
+id = "palette.pull_all_branches_with_mode_ff_only"
+status = "done"
+
+[[action]]
+id = "palette.pull_all_branches_with_mode_merge"
+status = "done"
+
+[[action]]
+id = "palette.pull_all_branches_with_mode_rebase"
+status = "done"
+
+[[action]]
+id = "palette.pull_from_all_sources"
+status = "done"
+
+[[action]]
+id = "palette.pull_from_one_remote"
+status = "done"
+
+[[action]]
+id = "palette.pull_with_mode_ff_only"
+status = "done"
+
+[[action]]
+id = "palette.pull_with_mode_merge"
+status = "done"
+
+[[action]]
+id = "palette.pull_with_mode_rebase"
+status = "done"
+
+[[action]]
 id = "palette.push_selected_tag"
+status = "done"
+
+[[action]]
+id = "palette.push_to_all_targets"
+status = "done"
+
+[[action]]
+id = "palette.push_to_remote"
+status = "done"
+
+[[action]]
+id = "palette.push_to_selected_remotes"
 status = "done"
 
 [[action]]
@@ -2041,7 +2226,6 @@ status = "done"
 [[action]]
 id = "palette.radar_act_conversation"
 status = "done"
-note = "Opens the page in the browser and says the in-app view is to do."
 
 [[action]]
 id = "palette.radar_act_edit_assignees"
@@ -2140,7 +2324,15 @@ id = "palette.radar_view"
 status = "done"
 
 [[action]]
+id = "palette.rebase_abort"
+status = "done"
+
+[[action]]
 id = "palette.rebase_continue"
+status = "done"
+
+[[action]]
+id = "palette.rebase_skip"
 status = "done"
 
 [[action]]
@@ -2149,6 +2341,10 @@ status = "done"
 
 [[action]]
 id = "palette.reflog_selected_branch"
+status = "done"
+
+[[action]]
+id = "palette.refresh_all"
 status = "done"
 
 [[action]]
@@ -2188,6 +2384,10 @@ id = "palette.reset_refs_section_sizes"
 status = "done"
 
 [[action]]
+id = "palette.reset_sidebar_sections"
+status = "done"
+
+[[action]]
 id = "palette.reset_to_selected_commit_hard"
 status = "done"
 
@@ -2205,6 +2405,10 @@ status = "done"
 
 [[action]]
 id = "palette.resolve_conflict_with_theirs"
+status = "done"
+
+[[action]]
+id = "palette.retry_failed_pushes"
 status = "done"
 
 [[action]]
@@ -2592,6 +2796,14 @@ id = "palette.show_grouped_push"
 status = "done"
 
 [[action]]
+id = "palette.show_worktrees_section"
+status = "done"
+
+[[action]]
+id = "palette.sidebar_sections_menu"
+status = "done"
+
+[[action]]
 id = "palette.skip_operation"
 status = "done"
 
@@ -2658,7 +2870,6 @@ status = "done"
 [[action]]
 id = "palette.theme"
 status = "done"
-note = "Opens the theme picker."
 
 [[action]]
 id = "palette.toggle_column_author"
@@ -2709,6 +2920,38 @@ id = "palette.toggle_section_collapse"
 status = "done"
 
 [[action]]
+id = "palette.toggle_sidebar_section_issues"
+status = "done"
+
+[[action]]
+id = "palette.toggle_sidebar_section_local"
+status = "done"
+
+[[action]]
+id = "palette.toggle_sidebar_section_pull_requests"
+status = "done"
+
+[[action]]
+id = "palette.toggle_sidebar_section_remote"
+status = "done"
+
+[[action]]
+id = "palette.toggle_sidebar_section_stashes"
+status = "done"
+
+[[action]]
+id = "palette.toggle_sidebar_section_submodules"
+status = "done"
+
+[[action]]
+id = "palette.toggle_sidebar_section_tags"
+status = "done"
+
+[[action]]
+id = "palette.toggle_sidebar_section_worktrees"
+status = "done"
+
+[[action]]
 id = "palette.toggle_solo"
 status = "done"
 
@@ -2738,6 +2981,14 @@ status = "done"
 
 [[action]]
 id = "palette.unstage_lines"
+status = "done"
+
+[[action]]
+id = "palette.use_sidebar_sections_for_all"
+status = "done"
+
+[[action]]
+id = "palette.worktree_merge_selected"
 status = "done"
 
 [[action]]
@@ -2845,7 +3096,23 @@ id = "refs.collapse_all"
 status = "done"
 
 [[action]]
+id = "refs.collapse_below"
+status = "done"
+
+[[action]]
+id = "refs.drop_marked"
+status = "done"
+
+[[action]]
 id = "refs.expand_all"
+status = "done"
+
+[[action]]
+id = "refs.expand_below"
+status = "done"
+
+[[action]]
+id = "refs.filter"
 status = "done"
 
 [[action]]
@@ -2854,6 +3121,10 @@ status = "done"
 
 [[action]]
 id = "refs.hosting_filter"
+status = "done"
+
+[[action]]
+id = "refs.mark_drop"
 status = "done"
 
 [[action]]
@@ -2874,6 +3145,10 @@ status = "done"
 
 [[action]]
 id = "refs.solo"
+status = "done"
+
+[[action]]
+id = "refs.toggle_hierarchy"
 status = "done"
 
 [[action]]
@@ -3046,4 +3321,8 @@ status = "done"
 
 [[action]]
 id = "status.toggle_file_mode"
+status = "done"
+
+[[action]]
+id = "status.view_all_files"
 status = "done"

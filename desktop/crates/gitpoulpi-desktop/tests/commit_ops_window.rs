@@ -74,8 +74,7 @@ fn a_menu_row_that_cannot_run_stays_listed_with_its_reason_and_the_menu_closes_b
     let (window, ws) = open_log(cx, &repo, 4);
     select(cx, &ws, oid(&repo, "HEAD"));
     press(cx, window, "shift-f10");
-    // The rows of commands the desktop does not run yet (patches, the link to the commit on the remote) stay
-    // listed with the reason; the ones it runs (edit, amend, split, rebase) are enabled.
+    // The rows are listed with their reasons; the ones the desktop runs (edit, amend, split, rebase) are enabled.
     let (rows, current) = ws.read_with(cx, |ws, cx| {
         let menu = ws.log.read(cx).menu().unwrap().read(cx);
         (menu.items().to_vec(), menu.depth())
@@ -88,10 +87,8 @@ fn a_menu_row_that_cannot_run_stays_listed_with_its_reason_and_the_menu_closes_b
         .iter()
         .filter(|i| i.disabled.as_deref() == Some(gitpoulpi_desktop::strings::NOT_AVAILABLE_YET))
         .count();
-    assert!(
-        unavailable > 0,
-        "a row the desktop does not run yet says why"
-    );
+    // Patches and the link to the commit run now: no row of the commit menu is left unimplemented.
+    assert_eq!(unavailable, 0, "{unavailable} rows are not available yet");
     let menu = ws.read_with(cx, |ws, cx| ws.log.read(cx).menu().unwrap().clone());
     cx.update_window(window, |_, w, cx| menu.update(cx, |m, cx| m.close(w, cx)))
         .unwrap();

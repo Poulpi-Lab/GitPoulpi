@@ -33,9 +33,9 @@ pub enum BannerButton {
     Abort,
 }
 
-/// Whether a banner is shown for `state` (a `git am` keeps its own strip).
-pub fn has_banner(state: &OperationState) -> bool {
-    !matches!(state, OperationState::Am { .. })
+/// Whether a banner is shown for `state`: every stopped operation has one, `git am` included.
+pub fn has_banner(_state: &OperationState) -> bool {
+    true
 }
 
 /// The rebase strip's words, as the terminal UI draws them.
@@ -67,6 +67,9 @@ pub fn banner_text(state: &OperationState, conflicts: usize) -> String {
     if shared::applies(state) {
         return shared::banner_text(state, conflicts);
     }
+    if let OperationState::Am { step, total } = state {
+        return msg::stuck_states::am_banner(*step, *total);
+    }
     let head = match state {
         OperationState::Rebase(rebase) => rebase_text(rebase),
         _ => String::new(),
@@ -83,6 +86,23 @@ pub fn banner_text(state: &OperationState, conflicts: usize) -> String {
 /// is, Skip for a cherry-pick or revert, always Abort), with Skip for a rebase as well.
 pub fn banner_buttons(state: &OperationState, conflicts: usize) -> Vec<(BannerButton, String)> {
     use gitpoulpi_app::operation_banner::{self as shared, OperationBannerButton as B};
+    if matches!(state, OperationState::Am { .. }) {
+        let mut out = vec![
+            (
+                BannerButton::Continue,
+                tr::BANNER_CONTINUE.get().to_string(),
+            ),
+            (BannerButton::Skip, tr::BANNER_SKIP.get().to_string()),
+            (BannerButton::Abort, tr::BANNER_ABORT.get().to_string()),
+        ];
+        if conflicts > 0 {
+            out.insert(
+                0,
+                (BannerButton::Resolve, tr::BANNER_RESOLVE.get().to_string()),
+            );
+        }
+        return out;
+    }
     let mut out: Vec<(BannerButton, String)> = shared::buttons(state, conflicts)
         .into_iter()
         .map(|(button, label)| {
@@ -202,6 +222,11 @@ impl Workspace {
             return self.say(tr::MSG_NO_OPERATION.get(), cx);
         };
         let prompt = match (&state, abort) {
+            (OperationState::Am { .. }, true) => msg::stuck_states::AM_ABORT_CONFIRM.get(),
+            (OperationState::Am { .. }, false) => {
+                self.backend.submit(gitpoulpi_link::Action::AmSkip);
+                return self.say(msg::stuck_states::AM_SKIPPING.get(), cx);
+            }
             (OperationState::Merge { .. }, true) => tr::ABORT_CONFIRM_MERGE.get(),
             (OperationState::CherryPick { .. }, true) => tr::ABORT_CONFIRM_PICK.get(),
             (OperationState::Revert { .. }, true) => tr::ABORT_CONFIRM_REVERT.get(),
@@ -210,10 +235,9 @@ impl Workspace {
             (OperationState::Revert { .. }, false) => tr::SKIP_CONFIRM_REVERT.get(),
             (OperationState::Rebase(_), false) => msg::rebase_banner::SKIP.get(),
             (_, false) => return self.say(tr::REASON_NOT_SKIPPABLE.get(), cx),
-            // `git am` has its own abort.
-            _ => return self.say(strings::not_available_yet(tr::BANNER_ABORT.get()), cx),
         };
         let rebase = matches!(state, OperationState::Rebase(_));
+        let am = matches!(state, OperationState::Am { .. });
         let backend = self.backend.clone();
         let label = if abort {
             tr::BANNER_ABORT.get()
@@ -237,6 +261,7 @@ impl Workspace {
             move |ix, _| {
                 if ix == 0 {
                     backend.submit(match (rebase, abort) {
+                        _ if am => gitpoulpi_link::Action::AmAbort,
                         (true, true) => gitpoulpi_link::Action::RebaseAbort,
                         (true, false) => gitpoulpi_link::Action::RebaseSkip,
                         (false, true) => abort_action(),
@@ -257,6 +282,10 @@ impl Workspace {
     ) {
         match button {
             BannerButton::Resolve => self.open_view(super::views::View::Merge(None), window, cx),
+            BannerButton::Continue if matches!(self.operation, Some(OperationState::Am { .. })) => {
+                self.backend.submit(gitpoulpi_link::Action::AmContinue);
+                self.say(msg::stuck_states::AM_CONTINUING.get(), cx);
+            }
             BannerButton::Continue if matches!(self.operation, Some(OperationState::Rebase(_))) => {
                 self.backend.submit(gitpoulpi_link::Action::RebaseContinue);
                 self.say(msg::input::CONTINUING_REBASE.get(), cx);

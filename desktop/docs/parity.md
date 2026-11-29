@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 756 done, 19 terminal only, 199 to do.**
+**974 rows: 830 done, 19 terminal only, 125 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 329 | 9 | 37 |
-| palette command | 586 | 425 | 2 | 159 |
+| action | 375 | 342 | 9 | 24 |
+| palette command | 586 | 486 | 2 | 98 |
 | family | 13 | 2 | 8 | 3 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -36,7 +36,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `global.help` | global | Help | ? | done |
 | `global.quit` | global | Quit | q | done |
 | `global.refresh` | global | Refresh | r | done |
-| `global.refresh_all` | global | Refresh (fetch, pull requests, issues) | F5 | to do |
+| `global.refresh_all` | global | Refresh (fetch, pull requests, issues) | F5 | done |
 | `global.find_in_log` | global | Search the Commit Graph | f | done |
 | `global.workspace_search` | global | Search the Workspace | Ctrl+Alt+F | to do |
 | `global.select_tab` | global | Select Tab | t / Ctrl+N Tab | done |
@@ -57,7 +57,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `git_prefix.stage_file` | git_prefix | Stage Selected File | s / Ctrl+G s | done |
 | `git_prefix.unstage_file` | git_prefix | Unstage Selected File | u / Ctrl+G u | done |
 | `git_prefix.pull` | git_prefix | Pull | p / Ctrl+G p | done |
-| `git_prefix.pull_all_branches` | git_prefix | Pull All Branches | Ctrl+P / Ctrl+G Ctrl+P | to do |
+| `git_prefix.pull_all_branches` | git_prefix | Pull All Branches | Ctrl+P / Ctrl+G Ctrl+P | done |
 | `git_prefix.push` | git_prefix | Push | Shift+P / Ctrl+G P | done |
 | `git_prefix.open_linked_pr` | git_prefix | Open Linked Pull Request | g / Ctrl+G g | done |
 | `git_prefix.push_tags` | git_prefix | Push All Tags | Shift+U / Ctrl+G U | done |
@@ -109,18 +109,18 @@ A palette command that is the only twin of a key action shares that action's row
 | `nav_prefix.arrange_dialog` | nav_prefix | Arrange the open dialog (move, resize) | m / Ctrl+N m | to do |
 | `sequence.cancel` | sequence | Sequence: Cancel |  | done |
 | `sequence.continue` | sequence | Sequence: Continue |  | done |
-| `refs.filter` | refs | Filter Refs by Name | / | to do |
+| `refs.filter` | refs | Filter Refs by Name | / | done |
 | `refs.solo` | refs | Solo the Selection | o | done |
 | `refs.clear_solo` | refs | Stop Soloing | Shift+O | done |
-| `refs.toggle_hierarchy` | refs | Toggle Branch Hierarchy View | y | to do |
+| `refs.toggle_hierarchy` | refs | Toggle Branch Hierarchy View | y | done |
 | `refs.show_all` | refs | Show All Hidden Refs | Shift+H | done |
 | `refs.reveal` | refs | Reveal in Graph | g | done |
-| `refs.mark_drop` | refs | Mark as Drop Source | m | to do |
-| `refs.drop_marked` | refs | Drop the Marked Ref Here | Shift+M | to do |
+| `refs.mark_drop` | refs | Mark as Drop Source | m | done |
+| `refs.drop_marked` | refs | Drop the Marked Ref Here | Shift+M | done |
 | `refs.expand_all` | refs | Expand All Folders | = | done |
 | `refs.collapse_all` | refs | Collapse All Folders | - | done |
-| `refs.expand_below` | refs | Expand the Folder and Its Subfolders | * / Shift+Right | to do |
-| `refs.collapse_below` | refs | Collapse the Folder and Its Subfolders | _ / Shift+Left | to do |
+| `refs.expand_below` | refs | Expand the Folder and Its Subfolders | * / Shift+Right | done |
+| `refs.collapse_below` | refs | Collapse the Folder and Its Subfolders | _ / Shift+Left | done |
 | `refs.scroll_left` | refs | Scroll the Pane Left | Alt+Left | to do |
 | `refs.scroll_right` | refs | Scroll the Pane Right | Alt+Right | to do |
 | `log.toggle_file_mode` | log | Files: Path or Tree | m | done |
@@ -157,7 +157,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `status.compose` | status | Focus the Commit Message | c | done |
 | `status.toggle_file_mode` | status | Files: Path or Tree | m | done |
 | `status.lfs_only` | status | Files: LFS Only | o | done |
-| `status.view_all_files` | status | Files: View All Files | a | to do |
+| `status.view_all_files` | status | Files: View All Files | a | done |
 | `status.amend` | status | Toggle Amend | Shift+A | done |
 | `status.skip_hooks` | status | Toggle Skip Hooks | Shift+H | done |
 | `status.collapse_all` | status | Collapse or Expand All Folders | z | done |
@@ -266,10 +266,10 @@ A palette command that is the only twin of a key action shares that action's row
 | `editor.find` | editor | Find | Ctrl+F | done |
 | `editor.find_next` | editor | Find Next (Shift: Previous) | F3 | done |
 | `editor.paste` | editor | Paste | Ctrl+V | done |
-| `editor.toggle_minimap` | editor | Toggle the Minimap | Alt+M | to do |
-| `editor_prompt.save` | editor_prompt | Unsaved Changes: Save and Close | s / Shift+S | to do |
-| `editor_prompt.discard` | editor_prompt | Unsaved Changes: Discard and Close | d / Shift+D | to do |
-| `editor_prompt.cancel` | editor_prompt | Unsaved Changes: Keep Editing | c / Shift+C | to do |
+| `editor.toggle_minimap` | editor | Toggle the Minimap | Alt+M | done |
+| `editor_prompt.save` | editor_prompt | Unsaved Changes: Save and Close | s / Shift+S | done |
+| `editor_prompt.discard` | editor_prompt | Unsaved Changes: Discard and Close | d / Shift+D | done |
+| `editor_prompt.cancel` | editor_prompt | Unsaved Changes: Keep Editing | c / Shift+C | done |
 | `merge.next_conflict` | merge | Next Conflict | F7 / Alt+Down | done |
 | `merge.prev_conflict` | merge | Previous Conflict | Shift+F7 / Alt+Up | done |
 | `merge.next_file` | merge | Next Conflicted File | Alt+PageDown | done |
@@ -396,24 +396,24 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.focus_log` | palette | Navigation: Focus Log Pane | Ctrl+N <badge> | done |
 | `palette.focus_status` | palette | Navigation: Focus Status Pane | Ctrl+N <badge> | done |
 | `palette.focus_refs_filter` | palette | Navigation: Focus Refs Filter | Ctrl+N <badge> | done |
-| `palette.focus_refs_section_local` | palette | Navigation: Focus Refs > Local | Ctrl+N <badge> | to do |
-| `palette.focus_refs_section_remote` | palette | Navigation: Focus Refs > Remote | Ctrl+N <badge> | to do |
-| `palette.focus_refs_section_worktrees` | palette | Navigation: Focus Refs > Worktrees | Ctrl+N <badge> | to do |
-| `palette.focus_refs_section_submodules` | palette | Navigation: Focus Refs > Submodules | Ctrl+N <badge> | to do |
-| `palette.focus_refs_section_stashes` | palette | Navigation: Focus Refs > Stashes | Ctrl+N <badge> | to do |
-| `palette.focus_refs_section_tags` | palette | Navigation: Focus Refs > Tags | Ctrl+N <badge> | to do |
-| `palette.sidebar_sections_menu` | palette | Left pane: Show/Hide Sections... |  | to do |
-| `palette.reset_sidebar_sections` | palette | Left pane: Reset Sections to Default |  | to do |
-| `palette.use_sidebar_sections_for_all` | palette | Left pane: Apply These Sections to All Repositories |  | to do |
-| `palette.toggle_sidebar_section_local` | palette | Left pane: Show/Hide Local Branches |  | to do |
-| `palette.toggle_sidebar_section_remote` | palette | Left pane: Show/Hide Remotes |  | to do |
-| `palette.toggle_sidebar_section_worktrees` | palette | Left pane: Show/Hide Worktrees |  | to do |
-| `palette.show_worktrees_section` | palette | Sidebar: Show Worktrees Section |  | to do |
-| `palette.toggle_sidebar_section_stashes` | palette | Left pane: Show/Hide Stashes |  | to do |
-| `palette.toggle_sidebar_section_tags` | palette | Left pane: Show/Hide Tags |  | to do |
-| `palette.toggle_sidebar_section_pull_requests` | palette | Left pane: Show/Hide Pull requests |  | to do |
-| `palette.toggle_sidebar_section_issues` | palette | Left pane: Show/Hide Issues |  | to do |
-| `palette.toggle_sidebar_section_submodules` | palette | Left pane: Show/Hide Submodules |  | to do |
+| `palette.focus_refs_section_local` | palette | Navigation: Focus Refs > Local | Ctrl+N <badge> | done |
+| `palette.focus_refs_section_remote` | palette | Navigation: Focus Refs > Remote | Ctrl+N <badge> | done |
+| `palette.focus_refs_section_worktrees` | palette | Navigation: Focus Refs > Worktrees | Ctrl+N <badge> | done |
+| `palette.focus_refs_section_submodules` | palette | Navigation: Focus Refs > Submodules | Ctrl+N <badge> | done |
+| `palette.focus_refs_section_stashes` | palette | Navigation: Focus Refs > Stashes | Ctrl+N <badge> | done |
+| `palette.focus_refs_section_tags` | palette | Navigation: Focus Refs > Tags | Ctrl+N <badge> | done |
+| `palette.sidebar_sections_menu` | palette | Left pane: Show/Hide Sections... |  | done |
+| `palette.reset_sidebar_sections` | palette | Left pane: Reset Sections to Default |  | done |
+| `palette.use_sidebar_sections_for_all` | palette | Left pane: Apply These Sections to All Repositories |  | done |
+| `palette.toggle_sidebar_section_local` | palette | Left pane: Show/Hide Local Branches |  | done |
+| `palette.toggle_sidebar_section_remote` | palette | Left pane: Show/Hide Remotes |  | done |
+| `palette.toggle_sidebar_section_worktrees` | palette | Left pane: Show/Hide Worktrees |  | done |
+| `palette.show_worktrees_section` | palette | Sidebar: Show Worktrees Section |  | done |
+| `palette.toggle_sidebar_section_stashes` | palette | Left pane: Show/Hide Stashes |  | done |
+| `palette.toggle_sidebar_section_tags` | palette | Left pane: Show/Hide Tags |  | done |
+| `palette.toggle_sidebar_section_pull_requests` | palette | Left pane: Show/Hide Pull requests |  | done |
+| `palette.toggle_sidebar_section_issues` | palette | Left pane: Show/Hide Issues |  | done |
+| `palette.toggle_sidebar_section_submodules` | palette | Left pane: Show/Hide Submodules |  | done |
 | `palette.focus_status_section_unstaged` | palette | Navigation: Focus Status > Unstaged | Ctrl+N <badge> | done |
 | `palette.focus_status_section_staged` | palette | Navigation: Focus Status > Staged | Ctrl+N <badge> | done |
 | `palette.cycle_focus` | palette | Navigation: Cycle Focus to Next Pane | Tab | to do |
@@ -440,7 +440,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.start_pull_request_from_selected_branch` | palette | Refs: Start a Pull Request from Selected Branch... |  | to do |
 | `palette.open_worktree_in_tab` | palette | Refs: Open Worktree in Tab |  | done |
 | `palette.worktree_open_in_selected` | palette | Refs: Open Worktree In... |  | done |
-| `palette.worktree_merge_selected` | palette | Refs: Merge Worktree Branch Into... |  | to do |
+| `palette.worktree_merge_selected` | palette | Refs: Merge Worktree Branch Into... |  | done |
 | `palette.worktree_remove_selected` | palette | Refs: Remove Worktree... |  | done |
 | `palette.create_worktree_menu` | palette | Refs: Create Worktree... | + | done |
 | `palette.create_worktree_from_current_branch` | palette | Refs: Create Worktree from Current Branch |  | done |
@@ -450,11 +450,11 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.submodule_open_selected` | palette | Refs: Submodule Open in Tab |  | done |
 | `palette.submodule_update_all` | palette | Git: Update All Submodules |  | done |
 | `palette.create_worktree_at_selected_commit` | palette | Git: Create Worktree at Selected Commit... |  | done |
-| `palette.create_patch_at_selected_commit` | palette | Git: Create Patch from Selected Commit... |  | to do |
-| `palette.create_patch_from_selected_commit_to_head` | palette | Git: Create Patch from Selected Commit to HEAD... |  | to do |
-| `palette.create_patch_from_wip` | palette | Git: Create Patch from Working Tree Changes... |  | to do |
+| `palette.create_patch_at_selected_commit` | palette | Git: Create Patch from Selected Commit... |  | done |
+| `palette.create_patch_from_selected_commit_to_head` | palette | Git: Create Patch from Selected Commit to HEAD... |  | done |
+| `palette.create_patch_from_wip` | palette | Git: Create Patch from Working Tree Changes... |  | done |
 | `palette.rewrite_purge` | palette | Rewrite: Purge Old History... |  | to do |
-| `palette.apply_patch` | palette | Git: Apply Patch... |  | to do |
+| `palette.apply_patch` | palette | Git: Apply Patch... |  | done |
 | `palette.rewrite_rule_identity` | palette | Rewrite: Replace an Author... |  | done |
 | `palette.rewrite_rule_anonymise` | palette | Rewrite: Anonymise Authors... |  | done |
 | `palette.rewrite_rule_mailmap` | palette | Rewrite: Apply .mailmap to History... |  | done |
@@ -497,8 +497,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.lfs_force_unlock_selected_file` | palette | LFS: Force Unlock Selected File |  | done |
 | `palette.delete_selected_remote_branch` | palette | Refs: Delete Selected Branch from Its Remote... |  | done |
 | `palette.delete_selected_branch_and_remote` | palette | Refs: Delete Selected Branch Locally and on Its Remote... |  | done |
-| `palette.copy_selected_branch_link` | palette | Refs: Copy Link to Selected Branch on Remote |  | to do |
-| `palette.copy_selected_commit_link` | palette | Git: Copy Link to Selected Commit on Remote |  | to do |
+| `palette.copy_selected_branch_link` | palette | Refs: Copy Link to Selected Branch on Remote |  | done |
+| `palette.copy_selected_commit_link` | palette | Git: Copy Link to Selected Commit on Remote |  | done |
 | `palette.create_annotated_tag_at_selected_commit` | palette | Git: Annotated Tag at Selected Commit... |  | done |
 | `palette.push_selected_tag` | palette | Refs: Push Selected Tag to Default Remote |  | done |
 | `palette.delete_selected_tag_from_remote` | palette | Refs: Delete Selected Tag from Its Remote... |  | done |
@@ -511,10 +511,10 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.toggle_solo` | palette | Refs: Toggle Solo on Selected Ref | o | done |
 | `palette.toggle_hide_selected_folder` | palette | Refs: Toggle Hide on Selected Folder/Remote |  | done |
 | `palette.toggle_solo_selected_folder` | palette | Refs: Toggle Solo on Selected Folder/Remote | o | done |
-| `palette.filter_refs` | palette | Refs: Filter by Name... | / | to do |
-| `palette.clear_refs_filter` | palette | Refs: Clear Name Filter | Esc | to do |
-| `palette.next_ref_section` | palette | Refs: Next Section | l | to do |
-| `palette.prev_ref_section` | palette | Refs: Previous Section | h | to do |
+| `palette.filter_refs` | palette | Refs: Filter by Name... | / | done |
+| `palette.clear_refs_filter` | palette | Refs: Clear Name Filter | Esc | done |
+| `palette.next_ref_section` | palette | Refs: Next Section | l | done |
+| `palette.prev_ref_section` | palette | Refs: Previous Section | h | done |
 | `palette.toggle_section_collapse` | palette | Refs: Expand or Collapse Active Section | Enter | done |
 | `palette.file_menu_discard` | palette | Working Changes: Discard Selected File... |  | done |
 | `palette.file_menu_ignore_file` | palette | Working Changes: Ignore Selected File |  | done |
@@ -526,34 +526,34 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.file_menu_stash_file` | palette | Working Changes: Stash Selected File |  | done |
 | `palette.file_menu_file_history` | palette | Working Changes: Selected File History |  | done |
 | `palette.file_menu_file_blame` | palette | Working Changes: Selected File Blame |  | done |
-| `palette.file_menu_external_diff` | palette | Working Changes: Open Selected File in External Diff Tool |  | to do |
+| `palette.file_menu_external_diff` | palette | Working Changes: Open Selected File in External Diff Tool |  | done |
 | `palette.file_menu_open_in_editor` | palette | Working Changes: Open Selected File in External Editor |  | done |
 | `palette.file_menu_open_in_default` | palette | Working Changes: Open Selected File in Default Program |  | done |
 | `palette.file_menu_show_in_folder` | palette | Working Changes: Show Selected File in Folder |  | done |
 | `palette.file_menu_copy_path` | palette | Working Changes: Copy Selected File Path |  | done |
-| `palette.file_menu_create_patch` | palette | Working Changes: Create Patch from Selected File... |  | to do |
+| `palette.file_menu_create_patch` | palette | Working Changes: Create Patch from Selected File... |  | done |
 | `palette.file_menu_edit_file` | palette | Working Changes: Edit Selected File |  | done |
-| `palette.file_menu_delete_file` | palette | Working Changes: Delete Selected File... |  | to do |
+| `palette.file_menu_delete_file` | palette | Working Changes: Delete Selected File... |  | done |
 | `palette.open_folder_menu` | palette | Working Changes: Open Selected Folder Menu |  | to do |
 | `palette.create_file` | palette | Working Changes: Create File |  | to do |
-| `palette.edit_wip_message` | palette | Git: Edit WIP Commit Message (in the Log) |  | to do |
-| `palette.pull_with_mode_merge` | palette | Git: Pull (fast-forward if possible) |  | to do |
-| `palette.pull_with_mode_ff_only` | palette | Git: Pull (fast-forward only) |  | to do |
-| `palette.pull_with_mode_rebase` | palette | Git: Pull (rebase) |  | to do |
-| `palette.pull_all_branches_with_mode_merge` | palette | Git: Pull All Branches (fast-forward if possible) |  | to do |
-| `palette.pull_all_branches_with_mode_ff_only` | palette | Git: Pull All Branches (fast-forward only) |  | to do |
-| `palette.pull_all_branches_with_mode_rebase` | palette | Git: Pull All Branches (rebase) |  | to do |
-| `palette.choose_pull_button_action` | palette | Git: Pull Options... |  | to do |
-| `palette.push_to_remote` | palette | Git: Push to Remote... |  | to do |
-| `palette.push_to_selected_remotes` | palette | Git: Push to Selected Remotes... |  | to do |
-| `palette.push_to_all_targets` | palette | Git: Push to All Targets |  | to do |
-| `palette.pull_from_all_sources` | palette | Git: Pull from All Sources |  | to do |
-| `palette.pull_from_one_remote` | palette | Git: Pull from One Remote... |  | to do |
+| `palette.edit_wip_message` | palette | Git: Edit WIP Commit Message (in the Log) |  | done |
+| `palette.pull_with_mode_merge` | palette | Git: Pull (fast-forward if possible) |  | done |
+| `palette.pull_with_mode_ff_only` | palette | Git: Pull (fast-forward only) |  | done |
+| `palette.pull_with_mode_rebase` | palette | Git: Pull (rebase) |  | done |
+| `palette.pull_all_branches_with_mode_merge` | palette | Git: Pull All Branches (fast-forward if possible) |  | done |
+| `palette.pull_all_branches_with_mode_ff_only` | palette | Git: Pull All Branches (fast-forward only) |  | done |
+| `palette.pull_all_branches_with_mode_rebase` | palette | Git: Pull All Branches (rebase) |  | done |
+| `palette.choose_pull_button_action` | palette | Git: Pull Options... |  | done |
+| `palette.push_to_remote` | palette | Git: Push to Remote... |  | done |
+| `palette.push_to_selected_remotes` | palette | Git: Push to Selected Remotes... |  | done |
+| `palette.push_to_all_targets` | palette | Git: Push to All Targets |  | done |
+| `palette.pull_from_all_sources` | palette | Git: Pull from All Sources |  | done |
+| `palette.pull_from_one_remote` | palette | Git: Pull from One Remote... |  | done |
 | `palette.show_grouped_push` | palette | Git: Show Grouped Push |  | done |
-| `palette.continue_grouped_push` | palette | Git: Continue Grouped Push |  | to do |
-| `palette.abort_grouped_push` | palette | Git: Abort Grouped Push |  | to do |
-| `palette.retry_failed_pushes` | palette | Git: Retry Failed Pushes |  | to do |
-| `palette.force_push_with_lease` | palette | Git: Force Push (with lease)... |  | to do |
+| `palette.continue_grouped_push` | palette | Git: Continue Grouped Push |  | done |
+| `palette.abort_grouped_push` | palette | Git: Abort Grouped Push |  | done |
+| `palette.retry_failed_pushes` | palette | Git: Retry Failed Pushes |  | done |
+| `palette.force_push_with_lease` | palette | Git: Force Push (with lease)... |  | done |
 | `palette.set_upstream` | palette | Git: Remotes of Branch... |  | done |
 | `palette.add_remote` | palette | Remote: Add Remote... |  | done |
 | `palette.remove_remote` | palette | Remote: Remove Remote... |  | done |
@@ -595,18 +595,18 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.split_selected_commit` | palette | Git: Split Selected Commit... |  | done |
 | `palette.interactive_rebase_from_selected_commit` | palette | Git: Interactively Rebase from Selected Commit... |  | done |
 | `palette.rebase_continue` | palette | Rebase: Continue |  | done |
-| `palette.rebase_skip` | palette | Rebase: Skip |  | to do |
-| `palette.rebase_abort` | palette | Rebase: Abort |  | to do |
-| `palette.am_continue` | palette | git am: Continue |  | to do |
-| `palette.am_skip` | palette | git am: Skip This Patch |  | to do |
-| `palette.am_abort` | palette | git am: Abort |  | to do |
-| `palette.index_lock_remove` | palette | Repository: Remove Stale index.lock |  | to do |
-| `palette.auto_stash_pop` | palette | Banner: Pop Pending Auto-Stash |  | to do |
-| `palette.auto_stash_finish` | palette | Banner: Keep the Result of the Pending Auto-stash |  | to do |
-| `palette.auto_stash_show` | palette | Banner: Show Pending Auto-Stash |  | to do |
+| `palette.rebase_skip` | palette | Rebase: Skip |  | done |
+| `palette.rebase_abort` | palette | Rebase: Abort |  | done |
+| `palette.am_continue` | palette | git am: Continue |  | done |
+| `palette.am_skip` | palette | git am: Skip This Patch |  | done |
+| `palette.am_abort` | palette | git am: Abort |  | done |
+| `palette.index_lock_remove` | palette | Repository: Remove Stale index.lock |  | done |
+| `palette.auto_stash_pop` | palette | Banner: Pop Pending Auto-Stash |  | done |
+| `palette.auto_stash_finish` | palette | Banner: Keep the Result of the Pending Auto-stash |  | done |
+| `palette.auto_stash_show` | palette | Banner: Show Pending Auto-Stash |  | done |
 | `palette.conflicts_show` | palette | Conflicts: Show Predicted Conflicts |  | to do |
-| `palette.auto_stash_drop` | palette | Banner: Drop Pending Auto-Stash... |  | to do |
-| `palette.auto_stash_start_over` | palette | Banner: Start Over... |  | to do |
+| `palette.auto_stash_drop` | palette | Banner: Drop Pending Auto-Stash... |  | done |
+| `palette.auto_stash_start_over` | palette | Banner: Start Over... |  | done |
 | `palette.reset_to_selected_commit_soft` | palette | Git: Reset Branch to Selected Commit (soft - keep index and working tree) |  | done |
 | `palette.reset_to_selected_commit_hard` | palette | Git: Reset Branch to Selected Commit (hard - discard everything)... |  | done |
 | `palette.resolve_conflict_with_ours` | palette | Git: Resolve Conflict Using Ours (this branch) |  | done |
@@ -841,7 +841,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.safety_path_tree` | palette | Reflog / Lost Work: Path or Tree File List | v | to do |
 | `palette.safety_reset_panes` | palette | Reflog / Lost Work: Reset Pane Sizes |  | to do |
 | `palette.safety_reset_dialog` | palette | Dialog: Reset Position and Size |  | to do |
-| `palette.refresh_all` | palette | View: Refresh (fetch, pull requests, issues) | F5 | to do |
+| `palette.refresh_all` | palette | View: Refresh (fetch, pull requests, issues) | F5 | done |
 | `palette.toggle_column_ref` | palette | View: Toggle Ref Column |  | done |
 | `palette.toggle_column_graph` | palette | View: Toggle Graph Column |  | done |
 | `palette.toggle_column_message` | palette | View: Toggle Message Column |  | done |

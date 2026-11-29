@@ -81,6 +81,29 @@ impl Workspace {
                     staging::run_status(r, status_op, window, cx)
                 });
             }
+            FileOp::CreatePatch => self.patch_of_file(path, window, cx),
+            FileOp::ExternalDiff => {
+                let template = file_ops::External::current(cx).diff_tool;
+                let staged = side == FileSide::Staged;
+                let said = msg::status_list::opening_diff_tool(&path);
+                // Reads the blobs with git, off the render thread; a failure is said when it comes.
+                cx.spawn(async move |this, cx| {
+                    let rel = path.clone();
+                    let done = cx
+                        .background_executor()
+                        .spawn(async move {
+                            file_ops::open_external_diff(&root, &rel, staged, &template)
+                        })
+                        .await;
+                    if let Err(why) = done {
+                        let _ =
+                            this.update(cx, |_, cx| crate::commands::status::set_error(cx, why));
+                    }
+                })
+                .detach();
+                self.say(said, cx);
+            }
+            FileOp::DeleteFile => self.ask_delete_file(path, window, cx),
             FileOp::IgnoreFile | FileOp::IgnoreExtension | FileOp::IgnoreFolder => {
                 let scope = match op {
                     FileOp::IgnoreFile => RuleScope::File,

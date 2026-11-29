@@ -29,6 +29,12 @@ pub enum FileOp {
     TreatExtensionBinary,
     TreatExtensionText,
     StashFile,
+    /// Create patch from this file's working changes.
+    CreatePatch,
+    /// The file's change in the configured diff tool (`git difftool` without one).
+    ExternalDiff,
+    /// Delete the file from disk (asks first).
+    DeleteFile,
     OpenInEditor,
     OpenInDefault,
     ShowInFolder,
@@ -66,6 +72,9 @@ pub fn for_file_action(action: FileContextAction) -> Option<FileOp> {
         A::TreatExtensionBinary => FileOp::TreatExtensionBinary,
         A::TreatExtensionText => FileOp::TreatExtensionText,
         A::StashFile => FileOp::StashFile,
+        A::CreatePatch => FileOp::CreatePatch,
+        A::ExternalDiff => FileOp::ExternalDiff,
+        A::DeleteFile => FileOp::DeleteFile,
         A::FileHistory => FileOp::History,
         A::FileBlame => FileOp::Blame,
         A::OpenInEditor => FileOp::OpenInEditor,
@@ -134,6 +143,8 @@ pub fn expand_template(template: &str, vars: &[(&str, &str)]) -> Result<Vec<Stri
 pub struct External {
     pub editor: String,
     pub explorer: String,
+    /// `general.external_diff_tool`: a template with `{local}` and `{remote}`; empty is `git difftool`.
+    pub diff_tool: String,
     pub open_in: Option<Vec<OpenInEntry>>,
 }
 
@@ -142,6 +153,7 @@ impl External {
         Self {
             editor: config.general.external_editor.clone(),
             explorer: config.general.file_explorer.clone(),
+            diff_tool: config.general.external_diff_tool.clone(),
             open_in: config.ui.open_in.clone(),
         }
     }
@@ -263,6 +275,70 @@ pub fn absolute(root: &Path, rel: &str) -> PathBuf {
     root.join(rel)
 }
 
+/// Opens the change of `rel` (repository-relative) in the diff tool: `staged` compares HEAD with the index,
+/// otherwise the index with the working-tree file. With no template that is `git difftool`; with one the
+/// two sides are written to temporary files first (git is read off the calling thread by the caller).
+pub fn open_external_diff(
+    root: &Path,
+    rel: &str,
+    staged: bool,
+    template: &str,
+) -> Result<(), String> {
+    let rel = rel.replace('\\', "/");
+    if template.trim().is_empty() {
+        let mut argv: Vec<String> = ["git", "difftool", "--no-prompt"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        if staged {
+            argv.push("--cached".into());
+        }
+        argv.extend(["--".to_string(), rel]);
+        return spawn(&argv, Some(root));
+    }
+    let blob = |spec: &str| -> Result<Vec<u8>, String> {
+        let out = Command::new("git")
+            .args(["show", spec])
+            .current_dir(root)
+            .stdin(Stdio::null())
+            .output()
+            .map_err(|e| e.to_string())?;
+        if out.status.success() {
+            Ok(out.stdout)
+        } else {
+            Err(String::from_utf8_lossy(&out.stderr).trim().to_string())
+        }
+    };
+    let dir = std::env::temp_dir().join(format!("gitpoulpi-diff-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let name = Path::new(&rel)
+        .file_name()
+        .map_or_else(|| "file".into(), |n| n.to_string_lossy().into_owned());
+    let local = dir.join(format!("LOCAL_{name}"));
+    // A file new to the index or HEAD has nothing to compare against.
+    let against = if staged {
+        format!("HEAD:{rel}")
+    } else {
+        format!(":{rel}")
+    };
+    std::fs::write(&local, blob(&against).unwrap_or_default()).map_err(|e| e.to_string())?;
+    let remote = if staged {
+        let file = dir.join(format!("INDEX_{name}"));
+        std::fs::write(&file, blob(&format!(":{rel}"))?).map_err(|e| e.to_string())?;
+        file
+    } else {
+        root.join(&rel)
+    };
+    let argv = expand_template(
+        template,
+        &[
+            ("local", &local.to_string_lossy()),
+            ("remote", &remote.to_string_lossy()),
+        ],
+    )?;
+    spawn(&argv, Some(root))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -281,6 +357,6 @@ mod tests {
         assert_eq!(for_file_action(A::FileHistory), Some(FileOp::History));
         assert_eq!(for_file_action(A::FileBlame), Some(FileOp::Blame));
         assert_eq!(for_file_action(A::Stage), None);
-        assert_eq!(for_file_action(A::DeleteFile), None);
+        assert_eq!(for_file_action(A::DeleteFile), Some(FileOp::DeleteFile));
     }
 }

@@ -10,6 +10,7 @@
 
 mod columns;
 mod load;
+pub mod sidebar;
 mod store;
 mod watch;
 

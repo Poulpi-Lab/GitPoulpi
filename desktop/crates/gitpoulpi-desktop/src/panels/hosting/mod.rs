@@ -223,10 +223,15 @@ impl HostingSections {
         cx.notify();
     }
 
+    /// The sections the Refs pane hides now (its own show/hide commands changed them).
+    pub fn set_hidden(&mut self, hidden: HashSet<SidebarSection>, cx: &mut Context<Self>) {
+        self.hidden = hidden;
+        cx.notify();
+    }
+
     /// The settings were re-read.
     pub fn reload(&mut self, cx: &mut Context<Self>) {
-        let ui = crate::prefs::PrefsStore::get(cx).ui();
-        self.hidden = gitpoulpi_app::refs_sections::hidden_from_names(&ui.sidebar_sections_hidden);
+        self.hidden = crate::prefs::sidebar::effective(cx, self.ui.repo_root());
         self.ui.set_interval(interval(cx));
         cx.notify();
     }

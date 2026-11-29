@@ -12,6 +12,14 @@ use gpui_kit::{App, Window};
 use super::exec::with_workspace;
 use crate::panels::diff::CopyWhat;
 
+/// What the unsaved-changes question's keys answer; the number is the question's own order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PromptAnswer {
+    Save,
+    Discard,
+    Cancel,
+}
+
 /// What an editor command does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EditorOp {
@@ -28,6 +36,10 @@ pub enum EditorOp {
     Menu(StatusMenu),
     /// `editor.follow_selection`.
     ToggleFollow,
+    /// `editor.toggle_minimap`: flips `ui.minimap`, shared with the diff.
+    ToggleMinimap,
+    /// The unsaved-changes question's answers (`s`, `d`, `c`): Save and close, Discard, Keep editing.
+    Prompt(PromptAnswer),
     /// Copy from the diff: `None` is `y` / `Ctrl+C` (the selection, else the line).
     Copy(Option<CopyWhat>),
 }
@@ -41,6 +53,10 @@ pub fn for_action(action: Action) -> Option<EditorOp> {
         Action::EditorFindNext => EditorOp::FindNext,
         Action::EditorPaste => EditorOp::Paste,
         Action::DiffEdit => EditorOp::Open,
+        Action::EditorToggleMinimap => EditorOp::ToggleMinimap,
+        Action::EditorPromptSave => EditorOp::Prompt(PromptAnswer::Save),
+        Action::EditorPromptDiscard => EditorOp::Prompt(PromptAnswer::Discard),
+        Action::EditorPromptCancel => EditorOp::Prompt(PromptAnswer::Cancel),
         Action::DiffCopy => EditorOp::Copy(None),
         _ => return None,
     })
@@ -60,7 +76,38 @@ pub fn for_palette(command: PaletteCommand) -> Option<EditorOp> {
 }
 
 pub fn run(op: EditorOp, window: &mut Window, cx: &mut App) {
+    match op {
+        EditorOp::ToggleMinimap => return toggle_minimap(cx),
+        EditorOp::Prompt(answer) => return answer_prompt(answer, window, cx),
+        _ => {}
+    }
     with_workspace(window, cx, move |ws, window, cx| {
         ws.run_editor_op(op, window, cx)
     });
+}
+
+/// Flips `ui.minimap`: the editor and the diff both draw it from that one setting.
+fn toggle_minimap(cx: &mut App) {
+    let next = !crate::prefs::PrefsStore::get(cx).ui().minimap;
+    let text =
+        match crate::prefs::PrefsStore::set_setting(cx, "desktop.ui.minimap", &next.to_string()) {
+            Ok(()) => format!("ui.minimap = {next}"),
+            Err(why) => format!("ui.minimap: {why}"),
+        };
+    super::status::set(cx, text);
+}
+
+/// Answers the editor's unsaved-changes question by its letter, when that question is open.
+fn answer_prompt(answer: PromptAnswer, window: &mut Window, cx: &mut App) {
+    let open = crate::dialogs::current(cx).is_some_and(|q| {
+        q.read(cx).spec().title == gitpoulpi_i18n::msg::editor::PROMPT_TITLE.get()
+    });
+    let ix = match answer {
+        PromptAnswer::Save => 0,
+        PromptAnswer::Discard => 1,
+        PromptAnswer::Cancel => 2,
+    };
+    if !(open && crate::dialogs::answer_open(ix, window, cx)) {
+        super::status::set(cx, crate::strings::NO_EDITOR_PROMPT);
+    }
 }

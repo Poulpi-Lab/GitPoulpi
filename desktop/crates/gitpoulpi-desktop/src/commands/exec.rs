@@ -150,12 +150,16 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
         Op::RefsShowAllHidden => with_workspace(window, cx, |ws, _, cx| {
             ws.refs.update(cx, |r, cx| r.show_all_hidden(cx))
         }),
-        Op::RefsFold(fold) => with_workspace(window, cx, move |ws, _, cx| {
-            ws.refs.update(cx, |r, cx| match fold {
-                TreeFold::ExpandAll => r.expand_all(cx),
-                TreeFold::CollapseAll => r.collapse_all(cx),
-                TreeFold::ExpandBelow | TreeFold::CollapseBelow => {}
-            })
+        Op::RefsFold(fold) => with_workspace(window, cx, move |ws, window, cx| match fold {
+            TreeFold::ExpandAll => ws.refs.update(cx, |r, cx| r.expand_all(cx)),
+            TreeFold::CollapseAll => ws.refs.update(cx, |r, cx| r.collapse_all(cx)),
+            TreeFold::ExpandBelow | TreeFold::CollapseBelow => ws.run_refs_pane_op(
+                super::refs_pane_ops::RefsPaneOp::FoldBelow {
+                    expand: fold == TreeFold::ExpandBelow,
+                },
+                window,
+                cx,
+            ),
         }),
         Op::RefsToggleSection => with_workspace(window, cx, |ws, _, cx| {
             ws.refs.update(cx, |r, cx| r.toggle_selected_section(cx))
@@ -188,6 +192,8 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
         Op::Commit(op) => super::commit_ops::run(op, window, cx),
         Op::Refs(op) => super::refs_ops::run(op, window, cx),
         Op::Activity(op) => super::activity_ops::run(op, window, cx),
+        Op::Sync(op) => super::git_ops::run(op, window, cx),
+        Op::RefsPane(op) => super::refs_pane_ops::run(op, window, cx),
         Op::Repo(op) => super::repo_ops::run(op, window, cx),
         Op::Tab(op) => super::tab_ops::run(op, window, cx),
         Op::Hosting(op) => super::hosting_ops::run(op, window, cx),

@@ -25,6 +25,10 @@ pub use commit::BannerButton;
 pub use nav::{SidePane, PANE_STEP};
 mod file_menu;
 mod file_views;
+mod git_patch;
+mod git_sync;
+mod stuck;
+pub(in crate::app) use stuck::load_pending as load_pending_stash;
 mod history;
 mod hosting;
 mod issue_refs;
@@ -32,6 +36,7 @@ mod nav;
 mod ref_forms;
 mod ref_menu_host;
 mod refs;
+mod refs_pane;
 mod repo;
 mod repo_lfs;
 mod review;
@@ -99,6 +104,10 @@ pub struct Workspace {
     selected_commit: bool,
     /// The merge, cherry-pick, revert or rebase stopped in the repository (from the last refresh).
     pub(super) operation: Option<gitpoulpi_core::domain::OperationState>,
+    /// The `.git/index.lock` the last refresh found (`stuck.rs`).
+    pub(super) index_lock: Option<gitpoulpi_core::domain::IndexLock>,
+    /// The auto-stash the daemon has not put back, from the repository's state file.
+    pub(super) pending_stash: Option<gitpoulpi_session::PendingAutoStash>,
     /// The conversation of an issue or a request, while one is open.
     item: Option<(Entity<crate::panels::item::ItemView>, Subscription)>,
     /// The review of a request, while one is open.
@@ -290,6 +299,8 @@ impl Workspace {
             menu_bar,
             selected_commit: false,
             operation: None,
+            index_lock: None,
+            pending_stash: None,
             item: None,
             review: None,
             board: None,
@@ -683,6 +694,7 @@ impl Render for Workspace {
             .text_color(skin.text)
             .children(self.operation_banner(cx))
             .children(self.sequence_strip(cx))
+            .children(self.stuck_banners(cx))
             .child(
                 div()
                     .flex_1()

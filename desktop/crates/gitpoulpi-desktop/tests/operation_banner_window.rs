@@ -156,3 +156,71 @@ fn an_operation_another_client_left_stopped_shows_its_banner_and_clears_when_it_
         ws.read_with(cx, |ws, _| ws.operation().is_none())
     });
 }
+
+/// A `git am` of side's commit onto main stops on a conflict.
+fn am_repo() -> FixtureRepo {
+    let repo = conflicting_repo();
+    let patch = repo.git(&["format-patch", "-1", "side", "--stdout"]);
+    let file = repo.root().join(".git").join("side.patch");
+    std::fs::write(&file, patch).unwrap();
+    assert!(repo
+        .try_git(&["am", "--3way", &file.to_string_lossy()])
+        .is_none());
+    repo
+}
+
+#[gpui_kit::test]
+fn a_stopped_git_am_has_a_strip_and_its_palette_rows_ask_before_aborting(cx: &mut TestAppContext) {
+    let repo = am_repo();
+    let (window, ws) = open_log(cx, &repo, 3);
+    wait_until(cx, "the stopped am", |cx| {
+        ws.read_with(cx, |ws, _| {
+            matches!(ws.operation(), Some(OperationState::Am { .. }))
+        })
+    });
+    let buttons = ws.read_with(cx, |ws, cx| ws.banner_button_labels(cx));
+    for label in [msg::merge::BANNER_SKIP, msg::merge::BANNER_ABORT] {
+        assert!(buttons.contains(&label.get().to_string()), "{buttons:?}");
+    }
+    let before = oid_of_head(&repo);
+    run(cx, window, "palette.am_abort");
+    assert!(dialog_open(cx, window), "Abort asks first");
+    answer(cx, window, 1);
+    assert!(ws.read_with(cx, |ws, _| ws.operation().is_some()));
+    run(cx, window, "palette.am_abort");
+    answer(cx, window, 0);
+    wait_until(cx, "the am gone", |cx| {
+        ws.read_with(cx, |ws, _| ws.operation().is_none())
+    });
+    assert_eq!(oid_of_head(&repo), before);
+}
+
+#[gpui_kit::test]
+fn the_am_palette_rows_say_so_when_no_am_is_stopped(cx: &mut TestAppContext) {
+    let repo = conflicting_repo();
+    let (window, ws) = open_log(cx, &repo, 3);
+    run(cx, window, "palette.am_skip");
+    assert!(!dialog_open(cx, window));
+    let said = ws.read_with(cx, |ws, cx| {
+        ws.notice(cx).map(|n| n.text).unwrap_or_default()
+    });
+    assert_eq!(said, msg::stuck_states::NO_AM.get());
+}
+
+#[gpui_kit::test]
+fn the_rebase_palette_rows_abort_a_stopped_rebase(cx: &mut TestAppContext) {
+    let repo = conflicting_repo();
+    let before = oid_of_head(&repo);
+    assert!(repo.try_git(&["rebase", "side"]).is_none(), "it stops");
+    let (window, ws) = open_log(cx, &repo, 3);
+    wait_until(cx, "the stopped rebase", |cx| {
+        ws.read_with(cx, |ws, _| {
+            matches!(ws.operation(), Some(OperationState::Rebase(_)))
+        })
+    });
+    run(cx, window, "palette.rebase_abort");
+    wait_until(cx, "the rebase gone", |cx| {
+        ws.read_with(cx, |ws, _| ws.operation().is_none())
+    });
+    assert_eq!(oid_of_head(&repo), before);
+}

@@ -601,7 +601,7 @@ impl Workspace {
             E::Paste => p.paste_clipboard(cx),
             E::GoToLine => p.open_goto(window, cx),
             E::Menu(menu) => p.open_menu(menu, window, cx),
-            E::Open | E::ToggleFollow | E::Copy(_) => {}
+            E::Open | E::ToggleFollow | E::Copy(_) | E::ToggleMinimap | E::Prompt(_) => {}
         });
     }
 

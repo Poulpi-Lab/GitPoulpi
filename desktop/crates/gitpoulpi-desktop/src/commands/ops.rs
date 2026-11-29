@@ -110,6 +110,10 @@ pub enum Op {
     Ai(super::ai_ops::AiOp),
     /// The user's sequences (`sequence_ops.rs`).
     Sequence(super::sequence_ops::SequenceOp),
+    /// Terminal here and the AI agent on the active tab's folder (`launch_ops.rs`).
+    Launch(super::launch_ops::LaunchOp),
+    /// The machine rows of Settings: shortcuts, aliases, PATH, the primary role (`host_ops.rs`).
+    Host(super::host_ops::HostOp),
     /// The commit column (`commit_column_ops.rs`).
     CommitColumn(gitpoulpi_app::palette::vocab::commit_column::ColumnCmd),
 }
@@ -339,6 +343,8 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
                 .or_else(|| super::log_ops::for_palette(command).map(Op::LogView))
                 .or_else(|| super::ai_ops::for_palette(command).map(Op::Ai))
                 .or_else(|| super::sequence_ops::for_palette(command).map(Op::Sequence))
+                .or_else(|| super::launch_ops::for_palette(command).map(Op::Launch))
+                .or_else(|| super::host_ops::for_palette(command).map(Op::Host))
                 .or_else(|| super::commit_column_ops::for_palette(command).map(Op::CommitColumn))
         }
     })

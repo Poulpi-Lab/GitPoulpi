@@ -2043,6 +2043,38 @@ id = "palette.keybindings_reset_all"
 status = "done"
 
 [[action]]
+id = "palette.launcher_alias_create"
+status = "done"
+
+[[action]]
+id = "palette.launcher_alias_remove"
+status = "done"
+
+[[action]]
+id = "palette.launcher_become_primary"
+status = "done"
+
+[[action]]
+id = "palette.launcher_create"
+status = "done"
+
+[[action]]
+id = "palette.launcher_create_desktop"
+status = "done"
+
+[[action]]
+id = "palette.launcher_path_add"
+status = "done"
+
+[[action]]
+id = "palette.launcher_path_remove"
+status = "done"
+
+[[action]]
+id = "palette.launcher_remove"
+status = "done"
+
+[[action]]
 id = "palette.lfs_fetch"
 status = "done"
 
@@ -2124,6 +2156,10 @@ status = "done"
 
 [[action]]
 id = "palette.management_selected_menu"
+status = "done"
+
+[[action]]
+id = "palette.mcp_suggest_port"
 status = "done"
 
 [[action]]
@@ -2900,6 +2936,10 @@ id = "palette.submodule_update_selected"
 status = "done"
 
 [[action]]
+id = "palette.tab_dir_terminal"
+status = "done"
+
+[[action]]
 id = "palette.tab_menu_close_others"
 status = "done"
 
@@ -2921,6 +2961,10 @@ status = "done"
 
 [[action]]
 id = "palette.tab_menu_toggle_favorite"
+status = "done"
+
+[[action]]
+id = "palette.tab_open_agent_here"
 status = "done"
 
 [[action]]

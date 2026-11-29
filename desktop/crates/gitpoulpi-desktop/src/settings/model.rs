@@ -62,6 +62,8 @@ pub struct Extras {
     /// The AI profiles page's selection, tests and key probes.
     #[cfg(feature = "ai")]
     pub ai: super::ai_page::AiState,
+    /// What the machine said about the shortcuts, aliases and the MCP token.
+    pub host: super::host_page::HostFacts,
 }
 
 /// The key a row that is not a plain config key is known by: its target (and button), unique on a page.
@@ -146,7 +148,7 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
     for page in Page::ALL.iter().copied().filter(|p| p.is_built()) {
         let mut items = Vec::new();
         for (_, table) in tables.iter().filter(|(p, _)| *p == page) {
-            items.extend(page_items(table, pool.clone(), store));
+            items.extend(page_items(table, pool.clone(), store, &extras.host));
         }
         let mut items = tidy(items, ListKind::of(page).is_some());
         let repo_rows = extras
@@ -166,6 +168,22 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
             if let Some(rows) = super::ai_page::repo_rows(extras, common) {
                 repo_page = true;
                 items.extend(rows.into_iter().map(own_item));
+            }
+        }
+        if page == Page::Launcher {
+            items.extend(super::host_page::launcher_items(&extras.host));
+        }
+        if page == Page::AgentsMcp {
+            let text = &extras.host.mcp_fingerprint;
+            if !text.is_empty() {
+                items.push(own_item(
+                    Row::plain(
+                        gitpoulpi_i18n::msg::mcp_security::FINGERPRINT.get(),
+                        Control::Info(text.clone()),
+                        Target::None,
+                    )
+                    .with_help(gitpoulpi_i18n::msg::mcp_security::FINGERPRINT_HELP.get()),
+                ));
             }
         }
         if page == Page::ConflictGlobal {
@@ -215,7 +233,12 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
 }
 
 /// The rows of one page table, as the desktop shows them.
-fn page_items(table: &[pages::Entry], pool: Vec<Row>, store: &PrefsStore) -> Vec<Item> {
+fn page_items(
+    table: &[pages::Entry],
+    pool: Vec<Row>,
+    store: &PrefsStore,
+    host: &super::host_page::HostFacts,
+) -> Vec<Item> {
     pages::pick(
         table,
         pool,
@@ -227,13 +250,13 @@ fn page_items(table: &[pages::Entry], pool: Vec<Row>, store: &PrefsStore) -> Vec
         Row::heading,
     )
     .into_iter()
-    .filter_map(|row| item_of(row, store))
+    .filter_map(|row| item_of(row, store, host))
     .collect()
 }
 
 /// A row as an item, with its value taken from where the desktop stores it. `None` for a row the
 /// desktop does not offer (a terminal-only one, a row of the installation that is not a plain key).
-fn item_of(mut row: Row, store: &PrefsStore) -> Option<Item> {
+fn item_of(mut row: Row, store: &PrefsStore, host: &super::host_page::HostFacts) -> Option<Item> {
     let Some(shared_key) = row.key() else {
         // A heading, a live preview, a button row.
         // A heading, or a live preview that follows its pattern row; never a button or a colour strip
@@ -247,7 +270,7 @@ fn item_of(mut row: Row, store: &PrefsStore) -> Option<Item> {
             _ => Some(Item { row, key: None }),
         };
     };
-    if let Some(host) = super::installation_page::host_item(&row, shared_key, store) {
+    if let Some(host) = super::installation_page::host_item(&row, shared_key, store, host) {
         return host;
     }
     if !offered_to(Interface::Desktop, shared_key)

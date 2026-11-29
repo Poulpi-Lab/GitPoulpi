@@ -173,7 +173,10 @@ impl Shell {
             }
             A::CopyPath => self.home.update(cx, |h, cx| h.copy_path(&path, cx)),
             A::OpenInFileManager => self.open_with_default(&path, cx),
-            A::OpenInTerminal => self.open_in_entry(&path, None, cx),
+            A::OpenInTerminal => match crate::launch::terminal_here_now(&path, cx) {
+                Ok(said) => status::set(cx, said),
+                Err(why) => status::set_error(cx, why),
+            },
             A::OpenIn(i) => self.open_in_entry(&path, Some(i), cx),
             _ => status::set(cx, crate::strings::not_available_yet("")),
         }

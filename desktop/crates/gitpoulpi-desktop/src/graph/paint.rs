@@ -1,6 +1,7 @@
 //! Vector painter for the TUI's graph cells (from `gitpoulpi-app`). The geometry is a port of
 //! `crates/gitpoulpi-tui/src/graph/raster/{metrics,shape}.rs` and of `shapes_for` in `raster.rs`:
-//! same stroke width, node radius, ring thickness, elbow fillets, dash pattern and pending alpha,
+//! same stroke width, node radius, ring thickness, dash pattern and pending alpha (junctions are one
+//! smooth cubic curve here, not the terminal's straight arms and fillet),
 //! with the cell size (9 x 22 px here) standing where the terminal's cell pixels stood. A lane takes
 //! two cells (glyph + connector), exactly as in the TUI.
 
@@ -42,9 +43,6 @@ fn node_r() -> f32 {
 }
 fn ring_hw() -> f32 {
     (hw() * 0.80).max(0.6)
-}
-fn corner_r() -> f32 {
-    (CW / 2.0).min(CH / 2.0) * 0.85
 }
 
 type P = (f32, f32);
@@ -165,56 +163,41 @@ impl Ctx<'_> {
         self.window.paint_quad(fill(b, color).corner_radii(px(r)));
     }
 
-    /// A corner: a vertical arm, a quarter-circle fillet, a horizontal arm. `cell` is the cell's origin
-    /// and size, `(sx, sy)` the direction the arms point, `(dash_v, dash_h)` which arm is dashed.
-    fn elbow(
-        &mut self,
-        color: Hsla,
-        center: P,
-        cell: (P, P),
-        (sx, sy): P,
-        (dash_v, dash_h): (bool, bool),
-    ) {
-        let (cx, cy) = center;
-        let ((x0, y0), (cw, ch)) = cell;
-        let rr = corner_r();
-        let v_end = (cx, if sy > 0.0 { y0 + ch } else { y0 });
-        let h_end = (if sx > 0.0 { x0 + cw } else { x0 }, cy);
-        // vertical arm, fillet, horizontal arm as one stroked path when solid
-        if !dash_v && !dash_h {
-            self.stroke(color, hw() * 2.0, |pb, m| {
-                pb.move_to(m(v_end));
-                pb.line_to(m((cx, cy + sy * rr)));
-                // quarter circle centred diagonally opposite the corner
-                let start = (cx, cy + sy * rr);
-                let end = (cx + sx * rr, cy);
-                let k = 0.5523 * rr;
-                let c1 = (start.0, start.1 - sy * k);
-                let c2 = (end.0 - sx * k, end.1);
-                pb.cubic_bezier_to(m(end), m(c1), m(c2));
-                pb.line_to(m(h_end));
-            });
-        } else {
-            if dash_v {
-                self.dashes(color, (cx, cy + sy * rr), v_end);
-            } else {
-                self.segment(color, (cx, cy + sy * rr), v_end);
-            }
-            if dash_h {
-                self.dashes(color, (cx + sx * rr, cy), h_end);
-            } else {
-                self.segment(color, (cx + sx * rr, cy), h_end);
-            }
-            let start = (cx, cy + sy * rr);
-            let end = (cx + sx * rr, cy);
-            let k = 0.5523 * rr;
-            let c1 = (start.0, start.1 - sy * k);
-            let c2 = (end.0 - sx * k, end.1);
-            self.stroke(color, hw() * 2.0, |pb, m| {
-                pb.move_to(m(start));
-                pb.cubic_bezier_to(m(end), m(c1), m(c2));
-            });
-        }
+    /// A lane junction: one smooth cubic curve (a quarter ellipse) from the vertical lane at the
+    /// cell's top or bottom edge to the horizontal arm at the cell's side edge. It has no straight
+    /// arms and no right angle, and it is tangent to the neighbouring cells' lines at both edges so
+    /// lanes stay continuous. `cell` is the cell's origin and size, `dir` the direction it points.
+    fn elbow(&mut self, color: Hsla, center: P, cell: (P, P), dir: P) {
+        let e = elbow_curve(center, cell, dir);
+        self.stroke(color, hw() * 2.0, |pb, m| {
+            pb.move_to(m(e.start));
+            pb.cubic_bezier_to(m(e.end), m(e.c1), m(e.c2));
+        });
+    }
+}
+
+/// The cubic Bezier of a junction cell (see [`Ctx::elbow`]).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) struct ElbowCurve {
+    pub start: P,
+    pub c1: P,
+    pub c2: P,
+    pub end: P,
+}
+
+/// Quarter-ellipse control offset.
+const KAPPA: f32 = 0.5523;
+
+pub(super) fn elbow_curve(center: P, cell: (P, P), (sx, sy): P) -> ElbowCurve {
+    let (cx, cy) = center;
+    let ((x0, y0), (cw, ch)) = cell;
+    let y_edge = if sy > 0.0 { y0 + ch } else { y0 };
+    let x_edge = if sx > 0.0 { x0 + cw } else { x0 };
+    ElbowCurve {
+        start: (cx, y_edge),
+        c1: (cx, y_edge + KAPPA * (cy - y_edge)),
+        c2: (x_edge + KAPPA * (cx - x_edge), cy),
+        end: (x_edge, cy),
     }
 }
 
@@ -261,10 +244,12 @@ fn paint_cell(ctx: &mut Ctx, cell: &TreeCell, x0: f32, color: Hsla) {
             let s: Sides = cell.part.sides();
             let sx = if s.right { 1.0 } else { -1.0 };
             let sy = if s.down { 1.0 } else { -1.0 };
-            let dv = d.up || d.down;
-            let dh = d.left || d.right;
-            let col = if dv || dh { pend } else { color };
-            ctx.elbow(col, (cx, cy), ((x0, y0), (cw, ch)), (sx, sy), (dv, dh));
+            let col = if d.up || d.down || d.left || d.right {
+                pend
+            } else {
+                color
+            };
+            ctx.elbow(col, (cx, cy), ((x0, y0), (cw, ch)), (sx, sy));
         }
         TreePart::Node { kind, sides } => {
             let r = node_r();
@@ -359,5 +344,48 @@ pub(super) fn paint_row(
             break;
         }
         paint_cell(&mut ctx, cell, x0, pal.color(cell.color));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn bez(e: &ElbowCurve, t: f32) -> P {
+        let u = 1.0 - t;
+        let f = |a: f32, b: f32, c: f32, d: f32| {
+            u * u * u * a + 3.0 * u * u * t * b + 3.0 * u * t * t * c + t * t * t * d
+        };
+        (
+            f(e.start.0, e.c1.0, e.c2.0, e.end.0),
+            f(e.start.1, e.c1.1, e.c2.1, e.end.1),
+        )
+    }
+
+    #[test]
+    fn a_junction_joins_the_lane_centre_to_the_side_edge_tangentially() {
+        let (x0, y0) = (18.0, 0.0);
+        let (cx, cy) = (x0 + CW / 2.0, y0 + CH / 2.0);
+        for (sx, sy) in [(1.0, 1.0), (-1.0, 1.0), (1.0, -1.0), (-1.0, -1.0)] {
+            let e = elbow_curve((cx, cy), ((x0, y0), (CW, CH)), (sx, sy));
+            // Ends on the lane's centre line at the top/bottom edge and on the row's centre line at
+            // the side edge, where the neighbouring cells' lines continue.
+            assert_eq!(e.start.0, cx);
+            assert_eq!(e.start.1, if sy > 0.0 { y0 + CH } else { y0 });
+            assert_eq!(e.end.1, cy);
+            assert_eq!(e.end.0, if sx > 0.0 { x0 + CW } else { x0 });
+            // Vertical tangent at the start, horizontal at the end: no kink against the lines.
+            assert_eq!(e.c1.0, e.start.0);
+            assert_eq!(e.c2.1, e.end.1);
+            // Smooth: the curve stays in the cell and cuts the corner (no right angle).
+            let mid = bez(&e, 0.5);
+            let corner_dist = (mid.0 - cx).abs() + (mid.1 - cy).abs();
+            assert!(corner_dist > 1.0, "the curve cuts the corner: {mid:?}");
+            for i in 0..=20 {
+                let p = bez(&e, i as f32 / 20.0);
+                assert!(p.0 >= x0 - 0.01 && p.0 <= x0 + CW + 0.01);
+                assert!(p.1 >= y0 - 0.01 && p.1 <= y0 + CH + 0.01);
+            }
+        }
     }
 }

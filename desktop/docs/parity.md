@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 894 done, 19 terminal only, 61 to do.**
+**974 rows: 898 done, 19 terminal only, 57 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 375 | 355 | 9 | 11 |
-| palette command | 586 | 536 | 2 | 48 |
+| palette command | 586 | 540 | 2 | 44 |
 | family | 13 | 3 | 8 | 2 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -416,15 +416,15 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.toggle_sidebar_section_submodules` | palette | Left pane: Show/Hide Submodules |  | done |
 | `palette.focus_status_section_unstaged` | palette | Navigation: Focus Status > Unstaged | Ctrl+N <badge> | done |
 | `palette.focus_status_section_staged` | palette | Navigation: Focus Status > Staged | Ctrl+N <badge> | done |
-| `palette.cycle_focus` | palette | Navigation: Cycle Focus to Next Pane | Tab | to do |
-| `palette.cycle_focus_back` | palette | Navigation: Cycle Focus to Previous Pane | Shift+Tab | to do |
+| `palette.cycle_focus` | palette | Navigation: Cycle Focus to Next Pane | Tab | done |
+| `palette.cycle_focus_back` | palette | Navigation: Cycle Focus to Previous Pane | Shift+Tab | done |
 | `palette.clear_author_filter` | palette | Log: Clear Author Filter |  | done |
 | `palette.reset_refs_section_sizes` | palette | Navigation: Reset Refs Section Sizes |  | done |
 | `palette.reset_layout` | palette | Navigation: Reset Layout |  | done |
 | `palette.reset_commit_message_size` | palette | Commit Details: Reset Message Size |  | done |
 | `palette.scroll_commit_message_down` | palette | Commit Details: Scroll Message Down |  | terminal only: The desktop shows the whole message in a resizable pane instead of scrolling it. |
 | `palette.scroll_commit_message_up` | palette | Commit Details: Scroll Message Up |  | terminal only: The desktop shows the whole message in a resizable pane instead of scrolling it. |
-| `palette.open_message_link` | palette | Commit Details: Open Link in Message... |  | to do |
+| `palette.open_message_link` | palette | Commit Details: Open Link in Message... |  | done |
 | `palette.toggle_commit_file_sort` | palette | Files: Toggle Commit File Sort (A-Z / Z-A) |  | done |
 | `palette.checkout_selected_ref` | palette | Refs: Check Out Selected Ref |  | done |
 | `palette.copy_ref_field_name` | palette | Refs: Copy Ref Name |  | done |
@@ -867,7 +867,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.diff_mode_inline` | palette | Diff: Layout Inline (+/- in one column) | m | done |
 | `palette.diff_mode_split` | palette | Diff: Layout Split (before and after) | m | done |
 | `palette.toggle_diff_hunks_only` | palette | Diff: Toggle Hunks Only (whole file / only the changes) | H | done |
-| `palette.files_open_menu` | palette | Files: Open Menu of the Row or Selection | . | to do |
+| `palette.files_open_menu` | palette | Files: Open Menu of the Row or Selection | . | done |
 | `palette.files_select_all` | palette | Files: Select All |  | done |
 | `palette.files_clear_selection` | palette | Files: Clear Selection |  | done |
 | `palette.files_toggle_selection` | palette | Files: Toggle Selection of the Current Row |  | done |

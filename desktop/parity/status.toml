@@ -1566,6 +1566,14 @@ id = "palette.create_worktree_menu"
 status = "done"
 
 [[action]]
+id = "palette.cycle_focus"
+status = "done"
+
+[[action]]
+id = "palette.cycle_focus_back"
+status = "done"
+
+[[action]]
 id = "palette.delete_selected_branch_and_remote"
 status = "done"
 
@@ -1731,6 +1739,10 @@ status = "done"
 
 [[action]]
 id = "palette.files_clear_selection"
+status = "done"
+
+[[action]]
+id = "palette.files_open_menu"
 status = "done"
 
 [[action]]
@@ -2300,6 +2312,10 @@ status = "done"
 
 [[action]]
 id = "palette.open_merge_editor"
+status = "done"
+
+[[action]]
+id = "palette.open_message_link"
 status = "done"
 
 [[action]]

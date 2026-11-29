@@ -6,6 +6,8 @@ mod refs_ops_common;
 use gitpoulpi_app::palette::vocab::status_pane::StatusSection;
 use gitpoulpi_core::domain::Oid;
 use gitpoulpi_testkit::isolate_process_env;
+use gpui_kit::AppContext as _;
+use gpui_kit::Focusable as _;
 use refs_ops_common::*;
 
 /// A commit that changes two files, shown in the Log.
@@ -346,4 +348,122 @@ fn push_goes_to_the_chosen_default_remote() {
     };
     assert_eq!(to(None), "origin");
     assert_eq!(to(Some("up")), "up");
+}
+
+/// Which of Refs (0), Log (1) and Working Changes (2) holds the keyboard.
+fn pane_with_focus(
+    cx: &mut gpui_kit::TestAppContext,
+    window: gpui_kit::AnyWindowHandle,
+    ws: &gpui_kit::Entity<gitpoulpi_desktop::app::Workspace>,
+) -> usize {
+    cx.update_window(window, |_, w, cx| {
+        let ws = ws.read(cx);
+        let has = |h: gpui_kit::FocusHandle| h.contains_focused(w, cx);
+        if has(ws.refs.read(cx).focus_handle(cx)) {
+            0
+        } else if has(ws.right.read(cx).focus_handle(cx)) {
+            2
+        } else {
+            1
+        }
+    })
+    .unwrap()
+}
+
+#[gpui_kit::test]
+fn tab_walks_refs_log_and_status_and_skips_a_folded_pane(cx: &mut gpui_kit::TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    run(cx, window, "palette.focus_log");
+    assert_eq!(pane_with_focus(cx, window, &ws), 1);
+    run(cx, window, "palette.cycle_focus");
+    assert_eq!(pane_with_focus(cx, window, &ws), 2);
+    run(cx, window, "palette.cycle_focus");
+    assert_eq!(pane_with_focus(cx, window, &ws), 0, "wraps to Refs");
+    run(cx, window, "palette.cycle_focus_back");
+    assert_eq!(pane_with_focus(cx, window, &ws), 2, "and back");
+    // With the right pane folded away the walk is Refs and Log.
+    run(cx, window, "palette.toggle_status_pane_collapsed");
+    run(cx, window, "palette.focus_log");
+    run(cx, window, "palette.cycle_focus");
+    assert_eq!(pane_with_focus(cx, window, &ws), 0);
+    run(cx, window, "palette.cycle_focus");
+    assert_eq!(pane_with_focus(cx, window, &ws), 1);
+}
+
+#[gpui_kit::test]
+fn open_link_in_message_asks_before_opening_and_says_when_there_is_none(
+    cx: &mut gpui_kit::TestAppContext,
+) {
+    let repo = repo();
+    std::fs::write(repo.root().join("l.txt"), "l\n").unwrap();
+    repo.git(&["add", "l.txt"]);
+    repo.git(&[
+        "commit",
+        "-q",
+        "-m",
+        "see https://example.com/one and (https://example.com/two).",
+    ]);
+    let head = Oid::from_hex(repo.git(&["rev-parse", "HEAD"]).trim()).unwrap();
+    let (window, ws) = open(cx, &repo);
+    wait_until(cx, "the commit selected", |cx| {
+        ws.update(cx, |ws, cx| {
+            ws.log.update(cx, |l, cx| l.select_oid(head, cx));
+            ws.log.read(cx).selected_commit() == Some(head)
+        })
+    });
+    run(cx, window, "palette.open_message_link");
+    // Two addresses: a list first, then the question about the chosen one.
+    assert_eq!(
+        question_title(cx),
+        gitpoulpi_i18n::msg::link_confirm::TITLE.get()
+    );
+    answer(cx, window, 1);
+    let lines = cx
+        .update(|cx| gitpoulpi_desktop::dialogs::current(cx))
+        .unwrap()
+        .read_with(cx, |q, _| q.spec().lines.clone());
+    assert!(
+        lines.iter().any(|l| l == "https://example.com/two"),
+        "{lines:?}"
+    );
+    answer(cx, window, 1);
+    // A message without an address says so.
+    ws.update(cx, |ws, cx| {
+        ws.log
+            .update(cx, |l, cx| l.select(l.selected_row() + 1, cx))
+    });
+    wait_until(cx, "another commit", |cx| {
+        ws.read_with(cx, |ws, cx| ws.log.read(cx).selected_commit() != Some(head))
+    });
+    run(cx, window, "palette.open_message_link");
+    assert_eq!(
+        notice(cx, &ws),
+        gitpoulpi_i18n::msg::link_confirm::NONE.get()
+    );
+}
+
+#[gpui_kit::test]
+fn the_files_menu_row_opens_the_menu_of_the_selected_file(cx: &mut gpui_kit::TestAppContext) {
+    let repo = repo();
+    dirty(&repo);
+    let (window, ws) = open(cx, &repo);
+    run(cx, window, "palette.files_open_menu");
+    assert_eq!(notice(cx, &ws), gitpoulpi_desktop::strings::SELECT_FILE);
+    wait_until(cx, "the change", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.right.read(cx).section_len(StatusSection::Unstaged) == 1
+        })
+    });
+    ws.update(cx, |ws, cx| {
+        ws.right.update(cx, |r, cx| {
+            r.select_file(
+                "a.txt",
+                gitpoulpi_desktop::ref_target::FileSide::Unstaged,
+                cx,
+            )
+        })
+    });
+    run(cx, window, "palette.files_open_menu");
+    assert!(ws.read_with(cx, |ws, _| ws.ref_menu().is_some()));
 }

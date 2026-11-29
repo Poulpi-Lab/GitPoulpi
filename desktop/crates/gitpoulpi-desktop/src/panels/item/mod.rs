@@ -32,6 +32,7 @@ use gpui_kit::{
     Focusable, KeyBinding, ScrollHandle, Subscription, Task, Window,
 };
 
+pub(crate) use extras::ask_open;
 pub use extras::{Link, Mode as ComposerMode};
 use worker::{Failure, Mode, Msg, Source};
 

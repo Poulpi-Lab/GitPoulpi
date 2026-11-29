@@ -18,6 +18,12 @@ pub enum SmallOp {
     OpenFolderMenu,
     /// A new file in the selected folder (the repository root without one).
     CreateFile,
+    /// The keyboard to the next pane (or, `back`, the previous one).
+    CycleFocus { back: bool },
+    /// The web addresses of the selected commit's message, asked about before one opens.
+    OpenMessageLink,
+    /// The menu of the file under the cursor in the working changes or a commit's files.
+    FilesOpenMenu,
 }
 
 /// The op of a palette command, if it is one of these.
@@ -27,6 +33,10 @@ pub fn for_palette(command: PaletteCommand) -> Option<SmallOp> {
         PaletteCommand::ConflictsShow => SmallOp::ConflictsShow,
         PaletteCommand::OpenFolderMenu => SmallOp::OpenFolderMenu,
         PaletteCommand::CreateFile => SmallOp::CreateFile,
+        PaletteCommand::OpenMessageLink => SmallOp::OpenMessageLink,
+        PaletteCommand::FilesOpenMenu => SmallOp::FilesOpenMenu,
+        PaletteCommand::CycleFocus => SmallOp::CycleFocus { back: false },
+        PaletteCommand::CycleFocusBack => SmallOp::CycleFocus { back: true },
         _ => return None,
     })
 }
@@ -39,6 +49,15 @@ pub fn run(op: SmallOp, window: &mut Window, cx: &mut App) {
             ws.say(said, cx);
         }
         SmallOp::ConflictsShow => ws.show_predicted_conflicts(cx),
+        SmallOp::OpenMessageLink => ws.open_message_link(window, cx),
+        SmallOp::FilesOpenMenu => match ws.right.read(cx).current_file() {
+            Some((path, side)) => {
+                let at = ws.menu_origin(cx);
+                ws.open_file_menu(path, side, at, window, cx)
+            }
+            None => ws.say(crate::strings::SELECT_FILE, cx),
+        },
+        SmallOp::CycleFocus { back } => ws.cycle_focus(back, window, cx),
         SmallOp::OpenFolderMenu => match ws.right.read(cx).cursor_folder() {
             Some((path, section)) => ws.open_folder_menu(path, section, window, cx),
             None => ws.say(gitpoulpi_i18n::msg::input::SELECT_FOLDER_ROW.get(), cx),

@@ -154,6 +154,47 @@ impl Workspace {
         }
     }
 
+    /// "Open Link in Message...": the web addresses of the selected commit's message, one question each.
+    pub fn open_message_link(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let urls = self
+            .log
+            .read(cx)
+            .selected_message()
+            .map(|m| crate::commands::message_links::find(&m))
+            .unwrap_or_default();
+        match urls.as_slice() {
+            [] => self.say(msg::link_confirm::NONE.get(), cx),
+            [one] => crate::panels::item::ask_open(one.clone(), window, cx),
+            _ => {
+                let spec = Spec {
+                    title: msg::link_confirm::TITLE.get().to_string(),
+                    lines: Vec::new(),
+                    choices: urls
+                        .iter()
+                        .map(|u| Choice::new(u.clone()))
+                        .chain([Choice::new(msg::dialog::CANCEL.get())])
+                        .collect(),
+                    hint: String::new(),
+                    highlight_first: true,
+                    yes_no_keys: false,
+                };
+                dialogs::open(
+                    window,
+                    cx,
+                    spec,
+                    move |ix, cx| {
+                        if let Some(url) = urls.get(ix).cloned() {
+                            with_workspace(cx, move |_, window, cx| {
+                                crate::panels::item::ask_open(url, window, cx)
+                            });
+                        }
+                    },
+                    || {},
+                );
+            }
+        }
+    }
+
     /// Create a file: asks for the name (relative to `folder`, the repository root when empty).
     pub fn start_create_file(
         &mut self,

@@ -24,7 +24,7 @@ pub(in crate::app) struct OpenMenu {
 
 impl Workspace {
     /// Where a menu opened by the keyboard appears: under the selected Refs row.
-    pub(super) fn menu_origin(&self, cx: &gpui_kit::App) -> Point<Pixels> {
+    pub fn menu_origin(&self, cx: &gpui_kit::App) -> Point<Pixels> {
         self.refs
             .read(cx)
             .selected_row_origin()

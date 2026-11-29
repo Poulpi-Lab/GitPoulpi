@@ -422,7 +422,7 @@ fn activate(link: Link, window: &mut Window, cx: &mut App) {
     }
 }
 
-fn ask_open(url: String, window: &mut Window, cx: &mut App) {
+pub(crate) fn ask_open(url: String, window: &mut Window, cx: &mut App) {
     if url.is_empty() {
         return;
     }

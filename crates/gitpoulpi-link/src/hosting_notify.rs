@@ -69,7 +69,7 @@ pub fn notify(
     let Some(requester) = requester else { return };
     if let Ok(args) = serde_json::to_value(args) {
         // The answer (null) is not needed.
-        let _ = requester.call::<serde_json::Value>(OperationKind::NotifyHostingChange, args);
+        drop(requester.call::<serde_json::Value>(OperationKind::NotifyHostingChange, args));
     }
 }
 

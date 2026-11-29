@@ -38,6 +38,7 @@ use gitpoulpi_update::plan::{
 };
 
 use super::auto::Phase;
+use super::commands;
 use super::{Snapshot, UpdatesCommand};
 use crate::dialog_kit::{self, ButtonState};
 use crate::scrollbar::{BarDrag, Track};
@@ -116,16 +117,6 @@ pub(crate) fn close() {
 }
 
 // ---- what the procedure offers (pure) ----
-
-/// The commands a procedure shows: `Show` and `Announce` list theirs, `Run`
-/// shows what it runs.
-pub(crate) fn commands(procedure: &Procedure) -> Vec<String> {
-    match procedure {
-        Procedure::Show { commands } | Procedure::Announce { commands, .. } => commands.clone(),
-        Procedure::Run { argv, .. } => vec![display_command(argv)],
-        Procedure::Swap { .. } | Procedure::Nothing(_) => Vec::new(),
-    }
-}
 
 /// The buttons for `snap`, main one first: `(action, label)`.
 pub(crate) fn actions(snap: &Snapshot) -> Vec<(Act, String)> {

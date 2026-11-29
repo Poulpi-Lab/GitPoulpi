@@ -21,29 +21,11 @@ use ratatui::layout::Rect;
 use ratatui::style::Color;
 use ratatui::Frame;
 
-use gitpoulpi_i18n::msg::workspaces as m;
-
 use crate::chrome::HitTarget;
 use crate::combo::{Combo, ComboOption, ComboOutcome};
 
-/// What a pick in the combo asks for.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Pick {
-    /// Move the window to this workspace (`None` = no workspace).
-    Switch(Option<String>),
-    /// "Manage workspaces...": the Home tab's Workspaces page.
-    Manage,
-}
-
-const NONE_VALUE: &str = "";
-const MANAGE_VALUE: &str = "\u{1}manage";
-
-#[derive(Clone)]
-struct Entry {
-    id: String,
-    name: String,
-    color: Option<String>,
-}
+pub(crate) use gitpoulpi_app::workspace_switcher::Pick;
+use gitpoulpi_app::workspace_switcher::{self as switcher, SwitcherEntry as Entry};
 
 struct State {
     entries: Vec<Entry>,
@@ -96,7 +78,7 @@ pub(crate) fn active_id() -> Option<String> {
 
 /// Worth drawing: a workspace exists or one is active.
 pub(crate) fn visible() -> bool {
-    with(|s| !s.entries.is_empty() || s.active.is_some())
+    with(|s| switcher::visible(&s.entries, s.active.as_deref()))
 }
 
 /// What the tab bar draws.
@@ -110,23 +92,16 @@ pub(crate) struct Look {
 }
 
 pub(crate) fn look() -> Option<Look> {
-    if !visible() {
-        return None;
-    }
-    Some(with(|s| {
-        match s.entries.iter().find(|e| Some(&e.id) == s.active.as_ref()) {
-            Some(e) => Look {
-                dot: super::color_of(e.color.as_deref()),
-                label: e.name.clone(),
-                none: false,
-            },
-            None => Look {
-                dot: crate::th().ui.muted,
-                label: m::CHIP_NONE.get().to_string(),
-                none: true,
-            },
-        }
-    }))
+    let chip = with(|s| switcher::look(&s.entries, s.active.as_deref()))?;
+    Some(Look {
+        dot: match chip.color.as_deref() {
+            Some(_) => super::color_of(chip.color.as_deref()),
+            None if chip.none => crate::th().ui.muted,
+            None => super::color_of(None),
+        },
+        label: chip.label,
+        none: chip.none,
+    })
 }
 
 /// The chip's rect, remembered as the popup's anchor.
@@ -142,14 +117,17 @@ pub(crate) fn is_open() -> bool {
 /// narrow bar, the palette): it then hangs from the tab bar's left end.
 pub(crate) fn open() {
     with(|s| {
-        let mut options = vec![ComboOption::new(m::COMBO_NONE.get(), NONE_VALUE)];
-        for e in &s.entries {
-            options.push(
-                ComboOption::new(e.name.clone(), e.id.clone())
-                    .with_swatch(vec![super::color_of(e.color.as_deref())]),
-            );
-        }
-        options.push(ComboOption::new(m::COMBO_MANAGE.get(), MANAGE_VALUE));
+        let options: Vec<ComboOption> = switcher::rows(&s.entries)
+            .into_iter()
+            .map(|row| {
+                let option = ComboOption::new(row.label, row.value);
+                if row.workspace {
+                    option.with_swatch(vec![super::color_of(row.color.as_deref())])
+                } else {
+                    option
+                }
+            })
+            .collect();
         let mut combo = Combo::new("");
         combo.set_options(options);
         combo.select(Some(s.active.clone().unwrap_or_default()));
@@ -166,11 +144,7 @@ fn pick(outcome: ComboOutcome, slot: &mut Option<Combo>) -> Option<Pick> {
     if slot.as_ref().is_some_and(|c| !c.is_open()) {
         *slot = None;
     }
-    value.map(|v| match v.as_str() {
-        MANAGE_VALUE => Pick::Manage,
-        NONE_VALUE => Pick::Switch(None),
-        id => Pick::Switch(Some(id.to_string())),
-    })
+    value.map(|v| switcher::pick_of(&v))
 }
 
 pub(crate) fn on_key(key: KeyEvent) -> Option<Pick> {

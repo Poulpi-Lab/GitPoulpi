@@ -53,11 +53,11 @@ use super::{handoff, plans, shared};
 /// How long the new version must have been running before the previous
 /// version's `.old` files are deleted (the "successful start").
 #[cfg_attr(not(feature = "hosting"), allow(dead_code))]
-pub(crate) const CLEANUP_AFTER: Duration = Duration::from_secs(60);
+pub const CLEANUP_AFTER: Duration = Duration::from_secs(60);
 
 /// Where the update stands.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub(crate) enum Phase {
+pub enum Phase {
     #[default]
     Idle,
     /// The archive is coming down (the version).
@@ -71,18 +71,18 @@ pub(crate) enum Phase {
 }
 
 #[derive(Default)]
-pub(super) struct InstallState {
+pub struct InstallState {
     probed: bool,
-    pub(super) updatable: Option<Updatable>,
+    pub updatable: Option<Updatable>,
     /// This process's exe, read before any swap (Linux reports a replaced
     /// exe as "... (deleted)" afterwards).
     own_exe: Option<PathBuf>,
-    pub(super) phase: Phase,
+    pub phase: Phase,
     /// Bytes received and the total, while downloading.
     progress: Option<(u64, Option<u64>)>,
     cancel: Option<Arc<AtomicBool>>,
     /// The version `Revert` brings back.
-    pub(super) revert_to: Option<String>,
+    pub revert_to: Option<String>,
     /// `Update and restart` was asked before the download was there: the
     /// handoff follows the download.
     then_restart: bool,
@@ -96,7 +96,7 @@ pub(super) struct InstallState {
 }
 
 impl InstallState {
-    pub(super) const fn new() -> Self {
+    pub const fn new() -> Self {
         Self {
             probed: false,
             updatable: None,
@@ -115,23 +115,23 @@ impl InstallState {
 
 /// What the screen needs of the install state.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct InstallView {
+pub struct InstallView {
     /// This build swaps its own files (a `Swap` procedure, files to replace).
-    pub(crate) updatable: bool,
-    pub(crate) phase: Phase,
+    pub updatable: bool,
+    pub phase: Phase,
     /// The version a revert brings back, when this install can go back.
-    pub(crate) revert_to: Option<String>,
+    pub revert_to: Option<String>,
     /// What an update does here; `Nothing` until the install is known.
-    pub(crate) procedure: Procedure,
+    pub procedure: Procedure,
     /// What going back does.
-    pub(crate) revert: Procedure,
+    pub revert: Procedure,
     /// How GitPoulpi was installed; `None` until read.
-    pub(crate) channel: Option<Channel>,
+    pub channel: Option<Channel>,
     /// The administrator's message, shown in the panel.
-    pub(crate) message: Option<String>,
+    pub message: Option<String>,
 }
 
-pub(super) fn view(s: &super::Shared) -> InstallView {
+pub fn view(s: &super::Shared) -> InstallView {
     let plans = super::plans_of(s);
     let swap = matches!(plans.procedure, Procedure::Swap { .. });
     let can_revert = matches!(plans.revert, Procedure::Swap { .. } | Procedure::Run { .. });
@@ -147,17 +147,17 @@ pub(super) fn view(s: &super::Shared) -> InstallView {
 }
 
 /// Bytes received so far and the total, while a download runs.
-pub(crate) fn progress() -> Option<(u64, Option<u64>)> {
+pub fn progress() -> Option<(u64, Option<u64>)> {
     shared().install.progress
 }
 
-#[cfg(test)]
-pub(super) fn set_progress(done: u64, total: Option<u64>) {
+#[doc(hidden)]
+pub fn set_progress(done: u64, total: Option<u64>) {
     shared().install.progress = Some((done, total));
 }
 
 /// Remembers this process's exe (before any swap changes it).
-pub(super) fn probe(s: &mut super::Shared) {
+pub fn probe(s: &mut super::Shared) {
     if s.install.probed {
         return;
     }
@@ -184,7 +184,7 @@ fn updatable_from(facts: &plans::Facts) -> Option<Updatable> {
 /// Stores what the background read found and looks at the install folder:
 /// is a download staged, is there a previous version.
 #[cfg_attr(not(feature = "hosting"), allow(dead_code))]
-pub(super) fn apply_facts(s: &mut super::Shared, facts: plans::Facts) {
+pub fn apply_facts(s: &mut super::Shared, facts: plans::Facts) {
     s.install.updatable = updatable_from(&facts);
     s.facts = Some(facts);
     refresh(s, &RealFs);
@@ -215,8 +215,8 @@ fn refresh(s: &mut super::Shared, fs: &dyn FileOps) {
 
 /// Test seam: pretends the build is (not) an installed release, as an
 /// archive install would be.
-#[cfg(test)]
-pub(super) fn set_updatable(s: &mut super::Shared, updatable: Option<Updatable>, fs: &dyn FileOps) {
+#[doc(hidden)]
+pub fn set_updatable(s: &mut super::Shared, updatable: Option<Updatable>, fs: &dyn FileOps) {
     use gitpoulpi_config::release::InstallChannel;
     use gitpoulpi_update::channel::{How, Resolved};
     s.install = InstallState::new();
@@ -239,8 +239,8 @@ pub(super) fn set_updatable(s: &mut super::Shared, updatable: Option<Updatable>,
 }
 
 /// Test seam: pretends the machine reads as `facts` (a channel, a policy).
-#[cfg(test)]
-pub(super) fn set_facts(s: &mut super::Shared, facts: Option<plans::Facts>) {
+#[doc(hidden)]
+pub fn set_facts(s: &mut super::Shared, facts: Option<plans::Facts>) {
     s.install = InstallState::new();
     s.install.probed = true;
     s.install.updatable = facts.as_ref().and_then(updatable_from);
@@ -249,8 +249,8 @@ pub(super) fn set_facts(s: &mut super::Shared, facts: Option<plans::Facts>) {
 
 /// What the updater does to the files (the tests stand in for it): the swap
 /// or the revert of an install folder.
-#[cfg(test)]
-pub(super) fn swap_files(
+#[doc(hidden)]
+pub fn swap_files(
     fs: &dyn FileOps,
     updatable: &Updatable,
     revert: bool,
@@ -277,7 +277,7 @@ fn schedule_cleanup(after: Duration) {
 
 /// Deletes the previous version's `.old` files: the running version proved
 /// itself. Files still in use stay for a later start.
-pub(super) fn cleanup_now(fs: &dyn FileOps) {
+pub fn cleanup_now(fs: &dyn FileOps) {
     let Some(updatable) = shared().install.updatable.clone() else {
         return;
     };
@@ -294,7 +294,7 @@ pub(super) fn cleanup_now(fs: &dyn FileOps) {
     let mut s = shared();
     s.install.revert_to = install::previous_version(fs, &updatable.dir);
     drop(s);
-    crate::redraw::poke();
+    super::host::changed();
 }
 
 fn busy(phase: &Phase) -> bool {
@@ -348,7 +348,7 @@ fn swap_ready(n: &Now) -> Result<(), String> {
 /// `Updates: Update now`. A swap channel downloads and stages the release (the
 /// restart is a separate action); a package-manager channel runs its
 /// command; everything else points at the update panel.
-pub(crate) fn update_now() -> Option<String> {
+pub fn update_now() -> Option<String> {
     let n = now();
     if n.plans.effective.mode == gitpoulpi_config::UpdateMode::Off {
         return Some(msg::MSG_OFF.get().to_string());
@@ -378,7 +378,7 @@ pub(crate) fn update_now() -> Option<String> {
 /// The panel's main button: a swap channel downloads (when it has not) and
 /// then hands over to the updater; a package-manager channel runs its
 /// command.
-pub(crate) fn update_and_restart() -> Option<String> {
+pub fn update_and_restart() -> Option<String> {
     let n = now();
     if n.plans.effective.mode == gitpoulpi_config::UpdateMode::Off {
         return Some(msg::MSG_OFF.get().to_string());
@@ -407,7 +407,7 @@ pub(crate) fn update_and_restart() -> Option<String> {
 /// `auto` mode: a check (or the cache) knows a release this build can take.
 /// Quiet: no status line until it is ready. Only where the updater swaps
 /// files; a package-manager channel behaves like `notify`.
-pub(super) fn auto_start(delay: Duration) {
+pub fn auto_start(delay: Duration) {
     let release = {
         let s = shared();
         let plans = super::plans_of(&s);
@@ -456,11 +456,11 @@ fn start_download(release: Release, delay: Duration, then_restart: bool) -> Opti
         (updatable, cache)
     };
     let stop = cancel.clone();
-    let job = crate::jobs_ui::local_start(
+    let job = super::host::job_start(
         msg::job_download(&version),
         Arc::new(move || stop.store(true, Ordering::SeqCst)),
     );
-    crate::redraw::poke();
+    super::host::changed();
     let spawned = std::thread::Builder::new()
         .name("update-download".into())
         .spawn({
@@ -476,11 +476,11 @@ fn start_download(release: Release, delay: Duration, then_restart: bool) -> Opti
                     // not for every chunk.
                     let pct = total.filter(|t| *t > 0).map_or(0, |t| done * 100 / t);
                     if last.swap(pct, Ordering::SeqCst) != pct {
-                        crate::jobs_ui::local_relabel(
+                        super::host::job_relabel(
                             job,
                             format!("{} ({pct}%)", msg::job_download(&version)),
                         );
-                        crate::redraw::poke();
+                        super::host::changed();
                     }
                 };
                 let result = download_and_stage(&release, &updatable, cache, &cancel, &on_progress);
@@ -576,7 +576,7 @@ fn runtime() -> Result<tokio::runtime::Runtime, UpdateError> {
 /// folder.
 #[cfg_attr(not(feature = "hosting"), allow(dead_code))]
 #[allow(clippy::too_many_arguments)]
-pub(super) fn fetch_and_stage(
+pub fn fetch_and_stage(
     transport: &dyn gitpoulpi_hosting::HttpTransport,
     fs: &dyn FileOps,
     release: &Release,
@@ -615,7 +615,7 @@ pub(super) fn fetch_and_stage(
 /// cannot be written without the administrator's approval). Returns the file.
 #[cfg_attr(not(feature = "hosting"), allow(dead_code))]
 #[allow(clippy::too_many_arguments)]
-pub(super) fn fetch_to_cache(
+pub fn fetch_to_cache(
     transport: &dyn gitpoulpi_hosting::HttpTransport,
     release: &Release,
     updatable: &Updatable,
@@ -654,7 +654,7 @@ pub(super) fn fetch_to_cache(
     Ok(path)
 }
 
-pub(super) fn finish_download(job: u64, version: &str, result: Result<(), UpdateError>) {
+pub fn finish_download(job: u64, version: &str, result: Result<(), UpdateError>) {
     let (state, message, restart) = {
         let mut s = shared();
         s.install.progress = None;
@@ -685,8 +685,8 @@ pub(super) fn finish_download(job: u64, version: &str, result: Result<(), Update
         }
     };
     shared().message = Some(message);
-    crate::jobs_ui::local_finish(job, state);
-    crate::redraw::poke();
+    super::host::job_finish(job, state);
+    super::host::changed();
     // `Update and restart` was pressed before the download was there.
     if restart {
         if let Some(line) = restart_now() {
@@ -696,7 +696,7 @@ pub(super) fn finish_download(job: u64, version: &str, result: Result<(), Update
 }
 
 /// `Updates: Restart to update`: hands the staged release to the updater.
-pub(crate) fn restart_now() -> Option<String> {
+pub fn restart_now() -> Option<String> {
     let n = now();
     if !matches!(n.plans.procedure, Procedure::Swap { .. }) {
         return Some(manual_why(&n.plans.procedure));
@@ -711,7 +711,7 @@ pub(crate) fn restart_now() -> Option<String> {
 }
 
 /// `Updates: Revert to the previous version`.
-pub(crate) fn revert_now() -> Option<String> {
+pub fn revert_now() -> Option<String> {
     let n = now();
     let previous = shared().install.revert_to.clone();
     match n.plans.revert {
@@ -738,7 +738,7 @@ pub(crate) fn revert_now() -> Option<String> {
 }
 
 /// Runs the package manager's update command through the updater.
-pub(crate) fn run_manager() -> Option<String> {
+pub fn run_manager() -> Option<String> {
     let n = now();
     let Procedure::Run { argv, elevation } = n.plans.procedure else {
         return Some(manual_why(&n.plans.procedure));
@@ -804,7 +804,7 @@ fn begin_handoff(kind: Kind, to_version: String) -> Option<String> {
         s.install.phase = Phase::Installing(to_version.clone());
         (install_dir, own_exe, staged, elevation, restore)
     };
-    crate::redraw::poke();
+    super::host::changed();
     let (action, manager_argv) = match kind {
         Kind::Apply => (Action::Apply, None),
         Kind::Revert => (Action::Revert, None),
@@ -857,11 +857,7 @@ fn begin_handoff(kind: Kind, to_version: String) -> Option<String> {
     None
 }
 
-pub(super) fn finish_handoff(
-    result: Result<handoff::Prepared, String>,
-    version: &str,
-    restore: Phase,
-) {
+pub fn finish_handoff(result: Result<handoff::Prepared, String>, version: &str, restore: Phase) {
     {
         let mut s = shared();
         match result {
@@ -879,12 +875,12 @@ pub(super) fn finish_handoff(
             }
         }
     }
-    crate::redraw::poke();
+    super::host::changed();
 }
 
 /// Whether the window must quit now (the job is written and the user asked
 /// for the update). Read by the loop's tick.
-pub(crate) fn take_quit_request() -> bool {
+pub fn take_quit_request() -> bool {
     std::mem::take(&mut shared().install.quit)
 }
 
@@ -892,7 +888,7 @@ pub(crate) fn take_quit_request() -> bool {
 /// in place of this process (Unix `exec`; Windows starts it detached and
 /// exits). No-op unless a handoff asked for it. Returns only when the
 /// updater could not start.
-pub(crate) fn launch_if_requested() {
+pub fn launch_if_requested() {
     let Some(prepared) = shared().install.handoff.take() else {
         return;
     };

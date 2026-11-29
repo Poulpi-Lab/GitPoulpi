@@ -18,7 +18,7 @@ use super::store;
 use super::task::{self, Bulk, Missing};
 use crate::modes::{ConfirmAction, InputMode};
 use crate::palette::WorkspaceCommand;
-use crate::repo_manager::{WsAction, WsEntry, WsRepo};
+use crate::repo_manager::{WsAction, WsEntry};
 use crate::repo_menu::WsMenu;
 use crate::tabs::{
     go_to_management, repo_ref_for, ManagementEntry, RepoMenuState, RepoTarget, TabCtx,
@@ -60,53 +60,7 @@ pub(crate) fn take_pending() -> Option<Pending> {
     PENDING.lock().unwrap_or_else(|e| e.into_inner()).take()
 }
 
-/// `[[profiles]]` as (id, name).
-pub(crate) fn profiles() -> Vec<(String, String)> {
-    gitpoulpi_config::Settings::resolve_ambient()
-        .map(|s| {
-            s.config()
-                .profiles
-                .iter()
-                .map(|p| (p.id.clone(), p.name.clone()))
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-/// The page's rows from `workspaces.toml`; the profile names resolved.
-pub(crate) fn entries(
-    all: &gitpoulpi_session::Workspaces,
-    profiles: &[(String, String)],
-) -> Vec<WsEntry> {
-    all.workspaces
-        .iter()
-        .map(|w| WsEntry {
-            id: w.id.clone(),
-            name: w.name.clone(),
-            color: w.color.clone(),
-            description: w.description.clone(),
-            profile: w.profile.as_deref().and_then(|id| {
-                profiles
-                    .iter()
-                    .find(|(p, _)| p == id)
-                    .map(|(_, name)| name.clone())
-            }),
-            repos: w
-                .repos
-                .iter()
-                .map(|p| WsRepo {
-                    path: p.clone(),
-                    name: p
-                        .file_name()
-                        .map(|n| n.to_string_lossy().into_owned())
-                        .unwrap_or_else(|| p.display().to_string()),
-                    present: session_store::is_repository(p),
-                    remote: w.remote_of(p).map(str::to_string),
-                })
-                .collect(),
-        })
-        .collect()
-}
+pub(crate) use gitpoulpi_link::workspaces_store::{entries, profiles};
 
 /// Loads the Home page's data for `session`.
 pub(crate) fn load_page(session: &str) -> (Vec<WsEntry>, Option<String>) {
@@ -292,10 +246,7 @@ pub(crate) fn delete_now(
     close_window: &mut bool,
 ) -> Option<String> {
     let name = name_of(id);
-    let left = store::forget(session, id);
-    let mut all = store::load();
-    all.delete(id);
-    store::save(&all);
+    let left = store::delete(session, id);
     chip::refresh(session);
     changed();
     if left {

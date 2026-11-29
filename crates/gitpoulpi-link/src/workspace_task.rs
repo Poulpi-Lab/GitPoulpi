@@ -27,35 +27,35 @@ use crate::redraw::NotifySend as _;
 
 /// A workspace as the dialog edits it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct Draft {
+pub struct Draft {
     /// `None`: a new workspace.
-    pub(crate) id: Option<String>,
-    pub(crate) name: String,
-    pub(crate) color: Option<String>,
-    pub(crate) description: String,
-    pub(crate) profile: Option<String>,
-    pub(crate) repos: Vec<PathBuf>,
+    pub id: Option<String>,
+    pub name: String,
+    pub color: Option<String>,
+    pub description: String,
+    pub profile: Option<String>,
+    pub repos: Vec<PathBuf>,
     /// The AI instructions as the form edited them; `None` leaves what the
     /// workspace has (AI is off, the form never showed them).
-    pub(crate) ai: Option<gitpoulpi_config::WorkspaceAi>,
+    pub ai: Option<gitpoulpi_config::WorkspaceAi>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Bulk {
+pub enum Bulk {
     Fetch,
     Pull,
 }
 
 /// A repository to clone again: where, and from where.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Missing {
-    pub(crate) path: PathBuf,
-    pub(crate) url: Option<String>,
+pub struct Missing {
+    pub path: PathBuf,
+    pub url: Option<String>,
 }
 
 /// What a running job tells the window.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Event {
+pub enum Event {
     /// A status line for the walk so far.
     Progress(String),
     /// The workspace was written.
@@ -70,30 +70,30 @@ pub(crate) enum Event {
     Failed(String),
 }
 
-pub(crate) struct Receiver {
+pub struct Receiver {
     rx: mpsc::Receiver<Event>,
     /// Set by Cancel; a walk looks at it before each repository.
     stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
     /// The entry in the jobs list, set when the window takes the job (0:
     /// not listed, a save).
-    pub(crate) job: u64,
+    pub job: u64,
     /// The workspace's name, for the Global Activity Log entry the end of a
     /// walk leaves.
-    pub(crate) workspace: String,
+    pub workspace: String,
 }
 
 impl Receiver {
     /// The Cancel the jobs list calls: the same flag, from any thread.
-    pub(crate) fn stopper(&self) -> Stop {
+    pub fn stopper(&self) -> Stop {
         Stop::clone(&self.stop)
     }
 
     /// Cancel was asked for.
-    pub(crate) fn stopped(&self) -> bool {
+    pub fn stopped(&self) -> bool {
         self.stop.load(std::sync::atomic::Ordering::SeqCst)
     }
 
-    pub(crate) fn try_recv(&self) -> Option<Event> {
+    pub fn try_recv(&self) -> Option<Event> {
         self.rx.try_recv().ok()
     }
 }
@@ -135,7 +135,7 @@ where
 
 /// `https://user:token@host/x.git` -> `https://host/x.git`: a recorded URL
 /// never carries a credential.
-pub(crate) fn without_userinfo(url: &str) -> String {
+pub fn without_userinfo(url: &str) -> String {
     let Some((scheme, rest)) = url.split_once("://") else {
         return url.to_string();
     };
@@ -155,7 +155,7 @@ struct Conn {
 
 impl Conn {
     async fn open(session: &str) -> Result<Self, String> {
-        let endpoint = crate::daemon_link::ensure_daemon(session).await?;
+        let endpoint = crate::ensure_daemon(session).await?;
         let client = Client::connect(&endpoint)
             .await
             .map_err(gitpoulpi_i18n::msg::task_error::daemon_unreachable)?;
@@ -207,12 +207,12 @@ impl Conn {
 /// Writes `draft` into `workspaces.toml` (`config_dir`), recording the origin
 /// of every repository that has none yet. `config_dir` is explicit so a test
 /// can drive the file half with `conn = None`.
-fn write_draft(
+pub fn write_draft(
     config_dir: &Path,
     draft: &Draft,
     origins: &std::collections::HashMap<PathBuf, String>,
 ) -> Result<(String, String, bool), String> {
-    use super::store;
+    use crate::workspaces_store as store;
     let mut all = store::load_in(config_dir);
     let name = draft.name.trim().to_string();
     let (id, created) = match &draft.id {
@@ -264,13 +264,13 @@ fn file_label(config_dir: &Path) -> String {
 
 /// Saves `draft`; the origin of each repository the workspace does not know
 /// yet is read through the daemon first.
-pub(crate) fn save(session: String, draft: Draft) -> Receiver {
+pub fn save(session: String, draft: Draft) -> Receiver {
     spawn(move |tx, runtime| {
         let Some(dir) = crate::session_store::config_dir() else {
             let _ = tx.send_notify(Event::Failed(m::SAVE_NO_CONFIG.get().into()));
             return;
         };
-        let known = super::store::load_in(&dir);
+        let known = crate::workspaces_store::load_in(&dir);
         let had = draft.id.as_deref().and_then(|id| known.get(id));
         let mut origins = std::collections::HashMap::new();
         runtime.block_on(async {
@@ -298,7 +298,7 @@ pub(crate) fn save(session: String, draft: Draft) -> Receiver {
 
 /// Records `path`'s origin in workspace `id` (a repository added from a tab
 /// menu or the open tabs).
-pub(crate) fn add_with_origin(session: String, id: String, path: PathBuf) -> Receiver {
+pub fn add_with_origin(session: String, id: String, path: PathBuf) -> Receiver {
     spawn(move |tx, runtime| {
         let origin = runtime.block_on(async {
             match Conn::open(&session).await {
@@ -306,7 +306,7 @@ pub(crate) fn add_with_origin(session: String, id: String, path: PathBuf) -> Rec
                 Err(_) => None,
             }
         });
-        let name = super::store::load()
+        let name = crate::workspaces_store::load()
             .get(&id)
             .map(|w| w.name.clone())
             .unwrap_or_default();
@@ -315,7 +315,7 @@ pub(crate) fn add_with_origin(session: String, id: String, path: PathBuf) -> Rec
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
         let _ = tx.send_notify(
-            match super::store::add_repo(&id, &path, origin.as_deref()) {
+            match crate::workspaces_store::add_repo(&id, &path, origin.as_deref()) {
                 Some(true) => Event::Done(m::added_to(repo, name)),
                 Some(false) => Event::Done(m::already_in(repo, name)),
                 None => Event::Failed(m::save_failed(path.display())),
@@ -325,7 +325,7 @@ pub(crate) fn add_with_origin(session: String, id: String, path: PathBuf) -> Rec
 }
 
 /// Fetches or pulls every repository of `repos`, in order.
-pub(crate) fn bulk(session: String, kind: Bulk, name: String, repos: Vec<PathBuf>) -> Receiver {
+pub fn bulk(session: String, kind: Bulk, name: String, repos: Vec<PathBuf>) -> Receiver {
     spawn_stoppable(move |tx, runtime, stop| {
         let total = repos.len();
         let mut done = 0usize;
@@ -403,7 +403,7 @@ pub(crate) fn bulk(session: String, kind: Bulk, name: String, repos: Vec<PathBuf
 }
 
 /// Clones each of `missing` again from its recorded remote.
-pub(crate) fn clone_missing(session: String, name: String, missing: Vec<Missing>) -> Receiver {
+pub fn clone_missing(session: String, name: String, missing: Vec<Missing>) -> Receiver {
     spawn_stoppable(move |tx, runtime, stop| {
         let total = missing.len();
         let mut done = 0usize;

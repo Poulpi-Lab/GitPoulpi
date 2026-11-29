@@ -123,12 +123,20 @@ fn the_repo_ai_page_writes_overrides_to_the_repository_state(cx: &mut TestAppCon
         .contains_key("commit_message"));
 
     // ---- "Open the agent..." starts the profile's agent in a terminal (recorded, nothing runs).
-    let launched = std::sync::Arc::new(std::sync::Mutex::new(Vec::<Vec<String>>::new()));
-    let sink = launched.clone();
-    gitpoulpi_desktop::commands::file_ops::set_spawner(move |argv, _| {
-        sink.lock().unwrap().push(argv.to_vec());
-        Ok(())
-    });
+    // The terminal is a script of a temp dir that records its arguments ($TERMINAL, as on Linux).
+    let tools = tempfile::tempdir().unwrap();
+    let log = tools.path().join("launch.log");
+    let term = tools.path().join("term");
+    std::fs::write(
+        &term,
+        format!("#!/bin/sh\necho \"$@\" >> '{}'\n", log.display()),
+    )
+    .unwrap();
+    {
+        use std::os::unix::fs::PermissionsExt as _;
+        std::fs::set_permissions(&term, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    std::env::set_var("TERMINAL", &term);
     cx.update_window(window, |_, w, cx| {
         settings::open(Some(Page::Ai), w, cx);
     })
@@ -138,11 +146,17 @@ fn the_repo_ai_page_writes_overrides_to_the_repository_state(cx: &mut TestAppCon
         v.select_list_item(0, cx);
         v.press_action(Action::Ai(AiRowButton::OpenAgent), w, cx)
     });
-    let runs = launched.lock().unwrap().clone();
-    assert_eq!(runs.len(), 1, "one launch: {runs:?}");
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    let text = loop {
+        let text = std::fs::read_to_string(&log).unwrap_or_default();
+        if !text.is_empty() || std::time::Instant::now() > deadline {
+            break text;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(25));
+    };
+    assert_eq!(text.lines().count(), 1, "one launch: {text:?}");
     assert!(
-        runs[0].iter().any(|a| a == "/bin/true"),
-        "the agent is on the launcher's command line: {:?}",
-        runs[0]
+        text.contains("/bin/true"),
+        "the agent is on the launcher's command line: {text:?}"
     );
 }

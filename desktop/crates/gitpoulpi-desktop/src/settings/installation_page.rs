@@ -11,7 +11,7 @@ use gitpoulpi_app::settings::installation_edit::{self as shared, BindTarget, Cle
 use gitpoulpi_app::settings::{Control, Row};
 use gitpoulpi_config::{installation, Config};
 use gitpoulpi_i18n::msg::launcher as t;
-use gpui_kit::Context;
+use gpui_kit::{Context, Window};
 
 use super::edit::Edit;
 use super::model::{own_item, Item};
@@ -21,6 +21,11 @@ use crate::prefs::PrefsStore;
 /// Whether `key` is one of the virtual rows this module owns.
 pub fn is_host_key(key: &str) -> bool {
     key.starts_with("installation.") || key == "mcp.port"
+}
+
+/// The rows built here: the virtual ones, and the plain keys whose options or buttons need the machine.
+fn is_host_row(key: &str) -> bool {
+    is_host_key(key) || matches!(key, "ui.launch_terminal" | "mcp.token" | "mcp.suggest_port")
 }
 
 /// The effective settings of the installation this window is.
@@ -45,8 +50,14 @@ fn others(store: &PrefsStore) -> Vec<(String, installation::Effective)> {
 
 /// The row `row` of key `key` with its value, `Some(None)` when the desktop does not offer it,
 /// `None` when it is not one of this module's rows.
-pub fn host_item(row: &Row, key: &str, store: &PrefsStore) -> Option<Option<Item>> {
-    if !is_host_key(key) {
+pub fn host_item(
+    row: &Row,
+    key: &str,
+    store: &PrefsStore,
+    host: &super::host_page::HostFacts,
+) -> Option<Option<Item>> {
+    use super::host_page as hp;
+    if !is_host_row(key) {
         return None;
     }
     let mut row = row.clone();
@@ -98,9 +109,67 @@ pub fn host_item(row: &Row, key: &str, store: &PrefsStore) -> Option<Option<Item
                 custom: true,
             };
         }
+        "installation.logo_color" => {
+            row.control = Control::Combo {
+                options: gitpoulpi_link::logo_colors::ways()
+                    .iter()
+                    .map(|w| {
+                        (
+                            gitpoulpi_link::logo_colors::name(&w.slug).to_string(),
+                            w.slug.clone(),
+                        )
+                    })
+                    .collect(),
+                value: gitpoulpi_link::logo_colors::ways()
+                    [gitpoulpi_link::logo_colors::index_of(&eff.logo_color)]
+                .slug
+                .clone(),
+                custom: false,
+            };
+        }
+        "installation.primary" => {
+            row.control = Control::Toggle(eff.primary);
+            row = row.with_help(t::PRIMARY_HELP.get());
+        }
+        "installation.command_alias" | "installation.command_alias_add" => {
+            let add = key.ends_with("_add");
+            let (value, warning) = if add {
+                (
+                    eff.command_alias_add.clone(),
+                    host.alias_add_warning.clone(),
+                )
+            } else {
+                (eff.command_alias.clone(), host.alias_warning.clone())
+            };
+            row.control = Control::Combo {
+                options: hp::alias_options(host, add, &eff.command_alias),
+                value,
+                custom: true,
+            };
+            row = row.with_help(if add {
+                t::ALIAS_ADD_HELP.get()
+            } else {
+                t::ALIAS_HELP.get()
+            });
+            if let Some(w) = warning {
+                row = row.with_warning(&w);
+            }
+        }
+        "ui.launch_terminal" => {
+            row.control = Control::Combo {
+                options: hp::terminal_options(host),
+                value: store.common().ui.launch_terminal.clone(),
+                custom: false,
+            };
+            row = row.with_help(t::TERMINAL_HELP.get());
+        }
+        "mcp.token" => row = hp::token_row(&row, host),
+        "mcp.suggest_port" => {
+            if host.mcp_suggest_busy {
+                row = row.coming(gitpoulpi_i18n::msg::mcp_security::SUGGEST_PORT_WORKING.get());
+            }
+        }
         "mcp.port" => {}
-        // The primary handover, the colourways and the command aliases belong to a terminal and its
-        // shortcuts; the token and the port suggestion of the MCP server are not rows of the desktop.
         _ => return Some(None),
     }
     Some(Some(own_item_with_key(row, key)))
@@ -119,6 +188,7 @@ impl SettingsView {
         &mut self,
         item: &Item,
         edit: &Edit,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<Result<(), String>> {
         let key = item.key.as_deref().filter(|k| is_host_key(k))?;
@@ -129,6 +199,9 @@ impl SettingsView {
         };
         let result = if key == "mcp.port" {
             self.write_mcp_port(&value, cx)
+        } else if key == "installation.primary" {
+            self.set_primary(value == "true", window, cx);
+            Ok(())
         } else {
             let field = key.strip_prefix("installation.").unwrap_or(key);
             self.write_installation(field, &value, cx)
@@ -169,10 +242,14 @@ impl SettingsView {
             .filter(|(path, _)| !path.is_empty() && Path::new(path).exists())
             .map(|(_, e)| e.name)
             .collect();
+        let slugs: Vec<String> = gitpoulpi_link::logo_colors::ways()
+            .iter()
+            .map(|w| w.slug.clone())
+            .collect();
         let facts = Facts {
             primary: eff.primary,
             other_names: &others,
-            logo_slugs: &[],
+            logo_slugs: &slugs,
         };
         let text = match shared::clean(field, value.trim(), &facts) {
             Ok(Cleaned::Text(text)) => text,
@@ -180,7 +257,22 @@ impl SettingsView {
             Err(refusal) => return Err(refusal.text()),
         };
         let value = value.to_string();
+        let old_name = installation::launcher_name(
+            &eff.name,
+            eff.name_with_version,
+            env!("CARGO_PKG_VERSION"),
+        );
         self.write_entry(cx, |entry| shared::apply(entry, field, &text, &value))?;
+        // The primary also owns the keys older builds read.
+        if eff.primary {
+            if let Some(key) = shared::mirrored_key(field) {
+                let _ = PrefsStore::set_setting(cx, key, &text);
+            }
+        }
+        // The shortcuts carry the launcher name: they move to the new one now.
+        if shared::renames_launcher(field) {
+            self.host_rename(old_name, cx);
+        }
         self.say(
             crate::commands::status::Notice::info(shared::written_text(field, &value)),
             cx,
@@ -189,7 +281,7 @@ impl SettingsView {
     }
 
     /// Changes this installation's entry in the file (seeded from what it is when it has none yet).
-    fn write_entry(
+    pub(super) fn write_entry(
         &mut self,
         cx: &mut Context<Self>,
         change: impl FnOnce(&mut gitpoulpi_config::InstallationEntry),

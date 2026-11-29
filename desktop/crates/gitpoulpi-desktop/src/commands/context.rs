@@ -174,6 +174,7 @@ impl WindowState {
             merge_in_progress: self.operation.is_some_and(|o| o.2),
             ai_enabled: ai_flags().0,
             ai_running: ai_flags().1,
+            local_agent: has_local_agent(),
             ..PaletteContext::from_summary(PaletteSummary {
                 settings_open: false,
                 in_refs_pane: self.pane == Ctx::Refs,
@@ -205,6 +206,18 @@ fn ai_flags() -> (bool, bool) {
     #[cfg(not(feature = "ai"))]
     {
         (false, false)
+    }
+}
+
+/// A local AI agent profile is set up (`Tab: Open AI Agent Here` needs one).
+fn has_local_agent() -> bool {
+    #[cfg(feature = "ai")]
+    {
+        !gitpoulpi_link::agent_launch::local_agents(&crate::ai::config()).is_empty()
+    }
+    #[cfg(not(feature = "ai"))]
+    {
+        false
     }
 }
 

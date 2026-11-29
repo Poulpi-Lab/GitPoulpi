@@ -46,6 +46,7 @@ pub mod help;
 pub mod history;
 pub mod hosting;
 pub mod info;
+pub mod launch;
 pub mod menu;
 pub mod meta;
 pub mod panels;

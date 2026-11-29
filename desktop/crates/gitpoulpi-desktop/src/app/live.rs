@@ -24,7 +24,7 @@ pub struct LiveState {
     /// Something reached the status line since the last transfer started (so a late "started" line
     /// does not overwrite a result that already arrived).
     settled: bool,
-    /// Refreshes applied to the panels, for tests and diagnostics.
+    /// Refreshes applied to the panels (a Log reload when it has loaded), for the sequence run and tests.
     pub refreshes: u64,
 }
 
@@ -330,7 +330,9 @@ impl Workspace {
         if refs {
             self.refs.update(cx, |r, cx| r.reload(cx));
         }
-        if log || refs {
+        // A Log reload counts once its rows and the status reached the panels (`LogEvent::Loaded`): a
+        // sequence run reads the composer right after a refresh.
+        if refs && !log {
             self.live.refreshes += 1;
         }
     }

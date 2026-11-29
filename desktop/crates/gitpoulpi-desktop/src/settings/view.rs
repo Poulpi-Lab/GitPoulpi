@@ -46,6 +46,8 @@ pub enum Vis {
 pub struct SettingsView {
     pub(super) pages: Vec<PageModel>,
     pub(super) extras: Extras,
+    /// The shortcut, alias and installation jobs and what they read.
+    pub(super) host: super::host_page::HostJobs,
     pub(super) bindings: Vec<KeyRow>,
     pub(super) page: Page,
     pub(super) selected: usize,
@@ -87,6 +89,7 @@ impl SettingsView {
         let mut this = Self {
             pages,
             extras,
+            host: super::host_page::HostJobs::default(),
             bindings: Vec::new(),
             page: first,
             selected: 0,
@@ -108,6 +111,7 @@ impl SettingsView {
         this.probe_ai_keys(cx);
         this.probe_tokens(cx);
         this.reload(window, cx);
+        this.host_follow(cx);
         this.selected = this.first_selectable(0);
         this
     }
@@ -370,6 +374,7 @@ impl SettingsView {
 
     /// Builds the pages again from the files, and the inputs' texts.
     pub fn reload(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.host_prepare(cx);
         self.pages = model::pages_with(PrefsStore::get(cx), &self.extras);
         self.bindings = keys_page::rows();
         if self.page_ix(self.page).is_none() {
@@ -389,6 +394,7 @@ impl SettingsView {
         } else if self.inputs_stale {
             self.sync_inputs(window, cx);
         }
+        self.host_follow(cx);
     }
 
     /// One text input per row that is typed into; they keep what is being typed while it has the keyboard.
@@ -482,7 +488,7 @@ impl SettingsView {
             .edit_own(&item, &edit, cx)
             .or_else(|| self.edit_repo(&item, &edit, cx))
             .or_else(|| self.edit_integration(&item, &edit, cx))
-            .or_else(|| self.edit_host(&item, &edit, cx))
+            .or_else(|| self.edit_host(&item, &edit, window, cx))
             .or_else(|| match item.row.target {
                 Target::Workflow(t) => Some(self.edit_workflow(t, &item, &edit, cx)),
                 Target::Sequence(t) => Some(self.edit_sequence(t, &item, &edit, cx)),

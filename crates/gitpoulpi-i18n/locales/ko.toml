@@ -617,6 +617,10 @@ sidebar_sections_scope_help = "왼쪽 창에서 표시하거나 숨긴 섹션을
 log_columns_layout = "열 배치"
 # context: help text of the Log column layout row; "fit" and "scroll" are the two choices
 log_columns_layout_help = "Log가 열을 배치하는 방식입니다. fit: 모든 열이 창에 맞춰지고 메시지만 늘어납니다. scroll: 열이 너비를 유지하며 메시지도 마찬가지이고, 표가 창보다 넓으면 옆으로 스크롤됩니다."
+# context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
+menu_bar = "Menu bar"
+menu_bar_help = "Auto (default): the window's menu bar is hidden until you press Alt or F10. Always: it stays visible. Applies at once. Desktop window only."
+
 
 [settings_git]
 default_backend = "Git 백엔드"
@@ -783,6 +787,11 @@ geometry_saved = "디스크에 저장"
 geometry_never = "안 함"
 layout_fit = "창에 맞춤"
 layout_scroll = "옆으로 스크롤"
+# context: dropdown choice for the Menu bar setting: hidden until Alt or F10 is pressed
+menu_bar_auto = "Auto (Alt or F10)"
+# context: dropdown choice for the Menu bar setting: always visible
+menu_bar_always = "Always visible"
+
 
 [reltime]
 just_now = "방금"

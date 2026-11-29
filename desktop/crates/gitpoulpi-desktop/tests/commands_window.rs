@@ -81,7 +81,7 @@ fn a_command_that_is_not_implemented_answers_in_the_status_line(cx: &mut TestApp
     let (window, _ws) = open(cx, repo.root(), dir.path());
     let outcome = cx
         .update_window(window, |_, w, cx| {
-            commands::run_id("git_prefix.pull_all_branches", w, cx)
+            commands::run_id("git_prefix.flow_menu", w, cx)
         })
         .unwrap();
     assert_eq!(outcome, Outcome::NotAvailable);
@@ -213,14 +213,14 @@ fn the_palette_filters_moves_and_runs_a_row(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert!(dialog_open(cx, window));
     cx.update_window(window, |_, w, cx| {
-        picker.update(cx, |p, cx| p.set_query("fetch", w, cx))
+        picker.update(cx, |p, cx| p.set_query("flow start", w, cx))
     })
     .unwrap();
     let (first, dim, reason) = picker.read_with(cx, |p, _| {
         let r = &p.rows()[0];
         (r.label.to_string(), r.dim, r.reason.clone())
     });
-    assert!(first.to_lowercase().contains("fetch"), "{first}");
+    assert!(first.to_lowercase().contains("flow"), "{first}");
     assert!(dim, "not implemented yet: dimmed");
     assert_eq!(
         reason.as_deref(),

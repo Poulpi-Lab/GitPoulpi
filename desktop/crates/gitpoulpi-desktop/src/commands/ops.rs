@@ -189,6 +189,8 @@ pub fn op_for_action(action: Action) -> Option<Op> {
         A::RefsShowAll => Op::RefsShowAllHidden,
         A::RefsFilter => Op::FocusRefsFilter,
         A::RefsExpandAll => Op::RefsFold(TreeFold::ExpandAll),
+        A::RefsExpandBelow => Op::RefsFold(TreeFold::ExpandBelow),
+        A::RefsCollapseBelow => Op::RefsFold(TreeFold::CollapseBelow),
         A::RefsCollapseAll => Op::RefsFold(TreeFold::CollapseAll),
         A::DiffClose => Op::DiffClose,
         A::DiffNextHunk => Op::DiffStepHunk { forward: true },
@@ -294,6 +296,7 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
         C::StageAll => Op::Status(StatusOp::StageAll),
         C::DiscardAllChanges => Op::Status(StatusOp::DiscardAll),
         C::Commit | C::CommitNow => Op::Status(StatusOp::CommitNow),
+        C::FilesToggleViewAll => Op::Status(StatusOp::ToggleViewAll),
         C::FilesTogglePathTree => Op::Status(StatusOp::TogglePathTree),
         C::CommitToggleSkipHooks => Op::Status(StatusOp::ToggleSkipHooks),
         C::FilesSelectAll => Op::Status(StatusOp::SelectAll),
@@ -417,6 +420,6 @@ mod tests {
         ] {
             assert!(ids.contains(id), "{id}");
         }
-        assert!(!ids.contains("git_prefix.pull_all_branches"));
+        assert!(!ids.contains("git_prefix.flow_menu"));
     }
 }

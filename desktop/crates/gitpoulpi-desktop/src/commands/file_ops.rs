@@ -275,28 +275,6 @@ pub fn absolute(root: &Path, rel: &str) -> PathBuf {
     root.join(rel)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_template_keeps_a_path_with_spaces_as_one_word() {
-        let argv = expand_template("code -r {file}", &[("file", "/a b/c.txt")]).unwrap();
-        assert_eq!(argv, ["code", "-r", "/a b/c.txt"]);
-        assert!(expand_template("  ", &[]).is_err());
-    }
-
-    #[test]
-    fn the_menu_actions_map_to_file_ops() {
-        use FileContextAction as A;
-        assert_eq!(for_file_action(A::IgnoreFile), Some(FileOp::IgnoreFile));
-        assert_eq!(for_file_action(A::FileHistory), Some(FileOp::History));
-        assert_eq!(for_file_action(A::FileBlame), Some(FileOp::Blame));
-        assert_eq!(for_file_action(A::Stage), None);
-        assert_eq!(for_file_action(A::DeleteFile), None);
-    }
-}
-
 /// Opens the change of `rel` (repository-relative) in the diff tool: `staged` compares HEAD with the index,
 /// otherwise the index with the working-tree file. With no template that is `git difftool`; with one the
 /// two sides are written to temporary files first (git is read off the calling thread by the caller).
@@ -359,4 +337,26 @@ pub fn open_external_diff(
         ],
     )?;
     spawn(&argv, Some(root))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_template_keeps_a_path_with_spaces_as_one_word() {
+        let argv = expand_template("code -r {file}", &[("file", "/a b/c.txt")]).unwrap();
+        assert_eq!(argv, ["code", "-r", "/a b/c.txt"]);
+        assert!(expand_template("  ", &[]).is_err());
+    }
+
+    #[test]
+    fn the_menu_actions_map_to_file_ops() {
+        use FileContextAction as A;
+        assert_eq!(for_file_action(A::IgnoreFile), Some(FileOp::IgnoreFile));
+        assert_eq!(for_file_action(A::FileHistory), Some(FileOp::History));
+        assert_eq!(for_file_action(A::FileBlame), Some(FileOp::Blame));
+        assert_eq!(for_file_action(A::Stage), None);
+        assert_eq!(for_file_action(A::DeleteFile), Some(FileOp::DeleteFile));
+    }
 }

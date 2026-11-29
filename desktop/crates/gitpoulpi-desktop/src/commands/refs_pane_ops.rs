@@ -39,8 +39,6 @@ pub fn for_action(action: Action) -> Option<RefsPaneOp> {
         Action::RefsToggleHierarchy => RefsPaneOp::ToggleHierarchy,
         Action::RefsMarkDrop => RefsPaneOp::MarkDrop,
         Action::RefsDropMarked => RefsPaneOp::DropMarked,
-        Action::RefsExpandBelow => RefsPaneOp::FoldBelow { expand: true },
-        Action::RefsCollapseBelow => RefsPaneOp::FoldBelow { expand: false },
         // A palette command bound to a key of its own.
         Action::Palette(_) => return palette_entry(action).and_then(|e| for_palette(e.command)),
         _ => return None,

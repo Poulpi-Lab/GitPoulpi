@@ -332,6 +332,7 @@ impl Workspace {
 
     /// A question listing the remotes (the branch's own marked as the default); `then` runs on the
     /// chosen one.
+    #[allow(clippy::too_many_arguments)]
     fn choose_remote(
         &mut self,
         title: String,

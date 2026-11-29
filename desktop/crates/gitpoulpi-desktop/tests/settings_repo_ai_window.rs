@@ -121,4 +121,28 @@ fn the_repo_ai_page_writes_overrides_to_the_repository_state(cx: &mut TestAppCon
         .preferences
         .ai_overrides
         .contains_key("commit_message"));
+
+    // ---- "Open the agent..." starts the profile's agent in a terminal (recorded, nothing runs).
+    let launched = std::sync::Arc::new(std::sync::Mutex::new(Vec::<Vec<String>>::new()));
+    let sink = launched.clone();
+    gitpoulpi_desktop::commands::file_ops::set_spawner(move |argv, _| {
+        sink.lock().unwrap().push(argv.to_vec());
+        Ok(())
+    });
+    cx.update_window(window, |_, w, cx| {
+        settings::open(Some(Page::Ai), w, cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    on_view(cx, window, |v, w, cx| {
+        v.select_list_item(0, cx);
+        v.press_action(Action::Ai(AiRowButton::OpenAgent), w, cx)
+    });
+    let runs = launched.lock().unwrap().clone();
+    assert_eq!(runs.len(), 1, "one launch: {runs:?}");
+    assert!(
+        runs[0].iter().any(|a| a == "/bin/true"),
+        "the agent is on the launcher's command line: {:?}",
+        runs[0]
+    );
 }

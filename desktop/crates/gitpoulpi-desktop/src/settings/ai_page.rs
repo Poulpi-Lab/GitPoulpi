@@ -414,10 +414,19 @@ impl SettingsView {
                 }
             }
             AiRowButton::EnvEdit(n) => self.open_env_form(n, window, cx),
-            AiRowButton::OpenAgent => self.say(
-                Notice::error(crate::strings::not_available_yet(t::OPEN_AGENT.get())),
-                cx,
-            ),
+            AiRowButton::OpenAgent => {
+                let Some(i) = self.ai_selected(cx) else {
+                    return;
+                };
+                let profile = PrefsStore::get(cx).common().ai.profiles[i].clone();
+                // Without a repository the agent runs in its own dedicated folder.
+                let root = super::active_root(cx).unwrap_or_default();
+                let notice = match crate::ai::agent_launch::open_agent(&profile, &root) {
+                    Ok(done) => Notice::info(done),
+                    Err(why) => Notice::error(why),
+                };
+                self.say(notice, cx);
+            }
             AiRowButton::ResetRepo(action) => {
                 let result = self.edit_repo_override(action, cx, |o| *o = Default::default());
                 self.finished(result, cx);

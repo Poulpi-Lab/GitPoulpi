@@ -36,4 +36,9 @@ impl AiGates for Gates {
             label: action_label,
         })
     }
+
+    /// The test seam: the client `ai::set_test_client` put in, else the profile's own.
+    fn client(&self) -> Option<Arc<dyn gitpoulpi_ai::AiClient>> {
+        super::state::test_client()
+    }
 }

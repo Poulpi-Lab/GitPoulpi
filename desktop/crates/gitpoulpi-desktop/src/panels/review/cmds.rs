@@ -25,7 +25,8 @@ impl ReviewView {
             }
             _ => false,
         };
-        let suggestions = self.draft.ai.as_ref().map_or(0, |a| a.items.len());
+        let suggestions = self.ai.items.len();
+        let on_overview_list = self.tab == Tab::Overview && suggestions > 0;
         ReviewAvail {
             tab: self.tab,
             loaded,
@@ -41,15 +42,14 @@ impl ReviewView {
             can_submit: false,
             can_abandon: false,
             busy: self.calling,
-            // The suggestions a run of the terminal UI left in the draft can be decided here; a new
-            // run is not started from this window yet.
-            ai: suggestions > 0,
-            ai_running: false,
-            ai_ready: false,
+            // The suggestions an earlier run left in the draft can be decided with AI off; a new run needs it on.
+            ai: self.ai_on() || suggestions > 0,
+            ai_running: self.ai_run.is_some(),
+            ai_ready: loaded && !self.files.is_empty(),
             suggestions,
-            on_suggestion: matches!(note, Some(NoteKind::Suggestion(_))),
-            has_summary: false,
-            has_draft: false,
+            on_suggestion: matches!(note, Some(NoteKind::Suggestion(_))) || on_overview_list,
+            has_summary: !self.ai.summary.trim().is_empty(),
+            has_draft: self.has_ai_draft(),
             can_return: false,
         }
     }
@@ -94,7 +94,11 @@ impl ReviewView {
                 | C::SetMilestone
                 | C::PickPatchSet
                 | C::ComparePatchSet
-        )
+        ) || (cfg!(feature = "ai")
+            && matches!(
+                cmd,
+                C::SuggestReview | C::UseSummary | C::UseDraft | C::EditDraftText | C::DiscardDraft
+            ))
     }
 
     /// Runs a `Review:` command. `false` for one this view does not implement.
@@ -143,6 +147,11 @@ impl ReviewView {
             C::SetMilestone => self.edit_meta(MetaField::Milestone, window, cx),
             C::PickPatchSet => self.open_patch_sets(window, cx),
             C::ComparePatchSet => self.open_compare(window, cx),
+            C::SuggestReview => self.suggest_review(window, cx),
+            C::UseSummary => self.use_ai_summary(window, cx),
+            C::UseDraft => self.use_draft(window, cx),
+            C::EditDraftText => self.edit_draft_text(window, cx),
+            C::DiscardDraft => self.discard_draft(cx),
             _ => return false,
         }
         true

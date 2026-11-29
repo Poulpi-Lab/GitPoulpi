@@ -14,6 +14,7 @@
 //! diff's lines are the host's own. Every mouse gesture has a key (`GpReview`, the same keys the
 //! palette's `Review:` rows list) and a palette command through the one dispatcher.
 
+mod ai;
 mod cards;
 mod cmds;
 mod code_jump;
@@ -26,6 +27,7 @@ mod patchset;
 mod render;
 pub mod worker;
 
+
 use std::collections::HashSet;
 use std::sync::{mpsc, Arc};
 
@@ -33,6 +35,7 @@ use gitpoulpi_app::palette::vocab::review::Tab;
 use gitpoulpi_core::domain::FileDiff;
 use gitpoulpi_hosting::ReviewEvent;
 use gitpoulpi_link::hosting_task::ClientFactory;
+use gitpoulpi_link::review_ai::Draft;
 use gitpoulpi_link::review_model::{DraftStore, ReviewTarget};
 use gitpoulpi_session::ReviewDraft;
 use gpui_kit::component::input::{InputEvent, TextareaState};
@@ -71,6 +74,10 @@ actions!(
         Dismiss,
         AcceptAll,
         DismissAll,
+        Suggest,
+        UseSummary,
+        UseDraft,
+        EditDraft,
         Layout,
         Whitespace,
         Wrap,
@@ -113,6 +120,10 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("n", Dismiss, Some(CONTEXT)),
         KeyBinding::new("shift-a", AcceptAll, Some(CONTEXT)),
         KeyBinding::new("shift-n", DismissAll, Some(CONTEXT)),
+        KeyBinding::new("s", Suggest, Some(CONTEXT)),
+        KeyBinding::new("i", UseSummary, Some(CONTEXT)),
+        KeyBinding::new("u", UseDraft, Some(CONTEXT)),
+        KeyBinding::new("t", EditDraft, Some(CONTEXT)),
         KeyBinding::new("shift-v", Layout, Some(CONTEXT)),
         KeyBinding::new("shift-s", Whitespace, Some(CONTEXT)),
         KeyBinding::new("shift-w", Wrap, Some(CONTEXT)),
@@ -160,6 +171,8 @@ pub enum Compose {
     Conversation,
     /// Changing the words of suggestion `ix` before it is accepted.
     EditSuggestion(usize),
+    /// Changing the review text of the ✦ draft.
+    DraftText,
     /// Finish review: the summary and the verdict.
     Finish,
 }
@@ -171,8 +184,19 @@ pub struct ReviewView {
     phase: Phase,
     loaded: Option<Loaded>,
     files: Arc<Vec<FileDiff>>,
-    /// The pending review (comments, viewed marks, the suggestions of a ✦ run), as the draft file has it.
+    /// The pending review (comments, viewed marks), as the draft file has it. Its `ai` is kept in step
+    /// with [`Self::ai`] by [`Self::save`].
     draft: ReviewDraft,
+    /// The ✦ draft: suggestions, review text and verdict (the shared `gitpoulpi_link::review_ai::Draft`).
+    ai: Draft,
+    /// The ✦ run in flight, and the task that answers its questions and takes its answer.
+    ai_run: Option<ai::Run>,
+    ai_task: Option<Task<()>>,
+    /// The session the run's workspace instructions are read for.
+    ai_session: String,
+    /// A test's stand-in for the model (no profile, no process, no socket).
+    #[cfg(feature = "ai")]
+    ai_fake: Option<gitpoulpi_link::review_ai_worker::FakeModel>,
     tab: Tab,
     diff: Entity<DiffPane>,
     composer: Entity<TextareaState>,
@@ -252,8 +276,19 @@ impl ReviewView {
                 cx.notify();
             }),
         ];
+        let draft = store.load(&target);
+        let mut ai = Draft::default();
+        if let Some(kept) = draft.ai.clone() {
+            ai.restore(kept);
+        }
         let mut this = Self {
-            draft: store.load(&target),
+            draft,
+            ai,
+            ai_run: None,
+            ai_task: None,
+            ai_session: String::new(),
+            #[cfg(feature = "ai")]
+            ai_fake: None,
             target,
             factory,
             store,
@@ -362,7 +397,8 @@ impl ReviewView {
     }
 
     /// Writes the draft where the terminal UI reads it too (an empty one removes the entry).
-    pub(crate) fn save(&self) {
+    pub(crate) fn save(&mut self) {
+        self.draft.ai = self.ai.to_session();
         self.store.save(&self.target, self.draft.clone());
     }
 

@@ -4,6 +4,7 @@
 
 use gitpoulpi_hosting::ReviewThread;
 use gitpoulpi_i18n::msg::review_view as msg;
+use gitpoulpi_link::review_model::Sev;
 use gpui_kit::component::{h_flex, text::TextView, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -221,13 +222,13 @@ impl ReviewView {
         skin: &Skin,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let Some(item) = self.draft.ai.as_ref().and_then(|a| a.items.get(s)) else {
+        let Some(item) = self.ai.items.get(s) else {
             return div().into_any_element();
         };
-        let sev = match item.severity.as_str() {
-            "issue" => gitpoulpi_i18n::msg::review_ai::SEV_ISSUE.get(),
-            "warning" => gitpoulpi_i18n::msg::review_ai::SEV_WARNING.get(),
-            _ => gitpoulpi_i18n::msg::review_ai::SEV_INFO.get(),
+        let sev = match item.severity {
+            Sev::Issue => gitpoulpi_i18n::msg::review_ai::SEV_ISSUE.get(),
+            Sev::Warning => gitpoulpi_i18n::msg::review_ai::SEV_WARNING.get(),
+            Sev::Info => gitpoulpi_i18n::msg::review_ai::SEV_INFO.get(),
         };
         let placed = item.place.is_some();
         self.card_frame(("rv-suggest", ix), note, skin, cx)

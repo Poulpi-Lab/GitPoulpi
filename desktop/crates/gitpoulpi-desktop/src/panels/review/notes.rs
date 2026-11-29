@@ -3,6 +3,7 @@
 //! the draft, and applying what the host answered. Every one of them has a key and a palette row.
 
 use gitpoulpi_i18n::msg::review_view as msg;
+use gitpoulpi_link::review_model::item_to_session;
 use gpui_kit::Context;
 
 use super::model::{self, Note, NoteKind};
@@ -19,7 +20,7 @@ impl ReviewView {
         let (Some(path), Some(loaded)) = (self.current_path(cx), self.loaded.as_ref()) else {
             return Vec::new();
         };
-        model::notes_for(&path, &loaded.host.threads, &self.draft)
+        model::notes_for(&path, &loaded.host.threads, &self.draft, &self.ai)
     }
 
     pub fn selected_note(&self) -> Option<NoteKind> {
@@ -192,7 +193,7 @@ impl ReviewView {
             Done::Submitted(outcome) => {
                 // Sent: nothing to come back to. The comments are the host's now; read them again.
                 self.draft.comments.clear();
-                self.draft.ai = None;
+                self.ai.clear();
                 self.compose = None;
                 self.save();
                 self.load();
@@ -208,9 +209,13 @@ impl ReviewView {
 
     // -- the suggestions of the draft ------------------------------------------------------------------
 
+    /// The suggestion the keys act on: the selected one, else (on the Overview) the first of the list.
     fn suggestion_ix(&self) -> Option<usize> {
         match self.note {
             Some(NoteKind::Suggestion(i)) => Some(i),
+            _ if self.tab == gitpoulpi_app::palette::vocab::review::Tab::Overview => {
+                (!self.ai.items.is_empty()).then_some(0)
+            }
             _ => None,
         }
     }
@@ -225,14 +230,14 @@ impl ReviewView {
 
     /// Accepts suggestion `i`, with `words` instead of the model's when given.
     pub(super) fn accept_at(&mut self, i: usize, words: Option<&str>, cx: &mut Context<Self>) {
-        let Some(item) = self.draft.ai.as_ref().and_then(|a| a.items.get(i)).cloned() else {
+        let Some(item) = self.ai.items.get(i).cloned() else {
             return;
         };
-        let Some(comment) = model::accepted(&item, words) else {
+        let Some(comment) = model::accepted(&item_to_session(&item), words) else {
             return self.say(msg::thread_not_in_diff(&item.path), cx);
         };
         self.draft.comments.push(comment);
-        self.drop_suggestions(&[i]);
+        self.ai.dismiss(i);
         self.note = None;
         self.save();
         let n = self.draft.comments.len() as u64;
@@ -245,7 +250,7 @@ impl ReviewView {
         let Some(i) = self.suggestion_ix() else {
             return self.say(gitpoulpi_i18n::msg::review_ai::WHY_NO_SUGGESTION.get(), cx);
         };
-        self.drop_suggestions(&[i]);
+        self.ai.dismiss(i);
         self.note = None;
         self.save();
         cx.notify();
@@ -253,23 +258,18 @@ impl ReviewView {
 
     /// `Shift+A`: every suggestion that has a place becomes a pending comment.
     pub fn accept_all_suggestions(&mut self, cx: &mut Context<Self>) {
-        let items = self
-            .draft
-            .ai
-            .as_ref()
-            .map(|a| a.items.clone())
-            .unwrap_or_default();
-        if items.is_empty() {
+        if self.ai.items.is_empty() {
             return self.say(gitpoulpi_i18n::msg::review_ai::WHY_NO_SUGGESTION.get(), cx);
         }
-        let mut taken = Vec::new();
-        for (i, item) in items.iter().enumerate() {
-            if let Some(c) = model::accepted(item, None) {
-                self.draft.comments.push(c);
-                taken.push(i);
+        let items = std::mem::take(&mut self.ai.items);
+        let mut left = Vec::new();
+        for item in items {
+            match model::accepted(&item_to_session(&item), None) {
+                Some(c) => self.draft.comments.push(c),
+                None => left.push(item),
             }
         }
-        self.drop_suggestions(&taken);
+        self.ai.items = left;
         self.note = None;
         self.save();
         let n = self.draft.comments.len() as u64;
@@ -279,29 +279,12 @@ impl ReviewView {
 
     /// `Shift+N`: dismisses every suggestion.
     pub fn dismiss_all_suggestions(&mut self, cx: &mut Context<Self>) {
-        let n = self.draft.ai.as_ref().map_or(0, |a| a.items.len());
-        if n == 0 {
+        if self.ai.items.is_empty() {
             return self.say(gitpoulpi_i18n::msg::review_ai::WHY_NO_SUGGESTION.get(), cx);
         }
-        self.drop_suggestions(&(0..n).collect::<Vec<_>>());
+        self.ai.items.clear();
         self.note = None;
         self.save();
         cx.notify();
-    }
-
-    /// Removes the suggestions at `at`; a draft with nothing left in it goes away.
-    fn drop_suggestions(&mut self, at: &[usize]) {
-        let Some(ai) = self.draft.ai.as_mut() else {
-            return;
-        };
-        let mut i = 0;
-        ai.items.retain(|_| {
-            let keep = !at.contains(&i);
-            i += 1;
-            keep
-        });
-        if ai.items.is_empty() && ai.body.is_empty() && ai.summary.is_empty() {
-            self.draft.ai = None;
-        }
     }
 }

@@ -22,7 +22,7 @@ impl ReviewView {
             .update(cx, |c, cx| c.set_value(text.to_string(), window, cx));
     }
 
-    fn open_composer(
+    pub(super) fn open_composer(
         &mut self,
         mode: Compose,
         text: &str,
@@ -80,13 +80,7 @@ impl ReviewView {
                 self.open_composer(Compose::EditPending(ix), &body, window, cx);
             }
             Some(NoteKind::Suggestion(ix)) => {
-                let Some(body) = self
-                    .draft
-                    .ai
-                    .as_ref()
-                    .and_then(|a| a.items.get(ix))
-                    .map(|i| i.body.clone())
-                else {
+                let Some(body) = self.ai.items.get(ix).map(|i| i.body.clone()) else {
                     return;
                 };
                 self.open_composer(Compose::EditSuggestion(ix), &body, window, cx);
@@ -188,6 +182,12 @@ impl ReviewView {
             Some(Compose::EditSuggestion(ix)) => {
                 self.accept_at(ix, Some(&body), cx);
                 self.finish_compose(window, cx);
+            }
+            Some(Compose::DraftText) => {
+                self.ai.set_body(&body);
+                self.save();
+                self.finish_compose(window, cx);
+                self.say(gitpoulpi_i18n::msg::review_ai::DRAFT_TEXT_SAVED.get(), cx);
             }
             Some(Compose::Reply { thread, .. }) => {
                 self.send_call(

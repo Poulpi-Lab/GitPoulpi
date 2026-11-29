@@ -95,9 +95,9 @@ pub fn cancel() -> bool {
     }
 }
 
-/// Substitutes `client` for the provider or agent in the Settings "Test connection" (tests only: the
-/// test then never opens a socket or starts a program). Requests go through `gitpoulpi_link::ai_request`
-/// and are faked with a fake agent program instead.
+/// Substitutes `client` for the provider or agent in the Settings "Test connection" and in every request
+/// the window starts (tests only: the test then never opens a socket or starts a program; the request's
+/// gates, "What is sent" included, still run). `None` puts the profile's own client back.
 #[doc(hidden)]
 pub fn set_test_client(client: Option<Arc<dyn AiClient>>) {
     *lock(&TEST_CLIENT) = client;

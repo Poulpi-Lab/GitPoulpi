@@ -466,3 +466,19 @@ fn the_commit_column_keys_round_trip_clamp_and_refuse() {
         "desktop.ui.commit_column_mode"
     ));
 }
+
+#[test]
+fn the_menu_bar_key_round_trips_and_refuses() {
+    use gitpoulpi_config::MenuBarPref;
+    let dir = tempfile::tempdir().unwrap();
+    let paths = ConfigPaths::for_dir(dir.path());
+    assert_eq!(DesktopConfig::default().ui.menu_bar, MenuBarPref::Auto);
+    DesktopConfig::set_in_file(&paths, "ui.menu_bar", "always").unwrap();
+    let c = DesktopConfig::load(&paths).unwrap();
+    assert_eq!(c.ui.menu_bar, MenuBarPref::Always);
+    assert_eq!(c.get("ui.menu_bar").unwrap(), "always");
+    assert!(DesktopConfig::set_in_file(&paths, "ui.menu_bar", "sometimes").is_err());
+    assert!(gitpoulpi_config::desktop_ui_file::key_is_implemented(
+        "desktop.ui.menu_bar"
+    ));
+}

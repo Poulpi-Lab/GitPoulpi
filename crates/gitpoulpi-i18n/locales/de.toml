@@ -618,6 +618,10 @@ sidebar_sections_scope_help = "Wessen Auswahl die ein- und ausgeblendeten Abschn
 log_columns_layout = "Spaltenlayout"
 # context: help text of the Log column layout row; "fit" and "scroll" are the two choices
 log_columns_layout_help = "Wie das Log seine Spalten anordnet. fit: jede Spalte passt in den Bereich, nur die Nachricht ist flexibel. scroll: Spalten behalten ihre Breiten, die Nachricht auch, und die Tabelle scrollt seitlich, wenn sie breiter als der Bereich ist."
+# context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
+menu_bar = "Menu bar"
+menu_bar_help = "Auto (default): the window's menu bar is hidden until you press Alt or F10. Always: it stays visible. Applies at once. Desktop window only."
+
 
 [settings_git]
 default_backend = "Git-Backend"
@@ -784,6 +788,11 @@ geometry_saved = "Auf Festplatte gespeichert"
 geometry_never = "Nie"
 layout_fit = "An Bereich anpassen"
 layout_scroll = "Seitlich scrollen"
+# context: dropdown choice for the Menu bar setting: hidden until Alt or F10 is pressed
+menu_bar_auto = "Auto (Alt or F10)"
+# context: dropdown choice for the Menu bar setting: always visible
+menu_bar_always = "Always visible"
+
 
 [reltime]
 just_now = "gerade eben"

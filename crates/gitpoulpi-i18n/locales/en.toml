@@ -834,6 +834,10 @@ sidebar_sections_scope_help = "Whose choice the left pane's shown/hidden section
 log_columns_layout = "Column layout"
 # context: help text of the Log column layout row; "fit" and "scroll" are the two choices
 log_columns_layout_help = "How the Log lays its columns out. fit: every column fits the pane and only Message flexes. scroll: columns keep their widths, Message too, and the table scrolls sideways when it is wider than the pane."
+# context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
+menu_bar = "Menu bar"
+menu_bar_help = "Auto (default): the window's menu bar is hidden until you press Alt or F10. Always: it stays visible. Applies at once. Desktop window only."
+
 
 [settings_git]
 default_backend = "Git backend"
@@ -1017,6 +1021,11 @@ geometry_saved = "Saved to disk"
 geometry_never = "Never"
 layout_fit = "Fit the pane"
 layout_scroll = "Scroll sideways"
+# context: dropdown choice for the Menu bar setting: hidden until Alt or F10 is pressed
+menu_bar_auto = "Auto (Alt or F10)"
+# context: dropdown choice for the Menu bar setting: always visible
+menu_bar_always = "Always visible"
+
 
 [reltime]
 just_now = "just now"

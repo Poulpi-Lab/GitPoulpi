@@ -63,6 +63,8 @@ fn keyed(key: &str, raw: &str) -> Option<M> {
         ("mcp.tls", "off") => gitpoulpi_i18n::msg::mcp_security::TLS_OFF,
         ("mcp.tls", "self_signed") => gitpoulpi_i18n::msg::mcp_security::TLS_SELF_SIGNED,
         ("mcp.tls", "files") => gitpoulpi_i18n::msg::mcp_security::TLS_FILES,
+        ("ui.menu_bar", "auto") => v::MENU_BAR_AUTO,
+        ("ui.menu_bar", "always") => v::MENU_BAR_ALWAYS,
         ("ui.graph_lane_background", "off") => v::LANE_OFF,
         ("ui.graph_lane_background", "row_tint") => v::ROW_TINT,
         ("ui.graph_row_tint_strength", "strong") => v::STRONG,

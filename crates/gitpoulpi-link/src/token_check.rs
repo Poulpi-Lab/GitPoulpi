@@ -182,3 +182,20 @@ fn apply_pinning(gate: &gitpoulpi_hosting::TrustGate, integration: &Integration,
         _ => {}
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rights_advise_a_fine_grained_token_only_when_it_is_not_one() {
+        let mut check = TokenCheck::default();
+        assert!(Rights::of(&check).is_empty());
+        check.excess_scopes = vec!["delete_repo".into()];
+        let rights = Rights::of(&check);
+        assert!(rights.prefer_fine_grained && !rights.is_empty());
+        assert_eq!(rights.excess, ["delete_repo"]);
+        check.token_flavor = Some(gitpoulpi_hosting::TokenFlavor::FineGrained);
+        assert!(!Rights::of(&check).prefer_fine_grained);
+    }
+}

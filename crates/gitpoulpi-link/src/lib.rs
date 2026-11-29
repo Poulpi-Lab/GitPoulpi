@@ -103,6 +103,9 @@ pub mod hosting_menu;
 pub mod hosting_rows;
 #[cfg(feature = "hosting")]
 pub mod hosting_task;
+pub mod image_editor;
+#[cfg(feature = "hosting")]
+pub mod integrations_ssh;
 #[cfg(all(feature = "conversation", feature = "hosting"))]
 pub mod item_target;
 pub mod jobs_wording;

@@ -442,13 +442,13 @@ impl WorkflowDraft {
         let matched: Vec<String> = cx
             .branches
             .iter()
-            .cloned()
             .filter(|n| {
                 matches!(
                     compiled.classify(n),
                     Classification::Topic { type_id, .. } if type_id == topic.id
                 )
             })
+            .cloned()
             .collect();
         let shown: Vec<String> = matched.iter().take(4).cloned().collect();
         rows.push(info(

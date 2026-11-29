@@ -181,8 +181,6 @@ mod init_dialog;
 mod init_task;
 #[cfg_attr(not(feature = "hosting"), path = "integrations_page_stub.rs")]
 mod integrations_page;
-#[cfg(feature = "hosting")]
-mod integrations_ssh;
 mod jobs_ui;
 mod keymap;
 mod kitty_keyboard;

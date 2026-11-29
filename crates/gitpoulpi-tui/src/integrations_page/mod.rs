@@ -55,10 +55,10 @@ use scroll::{Canvas, Scroll};
 
 use crate::folder_listing::{Lister, ListerEvent};
 use crate::folder_picker::{picker_rect, FolderPicker, PickerOutcome};
-use crate::integrations_ssh::{self as ssh_io, GenerateRequest, SshOutcome};
 use crate::text_edit::FieldEditor;
 use crate::theme::plain_button_style;
 use crate::{display_width, fit, tail_fit, wrap_words};
+use gitpoulpi_link::integrations_ssh::{self as ssh_io, GenerateRequest, SshOutcome};
 
 /// Where a Trello user finds the API key the token link needs.
 const TRELLO_KEY_URL: &str = "https://trello.com/power-ups/admin";

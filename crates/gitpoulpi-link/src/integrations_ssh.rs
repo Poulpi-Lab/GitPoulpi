@@ -23,7 +23,7 @@ type Tokens = Arc<dyn TokenStore + Send + Sync>;
 
 /// What a finished background key job did to the profile.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum SshOutcome {
+pub enum SshOutcome {
     /// The profile now uses this key. `note` says what happened besides.
     Attached { ssh: IntegrationSsh, note: String },
     /// The profile no longer has a key.
@@ -31,11 +31,11 @@ pub(crate) enum SshOutcome {
 }
 
 /// What to generate.
-pub(crate) struct GenerateRequest {
-    pub(crate) integration: Integration,
-    pub(crate) ssh_dir: PathBuf,
-    pub(crate) title: String,
-    pub(crate) upload: bool,
+pub struct GenerateRequest {
+    pub integration: Integration,
+    pub ssh_dir: PathBuf,
+    pub title: String,
+    pub upload: bool,
 }
 
 fn block_on<F: std::future::Future>(f: F) -> Result<F::Output, String> {
@@ -73,7 +73,7 @@ fn token_for(tokens: &Tokens, integration: &Integration) -> Result<String, Strin
 /// duplicate key with an unhelpful error, and a key already there is
 /// simply adopted. An upload that fails does not lose the key - it stays
 /// on disk, attached, with a note saying the upload did not happen.
-pub(crate) fn generate(
+pub fn generate(
     tokens: &Tokens,
     transport: Option<Arc<dyn HttpTransport>>,
     req: GenerateRequest,
@@ -134,7 +134,7 @@ pub(crate) fn generate(
 /// A provider failure aborts before anything local is touched, so the
 /// user is never left with a key file whose provider copy is still live
 /// and forgotten.
-pub(crate) fn remove(
+pub fn remove(
     tokens: &Tokens,
     transport: Option<Arc<dyn HttpTransport>>,
     integration: &Integration,
@@ -180,7 +180,7 @@ pub(crate) fn remove(
 
 /// Attaches an existing private key. The public half is `<path>.pub` when
 /// it exists next to it.
-pub(crate) fn attach_custom(input: &str, home: Option<&Path>) -> Result<IntegrationSsh, String> {
+pub fn attach_custom(input: &str, home: Option<&Path>) -> Result<IntegrationSsh, String> {
     let input = input.trim();
     if input.is_empty() {
         return Err(msg::CHOOSE_KEY_PATH.get().into());
@@ -205,7 +205,7 @@ pub(crate) fn attach_custom(input: &str, home: Option<&Path>) -> Result<Integrat
 }
 
 /// `SHA256:...` of the key's public file, read once by the page and cached.
-pub(crate) fn fingerprint_of_file(public_path: &str) -> Option<String> {
+pub fn fingerprint_of_file(public_path: &str) -> Option<String> {
     std::fs::read_to_string(public_path)
         .ok()
         .and_then(|line| fingerprint_of(&line))

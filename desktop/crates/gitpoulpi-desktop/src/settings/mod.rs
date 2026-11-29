@@ -21,6 +21,7 @@
 pub mod ai_page;
 pub mod apply;
 pub mod capture;
+pub mod close_guard;
 pub mod edit;
 mod input;
 pub mod installation_page;

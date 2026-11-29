@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 830 done, 19 terminal only, 125 to do.**
+**974 rows: 845 done, 19 terminal only, 110 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 342 | 9 | 24 |
-| palette command | 586 | 486 | 2 | 98 |
+| action | 375 | 352 | 9 | 14 |
+| palette command | 586 | 491 | 2 | 93 |
 | family | 13 | 2 | 8 | 3 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -24,9 +24,9 @@ A palette command that is the only twin of a key action shares that action's row
 | `global.home` | global | Home (Repository Management) | Ctrl+O | done |
 | `global.clone` | global | Clone Repository | Ctrl+Shift+N | done |
 | `global.new_tab` | global | New Tab | Alt+T | done |
-| `global.workspace_switch` | global | Switch Workspace | Alt+W | to do |
+| `global.workspace_switch` | global | Switch Workspace | Alt+W | done |
 | `global.radar` | global | Open Radar | Alt+R | done |
-| `global.workspaces` | global | Open Workspaces | Alt+J | to do |
+| `global.workspaces` | global | Open Workspaces | Alt+J | done |
 | `global.tab_menu` | global | Tab Menu | Ctrl+T | done |
 | `global.tab_open_in_popup` | global | Open In (list) | Alt+O | done |
 | `global.tab_open_in_default` | global | Open in Default | Ctrl+Alt+O | done |
@@ -38,7 +38,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `global.refresh` | global | Refresh | r | done |
 | `global.refresh_all` | global | Refresh (fetch, pull requests, issues) | F5 | done |
 | `global.find_in_log` | global | Search the Commit Graph | f | done |
-| `global.workspace_search` | global | Search the Workspace | Ctrl+Alt+F | to do |
+| `global.workspace_search` | global | Search the Workspace | Ctrl+Alt+F | done |
 | `global.select_tab` | global | Select Tab | t / Ctrl+N Tab | done |
 | `global.undo` | global | Undo the Last Operation | Ctrl+Z | done |
 | `global.redo` | global | Redo the Undone Operation | Ctrl+Y / Ctrl+Shift+Z | done |
@@ -179,13 +179,13 @@ A palette command that is the only twin of a key action shares that action's row
 | `home.collapse_all` | home | Collapse All Sections | - | done |
 | `home.expand_all` | home | Expand All Sections | + / = | done |
 | `home.search` | home | Search the Repositories | / | done |
-| `home.workspace_new` | home | New Workspace | n | to do |
-| `home.workspace_edit` | home | Edit the Workspace | e | to do |
-| `home.workspace_from_tabs` | home | New Workspace from the Open Tabs | a | to do |
-| `home.workspace_fetch` | home | Fetch All in the Workspace | Shift+F | to do |
-| `home.workspace_pull` | home | Pull All in the Workspace | Shift+P | to do |
-| `home.workspace_clone_missing` | home | Clone the Missing Repositories | m | to do |
-| `home.workspace_locate` | home | Locate the Missing Repository | l | to do |
+| `home.workspace_new` | home | New Workspace | n | done |
+| `home.workspace_edit` | home | Edit the Workspace | e | done |
+| `home.workspace_from_tabs` | home | New Workspace from the Open Tabs | a | done |
+| `home.workspace_fetch` | home | Fetch All in the Workspace | Shift+F | done |
+| `home.workspace_pull` | home | Pull All in the Workspace | Shift+P | done |
+| `home.workspace_clone_missing` | home | Clone the Missing Repositories | m | done |
+| `home.workspace_locate` | home | Locate the Missing Repository | l | done |
 | `refs.hosting_filter` | refs | Pull Requests / Issues: Choose the Filter | v | done |
 | `refs.hosting_edit` | refs | Pull Request: Edit on the Host | e | done |
 | `refs.new_pull_request` | refs | Pull Requests: Create One | n | done |
@@ -634,11 +634,11 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.management_close_all_tabs` | palette | Repositories: Close All Tabs... |  | done |
 | `palette.management_remove_selected_from_list` | palette | Repositories: Remove Selected from List |  | done |
 | `palette.management_remove_all_recent` | palette | Repositories: Remove All Recent |  | done |
-| `palette.workspace_close` | palette | Workspace: Close (No Workspace) |  | to do |
-| `palette.workspace_close_tab` | palette | Workspace: Close Tab |  | to do |
-| `palette.workspace_delete` | palette | Workspace: Delete... |  | to do |
-| `palette.workspace_add_tab` | palette | Workspace: Add Tab to Workspace |  | to do |
-| `palette.workspace_remove_tab` | palette | Workspace: Remove Tab from Workspace |  | to do |
+| `palette.workspace_close` | palette | Workspace: Close (No Workspace) |  | done |
+| `palette.workspace_close_tab` | palette | Workspace: Close Tab |  | done |
+| `palette.workspace_delete` | palette | Workspace: Delete... |  | done |
+| `palette.workspace_add_tab` | palette | Workspace: Add Tab to Workspace |  | done |
+| `palette.workspace_remove_tab` | palette | Workspace: Remove Tab from Workspace |  | done |
 | `palette.radar_refresh` | palette | Radar: Refresh | r | done |
 | `palette.radar_search` | palette | Radar: Search | / | done |
 | `palette.radar_act_open_browser` | palette | Radar: Open in Browser | o | done |

@@ -414,14 +414,17 @@ status = "done"
 [[action]]
 id = "global.find_in_log"
 status = "done"
+note = "Opens the Log's find bar."
 
 [[action]]
 id = "global.git_prefix"
 status = "done"
+note = "First key of the two-key chord; the next key is looked up in the git_prefix context."
 
 [[action]]
 id = "global.help"
 status = "done"
+note = "Opens the keybindings view."
 
 [[action]]
 id = "global.home"
@@ -430,6 +433,7 @@ status = "done"
 [[action]]
 id = "global.nav_prefix"
 status = "done"
+note = "First key of the two-key chord; the next key is looked up in the nav_prefix context."
 
 [[action]]
 id = "global.new_tab"
@@ -442,6 +446,7 @@ status = "done"
 [[action]]
 id = "global.palette"
 status = "done"
+note = "Opens the command palette (shared catalogue, shortcuts, fuzzy matching, reasons)."
 
 [[action]]
 id = "global.prev_tab"
@@ -450,6 +455,7 @@ status = "done"
 [[action]]
 id = "global.quit"
 status = "done"
+note = "Quits the app."
 
 [[action]]
 id = "global.radar"
@@ -462,6 +468,7 @@ status = "done"
 [[action]]
 id = "global.refresh"
 status = "done"
+note = "Reloads the refs and the Log."
 
 [[action]]
 id = "global.refresh_all"
@@ -497,6 +504,18 @@ status = "done"
 
 [[action]]
 id = "global.undo_offer"
+status = "done"
+
+[[action]]
+id = "global.workspace_search"
+status = "done"
+
+[[action]]
+id = "global.workspace_switch"
+status = "done"
+
+[[action]]
+id = "global.workspaces"
 status = "done"
 
 [[action]]
@@ -593,6 +612,34 @@ status = "done"
 
 [[action]]
 id = "home.search"
+status = "done"
+
+[[action]]
+id = "home.workspace_clone_missing"
+status = "done"
+
+[[action]]
+id = "home.workspace_edit"
+status = "done"
+
+[[action]]
+id = "home.workspace_fetch"
+status = "done"
+
+[[action]]
+id = "home.workspace_from_tabs"
+status = "done"
+
+[[action]]
+id = "home.workspace_locate"
+status = "done"
+
+[[action]]
+id = "home.workspace_new"
+status = "done"
+
+[[action]]
+id = "home.workspace_pull"
 status = "done"
 
 [[action]]
@@ -974,22 +1021,27 @@ status = "done"
 [[action]]
 id = "nav_prefix.change_graph_color_theme"
 status = "done"
+note = "Opens the graph colour picker."
 
 [[action]]
 id = "nav_prefix.change_language"
 status = "done"
+note = "Opens the language picker."
 
 [[action]]
 id = "nav_prefix.change_theme"
 status = "done"
+note = "Opens the theme picker."
 
 [[action]]
 id = "nav_prefix.collapse_refs"
 status = "done"
+note = "Shows or hides the Refs sidebar."
 
 [[action]]
 id = "nav_prefix.collapse_status"
 status = "done"
+note = "Shows or hides the right-hand details pane."
 
 [[action]]
 id = "nav_prefix.global_log"
@@ -1006,6 +1058,7 @@ status = "done"
 [[action]]
 id = "nav_prefix.help"
 status = "done"
+note = "Opens the keybindings view."
 
 [[action]]
 id = "nav_prefix.jobs"
@@ -1258,6 +1311,7 @@ status = "done"
 [[action]]
 id = "palette.browse_repository"
 status = "done"
+note = "Folder chooser of the operating system, then opens that repository (File menu)."
 
 [[action]]
 id = "palette.checkout_selected_commit"
@@ -1982,6 +2036,7 @@ status = "done"
 [[action]]
 id = "palette.keybindings"
 status = "done"
+note = "Opens the keybindings view."
 
 [[action]]
 id = "palette.keybindings_reset_all"
@@ -2226,6 +2281,7 @@ status = "done"
 [[action]]
 id = "palette.radar_act_conversation"
 status = "done"
+note = "Opens the page in the browser and says the in-app view is to do."
 
 [[action]]
 id = "palette.radar_act_edit_assignees"
@@ -2870,6 +2926,7 @@ status = "done"
 [[action]]
 id = "palette.theme"
 status = "done"
+note = "Opens the theme picker."
 
 [[action]]
 id = "palette.toggle_column_author"
@@ -2985,6 +3042,26 @@ status = "done"
 
 [[action]]
 id = "palette.use_sidebar_sections_for_all"
+status = "done"
+
+[[action]]
+id = "palette.workspace_add_tab"
+status = "done"
+
+[[action]]
+id = "palette.workspace_close"
+status = "done"
+
+[[action]]
+id = "palette.workspace_close_tab"
+status = "done"
+
+[[action]]
+id = "palette.workspace_delete"
+status = "done"
+
+[[action]]
+id = "palette.workspace_remove_tab"
 status = "done"
 
 [[action]]

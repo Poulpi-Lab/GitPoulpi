@@ -90,6 +90,8 @@ pub enum Op {
     Editor(super::editor_ops::EditorOp),
     /// The Radar tab and its commands (`radar_ops.rs`).
     Radar(super::radar_ops::RadarOp),
+    /// Workspaces: the tab, the switcher and the Home page's commands (`workspace_ops.rs`).
+    Workspaces(super::workspace_ops::WsOp),
     /// The Settings screen and its palette rows (`settings_ops.rs`).
     Settings(super::settings_ops::SettingsOp),
     /// The review of a request (`review_ops.rs`).
@@ -236,6 +238,7 @@ pub fn op_for_action(action: Action) -> Option<Op> {
                 .or_else(|| super::tab_ops::for_action(action).map(Op::Tab))
                 .or_else(|| super::hosting_ops::for_action(action).map(Op::Hosting))
                 .or_else(|| super::radar_ops::for_action(action).map(Op::Radar))
+                .or_else(|| super::workspace_ops::for_action(action).map(Op::Workspaces))
                 .or_else(|| super::settings_ops::for_action(action).map(Op::Settings))
                 .or_else(|| super::review_ops::for_action(action).map(Op::Review))
                 .or_else(|| super::history_ops::for_action(action).map(Op::History))
@@ -326,6 +329,7 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
                 .or_else(|| super::tab_ops::for_palette(command).map(Op::Tab))
                 .or_else(|| super::hosting_ops::for_palette(command).map(Op::Hosting))
                 .or_else(|| super::radar_ops::for_palette(command).map(Op::Radar))
+                .or_else(|| super::workspace_ops::for_palette(command).map(Op::Workspaces))
                 .or_else(|| super::settings_ops::for_palette(command).map(Op::Settings))
                 .or_else(|| super::review_ops::for_palette(command).map(Op::Review))
                 .or_else(|| super::history_ops::for_palette(command).map(Op::History))

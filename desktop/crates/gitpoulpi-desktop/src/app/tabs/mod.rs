@@ -24,6 +24,8 @@ pub mod menu;
 pub mod model;
 pub mod path_dialog;
 mod radar;
+mod workspaces;
+pub use workspaces::Chip;
 pub mod startup;
 pub use startup::{Launch, Plan};
 pub mod store;
@@ -50,6 +52,7 @@ use crate::dialogs::{self, Choice, Spec};
 use crate::menu::MenuBar;
 use crate::panels::home::{HomeEvent, HomeView};
 use crate::panels::radar::RadarView;
+use crate::panels::workspaces::WorkspacesView;
 use crate::prefs::PrefsStore;
 use crate::theme::Skin;
 use bar::BarState;
@@ -105,6 +108,14 @@ pub struct Shell {
     pub(crate) radar: Option<(Entity<RadarView>, Subscription)>,
     /// The user closed the Radar tab (kept in the session file).
     pub(crate) radar_closed: bool,
+    /// The Workspaces view, while its tab is open and has been shown.
+    pub(crate) workspaces: Option<(Entity<WorkspacesView>, Subscription)>,
+    /// The Workspaces tab is open (kept in the session file).
+    pub(crate) workspaces_open: bool,
+    /// What the tab bar's workspace chip shows: the workspaces and the session's active one.
+    pub(crate) ws_chip: workspaces::Chip,
+    /// The workspace the open row menu is about.
+    pub(crate) ws_menu_target: Option<String>,
     pub(crate) home_backend: Shared,
     home_menu: Entity<MenuBar>,
     logo: Arc<Image>,
@@ -139,6 +150,8 @@ impl Shell {
         cx.set_global(ShellHandle(weak));
         let group_seen = PrefsStore::get(cx).common().general.group_worktree_tabs;
         let radar_closed = store.radar_closed();
+        let workspaces_open = store.workspaces_open();
+        let ws_chip = workspaces::Chip::load(&store);
         Self {
             session,
             store,
@@ -148,6 +161,10 @@ impl Shell {
             home,
             radar: None,
             radar_closed,
+            workspaces: None,
+            workspaces_open,
+            ws_chip,
+            ws_menu_target: None,
             home_backend,
             home_menu,
             logo: Arc::new(Image::from_bytes(ImageFormat::Png, LOGO_PNG.to_vec())),
@@ -238,7 +255,9 @@ impl Shell {
                 .as_ref()
                 .and_then(|r| r.0.read(cx).review().map(|v| v.read(cx).avail(cx)));
         }
-        if st.in_home {
+        st.in_workspaces = self.active == Which::Workspaces;
+        st.workspaces = self.workspace_facts(cx);
+        if st.in_home || st.in_workspaces {
             st.pane = gitpoulpi_app::keymap::Ctx::Home;
         }
     }
@@ -313,6 +332,10 @@ impl Shell {
 
     fn refresh_home(&mut self, cx: &mut Context<Self>) {
         let paths = self.tab_paths();
+        if let Some((view, _)) = &self.workspaces {
+            let paths = paths.clone();
+            view.update(cx, |v, cx| v.set_tabs(paths, cx));
+        }
         self.home.update(cx, |h, cx| h.set_tabs(paths, cx));
     }
 
@@ -385,6 +408,12 @@ impl Shell {
             }
             self.ensure_radar(window, cx);
         }
+        if which == Which::Workspaces {
+            if !self.workspaces_offered() {
+                return status::set(cx, msg::workspaces::WHY_NONE_YET.get());
+            }
+            self.ensure_workspaces(window, cx);
+        }
         let old = self.active;
         if old != which {
             self.leave(old, cx);
@@ -405,6 +434,11 @@ impl Shell {
             Which::Home => self.home.update(cx, |h, cx| h.set_active(false, cx)),
             Which::Radar => {
                 if let Some((view, _)) = &self.radar {
+                    view.update(cx, |v, cx| v.set_active(false, cx));
+                }
+            }
+            Which::Workspaces => {
+                if let Some((view, _)) = &self.workspaces {
                     view.update(cx, |v, cx| v.set_active(false, cx));
                 }
             }
@@ -433,6 +467,17 @@ impl Shell {
                 }
                 crate::menu::register(&self.home_menu, cx);
                 if let Some((view, _)) = &self.radar {
+                    view.update(cx, |v, cx| v.set_active(true, cx));
+                    let focus = view.read(cx).focus_handle(cx);
+                    window.defer(cx, move |window, cx| focus.focus(window, cx));
+                }
+            }
+            Which::Workspaces => {
+                if cx.has_global::<WorkspaceHandle>() {
+                    cx.remove_global::<WorkspaceHandle>();
+                }
+                crate::menu::register(&self.home_menu, cx);
+                if let Some((view, _)) = &self.workspaces {
                     view.update(cx, |v, cx| v.set_active(true, cx));
                     let focus = view.read(cx).focus_handle(cx);
                     window.defer(cx, move |window, cx| focus.focus(window, cx));
@@ -678,6 +723,14 @@ impl Render for Shell {
             ),
             Which::Radar => (
                 match &self.radar {
+                    Some((view, _)) => view.clone().into_any_element(),
+                    None => div().into_any_element(),
+                },
+                self.home_menu.clone(),
+                String::new(),
+            ),
+            Which::Workspaces => (
+                match &self.workspaces {
                     Some((view, _)) => view.clone().into_any_element(),
                     None => div().into_any_element(),
                 },

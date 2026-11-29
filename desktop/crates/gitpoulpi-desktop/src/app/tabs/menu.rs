@@ -100,6 +100,10 @@ pub struct MenuCtx {
     pub recent: bool,
     /// The Radar tab is closed and the build offers it: the tab menu leads to it (as the terminal UI's `+`).
     pub radar_closed: bool,
+    /// The Workspaces tab is closed and the build offers it: the tab menu leads to it.
+    pub workspaces_closed: bool,
+    /// A workspace is active: `Some(true)` when the repository is in it (the membership rows).
+    pub workspace: Option<bool>,
 }
 
 /// The rows of a repository's menu, in the terminal UI's order. `open_in` are the "Open in" entries
@@ -115,14 +119,15 @@ pub fn repo_menu_rows(ctx: MenuCtx, open_in: &[String]) -> Vec<MenuRow> {
                     .keyed(Action::GlobalRadar),
             );
         }
-        // There is no Workspaces tab in this window yet: the row is listed, dimmed with the reason.
-        rows.push(
-            MenuRow::later(
-                gitpoulpi_i18n::msg::workspaces::PAGE_WORKSPACES.get(),
-                A::OpenWorkspaces,
-            )
-            .keyed(Action::GlobalWorkspaces),
-        );
+        if ctx.workspaces_closed {
+            rows.push(
+                MenuRow::act(
+                    gitpoulpi_i18n::msg::workspaces::PAGE_WORKSPACES.get(),
+                    A::OpenWorkspaces,
+                )
+                .keyed(Action::GlobalWorkspaces),
+            );
+        }
         rows.push(MenuRow::separator());
     } else {
         rows.push(MenuRow::act(
@@ -158,6 +163,17 @@ pub fn repo_menu_rows(ctx: MenuCtx, open_in: &[String]) -> Vec<MenuRow> {
     }
     if !ctx.from_tab_bar {
         rows.push(MenuRow::act(m::REMOVE_LIST.get(), A::RemoveFromList));
+    }
+    match ctx.workspace {
+        Some(false) => rows.push(MenuRow::act(
+            gitpoulpi_i18n::msg::workspaces::MENU_ADD_TO.get(),
+            A::AddToWorkspace,
+        )),
+        Some(true) => rows.push(MenuRow::act(
+            gitpoulpi_i18n::msg::workspaces::MENU_REMOVE_FROM.get(),
+            A::RemoveFromWorkspace,
+        )),
+        None => {}
     }
     rows.push(MenuRow::separator());
     rows.push(MenuRow::act(m::COPY_PATH.get(), A::CopyPath));
@@ -415,6 +431,7 @@ mod tests {
                 from_tab_bar: true,
                 tab: Some(0),
                 tab_count: 3,
+                workspaces_closed: true,
                 ..MenuCtx::default()
             },
             &["Terminal".into()],
@@ -453,6 +470,49 @@ mod tests {
             &[],
         );
         assert!(!labels(&lone).contains(&m::CLOSE_OTHERS.get()));
+    }
+
+    #[test]
+    fn the_workspaces_row_shows_only_while_the_tab_is_closed_and_membership_only_in_a_workspace() {
+        let labels_of = |ctx: MenuCtx| {
+            repo_menu_rows(
+                MenuCtx {
+                    from_tab_bar: true,
+                    tab: Some(0),
+                    tab_count: 1,
+                    ..ctx
+                },
+                &[],
+            )
+            .into_iter()
+            .map(|r| r.label)
+            .collect::<Vec<_>>()
+        };
+        let ws = gitpoulpi_i18n::msg::workspaces::PAGE_WORKSPACES.get();
+        assert!(!labels_of(MenuCtx::default()).contains(&ws.to_string()));
+        assert!(labels_of(MenuCtx {
+            workspaces_closed: true,
+            ..MenuCtx::default()
+        })
+        .contains(&ws.to_string()));
+        let add = gitpoulpi_i18n::msg::workspaces::MENU_ADD_TO
+            .get()
+            .to_string();
+        let remove = gitpoulpi_i18n::msg::workspaces::MENU_REMOVE_FROM
+            .get()
+            .to_string();
+        let none = labels_of(MenuCtx::default());
+        assert!(!none.contains(&add) && !none.contains(&remove));
+        let out = labels_of(MenuCtx {
+            workspace: Some(false),
+            ..MenuCtx::default()
+        });
+        assert!(out.contains(&add) && !out.contains(&remove));
+        let inside = labels_of(MenuCtx {
+            workspace: Some(true),
+            ..MenuCtx::default()
+        });
+        assert!(inside.contains(&remove) && !inside.contains(&add));
     }
 
     #[test]

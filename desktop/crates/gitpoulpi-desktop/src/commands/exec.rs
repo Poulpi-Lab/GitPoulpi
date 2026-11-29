@@ -198,6 +198,7 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
         Op::Tab(op) => super::tab_ops::run(op, window, cx),
         Op::Hosting(op) => super::hosting_ops::run(op, window, cx),
         Op::Radar(op) => super::radar_ops::run(op, window, cx),
+        Op::Workspaces(op) => super::workspace_ops::run(op, window, cx),
         Op::Merge(op) => super::merge_ops::run(op, window, cx),
         Op::Editor(op) => super::editor_ops::run(op, window, cx),
         Op::Settings(op) => super::settings_ops::run(op, window, cx),

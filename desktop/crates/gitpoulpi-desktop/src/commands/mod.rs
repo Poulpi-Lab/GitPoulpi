@@ -21,6 +21,7 @@
 //! | `merge_ops` | the merge conflict view's commands (every `MergeCmd`), resolving a file with one side |
 //! | `editor_ops` | the built-in editor's commands and the diff's copy commands |
 //! | `radar_ops` | the Radar: open it, its header commands and the actions on the selected row |
+//! | `workspace_ops` | the workspace commands: the Workspaces tab, the switcher and the Home page's `Workspace:` rows |
 //! | `settings_ops` | the Settings commands: open, search, the pages, the generated `Settings: ...` rows |
 //! | `history_ops` | reword and amend, the interactive rebase, the split editor and the rewrite workbench |
 //! | `view_ops` | the File History, File View, Blame and image view: opening them and their commands |
@@ -61,6 +62,7 @@ pub mod staging;
 pub mod status;
 pub mod tab_ops;
 pub mod view_ops;
+pub mod workspace_ops;
 
 pub use catalog::Command;
 pub use exec::{run, run_id, Outcome};

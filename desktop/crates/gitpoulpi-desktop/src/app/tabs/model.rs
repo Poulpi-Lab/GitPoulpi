@@ -4,19 +4,21 @@
 
 use gitpoulpi_i18n::msg;
 
-/// The tab on screen: the Home tab (the house, always first), the Radar tab (right after it, closable) or
-/// the repository tab at an index.
+/// The tab on screen: the Home tab (the house, always first), the Radar tab (right after it, closable), the
+/// Workspaces tab (after the Radar, closable) or the repository tab at an index.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Which {
     Home,
     Radar,
+    /// The Workspaces tab (after the Radar, closable).
+    Workspaces,
     Repo(usize),
 }
 
 impl Which {
     pub fn index(self) -> Option<usize> {
         match self {
-            Which::Home | Which::Radar => None,
+            Which::Home | Which::Radar | Which::Workspaces => None,
             Which::Repo(i) => Some(i),
         }
     }
@@ -76,8 +78,8 @@ pub fn cycle(current: Which, count: usize, delta: isize) -> Option<usize> {
         return None;
     }
     Some(match current {
-        Which::Home | Which::Radar if delta >= 0 => 0,
-        Which::Home | Which::Radar => count - 1,
+        Which::Home | Which::Radar | Which::Workspaces if delta >= 0 => 0,
+        Which::Home | Which::Radar | Which::Workspaces => count - 1,
         Which::Repo(i) => (i as isize + delta).rem_euclid(count as isize) as usize,
     })
 }
@@ -153,6 +155,10 @@ mod tests {
         assert_eq!(after_close(Which::Home, &[1], 3), Which::Home);
         // The Radar tab keeps the screen while repository tabs close.
         assert_eq!(after_close(Which::Radar, &[0, 1], 3), Which::Radar);
+        assert_eq!(
+            after_close(Which::Workspaces, &[0, 1], 3),
+            Which::Workspaces
+        );
         // The current tab and its left neighbour both close: the next open one on the left is taken.
         assert_eq!(after_close(Which::Repo(2), &[1, 2], 4), Which::Repo(0));
         // Everything on the left closes with it: the one that took its place.

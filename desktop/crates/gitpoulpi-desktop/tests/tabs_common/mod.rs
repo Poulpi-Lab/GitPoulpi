@@ -14,7 +14,9 @@ use gpui_kit::{AnyWindowHandle, AppContext as _, Context, Entity, TestAppContext
 #[path = "../refs_ops_common/mod.rs"]
 mod common;
 #[allow(unused_imports)]
-pub use common::{answer, form, form_error, press, run, submit, type_into, wait_until};
+pub use common::{
+    answer, dialog_open, form, form_error, press, run, submit, type_into, wait_until,
+};
 
 /// A repository with `n` commits.
 pub fn repo_with(n: usize) -> FixtureRepo {

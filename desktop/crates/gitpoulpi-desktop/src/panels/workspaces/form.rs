@@ -1,0 +1,514 @@
+//! The New / Edit workspace form, a dialog: a name, a description, a colour, a default profile and the
+//! repositories the workspace groups (the ones the session knows, checked or not, and `Add folder...`).
+//! The terminal UI's `workspace_ui::dialog` over the toolkit's fields.
+//!
+//! Keyboard: Tab moves between the fields, Enter in the name (or `Ctrl+S`) saves, Escape and the close
+//! control cancel; the colour and the profile are radio groups, the repositories check boxes.
+
+use gitpoulpi_i18n::msg::workspaces as m;
+use gpui_kit::component::{
+    checkbox::Checkbox,
+    h_flex,
+    input::{Input, InputEvent, InputState, Textarea, TextareaState},
+    radio::Radio,
+    v_flex, WindowExt as _,
+};
+use gpui_kit::prelude::FluentBuilder as _;
+use gpui_kit::{
+    div, px, App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global,
+    InteractiveElement as _, IntoElement, ParentElement as _, Render, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Subscription, WeakEntity, Window,
+};
+use std::path::PathBuf;
+
+use super::data::{name_problem, Draft, COLORS};
+use crate::theme::Skin;
+
+/// What the form starts from.
+#[derive(Debug, Clone, Default)]
+pub struct Seed {
+    /// `None`: a new workspace.
+    pub id: Option<String>,
+    pub name: String,
+    pub color: Option<String>,
+    pub description: String,
+    pub profile: Option<String>,
+    /// The repositories the workspace has (or the open tabs, for "from open tabs").
+    pub members: Vec<PathBuf>,
+    /// Every repository the session knows: tabs, favorites, recent.
+    pub known: Vec<(PathBuf, String)>,
+    /// `[[profiles]]` as (id, name).
+    pub profiles: Vec<(String, String)>,
+    /// The names of the other workspaces.
+    pub taken_names: Vec<String>,
+}
+
+type Saved = Box<dyn FnOnce(Draft, &mut Window, &mut App)>;
+
+struct Open(WeakEntity<WsForm>);
+impl Global for Open {}
+
+pub struct WsForm {
+    seed: Seed,
+    name: Entity<InputState>,
+    description: Entity<TextareaState>,
+    color: Option<String>,
+    profile: Option<String>,
+    /// Every listed repository, with whether it is checked.
+    repos: Vec<(PathBuf, String, bool)>,
+    error: Option<String>,
+    on_save: Option<Saved>,
+    _subs: Vec<Subscription>,
+}
+
+impl WsForm {
+    fn new(seed: Seed, on_save: Saved, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let name = {
+            let (hint, value) = (m::NAME_HINT.get(), seed.name.clone());
+            cx.new(|cx| {
+                let mut s = InputState::new(window, cx).placeholder(hint);
+                s.set_value(value, window, cx);
+                s
+            })
+        };
+        let description = {
+            let (hint, value) = (m::DESCRIPTION_HINT.get(), seed.description.clone());
+            cx.new(|cx| {
+                let mut s = TextareaState::new(window, cx)
+                    .auto_grow(2, 5)
+                    .placeholder(hint);
+                s.set_value(value, window, cx);
+                s
+            })
+        };
+        let subs = vec![
+            cx.subscribe_in(
+                &name,
+                window,
+                |this: &mut WsForm, _, ev: &InputEvent, window, cx| match ev {
+                    InputEvent::Change => {
+                        this.error = None;
+                        cx.notify();
+                    }
+                    InputEvent::PressEnter { .. } => this.save(window, cx),
+                    _ => {}
+                },
+            ),
+            cx.subscribe_in(
+                &description,
+                window,
+                |this: &mut WsForm, _, ev: &InputEvent, window, cx| {
+                    // Enter adds a line; Ctrl+Enter saves.
+                    if matches!(
+                        ev,
+                        InputEvent::PressEnter {
+                            secondary: true,
+                            ..
+                        }
+                    ) {
+                        this.save(window, cx);
+                    }
+                },
+            ),
+        ];
+        // The listed repositories: the known ones, then the members the session has never heard of.
+        let mut repos: Vec<(PathBuf, String, bool)> = seed
+            .known
+            .iter()
+            .map(|(p, n)| (p.clone(), n.clone(), contains(&seed.members, p)))
+            .collect();
+        for p in &seed.members {
+            if !repos
+                .iter()
+                .any(|(q, _, _)| gitpoulpi_session::same_repo_path(q, p))
+            {
+                repos.push((p.clone(), super::data::label(p), true));
+            }
+        }
+        Self {
+            color: seed.color.clone().filter(|c| c != "accent"),
+            profile: seed.profile.clone(),
+            seed,
+            name,
+            description,
+            repos,
+            error: None,
+            on_save: Some(on_save),
+            _subs: subs,
+        }
+    }
+
+    pub fn set_name(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.name
+            .update(cx, |i, cx| i.set_value(text.to_string(), window, cx));
+    }
+
+    pub fn set_description(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.description
+            .update(cx, |a, cx| a.set_value(text.to_string(), window, cx));
+    }
+
+    pub fn set_color(&mut self, color: Option<&str>, cx: &mut Context<Self>) {
+        self.color = color.filter(|c| *c != "accent").map(str::to_string);
+        cx.notify();
+    }
+
+    pub fn set_profile(&mut self, id: Option<&str>, cx: &mut Context<Self>) {
+        self.profile = id.map(str::to_string);
+        cx.notify();
+    }
+
+    /// Checks or unchecks the listed repository `path`.
+    pub fn set_member(&mut self, path: &std::path::Path, on: bool, cx: &mut Context<Self>) {
+        if let Some(r) = self
+            .repos
+            .iter_mut()
+            .find(|(p, _, _)| gitpoulpi_session::same_repo_path(p, path))
+        {
+            r.2 = on;
+            cx.notify();
+        }
+    }
+
+    /// Lists `path` (a folder just added) and checks it.
+    pub fn add_member(&mut self, path: PathBuf, cx: &mut Context<Self>) {
+        match self
+            .repos
+            .iter_mut()
+            .find(|(p, _, _)| gitpoulpi_session::same_repo_path(p, &path))
+        {
+            Some(r) => r.2 = true,
+            None => {
+                let name = super::data::label(&path);
+                self.repos.push((path, name, true));
+            }
+        }
+        cx.notify();
+    }
+
+    /// The checked repositories, in the listed order.
+    pub fn members(&self) -> Vec<PathBuf> {
+        self.repos
+            .iter()
+            .filter(|(_, _, on)| *on)
+            .map(|(p, _, _)| p.clone())
+            .collect()
+    }
+
+    pub fn error(&self) -> Option<&str> {
+        self.error.as_deref()
+    }
+
+    /// The listed repositories' names, in order (tests).
+    pub fn listed(&self) -> Vec<String> {
+        self.repos.iter().map(|(_, n, _)| n.clone()).collect()
+    }
+
+    /// What the form holds, or why it cannot be saved.
+    pub fn draft(&self, cx: &App) -> Result<Draft, String> {
+        let name = self.name.read(cx).value().trim().to_string();
+        if let Some(why) = name_problem(&name, &self.seed.taken_names) {
+            return Err(why);
+        }
+        Ok(Draft {
+            id: self.seed.id.clone(),
+            name,
+            color: self.color.clone(),
+            description: self.description.read(cx).value().trim().to_string(),
+            profile: self.profile.clone().filter(|p| !p.is_empty()),
+            repos: self.members(),
+        })
+    }
+
+    pub fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let draft = match self.draft(cx) {
+            Ok(d) => d,
+            Err(why) => {
+                self.error = Some(why);
+                cx.notify();
+                return;
+            }
+        };
+        let Some(done) = self.on_save.take() else {
+            return;
+        };
+        window.close_dialog(cx);
+        window.defer(cx, move |window, cx| done(draft, window, cx));
+    }
+
+    fn cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.on_save = None;
+        window.close_dialog(cx);
+    }
+
+    /// `Add folder...`: a repository chosen in the path dialog joins the list, checked.
+    fn add_folder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let me = cx.weak_entity();
+        crate::app::tabs::path_dialog::open(window, cx, "", move |root, _, cx| {
+            let _ = me.update(cx, |this, cx| this.add_member(root, cx));
+        });
+    }
+}
+
+fn contains(list: &[PathBuf], path: &std::path::Path) -> bool {
+    list.iter()
+        .any(|p| gitpoulpi_session::same_repo_path(p, path))
+}
+
+impl Focusable for WsForm {
+    fn focus_handle(&self, cx: &App) -> FocusHandle {
+        self.name.read(cx).focus_handle(cx)
+    }
+}
+
+impl Render for WsForm {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let skin = cx.global::<Skin>().clone();
+        let me = cx.entity().downgrade();
+        let label = |text: SharedString| div().text_xs().text_color(skin.muted).child(text);
+
+        let colors = h_flex()
+            .gap_3()
+            .flex_wrap()
+            .children(COLORS.iter().map(|(key, name)| {
+                let me = me.clone();
+                let key: &'static str = key;
+                let on = self.color.as_deref().unwrap_or("accent") == key;
+                Radio::new((
+                    "ws-color",
+                    COLORS.iter().position(|(k, _)| *k == key).unwrap_or(0),
+                ))
+                .label(name.get())
+                .checked(on)
+                .on_click(move |_, _, cx| {
+                    let _ = me.update(cx, |this, cx| this.set_color(Some(key), cx));
+                })
+            }));
+
+        let mut profiles = vec![(String::new(), m::PROFILE_NONE.get().to_string())];
+        profiles.extend(self.seed.profiles.iter().cloned());
+        // A profile the config no longer has stays listed, so saving does not drop it silently.
+        if let Some(p) = self
+            .profile
+            .as_ref()
+            .filter(|p| !self.seed.profiles.iter().any(|(id, _)| id == *p))
+        {
+            profiles.push((p.clone(), m::profile_gone(p)));
+        }
+        let profile_row =
+            h_flex()
+                .gap_3()
+                .flex_wrap()
+                .children(profiles.into_iter().enumerate().map(|(ix, (id, name))| {
+                    let me = me.clone();
+                    let on = self.profile.clone().unwrap_or_default() == id;
+                    Radio::new(("ws-profile", ix))
+                        .label(name)
+                        .checked(on)
+                        .on_click(move |_, _, cx| {
+                            let id = id.clone();
+                            let _ = me.update(cx, |this, cx| {
+                                this.set_profile((!id.is_empty()).then_some(id.as_str()), cx)
+                            });
+                        })
+                }));
+
+        let checked = self.repos.iter().filter(|(_, _, on)| *on).count();
+        let repo_rows = self
+            .repos
+            .iter()
+            .enumerate()
+            .map(|(ix, (path, name, on))| {
+                let (me, p) = (me.clone(), path.clone());
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(
+                        Checkbox::new(("ws-repo", ix))
+                            .label(name.clone())
+                            .checked(*on)
+                            .on_click(move |on, _, cx| {
+                                let (on, p) = (*on, p.clone());
+                                let _ = me.update(cx, |this, cx| this.set_member(&p, on, cx));
+                            }),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .text_xs()
+                            .text_color(skin.muted)
+                            .child(path.display().to_string()),
+                    )
+            })
+            .collect::<Vec<_>>();
+
+        let button = |id: &'static str, text: String, primary: bool| {
+            div()
+                .id(id)
+                .px_3()
+                .h(px(28.0))
+                .flex()
+                .items_center()
+                .rounded(px(3.0))
+                .border_1()
+                .border_color(if primary { skin.accent } else { skin.border })
+                .text_sm()
+                .text_color(skin.text)
+                .cursor_pointer()
+                .hover(|d| d.bg(skin.hover))
+                .child(text)
+        };
+        let (me_ok, me_cancel, me_add) = (me.clone(), me.clone(), me.clone());
+        let title = if self.seed.id.is_some() {
+            m::DIALOG_TITLE_EDIT.get()
+        } else {
+            m::DIALOG_TITLE_NEW.get()
+        };
+        v_flex()
+            .key_context("GpForm")
+            .on_action(
+                cx.listener(|this, _: &crate::form_dialog::Submit, window, cx| {
+                    this.save(window, cx)
+                }),
+            )
+            .w_full()
+            .p_3()
+            .gap_3()
+            .child(
+                div()
+                    .pr(px(32.0))
+                    .text_base()
+                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .child(title),
+            )
+            .child(
+                v_flex()
+                    .gap_1()
+                    .child(label(m::FIELD_NAME.get().into()))
+                    .child(Input::new(&self.name).cleanable(true)),
+            )
+            .child(
+                v_flex()
+                    .gap_1()
+                    .child(label(m::FIELD_DESCRIPTION.get().into()))
+                    .child(Textarea::new(&self.description)),
+            )
+            .child(
+                v_flex()
+                    .gap_1()
+                    .child(label(m::FIELD_COLOR.get().into()))
+                    .child(colors),
+            )
+            .when(
+                !self.seed.profiles.is_empty() || self.profile.is_some(),
+                |d| {
+                    d.child(
+                        v_flex()
+                            .gap_1()
+                            .child(label(m::FIELD_PROFILE.get().into()))
+                            .child(profile_row),
+                    )
+                },
+            )
+            .child(
+                v_flex()
+                    .gap_1()
+                    .child(
+                        h_flex()
+                            .gap_2()
+                            .items_center()
+                            .child(label(m::FIELD_REPOSITORIES.get().into()))
+                            .child(div().flex_1())
+                            .child(label(m::selected_count(checked as u64).into()))
+                            .child(
+                                button("ws-add-folder", m::BROWSE_ADD.get().to_string(), false)
+                                    .on_click(move |_, window, cx| {
+                                        let _ = me_add
+                                            .update(cx, |this, cx| this.add_folder(window, cx));
+                                    }),
+                            ),
+                    )
+                    .child(if repo_rows.is_empty() {
+                        div()
+                            .text_sm()
+                            .text_color(skin.muted)
+                            .child(m::REPOS_EMPTY.get())
+                            .into_any_element()
+                    } else {
+                        v_flex()
+                            .id("ws-repos")
+                            .max_h(px(220.0))
+                            .overflow_y_scroll()
+                            .gap_1()
+                            .children(repo_rows)
+                            .into_any_element()
+                    }),
+            )
+            .when_some(self.error.clone(), |d, why| {
+                d.child(
+                    div()
+                        .id("ws-form-error")
+                        .text_sm()
+                        .text_color(skin.danger)
+                        .child(why),
+                )
+            })
+            .child(
+                h_flex()
+                    .gap_2()
+                    .justify_end()
+                    .child(
+                        button(
+                            "ws-form-cancel",
+                            gitpoulpi_i18n::msg::dialog::CANCEL.get().to_string(),
+                            false,
+                        )
+                        .on_click(move |_, window, cx| {
+                            let _ = me_cancel.update(cx, |this, cx| this.cancel(window, cx));
+                        }),
+                    )
+                    .child(
+                        button("ws-form-save", m::BTN_SAVE.get().to_string(), true).on_click(
+                            move |_, window, cx| {
+                                let _ = me_ok.update(cx, |this, cx| this.save(window, cx));
+                            },
+                        ),
+                    ),
+            )
+    }
+}
+
+/// Opens the form. `on_save` runs with the draft once the dialog is gone.
+pub fn open(
+    window: &mut Window,
+    cx: &mut App,
+    seed: Seed,
+    on_save: impl FnOnce(Draft, &mut Window, &mut App) + 'static,
+) -> Entity<WsForm> {
+    let on_save: Saved = Box::new(on_save);
+    let view = cx.new(|cx| WsForm::new(seed, on_save, window, cx));
+    cx.set_global(Open(view.downgrade()));
+    let held = view.clone();
+    window.open_dialog(cx, move |dialog, _, _| {
+        let view = held.clone();
+        dialog
+            .close_button(true)
+            .overlay_closable(true)
+            .w(px(520.0))
+            .p_0()
+            .content(move |content, _, _| content.child(view.clone()))
+    });
+    let focus = view.clone();
+    window.defer(cx, move |window, cx| {
+        let handle = focus.read(cx).focus_handle(cx);
+        handle.focus(window, cx);
+    });
+    view
+}
+
+/// The open form, if any.
+pub fn current(cx: &App) -> Option<Entity<WsForm>> {
+    cx.try_global::<Open>().and_then(|o| o.0.upgrade())
+}

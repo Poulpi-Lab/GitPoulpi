@@ -6,6 +6,19 @@ use gitpoulpi_app::palette::vocab::undo::Avail;
 use gitpoulpi_app::palette::{PaletteContext, PaletteSummary};
 use gpui_kit::{App, Window};
 
+/// What the palette's workspace rules read.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct WsFacts {
+    /// The window is in a workspace.
+    pub active: bool,
+    /// A workspace exists (or one is active).
+    pub known: bool,
+    /// A workspace row is selected on the Workspaces tab.
+    pub selected: bool,
+    /// Any row is selected on the Workspaces tab.
+    pub row: bool,
+}
+
 /// A snapshot of the window, plain data.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct WindowState {
@@ -64,6 +77,9 @@ pub struct WindowState {
     /// The Radar tab is on screen, and a row of it is selected.
     pub in_radar: bool,
     pub radar_row: bool,
+    /// The Workspaces tab is on screen.
+    pub in_workspaces: bool,
+    pub workspaces: WsFacts,
 }
 
 impl Default for WindowState {
@@ -101,6 +117,8 @@ impl Default for WindowState {
             board: None,
             in_radar: false,
             radar_row: false,
+            in_workspaces: false,
+            workspaces: WsFacts::default(),
         }
     }
 }
@@ -118,7 +136,11 @@ impl WindowState {
             selected_tag_differs: self.refs.tag_differs,
             selected_stash: self.refs.stash,
             selected_folder: self.refs.folder,
-            in_repository_management: self.in_home,
+            in_repository_management: self.in_home || self.in_workspaces,
+            workspace_active: self.workspaces.active,
+            workspaces_known: self.workspaces.known,
+            workspace_selected: self.workspaces.selected,
+            management_row_selected: self.workspaces.row,
             radar_open: self.in_radar,
             radar_row: self.radar_row,
             has_stash: self.refs.has_stash,

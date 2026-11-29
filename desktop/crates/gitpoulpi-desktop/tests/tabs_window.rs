@@ -511,7 +511,7 @@ fn an_editor_and_a_merge_view_belong_to_their_tab(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-fn the_tab_menu_leads_to_a_closed_radar_and_lists_workspaces_dimmed(cx: &mut TestAppContext) {
+fn the_tab_menu_leads_to_a_closed_radar_and_a_closed_workspaces_tab(cx: &mut TestAppContext) {
     let a = repo_with(2);
     let w = open_on(cx, a.root());
     let radar_row = gitpoulpi_i18n::msg::tab_bar::PLUS_RADAR.get();
@@ -525,7 +525,7 @@ fn the_tab_menu_leads_to_a_closed_radar_and_lists_workspaces_dimmed(cx: &mut Tes
         (menu.read_with(cx, |m, _| m.labels()), menu)
     };
     w.activate(cx, Which::Repo(0));
-    // While the Radar tab is open the menu has no Radar row; Workspaces is listed (no such tab yet).
+    // While the Radar tab is open the menu has no Radar row; the Workspaces tab is closed, so its row is there.
     let (l, _menu) = labels(cx);
     assert!(!l.iter().any(|x| x == radar_row), "{l:?}");
     assert!(l.iter().any(|x| x == ws_row), "{l:?}");
@@ -541,10 +541,14 @@ fn the_tab_menu_leads_to_a_closed_radar_and_lists_workspaces_dimmed(cx: &mut Tes
     cx.update(|cx| menu.update(cx, |m, cx| m.activate(at, cx)));
     cx.run_until_parked();
     assert_eq!(w.active(cx), Which::Radar);
-    // The Workspaces row says it is not there yet when chosen.
+    // The Workspaces row opens its tab, and is gone from the menu while the tab is open.
     w.activate(cx, Which::Repo(0));
     let (l, menu) = labels(cx);
     let at = l.iter().position(|x| x == ws_row).unwrap();
     cx.update(|cx| menu.update(cx, |m, cx| m.activate(at, cx)));
-    assert!(notice(cx).contains("not available yet"), "{}", notice(cx));
+    cx.run_until_parked();
+    assert_eq!(w.active(cx), Which::Workspaces);
+    w.activate(cx, Which::Repo(0));
+    let (l, _menu) = labels(cx);
+    assert!(!l.iter().any(|x| x == ws_row), "{l:?}");
 }

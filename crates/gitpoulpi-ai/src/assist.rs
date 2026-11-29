@@ -78,6 +78,19 @@ pub struct Job {
     /// A local agent starts without the hosting credentials of the
     /// environment (set by [`Job::with_read_only_agent`]).
     pub scrub_env: bool,
+    /// A client to run with instead of building one from the profile (a
+    /// frontend's tests fake the model with it); see [`Job::with_client`].
+    pub client_override: Option<ClientOverride>,
+}
+
+/// A caller-supplied model client (see [`Job::with_client`]).
+#[derive(Clone)]
+pub struct ClientOverride(pub std::sync::Arc<dyn AiClient>);
+
+impl std::fmt::Debug for ClientOverride {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ClientOverride(..)")
+    }
 }
 
 /// Why a local agent cannot be let into the repository: the tooltip of the
@@ -126,6 +139,7 @@ impl Job {
                 .then(|| config.hosting_reply.base_prompt.trim().to_string())
                 .filter(|text| !text.is_empty()),
             scrub_env: false,
+            client_override: None,
         })
     }
 
@@ -352,6 +366,28 @@ impl Job {
         out
     }
 
+    /// The client this job runs with: the override, else the profile's own.
+    #[cfg(feature = "network")]
+    fn client_in(&self) -> Result<std::sync::Arc<dyn AiClient>> {
+        if let Some(over) = &self.client_override {
+            return Ok(over.0.clone());
+        }
+        Ok(crate::client_for_network_in(
+            &self.profile,
+            self.api_key.clone(),
+            self.repo_path().as_deref(),
+            &self.privacy,
+        )?
+        .into())
+    }
+
+    /// Runs this job over `client` instead of the profile's own (a test
+    /// seam: no network, no subprocess). `None` keeps the profile's client.
+    pub fn with_client(mut self, client: Option<std::sync::Arc<dyn AiClient>>) -> Self {
+        self.client_override = client.map(ClientOverride);
+        self
+    }
+
     /// Runs [`Job::system_prompt`] plus `user` against the profile,
     /// over the real network transport (or the agent subprocess).
     #[cfg(feature = "network")]
@@ -369,6 +405,11 @@ impl Job {
         history: &[crate::Turn],
         user: &str,
     ) -> Result<crate::Completion> {
+        if let Some(over) = &self.client_override {
+            return self
+                .run_context_with(&*over.0, context, history, user)
+                .await;
+        }
         let client = crate::client_for_network_with(
             &self.profile,
             self.api_key.clone(),
@@ -449,12 +490,7 @@ impl Job {
         &self,
         conflict: &prompts::ConflictContext,
     ) -> Result<Vec<String>> {
-        let client = crate::client_for_network_in(
-            &self.profile,
-            self.api_key.clone(),
-            self.repo_path().as_deref(),
-            &self.privacy,
-        )?;
+        let client = self.client_in()?;
         self.resolve_conflict_with(&*client, conflict).await
     }
 
@@ -485,12 +521,7 @@ impl Job {
     /// network transport (or the agent subprocess).
     #[cfg(feature = "network")]
     pub async fn suggest_review(&self, input: &prompts::ReviewPrompt<'_>) -> Result<ReviewOutcome> {
-        let client = crate::client_for_network_in(
-            &self.profile,
-            self.api_key.clone(),
-            self.repo_path().as_deref(),
-            &self.privacy,
-        )?;
+        let client = self.client_in()?;
         self.suggest_review_with(&*client, input).await
     }
 
@@ -523,12 +554,7 @@ impl Job {
         source: &dyn ContextSource,
         input: &prompts::ReviewPrompt<'_>,
     ) -> Result<ReviewOutcome> {
-        let client = crate::client_for_network_in(
-            &self.profile,
-            self.api_key.clone(),
-            self.repo_path().as_deref(),
-            &self.privacy,
-        )?;
+        let client = self.client_in()?;
         self.suggest_review_with_context_with(&*client, ctx, source, input)
             .await
     }
@@ -610,12 +636,7 @@ impl Job {
     /// transport (or the agent subprocess).
     #[cfg(feature = "network")]
     pub async fn plan_split(&self, source: &SplitSource) -> Result<Vec<SplitPart>> {
-        let client = crate::client_for_network_in(
-            &self.profile,
-            self.api_key.clone(),
-            self.repo_path().as_deref(),
-            &self.privacy,
-        )?;
+        let client = self.client_in()?;
         self.plan_split_with(&*client, source).await
     }
 

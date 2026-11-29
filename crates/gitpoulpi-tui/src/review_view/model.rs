@@ -27,6 +27,5 @@ impl ReviewTargetExt for ReviewTarget {
 }
 
 pub(crate) use gitpoulpi_link::review_model::{
-    accepted, draft_of, item_from_session, item_to_session, pending_in, pending_of, Item, Place,
-    Sev,
+    accepted, draft_of, pending_in, pending_of, Item, Sev,
 };

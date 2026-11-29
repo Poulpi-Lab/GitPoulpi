@@ -68,26 +68,26 @@ impl ReviewView {
         }
         let mut lines: Vec<L> = Vec::new();
         // The AI's summary and suggestions: after a run only.
-        if self.sug.enabled() && (self.sug.done || !self.sug.items.is_empty()) {
+        if self.sug.enabled() && (self.sug.draft.done || !self.sug.draft.items.is_empty()) {
             if self.has_draft() {
                 lines.push(L::DraftHeading(self.draft_stale()));
                 lines.push(L::DraftBar);
-                if !self.sug.body.trim().is_empty() {
+                if !self.sug.draft.body.trim().is_empty() {
                     lines.push(L::Dim(ai_msg::DRAFT_TEXT_LABEL.get().to_string()));
                     lines.extend(md_lines(
                         &mut self.md_cache,
                         &mut all_docs,
                         &ctx,
                         "draft",
-                        &self.sug.body,
+                        &self.sug.draft.body,
                         width.saturating_sub(2),
                     ));
                 }
                 lines.push(L::Blank);
             }
-            lines.push(L::SugHeading(self.sug.items.len()));
-            if !self.sug.summary.trim().is_empty()
-                && self.sug.summary.trim() != self.sug.body.trim()
+            lines.push(L::SugHeading(self.sug.draft.items.len()));
+            if !self.sug.draft.summary.trim().is_empty()
+                && self.sug.draft.summary.trim() != self.sug.draft.body.trim()
             {
                 lines.push(L::Dim(ai_msg::SUMMARY_LABEL.get().to_string()));
                 lines.extend(md_lines(
@@ -95,17 +95,17 @@ impl ReviewView {
                     &mut all_docs,
                     &ctx,
                     "summary",
-                    &self.sug.summary,
+                    &self.sug.draft.summary,
                     width.saturating_sub(2),
                 ));
             }
-            for note in &self.sug.notes {
+            for note in &self.sug.draft.notes {
                 lines.push(L::Dim(note.clone()));
             }
-            if self.sug.items.is_empty() {
+            if self.sug.draft.items.is_empty() {
                 lines.push(L::Dim(ai_msg::NOTHING.get().to_string()));
             }
-            for (n, item) in self.sug.items.iter().enumerate() {
+            for (n, item) in self.sug.draft.items.iter().enumerate() {
                 lines.push(L::Sug(n));
                 lines.extend(
                     wrap_text(&item.body, width.saturating_sub(4))
@@ -287,7 +287,7 @@ impl ReviewView {
                     }
                 }
                 L::DraftBar => {
-                    let (word, color) = match self.sug.verdict {
+                    let (word, color) = match self.sug.draft.verdict {
                         gitpoulpi_hosting::ReviewEvent::Approve => {
                             (msg::EVENT_APPROVE.get(), th().status.success)
                         }
@@ -357,7 +357,7 @@ impl ReviewView {
                     }
                 }
                 L::Sug(n) => {
-                    let Some(item) = self.sug.items.get(*n) else {
+                    let Some(item) = self.sug.draft.items.get(*n) else {
                         continue;
                     };
                     // Left to right: Accept, Edit, Dismiss; the labels are clipped

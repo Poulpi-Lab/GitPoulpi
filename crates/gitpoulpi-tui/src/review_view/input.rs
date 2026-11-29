@@ -619,6 +619,7 @@ impl ReviewView {
             ComposeFor::Suggestion(id) => {
                 let about = self
                     .sug
+                    .draft
                     .items
                     .iter()
                     .find(|i| i.id == *id)

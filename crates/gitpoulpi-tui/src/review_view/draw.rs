@@ -916,7 +916,7 @@ impl ReviewView {
             if self.has_draft() {
                 ai.push(("u", ai_msg::USE_DRAFT.get()));
             }
-            if self.sug.items.is_empty() {
+            if self.sug.draft.items.is_empty() {
                 // nothing to accept yet
             } else {
                 ai.push(("y", ai_msg::ACCEPT.get()));

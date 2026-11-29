@@ -29,6 +29,86 @@ pub enum Part {
     Sha,
 }
 
+/// How many parts a row can have (`Part::ORDER.len()`).
+pub const PARTS: usize = 7;
+
+impl Part {
+    /// Every part, in the order a row shows them.
+    pub const ORDER: [Part; PARTS] = [
+        Part::Refs,
+        Part::Graph,
+        Part::Title,
+        Part::Author,
+        Part::Date,
+        Part::Changes,
+        Part::Sha,
+    ];
+
+    /// Its slot in the saved widths and in the shown flags.
+    pub fn slot(self) -> usize {
+        match self {
+            Part::Graph => 0,
+            Part::Author => 1,
+            Part::Date => 2,
+            Part::Refs => 3,
+            Part::Title => 4,
+            Part::Changes => 5,
+            Part::Sha => 6,
+        }
+    }
+
+    /// The part the keyboard sizes after this one, among the shown ones.
+    pub fn next_sized(self, shown: [bool; PARTS]) -> Part {
+        let at = Part::ORDER.iter().position(|p| *p == self).unwrap_or(0);
+        (1..=Part::ORDER.len())
+            .map(|i| Part::ORDER[(at + i) % Part::ORDER.len()])
+            .find(|p| shown[p.slot()])
+            .unwrap_or(self)
+    }
+
+    /// The Log column this part mirrors: its name in the saved list of
+    /// shown parts (`LogColumn::config_name`) and its header word.
+    pub fn log_column(self) -> super::log_table::LogColumn {
+        use super::log_table::LogColumn;
+        match self {
+            Part::Refs => LogColumn::Ref,
+            Part::Graph => LogColumn::Graph,
+            Part::Title => LogColumn::Message,
+            Part::Author => LogColumn::Author,
+            Part::Date => LogColumn::Date,
+            Part::Changes => LogColumn::Changes,
+            Part::Sha => LogColumn::Sha,
+        }
+    }
+
+    /// The stable name saved in the lists of shown / ordered parts: the
+    /// Log column's `config.toml` name.
+    pub fn config_name(self) -> &'static str {
+        match self {
+            Part::Refs => "ref",
+            Part::Graph => "graph",
+            Part::Title => "message",
+            Part::Author => "author",
+            Part::Date => "date",
+            Part::Changes => "changes",
+            Part::Sha => "sha",
+        }
+    }
+
+    /// The part a saved column name stands for.
+    pub fn from_name(name: &str) -> Option<Part> {
+        Part::ORDER
+            .iter()
+            .copied()
+            .find(|p| p.config_name() == name)
+    }
+
+    /// Whether the menu may hide it: the message never goes, as in the Log.
+    pub fn hideable(self) -> bool {
+        self != Part::Title
+    }
+}
+
 /// The way a part moves in the header.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Side {

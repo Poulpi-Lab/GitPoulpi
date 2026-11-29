@@ -271,7 +271,7 @@ fn a_comment_posted_in_the_overview_is_announced_to_the_other_windows() {
     assert_eq!(change.number, mock_host::review::GITLAB_MR);
     assert_eq!(change.project, "northwind/billing");
     assert_eq!(change.integration_id, "lab");
-    assert!(change.origin.starts_with("tui-"), "{}", change.origin);
+    assert!(change.origin.starts_with("app-"), "{}", change.origin);
     // Give an echo time to cause a read, then check it did not.
     std::thread::sleep(Duration::from_millis(2500));
     assert_eq!(

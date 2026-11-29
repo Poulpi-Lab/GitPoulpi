@@ -194,6 +194,31 @@ fn a_differing_tag_is_taken_from_the_remote_or_force_pushed_after_asking(
     });
 }
 
+#[gpui_kit::test]
+fn the_palette_knows_whether_the_repository_has_a_remote(cx: &mut TestAppContext) {
+    let with = repo();
+    let (_window, ws) = open(cx, &with);
+    wait_until(cx, "the remotes", |cx| {
+        ws.read_with(cx, |ws, cx| ws.refs.read(cx).selection_facts().has_remotes)
+    });
+    let state = gitpoulpi_desktop::commands::context::WindowState {
+        refs: ws.read_with(cx, |ws, cx| ws.refs.read(cx).selection_facts()),
+        ..Default::default()
+    };
+    assert!(state.palette_context().has_remotes, "Push is offered");
+}
+
+#[gpui_kit::test]
+fn a_repository_without_a_remote_does_not_offer_remote_commands(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (_window, ws) = open(cx, &repo);
+    repo.git(&["remote", "remove", "origin"]);
+    ws.update(cx, |ws, cx| ws.refs.update(cx, |r, cx| r.reload(cx)));
+    wait_until(cx, "no remote", |cx| {
+        ws.read_with(cx, |ws, cx| !ws.refs.read(cx).selection_facts().has_remotes)
+    });
+}
+
 // -- stashes ----------------------------------------------------------------------------------------
 
 #[gpui_kit::test]

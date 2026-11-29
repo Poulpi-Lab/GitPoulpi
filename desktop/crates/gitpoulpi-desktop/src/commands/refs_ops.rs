@@ -58,6 +58,8 @@ pub enum RefOp {
     StashShow,
     /// Show the ref's commit in the Log.
     Reveal,
+    /// The Create pull request form for the selected local branch.
+    StartPullRequest,
     ToggleHide,
     ToggleSolo,
     /// The keyboard twin of dragging the selected ref onto the checked-out branch.
@@ -111,6 +113,7 @@ pub fn for_palette(command: PaletteCommand) -> Option<RefOp> {
         C::MoveSelectedTagToSelectedCommit => RefOp::MoveTagToCommit,
         C::PushAllUnpushedTags => RefOp::PushAllTags,
         C::RevealSelectedRefInGraph => RefOp::Reveal,
+        C::StartPullRequestFromSelectedBranch => RefOp::StartPullRequest,
         C::AnnotateSelectedTag => RefOp::AnnotateTag,
         C::CopyRefField(f) => RefOp::Copy(f),
         C::StashPush => RefOp::StashPush,

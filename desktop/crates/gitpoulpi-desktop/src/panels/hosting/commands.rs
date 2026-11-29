@@ -251,11 +251,26 @@ impl HostingSections {
     }
 
     fn create_pull_request(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.create_pull_request_for(None, window, cx)
+    }
+
+    /// The Create pull request form for `branch` (a branch chosen in the Refs pane), or for the checked-out
+    /// one when `None`.
+    pub fn create_pull_request_for(
+        &mut self,
+        branch: Option<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         // A Gerrit change is made by pushing, not by a form.
         if self.ui.gerrit_pulls() {
             return self.push_for_review(window, cx);
         }
-        let seed = match self.ui.pull_seed() {
+        let seed = match branch {
+            Some(branch) => self.ui.pull_seed_for(branch),
+            None => self.ui.pull_seed(),
+        };
+        let seed = match seed {
             Ok(seed) => seed,
             Err(why) => return self.say(why, cx),
         };

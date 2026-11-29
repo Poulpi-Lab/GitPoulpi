@@ -49,9 +49,6 @@ impl HostingUi {
 
     /// The seed of the Create pull request form, or why there is none.
     pub fn pull_seed(&self) -> Result<PullSeed, String> {
-        let snap = self
-            .linked_snapshot()
-            .ok_or_else(|| msg::hosting_ui::WHY_NOT_LINKED.get().to_string())?;
         let inputs = self
             .inputs()
             .ok_or_else(|| msg::hosting_ui::WHY_NOT_LINKED.get().to_string())?;
@@ -59,6 +56,15 @@ impl HostingUi {
             .head_branch
             .clone()
             .ok_or_else(|| msg::hosting_ui::WHY_NO_HEAD_PR.get().to_string())?;
+        self.pull_seed_for(local_branch)
+    }
+
+    /// The seed of the Create pull request form for `local_branch` (a branch chosen in the Refs pane, not
+    /// the checked-out one), or why there is none.
+    pub fn pull_seed_for(&self, local_branch: String) -> Result<PullSeed, String> {
+        let snap = self
+            .linked_snapshot()
+            .ok_or_else(|| msg::hosting_ui::WHY_NOT_LINKED.get().to_string())?;
         let all = self.profiles();
         // The shared seed rule: the branch as the remote spells it and the branch to merge into.
         let seed =

@@ -171,6 +171,13 @@ impl Workspace {
                     Some(id) => self.run_stash(op, id, &snap, window, cx),
                 }
             }
+            RefOp::StartPullRequest => match selected {
+                Some(RefTarget::Local(n)) => {
+                    let hosting = self.refs.read(cx).hosting().clone();
+                    hosting.update(cx, |h, cx| h.create_pull_request_for(Some(n), window, cx));
+                }
+                _ => say(self, msg::input::SELECT_BRANCH_REFS.get(), cx),
+            },
             RefOp::Reveal => match selected {
                 Some(t) => {
                     if !self.refs.update(cx, |r, cx| r.reveal(&t, cx)) {

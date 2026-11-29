@@ -110,6 +110,7 @@ impl RefsPanel {
     pub fn selection_facts(&self) -> SelectionFacts {
         let mut facts = SelectionFacts {
             has_stash: !self.stashes.is_empty(),
+            has_remotes: self.has_remotes,
             ..SelectionFacts::default()
         };
         let Some((_, row)) = self.cursor_row() else {

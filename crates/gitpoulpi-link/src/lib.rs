@@ -167,6 +167,7 @@ pub mod sequence_progress;
 pub mod sequence_repo;
 pub mod session_paths;
 pub mod session_store;
+pub mod settings_page;
 pub mod terminal_launch;
 #[cfg(feature = "hosting")]
 pub mod token_bases;

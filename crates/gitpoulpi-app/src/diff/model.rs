@@ -153,3 +153,48 @@ pub fn selected_lines(
     lines.dedup();
     Some((hunk, lines, spilled))
 }
+
+/// The first rendered row showing `line` on `side` (`0` old, `1` new).
+pub fn row_of_line(rows: &[DiffRow], side: usize, line: u32) -> Option<usize> {
+    rows.iter().position(|r| r.numbers[side] == Some(line))
+}
+
+/// The file lines (new side, else old) the rows `first..last` show, as
+/// `(first, last)`: what `ui state` reports as `visible_lines`.
+pub fn line_span(rows: &[DiffRow], first: usize, last: usize) -> Option<(u32, u32)> {
+    let numbered = |side: usize| {
+        let slice = rows.get(first..last.min(rows.len()))?;
+        let mut it = slice.iter().filter_map(|r| r.numbers[side]);
+        let lo = it.next()?;
+        Some((lo, slice.iter().rev().find_map(|r| r.numbers[side])?))
+    };
+    numbered(1).or_else(|| numbered(0))
+}
+
+#[cfg(test)]
+mod row_helper_tests {
+    use super::*;
+
+    fn row(old: Option<u32>, new: Option<u32>) -> DiffRow {
+        DiffRow {
+            numbers: [old, new],
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_line_is_found_on_its_side_and_the_span_prefers_the_new_side() {
+        let rows = vec![
+            row(None, None),
+            row(Some(10), Some(10)),
+            row(Some(11), None),
+            row(None, Some(11)),
+        ];
+        assert_eq!(row_of_line(&rows, 1, 11), Some(3));
+        assert_eq!(row_of_line(&rows, 0, 11), Some(2));
+        assert_eq!(row_of_line(&rows, 1, 99), None);
+        assert_eq!(line_span(&rows, 0, rows.len()), Some((10, 11)));
+        assert_eq!(line_span(&rows, 2, 3), Some((11, 11)));
+        assert_eq!(line_span(&rows, 0, 1), None);
+    }
+}

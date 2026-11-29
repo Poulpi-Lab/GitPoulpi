@@ -28,6 +28,7 @@ use std::path::PathBuf;
 use crate::diff_view::{self, DiffHighlight, DiffViewMode};
 use crate::event_loop::*;
 use crate::file_view::FileInsightData;
+use crate::ui_intent::plan;
 use crate::ui_viewer::{
     h_offset_for, scroll_for, CommitGoal, HighlightReveal, Reveal, ShowReveal, ViewReveal,
     REVEAL_POLL,
@@ -52,6 +53,18 @@ fn refused(why: impl Into<String>) -> Applied {
 
 /// A plain agent reason, in English.
 fn reason(m: gitpoulpi_i18n::M) -> String {
+    en(|| m.get().to_string())
+}
+
+/// The agent text for a reveal that stopped.
+fn reason_of(reason: plan::StopReason, timeout: gitpoulpi_i18n::M) -> String {
+    reason_text(match reason {
+        plan::StopReason::UserTookOver => gitpoulpi_i18n::msg::agent_reason::USER_TOOK_OVER,
+        plan::StopReason::Timeout => timeout,
+    })
+}
+
+fn reason_text(m: gitpoulpi_i18n::M) -> String {
     en(|| m.get().to_string())
 }
 
@@ -169,20 +182,28 @@ impl WindowState {
     pub(super) fn tick_view_reveal(&mut self, view: Box<ViewReveal>) {
         let (id, origin, what, pushed) =
             (view.id, view.origin.clone(), view.what.clone(), view.pushed);
-        let result = if self.ui_viewer.input_since(view.started) {
-            // The user always wins.
-            refused(reason(gitpoulpi_i18n::msg::agent_reason::USER_TOOK_OVER))
-        } else if Instant::now() >= view.until {
-            let why = reason(gitpoulpi_i18n::msg::agent_reason::VIEW_TIMEOUT);
-            if view.opened {
-                Applied::Partial(why)
-            } else {
-                refused(why)
+        let kind = plan::RevealKind::View {
+            opened: view.opened,
+        };
+        let result = match plan::gate(
+            self.ui_viewer.input_since(view.started),
+            Instant::now(),
+            view.until,
+            kind,
+        ) {
+            plan::Gate::Stop { reason, partial } => {
+                let why = reason_of(reason, gitpoulpi_i18n::msg::agent_reason::VIEW_TIMEOUT);
+                if partial {
+                    Applied::Partial(why)
+                } else {
+                    refused(why)
+                }
             }
-        } else {
-            let mut view = view;
-            view.poll_at = Instant::now() + REVEAL_POLL;
-            self.step_view(view)
+            plan::Gate::Proceed => {
+                let mut view = view;
+                view.poll_at = Instant::now() + REVEAL_POLL;
+                self.step_view(view)
+            }
         };
         self.conclude_agent_intent(id, &origin, &what, pushed, result);
     }
@@ -269,8 +290,14 @@ impl WindowState {
         let Some(wanted) = wanted_line else {
             return Some(Applied::Done);
         };
-        match diff_view::row_of_line(&render.rows, sidx, wanted) {
-            Some(row) => {
+        match plan::line_step(
+            &render.rows,
+            sidx,
+            wanted,
+            state.hunks_only,
+            whole_file.is_some(),
+        ) {
+            plan::LineStep::Place(row) => {
                 state.cursor = row;
                 state.selection_anchor = None;
                 state.h_offset = 0;
@@ -279,7 +306,7 @@ impl WindowState {
                 crate::redraw::poke();
                 Some(Applied::Done)
             }
-            None if state.hunks_only && whole_file.is_none() => {
+            plan::LineStep::Widen => {
                 // Outside every hunk: the whole file has it.
                 state.hunks_only = false;
                 state.ready = false;
@@ -288,10 +315,10 @@ impl WindowState {
                 crate::redraw::poke();
                 None
             }
-            None if state.hunks_only => Some(Applied::Partial(en(|| {
+            plan::LineStep::NotInHunk => Some(Applied::Partial(en(|| {
                 gitpoulpi_i18n::msg::agent_reason::line_not_in_hunk(wanted)
             }))),
-            None => Some(Applied::Partial(en(|| {
+            plan::LineStep::NotInSide => Some(Applied::Partial(en(|| {
                 gitpoulpi_i18n::msg::agent_reason::line_not_in_side(
                     wanted,
                     if sidx == 0 {
@@ -314,10 +341,17 @@ impl WindowState {
             reveal.pushed,
         );
         let height = self.diff_body_area.height.saturating_sub(2) as usize;
-        let result = if self.ui_viewer.input_since(reveal.started) {
-            Applied::Partial(reason(gitpoulpi_i18n::msg::agent_reason::USER_TOOK_OVER))
-        } else if Instant::now() >= reveal.until {
-            Applied::Partial(reason(gitpoulpi_i18n::msg::agent_reason::VIEW_TIMEOUT))
+        let gate = plan::gate(
+            self.ui_viewer.input_since(reveal.started),
+            Instant::now(),
+            reveal.until,
+            plan::RevealKind::Highlight,
+        );
+        let result = if let plan::Gate::Stop { reason, .. } = gate {
+            Applied::Partial(reason_of(
+                reason,
+                gitpoulpi_i18n::msg::agent_reason::VIEW_TIMEOUT,
+            ))
         } else if let Some(ready) = self.diff_view_state.as_ref().map(|s| s.ready) {
             let render = self.diff_render.clone().filter(|_| ready);
             let Some(render) = render else {

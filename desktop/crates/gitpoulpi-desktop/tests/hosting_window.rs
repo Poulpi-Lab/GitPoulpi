@@ -332,7 +332,11 @@ fn the_forms_open_the_providers_web_form_with_the_web_key_and_stay_open(cx: &mut
     let said = notice(cx, &ws);
     assert!(said.contains("form in your browser"), "{said}");
     assert!(dialog_open(cx, window), "the form is still there");
-    assert_eq!(host.saw("create_issue"), 0, "nothing was created through the API");
+    assert_eq!(
+        host.saw("create_issue"),
+        0,
+        "nothing was created through the API"
+    );
     // The address carries what was typed.
     let seed = hosting(cx, &ws)
         .read_with(cx, |h, _| h.ui().issue_seed())

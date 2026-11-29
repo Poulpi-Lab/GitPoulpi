@@ -315,7 +315,11 @@ fn the_clone_sources_list_the_accounts_repositories_and_put_the_chosen_url_back(
     use gitpoulpi_link::hosting_task::fake::{project, FakeFactory};
     use std::sync::Arc;
     let (w, _o) = home_with(cx, &[], &[]);
-    let mut profile = Integration::new("corp", IntegrationKind::GitlabSelfManaged, "https://gitlab.example.com");
+    let mut profile = Integration::new(
+        "corp",
+        IntegrationKind::GitlabSelfManaged,
+        "https://gitlab.example.com",
+    );
     profile.user = Some(ConnectedUser {
         login: "me".into(),
         name: String::new(),
@@ -336,10 +340,15 @@ fn the_clone_sources_list_the_accounts_repositories_and_put_the_chosen_url_back(
     w.run(cx, "dialog.sources");
     let labels = |cx: &mut TestAppContext| -> Vec<String> {
         let p = cx.update(|cx| picker::current(cx)).expect("a list is open");
-        p.read_with(cx, |p, _| p.rows().iter().map(|r| r.label.to_string()).collect())
+        p.read_with(cx, |p, _| {
+            p.rows().iter().map(|r| r.label.to_string()).collect()
+        })
     };
     let sources = labels(cx);
-    assert!(sources[0].contains("URL") && sources[1].contains("GitLab"), "{sources:?}");
+    assert!(
+        sources[0].contains("URL") && sources[1].contains("GitLab"),
+        "{sources:?}"
+    );
     let pick = |cx: &mut TestAppContext, text: &str| {
         let p = cx.update(|cx| picker::current(cx)).expect("a list is open");
         cx.update_window(w.window, |_, window, cx| {
@@ -356,7 +365,8 @@ fn the_clone_sources_list_the_accounts_repositories_and_put_the_chosen_url_back(
     pick(cx, "g/beta");
     // The Clone form is back with the repository's URL.
     wait_until(cx, "the clone form", |cx| {
-        cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx)).is_some()
+        cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
+            .is_some()
     });
     let url = form(cx).read_with(cx, |f, cx| f.values(cx).text(0).to_string());
     assert_eq!(url, "https://gitlab.example.com/g/beta.git");

@@ -428,5 +428,8 @@ fn the_review_options_open_first_run_with_the_choices_and_keep_them_when_asked(
     key(cx, window, "s");
     let form = hosting::form(cx);
     let values = form.read_with(cx, |f, cx| f.values(cx));
-    assert!(!values.check(claude), "CLAUDE.md stays unticked for this repository");
+    assert!(
+        !values.check(claude),
+        "CLAUDE.md stays unticked for this repository"
+    );
 }

@@ -314,7 +314,10 @@ fn the_tag_fetch_take_and_force_push_plans_follow_where_the_tag_differs() {
     // A tag no remote has: nothing to fetch, and nothing to take or force push either.
     let only_here = Snapshot::new(vec![tag("t", Some(TagSync::default()))], vec![]);
     assert!(matches!(tag_fetch_plan(&only_here, "t"), Plan::Say(_)));
-    assert!(matches!(tag_take_remote_plan(&only_here, "t"), Plan::Say(_)));
+    assert!(matches!(
+        tag_take_remote_plan(&only_here, "t"),
+        Plan::Say(_)
+    ));
     assert!(matches!(tag_force_push_plan(&only_here, "t"), Plan::Say(_)));
     // A tag that differs: take the remote's at once, replace the remote's only after asking.
     let differs = Snapshot::new(
@@ -333,10 +336,17 @@ fn the_tag_fetch_take_and_force_push_plans_follow_where_the_tag_differs() {
     );
     assert!(matches!(
         tag_take_remote_plan(&differs, "t"),
-        Plan::Submit { action: Action::TagTakeRemote { .. }, .. }
+        Plan::Submit {
+            action: Action::TagTakeRemote { .. },
+            ..
+        }
     ));
     assert!(matches!(
         tag_force_push_plan(&differs, "t"),
-        Plan::Confirm { danger: true, action: Action::TagForcePush { .. }, .. }
+        Plan::Confirm {
+            danger: true,
+            action: Action::TagForcePush { .. },
+            ..
+        }
     ));
 }

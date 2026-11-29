@@ -42,7 +42,11 @@ impl Workspace {
     }
 
     /// An action of the Radar for this tab: the sections hold it until the refs or the host's lists are in.
-    pub fn carry_radar(&mut self, action: gitpoulpi_link::radar::pending::Pending, cx: &mut Context<Self>) {
+    pub fn carry_radar(
+        &mut self,
+        action: gitpoulpi_link::radar::pending::Pending,
+        cx: &mut Context<Self>,
+    ) {
         let hosting = self.refs.read(cx).hosting().clone();
         hosting.update(cx, |h, cx| h.carry(action, cx));
     }
@@ -57,7 +61,9 @@ impl Workspace {
     ) {
         use gitpoulpi_link::radar::pending::Pending;
         match action {
-            Pending::StartWork { branch } => self.carry_effect(Effect::NewBranch(branch), window, cx),
+            Pending::StartWork { branch } => {
+                self.carry_effect(Effect::NewBranch(branch), window, cx)
+            }
             Pending::Worktree { branch } => self.radar_worktree(&branch, window, cx),
             _ => {}
         }

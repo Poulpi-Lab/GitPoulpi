@@ -458,7 +458,10 @@ fn the_row_menu_lists_the_rows_and_runs_one(cx: &mut TestAppContext) {
             .iter()
             .any(|e| matches!(e, gitpoulpi_desktop::panels::radar::menu::Entry::Disabled { why, .. } if why == gitpoulpi_desktop::strings::NOT_AVAILABLE_YET))
     });
-    assert!(!disabled, "every row of a cloned request runs on the desktop");
+    assert!(
+        !disabled,
+        "every row of a cloned request runs on the desktop"
+    );
     // Escape closes it; Enter runs the selected row (Open in Browser).
     press(cx, f.w.window, "escape");
     assert!(view.read_with(cx, |v, _| v.menu.is_none()));

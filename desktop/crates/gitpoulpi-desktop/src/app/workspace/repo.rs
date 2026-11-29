@@ -255,7 +255,12 @@ impl Workspace {
 
     /// The Create worktree form for a request's branch: the local branch when there is one, else a new local
     /// branch started at the remote one (what the terminal UI's `radar_worktree` does).
-    pub(super) fn radar_worktree(&mut self, branch: &str, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn radar_worktree(
+        &mut self,
+        branch: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         use gitpoulpi_core::domain::{RefKind, WorktreeStart};
         let snap = self.snapshot(cx);
         let worktrees = self.refs.read(cx).worktrees().to_vec();
@@ -274,7 +279,9 @@ impl Workspace {
                 start: WorktreeStart::Branch(branch.to_string()),
                 label: branch.to_string(),
                 new_branch: String::new(),
-                branch_busy: worktrees.iter().any(|w| w.branch.as_deref() == Some(branch))
+                branch_busy: worktrees
+                    .iter()
+                    .any(|w| w.branch.as_deref() == Some(branch))
                     || snap.refs.iter().any(|r| {
                         r.is_head
                             && matches!(&r.kind, RefKind::LocalBranch { name } if name == branch)

@@ -110,7 +110,13 @@ mod tests {
     #[test]
     fn each_carried_action_names_what_it_waits_for() {
         assert_eq!(needs(&Pending::CheckoutPr { number: 1 }), Needs::Lists);
-        assert_eq!(needs(&Pending::Show { pr: true, number: 1 }), Needs::Lists);
+        assert_eq!(
+            needs(&Pending::Show {
+                pr: true,
+                number: 1
+            }),
+            Needs::Lists
+        );
         assert_eq!(
             needs(&Pending::StartWork { branch: "x".into() }),
             Needs::Refs

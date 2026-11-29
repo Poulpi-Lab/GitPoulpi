@@ -369,18 +369,23 @@ mod worker_side {
                     gitpoulpi_i18n::msg::dialog::BROWSE.get().to_string(),
                     move |_, window, cx| {
                         let root = root.clone();
-                        crate::form_dialog::choose_path(false, window, cx, move |path, window, cx| {
-                            // A file of the clone is kept relative to it.
-                            let text = root
-                                .as_deref()
-                                .and_then(|r| path.strip_prefix(r).ok())
-                                .unwrap_or(&path)
-                                .to_string_lossy()
-                                .into_owned();
-                            if let Some(form) = crate::form_dialog::current(cx) {
-                                form.update(cx, |f, cx| f.set_text(extra, &text, window, cx));
-                            }
-                        });
+                        crate::form_dialog::choose_path(
+                            false,
+                            window,
+                            cx,
+                            move |path, window, cx| {
+                                // A file of the clone is kept relative to it.
+                                let text = root
+                                    .as_deref()
+                                    .and_then(|r| path.strip_prefix(r).ok())
+                                    .unwrap_or(&path)
+                                    .to_string_lossy()
+                                    .into_owned();
+                                if let Some(form) = crate::form_dialog::current(cx) {
+                                    form.update(cx, |f, cx| f.set_text(extra, &text, window, cx));
+                                }
+                            },
+                        );
                     },
                     cx,
                 );
@@ -417,10 +422,9 @@ mod worker_side {
                     gitpoulpi_i18n::msg::review_options::DEFAULTS_SAVED.get(),
                     cx,
                 ),
-                Some(Err(why)) => self.say(
-                    gitpoulpi_i18n::msg::review_options::save_failed(why),
-                    cx,
-                ),
+                Some(Err(why)) => {
+                    self.say(gitpoulpi_i18n::msg::review_options::save_failed(why), cx)
+                }
                 None => {}
             }
         }

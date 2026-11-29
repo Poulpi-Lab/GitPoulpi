@@ -376,7 +376,6 @@ impl FormView {
         cx.notify();
     }
 
-
     /// Whether this form has `tool`.
     pub fn has_tool(&self, tool: Tool) -> bool {
         self.tools.iter().any(|(t, _, _)| *t == tool)

@@ -143,7 +143,9 @@ fn a_tag_moves_to_the_selected_commit_and_undo_puts_it_back(cx: &mut TestAppCont
     // No commit selected on the WIP row: it says so.
     select(cx, &ws, RefTarget::Tag("v1".into()));
     let oid = gitpoulpi_core::domain::Oid::from_hex(&topic).unwrap();
-    ws.update(cx, |ws, cx| ws.log.update(cx, |l, cx| l.select_oid(oid, cx)));
+    ws.update(cx, |ws, cx| {
+        ws.log.update(cx, |l, cx| l.select_oid(oid, cx))
+    });
     cx.run_until_parked();
     select(cx, &ws, RefTarget::Tag("v1".into()));
     run(cx, window, "palette.move_selected_tag_to_selected_commit");
@@ -153,9 +155,7 @@ fn a_tag_moves_to_the_selected_commit_and_undo_puts_it_back(cx: &mut TestAppCont
 }
 
 #[gpui_kit::test]
-fn a_differing_tag_is_taken_from_the_remote_or_force_pushed_after_asking(
-    cx: &mut TestAppContext,
-) {
+fn a_differing_tag_is_taken_from_the_remote_or_force_pushed_after_asking(cx: &mut TestAppContext) {
     use gitpoulpi_core::domain::TagWhere;
     let repo = repo();
     let (window, ws) = open(cx, &repo);
@@ -163,7 +163,9 @@ fn a_differing_tag_is_taken_from_the_remote_or_force_pushed_after_asking(
     // Pushing a tag from the app is what sets the remote's tag mirror up.
     select(cx, &ws, RefTarget::Tag("v1".into()));
     run(cx, window, "palette.push_selected_tag");
-    wait_until(cx, "v1 on the remote", |_| remote_has(&repo, "refs/tags/v1"));
+    wait_until(cx, "v1 on the remote", |_| {
+        remote_has(&repo, "refs/tags/v1")
+    });
 
     // A tag that differs from the remote's: use the remote's version (one undo entry) ...
     repo.git(&["tag", "-f", "v1", "topic"]);
@@ -178,7 +180,10 @@ fn a_differing_tag_is_taken_from_the_remote_or_force_pushed_after_asking(
     wait_place(cx, &ws, window, "v1", TagWhere::Differs);
     select(cx, &ws, RefTarget::Tag("v1".into()));
     run(cx, window, "palette.force_push_selected_tag");
-    assert!(dialog_open(cx, window), "replacing the remote's tag asks first");
+    assert!(
+        dialog_open(cx, window),
+        "replacing the remote's tag asks first"
+    );
     answer(cx, window, 1);
     let remote_tag = |repo: &gitpoulpi_testkit::FixtureRepo| {
         repo.git(&["ls-remote", "origin", "refs/tags/v1"])
@@ -186,7 +191,11 @@ fn a_differing_tag_is_taken_from_the_remote_or_force_pushed_after_asking(
             .next()
             .map(str::to_string)
     };
-    assert_eq!(remote_tag(&repo), Some(main.clone()), "cancel sends nothing");
+    assert_eq!(
+        remote_tag(&repo),
+        Some(main.clone()),
+        "cancel sends nothing"
+    );
     run(cx, window, "palette.force_push_selected_tag");
     answer(cx, window, 0);
     wait_until(cx, "the remote's tag replaced", |_| {

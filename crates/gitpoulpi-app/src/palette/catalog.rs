@@ -2396,7 +2396,8 @@ pub const PALETTE_COMMANDS: &[PaletteEntry] = &[
         msg::palette::TAB_QUIT_AND_CD_HERE,
         "",
         PaletteCommand::TabDir(crate::palette::vocab::tab_dir::TabDirButton::QuitCd),
-    ),
+    )
+    .terminal_only(crate::surface::QUIT_CD_REASON),
     entry(
         msg::palette::REPOSITORY_CLONE,
         "Ctrl+Shift+N",
@@ -3123,27 +3124,32 @@ pub const PALETTE_COMMANDS: &[PaletteEntry] = &[
         msg::palette::SAFETY_NEXT_PANE,
         "Tab",
         PaletteCommand::Safety(SafetyCmd::NextPane),
-    ),
+    )
+    .terminal_only(crate::surface::DIALOG_REASON),
     entry(
         msg::palette::SAFETY_PATH_TREE,
         "v",
         PaletteCommand::Safety(SafetyCmd::PathTree),
-    ),
+    )
+    .terminal_only(crate::surface::DIALOG_REASON),
     entry(
         msg::palette::SAFETY_RESET_PANES,
         "",
         PaletteCommand::Safety(SafetyCmd::ResetPanes),
-    ),
+    )
+    .terminal_only(crate::surface::DIALOG_REASON),
     entry(
         msg::palette::DIALOG_MOVE_RESIZE,
         "Ctrl+N m",
         PaletteCommand::Safety(SafetyCmd::ArrangeDialog),
-    ),
+    )
+    .terminal_only(crate::surface::DIALOG_REASON),
     entry(
         msg::palette::DIALOG_RESET_GEOMETRY,
         "",
         PaletteCommand::Safety(SafetyCmd::ResetDialog),
-    ),
+    )
+    .terminal_only(crate::surface::DIALOG_REASON),
     // -- View ------------------------------------------------------
     entry(msg::palette::VIEW_REFRESH, "r", PaletteCommand::Refresh),
     entry(

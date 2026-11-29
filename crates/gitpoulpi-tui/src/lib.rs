@@ -193,7 +193,6 @@ mod logo_colors;
 mod merge_flow;
 mod merge_view;
 mod minimap;
-mod new_file;
 pub(crate) use gitpoulpi_link::no_repository;
 mod off_branch_edit;
 pub(crate) use gitpoulpi_link::oid_text;

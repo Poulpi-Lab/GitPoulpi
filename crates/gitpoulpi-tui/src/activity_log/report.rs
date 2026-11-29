@@ -3,6 +3,7 @@
 //! Always English, always redacted, never localised.
 
 use super::feed::Entry;
+use gitpoulpi_app::diagnostics::{self, Problem};
 
 // i18n-scan: off
 
@@ -84,29 +85,28 @@ pub(crate) fn warm_up() {
     let _ = git_version();
 }
 
+/// The neutral shape of `entry` for the report text. The action text is
+/// only quoted for an entry with no context, as before.
+fn problem_of(entry: &Entry, with_extras: bool) -> Problem {
+    Problem {
+        ts_ms: entry.ts_ms,
+        title: entry.title.clone(),
+        context: context_lines(entry),
+        action: entry
+            .context
+            .is_none()
+            .then(|| entry.action_text.clone())
+            .flatten(),
+        duration_ms: entry.duration_ms.filter(|_| with_extras),
+        reading: entry.summary.clone().filter(|_| with_extras),
+        message: entry.message.clone(),
+        detail: entry.detail.as_ref().map(|d| d.lines()).unwrap_or_default(),
+    }
+}
+
 /// One entry as a report: header, the operation's facts, the raw message.
 pub(crate) fn entry_block(entry: &Entry) -> String {
-    let mut lines = vec!["GitPoulpi error report".to_string()];
-    lines.extend(environment());
-    lines.push(format!("time: {}", gitpoulpi_log::timestamp(entry.ts_ms)));
-    lines.push(format!("title: {}", entry.title));
-    lines.extend(context_lines(entry));
-    if entry.context.is_none() {
-        if let Some(action) = &entry.action_text {
-            lines.push(format!("action: {action}"));
-        }
-    }
-    if let Some(ms) = entry.duration_ms {
-        lines.push(format!("duration: {ms} ms"));
-    }
-    if let Some(summary) = &entry.summary {
-        lines.push(format!("reading: {summary}"));
-    }
-    lines.push(format!("message: {}", entry.message));
-    if let Some(detail) = &entry.detail {
-        lines.extend(detail.lines());
-    }
-    redacted(lines.join("\n"))
+    diagnostics::entry_block(&environment(), &problem_of(entry, true))
 }
 
 /// What produced the entry: "operation:", "arguments:", "repository:",
@@ -136,35 +136,8 @@ pub(crate) fn diagnostics(
     log: &[gitpoulpi_log::Record],
     level: gitpoulpi_log::Level,
 ) -> String {
-    let mut lines = vec!["GitPoulpi diagnostics".to_string()];
-    lines.extend(environment());
-    lines.push(format!("log level shown: {}", level.as_str()));
-    if let Some(entry) = latest {
-        lines.push(String::new());
-        lines.push("latest problem:".to_string());
-        lines.push(format!("  time: {}", gitpoulpi_log::timestamp(entry.ts_ms)));
-        lines.push(format!("  title: {}", entry.title));
-        lines.extend(context_lines(entry).into_iter().map(|l| format!("  {l}")));
-        if entry.context.is_none() {
-            if let Some(action) = &entry.action_text {
-                lines.push(format!("  action: {action}"));
-            }
-        }
-        lines.push(format!("  message: {}", entry.message));
-        if let Some(detail) = &entry.detail {
-            lines.extend(detail.lines().into_iter().map(|l| format!("  {l}")));
-        }
-    }
-    lines.push(String::new());
-    lines.push(format!("last {} log lines:", log.len()));
-    let mut text = lines.join("\n");
-    text.push('\n');
-    text.push_str(&gitpoulpi_log::to_text(log));
-    redacted(text)
-}
-
-fn redacted(text: String) -> String {
-    gitpoulpi_core::redact(&text)
+    let latest = latest.map(|e| problem_of(e, false));
+    diagnostics::diagnostics(&environment(), latest.as_ref(), log, level)
 }
 
 // i18n-scan: on

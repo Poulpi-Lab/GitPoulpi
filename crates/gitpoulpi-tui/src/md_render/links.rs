@@ -105,7 +105,7 @@ pub(super) fn linked_atoms(text: &str, look: Look, doc: &mut Doc, ctx: &Context)
             found.push((x.start, x.end, p));
         }
     }
-    for (start, end, url) in crate::message_links::find(text) {
+    for (start, end, url) in gitpoulpi_app::message_links::find(text) {
         if found.iter().all(|(s, e, _)| end <= *s || start >= *e) {
             found.push((start, end, Piece::Link(url, None)));
         }

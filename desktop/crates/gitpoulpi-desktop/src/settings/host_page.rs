@@ -13,6 +13,7 @@ use std::sync::Arc;
 
 use gitpoulpi_app::settings::{Action, Btn, Control, Row, Target};
 use gitpoulpi_config::desktop::alias::{self, NameError};
+use gitpoulpi_config::desktop::folder_menu::{self, Manager};
 use gitpoulpi_config::desktop::path as user_path;
 use gitpoulpi_config::desktop::{IconSet, Place, State};
 use gitpoulpi_config::installation;
@@ -20,7 +21,7 @@ use gitpoulpi_config::open_in::Os;
 use gitpoulpi_i18n::msg::{launcher as t, mcp_security as mt};
 use gitpoulpi_link::launcher::{self, Env};
 use gitpoulpi_link::launcher_alias::{self as tools, Machine};
-use gitpoulpi_link::launcher_install::{Done as InstallDone, Job, JobMachine, MakeFolderEnv};
+use gitpoulpi_link::launcher_install::{Done as InstallDone, Gone, Job, JobMachine, MakeFolderEnv};
 use gitpoulpi_link::mcp_security::McpSecurity;
 use gpui_kit::{ClipboardItem, Context, Window};
 
@@ -50,6 +51,10 @@ pub const MCP_COPY: &str = "mcp.copy";
 pub const MCP_ROTATE: &str = "mcp.rotate";
 pub const MCP_CREATE: &str = "mcp.create";
 pub const MCP_SUGGEST: &str = "mcp.suggest_port";
+pub const FOLDER_INSTALL: &str = "folder_menu.install";
+pub const FOLDER_REMOVE: &str = "folder_menu.remove";
+pub const LEGACY_REMOVE: &str = "legacy.remove";
+pub const FORGET_GONE: &str = "installation.forget_gone";
 
 fn place_ix(place: Place) -> usize {
     match place {
@@ -73,6 +78,10 @@ pub fn is_host_button(name: &str) -> bool {
             MCP_ROTATE,
             MCP_CREATE,
             MCP_SUGGEST,
+            FOLDER_INSTALL,
+            FOLDER_REMOVE,
+            LEGACY_REMOVE,
+            FORGET_GONE,
         ]
         .contains(&name)
 }
@@ -111,12 +120,25 @@ pub struct HostFacts {
     pub mcp_masked: String,
     pub mcp_fingerprint: String,
     pub mcp_suggest_busy: bool,
+    /// The "Open in GitPoulpi" file-manager menu was read.
+    pub folder_read: bool,
+    /// One state line per file manager found here (or the OS's one).
+    pub folder_text: String,
+    /// Why Install / Remove cannot run now (`None`: they can).
+    pub folder_install_blocked: Option<String>,
+    pub folder_remove_blocked: Option<String>,
+    /// Where launchers of an older build sit under the plain name (shown while nobody is the primary).
+    pub legacy: Vec<Place>,
+    /// The installations whose folder is gone, by name.
+    pub gone: Vec<String>,
 }
 
 /// The state the jobs keep: the last reads, the running job, the factories of the machine.
 pub struct HostJobs {
     launcher: Option<launcher::Snapshot>,
     tools: Option<tools::Snapshot>,
+    folder_menu: Option<folder_menu::Status>,
+    legacy: Option<Vec<Place>>,
     pub mcp: McpSecurity,
     busy: bool,
     pending: Option<Request>,
@@ -134,6 +156,17 @@ struct Request {
     launcher: Option<launcher::Op>,
     tools: Option<tools::Op>,
     install: Option<Job>,
+    /// Install or remove the file-manager menu (`true`: install).
+    folder: Option<bool>,
+    /// Installations to forget, one after the other.
+    forget: Vec<Gone>,
+}
+
+/// What a file-manager menu job came to.
+enum FolderDone {
+    Installed(Vec<Manager>),
+    Removed(Vec<Manager>),
+    Failed(String),
 }
 
 struct Outcome {
@@ -141,7 +174,10 @@ struct Outcome {
     launcher_done: Option<launcher::Done>,
     tools: tools::Snapshot,
     tools_done: Option<tools::Done>,
-    install_done: Option<InstallDone>,
+    install_done: Vec<InstallDone>,
+    folder_menu: folder_menu::Status,
+    folder_done: Option<FolderDone>,
+    legacy: Vec<Place>,
 }
 
 impl Default for HostJobs {
@@ -151,6 +187,8 @@ impl Default for HostJobs {
         Self {
             launcher: None,
             tools: None,
+            folder_menu: None,
+            legacy: None,
             mcp: McpSecurity::read(),
             busy: false,
             pending: None,
@@ -317,6 +355,64 @@ pub fn launcher_items(facts: &HostFacts) -> Vec<Item> {
     ) {
         rows.push(Row::button(t::PATH_REMOVE.get(), Action::Host(PATH_REMOVE)));
     }
+    // ---- the file-manager menu ----
+    rows.push(Row::plain(
+        t::FOLDER_MENU_STATUS.get(),
+        Control::Info(facts.folder_text.clone()),
+        Target::None,
+    ));
+    let mut install = Row::button(t::FOLDER_MENU_INSTALL.get(), Action::Host(FOLDER_INSTALL));
+    let mut remove = Row::button(t::FOLDER_MENU_REMOVE.get(), Action::Host(FOLDER_REMOVE));
+    if !facts.folder_read {
+        install = install.coming(t::CHECKING.get());
+        remove = remove.coming(t::CHECKING.get());
+    } else {
+        if let Some(why) = &facts.folder_install_blocked {
+            install = install.coming(why);
+        }
+        if let Some(why) = &facts.folder_remove_blocked {
+            remove = remove.coming(why);
+        }
+    }
+    if facts.busy {
+        install = install.coming(t::WORKING.get());
+        remove = remove.coming(t::WORKING.get());
+    }
+    rows.push(install);
+    rows.push(remove);
+    // ---- legacy launchers and installations that are gone ----
+    if !facts.legacy.is_empty() {
+        let places: Vec<&str> = facts
+            .legacy
+            .iter()
+            .map(|p| launcher::place_label(*p))
+            .collect();
+        rows.push(
+            Row::plain(
+                t::LEGACY.get(),
+                Control::Info(t::legacy_found(places.join(", "))),
+                Target::None,
+            )
+            .with_help(t::LEGACY_HELP.get()),
+        );
+        let mut button = Row::button(t::REMOVE_LEGACY.get(), Action::Host(LEGACY_REMOVE));
+        if facts.busy {
+            button = button.coming(t::WORKING.get());
+        }
+        rows.push(button);
+    }
+    if !facts.gone.is_empty() {
+        rows.push(Row::plain(
+            &t::other_installation(&facts.gone.join(", ")),
+            Control::Info(t::other_installation_gone("")),
+            Target::None,
+        ));
+        let mut button = Row::button(t::FORGET.get(), Action::Host(FORGET_GONE));
+        if facts.busy {
+            button = button.coming(t::WORKING.get());
+        }
+        rows.push(button);
+    }
     rows.into_iter().map(own_item).collect()
 }
 
@@ -401,6 +497,15 @@ impl HostJobs {
         self.for_key = None;
     }
 
+    /// Tests point the file-manager menu at temp directories and a memory registry.
+    pub fn set_folder_machine(
+        &mut self,
+        folder: impl Fn(&str) -> folder_menu::Env + Send + Sync + 'static,
+    ) {
+        self.folder = Arc::new(folder);
+        self.for_key = None;
+    }
+
     /// Tests keep the token file of the process (an isolated dir) and read it again.
     pub fn read_token(&mut self) {
         self.mcp = McpSecurity::read();
@@ -424,6 +529,52 @@ fn read_key(store: &PrefsStore) -> String {
         eff.command_alias,
         eff.command_alias_add
     )
+}
+
+/// What the file-manager rows say: one line, the state of every manager found here (or the OS's one).
+fn folder_text(status: &folder_menu::Status) -> String {
+    let state = |s: State| match s {
+        State::NotInstalled => t::STATE_NONE.get(),
+        State::Installed => t::STATE_INSTALLED.get(),
+        State::Outdated => t::STATE_OUTDATED.get(),
+        State::Foreign => t::STATE_FOREIGN.get(),
+    };
+    if status.unavailable.is_some() {
+        return t::FOLDER_MENU_NEEDS_HELPER.get().to_string();
+    }
+    let shown: Vec<String> = status
+        .entries
+        .iter()
+        .filter(|e| e.detected || e.state != State::NotInstalled)
+        .map(|e| format!("{}: {}", e.manager.name(), state(e.state)))
+        .collect();
+    if shown.is_empty() {
+        t::FOLDER_MENU_NONE_DETECTED.get().to_string()
+    } else {
+        shown.join(", ")
+    }
+}
+
+/// The other installations whose folder is not there any more, as Forget needs them.
+fn gone_installations(store: &PrefsStore) -> Vec<Gone> {
+    let me = &store.identity().id;
+    store
+        .common()
+        .installation
+        .settings
+        .iter()
+        .filter(|(id, _)| *id != me)
+        .filter(|(_, e)| e.path.is_empty() || !std::path::Path::new(&e.path).exists())
+        .filter_map(|(id, _)| {
+            let eff = installation::effective_of(store.common(), id)?;
+            Some(Gone {
+                id: id.clone(),
+                name: eff.name.clone(),
+                aliases: vec![eff.command_alias.clone(), eff.command_alias_add.clone()],
+                submenu: eff.folder_menu_submenu.clone(),
+            })
+        })
+        .collect()
 }
 
 fn alias_state_text(state: Option<&alias::Status>, other_owner: Option<String>) -> String {
@@ -481,6 +632,36 @@ impl SettingsView {
                     .collect();
             }
         }
+        // The file-manager menu, the legacy launchers and the installations that are gone.
+        if let Some(status) = &jobs.folder_menu {
+            facts.folder_read = true;
+            facts.folder_text = folder_text(status);
+            let ready = status.unavailable.is_none();
+            facts.folder_install_blocked = if !ready {
+                Some(t::FOLDER_MENU_NEEDS_HELPER.get().to_string())
+            } else if folder_menu::all_installed(status) {
+                Some(t::STATE_INSTALLED.get().to_string())
+            } else if !status
+                .entries
+                .iter()
+                .any(|e| e.detected && e.state != State::Foreign)
+            {
+                Some(t::FOLDER_MENU_NONE_DETECTED.get().to_string())
+            } else {
+                None
+            };
+            facts.folder_remove_blocked =
+                (!folder_menu::has_any_ours(status)).then(|| t::STATE_NONE.get().to_string());
+        } else {
+            facts.folder_text = t::CHECKING.get().to_string();
+        }
+        if store.common().installation.primary.is_none() {
+            facts.legacy = jobs.legacy.clone().unwrap_or_default();
+        }
+        facts.gone = gone_installations(store)
+            .into_iter()
+            .map(|g| g.name)
+            .collect();
         // The aliases and PATH.
         let suggestion = if eff.primary {
             Some(("gp".to_string(), "gpa".to_string()))
@@ -596,6 +777,16 @@ impl SettingsView {
         self.host_follow(cx);
     }
 
+    /// Points the file-manager menu at another machine (tests) and reads it.
+    pub fn set_host_folder(
+        &mut self,
+        folder: impl Fn(&str) -> folder_menu::Env + Send + Sync + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        self.host.set_folder_machine(folder);
+        self.host_follow(cx);
+    }
+
     /// The token file of this process's config folder, read again (tests).
     pub fn host_token(&self) -> Option<String> {
         self.host.mcp.token.clone()
@@ -635,24 +826,49 @@ impl SettingsView {
             aliases: self.host.machine.clone(),
         };
         let (env, machine) = (self.host.env.clone(), self.host.machine.clone());
+        let folder = self.host.folder.clone();
+        let label = launcher::folder_menu_label(&this_view(store).name);
         cx.notify();
         cx.spawn(async move |this, cx| {
             let outcome = cx
                 .background_executor()
                 .spawn(async move {
-                    let install_done = request.install.map(|j| job.run(j));
+                    let mut install_done: Vec<InstallDone> =
+                        request.install.map(|j| job.run(j)).into_iter().collect();
+                    install_done
+                        .extend(request.forget.into_iter().map(|g| job.run(Job::Forget(g))));
+                    // The file-manager menu: the entry is the same whatever the terminal is.
+                    let fenv = folder(&logo);
+                    let folder_done = request.folder.map(|install| {
+                        if install {
+                            match folder_menu::install(&fenv, &label) {
+                                Ok(done) => FolderDone::Installed(done),
+                                Err(e) => FolderDone::Failed(e),
+                            }
+                        } else {
+                            match folder_menu::remove(&fenv) {
+                                Ok(done) => FolderDone::Removed(done),
+                                Err(e) => FolderDone::Failed(e),
+                            }
+                        }
+                    });
                     // The role or the colour may have changed in the file: the shortcuts read it fresh.
                     let (snapshot, launcher_done) =
                         launcher::run_job(env(), &config, &setting, &logo, request.launcher);
                     let machine = machine();
                     let tools_done = request.tools.map(|op| tools::run(&machine, op));
                     let tools_snapshot = tools::read(&machine, &name, &name_add);
+                    let folder_menu = folder_menu::status(&fenv, &label);
+                    let legacy = launcher::legacy_places(&env(), &setting);
                     Outcome {
                         launcher: snapshot,
                         launcher_done,
                         tools: tools_snapshot,
                         tools_done,
                         install_done,
+                        folder_menu,
+                        folder_done,
+                        legacy,
                     }
                 })
                 .await;
@@ -665,7 +881,26 @@ impl SettingsView {
         self.host.busy = false;
         self.host.launcher = Some(out.launcher);
         self.host.tools = Some(out.tools);
+        self.host.folder_menu = Some(out.folder_menu);
+        self.host.legacy = Some(out.legacy);
         let mut text: Option<Notice> = None;
+        if let Some(done) = out.folder_done {
+            text = Some(match done {
+                FolderDone::Installed(m) if m.is_empty() => {
+                    Notice::info(t::FOLDER_MENU_NONE_DETECTED.get().to_string())
+                }
+                FolderDone::Installed(m) => {
+                    Notice::info(t::done_folder_menu_installed(folder_menu::names(&m)))
+                }
+                FolderDone::Removed(m) if m.is_empty() => {
+                    Notice::info(t::DONE_FOLDER_MENU_NOTHING.get().to_string())
+                }
+                FolderDone::Removed(m) => {
+                    Notice::info(t::done_folder_menu_removed(folder_menu::names(&m)))
+                }
+                FolderDone::Failed(e) => Notice::error(t::failed(e)),
+            });
+        }
         if let Some(done) = out.launcher_done {
             text = Some(match &done {
                 launcher::Done::NoTerminal | launcher::Done::Failed(_) => {
@@ -680,12 +915,18 @@ impl SettingsView {
                 _ => Notice::info(tools::done_message(&done)),
             });
         }
-        if let Some(done) = out.install_done {
+        let mut forgot: Vec<String> = Vec::new();
+        let had_install_job = !out.install_done.is_empty();
+        for done in out.install_done {
+            if let InstallDone::Forgot(name) = &done {
+                forgot.push(name.clone());
+                continue;
+            }
             let notice = match done {
                 InstallDone::Renamed => None,
                 InstallDone::Primary(name) => Some(Notice::info(t::done_primary(name))),
                 InstallDone::Resigned(name) => Some(Notice::info(t::done_resigned(name))),
-                InstallDone::Forgot(name) => Some(Notice::info(t::done_forgot(name))),
+                InstallDone::Forgot(_) => None,
                 InstallDone::LegacyRemoved(0) => {
                     Some(Notice::info(t::DONE_LEGACY_NOTHING.get().to_string()))
                 }
@@ -697,6 +938,11 @@ impl SettingsView {
             if notice.is_some() {
                 text = notice;
             }
+        }
+        if !forgot.is_empty() {
+            text = Some(Notice::info(t::done_forgot(forgot.join(", "))));
+        }
+        if had_install_job {
             // The role (and the names) live in the file: read it into the store.
             PrefsStore::check(cx);
         }
@@ -780,6 +1026,45 @@ impl SettingsView {
                 },
                 cx,
             ),
+            FOLDER_INSTALL | FOLDER_REMOVE => {
+                let install = name == FOLDER_INSTALL;
+                self.host_job(
+                    Request {
+                        folder: Some(install),
+                        ..Request::default()
+                    },
+                    cx,
+                );
+            }
+            LEGACY_REMOVE => self.ask_host(
+                gitpoulpi_i18n::msg::settings_screen::confirm_action(t::REMOVE_LEGACY.get()),
+                t::REMOVE_LEGACY.get().to_string(),
+                Request {
+                    install: Some(Job::RemoveLegacy),
+                    ..Request::default()
+                },
+                window,
+                cx,
+            ),
+            FORGET_GONE => {
+                let gone = gone_installations(PrefsStore::get(cx));
+                if gone.is_empty() {
+                    self.message = Some(Notice::info(t::FORGET_NONE.get().to_string()));
+                    cx.notify();
+                } else {
+                    let names: Vec<String> = gone.iter().map(|g| g.name.clone()).collect();
+                    self.ask_host(
+                        t::forget_confirm(names.join(", ")),
+                        t::FORGET.get().to_string(),
+                        Request {
+                            forget: gone,
+                            ..Request::default()
+                        },
+                        window,
+                        cx,
+                    );
+                }
+            }
             other => {
                 let create = CREATE.iter().position(|n| *n == other);
                 let remove = REMOVE.iter().position(|n| *n == other);
@@ -800,6 +1085,40 @@ impl SettingsView {
         }
         let _ = window;
         true
+    }
+
+    /// Asks first (the button is destructive), then runs `request` as one job.
+    fn ask_host(
+        &mut self,
+        question: String,
+        yes: String,
+        request: Request,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use crate::dialogs::{self, Choice, Spec};
+        let me = cx.entity().downgrade();
+        dialogs::open(
+            window,
+            cx,
+            Spec {
+                title: yes.clone(),
+                lines: vec![question],
+                choices: vec![
+                    Choice::destructive(yes),
+                    Choice::new(gitpoulpi_i18n::msg::dialog::CANCEL.get()),
+                ],
+                hint: String::new(),
+                highlight_first: false,
+                yes_no_keys: false,
+            },
+            move |ix, cx| {
+                if ix == 0 {
+                    let _ = me.update(cx, |this, cx| this.host_job(request.clone(), cx));
+                }
+            },
+            || {},
+        );
     }
 
     fn host_job(&mut self, request: Request, cx: &mut Context<Self>) {

@@ -2087,6 +2087,18 @@ id = "palette.launcher_create_desktop"
 status = "done"
 
 [[action]]
+id = "palette.launcher_folder_menu_install"
+status = "done"
+
+[[action]]
+id = "palette.launcher_folder_menu_remove"
+status = "done"
+
+[[action]]
+id = "palette.launcher_forget_gone"
+status = "done"
+
+[[action]]
 id = "palette.launcher_path_add"
 status = "done"
 
@@ -2096,6 +2108,10 @@ status = "done"
 
 [[action]]
 id = "palette.launcher_remove"
+status = "done"
+
+[[action]]
+id = "palette.launcher_remove_legacy"
 status = "done"
 
 [[action]]

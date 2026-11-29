@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 883 done, 19 terminal only, 72 to do.**
+**974 rows: 887 done, 19 terminal only, 68 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 375 | 355 | 9 | 11 |
-| palette command | 586 | 525 | 2 | 59 |
+| palette command | 586 | 529 | 2 | 55 |
 | family | 13 | 3 | 8 | 2 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -973,11 +973,11 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.mcp_suggest_port` | palette | MCP: Suggest a free port |  | done |
 | `palette.launcher_path_add` | palette | Launcher: Add to PATH |  | done |
 | `palette.launcher_path_remove` | palette | Launcher: Remove from PATH |  | done |
-| `palette.launcher_folder_menu_install` | palette | Launcher: Install Open in GitPoulpi Menu |  | to do |
-| `palette.launcher_folder_menu_remove` | palette | Launcher: Remove Open in GitPoulpi Menu |  | to do |
+| `palette.launcher_folder_menu_install` | palette | Launcher: Install Open in GitPoulpi Menu |  | done |
+| `palette.launcher_folder_menu_remove` | palette | Launcher: Remove Open in GitPoulpi Menu |  | done |
 | `palette.launcher_become_primary` | palette | Launcher: Become the Primary Installation |  | done |
-| `palette.launcher_remove_legacy` | palette | Launcher: Remove Legacy Launchers |  | to do |
-| `palette.launcher_forget_gone` | palette | Launcher: Forget Gone Installations |  | to do |
+| `palette.launcher_remove_legacy` | palette | Launcher: Remove Legacy Launchers |  | done |
+| `palette.launcher_forget_gone` | palette | Launcher: Forget Gone Installations |  | done |
 | `settings.*` | settings | Settings: <setting> |  | done |
 | `settings.ui.color_depth` | settings | Settings: ui color depth |  | terminal only: The colour depth of the terminal; a desktop window always has full colour. |
 | `settings.ui.kitty_keyboard` | settings | Settings: ui kitty keyboard |  | terminal only: The kitty keyboard protocol is a way for a terminal to report keys. |

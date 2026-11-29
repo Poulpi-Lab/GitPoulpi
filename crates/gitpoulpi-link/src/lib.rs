@@ -126,6 +126,7 @@ pub mod repo_state_path;
 pub mod review_load;
 #[cfg(all(feature = "review", feature = "hosting"))]
 pub mod review_model;
+pub mod rewrite_analysis;
 pub mod rewrite_model;
 pub mod rewrite_rules;
 pub mod sequence_machine;

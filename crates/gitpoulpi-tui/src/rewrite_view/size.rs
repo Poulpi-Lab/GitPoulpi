@@ -8,168 +8,25 @@
 //! smallest ticked file. The space those rules free comes back only after
 //! the rewrite, a purge of the old objects and a gc, and the tab says so.
 
-use std::collections::HashSet;
-use std::time::Instant;
-
 use crossterm::event::{KeyCode, KeyEvent};
 use ratatui::layout::Rect;
 use ratatui::style::Style;
 
-use gitpoulpi_core::domain::rewrite::{
-    glob_for, human_size, BlobRow, BlobState, DeletedRow, FolderRow, RewriteProgress, Rule,
-    RuleKind, Scope, SizeAnalysis,
-};
+use gitpoulpi_core::domain::rewrite::{human_size, BlobState, RewriteProgress};
 use gitpoulpi_i18n::msg::{rewrite_size as z, rewrite_view as t};
 use gitpoulpi_i18n::M;
-use gitpoulpi_ipc::rewrite::AnalyzeArgs;
 
 use super::bars::BarId;
 use super::head;
 use super::render::{bad, bold, dim, plain, row_bg, warn, wrap, RewriteHit, Ui};
 use super::{DetailForm, Focus, Notice, PreviewTab, RewriteView};
-use crate::daemon_link::Reply;
 use crate::dialog_kit;
 use crate::th;
 
-/// Rows asked for in each list.
-const TOP: u32 = 200;
-
-/// An analysis on its way.
-pub(crate) struct SizeRun {
-    pub(super) reply: Reply<SizeAnalysis>,
-    pub since: Instant,
-    /// The daemon job, known from the first progress report that is its own.
-    pub job: Option<u64>,
-    pub progress: Option<RewriteProgress>,
-    /// The progress the connection already held when the job was sent: the
-    /// last report of an earlier job, which is not this one's.
-    baseline: Option<Option<(u64, RewriteProgress)>>,
-    scope: Scope,
-}
-
-/// A finished analysis.
-pub(crate) struct SizeResult {
-    pub analysis: SizeAnalysis,
-    /// The scope it read, to tell when the recipe's has moved on.
-    pub scope: Scope,
-}
-
-/// Which list is on screen.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub(crate) enum SizeView {
-    #[default]
-    Files,
-    Folders,
-    Deleted,
-}
-
-impl SizeView {
-    pub(crate) const ALL: [SizeView; 3] = [SizeView::Files, SizeView::Folders, SizeView::Deleted];
-
-    fn label(self) -> M {
-        match self {
-            SizeView::Files => z::VIEW_FILES,
-            SizeView::Folders => z::VIEW_FOLDERS,
-            SizeView::Deleted => z::VIEW_DELETED,
-        }
-    }
-
-    fn next(self) -> Self {
-        match self {
-            SizeView::Files => SizeView::Folders,
-            SizeView::Folders => SizeView::Deleted,
-            SizeView::Deleted => SizeView::Files,
-        }
-    }
-}
-
-/// How the list is ordered.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub(crate) enum SizeSort {
-    #[default]
-    Size,
-    Path,
-    DeletedFirst,
-}
-
-impl SizeSort {
-    pub(crate) const ALL: [SizeSort; 3] = [SizeSort::Size, SizeSort::Path, SizeSort::DeletedFirst];
-
-    fn label(self) -> M {
-        match self {
-            SizeSort::Size => z::SORT_SIZE,
-            SizeSort::Path => z::SORT_PATH,
-            SizeSort::DeletedFirst => z::SORT_DELETED,
-        }
-    }
-
-    fn next(self) -> Self {
-        match self {
-            SizeSort::Size => SizeSort::Path,
-            SizeSort::Path => SizeSort::DeletedFirst,
-            SizeSort::DeletedFirst => SizeSort::Size,
-        }
-    }
-}
-
-#[derive(Default)]
-pub(crate) struct SizeState {
-    pub running: Option<SizeRun>,
-    pub result: Option<SizeResult>,
-    pub cursor: usize,
-    pub view: SizeView,
-    pub sort: SizeSort,
-    /// Ticked rows, by `Row::key`.
-    pub ticked: HashSet<String>,
-    /// A rewrite ran since the analysis.
-    pub stale: bool,
-    /// Why the last analysis failed.
-    pub error: Option<String>,
-}
-
-/// A row of whichever list is shown.
-#[derive(Clone, Copy)]
-pub(super) enum Row<'a> {
-    Blob(&'a BlobRow),
-    Folder(&'a FolderRow),
-    Deleted(&'a DeletedRow),
-}
-
-impl Row<'_> {
-    /// Stable between sorts: what the tick set holds.
-    fn key(&self) -> String {
-        match self {
-            Row::Blob(b) => format!("b:{}", b.blob.to_hex()),
-            Row::Folder(f) => format!("f:{}", f.path),
-            Row::Deleted(d) => format!("d:{}", d.path),
-        }
-    }
-
-    pub(super) fn path(&self) -> &str {
-        match self {
-            Row::Blob(b) => &b.path,
-            Row::Folder(f) => &f.path,
-            Row::Deleted(d) => &d.path,
-        }
-    }
-
-    fn size(&self) -> u64 {
-        match self {
-            Row::Blob(b) => b.size,
-            Row::Folder(f) => f.size,
-            Row::Deleted(d) => d.size,
-        }
-    }
-
-    /// Not in HEAD any more.
-    fn gone(&self) -> bool {
-        match self {
-            Row::Blob(b) => b.state == BlobState::Deleted,
-            Row::Folder(f) => !f.in_head,
-            Row::Deleted(_) => true,
-        }
-    }
-}
+pub(crate) use gitpoulpi_app::rewrite_analysis::size::{
+    add_over_rule, PathsAdded, Row, SizeResult, SizeSort, SizeView,
+};
+pub(crate) use gitpoulpi_link::rewrite_analysis::SizeState;
 
 fn short(oid: &gitpoulpi_core::domain::Oid) -> String {
     super::preview::short(oid)
@@ -182,14 +39,7 @@ impl RewriteView {
 
     /// Why the rows on screen should not be trusted any more.
     pub(crate) fn size_stale_reason(&self) -> Option<M> {
-        let result = self.size.result.as_ref()?;
-        if self.size.stale {
-            Some(z::STALE_REWRITE)
-        } else if result.scope != self.recipe.scope {
-            Some(z::STALE_SCOPE)
-        } else {
-            None
-        }
+        self.size.stale_reason(&self.recipe.scope)
     }
 
     // ------------------------------------------------------------- daemon
@@ -202,22 +52,10 @@ impl RewriteView {
         self.notice = None;
         self.size.error = None;
         let scope = self.recipe.scope.clone();
-        let args = AnalyzeArgs {
-            scope: scope.clone(),
-            top: TOP,
-        };
-        let reply = self.requester.call(
-            gitpoulpi_core::domain::OperationKind::RewriteAnalyze,
-            serde_json::to_value(args).unwrap_or_default(),
-        );
-        self.size.running = Some(SizeRun {
-            reply,
-            since: Instant::now(),
-            job: None,
-            progress: None,
-            baseline: None,
+        self.size.running = Some(gitpoulpi_link::rewrite_analysis::start_analysis(
+            &self.requester,
             scope,
-        });
+        ));
     }
 
     /// The palette and F7: open the tab and run.
@@ -239,38 +77,20 @@ impl RewriteView {
         let Some(run) = self.size.running.as_mut() else {
             return;
         };
-        match run.baseline {
-            None => run.baseline = Some(progress),
-            Some(base) => {
-                if let Some((job, report)) = progress {
-                    if base != Some((job, report)) {
-                        run.job = Some(job);
-                        run.progress = Some(report);
-                    }
-                }
-            }
-        }
-        let Some(answer) = run.reply.take() else {
+        let Some((answer, scope)) = run.poll(progress) else {
             return;
         };
-        let scope = run.scope.clone();
         self.size.running = None;
         match answer {
-            Ok(analysis) => {
-                self.size.result = Some(SizeResult { analysis, scope });
-                self.size.cursor = 0;
-                self.size.ticked.clear();
-                self.size.stale = false;
-            }
+            Ok(analysis) => self.size.finished(analysis, scope),
             Err(error) => {
-                use gitpoulpi_core::TypedError as T;
-                if matches!(error.typed(), Some(T::Canceled { .. })) {
+                if gitpoulpi_link::rewrite_analysis::is_canceled(&error) {
                     self.notice = Some(Notice {
                         text: z::CANCELED.get().to_string(),
                         error: false,
                     });
                 } else {
-                    self.size.error = Some(crate::daemon_link::error_text::error_text(&error));
+                    self.size.error = Some(gitpoulpi_link::rewrite_analysis::error_line(&error));
                 }
             }
         }
@@ -280,157 +100,69 @@ impl RewriteView {
 
     /// The rows of the list on screen, in the chosen order.
     pub(super) fn rows(&self) -> Vec<Row<'_>> {
-        let Some(result) = self.size.result.as_ref() else {
-            return Vec::new();
-        };
-        let a = &result.analysis;
-        let mut rows: Vec<Row<'_>> = match self.size.view {
-            SizeView::Files => a.blobs.iter().map(Row::Blob).collect(),
-            SizeView::Folders => a.folders.iter().map(Row::Folder).collect(),
-            SizeView::Deleted => a.deleted.iter().map(Row::Deleted).collect(),
-        };
-        match self.size.sort {
-            SizeSort::Size => rows.sort_by(|x, y| (y.size(), x.path()).cmp(&(x.size(), y.path()))),
-            SizeSort::Path => rows.sort_by(|x, y| (x.path(), y.size()).cmp(&(y.path(), x.size()))),
-            SizeSort::DeletedFirst => rows.sort_by(|x, y| {
-                (!x.gone(), y.size(), x.path()).cmp(&(!y.gone(), x.size(), y.path()))
-            }),
-        }
-        rows
+        self.size.rows()
     }
 
     pub(crate) fn size_len(&self) -> usize {
-        self.rows().len()
+        self.size.len()
     }
 
     pub(crate) fn ticked_rows(&self) -> usize {
-        let rows = self.rows();
-        rows.iter()
-            .filter(|r| self.size.ticked.contains(&r.key()))
-            .count()
+        self.size.ticked_count()
     }
 
     pub(crate) fn move_size_cursor(&mut self, delta: isize) {
-        let last = self.size_len().saturating_sub(1);
-        self.size.cursor = (self.size.cursor as isize + delta).clamp(0, last as isize) as usize;
+        self.size.move_cursor(delta);
     }
 
     /// Ticks or unticks row `index` of the list on screen.
     pub(crate) fn toggle_size_row(&mut self, index: usize) {
-        let Some(key) = self.rows().get(index).map(Row::key) else {
-            return;
-        };
-        if !self.size.ticked.remove(&key) {
-            self.size.ticked.insert(key);
-        }
+        self.size.toggle(index);
     }
 
     pub(crate) fn check_all_size(&mut self) {
-        let keys: Vec<String> = self.rows().iter().map(Row::key).collect();
-        self.size.ticked.extend(keys);
+        self.size.check_all();
     }
 
     pub(crate) fn uncheck_all_size(&mut self) {
-        let keys: Vec<String> = self.rows().iter().map(Row::key).collect();
-        for key in keys {
-            self.size.ticked.remove(&key);
-        }
+        self.size.uncheck_all();
     }
 
     pub(crate) fn set_size_view(&mut self, view: SizeView) {
-        self.size.view = view;
-        self.size.cursor = 0;
+        self.size.set_view(view);
         self.paint.size_top.set(0);
     }
 
     pub(crate) fn set_size_sort(&mut self, sort: SizeSort) {
-        self.size.sort = sort;
-        self.size.cursor = 0;
+        self.size.set_sort(sort);
         self.paint.size_top.set(0);
     }
 
-    /// Bytes the ticked rows hold (an upper bound of what removing them
-    /// frees: identical content kept elsewhere stays).
     fn ticked_bytes(&self) -> u64 {
-        self.rows()
-            .iter()
-            .filter(|r| self.size.ticked.contains(&r.key()))
-            .map(Row::size)
-            .sum()
+        self.size.ticked_bytes()
     }
 
-    /// The size limit "Remove every file over" would set: just under the
-    /// smallest ticked file (Files list only).
+    /// The size limit "Remove every file over" would set (Files list only).
     pub(crate) fn over_limit(&self) -> Option<u64> {
-        if self.size.view != SizeView::Files {
-            return None;
-        }
-        self.rows()
-            .iter()
-            .filter(|r| self.size.ticked.contains(&r.key()))
-            .map(Row::size)
-            .min()
-            .map(|s| s.saturating_sub(1))
+        self.size.over_limit()
     }
 
     /// The listed files above `limit`: how many and how big.
     fn over_estimate(&self, limit: u64) -> (u64, u64) {
-        let Some(result) = self.size.result.as_ref() else {
-            return (0, 0);
-        };
-        result
-            .analysis
-            .blobs
-            .iter()
-            .filter(|b| b.size > limit)
-            .fold((0, 0), |(n, bytes), b| (n + 1, bytes + b.size))
+        self.size.over_estimate(limit)
     }
 
     /// "Remove from history": the ticked rows' paths become one `RemovePaths`
     /// rule (a path already in a rule is not repeated).
     pub(crate) fn remove_ticked_paths(&mut self) {
-        let mut globs: Vec<String> = Vec::new();
-        for row in self.rows() {
-            if self.size.ticked.contains(&row.key()) {
-                let glob = glob_for(row.path());
-                if !globs.contains(&glob) {
-                    globs.push(glob);
-                }
+        match self.size.remove_ticked_paths(&mut self.recipe.rules) {
+            PathsAdded::NothingTicked => self.size_notice(z::NONE_TICKED.get().to_string(), true),
+            PathsAdded::Already(at) => self.size_notice(z::already(at), false),
+            PathsAdded::Added { count, index } => {
+                self.after_rule_added(index);
+                self.size_notice(z::added_paths(count, index + 1), false);
             }
         }
-        if globs.is_empty() {
-            return self.size_notice(z::NONE_TICKED.get().to_string(), true);
-        }
-        let held: Vec<(usize, &String)> = self
-            .recipe
-            .rules
-            .iter()
-            .enumerate()
-            .filter_map(|(i, r)| match &r.kind {
-                RuleKind::RemovePaths { globs } => Some(globs.iter().map(move |g| (i, g))),
-                _ => None,
-            })
-            .flatten()
-            .collect();
-        let fresh: Vec<String> = globs
-            .iter()
-            .filter(|g| !held.iter().any(|(_, h)| h == g))
-            .cloned()
-            .collect();
-        if fresh.is_empty() {
-            let at = held
-                .iter()
-                .find(|(_, h)| globs.contains(h))
-                .map_or(1, |(i, _)| i + 1);
-            return self.size_notice(z::already(at), false);
-        }
-        let n = fresh.len() as u64;
-        self.recipe
-            .rules
-            .push(Rule::new(RuleKind::RemovePaths { globs: fresh }));
-        let index = self.recipe.rules.len() - 1;
-        self.after_rule_added(index);
-        self.size_notice(z::added_paths(n, index + 1), false);
     }
 
     /// "Remove every file over": a size rule just under the smallest ticked file.
@@ -441,30 +173,7 @@ impl RewriteView {
         let Some(limit) = self.over_limit() else {
             return self.size_notice(z::OVER_NEEDS_TICKED.get().to_string(), true);
         };
-        let existing = self
-            .recipe
-            .rules
-            .iter()
-            .position(|r| matches!(r.kind, RuleKind::RemoveBlobsOver { .. }));
-        let index = match existing {
-            Some(i) => {
-                // One size limit is enough: the lower one wins.
-                if let RuleKind::RemoveBlobsOver { bytes } = &mut self.recipe.rules[i].kind {
-                    *bytes = (*bytes).min(limit);
-                }
-                i
-            }
-            None => {
-                self.recipe
-                    .rules
-                    .push(Rule::new(RuleKind::RemoveBlobsOver { bytes: limit }));
-                self.recipe.rules.len() - 1
-            }
-        };
-        let bytes = match &self.recipe.rules[index].kind {
-            RuleKind::RemoveBlobsOver { bytes } => *bytes,
-            _ => limit,
-        };
+        let (index, bytes) = add_over_rule(&mut self.recipe.rules, limit);
         self.after_rule_added(index);
         self.size_notice(z::added_over(index + 1, human_size(bytes)), false);
     }

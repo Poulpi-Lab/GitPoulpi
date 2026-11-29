@@ -68,7 +68,8 @@ pub fn settings_surface(key: &str) -> Surface {
         .map_or(Surface::Any, |(_, reason)| Surface::TerminalOnly(reason))
 }
 
-const SCROLL_REASON: &str = "The terminal scrolls panes sideways; the desktop truncates text and resizes panes instead.";
+const SCROLL_REASON: &str =
+    "The terminal scrolls panes sideways; the desktop truncates text and resizes panes instead.";
 const FOLDER_PICKER_REASON: &str =
     "The terminal's own folder picker; the desktop uses the native folder dialog.";
 

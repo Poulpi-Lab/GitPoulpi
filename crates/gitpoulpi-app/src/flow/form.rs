@@ -198,6 +198,32 @@ fn iso_date(days: i64) -> String {
     format!("{year:04}-{month:02}-{day:02}")
 }
 
+/// The form row's label for a pattern token.
+pub fn label_of(token: Token) -> &'static str {
+    match token {
+        Token::Slug => gitpoulpi_i18n::msg::flow::TOKEN_SLUG.get(),
+        Token::Issue => gitpoulpi_i18n::msg::flow::TOKEN_ISSUE.get(),
+        Token::IssueKey => gitpoulpi_i18n::msg::flow::TOKEN_ISSUE_KEY.get(),
+        Token::User => gitpoulpi_i18n::msg::flow::TOKEN_USER.get(),
+        Token::Date => gitpoulpi_i18n::msg::flow::TOKEN_DATE.get(),
+        Token::Version => gitpoulpi_i18n::msg::flow::TOKEN_VERSION.get(),
+        Token::N => gitpoulpi_i18n::msg::flow::TOKEN_N.get(),
+    }
+}
+
+/// The hint under a pattern token's field.
+pub fn hint_of(token: Token) -> &'static str {
+    match token {
+        Token::Slug => gitpoulpi_i18n::msg::flow::HINT_SLUG.get(),
+        Token::Issue => gitpoulpi_i18n::msg::flow::HINT_ISSUE.get(),
+        Token::IssueKey => gitpoulpi_i18n::msg::flow::HINT_ISSUE_KEY.get(),
+        Token::User => gitpoulpi_i18n::msg::flow::HINT_USER.get(),
+        Token::Date => gitpoulpi_i18n::msg::flow::HINT_DATE.get(),
+        Token::Version => gitpoulpi_i18n::msg::flow::HINT_VERSION.get(),
+        Token::N => gitpoulpi_i18n::msg::flow::HINT_N.get(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

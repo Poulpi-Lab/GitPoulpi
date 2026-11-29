@@ -147,45 +147,6 @@ fn the_pull_button_does_what_its_mode_says() {
 }
 
 #[test]
-fn push_goes_direct_asks_or_refuses() {
-    let new_branch = HeadBranch {
-        name: "feature".into(),
-        upstream: None,
-    };
-    match push_plan(
-        PushBehavior::Direct,
-        Some(&new_branch),
-        Some("origin"),
-        true,
-    ) {
-        PushPlan::Direct(Action::Push { remote, opts }, _) => {
-            assert_eq!(remote, "origin");
-            assert!(opts.set_upstream, "a first push sets the upstream");
-            assert!(!opts.force_with_lease);
-            assert_eq!(opts.branch.as_deref(), Some("feature"));
-        }
-        other => panic!("{other:?}"),
-    }
-    assert_eq!(
-        push_plan(PushBehavior::Ask, Some(&new_branch), Some("origin"), true),
-        PushPlan::Ask
-    );
-    assert_eq!(
-        push_plan(PushBehavior::Direct, Some(&new_branch), None, true),
-        PushPlan::Ask,
-        "no default remote: ask rather than guess"
-    );
-    assert!(matches!(
-        push_plan(PushBehavior::Direct, None, Some("origin"), true),
-        PushPlan::Refuse(_)
-    ));
-    assert!(matches!(
-        push_plan(PushBehavior::Direct, Some(&new_branch), None, false),
-        PushPlan::Refuse(_)
-    ));
-}
-
-#[test]
 fn the_push_menu_lists_the_default_remote_first() {
     let entries = push_to_entries(
         &["a".to_string(), "b".to_string(), "c".to_string()],

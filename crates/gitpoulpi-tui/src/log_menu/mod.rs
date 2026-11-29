@@ -563,26 +563,7 @@ pub(crate) fn log_action_confirmation(
     }
 }
 
-/// A patch filename's base: lowercase, non-alphanumeric runs collapsed to
-/// one `-`, trimmed of leading/trailing `-`, capped so the whole name
-/// stays reasonable on every filesystem.
-pub(crate) fn slugify(text: &str) -> String {
-    let mut out = String::new();
-    let mut last_was_dash = false;
-    for ch in text.chars() {
-        if ch.is_ascii_alphanumeric() {
-            out.push(ch.to_ascii_lowercase());
-            last_was_dash = false;
-        } else if !last_was_dash && !out.is_empty() {
-            out.push('-');
-            last_was_dash = true;
-        }
-    }
-    while out.ends_with('-') {
-        out.pop();
-    }
-    out.chars().take(40).collect()
-}
+pub(crate) use gitpoulpi_app::patch_names::slugify;
 
 pub(crate) use gitpoulpi_app::reword::loaded_commit;
 

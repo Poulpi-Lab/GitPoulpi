@@ -247,8 +247,146 @@ pub fn spawn(launch: &Launch) -> Result<(), String> {
     }
 }
 
+pub fn run_git(root: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
+    let mut command = Command::new("git");
+    command.current_dir(root).args(args);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x0800_0000);
+    }
+    let out = command
+        .stdin(Stdio::null())
+        .output()
+        .map_err(gitpoulpi_i18n::msg::tool_error::git_failed)?;
+    if out.status.success() {
+        Ok(out.stdout)
+    } else {
+        Err(String::from_utf8_lossy(&out.stderr).trim().to_string())
+    }
+}
+
+/// Opens the file's change in the external diff tool and waits for what it
+/// needs to start (it reads blobs with git first): with no template,
+/// `git difftool`; with one, the blobs go to temp files and the template runs
+/// on them. `staged` compares HEAD with the index, otherwise the index with
+/// the working-tree file. Blocking: run it on a worker thread.
+pub fn open_external_diff_blocking(
+    root: &Path,
+    path: &Path,
+    staged: bool,
+    template: &str,
+) -> Result<(), String> {
+    let rel = path.to_string_lossy().replace('\\', "/");
+    if template.trim().is_empty() {
+        let mut args = vec!["difftool", "--no-prompt"];
+        if staged {
+            args.push("--cached");
+        }
+        args.push("--");
+        args.push(&rel);
+        // `difftool` outlives this call, so it is a detached child.
+        return spawn(&Launch {
+            program: "git".into(),
+            args: args.iter().map(|s| s.to_string()).collect(),
+            raw_args: String::new(),
+            cwd: Some(root.to_path_buf()),
+        });
+    }
+    let dir = std::env::temp_dir().join(format!("gitpoulpi-diff-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).map_err(gitpoulpi_i18n::msg::tool_error::temp_dir)?;
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "file".into());
+    let local = dir.join(format!("LOCAL_{name}"));
+    let blob = if staged {
+        format!("HEAD:{rel}")
+    } else {
+        format!(":{rel}")
+    };
+    // A file new to the index/HEAD has nothing to compare against.
+    let local_bytes = run_git(root, &["show", &blob]).unwrap_or_default();
+    std::fs::write(&local, local_bytes).map_err(gitpoulpi_i18n::msg::tool_error::temp_file)?;
+    let remote = if staged {
+        let remote = dir.join(format!("INDEX_{name}"));
+        let bytes = run_git(root, &["show", &format!(":{rel}")])?;
+        std::fs::write(&remote, bytes).map_err(gitpoulpi_i18n::msg::tool_error::temp_file)?;
+        remote
+    } else {
+        root.join(path)
+    };
+    let mut launch = diff_launch(template, &local, &remote)?;
+    launch.cwd = Some(root.to_path_buf());
+    spawn(&launch)
+}
+
+/// Hands a conflicted file to the merge tool and waits for it. With no
+/// template that is `git mergetool`; with one, the stages are written to temp
+/// files, the tool runs on them and, when it exits successfully, `{merged}`
+/// replaces the working-tree file and is staged. Blocking: run it on a worker
+/// thread.
+pub fn open_external_merge_blocking(
+    root: &Path,
+    path: &Path,
+    template: &str,
+) -> Result<(), String> {
+    let rel = path.to_string_lossy().replace('\\', "/");
+    if template.trim().is_empty() {
+        return spawn(&Launch {
+            program: "git".into(),
+            args: ["mergetool", "--no-prompt", "--", &rel]
+                .iter()
+                .map(|s| s.to_string())
+                .collect(),
+            raw_args: String::new(),
+            cwd: Some(root.to_path_buf()),
+        });
+    }
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "file".into());
+    let dir = std::env::temp_dir().join(format!("gitpoulpi-merge-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).map_err(gitpoulpi_i18n::msg::merge::ext_prepare_failed)?;
+    // A stage that does not exist (added on one side only) is an empty
+    // file, as `git mergetool` does.
+    let stage = |n: u8, prefix: &str| -> Result<PathBuf, String> {
+        let file = dir.join(format!("{prefix}_{name}"));
+        let bytes = run_git(root, &["show", &format!(":{n}:{rel}")]).unwrap_or_default();
+        std::fs::write(&file, bytes).map_err(gitpoulpi_i18n::msg::merge::ext_prepare_failed)?;
+        Ok(file)
+    };
+    let (base, local, remote) = (stage(1, "BASE")?, stage(2, "LOCAL")?, stage(3, "REMOTE")?);
+    let merged = dir.join(format!("MERGED_{name}"));
+    let worktree = root.join(path);
+    std::fs::copy(&worktree, &merged)
+        .or_else(|_| std::fs::write(&merged, b"").map(|()| 0))
+        .map_err(gitpoulpi_i18n::msg::merge::ext_prepare_failed)?;
+    let mut launch = merge_launch(template, &base, &local, &remote, &merged)?;
+    launch.cwd = Some(root.to_path_buf());
+    let status = build_command(&launch)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .map_err(|e| gitpoulpi_i18n::msg::merge::ext_start_failed(&launch.program, e))?;
+    if !status.success() {
+        return Err(gitpoulpi_i18n::msg::merge::ext_failed(
+            &launch.program,
+            status,
+            &rel,
+        ));
+    }
+    std::fs::copy(&merged, &worktree).map_err(gitpoulpi_i18n::msg::merge::ext_prepare_failed)?;
+    run_git(root, &["add", "--", &rel])?;
+    let _ = std::fs::remove_dir_all(&dir);
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
+
     use super::*;
 
     #[test]
@@ -330,5 +468,25 @@ mod tests {
                 "/t/MERGED"
             ]
         );
+    }
+
+    /// A configured tool resolves a real conflicted file: it writes `{merged}`
+    /// from `{remote}` and exits 0, so the file is B's and staged; a tool that
+    /// fails leaves it conflicted.
+    #[cfg(unix)]
+    #[test]
+    fn the_merge_tool_resolves_the_file_and_a_failing_one_leaves_it_conflicted() {
+        let fixture = gitpoulpi_testkit::ConflictFixture::text();
+        let path = Path::new(fixture.path());
+        let theirs = fixture.stage_bytes(3, fixture.path()).unwrap();
+        let root = fixture.root();
+        let err = open_external_merge_blocking(root, path, "sh -c \"exit 3\"").unwrap_err();
+        assert!(err.contains("sh"), "{err}");
+        assert!(!fixture
+            .git(&["diff", "--name-only", "--diff-filter=U"])
+            .is_empty());
+        open_external_merge_blocking(root, path, "sh -c \"cat '{remote}' > '{merged}'\"").unwrap();
+        assert_eq!(std::fs::read(root.join(path)).unwrap(), theirs);
+        assert_eq!(fixture.git(&["diff", "--name-only", "--diff-filter=U"]), "");
     }
 }

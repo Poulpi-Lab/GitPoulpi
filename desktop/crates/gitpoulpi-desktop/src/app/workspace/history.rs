@@ -99,7 +99,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         let (graph, refs) = self.log.read(cx).history_facts();
-        if let Err(why) = crate::history::facts::split_precheck(&graph, &refs, commit) {
+        if let Err(why) = gitpoulpi_app::reword::split_precheck(&graph, &refs, commit) {
             return self.say(why, cx);
         }
         let backend = self.backend.clone();
@@ -248,8 +248,8 @@ impl Workspace {
         let (graph, _) = self.log.read(cx).history_facts();
         let parent = selected.and_then(|c| {
             graph
-                .nodes
                 .iter()
+                .flat_map(|g| g.nodes.iter())
                 .find(|n| n.id == c)
                 .and_then(|n| n.parents.first().copied())
         });

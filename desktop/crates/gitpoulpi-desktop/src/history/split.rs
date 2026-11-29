@@ -1,6 +1,6 @@
 //! "Split commit": the editor that recomposes one commit into several, in the centre of the window.
 //!
-//! The model (changes, parts, the plan the daemon takes, the daemon's own check) is `split_model`; this file
+//! The model (changes, parts, the plan the daemon takes, the daemon's own check) is `gitpoulpi_app::split`; this file
 //! is the screen around it. The left column lists the new commits, oldest first, each with a message and
 //! controls to move or delete it; the right column lists the files and hunks of the original commit (a
 //! hunk's lines in line mode) with one button per new commit: a click gives the row to it. Applying sends
@@ -12,6 +12,7 @@
 //! move the cursor, `Ctrl+S` / `Ctrl+Enter` split and `Esc` leaves.
 
 use gitpoulpi_app::keymap::{self, Action as Bind, Ctx};
+use gitpoulpi_app::split::{RowOwner as Owner, SplitModel, SplitRow as Row};
 use gitpoulpi_core::domain::{Oid, OperationKind, SplitRefusal, SplitSource};
 use gitpoulpi_i18n::msg::{self, split_ui as t};
 use gitpoulpi_link::Action;
@@ -26,7 +27,6 @@ use gpui_kit::{
 
 use super::facts::short;
 use super::message::{FieldNews, MessageFields};
-use super::split_model::{Owner, Row, SplitModel};
 use crate::commands::history_ops::SplitCmd;
 use crate::daemon::Shared;
 use crate::theme::Skin;
@@ -62,9 +62,6 @@ pub struct SplitView {
     back_to: Option<Oid>,
     load: Load,
     parts: Vec<PartFields>,
-    /// The selected new commit and the row of the changes list under the cursor.
-    part_cursor: usize,
-    row_cursor: usize,
     error: Option<String>,
     focus: FocusHandle,
 }
@@ -95,8 +92,6 @@ impl SplitView {
             back_to,
             load: Load::Loading,
             parts: Vec::new(),
-            part_cursor: 0,
-            row_cursor: 0,
             error: None,
             focus: cx.focus_handle(),
         }
@@ -112,7 +107,7 @@ impl SplitView {
             Ok(source) => {
                 self.summary = source.message.lines().next().unwrap_or("").to_string();
                 let model = SplitModel::new(source);
-                for message in model.messages.clone() {
+                for message in messages_of(&model) {
                     let part = self.part_fields(&message, window, cx);
                     self.parts.push(part);
                 }
@@ -141,7 +136,7 @@ impl SplitView {
                     cx.notify();
                 }
                 FieldNews::SummaryEnter => {
-                    if let Some(p) = this.parts.get(this.part_cursor) {
+                    if let Some(p) = this.parts.get(this.part_cursor()) {
                         p.fields.focus_description(window, cx);
                     }
                 }
@@ -203,9 +198,7 @@ impl SplitView {
     fn synced(&self, cx: &App) -> Option<SplitModel> {
         let mut model = self.model()?.clone();
         for (k, p) in self.parts.iter().enumerate() {
-            if let Some(m) = model.messages.get_mut(k) {
-                *m = p.fields.text(cx);
-            }
+            model.set_part_message(k, p.fields.text(cx));
         }
         Some(model)
     }
@@ -216,27 +209,41 @@ impl SplitView {
         model.validation().err().map(refusal_text)
     }
 
+    /// The selected new commit.
+    pub fn part_cursor(&self) -> usize {
+        self.model().map_or(0, |m| m.selected_part())
+    }
+
+    /// The row of the changes list under the cursor.
+    pub fn row_cursor(&self) -> usize {
+        self.model().map_or(0, |m| m.row_cursor)
+    }
+
     pub fn cursor_row(&self) -> Option<Row> {
-        self.rows().get(self.row_cursor).copied()
+        self.model().and_then(|m| m.cursor_row())
     }
 
     // ---- editing the plan ----------------------------------------------------------------------------
 
     pub fn select_row(&mut self, ix: usize, cx: &mut Context<Self>) {
-        self.row_cursor = ix.min(self.rows().len().saturating_sub(1));
+        let last = self.rows().len().saturating_sub(1);
+        if let Load::Ready(m) = &mut self.load {
+            m.row_cursor = ix.min(last);
+        }
         cx.notify();
     }
 
     fn step_row(&mut self, delta: isize, cx: &mut Context<Self>) {
-        let last = self.rows().len().saturating_sub(1) as isize;
-        self.row_cursor = (self.row_cursor as isize + delta).clamp(0, last) as usize;
+        if let Load::Ready(m) = &mut self.load {
+            m.move_cursor(delta, false);
+        }
         cx.notify();
     }
 
     /// Gives the row under the cursor to `part` (`None` takes it back).
     pub fn assign_cursor(&mut self, part: Option<usize>, cx: &mut Context<Self>) {
-        if let (Some(row), Load::Ready(m)) = (self.cursor_row(), &mut self.load) {
-            m.assign(row, part);
+        if let Load::Ready(m) = &mut self.load {
+            m.assign_selection(part);
         }
         self.error = None;
         cx.notify();
@@ -244,7 +251,7 @@ impl SplitView {
 
     /// Gives `row` (a click on a row's button) to `part`.
     pub fn assign_row(&mut self, ix: usize, part: Option<usize>, cx: &mut Context<Self>) {
-        self.row_cursor = ix;
+        self.select_row(ix, cx);
         self.assign_cursor(part, cx);
     }
 
@@ -256,7 +263,6 @@ impl SplitView {
         let k = m.add_part();
         let part = self.part_fields("", window, cx);
         self.parts.push(part);
-        self.part_cursor = k;
         cx.notify();
         Some(k)
     }
@@ -272,12 +278,11 @@ impl SplitView {
         let Load::Ready(m) = &mut self.load else {
             return;
         };
-        match m.remove_part(k) {
+        match m.try_remove_part(k) {
             Ok(()) => {
                 if k < self.parts.len() {
                     self.parts.remove(k);
                 }
-                self.part_cursor = self.part_cursor.min(self.parts.len().saturating_sub(1));
                 self.error = None;
             }
             Err(why) => self.error = Some(refusal_text(why)),
@@ -287,24 +292,28 @@ impl SplitView {
 
     /// Moves the selected new commit up (`-1`) or down (`1`); its changes go with it.
     pub fn move_part(&mut self, delta: isize, cx: &mut Context<Self>) {
-        let k = self.part_cursor;
+        let k = self.part_cursor();
         if let Load::Ready(m) = &mut self.load {
-            if let Some(j) = m.move_part(k, delta) {
+            m.move_part(k, delta);
+            let j = m.selected_part();
+            if j != k {
                 self.parts.swap(k, j);
-                self.part_cursor = j;
             }
         }
         cx.notify();
     }
 
     pub fn select_part(&mut self, k: usize, cx: &mut Context<Self>) {
-        self.part_cursor = k.min(self.parts.len().saturating_sub(1));
+        let last = self.parts.len().saturating_sub(1);
+        if let Load::Ready(m) = &mut self.load {
+            m.select_part(k.min(last));
+        }
         cx.notify();
     }
 
     pub fn toggle_sign(&mut self, cx: &mut Context<Self>) {
         if let Load::Ready(m) = &mut self.load {
-            m.sign = !m.sign;
+            m.set_sign(!m.sign());
         }
         cx.notify();
     }
@@ -315,25 +324,23 @@ impl SplitView {
             return;
         };
         m.reset();
-        let messages = m.messages.clone();
+        // The shared reset keeps the sign box; this editor puts it back to the commit's default.
+        m.set_sign(m.source.sign_default);
+        let messages = messages_of(m);
         self.parts.clear();
         for message in messages {
             let part = self.part_fields(&message, window, cx);
             self.parts.push(part);
         }
-        self.part_cursor = 0;
-        self.row_cursor = 0;
         self.error = None;
         cx.notify();
     }
 
     /// Line mode: the hunk under the cursor lists its changed lines; again, back to hunks.
     pub fn toggle_line_mode(&mut self, cx: &mut Context<Self>) {
-        let row = self.cursor_row();
-        if let (Some(row), Load::Ready(m)) = (row, &mut self.load) {
-            m.toggle_line_mode(row);
+        if let Load::Ready(m) = &mut self.load {
+            m.toggle_line_mode();
         }
-        self.row_cursor = self.row_cursor.min(self.rows().len().saturating_sub(1));
         cx.notify();
     }
 
@@ -407,7 +414,7 @@ impl SplitView {
         let Some(m) = self.model() else {
             return String::new();
         };
-        let files = &m.source().files;
+        let files = &m.source.files;
         match row {
             Row::File(fi) => {
                 let f = &files[fi];
@@ -435,6 +442,13 @@ impl SplitView {
             }
         }
     }
+}
+
+/// The message of each part of the model, oldest first.
+fn messages_of(model: &SplitModel) -> Vec<String> {
+    (0..model.part_count())
+        .map(|k| model.part_message(k).to_string())
+        .collect()
 }
 
 fn whole_text(reason: gitpoulpi_core::domain::WholeReason) -> &'static str {
@@ -534,7 +548,7 @@ impl Render for SplitView {
                             .child(t::PARTS_TITLE.get()),
                     )
                     .children(self.parts.iter().enumerate().map(|(k, p)| {
-                        let on = k == self.part_cursor;
+                        let on = k == self.part_cursor();
                         v_flex()
                             .id(("split-part", k))
                             .gap_1()
@@ -611,8 +625,8 @@ impl Render for SplitView {
                             .child(t::CHANGES_TITLE.get()),
                     )
                     .children(rows.iter().copied().enumerate().map(|(ix, row)| {
-                        let owner = model.owner_of(row);
-                        let selected = ix == self.row_cursor;
+                        let owner = model.row_owner(row);
+                        let selected = ix == self.row_cursor();
                         let is_hunk = matches!(row, Row::Hunk(..));
                         h_flex()
                             .id(("split-row", ix))

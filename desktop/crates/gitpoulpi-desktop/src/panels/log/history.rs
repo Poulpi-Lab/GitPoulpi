@@ -8,12 +8,17 @@ use super::LogPanel;
 
 impl LogPanel {
     /// The commits the Log holds (every page loaded so far, also what a solo hides) and the refs.
-    pub fn history_facts(&self) -> (CommitGraph, Vec<Ref>) {
+    pub fn history_facts(
+        &self,
+    ) -> (
+        gitpoulpi_core::Result<CommitGraph>,
+        gitpoulpi_core::Result<Vec<Ref>>,
+    ) {
         (
-            CommitGraph {
+            Ok(CommitGraph {
                 nodes: self.data.held.as_ref().clone(),
-            },
-            self.data.refs.as_ref().clone(),
+            }),
+            Ok(self.data.refs.as_ref().clone()),
         )
     }
 }

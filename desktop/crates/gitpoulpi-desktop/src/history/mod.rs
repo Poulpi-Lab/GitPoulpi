@@ -7,7 +7,7 @@
 //! | `message` | the summary and description fields every message editor shares |
 //! | `reword`  | "Edit commit message" and "Amend": the popup, the already-pushed warning, the question for a commit another branch holds |
 //! | `rebase`  | the interactive-rebase popup over `gitpoulpi_link::rebase_plan` |
-//! | `split`   | the split editor, in the centre of the window |
+//! | `split`   | the split editor, in the centre of the window, over `gitpoulpi_app::split::SplitModel` |
 //! | `rewrite` | the workbench over `gitpoulpi_link::rewrite_rules` and `gitpoulpi_app::rewrite_rules::form` (`history-rewrite`) |
 //!
 //! Every action goes through the dispatcher (`commands::history_ops`); the popups take their keys from the
@@ -21,7 +21,6 @@ pub mod reword;
 #[cfg(feature = "history-rewrite")]
 pub mod rewrite;
 pub mod split;
-pub mod split_model;
 
 use gitpoulpi_app::keymap::{self, Ctx};
 use gitpoulpi_app::palette::PaletteCommand;

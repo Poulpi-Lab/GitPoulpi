@@ -121,7 +121,7 @@ fn a_new_commit_by_key_and_moving_it_keeps_its_changes_with_it(cx: &mut TestAppC
             v.model().map(|m| {
                 format!(
                     "{:?}",
-                    m.owner_of(gitpoulpi_desktop::history::split_model::Row::File(1))
+                    m.row_owner(gitpoulpi_app::split::SplitRow::File(1))
                 )
             })
         })

@@ -71,26 +71,7 @@ static EFFECTIVE: Mutex<Option<Effective>> = Mutex::new(None);
 /// The version the launcher name carries when the setting asks for it.
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// This installation's effective values in `config`. A config file lacking
-/// this installation's entry (a pinned id keeps its seeded entry in memory
-/// only) falls back to the entry `seeded` holds. Pure.
-pub(crate) fn effective_in(
-    config: &gitpoulpi_config::Config,
-    identity: &Identity,
-    seeded: &gitpoulpi_config::Config,
-) -> Effective {
-    if config.installation.settings.contains_key(&identity.id) {
-        return installation::effective(config, identity);
-    }
-    let mut merged = config.clone();
-    if let Some(entry) = seeded.installation.settings.get(&identity.id) {
-        merged
-            .installation
-            .settings
-            .insert(identity.id.clone(), entry.clone());
-    }
-    installation::effective(&merged, identity)
-}
+pub(crate) use gitpoulpi_link::launcher::effective_in;
 
 /// [`effective_in`] for the running installation. The first call identifies
 /// the exe and may seed its entry on disk (`installation::current`): the
@@ -210,7 +191,7 @@ pub(crate) fn poll() -> Option<String> {
         if apply.is_some() {
             BUSY.store(true, Ordering::SeqCst);
             std::thread::spawn(move || {
-                let mut env = crate::launcher::Env::real();
+                let mut env = crate::launcher::real_env();
                 env.newest = newest;
                 if crate::launcher::sync_shortcuts(&env, &terminal, &slug) {
                     UPDATED.store(true, Ordering::SeqCst);

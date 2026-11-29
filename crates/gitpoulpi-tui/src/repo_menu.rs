@@ -310,6 +310,7 @@ pub(crate) fn file_manager_command(path: &Path) -> (String, Vec<String>) {
 
 pub(crate) use gitpoulpi_link::path_lookup::path_lookup;
 
+#[cfg(test)]
 pub(crate) use gitpoulpi_link::open_in::resolve_program;
 
 /// Starts `program` detached: no stdin/stdout/stderr tied to this

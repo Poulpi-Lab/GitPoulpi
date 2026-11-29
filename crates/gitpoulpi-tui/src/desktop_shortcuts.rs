@@ -50,7 +50,7 @@ fn state_name(state: State) -> &'static str {
 /// The state of every shortcut this OS offers.
 pub fn status() -> Report {
     let (terminal, logo) = settings();
-    report(&Env::real(), &terminal, &logo)
+    report(&crate::launcher::real_env(), &terminal, &logo)
 }
 
 fn report(env: &Env, terminal: &str, logo: &str) -> Report {
@@ -105,13 +105,13 @@ fn describe(done: &Done) -> Result<String, String> {
 /// Creates or updates the shortcut at `place` (default: the OS launcher).
 pub fn install(place: Option<&str>) -> Result<Vec<String>, String> {
     let (terminal, logo) = settings();
-    apply(&Env::real(), &terminal, &logo, place, false)
+    apply(&crate::launcher::real_env(), &terminal, &logo, place, false)
 }
 
 /// Removes the shortcuts GitPoulpi made at `place` (default: all of them).
 pub fn remove(place: Option<&str>) -> Result<Vec<String>, String> {
     let (terminal, logo) = settings();
-    apply(&Env::real(), &terminal, &logo, place, true)
+    apply(&crate::launcher::real_env(), &terminal, &logo, place, true)
 }
 
 fn apply(
@@ -142,7 +142,7 @@ pub fn launcher_name_changed(before: &gitpoulpi_config::Config, after: &gitpoulp
     let old = launcher::ctx_in(before, &cur.identity, &cur.config);
     let new = launcher::ctx_in(after, &cur.identity, &cur.config);
     let logo = crate::launcher_sync::effective_in(after, &cur.identity, &cur.config).logo_color;
-    let env = Env::real();
+    let env = crate::launcher::real_env();
     let fe = launcher::folder_menu_env(&env, Some(&logo));
     launcher::rename_launchers(&env, &fe, &after.ui.launch_terminal, &logo, &old, &new);
 }
@@ -154,7 +154,11 @@ pub fn launcher_name_changed(before: &gitpoulpi_config::Config, after: &gitpoulp
 pub fn logo_color_changed(after: &gitpoulpi_config::Config) {
     let cur = gitpoulpi_config::installation::current();
     let logo = crate::launcher_sync::effective_in(after, &cur.identity, &cur.config).logo_color;
-    launcher::sync_shortcuts(&Env::real(), &after.ui.launch_terminal, &logo);
+    launcher::sync_shortcuts(
+        &crate::launcher::real_env(),
+        &after.ui.launch_terminal,
+        &logo,
+    );
 }
 
 /// The terminal command that opens `folder` (or only GitPoulpi, with `None`),
@@ -164,7 +168,7 @@ pub fn logo_color_changed(after: &gitpoulpi_config::Config) {
 /// folder as a tab. Blocking (lists `PATH`).
 pub fn start_command(folder: Option<&std::path::Path>) -> Result<Vec<String>, String> {
     let (setting, _) = settings();
-    start_command_with(&Env::real(), &setting, folder)
+    start_command_with(&crate::launcher::real_env(), &setting, folder)
 }
 
 /// The program the terminal runs: `gitpoulpi` itself, which with no
@@ -228,7 +232,10 @@ fn cli_label() -> String {
 
 fn cli_env(with_icon: bool) -> folder_menu::Env {
     let (_, logo) = settings();
-    let mut env = launcher::folder_menu_env(&Env::real(), with_icon.then_some(logo.as_str()));
+    let mut env = launcher::folder_menu_env(
+        &crate::launcher::real_env(),
+        with_icon.then_some(logo.as_str()),
+    );
     // The submenu this installation asks for (its own setting, never another's).
     env.submenu = gitpoulpi_config::installation::current()
         .effective

@@ -16,8 +16,9 @@
 
 use super::*;
 use gitpoulpi_app::settings::installation_edit as shared;
-use gitpoulpi_config::{mcp_secrets, McpTls};
+use gitpoulpi_config::McpTls;
 use gitpoulpi_i18n::msg::mcp_security as t;
+use gitpoulpi_link::mcp_security::McpSecurity;
 
 /// A button of the access token row.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,28 +36,32 @@ pub(super) enum McpButton {
     SuggestPort,
 }
 
-/// What the rows remember between frames.
+/// What the rows remember between frames: the shared model, and the
+/// free-port search running off the render thread.
 pub(super) struct McpSecurityState {
-    /// Where the secrets live (`None` when the OS gave no config folder).
-    pub(super) paths: Option<ConfigPaths>,
-    /// The token as last read or written.
-    pub(super) token: Option<String>,
-    /// The token is drawn in full.
-    pub(super) shown: bool,
-    /// The free-port search running off the render thread.
+    model: McpSecurity,
     pub(super) suggest: Option<std::sync::mpsc::Receiver<Option<String>>>,
 }
 
 impl McpSecurityState {
     pub(super) fn read() -> Self {
-        let paths = ConfigPaths::discover();
-        let token = paths.as_ref().and_then(mcp_secrets::read_token);
         Self {
-            paths,
-            token,
-            shown: false,
+            model: McpSecurity::read(),
             suggest: None,
         }
+    }
+}
+
+impl std::ops::Deref for McpSecurityState {
+    type Target = McpSecurity;
+    fn deref(&self) -> &McpSecurity {
+        &self.model
+    }
+}
+
+impl std::ops::DerefMut for McpSecurityState {
+    fn deref_mut(&mut self) -> &mut McpSecurity {
+        &mut self.model
     }
 }
 
@@ -107,10 +112,10 @@ impl PreferencesState {
         // Shown in full on a row of its own: a long value cannot fit the
         // button beside Copy and Rotate. `picked` keeps an info row with no
         // target next to the row before it.
-        if let (true, Some(token)) = (self.mcp_sec.shown, &self.mcp_sec.token) {
+        if let Some(token) = self.mcp_sec.revealed() {
             rows.push(Field::plain(
                 &format!("  {}", t::TOKEN.get()),
-                Control::Info(token.clone()),
+                Control::Info(token.to_string()),
                 Target::None,
             ));
         }
@@ -124,11 +129,8 @@ impl PreferencesState {
     /// gives the palette and the Settings search a name for the row.
     fn mcp_token_row(&self) -> Field {
         let state = &self.mcp_sec;
-        let has = state.token.is_some();
-        let shown = match &state.token {
-            None => t::TOKEN_NONE.get().to_string(),
-            Some(token) => mcp_secrets::token_hint(token),
-        };
+        let has = state.has_token();
+        let shown = state.masked();
         let mut value = Btn::new(&shown, PrefAction::McpSecurity(McpButton::Show));
         value.fill = true;
         value.enabled = has;
@@ -148,21 +150,7 @@ impl PreferencesState {
     /// The certificate fingerprint, right under the key path.
     pub(super) fn mcp_fingerprint_rows(&self) -> Vec<Field> {
         let mcp = &self.config.mcp;
-        let text = match mcp.tls {
-            McpTls::Off => t::FINGERPRINT_OFF.get().to_string(),
-            McpTls::SelfSigned => match self.mcp_sec.paths.as_ref() {
-                Some(paths) => {
-                    let cert = mcp_secrets::self_signed_cert(paths);
-                    if !cert.exists() {
-                        t::FINGERPRINT_PENDING.get().to_string()
-                    } else {
-                        fingerprint_text(&cert)
-                    }
-                }
-                None => t::FINGERPRINT_PENDING.get().to_string(),
-            },
-            McpTls::Files => fingerprint_text(std::path::Path::new(mcp.tls_cert.trim())),
-        };
+        let text = self.mcp_sec.fingerprint_text(mcp);
         vec![
             Field::plain(t::FINGERPRINT.get(), Control::Info(text), Target::None)
                 .with_help(t::FINGERPRINT_HELP.get()),
@@ -172,9 +160,7 @@ impl PreferencesState {
     pub(super) fn mcp_button(&mut self, button: McpButton) {
         match button {
             McpButton::Show => {
-                if self.mcp_sec.token.is_some() {
-                    self.mcp_sec.shown = !self.mcp_sec.shown;
-                }
+                self.mcp_sec.toggle_shown();
             }
             McpButton::Copy => {
                 let Some(token) = self.mcp_sec.token.clone() else {
@@ -191,21 +177,7 @@ impl PreferencesState {
             }
             McpButton::SuggestPort => self.suggest_port_start(),
             McpButton::Rotate | McpButton::Create => {
-                let Some(paths) = self.mcp_sec.paths.as_ref() else {
-                    self.message = Some(
-                        gitpoulpi_i18n::msg::settings_screen::NO_CONFIG_DIR
-                            .get()
-                            .into(),
-                    );
-                    return;
-                };
-                match mcp_secrets::rotate_token(paths) {
-                    Ok(token) => {
-                        self.mcp_sec.token = Some(token);
-                        self.message = Some(t::TOKEN_ROTATED.get().into());
-                    }
-                    Err(err) => self.message = Some(t::token_failed(err)),
-                }
+                self.message = Some(self.mcp_sec.rotate());
             }
         }
     }
@@ -304,8 +276,4 @@ impl PreferencesState {
         self.config = Config::load(&file).unwrap_or_else(|_| self.config.clone());
         true
     }
-}
-
-fn fingerprint_text(cert: &std::path::Path) -> String {
-    mcp_secrets::fingerprint_of_file(cert).unwrap_or_else(|| t::FINGERPRINT_UNREADABLE.get().into())
 }

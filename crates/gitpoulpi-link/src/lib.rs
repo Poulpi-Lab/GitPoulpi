@@ -119,9 +119,13 @@ pub mod issue_ref_picker;
 #[cfg(all(feature = "conversation", feature = "hosting"))]
 pub mod item_target;
 pub mod jobs_wording;
+pub mod launcher;
+pub mod launcher_alias;
+pub mod launcher_install;
 pub mod lfs_ui;
 pub mod live_settings;
 pub mod logo_colors;
+pub mod mcp_security;
 pub mod message_links;
 #[cfg(feature = "hosting")]
 pub mod meta_model;

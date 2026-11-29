@@ -10,6 +10,7 @@ use launcher_page::LauncherButton;
 fn temp_env(root: &Path) -> Env {
     std::fs::create_dir_all(root.join("Desktop")).unwrap();
     Env {
+        icons: crate::launcher::icon_set,
         os: Os::Linux,
         dirs: Dirs {
             applications: root.join("data/applications"),

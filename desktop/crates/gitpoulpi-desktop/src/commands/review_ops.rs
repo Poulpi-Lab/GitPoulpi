@@ -3,7 +3,7 @@
 //! dispatch line per direction and `exec.rs` one line to run it. They act on the review that is on screen
 //! (the window's, or the one the Radar tab shows); with none open the palette's availability says so.
 //!
-//! Not run yet (they stay "to do" in the parity table): the Commits page, the patch sets and the Gerrit
+//! Not run yet (they stay "to do" in the parity table): the Commits page, the Gerrit
 //! submit / abandon, the metadata pickers, the encoding menu, the minimap and a new AI run.
 
 use gitpoulpi_app::keymap::Action;
@@ -73,7 +73,7 @@ mod tests {
         );
         assert_eq!(
             for_palette(PaletteCommand::Review(ReviewCmd::PickPatchSet)),
-            None
+            Some(ReviewOp::Cmd(ReviewCmd::PickPatchSet))
         );
     }
 }

@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**973 rows: 736 done, 19 terminal only, 218 to do.**
+**973 rows: 738 done, 19 terminal only, 216 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 375 | 326 | 9 | 40 |
-| palette command | 585 | 409 | 2 | 174 |
+| palette command | 585 | 411 | 2 | 172 |
 | family | 13 | 1 | 8 | 4 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -749,8 +749,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.review_edit_reviewers` | palette | Review: Edit Reviewers... | p | done |
 | `palette.review_edit_labels` | palette | Review: Edit Labels... | l | done |
 | `palette.review_set_milestone` | palette | Review: Set Milestone... | m | done |
-| `palette.review_pick_patch_set` | palette | Review: Choose Patch Set... | P | to do |
-| `palette.review_compare_patch_set` | palette | Review: Compare Patch Sets... | D | to do |
+| `palette.review_pick_patch_set` | palette | Review: Choose Patch Set... | P | done |
+| `palette.review_compare_patch_set` | palette | Review: Compare Patch Sets... | D | done |
 | `palette.review_submit_change` | palette | Review: Submit Change... | U | to do |
 | `palette.review_abandon_change` | palette | Review: Abandon Change... | Q | to do |
 | `palette.review_toggle_layout` | palette | Review: Toggle Inline / Split Layout | V | done |

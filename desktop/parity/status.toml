@@ -2204,6 +2204,10 @@ id = "palette.review_close"
 status = "done"
 
 [[action]]
+id = "palette.review_compare_patch_set"
+status = "done"
+
+[[action]]
 id = "palette.review_conversation_comment"
 status = "done"
 
@@ -2261,6 +2265,10 @@ status = "done"
 
 [[action]]
 id = "palette.review_open_browser"
+status = "done"
+
+[[action]]
+id = "palette.review_pick_patch_set"
 status = "done"
 
 [[action]]

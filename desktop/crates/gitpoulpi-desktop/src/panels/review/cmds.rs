@@ -1,6 +1,6 @@
 //! The review's commands: what the palette needs to gray a row out ([`ReviewAvail`], and the shared
 //! `ReviewCmd::unavailable` says why) and what running each does. A row this view does not run (the
-//! Commits page, the patch sets, a new AI run) is not mapped by `review_ops`, so
+//! Commits page, a new AI run) is not mapped by `review_ops`, so
 //! the dispatcher answers "not available yet" for it.
 
 use gitpoulpi_app::palette::vocab::review::{ReviewAvail, ReviewCmd, Tab};
@@ -37,7 +37,7 @@ impl ReviewView {
             pending: self.draft.comments.len(),
             can_edit_meta: self.can_edit_meta(),
             assignment_blocked: self.assignment_blocked(),
-            patch_sets: false,
+            patch_sets: self.has_patch_sets(),
             can_submit: false,
             can_abandon: false,
             busy: self.calling,
@@ -92,6 +92,8 @@ impl ReviewView {
                 | C::EditReviewers
                 | C::EditLabels
                 | C::SetMilestone
+                | C::PickPatchSet
+                | C::ComparePatchSet
         )
     }
 
@@ -139,6 +141,8 @@ impl ReviewView {
             C::EditReviewers => self.edit_meta(MetaField::Reviewers, window, cx),
             C::EditLabels => self.edit_meta(MetaField::Labels, window, cx),
             C::SetMilestone => self.edit_meta(MetaField::Milestone, window, cx),
+            C::PickPatchSet => self.open_patch_sets(window, cx),
+            C::ComparePatchSet => self.open_compare(window, cx),
             _ => return false,
         }
         true

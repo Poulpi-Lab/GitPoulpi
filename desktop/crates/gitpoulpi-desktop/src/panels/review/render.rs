@@ -2,7 +2,7 @@
 //! cross), the Files page (file list, the diff pane, the notes under it), and the composer / Finish
 //! panel at the bottom. The Overview page is `overview.rs`, the cards of the notes `cards`.
 
-use gitpoulpi_app::palette::vocab::review::Tab;
+use gitpoulpi_app::palette::vocab::review::{ReviewCmd, Tab};
 use gitpoulpi_hosting::ReviewEvent;
 use gitpoulpi_i18n::msg::review_view as msg;
 use gpui_kit::component::{h_flex, input::Textarea, v_flex};
@@ -59,6 +59,24 @@ impl ReviewView {
                 tab("rv-tab-files", msg::TAB_FILES.get(), self.tab == Tab::Files)
                     .on_click(cx.listener(|this, _, _, cx| this.set_tab(Tab::Files, cx))),
             )
+            .when(self.has_patch_sets(), |d| {
+                d.child(
+                    button("rv-patch-set", self.patch_set_label(), skin).on_click(
+                        cx.listener(|this, _, window, cx| this.open_patch_sets(window, cx)),
+                    ),
+                )
+                .child(
+                    button(
+                        "rv-compare",
+                        self.target.compare_patch_set.map_or_else(
+                            || msg::COMPARE_BASE.get().to_string(),
+                            |k| msg::compare_item(u64::from(k)),
+                        ),
+                        skin,
+                    )
+                    .on_click(cx.listener(|this, _, window, cx| this.open_compare(window, cx))),
+                )
+            })
             .child(
                 button(
                     "rv-finish",
@@ -472,6 +490,12 @@ impl Render for ReviewView {
                     .on_action(
                         cx.listener(|this, _: &DismissAll, _, cx| this.dismiss_all_suggestions(cx)),
                     )
+                    .on_action(cx.listener(|this, _: &PatchSets, window, cx| {
+                        this.run_cmd(ReviewCmd::PickPatchSet, window, cx);
+                    }))
+                    .on_action(cx.listener(|this, _: &ComparePatchSets, window, cx| {
+                        this.run_cmd(ReviewCmd::ComparePatchSet, window, cx);
+                    }))
                     .on_action(cx.listener(|this, _: &Layout, _, cx| {
                         this.diff.update(cx, |d, cx| d.toggle_layout(cx))
                     }))

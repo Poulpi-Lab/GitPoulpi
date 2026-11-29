@@ -21,6 +21,7 @@
 //! entry.
 
 pub mod apply;
+pub mod attach;
 pub mod compose;
 pub mod exec;
 pub mod gates;

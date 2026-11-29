@@ -475,7 +475,10 @@ mod worker_side {
                 per_run,
             });
             self.ai_run = Some(Run { rx, cancel });
-            self.say(format!("{} {}", crate::agent_view::SPARK, msg::working(0)), cx);
+            self.say(
+                format!("{} {}", crate::agent_view::SPARK, msg::working(0)),
+                cx,
+            );
             // The task shows the questions the worker asks ("What is sent", the size limit) and takes
             // the answer; it ends with the run.
             self.ai_task = Some(cx.spawn_in(window, async move |this, cx| {

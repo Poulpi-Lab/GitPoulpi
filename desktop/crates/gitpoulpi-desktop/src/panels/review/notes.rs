@@ -171,6 +171,7 @@ impl ReviewView {
                     t.comments.push(comment);
                 }
                 self.compose = None;
+                self.dismiss_write(cx);
                 self.say(msg::REPLY_POSTED.get(), cx);
             }
             Done::Resolved {
@@ -198,6 +199,7 @@ impl ReviewView {
                 self.draft.comments.clear();
                 self.ai.clear();
                 self.compose = None;
+                self.dismiss_write(cx);
                 self.save();
                 self.load();
                 self.say(msg::review_submitted(outcome.comments as u64), cx);
@@ -218,6 +220,7 @@ impl ReviewView {
             }
             Done::Posted => {
                 self.compose = None;
+                self.dismiss_write(cx);
                 self.load();
                 self.say(msg::REPLY_POSTED.get(), cx);
             }

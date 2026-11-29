@@ -284,6 +284,15 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         }
         return;
     }
+    // Escape in a form's "Write with AI" panel belongs to the panel, not to the dialog around it.
+    if event.keystroke.key == "escape"
+        && !event.keystroke.modifiers.modified()
+        && window.has_active_dialog(cx)
+        && crate::form_dialog::ai::escape(window, cx)
+    {
+        cx.stop_propagation();
+        return;
+    }
     if in_popup(event, window, cx) {
         return;
     }
@@ -361,6 +370,18 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
     }
     // F10 and Alt+<letter> reach the menu bar when no action holds the chord.
     let Resolved::Command(action) = found else {
+        // The review's comment box is the Markdown editor too: its "Write with AI" key (`Alt+E` unless
+        // rebound) is not the Edit menu's mnemonic there.
+        if event
+            .context_stack
+            .iter()
+            .any(|c| c.contains(crate::panels::review::COMPOSE_CONTEXT))
+            && km.action_exact(Ctx::MdEditor, chord) == Some(Action::MdEditorAi)
+        {
+            cx.stop_propagation();
+            exec::run(Command::Action(Action::MdEditorAi), window, cx);
+            return;
+        }
         if crate::menu::handle_chord(chord, window, cx) {
             cx.stop_propagation();
         }

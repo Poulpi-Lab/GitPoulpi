@@ -15,6 +15,7 @@
 //! palette's `Review:` rows list) and a palette command through the one dispatcher.
 
 mod ai;
+mod ai_write;
 mod cards;
 mod cmds;
 mod code_jump;
@@ -204,6 +205,11 @@ pub struct ReviewView {
     ai_task: Option<Task<()>>,
     /// The session the run's workspace instructions are read for.
     ai_session: String,
+    /// The "Write with AI" panel of the comment box (made when it first opens).
+    #[cfg(feature = "ai")]
+    write_ai: Option<Entity<crate::ai::write::WriteAi>>,
+    #[cfg(feature = "ai")]
+    _write_sub: Option<Subscription>,
     /// A test's stand-in for the model (no profile, no process, no socket).
     #[cfg(feature = "ai")]
     ai_fake: Option<gitpoulpi_link::review_ai_worker::FakeModel>,
@@ -312,6 +318,10 @@ impl ReviewView {
             ai_run: None,
             ai_task: None,
             ai_session: String::new(),
+            #[cfg(feature = "ai")]
+            write_ai: None,
+            #[cfg(feature = "ai")]
+            _write_sub: None,
             #[cfg(feature = "ai")]
             ai_fake: None,
             target,

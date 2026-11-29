@@ -49,6 +49,8 @@ pub(super) struct RowsContext {
     /// `ui.avatars` and `ui.avatar_fallback`: where author avatars are drawn, and what stands in for a picture.
     pub avatars: gitpoulpi_config::AvatarPlacement,
     pub avatar_fallback: gitpoulpi_config::AvatarFallback,
+    /// Where the authors' pictures come from (shared by the window's Log and its commit column).
+    pub pictures: Arc<super::pictures::Pictures>,
     /// The rows are the commit column's: their menu adds the column's rows.
     pub in_column: Option<gpui_kit::FocusHandle>,
 }
@@ -60,7 +62,7 @@ struct Cells {
     message: gpui_kit::Div,
     author: String,
     /// The commit author (name, email) for the avatar.
-    who: Option<(String, String)>,
+    who: Option<(String, String, String)>,
     date: String,
     sha: String,
 }
@@ -76,7 +78,9 @@ impl RowsContext {
             });
         }
         let skin = cx.global::<Skin>().clone();
-        range.map(|ix| self.row(ix, &skin)).collect()
+        let rows = range.map(|ix| self.row(ix, &skin)).collect();
+        self.pictures.flush(&self.me, cx);
+        rows
     }
 
     fn row(&self, ix: usize, skin: &Skin) -> AnyElement {
@@ -115,14 +119,28 @@ impl RowsContext {
                     // Avatars in the commit circles: the nodes grow and the picture sits inside.
                     let big = in_graph;
                     let circle = graphic.avatar_circle().filter(|_| big);
-                    let avatar = circle.zip(cells.who.as_ref()).map(|((cx, cy, d), (n, e))| {
-                        div()
-                            .debug_selector(move || format!("log-avatar-graph-{ix}"))
-                            .absolute()
-                            .left(px(cx - d / 2.0))
-                            .top(px(cy - d / 2.0))
-                            .child(avatar::avatar(n, e, self.avatar_fallback, d, skin))
-                    });
+                    let avatar =
+                        circle
+                            .zip(cells.who.as_ref())
+                            .map(|((cx, cy, d), (n, e, sha))| {
+                                div()
+                                    .debug_selector(move || format!("log-avatar-graph-{ix}"))
+                                    .absolute()
+                                    .left(px(cx - d / 2.0))
+                                    .top(px(cy - d / 2.0))
+                                    .child(avatar::avatar(
+                                        &avatar::Who {
+                                            name: n,
+                                            email: e,
+                                            sha,
+                                        },
+                                        ix,
+                                        self.avatar_fallback,
+                                        d,
+                                        skin,
+                                        &self.pictures,
+                                    ))
+                            });
                     el.child(
                         gpui_kit::canvas(
                             |_, _, _| (),
@@ -161,7 +179,7 @@ impl RowsContext {
             Some(cells.message.into_any_element()),
             Some(match cells.who.as_ref().filter(|_| in_author) {
                 // A round picture at the start of the Author column.
-                Some((n, e)) => h_flex()
+                Some((n, e, sha)) => h_flex()
                     .w(px(l.author_w))
                     .flex_none()
                     .px_2()
@@ -172,7 +190,18 @@ impl RowsContext {
                     .child(
                         div()
                             .debug_selector(move || format!("log-avatar-author-{ix}"))
-                            .child(avatar::avatar(n, e, self.avatar_fallback, 16.0, skin)),
+                            .child(avatar::avatar(
+                                &avatar::Who {
+                                    name: n,
+                                    email: e,
+                                    sha,
+                                },
+                                ix,
+                                self.avatar_fallback,
+                                16.0,
+                                skin,
+                                &self.pictures,
+                            )),
                     )
                     .child(div().flex_1().min_w_0().truncate().child(cells.author))
                     .into_any_element(),
@@ -296,7 +325,11 @@ impl RowsContext {
             graphic: graphic.map(|g| (g, has_pill)),
             message,
             author: node.author_name.clone(),
-            who: Some((node.author_name.clone(), node.author_email.clone())),
+            who: Some((
+                node.author_name.clone(),
+                node.author_email.clone(),
+                node.id.to_hex(),
+            )),
             date: self.dates.format_time(node.timestamp),
             sha: node.id.to_hex()[..7].to_string(),
         }

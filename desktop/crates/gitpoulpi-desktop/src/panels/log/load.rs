@@ -40,6 +40,9 @@ impl LogPanel {
         let stashes = backend.stashes();
         let status = backend.status();
         let head = backend.head();
+        let remotes = backend.remotes();
+        let integrations = PrefsStore::get(cx).common().integrations.clone();
+        let pictures = self.pictures.clone();
         let filter = self.filter.clone();
         let solo = self.solo.clone();
         let depth = self.lazy.refresh_depth();
@@ -49,6 +52,8 @@ impl LogPanel {
             let stashes: Vec<Stash> = stashes.await.unwrap_or_default();
             let status = status.await.map(|w| w.files).unwrap_or_default();
             let head = head.await.ok();
+            // Where the authors' pictures may be asked of a code host.
+            pictures.set_remotes(&remotes.await.unwrap_or_default(), &integrations);
             let refresh = backend.history_refresh(filter, depth).await;
             let (held, asked, walk) = match refresh {
                 Ok(r) => (r.nodes, r.asked, Some(r.walk)),

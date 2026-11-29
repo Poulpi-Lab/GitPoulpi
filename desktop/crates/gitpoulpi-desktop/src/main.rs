@@ -45,6 +45,8 @@ fn main() {
                 cx.quit();
                 return;
             }
+            // The authors' pictures may be fetched (never in a test).
+            gitpoulpi_desktop::panels::log::pictures::install_network(cx);
             // The once-a-day check (never in a test: it asks the network).
             gitpoulpi_link::updates::start_background_check();
             if let Err(e) = app::open_launch_window(&launch, cx) {

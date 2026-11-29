@@ -5,7 +5,13 @@
 mod commit_ops_common;
 
 use commit_ops_common::*;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
 use gitpoulpi_desktop::graph::{AVATAR_NODE_R, CH};
+use gitpoulpi_desktop::panels::log::pictures::{AvatarSetup, Shown, IDENTICON_PX};
+use gitpoulpi_desktop::panels::log::LogPanel;
+use gitpoulpi_link::avatar::testing::{png_of, Canned};
 use gitpoulpi_testkit::isolate_process_env;
 use gpui_kit::{px, AppContext as _, TestAppContext, VisualTestContext};
 
@@ -14,12 +20,41 @@ fn open_with(
     placement: &str,
     fallback: &str,
 ) -> (gpui_kit::AnyWindowHandle, VisualTestContext) {
+    let (w, v, _, _) = open_full(cx, placement, fallback, None, "");
+    (w, v)
+}
+
+/// The window over a canned network (none when `canned` is `None`: every lookup fails) and a temporary
+/// picture cache, with `ui.avatar_sources` set when `sources` is not empty. Also gives the Log and the network.
+fn open_full(
+    cx: &mut TestAppContext,
+    placement: &str,
+    fallback: &str,
+    canned: Option<Arc<Canned>>,
+    sources: &str,
+) -> (
+    gpui_kit::AnyWindowHandle,
+    VisualTestContext,
+    gpui_kit::Entity<LogPanel>,
+    Arc<Canned>,
+) {
     isolate_process_env();
+    let canned = canned.unwrap_or_default();
+    let cache = tempfile::tempdir().unwrap();
+    let setup = AvatarSetup {
+        fetch: canned.clone(),
+        cache_dir: Some(cache.path().to_path_buf()),
+    };
+    cx.update(|cx| cx.set_global(setup));
+    std::mem::forget(cache);
     let repo = repo_with_side();
     let prefs = tempfile::tempdir().unwrap();
     let paths = gitpoulpi_config::ConfigPaths::for_dir(prefs.path());
     for (k, v) in [("ui.avatars", placement), ("ui.avatar_fallback", fallback)] {
         gitpoulpi_config::DesktopConfig::set_in_file(&paths, k, v).unwrap();
+    }
+    if !sources.is_empty() {
+        gitpoulpi_config::set_in_file(&paths.config_file(), "ui.avatar_sources", sources).unwrap();
     }
     let (window, ws) = open(cx, repo.root(), prefs.path());
     std::mem::forget(prefs);
@@ -36,7 +71,45 @@ fn open_with(
         cx.run_until_parked();
     }
     let v = VisualTestContext::from_window(window, cx);
-    (window, v)
+    let log = ws.read_with(cx, |ws, _| ws.log.clone());
+    (window, v, log, canned)
+}
+
+fn redraw(cx: &mut TestAppContext, window: gpui_kit::AnyWindowHandle) {
+    cx.run_until_parked();
+    cx.update_window(window, |_, w, cx| {
+        w.refresh();
+        w.draw(cx).clear(cx);
+    })
+    .ok();
+}
+
+/// Redraws until `sel` is on screen (the lookups answer on their own thread).
+fn wait_for_selector(
+    cx: &mut TestAppContext,
+    window: gpui_kit::AnyWindowHandle,
+    v: &mut VisualTestContext,
+    sel: &'static str,
+) -> gpui_kit::Bounds<gpui_kit::Pixels> {
+    let deadline = Instant::now() + Duration::from_secs(30);
+    loop {
+        redraw(cx, window);
+        if let Some(b) = v.debug_bounds(sel) {
+            return b;
+        }
+        assert!(Instant::now() < deadline, "{sel} never appeared");
+        std::thread::sleep(Duration::from_millis(25));
+    }
+}
+
+fn decode(image: &gpui_kit::Image) -> (u32, u32, Vec<u8>) {
+    let mut reader = png::Decoder::new(std::io::Cursor::new(image.bytes()))
+        .read_info()
+        .unwrap();
+    let mut buf = vec![0; reader.output_buffer_size()];
+    let info = reader.next_frame(&mut buf).unwrap();
+    buf.truncate(info.buffer_size());
+    (info.width, info.height, buf)
 }
 
 fn bounds(
@@ -79,4 +152,86 @@ fn no_avatar_is_drawn_when_they_are_off(cx: &mut TestAppContext) {
     let (_w, mut v) = open_with(cx, "off", "identicon");
     assert!(bounds(&mut v, "log-avatar-graph-0").is_none());
     assert!(bounds(&mut v, "log-avatar-author-0").is_none());
+}
+
+const EMAIL: &str = "testkit@gitpoulpi.local";
+
+fn gravatar_red() -> Arc<Canned> {
+    Arc::new(Canned::default().on("gravatar", 200, &png_of((200, 10, 10))))
+}
+
+fn assert_red(image: &gpui_kit::Image) {
+    let (w, h, data) = decode(image);
+    let at = ((h / 2 * w + w / 2) * 4) as usize;
+    assert_eq!(&data[at..at + 3], &[200, 10, 10], "the canned picture");
+}
+
+#[gpui_kit::test]
+fn a_found_picture_replaces_the_fallback_in_the_graph_circle(cx: &mut TestAppContext) {
+    let (w, mut v, log, canned) = open_full(cx, "graph", "identicon", Some(gravatar_red()), "");
+    wait_for_selector(cx, w, &mut v, "log-avatar-picture-0");
+    assert!(canned.calls_to("gravatar") >= 1);
+    let pictures = log.read_with(cx, |l, _| l.pictures());
+    match pictures.shown(EMAIL, "", gitpoulpi_config::AvatarFallback::Identicon) {
+        Shown::Picture(image) => assert_red(&image),
+        _ => panic!("the author has a picture"),
+    }
+    assert!(v.debug_bounds("log-avatar-author-0").is_none());
+}
+
+#[gpui_kit::test]
+fn a_found_picture_replaces_the_fallback_in_the_author_column(cx: &mut TestAppContext) {
+    let (w, mut v, _log, _) = open_full(cx, "author", "initials", Some(gravatar_red()), "");
+    let b = wait_for_selector(cx, w, &mut v, "log-avatar-picture-0");
+    assert!(b.size.width == b.size.height && b.size.height <= px(CH));
+    assert!(v.debug_bounds("log-avatar-initials-0").is_none());
+    assert!(v.debug_bounds("log-avatar-author-0").is_some());
+}
+
+#[gpui_kit::test]
+fn the_identicon_is_the_shared_one_while_no_picture_is_known(cx: &mut TestAppContext) {
+    // No rule on the canned network: every lookup fails, the fallback stays.
+    let (w, mut v, log, _) = open_full(cx, "graph", "identicon", None, "");
+    wait_for_selector(cx, w, &mut v, "log-avatar-identicon-0");
+    let pictures = log.read_with(cx, |l, _| l.pictures());
+    let Shown::Identicon(image) =
+        pictures.shown(EMAIL, "", gitpoulpi_config::AvatarFallback::Identicon)
+    else {
+        panic!("the identicon stands in");
+    };
+    let want = gitpoulpi_app::avatar::identicon::rgba(EMAIL, IDENTICON_PX);
+    let (iw, ih, data) = decode(&image);
+    assert_eq!((iw, ih), (want.width, want.height));
+    assert_eq!(data, want.data, "the same pixels as the terminal UI's");
+}
+
+#[gpui_kit::test]
+fn sources_without_a_connected_host_ask_nobody_and_show_the_fallback(cx: &mut TestAppContext) {
+    // `hosting` only, and no code host is connected: Gravatar is not asked, the picture never comes.
+    let (w, mut v, _log, canned) =
+        open_full(cx, "graph", "identicon", Some(gravatar_red()), "hosting");
+    wait_for_selector(cx, w, &mut v, "log-avatar-identicon-0");
+    for _ in 0..20 {
+        redraw(cx, w);
+        std::thread::sleep(Duration::from_millis(25));
+    }
+    assert_eq!(
+        canned.calls_to("gravatar"),
+        0,
+        "{:?}",
+        canned.calls.lock().unwrap()
+    );
+    assert!(v.debug_bounds("log-avatar-picture-0").is_none());
+    assert!(v.debug_bounds("log-avatar-identicon-0").is_some());
+}
+
+#[gpui_kit::test]
+fn off_fetches_nothing(cx: &mut TestAppContext) {
+    let (w, mut v, _log, canned) = open_full(cx, "off", "identicon", Some(gravatar_red()), "");
+    for _ in 0..10 {
+        redraw(cx, w);
+        std::thread::sleep(Duration::from_millis(25));
+    }
+    assert!(canned.calls.lock().unwrap().is_empty());
+    assert!(v.debug_bounds("log-avatar-picture-0").is_none());
 }

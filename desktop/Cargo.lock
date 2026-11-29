@@ -2370,6 +2370,8 @@ dependencies = [
  "gitpoulpi-i18n",
  "gitpoulpi-log",
  "gitpoulpi-session",
+ "serde_json",
+ "sha2 0.10.9",
  "syntect",
  "unicode-width 0.2.3",
 ]
@@ -2553,6 +2555,8 @@ dependencies = [
  "gitpoulpi-session",
  "gitpoulpi-update",
  "imara-diff",
+ "jpeg-decoder",
+ "png 0.18.1",
  "serde",
  "serde_json",
  "tempfile",
@@ -4472,6 +4476,12 @@ dependencies = [
  "getrandom 0.4.3",
  "libc",
 ]
+
+[[package]]
+name = "jpeg-decoder"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "00810f1d8b74be64b13dbf3db89ac67740615d6c891f0e7b6179326533011a07"
 
 [[package]]
 name = "js-sys"

@@ -363,6 +363,8 @@ impl SettingsView {
             self.press_workflow(button, cx);
         } else if let Action::Sequence(button) = action {
             self.press_sequence(button, window, cx);
+        } else if let Action::RepoAuth(button) = action {
+            self.press_repo_auth(button, window, cx);
         } else if !self.press(action, window, cx) {
             self.press_repo(action, window, cx);
         }

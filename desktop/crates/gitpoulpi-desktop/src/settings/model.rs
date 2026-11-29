@@ -55,6 +55,10 @@ pub struct Extras {
     pub workflow: super::workflow_page::WfState,
     /// The selection of the Sequences page.
     pub seq: super::sequences_page::SeqState,
+    /// The SSH & credentials page's draft and last answers.
+    pub auth: super::repo_auth_page::AuthState,
+    /// The lines of the last connection test, shown until closed.
+    pub auth_results: Vec<String>,
 }
 
 /// The key a row that is not a plain config key is known by: its target (and button), unique on a page.
@@ -146,8 +150,14 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
             .repo
             .as_ref()
             .and_then(|snap| repo_pages::rows(page, snap, common));
-        let repo_page = repo_rows.is_some();
+        let mut repo_page = repo_rows.is_some();
         items.extend(repo_rows.into_iter().flatten().map(own_item));
+        if page == Page::RepoAuth {
+            if let Some(rows) = super::repo_auth_page::rows(extras, common) {
+                repo_page = true;
+                items.extend(rows.into_iter().map(own_item));
+            }
+        }
         if page == Page::ConflictGlobal {
             items.extend(
                 shared::repo::conflict_global_rows(common)

@@ -103,6 +103,7 @@ impl SettingsView {
         };
         this.ask_daemon(cx);
         this.ask_workflow_branches(cx);
+        this.ask_repo_auth(cx);
         this.probe_tokens(cx);
         this.reload(window, cx);
         this.selected = this.first_selectable(0);
@@ -482,6 +483,7 @@ impl SettingsView {
             .or_else(|| match item.row.target {
                 Target::Workflow(t) => Some(self.edit_workflow(t, &item, &edit, cx)),
                 Target::Sequence(t) => Some(self.edit_sequence(t, &item, &edit, cx)),
+                Target::RepoAuth(t) => Some(self.edit_repo_auth(t, &item, &edit, cx)),
                 _ => None,
             })
         {

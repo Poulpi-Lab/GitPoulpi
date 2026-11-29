@@ -403,6 +403,39 @@ impl Render for SettingsView {
         }
 
         let message = self.message().cloned();
+        let results = self.auth_results().to_vec();
+        let results_panel = (!results.is_empty() && self.page() == Page::RepoAuth).then(|| {
+            let me = me.clone();
+            let mut lines = v_flex().gap_0p5().flex_1().min_w_0();
+            lines = lines.child(
+                div()
+                    .text_sm()
+                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .child(gitpoulpi_i18n::msg::repo_auth::RESULTS_TITLE.get()),
+            );
+            for line in results {
+                lines = lines.child(div().text_xs().child(SharedString::from(line)));
+            }
+            h_flex()
+                .id("auth-results")
+                .w_full()
+                .max_h(px(200.0))
+                .overflow_y_scroll()
+                .px_3()
+                .py_2()
+                .gap_2()
+                .items_start()
+                .border_t_1()
+                .border_color(skin.border)
+                .child(lines)
+                .child(
+                    button("auth-results-close", "\u{2715}".to_string(), false, &skin).on_click(
+                        move |_, _, cx| {
+                            let _ = me.update(cx, |v, cx| v.close_auth_results(cx));
+                        },
+                    ),
+                )
+        });
         v_flex()
             .key_context(CONTEXT)
             .track_focus(&gpui_kit::Focusable::focus_handle(self, cx))
@@ -447,6 +480,7 @@ impl Render for SettingsView {
                     )
                     .child(list),
             )
+            .children(results_panel)
             .child(
                 div()
                     .h(px(26.0))

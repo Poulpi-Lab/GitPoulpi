@@ -29,6 +29,7 @@ mod own;
 mod pick;
 mod render;
 mod render_list;
+pub mod repo_auth_page;
 mod repo_edit;
 pub mod repo_pages;
 pub mod sequences_page;

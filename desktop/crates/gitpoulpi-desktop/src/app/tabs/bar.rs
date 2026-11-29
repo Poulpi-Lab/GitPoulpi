@@ -255,6 +255,78 @@ impl Shell {
                     cx.listener(|this, _, window, cx| this.close_radar(window, cx)),
                 )
         });
+        let ws_active = self.active == Which::Workspaces;
+        let workspaces = self.workspaces_tab_visible().then(|| {
+            h_flex()
+                .id("tab-workspaces")
+                .flex_none()
+                .h(px(24.0))
+                .px(px(10.0))
+                .gap(px(6.0))
+                .items_center()
+                .rounded(px(3.0))
+                .text_sm()
+                .cursor_pointer()
+                .when(ws_active, |d| d.bg(selection).text_color(text))
+                .when(!ws_active, |d| d.text_color(muted))
+                .when(vertical, |d| d.w_full())
+                .hover(move |d| d.bg(hover))
+                .child(
+                    div()
+                        .when(vertical, |d| d.flex_1().min_w_0().truncate())
+                        .child(msg::workspaces::PAGE_WORKSPACES.get()),
+                )
+                .child(
+                    div()
+                        .id("tab-workspaces-close")
+                        .text_xs()
+                        .text_color(if ws_active { accent } else { muted })
+                        .hover(move |d| d.text_color(danger))
+                        .child("\u{00D7}")
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            cx.stop_propagation();
+                            this.close_workspaces(window, cx);
+                        })),
+                )
+                .on_click(cx.listener(|this, _, window, cx| this.open_workspaces(window, cx)))
+                .on_mouse_up(
+                    MouseButton::Middle,
+                    cx.listener(|this, _, window, cx| this.close_workspaces(window, cx)),
+                )
+        });
+        // The chip: the workspace the window is in, or "No workspace"; it appears once a workspace exists.
+        let chip = (self.workspaces_offered() && self.ws_chip.visible()).then(|| {
+            let skin = cx.global::<Skin>().clone();
+            let (label, dot) = match self.ws_chip.active_look() {
+                Some((name, color)) => (
+                    name.to_string(),
+                    crate::panels::workspaces::view::color_of(&skin, color),
+                ),
+                None => (msg::workspaces::CHIP_NONE.get().to_string(), muted),
+            };
+            h_flex()
+                .id("tab-ws-chip")
+                .flex_none()
+                .h(px(24.0))
+                .px(px(8.0))
+                .gap(px(6.0))
+                .items_center()
+                .rounded(px(3.0))
+                .text_sm()
+                .text_color(if self.ws_chip.active.is_some() {
+                    text
+                } else {
+                    muted
+                })
+                .cursor_pointer()
+                .hover(move |d| d.bg(hover))
+                .max_w(px(180.0))
+                .child(div().text_color(dot).child("\u{25CF}"))
+                .child(div().min_w_0().truncate().child(label))
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.workspace_switcher(window, cx);
+                }))
+        });
         let plus = div()
             .id("tab-new")
             .flex_none()
@@ -342,7 +414,9 @@ impl Shell {
                 .border_r_1()
                 .border_color(border)
                 .child(home)
+                .children(chip)
                 .children(radar)
+                .children(workspaces)
                 .child(arrow("tab-up", "\u{25B2}", before, STEP))
                 .child(strip)
                 .child(arrow("tab-down", "\u{25BC}", after, -STEP))
@@ -358,7 +432,9 @@ impl Shell {
                 .items_center()
                 .border_color(border)
                 .child(home)
+                .children(chip)
                 .children(radar)
+                .children(workspaces)
                 .child(arrow("tab-left", "\u{2039}", before, STEP))
                 .child(strip)
                 .child(arrow("tab-right", "\u{203A}", after, -STEP))

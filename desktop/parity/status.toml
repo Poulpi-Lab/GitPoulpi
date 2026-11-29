@@ -483,6 +483,14 @@ id = "global.undo_offer"
 status = "done"
 
 [[action]]
+id = "global.workspace_switch"
+status = "done"
+
+[[action]]
+id = "global.workspaces"
+status = "done"
+
+[[action]]
 id = "history.blame"
 status = "done"
 
@@ -576,6 +584,34 @@ status = "done"
 
 [[action]]
 id = "home.search"
+status = "done"
+
+[[action]]
+id = "home.workspace_clone_missing"
+status = "done"
+
+[[action]]
+id = "home.workspace_edit"
+status = "done"
+
+[[action]]
+id = "home.workspace_fetch"
+status = "done"
+
+[[action]]
+id = "home.workspace_from_tabs"
+status = "done"
+
+[[action]]
+id = "home.workspace_locate"
+status = "done"
+
+[[action]]
+id = "home.workspace_new"
+status = "done"
+
+[[action]]
+id = "home.workspace_pull"
 status = "done"
 
 [[action]]
@@ -2738,6 +2774,26 @@ status = "done"
 
 [[action]]
 id = "palette.unstage_lines"
+status = "done"
+
+[[action]]
+id = "palette.workspace_add_tab"
+status = "done"
+
+[[action]]
+id = "palette.workspace_close"
+status = "done"
+
+[[action]]
+id = "palette.workspace_close_tab"
+status = "done"
+
+[[action]]
+id = "palette.workspace_delete"
+status = "done"
+
+[[action]]
+id = "palette.workspace_remove_tab"
 status = "done"
 
 [[action]]

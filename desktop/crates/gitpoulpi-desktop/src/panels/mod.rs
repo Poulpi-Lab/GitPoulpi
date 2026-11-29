@@ -16,3 +16,4 @@ pub mod radar;
 pub mod refs;
 pub mod review;
 pub mod right;
+pub mod workspaces;

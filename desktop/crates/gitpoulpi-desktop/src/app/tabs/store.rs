@@ -100,6 +100,20 @@ impl SessionStore {
         });
     }
 
+    /// Whether this session's Workspaces tab is open (it persists).
+    pub fn workspaces_open(&self) -> bool {
+        self.load().is_some_and(|(_, s)| s.workspaces_open)
+    }
+
+    /// Opens (or closes) this session's Workspaces tab, persistently.
+    pub fn set_workspaces_open(&self, open: bool) {
+        self.edit(|s| {
+            let changed = s.workspaces_open != open;
+            s.workspaces_open = open;
+            changed
+        });
+    }
+
     /// The repository path of the tab last focused, if any.
     pub fn active_path(&self) -> Option<PathBuf> {
         let (_, s) = self.load()?;
@@ -230,7 +244,7 @@ impl SessionStore {
 
     // ---- the lists beside the session ----------------------------------------------------------------
 
-    fn config_dir(&self) -> Option<&Path> {
+    pub fn config_dir(&self) -> Option<&Path> {
         self.paths.as_ref().map(|p| p.config_dir())
     }
 

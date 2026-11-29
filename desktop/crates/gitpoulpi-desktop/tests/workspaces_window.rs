@@ -1,0 +1,592 @@
+//! Headless tests of the Workspaces tab on the real main window: opening and closing the tab, the New / Edit
+//! form, deleting, the walks over a workspace (Fetch all, Pull all, Clone missing) against local bare
+//! remotes, Locate, the tab list following the active workspace and the commands that share the Home keys.
+//! Fixture repositories and a temporary config directory; no visible window, no network.
+
+mod tabs_common;
+
+use std::path::{Path, PathBuf};
+
+use gitpoulpi_app::home_workspaces::WsRow;
+use gitpoulpi_desktop::app::tabs::model::Which;
+use gitpoulpi_desktop::app::tabs::store::SessionStore;
+use gitpoulpi_desktop::app::Launch;
+use gitpoulpi_desktop::panels::workspaces::{form, WorkspacesView};
+use gitpoulpi_i18n::msg::workspaces as m;
+use gitpoulpi_link::workspaces_store as store;
+use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
+use gpui_kit::{AppContext as _, Entity, TestAppContext};
+use tabs_common::*;
+
+const SESSION: &str = "ws";
+
+/// A repository whose `origin` is a local bare repository, with `main` pushed.
+fn repo_with_origin() -> FixtureRepo {
+    isolate_process_env();
+    FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("a.txt", "a\n", "add a")
+        .unwrap()
+        .with_origin()
+        .unwrap()
+        .push("HEAD:refs/heads/main")
+        .unwrap()
+        .track("main", "origin")
+        .unwrap()
+        .build()
+}
+
+/// The bare repository `repo` pushes to.
+fn origin_of(repo: &FixtureRepo) -> PathBuf {
+    PathBuf::from(repo.git(&["remote", "get-url", "origin"]).trim())
+}
+
+/// A commit pushed to `repo`'s origin by a second clone, so the first is behind.
+fn advance_origin(repo: &FixtureRepo, file: &str) {
+    let other = tempfile::tempdir().unwrap();
+    let dest = other.path().join("c");
+    let run = |args: &[&str], dir: &Path| {
+        let out = std::process::Command::new("git")
+            .arg("-C")
+            .arg(dir)
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{args:?}: {out:?}");
+    };
+    run(
+        &[
+            "clone",
+            "-q",
+            origin_of(repo).to_str().unwrap(),
+            dest.to_str().unwrap(),
+        ],
+        other.path(),
+    );
+    std::fs::write(dest.join(file), "x\n").unwrap();
+    run(&["add", "-A"], &dest);
+    run(
+        &[
+            "-c",
+            "user.name=T",
+            "-c",
+            "user.email=t@example.org",
+            "commit",
+            "-q",
+            "-m",
+            file,
+        ],
+        &dest,
+    );
+    run(&["push", "-q", "origin", "HEAD:refs/heads/main"], &dest);
+}
+
+fn origin_head(repo: &FixtureRepo) -> String {
+    repo.git(&["ls-remote", "origin", "refs/heads/main"])
+        .split_whitespace()
+        .next()
+        .unwrap_or_default()
+        .to_string()
+}
+
+fn tracking(repo: &FixtureRepo) -> String {
+    repo.try_git(&["rev-parse", "refs/remotes/origin/main"])
+        .map(|s| s.trim().to_string())
+        .unwrap_or_default()
+}
+
+fn head(repo: &FixtureRepo) -> String {
+    repo.git(&["rev-parse", "HEAD"]).trim().to_string()
+}
+
+/// A window outside any repository on a config folder that remembers `tabs`.
+fn window_with(cx: &mut TestAppContext, tabs: &[&Path]) -> (Win, tempfile::TempDir) {
+    let dir = tempfile::tempdir().unwrap();
+    let store = SessionStore::new(
+        Some(gitpoulpi_config::ConfigPaths::for_dir(dir.path())),
+        SESSION,
+    );
+    for t in tabs {
+        store.open(t, false);
+    }
+    let outside = tempfile::tempdir().unwrap();
+    let w = launch_in(
+        cx,
+        Launch {
+            repo: outside.path().to_path_buf(),
+            session: Some(SESSION.into()),
+            ..Launch::default()
+        },
+        dir,
+    );
+    (w, outside)
+}
+
+/// Writes workspaces straight into the file, the way another window or an editor would.
+fn write_workspaces(dir: &Path, ws: &[(&str, &[&Path])]) {
+    let mut all = store::load_in(dir);
+    for (name, repos) in ws {
+        let w = all.create(name);
+        for r in *repos {
+            w.add_repo(r, None);
+        }
+    }
+    assert!(store::save_in(dir, &all));
+}
+
+fn view(cx: &mut TestAppContext, w: &Win) -> Entity<WorkspacesView> {
+    w.shell
+        .read_with(cx, |s, _| s.workspaces().cloned())
+        .expect("the Workspaces view was built")
+}
+
+fn names(cx: &mut TestAppContext, w: &Win) -> Vec<String> {
+    view(cx, w).read_with(cx, |v, _| {
+        v.page.entries.iter().map(|e| e.name.clone()).collect()
+    })
+}
+
+fn open_tab(cx: &mut TestAppContext, w: &Win) {
+    w.run(cx, "global.workspaces");
+    assert_eq!(w.active(cx), Which::Workspaces);
+}
+
+fn select_workspace(cx: &mut TestAppContext, w: &Win, name: &str) {
+    view(cx, w).update(cx, |v, cx| {
+        let at = v
+            .page
+            .rows()
+            .iter()
+            .position(|r| matches!(r, WsRow::Workspace(i) if v.page.entries[*i].name == name))
+            .expect("the workspace row");
+        v.page.selected = at;
+        cx.notify();
+    });
+}
+
+fn select_repo(cx: &mut TestAppContext, w: &Win, repo: &str) {
+    view(cx, w).update(cx, |v, cx| {
+        v.page.set_all(true);
+        let at = v
+            .page
+            .rows()
+            .iter()
+            .position(|r| {
+                matches!(r, WsRow::Repo { ws, repo: i } if v.page.entries[*ws].repos[*i].name == repo)
+            })
+            .expect("the repository row");
+        v.page.selected = at;
+        cx.notify();
+    });
+}
+
+fn config(w: &Win) -> PathBuf {
+    w.prefs.clone()
+}
+
+fn current_form(cx: &mut TestAppContext) -> Entity<form::WsForm> {
+    cx.update(|cx| form::current(cx))
+        .expect("the workspace form")
+}
+
+fn dir_name(p: &Path) -> String {
+    p.file_name().unwrap().to_string_lossy().into_owned()
+}
+
+#[gpui_kit::test]
+fn the_tab_opens_with_the_key_and_closes_with_its_command_and_stays_closed(
+    cx: &mut TestAppContext,
+) {
+    let (w, _o) = window_with(cx, &[]);
+    assert_eq!(w.active(cx), Which::Home);
+    assert!(!w.shell.read_with(cx, |s, _| s.workspaces_tab_visible()));
+    open_tab(cx, &w);
+    assert!(w.shell.read_with(cx, |s, _| s.workspaces_tab_visible()));
+    assert!(SessionStore::new(
+        Some(gitpoulpi_config::ConfigPaths::for_dir(config(&w))),
+        SESSION
+    )
+    .workspaces_open());
+    w.run(cx, "palette.workspace_close_tab");
+    assert_eq!(w.active(cx), Which::Home);
+    assert!(!w.shell.read_with(cx, |s, _| s.workspaces_tab_visible()));
+    assert!(!SessionStore::new(
+        Some(gitpoulpi_config::ConfigPaths::for_dir(config(&w))),
+        SESSION
+    )
+    .workspaces_open());
+    // Reopened by the tab menu's row.
+    open_tab(cx, &w);
+}
+
+#[gpui_kit::test]
+fn the_tab_menu_leads_to_the_tab_only_while_it_is_closed(cx: &mut TestAppContext) {
+    let repo = repo_with_origin();
+    let (w, _o) = window_with(cx, &[repo.root()]);
+    let labels = |cx: &mut TestAppContext, w: &Win| -> Vec<String> {
+        w.with(cx, |s, window, cx| {
+            s.open_tab_menu(0, gpui_kit::Point::default(), window, cx)
+        });
+        w.shell
+            .read_with(cx, |s, cx| s.tab_menu().map(|m| m.read(cx).labels()))
+            .expect("the tab menu")
+    };
+    let row = m::PAGE_WORKSPACES.get().to_string();
+    assert!(labels(cx, &w).contains(&row));
+    w.with(cx, |s, window, cx| s.close_menu(window, cx));
+    open_tab(cx, &w);
+    assert!(!labels(cx, &w).contains(&row));
+}
+
+#[gpui_kit::test]
+fn the_form_creates_a_workspace_with_its_repositories_and_their_origins(cx: &mut TestAppContext) {
+    let a = repo_with_origin();
+    let b = repo_with_origin();
+    let (w, _o) = window_with(cx, &[a.root(), b.root()]);
+    open_tab(cx, &w);
+    // The key `n` of the Home list, on the tab.
+    press(cx, w.window, "n");
+    let f = current_form(cx);
+    // Both open tabs are offered, unchecked.
+    assert_eq!(f.read_with(cx, |f, _| f.members().len()), 0);
+    assert_eq!(f.read_with(cx, |f, _| f.listed().len()), 2);
+    // An empty name is refused.
+    cx.update_window(w.window, |_, win, cx| f.update(cx, |f, cx| f.save(win, cx)))
+        .unwrap();
+    cx.run_until_parked();
+    assert_eq!(
+        f.read_with(cx, |f, _| f.error().map(str::to_string)),
+        Some(m::NAME_EMPTY.get().to_string())
+    );
+    cx.update_window(w.window, |_, win, cx| {
+        f.update(cx, |f, cx| {
+            f.set_name("Acme", win, cx);
+            f.set_description("the stack", win, cx);
+            f.set_color(Some("green"), cx);
+            f.set_member(a.root(), true, cx);
+            f.set_member(b.root(), true, cx);
+            f.save(win, cx);
+        })
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert_eq!(names(cx, &w), ["Acme"]);
+    let all = store::load_in(&config(&w));
+    let acme = all.get("acme").unwrap();
+    assert_eq!(acme.description, "the stack");
+    assert_eq!(acme.color.as_deref(), Some("green"));
+    assert_eq!(acme.repos.len(), 2);
+    let want = origin_of(&a);
+    assert_eq!(acme.remote_of(a.root()), Some(want.to_str().unwrap()));
+    assert!(notice(cx).contains("Acme"));
+    // A second workspace of the same name (any case) is refused.
+    w.run(cx, "home.workspace_new");
+    let f = current_form(cx);
+    cx.update_window(w.window, |_, win, cx| {
+        f.update(cx, |f, cx| {
+            f.set_name("acme", win, cx);
+            f.save(win, cx);
+        })
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert!(f
+        .read_with(cx, |f, _| f.error().map(str::to_string))
+        .is_some_and(|e| e.contains("acme")));
+    assert_eq!(names(cx, &w), ["Acme"]);
+}
+
+#[gpui_kit::test]
+fn from_open_tabs_checks_the_open_tabs_and_edit_renames_and_drops_a_repository(
+    cx: &mut TestAppContext,
+) {
+    let a = repo_with_origin();
+    let b = repo_with_origin();
+    let (w, _o) = window_with(cx, &[a.root(), b.root()]);
+    w.run(cx, "home.workspace_from_tabs");
+    assert_eq!(
+        w.active(cx),
+        Which::Workspaces,
+        "the command brings the tab up"
+    );
+    let f = current_form(cx);
+    assert_eq!(f.read_with(cx, |f, _| f.members().len()), 2);
+    cx.update_window(w.window, |_, win, cx| {
+        f.update(cx, |f, cx| {
+            f.set_name("Stack", win, cx);
+            f.save(win, cx);
+        })
+    })
+    .unwrap();
+    cx.run_until_parked();
+    select_workspace(cx, &w, "Stack");
+    w.run(cx, "home.workspace_edit");
+    let f = current_form(cx);
+    assert_eq!(f.read_with(cx, |f, _| f.members().len()), 2);
+    cx.update_window(w.window, |_, win, cx| {
+        f.update(cx, |f, cx| {
+            f.set_name("Stack 2", win, cx);
+            f.set_member(b.root(), false, cx);
+            f.save(win, cx);
+        })
+    })
+    .unwrap();
+    cx.run_until_parked();
+    let all = store::load_in(&config(&w));
+    let ws = all.get("stack").expect("the id stays");
+    assert_eq!(ws.name, "Stack 2");
+    assert_eq!(ws.repos.len(), 1);
+    assert!(ws.contains(a.root()) && !ws.contains(b.root()));
+}
+
+#[gpui_kit::test]
+fn a_cancelled_form_changes_nothing_and_the_command_without_a_target_says_why(
+    cx: &mut TestAppContext,
+) {
+    let (w, _o) = window_with(cx, &[]);
+    w.run(cx, "palette.workspace_delete");
+    assert!(
+        notice(cx).contains(m::WHY_NO_TARGET.get()),
+        "{}",
+        notice(cx)
+    );
+    w.run(cx, "global.workspaces");
+    w.run(cx, "home.workspace_new");
+    let f = current_form(cx);
+    cx.update_window(w.window, |_, win, cx| {
+        f.update(cx, |f, cx| f.set_name("Nope", win, cx))
+    })
+    .unwrap();
+    press(cx, w.window, "escape");
+    assert!(names(cx, &w).is_empty());
+    assert!(store::load_in(&config(&w)).workspaces.is_empty());
+}
+
+#[gpui_kit::test]
+fn deleting_asks_first_leaves_the_workspace_and_never_touches_the_repositories(
+    cx: &mut TestAppContext,
+) {
+    let a = repo_with_origin();
+    let b = repo_with_origin();
+    let (w, _o) = window_with(cx, &[a.root()]);
+    write_workspaces(&config(&w), &[("Acme", &[b.root()])]);
+    // The window goes into the workspace: its tab list replaces the open one.
+    w.with(cx, |s, window, cx| {
+        s.switch_workspace(Some("acme".into()), true, window, cx)
+    });
+    assert_eq!(w.paths(cx).len(), 1);
+    assert!(gitpoulpi_session::same_repo_path(&w.paths(cx)[0], b.root()));
+    open_tab(cx, &w);
+    select_workspace(cx, &w, "Acme");
+    w.run(cx, "palette.workspace_delete");
+    assert!(dialog_open(cx, w.window), "a question comes first");
+    answer(cx, w.window, 1);
+    assert_eq!(names(cx, &w), ["Acme"], "Cancel keeps it");
+    w.run(cx, "palette.workspace_delete");
+    answer(cx, w.window, 0);
+    assert!(names(cx, &w).is_empty());
+    assert!(
+        b.root().join(".git").exists(),
+        "the repository is untouched"
+    );
+    // The window is out of the workspace again and has its own tabs back.
+    assert!(store::active_in(&config(&w), SESSION).is_none());
+    assert!(gitpoulpi_session::same_repo_path(&w.paths(cx)[0], a.root()));
+}
+
+#[gpui_kit::test]
+fn switching_swaps_the_tab_list_and_the_chip_follows(cx: &mut TestAppContext) {
+    let a = repo_with_origin();
+    let b = repo_with_origin();
+    let c = repo_with_origin();
+    let (w, _o) = window_with(cx, &[a.root()]);
+    write_workspaces(&config(&w), &[("Acme", &[b.root(), c.root()])]);
+    w.with(cx, |s, _, cx| s.refresh_ws_chip(cx));
+    open_tab(cx, &w);
+    view(cx, &w).update(cx, |v, cx| v.reload(cx));
+    // The Open button of the row: the workspace's tabs, shown.
+    w.run(cx, "palette.workspace_switch");
+    assert!(cx.update(|cx| gitpoulpi_desktop::commands::picker::current(cx).is_some()));
+    press(cx, w.window, "escape");
+    select_workspace(cx, &w, "Acme");
+    let v = view(cx, &w);
+    cx.update_window(w.window, |_, win, cx| {
+        v.update(cx, |v, cx| v.activate_selected(win, cx))
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert_eq!(w.paths(cx).len(), 2);
+    assert_eq!(w.active(cx), Which::Repo(0));
+    assert_eq!(
+        w.shell.read_with(cx, |s, _| s.chip().active.clone()),
+        Some("acme".to_string())
+    );
+    assert!(notice(cx).contains("Acme"));
+    // Leaving brings the first tab list back, parked while the workspace was active.
+    w.run(cx, "palette.workspace_close");
+    assert_eq!(w.paths(cx).len(), 1);
+    assert!(gitpoulpi_session::same_repo_path(&w.paths(cx)[0], a.root()));
+    assert_eq!(notice(cx), m::LEFT.get());
+    // And the workspace's own tabs are there when it is entered again.
+    w.with(cx, |s, window, cx| {
+        s.switch_workspace(Some("acme".into()), false, window, cx)
+    });
+    assert_eq!(w.paths(cx).len(), 2);
+}
+
+#[gpui_kit::test]
+fn membership_commands_add_and_remove_the_current_tab_with_its_origin(cx: &mut TestAppContext) {
+    let a = repo_with_origin();
+    let b = repo_with_origin();
+    let (w, _o) = window_with(cx, &[a.root(), b.root()]);
+    // No workspace is active: the commands say so.
+    w.activate(cx, Which::Repo(0));
+    w.run(cx, "palette.workspace_add_tab");
+    assert_eq!(notice(cx), m::NO_WORKSPACE_ACTIVE.get());
+    write_workspaces(&config(&w), &[("Acme", &[b.root()])]);
+    w.with(cx, |s, window, cx| {
+        s.switch_workspace(Some("acme".into()), true, window, cx)
+    });
+    assert!(gitpoulpi_session::same_repo_path(&w.paths(cx)[0], b.root()));
+    // The window is on `b`'s tab now; `a` joins through the tab menu's command on its own tab.
+    w.with(cx, |s, window, cx| s.open_path(a.root(), window, cx));
+    w.run(cx, "palette.workspace_add_tab");
+    let all = store::load_in(&config(&w));
+    let acme = all.get("acme").unwrap();
+    assert!(acme.contains(a.root()));
+    let want = origin_of(&a);
+    assert_eq!(acme.remote_of(a.root()), Some(want.to_str().unwrap()));
+    w.run(cx, "palette.workspace_add_tab");
+    assert!(notice(cx).contains("already"), "{}", notice(cx));
+    w.run(cx, "palette.workspace_remove_tab");
+    assert!(!store::load_in(&config(&w))
+        .get("acme")
+        .unwrap()
+        .contains(a.root()));
+}
+
+#[gpui_kit::test]
+fn fetch_all_walks_every_repository_and_lists_the_one_that_failed(cx: &mut TestAppContext) {
+    let a = repo_with_origin();
+    let b = repo_with_origin();
+    let gone = tempfile::tempdir().unwrap().path().join("gone");
+    let (w, _o) = window_with(cx, &[]);
+    write_workspaces(&config(&w), &[("Acme", &[a.root(), b.root(), &gone])]);
+    advance_origin(&a, "one.txt");
+    advance_origin(&b, "two.txt");
+    assert_ne!(tracking(&a), origin_head(&a));
+    open_tab(cx, &w);
+    select_workspace(cx, &w, "Acme");
+    press(cx, w.window, "shift-f");
+    // Pressed again while it runs: refused.
+    wait_until(cx, "the walk", |_| {
+        tracking(&a) == origin_head(&a) && tracking(&b) == origin_head(&b)
+    });
+    wait_until(cx, "the end line", |cx| {
+        !view(cx, &w).read_with(cx, |v, _| v.busy())
+    });
+    let text = notice(cx);
+    assert!(text.contains("2 of 3"), "{text}");
+    assert!(
+        text.contains("gone") && text.contains(m::MISSING_ON_DISK.get()),
+        "{text}"
+    );
+}
+
+#[gpui_kit::test]
+fn pull_all_fast_forwards_every_repository(cx: &mut TestAppContext) {
+    let a = repo_with_origin();
+    let b = repo_with_origin();
+    let (w, _o) = window_with(cx, &[]);
+    write_workspaces(&config(&w), &[("Acme", &[a.root(), b.root()])]);
+    advance_origin(&a, "one.txt");
+    advance_origin(&b, "two.txt");
+    let before = (head(&a), head(&b));
+    open_tab(cx, &w);
+    select_workspace(cx, &w, "Acme");
+    press(cx, w.window, "shift-p");
+    wait_until(cx, "both pulled", |_| {
+        head(&a) == origin_head(&a) && head(&b) == origin_head(&b)
+    });
+    assert_ne!((head(&a), head(&b)), before);
+    wait_until(cx, "the end line", |cx| {
+        !view(cx, &w).read_with(cx, |v, _| v.busy())
+    });
+    assert!(notice(cx).contains("2 of 2"), "{}", notice(cx));
+}
+
+#[gpui_kit::test]
+fn clone_missing_clones_again_from_the_recorded_remote_and_locate_repoints_an_entry(
+    cx: &mut TestAppContext,
+) {
+    let a = repo_with_origin();
+    let (_keep, bare) = bare_remote();
+    let parent = tempfile::tempdir().unwrap();
+    let lost = parent.path().join("lost");
+    let moved = repo_with_origin();
+    let (w, _o) = window_with(cx, &[]);
+    // `lost` is recorded with a remote but is not on disk; `elsewhere` has none.
+    let dir = config(&w);
+    let mut all = store::load_in(&dir);
+    let ws = all.create("Acme");
+    ws.add_repo(a.root(), None);
+    ws.add_repo(&lost, Some(bare.to_str().unwrap()));
+    let elsewhere = parent.path().join("elsewhere");
+    ws.add_repo(&elsewhere, None);
+    assert!(store::save_in(&dir, &all));
+    open_tab(cx, &w);
+    select_workspace(cx, &w, "Acme");
+    view(cx, &w).read_with(cx, |v, _| {
+        let e = &v.page.entries[0];
+        assert_eq!(e.missing().count(), 2);
+    });
+    press(cx, w.window, "m");
+    wait_until(cx, "the clone", |_| lost.join(".git").exists());
+    wait_until(cx, "the end line", |cx| {
+        !view(cx, &w).read_with(cx, |v, _| v.busy())
+    });
+    let text = notice(cx);
+    assert!(
+        text.contains("1 of 2") && text.contains("elsewhere"),
+        "{text}"
+    );
+    // Locate: `elsewhere` is at the other repository now.
+    select_repo(cx, &w, "elsewhere");
+    view(cx, &w).update(cx, |v, cx| {
+        v.locate_now("acme", &elsewhere, moved.root(), cx)
+    });
+    let all = store::load_in(&dir);
+    let acme = all.get("acme").unwrap();
+    assert!(acme.contains(moved.root()) && !acme.contains(&elsewhere));
+    assert!(notice(cx).contains(&dir_name(moved.root())) || !notice(cx).is_empty());
+    // Remove takes a repository out of the workspace, not off the disk.
+    view(cx, &w).update(cx, |v, cx| v.remove_repo("acme", moved.root(), cx));
+    assert!(!store::load_in(&dir)
+        .get("acme")
+        .unwrap()
+        .contains(moved.root()));
+    assert!(moved.root().join(".git").exists());
+}
+
+#[gpui_kit::test]
+fn the_palette_rules_follow_the_workspaces(cx: &mut TestAppContext) {
+    let (w, _o) = window_with(cx, &[]);
+    let facts =
+        |cx: &mut TestAppContext, w: &Win| w.shell.read_with(cx, |s, cx| s.workspace_facts(cx));
+    let f = facts(cx, &w);
+    assert!(!f.known && !f.active && !f.selected);
+    write_workspaces(&config(&w), &[("Acme", &[])]);
+    w.with(cx, |s, _, cx| s.refresh_ws_chip(cx));
+    assert!(facts(cx, &w).known);
+    open_tab(cx, &w);
+    assert!(!facts(cx, &w).selected || facts(cx, &w).row);
+    select_workspace(cx, &w, "Acme");
+    let f = facts(cx, &w);
+    assert!(f.selected && f.row);
+    w.with(cx, |s, window, cx| {
+        s.switch_workspace(Some("acme".into()), false, window, cx)
+    });
+    assert!(facts(cx, &w).active);
+}

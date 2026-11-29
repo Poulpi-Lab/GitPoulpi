@@ -10,6 +10,7 @@
 pub mod facts;
 pub mod model;
 mod view;
+pub use view::short_path;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};

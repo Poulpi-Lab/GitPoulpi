@@ -50,7 +50,7 @@ impl Shell {
         self.open_rows(path, rows, at, window, cx);
     }
 
-    fn open_rows(
+    pub(super) fn open_rows(
         &mut self,
         path: PathBuf,
         rows: Vec<super::menu::MenuRow>,
@@ -87,6 +87,8 @@ impl Shell {
             favorite: favorites.contains(path),
             recent,
             radar_closed: crate::panels::radar::offered() && self.radar_closed,
+            workspaces_closed: self.workspaces_offered() && !self.workspaces_open,
+            workspace: self.membership_of(path),
         }
     }
 
@@ -143,6 +145,10 @@ impl Shell {
             A::Open => self.open_path(&path, window, cx),
             A::NewTab => self.new_tab(window, cx),
             A::OpenRadar => self.open_radar(window, cx),
+            A::OpenWorkspaces => self.open_workspaces(window, cx),
+            A::AddToWorkspace => self.membership(true, &path, cx),
+            A::RemoveFromWorkspace => self.membership(false, &path, cx),
+            A::Ws(w) => self.run_ws_menu(w, path, window, cx),
             A::Close | A::CloseOthers | A::CloseToTheRight => {
                 let kind = match act {
                     A::Close => CloseKind::This,

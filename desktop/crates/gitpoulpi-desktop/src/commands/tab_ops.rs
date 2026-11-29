@@ -14,7 +14,9 @@ use gpui_kit::{App, Window};
 
 use crate::app::tabs::model::{CloseKind, Which};
 use crate::app::tabs::shell_of;
+use crate::commands::status;
 use crate::panels::home::HomeOp;
+use crate::panels::workspaces::WsOp;
 
 /// What a tab, Home or open command does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -139,6 +141,21 @@ pub fn run(op: TabOp, window: &mut Window, cx: &mut App) {
         TabOp::Browse => s.browse(window, cx),
         TabOp::Clone => s.clone_dialog(window, cx),
         TabOp::Init => s.init_dialog(window, cx),
+        TabOp::HomeList(h) if s.active_tab() == Which::Workspaces => {
+            // The same Home commands on the Workspaces tab act on its rows.
+            let op = match h {
+                HomeOp::OpenSelected => Some(WsOp::OpenSelected),
+                HomeOp::CloseOrRemove | HomeOp::RemoveFromList => Some(WsOp::CloseOrRemove),
+                HomeOp::Menu => Some(WsOp::Menu),
+                HomeOp::CollapseAll => Some(WsOp::CollapseAll),
+                HomeOp::ExpandAll => Some(WsOp::ExpandAll),
+                _ => None,
+            };
+            match (op, s.workspaces().cloned()) {
+                (Some(op), Some(view)) => view.update(cx, |v, cx| v.run(op, window, cx)),
+                _ => status::set(cx, crate::strings::not_available_yet("")),
+            }
+        }
         TabOp::HomeList(h) => {
             if s.active_tab() != Which::Home {
                 s.activate(Which::Home, window, cx);

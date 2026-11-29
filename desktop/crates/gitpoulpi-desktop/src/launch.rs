@@ -16,6 +16,30 @@ use gpui_kit::App;
 use crate::commands::{file_ops, status};
 use crate::prefs::PrefsStore;
 
+/// A second start with a folder: when `ui.reuse_window` is on and a GitPoulpi window is already open
+/// (the desktop window registers with its session's daemon as a viewer, as the terminal UI does), the folder
+/// opens as a tab of that window and the window comes forward. `Some(code)` is the process exit code (the
+/// folder was handed over, or it could not be); `None`: nothing to join, start a window here.
+pub fn join_open_window(
+    folder: &Path,
+    session: Option<&str>,
+    reuse_window: bool,
+    json: bool,
+) -> Option<i32> {
+    if !reuse_window {
+        return None;
+    }
+    let args = gitpoulpi_daemon::join::AddArgs {
+        path: Some(folder.to_path_buf()),
+        session: session.map(str::to_string),
+        no_raise: false,
+    };
+    match gitpoulpi_daemon::join::run_add(&args, json) {
+        gitpoulpi_daemon::join::AddExit::Exit(code) => Some(code),
+        gitpoulpi_daemon::join::AddExit::Start => None,
+    }
+}
+
 static LATE: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
 /// A launcher that failed after it started (the watcher thread's report).

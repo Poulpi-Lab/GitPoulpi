@@ -118,6 +118,7 @@ fn open_shell(
         window.set_window_title("GitPoulpi");
         cx.new(|cx| {
             let mut shell = Shell::new(session, store, window, cx);
+            shell.start_agent(window, cx);
             fill(&mut shell, window, cx);
             shell
         })

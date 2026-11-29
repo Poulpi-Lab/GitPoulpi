@@ -11,6 +11,23 @@ fn main() {
             std::process::exit(2);
         }
     };
+    // A second start with a folder joins the window that is already open, unless `ui.reuse_window` is off.
+    if args.explicit_repo {
+        let reuse = gitpoulpi_desktop::prefs::PrefsStore::open(
+            gitpoulpi_config::ConfigPaths::discover(),
+            args.overrides.clone(),
+        )
+        .ui()
+        .reuse_window;
+        if let Some(code) = gitpoulpi_desktop::launch::join_open_window(
+            &args.repo,
+            args.session.as_deref(),
+            reuse,
+            false,
+        ) {
+            std::process::exit(code);
+        }
+    }
     let launch = app::Launch {
         repo: args.repo,
         explicit_repo: args.explicit_repo,

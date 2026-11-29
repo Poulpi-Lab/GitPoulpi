@@ -1047,6 +1047,14 @@ id = "nav_prefix.activity_log"
 status = "done"
 
 [[action]]
+id = "nav_prefix.agent_back"
+status = "done"
+
+[[action]]
+id = "nav_prefix.agent_show"
+status = "done"
+
+[[action]]
 id = "nav_prefix.change_graph_color_theme"
 status = "done"
 note = "Opens the graph colour picker."
@@ -1198,6 +1206,10 @@ status = "done"
 
 [[action]]
 id = "palette.add_remote"
+status = "done"
+
+[[action]]
+id = "palette.agent_dismiss_pending"
 status = "done"
 
 [[action]]

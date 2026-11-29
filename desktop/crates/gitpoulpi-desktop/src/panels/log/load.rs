@@ -122,6 +122,12 @@ impl LogPanel {
         }
     }
 
+    /// Fetches the next page whatever the scroll position (an agent asked for a commit the Log has not
+    /// loaded yet).
+    pub fn request_page(&mut self, cx: &mut Context<Self>) {
+        self.load_more(0, 30, cx);
+    }
+
     /// Fetches the next page when the list nears its end. `rows_below_view` and `visible_rows` are in
     /// Log rows as shown (the soloed list is shorter than the held one).
     pub(super) fn load_more(

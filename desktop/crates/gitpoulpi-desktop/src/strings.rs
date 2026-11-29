@@ -21,8 +21,8 @@ pub fn sort_label(ascending: bool) -> &'static str {
     }
 }
 
-/// The link asked this window to come to the front (an agent's request); the desktop does not do that yet.
-pub const NO_RAISE: &str = "this window cannot be raised on request yet";
+/// What the window answers a launcher that asked it to come to the front (read by the CLI, so English).
+pub const RAISED: &str = "the window was asked to come to the front";
 
 /// Push with HEAD on no branch.
 pub const PUSH_DETACHED: &str = "Nothing to push: HEAD is not on a branch";

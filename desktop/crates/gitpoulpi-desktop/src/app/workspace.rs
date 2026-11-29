@@ -15,13 +15,16 @@ use gpui_kit::{
     Task, Window, WindowBounds,
 };
 
+mod agent;
 #[cfg(feature = "ai")]
 mod ai;
 mod autostash;
 mod board;
 mod commit;
 mod commit_column;
+pub use agent::CommitStep;
 pub use commit::BannerButton;
+pub use file_views::FileTarget;
 pub use nav::{SidePane, PANE_STEP};
 mod conflicts;
 mod file_menu;
@@ -35,6 +38,7 @@ pub(in crate::app) use stuck::load_pending as load_pending_stash;
 mod history;
 mod hosting;
 mod issue_refs;
+mod issue_watch;
 mod nav;
 mod ref_forms;
 mod ref_menu_host;
@@ -129,6 +133,8 @@ pub struct Workspace {
     pub(super) hist: history::HistoryViews,
     /// The branching workflow's report (`flow.rs`).
     pub(super) flow: flow::FlowState,
+    /// Watched issues whose branch a fetch brought (`issue_watch.rs`).
+    pub(super) issue_watch: issue_watch::Watch,
     pub(super) _pump: Option<Task<()>>,
     /// The window this workspace is shown in: where the link's questions (the sensitive-files one) go.
     pub(super) window: AnyWindowHandle,
@@ -319,6 +325,7 @@ impl Workspace {
             views: Default::default(),
             hist: Default::default(),
             flow: Default::default(),
+            issue_watch: Default::default(),
             _pump: None,
             window: window.window_handle(),
             _save_window: None,

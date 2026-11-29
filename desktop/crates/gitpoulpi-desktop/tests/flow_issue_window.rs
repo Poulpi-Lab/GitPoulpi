@@ -154,3 +154,116 @@ fn new_issue_without_a_linked_tracker_says_so(cx: &mut TestAppContext) {
     assert_eq!(notice(cx, &ws), msg::flow::ISSUE_WHY_NO_TRACKER.get());
     assert!(!dialog_open(cx, window));
 }
+
+/// [`wait_until`] with the clock moving (the watch looks again on a timer).
+fn wait_ticking(
+    cx: &mut TestAppContext,
+    what: &str,
+    mut done: impl FnMut(&mut TestAppContext) -> bool,
+) {
+    wait_until(cx, what, |cx| {
+        cx.executor()
+            .advance_clock(std::time::Duration::from_millis(100));
+        done(cx)
+    });
+}
+
+/// Remembers issue `number` as watched, the way "New issue" does.
+fn watch_issue(repo: &FixtureRepo, number: u64) {
+    let path = gitpoulpi_link::repo_state_path::repo_state_path(repo.root());
+    gitpoulpi_link::flow::issue::watch(
+        &path,
+        Some(gitpoulpi_session::WatchedIssue {
+            number,
+            type_id: "feature".into(),
+            title: "Login".into(),
+            created: 0,
+        }),
+        None,
+    );
+    assert!(watched(repo).contains(&number), "the issue is watched");
+}
+
+fn watched(repo: &FixtureRepo) -> Vec<u64> {
+    gitpoulpi_session::RepoState::load(&gitpoulpi_link::repo_state_path::repo_state_path(
+        repo.root(),
+    ))
+    .unwrap()
+    .watched_issues
+    .iter()
+    .map(|w| w.number)
+    .collect()
+}
+
+#[gpui_kit::test]
+fn a_fetch_that_brings_the_branch_of_a_watched_issue_offers_it_and_pick_up_takes_it(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo();
+    write_workflow(&repo, &workflow());
+    let host = Host::new();
+    let (window, ws) = open(cx, &repo, &host, true);
+    wait_until(cx, "the report", |cx| {
+        ws.read_with(cx, |ws, _| ws.flow_view().is_some_and(|v| v.configured()))
+    });
+    // Linking the tracker rewrote the state file: the watch is written after it.
+    watch_issue(&repo, 9);
+    // Nothing fetched yet: no card.
+    cx.run_until_parked();
+    assert!(!dialog_open(cx, window));
+    // The branch appears on the remote and a fetch brings it.
+    repo.git_in_remote(&["branch", "feature/9-login", "main"]);
+    run(cx, window, "git_prefix.fetch_all");
+    wait_ticking(cx, "the card", |cx| {
+        cx.update(|cx| issue::current(cx)).is_some() && dialog_open(cx, window)
+    });
+    let card = dialog_of(cx);
+    assert_eq!(card.read_with(cx, |d, _| d.phase_name()), "found");
+    assert_eq!(
+        card.read_with(cx, |d, _| d.found_branches()),
+        vec!["feature/9-login".to_string()]
+    );
+    assert_eq!(
+        card.read_with(cx, |d, _| d.title_text()),
+        msg::flow::issue_title_appeared(9)
+    );
+    // Pick up takes it over and the issue is not watched any more.
+    on_dialog(cx, window, |d, w, cx| d.primary(w, cx));
+    wait_phase(cx, "done");
+    assert_eq!(head(&repo), "feature/9-login");
+    wait_until(cx, "the issue forgotten", |_| watched(&repo).is_empty());
+}
+
+#[gpui_kit::test]
+fn later_closes_the_card_and_the_same_issue_is_not_offered_again(cx: &mut TestAppContext) {
+    let repo = repo();
+    write_workflow(&repo, &workflow());
+    let host = Host::new();
+    let (window, ws) = open(cx, &repo, &host, true);
+    wait_until(cx, "the report", |cx| {
+        ws.read_with(cx, |ws, _| ws.flow_view().is_some_and(|v| v.configured()))
+    });
+    // Linking the tracker rewrote the state file: the watch is written after it.
+    watch_issue(&repo, 9);
+    repo.git_in_remote(&["branch", "feature/9-login", "main"]);
+    run(cx, window, "git_prefix.fetch_all");
+    wait_ticking(cx, "the card", |cx| {
+        cx.update(|cx| issue::current(cx)).is_some() && dialog_open(cx, window)
+    });
+    on_dialog(cx, window, |d, w, cx| d.secondary(w, cx));
+    assert!(!dialog_open(cx, window), "Later closes the card");
+    assert_eq!(watched(&repo), vec![9], "and the issue stays watched");
+    // The refs move again (another branch): the same issue is not asked about a second time.
+    repo.git_in_remote(&["branch", "other", "main"]);
+    run(cx, window, "git_prefix.fetch_all");
+    wait_until(cx, "the second fetch", |_| {
+        repo.git(&["branch", "-r"]).contains("origin/other")
+    });
+    for _ in 0..20 {
+        cx.executor()
+            .advance_clock(std::time::Duration::from_millis(100));
+        cx.run_until_parked();
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    assert!(!dialog_open(cx, window), "no second card for issue 9");
+}

@@ -177,7 +177,30 @@ fn open_link(session: &str, root: &Path, notifier: &Arc<Notifier>) -> Open {
     open_repo_link(session, RepoRef::from_root(root), notifier)
 }
 
+/// The sessions whose daemon this process found or started already.
+static ENSURED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// Makes sure the session's daemon is up before the first link of the session in this process starts. The
+/// window runs several links of one session at once (the Home's and every tab's), and each link looks for
+/// the daemon and starts an embedded one when there is none: two links starting together would start two
+/// daemons, and the window's presence (what an agent's request is routed by) would sit on the one the
+/// discovery file does not name. Once per session and process; a failure is the links' own to report.
+fn ensure_session_daemon(session: &str) {
+    let mut ensured = ENSURED.lock().unwrap_or_else(|e| e.into_inner());
+    if ensured.iter().any(|s| s == session) {
+        return;
+    }
+    let started = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map(|rt| rt.block_on(gitpoulpi_link::ensure_daemon(session)));
+    if matches!(started, Ok(Ok(_))) {
+        ensured.push(session.to_string());
+    }
+}
+
 fn open_repo_link(session: &str, repo: RepoRef, notifier: &Arc<Notifier>) -> Open {
+    ensure_session_daemon(session);
     let host = DesktopHost::new(notifier.clone());
     let link = gitpoulpi_link::start(session.to_string(), repo.clone(), host.clone());
     let requester = link.activity_handle().raw.requester();

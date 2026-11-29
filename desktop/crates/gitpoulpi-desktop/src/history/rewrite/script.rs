@@ -18,8 +18,8 @@ use gitpoulpi_core::domain::{Oid, OperationKind};
 use gitpoulpi_i18n::msg::rewrite_view as t;
 use gitpoulpi_ipc::rewrite::{ScriptCheckArgs, ScriptTestArgs};
 use gitpoulpi_link::rewrite_script::{
-    check_view, key_of, result_lines, test_blocker, vouched_hashes, CheckOutcome, CheckView, ResultKind,
-    ResultLine, TestGate,
+    check_view, key_of, result_lines, test_blocker, vouched_hashes, CheckOutcome, CheckView,
+    ResultKind, ResultLine, TestGate,
 };
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;

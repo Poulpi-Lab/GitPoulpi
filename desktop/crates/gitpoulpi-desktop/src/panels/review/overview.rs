@@ -256,19 +256,31 @@ impl ReviewView {
         if !d.items.is_empty() {
             row = row
                 .child(
-                    button("rv-draft-accept-all", ai::ACCEPT_ALL.get().to_string(), skin)
-                        .on_click(cx.listener(|this, _, _, cx| this.accept_all_suggestions(cx))),
+                    button(
+                        "rv-draft-accept-all",
+                        ai::ACCEPT_ALL.get().to_string(),
+                        skin,
+                    )
+                    .on_click(cx.listener(|this, _, _, cx| this.accept_all_suggestions(cx))),
                 )
                 .child(
-                    button("rv-draft-dismiss-all", ai::DISMISS_ALL.get().to_string(), skin)
-                        .on_click(cx.listener(|this, _, _, cx| this.dismiss_all_suggestions(cx))),
+                    button(
+                        "rv-draft-dismiss-all",
+                        ai::DISMISS_ALL.get().to_string(),
+                        skin,
+                    )
+                    .on_click(cx.listener(|this, _, _, cx| this.dismiss_all_suggestions(cx))),
                 );
         }
         // The cross of the card: throws the draft away (the key is `N`).
         row = row.child(
-            button("rv-draft-discard", ai::DISCARD_DRAFT.get().to_string(), skin)
-                .text_color(skin.danger)
-                .on_click(cx.listener(|this, _, _, cx| this.discard_draft(cx))),
+            button(
+                "rv-draft-discard",
+                ai::DISCARD_DRAFT.get().to_string(),
+                skin,
+            )
+            .text_color(skin.danger)
+            .on_click(cx.listener(|this, _, _, cx| this.discard_draft(cx))),
         );
         card.child(row).into_any_element()
     }

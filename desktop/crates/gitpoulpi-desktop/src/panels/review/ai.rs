@@ -314,11 +314,11 @@ mod worker_side {
             Poll::new(move || match rx.try_recv() {
                 Ok(answer) => Some(answer),
                 Err(mpsc::TryRecvError::Empty) => None,
-                Err(mpsc::TryRecvError::Disconnected) => Some(Err(
-                    gitpoulpi_i18n::msg::review_view::LOAD_STOPPED
+                Err(mpsc::TryRecvError::Disconnected) => {
+                    Some(Err(gitpoulpi_i18n::msg::review_view::LOAD_STOPPED
                         .get()
-                        .to_string(),
-                )),
+                        .to_string()))
+                }
             })
         }
     }

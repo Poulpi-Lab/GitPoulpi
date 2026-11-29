@@ -128,7 +128,9 @@ fn a_draft_is_made_only_when_asked_and_only_with_ai_on(cx: &mut gpui_kit::TestAp
     ask(cx, window, &ws);
     assert_eq!(runs.load(Ordering::SeqCst), 1);
     assert_eq!(notice(cx), msg::ready(2));
-    let kept = stored(&repo).ai.expect("the draft is kept for the next visit");
+    let kept = stored(&repo)
+        .ai
+        .expect("the draft is kept for the next visit");
     assert_eq!(kept.items.len(), 2);
     assert_eq!(kept.body, "Fix the two things.");
     assert_eq!(kept.verdict, "request-changes");
@@ -160,19 +162,30 @@ fn using_the_draft_adds_the_comments_and_fills_the_finish_form_and_submitting_sp
         v.read_with(cx, |v, _| v.composing().cloned()),
         Some(Compose::Finish)
     );
-    assert_eq!(v.read_with(cx, |v, cx| v.composer_text(cx)), "Fix the two things.");
-    assert_eq!(v.read_with(cx, |v, _| v.verdict()), ReviewEvent::RequestChanges);
+    assert_eq!(
+        v.read_with(cx, |v, cx| v.composer_text(cx)),
+        "Fix the two things."
+    );
+    assert_eq!(
+        v.read_with(cx, |v, _| v.verdict()),
+        ReviewEvent::RequestChanges
+    );
     assert_eq!(host.saw("submit"), 0, "using the draft sends nothing");
     // Cancelling keeps the draft (its text and verdict), the suggestions are pending comments now.
-    cx.update_window(window, |_, w, cx| v.update(cx, |v, cx| v.cancel_compose(w, cx)))
-        .unwrap();
+    cx.update_window(window, |_, w, cx| {
+        v.update(cx, |v, cx| v.cancel_compose(w, cx))
+    })
+    .unwrap();
     assert!(v.read_with(cx, |v, _| v.ai_draft().has_draft()));
     assert!(stored(&repo).ai.is_some());
     key(cx, window, "u");
     assert_eq!(pending(cx, &ws).len(), 2, "no suggestion is taken twice");
     send(cx, window, &ws);
     wait_until(cx, "the submission", |_| host.saw("submit") == 1);
-    assert!(host.calls().iter().any(|c| c.contains("Fix the two things.")));
+    assert!(host
+        .calls()
+        .iter()
+        .any(|c| c.contains("Fix the two things.")));
     wait_until(cx, "the spent draft", |cx| {
         v.read_with(cx, |v, _| !v.ai_draft().has_draft())
     });
@@ -199,7 +212,10 @@ fn the_text_is_edited_the_summary_taken_and_the_whole_draft_thrown_away(
     );
     type_composer(cx, window, &ws, "My own words");
     send(cx, window, &ws);
-    assert_eq!(v.read_with(cx, |v, _| v.ai_draft().body.clone()), "My own words");
+    assert_eq!(
+        v.read_with(cx, |v, _| v.ai_draft().body.clone()),
+        "My own words"
+    );
     assert_eq!(stored(&repo).ai.unwrap().body, "My own words");
     assert_eq!(notice(cx), msg::DRAFT_TEXT_SAVED.get());
     // i: the summary goes after what the Finish review text holds.
@@ -208,10 +224,15 @@ fn the_text_is_edited_the_summary_taken_and_the_whole_draft_thrown_away(
         v.read_with(cx, |v, _| v.composing().cloned()),
         Some(Compose::Finish)
     );
-    assert_eq!(v.read_with(cx, |v, cx| v.composer_text(cx)), "Adds a function.");
+    assert_eq!(
+        v.read_with(cx, |v, cx| v.composer_text(cx)),
+        "Adds a function."
+    );
     assert_eq!(notice(cx), msg::SUMMARY_INSERTED.get());
-    cx.update_window(window, |_, w, cx| v.update(cx, |v, cx| v.cancel_compose(w, cx)))
-        .unwrap();
+    cx.update_window(window, |_, w, cx| {
+        v.update(cx, |v, cx| v.cancel_compose(w, cx))
+    })
+    .unwrap();
     // N throws the draft away (the key is dismiss-all when there is none).
     key(cx, window, "shift-n");
     assert_eq!(notice(cx), msg::DRAFT_DISCARDED.get());
@@ -342,7 +363,13 @@ fn the_what_is_sent_question_comes_first_and_cancel_sends_nothing(
     });
     let prompts = agent.prompts();
     assert_eq!(prompts.len(), 1);
-    assert!(prompts[0].contains("fn b() { 1 }"), "the diff is in the request");
+    assert!(
+        prompts[0].contains("fn b() { 1 }"),
+        "the diff is in the request"
+    );
     assert_eq!(v.read_with(cx, |v, _| v.ai_draft().items.len()), 1);
-    assert_eq!(v.read_with(cx, |v, _| v.ai_draft().body.clone()), "Looks fine.");
+    assert_eq!(
+        v.read_with(cx, |v, _| v.ai_draft().body.clone()),
+        "Looks fine."
+    );
 }

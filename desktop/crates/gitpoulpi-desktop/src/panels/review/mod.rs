@@ -27,7 +27,6 @@ mod patchset;
 mod render;
 pub mod worker;
 
-
 use std::collections::HashSet;
 use std::sync::{mpsc, Arc};
 

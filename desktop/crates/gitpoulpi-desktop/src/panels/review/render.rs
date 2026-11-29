@@ -95,10 +95,11 @@ impl ReviewView {
             })
             .when(self.ai_run.is_some(), |d| {
                 d.child(
-                    button("rv-draft-cancel", msg::CANCEL.get().to_string(), skin)
-                        .on_click(cx.listener(|this, _, _, cx| {
+                    button("rv-draft-cancel", msg::CANCEL.get().to_string(), skin).on_click(
+                        cx.listener(|this, _, _, cx| {
                             this.cancel_suggest(cx);
-                        })),
+                        }),
+                    ),
                 )
             })
             .child(

@@ -348,7 +348,13 @@ fn settings_open_edit_and_write_where_the_model_says(cx: &mut TestAppContext) {
 }
 
 /// Opens Settings in a main window and draws it for real, so layout bounds exist.
-fn open_drawn(cx: &mut TestAppContext) -> (AnyWindowHandle, tempfile::TempDir, gitpoulpi_testkit::FixtureRepo) {
+fn open_drawn(
+    cx: &mut TestAppContext,
+) -> (
+    AnyWindowHandle,
+    tempfile::TempDir,
+    gitpoulpi_testkit::FixtureRepo,
+) {
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()

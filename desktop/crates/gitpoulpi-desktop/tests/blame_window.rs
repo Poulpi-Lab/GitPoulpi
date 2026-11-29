@@ -412,7 +412,9 @@ fn a_long_line_is_clipped_at_the_annotation_column_never_drawn_under_it(cx: &mut
     let (window, _ws, _panel) = open_blame(cx, &repo);
     let mut vcx = gpui_kit::VisualTestContext::from_window(window, cx);
     let code = vcx.debug_bounds("blame-code-0").expect("the code cell");
-    let ann = vcx.debug_bounds("blame-ann-0").expect("the annotation cell");
+    let ann = vcx
+        .debug_bounds("blame-ann-0")
+        .expect("the annotation cell");
     let text = vcx.debug_bounds("blame-text-0").expect("the code text");
     eprintln!("code {code:?} ann {ann:?} text {text:?}");
     assert!(

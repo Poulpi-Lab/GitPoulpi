@@ -364,7 +364,10 @@ impl Render for SettingsView {
         let me = cx.entity().downgrade();
         let vis = self.visible();
 
-        let mut sidebar = v_flex().debug_selector(|| "settings-pages".into()).gap_0p5().p_2();
+        let mut sidebar = v_flex()
+            .debug_selector(|| "settings-pages".into())
+            .gap_0p5()
+            .p_2();
         let mut in_repo_group = false;
         for (n, page) in self.pages().into_iter().enumerate() {
             // The repository's pages sit under their own header (as in the terminal UI): the global AI

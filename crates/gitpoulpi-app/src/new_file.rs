@@ -14,7 +14,7 @@ const INVALID: &[char] = &['<', '>', ':', '"', '|', '?', '*'];
 /// The repository-relative path `folder/name` for a typed `name`, or why
 /// the name is refused. Does not touch the disk except to check the target
 /// does not exist yet.
-pub(crate) fn validate(root: &Path, folder: &Path, name: &str) -> Result<PathBuf, String> {
+pub fn validate(root: &Path, folder: &Path, name: &str) -> Result<PathBuf, String> {
     let name = name.trim();
     if name.is_empty() {
         return Err(msg::EMPTY_NAME.get().into());
@@ -62,7 +62,7 @@ pub(crate) fn validate(root: &Path, folder: &Path, name: &str) -> Result<PathBuf
 
 /// Validates then creates the empty file (and its folders). Returns the
 /// repository-relative path.
-pub(crate) fn create(root: &Path, folder: &Path, name: &str) -> Result<PathBuf, String> {
+pub fn create(root: &Path, folder: &Path, name: &str) -> Result<PathBuf, String> {
     let relative = validate(root, folder, name)?;
     let absolute = root.join(&relative);
     if let Some(parent) = absolute.parent() {

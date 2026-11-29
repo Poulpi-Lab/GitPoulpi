@@ -85,7 +85,9 @@ pub const fn action_surface(id: &str) -> Surface {
         | b"log.details_scroll_right"
         | b"log_files.scroll_left"
         | b"log_files.scroll_right" => Surface::TerminalOnly(SCROLL_REASON),
-        b"refs.scroll_left" | b"refs.scroll_right" | b"status.scroll_left"
+        b"refs.scroll_left"
+        | b"refs.scroll_right"
+        | b"status.scroll_left"
         | b"status.scroll_right" => Surface::TerminalOnly(PANE_SCROLL_REASON),
         b"nav_prefix.arrange_dialog" | b"palette.arrange" => Surface::TerminalOnly(ARRANGE_REASON),
         b"folder_picker.choose"

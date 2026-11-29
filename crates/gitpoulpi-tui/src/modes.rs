@@ -386,7 +386,7 @@ pub(crate) enum RefNameOp {
     },
     /// Type the name (with its extension) of a new empty file, relative to
     /// this folder (empty = the repository root): `Create File` and a
-    /// folder's `Create a file in this folder`. See `new_file.rs`.
+    /// folder's `Create a file in this folder`. See `gitpoulpi_app::new_file`.
     CreateFile(std::path::PathBuf),
 }
 

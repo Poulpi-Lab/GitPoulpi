@@ -895,12 +895,12 @@ pub(crate) fn take_command() -> Option<super::Command> {
 /// action runs on the link in front, so an entry of another repository only
 /// offers what does not depend on it (Open Integrations).
 pub(super) fn remedies_of(entry: &Entry) -> Vec<super::friendly::Remedy> {
-    use super::friendly::Remedy;
-    let elsewhere = belongs_elsewhere(entry);
-    super::friendly::remedies(entry.kind, entry.retry.as_ref(), entry.auth)
-        .into_iter()
-        .filter(|r| matches!(r, Remedy::OpenIntegrations) || !elsewhere)
-        .collect()
+    super::friendly::offered_remedies(
+        entry.kind,
+        entry.retry.as_ref(),
+        entry.auth,
+        belongs_elsewhere(entry),
+    )
 }
 
 /// The first (main) button of the entry.
@@ -909,17 +909,12 @@ pub(super) fn remedy_of(entry: &Entry) -> Option<super::friendly::Remedy> {
 }
 
 fn command_of(remedy: super::friendly::Remedy) -> super::Command {
-    use super::friendly::Remedy;
+    use super::friendly::RemedyStep;
     use super::Command;
-    use crate::daemon_link::Action;
-    match remedy {
-        Remedy::PullFirst => {
-            Command::Submit(Action::Pull(gitpoulpi_core::domain::PullOptions::default()))
-        }
-        Remedy::OpenIntegrations => Command::OpenIntegrations,
-        Remedy::OpenRepoAuth => Command::OpenRepoAuth,
-        Remedy::StashAndRetry(action) => Command::Submit(Action::AutoStashed(Box::new(action))),
-        Remedy::Retry(action) => Command::Submit(action),
+    match remedy.step() {
+        RemedyStep::Submit(action) => Command::Submit(action),
+        RemedyStep::OpenIntegrations => Command::OpenIntegrations,
+        RemedyStep::OpenRepoAuth => Command::OpenRepoAuth,
     }
 }
 

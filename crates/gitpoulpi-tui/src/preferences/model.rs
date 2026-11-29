@@ -268,6 +268,7 @@ impl Field {
     }
 
     /// A warning drawn in the danger color.
+    #[cfg_attr(not(feature = "ai"), allow(dead_code))] // the AI pages build it here
     pub(super) fn with_danger(mut self, warning: &str) -> Self {
         self.warning = Some(warning.to_string());
         self.danger = true;

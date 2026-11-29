@@ -151,7 +151,10 @@ pub mod rewrite_analysis;
 pub mod rewrite_model;
 pub mod rewrite_rules;
 pub mod rewrite_script;
+pub mod sequence_exec;
 pub mod sequence_machine;
+pub mod sequence_progress;
+pub mod sequence_repo;
 pub mod session_paths;
 pub mod session_store;
 #[cfg(feature = "hosting")]

@@ -39,6 +39,11 @@ fn desktop_ui_holds_every_per_interface_key_and_no_terminal_only_one() {
                     present,
                     "{key} is per-interface but missing in desktop.toml"
                 );
+                // The one declared exception: the desktop draws avatars in
+                // the graph by default (pinned by its own test below).
+                if name == "avatars" {
+                    continue;
+                }
                 assert_eq!(
                     defaults[name], terminal[name],
                     "{key} default drifted from the terminal UI"
@@ -481,4 +486,29 @@ fn the_menu_bar_key_round_trips_and_refuses() {
     assert!(gitpoulpi_config::desktop_ui_file::key_is_implemented(
         "desktop.ui.menu_bar"
     ));
+}
+
+#[test]
+fn the_desktop_defaults_avatars_to_the_graph_and_the_terminal_stays_off() {
+    use gitpoulpi_config::{AvatarPlacement, UiConfig};
+    let empty: DesktopConfig = toml::from_str("").unwrap();
+    assert_eq!(empty.ui.avatars, Some(AvatarPlacement::Graph));
+    assert_eq!(
+        DesktopUiConfig::default().avatars,
+        Some(AvatarPlacement::Graph)
+    );
+    // The terminal UI's default is untouched.
+    assert_eq!(UiConfig::default().avatar_placement(), AvatarPlacement::Off);
+    assert_eq!(UiConfig::default().avatars, None);
+    assert!(!UiConfig::default().show_avatars);
+    let tui: Config = toml::from_str("").unwrap();
+    assert_eq!(tui.ui.avatar_placement(), AvatarPlacement::Off);
+    // Explicit values keep working.
+    for (text, want) in [
+        ("off", AvatarPlacement::Off),
+        ("author", AvatarPlacement::Author),
+    ] {
+        let c: DesktopConfig = toml::from_str(&format!("[ui]\navatars = \"{text}\"\n")).unwrap();
+        assert_eq!(c.ui.avatars, Some(want));
+    }
 }

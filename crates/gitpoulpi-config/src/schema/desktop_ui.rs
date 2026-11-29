@@ -407,7 +407,9 @@ impl Default for DesktopUiConfig {
             image_view_pixelated_from: u.image_view_pixelated_from,
             image_view_sync: u.image_view_sync,
             show_avatars: u.show_avatars,
-            avatars: u.avatars,
+            // Desktop-only default: avatars on, drawn in the graph circle
+            // (the terminal UI's stays off). An explicit value in the file wins.
+            avatars: Some(AvatarPlacement::Graph),
             avatar_fallback: u.avatar_fallback,
             composer_files: u.composer_files,
             blame_side: u.blame_side,

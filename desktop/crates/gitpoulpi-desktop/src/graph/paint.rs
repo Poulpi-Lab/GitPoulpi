@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use gpui_kit::{fill, point, px, size, Bounds, Hsla, PathBuilder, Pixels, Point, Window};
 
-use gitpoulpi_app::graph::{ColorRef, GraphRow, NodeKind, Sides, TreeCell, TreePart};
+use gitpoulpi_app::graph::{ColorRef, GraphRow, NodeKind, TreeCell, TreePart};
 
 pub const CW: f32 = 9.0;
 pub const CH: f32 = 22.0;
@@ -43,6 +43,11 @@ fn node_r() -> f32 {
 }
 /// Node radius when the node holds an author avatar (a lane is two cells, 18 px, wide).
 pub const AVATAR_NODE_R: f32 = 8.5;
+/// Breathing room between the Graph column's edge and the first lane's node.
+pub const EDGE_PAD: f32 = 2.0;
+/// Left offset of every lane: the first node (centre `CW / 2` into its cell) keeps its whole circle
+/// plus [`EDGE_PAD`] inside the column instead of being clipped by it.
+pub const PAD_X: f32 = AVATAR_NODE_R + EDGE_PAD - CW / 2.0;
 
 /// Commits carry an author; the work-in-progress and stash markers do not.
 pub(super) fn avatarable(kind: NodeKind) -> bool {
@@ -59,7 +64,7 @@ pub(super) fn avatar_circle(row: &GraphRow) -> Option<(f32, f32, f32)> {
     };
     avatarable(kind).then(|| {
         let diameter = 2.0 * (AVATAR_NODE_R - 2.0 * ring_hw() + 0.5);
-        (ix as f32 * CW + CW / 2.0, CH / 2.0, diameter)
+        (PAD_X + ix as f32 * CW + CW / 2.0, CH / 2.0, diameter)
     })
 }
 
@@ -187,49 +192,114 @@ impl Ctx<'_> {
         self.window.paint_quad(fill(b, color).corner_radii(px(r)));
     }
 
-    /// A lane junction: one smooth cubic curve (a quarter ellipse) from the vertical lane at the
-    /// cell's top or bottom edge to the horizontal arm at the cell's side edge. It has no straight
-    /// arms and no right angle, and it is tangent to the neighbouring cells' lines at both edges so
-    /// lanes stay continuous. `cell` is the cell's origin and size, `dir` the direction it points.
-    fn elbow(&mut self, color: Hsla, center: P, cell: (P, P), dir: P) {
-        let e = elbow_curve(center, cell, dir);
+    /// A lane junction: ONE cubic curve from the row's node to the other lane's cell edge, spanning
+    /// the whole horizontal distance (see [`junction_curve`]). Only the part outside the node's
+    /// circle is painted, so the curve never overlaps the node.
+    fn junction(&mut self, color: Hsla, j: &Junction, node_stop: f32) {
+        let full = junction_curve(j.node, j.lane_x, j.edge_y);
+        let c = full.split_off_circle(node_stop);
         self.stroke(color, hw() * 2.0, |pb, m| {
-            pb.move_to(m(e.start));
-            pb.cubic_bezier_to(m(e.end), m(e.c1), m(e.c2));
+            pb.move_to(m(c.start));
+            pb.cubic_bezier_to(m(c.end), m(c.c1), m(c.c2));
         });
     }
 }
 
-/// The cubic Bezier of a junction cell (see [`Ctx::elbow`]).
+/// One lane junction of a row: from the node at `node` to the lane at x `lane_x`, which the curve
+/// reaches at the row's top or bottom edge `edge_y`.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(super) struct ElbowCurve {
+pub(super) struct Junction {
+    pub node: P,
+    pub lane_x: f32,
+    pub edge_y: f32,
+}
+
+/// A cubic Bezier.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) struct Cubic {
     pub start: P,
     pub c1: P,
     pub c2: P,
     pub end: P,
 }
 
-/// Quarter-ellipse control offset.
-const KAPPA: f32 = 0.5523;
+fn lerp(a: P, b: P, t: f32) -> P {
+    (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t)
+}
 
-pub(super) fn elbow_curve(center: P, cell: (P, P), (sx, sy): P) -> ElbowCurve {
-    let (cx, cy) = center;
-    let ((x0, y0), (cw, ch)) = cell;
-    let y_edge = if sy > 0.0 { y0 + ch } else { y0 };
-    let x_edge = if sx > 0.0 { x0 + cw } else { x0 };
-    ElbowCurve {
-        start: (cx, y_edge),
-        c1: (cx, y_edge + KAPPA * (cy - y_edge)),
-        c2: (x_edge + KAPPA * (cx - x_edge), cy),
-        end: (x_edge, cy),
+impl Cubic {
+    pub(super) fn at(&self, t: f32) -> P {
+        let (a, b) = (lerp(self.start, self.c1, t), lerp(self.c1, self.c2, t));
+        let c = lerp(self.c2, self.end, t);
+        lerp(lerp(a, b, t), lerp(b, c, t), t)
     }
+
+    /// The part of the curve from parameter `t` to the end (de Casteljau): the same curve.
+    fn tail(&self, t: f32) -> Cubic {
+        let (a, b) = (lerp(self.start, self.c1, t), lerp(self.c1, self.c2, t));
+        let c = lerp(self.c2, self.end, t);
+        let (d, e) = (lerp(a, b, t), lerp(b, c, t));
+        Cubic {
+            start: lerp(d, e, t),
+            c1: e,
+            c2: c,
+            end: self.end,
+        }
+    }
+
+    /// The tail of the curve that starts where it leaves the circle of radius `r` around its start.
+    pub(super) fn split_off_circle(&self, r: f32) -> Cubic {
+        let dist = |t: f32| {
+            let p = self.at(t);
+            ((p.0 - self.start.0).powi(2) + (p.1 - self.start.1).powi(2)).sqrt()
+        };
+        if dist(1.0) <= r {
+            return *self;
+        }
+        let (mut lo, mut hi) = (0.0_f32, 1.0_f32);
+        for _ in 0..24 {
+            let mid = (lo + hi) / 2.0;
+            if dist(mid) < r {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        self.tail(hi)
+    }
+}
+
+/// The curve of a junction: a single cubic from the node's centre to the lane's centre line at the
+/// row's edge, with vertical tangents at both ends (the lanes' own direction), so it blends from the
+/// child lane to the parent lane over the row height with no horizontal run and no corner, and
+/// lanes stay continuous with the rows above and below.
+pub(super) fn junction_curve(node: P, lane_x: f32, edge_y: f32) -> Cubic {
+    let k = (edge_y - node.1) * 0.5;
+    Cubic {
+        start: node,
+        c1: (node.0, node.1 + k),
+        c2: (lane_x, edge_y - k),
+        end: (lane_x, edge_y),
+    }
+}
+
+fn is_junction_cell(part: TreePart) -> bool {
+    matches!(
+        part,
+        TreePart::BranchOutLeft
+            | TreePart::BranchOutRight
+            | TreePart::MergeInLeft
+            | TreePart::MergeInRight
+            | TreePart::BranchOutCrossed
+            | TreePart::MergeInCrossed
+    )
 }
 
 fn dim(c: Hsla) -> Hsla {
     c.opacity(0.62)
 }
 
-fn paint_cell(ctx: &mut Ctx, cell: &TreeCell, x0: f32, color: Hsla) {
+fn paint_cell(ctx: &mut Ctx, cell: &TreeCell, x0: f32, color: Hsla, jrow: bool) {
     let (cw, ch) = (CW, CH);
     let y0 = 0.0;
     let (cx, cy) = (x0 + cw / 2.0, y0 + ch / 2.0);
@@ -245,35 +315,29 @@ fn paint_cell(ctx: &mut Ctx, cell: &TreeCell, x0: f32, color: Hsla) {
         }
     };
 
+    // In a row with junctions, the horizontal runs and the elbows are replaced by the junction
+    // curves (painted by `paint_row`); only the lanes passing vertically stay.
     match cell.part {
         TreePart::Empty => {}
         TreePart::Vertical => seg(ctx, (cx, y0), (cx, y0 + ch), vert_dashed),
+        TreePart::Horizontal if jrow => {}
         TreePart::Horizontal => seg(ctx, (x0, cy), (x0 + cw, cy), d.left || d.right),
         TreePart::Crossing => {
             seg(ctx, (cx, y0), (cx, y0 + ch), vert_dashed);
-            seg(ctx, (x0, cy), (x0 + cw, cy), d.left || d.right);
-        }
-        TreePart::BranchOutCrossed => {
-            seg(ctx, (x0, cy), (x0 + cw, cy), d.left || d.right);
-            seg(ctx, (cx, cy), (cx, y0 + ch), d.down);
-        }
-        TreePart::MergeInCrossed => {
-            seg(ctx, (x0, cy), (x0 + cw, cy), d.left || d.right);
-            seg(ctx, (cx, y0), (cx, cy), d.up);
+            if !jrow {
+                seg(ctx, (x0, cy), (x0 + cw, cy), d.left || d.right);
+            }
         }
         TreePart::BranchOutLeft
         | TreePart::BranchOutRight
         | TreePart::MergeInLeft
-        | TreePart::MergeInRight => {
-            let s: Sides = cell.part.sides();
-            let sx = if s.right { 1.0 } else { -1.0 };
-            let sy = if s.down { 1.0 } else { -1.0 };
-            let col = if d.up || d.down || d.left || d.right {
-                pend
-            } else {
-                color
-            };
-            ctx.elbow(col, (cx, cy), ((x0, y0), (cw, ch)), (sx, sy));
+        | TreePart::MergeInRight
+        | TreePart::BranchOutCrossed
+        | TreePart::MergeInCrossed => {
+            if !jrow {
+                // A junction without a node on its row: keep the arm.
+                seg(ctx, (x0, cy), (x0 + cw, cy), d.left || d.right);
+            }
         }
         TreePart::Node { kind, sides } => {
             let r = if ctx.big && avatarable(kind) {
@@ -289,10 +353,10 @@ fn paint_cell(ctx: &mut Ctx, cell: &TreeCell, x0: f32, color: Hsla) {
             if sides.down {
                 seg(ctx, (cx, cy + stop), (cx, y0 + ch), d.down);
             }
-            if sides.left {
+            if sides.left && !jrow {
                 seg(ctx, (x0, cy), (cx - stop, cy), d.left);
             }
-            if sides.right {
+            if sides.right && !jrow {
                 seg(ctx, (cx + stop, cy), (x0 + cw, cy), d.right);
             }
             match kind {
@@ -347,7 +411,7 @@ pub(super) fn paint_row(
     pal: &Palette,
 ) {
     let mut ctx = Ctx {
-        ox: bounds.origin.x.as_f32(),
+        ox: bounds.origin.x.as_f32() + PAD_X,
         oy: bounds.origin.y.as_f32(),
         phase_y: row_index as f32 * CH,
         big,
@@ -363,13 +427,53 @@ pub(super) fn paint_row(
             };
             let end = cx - r + ring_hw();
             let cy = (CH / 2.0).floor() + 0.5;
-            if end > 0.0 {
+            if end > -PAD_X {
                 let color = pal.color(cell.color);
                 ctx.stroke(color, 1.0, |pb, m| {
-                    pb.move_to(m((0.0, cy)));
+                    pb.move_to(m((-PAD_X, cy)));
                     pb.line_to(m((end, cy)));
                 });
             }
+        }
+    }
+    let node_ix = row.lane * 2;
+    let node_cell = row
+        .cells
+        .get(node_ix)
+        .filter(|c| matches!(c.part, TreePart::Node { .. }));
+    let mut jrow = false;
+    if let Some(nc) = node_cell {
+        let stop = match nc.part {
+            TreePart::Node { kind, .. } => {
+                let r = if big && avatarable(kind) {
+                    AVATAR_NODE_R
+                } else {
+                    node_r()
+                };
+                r - ring_hw() * 0.5
+            }
+            _ => 0.0,
+        };
+        let node = (node_ix as f32 * CW + CW / 2.0, CH / 2.0);
+        for (c, cell) in row.cells.iter().enumerate() {
+            if !is_junction_cell(cell.part) {
+                continue;
+            }
+            jrow = true;
+            let edge_y = if cell.part.sides().down { CH } else { 0.0 };
+            let d = cell.dashed;
+            let color = pal.color(cell.color);
+            let color = if d.up || d.down || d.left || d.right {
+                dim(color)
+            } else {
+                color
+            };
+            let j = Junction {
+                node,
+                lane_x: c as f32 * CW + CW / 2.0,
+                edge_y,
+            };
+            ctx.junction(color, &j, stop);
         }
     }
     for (c, cell) in row.cells.iter().enumerate() {
@@ -377,10 +481,10 @@ pub(super) fn paint_row(
             continue;
         }
         let x0 = c as f32 * CW;
-        if x0 > bounds.size.width.as_f32() {
+        if x0 > bounds.size.width.as_f32() - PAD_X {
             break;
         }
-        paint_cell(&mut ctx, cell, x0, pal.color(cell.color));
+        paint_cell(&mut ctx, cell, x0, pal.color(cell.color), jrow);
     }
 }
 
@@ -388,41 +492,45 @@ pub(super) fn paint_row(
 mod tests {
     use super::*;
 
-    fn bez(e: &ElbowCurve, t: f32) -> P {
-        let u = 1.0 - t;
-        let f = |a: f32, b: f32, c: f32, d: f32| {
-            u * u * u * a + 3.0 * u * u * t * b + 3.0 * u * t * t * c + t * t * t * d
-        };
-        (
-            f(e.start.0, e.c1.0, e.c2.0, e.end.0),
-            f(e.start.1, e.c1.1, e.c2.1, e.end.1),
-        )
+    #[test]
+    fn the_first_lane_keeps_its_whole_node_inside_the_column() {
+        let node_x = PAD_X + CW / 2.0;
+        assert!(node_x >= AVATAR_NODE_R + EDGE_PAD, "{node_x}");
     }
 
     #[test]
-    fn a_junction_joins_the_lane_centre_to_the_side_edge_tangentially() {
-        let (x0, y0) = (18.0, 0.0);
-        let (cx, cy) = (x0 + CW / 2.0, y0 + CH / 2.0);
-        for (sx, sy) in [(1.0, 1.0), (-1.0, 1.0), (1.0, -1.0), (-1.0, -1.0)] {
-            let e = elbow_curve((cx, cy), ((x0, y0), (CW, CH)), (sx, sy));
-            // Ends on the lane's centre line at the top/bottom edge and on the row's centre line at
-            // the side edge, where the neighbouring cells' lines continue.
-            assert_eq!(e.start.0, cx);
-            assert_eq!(e.start.1, if sy > 0.0 { y0 + CH } else { y0 });
-            assert_eq!(e.end.1, cy);
-            assert_eq!(e.end.0, if sx > 0.0 { x0 + CW } else { x0 });
-            // Vertical tangent at the start, horizontal at the end: no kink against the lines.
-            assert_eq!(e.c1.0, e.start.0);
-            assert_eq!(e.c2.1, e.end.1);
-            // Smooth: the curve stays in the cell and cuts the corner (no right angle).
-            let mid = bez(&e, 0.5);
-            let corner_dist = (mid.0 - cx).abs() + (mid.1 - cy).abs();
-            assert!(corner_dist > 1.0, "the curve cuts the corner: {mid:?}");
-            for i in 0..=20 {
-                let p = bez(&e, i as f32 / 20.0);
-                assert!(p.0 >= x0 - 0.01 && p.0 <= x0 + CW + 0.01);
-                assert!(p.1 >= y0 - 0.01 && p.1 <= y0 + CH + 0.01);
+    fn a_junction_is_one_cubic_between_the_two_lane_centres_with_vertical_ends() {
+        let node = (PAD_X + CW / 2.0, CH / 2.0);
+        for (lane_x, edge_y) in [
+            (node.0 + 4.0 * CW, CH),
+            (node.0 + CW * 2.0, 0.0),
+            (node.0 + 30.0 * CW, CH),
+        ] {
+            let c = junction_curve(node, lane_x, edge_y);
+            assert_eq!(c.start, node);
+            assert_eq!(c.end, (lane_x, edge_y));
+            // Vertical tangents: each control point shares its end point's x.
+            assert_eq!(c.c1.0, c.start.0);
+            assert_eq!(c.c2.0, c.end.0);
+            assert_ne!(c.c1.1, c.start.1);
+            assert_ne!(c.c2.1, c.end.1);
+            // No horizontal run: y is monotonic from the node to the edge.
+            let mut prev = c.start.1;
+            for i in 1..=40 {
+                let y = c.at(i as f32 / 40.0).1;
+                assert!((y - prev) * (edge_y - node.1) >= -1e-3, "y reverses at {i}");
+                prev = y;
             }
         }
+    }
+
+    #[test]
+    fn the_painted_part_starts_on_the_node_circle_and_is_the_same_curve() {
+        let node = (PAD_X + CW / 2.0, CH / 2.0);
+        let c = junction_curve(node, node.0 + 2.0 * CW, CH);
+        let t = c.split_off_circle(AVATAR_NODE_R - 1.0);
+        let d = ((t.start.0 - node.0).powi(2) + (t.start.1 - node.1).powi(2)).sqrt();
+        assert!((d - (AVATAR_NODE_R - 1.0)).abs() < 0.05, "{d}");
+        assert_eq!(t.end, c.end);
     }
 }

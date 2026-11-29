@@ -4,6 +4,7 @@
 
 use gitpoulpi_app::palette::vocab::tab_dir::TabDirButton;
 use gitpoulpi_app::palette::PaletteCommand;
+use gitpoulpi_i18n::msg;
 use gpui_kit::{App, Window};
 
 use super::status;
@@ -29,7 +30,7 @@ pub fn for_palette(command: PaletteCommand) -> Option<LaunchOp> {
 /// Runs `op` on the active tab's folder.
 pub fn run(op: LaunchOp, window: &mut Window, cx: &mut App) {
     let Some(folder) = crate::settings::active_root(cx) else {
-        return status::set(cx, crate::strings::OPEN_A_REPOSITORY_FIRST);
+        return status::set(cx, msg::desktop::OPEN_A_REPOSITORY_FIRST.get());
     };
     match op {
         LaunchOp::Terminal => match crate::launch::terminal_here_now(&folder, cx) {

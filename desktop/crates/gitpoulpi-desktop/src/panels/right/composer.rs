@@ -384,12 +384,12 @@ impl RightPanel {
                 .gap(px(6.0))
                 .child(button(
                     "ai-message",
-                    crate::strings::ai::MESSAGE_BUTTON,
+                    msg::desktop::AI_MESSAGE_BUTTON.get(),
                     C::AiGenerateCommitMessage,
                 ))
                 .child(button(
                     "ai-compose",
-                    crate::strings::ai::COMPOSE_BUTTON,
+                    msg::desktop::AI_COMPOSE_BUTTON.get(),
                     C::AiComposeCommits,
                 )),
         )

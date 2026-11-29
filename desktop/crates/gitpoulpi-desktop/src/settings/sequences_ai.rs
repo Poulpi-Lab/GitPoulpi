@@ -13,6 +13,7 @@
 use gitpoulpi_app::keymap::KeyChord;
 use gitpoulpi_app::sequence_diff::{self, FieldKind, SeqDiff, StepDiff};
 use gitpoulpi_config::sequences::{self as seqs, PauseMode, SequenceDef, StepSpec};
+use gitpoulpi_i18n::msg;
 use gitpoulpi_i18n::msg::sequence_ai as ai;
 use gitpoulpi_i18n::msg::settings_sequences as t;
 use gitpoulpi_link::ai_data::{SeqDraftAnswer, SeqDraftRequest};
@@ -23,7 +24,6 @@ use super::view::SettingsView;
 use crate::commands::status::Notice;
 use crate::dialogs::{self, Choice, Spec};
 use crate::form_dialog::{self, Field, FormSpec};
-use crate::strings;
 
 fn pause_text(mode: PauseMode) -> &'static str {
     match mode {
@@ -224,7 +224,10 @@ impl SettingsView {
         }
         // A request runs for a repository (its profile override, its remotes).
         if crate::app::workspace_of(cx).is_none() {
-            return self.say(Notice::error(strings::OPEN_A_REPOSITORY_FIRST), cx);
+            return self.say(
+                Notice::error(msg::desktop::OPEN_A_REPOSITORY_FIRST.get()),
+                cx,
+            );
         }
         let (title, label, example) = match &edit {
             Some(def) => (

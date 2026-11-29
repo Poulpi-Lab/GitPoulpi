@@ -24,7 +24,6 @@ use crate::form_dialog::{self, Field, FormSpec};
 use crate::ref_menu::{Item, RefMenu};
 use crate::ref_target::RefTarget;
 use crate::repo_menu;
-use crate::strings;
 
 /// What the window remembers about LFS between two commands (see `repo_lfs.rs`).
 #[derive(Default)]
@@ -402,16 +401,16 @@ impl Workspace {
             },
             fields: vec![
                 Field::text(
-                    strings::FOLDER_LABEL,
+                    msg::worktree::FOLDER.get(),
                     msg::worktree::FOLDER_HINT.get(),
                     &folder.to_string_lossy(),
                 ),
                 Field::text(
-                    strings::WORKTREE_BRANCH_LABEL,
+                    msg::desktop::WORKTREE_BRANCH_LABEL.get(),
                     msg::worktree::NEED_BRANCH.get(),
                     &branch,
                 ),
-                Field::check(strings::OPEN_WORKTREE_AFTER, true),
+                Field::check(msg::desktop::OPEN_WORKTREE_AFTER.get(), true),
             ],
             submit: msg::dialog::CREATE.get().to_string(),
             cancel: msg::dialog::CANCEL.get().to_string(),
@@ -561,7 +560,7 @@ impl Workspace {
 
     fn submodule_op(&mut self, op: RepoOp, target: Option<RefTarget>, cx: &mut Context<Self>) {
         let Some(RefTarget::Submodule(path)) = target else {
-            return self.say(strings::SELECT_SUBMODULE, cx);
+            return self.say(msg::submodules_ui::SELECT_FIRST.get(), cx);
         };
         let Some(sub) = rules::find_submodule(self.refs.read(cx).submodules(), &path).cloned()
         else {
@@ -658,9 +657,9 @@ impl Workspace {
                 title: m::FORM_ADD_TITLE.get().to_string(),
                 intro: Vec::new(),
                 fields: vec![
-                    Field::text(strings::REMOTE_NAME_LABEL, m::WHAT_REMOTE_NAME.get(), ""),
+                    Field::text(msg::remotes::FORM_NAME.get(), m::WHAT_REMOTE_NAME.get(), ""),
                     Field::text(
-                        strings::REMOTE_FETCH_URL_LABEL,
+                        msg::remotes::FORM_FETCH_URL.get(),
                         "https://host/owner/repo.git",
                         "",
                     ),
@@ -707,10 +706,10 @@ impl Workspace {
                 title: m::form_edit_title(&name),
                 intro: Vec::new(),
                 fields: vec![
-                    Field::text(strings::REMOTE_NAME_LABEL, "", &old.name),
-                    Field::text(strings::REMOTE_FETCH_URL_LABEL, "", &old.fetch_url),
+                    Field::text(msg::remotes::FORM_NAME.get(), "", &old.name),
+                    Field::text(msg::remotes::FORM_FETCH_URL.get(), "", &old.fetch_url),
                     Field::text(
-                        strings::REMOTE_PUSH_URL_LABEL,
+                        msg::desktop::REMOTE_PUSH_URL_LABEL.get(),
                         m::FORM_PUSH_PLACEHOLDER.get(),
                         old.push_url.as_deref().unwrap_or(""),
                     ),
@@ -789,7 +788,7 @@ impl Workspace {
             _ => snap.head().map(|h| h.0.to_string()),
         };
         let Some(branch) = branch else {
-            return self.say(strings::PUSH_DETACHED, cx);
+            return self.say(msg::desktop::PUSH_DETACHED.get(), cx);
         };
         if op == RepoOp::BranchPull {
             let action = Action::Pull(gitpoulpi_core::domain::PullOptions::default());

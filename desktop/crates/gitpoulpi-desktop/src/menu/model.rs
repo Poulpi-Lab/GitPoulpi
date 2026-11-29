@@ -13,9 +13,9 @@ use gitpoulpi_app::palette::{
     command_requires, entry_shortcut, unavailable_reason, PaletteCommand, PaletteContext,
     BADGE_SUFFIX, PALETTE_COMMANDS,
 };
+use gitpoulpi_i18n::msg;
 
 use crate::commands::{op_for, Command};
-use crate::strings;
 
 /// The top-level menus, in bar order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -48,14 +48,14 @@ impl Heading {
     pub fn title(self) -> String {
         use gitpoulpi_i18n::msg;
         match self {
-            Heading::File => strings::MENU_FILE.to_string(),
-            Heading::Edit => strings::MENU_EDIT.to_string(),
-            Heading::View => strings::MENU_VIEW.to_string(),
-            Heading::Repository => strings::MENU_REPOSITORY.to_string(),
+            Heading::File => msg::desktop::MENU_FILE.get().to_string(),
+            Heading::Edit => msg::desktop::MENU_EDIT.get().to_string(),
+            Heading::View => msg::desktop::MENU_VIEW.get().to_string(),
+            Heading::Repository => msg::desktop::MENU_REPOSITORY.get().to_string(),
             Heading::Branch => msg::toolbar::BRANCH.get().to_string(),
-            Heading::Git => strings::MENU_GIT.to_string(),
+            Heading::Git => msg::desktop::MENU_GIT.get().to_string(),
             Heading::Hosting => msg::help_tabs::TAB_HOSTING.get().to_string(),
-            Heading::Tools => strings::MENU_TOOLS.to_string(),
+            Heading::Tools => msg::desktop::MENU_TOOLS.get().to_string(),
             Heading::Help => msg::keymap_action::GLOBAL_HELP.get().to_string(),
         }
     }
@@ -261,12 +261,12 @@ pub fn build(ctx: PaletteContext, km: &Keymap, recent: &[String]) -> Vec<Menu> {
         let command = Command::Palette(entry.command);
         let (category, body) = display_parts(entry);
         let (category, body) = if entry.command == PaletteCommand::Quit {
-            (strings::MENU_FILE.to_string(), body)
+            (msg::desktop::MENU_FILE.get().to_string(), body)
         } else {
             (category, body)
         };
         let disabled = if op_for(command).is_none() {
-            Some(strings::NOT_AVAILABLE_YET.to_string())
+            Some(msg::desktop::NOT_AVAILABLE_YET.get().to_string())
         } else {
             unavailable_reason(entry.command, ctx).map(str::to_string)
         };
@@ -459,7 +459,7 @@ mod tests {
         let some_todo = menus
             .iter()
             .flat_map(|m| m.items())
-            .find(|i| i.disabled.as_deref() == Some(strings::NOT_AVAILABLE_YET))
+            .find(|i| i.disabled.as_deref() == Some(msg::desktop::NOT_AVAILABLE_YET.get()))
             .expect("commands not implemented yet are present but disabled");
         assert!(!some_todo.label.is_empty());
     }

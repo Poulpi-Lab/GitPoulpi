@@ -259,7 +259,7 @@ impl ReviewView {
                         d.child(
                             button(
                                 ("rv-accept", ix),
-                                crate::strings::REVIEW_ACCEPT.to_string(),
+                                gitpoulpi_i18n::msg::review_ai::ACCEPT.get().to_string(),
                                 skin,
                             )
                             .on_click(cx.listener(
@@ -281,7 +281,7 @@ impl ReviewView {
                     .child(
                         button(
                             ("rv-dismiss", ix),
-                            crate::strings::REVIEW_DISMISS.to_string(),
+                            gitpoulpi_i18n::msg::review_ai::DISMISS.get().to_string(),
                             skin,
                         )
                         .on_click(cx.listener(move |this, _, _, cx| {

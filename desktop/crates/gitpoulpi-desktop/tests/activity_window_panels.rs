@@ -583,7 +583,7 @@ fn the_pill_cursor_on_a_commit_without_refs_says_so_and_another_row_drops_it(
     );
     assert_eq!(
         notice(cx, &ws),
-        gitpoulpi_desktop::strings::NO_REFS_ON_COMMIT
+        gitpoulpi_i18n::msg::desktop::NO_REFS_ON_COMMIT.get()
     );
     // On the tip, a cursor is dropped by selecting another row.
     ws.update(cx, |ws, cx| {

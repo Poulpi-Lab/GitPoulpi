@@ -8,6 +8,7 @@
 use gitpoulpi_app::keymap::Action;
 use gitpoulpi_app::palette::vocab::ref_menu::RefField;
 use gitpoulpi_core::domain::TagWhere;
+use gitpoulpi_i18n::msg;
 use gitpoulpi_i18n::msg::menu_ref as m;
 use gpui_kit::component::v_flex;
 use gpui_kit::prelude::FluentBuilder as _;
@@ -21,7 +22,6 @@ use crate::commands::refs_ops::RefOp;
 use crate::commands::repo_ops::RepoOp;
 use crate::daemon::refs_ops::{self as rules, Snapshot};
 use crate::ref_target::RefTarget;
-use crate::strings;
 use crate::theme::Skin;
 
 mod view;
@@ -79,7 +79,7 @@ impl Item {
 
     /// A row of the terminal UI's list the desktop does not run yet.
     pub(crate) fn later(label: String) -> Item {
-        Item::off(label, strings::NOT_AVAILABLE_YET.to_string())
+        Item::off(label, msg::desktop::NOT_AVAILABLE_YET.get().to_string())
     }
 
     pub(crate) fn keyed(self, action: Action) -> Item {

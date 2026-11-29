@@ -932,6 +932,6 @@ pub fn on_key(chord: KeyChord, in_field: bool, window: &mut Window, cx: &mut App
 pub fn run_cmd(cmd: RebaseCmd, window: &mut Window, cx: &mut App) {
     match current(cx) {
         Some(view) => view.update(cx, |v, cx| v.run(cmd, window, cx)),
-        None => status::set(cx, crate::strings::history::NO_REBASE_OPEN),
+        None => status::set(cx, msg::desktop::HISTORY_NO_REBASE_OPEN.get()),
     }
 }

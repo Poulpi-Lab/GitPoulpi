@@ -19,7 +19,6 @@ use super::ops::op_for;
 use super::picker::{self, PickRow, Provider, Texts};
 use super::{exec, status};
 use crate::app::{set_lane_theme, set_language, set_theme};
-use crate::strings;
 use crate::theme;
 
 /// The palette rows for `query` in the given window state, in the order the terminal UI lists them
@@ -35,7 +34,7 @@ pub fn rows(query: &str, ctx: PaletteContext) -> Vec<PickRow> {
             let reason: Option<SharedString> = if implemented {
                 m.unavailable.map(Into::into)
             } else {
-                Some(strings::NOT_AVAILABLE_YET.into())
+                Some(msg::desktop::NOT_AVAILABLE_YET.get().into())
             };
             let blocked = if implemented { m.unavailable } else { None };
             let shortcut = entry_shortcut(&km, m.entry).replace(BADGE_SUFFIX, "");
@@ -211,7 +210,7 @@ mod tests {
         assert!(rows[..first_dim].iter().all(|r| !r.dim));
         assert!(rows[first_dim..]
             .iter()
-            .any(|r| r.reason.as_deref() == Some(strings::NOT_AVAILABLE_YET)));
+            .any(|r| r.reason.as_deref() == Some(msg::desktop::NOT_AVAILABLE_YET.get())));
     }
 
     #[test]
@@ -234,7 +233,10 @@ mod tests {
         );
         let row = rows.first().expect("a match");
         assert!(row.dim);
-        assert_eq!(row.reason.as_deref(), Some(strings::NOT_AVAILABLE_YET));
+        assert_eq!(
+            row.reason.as_deref(),
+            Some(msg::desktop::NOT_AVAILABLE_YET.get())
+        );
     }
 
     #[test]

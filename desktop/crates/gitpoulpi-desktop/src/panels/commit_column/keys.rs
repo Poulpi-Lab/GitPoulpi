@@ -3,6 +3,7 @@
 //! and hiding parts (the header's menu), the sideways scroll (the wheel). Every one returns the line the
 //! status line shows.
 
+use gitpoulpi_i18n::msg;
 use std::rc::Rc;
 
 use gitpoulpi_app::palette::vocab::commit_column::{Part, Side};
@@ -15,7 +16,6 @@ use super::{CommitColumn, MIN_WIDTH, PART_STEP, SCROLL_STEP, WIDTH_STEP};
 use crate::commands::picker::{self, PickRow, Provider, RunFn};
 use crate::panels::log::order;
 use crate::prefs::{resolve_shown, scroll_layout, ColumnLayout, ColumnWidths};
-use crate::strings;
 
 /// The widest the column can be asked to be (the window keeps what it needs beside it).
 const MAX_WIDTH: f32 = 2400.0;
@@ -43,7 +43,10 @@ impl CommitColumn {
     pub fn resize(&mut self, delta: f32, cx: &mut Context<Self>) -> String {
         self.width = (self.width() + delta).clamp(MIN_WIDTH, MAX_WIDTH);
         cx.notify();
-        strings::commit_column_width(self.width)
+        msg::desktop::commit_column_width(
+            msg::commit_column::TITLE.get(),
+            self.width.round() as i64,
+        )
     }
 
     /// The column back to its default width.
@@ -86,7 +89,7 @@ impl CommitColumn {
     fn part_width_line(&self, col: order::LogColumn) -> String {
         let (layout, _) = self.layout();
         let w = order::sized(col).map_or(layout.message_w, |c| layout.get(c));
-        strings::column_width_px(order::title(col), w)
+        msg::desktop::column_width_px(order::title(col), w.round() as u32)
     }
 
     /// `Tab`: the next shown part is the one the keys size.
@@ -177,7 +180,7 @@ impl CommitColumn {
         self.manual = true;
         self.scroll_to_part();
         cx.notify();
-        strings::column_fitted(order::title(col), self.widths.get(sized))
+        msg::desktop::column_fitted_px(order::title(col), self.widths.get(sized).round() as u32)
     }
 
     /// `+`: every shown part fitted to its content.
@@ -195,7 +198,7 @@ impl CommitColumn {
     pub fn toggle_shown(&mut self, part: Part, cx: &mut Context<Self>) -> String {
         let col = column_of(part);
         if !order::drawn(col) {
-            return strings::COLUMN_NOT_DRAWN.to_string();
+            return msg::desktop::COLUMN_NOT_DRAWN.get().to_string();
         }
         if !self.order.toggle(col) {
             return m::COLUMN_ALWAYS_SHOWN.get().to_string();

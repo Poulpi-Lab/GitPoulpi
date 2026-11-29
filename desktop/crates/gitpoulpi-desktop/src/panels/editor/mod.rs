@@ -216,7 +216,7 @@ impl EditorPanel {
                 title: msg::changed_on_disk(self.shown()),
                 lines: Vec::new(),
                 choices: vec![
-                    Choice::destructive(crate::strings::OVERWRITE),
+                    Choice::destructive(gitpoulpi_i18n::msg::desktop::OVERWRITE.get()),
                     Choice::new(gitpoulpi_i18n::msg::dialog::CANCEL.get()),
                 ],
                 hint: String::new(),

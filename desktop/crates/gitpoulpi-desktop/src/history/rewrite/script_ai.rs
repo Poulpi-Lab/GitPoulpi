@@ -7,6 +7,7 @@
 
 use gitpoulpi_core::domain::rewrite::{Rule, RuleKind, ScriptLanguage, ScriptSource};
 use gitpoulpi_core::domain::RepoRef;
+use gitpoulpi_i18n::msg;
 use gitpoulpi_i18n::msg::rewrite_ai as t;
 use gitpoulpi_link::ai_request::{
     rewrite_prompt_preview, rewrite_user_message, AiAnswer, AiOutcome, AiRequest,
@@ -18,7 +19,6 @@ use crate::ai::exec::Gates;
 use crate::ai::gates::Questions;
 use crate::dialogs::{self, Choice, Spec};
 use crate::form_dialog::{self, Field, FormSpec};
-use crate::strings;
 
 /// How many commits the sample holds at most.
 pub const SAMPLE_MAX: usize = 20;
@@ -78,7 +78,7 @@ impl RewriteView {
             title: format!("{} {}", crate::agent_view::SPARK, t::DLG_TITLE.get()),
             intro,
             fields,
-            submit: strings::ai::REVIEW_SENT_BUTTON.to_string(),
+            submit: msg::desktop::AI_REVIEW_SENT_BUTTON.get().to_string(),
             cancel: gitpoulpi_i18n::msg::dialog::CANCEL.get().to_string(),
         };
         let me = cx.entity().downgrade();

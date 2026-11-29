@@ -338,7 +338,7 @@ impl RadarView {
                     "{} ({}): {}",
                     act_label(act),
                     key_of(act),
-                    crate::strings::NOT_AVAILABLE_YET
+                    msg::desktop::NOT_AVAILABLE_YET.get()
                 ),
                 (None, true) => format!("{} ({})", act_label(act), key_of(act)),
             };

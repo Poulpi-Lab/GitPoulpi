@@ -14,7 +14,6 @@ use gitpoulpi_i18n::msg::{self, menu_log as m};
 use crate::commands::catalog::entry_of;
 use crate::commands::{op_for, Command};
 use crate::daemon::commit_ops::{field_label, FIELDS};
-use crate::strings;
 
 /// What a row does.
 #[derive(Clone, Debug)]
@@ -55,7 +54,7 @@ pub struct MenuCtx {
 fn row(label: impl Into<String>, command: PaletteCommand, ctx: &MenuCtx) -> Item {
     let command = Command::Palette(command);
     let disabled = if op_for(command).is_none() {
-        Some(strings::NOT_AVAILABLE_YET.to_string())
+        Some(msg::desktop::NOT_AVAILABLE_YET.get().to_string())
     } else {
         match command {
             Command::Palette(c) => unavailable_reason(c, ctx.palette).map(str::to_string),

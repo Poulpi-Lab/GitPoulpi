@@ -8,6 +8,7 @@ use gpui_kit::{
 
 use super::pills::{Pill, PillKind};
 use gitpoulpi_core::domain::Oid;
+use gitpoulpi_i18n::msg;
 
 use super::LogPanel;
 use crate::app::workspace_of;
@@ -105,7 +106,7 @@ impl LogPanel {
         };
         let pills = self.pills_of_selected();
         if pills.is_empty() {
-            self.say(crate::strings::NO_REFS_ON_COMMIT.to_string(), cx);
+            self.say(msg::desktop::NO_REFS_ON_COMMIT.get().to_string(), cx);
             return;
         }
         let n = pills.len();

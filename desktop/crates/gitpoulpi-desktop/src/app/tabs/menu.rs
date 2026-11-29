@@ -8,6 +8,7 @@
 
 use gitpoulpi_app::keymap::Action;
 use gitpoulpi_app::palette::vocab::repo_menu::RepoMenuAction;
+use gitpoulpi_i18n::msg;
 use gitpoulpi_i18n::msg::menu_repo as m;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -17,7 +18,6 @@ use gpui_kit::{
     StatefulInteractiveElement as _, Styled as _, Window,
 };
 
-use crate::strings;
 use crate::theme::Skin;
 
 /// One row of the menu.
@@ -77,7 +77,7 @@ impl MenuRow {
     /// A row of the terminal UI's list the desktop does not run yet.
     pub fn later(label: impl Into<String>, act: RepoMenuAction) -> Self {
         Self {
-            disabled: Some(strings::NOT_AVAILABLE_YET.to_string()),
+            disabled: Some(msg::desktop::NOT_AVAILABLE_YET.get().to_string()),
             ..Self::act(label, act)
         }
     }

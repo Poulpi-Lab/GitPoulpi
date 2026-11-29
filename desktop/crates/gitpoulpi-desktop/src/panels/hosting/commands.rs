@@ -237,7 +237,7 @@ impl HostingSections {
                 match result {
                     Ok(created) => {
                         this.say(
-                            crate::strings::created(&created.reference, &created.web_url),
+                            msg::desktop::created(&created.reference, &created.web_url),
                             cx,
                         );
                         this.ui.demand();
@@ -350,10 +350,7 @@ impl HostingSections {
                 match result {
                     Ok(created) => {
                         this.say(
-                            crate::strings::created(
-                                &format!("#{}", created.number),
-                                &created.web_url,
-                            ),
+                            msg::desktop::created(format!("#{}", created.number), &created.web_url),
                             cx,
                         );
                         this.ui.demand();

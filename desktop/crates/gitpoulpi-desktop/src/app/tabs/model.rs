@@ -105,7 +105,7 @@ pub fn close_prompt(name: &str, last: bool, busy: bool) -> String {
     let mut text = msg::tabs::close_prompt(name, tail);
     if busy {
         text.push_str("\n\n");
-        text.push_str(crate::strings::CLOSE_BUSY);
+        text.push_str(msg::desktop::CLOSE_BUSY.get());
     }
     text
 }
@@ -122,7 +122,7 @@ pub fn close_many_prompt(names: &[String], busy: bool) -> String {
     let mut text = m::close_prompt(names.len() as u64, listed);
     if busy {
         text.push_str("\n\n");
-        text.push_str(crate::strings::CLOSE_BUSY);
+        text.push_str(msg::desktop::CLOSE_BUSY.get());
     }
     text
 }
@@ -186,8 +186,8 @@ mod tests {
     fn the_close_questions_name_the_tabs_and_the_running_work() {
         let one = close_prompt("alpha", true, false);
         assert!(one.contains("alpha") && one.contains("last tab"));
-        assert!(!one.contains(crate::strings::CLOSE_BUSY));
-        assert!(close_prompt("alpha", false, true).contains(crate::strings::CLOSE_BUSY));
+        assert!(!one.contains(msg::desktop::CLOSE_BUSY.get()));
+        assert!(close_prompt("alpha", false, true).contains(msg::desktop::CLOSE_BUSY.get()));
         let many = close_many_prompt(&["a".into(), "b".into(), "c".into()], false);
         assert!(many.contains("'a'") && many.contains('3'));
     }

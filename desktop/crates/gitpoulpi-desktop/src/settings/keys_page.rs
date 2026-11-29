@@ -14,7 +14,6 @@ use crate::commands::status::Notice;
 use crate::dialogs::{self, Choice, Spec};
 use crate::form_dialog::{self, Field, FormSpec};
 use crate::prefs::PrefsStore;
-use crate::strings;
 
 /// One shortcut of the page.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -158,7 +157,11 @@ pub fn rebind(
         title: format!("{} - {}", msg::CAPTURE_TITLE.get(), row.label),
         intro: vec![row.id.clone()],
         fields: vec![
-            Field::text(strings::KEYBINDING_FIELD, "Ctrl+K, F5", &row.keys),
+            Field::text(
+                gitpoulpi_i18n::msg::desktop::KEYBINDING_FIELD.get(),
+                "Ctrl+K, F5",
+                &row.keys,
+            ),
             Field::check(msg::BTN_REPLACE.get(), false),
         ],
         submit: msg::BTN_SAVE.get().to_string(),
@@ -250,7 +253,9 @@ pub fn ask_reset_all(window: &mut Window, cx: &mut App) {
         title: msg::CONFIRM_TITLE.get().to_string(),
         lines: vec![
             msg::CONFIRM_LINE_1.get().to_string(),
-            strings::KEYBINDINGS_RESET_FILE.to_string(),
+            gitpoulpi_i18n::msg::desktop::KEYBINDINGS_RESET_FILE
+                .get()
+                .to_string(),
         ],
         choices: vec![
             Choice::new(screen::CANCEL.get()),

@@ -3,6 +3,7 @@
 //! (a commit's, the index, a deleted file) goes to a read-only temporary copy, so an editor cannot change
 //! the repository. The list, the expansion and the presets are `gitpoulpi_config::image_editors`.
 
+use gitpoulpi_i18n::msg;
 use std::path::{Path, PathBuf};
 
 use gitpoulpi_config::image_editors::{self, ImageVars};
@@ -16,7 +17,6 @@ use super::image::ImagePanel;
 use super::ViewEvent;
 use crate::commands::file_ops;
 use crate::dialogs::{self, Choice, Spec};
-use crate::strings::file_views as text;
 
 fn on_path(program: &str) -> bool {
     std::env::var_os("PATH").is_some_and(|paths| {
@@ -111,7 +111,7 @@ impl ImagePanel {
         };
         let name = spec.path.to_string_lossy().into_owned();
         match materialise(&pic.raw, &rev, &name) {
-            Ok(path) => Ok((path, Some(text::temp_copy(&name, &rev)))),
+            Ok(path) => Ok((path, Some(msg::image_edit_in::copy_notice(&name, &rev)))),
             Err(e) => Err(ie::copy_failed(e)),
         }
     }
@@ -121,8 +121,8 @@ impl ImagePanel {
         match self.editable_file() {
             Ok((file, note)) => {
                 let said = match file_ops::open_in_default(&file) {
-                    Ok(what) => note.unwrap_or_else(|| crate::strings::launched(&what)),
-                    Err(why) => crate::strings::launch_failed(&file.to_string_lossy(), &why),
+                    Ok(what) => note.unwrap_or_else(|| msg::desktop::launched(&what)),
+                    Err(why) => msg::menu_repo::start_failed(file.to_string_lossy(), &why),
                 };
                 cx.emit(ViewEvent::Say(said));
             }

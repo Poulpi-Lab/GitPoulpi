@@ -35,19 +35,19 @@ impl Workspace {
             title: msg::folder_picker::TITLE_PATCH.get().to_string(),
             intro: Vec::new(),
             fields: vec![
-                Field::text(crate::strings::PATCH_FOLDER, "", &folder.to_string_lossy()),
-                Field::text(crate::strings::PATCH_NAME, "", &name),
+                Field::text(msg::worktree::FOLDER.get(), "", &folder.to_string_lossy()),
+                Field::text(msg::desktop::PATCH_NAME.get(), "", &name),
             ],
             submit: msg::folder_picker::CONFIRM_PATCH.get().to_string(),
             cancel: msg::dialog::CANCEL.get().to_string(),
         };
         let check = |v: &form_dialog::Values| {
             if !Path::new(v.text(0).trim()).is_dir() {
-                return Err(crate::strings::PATCH_NO_FOLDER.to_string());
+                return Err(msg::desktop::PATCH_NO_FOLDER.get().to_string());
             }
             let name = v.text(1).trim();
             if name.is_empty() || name.contains(['/', '\\']) {
-                return Err(crate::strings::PATCH_BAD_NAME.to_string());
+                return Err(msg::desktop::PATCH_BAD_NAME.get().to_string());
             }
             Ok(())
         };
@@ -135,7 +135,7 @@ impl Workspace {
         let spec = FormSpec {
             title: msg::folder_picker::TITLE_APPLY.get().to_string(),
             intro: Vec::new(),
-            fields: vec![Field::text(crate::strings::PATCH_FILE, "", "")],
+            fields: vec![Field::text(msg::desktop::PATCH_FILE.get(), "", "")],
             submit: msg::folder_picker::CONFIRM_APPLY.get().to_string(),
             cancel: msg::dialog::CANCEL.get().to_string(),
         };
@@ -143,7 +143,7 @@ impl Workspace {
             if Path::new(v.text(0).trim()).is_file() {
                 Ok(())
             } else {
-                Err(crate::strings::PATCH_NO_FILE.to_string())
+                Err(msg::desktop::PATCH_NO_FILE.get().to_string())
             }
         };
         form_dialog::open(window, cx, spec, check, move |v, _, cx| {

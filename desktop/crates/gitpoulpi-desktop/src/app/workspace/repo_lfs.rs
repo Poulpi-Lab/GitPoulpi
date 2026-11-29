@@ -23,7 +23,6 @@ use crate::dialogs::{self, Choice, Spec};
 use crate::form_dialog::{self, Field, FormSpec};
 use crate::ref_target::{FileSide, RefTarget};
 use crate::repo_menu;
-use crate::strings;
 
 /// What the window knows about LFS in the repository.
 #[derive(Clone, Debug, Default)]
@@ -241,17 +240,17 @@ impl Workspace {
                     &file_ops::default_program_argv(std::path::Path::new(LFS_INSTALL_URL)),
                     None,
                 ) {
-                    Ok(()) => self.say(strings::launched(LFS_INSTALL_URL), cx),
+                    Ok(()) => self.say(msg::desktop::launched(LFS_INSTALL_URL), cx),
                     Err(why) => crate::commands::status::set_error(
                         cx,
-                        strings::launch_failed(LFS_INSTALL_URL, &why),
+                        msg::menu_repo::start_failed(LFS_INSTALL_URL, &why),
                     ),
                 }
             }
             RepoOp::LfsOnly => self.toggle_lfs_only(window, cx),
             RepoOp::LfsTrackFile | RepoOp::LfsTrackExtension => {
                 let Some(path) = self.lfs_file_target(target, cx) else {
-                    return self.say(strings::SELECT_FILE, cx);
+                    return self.say(msg::desktop::SELECT_FILE.get(), cx);
                 };
                 let pattern = if op == RepoOp::LfsTrackFile {
                     Some(rules::lfs_file_pattern(std::path::Path::new(&path)))
@@ -268,7 +267,7 @@ impl Workspace {
             }
             RepoOp::LfsLock | RepoOp::LfsUnlock | RepoOp::LfsForceUnlock => {
                 let Some(path) = self.lfs_file_target(target, cx) else {
-                    return self.say(strings::SELECT_FILE, cx);
+                    return self.say(msg::desktop::SELECT_FILE.get(), cx);
                 };
                 if op == RepoOp::LfsForceUnlock {
                     return self.ask_force_unlock(path, window, cx);
@@ -359,12 +358,13 @@ impl Workspace {
             intro: if track {
                 Vec::new()
             } else {
-                patterns
-                    .iter()
-                    .map(|p| strings::lfs_pattern_line(p, false))
-                    .collect()
+                patterns.iter().map(|p| p.to_string()).collect()
             },
-            fields: vec![Field::text(strings::LFS_PATTERN_LABEL, "*.psd", "")],
+            fields: vec![Field::text(
+                msg::desktop::LFS_PATTERN_LABEL.get(),
+                "*.psd",
+                "",
+            )],
             submit: button
                 .trim_end_matches("...")
                 .trim_start_matches("LFS: ")
@@ -431,7 +431,7 @@ impl Workspace {
         let spec = Spec {
             title: msg::palette::LFS_SHOW_LOCKS.get().to_string(),
             lines,
-            choices: vec![Choice::new(strings::CLOSE)],
+            choices: vec![Choice::new(msg::desktop::CLOSE.get())],
             hint: String::new(),
             highlight_first: true,
             yes_no_keys: false,

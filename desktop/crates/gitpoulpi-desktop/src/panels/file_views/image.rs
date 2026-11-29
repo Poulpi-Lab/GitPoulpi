@@ -3,6 +3,7 @@
 //! `gitpoulpi_app::image_view::viewport`; what a picture is, in words, is `image_view::info`. The bytes
 //! come from the link (`FileInsightKind::ImageBytes`), GPUI draws the picture itself.
 
+use gitpoulpi_i18n::msg;
 use std::cell::Cell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -445,7 +446,13 @@ fn decode(raw: Vec<u8>) -> Side {
         Format::Gif => ImageFormat::Gif,
         Format::Webp => ImageFormat::Webp,
         Format::Bmp => ImageFormat::Bmp,
-        _ => return Side::Card(format!("{} - {}", describe(&info), text::CANNOT_DRAW)),
+        _ => {
+            return Side::Card(format!(
+                "{} - {}",
+                describe(&info),
+                msg::desktop::FILE_VIEWS_CANNOT_DRAW.get()
+            ))
+        }
     };
     if info.width == 0 || info.height == 0 {
         return Side::Card(iv::NO_PREVIEW.get().to_string());
@@ -578,12 +585,20 @@ impl Render for ImagePanel {
                             ))
                         })
                     })
-                    .child(btn("open-default", text::OPEN_DEFAULT, cx, |p, cx| {
-                        p.edit_default(cx)
-                    }))
+                    .child(btn(
+                        "open-default",
+                        msg::desktop::FILE_VIEWS_OPEN_DEFAULT.get(),
+                        cx,
+                        |p, cx| p.edit_default(cx),
+                    ))
                     .child(
-                        bar_button("edit-in", text::EDIT_IN, true, &skin)
-                            .on_click(cx.listener(|this, _, window, cx| this.edit_in(window, cx))),
+                        bar_button(
+                            "edit-in",
+                            msg::desktop::FILE_VIEWS_EDIT_IN.get(),
+                            true,
+                            &skin,
+                        )
+                        .on_click(cx.listener(|this, _, window, cx| this.edit_in(window, cx))),
                     ),
             )
             .child(

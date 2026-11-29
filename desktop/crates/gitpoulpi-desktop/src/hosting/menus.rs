@@ -13,7 +13,6 @@ use super::meta::menu_rows as meta_rows;
 use super::state::HostingUi;
 use super::{edit_url, issue_branch_for};
 use crate::ref_menu::Item;
-use crate::strings;
 
 /// One row of a hosting menu.
 pub type MenuRow = (Item, Option<HostingAct>);
@@ -230,7 +229,7 @@ impl HostingUi {
                     title: msg::hosting_ui::MENU_INTEGRATION.get().to_string(),
                     rows: vec![off(
                         msg::hosting_ui::RECONNECT_PREFS.get(),
-                        strings::NOT_AVAILABLE_YET,
+                        msg::desktop::NOT_AVAILABLE_YET.get(),
                     )],
                 })
             }

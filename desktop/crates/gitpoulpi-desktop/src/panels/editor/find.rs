@@ -141,7 +141,8 @@ impl EditorPanel {
     /// Opens the go-to-line field.
     pub fn open_goto(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let input = cx.new(|cx| {
-            InputState::new(window, cx).placeholder(crate::strings::GO_TO_LINE_PLACEHOLDER)
+            InputState::new(window, cx)
+                .placeholder(gitpoulpi_i18n::msg::desktop::GO_TO_LINE_PLACEHOLDER.get())
         });
         self._subs.push(cx.subscribe_in(
             &input,
@@ -153,7 +154,12 @@ impl EditorPanel {
                     this.surface.focus.focus(window, cx);
                     match line {
                         Some(n) => surface::go_to_line(this, n, cx),
-                        None => this.say(crate::strings::GO_TO_LINE_INVALID.to_string(), cx),
+                        None => this.say(
+                            gitpoulpi_i18n::msg::desktop::GO_TO_LINE_INVALID
+                                .get()
+                                .to_string(),
+                            cx,
+                        ),
                     }
                 }
             },

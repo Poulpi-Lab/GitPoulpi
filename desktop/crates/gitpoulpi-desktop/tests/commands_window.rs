@@ -227,7 +227,7 @@ fn the_palette_filters_moves_and_runs_a_row(cx: &mut TestAppContext) {
     assert!(dim, "not implemented yet: dimmed");
     assert_eq!(
         reason.as_deref(),
-        Some(gitpoulpi_desktop::strings::NOT_AVAILABLE_YET)
+        Some(gitpoulpi_i18n::msg::desktop::NOT_AVAILABLE_YET.get())
     );
     // Moving needs more than one row: the whole list, then back to the one that is not there yet.
     cx.update_window(window, |_, w, cx| {

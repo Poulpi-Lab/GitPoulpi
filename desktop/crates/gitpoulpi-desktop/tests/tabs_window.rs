@@ -11,7 +11,7 @@ use gitpoulpi_desktop::app::tabs::startup::plan;
 use gitpoulpi_desktop::app::tabs::store::{name_for, SessionStore};
 use gitpoulpi_desktop::app::{Launch, Shell};
 use gitpoulpi_desktop::dialogs;
-use gitpoulpi_desktop::strings;
+use gitpoulpi_i18n::msg;
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
 use gpui_kit::{AppContext as _, TestAppContext};
 use tabs_common::*;
@@ -140,7 +140,7 @@ fn closing_a_tab_asks_names_running_work_and_leaves_the_repository(cx: &mut Test
     assert!(lines.contains(&name_for(a.root())), "{lines}");
     assert!(lines.contains("not touched on disk"), "{lines}");
     assert!(
-        lines.contains(strings::CLOSE_BUSY),
+        lines.contains(msg::desktop::CLOSE_BUSY.get()),
         "the stopped merge is named: {lines}"
     );
     answer(cx, w.window, 1);
@@ -474,7 +474,7 @@ fn a_command_of_a_repository_on_the_home_tab_says_so(cx: &mut TestAppContext) {
     let w = open_on(cx, a.root());
     w.activate(cx, Which::Home);
     w.run(cx, "git_prefix.fetch_all");
-    assert_eq!(notice(cx), strings::OPEN_A_REPOSITORY_FIRST);
+    assert_eq!(notice(cx), msg::desktop::OPEN_A_REPOSITORY_FIRST.get());
     // The Home has no tab menu and cannot be closed.
     w.run(cx, "global.tab_menu");
     assert!(notice(cx).contains("Home"), "{}", notice(cx));

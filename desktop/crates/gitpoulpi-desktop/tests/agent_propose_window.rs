@@ -799,7 +799,7 @@ fn a_resolution_proposal_fills_the_merge_editor_and_writes_nothing_until_save_an
     assert!(std::fs::read_to_string(repo.root().join("app.rs"))
         .unwrap()
         .contains("<<<<<<<"));
-    assert_eq!(stages(&repo)[1].is_some(), true, "still conflicted");
+    assert!(stages(&repo)[1].is_some(), "still conflicted");
 
     // The user's own Save & Mark Resolved is the only confirm.
     press(cx, w.window, "ctrl-s");

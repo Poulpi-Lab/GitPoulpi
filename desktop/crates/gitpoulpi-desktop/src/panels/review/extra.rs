@@ -27,6 +27,12 @@ use crate::dialogs::{self, Choice, Spec};
 use crate::panels::diff::DiffSource;
 use crate::theme::Skin;
 
+/// One commit's diff as the reader thread sends it: the commit id and the files, or why not.
+type CommitDiffAnswer = (
+    String,
+    Result<Vec<gitpoulpi_hosting::review::ApiFileDiff>, String>,
+);
+
 /// What the Commits page knows.
 #[derive(Default)]
 pub(super) struct CommitsState {
@@ -37,12 +43,7 @@ pub(super) struct CommitsState {
     sel: usize,
     /// What each commit changed, by id, once read.
     diffs: HashMap<String, Arc<Vec<FileDiff>>>,
-    diff_rx: Option<
-        mpsc::Receiver<(
-            String,
-            Result<Vec<gitpoulpi_hosting::review::ApiFileDiff>, String>,
-        )>,
-    >,
+    diff_rx: Option<mpsc::Receiver<CommitDiffAnswer>>,
     diff_err: Option<String>,
     /// The commit the second diff pane shows now.
     shown: Option<String>,

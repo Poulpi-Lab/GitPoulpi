@@ -55,7 +55,12 @@ tracing.workspace = true
 tempfile = { workspace = true, optional = true }
 async-trait = { workspace = true, optional = true }
 
+[build-dependencies]
+# Build script: the logo colorway table (`logo_colors`).
+gitpoulpi-logo-build.workspace = true
+
 [dev-dependencies]
+gitpoulpi-logo-build.workspace = true
 gitpoulpi-testkit.workspace = true
 gitpoulpi-cli-backend.workspace = true
 tempfile.workspace = true

@@ -1524,6 +1524,7 @@ dependencies = [
  "gitpoulpi-i18n",
  "gitpoulpi-ipc",
  "gitpoulpi-link",
+ "gitpoulpi-logo-build",
  "gitpoulpi-secrets",
  "gitpoulpi-session",
  "gitpoulpi-testkit",

@@ -121,6 +121,7 @@ pub mod item_target;
 pub mod jobs_wording;
 pub mod lfs_ui;
 pub mod live_settings;
+pub mod logo_colors;
 pub mod message_links;
 #[cfg(feature = "hosting")]
 pub mod meta_model;

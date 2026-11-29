@@ -367,17 +367,36 @@ impl Render for SettingsView {
         // The section menu is a plain list as in the terminal UI: group headers, then one row per
         // page, the selected one highlighted (no frames around the items).
         let mut sidebar = v_flex().debug_selector(|| "settings-pages".into()).pb_2();
-        sidebar = sidebar.child(group_header(screen::PREFERENCES.get(), &skin));
+        sidebar = sidebar.child(
+            div()
+                .debug_selector(|| "settings-group-global".into())
+                .child(group_header(screen::PREFERENCES.get(), &skin, false)),
+        );
         let mut in_repo_group = false;
         for (n, page) in self.pages().into_iter().enumerate() {
             // The repository's pages sit under their own header (as in the terminal UI): the global AI
             // page and the repository's one carry the same title.
             if page.is_repo_scoped() && !in_repo_group {
                 in_repo_group = true;
+                // A separator and room set the two groups apart; the repository's name sits under
+                // its header, as in the terminal UI.
+                let label = self.repo_label().map(|l| screen::repo_line(l).to_string());
                 sidebar = sidebar.child(
-                    div()
+                    v_flex()
                         .debug_selector(|| "settings-group-repo".into())
-                        .child(group_header(screen::REPO_SPECIFIC.get(), &skin)),
+                        .mt_3()
+                        .border_t_1()
+                        .border_color(skin.border)
+                        .child(group_header(screen::REPO_SPECIFIC.get(), &skin, true))
+                        .children(label.map(|l| {
+                            div()
+                                .px_5()
+                                .pb_1()
+                                .text_xs()
+                                .truncate()
+                                .text_color(skin.text)
+                                .child(SharedString::from(l))
+                        })),
                 );
             }
             let me = me.clone();
@@ -385,9 +404,11 @@ impl Render for SettingsView {
             sidebar = sidebar.child(
                 div()
                     .id(("set-page", n))
+                    .debug_selector(move || format!("settings-page-{n}"))
                     .w_full()
                     .h(px(26.0))
-                    .px_3()
+                    .pl_6()
+                    .pr_3()
                     .flex()
                     .items_center()
                     .truncate()
@@ -579,14 +600,14 @@ impl Render for SettingsView {
 }
 
 /// A group header of the section menu (muted, bold, as the terminal UI draws it).
-fn group_header(text: &str, skin: &Skin) -> gpui_kit::Div {
+fn group_header(text: &str, skin: &Skin, repo: bool) -> gpui_kit::Div {
     div()
         .px_3()
         .pt(px(10.0))
         .pb_1()
         .text_xs()
-        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-        .text_color(skin.muted)
+        .font_weight(gpui_kit::FontWeight::BOLD)
+        .text_color(if repo { skin.accent } else { skin.text })
         .child(SharedString::from(text.to_string()))
 }
 

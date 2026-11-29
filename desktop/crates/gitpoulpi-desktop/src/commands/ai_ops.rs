@@ -3,9 +3,10 @@
 //! dispatcher reads. Behind the `ai` cargo feature: a build without it maps nothing here.
 //!
 //! Not run yet (they stay "to do" in the parity table): the Markdown editor's "Write with AI" and its
-//! context refresh, "Insert Prompt Variable", "Open the Agent", "Open AI Agent Here", the AI split of a
-//! commit, the rewrite-rules and rewrite-script drafting, the sequence drafting and the review's AI
-//! commands are in their own areas.
+//! context refresh, "Insert Prompt Variable", "Open the Agent", "Open AI Agent Here", the rewrite-script
+//! drafting (it needs the script editor), the sequence drafting (it needs the sequences page) and the
+//! review's drafts are in their own areas. The rewrite-rules drafting is the workbench's
+//! (`history/rewrite/ai_rules.rs`).
 
 use gitpoulpi_app::keymap::Action;
 use gitpoulpi_app::palette::PaletteCommand;
@@ -30,6 +31,8 @@ pub enum AiOp {
     ComposeApply,
     /// Suggest a resolution of the merge view's conflict.
     MergeSuggest,
+    /// Propose a split of the selected commit and open the split editor on it.
+    SplitCommit,
     /// Copy the result the popup shows.
     PopupCopy,
     /// Settings on the AI profiles.
@@ -67,6 +70,7 @@ pub fn for_palette(command: PaletteCommand) -> Option<AiOp> {
         C::AiExplainSelectedCommit => AiOp::ExplainCommit,
         C::AiComposeCommits => AiOp::Compose,
         C::AiEditProfile => AiOp::EditProfile,
+        C::AiSplitSelectedCommit => AiOp::SplitCommit,
         C::Merge(gitpoulpi_app::palette::vocab::merge_view::MergeCmd::AiSuggest) => {
             AiOp::MergeSuggest
         }

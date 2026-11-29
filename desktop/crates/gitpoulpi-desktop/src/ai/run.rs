@@ -15,7 +15,9 @@ use gitpoulpi_i18n::msg::ai_ui as msg;
 use gpui_kit::{App, Window};
 use tokio::sync::oneshot;
 
-use super::exec::{action_label, execute, Env};
+use gitpoulpi_link::ai_request::execute;
+
+use super::exec::{action_label, Gates};
 use super::gates::Questions;
 use super::request::{AiOutcome, AiRequest};
 use super::state;
@@ -68,8 +70,9 @@ pub fn start(
         config,
         session: backend.session().to_string(),
         repo: gitpoulpi_core::domain::RepoRef::from_root(&backend.repo_root()),
-        backend: backend.clone(),
-        questions: questions.clone(),
+        gates: Gates {
+            questions: questions.clone(),
+        },
     };
     state::set_running(state::Running {
         label: label.clone(),
@@ -127,6 +130,14 @@ pub fn start(
     Ok(format!("{SPARK} {}", msg::working_start(&label)))
 }
 
+/// Everything one request needs on its thread.
+struct Env {
+    config: gitpoulpi_config::AiConfig,
+    session: String,
+    repo: gitpoulpi_core::domain::RepoRef,
+    gates: Gates,
+}
+
 /// The thread's work: the request against its cancel.
 fn work(env: Env, request: AiRequest, cancel: oneshot::Receiver<()>) -> AiOutcome {
     let runtime = match tokio::runtime::Builder::new_current_thread()
@@ -138,7 +149,7 @@ fn work(env: Env, request: AiRequest, cancel: oneshot::Receiver<()>) -> AiOutcom
     };
     let outcome = runtime.block_on(async {
         tokio::select! {
-            result = execute(&env, &request) => AiOutcome::Done(request.clone(), result),
+            result = execute(&env.gates, env.config.clone(), env.session.clone(), env.repo.clone(), request.clone()) => AiOutcome::Done(request.clone(), result),
             _ = cancel => AiOutcome::Canceled(request.clone()),
         }
     });

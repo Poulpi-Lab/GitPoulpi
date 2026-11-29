@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**973 rows: 732 done, 19 terminal only, 222 to do.**
+**973 rows: 735 done, 19 terminal only, 219 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 325 | 9 | 41 |
-| palette command | 585 | 406 | 2 | 177 |
+| action | 375 | 326 | 9 | 40 |
+| palette command | 585 | 408 | 2 | 175 |
 | family | 13 | 1 | 8 | 4 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -356,7 +356,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `rewrite.check_tools` | rewrite | Check the Tools Again | F6 | done |
 | `rewrite.analyze` | rewrite | Analyse the History Sizes | F7 | done |
 | `rewrite.host_howto` | rewrite | Explain the Host's Branch Protection | Alt+H | to do |
-| `rewrite.ai_rules` | rewrite | Create Rewrite Rules with AI | Alt+I | to do |
+| `rewrite.ai_rules` | rewrite | Create Rewrite Rules with AI | Alt+I | done |
 | `reword.apply` | reword | Apply the New Message | Ctrl+Enter / Ctrl+S | done |
 | `reword.deeper` | reword | Modify History Deeper | Alt+H | done |
 | `composer.commit` | composer | Commit from the Composer | Ctrl+Enter / Alt+Enter | done |
@@ -479,7 +479,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.rewrite_rule_reencode` | palette | Rewrite: Convert File Encoding... |  | done |
 | `palette.rewrite_rule_script` | palette | Rewrite: Run a Script... |  | done |
 | `palette.rewrite_script_ai` | palette | Rewrite: Write a Script with AI... |  | to do |
-| `palette.rewrite_rules_ai` | palette | Rewrite: Create Rules with AI... |  | to do |
+| `palette.rewrite_rules_ai` | palette | Rewrite: Create Rules with AI... |  | done |
 | `palette.rewrite_from_selected_commit` | palette | Rewrite: From the Selected Commit to HEAD... |  | done |
 | `palette.rewrite_selected_commits` | palette | Rewrite: Selected Commits... |  | done |
 | `palette.lfs_initialize` | palette | LFS: Initialize for This Repository |  | done |
@@ -904,7 +904,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.ai_edit_profile` | palette | AI: Edit Profile... |  | done |
 | `palette.ai_open_agent` | palette | AI: Open the Agent... |  | to do |
 | `palette.ai_explain_selected_commit` | palette | AI: Explain Selected Commit | Ctrl+G w | done |
-| `palette.ai_split_selected_commit` | palette | AI: Split Selected Commit... |  | to do |
+| `palette.ai_split_selected_commit` | palette | AI: Split Selected Commit... |  | done |
 | `palette.ai_explain_wip` | palette | AI: Explain Working Changes | Ctrl+G w | done |
 | `palette.stage_guard_show_in_file` | palette | Sensitive Files: Show in File | S | to do |
 | `palette.composer_move_file` | palette | Composer: Move File to Commit... | m | to do |

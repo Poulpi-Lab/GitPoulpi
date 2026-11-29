@@ -119,6 +119,17 @@ impl RewriteView {
                 button(skin, "rewrite-add", t::ADD_RULE.get(), false)
                     .on_click(cx.listener(|this, _, _, cx| this.open_add_menu(cx))),
             )
+            .when(self.ai_rules_offered(), |d| {
+                d.child(
+                    button(
+                        skin,
+                        "rewrite-ai-rules",
+                        crate::strings::ai::RULES_BUTTON,
+                        false,
+                    )
+                    .on_click(cx.listener(|this, _, window, cx| this.open_ai_rules(window, cx))),
+                )
+            })
             .child(
                 button(skin, "rewrite-load", t::BTN_LOAD.get(), false)
                     .on_click(cx.listener(|this, _, _, cx| this.open_load(cx))),

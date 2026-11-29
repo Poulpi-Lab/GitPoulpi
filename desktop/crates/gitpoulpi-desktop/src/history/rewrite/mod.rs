@@ -14,6 +14,8 @@
 //! What stayed in the terminal UI: the push and purge screens, the script editor with its check and test, the
 //! host's branch-protection how-to and the AI dialogs.
 
+#[cfg(feature = "ai")]
+mod ai_rules;
 mod analysis;
 mod detail;
 mod render;
@@ -56,6 +58,9 @@ pub const CONTEXT: &str = "GpRewrite";
 
 /// Rows asked of the daemon per request.
 const PAGE: usize = 200;
+
+/// The most commits whose author, date and subject the AI form may send as a sample.
+const SAMPLE_MAX: usize = 20;
 
 /// What the workbench tells the window.
 pub enum RewriteEvent {
@@ -246,8 +251,15 @@ impl RewriteView {
             | RewriteEntry::SelectedCommits
             | RewriteEntry::FromSelectedCommit => {}
             RewriteEntry::Identities => view.show_identities(cx),
-            // The purge and AI entries are the terminal UI's screens.
-            RewriteEntry::Purge | RewriteEntry::ScriptAi | RewriteEntry::RulesAi => {}
+            // The form opens once the window has the workbench on screen (it takes the focus then).
+            RewriteEntry::RulesAi => {
+                let me = cx.entity().downgrade();
+                window.defer(cx, move |window, cx| {
+                    let _ = me.update(cx, |view, cx| view.open_ai_rules(window, cx));
+                });
+            }
+            // The purge screen and the script editor (with its AI) are the terminal UI's.
+            RewriteEntry::Purge | RewriteEntry::ScriptAi => {}
         }
         view
     }
@@ -1072,6 +1084,7 @@ impl RewriteView {
             RewriteCmd::ProtectedNone => self.protected_none(cx),
             RewriteCmd::CheckTools => self.check_tools(cx),
             RewriteCmd::Analyze => self.analyse_from_anywhere(cx),
+            RewriteCmd::AiRules => self.open_ai_rules(window, cx),
         }
     }
 
@@ -1113,6 +1126,26 @@ impl RewriteView {
     }
 }
 
+impl RewriteView {
+    /// Whether the workbench offers "Create Rules with AI": AI is built and turned on.
+    pub fn ai_rules_offered(&self) -> bool {
+        #[cfg(feature = "ai")]
+        {
+            crate::ai::enabled()
+        }
+        #[cfg(not(feature = "ai"))]
+        {
+            false
+        }
+    }
+}
+
+#[cfg(not(feature = "ai"))]
+impl RewriteView {
+    /// A build without AI has no drafting.
+    pub fn open_ai_rules(&mut self, _window: &mut Window, _cx: &mut Context<Self>) {}
+}
+
 impl Focusable for RewriteView {
     fn focus_handle(&self, _: &gpui_kit::App) -> FocusHandle {
         self.focus.clone()
@@ -1125,11 +1158,38 @@ pub fn scope_for(
     selected: Option<gitpoulpi_core::domain::Oid>,
     marked: Vec<gitpoulpi_core::domain::Oid>,
     parent_of_selected: Option<gitpoulpi_core::domain::Oid>,
+    graph: &[gitpoulpi_core::domain::CommitNode],
+    refs: &[gitpoulpi_core::domain::Ref],
 ) -> ScopeContext {
+    use gitpoulpi_core::domain::RefKind;
     let mut ctx = ScopeContext {
         selection: if marked.len() > 1 { marked } else { Vec::new() },
         ..ScopeContext::default()
     };
+    // What the AI may be sent when its box is ticked: author, date and subject of the newest commits the
+    // Log shows (never anything else about them), and the branch and tag names.
+    ctx.sample = graph
+        .iter()
+        .take(SAMPLE_MAX)
+        .map(|n| gitpoulpi_app::rewrite_scope::SampleRow {
+            author_name: n.author_name.clone(),
+            author_email: n.author_email.clone(),
+            timestamp: n.timestamp,
+            subject: n.summary.clone(),
+        })
+        .collect();
+    for r in refs {
+        match &r.kind {
+            RefKind::LocalBranch { name } => {
+                if r.is_head {
+                    ctx.head_branch = Some(name.clone());
+                }
+                ctx.branches.push(name.clone());
+            }
+            RefKind::Tag { name } => ctx.tags.push(name.clone()),
+            RefKind::RemoteBranch { .. } => {}
+        }
+    }
     match entry {
         RewriteEntry::SelectedCommits => {
             if ctx.selection.is_empty() {

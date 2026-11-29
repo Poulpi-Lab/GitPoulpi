@@ -1,15 +1,13 @@
-//! The process-wide AI state: the `[ai]` table as the file says now, the request that runs, and the
-//! client the tests substitute for the network.
+//! The process-wide AI state: the `[ai]` table as the file says now and the request that runs.
 //!
 //! **Off by default and invisible while off.** [`enabled`] is `ai.enabled` of `config.toml` (and the
 //! build having the feature); every entry point checks it, so with AI off nothing on screen mentions AI.
 //! The table is read again when the file changes (its length or time), so a change made in Settings, in
 //! the terminal UI or by hand is seen at once without a reload hook.
 
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Mutex, MutexGuard};
 use std::time::{Instant, SystemTime};
 
-use gitpoulpi_ai::AiClient;
 use gitpoulpi_config::{AiConfig, ConfigPaths};
 
 use super::run::CancelSlot;
@@ -20,7 +18,6 @@ struct Cached {
 }
 
 static CONFIG: Mutex<Option<Cached>> = Mutex::new(None);
-static TEST_CLIENT: Mutex<Option<Arc<dyn AiClient>>> = Mutex::new(None);
 static RUNNING: Mutex<Option<Running>> = Mutex::new(None);
 
 /// The request that runs now.
@@ -93,16 +90,4 @@ pub fn cancel() -> bool {
         }
         None => false,
     }
-}
-
-/// Substitutes `client` for the network and the agent subprocess (tests only: a request then never
-/// opens a socket or starts a program). The request still goes through the privacy pipeline and the
-/// "What is sent" and limit questions, like a real one.
-#[doc(hidden)]
-pub fn set_test_client(client: Option<Arc<dyn AiClient>>) {
-    *lock(&TEST_CLIENT) = client;
-}
-
-pub(super) fn test_client() -> Option<Arc<dyn AiClient>> {
-    lock(&TEST_CLIENT).clone()
 }

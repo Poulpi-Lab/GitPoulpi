@@ -4,9 +4,9 @@
 //!
 //! | Module      | Role |
 //! |-------------|------|
-//! | `state`     | `[ai]` of `config.toml` as it is now, whether AI is on, the running request, the test client |
+//! | `state`     | `[ai]` of `config.toml` as it is now, whether AI is on, the running request |
 //! | `request`   | [`AiRequest`], [`AiAnswer`], [`AiOutcome`] |
-//! | `exec`      | the job of a request (profile, instructions, privacy, limits) and doing it on the worker |
+//! | `exec`      | the window's side of the shared `gitpoulpi_link::ai_request` (the job, the work and the vocabulary are shared) |
 //! | `gates`     | the worker's two questions and the queue to the window |
 //! | `questions` | the "What is sent" and "Over the AI limit" dialogs |
 //! | `run`       | starting a request off the UI thread; the window that asked applies the answer |
@@ -29,4 +29,4 @@ pub mod state;
 
 pub use request::{AiAnswer, AiOutcome, AiRequest, ExplainTarget};
 pub use run::{start, SPARK};
-pub use state::{cancel, config, enabled, running, set_test_client};
+pub use state::{cancel, config, enabled, running};

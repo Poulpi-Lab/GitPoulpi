@@ -109,11 +109,14 @@ pub fn start(
                 if let Some(outcome) = ended {
                     state::clear_running();
                     if let Some(then) = then.take() {
+                        // A sequence run waiting for this request reads how it ended.
+                        let ended_as = gitpoulpi_link::ai_request::finished_of(&outcome);
                         let _ = cx.update(|window, cx| {
                             if let AiOutcome::Done(_, Err(why)) = &outcome {
                                 status::set_error(cx, gitpoulpi_i18n::msg::window::ai_failed(why));
                             }
-                            then(outcome, window, cx)
+                            then(outcome, window, cx);
+                            gitpoulpi_app::ai_state::record_finished(ended_as);
                         });
                     }
                     return;

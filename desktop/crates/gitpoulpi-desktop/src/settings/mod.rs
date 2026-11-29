@@ -35,6 +35,8 @@ mod render_list;
 pub mod repo_auth_page;
 mod repo_edit;
 pub mod repo_pages;
+#[cfg(feature = "ai")]
+mod sequences_ai;
 pub mod sequences_page;
 mod ssh_page;
 pub mod values;

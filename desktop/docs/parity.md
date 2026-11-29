@@ -5,13 +5,13 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 739 done, 19 terminal only, 216 to do.**
+**974 rows: 746 done, 19 terminal only, 209 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 326 | 9 | 40 |
-| palette command | 586 | 412 | 2 | 172 |
-| family | 13 | 1 | 8 | 4 |
+| action | 375 | 328 | 9 | 38 |
+| palette command | 586 | 416 | 2 | 168 |
+| family | 13 | 2 | 8 | 3 |
 
 A palette command that is the only twin of a key action shares that action's row.
 
@@ -107,8 +107,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `nav_prefix.agent_show` | nav_prefix | Agent: Show the Pending View | Enter / Ctrl+N Enter | to do |
 | `nav_prefix.agent_back` | nav_prefix | Agent: Back (or Dismiss the Pending View) | Backspace | to do |
 | `nav_prefix.arrange_dialog` | nav_prefix | Arrange the open dialog (move, resize) | m / Ctrl+N m | to do |
-| `sequence.cancel` | sequence | Sequence: Cancel |  | to do |
-| `sequence.continue` | sequence | Sequence: Continue |  | to do |
+| `sequence.cancel` | sequence | Sequence: Cancel |  | done |
+| `sequence.continue` | sequence | Sequence: Continue |  | done |
 | `refs.filter` | refs | Filter Refs by Name | / | to do |
 | `refs.solo` | refs | Solo the Selection | o | done |
 | `refs.clear_solo` | refs | Stop Soloing | Shift+O | done |
@@ -917,13 +917,13 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.editor_menu_convert` | palette | Editor: Convert to Encoding |  | done |
 | `palette.editor_menu_line_endings` | palette | Editor: Convert Line Endings |  | done |
 | `palette.editor_menu_indentation` | palette | Editor: Change Indentation |  | done |
-| `palette.sequence_create_ai` | palette | Sequence: Create with AI... |  | to do |
+| `palette.sequence_create_ai` | palette | Sequence: Create with AI... |  | done |
 | `palette.search_settings` | palette | App: Search Settings... |  | done |
 | `palette.keybindings` | palette | App: Keybindings... |  | done |
 | `palette.agent_dismiss_pending` | palette | Agent: Dismiss Pending View |  | to do |
-| `palette.sequence_repo_review` | palette | Sequence: Review This Repository's Sequences |  | to do |
-| `palette.sequence_repo_trust` | palette | Sequence: Trust This Repository's Sequences |  | to do |
-| `palette.sequence_repo_ignore` | palette | Sequence: Ignore This Repository's Sequences |  | to do |
+| `palette.sequence_repo_review` | palette | Sequence: Review This Repository's Sequences |  | done |
+| `palette.sequence_repo_trust` | palette | Sequence: Trust This Repository's Sequences |  | done |
+| `palette.sequence_repo_ignore` | palette | Sequence: Ignore This Repository's Sequences |  | done |
 | `palette.keybindings_reset_all` | palette | Keybindings: Reset All... |  | done |
 | `palette.hosting_edit_linked_pr` | palette | Integrations: Edit Linked Pull Request on the Host |  | done |
 | `palette.hosting_copy_linked_pr_url` | palette | Integrations: Copy Linked Pull Request URL |  | done |
@@ -990,4 +990,4 @@ A palette command that is the only twin of a key action shares that action's row
 | `flow.start.*` | flow | Flow: Start <type> |  | to do |
 | `flow.new_issue.*` | flow | Flow: New issue <type> |  | to do |
 | `jobs.*` | jobs | Jobs: Cancel <job> |  | to do |
-| `sequence.*` | sequence | Sequence: <name> |  | to do |
+| `sequence.*` | sequence | Sequence: <name> |  | done |

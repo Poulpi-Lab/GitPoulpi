@@ -107,6 +107,8 @@ pub struct RightPanel {
     template_applied: bool,
     /// The commit that was sent and has not been answered yet.
     commit_ticket: Option<gitpoulpi_link::Ticket>,
+    /// The ticket of the sequence step that asked for this commit.
+    run_ticket: Option<gitpoulpi_link::Ticket>,
     selection: Selection,
     /// Folders folded in Tree mode.
     collapsed: HashSet<String>,
@@ -198,6 +200,7 @@ impl RightPanel {
             author: None,
             template_applied: false,
             commit_ticket: None,
+            run_ticket: None,
             selection: Selection::default(),
             collapsed: HashSet::new(),
             commit_collapsed: HashSet::new(),

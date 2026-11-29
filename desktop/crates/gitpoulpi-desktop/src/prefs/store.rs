@@ -202,6 +202,14 @@ impl PrefsStore {
         crate::commands::keys::install_keymap(&config)
     }
 
+    /// Builds the keymap again (the repository's trusted sequences changed, or a window was
+    /// opened on another repository).
+    pub fn reinstall_keymap(cx: &mut App) {
+        let config = Self::get(cx).keymap_config();
+        let _ = crate::commands::keys::install_keymap(&config);
+        cx.refresh_windows();
+    }
+
     /// Takes a fresh read: what changed is applied and the window told.
     pub fn apply(cx: &mut App, loaded: Loaded) {
         let (before_ui, before_keys, before_look, before_sequences) = {
@@ -247,6 +255,7 @@ impl PrefsStore {
         if !cx.has_global::<PrefsStore>() {
             return;
         }
+        crate::sequence_run::follow_repository(cx);
         let store = cx.global_mut::<PrefsStore>();
         let Some(paths) = store.paths.clone() else {
             return;

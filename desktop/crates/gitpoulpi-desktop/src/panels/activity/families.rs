@@ -82,6 +82,9 @@ pub fn install() {
         jobs_entries: entries,
         jobs_signature: signature,
         any_job_cancellable: || !cancellable_jobs().is_empty(),
+        sequence_running: crate::sequence_run::visible,
+        sequence_can_continue: crate::sequence_run::can_continue,
+        repo_sequences_pending: || crate::sequence_run::repo::pending().is_some(),
         status_error_present: error_present,
         settings_value_text: crate::settings::values::value_text,
         // A failed entry's suggested action (pull first, stash and retry) is not offered here yet.

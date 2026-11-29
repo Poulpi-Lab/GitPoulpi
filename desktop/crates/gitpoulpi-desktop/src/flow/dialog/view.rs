@@ -25,7 +25,7 @@ fn text(s: impl Into<SharedString>) -> gpui_kit::Div {
 }
 
 impl FlowDialog {
-    fn label(&self, skin: &Skin, s: &str) -> gpui_kit::Div {
+    fn label(skin: &Skin, s: &str) -> gpui_kit::Div {
         div()
             .text_xs()
             .text_color(skin.muted)
@@ -33,16 +33,15 @@ impl FlowDialog {
     }
 
     /// A branch name shown as a fixed value under its label.
-    fn value_row(&self, skin: &Skin, label: &str, value: &str) -> gpui_kit::Div {
+    fn value_row(skin: &Skin, label: &str, value: &str) -> gpui_kit::Div {
         v_flex()
             .gap_1()
-            .child(self.label(skin, label))
+            .child(Self::label(skin, label))
             .child(text(value.to_string()))
     }
 
     /// An exclusive choice drawn as check boxes (Tab and Space reach them).
     fn choice_row(
-        &self,
         skin: &Skin,
         id: &'static str,
         label: &str,
@@ -61,7 +60,7 @@ impl FlowDialog {
                     .on_click(cx.listener(move |this, _, window, cx| pick(this, o, window, cx))),
             );
         }
-        v_flex().gap_1().child(self.label(skin, label)).child(row)
+        v_flex().gap_1().child(Self::label(skin, label)).child(row)
     }
 
     fn form(&mut self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
@@ -69,7 +68,7 @@ impl FlowDialog {
         match self.kind {
             FlowKind::Start(_) => {
                 let labels = self.topic_labels();
-                body = body.child(self.choice_row(
+                body = body.child(Self::choice_row(
                     skin,
                     "flow-type",
                     msg::FIELD_TYPE.get(),
@@ -86,7 +85,7 @@ impl FlowDialog {
                         .map(|(r, t)| format!("{r}  {t}"))
                         .collect();
                     let picked = self.picked_issue();
-                    body = body.child(self.choice_row(
+                    body = body.child(Self::choice_row(
                         skin,
                         "flow-issue",
                         msg::FIELD_ISSUE.get(),
@@ -101,7 +100,7 @@ impl FlowDialog {
                     body = body.child(
                         v_flex()
                             .gap_1()
-                            .child(self.label(skin, label_of(token)))
+                            .child(Self::label(skin, label_of(token)))
                             .child(Input::new(input).cleanable(true)),
                     );
                 }
@@ -109,7 +108,7 @@ impl FlowDialog {
                     body = body.child(
                         v_flex()
                             .gap_1()
-                            .child(self.label(skin, msg::FIELD_START_FROM.get()))
+                            .child(Self::label(skin, msg::FIELD_START_FROM.get()))
                             .child(Input::new(point).cleanable(true)),
                     );
                 }
@@ -124,7 +123,7 @@ impl FlowDialog {
                     Err(why) => (why, skin.warning),
                 };
                 body = body
-                    .child(self.label(skin, msg::FIELD_NAME.get()))
+                    .child(Self::label(skin, msg::FIELD_NAME.get()))
                     .child(
                         div()
                             .id("flow-name")
@@ -133,11 +132,11 @@ impl FlowDialog {
                             .text_color(color)
                             .child(SharedString::from(name)),
                     )
-                    .child(self.label(skin, msg::TOKEN_HELP.get()));
+                    .child(Self::label(skin, msg::TOKEN_HELP.get()));
             }
             FlowKind::Sync => {
                 body = body
-                    .child(self.value_row(skin, msg::FIELD_BRANCH.get(), &self.branch))
+                    .child(Self::value_row(skin, msg::FIELD_BRANCH.get(), &self.branch))
                     .child(
                         Checkbox::new("flow-children")
                             .label(msg::WITH_CHILDREN.get())
@@ -147,7 +146,7 @@ impl FlowDialog {
             }
             FlowKind::Promote => {
                 let options: Vec<String> = self.targets.iter().map(|(l, _)| l.clone()).collect();
-                body = body.child(self.choice_row(
+                body = body.child(Self::choice_row(
                     skin,
                     "flow-target",
                     msg::FIELD_PROMOTE.get(),
@@ -158,12 +157,12 @@ impl FlowDialog {
                 ));
             }
             FlowKind::SetParent => {
-                body = body.child(self.value_row(skin, msg::FIELD_BRANCH.get(), &self.branch));
+                body = body.child(Self::value_row(skin, msg::FIELD_BRANCH.get(), &self.branch));
                 if let Some(point) = &self.inputs.point {
                     body = body.child(
                         v_flex()
                             .gap_1()
-                            .child(self.label(skin, msg::FIELD_PARENT.get()))
+                            .child(Self::label(skin, msg::FIELD_PARENT.get()))
                             .child(Input::new(point).cleanable(true)),
                     );
                 }
@@ -171,8 +170,8 @@ impl FlowDialog {
             FlowKind::Finish if self.finish_asks => {
                 let options: Vec<String> = self.targets.iter().map(|(l, _)| l.clone()).collect();
                 body = body
-                    .child(self.value_row(skin, msg::FIELD_BRANCH.get(), &self.branch))
-                    .child(self.choice_row(
+                    .child(Self::value_row(skin, msg::FIELD_BRANCH.get(), &self.branch))
+                    .child(Self::choice_row(
                         skin,
                         "flow-target",
                         msg::FIELD_FINISH_BY.get(),

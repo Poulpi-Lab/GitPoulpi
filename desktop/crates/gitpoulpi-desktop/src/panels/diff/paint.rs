@@ -185,6 +185,7 @@ pub(super) struct Paint {
     pub(super) text_w: f32,
     pub(super) cw: f32,
     pub(super) cursor: usize,
+    pub(super) band: Option<super::Band>,
     pub(super) selection: Option<(usize, usize)>,
     /// The mouse text selection, if one is open.
     pub(super) text_sel: Option<super::select::TextSel>,
@@ -249,6 +250,12 @@ impl Paint {
         let inner = self.row_content(ix);
         let header = self.rows.meta.get(ix).is_some_and(|m| m.header);
         let selected = self.selection.is_some_and(|(a, b)| ix >= a && ix <= b);
+        let banded = self.band.is_some_and(|b| {
+            self.rows
+                .meta
+                .get(ix)
+                .is_some_and(|m| m.numbers[b.side].is_some_and(|n| (b.from..=b.to).contains(&n)))
+        });
         let skin = &self.skin;
         let me = self.me.clone();
         let (down, drag, up) = (self.me.clone(), self.me.clone(), self.me.clone());
@@ -262,6 +269,7 @@ impl Paint {
             } else {
                 gpui_kit::transparent_black()
             })
+            .when(banded, |d| d.bg(skin.warning.opacity(0.18)))
             .when(selected, |d| d.bg(skin.selection))
             .child(div().flex_1().min_w_0().child(inner))
             .on_mouse_down(gpui_kit::MouseButton::Left, move |ev, _, cx| {

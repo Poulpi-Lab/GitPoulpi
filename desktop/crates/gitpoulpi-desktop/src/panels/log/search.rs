@@ -141,6 +141,36 @@ impl LogPanel {
         cx.notify();
     }
 
+    /// An agent's `ui show search`: the find bar open with `query` in it (Enter is the user's) and the first
+    /// hit selected.
+    pub fn agent_search(&mut self, query: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.search.open = true;
+        let text = query.to_string();
+        self.search
+            .input
+            .update(cx, |i, cx| i.set_value(text.clone(), window, cx));
+        self.search.query = text;
+        self.recompute_matches(cx);
+        if let Some(&ix) = self.search.matches.first() {
+            self.select(ix, cx);
+        }
+        self.search
+            .input
+            .read(cx)
+            .focus_handle(cx)
+            .focus(window, cx);
+        cx.notify();
+    }
+
+    /// The text in the find bar (empty when none is open).
+    pub fn search_query(&self) -> &str {
+        if self.search.open {
+            &self.search.query
+        } else {
+            ""
+        }
+    }
+
     pub fn open_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.search.open = true;
         self.search

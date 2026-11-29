@@ -493,7 +493,7 @@ impl Workspace {
     }
 
     /// The commit's diff of file `ix` in the centre, replacing a File View, Blame or File History.
-    fn show_commit_file_diff(
+    pub(in crate::app) fn show_commit_file_diff(
         &mut self,
         files: std::sync::Arc<Vec<gitpoulpi_core::domain::FileDiff>>,
         ix: usize,

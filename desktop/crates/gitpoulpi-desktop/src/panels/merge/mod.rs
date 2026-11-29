@@ -338,6 +338,32 @@ impl MergePanel {
         }
     }
 
+    /// The `merge` section of `ui state`.
+    pub fn agent_state(&self) -> serde_json::Value {
+        let counter = self.model.counter();
+        serde_json::json!({
+            "path": self.path().to_string_lossy().replace('\\', "/"),
+            "card": self.card().map(|c| format!("{:?}", c.kind).to_lowercase()),
+            "conflict": counter.current,
+            "conflicts": counter.total,
+            "left": counter.left,
+            "dirty": self.model.is_dirty(),
+            "proposed": false,
+        })
+    }
+
+    /// An agent's `ui show conflict`: conflict `c` (0-based) becomes the current one and comes into view.
+    /// `false` when the file has no such conflict.
+    pub fn agent_go_to(&mut self, c: usize, cx: &mut Context<Self>) -> bool {
+        if !self.model.go_to(c) {
+            return false;
+        }
+        self.cursor = 0;
+        self.reveal_current();
+        cx.notify();
+        true
+    }
+
     /// Brings the current conflict into view in the panes and the Output.
     fn reveal_current(&mut self) {
         let c = self.model.current();

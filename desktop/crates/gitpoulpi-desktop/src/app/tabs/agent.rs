@@ -40,7 +40,7 @@ use crate::prefs::PrefsStore;
 use crate::theme::Skin;
 
 /// How long a commit an agent asked for may take to appear in the Log (paging included).
-const REVEAL_FOR: Duration = Duration::from_secs(6);
+pub(super) const REVEAL_FOR: Duration = Duration::from_secs(6);
 
 /// A commit being shown: waiting for the Log to have it.
 pub struct Reveal {
@@ -57,24 +57,30 @@ pub struct Reveal {
 }
 
 /// The result of applying one intent.
-enum Applied {
+pub(super) enum Applied {
     Done,
     Partial(String),
     Waiting(Box<Reveal>),
+    /// A look (a diff, a file, a conflict) on its way to the screen.
+    Looking(Box<super::agent_look::Look>),
     Not(Box<UiOutcome>),
 }
 
 /// Runs `f` with English as the language: what an agent reads (a `ui` intent's reason or note) is English
 /// whatever the interface language is.
-fn en<R>(f: impl FnOnce() -> R) -> R {
+pub(super) fn en<R>(f: impl FnOnce() -> R) -> R {
     gitpoulpi_i18n::with_lang(gitpoulpi_i18n::Lang::En, f)
 }
 
-fn not_found(what: String) -> Applied {
+pub(super) fn not_found(what: String) -> Applied {
     Applied::Not(Box::new(UiOutcome::NotFound { what }))
 }
 
-fn refused_unsupported() -> Applied {
+pub(super) fn refused(why: String) -> Applied {
+    Applied::Not(Box::new(UiOutcome::refused(why)))
+}
+
+pub(super) fn refused_unsupported() -> Applied {
     Applied::Not(Box::new(UiOutcome::refused(en(|| {
         msg::agent_reason::NOT_SUPPORTED.get().to_string()
     }))))
@@ -206,6 +212,10 @@ impl Shell {
             })),
             ..UiState::default()
         };
+        let (diff, file, merge) = self.agent_view_state(cx);
+        state.diff = diff;
+        state.file = file;
+        state.merge = merge;
         if include_text {
             let mut lines = vec![central.to_string()];
             if let Some(tab) = active {
@@ -259,6 +269,10 @@ impl Shell {
         if let Some(r) = &self.agent_reveal {
             due.push(Instant::now() + REVEAL_POLL);
             due.push(r.until);
+        }
+        if let Some(l) = &self.agent_look {
+            due.push(Instant::now() + REVEAL_POLL);
+            due.push(l.deadline());
         }
         let Some(at) = due.into_iter().min() else {
             self._agent_timer = None;
@@ -314,6 +328,7 @@ impl Shell {
             }
         }
         self.agent_reveal_tick(window, cx);
+        self.agent_look_tick(window, cx);
         if self.agent.take_back_request() {
             self.run_agent_intent(None, UiIntent::Back, UiOrigin::cli(), true, window, cx);
         }
@@ -484,7 +499,7 @@ impl Shell {
 
     fn agent_moves_view(&self, intent: &UiIntent) -> bool {
         match intent {
-            UiIntent::Back | UiIntent::Notify { .. } => false,
+            UiIntent::Back | UiIntent::Notify { .. } | UiIntent::Highlight { .. } => false,
             UiIntent::ShowTab { repo } => {
                 let path = std::path::Path::new(&repo.0);
                 self.active_path()
@@ -504,11 +519,14 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        // A newer intent ends a commit still being looked for.
+        // A newer intent ends a commit or a look still being waited for.
         if let Some(r) = self.agent_reveal.take() {
             if let Some(id) = r.id {
                 self.report_outcome(id, UiOutcome::refused("superseded"));
             }
+        }
+        if let Some(id) = self.agent_supersede_look() {
+            self.report_outcome(id, UiOutcome::refused("superseded"));
         }
         let pushed = snapshot && self.agent_moves_view(&intent);
         if pushed {
@@ -530,7 +548,7 @@ impl Shell {
     /// Reports how applying an intent went: the toast, the answer, and the Back snapshot dropped when
     /// nothing moved.
     #[allow(clippy::too_many_arguments)]
-    fn conclude_agent_intent(
+    pub(super) fn conclude_agent_intent(
         &mut self,
         id: Option<u64>,
         origin: &UiOrigin,
@@ -559,9 +577,18 @@ impl Shell {
                 }
             }
             Applied::Waiting(mut reveal) => {
+                reveal.id = id;
+                reveal.origin = origin.clone();
                 reveal.pushed = pushed;
                 reveal.what = what.to_string();
                 self.agent_reveal = Some(reveal);
+            }
+            Applied::Looking(mut look) => {
+                look.id = id;
+                look.origin = origin.clone();
+                look.pushed = pushed;
+                look.what = what.to_string();
+                self.agent_look = Some(look);
             }
             Applied::Not(outcome) => {
                 if pushed {
@@ -596,7 +623,12 @@ impl Shell {
     }
 
     /// Opens (or shows) the tab of `repo`; `false` when there is no repository there.
-    fn agent_tab(&mut self, repo: &RepoId, window: &mut Window, cx: &mut Context<Self>) -> bool {
+    pub(super) fn agent_tab(
+        &mut self,
+        repo: &RepoId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
         let path = PathBuf::from(&repo.0);
         let here = self
             .active_path()
@@ -691,49 +723,60 @@ impl Shell {
                 if !self.agent_tab(repo, window, cx) {
                     return not_found(msg::tabs::not_in_repo(&repo.0));
                 }
-                let Some(ws) = self.active_workspace() else {
-                    return refused_unsupported();
-                };
-                ws.update(cx, |w, cx| w.agent_show_log(window, cx));
-                if ws.update(cx, |w, cx| w.agent_select_wip(cx)) {
-                    Applied::Done
-                } else {
-                    not_found(en(|| msg::agent_reason::NO_WIP.get().to_string()))
+                if let Some(ws) = self.active_workspace() {
+                    ws.update(cx, |w, cx| w.agent_show_log(window, cx));
                 }
+                self.agent_wip(intent, window, cx)
+            }
+            UiIntent::ShowSearch { repo, query } => self.agent_search(repo, query, window, cx),
+            UiIntent::ShowHosting { repo, .. } => {
+                if let Some(ws) = self
+                    .agent_tab(repo, window, cx)
+                    .then(|| self.active_workspace())
+                    .flatten()
+                {
+                    ws.update(cx, |w, cx| w.agent_show_log(window, cx));
+                }
+                self.agent_hosting(intent, window, cx)
+            }
+            UiIntent::ShowDiff { repo, .. } => {
+                if !self.agent_tab(repo, window, cx) {
+                    return not_found(msg::tabs::not_in_repo(&repo.0));
+                }
+                self.agent_start_diff(intent, window, cx)
+            }
+            UiIntent::ShowConflict { repo, .. } => {
+                if !self.agent_tab(repo, window, cx) {
+                    return not_found(msg::tabs::not_in_repo(&repo.0));
+                }
+                self.agent_start_conflict(intent, window, cx)
+            }
+            UiIntent::Highlight { range, scroll } => {
+                self.agent_highlight(*range, *scroll, window, cx)
             }
             UiIntent::ShowFile {
                 repo,
                 path,
                 at,
                 mode,
-                line,
-                column,
-                highlight,
+                ..
             } => {
                 if !self.agent_tab(repo, window, cx) {
                     return not_found(msg::tabs::not_in_repo(&repo.0));
                 }
-                self.agent_show_file(
-                    path,
-                    *at,
-                    *mode,
-                    line.is_some() || column.is_some() || highlight.is_some(),
-                    window,
-                    cx,
-                )
+                self.agent_show_file(intent, path, *at, *mode, window, cx)
             }
-            // The diff's placement and band, the find bar, the hosting items, the conflict editor and a
-            // proposal's dialog have no agent surface in this window yet: refused, never silently ignored.
+            // A proposal's dialog has no agent surface in this window yet: refused, never silently ignored.
             _ => refused_unsupported(),
         }
     }
 
     fn agent_show_file(
         &mut self,
+        intent: &UiIntent,
         path: &str,
         at: FileAt,
         mode: FileMode,
-        placed: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Applied {
@@ -753,7 +796,18 @@ impl Shell {
         let mode = match mode {
             FileMode::Content => Mode::File,
             FileMode::Blame => Mode::Blame,
-            FileMode::History => return refused_unsupported(),
+            FileMode::History => {
+                // The History walks from HEAD with the asked commit's row selected once it has loaded.
+                let want = match at {
+                    FileAt::Rev(oid) => Some(oid),
+                    _ => None,
+                };
+                let at = head.unwrap_or(gitpoulpi_core::domain::Oid([0; 20]));
+                ws.update(cx, |w, cx| {
+                    w.open_history(PathBuf::from(path), at, want, window, cx)
+                });
+                return Applied::Done;
+            }
         };
         let target = crate::app::workspace::FileTarget {
             path: PathBuf::from(path),
@@ -762,10 +816,13 @@ impl Shell {
             staged,
         };
         ws.update(cx, |w, cx| w.agent_open_file(target, mode, window, cx));
+        let placed = matches!(
+            intent,
+            UiIntent::ShowFile { line, column, highlight, .. }
+                if line.is_some() || column.is_some() || highlight.is_some()
+        );
         if placed {
-            Applied::Partial(en(|| {
-                format!("line: {}", msg::agent_reason::NOT_SUPPORTED.get())
-            }))
+            self.agent_start_file_look(intent, window, cx)
         } else {
             Applied::Done
         }

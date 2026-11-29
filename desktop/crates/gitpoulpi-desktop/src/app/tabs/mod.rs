@@ -19,6 +19,7 @@
 
 mod actions;
 mod agent;
+mod agent_look;
 pub mod bar;
 pub mod clone_sources;
 mod make;
@@ -136,6 +137,7 @@ pub struct Shell {
     pub(crate) agent: crate::agent_view::AgentView,
     /// A commit an agent asked for, on its way to the Log.
     agent_reveal: Option<Box<agent::Reveal>>,
+    agent_look: Option<Box<agent_look::Look>>,
     /// Settings, Help or the palette was opened by an intent (Back closes it).
     agent_overlay: bool,
     _agent_pump: Option<gpui_kit::Task<()>>,
@@ -196,6 +198,7 @@ impl Shell {
                 PrefsStore::get(cx).ui().allow_agent_view_control,
             ),
             agent_reveal: None,
+            agent_look: None,
             agent_overlay: false,
             _agent_pump: None,
             _agent_timer: None,

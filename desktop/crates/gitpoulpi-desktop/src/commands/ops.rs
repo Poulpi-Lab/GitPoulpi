@@ -117,6 +117,8 @@ pub enum StatusOp {
     /// Stage what is selected in Unstaged, unstage what is selected in Staged (`Ctrl+Space`).
     ToggleStage,
     OpenDiff,
+    /// "View all files": the commit on show lists its whole tree.
+    ToggleViewAll,
     TogglePathTree,
     ToggleAmend,
     ToggleSkipHooks,
@@ -198,6 +200,7 @@ pub fn op_for_action(action: Action) -> Option<Op> {
         A::StatusSkipHooks => Op::Status(StatusOp::ToggleSkipHooks),
         A::StatusStageToggle => Op::Status(StatusOp::ToggleStage),
         A::StatusOpenDiff => Op::Status(StatusOp::OpenDiff),
+        A::LogViewAllFiles => Op::Status(StatusOp::ToggleViewAll),
         A::ComposerCommit => Op::Status(StatusOp::Commit),
         A::StatusCollapseAll => Op::Status(StatusOp::ToggleFoldAll),
         A::StatusExpandAll => Op::Status(StatusOp::Fold(TreeFold::ExpandAll)),
@@ -263,6 +266,7 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
         C::ShowAllHiddenRefs => Op::RefsShowAllHidden,
         C::RefsFold(f @ (TreeFold::ExpandAll | TreeFold::CollapseAll)) => Op::RefsFold(f),
         C::ToggleSectionCollapse => Op::RefsToggleSection,
+        C::OpenDiff => Op::Status(StatusOp::OpenDiff),
         C::CloseDiff => Op::DiffClose,
         C::NextHunk => Op::DiffStepHunk { forward: true },
         C::PrevHunk => Op::DiffStepHunk { forward: false },

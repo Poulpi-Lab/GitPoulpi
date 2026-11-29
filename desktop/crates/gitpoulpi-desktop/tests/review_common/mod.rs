@@ -50,6 +50,8 @@ pub struct Host {
     pub refuse: Arc<Mutex<Option<String>>>,
     /// The assignees, reviewers and labels the host holds for request 1.
     pub meta: Arc<Mutex<gitpoulpi_hosting::ItemMeta>>,
+    /// A Gerrit change: three patch sets, the newest shown unless one is asked for.
+    pub gerrit: bool,
 }
 
 pub fn thread(id: &str, path: &str, line: u32, text: &str) -> ReviewThread {
@@ -93,6 +95,7 @@ impl Host {
                 line_ranges: true,
                 resolve: true,
             },
+            gerrit: false,
             seen: Arc::default(),
             refuse: Arc::default(),
             meta: Arc::new(Mutex::new(gitpoulpi_hosting::ItemMeta {
@@ -101,6 +104,14 @@ impl Host {
                 labels: vec!["bug".into()],
                 milestone: None,
             })),
+        }
+    }
+
+    /// The same request as a Gerrit change with three patch sets.
+    pub fn gerrit() -> Self {
+        Self {
+            gerrit: true,
+            ..Self::new()
         }
     }
 
@@ -212,6 +223,26 @@ impl HostingClient for Client {
     ) -> gitpoulpi_hosting::Result<gitpoulpi_hosting::conversation::Comment> {
         self.note(format!("post {} {body:?}", key.number));
         Err(HostingError::Unsupported("post".into()))
+    }
+    async fn pull_request_detail_at(
+        &self,
+        project: &str,
+        number: u64,
+        patch_set: Option<u32>,
+    ) -> gitpoulpi_hosting::Result<PullRequestDetail> {
+        self.note(format!("detail_at {number} ps={patch_set:?}"));
+        let mut detail = self.pull_request_detail(project, number).await?;
+        if self.host.gerrit {
+            detail.patch_sets = (1..=3)
+                .map(|n| gitpoulpi_hosting::review::PatchSet {
+                    number: n,
+                    sha: format!("sha{n}"),
+                    created_at: "2026-09-28T09:00:00Z".into(),
+                })
+                .collect();
+            detail.shown_patch_set = Some(patch_set.unwrap_or(3));
+        }
+        Ok(detail)
     }
     async fn pull_request_detail(
         &self,
@@ -403,9 +434,10 @@ impl HostingClient for Client {
         &self,
         _: &str,
         _: u64,
-        _: Option<u32>,
-        _: Option<u32>,
+        patch_set: Option<u32>,
+        base: Option<u32>,
     ) -> gitpoulpi_hosting::Result<Vec<ApiFileDiff>> {
+        self.note(format!("diff ps={patch_set:?} base={base:?}"));
         let file = |path: &str, patch: &str, adds, dels| ApiFileDiff {
             diff: parse_hunks(path, FileStatus::Modified, patch),
             previous_path: None,

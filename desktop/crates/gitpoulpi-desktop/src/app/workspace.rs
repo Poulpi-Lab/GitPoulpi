@@ -209,6 +209,9 @@ impl Workspace {
                 window,
                 |this, _, ev: &RightEvent, window, cx| match ev {
                     RightEvent::Open { files, ix, source } => {
+                        if !this.make_room_for_diff(window, cx) {
+                            return;
+                        }
                         if this.open_image_diff(files, *ix, *source, window, cx) {
                             return;
                         }
@@ -221,6 +224,20 @@ impl Workspace {
                         this.center = Center::Diff;
                         this.diff.read(cx).focus_handle(cx).focus(window, cx);
                         cx.notify();
+                    }
+                    RightEvent::ViewFile { path, at } => {
+                        let target = file_views::FileTarget {
+                            path: path.clone(),
+                            at: *at,
+                            worktree: false,
+                            staged: false,
+                        };
+                        this.open_file_view(
+                            target,
+                            crate::panels::file_views::insight::Mode::File,
+                            window,
+                            cx,
+                        )
                     }
                     RightEvent::MergeFile(path) => {
                         this.open_view(views::View::Merge(Some(path.clone())), window, cx)

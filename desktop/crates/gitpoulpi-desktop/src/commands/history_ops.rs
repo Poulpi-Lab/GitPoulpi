@@ -157,7 +157,8 @@ pub fn for_palette(command: PaletteCommand) -> Option<HistoryOp> {
         C::RebaseContinue => HistoryOp::RebaseContinue,
         // The script editor with its AI and the purge screen are the terminal UI's for now: their rows stay
         // to do.
-        C::Rewrite(RewriteEntry::ScriptAi | RewriteEntry::Purge) => return None,
+        C::Rewrite(RewriteEntry::Purge) => return None,
+        C::Rewrite(RewriteEntry::ScriptAi) if !cfg!(feature = "ai") => return None,
         C::Rewrite(RewriteEntry::RulesAi) if !cfg!(feature = "ai") => return None,
         C::Rewrite(entry) if cfg!(feature = "history-rewrite") => {
             if matches!(entry, RewriteEntry::Rule(t) if !template_on(t)) {
@@ -206,14 +207,16 @@ mod tests {
     }
 
     #[test]
-    fn the_script_ai_row_is_not_implemented_but_the_rules_ai_row_is() {
+    fn the_script_ai_and_rules_ai_rows_follow_the_ai_feature() {
+        for entry in [RewriteEntry::ScriptAi, RewriteEntry::RulesAi] {
+            assert_eq!(
+                for_palette(PaletteCommand::Rewrite(entry)).is_some(),
+                cfg!(all(feature = "ai", feature = "history-rewrite"))
+            );
+        }
         assert_eq!(
-            for_palette(PaletteCommand::Rewrite(RewriteEntry::ScriptAi)),
+            for_palette(PaletteCommand::Rewrite(RewriteEntry::Purge)),
             None
-        );
-        assert_eq!(
-            for_palette(PaletteCommand::Rewrite(RewriteEntry::RulesAi)).is_some(),
-            cfg!(all(feature = "ai", feature = "history-rewrite"))
         );
     }
 }

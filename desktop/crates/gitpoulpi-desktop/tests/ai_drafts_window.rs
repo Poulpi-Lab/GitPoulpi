@@ -268,3 +268,75 @@ fn the_rules_ai_is_refused_while_ai_is_off(cx: &mut TestAppContext) {
         .unwrap();
     assert!(view.read_with(cx, |v, _| v.notice().is_some_and(|n| n.error)));
 }
+
+fn open_script_form(cx: &mut TestAppContext, window: AnyWindowHandle, text: &str, sample: bool) {
+    wait_until(cx, "the form", |cx| {
+        cx.update(|cx| form_dialog::current(cx).is_some())
+    });
+    let form = cx.update(|cx| form_dialog::current(cx)).unwrap();
+    let text = text.to_string();
+    cx.update_window(window, |_, w, cx| {
+        form.update(cx, |f, cx| {
+            f.set_text(0, &text, w, cx);
+            f.set_check(1, sample, cx);
+            f.submit(w, cx);
+        })
+    })
+    .unwrap();
+    cx.run_until_parked();
+}
+
+#[gpui_kit::test]
+fn the_script_ai_asks_what_is_sent_then_writes_the_script_without_testing_or_previewing(
+    cx: &mut TestAppContext,
+) {
+    let _g = serial();
+    let agent = Agent::new(
+        "```lua\nfunction rewrite_commit(c, ctx)\n  return { message = c.message .. \"!\" }\nend\n```",
+    );
+    config_with(&agent);
+    let repo = repo();
+    let head = oid_of_head(&repo);
+    let (window, ws) = open_log(cx, &repo, 3);
+    run(cx, window, "palette.rewrite_script_ai");
+    assert!(ws.read_with(cx, |ws, _| ws.history_open()));
+    let view = ws
+        .read_with(cx, |ws, _| ws.rewrite_view().cloned())
+        .expect("the workbench is open");
+    // A new Script rule is there, with the AI button on offer.
+    assert!(view.read_with(cx, |v, _| v.script_ref().is_some() && v.script_ai_offered()));
+
+    // The description goes, the sample box off: "What is sent" shows the request and no author.
+    open_script_form(cx, window, "add an exclamation mark", false);
+    wait_dialog(cx);
+    let shown = cx
+        .update(|cx| dialogs::current(cx))
+        .unwrap()
+        .read_with(cx, |v, _| v.spec().lines.join("\n"));
+    assert!(shown.contains("add an exclamation mark"), "{shown}");
+    assert!(!shown.contains("poulpi"), "no author without the box");
+    // Cancel: nothing leaves, the script is the starter.
+    answer(cx, window, 1);
+    assert!(agent.prompts().is_empty());
+    assert!(!view.read_with(cx, |v, _| v.ai_mark_visible()));
+
+    cx.update_window(window, |_, w, cx| {
+        view.update(cx, |v, cx| v.open_ai_script(w, cx))
+    })
+    .unwrap();
+    open_script_form(cx, window, "add an exclamation mark", false);
+    wait_dialog(cx);
+    answer(cx, window, 0);
+    wait_until(cx, "the written script", |cx| {
+        view.read_with(cx, |v, _| v.ai_mark_visible())
+    });
+    assert_eq!(agent.prompts().len(), 1);
+    let text = view.read_with(cx, |v, _| match &v.script_ref().unwrap().source {
+        gitpoulpi_core::domain::rewrite::ScriptSource::Inline { text } => text.clone(),
+        _ => String::new(),
+    });
+    assert!(text.contains("c.message .. \"!\""), "{text}");
+    // The AI only writes: no preview ran, no test, and the history is untouched.
+    assert!(view.read_with(cx, |v, _| v.plan().is_none() && v.test_lines().is_empty()));
+    assert_eq!(oid_of_head(&repo), head);
+}

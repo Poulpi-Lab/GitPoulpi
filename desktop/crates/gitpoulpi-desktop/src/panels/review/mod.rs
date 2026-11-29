@@ -22,6 +22,7 @@ mod meta_edit;
 pub mod model;
 mod notes;
 mod overview;
+mod patchset;
 mod render;
 pub mod worker;
 
@@ -76,6 +77,8 @@ actions!(
         NextHunk,
         PrevHunk,
         Copy,
+        PatchSets,
+        ComparePatchSets,
         CancelCompose
     ]
 );
@@ -116,6 +119,8 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("shift-j", NextHunk, Some(CONTEXT)),
         KeyBinding::new("shift-k", PrevHunk, Some(CONTEXT)),
         KeyBinding::new("ctrl-c", Copy, Some(CONTEXT)),
+        KeyBinding::new("shift-p", PatchSets, Some(CONTEXT)),
+        KeyBinding::new("shift-d", ComparePatchSets, Some(CONTEXT)),
         KeyBinding::new("escape", CancelCompose, Some(COMPOSE_CONTEXT)),
     ]);
 }

@@ -23,6 +23,7 @@ pub fn run_status(
         StatusOp::DiscardSelected => right.discard_selected(window, cx),
         StatusOp::ToggleStage => right.toggle_stage_row(cx),
         StatusOp::OpenDiff => right.open_selected_diff(cx),
+        StatusOp::ToggleViewAll => right.toggle_view_all(cx),
         StatusOp::TogglePathTree => right.toggle_tree(cx),
         StatusOp::ToggleAmend => right.toggle_amend(cx),
         StatusOp::ToggleSkipHooks => right.toggle_skip_hooks(cx),

@@ -98,6 +98,8 @@ pub struct MenuCtx {
     pub favorite: bool,
     /// The repository is in the recent list.
     pub recent: bool,
+    /// The Radar tab is closed and the build offers it: the tab menu leads to it (as the terminal UI's `+`).
+    pub radar_closed: bool,
 }
 
 /// The rows of a repository's menu, in the terminal UI's order. `open_in` are the "Open in" entries
@@ -107,6 +109,20 @@ pub fn repo_menu_rows(ctx: MenuCtx, open_in: &[String]) -> Vec<MenuRow> {
     let mut rows = Vec::new();
     if ctx.from_tab_bar {
         rows.push(MenuRow::act(m::NEW_TAB.get(), A::NewTab).keyed(Action::GlobalNewTab));
+        if ctx.radar_closed {
+            rows.push(
+                MenuRow::act(gitpoulpi_i18n::msg::tab_bar::PLUS_RADAR.get(), A::OpenRadar)
+                    .keyed(Action::GlobalRadar),
+            );
+        }
+        // There is no Workspaces tab in this window yet: the row is listed, dimmed with the reason.
+        rows.push(
+            MenuRow::later(
+                gitpoulpi_i18n::msg::workspaces::PAGE_WORKSPACES.get(),
+                A::OpenWorkspaces,
+            )
+            .keyed(Action::GlobalWorkspaces),
+        );
         rows.push(MenuRow::separator());
     } else {
         rows.push(MenuRow::act(
@@ -405,11 +421,13 @@ mod tests {
         );
         let l = labels(&rows);
         assert_eq!(l[0], m::NEW_TAB.get());
-        assert_eq!(l[1], m::CLOSE_TAB.get());
-        assert_eq!(l[2], m::CLOSE_OTHERS.get());
-        assert_eq!(l[3], m::CLOSE_RIGHT.get());
-        assert_eq!(l[4], m::ADD_FAVORITE.get());
-        assert_eq!(l[5], m::COPY_PATH.get());
+        // New tab, then the Workspaces row (no Radar row while the Radar tab is open), then the close group.
+        assert_eq!(l[1], gitpoulpi_i18n::msg::workspaces::PAGE_WORKSPACES.get());
+        assert_eq!(l[2], m::CLOSE_TAB.get());
+        assert_eq!(l[3], m::CLOSE_OTHERS.get());
+        assert_eq!(l[4], m::CLOSE_RIGHT.get());
+        assert_eq!(l[5], m::ADD_FAVORITE.get());
+        assert_eq!(l[6], m::COPY_PATH.get());
         assert!(l.contains(&gitpoulpi_i18n::msg::open_in_bar::BUTTON.get()));
         // The last tab has nothing to its right; a lone tab has no others.
         let last = repo_menu_rows(

@@ -161,6 +161,10 @@ pub const MENU_TOOLS: &str = "Tools";
 /// The pill cursor keys (`[` and `]`) on a commit that has no branch, tag or remote branch.
 pub const NO_REFS_ON_COMMIT: &str = "This commit has no branch, tag or remote branch";
 
+/// "View all files" on the working changes.
+pub const VIEW_ALL_NEEDS_A_COMMIT: &str =
+    "View all files lists the files of a commit: select one in the Log";
+
 /// Said when a conversation is asked for while the merge view or the editor is open.
 pub const CLOSE_THE_VIEW_FIRST: &str = "Close the merge view or the editor first";
 

@@ -675,6 +675,10 @@ id = "log.toggle_file_mode"
 status = "done"
 
 [[action]]
+id = "log.view_all_files"
+status = "done"
+
+[[action]]
 id = "log_columns.fit"
 status = "done"
 
@@ -1995,6 +1999,10 @@ id = "palette.next_hunk"
 status = "done"
 
 [[action]]
+id = "palette.open_diff"
+status = "done"
+
+[[action]]
 id = "palette.open_last_error"
 status = "done"
 
@@ -2220,6 +2228,10 @@ id = "palette.review_close"
 status = "done"
 
 [[action]]
+id = "palette.review_compare_patch_set"
+status = "done"
+
+[[action]]
 id = "palette.review_conversation_comment"
 status = "done"
 
@@ -2277,6 +2289,10 @@ status = "done"
 
 [[action]]
 id = "palette.review_open_browser"
+status = "done"
+
+[[action]]
+id = "palette.review_pick_patch_set"
 status = "done"
 
 [[action]]
@@ -2429,6 +2445,10 @@ status = "done"
 
 [[action]]
 id = "palette.rewrite_rules_ai"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_script_ai"
 status = "done"
 
 [[action]]

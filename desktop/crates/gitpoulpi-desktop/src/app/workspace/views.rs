@@ -115,6 +115,35 @@ impl Workspace {
         }
     }
 
+    /// A file's diff takes the centre from the merge view or the editor: a view with nothing unsaved is closed
+    /// first (the diff then opens as it does over the Log); one holding unsaved work stays, the status line
+    /// says so, and nothing opens (it is never hidden behind the diff). `true`: the diff may open.
+    pub(super) fn make_room_for_diff(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        if !matches!(self.center, Center::Merge | Center::Editor) {
+            return true;
+        }
+        let dirty = self
+            .views
+            .editor
+            .as_ref()
+            .is_some_and(|e| e.read(cx).is_dirty())
+            || self
+                .views
+                .merge
+                .as_ref()
+                .is_some_and(|m| m.read(cx).is_dirty());
+        if dirty {
+            self.say(crate::strings::CLOSE_THE_VIEW_FIRST, cx);
+            return false;
+        }
+        self.close_view(window, cx);
+        true
+    }
+
     pub(super) fn enter(&mut self, center: Center) {
         if !self.view_open() {
             self.views.under = Some(self.center);

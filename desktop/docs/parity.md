@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**973 rows: 730 done, 19 terminal only, 224 to do.**
+**974 rows: 734 done, 19 terminal only, 221 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 375 | 324 | 9 | 42 |
-| palette command | 585 | 405 | 2 | 178 |
+| palette command | 586 | 409 | 2 | 175 |
 | family | 13 | 1 | 8 | 4 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -564,9 +564,9 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.fetch_remote` | palette | Remote: Fetch Remote... |  | done |
 | `palette.remote_actions` | palette | Remote: Actions for Selected Remote... | . | done |
 | `palette.sparse_checkout` | palette | Repository: Sparse Checkout... |  | to do |
-| `palette.repo_auth_open` | palette | Repository: SSH & Credentials... |  | to do |
-| `palette.repo_auth_test` | palette | Repository: Test Connection |  | to do |
-| `palette.repo_auth_defaults` | palette | Repository: Use Default Credentials |  | to do |
+| `palette.repo_auth_open` | palette | Repository: SSH & Credentials... |  | done |
+| `palette.repo_auth_test` | palette | Repository: Test Connection |  | done |
+| `palette.repo_auth_defaults` | palette | Repository: Use Default Credentials |  | done |
 | `palette.flow_start_any` | palette | Flow: Start Branch... |  | to do |
 | `palette.flow_new_issue_any` | palette | Flow: New Issue... |  | to do |
 | `palette.flow_pick_up` | palette | Flow: Pick Up Host Branch... |  | to do |
@@ -576,7 +576,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.flow_set_parent` | palette | Flow: Set Parent... |  | to do |
 | `palette.flow_resume` | palette | Flow: Continue or Abort Stopped Action... |  | to do |
 | `palette.flow_toggle_grouping` | palette | Flow: Toggle Grouped Branches |  | to do |
-| `palette.flow_settings` | palette | Flow: Workflow Settings... |  | to do |
+| `palette.flow_settings` | palette | Flow: Workflow Settings... |  | done |
 | `palette.hide_remote_in_graph` | palette | Remote: Hide Remote in Graph... |  | to do |
 | `palette.show_remote_in_graph` | palette | Remote: Show Remote in Graph... |  | to do |
 | `palette.stash_apply` | palette | Git: Stash Apply |  | done |
@@ -970,6 +970,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.launcher_remove` | palette | Launcher: Remove Shortcuts |  | to do |
 | `palette.launcher_alias_create` | palette | Launcher: Create Command Alias |  | to do |
 | `palette.launcher_alias_remove` | palette | Launcher: Remove Command Alias |  | to do |
+| `palette.mcp_suggest_port` | palette | MCP: Suggest a free port |  | to do |
 | `palette.launcher_path_add` | palette | Launcher: Add to PATH |  | to do |
 | `palette.launcher_path_remove` | palette | Launcher: Remove from PATH |  | to do |
 | `palette.launcher_folder_menu_install` | palette | Launcher: Install Open in GitPoulpi Menu |  | to do |

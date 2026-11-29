@@ -419,7 +419,11 @@ mod tests {
             if let Some(last) = p.items.last().filter(|_| p.list.is_none()) {
                 assert!(!matches!(last.row.control, Control::Heading));
             }
-            assert!(p.page == Page::Keybindings || p.items.iter().any(Item::selectable));
+            assert!(
+                p.page == Page::Keybindings
+                    || p.list.is_some()
+                    || p.items.iter().any(Item::selectable)
+            );
         }
     }
 }

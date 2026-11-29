@@ -86,7 +86,12 @@ fn the_machine_pages_write_the_installation_the_port_and_the_ssh_key(cx: &mut Te
     let dir = tempfile::tempdir().unwrap();
     let paths = ConfigPaths::for_dir(dir.path());
     let profile = Integration::new("lab", IntegrationKind::Gitlab, "https://gitlab.example.com");
-    set_list_in_file(&paths.config_file(), "integrations", &[profile.clone()]).unwrap();
+    set_list_in_file(
+        &paths.config_file(),
+        "integrations",
+        std::slice::from_ref(&profile),
+    )
+    .unwrap();
     let backend = Backend::start(repo.root()).unwrap();
     cx.executor().allow_parking();
     cx.update(|cx| app::init(cx, Some(paths.clone()), &Overrides::default()).unwrap());

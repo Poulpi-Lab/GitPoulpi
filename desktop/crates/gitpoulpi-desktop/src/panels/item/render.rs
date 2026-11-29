@@ -274,10 +274,12 @@ impl ItemView {
                         .child(SharedString::from(title)),
                 )
                 .child(self.composer_body(skin, cx))
+                .children(self.ai_panel_element())
                 .child(
                     h_flex()
                         .gap(px(8.0))
                         .items_center()
+                        .flex_wrap()
                         .child(
                             button(
                                 "item-send",
@@ -291,6 +293,7 @@ impl ItemView {
                             .on_click(cx.listener(|this, _, window, cx| this.send(window, cx))),
                         )
                         .child(self.mode_buttons(skin, cx))
+                        .children(self.ai_button(skin, cx))
                         .child(
                             button(
                                 "item-cancel",

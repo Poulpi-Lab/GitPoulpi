@@ -274,7 +274,9 @@ impl Workspace {
             (ui.factory(), request)
         };
         self.review = None;
+        let session = self.backend.session().to_string();
         let view = cx.new(|cx| ItemView::new(target, request, factory, window, cx));
+        view.update(cx, |v, _| v.set_session(session));
         let sub = cx.subscribe_in(
             &view,
             window,
@@ -343,6 +345,10 @@ impl Workspace {
             }
             HostingOp::Command(HostingCommand::InsertIssueRef) => self.pick_issue_ref(window, cx),
             HostingOp::Item(cmd) => self.run_item_cmd(cmd, window, cx),
+            HostingOp::Composer(cmd) => match self.item.as_ref().map(|(v, _)| v.clone()) {
+                Some(view) => view.update(cx, |v, cx| v.run_composer(cmd, window, cx)),
+                None => self.say(msg::md_editor::WHY_NO_COMPOSER.get(), cx),
+            },
             HostingOp::Board(cmd) => self.run_board_cmd(cmd, window, cx),
             HostingOp::SubmitForm | HostingOp::FormTool(_) => {}
             HostingOp::Command(cmd) => hosting.update(cx, |h, cx| h.run_command(cmd, window, cx)),

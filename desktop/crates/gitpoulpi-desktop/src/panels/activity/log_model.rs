@@ -152,6 +152,7 @@ mod tests {
             details: Vec::new(),
             repo: repo.map(Into::into),
             duration_ms: None,
+            failure: None,
         }
     }
 

@@ -113,9 +113,7 @@ fn status_toml_is_exactly_what_the_dispatcher_implements() {
 }
 
 /// The merge criterion of the `desktop` branch: no row is left `to do`.
-/// Run with `cargo test -p gitpoulpi-desktop parity_is_complete -- --ignored`.
 #[test]
-#[ignore = "fails until every row is done or terminal only; the merge criterion of the desktop branch"]
 fn parity_is_complete() {
     let rows = rows_with(&dispatcher_done());
     let todo: Vec<&str> = rows

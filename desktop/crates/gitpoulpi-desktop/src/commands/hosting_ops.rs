@@ -5,6 +5,7 @@
 
 use gitpoulpi_app::keymap::Action;
 use gitpoulpi_app::palette::vocab::board::BoardCmd;
+use gitpoulpi_app::palette::vocab::composer::ComposerCmd;
 use gitpoulpi_app::palette::vocab::hosting_command::HostingCommand;
 use gitpoulpi_app::palette::vocab::item::ItemCmd;
 use gitpoulpi_app::palette::{palette_entry, PaletteCommand};
@@ -27,6 +28,8 @@ pub enum HostingOp {
     Item(ItemCmd),
     /// A command of the open Kanban board.
     Board(BoardCmd),
+    /// `Alt+E`, `Markdown Editor: Write with AI` and `Refresh the AI Context`: the text box's AI help.
+    Composer(ComposerCmd),
     /// `Ctrl+S` in a form: submits the open one.
     SubmitForm,
     /// `Ctrl+B`, `Alt+S`, `Alt+W` in a form: its Browse, Sources or web form tool.
@@ -107,6 +110,7 @@ pub fn for_action(action: Action) -> Option<HostingOp> {
         Action::MdEditorPreview => HostingOp::Item(ItemCmd::TogglePreview),
         Action::MdEditorSplit => HostingOp::Item(ItemCmd::ToggleSplit),
         Action::MdEditorSubmit => HostingOp::Item(ItemCmd::Send),
+        Action::MdEditorAi if cfg!(feature = "ai") => HostingOp::Composer(ComposerCmd::WriteWithAi),
         Action::DialogSubmit => HostingOp::SubmitForm,
         Action::DialogBrowse | Action::DialogSources | Action::DialogWeb => {
             HostingOp::FormTool(crate::form_dialog::Tool::of(action)?)
@@ -123,6 +127,7 @@ pub fn for_palette(command: PaletteCommand) -> Option<HostingOp> {
         PaletteCommand::Hosting(h) if implemented(h) => Some(HostingOp::Command(h)),
         PaletteCommand::Item(i) if item_implemented(i) => Some(HostingOp::Item(i)),
         PaletteCommand::Board(b) => Some(HostingOp::Board(b)),
+        PaletteCommand::Composer(c) if cfg!(feature = "ai") => Some(HostingOp::Composer(c)),
         _ => None,
     }
 }
@@ -134,6 +139,10 @@ pub fn run(op: HostingOp, window: &mut Window, cx: &mut App) {
         view.update(cx, |v, cx| {
             v.run_cmd(cmd, window, cx);
         });
+        return;
+    }
+    if let (HostingOp::Composer(cmd), Some(view)) = (op, super::radar_ops::hosted_item(cx)) {
+        view.update(cx, |v, cx| v.run_composer(cmd, window, cx));
         return;
     }
     if let HostingOp::FormTool(tool) = op {

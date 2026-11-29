@@ -2,10 +2,9 @@
 //! work is in `crate::ai` and the window's side in `app/workspace/ai.rs`; this file is the table the
 //! dispatcher reads. Behind the `ai` cargo feature: a build without it maps nothing here.
 //!
-//! Not run yet (they stay "to do" in the parity table): the Markdown editor's "Write with AI" and its
-//! context refresh, "Insert Prompt Variable", "Open the Agent", "Open AI Agent Here", the rewrite-script
-//! drafting (it needs the script editor), the sequence drafting (it needs the sequences page) and the
-//! review's drafts are in their own areas. The rewrite-rules drafting is the workbench's
+//! The Markdown editor's "Write with AI" and its context refresh are the text box's (`hosting_ops`, the
+//! item view's `ai.rs`); "Insert Prompt Variable" is `ai::instructions`. The rewrite-script drafting, the
+//! sequence drafting and the review's drafts are in their own areas. The rewrite-rules drafting is the workbench's
 //! (`history/rewrite/ai_rules.rs`).
 
 use gitpoulpi_app::keymap::Action;
@@ -37,6 +36,8 @@ pub enum AiOp {
     PopupCopy,
     /// Settings on the AI profiles.
     EditProfile,
+    /// The global instructions with the list of prompt variables.
+    InsertPromptVariable,
 }
 
 /// The op of a key action.
@@ -70,6 +71,7 @@ pub fn for_palette(command: PaletteCommand) -> Option<AiOp> {
         C::AiExplainSelectedCommit => AiOp::ExplainCommit,
         C::AiComposeCommits => AiOp::Compose,
         C::AiEditProfile => AiOp::EditProfile,
+        C::AiInsertPromptVariable => AiOp::InsertPromptVariable,
         C::AiSplitSelectedCommit => AiOp::SplitCommit,
         C::Merge(gitpoulpi_app::palette::vocab::merge_view::MergeCmd::AiSuggest) => {
             AiOp::MergeSuggest
@@ -86,6 +88,7 @@ pub fn run(op: AiOp, window: &mut Window, cx: &mut App) {
         AiOp::EditProfile => {
             crate::settings::open(Some(gitpoulpi_app::settings::Page::Ai), window, cx);
         }
+        AiOp::InsertPromptVariable => crate::ai::instructions::open(window, cx),
         AiOp::ComposeApply => match crate::ai::compose::current(cx) {
             Some(view) => view.update(cx, |v, cx| v.create(window, cx)),
             None => super::status::set(cx, crate::strings::ai::NO_RESULT),

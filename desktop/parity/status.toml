@@ -835,6 +835,10 @@ id = "log_files.filter"
 status = "done"
 
 [[action]]
+id = "md_editor.ai"
+status = "done"
+
+[[action]]
 id = "md_editor.preview"
 status = "done"
 
@@ -1233,6 +1237,10 @@ id = "palette.ai_generate_stash_message"
 status = "done"
 
 [[action]]
+id = "palette.ai_insert_prompt_variable"
+status = "done"
+
+[[action]]
 id = "palette.ai_open_agent"
 status = "done"
 
@@ -1466,6 +1474,14 @@ id = "palette.composer_move_file"
 status = "done"
 
 [[action]]
+id = "palette.composer_refresh_context"
+status = "done"
+
+[[action]]
+id = "palette.composer_write_with_ai"
+status = "done"
+
+[[action]]
 id = "palette.configure_shortcut"
 status = "done"
 
@@ -1507,6 +1523,10 @@ status = "done"
 
 [[action]]
 id = "palette.copy_commit_field_short_sha"
+status = "done"
+
+[[action]]
+id = "palette.copy_diagnostics"
 status = "done"
 
 [[action]]
@@ -3013,6 +3033,10 @@ status = "done"
 
 [[action]]
 id = "palette.rewrite_selected_commits"
+status = "done"
+
+[[action]]
+id = "palette.run_last_error_remedy"
 status = "done"
 
 [[action]]

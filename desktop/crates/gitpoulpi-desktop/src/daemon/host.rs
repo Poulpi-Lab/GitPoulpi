@@ -207,6 +207,7 @@ impl DesktopHost {
     pub fn clear_feed(&self) {
         self.lock().feed.clear();
         super::activity::set_error_present(false);
+        super::activity::set_remedy_present(false);
         self.notifier.bump();
     }
 
@@ -382,13 +383,32 @@ impl LinkHost for DesktopHost {
                     m::ctx_repository(repo.display().to_string()),
                 ];
                 super::activity::set_error_present(true);
-                self.lock().feed.push(
+                let kind = gitpoulpi_link::friendly::kind_of(error);
+                let failure = super::activity::Failure {
+                    kind,
+                    retry: action.clone(),
+                    auth: gitpoulpi_link::friendly::auth_context(
+                        kind,
+                        gitpoulpi_link::friendly::is_repo_auth_error(error),
+                        true,
+                        None,
+                    ),
+                };
+                let mut s = self.lock();
+                s.feed.push(
                     Level::Error,
                     m::failed_title(name(action)),
                     details,
                     Some(repo.to_path_buf()),
                     ms(elapsed),
                 );
+                s.feed.set_failure(failure);
+                super::activity::set_remedy_present(
+                    s.feed
+                        .last_error()
+                        .is_some_and(|e| !e.remedies().is_empty()),
+                );
+                drop(s);
                 self.notifier.bump();
             }
             Report::Rejection {

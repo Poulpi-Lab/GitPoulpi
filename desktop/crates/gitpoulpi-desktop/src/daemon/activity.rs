@@ -183,9 +183,26 @@ pub struct FeedEntry {
     pub details: Vec<String>,
     pub repo: Option<PathBuf>,
     pub duration_ms: Option<u64>,
+    /// What failed, to offer the action's remedy (`None`: not a failed action of this window).
+    pub failure: Option<Failure>,
+}
+
+/// The failed action of an entry and how it was read, for [`FeedEntry::remedies`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct Failure {
+    pub kind: gitpoulpi_core::FailureKind,
+    pub retry: gitpoulpi_link::Action,
+    pub auth: gitpoulpi_link::friendly::AuthContext,
 }
 
 impl FeedEntry {
+    /// The buttons that can do something about this failure, the first being the main one.
+    pub fn remedies(&self) -> Vec<gitpoulpi_link::friendly::Remedy> {
+        self.failure.as_ref().map_or_else(Vec::new, |f| {
+            gitpoulpi_link::friendly::offered_remedies(f.kind, Some(&f.retry), f.auth, false)
+        })
+    }
+
     /// The entry as the text Copy puts on the clipboard.
     pub fn to_text(&self) -> String {
         let mut out = format!(
@@ -239,7 +256,15 @@ impl Feed {
             details,
             repo,
             duration_ms,
+            failure: None,
         });
+    }
+
+    /// Says what the newest entry's failure was, so it can offer a remedy.
+    pub fn set_failure(&mut self, failure: Failure) {
+        if let Some(entry) = self.entries.back_mut() {
+            entry.failure = Some(failure);
+        }
     }
 
     /// Oldest first.
@@ -463,11 +488,14 @@ impl GroupRun {
 struct Process {
     jobs: Vec<JobInfo>,
     error: bool,
+    /// The newest error has a remedy button.
+    remedy: bool,
 }
 
 static PROCESS: std::sync::Mutex<Process> = std::sync::Mutex::new(Process {
     jobs: Vec::new(),
     error: false,
+    remedy: false,
 });
 
 fn process() -> std::sync::MutexGuard<'static, Process> {
@@ -513,4 +541,13 @@ pub fn set_error_present(present: bool) {
 
 pub fn error_present() -> bool {
     process().error
+}
+
+/// Whether the newest error of the feed can offer a remedy ("Run the Suggested Action" has something to run).
+pub fn set_remedy_present(present: bool) {
+    process().remedy = present;
+}
+
+pub fn remedy_present() -> bool {
+    process().remedy
 }

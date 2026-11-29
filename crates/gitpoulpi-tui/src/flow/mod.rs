@@ -19,7 +19,7 @@ pub(crate) mod hook_trust;
 #[cfg(feature = "hosting")]
 pub(crate) mod issue_flow;
 #[cfg(feature = "hosting")]
-pub(crate) mod issue_watch;
+pub(crate) use gitpoulpi_link::flow::issue_watch;
 pub(crate) mod source;
 pub(crate) mod view;
 

@@ -330,18 +330,6 @@ fn later_closes_the_appeared_card() {
 }
 
 #[test]
-fn references_are_issues_requests_or_branches() {
-    assert!(matches!(parse_reference("#12"), Some(Reference::Issue(12))));
-    assert!(matches!(parse_reference("12"), Some(Reference::Issue(12))));
-    assert!(matches!(parse_reference("!5"), Some(Reference::Request(5))));
-    assert!(matches!(
-        parse_reference("feature/x"),
-        Some(Reference::Branch(b)) if b == "feature/x"
-    ));
-    assert!(parse_reference("  ").is_none());
-}
-
-#[test]
 fn a_typed_branch_name_goes_straight_to_pick_up() {
     let picker = Arc::new(FakePick::default());
     let (seed, _dir) = seed(

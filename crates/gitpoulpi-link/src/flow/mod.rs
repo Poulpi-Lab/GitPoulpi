@@ -12,6 +12,8 @@
 
 pub mod actions;
 pub mod daemon;
+pub mod issue;
+pub mod issue_watch;
 pub mod mr;
 pub mod source;
 

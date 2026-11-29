@@ -421,11 +421,13 @@ mod tests {
         );
         let l = labels(&rows);
         assert_eq!(l[0], m::NEW_TAB.get());
-        assert_eq!(l[1], m::CLOSE_TAB.get());
-        assert_eq!(l[2], m::CLOSE_OTHERS.get());
-        assert_eq!(l[3], m::CLOSE_RIGHT.get());
-        assert_eq!(l[4], m::ADD_FAVORITE.get());
-        assert_eq!(l[5], m::COPY_PATH.get());
+        // New tab, then the Workspaces row (no Radar row while the Radar tab is open), then the close group.
+        assert_eq!(l[1], gitpoulpi_i18n::msg::workspaces::PAGE_WORKSPACES.get());
+        assert_eq!(l[2], m::CLOSE_TAB.get());
+        assert_eq!(l[3], m::CLOSE_OTHERS.get());
+        assert_eq!(l[4], m::CLOSE_RIGHT.get());
+        assert_eq!(l[5], m::ADD_FAVORITE.get());
+        assert_eq!(l[6], m::COPY_PATH.get());
         assert!(l.contains(&gitpoulpi_i18n::msg::open_in_bar::BUTTON.get()));
         // The last tab has nothing to its right; a lone tab has no others.
         let last = repo_menu_rows(

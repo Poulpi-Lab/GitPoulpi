@@ -50,12 +50,19 @@ impl SettingsView {
             return;
         }
         self.extras.selected.insert(kind, index);
-        self.rebuild(cx);
+        match kind {
+            ListKind::Workflow => self.workflow_select(index, cx),
+            ListKind::Sequences => self.sequence_select(index, cx),
+            #[cfg(feature = "ai")]
+            ListKind::Ai => self.ai_select(index, cx),
+            _ => self.rebuild(cx),
+        }
     }
 
     /// Builds the pages again from the files and the selections.
     pub(super) fn rebuild(&mut self, cx: &mut Context<Self>) {
         self.pages = super::model::pages_with(PrefsStore::get(cx), &self.extras);
+        self.inputs_stale = true;
         let n = self.visible().len();
         self.selected = self.selected.min(n.saturating_sub(1));
         cx.notify();
@@ -222,7 +229,11 @@ impl SettingsView {
         self.finished_with(result, cx);
     }
 
-    fn run_op(&mut self, kind: ListKind, op: ListOp, _: &mut Window, cx: &mut Context<Self>) {
+    fn run_op(&mut self, kind: ListKind, op: ListOp, window: &mut Window, cx: &mut Context<Self>) {
+        if kind == ListKind::Sequences && self.in_steps() && matches!(op, ListOp::Add(None)) {
+            self.pick_step(window, cx);
+            return;
+        }
         let result = self.apply_list_op(kind, &op, cx);
         self.finished_with(result, cx);
     }
@@ -236,6 +247,13 @@ impl SettingsView {
         let Some(pane) = self.list_pane().cloned() else {
             return Ok(None);
         };
+        match kind {
+            ListKind::Workflow => return self.workflow_op(op, cx),
+            ListKind::Sequences => return self.sequence_op(op, cx),
+            #[cfg(feature = "ai")]
+            ListKind::Ai => return self.ai_op(op, cx),
+            _ => {}
+        }
         let config = PrefsStore::get(cx).common().clone();
         match lists::apply_op(kind, &config, &pane, op) {
             Some(out) => self.write_outcome(kind, out, cx).map(Some),
@@ -345,7 +363,20 @@ impl SettingsView {
 
     /// A button of a row: the one thing a press does, wherever the row is from.
     pub fn press_action(&mut self, action: Action, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.press(action, window, cx) {
+        if let Action::Workflow(button) = action {
+            self.press_workflow(button, cx);
+        } else if let Action::Sequence(button) = action {
+            self.press_sequence(button, window, cx);
+        } else if let Action::RepoAuth(button) = action {
+            self.press_repo_auth(button, window, cx);
+        } else if matches!(action, Action::GenerateSshKey | Action::ForgetCredentials) {
+            self.press_ssh(action, window, cx);
+        } else if matches!(action, Action::Ai(_)) {
+            #[cfg(feature = "ai")]
+            if let Action::Ai(button) = action {
+                self.press_ai(button, window, cx);
+            }
+        } else if !self.press(action, window, cx) {
             self.press_repo(action, window, cx);
         }
     }
@@ -391,8 +422,25 @@ impl SettingsView {
             return;
         };
         if page == EditorsPage::Images {
-            let text = crate::strings::not_available_yet(images_t::TEST.get());
-            self.say(Notice::error(text), cx);
+            // The editor opens a read-only copy of a sample picture, never a file of a repository.
+            let notice = match gitpoulpi_link::image_editor::materialise(
+                gitpoulpi_link::image_editor::SAMPLE_PNG,
+                "settings-test",
+                gitpoulpi_link::image_editor::SAMPLE_NAME,
+            ) {
+                Err(why) => Notice::error(open_t::test_failed(&entry.label, why)),
+                Ok(sample) => match gitpoulpi_link::image_editor::run_with(
+                    &list,
+                    at.min(list.len().saturating_sub(1)),
+                    &sample,
+                    &|_| gitpoulpi_link::open_in::RepoInfo::default(),
+                    &|run| crate::commands::file_ops::spawn(&run.argv, Some(&run.dir)),
+                ) {
+                    Ok(_) => Notice::info(images_t::tested(&entry.label)),
+                    Err(why) => Notice::error(open_t::test_failed(&entry.label, why)),
+                },
+            };
+            self.say(notice, cx);
             return;
         }
         let folder = super::active_root(cx);

@@ -241,6 +241,17 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
     if event
         .context_stack
         .iter()
+        .any(|c| c.contains(crate::settings::capture::CONTEXT))
+    {
+        // The shortcut capture takes every key, Esc included.
+        if crate::settings::capture::on_keystroke(event, window, cx) {
+            cx.stop_propagation();
+        }
+        return;
+    }
+    if event
+        .context_stack
+        .iter()
         .any(|c| c.contains(crate::settings::CONTEXT))
     {
         // Settings is open: its own keys (the page, the rows, the search field).
@@ -345,10 +356,13 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
     }
 }
 
+/// The installation id the desktop's own sequences are filed under (`installation` scope).
+pub const INSTALL_ID: &str = "gitpoulpi-desktop";
+
 /// Builds the keymap from `config` (the common config with the desktop's own `[keybindings]`, see
 /// `PrefsStore::keymap_config`) and installs it. The entries that could not be honoured come back.
 pub fn install_keymap(config: &gitpoulpi_config::Config) -> Vec<KeymapIssue> {
-    keymap::install_from_config_with(config, "gitpoulpi-desktop", Vec::new())
+    keymap::install_from_config_with(config, INSTALL_ID, Vec::new())
 }
 
 /// Installs the keymap, how keys reach this frontend and the keystroke interceptor. The keymap itself

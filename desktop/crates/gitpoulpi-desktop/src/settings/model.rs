@@ -4,8 +4,8 @@
 //! `desktop.toml`) and says where each row writes.
 
 use gitpoulpi_app::settings::{
-    self as shared, desktop_key, offered_to, pages, search, Control, Facts, Interface, Page,
-    PoolCtx, Row, Target,
+    self as shared, desktop_key, offered_to, pages, search, Action, Control, Facts, Interface,
+    Page, PoolCtx, Row, Target,
 };
 use gitpoulpi_config::split::{home_of, Home};
 use gitpoulpi_config::Config;
@@ -51,6 +51,17 @@ pub struct Extras {
     pub integrations: super::integrations::Facts,
     /// A token check is running.
     pub integrations_pending: bool,
+    /// The draft of the Workflow page.
+    pub workflow: super::workflow_page::WfState,
+    /// The selection of the Sequences page.
+    pub seq: super::sequences_page::SeqState,
+    /// The SSH & credentials page's draft and last answers.
+    pub auth: super::repo_auth_page::AuthState,
+    /// The lines of the last connection test, shown until closed.
+    pub auth_results: Vec<String>,
+    /// The AI profiles page's selection, tests and key probes.
+    #[cfg(feature = "ai")]
+    pub ai: super::ai_page::AiState,
 }
 
 /// The key a row that is not a plain config key is known by: its target (and button), unique on a page.
@@ -142,8 +153,14 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
             .repo
             .as_ref()
             .and_then(|snap| repo_pages::rows(page, snap, common));
-        let repo_page = repo_rows.is_some();
+        let mut repo_page = repo_rows.is_some();
         items.extend(repo_rows.into_iter().flatten().map(own_item));
+        if page == Page::RepoAuth {
+            if let Some(rows) = super::repo_auth_page::rows(extras, common) {
+                repo_page = true;
+                items.extend(rows.into_iter().map(own_item));
+            }
+        }
         if page == Page::ConflictGlobal {
             items.extend(
                 shared::repo::conflict_global_rows(common)
@@ -159,15 +176,25 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
         }
         let mut list = None;
         if let Some(kind) = ListKind::of(page) {
-            let built = lists::build(
-                kind,
-                store.common(),
-                extras.selected.get(&kind).copied().unwrap_or(0),
-            );
-            items.extend(built.general.into_iter().map(own_item));
-            let at = items.len();
-            items.extend(built.detail.into_iter().map(own_item));
-            list = Some((built.pane, at));
+            let built = match kind {
+                ListKind::Workflow => super::workflow_page::build(extras, common),
+                ListKind::Sequences => Some(super::sequences_page::build(extras, common)),
+                #[cfg(feature = "ai")]
+                ListKind::Ai => Some(super::ai_page::build(extras, common)),
+                #[cfg(not(feature = "ai"))]
+                ListKind::Ai => None,
+                _ => Some(lists::build(
+                    kind,
+                    store.common(),
+                    extras.selected.get(&kind).copied().unwrap_or(0),
+                )),
+            };
+            if let Some(built) = built {
+                items.extend(built.general.into_iter().map(own_item));
+                let at = items.len();
+                items.extend(built.detail.into_iter().map(own_item));
+                list = Some((built.pane, at));
+            }
         }
         if items.iter().any(Item::selectable)
             || page == Page::Keybindings
@@ -205,10 +232,17 @@ fn item_of(mut row: Row, store: &PrefsStore) -> Option<Item> {
         // A heading, or a live preview that follows its pattern row; never a button or a colour strip
         // (the buttons need the machine, the strip the terminal's palette).
         return match (&row.target, &row.control) {
+            // The SSH page's two buttons: they need nothing of the terminal.
+            (Target::Action(Action::GenerateSshKey | Action::ForgetCredentials), _) => {
+                Some(own_item(row))
+            }
             (Target::Action(_), _) | (_, Control::Swatches(_) | Control::Buttons(_)) => None,
             _ => Some(Item { row, key: None }),
         };
     };
+    if let Some(host) = super::installation_page::host_item(&row, shared_key, store) {
+        return host;
+    }
     if !offered_to(Interface::Desktop, shared_key)
         || !is_plain_key(shared_key)
         || matches!(row.control, Control::Buttons(_))
@@ -385,7 +419,11 @@ mod tests {
             if let Some(last) = p.items.last().filter(|_| p.list.is_none()) {
                 assert!(!matches!(last.row.control, Control::Heading));
             }
-            assert!(p.page == Page::Keybindings || p.items.iter().any(Item::selectable));
+            assert!(
+                p.page == Page::Keybindings
+                    || p.list.is_some()
+                    || p.items.iter().any(Item::selectable)
+            );
         }
     }
 }

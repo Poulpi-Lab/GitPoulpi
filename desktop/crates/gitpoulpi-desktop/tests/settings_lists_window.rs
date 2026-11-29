@@ -16,6 +16,8 @@ use gitpoulpi_testkit::{isolate_process_env, FixtureRepoBuilder};
 use gpui_kit::component::WindowExt as _;
 use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, Keystroke, TestAppContext};
 
+static SPAWNED: std::sync::Mutex<Vec<Vec<String>>> = std::sync::Mutex::new(Vec::new());
+
 fn press(cx: &mut TestAppContext, window: AnyWindowHandle, keys: &'static str) {
     for key in keys.split(' ') {
         cx.update_window(window, |_, w, cx| {
@@ -232,4 +234,44 @@ fn the_list_pages_edit_and_write_their_arrays(cx: &mut TestAppContext) {
     });
     assert!(images_menu >= 1);
     assert!(!paths.tui_file().exists());
+
+    // ---- Images: "Test with a sample image" opens a read-only sample copy with the selected editor.
+    gitpoulpi_desktop::commands::file_ops::set_spawner(|argv, _| {
+        SPAWNED.lock().unwrap().push(argv.to_vec());
+        Ok(())
+    });
+    on_view(cx, window, |v, w, cx| {
+        v.list_op(ListOp::Add(Some(images_menu - 1)), w, cx)
+    });
+    let command_key = on_view(cx, window, |v, _, _| {
+        v.visible()
+            .iter()
+            .filter_map(|l| match l {
+                settings::Vis::Item(p, i) => v.item(*p, *i).and_then(|it| it.key.clone()),
+                _ => None,
+            })
+            .find(|k| k.contains("Command"))
+    })
+    .expect("the command row");
+    on_view(cx, window, |v, w, cx| {
+        v.type_in(&command_key, "sample-viewer ${file}", w, cx)
+    });
+    use gitpoulpi_app::settings::lists::editors::{EditorButton, EditorsPage};
+    on_view(cx, window, |v, w, cx| {
+        v.press_action(
+            gitpoulpi_app::settings::Action::Editor(EditorsPage::Images, EditorButton::Test),
+            w,
+            cx,
+        )
+    });
+    let spawned = SPAWNED.lock().unwrap().clone();
+    assert!(
+        spawned
+            .iter()
+            .any(|a| a[0] == "sample-viewer" && a.iter().any(|x| x.contains("gitpoulpi-sample"))),
+        "{spawned:?}"
+    );
+    assert!(on_view(cx, window, |v, _, _| v
+        .message()
+        .is_some_and(|m| !m.error)));
 }

@@ -92,6 +92,11 @@ impl PrefsStore {
         self.epoch
     }
 
+    /// The installation this window is (a stand-in one when the config folder came from outside).
+    pub fn identity(&self) -> &Identity {
+        &self.identity
+    }
+
     pub fn paths(&self) -> Option<&ConfigPaths> {
         self.paths.as_ref()
     }
@@ -199,12 +204,13 @@ impl PrefsStore {
 
     /// Takes a fresh read: what changed is applied and the window told.
     pub fn apply(cx: &mut App, loaded: Loaded) {
-        let (before_ui, before_keys, before_look) = {
+        let (before_ui, before_keys, before_look, before_sequences) = {
             let s = Self::get(cx);
             (
                 s.ui().clone(),
                 s.desktop().keybindings.clone(),
                 s.loaded.look.clone(),
+                s.common().sequences.clone(),
             )
         };
         {
@@ -219,7 +225,9 @@ impl PrefsStore {
             || store.ui().translate_git_terms != before_ui.translate_git_terms
             || store.ui().git_terms_english != before_ui.git_terms_english;
         let keys = store.desktop().keybindings != before_keys;
-        if appearance || keys {
+        // A sequence is a command with a slot of the keymap: the registry follows the file.
+        let sequences = store.common().sequences != before_sequences;
+        if appearance || keys || sequences {
             let issues = Self::install(cx);
             if keys {
                 if let Some(text) = gitpoulpi_app::keymap::issues_message(&issues) {

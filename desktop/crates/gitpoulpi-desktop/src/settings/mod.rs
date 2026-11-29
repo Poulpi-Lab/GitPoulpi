@@ -17,9 +17,13 @@
 //! Writes go through [`crate::prefs::PrefsStore::set_setting`]: a `desktop.ui.*` key to `desktop.toml`,
 //! any other key to `config.toml`, never `tui.toml`; the files are read again and applied at once.
 
+#[cfg(feature = "ai")]
+pub mod ai_page;
 pub mod apply;
+pub mod capture;
 pub mod edit;
 mod input;
+pub mod installation_page;
 pub mod integrations;
 pub mod keys_page;
 pub mod lists;
@@ -28,10 +32,14 @@ mod own;
 mod pick;
 mod render;
 mod render_list;
+pub mod repo_auth_page;
 mod repo_edit;
 pub mod repo_pages;
+pub mod sequences_page;
+mod ssh_page;
 pub mod values;
 mod view;
+pub mod workflow_page;
 
 pub use input::on_keystroke;
 pub use integrations::IntOp;

@@ -37,6 +37,10 @@ pub enum SettingsOp {
     ManageProfile,
     /// `Settings: Radar Options of a Profile`: the Radar block of the first connected code host.
     RadarOptions,
+    /// `Repository: Test Connection`: the SSH & credentials page, and the test.
+    RepoAuthTest,
+    /// `Repository: Use Default Credentials`: the page, with the question.
+    RepoAuthDefaults,
     /// Alt+K in the palette: the shortcut of the highlighted command.
     ConfigureShortcut,
 }
@@ -80,8 +84,14 @@ pub fn for_palette(command: PaletteCommand) -> Option<SettingsOp> {
             SettingsOp::Integration(IntOp::Add)
         }
         PaletteCommand::Hosting(HostingCommand::RadarOptions) => SettingsOp::RadarOptions,
+        PaletteCommand::RepoAuthOpen => SettingsOp::Page(Page::RepoAuth),
+        PaletteCommand::RepoAuthTest => SettingsOp::RepoAuthTest,
+        PaletteCommand::RepoAuthDefaults => SettingsOp::RepoAuthDefaults,
         PaletteCommand::ConflictLists => SettingsOp::Page(Page::ConflictGlobal),
         PaletteCommand::ConflictRepoPage => SettingsOp::Page(Page::ConflictPrevention),
+        PaletteCommand::Flow(gitpoulpi_app::palette::vocab::flow::FlowCmd::Settings) => {
+            SettingsOp::Page(Page::Workflow)
+        }
         _ => return None,
     })
 }
@@ -116,6 +126,14 @@ pub fn run(op: SettingsOp, window: &mut Window, cx: &mut App) {
         }
         SettingsOp::RadarOptions => {
             settings::open_integrations(None, true, window, cx);
+        }
+        SettingsOp::RepoAuthTest => {
+            let view = settings::open(Some(Page::RepoAuth), window, cx);
+            view.update(cx, |v, cx| v.start_auth_test(window, cx));
+        }
+        SettingsOp::RepoAuthDefaults => {
+            let view = settings::open(Some(Page::RepoAuth), window, cx);
+            view.update(cx, |v, cx| v.ask_auth_defaults(window, cx));
         }
         SettingsOp::ConfigureShortcut => configure_shortcut(window, cx),
         SettingsOp::List(cmd) => {

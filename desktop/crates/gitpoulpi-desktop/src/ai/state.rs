@@ -5,9 +5,10 @@
 //! The table is read again when the file changes (its length or time), so a change made in Settings, in
 //! the terminal UI or by hand is seen at once without a reload hook.
 
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Instant, SystemTime};
 
+use gitpoulpi_ai::AiClient;
 use gitpoulpi_config::{AiConfig, ConfigPaths};
 
 use super::run::CancelSlot;
@@ -19,6 +20,8 @@ struct Cached {
 
 static CONFIG: Mutex<Option<Cached>> = Mutex::new(None);
 static RUNNING: Mutex<Option<Running>> = Mutex::new(None);
+/// The client the Settings connection test uses instead of the real one (tests only).
+static TEST_CLIENT: Mutex<Option<Arc<dyn AiClient>>> = Mutex::new(None);
 
 /// The request that runs now.
 #[derive(Clone)]
@@ -90,4 +93,16 @@ pub fn cancel() -> bool {
         }
         None => false,
     }
+}
+
+/// Substitutes `client` for the provider or agent in the Settings "Test connection" (tests only: the
+/// test then never opens a socket or starts a program). Requests go through `gitpoulpi_link::ai_request`
+/// and are faked with a fake agent program instead.
+#[doc(hidden)]
+pub fn set_test_client(client: Option<Arc<dyn AiClient>>) {
+    *lock(&TEST_CLIENT) = client;
+}
+
+pub(crate) fn test_client() -> Option<Arc<dyn AiClient>> {
+    lock(&TEST_CLIENT).clone()
 }

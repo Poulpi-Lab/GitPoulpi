@@ -102,6 +102,43 @@ impl SettingsView {
                     )
                     .into_any_element()
             }
+            Control::Area(text) if super::workflow_page::hook_target(item).is_some() => {
+                let (me, key) = (me.clone(), key.clone());
+                let first = text.lines().next().unwrap_or_default();
+                let shown = if first.is_empty() {
+                    screen::NOT_SET.get().to_string()
+                } else {
+                    first.to_string()
+                };
+                button(("set-hook", ix), shown, false, skin)
+                    .on_click(move |_, window, cx| {
+                        let key = key.clone();
+                        let _ = me.update(cx, |v, cx| {
+                            if let Some(t) = v
+                                .item_of(&key)
+                                .and_then(|(p, i)| v.item(p, i))
+                                .and_then(super::workflow_page::hook_target)
+                            {
+                                v.open_hook_editor(t, window, cx);
+                            }
+                        });
+                    })
+                    .into_any_element()
+            }
+            Control::Text(status) if super::view::is_secret_row(item) => {
+                // The key is typed in a masked form and never shown: the row says whether one is stored.
+                let me = me.clone();
+                button(("set-secret", ix), status.clone(), false, skin)
+                    .on_click(move |_, window, cx| {
+                        let _ = me.update(cx, |v, cx| {
+                            #[cfg(feature = "ai")]
+                            v.open_ai_key_form(window, cx);
+                            #[cfg(not(feature = "ai"))]
+                            let _ = (v, window, cx);
+                        });
+                    })
+                    .into_any_element()
+            }
             Control::Number { .. } | Control::Text(_) | Control::Area(_) => {
                 let Some(input) = self.inputs.get(&key) else {
                     return muted(row.value_text(|t| t.to_string()), skin);
@@ -380,6 +417,39 @@ impl Render for SettingsView {
         }
 
         let message = self.message().cloned();
+        let results = self.auth_results().to_vec();
+        let results_panel = (!results.is_empty() && self.page() == Page::RepoAuth).then(|| {
+            let me = me.clone();
+            let mut lines = v_flex().gap_0p5().flex_1().min_w_0();
+            lines = lines.child(
+                div()
+                    .text_sm()
+                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .child(gitpoulpi_i18n::msg::repo_auth::RESULTS_TITLE.get()),
+            );
+            for line in results {
+                lines = lines.child(div().text_xs().child(SharedString::from(line)));
+            }
+            h_flex()
+                .id("auth-results")
+                .w_full()
+                .max_h(px(200.0))
+                .overflow_y_scroll()
+                .px_3()
+                .py_2()
+                .gap_2()
+                .items_start()
+                .border_t_1()
+                .border_color(skin.border)
+                .child(lines)
+                .child(
+                    button("auth-results-close", "\u{2715}".to_string(), false, &skin).on_click(
+                        move |_, _, cx| {
+                            let _ = me.update(cx, |v, cx| v.close_auth_results(cx));
+                        },
+                    ),
+                )
+        });
         v_flex()
             .key_context(CONTEXT)
             .track_focus(&gpui_kit::Focusable::focus_handle(self, cx))
@@ -424,6 +494,7 @@ impl Render for SettingsView {
                     )
                     .child(list),
             )
+            .children(results_panel)
             .child(
                 div()
                     .h(px(26.0))

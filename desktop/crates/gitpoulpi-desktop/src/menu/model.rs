@@ -73,6 +73,7 @@ const CATEGORIES: &[(Heading, &[&str])] = &[
             "Radar",
             "File",
             "Launcher",
+            "MCP",
             "Updates",
             "Quit",
         ],

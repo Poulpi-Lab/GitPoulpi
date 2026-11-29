@@ -1554,6 +1554,10 @@ id = "palette.files_toggle_selection"
 status = "done"
 
 [[action]]
+id = "palette.flow_settings"
+status = "done"
+
+[[action]]
 id = "palette.focus_log"
 status = "done"
 
@@ -2149,6 +2153,18 @@ status = "done"
 
 [[action]]
 id = "palette.rename_selected_branch"
+status = "done"
+
+[[action]]
+id = "palette.repo_auth_defaults"
+status = "done"
+
+[[action]]
+id = "palette.repo_auth_open"
+status = "done"
+
+[[action]]
+id = "palette.repo_auth_test"
 status = "done"
 
 [[action]]

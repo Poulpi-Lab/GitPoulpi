@@ -18,16 +18,23 @@ pub enum ListKind {
     Profiles,
     OpenIn,
     Images,
+    /// The branching workflow of the repository (a draft kept by the view, `workflow_page`).
+    Workflow,
+    /// The named action sequences (`sequences_page`).
+    Sequences,
+    /// The AI profiles (`ai_page`).
+    Ai,
 }
 
 impl ListKind {
-    pub const ALL: [ListKind; 3] = [ListKind::Profiles, ListKind::OpenIn, ListKind::Images];
-
     pub fn of(page: Page) -> Option<Self> {
         match page {
             Page::Profiles => Some(Self::Profiles),
             Page::OpenIn => Some(Self::OpenIn),
             Page::Images => Some(Self::Images),
+            Page::Workflow => Some(Self::Workflow),
+            Page::Sequences => Some(Self::Sequences),
+            Page::Ai => Some(Self::Ai),
             _ => None,
         }
     }
@@ -37,15 +44,24 @@ impl ListKind {
             Self::Profiles => Page::Profiles,
             Self::OpenIn => Page::OpenIn,
             Self::Images => Page::Images,
+            Self::Workflow => Page::Workflow,
+            Self::Sequences => Page::Sequences,
+            Self::Ai => Page::Ai,
         }
     }
 
     pub fn editors(self) -> Option<EditorsPage> {
         match self {
-            Self::Profiles => None,
             Self::OpenIn => Some(EditorsPage::OpenIn),
             Self::Images => Some(EditorsPage::Images),
+            _ => None,
         }
+    }
+
+    /// A page whose list and rows come from state the view keeps (a draft, a selection) and that
+    /// writes through its own module, not through `build` and `apply_op` of this file.
+    pub fn is_state_page(self) -> bool {
+        matches!(self, Self::Workflow | Self::Sequences | Self::Ai)
     }
 }
 
@@ -130,6 +146,16 @@ fn presets(page: EditorsPage, list: &[OpenInEntry]) -> Vec<(String, Option<OpenI
 /// Builds the page `kind` with item `selected` selected.
 pub fn build(kind: ListKind, config: &Config, selected: usize) -> Built {
     match kind.editors() {
+        None if kind.is_state_page() => Built {
+            general: Vec::new(),
+            pane: ListPane {
+                kind,
+                spec: ListSpec::default(),
+                selected: 0,
+                presets: Vec::new(),
+            },
+            detail: Vec::new(),
+        },
         None => {
             let list = &config.profiles;
             let at = selected.min(list.len().saturating_sub(1));
@@ -207,6 +233,7 @@ fn of_editors(page: EditorsPage, edit: EditorEdit, current: usize) -> Outcome {
 /// Applies a list gesture. `None`: nothing changes.
 pub fn apply_op(kind: ListKind, config: &Config, pane: &ListPane, op: &ListOp) -> Option<Outcome> {
     match kind.editors() {
+        None if kind.is_state_page() => None,
         None => {
             let mut list = config.profiles.clone();
             let edit = profiles::apply_op(&mut list, &config.general.active_profile, op)?;

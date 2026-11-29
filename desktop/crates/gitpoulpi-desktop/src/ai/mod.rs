@@ -29,4 +29,4 @@ pub mod state;
 
 pub use request::{AiAnswer, AiOutcome, AiRequest, ExplainTarget};
 pub use run::{start, SPARK};
-pub use state::{cancel, config, enabled, running};
+pub use state::{cancel, config, enabled, running, set_test_client};

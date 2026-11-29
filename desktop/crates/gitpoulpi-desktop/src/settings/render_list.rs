@@ -77,6 +77,21 @@ impl SettingsView {
                 _ => "",
             };
             let (m_click, m_drop) = (me.clone(), me.clone());
+            let new_group = item
+                .group
+                .as_ref()
+                .is_some_and(|g| i == 0 || pane.spec.items[i - 1].group.as_ref() != Some(g));
+            if let (true, Some(group)) = (new_group, item.group.clone()) {
+                rows = rows.child(
+                    div()
+                        .px_2()
+                        .pt_1()
+                        .text_xs()
+                        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                        .text_color(skin.muted)
+                        .child(SharedString::from(group)),
+                );
+            }
             let label = SharedString::from(format!("{tag}{}", item.label));
             let ghost = label.clone();
             rows = rows.child(

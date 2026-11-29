@@ -435,3 +435,34 @@ mod desktop_look {
         assert!(set_desktop_look_in_file(&paths, &a, "theme", "").is_ok());
     }
 }
+
+#[test]
+fn the_commit_column_keys_round_trip_clamp_and_refuse() {
+    use gitpoulpi_config::{CommitColumnMode, CommitColumnPref};
+    let dir = tempfile::tempdir().unwrap();
+    let paths = ConfigPaths::for_dir(dir.path());
+    let d = DesktopConfig::default();
+    assert_eq!(d.ui.commit_column, CommitColumnPref::Auto);
+    assert_eq!(d.ui.commit_column_mode, CommitColumnMode::All);
+    assert!(d.ui.commit_column_widths_px.is_empty());
+
+    DesktopConfig::set_in_file(&paths, "ui.commit_column", "off").unwrap();
+    DesktopConfig::set_in_file(&paths, "ui.commit_column_mode", "file").unwrap();
+    let c = DesktopConfig::load(&paths).unwrap();
+    assert_eq!(c.ui.commit_column, CommitColumnPref::Off);
+    assert_eq!(c.ui.commit_column_mode, CommitColumnMode::File);
+    assert!(DesktopConfig::set_in_file(&paths, "ui.commit_column", "sometimes").is_err());
+
+    let c = DesktopConfig::from_toml_str(
+        "[ui.commit_column_widths_px]\nauthor = 3\nsha = 99999\nbogus = 100\nmessage = 240.4\n",
+    )
+    .unwrap();
+    let w = &c.ui.commit_column_widths_px;
+    assert_eq!(w.get("author"), Some(&24));
+    assert_eq!(w.get("sha"), Some(&800));
+    assert_eq!(w.get("message"), Some(&240));
+    assert!(!w.contains_key("bogus"));
+    assert!(gitpoulpi_config::desktop_ui_file::key_is_implemented(
+        "desktop.ui.commit_column_mode"
+    ));
+}

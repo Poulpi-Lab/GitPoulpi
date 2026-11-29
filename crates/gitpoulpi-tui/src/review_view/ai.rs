@@ -10,84 +10,28 @@
 //! happens on a worker thread with an in-flight line after 150 ms and Esc
 //! cancels it.
 //!
-//! This file does not depend on the `ai` feature: the worker
-//! (`ai_worker.rs`, a stub without the feature) is the only part that talks
-//! to `gitpoulpi-ai`, and returns this file's own [`Item`]s.
+//! The draft's data and the worker live in `gitpoulpi_link::review_ai` and
+//! `review_ai_worker`; this file keeps the view's half.
 #![cfg_attr(not(feature = "ai"), allow(dead_code))]
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
 use std::time::Instant;
 
-use gitpoulpi_core::domain::Oid;
-use gitpoulpi_hosting::{PendingComment, ReviewEvent};
+use gitpoulpi_hosting::PendingComment;
 use gitpoulpi_i18n::msg::review_ai as msg;
 use gitpoulpi_session::AiDraft;
 
-use super::model::{accepted, item_from_session, item_to_session, Item};
+use gitpoulpi_link::review_ai::Draft;
+
+use super::model::{accepted, Item};
 use super::popups::ComposeFor;
 use super::{ReviewEffect, ReviewView, SPIN_AFTER};
 
-/// A thread the model should not repeat.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct BriefThread {
-    pub(super) path: String,
-    pub(super) line: Option<u32>,
-    pub(super) resolved: bool,
-    /// `(author, text)`.
-    pub(super) comments: Vec<(String, String)>,
-}
-
-/// What the worker needs to ask.
-#[derive(Clone)]
-pub(super) struct AskInput {
-    pub(super) session: String,
-    /// `None`: the request is reviewed through the API, no clone.
-    pub(super) repo_root: Option<std::path::PathBuf>,
-    pub(super) source: super::source::CodeSource,
-    /// A test's stand-in for the model: gets the files the worker read.
-    #[cfg(test)]
-    pub(super) fake: Option<FakeModel>,
-    pub(super) title: String,
-    pub(super) description: String,
-    pub(super) threads: Vec<BriefThread>,
-    pub(super) base: Oid,
-    pub(super) head: Oid,
-    pub(super) cancel: Arc<AtomicBool>,
-    /// `host/project`, and `remote-reviews.toml` (no clone): where the
-    /// project's own `[ai.review]` values live.
-    pub(super) remote_key: String,
-    pub(super) remote_file: Option<std::path::PathBuf>,
-    /// Every configured profile: a context link goes through the one that
-    /// matches its host.
-    pub(super) integrations: Vec<gitpoulpi_hosting::Integration>,
-    /// The choices of the "✦ Review options" dialog for this run, over the
-    /// repository's and the global defaults.
-    pub(super) per_run: gitpoulpi_config::RepoAiReview,
-}
-
+pub(super) use gitpoulpi_link::review_ai::{Answer, Done};
 /// A test's stand-in for the model: gets the files the worker read.
-#[cfg(test)]
-pub(super) type FakeModel = Arc<dyn Fn(&[gitpoulpi_core::domain::FileDiff]) -> Done + Send + Sync>;
-
-/// What the worker brings back.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct Done {
-    pub(super) items: Vec<Item>,
-    pub(super) summary: String,
-    /// The review text the model wrote (the summary when it wrote none).
-    pub(super) body: String,
-    pub(super) verdict: ReviewEvent,
-    /// Files the model saw shortened / not at all.
-    pub(super) cut: usize,
-    pub(super) left_out: usize,
-    /// What the context files could not give (an unreadable extra file) and
-    /// which of them were shortened, for the draft card.
-    pub(super) context_notes: Vec<String>,
-}
-
-/// `Err(String::new())`: canceled.
-pub(super) type Answer = Result<Done, String>;
+#[cfg(all(test, feature = "ai"))]
+pub(super) use gitpoulpi_link::review_ai_worker::FakeModel;
 
 pub(super) struct Run {
     rx: mpsc::Receiver<Answer>,
@@ -103,17 +47,8 @@ pub(super) struct Suggest {
     #[cfg(test)]
     pub(super) fake: Option<FakeModel>,
     pub(super) run: Option<Run>,
-    pub(super) items: Vec<Item>,
-    pub(super) summary: String,
-    /// The review text of the ✦ draft, editable before it is used.
-    pub(super) body: String,
-    /// The verdict the model recommends.
-    pub(super) verdict: ReviewEvent,
-    /// The head the draft was written against (empty: unknown).
-    pub(super) head_sha: String,
-    pub(super) notes: Vec<String>,
-    /// A run finished (so "nothing to point out" can be said).
-    pub(super) done: bool,
+    /// The suggestions and the review text.
+    pub(super) draft: Draft,
     /// Asked while the request's code was still being fetched: it starts
     /// by itself the moment the code is here (still the reviewer's own
     /// action, just asked a little early).
@@ -123,7 +58,6 @@ pub(super) struct Suggest {
     /// A test's stand-in for the files the options dialog reads.
     #[cfg(test)]
     pub(super) fake_defaults: Option<super::options::Defaults>,
-    next_id: u64,
 }
 
 impl Suggest {
@@ -134,18 +68,11 @@ impl Suggest {
             #[cfg(test)]
             fake: None,
             run: None,
-            items: Vec::new(),
-            summary: String::new(),
-            body: String::new(),
-            verdict: ReviewEvent::Comment,
-            head_sha: String::new(),
-            notes: Vec::new(),
-            done: false,
+            draft: Draft::default(),
             queued: false,
             per_run: Default::default(),
             #[cfg(test)]
             fake_defaults: None,
-            next_id: 1,
         }
     }
 
@@ -228,7 +155,7 @@ impl ReviewView {
     }
 
     /// `remote-reviews.toml`, for a request reviewed without a clone.
-    fn remote_file(&self) -> Option<std::path::PathBuf> {
+    pub(super) fn remote_file(&self) -> Option<std::path::PathBuf> {
         match &self.store {
             super::model::DraftStore::Remote(file) => file.clone(),
             super::model::DraftStore::Repo(_) => None,
@@ -287,7 +214,7 @@ impl ReviewView {
             return;
         }
         self.sug.per_run = per_run;
-        let (Some(host), Some(git)) = (&self.host, &self.git) else {
+        let (Some(_), Some(_)) = (&self.host, &self.git) else {
             // The code is still coming: ask as soon as it is here.
             if self.host.is_some() && self.git_err.is_none() {
                 self.sug.queued = true;
@@ -297,42 +224,8 @@ impl ReviewView {
             }
             return;
         };
-        let threads = host
-            .threads
-            .iter()
-            .map(|t| BriefThread {
-                path: t.path.clone(),
-                line: t.line.or(t.original_line),
-                resolved: t.resolved,
-                comments: t
-                    .comments
-                    .iter()
-                    .map(|c| (c.author.clone(), c.body.clone()))
-                    .collect(),
-            })
-            .collect();
         let cancel = Arc::new(AtomicBool::new(false));
-        let input = AskInput {
-            session: self.sug.session.clone(),
-            repo_root: self.target.repo_root.clone(),
-            source: self.source.clone(),
-            #[cfg(test)]
-            fake: self.sug.fake.clone(),
-            title: self.target.title.clone(),
-            description: host.detail.body.clone(),
-            threads,
-            base: git.diff_base,
-            head: git.head,
-            cancel: cancel.clone(),
-            remote_key: self.target.remote_key(),
-            remote_file: match &self.store {
-                super::model::DraftStore::Remote(file) => file.clone(),
-                super::model::DraftStore::Repo(_) => None,
-            },
-            integrations: self.target.all.clone(),
-            per_run: self.sug.per_run.clone(),
-        };
-        let rx = super::ai_worker::start(input);
+        let rx = self.spawn_suggest(cancel.clone());
         self.message = None;
         self.sug.queued = false;
         self.sug.run = Some(Run {
@@ -375,36 +268,17 @@ impl ReviewView {
     }
 
     pub(super) fn on_suggestions(&mut self, done: Done) {
-        let mut items = done.items;
-        for item in &mut items {
-            item.id = self.sug.next_id;
-            self.sug.next_id += 1;
-        }
-        self.message = Some(if items.is_empty() {
-            msg::NOTHING.get().to_string()
-        } else {
-            msg::ready(items.len() as u64)
-        });
-        self.sug.notes.clear();
-        if done.cut > 0 {
-            self.sug.notes.push(msg::cut_note(done.cut as u64));
-        }
-        if done.left_out > 0 {
-            self.sug
-                .notes
-                .push(msg::left_out_note(done.left_out as u64));
-        }
-        self.sug.notes.extend(done.context_notes);
-        self.sug.items = items;
-        self.sug.summary = done.summary;
-        self.sug.body = done.body;
-        self.sug.verdict = done.verdict;
-        self.sug.head_sha = self
+        let head = self
             .host
             .as_ref()
             .map(|h| h.detail.head_sha.clone())
             .unwrap_or_default();
-        self.sug.done = true;
+        let n = self.sug.draft.apply(done, head);
+        self.message = Some(if n == 0 {
+            msg::NOTHING.get().to_string()
+        } else {
+            msg::ready(n as u64)
+        });
         self.ov_offset = 0;
         self.revision += 1;
         self.save_draft();
@@ -415,59 +289,29 @@ impl ReviewView {
     /// The Overview shows the draft card: the model wrote a text or
     /// suggestions the reviewer has not dealt with.
     pub(super) fn has_draft(&self) -> bool {
-        self.sug.enabled()
-            && self.sug.done
-            && (!self.sug.body.trim().is_empty() || !self.sug.items.is_empty())
+        self.sug.enabled() && self.sug.draft.has_draft()
     }
 
     /// The request's head moved since the draft was written.
     pub(super) fn draft_stale(&self) -> bool {
-        !self.sug.head_sha.is_empty()
-            && self
-                .host
-                .as_ref()
-                .is_some_and(|h| h.detail.head_sha != self.sug.head_sha)
+        self.sug
+            .draft
+            .is_stale(self.host.as_ref().map(|h| h.detail.head_sha.as_str()))
     }
 
     /// What `RepoState` keeps of the draft (`None`: nothing to keep).
     pub(super) fn ai_draft(&self) -> Option<AiDraft> {
-        let s = &self.sug;
-        if !s.done || (s.body.trim().is_empty() && s.items.is_empty()) {
-            return None;
-        }
-        Some(AiDraft {
-            body: s.body.clone(),
-            verdict: s.verdict.as_str().to_string(),
-            summary: s.summary.clone(),
-            items: s.items.iter().map(item_to_session).collect(),
-            head_sha: s.head_sha.clone(),
-        })
+        self.sug.draft.to_session()
     }
 
     /// Takes back a draft kept by an earlier visit.
     pub(super) fn restore_draft(&mut self, draft: AiDraft) {
-        let mut items: Vec<Item> = draft.items.iter().map(item_from_session).collect();
-        for item in &mut items {
-            item.id = self.sug.next_id;
-            self.sug.next_id += 1;
-        }
-        self.sug.items = items;
-        self.sug.body = draft.body;
-        self.sug.summary = draft.summary;
-        self.sug.verdict = ReviewEvent::parse(&draft.verdict).unwrap_or(ReviewEvent::Comment);
-        self.sug.head_sha = draft.head_sha;
-        self.sug.done = true;
+        self.sug.draft.restore(draft);
     }
 
     /// The draft is spent (submitted) or thrown away.
     pub(super) fn clear_draft(&mut self) {
-        self.sug.items.clear();
-        self.sug.body.clear();
-        self.sug.summary.clear();
-        self.sug.notes.clear();
-        self.sug.verdict = ReviewEvent::Comment;
-        self.sug.head_sha.clear();
-        self.sug.done = false;
+        self.sug.draft.clear();
         self.revision += 1;
     }
 
@@ -500,11 +344,11 @@ impl ReviewView {
             self.open_finish();
             return;
         }
-        if !self.sug.items.is_empty() {
+        if !self.sug.draft.items.is_empty() {
             self.accept_all_suggestions();
         }
         self.open_finish();
-        let (body, verdict) = (self.sug.body.clone(), self.sug.verdict);
+        let (body, verdict) = (self.sug.draft.body.clone(), self.sug.draft.verdict);
         if let Some(f) = self.finish.as_mut() {
             f.message = f.prefill(&body, verdict);
         }
@@ -516,12 +360,12 @@ impl ReviewView {
             self.message = Some(msg::WHY_NO_DRAFT.get().to_string());
             return;
         }
-        let body = self.sug.body.clone();
+        let body = self.sug.draft.body.clone();
         self.open_compose(ComposeFor::DraftText, body);
     }
 
     pub(super) fn finish_draft_text(&mut self, text: String) {
-        self.sug.body = text.trim().to_string();
+        self.sug.draft.set_body(&text);
         self.revision += 1;
         self.save_draft();
         self.message = Some(msg::DRAFT_TEXT_SAVED.get().to_string());
@@ -535,7 +379,7 @@ impl ReviewView {
         if self.tab == crate::review_cmd::Tab::Files {
             self.ghost_at_cursor()
         } else if self.tab == crate::review_cmd::Tab::Overview {
-            (!self.sug.items.is_empty()).then_some(0)
+            (!self.sug.draft.items.is_empty()).then_some(0)
         } else {
             None
         }
@@ -543,12 +387,7 @@ impl ReviewView {
 
     /// `(index, suggestion)` of the suggestions about `path`.
     pub(super) fn ghosts_of(&self, path: &str) -> Vec<(usize, &Item)> {
-        self.sug
-            .items
-            .iter()
-            .enumerate()
-            .filter(|(_, i)| i.path == path)
-            .collect()
+        self.sug.draft.about(path)
     }
 
     /// The suggestion the Files cursor is on: in its rows, or on the line
@@ -579,7 +418,7 @@ impl ReviewView {
     /// Accepts suggestion `index` as a pending comment, with `text` instead
     /// of the model's when the reviewer edited it.
     pub(super) fn accept_suggestion(&mut self, index: usize, text: Option<String>) {
-        let Some(item) = self.sug.items.get(index).cloned() else {
+        let Some(item) = self.sug.draft.items.get(index).cloned() else {
             self.message = Some(msg::WHY_NO_SUGGESTION.get().to_string());
             return;
         };
@@ -587,7 +426,7 @@ impl ReviewView {
             self.message = Some(msg::WHY_NO_PLACE.get().to_string());
             return;
         };
-        self.sug.items.remove(index);
+        self.sug.draft.items.remove(index);
         self.add_pending(comment);
         self.message = Some(msg::ACCEPTED.get().to_string());
     }
@@ -602,8 +441,8 @@ impl ReviewView {
     }
 
     pub(super) fn dismiss_suggestion(&mut self, index: usize) {
-        if index < self.sug.items.len() {
-            self.sug.items.remove(index);
+        if index < self.sug.draft.items.len() {
+            self.sug.draft.items.remove(index);
             self.revision += 1;
             self.save_draft();
             self.message = Some(msg::DISMISSED.get().to_string());
@@ -613,7 +452,7 @@ impl ReviewView {
     /// Every suggestion that has a place becomes a pending comment (the
     /// others stay listed). Nothing goes to the host.
     pub(super) fn accept_all_suggestions(&mut self) {
-        let items = std::mem::take(&mut self.sug.items);
+        let items = std::mem::take(&mut self.sug.draft.items);
         let mut keep = Vec::new();
         let mut comments = Vec::new();
         for item in items {
@@ -622,11 +461,11 @@ impl ReviewView {
                 None => keep.push(item),
             }
         }
-        self.sug.items = keep;
+        self.sug.draft.items = keep;
         let n = comments.len();
         self.add_pending_batch(comments);
         self.save_draft();
-        self.message = Some(if self.sug.items.is_empty() || n > 0 {
+        self.message = Some(if self.sug.draft.items.is_empty() || n > 0 {
             msg::accepted_all(n as u64)
         } else {
             msg::WHY_NO_PLACE.get().to_string()
@@ -634,7 +473,7 @@ impl ReviewView {
     }
 
     pub(super) fn dismiss_all_suggestions(&mut self) {
-        self.sug.items.clear();
+        self.sug.draft.items.clear();
         self.revision += 1;
         self.save_draft();
         self.message = Some(msg::DISMISSED_ALL.get().to_string());
@@ -643,7 +482,7 @@ impl ReviewView {
     /// Opens the comment box on suggestion `index`; submitting accepts it
     /// with the edited words.
     pub(super) fn edit_suggestion(&mut self, index: usize) {
-        let Some(item) = self.sug.items.get(index) else {
+        let Some(item) = self.sug.draft.items.get(index) else {
             self.message = Some(msg::WHY_NO_SUGGESTION.get().to_string());
             return;
         };
@@ -657,7 +496,7 @@ impl ReviewView {
 
     /// The comment box of suggestion `id` was submitted.
     pub(super) fn finish_suggestion_edit(&mut self, id: u64, text: String) {
-        match self.sug.items.iter().position(|i| i.id == id) {
+        match self.sug.draft.items.iter().position(|i| i.id == id) {
             Some(index) => self.accept_suggestion(index, Some(text)),
             None => self.message = Some(msg::WHY_NO_SUGGESTION.get().to_string()),
         }
@@ -666,7 +505,7 @@ impl ReviewView {
     /// "Use AI summary": puts the model's summary in the Finish review
     /// text, opening the dialog when it is not open.
     pub(super) fn use_ai_summary(&mut self) -> ReviewEffect {
-        if self.sug.summary.trim().is_empty() {
+        if self.sug.draft.summary.trim().is_empty() {
             self.message = Some(msg::WHY_NO_SUMMARY.get().to_string());
             return ReviewEffect::None;
         }

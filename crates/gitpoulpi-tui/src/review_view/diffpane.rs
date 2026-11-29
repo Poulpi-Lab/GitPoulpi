@@ -329,7 +329,7 @@ impl ReviewView {
             })
             .unwrap_or_default();
         let collapsed = self.collapsed.clone();
-        let ghost_sev: Vec<Sev> = self.sug.items.iter().map(|i| i.severity).collect();
+        let ghost_sev: Vec<Sev> = self.sug.draft.items.iter().map(|i| i.severity).collect();
         let mode = self.diff_opts.mode;
         let hunks_only = self.diff_opts.hunks_only;
         let word_wrap = self.diff_opts.word_wrap;

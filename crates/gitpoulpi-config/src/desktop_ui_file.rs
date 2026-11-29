@@ -92,8 +92,11 @@ pub fn key_is_implemented(key: &str) -> bool {
     DESKTOP_LIVE_KEYS.contains(&key)
         || key.starts_with("desktop.keybindings.")
         || strip_prefix(key).is_some_and(|k| {
-            k.strip_prefix("ui.")
-                .is_some_and(|k| crate::DESKTOP_ONLY_KEYS.iter().any(|o| k.starts_with(o)))
+            k.strip_prefix("ui.").is_some_and(|k| {
+                crate::DESKTOP_ONLY_KEYS
+                    .iter()
+                    .any(|o| k == *o || k.strip_prefix(o).is_some_and(|r| r.starts_with('.')))
+            })
         })
 }
 

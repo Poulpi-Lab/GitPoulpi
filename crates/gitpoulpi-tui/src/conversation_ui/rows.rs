@@ -226,16 +226,13 @@ pub(crate) fn build(input: &Input, content_width: usize, key: LayoutKey) -> Layo
         close(&mut out, item);
     }
     // Links, per item, from the docs its rows hold.
-    let mut links: Vec<Vec<LinkTarget>> = vec![Vec::new(); out.items.len()];
-    for row in &out.rows {
-        if let Row::Body(i, doc, ..) = row {
-            for l in &doc.links {
-                if !links[*i].contains(l) {
-                    links[*i].push(l.clone());
-                }
-            }
-        }
-    }
+    let links = gitpoulpi_link::message_links::links_of(
+        out.items.len(),
+        out.rows.iter().filter_map(|row| match row {
+            Row::Body(i, doc, ..) => Some((*i, doc.links.as_slice())),
+            _ => None,
+        }),
+    );
     for (item, l) in out.items.iter_mut().zip(links) {
         item.links = l;
     }

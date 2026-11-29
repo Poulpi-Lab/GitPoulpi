@@ -84,6 +84,8 @@ pub mod ai_request;
 pub mod binary_hint;
 pub mod blame_pending;
 pub mod blame_runs;
+#[cfg(feature = "hosting")]
+pub mod board_model;
 pub mod clone_dest;
 pub mod clone_sources;
 pub mod commit_settings;
@@ -102,6 +104,7 @@ pub mod friendly;
 pub mod history_model;
 #[cfg(feature = "hosting")]
 pub mod hosting_menu;
+pub mod hosting_notify;
 #[cfg(feature = "hosting")]
 pub mod hosting_rows;
 #[cfg(feature = "hosting")]
@@ -109,11 +112,16 @@ pub mod hosting_task;
 pub mod image_editor;
 #[cfg(feature = "hosting")]
 pub mod integrations_ssh;
+#[cfg(feature = "hosting")]
+pub mod issue_ref_picker;
 #[cfg(all(feature = "conversation", feature = "hosting"))]
 pub mod item_target;
 pub mod jobs_wording;
 pub mod lfs_ui;
 pub mod live_settings;
+pub mod message_links;
+#[cfg(feature = "hosting")]
+pub mod meta_model;
 pub mod no_repository;
 pub mod oid_text;
 pub mod open_in;
@@ -130,15 +138,24 @@ pub mod repo_probe;
 pub mod repo_remotes;
 pub mod repo_state_path;
 #[cfg(all(feature = "review", feature = "hosting"))]
+pub mod review_ai;
+#[cfg(all(feature = "review", feature = "hosting", feature = "ai"))]
+pub mod review_ai_worker;
+#[cfg(all(feature = "review", feature = "hosting"))]
 pub mod review_load;
 #[cfg(all(feature = "review", feature = "hosting"))]
 pub mod review_model;
+#[cfg(all(feature = "review", feature = "hosting"))]
+pub mod review_patchset;
 pub mod rewrite_analysis;
 pub mod rewrite_model;
 pub mod rewrite_rules;
+pub mod rewrite_script;
 pub mod sequence_machine;
 pub mod session_paths;
 pub mod session_store;
+#[cfg(feature = "hosting")]
+pub mod token_bases;
 #[cfg(feature = "hosting")]
 pub mod token_check;
 pub mod ui_viewer;

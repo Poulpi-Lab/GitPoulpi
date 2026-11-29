@@ -168,7 +168,7 @@ mod help_guide;
 mod help_view;
 mod history_view;
 mod hosting_command;
-mod hosting_notify;
+pub(crate) use gitpoulpi_link::hosting_notify;
 #[cfg(feature = "hosting")]
 pub(crate) use gitpoulpi_link::hosting_task;
 mod hscroll;

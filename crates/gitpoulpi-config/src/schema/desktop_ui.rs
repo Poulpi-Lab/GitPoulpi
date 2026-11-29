@@ -45,6 +45,42 @@ pub const DESKTOP_ONLY_KEYS: &[&str] = &[
     "left_pane_width",
     "right_pane_width",
     "column_widths_px",
+    "commit_column",
+    "commit_column_mode",
+    "commit_column_widths_px",
+];
+
+/// Whether the commit column beside a diff / file view is shown: follow the
+/// window's width, or forced on or off (the terminal UI keeps the same
+/// three-way choice in its session file).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CommitColumnPref {
+    #[default]
+    Auto,
+    On,
+    Off,
+}
+
+/// Which list the commit column shows when it is shown: the `File | All`
+/// selector. Kept while the column is hidden.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CommitColumnMode {
+    /// Every commit, with the Log's graph.
+    #[default]
+    All,
+    /// The commits of the open file.
+    File,
+}
+
+/// Inclusive pixel range of one dragged part of the commit column.
+pub const COMMIT_COLUMN_PART_PX: (u32, u32) = (24, 800);
+
+/// The part names (`Part::config_name`) a `commit_column_widths_px` key may
+/// use: the Log's stable column names.
+pub const COMMIT_COLUMN_PART_NAMES: [&str; 7] = [
+    "ref", "graph", "message", "author", "date", "changes", "sha",
 ];
 
 /// Inclusive pixel range of a desktop-only numeric key, `None` for a key
@@ -190,6 +226,16 @@ fn lenient_u32<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Result<u3
     }
 }
 
+/// [`lenient_u32`] for every value of a name -> pixels table.
+fn lenient_u32_map<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<BTreeMap<String, u32>, D::Error> {
+    #[derive(Deserialize)]
+    struct Px(#[serde(deserialize_with = "lenient_u32")] u32);
+    let raw = BTreeMap::<String, Px>::deserialize(d)?;
+    Ok(raw.into_iter().map(|(k, Px(v))| (k, v)).collect())
+}
+
 /// [`lenient_u32`] for an optional signed coordinate.
 fn lenient_opt_i32<'de, D: serde::Deserializer<'de>>(
     d: D,
@@ -295,6 +341,19 @@ pub struct DesktopUiConfig {
     pub right_pane_width: u32,
     /// Log column widths for repositories with none of their own.
     pub column_widths_px: DesktopColumnWidths,
+    /// The commit column beside a diff, file or blame view: shown from the
+    /// window's width (`auto`), or forced `on` / `off`.
+    pub commit_column: CommitColumnPref,
+    /// Which list it shows when shown: `all` (default) or `file`.
+    pub commit_column_mode: CommitColumnMode,
+    /// Dragged widths of the commit column's parts, by the Log's stable
+    /// column names (`ref`, `graph`, `message`, `author`, `date`, `changes`,
+    /// `sha`), in logical pixels, 24..800; a part left out is automatic. The
+    /// terminal UI's `commit_column_columns_widths` is the same thing in
+    /// cells. Which parts are shown and their order are the per-interface
+    /// `commit_column_columns_visible` / `commit_column_columns_order`.
+    #[serde(deserialize_with = "lenient_u32_map")]
+    pub commit_column_widths_px: BTreeMap<String, u32>,
 }
 
 impl Default for DesktopUiConfig {
@@ -366,6 +425,9 @@ impl Default for DesktopUiConfig {
             left_pane_width: 260,
             right_pane_width: 380,
             column_widths_px: DesktopColumnWidths::default(),
+            commit_column: CommitColumnPref::default(),
+            commit_column_mode: CommitColumnMode::default(),
+            commit_column_widths_px: BTreeMap::new(),
         }
     }
 }
@@ -388,6 +450,13 @@ impl DesktopUiConfig {
         self.left_pane_width = clamp("left_pane_width", i64::from(self.left_pane_width)) as u32;
         self.right_pane_width = clamp("right_pane_width", i64::from(self.right_pane_width)) as u32;
         self.column_widths_px = self.column_widths_px.sanitized();
+        // Unknown part names are dropped, the widths clamped.
+        let (lo, hi) = COMMIT_COLUMN_PART_PX;
+        self.commit_column_widths_px
+            .retain(|name, _| COMMIT_COLUMN_PART_NAMES.contains(&name.as_str()));
+        for width in self.commit_column_widths_px.values_mut() {
+            *width = (*width).clamp(lo, hi);
+        }
     }
 }
 

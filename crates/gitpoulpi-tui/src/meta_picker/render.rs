@@ -6,7 +6,7 @@ use std::time::Instant;
 use gitpoulpi_i18n::msg;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
-use ratatui::style::{Modifier, Style};
+use ratatui::style::{Color, Modifier, Style};
 
 use super::{Focus, Hit, MetaPicker, Status, SPIN_AFTER};
 use crate::dialog_kit::{self, ButtonState};
@@ -253,22 +253,30 @@ impl MetaPicker {
             // The checkbox keeps the hand inside the arrow row.
             crate::pointer_map::hand(mark);
             x = mark.right() + 1;
-            if let Some((text, color)) = &item.badge {
+            if let Some((initials, color)) = &item.badge {
+                let text = crate::avatar::badge_slot_text(&crate::avatar::Badge {
+                    initials: initials.clone(),
+                    color: Color::Rgb(color.0, color.1, color.2),
+                });
                 let r = dialog_kit::put(
                     buf,
                     x,
                     y,
-                    text,
+                    &text,
                     4,
                     Style::default()
-                        .fg(*color)
+                        .fg(Color::Rgb(color.0, color.1, color.2))
                         .bg(bg)
                         .add_modifier(Modifier::BOLD),
                 );
                 x = r.right() + 1;
             }
-            if let Some(color) = item.color {
-                dialog_kit::fill(buf, Rect::new(x, y, 2, 1), Style::default().bg(color));
+            if let Some(gitpoulpi_app::diff::Rgb(r, g, b)) = item.color {
+                dialog_kit::fill(
+                    buf,
+                    Rect::new(x, y, 2, 1),
+                    Style::default().bg(Color::Rgb(r, g, b)),
+                );
                 x += 3;
             }
             let room = band.right().saturating_sub(x);

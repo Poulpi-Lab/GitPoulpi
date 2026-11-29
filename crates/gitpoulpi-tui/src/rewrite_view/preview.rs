@@ -38,20 +38,7 @@ pub(super) fn ref_short(name: &str) -> &str {
         .unwrap_or(name)
 }
 
-pub(super) fn field_label(field: &RewriteField) -> M {
-    match field {
-        RewriteField::AuthorName => t::FLD_AUTHOR_NAME,
-        RewriteField::AuthorEmail => t::FLD_AUTHOR_EMAIL,
-        RewriteField::AuthorDate => t::FLD_AUTHOR_DATE,
-        RewriteField::CommitterName => t::FLD_COMMITTER_NAME,
-        RewriteField::CommitterEmail => t::FLD_COMMITTER_EMAIL,
-        RewriteField::CommitterDate => t::FLD_COMMITTER_DATE,
-        RewriteField::Message => t::FLD_MESSAGE,
-        RewriteField::Tree => t::FLD_TREE,
-        RewriteField::Signature => t::FLD_SIGNATURE,
-        RewriteField::Encoding => t::FLD_ENCODING,
-    }
-}
+pub(super) use gitpoulpi_link::rewrite_script::field_label;
 
 fn one_line(text: &str) -> String {
     text.lines().next().unwrap_or("").trim().to_string()

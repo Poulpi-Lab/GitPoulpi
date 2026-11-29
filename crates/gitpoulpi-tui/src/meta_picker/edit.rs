@@ -10,9 +10,9 @@ use gitpoulpi_i18n::msg;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 
-use super::load::{start_edit, EditReceiver, MetaTarget};
 use super::{Applied, MetaField, MetaPicker, MetaSelection, PickerOutcome};
 use crate::hosting_task::ClientFactory;
+use gitpoulpi_link::meta_model::{start_edit, EditReceiver, MetaTarget};
 
 /// What the edit modal asks of its owner.
 #[derive(Debug, Clone, PartialEq, Eq)]

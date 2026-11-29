@@ -19,7 +19,6 @@
 
 mod draw;
 mod input;
-mod load;
 mod prompt;
 #[cfg(test)]
 mod tests;
@@ -28,11 +27,10 @@ use std::path::PathBuf;
 use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
 
-use gitpoulpi_hosting::board::{
-    self, BoardColumn, BoardFilter, BoardSource, BoardSpec, ColumnRole, FilterChoices, MovePlan,
-};
-use gitpoulpi_hosting::{Integration, IssueSummary, MetaKind};
+use gitpoulpi_hosting::board;
+use gitpoulpi_hosting::{Integration, MetaKind};
 use gitpoulpi_i18n::msg::board as msg;
+use gitpoulpi_link::board_model::{self as model, BoardModel, BoardQuery, MoveRequest};
 use ratatui::layout::Rect;
 
 use crate::board_cmd::BoardAvail;
@@ -41,7 +39,6 @@ use crate::hosting_task::ClientFactory;
 use crate::issue_form::IssueSeed;
 use crate::meta_picker::{MetaEdit, MetaEditOutcome, MetaField, MetaTarget};
 use crate::text_edit::FieldEditor;
-use load::Loaded;
 use prompt::LabelsPrompt;
 
 /// A move in flight for longer than this shows a spinner on its card (maintainer
@@ -71,6 +68,16 @@ pub(crate) struct BoardTarget {
 impl BoardTarget {
     /// What the title and the info line call the source: the project, or
     /// for a notes folder its last two path components.
+    /// What the board's workers read from.
+    pub(crate) fn query(&self) -> BoardQuery {
+        BoardQuery {
+            integration: self.seed.integration.clone(),
+            all: self.all.clone(),
+            project: self.seed.project.clone(),
+            query: self.query.clone(),
+        }
+    }
+
     pub(crate) fn project_label(&self) -> String {
         if self.seed.integration.kind.capabilities().local_folder {
             let path = std::path::Path::new(&self.seed.project);
@@ -89,14 +96,7 @@ impl BoardTarget {
     }
 }
 
-/// The column a New issue form should start in.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct NewIn {
-    /// The status / list the new issue starts in (local Markdown, Trello).
-    pub(crate) column: Option<String>,
-    /// The label to add (a host board's status label).
-    pub(crate) label: Option<String>,
-}
+pub(crate) use model::NewIn;
 
 /// What the owner of the view has to do after it handled something.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -114,37 +114,7 @@ pub(crate) enum BoardEffect {
     Item(Box<crate::item_view::ItemTarget>),
 }
 
-/// Which filter combobox.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum FilterKind {
-    Assignee,
-    Label,
-    Milestone,
-}
-
-impl FilterKind {
-    pub(super) const ALL: [FilterKind; 3] = [
-        FilterKind::Assignee,
-        FilterKind::Label,
-        FilterKind::Milestone,
-    ];
-
-    fn index(self) -> usize {
-        match self {
-            FilterKind::Assignee => 0,
-            FilterKind::Label => 1,
-            FilterKind::Milestone => 2,
-        }
-    }
-
-    fn placeholder(self) -> &'static str {
-        match self {
-            FilterKind::Assignee => msg::ALL_ASSIGNEES.get(),
-            FilterKind::Label => msg::ALL_LABELS.get(),
-            FilterKind::Milestone => msg::ALL_MILESTONES.get(),
-        }
-    }
-}
+pub(super) use model::FilterKind;
 
 /// What the small card menu is about.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -153,21 +123,6 @@ pub(super) enum MenuKind {
     Card,
     /// Only the metadata edits (`e`).
     Edit,
-}
-
-/// A move waiting for the provider.
-pub(super) struct PendingMove {
-    pub(super) number: u64,
-    /// The column the card shows in meanwhile.
-    pub(super) to: usize,
-    pub(super) caption: String,
-    pub(super) column_title: String,
-    pub(super) plan: MovePlan,
-    pub(super) since: Instant,
-    rx: mpsc::Receiver<Result<(), String>>,
-    /// A further column asked for while this move was in flight (key
-    /// repeat): sent once this one landed.
-    queued: Option<usize>,
 }
 
 /// A card being dragged.
@@ -187,32 +142,20 @@ pub(crate) struct BoardView {
     factory: Arc<dyn ClientFactory>,
     started: Instant,
 
-    // what the provider said
-    pub(super) issues: Vec<IssueSummary>,
-    pub(super) spec: BoardSpec,
-    pub(super) columns: Vec<BoardColumn>,
-    pub(super) loaded: bool,
-    load_rx: Option<mpsc::Receiver<Result<Loaded, String>>>,
+    /// What the provider said and what is shown: the columns, the cards
+    /// after the filters, the selection and scroll window, the moves.
+    model: BoardModel,
+    load_rx: Option<mpsc::Receiver<Result<model::Loaded, String>>>,
     pub(super) load_err: Option<String>,
     seen_generation: u64,
 
-    // what is shown: issue indexes per column, after the filters
-    pub(super) cards: Vec<Vec<usize>>,
-    pub(super) filter: BoardFilter,
-    pub(super) choices: FilterChoices,
+    // the filter widgets
     pub(super) combos: [Combo; 3],
     pub(super) search: String,
     pub(super) searching: bool,
     pub(super) search_edit: FieldEditor<()>,
 
-    // selection and scrolling
-    pub(super) sel_col: usize,
-    pub(super) sel_number: Option<u64>,
-    pub(super) first_col: usize,
-    /// Columns / cards the last paint fit.
-    pub(super) visible_cols: usize,
-    pub(super) rows_per_col: usize,
-    pub(super) offsets: Vec<usize>,
+    // selection and scrolling (the model keeps the selection and window)
     pub(super) hbar: Option<crate::scrollbar::Track>,
     pub(super) hgrab: Option<i32>,
     /// Each overflowing column's vertical bar as last painted, and the thumb
@@ -232,7 +175,6 @@ pub(crate) struct BoardView {
     pub(super) edge_scroll: Option<Instant>,
 
     // moves
-    pub(super) moves: Vec<PendingMove>,
     pub(super) drag: Option<Drag>,
 
     // popups
@@ -250,40 +192,22 @@ pub(crate) struct BoardView {
 impl BoardView {
     /// Opens the view and starts the load.
     pub(crate) fn open(target: BoardTarget, factory: Arc<dyn ClientFactory>) -> Self {
-        let source = if target.seed.integration.kind.capabilities().local_folder {
-            BoardSource::LocalStatus
-        } else {
-            BoardSource::OpenClosed
-        };
-        let spec = BoardSpec {
-            source,
-            declared: Vec::new(),
-            labels: target.labels.clone(),
-        };
+        let model = BoardModel::new(
+            model::initial_source(&target.seed.integration),
+            target.labels.clone(),
+        );
         let mut view = Self {
             target,
             factory,
             started: Instant::now(),
-            issues: Vec::new(),
-            spec,
-            columns: Vec::new(),
-            loaded: false,
+            model,
             load_rx: None,
             load_err: None,
             seen_generation: crate::hosting_ui::issues_generation(),
-            cards: Vec::new(),
-            filter: BoardFilter::default(),
-            choices: FilterChoices::default(),
             combos: FilterKind::ALL.map(|k| Combo::new(k.placeholder()).with_search()),
             search: String::new(),
             searching: false,
             search_edit: FieldEditor::default(),
-            sel_col: 0,
-            sel_number: None,
-            first_col: 0,
-            visible_cols: 3,
-            rows_per_col: 4,
-            offsets: Vec::new(),
             hbar: None,
             hgrab: None,
             col_bars: Vec::new(),
@@ -293,7 +217,6 @@ impl BoardView {
             col_stride: 1,
             sel_rect: None,
             edge_scroll: None,
-            moves: Vec::new(),
             drag: None,
             menu: None,
             move_combo: None,
@@ -313,7 +236,10 @@ impl BoardView {
         self.started = Instant::now();
         self.load_err = None;
         self.seen_generation = crate::hosting_ui::issues_generation();
-        self.load_rx = Some(load::start_load(self.factory.clone(), &self.target));
+        self.load_rx = Some(model::start_load(
+            self.factory.clone(),
+            &self.target.query(),
+        ));
     }
 
     /// Reads the cards again (the notes folder or the host).
@@ -334,11 +260,6 @@ impl BoardView {
         crate::activity::spinner_frame(self.started.elapsed())
     }
 
-    /// Whether the source can move a card at all.
-    pub(super) fn can_move(&self) -> bool {
-        self.spec.source.movable()
-    }
-
     /// Whether the repository blocks assignment.
     pub(super) fn assignment_blocked(&self) -> bool {
         gitpoulpi_hosting::scope::assignment_blocked(
@@ -351,80 +272,27 @@ impl BoardView {
         crate::meta_picker::supports(self.target.seed.integration.kind)
     }
 
-    pub(super) fn label_columns(&self) -> bool {
-        self.spec.source == BoardSource::Labels
-    }
-
     // -- the model ---------------------------------------------------------------
-
-    /// The title a column is shown with (the two fixed ones are translated).
-    pub(super) fn column_title(&self, col: usize) -> String {
-        match self.columns.get(col) {
-            Some(c) if c.role == ColumnRole::Open => msg::COLUMN_OPEN.get().to_string(),
-            Some(c) if c.role == ColumnRole::Closed => msg::COLUMN_CLOSED.get().to_string(),
-            Some(c) => c.name.clone(),
-            None => String::new(),
-        }
-    }
-
-    /// The column `issue` shows in: where a move in flight put it, else its
-    /// own.
-    fn column_of(&self, issue: &IssueSummary) -> usize {
-        match self.moves.iter().find(|m| m.number == issue.number) {
-            Some(m) => m.to.min(self.columns.len().saturating_sub(1)),
-            None => board::column_index(&self.spec, &self.columns, issue),
-        }
-    }
 
     /// Lays the cards out in their columns again (after a load, a move, a
     /// filter change) and keeps the selection on its card when it can.
     pub(super) fn rebuild(&mut self) {
-        self.columns = board::columns(&self.spec, &self.issues);
-        self.choices = board::filter_choices(&self.issues);
-        let mut cards: Vec<Vec<usize>> = vec![Vec::new(); self.columns.len()];
-        for (i, issue) in self.issues.iter().enumerate() {
-            if self.filter.matches(issue) {
-                let col = self.column_of(issue);
-                if let Some(slot) = cards.get_mut(col) {
-                    slot.push(i);
-                }
-            }
-        }
-        self.cards = cards;
-        self.offsets.resize(self.columns.len(), 0);
-        self.sel_col = self.sel_col.min(self.columns.len().saturating_sub(1));
-        // Follow the selected card to its column; else keep the column.
-        if let Some(number) = self.sel_number {
-            let found = self
-                .cards
-                .iter()
-                .position(|col| col.iter().any(|&i| self.issues[i].number == number));
-            match found {
-                Some(col) => self.sel_col = col,
-                None => self.sel_number = None,
-            }
-        }
-        if self.sel_number.is_none() {
-            self.sel_number = self
-                .cards
-                .get(self.sel_col)
-                .and_then(|col| col.first().map(|&i| self.issues[i].number));
-        }
+        self.model.relayout();
         self.sync_combos();
-        self.ensure_visible();
     }
 
     /// Fills the filter dropdowns with the values the cards carry.
     fn sync_combos(&mut self) {
-        let lists = [
-            (&self.choices.assignees, self.filter.assignee.clone()),
-            (&self.choices.labels, self.filter.label.clone()),
-            (&self.choices.milestones, self.filter.milestone.clone()),
-        ];
-        for (kind, (values, current)) in FilterKind::ALL.into_iter().zip(lists) {
+        for kind in FilterKind::ALL {
+            let current = self.model.filter_value(kind).cloned();
             let combo = &mut self.combos[kind.index()];
             let mut options = vec![ComboOption::new(kind.placeholder(), "")];
-            options.extend(values.iter().map(|v| ComboOption::plain(v.clone())));
+            options.extend(
+                self.model
+                    .filter_choices(kind)
+                    .iter()
+                    .map(|v| ComboOption::plain(v.clone())),
+            );
             combo.set_options(options);
             if !combo.is_open() {
                 combo.select(Some(current.unwrap_or_default()));
@@ -432,66 +300,15 @@ impl BoardView {
         }
     }
 
-    pub(super) fn selected_issue(&self) -> Option<&IssueSummary> {
-        let number = self.sel_number?;
-        self.issues.iter().find(|i| i.number == number)
-    }
-
-    /// The row of the selected card in its column.
-    pub(super) fn sel_row(&self) -> Option<usize> {
-        let number = self.sel_number?;
-        self.cards
-            .get(self.sel_col)?
-            .iter()
-            .position(|&i| self.issues[i].number == number)
-    }
-
-    pub(super) fn select(&mut self, col: usize, row: Option<usize>) {
-        self.sel_col = col.min(self.columns.len().saturating_sub(1));
-        self.sel_number = row
-            .and_then(|r| self.cards.get(self.sel_col)?.get(r).copied())
-            .map(|i| self.issues[i].number);
-        self.ensure_visible();
-    }
-
-    /// Scrolls so the selected card and its column are on screen.
-    pub(super) fn ensure_visible(&mut self) {
-        let n = self.columns.len();
-        let vis = self.visible_cols.max(1);
-        if self.sel_col < self.first_col {
-            self.first_col = self.sel_col;
-        } else if self.sel_col >= self.first_col + vis {
-            self.first_col = self.sel_col + 1 - vis;
-        }
-        self.first_col = self.first_col.min(n.saturating_sub(vis));
-        if let Some(row) = self.sel_row() {
-            let rows = self.rows_per_col.max(1);
-            let off = self.offsets.get_mut(self.sel_col);
-            if let Some(off) = off {
-                if row < *off {
-                    *off = row;
-                } else if row >= *off + rows {
-                    *off = row + 1 - rows;
-                }
-            }
-        }
-    }
-
     pub(super) fn set_filter(&mut self, kind: FilterKind, value: Option<String>) {
-        match kind {
-            FilterKind::Assignee => self.filter.assignee = value,
-            FilterKind::Label => self.filter.label = value,
-            FilterKind::Milestone => self.filter.milestone = value,
-        }
-        self.offsets.fill(0);
+        self.model.set_filter_value(kind, value);
         self.rebuild();
     }
 
     pub(super) fn clear_filters(&mut self) {
-        self.filter = BoardFilter::default();
+        self.model.clear_filter_values();
         self.search.clear();
         self.searching = false;
-        self.offsets.fill(0);
         self.rebuild();
     }
 
@@ -505,10 +322,7 @@ impl BoardView {
                 Ok(Ok(data)) => {
                     self.load_rx = None;
                     self.load_err = None;
-                    self.spec.source = data.source;
-                    self.spec.declared = data.statuses;
-                    self.issues = data.issues;
-                    self.loaded = true;
+                    self.model.apply_loaded(data);
                     self.rebuild();
                 }
                 Ok(Err(why)) => {
@@ -553,83 +367,36 @@ impl BoardView {
     /// Moves card `number` to column `to`: at once on the board, then on the
     /// provider. A refusal puts the card back (`poll_moves`).
     pub(super) fn move_card(&mut self, number: u64, to: usize) {
-        // (A move already in flight for the card takes the new column as a
-        // follow-up, below.)
-        if !self.can_move() {
-            self.message = Some(msg::READ_ONLY.get().to_string());
-            return;
-        }
-        let Some(issue) = self.issues.iter().find(|i| i.number == number).cloned() else {
-            return;
-        };
-        let Some(column) = self.columns.get(to).cloned() else {
-            return;
-        };
-        // Asked again while the provider is still busy with this card (key
-        // repeat): the board shows the new column now, the call follows.
-        if let Some(m) = self.moves.iter_mut().find(|m| m.number == number) {
-            m.queued = Some(to);
-            m.to = to;
-            self.sel_number = Some(number);
-            self.rebuild();
-            return;
-        }
-        let plan = match board::plan_move(&self.spec, &issue, &column) {
-            Ok(plan) => plan,
-            Err(_) => {
+        match self.model.request_move(number, to) {
+            MoveRequest::ReadOnly => {
                 self.message = Some(msg::READ_ONLY.get().to_string());
-                return;
             }
-        };
-        if plan.is_empty() {
-            return;
+            MoveRequest::Nothing => {}
+            MoveRequest::Queued => self.rebuild(),
+            MoveRequest::Start(start) => {
+                let rx = model::start_move(
+                    self.factory.clone(),
+                    &self.target.query(),
+                    start.issue.clone(),
+                    self.model.spec.clone(),
+                    start.column.clone(),
+                );
+                self.model.add_move(*start, rx);
+                self.message = None;
+                self.rebuild();
+            }
         }
-        let caption = format!("{} {}", issue.iid_label, issue.title);
-        let column_title = self.column_title(to);
-        let rx = load::start_move(
-            self.factory.clone(),
-            &self.target,
-            issue,
-            self.spec.clone(),
-            column,
-        );
-        self.moves.push(PendingMove {
-            number,
-            to,
-            caption,
-            column_title,
-            plan,
-            since: Instant::now(),
-            rx,
-            queued: None,
-        });
-        self.message = None;
-        self.sel_number = Some(number);
-        self.rebuild();
     }
 
     fn poll_moves(&mut self) {
-        let mut done: Vec<(usize, Result<(), String>)> = Vec::new();
-        for (i, m) in self.moves.iter().enumerate() {
-            match m.rx.try_recv() {
-                Ok(result) => done.push((i, result)),
-                Err(mpsc::TryRecvError::Disconnected) => {
-                    done.push((i, Err(msg::LOAD_STOPPED.get().to_string())))
-                }
-                Err(mpsc::TryRecvError::Empty) => {}
-            }
-        }
+        let done = self.model.finish_moves();
         if done.is_empty() {
             return;
         }
         let mut followups: Vec<(u64, usize)> = Vec::new();
-        for (i, result) in done.into_iter().rev() {
-            let m = self.moves.remove(i);
+        for (m, result) in done {
             match result {
                 Ok(()) => {
-                    if let Some(issue) = self.issues.iter_mut().find(|x| x.number == m.number) {
-                        board::apply_plan(issue, &m.plan);
-                    }
                     self.message = Some(msg::moved(&m.caption, &m.column_title));
                     if let Some(next) = m.queued {
                         followups.push((m.number, next));
@@ -725,7 +492,7 @@ impl BoardView {
             return;
         }
         self.target.labels = labels.clone();
-        self.spec.labels = labels;
+        self.model.spec.labels = labels;
         self.rebuild();
         self.message = Some(msg::COLUMNS_SAVED.get().to_string());
     }
@@ -763,28 +530,18 @@ impl BoardView {
             .map(|i| ComboOption::new(self.column_title(i), i.to_string()))
             .collect()
     }
+}
 
-    /// What the New issue form should start in for the selected column.
-    pub(super) fn new_in(&self) -> NewIn {
-        let column = self.columns.get(self.sel_col);
-        match (self.spec.source, column) {
-            (BoardSource::LocalStatus | BoardSource::Lists, Some(c)) => NewIn {
-                column: Some(c.name.clone()),
-                label: None,
-            },
-            (BoardSource::Labels, Some(c)) if c.role == ColumnRole::Named => NewIn {
-                column: None,
-                label: Some(c.name.clone()),
-            },
-            _ => NewIn {
-                column: None,
-                label: None,
-            },
-        }
+impl std::ops::Deref for BoardView {
+    type Target = BoardModel;
+
+    fn deref(&self) -> &BoardModel {
+        &self.model
     }
+}
 
-    /// The pending move of card `number`, for the card's spinner.
-    pub(super) fn pending(&self, number: u64) -> Option<&PendingMove> {
-        self.moves.iter().find(|m| m.number == number)
+impl std::ops::DerefMut for BoardView {
+    fn deref_mut(&mut self) -> &mut BoardModel {
+        &mut self.model
     }
 }

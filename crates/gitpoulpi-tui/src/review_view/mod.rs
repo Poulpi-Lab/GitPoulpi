@@ -21,10 +21,7 @@
 //! [`ReviewView::add_pending`], the one place a pending comment is born.
 
 mod ai;
-#[cfg(feature = "ai")]
-mod ai_context;
 mod ai_reply;
-#[cfg_attr(not(feature = "ai"), path = "ai_worker_stub.rs")]
 mod ai_worker;
 mod barmenu;
 mod code_jump;
@@ -978,8 +975,8 @@ impl ReviewView {
             self.message = Some(msg::WHY_NO_REVIEW.get().to_string());
             return;
         }
-        let summary = (self.ai_on() && !self.sug.summary.trim().is_empty())
-            .then(|| self.sug.summary.trim().to_string());
+        let summary = (self.ai_on() && !self.sug.draft.summary.trim().is_empty())
+            .then(|| self.sug.draft.summary.trim().to_string());
         let draft_key = crate::md_editor::draft::key(&[
             &self.target.integration.id,
             &self.target.project,
@@ -1099,9 +1096,9 @@ impl ReviewView {
             ai: self.ai_on(),
             ai_running: self.sug.running(),
             ai_ready: self.host.is_some() && self.git_err.is_none(),
-            suggestions: self.sug.items.len(),
+            suggestions: self.sug.draft.items.len(),
             on_suggestion: self.current_suggestion().is_some(),
-            has_summary: !self.sug.summary.trim().is_empty(),
+            has_summary: !self.sug.draft.summary.trim().is_empty(),
             has_draft: self.has_draft(),
             can_return: self.ov_return.is_some() && self.tab == Tab::Files,
         }

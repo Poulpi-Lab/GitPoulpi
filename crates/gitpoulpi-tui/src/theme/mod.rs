@@ -47,12 +47,7 @@ pub(crate) fn input_preset_rgb(name: &str) -> Option<(u8, u8, u8)> {
 
 /// Parses a strict `#rrggbb` (the leading `#` is required).
 pub(crate) fn parse_hex_color(text: &str) -> Option<(u8, u8, u8)> {
-    let hex = text.trim().strip_prefix('#')?;
-    if hex.len() != 6 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return None;
-    }
-    let v = u32::from_str_radix(hex, 16).ok()?;
-    Some(((v >> 16) as u8, (v >> 8) as u8, v as u8))
+    gitpoulpi_app::diff::Rgb::from_hex(text).map(|gitpoulpi_app::diff::Rgb(r, g, b)| (r, g, b))
 }
 
 /// The resting input color for a `ui.input_color` / `ui.input_color_custom`

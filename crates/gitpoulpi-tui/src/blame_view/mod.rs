@@ -40,7 +40,6 @@ use std::time::{Duration, Instant};
 
 use crossterm::event::{KeyCode, KeyEvent, MouseEventKind};
 use gitpoulpi_core::domain::{Blame, BlameContent, BlameLine, Oid};
-use gitpoulpi_i18n::msg::blame_view as msg;
 use gitpoulpi_i18n::M;
 use ratatui::layout::Rect;
 
@@ -249,40 +248,12 @@ impl FileInsight {
         let Some(cur) = view.hunk_at(self.selected) else {
             return Ok(());
         };
-        let target = match op {
-            BlameOp::NextHunk => view.hunks.get(cur + 1).map(|h| h.start),
-            BlameOp::PrevHunk => {
-                if self.selected > view.hunks[cur].start {
-                    Some(view.hunks[cur].start)
-                } else {
-                    cur.checked_sub(1).map(|p| view.hunks[p].start)
-                }
-            }
-            BlameOp::NextSame => {
-                let commit = view.hunks[cur].commit;
-                view.hunks[cur + 1..]
-                    .iter()
-                    .find(|h| h.commit == commit)
-                    .map(|h| h.start)
-            }
-            BlameOp::PrevSame => {
-                let commit = view.hunks[cur].commit;
-                view.hunks[..cur]
-                    .iter()
-                    .rev()
-                    .find(|h| h.commit == commit)
-                    .map(|h| h.start)
-            }
-            _ => return Ok(()),
-        };
-        match target {
-            Some(line) => {
-                self.select(line, viewport);
-                Ok(())
-            }
-            None if matches!(op, BlameOp::NextSame | BlameOp::PrevSame) => Err(msg::NO_SAME),
-            None => Err(msg::NO_MORE_HUNKS),
+        if let Some(line) =
+            gitpoulpi_link::blame_runs::nav_target(&view.hunks, cur, self.selected, op)?
+        {
+            self.select(line, viewport);
         }
+        Ok(())
     }
 
     /// Keys of the Blame view. The text selection's Esc, closing, the row
@@ -436,22 +407,13 @@ impl FileInsight {
     /// revision and path the line had before the commit (`BlameLine::previous`,
     /// which follows renames). `Err` when the commit added the file.
     pub(crate) fn blame_parent_target(&self) -> Result<crate::daemon_link::FileInsightRequest, M> {
-        let hunk = self.blame_selected_hunk().ok_or(msg::NOT_COMMITTED_YET)?;
-        if hunk.uncommitted {
-            return Err(msg::NOT_COMMITTED_YET);
-        }
-        let line = self
-            .blame_lines()
-            .and_then(|l| l.get(hunk.start))
-            .ok_or(msg::NOT_COMMITTED_YET)?;
-        let (at, path) = line.previous.clone().ok_or(msg::NO_PREVIOUS)?;
-        Ok(crate::daemon_link::FileInsightRequest {
-            at,
-            path,
-            worktree: false,
-            staged: false,
-            ..self.request.clone()
-        })
+        let hunk = self.blame_selected_hunk();
+        let first = hunk.and_then(|h| self.blame_lines().and_then(|l| l.get(h.start)));
+        gitpoulpi_link::blame_runs::parent_request(
+            &self.request,
+            hunk.map(|h| h.uncommitted),
+            first,
+        )
     }
 }
 

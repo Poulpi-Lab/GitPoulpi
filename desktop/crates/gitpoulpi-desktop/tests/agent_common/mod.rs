@@ -54,7 +54,15 @@ pub fn session_of(root: &Path) -> String {
 
 /// The window on `root`, in the session `session_of` names.
 pub fn open_session(cx: &mut TestAppContext, root: &Path) -> Win {
+    open_session_with_config(cx, root, None)
+}
+
+/// [`open_session`] on a config folder that already holds `config` as its `config.toml`.
+pub fn open_session_with_config(cx: &mut TestAppContext, root: &Path, config: Option<&str>) -> Win {
     let dir = tempfile::tempdir().unwrap();
+    if let Some(config) = config {
+        std::fs::write(dir.path().join("config.toml"), config).unwrap();
+    }
     cx.executor().allow_parking();
     cx.update(|cx| {
         gitpoulpi_desktop::app::init(

@@ -364,8 +364,28 @@ impl Render for SettingsView {
         let me = cx.entity().downgrade();
         let vis = self.visible();
 
-        let mut sidebar = v_flex().gap_0p5().p_2();
+        let mut sidebar = v_flex()
+            .debug_selector(|| "settings-pages".into())
+            .gap_0p5()
+            .p_2();
+        let mut in_repo_group = false;
         for (n, page) in self.pages().into_iter().enumerate() {
+            // The repository's pages sit under their own header (as in the terminal UI): the global AI
+            // page and the repository's one carry the same title.
+            if page.is_repo_scoped() && !in_repo_group {
+                in_repo_group = true;
+                sidebar = sidebar.child(
+                    div()
+                        .debug_selector(|| "settings-group-repo".into())
+                        .px_2()
+                        .pt(px(12.0))
+                        .pb_1()
+                        .text_xs()
+                        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                        .text_color(skin.muted)
+                        .child(screen::REPO_SPECIFIC.get()),
+                );
+            }
             let me = me.clone();
             let on = self.query().is_empty() && page == self.page();
             sidebar = sidebar.child(
@@ -379,7 +399,10 @@ impl Render for SettingsView {
 
         let mut list = v_flex()
             .id("settings-rows")
+            .debug_selector(|| "settings-rows".into())
             .flex_1()
+            .min_w_0()
+            .h_full()
             .min_h_0()
             .overflow_y_scroll()
             .track_scroll(&self.scroll)
@@ -393,7 +416,11 @@ impl Render for SettingsView {
                     .text_sm()
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                     .text_color(skin.accent)
-                    .child(page_title(*page))
+                    .child(if page.is_repo_scoped() {
+                        screen::page_title_repo(page.title())
+                    } else {
+                        page_title(*page)
+                    })
                     .into_any_element(),
                 Vis::Item(p, i) => match self.item(*p, *i) {
                     Some(item) => self.item_line(ix, item, selected, &skin, &me),
@@ -451,6 +478,8 @@ impl Render for SettingsView {
                 )
         });
         v_flex()
+            .debug_selector(|| "settings-root".into())
+            .overflow_hidden()
             .key_context(CONTEXT)
             .track_focus(&gpui_kit::Focusable::focus_handle(self, cx))
             .w_full()
@@ -482,8 +511,12 @@ impl Render for SettingsView {
                 h_flex()
                     .flex_1()
                     .min_h_0()
+                    .overflow_hidden()
                     .child(
                         div()
+                            .id("settings-sidebar")
+                            .debug_selector(|| "settings-sidebar".into())
+                            .overflow_y_scroll()
                             .w(px(210.0))
                             .flex_none()
                             .h_full()
@@ -497,6 +530,7 @@ impl Render for SettingsView {
             .children(results_panel)
             .child(
                 div()
+                    .debug_selector(|| "settings-hint".into())
                     .h(px(26.0))
                     .px_3()
                     .flex()

@@ -396,3 +396,33 @@ fn the_file_view_shows_the_file_at_the_commit_and_the_hunk_menu_runs_registry_co
     press(cx, window, "escape");
     assert!(panel.read_with(cx, |p, _| p.menu().is_none()));
 }
+
+#[gpui_kit::test]
+fn a_long_line_is_clipped_at_the_annotation_column_never_drawn_under_it(cx: &mut TestAppContext) {
+    let repo = blame_repo();
+    let long = "pub fn radius(p: &Planet) -> f32 { let very_long = compute_something(p.mass, p.density, p.spin, p.tilt, p.orbit, p.moons, p.rings, p.name_of_the_planet); very_long }";
+    commit_as(
+        &repo,
+        "Alice Martin",
+        "2023-01-01",
+        "f.txt",
+        &format!("{long}\nBETA\ngamma\ndelta\n"),
+        "Alice lengthens alpha",
+    );
+    let (window, _ws, _panel) = open_blame(cx, &repo);
+    let mut vcx = gpui_kit::VisualTestContext::from_window(window, cx);
+    let code = vcx.debug_bounds("blame-code-0").expect("the code cell");
+    let ann = vcx
+        .debug_bounds("blame-ann-0")
+        .expect("the annotation cell");
+    let text = vcx.debug_bounds("blame-text-0").expect("the code text");
+    eprintln!("code {code:?} ann {ann:?} text {text:?}");
+    assert!(
+        text.right() + gpui_kit::px(6.0) <= ann.left(),
+        "the code text {text:?} is drawn under the annotation {ann:?}"
+    );
+    assert!(
+        code.right() <= ann.left() + gpui_kit::px(0.5),
+        "code {code:?} runs under the annotation {ann:?}"
+    );
+}

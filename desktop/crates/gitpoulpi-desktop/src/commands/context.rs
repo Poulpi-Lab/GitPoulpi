@@ -254,13 +254,30 @@ fn has_local_agent() -> bool {
 
 /// The state of the main window (the default state before it exists).
 pub fn window_state(window: &Window, cx: &App) -> WindowState {
+    let shell = crate::app::tabs::shell_of(cx);
+    window_state_with(window, cx, |state, cx| {
+        if let Some(shell) = &shell {
+            shell.read(cx).fill_state(state, cx);
+        }
+    })
+}
+
+/// `window_state` for a caller running inside a `Shell` update: reading the Shell entity again from there
+/// panics, so the Shell is passed in.
+pub fn window_state_in(window: &Window, shell: &crate::app::tabs::Shell, cx: &App) -> WindowState {
+    window_state_with(window, cx, |state, cx| shell.fill_state(state, cx))
+}
+
+fn window_state_with(
+    window: &Window,
+    cx: &App,
+    fill_shell: impl FnOnce(&mut WindowState, &App),
+) -> WindowState {
     let mut state = match crate::app::workspace_of(cx) {
         Some(ws) => ws.read(cx).command_state(window, cx),
         None => WindowState::default(),
     };
-    if let Some(shell) = crate::app::tabs::shell_of(cx) {
-        shell.read(cx).fill_state(&mut state, cx);
-    }
+    fill_shell(&mut state, cx);
     state.stage_guard_open = crate::sensitive::question_open();
     #[cfg(feature = "ai")]
     if let Some(compose) = crate::ai::compose::current(cx) {

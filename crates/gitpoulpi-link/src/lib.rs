@@ -175,6 +175,7 @@ pub mod terminal_launch;
 pub mod token_bases;
 #[cfg(feature = "hosting")]
 pub mod token_check;
+pub mod trust_review;
 pub mod ui_viewer;
 pub mod undo_label;
 pub mod undo_ui;

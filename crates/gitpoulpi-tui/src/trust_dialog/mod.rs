@@ -40,20 +40,7 @@ mod tests;
 
 pub(crate) use apply::{apply, take_changed};
 
-/// What an answer does.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Choice {
-    Disconnect,
-    Trust,
-    Cancel,
-}
-
-/// An answer that changes something (a Cancel never leaves the dialog).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Outcome {
-    pub(crate) problem: TrustProblem,
-    pub(crate) choice: Choice,
-}
+pub(crate) use gitpoulpi_link::trust_review::{Choice, Outcome};
 
 /// What the last paint put where.
 #[derive(Debug, Default, Clone)]

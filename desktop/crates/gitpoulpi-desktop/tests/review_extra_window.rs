@@ -130,7 +130,7 @@ fn a_gerrit_change_is_submitted_or_abandoned_only_after_the_question(cx: &mut Te
     wait_until(cx, "the notice", |cx| {
         notice(cx)
             == msg::change_submitted(
-                &view(cx, &ws).read_with(cx, |v, _| v.target().iid_label.clone()),
+                view(cx, &ws).read_with(cx, |v, _| v.target().iid_label.clone()),
             )
     });
     // Abandon the same way.

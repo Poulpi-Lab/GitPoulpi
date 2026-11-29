@@ -26,7 +26,7 @@ pub struct Pick {
 }
 
 /// The profile `general.active_profile` names, when it exists.
-fn global<'c>(config: &'c Config) -> Option<&'c Profile> {
+fn global(config: &Config) -> Option<&Profile> {
     config.profile_for(None)
 }
 

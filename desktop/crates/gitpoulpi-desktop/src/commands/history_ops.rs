@@ -46,6 +46,7 @@ pub enum RewriteCmd {
     ProtectedAll,
     ProtectedNone,
     CheckTools,
+    Analyze,
 }
 
 /// What a history command does.
@@ -133,6 +134,7 @@ fn rewrite_key(action: Action) -> Option<HistoryOp> {
         A::RewriteProtectedAll => C::ProtectedAll,
         A::RewriteProtectedNone => C::ProtectedNone,
         A::RewriteCheckTools => C::CheckTools,
+        A::RewriteAnalyze => C::Analyze,
         _ => return None,
     }))
 }
@@ -151,14 +153,11 @@ pub fn for_palette(command: PaletteCommand) -> Option<HistoryOp> {
         C::SplitSelectedCommit => HistoryOp::SplitCommit,
         C::InteractiveRebaseFromSelectedCommit => HistoryOp::InteractiveRebase,
         C::RebaseContinue => HistoryOp::RebaseContinue,
-        // The AI rows are the AI feature's, the purge and identities screens are the terminal UI's for now:
-        // their rows stay to do.
-        C::Rewrite(
-            RewriteEntry::ScriptAi
-            | RewriteEntry::RulesAi
-            | RewriteEntry::Purge
-            | RewriteEntry::Identities,
-        ) => return None,
+        // The AI rows are the AI feature's, the purge screen is the terminal UI's for now: their rows stay
+        // to do.
+        C::Rewrite(RewriteEntry::ScriptAi | RewriteEntry::RulesAi | RewriteEntry::Purge) => {
+            return None
+        }
         C::Rewrite(entry) if cfg!(feature = "history-rewrite") => {
             if matches!(entry, RewriteEntry::Rule(t) if !template_on(t)) {
                 return None;

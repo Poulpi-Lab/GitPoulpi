@@ -8,11 +8,16 @@
 //! and the protected branches. Every command is a `rewrite.*` registry action or a `Rewrite: ...` palette row
 //! run through the dispatcher (`commands::history_ops`).
 //!
-//! What stayed in the terminal UI: the Secrets, Identities and Size tabs, the push and purge screens, the
-//! script editor with its check and test, the host's branch-protection how-to and the AI dialogs.
+//! The Secrets, Identities and Size tabs are `analysis.rs` (the model, over `gitpoulpi_app::rewrite_analysis`
+//! and `gitpoulpi_link::rewrite_analysis`) and `render_analysis.rs` (the screen).
+//!
+//! What stayed in the terminal UI: the push and purge screens, the script editor with its check and test, the
+//! host's branch-protection how-to and the AI dialogs.
 
+mod analysis;
 mod detail;
 mod render;
+mod render_analysis;
 pub mod scope;
 
 use std::time::Instant;
@@ -84,10 +89,26 @@ pub enum Tab {
     Commits,
     Refs,
     Impact,
+    Secrets,
+    Identities,
+    Size,
 }
 
 impl Tab {
-    pub const ALL: [Tab; 4] = [Tab::Summary, Tab::Commits, Tab::Refs, Tab::Impact];
+    pub const ALL: [Tab; 7] = [
+        Tab::Summary,
+        Tab::Commits,
+        Tab::Refs,
+        Tab::Impact,
+        Tab::Secrets,
+        Tab::Identities,
+        Tab::Size,
+    ];
+
+    /// The tabs that read the history on their own (a scan, a list, an analysis) instead of showing the plan.
+    pub fn is_analysis(self) -> bool {
+        matches!(self, Tab::Secrets | Tab::Identities | Tab::Size)
+    }
 
     pub fn label(self) -> &'static str {
         match self {
@@ -95,6 +116,9 @@ impl Tab {
             Tab::Commits => t::TAB_COMMITS,
             Tab::Refs => t::TAB_REFS,
             Tab::Impact => t::TAB_IMPACT,
+            Tab::Secrets => gitpoulpi_i18n::msg::rewrite_secrets::TAB,
+            Tab::Identities => gitpoulpi_i18n::msg::rewrite_identities::TAB,
+            Tab::Size => gitpoulpi_i18n::msg::rewrite_size::TAB,
         }
         .get()
     }
@@ -131,6 +155,15 @@ pub struct RewriteView {
     signatures: Option<SignaturePolicy>,
     /// Bumped by every request: an answer from an older one is dropped.
     generation: u64,
+    secrets: gitpoulpi_link::rewrite_analysis::SecretsState,
+    size: gitpoulpi_link::rewrite_analysis::SizeState,
+    identities: gitpoulpi_link::rewrite_analysis::IdentitiesState,
+    /// The keys go to the list of the analysis tab on screen, not to the rules.
+    preview_focus: bool,
+    /// Follows the cursor of the list of an analysis tab.
+    list_scroll: gpui_kit::ScrollHandle,
+    /// The task that collects the answers of the analysis tabs is running.
+    pumping: bool,
     name: Entity<InputState>,
     window: gpui_kit::AnyWindowHandle,
     focus: FocusHandle,
@@ -190,6 +223,12 @@ impl RewriteView {
             load_menu: None,
             signatures: None,
             generation: 0,
+            secrets: Default::default(),
+            size: Default::default(),
+            identities: Default::default(),
+            preview_focus: false,
+            list_scroll: gpui_kit::ScrollHandle::new(),
+            pumping: false,
             name,
             window: window.window_handle(),
             focus: cx.focus_handle(),
@@ -206,11 +245,9 @@ impl RewriteView {
             RewriteEntry::Workbench
             | RewriteEntry::SelectedCommits
             | RewriteEntry::FromSelectedCommit => {}
-            // The purge, identities and AI entries are the terminal UI's screens.
-            RewriteEntry::Purge
-            | RewriteEntry::Identities
-            | RewriteEntry::ScriptAi
-            | RewriteEntry::RulesAi => {}
+            RewriteEntry::Identities => view.show_identities(cx),
+            // The purge and AI entries are the terminal UI's screens.
+            RewriteEntry::Purge | RewriteEntry::ScriptAi | RewriteEntry::RulesAi => {}
         }
         view
     }
@@ -396,6 +433,7 @@ impl RewriteView {
     }
 
     pub fn select_rule(&mut self, ix: usize, window: &mut Window, cx: &mut Context<Self>) {
+        self.preview_focus = false;
         let last = self.recipe.rules.len().saturating_sub(1);
         self.rules.cursor = ix.min(last);
         self.sync_detail(window, cx);
@@ -530,12 +568,14 @@ impl RewriteView {
 
     pub fn set_tab(&mut self, tab: Tab, cx: &mut Context<Self>) {
         self.tab = tab;
+        self.enter_tab(cx);
         cx.notify();
     }
 
     pub fn step_tab(&mut self, delta: isize, cx: &mut Context<Self>) {
         let at = Tab::ALL.iter().position(|t| *t == self.tab).unwrap_or(0) as isize;
         self.tab = Tab::ALL[(at + delta).rem_euclid(Tab::ALL.len() as isize) as usize];
+        self.enter_tab(cx);
         cx.notify();
     }
 
@@ -664,6 +704,13 @@ impl RewriteView {
                 self.plan_state = PlanState::Stale;
                 self.say(t::B_STALE.get(), true, cx);
             }
+            // A finding id the history no longer holds: the secrets scan is old.
+            Some(TypedError::RewriteRefused(RewriteRefusal::InvalidRule, _))
+                if self.secrets.result.is_some() =>
+            {
+                self.secrets.stale = true;
+                self.say(crate::daemon::host::failure_text(error), true, cx);
+            }
             Some(TypedError::NeedsConfirmation(prompt)) => self.ask_pushed(prompt, cx),
             Some(TypedError::Canceled { .. }) => self.say(t::PREVIEW_CANCELED.get(), false, cx),
             _ => self.say(crate::daemon::host::failure_text(error), true, cx),
@@ -672,6 +719,9 @@ impl RewriteView {
 
     /// Cancels the running preview: the daemon's job stops, and its answer is dropped.
     pub fn cancel(&mut self, cx: &mut Context<Self>) {
+        if self.cancel_analysis(cx) {
+            return;
+        }
         if !matches!(self.run, Run::Previewing { .. }) {
             return;
         }
@@ -791,6 +841,11 @@ impl RewriteView {
         self.run = Run::Done(outcome);
         self.plan_state = PlanState::None;
         self.signatures = None;
+        // The history the findings were read in is gone.
+        self.secrets.stale = true;
+        self.size.stale = true;
+        self.identities.loaded = None;
+        self.identities.done = None;
     }
 
     /// Drops the plan on screen and its run in the daemon.
@@ -971,6 +1026,15 @@ impl RewriteView {
         if in_field {
             return false;
         }
+        // Tab moves the keys between the rules and the list of an analysis tab.
+        if key == "tab" && self.tab.is_analysis() {
+            self.preview_focus = !self.preview_focus;
+            cx.notify();
+            return true;
+        }
+        if self.preview_focused() && self.list_key(key, window, cx) {
+            return true;
+        }
         match key {
             "up" => self.move_cursor(-1, window, cx),
             "down" => self.move_cursor(1, window, cx),
@@ -987,6 +1051,11 @@ impl RewriteView {
             RewriteCmd::Apply => self.apply(cx),
             RewriteCmd::Cancel => self.cancel(cx),
             RewriteCmd::AddRule => self.open_add_menu(cx),
+            // Space ticks the row of the analysis list that has the keys, else it switches the rule.
+            RewriteCmd::ToggleRule if self.preview_focused() => {
+                let at = self.list_cursor();
+                self.toggle_row(at, cx)
+            }
             RewriteCmd::ToggleRule => self.toggle_rule(cx),
             RewriteCmd::MoveUp => self.move_rule(-1, window, cx),
             RewriteCmd::MoveDown => self.move_rule(1, window, cx),
@@ -1002,6 +1071,7 @@ impl RewriteView {
             RewriteCmd::ProtectedAll => self.protected_all(cx),
             RewriteCmd::ProtectedNone => self.protected_none(cx),
             RewriteCmd::CheckTools => self.check_tools(cx),
+            RewriteCmd::Analyze => self.analyse_from_anywhere(cx),
         }
     }
 

@@ -2316,6 +2316,10 @@ id = "palette.rewrite_from_selected_commit"
 status = "done"
 
 [[action]]
+id = "palette.rewrite_identities"
+status = "done"
+
+[[action]]
 id = "palette.rewrite_rule_anonymise"
 status = "done"
 
@@ -2802,6 +2806,10 @@ status = "done"
 
 [[action]]
 id = "rewrite.add_rule"
+status = "done"
+
+[[action]]
+id = "rewrite.analyze"
 status = "done"
 
 [[action]]

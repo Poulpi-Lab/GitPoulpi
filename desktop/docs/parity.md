@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**973 rows: 730 done, 19 terminal only, 224 to do.**
+**973 rows: 732 done, 19 terminal only, 222 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 324 | 9 | 42 |
-| palette command | 585 | 405 | 2 | 178 |
+| action | 375 | 325 | 9 | 41 |
+| palette command | 585 | 406 | 2 | 177 |
 | family | 13 | 1 | 8 | 4 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -354,7 +354,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `rewrite.protected_all` | rewrite | Include All Protected Branches | Alt+A | done |
 | `rewrite.protected_none` | rewrite | Leave Out All Protected Branches | Alt+U | done |
 | `rewrite.check_tools` | rewrite | Check the Tools Again | F6 | done |
-| `rewrite.analyze` | rewrite | Analyse the History Sizes | F7 | to do |
+| `rewrite.analyze` | rewrite | Analyse the History Sizes | F7 | done |
 | `rewrite.host_howto` | rewrite | Explain the Host's Branch Protection | Alt+H | to do |
 | `rewrite.ai_rules` | rewrite | Create Rewrite Rules with AI | Alt+I | to do |
 | `reword.apply` | reword | Apply the New Message | Ctrl+Enter / Ctrl+S | done |
@@ -458,7 +458,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.rewrite_rule_identity` | palette | Rewrite: Replace an Author... |  | done |
 | `palette.rewrite_rule_anonymise` | palette | Rewrite: Anonymise Authors... |  | done |
 | `palette.rewrite_rule_mailmap` | palette | Rewrite: Apply .mailmap to History... |  | done |
-| `palette.rewrite_identities` | palette | Rewrite: Merge Identities (.mailmap)... |  | to do |
+| `palette.rewrite_identities` | palette | Rewrite: Merge Identities (.mailmap)... |  | done |
 | `palette.rewrite_rule_date_shift` | palette | Rewrite: Shift Commit Dates... |  | done |
 | `palette.rewrite_rule_date_timezone` | palette | Rewrite: Change Commit Time Zone... |  | done |
 | `palette.rewrite_rule_date_window` | palette | Rewrite: Keep Commits Within Hours... |  | done |

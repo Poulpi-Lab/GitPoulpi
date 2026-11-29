@@ -22,7 +22,7 @@ use super::scope::{self, ScopeKind};
 use super::{PlanState, RewriteEvent, RewriteView, Run, Tab};
 use crate::theme::Skin;
 
-fn button(
+pub(super) fn button(
     skin: &Skin,
     id: &'static str,
     label: impl Into<SharedString>,
@@ -45,7 +45,7 @@ fn button(
         .child(label.into())
 }
 
-fn short(oid: &gitpoulpi_core::domain::Oid) -> String {
+pub(super) fn short(oid: &gitpoulpi_core::domain::Oid) -> String {
     oid.to_hex()[..7].to_string()
 }
 
@@ -357,50 +357,54 @@ impl RewriteView {
                     .child(tab.label())
                     .on_click(cx.listener(move |this, _, _, cx| this.set_tab(tab, cx)))
             }));
-        let body: AnyElement = match &self.run {
-            Run::Previewing { .. } => div()
-                .text_sm()
-                .text_color(muted)
-                .child(t::PREVIEW_RUNNING.get())
-                .into_any_element(),
-            Run::Applying { .. } => div()
-                .text_sm()
-                .text_color(muted)
-                .child(t::APPLYING.get())
-                .into_any_element(),
-            Run::Done(outcome) => v_flex()
-                .id("rewrite-done")
-                .gap_1()
-                .child(
-                    div()
-                        .text_sm()
-                        .child(t::done_summary(outcome.commits_changed)),
-                )
-                .child(div().text_xs().text_color(muted).child(t::DONE_HINT.get()))
-                .children(outcome.moved.iter().map(|m| {
-                    div().text_xs().child(format!(
-                        "{}  {} \u{2192} {}",
-                        m.name.strip_prefix("refs/heads/").unwrap_or(&m.name),
-                        short(&m.old),
-                        m.new.as_ref().map(short).unwrap_or_default()
-                    ))
-                }))
-                .child(
-                    button(skin, "rewrite-undo", t::BTN_UNDO.get(), true).on_click(cx.listener(
-                        |_, _, window, cx| {
-                            crate::commands::run_id("global.undo", window, cx);
-                        },
-                    )),
-                )
-                .into_any_element(),
-            Run::Idle => match &self.plan {
-                None => div()
+        let body: AnyElement = if self.tab.is_analysis() {
+            self.analysis_tab(skin, cx)
+        } else {
+            match &self.run {
+                Run::Previewing { .. } => div()
                     .text_sm()
                     .text_color(muted)
-                    .child(t::PREVIEW_EMPTY.get())
+                    .child(t::PREVIEW_RUNNING.get())
                     .into_any_element(),
-                Some(_) => self.plan_tab(skin, cx),
-            },
+                Run::Applying { .. } => div()
+                    .text_sm()
+                    .text_color(muted)
+                    .child(t::APPLYING.get())
+                    .into_any_element(),
+                Run::Done(outcome) => v_flex()
+                    .id("rewrite-done")
+                    .gap_1()
+                    .child(
+                        div()
+                            .text_sm()
+                            .child(t::done_summary(outcome.commits_changed)),
+                    )
+                    .child(div().text_xs().text_color(muted).child(t::DONE_HINT.get()))
+                    .children(outcome.moved.iter().map(|m| {
+                        div().text_xs().child(format!(
+                            "{}  {} \u{2192} {}",
+                            m.name.strip_prefix("refs/heads/").unwrap_or(&m.name),
+                            short(&m.old),
+                            m.new.as_ref().map(short).unwrap_or_default()
+                        ))
+                    }))
+                    .child(
+                        button(skin, "rewrite-undo", t::BTN_UNDO.get(), true).on_click(
+                            cx.listener(|_, _, window, cx| {
+                                crate::commands::run_id("global.undo", window, cx);
+                            }),
+                        ),
+                    )
+                    .into_any_element(),
+                Run::Idle => match &self.plan {
+                    None => div()
+                        .text_sm()
+                        .text_color(muted)
+                        .child(t::PREVIEW_EMPTY.get())
+                        .into_any_element(),
+                    Some(_) => self.plan_tab(skin, cx),
+                },
+            }
         };
         v_flex()
             .id("rewrite-preview")
@@ -416,6 +420,7 @@ impl RewriteView {
             .child(tabs)
             .when(
                 self.plan.is_some()
+                    && !self.tab.is_analysis()
                     && self.plan_state != PlanState::Current
                     && matches!(self.run, Run::Idle),
                 |d| {
@@ -455,6 +460,7 @@ impl RewriteView {
                         c.refs_moved as u64,
                         t::counts_tags(c.tags_moved as u64),
                     ))
+                    .children(self.mailmap_offer_row(skin, cx))
                     .children(plan.per_rule.iter().map(|r| {
                         let label = self
                             .rule_rows()
@@ -580,6 +586,7 @@ impl RewriteView {
                     })
                     .into_any_element()
             }
+            Tab::Secrets | Tab::Identities | Tab::Size => self.analysis_tab(skin, cx),
             Tab::Impact => v_flex()
                 .id("rewrite-impact")
                 .gap_1()

@@ -281,6 +281,22 @@ impl Workspace {
         self.hist.rewrite.as_ref()
     }
 
+    /// A plain key the workbench's analysis list owns while it has the keys, although a global action is
+    /// bound to it (`r`). `true` when the list took it.
+    pub fn rewrite_list_key(
+        &mut self,
+        key: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        match self.hist.rewrite.clone() {
+            Some(view) if self.center == Center::Rewrite && view.read(cx).preview_focused() => {
+                view.update(cx, |v, cx| v.press_list_key(key, window, cx))
+            }
+            _ => false,
+        }
+    }
+
     /// Runs a `rewrite.*` key on the open workbench.
     pub fn run_rewrite_cmd(
         &mut self,
@@ -299,6 +315,10 @@ impl Workspace {
 
 #[cfg(not(feature = "history-rewrite"))]
 impl Workspace {
+    pub fn rewrite_list_key(&mut self, _: &str, _: &mut Window, _: &mut Context<Self>) -> bool {
+        false
+    }
+
     pub fn open_rewrite(
         &mut self,
         _entry: gitpoulpi_app::palette::vocab::rewrite_view::RewriteEntry,

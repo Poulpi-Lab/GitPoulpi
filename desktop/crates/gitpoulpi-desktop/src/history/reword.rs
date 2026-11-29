@@ -21,12 +21,13 @@ use gpui_kit::{
     StatefulInteractiveElement as _, Styled as _, Subscription, WeakEntity, Window,
 };
 
-use super::facts::{self, short, Block, RewordSeed};
+use super::facts::{self, short, Block};
 use super::message::{FieldNews, MessageFields};
 use crate::commands::status;
 use crate::daemon::Shared;
 use crate::dialogs::{self, Choice, Spec};
 use crate::theme::Skin;
+use gitpoulpi_app::reword::AmendSeed;
 
 /// The key context of the popup: the interceptor resolves `reword.*` chords in it.
 pub const CONTEXT: &str = "GpReword";
@@ -41,13 +42,9 @@ pub enum RewordCmd {
     Deeper,
 }
 
-/// The author's date as the Amend popup shows and parses it: UTC, because the Log only knows the instant (a
-/// date left as shown is never sent, so the commit keeps its own zone).
+/// The author's date as the Amend popup shows and parses it (the shared text, in English).
 pub fn author_date_text(timestamp: i64) -> String {
-    format!(
-        "{} +00:00",
-        gitpoulpi_app::dates::format_date("YYYY-MM-DD HH:mm:ss", timestamp, true)
-    )
+    gitpoulpi_app::reword::author_date_text(timestamp, true)
 }
 
 struct Author {
@@ -58,7 +55,7 @@ struct Author {
 }
 
 pub struct RewordView {
-    seed: RewordSeed,
+    seed: AmendSeed,
     scope: AmendScope,
     original: String,
     fields: MessageFields,
@@ -74,7 +71,7 @@ pub struct RewordView {
 impl RewordView {
     fn new(
         backend: Shared,
-        seed: RewordSeed,
+        seed: AmendSeed,
         scope: AmendScope,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -85,7 +82,7 @@ impl RewordView {
             AmendScope::All
         };
         let (fields, mut subs) = MessageFields::new(
-            &seed.message,
+            &seed.reword.message,
             window,
             cx,
             |this: &mut RewordView, news, window, cx| match news {
@@ -129,7 +126,7 @@ impl RewordView {
             }
         });
         Self {
-            original: seed.message.clone(),
+            original: seed.reword.message.clone(),
             seed,
             scope,
             fields,
@@ -154,7 +151,7 @@ impl RewordView {
     }
 
     pub fn commit(&self) -> Oid {
-        self.seed.commit
+        self.seed.reword.commit
     }
 
     /// The error under the fields, if any (tests).
@@ -232,7 +229,7 @@ impl RewordView {
             };
             return self.refuse(why.get(), cx);
         }
-        if self.seed.pushed_to.is_some() && !self.confirming {
+        if self.seed.reword.pushed_to.is_some() && !self.confirming {
             self.confirming = true;
             cx.notify();
             return;
@@ -240,15 +237,15 @@ impl RewordView {
         let message_only = amend.author_name.is_none()
             && amend.author_email.is_none()
             && amend.author_date.is_none();
-        let sha = short(self.seed.commit);
+        let sha = short(self.seed.reword.commit);
         let (action, said) = if message_only && self.scope == AmendScope::Message {
-            let said = match &self.seed.pushed_to {
+            let said = match &self.seed.reword.pushed_to {
                 Some(up) => t::submitted_pushed(&sha, up),
                 None => t::submitted(&sha),
             };
             (
                 Action::Reword {
-                    commit: self.seed.commit,
+                    commit: self.seed.reword.commit,
                     message: text,
                 },
                 said,
@@ -256,7 +253,7 @@ impl RewordView {
         } else {
             (
                 Action::AmendCommit {
-                    commit: self.seed.commit,
+                    commit: self.seed.reword.commit,
                     amend: Box::new(amend),
                 },
                 t::submitted_amend(&sha),
@@ -277,7 +274,7 @@ impl RewordView {
         if !self.deeper_available() {
             return;
         }
-        let commit = self.seed.commit;
+        let commit = self.seed.reword.commit;
         window.close_dialog(cx);
         window.defer(cx, move |window, cx| {
             super::open_rewrite_from(commit, window, cx);
@@ -349,7 +346,11 @@ impl Render for RewordView {
                     .pr(px(32.0))
                     .text_base()
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                    .child(format!("{} {}", title.trim(), short(self.seed.commit))),
+                    .child(format!(
+                        "{} {}",
+                        title.trim(),
+                        short(self.seed.reword.commit)
+                    )),
             )
             .child(self.fields.render(
                 msg::composer::SUMMARY.get().to_string(),
@@ -365,7 +366,7 @@ impl Render for RewordView {
                         .child(author_row(t::LABEL_AUTHOR_DATE.get(), &a.date)),
                 )
             })
-            .when_some(self.seed.pushed_to.clone(), |d, upstream| {
+            .when_some(self.seed.reword.pushed_to.clone(), |d, upstream| {
                 d.child(
                     div()
                         .id("reword-pushed")
@@ -443,7 +444,7 @@ pub fn open_form(
     window: &mut Window,
     cx: &mut App,
     backend: Shared,
-    seed: RewordSeed,
+    seed: AmendSeed,
     scope: AmendScope,
 ) -> Entity<RewordView> {
     let focus_on = match scope {
@@ -491,8 +492,8 @@ pub fn start(
     window: &mut Window,
     cx: &mut App,
     backend: Shared,
-    graph: gitpoulpi_core::domain::CommitGraph,
-    refs: Vec<gitpoulpi_core::domain::Ref>,
+    graph: gitpoulpi_core::Result<gitpoulpi_core::domain::CommitGraph>,
+    refs: gitpoulpi_core::Result<Vec<gitpoulpi_core::domain::Ref>>,
     commit: Oid,
     scope: AmendScope,
 ) {

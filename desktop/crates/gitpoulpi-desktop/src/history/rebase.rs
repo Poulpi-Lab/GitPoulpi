@@ -20,11 +20,12 @@ use gpui_kit::{
     StatefulInteractiveElement as _, Styled as _, Subscription, WeakEntity, Window,
 };
 
-use super::facts::{self, short};
+use super::facts::short;
 use super::message::{FieldNews, MessageFields};
 use crate::commands::status;
 use crate::daemon::Shared;
 use crate::theme::Skin;
+use gitpoulpi_link::rebase_seed::{self, RebaseSeed};
 
 /// The key context of the popup.
 pub const CONTEXT: &str = "GpRebase";
@@ -95,13 +96,13 @@ pub struct RebaseView {
 }
 
 impl RebaseView {
-    fn new(backend: Shared, seed: facts::RebaseSeed, cx: &mut Context<Self>) -> Self {
+    fn new(backend: Shared, seed: RebaseSeed, cx: &mut Context<Self>) -> Self {
         Self {
             plan: RebasePlan::new(seed.rows),
-            upstream: Some(seed.upstream),
+            upstream: seed.upstream,
             onto: seed.onto,
             checkout: seed.checkout,
-            title: seed.branch,
+            title: seed.title,
             onto_label: seed.onto_label,
             editing: None,
             dropdown: None,
@@ -827,7 +828,7 @@ pub fn open_form(
     window: &mut Window,
     cx: &mut App,
     backend: Shared,
-    seed: facts::RebaseSeed,
+    seed: RebaseSeed,
 ) -> Entity<RebaseView> {
     let view = cx.new(|cx| RebaseView::new(backend, seed, cx));
     cx.set_global(Open(view.downgrade()));
@@ -859,11 +860,11 @@ pub fn start_from(
     window: &mut Window,
     cx: &mut App,
     backend: Shared,
-    graph: &gitpoulpi_core::domain::CommitGraph,
-    refs: &[gitpoulpi_core::domain::Ref],
+    graph: &gitpoulpi_core::Result<gitpoulpi_core::domain::CommitGraph>,
+    refs: &gitpoulpi_core::Result<Vec<gitpoulpi_core::domain::Ref>>,
     commit: Oid,
 ) {
-    match facts::rebase_seed(graph, refs, commit) {
+    match rebase_seed::rebase_seed(graph, refs, commit) {
         Ok(seed) => {
             open_form(window, cx, backend, seed);
         }
@@ -876,11 +877,22 @@ pub fn start_dropped(
     window: &mut Window,
     cx: &mut App,
     backend: Shared,
-    graph: &gitpoulpi_core::domain::CommitGraph,
+    graph: &gitpoulpi_core::Result<gitpoulpi_core::domain::CommitGraph>,
     drop: &gitpoulpi_link::ref_drop::RebaseDrop,
 ) {
-    match facts::rebase_seed_onto(graph, drop) {
-        Ok(seed) => {
+    let seed = graph.as_ref().map_err(|e| e.to_string()).and_then(|g| {
+        rebase_seed::rebase_seed_onto(
+            g,
+            &drop.source,
+            drop.source_tip,
+            drop.target_tip,
+            drop.checkout.clone(),
+        )
+    });
+    match seed {
+        Ok(mut seed) => {
+            // The shared seed leaves the header's "onto" unnamed; a drop names its target branch.
+            seed.onto_label = Some(drop.target.clone());
             open_form(window, cx, backend, seed);
         }
         Err(why) => status::set_error(cx, why),

@@ -15,7 +15,6 @@ mod detail;
 mod render;
 pub mod scope;
 
-use std::path::PathBuf;
 use std::time::Instant;
 
 use gitpoulpi_app::palette::vocab::rewrite_view::{RewriteEntry, RuleTemplate};
@@ -42,6 +41,9 @@ use crate::commands::history_ops::RewriteCmd;
 use crate::daemon::Shared;
 use crate::dialogs::{self, Choice, Spec};
 use detail::DetailWidgets;
+pub use gitpoulpi_link::rewrite_model::{
+    apply_blocker, save_recipe, saved_recipes, Notice, PlanState, RecipeStore, SavedRecipe,
+};
 use scope::{ProtectedEntry, ScopeContext, ScopeKind};
 
 /// The key context of the workbench.
@@ -54,19 +56,6 @@ const PAGE: usize = 200;
 pub enum RewriteEvent {
     Close,
     Say(String),
-}
-
-/// How the plan on screen relates to the recipe.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PlanState {
-    /// No preview yet.
-    None,
-    /// The plan is the recipe's.
-    Current,
-    /// The recipe changed since: Preview again before Apply.
-    OutOfDate,
-    /// The repository changed since (the daemon said so).
-    Stale,
 }
 
 /// What the daemon is doing for this workbench.
@@ -108,41 +97,6 @@ impl Tab {
             Tab::Impact => t::TAB_IMPACT,
         }
         .get()
-    }
-}
-
-/// A line under the preview: information or a refusal.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Notice {
-    pub text: String,
-    pub error: bool,
-}
-
-/// A saved recipe Load offers.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SavedRecipe {
-    pub name: String,
-    pub place: RecipePlace,
-    pub path: PathBuf,
-}
-
-/// Where recipes are saved.
-#[derive(Debug, Clone, Default)]
-pub struct RecipeStore {
-    pub repo_root: PathBuf,
-    /// The user's config dir (`None`: only-for-me saves are refused).
-    pub config_dir: Option<PathBuf>,
-}
-
-impl RecipeStore {
-    fn dir(&self, place: RecipePlace) -> Option<PathBuf> {
-        match place {
-            RecipePlace::Shared => Some(gitpoulpi_session::shared_recipes_dir(&self.repo_root)),
-            RecipePlace::Mine => self
-                .config_dir
-                .as_deref()
-                .map(gitpoulpi_session::my_recipes_dir),
-        }
     }
 }
 
@@ -327,25 +281,17 @@ impl RewriteView {
     }
 
     pub fn scope_kind(&self) -> Option<ScopeKind> {
-        ScopeKind::of(&self.recipe.scope)
+        scope::kind_of(&self.recipe.scope)
     }
 
     /// The first reason Apply is not available, `None` when it is.
     pub fn apply_blocker(&self) -> Option<String> {
-        if self.busy() {
-            return Some(t::B_BUSY.get().to_string());
-        }
-        if let Validation::Invalid { text, .. } = self.validation() {
-            return Some(text);
-        }
-        match (&self.plan, self.plan_state) {
-            (None, _) | (_, PlanState::None) => Some(t::B_PREVIEW_FIRST.get().to_string()),
-            (Some(_), PlanState::OutOfDate) => Some(t::B_PREVIEW_AGAIN.get().to_string()),
-            (Some(_), PlanState::Stale) => Some(t::B_STALE.get().to_string()),
-            (Some(plan), PlanState::Current) => {
-                (plan.counts.commits_changed == 0).then(|| t::B_NOTHING_CHANGES.get().to_string())
-            }
-        }
+        apply_blocker(
+            self.busy(),
+            &self.validation(),
+            self.plan.as_ref(),
+            self.plan_state,
+        )
     }
 
     fn say(&mut self, text: impl Into<String>, error: bool, cx: &mut Context<Self>) {
@@ -931,54 +877,15 @@ impl RewriteView {
 
     // ---- save and load ---------------------------------------------------------------------------------
 
-    /// The recipe as it is written to disk: no secret, no answer of a run.
-    fn saved_recipe(&self) -> Recipe {
-        let mut recipe = self.recipe.saved();
-        recipe.options.signatures = None;
-        recipe
-    }
-
     /// Writes the recipe to the repository (shared) or only for this user. A recipe needs a name.
     pub fn save(&mut self, place: RecipePlace, cx: &mut Context<Self>) {
-        if self.recipe.name.trim().is_empty() {
-            return self.say(t::E_NAME_NEEDED.get(), true, cx);
-        }
-        let Some(dir) = self.store.dir(place) else {
-            return self.say(t::E_NO_CONFIG_DIR.get(), true, cx);
-        };
-        let holds_secrets = self.recipe.holds_secrets();
-        match gitpoulpi_session::save_recipe(&dir, place, &self.saved_recipe()) {
-            Ok(path) => {
-                let shown = path.display();
-                let text = if holds_secrets {
-                    t::saved_without_secrets(shown)
-                } else {
-                    match place {
-                        RecipePlace::Shared => t::saved_shared(shown),
-                        RecipePlace::Mine => t::saved_mine(shown),
-                    }
-                };
-                self.say(text, false, cx);
-            }
-            Err(error) => self.say(t::save_failed(error), true, cx),
-        }
+        let notice = save_recipe(&self.store, place, &self.recipe);
+        self.say(notice.text, notice.error, cx);
     }
 
     /// Every saved recipe: the repository's, then the user's.
     pub fn saved_recipes(&self) -> Vec<SavedRecipe> {
-        let mut out = Vec::new();
-        for place in [RecipePlace::Shared, RecipePlace::Mine] {
-            if let Some(dir) = self.store.dir(place) {
-                out.extend(gitpoulpi_session::list_recipes(&dir).into_iter().map(|e| {
-                    SavedRecipe {
-                        name: e.name,
-                        place,
-                        path: e.path,
-                    }
-                }));
-            }
-        }
-        out
+        saved_recipes(&self.store)
     }
 
     /// `rewrite.load`: lists the saved recipes.

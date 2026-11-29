@@ -46,6 +46,18 @@ impl DiffRole {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Rgb(pub u8, pub u8, pub u8);
 
+impl Rgb {
+    /// Parses a strict `#rrggbb` (the leading `#` is required).
+    pub fn from_hex(text: &str) -> Option<Rgb> {
+        let hex = text.trim().strip_prefix('#')?;
+        if hex.len() != 6 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return None;
+        }
+        let v = u32::from_str_radix(hex, 16).ok()?;
+        Some(Rgb((v >> 16) as u8, (v >> 8) as u8, v as u8))
+    }
+}
+
 /// A syntax-highlight style laid over a span's role. Defined for the
 /// highlighters that come later; the diff rows carry `None` today.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

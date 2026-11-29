@@ -35,17 +35,7 @@ use crate::th;
 /// Index into [`Doc::links`].
 pub(crate) type LinkId = usize;
 
-/// Where a link goes. Only web addresses are ever offered; `xref` keeps what
-/// the reference meant (an item of the repository, a commit, a person) for
-/// the callers that open those in the app.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct LinkTarget {
-    pub(crate) url: String,
-    pub(crate) xref: Option<gitpoulpi_hosting::xrefs::XrefTarget>,
-    /// The source of a ```mermaid block this "link" opens in the diagram
-    /// viewer (the "Open diagram" button); `url` is empty then.
-    pub(crate) diagram: Option<String>,
-}
+pub(crate) use gitpoulpi_link::message_links::LinkTarget;
 
 /// How a run of text is drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -158,21 +158,6 @@ fn hunks_group_consecutive_lines_of_one_commit() {
 }
 
 #[test]
-fn old_is_cold_and_recent_is_warm() {
-    let (ro, _, bo) = rgb(hunks::heat_color(0.0));
-    let (rn, _, bn) = rgb(hunks::heat_color(1.0));
-    assert!(bo > ro, "old is blue");
-    assert!(rn > bn, "new is warm");
-}
-
-fn rgb(c: ratatui::style::Color) -> (u8, u8, u8) {
-    match c {
-        ratatui::style::Color::Rgb(r, g, b) => (r, g, b),
-        other => panic!("not rgb: {other:?}"),
-    }
-}
-
-#[test]
 fn the_summary_is_shown_once_per_hunk_not_on_every_line() {
     with_side(false, || {
         let mut insight = insight();

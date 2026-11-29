@@ -46,20 +46,18 @@ pub(crate) fn build(lines: &[BlameLine]) -> (Vec<Hunk>, Vec<u32>) {
     (hunks, hunk_of)
 }
 
-/// The age heatmap's color: cold blue (old) through yellow to a warm
-/// red-orange (recent). Explicit RGB, readable on every theme's background.
+/// The age heatmap's colour as a terminal colour (the scale is
+/// `gitpoulpi_app::blame::heat_rgb`).
 pub(crate) fn heat_color(heat: f32) -> Color {
-    const STOPS: [(f32, f32, f32); 3] = [
-        (60.0, 110.0, 220.0),
-        (230.0, 200.0, 70.0),
-        (240.0, 95.0, 60.0),
-    ];
-    let h = heat.clamp(0.0, 1.0) * 2.0;
-    let (a, b, t) = if h < 1.0 {
-        (STOPS[0], STOPS[1], h)
-    } else {
-        (STOPS[1], STOPS[2], h - 1.0)
-    };
-    let mix = |x: f32, y: f32| (x + (y - x) * t).round() as u8;
-    Color::Rgb(mix(a.0, b.0), mix(a.1, b.1), mix(a.2, b.2))
+    let gitpoulpi_app::diff::Rgb(r, g, b) = gitpoulpi_app::blame::heat_rgb(heat);
+    Color::Rgb(r, g, b)
+}
+
+impl gitpoulpi_link::blame_runs::RunSpan for Hunk {
+    fn first_line(&self) -> usize {
+        self.start
+    }
+    fn commit(&self) -> Oid {
+        self.commit
+    }
 }

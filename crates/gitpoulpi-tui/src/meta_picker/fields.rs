@@ -7,10 +7,10 @@ use crossterm::event::{KeyEvent, MouseEvent};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 
-use super::load::MetaTarget;
 use super::{MetaField, MetaPicker, MetaSelection, PickerOutcome};
 use crate::dialog_kit::{self, ButtonState};
 use crate::hosting_task::ClientFactory;
+use gitpoulpi_link::meta_model::MetaTarget;
 
 /// What the form does with a key or click the picker took.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

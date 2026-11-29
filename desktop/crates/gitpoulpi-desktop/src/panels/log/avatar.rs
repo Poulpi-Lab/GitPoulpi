@@ -141,9 +141,11 @@ mod tests {
 
     #[test]
     fn the_legacy_switch_means_the_author_column() {
-        let mut ui = gitpoulpi_config::DesktopUiConfig::default();
-        ui.avatars = None;
-        ui.show_avatars = false;
+        let mut ui = gitpoulpi_config::DesktopUiConfig {
+            avatars: None,
+            show_avatars: false,
+            ..Default::default()
+        };
         assert_eq!(placement(&ui), AvatarPlacement::Off);
         ui.show_avatars = true;
         assert_eq!(placement(&ui), AvatarPlacement::Author);

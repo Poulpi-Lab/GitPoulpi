@@ -17,7 +17,7 @@
 //!
 //! Binary and model names are data, never translated.
 
-use gitpoulpi_config::{AgentRunMode, AiProfile, AiProviderKind};
+use crate::{AgentRunMode, AiProfile, AiProviderKind};
 
 /// Why an optional argument is worth turning on, in the words the
 /// settings page translates (one sentence per purpose, shared by every

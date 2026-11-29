@@ -10,6 +10,9 @@
 //! `reset_keybinding_in_file`, `reset_all_keybindings_in_file`), then the
 //! frontend rebuilds the keymap with `Keymap::from_config` and installs it.
 
+mod capture;
+pub use capture::{chord_error_text, Btn, Capture, CaptureKey, CaptureStep, KeyKind};
+
 use crate::keymap::conflict::{Conflict, Level};
 use crate::keymap::{Action, Ctx, Keymap, ACTIONS};
 use gitpoulpi_i18n::msg::keys_page as msg;

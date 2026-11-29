@@ -42,6 +42,8 @@ pub enum Action {
     Ai(super::ai::AiRowButton),
     /// A button of the Sequences page ([`super::sequences`]).
     Sequence(super::sequences::SeqButton),
+    /// A button of the SSH & credentials page ([`super::repo_auth`]).
+    RepoAuth(super::repo_auth::RaButton),
     /// A button of the Workflow page ([`super::workflow`]).
     Workflow(super::workflow::WfButton),
     /// A page-level button of the Open in or Images editor list
@@ -227,6 +229,8 @@ pub enum Target {
     Ai(super::ai::AiRowTarget),
     /// A row of the Sequences page ([`super::sequences`]).
     Sequence(super::sequences::SeqTarget),
+    /// A row of the SSH & credentials page ([`super::repo_auth`]).
+    RepoAuth(super::repo_auth::RaTarget),
     /// A row of the Workflow page ([`super::workflow`]).
     Workflow(super::workflow::WfTarget),
     /// A button press, no value.

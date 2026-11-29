@@ -9,6 +9,14 @@
 //! user must fix) before asking the daemon to store it; [`Draft::needs_confirm`]
 //! says whether a token command must be confirmed first.
 
+pub mod results;
+mod rows;
+
+pub use rows::{
+    accounts, https_kinds, pin, pin_rows, rows, scope_line, ssh_kinds, ssh_program, RaButton,
+    RaTarget, RowsCtx, TestState,
+};
+
 use gitpoulpi_core::domain::{HttpsAuth, RepoAuthProfile, SshAuth};
 use gitpoulpi_i18n::msg::repo_auth as t;
 

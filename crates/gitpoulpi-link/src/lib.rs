@@ -131,6 +131,8 @@ pub mod rewrite_rules;
 pub mod sequence_machine;
 pub mod session_paths;
 pub mod session_store;
+#[cfg(feature = "hosting")]
+pub mod token_check;
 pub mod ui_viewer;
 pub mod undo_label;
 pub mod undo_ui;

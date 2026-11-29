@@ -39,7 +39,7 @@ use gitpoulpi_config::{
     set_list_in_file, AccountField, ApiFamily, Config, ConnectedUser, Integration,
     IntegrationCategory, IntegrationKind, SshMode,
 };
-use gitpoulpi_hosting::{client_for, HttpTransport, TokenCheck};
+use gitpoulpi_hosting::{HttpTransport, TokenCheck};
 use gitpoulpi_i18n::{
     msg::{integrations as msg, integrations_page as msg2},
     M,
@@ -266,42 +266,7 @@ impl Default for SshUi {
     }
 }
 
-/// What a token check told about the token's rights and lifetime, kept per
-/// profile for the connected card (the host is asked once, at Connect).
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct Rights {
-    /// Granted scopes beyond what GitPoulpi needs, dangerous ones first.
-    pub(crate) excess: Vec<String>,
-    pub(crate) expires: Option<String>,
-    /// Advise a fine-grained token with an expiry date.
-    pub(crate) prefer_fine_grained: bool,
-}
-
-impl Rights {
-    fn of(check: &TokenCheck) -> Self {
-        Self {
-            excess: check.excess_scopes.clone(),
-            expires: check.expires_at.clone(),
-            // A fine-grained token is what the advice asks for already.
-            prefer_fine_grained: check.token_flavor
-                != Some(gitpoulpi_hosting::TokenFlavor::FineGrained)
-                && (check.recommend_fine_grained || !check.excess_scopes.is_empty()),
-        }
-    }
-
-    fn is_empty(&self) -> bool {
-        self.excess.is_empty() && self.expires.is_none() && !self.prefer_fine_grained
-    }
-}
-
-/// What the form asks of the security check when Connect runs.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub(super) struct TrustOptions {
-    /// The address was changed and a token typed for it: accept it.
-    pub(super) trust_new_origin: bool,
-    pub(super) allow_plain_http: bool,
-    pub(super) strict: bool,
-}
+pub(crate) use gitpoulpi_link::token_check::{save_checked_profile, Rights, TrustOptions};
 
 struct Pending {
     rx: mpsc::Receiver<Result<TokenCheck, String>>,
@@ -335,29 +300,6 @@ impl Drop for Pending {
             }
         });
     }
-}
-
-/// Upserts `integration`, connected as `check.user`, into the config
-/// file at `path`.
-fn save_checked_profile(
-    path: &std::path::Path,
-    mut integration: Integration,
-    check: &TokenCheck,
-) -> Result<(), String> {
-    integration.user = Some(ConnectedUser {
-        login: check.user.login.clone(),
-        name: check.user.name.clone(),
-        id: check.user.id.clone(),
-    });
-    integration.enabled = true;
-    let mut list = Config::load(path)
-        .map(|c| c.integrations)
-        .map_err(|e| e.to_string())?;
-    match list.iter().position(|i| i.id == integration.id) {
-        Some(at) => list[at] = integration,
-        None => list.push(integration),
-    }
-    set_list_in_file(path, "integrations", &list).map_err(|e| e.to_string())
 }
 
 pub(crate) struct IntegrationsPage {

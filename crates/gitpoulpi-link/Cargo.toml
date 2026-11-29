@@ -40,6 +40,7 @@ gitpoulpi-daemon.workspace = true
 gitpoulpi-i18n.workspace = true
 gitpoulpi-hosting.workspace = true
 gitpoulpi-ipc.workspace = true
+gitpoulpi-secrets.workspace = true
 gitpoulpi-session.workspace = true
 imara-diff.workspace = true
 serde.workspace = true

@@ -12,6 +12,8 @@
 //! [`SeqButton::Shortcut`] is the frontend-provided step: the page only says
 //! the button exists and whether it is enabled.
 
+pub mod write;
+
 use super::lists::{unique_id, AddKind, ListItem, ListOp, ListSpec, Mark};
 use super::{Btn, Control, Row, Target};
 use crate::palette::{command_id, PALETTE_COMMANDS};

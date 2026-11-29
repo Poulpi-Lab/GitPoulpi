@@ -1523,6 +1523,7 @@ dependencies = [
  "gitpoulpi-i18n",
  "gitpoulpi-ipc",
  "gitpoulpi-link",
+ "gitpoulpi-secrets",
  "gitpoulpi-session",
  "gitpoulpi-testkit",
  "imara-diff",

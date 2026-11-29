@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 938 done, 19 terminal only, 17 to do.**
+**974 rows: 938 done, 30 terminal only, 6 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 359 | 9 | 7 |
-| palette command | 586 | 574 | 2 | 10 |
+| action | 375 | 359 | 15 | 1 |
+| palette command | 586 | 574 | 7 | 5 |
 | family | 13 | 5 | 8 | 0 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -106,7 +106,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `nav_prefix.status_narrower` | nav_prefix | Narrow Status Pane | Shift+Right / Ctrl+N Shift+Right | done |
 | `nav_prefix.agent_show` | nav_prefix | Agent: Show the Pending View | Enter / Ctrl+N Enter | done |
 | `nav_prefix.agent_back` | nav_prefix | Agent: Back (or Dismiss the Pending View) | Backspace | done |
-| `nav_prefix.arrange_dialog` | nav_prefix | Arrange the open dialog (move, resize) | m / Ctrl+N m | to do |
+| `nav_prefix.arrange_dialog` | nav_prefix | Arrange the open dialog (move, resize) | m / Ctrl+N m | terminal only: Terminal dialogs are moved and resized by hand; desktop dialogs are modal and centred. |
 | `sequence.cancel` | sequence | Sequence: Cancel |  | done |
 | `sequence.continue` | sequence | Sequence: Continue |  | done |
 | `refs.filter` | refs | Filter Refs by Name | / | done |
@@ -121,8 +121,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `refs.collapse_all` | refs | Collapse All Folders | - | done |
 | `refs.expand_below` | refs | Expand the Folder and Its Subfolders | * / Shift+Right | done |
 | `refs.collapse_below` | refs | Collapse the Folder and Its Subfolders | _ / Shift+Left | done |
-| `refs.scroll_left` | refs | Scroll the Pane Left | Alt+Left | to do |
-| `refs.scroll_right` | refs | Scroll the Pane Right | Alt+Right | to do |
+| `refs.scroll_left` | refs | Scroll the Pane Left | Alt+Left | terminal only: The terminal scrolls panes sideways; desktop panes ellipsize and resize instead. |
+| `refs.scroll_right` | refs | Scroll the Pane Right | Alt+Right | terminal only: The terminal scrolls panes sideways; desktop panes ellipsize and resize instead. |
 | `log.toggle_file_mode` | log | Files: Path or Tree | m | done |
 | `log.lfs_only` | log | Files: LFS Only | o | done |
 | `log.view_all_files` | log | Files: View All Files | a | done |
@@ -167,8 +167,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `status.collapse_all_folders` | status | Collapse All Folders | - | done |
 | `status.expand_below` | status | Expand the Folder and Its Subfolders | * / Shift+Right | done |
 | `status.collapse_below` | status | Collapse the Folder and Its Subfolders | _ / Shift+Left | done |
-| `status.scroll_left` | status | Scroll the Pane Left | Alt+Left | to do |
-| `status.scroll_right` | status | Scroll the Pane Right | Alt+Right | to do |
+| `status.scroll_left` | status | Scroll the Pane Left | Alt+Left | terminal only: The terminal scrolls panes sideways; desktop panes ellipsize and resize instead. |
+| `status.scroll_right` | status | Scroll the Pane Right | Alt+Right | terminal only: The terminal scrolls panes sideways; desktop panes ellipsize and resize instead. |
 | `home.favorite` | home | Star or Unstar the Repository | f / * | done |
 | `home.close_repo` | home | Close, Remove or Unstar the Row | x / Delete | done |
 | `home.copy_path` | home | Copy the Repository Path | y | done |
@@ -390,7 +390,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `integrations.open_token` | integrations | Open the Token Page | o | done |
 | `integrations.remove` | integrations | Remove the Selected Profile | d / Delete | done |
 | `palette.configure_shortcut` | palette | Palette: Set the Highlighted Command's Shortcut | Alt+K | done |
-| `palette.arrange` | palette | Dialog: Move or Resize the Dialog in Front | Alt+G | to do |
+| `palette.arrange` | palette | Dialog: Move or Resize the Dialog in Front | Alt+G | terminal only: Terminal dialogs are moved and resized by hand; desktop dialogs are modal and centred. |
 | `prompt.ai_stash_message` | prompt | AI: Generate Stash Message | Ctrl+G | done |
 | `palette.focus_refs` | palette | Navigation: Focus Refs Pane | Ctrl+N <badge> | done |
 | `palette.focus_log` | palette | Navigation: Focus Log Pane | Ctrl+N <badge> | done |
@@ -718,7 +718,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.copy_last_error` | palette | Activity Log: Copy the Last Error |  | done |
 | `palette.run_last_error_remedy` | palette | Activity Log: Run the Suggested Action |  | to do |
 | `palette.open_last_error` | palette | Activity Log: Open the Last Error |  | done |
-| `palette.tab_dir_quit_cd` | palette | Tab: Quit and cd Here |  | to do |
+| `palette.tab_dir_quit_cd` | palette | Tab: Quit and cd Here |  | terminal only: Only meaningful in a terminal: the shell is left in the repository's folder. |
 | `palette.move_repository_tab_false` | palette | Tab: Move Left |  | done |
 | `palette.move_repository_tab_true` | palette | Tab: Move Right |  | done |
 | `palette.undo_forget` | palette | Edit: Forget Blocked Undo Entry |  | done |
@@ -837,10 +837,10 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.safety_lost_apply` | palette | Lost Work: Apply Changes to Working Tree | w | done |
 | `palette.safety_lost_stash` | palette | Lost Work: Save Changes as stash | s | done |
 | `palette.safety_lost_refresh` | palette | Lost Work: Scan Again |  | done |
-| `palette.safety_next_pane` | palette | Reflog / Lost Work: Next Pane | Tab | to do |
-| `palette.safety_path_tree` | palette | Reflog / Lost Work: Path or Tree File List | v | to do |
-| `palette.safety_reset_panes` | palette | Reflog / Lost Work: Reset Pane Sizes |  | to do |
-| `palette.safety_reset_dialog` | palette | Dialog: Reset Position and Size |  | to do |
+| `palette.safety_next_pane` | palette | Reflog / Lost Work: Next Pane | Tab | terminal only: Desktop dialogs are modal and centred and their panes do not move, so there is nothing to arrange. |
+| `palette.safety_path_tree` | palette | Reflog / Lost Work: Path or Tree File List | v | terminal only: Desktop dialogs are modal and centred and their panes do not move, so there is nothing to arrange. |
+| `palette.safety_reset_panes` | palette | Reflog / Lost Work: Reset Pane Sizes |  | terminal only: Desktop dialogs are modal and centred and their panes do not move, so there is nothing to arrange. |
+| `palette.safety_reset_dialog` | palette | Dialog: Reset Position and Size |  | terminal only: Desktop dialogs are modal and centred and their panes do not move, so there is nothing to arrange. |
 | `palette.refresh_all` | palette | View: Refresh (fetch, pull requests, issues) | F5 | done |
 | `palette.toggle_column_ref` | palette | View: Toggle Ref Column |  | done |
 | `palette.toggle_column_graph` | palette | View: Toggle Graph Column |  | done |

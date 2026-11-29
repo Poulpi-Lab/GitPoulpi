@@ -21,7 +21,7 @@ use gpui_kit::{
 use super::order::{self, LogColumn, Order};
 use super::pills::{icons_width, pills_for};
 use super::LogPanel;
-use crate::graph::CW;
+use crate::graph::{CW, PAD_X};
 use crate::prefs::{resolve_shown, scroll_layout, Col, ColumnLayout, ColumnWidths, PrefsStore};
 use crate::theme::Skin;
 
@@ -174,7 +174,7 @@ impl LogPanel {
             }
             Col::Date => text_width(window, "0000-00-00 00:00", SIZE, false) + PAD,
             Col::Sha => text_width(window, "abcdef0", SIZE, false) + PAD,
-            Col::Graph => self.data.layout.max_cells() as f32 * CW + 8.0,
+            Col::Graph => self.data.layout.max_cells() as f32 * CW + PAD_X + 8.0,
             Col::Ref => {
                 let mut w: f32 = 0.0;
                 for idxs in self.data.refs_by_commit.values().take(3000) {

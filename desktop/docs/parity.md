@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 824 done, 19 terminal only, 131 to do.**
+**974 rows: 825 done, 19 terminal only, 130 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 375 | 342 | 9 | 24 |
-| palette command | 586 | 480 | 2 | 104 |
+| palette command | 586 | 481 | 2 | 103 |
 | family | 13 | 2 | 8 | 3 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -526,7 +526,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.file_menu_stash_file` | palette | Working Changes: Stash Selected File |  | done |
 | `palette.file_menu_file_history` | palette | Working Changes: Selected File History |  | done |
 | `palette.file_menu_file_blame` | palette | Working Changes: Selected File Blame |  | done |
-| `palette.file_menu_external_diff` | palette | Working Changes: Open Selected File in External Diff Tool |  | to do |
+| `palette.file_menu_external_diff` | palette | Working Changes: Open Selected File in External Diff Tool |  | done |
 | `palette.file_menu_open_in_editor` | palette | Working Changes: Open Selected File in External Editor |  | done |
 | `palette.file_menu_open_in_default` | palette | Working Changes: Open Selected File in Default Program |  | done |
 | `palette.file_menu_show_in_folder` | palette | Working Changes: Show Selected File in Folder |  | done |

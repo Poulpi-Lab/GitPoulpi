@@ -1588,6 +1588,10 @@ id = "palette.file_menu_edit_file"
 status = "done"
 
 [[action]]
+id = "palette.file_menu_external_diff"
+status = "done"
+
+[[action]]
 id = "palette.file_menu_file_blame"
 status = "done"
 

@@ -9,6 +9,7 @@
 
 use gitpoulpi_app::keymap::Action;
 use gitpoulpi_app::palette::PaletteCommand;
+#[cfg(feature = "ai")]
 use gitpoulpi_i18n::msg;
 use gpui_kit::{App, Window};
 

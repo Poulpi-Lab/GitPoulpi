@@ -2,9 +2,11 @@
 //! menu, and hides again after a choice or Esc. `ui.menu_bar = "always"` in `desktop.toml` keeps it
 //! visible. The menus themselves (mnemonics, every command reachable from the palette) are unchanged.
 
+use gitpoulpi_app::settings::Page;
 use gitpoulpi_config::ConfigPaths;
 use gitpoulpi_desktop::app::{self, Overrides, Workspace};
 use gitpoulpi_desktop::daemon::Backend;
+use gitpoulpi_desktop::settings::{self, edit::Edit};
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
 use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, Keystroke, Modifiers, TestAppContext};
 
@@ -118,4 +120,38 @@ fn the_always_preference_keeps_the_bar_visible(cx: &mut TestAppContext) {
     press(cx, window, "f10");
     press(cx, window, "escape");
     assert!(bar_shown(cx, window), "and Esc does not hide it");
+}
+
+#[gpui_kit::test]
+fn the_settings_row_shows_and_hides_the_bar_at_once_and_writes_desktop_toml(
+    cx: &mut TestAppContext,
+) {
+    let (window, _ws, dir, _repo) = open(cx, None);
+    let file = ConfigPaths::for_dir(dir.path()).desktop_file();
+    assert!(!bar_shown(cx, window), "hidden by default");
+
+    press(cx, window, "ctrl-,");
+    let view = cx
+        .update(|cx| settings::current(cx))
+        .expect("Settings is open");
+    let set = |cx: &mut TestAppContext, index: usize| {
+        cx.update_window(window, |_, w, cx| {
+            view.update(cx, |v, cx| {
+                v.set_page(Page::Appearance, w, cx);
+                v.edit("desktop.ui.menu_bar", Edit::Index(index), w, cx);
+            })
+        })
+        .unwrap();
+        cx.run_until_parked();
+    };
+
+    set(cx, 1);
+    let text = std::fs::read_to_string(&file).unwrap_or_default();
+    assert!(text.contains("menu_bar = \"always\""), "written: {text}");
+    assert!(bar_shown(cx, window), "Always shows the bar at once");
+
+    set(cx, 0);
+    let text = std::fs::read_to_string(&file).unwrap_or_default();
+    assert!(text.contains("menu_bar = \"auto\""), "written: {text}");
+    assert!(!bar_shown(cx, window), "Auto hides it again");
 }

@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**973 rows: 730 done, 8 terminal only, 235 to do.**
+**973 rows: 730 done, 19 terminal only, 224 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 324 | 0 | 51 |
-| palette command | 585 | 405 | 0 | 180 |
+| action | 375 | 324 | 9 | 42 |
+| palette command | 585 | 405 | 2 | 178 |
 | family | 13 | 1 | 8 | 4 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -133,8 +133,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `log.pick_column` | log | Pick a Column to Move or Size | Shift+C | done |
 | `log.scroll_left` | log | Scroll the Columns Left | Shift+Left | done |
 | `log.scroll_right` | log | Scroll the Columns Right | Shift+Right | done |
-| `log.details_scroll_left` | log | Scroll the Pane Left | Alt+Left | to do |
-| `log.details_scroll_right` | log | Scroll the Pane Right | Alt+Right | to do |
+| `log.details_scroll_left` | log | Scroll the Pane Left | Alt+Left | terminal only: The terminal scrolls panes sideways; the desktop truncates text and resizes panes instead. |
+| `log.details_scroll_right` | log | Scroll the Pane Right | Alt+Right | terminal only: The terminal scrolls panes sideways; the desktop truncates text and resizes panes instead. |
 | `log.copy_mermaid` | log | Copy Commits as a Mermaid gitGraph | Shift+Y | done |
 | `log_columns.next` | log_columns | Pick the Next Column | Tab | done |
 | `log_columns.prev` | log_columns | Pick the Previous Column | Shift+BackTab | done |
@@ -152,8 +152,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `log_files.collapse_all_folders` | log_files | Collapse All Folders | - | done |
 | `log_files.expand_below` | log_files | Expand the Folder and Its Subfolders | * / Shift+Right | done |
 | `log_files.collapse_below` | log_files | Collapse the Folder and Its Subfolders | _ / Shift+Left | done |
-| `log_files.scroll_left` | log_files | Scroll the Pane Left | Alt+Left | to do |
-| `log_files.scroll_right` | log_files | Scroll the Pane Right | Alt+Right | to do |
+| `log_files.scroll_left` | log_files | Scroll the Pane Left | Alt+Left | terminal only: The terminal scrolls panes sideways; the desktop truncates text and resizes panes instead. |
+| `log_files.scroll_right` | log_files | Scroll the Pane Right | Alt+Right | terminal only: The terminal scrolls panes sideways; the desktop truncates text and resizes panes instead. |
 | `status.compose` | status | Focus the Commit Message | c | done |
 | `status.toggle_file_mode` | status | Files: Path or Tree | m | done |
 | `status.lfs_only` | status | Files: LFS Only | o | done |
@@ -369,11 +369,11 @@ A palette command that is the only twin of a key action shares that action's row
 | `dialog.sources` | dialog | Go to the Clone Sources | Alt+S | to do |
 | `dialog.submit` | dialog | Submit the Pull Request Form | Ctrl+S | done |
 | `dialog.web` | dialog | Open the Provider's Web Form | Alt+W | to do |
-| `folder_picker.choose` | folder_picker | Choose the Folder | Ctrl+S / Ctrl+Enter | to do |
-| `folder_picker.new_folder` | folder_picker | New Folder | Alt+N | to do |
-| `folder_picker.filter` | folder_picker | Filter the Folder's Entries | Ctrl+F / / | to do |
-| `folder_picker.toggle_siblings` | folder_picker | Show or Hide Sibling Folders | Alt+S | to do |
-| `folder_picker.toggle_hidden` | folder_picker | Show or Hide Hidden Folders | Alt+H | to do |
+| `folder_picker.choose` | folder_picker | Choose the Folder | Ctrl+S / Ctrl+Enter | terminal only: The terminal's own folder picker; the desktop uses the native folder dialog. |
+| `folder_picker.new_folder` | folder_picker | New Folder | Alt+N | terminal only: The terminal's own folder picker; the desktop uses the native folder dialog. |
+| `folder_picker.filter` | folder_picker | Filter the Folder's Entries | Ctrl+F / / | terminal only: The terminal's own folder picker; the desktop uses the native folder dialog. |
+| `folder_picker.toggle_siblings` | folder_picker | Show or Hide Sibling Folders | Alt+S | terminal only: The terminal's own folder picker; the desktop uses the native folder dialog. |
+| `folder_picker.toggle_hidden` | folder_picker | Show or Hide Hidden Folders | Alt+H | terminal only: The terminal's own folder picker; the desktop uses the native folder dialog. |
 | `preferences.search` | preferences | Search the Settings | Ctrl+F / / | done |
 | `preferences.list_add` | preferences | Add a List Item | Insert | done |
 | `preferences.list_duplicate` | preferences | Duplicate the Selected List Item | Ctrl+D | done |
@@ -422,8 +422,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.reset_refs_section_sizes` | palette | Navigation: Reset Refs Section Sizes |  | done |
 | `palette.reset_layout` | palette | Navigation: Reset Layout |  | done |
 | `palette.reset_commit_message_size` | palette | Commit Details: Reset Message Size |  | done |
-| `palette.scroll_commit_message_down` | palette | Commit Details: Scroll Message Down |  | to do |
-| `palette.scroll_commit_message_up` | palette | Commit Details: Scroll Message Up |  | to do |
+| `palette.scroll_commit_message_down` | palette | Commit Details: Scroll Message Down |  | terminal only: The desktop shows the whole message in a resizable pane instead of scrolling it. |
+| `palette.scroll_commit_message_up` | palette | Commit Details: Scroll Message Up |  | terminal only: The desktop shows the whole message in a resizable pane instead of scrolling it. |
 | `palette.open_message_link` | palette | Commit Details: Open Link in Message... |  | to do |
 | `palette.toggle_commit_file_sort` | palette | Files: Toggle Commit File Sort (A-Z / Z-A) |  | to do |
 | `palette.checkout_selected_ref` | palette | Refs: Check Out Selected Ref |  | done |

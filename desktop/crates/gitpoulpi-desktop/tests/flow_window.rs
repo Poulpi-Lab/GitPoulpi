@@ -286,6 +286,83 @@ fn trusting_the_hooks_remembers_the_answer_and_runs_them(cx: &mut TestAppContext
 }
 
 #[gpui_kit::test]
+fn sync_brings_the_parent_into_the_branch_through_its_preview(cx: &mut TestAppContext) {
+    let repo = flow_repo(Some(&git_flow()));
+    let (window, _ws) = open(cx, &repo, true);
+    start_feature(cx, window, "sy");
+    answer_close(cx, window);
+    repo.git(&["checkout", "-q", "develop"]);
+    repo.git(&["commit", "-q", "--allow-empty", "-m", "develop moved"]);
+    repo.git(&["checkout", "-q", "feature/sy"]);
+    run(cx, window, "palette.flow_sync");
+    assert!(dialog_open(cx, window));
+    assert_eq!(phase(cx), "form", "Sync asks about the stack first");
+    primary(cx, window);
+    wait_phase(cx, "preview");
+    assert!(!dialog_of(cx).read_with(cx, |d, _| d.step_lines().is_empty()));
+    primary(cx, window);
+    wait_phase(cx, "done");
+    repo.git(&["merge-base", "--is-ancestor", "develop", "feature/sy"]);
+}
+
+#[gpui_kit::test]
+fn promote_brings_a_branch_into_its_environment_branch(cx: &mut TestAppContext) {
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .commit_file("a.txt", "base\n", "init")
+        .unwrap()
+        .branch("pre-production")
+        .unwrap()
+        .branch("production")
+        .unwrap()
+        .checkout("main")
+        .unwrap()
+        .commit_file("b.txt", "b\n", "ready for the environments")
+        .unwrap()
+        .build();
+    write_workflow(&repo, &WorkflowTemplate::GitlabFlow.workflow());
+    let (window, _ws) = open(cx, &repo, true);
+    run(cx, window, "palette.flow_promote");
+    assert!(dialog_open(cx, window));
+    let targets = dialog_of(cx).read_with(cx, |d, _| d.target_labels());
+    assert_eq!(targets.len(), 2, "{targets:?}");
+    // The first environment branch is chosen: pre-production takes main.
+    primary(cx, window);
+    wait_phase(cx, "preview");
+    primary(cx, window);
+    wait_phase(cx, "done");
+    repo.git(&["merge-base", "--is-ancestor", "main", "pre-production"]);
+    assert!(
+        repo.try_git(&["merge-base", "--is-ancestor", "main", "production"])
+            .is_none(),
+        "one step at a time"
+    );
+}
+
+#[gpui_kit::test]
+fn set_parent_records_the_new_parent(cx: &mut TestAppContext) {
+    let repo = flow_repo(Some(&git_flow()));
+    let (window, ws) = open(cx, &repo, true);
+    start_feature(cx, window, "sp");
+    answer_close(cx, window);
+    run(cx, window, "palette.flow_set_parent");
+    assert!(dialog_open(cx, window));
+    on_dialog(cx, window, |d, w, cx| d.set_point("main", w, cx));
+    primary(cx, window);
+    wait_phase(cx, "preview");
+    primary(cx, window);
+    wait_phase(cx, "done");
+    wait_until(cx, "the report shows the parent", |cx| {
+        ws.read_with(cx, |ws, _| {
+            ws.flow_view()
+                .and_then(|v| v.branch("feature/sp").and_then(|b| b.parent.clone()))
+                .is_some_and(|p| p.name == "main")
+        })
+    });
+}
+
+#[gpui_kit::test]
 fn the_flow_menu_lists_the_rows_and_the_palette_rows_follow_the_workflow(cx: &mut TestAppContext) {
     let repo = flow_repo(Some(&git_flow()));
     let (window, ws) = open(cx, &repo, true);
@@ -319,4 +396,48 @@ fn without_a_workflow_every_command_says_so(cx: &mut TestAppContext) {
         assert!(!dialog_open(cx, window), "{id}");
     }
     assert!(gitpoulpi_desktop::flow::cmd::entries().is_empty());
+}
+
+#[gpui_kit::test]
+fn a_saved_workflow_file_is_read_again_without_a_ref_moving(cx: &mut TestAppContext) {
+    let repo = flow_repo(None);
+    let (window, ws) = open(cx, &repo, false);
+    run(cx, window, "palette.flow_start_any");
+    assert!(!dialog_open(cx, window));
+    // The Settings page writes the file and asks every tab to read it again.
+    write_workflow(&repo, &git_flow());
+    cx.update(gitpoulpi_desktop::flow::reload);
+    wait_until(cx, "the report", |cx| {
+        ws.read_with(cx, |ws, _| ws.flow_view().is_some_and(|v| v.configured()))
+    });
+    run(cx, window, "palette.flow_start_any");
+    assert!(
+        dialog_open(cx, window),
+        "the commands follow the new workflow"
+    );
+}
+
+#[gpui_kit::test]
+fn the_grouping_toggle_switches_the_sidebar_between_types_and_plain_lists(cx: &mut TestAppContext) {
+    use gitpoulpi_desktop::panels::refs::SectionKind;
+    let repo = flow_repo(Some(&git_flow()));
+    let (window, ws) = open(cx, &repo, true);
+    start_feature(cx, window, "g");
+    answer_close(cx, window);
+    let labels = |cx: &mut TestAppContext| {
+        ws.read_with(cx, |ws, cx| ws.refs.read(cx).row_labels(SectionKind::Local))
+    };
+    wait_until(cx, "the grouped rows", |cx| labels(cx).len() > 3);
+    let grouped = labels(cx);
+    run(cx, window, "palette.flow_toggle_grouping");
+    let plain = labels(cx);
+    assert_ne!(grouped, plain, "grouped {grouped:?} vs plain {plain:?}");
+    assert!(plain.iter().any(|l| l == "develop"));
+    assert_eq!(
+        notice(cx, &ws),
+        msg::flow::MENU_GROUP_ON.get(),
+        "the status line says which lists are shown"
+    );
+    run(cx, window, "palette.flow_toggle_grouping");
+    assert_eq!(labels(cx), grouped);
 }

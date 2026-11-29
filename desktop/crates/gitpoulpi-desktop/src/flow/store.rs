@@ -42,3 +42,8 @@ pub fn plain() -> bool {
 pub fn set_plain(on: bool) {
     PLAIN.with(|p| p.set(on));
 }
+
+/// The report that groups the sidebar's branches: a configured workflow, unless the plain lists were asked for.
+pub fn grouping() -> Option<Arc<FlowView>> {
+    configured().filter(|_| !plain())
+}

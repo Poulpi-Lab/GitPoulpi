@@ -54,7 +54,11 @@ impl RefsPanel {
                 FolderHide::Done(note) => self.note = Some(note),
                 FolderHide::Plain => {
                     self.note = None;
-                    let under = refs_under_folder(None, &section.names, path);
+                    let under = refs_under_folder(
+                        crate::flow::store::grouping().as_deref(),
+                        &section.names,
+                        path,
+                    );
                     toggle_folder_membership(&mut self.hidden, &under);
                 }
             },
@@ -72,7 +76,11 @@ impl RefsPanel {
                 }
             }
             RowKind::Folder { path, .. } => {
-                let under = refs_under_folder(None, &section.names, path);
+                let under = refs_under_folder(
+                    crate::flow::store::grouping().as_deref(),
+                    &section.names,
+                    path,
+                );
                 toggle_folder_membership(&mut self.solo, &under);
             }
             _ => return,

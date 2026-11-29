@@ -329,6 +329,8 @@ impl Workspace {
         }
         if refs {
             self.refs.update(cx, |r, cx| r.reload(cx));
+        }
+        if refs || changed.config {
             self.ask_flow_report(cx);
         }
         // A Log reload counts once its rows and the status reached the panels (`LogEvent::Loaded`): a

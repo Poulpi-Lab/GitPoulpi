@@ -263,7 +263,8 @@ impl RefsPanel {
         }));
     }
 
-    fn rebuild(&mut self, cx: &mut Context<Self>) {
+    /// Builds the rows again from what is held (the workflow's grouping changed).
+    pub fn rebuild(&mut self, cx: &mut Context<Self>) {
         let filter = self.query.clone();
         self.sections = model::build_sections(&Inputs {
             refs: &self.refs,

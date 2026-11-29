@@ -506,6 +506,11 @@ impl FlowDialog {
         names
     }
 
+    /// The labels of the target choice (Finish by, Promote into).
+    pub fn target_labels(&self) -> Vec<String> {
+        self.targets.iter().map(|(l, _)| l.clone()).collect()
+    }
+
     pub fn issues(&self) -> &[(String, String)] {
         &self.seed.issues
     }
@@ -790,6 +795,8 @@ impl FlowDialog {
         };
         if let Some(text) = said {
             status::set(cx, text);
+            // A run can change what the report says without moving a ref (a parent is git config).
+            crate::flow::reload(cx);
             if let Some(spec) = self.merge_request.take() {
                 crate::flow::offer_merge_request(spec, cx);
             }

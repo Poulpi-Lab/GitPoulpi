@@ -36,6 +36,11 @@ impl Workspace {
         self.flow.view.clone()
     }
 
+    /// The refs the tab last listed.
+    pub(crate) fn snapshot_refs(&self, cx: &gpui_kit::App) -> Vec<gitpoulpi_core::domain::Ref> {
+        self.snapshot(cx).refs
+    }
+
     /// Makes this tab's report the one the palette reads (the tab came on screen).
     pub(in crate::app) fn show_flow_report(&self) {
         store::install(self.flow.view.clone());
@@ -63,6 +68,8 @@ impl Workspace {
                     if this.active {
                         store::install(Some(view));
                     }
+                    // The sidebar groups its branches by the workflow's types.
+                    this.refs.update(cx, |r, cx| r.rebuild(cx));
                     cx.notify();
                 }
                 if std::mem::take(&mut this.flow.again) {
@@ -187,7 +194,7 @@ impl Workspace {
     fn toggle_flow_grouping(&mut self, cx: &mut Context<Self>) {
         let plain = !store::plain();
         store::set_plain(plain);
-        self.refs.update(cx, |r, cx| r.reload(cx));
+        self.refs.update(cx, |r, cx| r.rebuild(cx));
         self.say(
             if plain {
                 msg::MENU_GROUP_ON.get()

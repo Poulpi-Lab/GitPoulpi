@@ -36,6 +36,7 @@ pub mod log_multiselect;
 pub mod merge_view;
 pub mod operation_banner;
 pub mod palette;
+pub mod patch_names;
 pub mod provider_caps;
 pub mod ref_rules;
 pub mod refs_sections;

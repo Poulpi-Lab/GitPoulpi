@@ -3,7 +3,7 @@
 //! failed run). Both are the requests `Sequence: Continue` and `Sequence: Cancel` make from the palette and
 //! their keys, so the strip adds no second path; the terminal UI shows the same strip text.
 
-use gitpoulpi_i18n::msg::sequence_run as m;
+use gitpoulpi_link::sequence_progress::ProgressButton;
 use gpui_kit::component::h_flex;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -14,6 +14,29 @@ use gpui_kit::{
 use super::Workspace;
 use crate::sequence_run;
 use crate::theme::Skin;
+
+/// One accent button of the strip: the same request as its palette row or key.
+fn button(
+    id: &'static str,
+    label: String,
+    skin: &Skin,
+    on_click: impl Fn() + 'static,
+) -> gpui_kit::Stateful<gpui_kit::Div> {
+    div()
+        .id(id)
+        .flex_none()
+        .px(px(10.0))
+        .h(px(22.0))
+        .flex()
+        .items_center()
+        .rounded(px(3.0))
+        .cursor_pointer()
+        .bg(skin.accent)
+        .text_color(skin.on_button)
+        .text_xs()
+        .child(label)
+        .on_click(move |_, _, _| on_click())
+}
 
 impl Workspace {
     /// The strip above the panes while a sequence is on screen.
@@ -47,22 +70,28 @@ impl Workspace {
                         .child(format!("\u{25B6} {}", strip.text)),
                 )
                 .when(strip.can_continue, |d| {
-                    d.child(
-                        div()
-                            .id("sequence-continue")
-                            .flex_none()
-                            .px(px(10.0))
-                            .h(px(22.0))
-                            .flex()
-                            .items_center()
-                            .rounded(px(3.0))
-                            .cursor_pointer()
-                            .bg(skin.accent)
-                            .text_color(skin.on_button)
-                            .text_xs()
-                            .child(m::BUTTON_CONTINUE.get())
-                            .on_click(|_, _, _| sequence_run::request_continue()),
-                    )
+                    d.child(button(
+                        "sequence-continue",
+                        ProgressButton::Continue.label(),
+                        &skin,
+                        || sequence_run::request_continue(),
+                    ))
+                })
+                .when(strip.go_there, |d| {
+                    d.child(button(
+                        "sequence-go-there",
+                        ProgressButton::GoThere.label(),
+                        &skin,
+                        || sequence_run::request_go_there(),
+                    ))
+                })
+                .when(strip.details.is_some(), |d| {
+                    d.child(button(
+                        "sequence-details",
+                        ProgressButton::Details.label(),
+                        &skin,
+                        || sequence_run::request_details(),
+                    ))
                 })
                 .child(
                     div()

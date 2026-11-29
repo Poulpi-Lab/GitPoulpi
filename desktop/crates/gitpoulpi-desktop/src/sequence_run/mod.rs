@@ -16,26 +16,27 @@
 //! `repo` holds the repository's own `sequences.toml` and its trust.
 
 pub mod repo;
+mod steps;
 
 use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use gitpoulpi_app::palette::bindings::command_id;
-use gitpoulpi_app::palette::{unavailable_reason, PaletteCommand, PALETTE_COMMANDS};
 use gitpoulpi_app::sequences as registry;
 use gitpoulpi_config::sequences::SequenceDef;
 use gitpoulpi_config::AiAction;
 use gitpoulpi_i18n::msg::sequence_run as m;
+pub use gitpoulpi_link::sequence_exec::resolve;
+use gitpoulpi_link::sequence_exec::{self as exec, Plan};
 use gitpoulpi_link::sequence_machine::{
-    DialogKind, ExecResult, PauseKind, Run, RunEffect, RunEvent, StepState,
+    DialogKind, PauseKind, Run, RunEffect, RunEvent, StepState,
 };
-use gitpoulpi_link::{Action, Ticket};
+pub use gitpoulpi_link::sequence_progress::{Progress, ProgressButton, ProgressKind};
 use gpui_kit::component::WindowExt as _;
 use gpui_kit::{App, Window};
 
-use crate::commands::{self, status, Command};
+use crate::commands::{self, status};
 
 /// How often the driver looks at the run.
 const TICK: Duration = Duration::from_millis(100);
@@ -46,6 +47,8 @@ struct Slot {
     taken: bool,
     cancel: bool,
     cont: bool,
+    go_there: bool,
+    details: bool,
 }
 
 static SLOT: Mutex<Slot> = Mutex::new(Slot {
@@ -53,6 +56,8 @@ static SLOT: Mutex<Slot> = Mutex::new(Slot {
     taken: false,
     cancel: false,
     cont: false,
+    go_there: false,
+    details: false,
 });
 
 fn with<R>(f: impl FnOnce(&mut Slot) -> R) -> R {
@@ -89,9 +94,20 @@ pub fn request_cancel() {
     with(|s| s.cancel = true);
 }
 
-/// The Continue request.
+/// The Continue request. While the run waits for its tab to be on screen, Continue goes there (the
+/// keyboard twin of the strip's "Go there").
 pub fn request_continue() {
     with(|s| s.cont = true);
+}
+
+/// The "Details" request of a failed run: its full text in a dialog.
+pub fn request_details() {
+    with(|s| s.details = true);
+}
+
+/// The "Go there" request: brings the tab the run acts on to the front.
+pub fn request_go_there() {
+    with(|s| s.go_there = true);
 }
 
 fn take() -> Option<Run> {
@@ -133,17 +149,6 @@ pub fn follow_repository(cx: &mut App) {
     }
 }
 
-/// The palette command of a step id and its label in the UI language.
-pub fn resolve(id: &str) -> (Option<PaletteCommand>, String) {
-    match PALETTE_COMMANDS
-        .iter()
-        .find(|e| command_id(&e.command) == id)
-    {
-        Some(entry) => (Some(entry.command), entry.display_label().into_owned()),
-        None => (None, id.replace('_', " ")),
-    }
-}
-
 /// Starts `def` from the repository the active tab shows. A refusal is the status line's sentence.
 pub fn start(def: &SequenceDef, cx: &mut App) -> Result<(), String> {
     let root = crate::settings::active_root(cx)
@@ -156,7 +161,7 @@ pub fn start(def: &SequenceDef, cx: &mut App) -> Result<(), String> {
             problem.reason,
         ));
     }
-    let run = Run::new(def, &root, Instant::now(), resolve);
+    let run = Run::new(def, &root, Instant::now(), exec::resolve);
     let refusal = with(|s| {
         if s.taken || s.run.as_ref().is_some_and(|r| !r.is_over()) {
             let (name, k, n) = s
@@ -236,29 +241,81 @@ fn drive(window: &mut Window, cx: &mut App) {
 
 /// One step of the driver. `true` while the run goes on.
 pub fn tick(window: &mut Window, cx: &mut App) -> bool {
-    let (cancel, cont) = with(|s| (std::mem::take(&mut s.cancel), std::mem::take(&mut s.cont)));
+    let (cancel, cont, go_there, details) = with(|s| {
+        (
+            std::mem::take(&mut s.cancel),
+            std::mem::take(&mut s.cont),
+            std::mem::take(&mut s.go_there),
+            std::mem::take(&mut s.details),
+        )
+    });
     let Some(mut run) = take() else {
         return false;
     };
     let mut queue: VecDeque<RunEvent> = VecDeque::new();
+    if details {
+        if let StepState::Failed { text, .. } = &run.state {
+            show_details(text, window, cx);
+        }
+    }
     if cancel {
         queue.push_back(RunEvent::Cancel);
     }
-    if cont {
+    // Continue while the run waits for its tab goes to the tab.
+    let waiting_tab = run.state == StepState::WaitingForWindow;
+    if cont && !waiting_tab {
         queue.push_back(RunEvent::Continue);
+    }
+    if go_there || (cont && waiting_tab) {
+        crate::app::tabs::open_in_tab(run.ctx.target_root.clone(), cx);
     }
     if !run.is_over() {
         gather(&run, &mut queue, window, cx);
     }
     while let Some(event) = queue.pop_front() {
+        let before = run.state.clone();
         for effect in run.on(event) {
             carry_out(&mut run, effect, &mut queue, window, cx);
+        }
+        // A review the compose AI opened is answered through its dialog: its Create submits under the
+        // step's ticket.
+        if run.state != before && run.state == StepState::Paused(PauseKind::ComposeReview) {
+            if let Some(ticket) = run.ticket {
+                gitpoulpi_link::arm(ticket, exec::accepts(Plan::Compose));
+            }
         }
     }
     let keep_going = !run.is_over();
     show(&run, cx);
     put_back(run);
     keep_going
+}
+
+fn show_details(text: &str, window: &mut Window, cx: &mut App) {
+    use crate::dialogs::{self, Choice, Spec};
+    dialogs::open(
+        window,
+        cx,
+        Spec {
+            title: ProgressButton::Details.label(),
+            lines: text.lines().map(str::to_string).collect(),
+            choices: vec![Choice::new(gitpoulpi_i18n::msg::sequence_run::REPO_REVIEW_CLOSE.get())],
+            hint: String::new(),
+            highlight_first: true,
+            yes_no_keys: false,
+        },
+        |_, _| {},
+        || {},
+    );
+}
+
+/// The AI request a step waits for, if it is one.
+fn ai_kind(run: &Run) -> Option<AiAction> {
+    match run.current().map(|s| exec::plan(&s.id)) {
+        Some(Plan::Ai(kind)) => Some(kind),
+        Some(Plan::Compose) => Some(AiAction::CommitComposer),
+        _ => None,
+    }
 }
 
 /// What this moment has to tell the machine besides the requests.
@@ -270,7 +327,7 @@ fn gather(run: &Run, queue: &mut VecDeque<RunEvent>, window: &mut Window, cx: &m
     }
     let idle = !window.has_active_dialog(cx) && commands::picker::current(cx).is_none();
     if run.state == StepState::AwaitingAi {
-        if let Some(kind) = run.current().and_then(|s| ai_kind(&s.id)) {
+        if let Some(kind) = ai_kind(run) {
             if let Some(end) = gitpoulpi_app::ai_state::take_finished(kind) {
                 queue.push_back(RunEvent::AiDone(end));
             }
@@ -279,7 +336,9 @@ fn gather(run: &Run, queue: &mut VecDeque<RunEvent>, window: &mut Window, cx: &m
     // A dialog nobody holds a ticket for closed without an answer.
     if matches!(
         run.state,
-        StepState::Paused(PauseKind::ComposeReview | PauseKind::Dialog(DialogKind::Other))
+        StepState::Paused(
+            PauseKind::ComposeReview | PauseKind::Dialog(DialogKind::Other | DialogKind::Confirm)
+        )
     ) {
         let waiting = run
             .ticket
@@ -295,12 +354,24 @@ fn gather(run: &Run, queue: &mut VecDeque<RunEvent>, window: &mut Window, cx: &m
         }
         None => (PathBuf::new(), 0),
     };
+    // The tab the run acts on: open, or (the run just made it) opened now.
+    let target = run.ctx.target_root.clone();
+    let open_tabs = crate::app::tabs::shell_of(cx)
+        .map(|s| s.read(cx).tab_paths())
+        .unwrap_or_default();
+    let target_open = open_tabs
+        .iter()
+        .any(|p| gitpoulpi_link::sequence_machine::same_dir(p, &target));
+    if run.state == StepState::WaitingForWindow && !run.ctx.target_seen && !target_open && target.is_dir()
+    {
+        crate::app::tabs::open_in_tab(target, cx);
+    }
     queue.push_back(RunEvent::Tick {
         now: Instant::now(),
         active_root,
         input_idle: idle,
         refreshes,
-        target_open: true,
+        target_open,
     });
 }
 
@@ -330,50 +401,28 @@ fn carry_out(
             step,
             ticket,
             command,
-            ..
+            options,
         } => {
-            let label = run.steps[step].label.clone();
-            let result = execute(command, &label, ticket, window, cx);
+            let result = steps::execute(run, step, ticket, command, &options, window, cx);
             queue.push_front(RunEvent::Executed(result));
         }
     }
 }
 
-/// The words of the run strip for the state of the run, and whether it is a failure. `None` for a run that
-/// ended (the effects of the end said it).
-fn strip_text(run: &Run) -> Option<(String, bool)> {
-    let (k, n) = run.position();
-    let (k, n) = (k as u64, n as u64);
-    let step = run.step_label();
-    let text = match &run.state {
-        StepState::Ready | StepState::Submitted(_) | StepState::AwaitingAi => {
-            m::strip_running(&run.name, k, n, step)
-        }
-        StepState::WaitingForWindow => {
-            m::strip_waiting_tab(&run.name, k, n, run.ctx.target_root.display().to_string())
-        }
-        StepState::Paused(PauseKind::BeforeStep) => m::strip_next(&run.name, k, n, step),
-        StepState::Paused(PauseKind::ReviewMessage) => m::strip_review(&run.name, k, n),
-        StepState::Paused(PauseKind::EmptyCommit) => m::strip_commit_message(&run.name, k, n),
-        StepState::Paused(PauseKind::Dialog(_) | PauseKind::ComposeReview) => {
-            m::strip_dialog(&run.name, k, n)
-        }
-        StepState::WaitingForUser(_) => m::strip_user(&run.name, k, n),
-        StepState::Failed { text, .. } => {
-            return Some((m::strip_failed(&run.name, k, n, step, text), true));
-        }
-        StepState::Done | StepState::Canceled => return None,
-    };
-    Some((text, false))
-}
-
-/// What the run strip above the panes shows while a run is on screen.
+/// What the run strip above the panes shows while a run is on screen: the shared progress (words at two
+/// lengths, the buttons, whether the cross cancels or dismisses).
 pub struct Strip {
+    pub progress: Progress,
+    /// The strip's words (the long form).
     pub text: String,
     /// The run failed and waits to be dismissed.
     pub failed: bool,
     /// Continue applies right now.
     pub can_continue: bool,
+    /// The run waits for its tab: "Go there" applies.
+    pub go_there: bool,
+    /// The failure's full text (the "Details" button).
+    pub details: Option<String>,
 }
 
 /// The run strip (`None`: no run on screen). Its Continue is `Sequence: Continue`, its cross
@@ -381,118 +430,43 @@ pub struct Strip {
 pub fn strip() -> Option<Strip> {
     with(|s| {
         let run = s.run.as_ref()?;
-        let (text, failed) = strip_text(run)?;
+        if matches!(run.state, StepState::Done | StepState::Canceled) {
+            return None;
+        }
+        let progress = run.progress();
+        let details = match &progress.kind {
+            ProgressKind::Failed { text } => Some(text.clone()),
+            _ => None,
+        };
         Some(Strip {
-            text,
-            failed,
-            can_continue: run.can_continue(),
+            text: progress.texts().into_iter().next().unwrap_or_default(),
+            failed: progress.close_dismisses(),
+            can_continue: progress.buttons.contains(&ProgressButton::Continue),
+            go_there: progress.buttons.contains(&ProgressButton::GoThere),
+            details,
+            progress,
         })
     })
 }
 
 /// The line of the status line for the state of the run.
 fn show(run: &Run, cx: &mut App) {
-    match strip_text(run) {
-        Some((text, true)) => status::set_notice(cx, status::Notice::error(text)),
-        Some((text, false)) if status::current(cx).as_deref() != Some(text.as_str()) => {
-            status::set(cx, text);
-        }
-        _ => {}
+    if matches!(run.state, StepState::Done | StepState::Canceled) {
+        return;
     }
-}
-
-fn ai_kind(id: &str) -> Option<AiAction> {
-    match id {
-        "ai_generate_commit_message" => Some(AiAction::CommitMessage),
-        _ => None,
+    let progress = run.progress();
+    let text = progress.texts().into_iter().next().unwrap_or_default();
+    if progress.close_dismisses() {
+        status::set_notice(cx, status::Notice::error(text));
+    } else if status::current(cx).as_deref() != Some(text.as_str()) {
+        status::set(cx, text);
     }
-}
-
-/// Which submitted action counts as the step's own (a stray stage click during a pause must not take
-/// the ticket of a commit).
-fn accepts(id: &str) -> fn(&Action) -> bool {
-    match id {
-        "stage_all" => |a| matches!(a, Action::StageAll),
-        "commit" | "commit_now" => |a| matches!(a, Action::Commit { .. }),
-        "push" | "force_push_with_lease" => {
-            |a| matches!(a, Action::Push { .. } | Action::PullThenPush { .. })
-        }
-        _ => |_| true,
-    }
-}
-
-/// Steps that return at once, with nothing to wait for (opening a terminal or a folder).
-fn is_instant(id: &str) -> bool {
-    matches!(id, "tab_dir_terminal" | "tab_open_in_default")
-}
-
-/// Executes one step: its command runs with `ticket` armed for the action it submits.
-fn execute(
-    command: Option<PaletteCommand>,
-    label: &str,
-    ticket: Ticket,
-    window: &mut Window,
-    cx: &mut App,
-) -> ExecResult {
-    let Some(command) = command else {
-        return ExecResult::Refused(m::step_unknown(label));
-    };
-    let id = command_id(&command);
-    let ctx = commands::context::window_state(window, cx).palette_context();
-    if let Some(reason) = unavailable_reason(command, ctx) {
-        return ExecResult::Refused(m::step_unavailable(label, reason));
-    }
-    if commands::ops::op_for(Command::Palette(command)).is_none() {
-        return ExecResult::Refused(crate::strings::not_available_yet(label));
-    }
-    gitpoulpi_link::disarm();
-    status::clear(cx);
-    let ai = ai_kind(&id);
-    if ai.is_some() {
-        // An end left over from an earlier request is not this step's.
-        while gitpoulpi_app::ai_state::take_finished(AiAction::CommitMessage).is_some() {}
-    }
-    gitpoulpi_link::arm(ticket, accepts(&id));
-    commands::run(Command::Palette(command), window, cx);
-    let used = gitpoulpi_link::armed() != Some(ticket);
-    if ai.is_some() {
-        gitpoulpi_link::disarm();
-        #[cfg(feature = "ai")]
-        if crate::ai::running() {
-            return ExecResult::AiStarted;
-        }
-        return refusal(label, cx);
-    }
-    if is_instant(&id) {
-        gitpoulpi_link::disarm();
-        return ExecResult::Instant;
-    }
-    if used {
-        return ExecResult::Submitted;
-    }
-    // Not submitted: a form or prompt of the command (its submit takes the armed ticket), or a commit
-    // without a message (the person gives one, and the commit takes the ticket).
-    if matches!(id.as_str(), "commit" | "commit_now") {
-        return ExecResult::EmptyCommit;
-    }
-    if window.has_active_dialog(cx) || commands::picker::current(cx).is_some() {
-        return ExecResult::Dialog(DialogKind::Other);
-    }
-    gitpoulpi_link::disarm();
-    refusal(label, cx)
-}
-
-fn refusal(label: &str, cx: &App) -> ExecResult {
-    ExecResult::Refused(
-        status::current(cx)
-            .map(|s| s.to_string())
-            .unwrap_or_else(|| m::step_failed_start(label)),
-    )
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use gitpoulpi_app::palette::PaletteCommand;
 
     #[test]
     fn a_step_resolves_to_its_palette_command() {
@@ -500,12 +474,5 @@ mod tests {
         assert_eq!(command, Some(PaletteCommand::StageAll));
         assert!(!label.is_empty());
         assert_eq!(resolve("no_such_step").0, None);
-    }
-
-    #[test]
-    fn only_the_steps_own_action_takes_the_ticket() {
-        assert!(accepts("stage_all")(&Action::StageAll));
-        assert!(!accepts("commit")(&Action::StageAll));
-        assert!(accepts("fetch")(&Action::StageAll));
     }
 }

@@ -372,6 +372,7 @@ impl Workspace {
                     r.set_branch(branch);
                     r.update_status(&status, cx);
                 });
+                self.live.refreshes += 1;
                 self.summary = Some(Summary {
                     loaded: s.loaded,
                     total: s.total,

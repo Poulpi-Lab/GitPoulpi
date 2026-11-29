@@ -10,7 +10,7 @@
 
 use crate::Action;
 use gitpoulpi_app::refs_tree::RefRowKind;
-use gitpoulpi_config::PullButtonMode;
+use gitpoulpi_config::{PullButtonMode, PushBehavior};
 use gitpoulpi_core::domain::{CommitGraph, Oid, PullMode, PullOptions, PushOptions, Ref, RefKind};
 use gitpoulpi_i18n::msg::{menu_drop as msg, remotes};
 
@@ -95,6 +95,70 @@ pub fn push_action(remote: &str, branch: &HeadBranch, force_with_lease: bool) ->
             branch: Some(branch.name.clone()),
             ..PushOptions::default()
         },
+    }
+}
+
+/// The remote part of an upstream spelling (`grp/sub/main` -> `grp/sub`),
+/// resolved against the actual remote list.
+pub fn upstream_remote(upstream: &str, remotes: &[String]) -> Option<String> {
+    gitpoulpi_core::domain::split_remote_ref(upstream, remotes).map(|(remote, _)| remote)
+}
+
+/// The repository's default remote, by the one ladder every frontend
+/// uses (`gitpoulpi_session::resolve_default_remote`): the user's choice,
+/// the checked-out branch's upstream remote, `origin`, the only remote.
+pub fn default_remote(chosen: Option<&str>, refs: &[Ref], remotes: &[String]) -> Option<String> {
+    let upstream = head_branch(refs)
+        .and_then(|h| h.upstream)
+        .and_then(|u| upstream_remote(&u, remotes));
+    gitpoulpi_session::resolve_default_remote(chosen, upstream.as_deref(), remotes)
+}
+
+/// Where a branch's own Push goes: its upstream's remote, else the
+/// default remote.
+pub fn remote_for_branch(
+    branch: &HeadBranch,
+    remotes: &[String],
+    default_remote: Option<&str>,
+) -> Option<String> {
+    branch
+        .upstream
+        .as_deref()
+        .and_then(|u| upstream_remote(u, remotes))
+        .or_else(|| default_remote.map(str::to_string))
+}
+
+/// What the Push button (and `Ctrl+G P`) does.
+#[derive(Debug, Clone, PartialEq)]
+pub enum PushPlan {
+    /// Push now.
+    Direct(Action, String),
+    /// Open the push-to menu, the default remote preselected.
+    Ask,
+    /// Nothing can be pushed; say why.
+    Refuse(String),
+}
+
+pub fn push_plan(
+    behavior: PushBehavior,
+    head: Option<&HeadBranch>,
+    default_remote: Option<&str>,
+    has_remotes: bool,
+) -> PushPlan {
+    let Some(head) = head else {
+        return PushPlan::Refuse(remotes::DETACHED_PUSH.get().into());
+    };
+    if !has_remotes {
+        return PushPlan::Refuse(remotes::NO_REMOTE_ADD.get().into());
+    }
+    match (behavior, default_remote) {
+        (PushBehavior::Direct, Some(remote)) => PushPlan::Direct(
+            push_action(remote, head, false),
+            remotes::pushing_to(&head.name, remote),
+        ),
+        // No default (several remotes, none `origin`): ask rather than
+        // guess, whatever the setting says.
+        _ => PushPlan::Ask,
     }
 }
 
@@ -341,5 +405,44 @@ mod tests {
     fn an_interactive_rebase_needs_the_loaded_history() {
         let refs = vec![branch("main", 1, true), branch("feat", 2, false)];
         assert!(plan(DropOp::InteractiveRebase, "feat", "main", &refs).is_err());
+    }
+
+    #[test]
+    fn push_goes_direct_asks_or_refuses() {
+        let new_branch = HeadBranch {
+            name: "feature".into(),
+            upstream: None,
+        };
+        match push_plan(
+            PushBehavior::Direct,
+            Some(&new_branch),
+            Some("origin"),
+            true,
+        ) {
+            PushPlan::Direct(Action::Push { remote, opts }, _) => {
+                assert_eq!(remote, "origin");
+                assert!(opts.set_upstream, "a first push sets the upstream");
+                assert!(!opts.force_with_lease);
+                assert_eq!(opts.branch.as_deref(), Some("feature"));
+            }
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(
+            push_plan(PushBehavior::Ask, Some(&new_branch), Some("origin"), true),
+            PushPlan::Ask
+        );
+        assert_eq!(
+            push_plan(PushBehavior::Direct, Some(&new_branch), None, true),
+            PushPlan::Ask,
+            "no default remote: ask rather than guess"
+        );
+        assert!(matches!(
+            push_plan(PushBehavior::Direct, None, Some("origin"), true),
+            PushPlan::Refuse(_)
+        ));
+        assert!(matches!(
+            push_plan(PushBehavior::Direct, Some(&new_branch), None, false),
+            PushPlan::Refuse(_)
+        ));
     }
 }

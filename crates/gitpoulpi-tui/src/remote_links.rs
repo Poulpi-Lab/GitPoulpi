@@ -5,7 +5,20 @@ use super::*;
 
 use gitpoulpi_core::domain::Remote;
 use gitpoulpi_i18n::msg::remotes as msg;
-pub(crate) use gitpoulpi_link::remote_links::{pick_remote, remote_link_url, LinkTarget};
+pub(crate) use gitpoulpi_link::remote_links::{pick_remote, remote_link_url_for, LinkTarget};
+
+/// The browser URL of `target` on `remote`, or why there is none.
+pub(crate) fn remote_link_url(
+    target: &LinkTarget,
+    remote: &Remote,
+    integrations: &[gitpoulpi_hosting::Integration],
+) -> Result<String, String> {
+    remote_link_url_for(
+        target,
+        remote,
+        crate::pull_request::matching_integration(remote, integrations),
+    )
+}
 
 /// Puts the link on the clipboard; always returns the status-line text.
 pub(crate) fn copy_remote_link(

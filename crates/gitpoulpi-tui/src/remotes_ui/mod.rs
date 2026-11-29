@@ -28,27 +28,10 @@ use gitpoulpi_i18n::{msg::remotes as msg, M};
 // The default remote
 // ---------------------------------------------------------------------
 
-pub(crate) use gitpoulpi_link::ref_drop::{head_branch, local_branch, HeadBranch};
-
-/// The remote part of an upstream spelling (`grp/sub/main` -> `grp/sub`),
-/// resolved against the actual remote list.
-pub(crate) fn upstream_remote(upstream: &str, remotes: &[String]) -> Option<String> {
-    gitpoulpi_core::domain::split_remote_ref(upstream, remotes).map(|(remote, _)| remote)
-}
-
-/// The repository's default remote, by the one ladder every frontend
-/// uses (`gitpoulpi_session::resolve_default_remote`): the user's choice,
-/// the checked-out branch's upstream remote, `origin`, the only remote.
-pub(crate) fn default_remote(
-    chosen: Option<&str>,
-    refs: &[Ref],
-    remotes: &[String],
-) -> Option<String> {
-    let upstream = head_branch(refs)
-        .and_then(|h| h.upstream)
-        .and_then(|u| upstream_remote(&u, remotes));
-    gitpoulpi_session::resolve_default_remote(chosen, upstream.as_deref(), remotes)
-}
+pub(crate) use gitpoulpi_link::ref_drop::{
+    default_remote, head_branch, local_branch, push_plan, remote_for_branch, upstream_remote,
+    HeadBranch, PushPlan,
+};
 
 pub(crate) use crate::repo_state_path::repo_state_path;
 
@@ -539,54 +522,6 @@ pub(crate) fn diverged_entries(rejection: &PushRejection) -> Vec<Entry<RemoteUiA
 // ---------------------------------------------------------------------
 
 pub(crate) use gitpoulpi_link::ref_drop::{pull_action, push_action};
-
-/// Where a branch's own Push goes: its upstream's remote, else the
-/// default remote.
-pub(crate) fn remote_for_branch(
-    branch: &HeadBranch,
-    remotes: &[String],
-    default_remote: Option<&str>,
-) -> Option<String> {
-    branch
-        .upstream
-        .as_deref()
-        .and_then(|u| upstream_remote(u, remotes))
-        .or_else(|| default_remote.map(str::to_string))
-}
-
-/// What the Push button (and `Ctrl+G P`) does.
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) enum PushPlan {
-    /// Push now.
-    Direct(Action, String),
-    /// Open the push-to menu, the default remote preselected.
-    Ask,
-    /// Nothing can be pushed; say why.
-    Refuse(String),
-}
-
-pub(crate) fn push_plan(
-    behavior: PushBehavior,
-    head: Option<&HeadBranch>,
-    default_remote: Option<&str>,
-    has_remotes: bool,
-) -> PushPlan {
-    let Some(head) = head else {
-        return PushPlan::Refuse(msg::DETACHED_PUSH.get().into());
-    };
-    if !has_remotes {
-        return PushPlan::Refuse(msg::NO_REMOTE_ADD.get().into());
-    }
-    match (behavior, default_remote) {
-        (PushBehavior::Direct, Some(remote)) => PushPlan::Direct(
-            push_action(remote, head, false),
-            msg::pushing_to(&head.name, remote),
-        ),
-        // No default (several remotes, none `origin`): ask rather than
-        // guess, whatever the setting says.
-        _ => PushPlan::Ask,
-    }
-}
 
 mod apply;
 mod form;

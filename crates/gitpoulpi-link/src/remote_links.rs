@@ -23,21 +23,22 @@ pub fn pick_remote<'a>(remotes: &'a [Remote], preferred: Option<&str>) -> Option
         .or_else(|| remotes.first())
 }
 
-/// The browser URL of `target` on `remote`, or why there is none.
+/// The browser URL of `target` on `remote`, or why there is none; the
+/// integration profile is the one that answers for the remote
+/// (`pr_seed::matching_integration`), if any.
 ///
 /// GitHub-family hosts use `/tree/<branch>` and `/commit/<sha>`, GitLab
 /// ones `/-/tree/...` and `/-/commit/...`, Bitbucket `/branch/...` and
 /// `/commits/...`. A host that is neither configured as an integration
 /// nor `github.com`/`gitlab.com` is refused rather than guessed at.
-pub fn remote_link_url(
+pub fn remote_link_url_for(
     target: &LinkTarget,
     remote: &Remote,
-    integrations: &[Integration],
+    matched: Option<&Integration>,
 ) -> Result<String, String> {
     let Some((web_base, project)) = remote_web_base(&remote.fetch_url) else {
         return Err(msg::HOST_NOT_RECOGNIZED.get().into());
     };
-    let matched = crate::pr_seed::matching_integration(remote, integrations);
     let web_base = gitpoulpi_hosting::web_base_for(matched, web_base);
     let family = matched
         .map(|i| i.kind.family())
@@ -55,6 +56,18 @@ pub fn remote_link_url(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn remote_link_url(
+        target: &LinkTarget,
+        remote: &Remote,
+        integrations: &[Integration],
+    ) -> Result<String, String> {
+        remote_link_url_for(
+            target,
+            remote,
+            crate::pr_seed::matching_integration(remote, integrations),
+        )
+    }
 
     fn remote(url: &str) -> Remote {
         Remote {

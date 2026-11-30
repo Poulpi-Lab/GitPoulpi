@@ -6,6 +6,7 @@
 //! header row has the chunk boxes and the take buttons. Syntax colours come from the lazily computed
 //! streams of `panels::diff::syntax` (one per side), so a big file paints only what is in view.
 
+use crate::zoom::zpx;
 use std::sync::Arc;
 
 use gitpoulpi_app::merge_view::model::{ChunkPick, ConflictStatus, MergeModel};
@@ -21,7 +22,7 @@ use gpui_kit::{
 
 use super::MergePanel;
 use crate::panels::diff::syntax::{apply_runs, Syntax};
-use crate::panels::editor::surface::{LINE_H, TEXT_PX};
+use crate::panels::editor::surface::{line_h, text_px};
 use crate::theme::Skin;
 
 /// The slot of a side in the core's `[base, ours, theirs]` arrays.
@@ -298,7 +299,7 @@ impl TopPaint {
                     })
                 })
                 .flex()
-                .h(px(LINE_H))
+                .h(px(line_h()))
                 .min_w_0()
                 .overflow_hidden()
                 .w(relative(self.frac(side)))
@@ -316,8 +317,8 @@ impl TopPaint {
         h_flex()
             .w_full()
             .font_family(crate::fonts::MONO_FAMILY)
-            .text_size(px(TEXT_PX))
-            .line_height(px(LINE_H))
+            .text_size(px(text_px()))
+            .line_height(px(line_h()))
             .children(cols)
             .into_any_element()
     }
@@ -337,13 +338,13 @@ impl TopPaint {
             div()
                 .debug_selector(move || format!("{id}-{c}"))
                 .id((id, ix))
-                .px(px(6.0))
-                .h(px(20.0))
+                .px(zpx(6.0))
+                .h(zpx(20.0))
                 .flex()
                 .items_center()
                 .flex_none()
                 .text_xs()
-                .rounded(px(3.0))
+                .rounded(zpx(3.0))
                 .cursor_pointer()
                 .hover(move |d| d.bg(hover))
                 .text_color(skin.text)
@@ -379,9 +380,9 @@ impl TopPaint {
                 let _ = menu_me.update(cx, |p, cx| p.open_chunk_menu(c, ev.position, window, cx));
             })
             .w_full()
-            .h(px(LINE_H + 6.0))
-            .px(px(6.0))
-            .gap(px(4.0))
+            .h(px(line_h() + crate::zoom::scale(6.0)))
+            .px(zpx(6.0))
+            .gap(zpx(4.0))
             .items_center()
             .bg(skin.hover)
             .border_l_2()

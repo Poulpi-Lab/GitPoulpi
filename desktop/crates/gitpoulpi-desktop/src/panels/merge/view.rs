@@ -3,6 +3,7 @@
 //! card, and the Output. Keys of the A / B / Base panes are handled here; the Output's are the text
 //! surface's.
 
+use crate::zoom::zpx;
 use gitpoulpi_app::keymap::Action;
 use gitpoulpi_app::merge_view::model::ConflictStatus;
 use gitpoulpi_app::palette::vocab::merge_view::{MergeCmd, MergePane};
@@ -11,7 +12,7 @@ use gitpoulpi_i18n::msg::{merge as tr, merge_view as mv};
 use gpui_kit::component::{h_flex, scroll::Scrollbar, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    canvas, div, list, px, relative, AnyElement, Context, FontWeight, InteractiveElement as _,
+    canvas, div, list, relative, AnyElement, Context, FontWeight, InteractiveElement as _,
     IntoElement, KeyDownEvent, MouseButton, ParentElement as _, Render, Stateful,
     StatefulInteractiveElement as _, Styled as _, Window,
 };
@@ -81,9 +82,9 @@ impl MergePanel {
         let busy = self.saving.is_some();
         h_flex()
             .flex_none()
-            .min_h(px(30.0))
-            .px(px(8.0))
-            .gap(px(6.0))
+            .min_h(zpx(30.0))
+            .px(zpx(8.0))
+            .gap(zpx(6.0))
             .items_center()
             .flex_wrap()
             .border_b_1()
@@ -257,9 +258,9 @@ impl MergePanel {
             h_flex()
                 .id("merge-strip")
                 .flex_none()
-                .px(px(10.0))
-                .py(px(3.0))
-                .gap(px(8.0))
+                .px(zpx(10.0))
+                .py(zpx(3.0))
+                .gap(zpx(8.0))
                 .items_center()
                 .border_b_1()
                 .border_color(skin.border)
@@ -292,9 +293,9 @@ impl MergePanel {
                     .absolute()
                     .top_0()
                     .h_full()
-                    .w(px(6.0))
+                    .w(zpx(6.0))
                     .left(relative(cum))
-                    .ml(px(-3.0))
+                    .ml(zpx(-3.0))
                     .cursor_col_resize()
                     .hover(|d| d.bg(skin.hover))
                     .on_mouse_down(
@@ -330,8 +331,8 @@ impl MergePanel {
                 div()
                     .id(("mside", slot(side)))
                     .w(relative(self.weights[slot(side)] / total.max(0.001)))
-                    .px(px(6.0))
-                    .h(px(22.0))
+                    .px(zpx(6.0))
+                    .h(zpx(22.0))
                     .flex()
                     .items_center()
                     .truncate()
@@ -349,7 +350,7 @@ impl MergePanel {
                     }))
             }));
         let tabs = narrow.then(|| {
-            h_flex().flex_none().gap(px(4.0)).px(px(6.0)).children(
+            h_flex().flex_none().gap(zpx(4.0)).px(zpx(6.0)).children(
                 [ConflictSide::Ours, ConflictSide::Theirs, ConflictSide::Base]
                     .into_iter()
                     .filter(|s| *s != ConflictSide::Base || self.merge.base.is_some())
@@ -463,10 +464,10 @@ impl MergePanel {
                         .id(("merge-mark", c))
                         .debug_selector(move || format!("merge-mark-{c}"))
                         .absolute()
-                        .right(px(0.0))
+                        .right(zpx(0.0))
                         .top(relative(row as f32 / len as f32))
-                        .w(px(10.0))
-                        .h(px(4.0))
+                        .w(zpx(10.0))
+                        .h(zpx(4.0))
                         .bg(colour)
                         .cursor_pointer()
                         .on_click(cx.listener(move |this, _, _, cx| {
@@ -490,10 +491,10 @@ impl MergePanel {
             .child(
                 h_flex()
                     .flex_none()
-                    .h(px(22.0))
-                    .px(px(6.0))
+                    .h(zpx(22.0))
+                    .px(zpx(6.0))
                     .items_center()
-                    .gap(px(8.0))
+                    .gap(zpx(8.0))
                     .text_xs()
                     .text_color(skin.muted)
                     .child(
@@ -541,12 +542,12 @@ impl MergePanel {
             let destructive = choice.key == Action::MergeCardDelete;
             div()
                 .id(("card-choice", i))
-                .px(px(12.0))
-                .h(px(28.0))
+                .px(zpx(12.0))
+                .h(zpx(28.0))
                 .flex()
                 .items_center()
-                .gap(px(8.0))
-                .rounded(px(3.0))
+                .gap(zpx(8.0))
+                .rounded(zpx(3.0))
                 .cursor_pointer()
                 .bg(if destructive {
                     skin.danger
@@ -568,20 +569,20 @@ impl MergePanel {
             .on_key_down(
                 cx.listener(|this, ev: &KeyDownEvent, window, cx| this.on_card_key(ev, window, cx)),
             )
-            .p(px(16.0))
-            .gap(px(12.0))
+            .p(zpx(16.0))
+            .gap(zpx(12.0))
             .child(card_headline(&card, skin))
             .child(
                 h_flex()
-                    .gap(px(12.0))
+                    .gap(zpx(12.0))
                     .items_start()
                     .children(card.sides.iter().map(|side| {
                         v_flex()
                             .flex_1()
                             .min_w_0()
-                            .p(px(10.0))
-                            .gap(px(4.0))
-                            .rounded(px(4.0))
+                            .p(zpx(10.0))
+                            .gap(zpx(4.0))
+                            .rounded(zpx(4.0))
                             .border_1()
                             .border_color(side_color(side.side, skin))
                             .child(
@@ -593,7 +594,7 @@ impl MergePanel {
                             .children(side.lines.iter().map(|l| div().text_sm().child(l.clone())))
                     })),
             )
-            .child(h_flex().gap(px(8.0)).flex_wrap().children(choices))
+            .child(h_flex().gap(zpx(8.0)).flex_wrap().children(choices))
             .child(
                 div()
                     .text_xs()
@@ -650,10 +651,10 @@ impl Render for MergePanel {
                                 .debug_selector(|| "merge-splitter".to_string())
                                 .id("merge-splitter")
                                 .absolute()
-                                .top(px(-3.0))
+                                .top(zpx(-3.0))
                                 .left_0()
                                 .w_full()
-                                .h(px(6.0))
+                                .h(zpx(6.0))
                                 .cursor_row_resize()
                                 .hover(|d| d.bg(skin.hover))
                                 .on_mouse_down(
@@ -679,7 +680,7 @@ impl Render for MergePanel {
             .size_full()
             .border_1()
             .border_color(skin.border)
-            .rounded(px(3.0))
+            .rounded(zpx(3.0))
             .child(
                 canvas(
                     move |b, _, _| bounds.set(b),
@@ -746,7 +747,7 @@ impl MergePanel {
                 let start: f32 = (0..i).map(weight).sum::<f32>() / total * width;
                 let pair_weight = weight(i) + weight(i + 1);
                 let pair_width = pair_weight / total * width;
-                let min = MIN_PANE_PX.min(pair_width / 2.0);
+                let min = crate::zoom::scale(MIN_PANE_PX).min(pair_width / 2.0);
                 let left = ((at.x - area.left()).as_f32() - start).clamp(min, pair_width - min);
                 let share = left / pair_width;
                 self.weights[slot(sides[i])] = pair_weight * share;

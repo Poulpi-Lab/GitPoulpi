@@ -33,6 +33,7 @@ mod search;
 mod stats;
 pub mod tips;
 
+use crate::zoom::zpx;
 use std::collections::HashSet;
 use std::sync::Arc;
 
@@ -43,7 +44,7 @@ use gitpoulpi_i18n::msg;
 use gpui_kit::component::{scroll::Scrollbar, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    actions, div, px, uniform_list, App, Context, EventEmitter, FocusHandle, Focusable,
+    actions, div, uniform_list, App, Context, EventEmitter, FocusHandle, Focusable,
     InteractiveElement as _, IntoElement, KeyBinding, ParentElement as _, Render, ScrollStrategy,
     Styled as _, Subscription, Task, UniformListScrollHandle, Window,
 };
@@ -486,7 +487,7 @@ impl Render for LogPanel {
             } else {
                 skin.border
             })
-            .rounded(px(3.0))
+            .rounded(zpx(3.0))
             // While a column edge or a header is held, the pointer is followed window-wide.
             .when(self.columns.dragging(), |d| d.child(self.drag_tracker(cx)))
             .when(self.search.open, |d| d.child(self.search_bar(&skin, cx)))

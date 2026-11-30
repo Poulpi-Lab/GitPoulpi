@@ -3,6 +3,7 @@
 //! `gitpoulpi_app::image_view::viewport`; what a picture is, in words, is `image_view::info`. The bytes
 //! come from the link (`FileInsightKind::ImageBytes`), GPUI draws the picture itself.
 
+use crate::zoom::zpx;
 use gitpoulpi_i18n::msg;
 use std::cell::Cell;
 use std::path::PathBuf;
@@ -19,7 +20,7 @@ use gitpoulpi_link::{
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    canvas, div, px, AnyElement, Bounds, Context, EventEmitter, FocusHandle, Focusable, FontWeight,
+    canvas, div, AnyElement, Bounds, Context, EventEmitter, FocusHandle, Focusable, FontWeight,
     Image, ImageFormat, InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _,
     Pixels, Render, StatefulInteractiveElement as _, Styled as _, Window,
 };
@@ -485,7 +486,7 @@ impl Render for ImagePanel {
                         .h_full()
                         .child(self.pane(0, &skin, cx)),
                 )
-                .child(div().w(px(1.0)).h_full().flex_none().bg(skin.border))
+                .child(div().w(zpx(1.0)).h_full().flex_none().bg(skin.border))
                 .child(
                     div()
                         .w(gpui_kit::relative(f32::from(b) / 100.0))
@@ -519,9 +520,9 @@ impl Render for ImagePanel {
             .child(
                 h_flex()
                     .flex_none()
-                    .min_h(px(30.0))
-                    .px(px(8.0))
-                    .gap(px(6.0))
+                    .min_h(zpx(30.0))
+                    .px(zpx(8.0))
+                    .gap(zpx(6.0))
                     .items_center()
                     .flex_wrap()
                     .border_b_1()
@@ -549,7 +550,7 @@ impl Render for ImagePanel {
                     .child(
                         div()
                             .text_xs()
-                            .w(px(44.0))
+                            .w(zpx(44.0))
                             .text_center()
                             .child(self.zoom_text()),
                     )

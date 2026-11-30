@@ -166,6 +166,18 @@ impl ColumnLayout {
         }
     }
 
+    /// Every width times `f` (the window's zoom): the preferences are widths at 100 %.
+    pub fn scaled(self, f: f32) -> Self {
+        Self {
+            ref_w: self.ref_w * f,
+            graph_w: self.graph_w * f,
+            author_w: self.author_w * f,
+            date_w: self.date_w * f,
+            sha_w: self.sha_w * f,
+            message_w: self.message_w * f,
+        }
+    }
+
     #[cfg(test)]
     fn fixed_total(&self) -> f32 {
         self.ref_w + self.graph_w + self.author_w + self.date_w + self.sha_w

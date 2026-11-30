@@ -6,6 +6,7 @@
 //! The choice is per repository and kept in its state file (`log_author_filter`, the terminal UI's own
 //! list), so it survives a restart and both frontends agree.
 
+use crate::zoom::zpx;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::rc::Rc;
@@ -14,7 +15,7 @@ use gitpoulpi_core::domain::CommitNode;
 use gitpoulpi_i18n::msg::author_filter as m;
 use gitpoulpi_session::RepoState;
 use gpui_kit::{
-    div, px, Context, InteractiveElement as _, IntoElement, ParentElement as _,
+    div, Context, InteractiveElement as _, IntoElement, ParentElement as _,
     StatefulInteractiveElement as _, Styled as _, WeakEntity, Window,
 };
 
@@ -271,7 +272,7 @@ impl LogPanel {
             .ml_1()
             .px_1()
             .text_xs()
-            .rounded(px(2.0))
+            .rounded(zpx(2.0))
             .cursor_pointer()
             .text_color(if on { accent } else { muted })
             .hover(move |d| d.bg(hover))

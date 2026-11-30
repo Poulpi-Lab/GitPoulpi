@@ -16,6 +16,13 @@ use crate::panels::diff::syntax::Syntax;
 pub const TEXT_PX: f32 = 12.0;
 /// Height of one text row.
 pub const LINE_H: f32 = 18.0;
+/// The text and row sizes at the window's zoom.
+pub fn line_h() -> f32 {
+    crate::zoom::scale(LINE_H)
+}
+pub fn text_px() -> f32 {
+    crate::zoom::scale(TEXT_PX)
+}
 
 /// The width of one monospace character at [`TEXT_PX`].
 pub fn char_width(window: &Window) -> f32 {
@@ -32,7 +39,7 @@ pub fn char_width(window: &Window) -> f32 {
     };
     window
         .text_system()
-        .shape_line(sample.into(), px(TEXT_PX), &[run], None)
+        .shape_line(sample.into(), px(text_px()), &[run], None)
         .width
         .as_f32()
         / sample.len() as f32

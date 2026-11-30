@@ -1,6 +1,7 @@
 //! Painting the diff's rows: one monospace row (a half, or a whole Inline line) with its cursor and
 //! selection look, its click, and the buttons on a hunk header of a working-tree diff.
 
+use crate::zoom::zpx;
 use std::ops::Range;
 use std::sync::Arc;
 
@@ -15,7 +16,7 @@ use gpui_kit::{
 
 use super::rows::{body_look, Line, Look, Rows};
 use super::syntax::apply_runs;
-use super::{DiffPane, DiffSource, LINE_H, TEXT_PX};
+use super::{line_h, text_px, DiffPane, DiffSource};
 use crate::daemon::staging::PartOp;
 use crate::fonts;
 use crate::theme::{DiffColors, Skin};
@@ -35,7 +36,7 @@ pub(super) fn char_width(window: &Window) -> f32 {
     };
     window
         .text_system()
-        .shape_line(sample.into(), px(TEXT_PX), &[run], None)
+        .shape_line(sample.into(), px(text_px()), &[run], None)
         .width
         .as_f32()
         / sample.len() as f32
@@ -108,7 +109,7 @@ pub(super) fn styled_text(
             font_weight: p.bold.then_some(FontWeight::BOLD),
             font_style: p.italic.then_some(FontStyle::Italic),
             underline: p.underline.then(|| gpui_kit::UnderlineStyle {
-                thickness: px(1.0),
+                thickness: zpx(1.0),
                 color: Some(p.fg),
                 wavy: false,
             }),
@@ -223,14 +224,16 @@ impl Paint {
         );
         h_flex()
             .items_start()
-            .min_h(px(LINE_H))
+            .min_h(px(line_h()))
             .when_some(bg, |d, bg| d.bg(bg))
             .when_some(gutter.zip(gutter_w), |d, (g, w)| {
-                d.child(div().flex_none().w(px(w)).child(text_of(
-                    std::slice::from_ref(g),
-                    &self.colors,
-                    self.skin.bg,
-                )))
+                d.child(
+                    div()
+                        .flex_none()
+                        .w(px(w))
+                        .whitespace_nowrap()
+                        .child(text_of(std::slice::from_ref(g), &self.colors, self.skin.bg)),
+                )
             })
             .child(if self.wrap {
                 div().flex_1().min_w_0().cursor_text().child(text)
@@ -362,12 +365,12 @@ impl Paint {
         let base = div()
             .w_full()
             .font_family(fonts::MONO_FAMILY)
-            .text_size(px(TEXT_PX))
-            .line_height(px(LINE_H));
+            .text_size(px(text_px()))
+            .line_height(px(line_h()));
         match &self.rows.lines[ix] {
             Line::Full(line) => base.child(self.half(line, ix, 0)).into_any_element(),
             Line::Split(left, right) => {
-                let blank = || div().flex_1().min_w_0().min_h(px(LINE_H));
+                let blank = || div().flex_1().min_w_0().min_h(px(line_h()));
                 let side = |l: &Option<gitpoulpi_app::diff::StyledLine>, half: u8| match l {
                     Some(l) => self.half(l, ix, half).flex_1().min_w_0(),
                     None => blank(),
@@ -379,7 +382,7 @@ impl Paint {
                         .child(side(left, 0))
                         .child(
                             div()
-                                .w(px(1.0))
+                                .w(zpx(1.0))
                                 .flex_none()
                                 .bg(self.colors.gutter_fg)
                                 .opacity(0.4),

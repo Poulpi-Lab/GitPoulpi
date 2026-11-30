@@ -18,6 +18,7 @@ mod source;
 mod stage;
 pub(crate) mod syntax;
 
+use crate::zoom::zpx;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -91,6 +92,13 @@ pub enum DiffPaneEvent {
 const LINE_H: f32 = 18.0;
 /// Text size of the diff.
 const TEXT_PX: f32 = 12.0;
+/// The row and text sizes at the window's zoom.
+fn line_h() -> f32 {
+    crate::zoom::scale(LINE_H)
+}
+fn text_px() -> f32 {
+    crate::zoom::scale(TEXT_PX)
+}
 
 pub struct DiffPane {
     files: Arc<Vec<FileDiff>>,
@@ -154,7 +162,7 @@ impl DiffPane {
             defaults: Opts::of(ui),
             wrap_default: ui.diff_word_wrap,
             rows: Arc::default(),
-            list: ListState::new(0, ListAlignment::Top, px(400.0)),
+            list: ListState::new(0, ListAlignment::Top, zpx(400.0)),
             hscroll: ScrollHandle::new(),
             loading: false,
             revision: 0,
@@ -351,7 +359,7 @@ impl DiffPane {
         if let Some(ix) = target {
             self.list.scroll_to(ListOffset {
                 item_ix: ix,
-                offset_in_item: px(0.0),
+                offset_in_item: zpx(0.0),
             });
             cx.notify();
         }
@@ -417,12 +425,12 @@ fn toggle_button(
     div()
         .debug_selector(move || format!("diff-bar-{id}"))
         .id(id)
-        .px(px(8.0))
-        .h(px(20.0))
+        .px(zpx(8.0))
+        .h(zpx(20.0))
         .flex()
         .items_center()
         .text_xs()
-        .rounded(px(3.0))
+        .rounded(zpx(3.0))
         .cursor_pointer()
         .text_color(if on { accent } else { muted })
         .when(on, |d| d.bg(hover))
@@ -470,11 +478,11 @@ impl Render for DiffPane {
             div()
                 .debug_selector(move || format!("diff-bar-{id}"))
                 .id(id)
-                .p(px(4.0))
-                .rounded(px(3.0))
+                .p(zpx(4.0))
+                .rounded(zpx(3.0))
                 .cursor_pointer()
                 .hover(move |d| d.bg(hover))
-                .child(Icon::new(icon).size(px(14.0)).text_color(text))
+                .child(Icon::new(icon).size(zpx(14.0)).text_color(text))
         };
         let toggle = |id: &'static str, label: &'static str, on: bool| {
             toggle_button(id, label, on, accent, muted, hover)
@@ -568,13 +576,13 @@ impl Render for DiffPane {
             .on_action(cx.listener(|this, _: &ExtendDown, _, cx| this.move_cursor(1, true, cx)))
             .border_1()
             .border_color(border)
-            .rounded(px(3.0))
+            .rounded(zpx(3.0))
             .child(
                 h_flex()
                     .flex_none()
-                    .min_h(px(30.0))
-                    .px(px(8.0))
-                    .gap(px(8.0))
+                    .min_h(zpx(30.0))
+                    .px(zpx(8.0))
+                    .gap(zpx(8.0))
                     .items_center()
                     .flex_wrap()
                     .border_b_1()
@@ -759,6 +767,6 @@ impl Render for DiffPane {
                         },
                     ),
             )
-            .child(div().flex_1().min_h_0().p(px(4.0)).child(body))
+            .child(div().flex_1().min_h_0().p(zpx(4.0)).child(body))
     }
 }

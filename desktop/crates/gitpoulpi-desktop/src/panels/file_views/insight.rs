@@ -5,6 +5,7 @@
 //! The reads are the link's `FileInsightRequest` (`Content` / `Blame`), answered through
 //! [`InsightPanel::offer`]; the hunks, heat and moves are [`super::blame::BlameState`].
 
+use crate::zoom::zpx;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -16,14 +17,14 @@ use gitpoulpi_link::{FileInsightKind, FileInsightOutcome, FileInsightPayload, Fi
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{h_flex, scroll::Scrollbar, v_flex};
 use gpui_kit::{
-    div, list, px, AnyElement, AppContext as _, ClipboardItem, Context, Entity, EventEmitter,
+    div, list, AnyElement, AppContext as _, ClipboardItem, Context, Entity, EventEmitter,
     FocusHandle, Focusable, InteractiveElement as _, IntoElement, KeyDownEvent, ListAlignment,
     ListState, ParentElement as _, Pixels, Point, Render, Styled as _, Subscription, Window,
 };
 
 use super::avatars::Avatars;
 use super::blame::{BlameState, Hunk};
-use super::look::{char_width, now_secs, syntax_for, LINE_H};
+use super::look::{char_width, line_h, now_secs, syntax_for};
 use super::{ViewEvent, INSIGHT_CONTEXT};
 use crate::daemon::Shared;
 use crate::panels::diff::syntax::Syntax;
@@ -115,7 +116,7 @@ impl InsightPanel {
             body: Body::Loading,
             asked: None,
             cursor: 0,
-            list: ListState::new(0, ListAlignment::Top, px(400.0)),
+            list: ListState::new(0, ListAlignment::Top, zpx(400.0)),
             syntax: None,
             focus: cx.focus_handle(),
             card: false,
@@ -576,7 +577,7 @@ impl InsightPanel {
         if ks.modifiers.control || ks.modifiers.alt || ks.modifiers.platform {
             return;
         }
-        let page = (self.list.viewport_bounds().size.height.as_f32() / LINE_H) as isize;
+        let page = (self.list.viewport_bounds().size.height.as_f32() / line_h()) as isize;
         match ks.key.as_str() {
             "up" | "k" => self.step(-1, cx),
             "down" | "j" => self.step(1, cx),
@@ -785,14 +786,14 @@ impl Render for InsightPanel {
             .children(self.goto.as_ref().map(|g| {
                 h_flex()
                     .flex_none()
-                    .px(px(8.0))
-                    .py(px(3.0))
-                    .gap(px(8.0))
+                    .px(zpx(8.0))
+                    .py(zpx(3.0))
+                    .gap(zpx(8.0))
                     .items_center()
                     .border_b_1()
                     .border_color(skin.border)
                     .child(div().text_sm().child(bv::GOTO_PROMPT.get()))
-                    .child(div().w(px(120.0)).child(Input::new(g)))
+                    .child(div().w(zpx(120.0)).child(Input::new(g)))
             }))
             .child(body)
             .children(self.menu.clone())

@@ -1,5 +1,6 @@
 //! The Log's find bar: matches by summary, author or SHA prefix; the other rows dim.
 
+use crate::zoom::zpx;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
@@ -12,8 +13,8 @@ use gpui_kit::component::{
     Icon, Sizable as _,
 };
 use gpui_kit::{
-    div, px, AppContext as _, Context, Entity, Focusable as _, InteractiveElement as _,
-    IntoElement, MouseButton, ParentElement as _, SharedString, Styled as _, Subscription, Window,
+    div, AppContext as _, Context, Entity, Focusable as _, InteractiveElement as _, IntoElement,
+    MouseButton, ParentElement as _, SharedString, Styled as _, Subscription, Window,
 };
 
 use super::LogPanel;
@@ -251,7 +252,7 @@ impl LogPanel {
         };
         h_flex()
             .flex_none()
-            .h(px(34.0))
+            .h(zpx(34.0))
             .px_3()
             .gap_2()
             .items_center()
@@ -264,7 +265,7 @@ impl LogPanel {
             )
             .child(
                 div()
-                    .w(px(340.0))
+                    .w(zpx(340.0))
                     .child(Input::new(&s.input).small().cleanable(true)),
             )
             .child(div().text_xs().text_color(skin.muted).child(counter))

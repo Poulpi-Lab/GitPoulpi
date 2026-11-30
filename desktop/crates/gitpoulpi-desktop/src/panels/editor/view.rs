@@ -1,13 +1,14 @@
 //! The editor's frame: the bar (back, the file, Save, Undo, Redo, Find, Go to line), the search and
 //! go-to-line fields, the text surface and the status bar (grammar, position, the three menu chips).
 
+use crate::zoom::zpx;
 use gitpoulpi_app::palette::vocab::editor::StatusMenu;
 use gitpoulpi_i18n::msg::editor as msg;
 use gpui_kit::assets::IconName as AssetIcon;
 use gpui_kit::component::{h_flex, input::Input, v_flex, Icon, Sizable as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, Context, Div, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
+    div, Context, Div, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
     Render, Stateful, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
@@ -26,13 +27,13 @@ pub(crate) fn bar_button(
     let hover = skin.hover;
     div()
         .id(id)
-        .px(px(8.0))
-        .h(px(22.0))
+        .px(zpx(8.0))
+        .h(zpx(22.0))
         .flex()
         .items_center()
         .flex_none()
         .text_xs()
-        .rounded(px(3.0))
+        .rounded(zpx(3.0))
         .when(on, |d| d.cursor_pointer().hover(move |d| d.bg(hover)))
         .text_color(if on { skin.text } else { skin.muted })
         .child(label.to_string())
@@ -43,13 +44,13 @@ pub(crate) fn back_button(id: impl Into<gpui_kit::ElementId>, skin: &Skin) -> St
     let hover = skin.hover;
     div()
         .id(id)
-        .p(px(4.0))
-        .rounded(px(3.0))
+        .p(zpx(4.0))
+        .rounded(zpx(3.0))
         .cursor_pointer()
         .hover(move |d| d.bg(hover))
         .child(
             Icon::new(AssetIcon::ArrowLeft)
-                .size(px(14.0))
+                .size(zpx(14.0))
                 .text_color(skin.text),
         )
 }
@@ -72,9 +73,9 @@ impl Render for EditorPanel {
         };
         let bar = h_flex()
             .flex_none()
-            .min_h(px(30.0))
-            .px(px(8.0))
-            .gap(px(6.0))
+            .min_h(zpx(30.0))
+            .px(zpx(8.0))
+            .gap(zpx(6.0))
             .items_center()
             .flex_wrap()
             .border_b_1()
@@ -129,15 +130,15 @@ impl Render for EditorPanel {
             self.find.as_ref().map(|f| {
                 h_flex()
                     .flex_none()
-                    .px(px(8.0))
-                    .py(px(3.0))
-                    .gap(px(6.0))
+                    .px(zpx(8.0))
+                    .py(zpx(3.0))
+                    .gap(zpx(6.0))
                     .items_center()
                     .border_b_1()
                     .border_color(skin.border)
                     .child(
                         div()
-                            .w(px(260.0))
+                            .w(zpx(260.0))
                             .child(Input::new(&f.input).small().cleanable(true)),
                     )
                     .child(
@@ -169,13 +170,13 @@ impl Render for EditorPanel {
         let goto_bar = self.goto.as_ref().map(|input| {
             h_flex()
                 .flex_none()
-                .px(px(8.0))
-                .py(px(3.0))
-                .gap(px(6.0))
+                .px(zpx(8.0))
+                .py(zpx(3.0))
+                .gap(zpx(6.0))
                 .items_center()
                 .border_b_1()
                 .border_color(skin.border)
-                .child(div().w(px(160.0)).child(Input::new(input).small()))
+                .child(div().w(zpx(160.0)).child(Input::new(input).small()))
                 .child(
                     bar_button("goto-close", "\u{2715}", true, &skin)
                         .on_click(cx.listener(|this, _, window, cx| this.close_goto(window, cx))),
@@ -188,8 +189,8 @@ impl Render for EditorPanel {
         }
         let status_bar = h_flex()
             .flex_none()
-            .px(px(8.0))
-            .gap(px(4.0))
+            .px(zpx(8.0))
+            .gap(zpx(4.0))
             .items_center()
             .border_t_1()
             .border_color(skin.border)
@@ -197,7 +198,7 @@ impl Render for EditorPanel {
             .text_color(skin.muted)
             .child(div().child(msg::position(line as u64, col as u64)))
             .child(div().flex_1())
-            .child(div().px(px(6.0)).child(grammar))
+            .child(div().px(zpx(6.0)).child(grammar))
             .child(chip("chip-enc", encoding, StatusMenu::Encoding, cx))
             .child(chip("chip-eol", eol, StatusMenu::LineEndings, cx))
             .child(chip("chip-indent", indent, StatusMenu::Indentation, cx));
@@ -214,7 +215,7 @@ impl Render for EditorPanel {
             )
             .border_1()
             .border_color(skin.border)
-            .rounded(px(3.0))
+            .rounded(zpx(3.0))
             .child(bar)
             .children(find_bar)
             .children(goto_bar)

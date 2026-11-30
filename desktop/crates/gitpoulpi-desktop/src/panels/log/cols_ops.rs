@@ -215,7 +215,7 @@ impl LogPanel {
             return m::COLUMN_FIT_MESSAGE.get().to_string();
         };
         // From what is drawn: a narrow window may be showing less than the preference.
-        let now = self.columns.layout().get(sized);
+        let now = self.columns.layout_base().get(sized);
         self.columns.widths.set(sized, now + dx);
         self.persist_columns(cx);
         self.show_column(col);

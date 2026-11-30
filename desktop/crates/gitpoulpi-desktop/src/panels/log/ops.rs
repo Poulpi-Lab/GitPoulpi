@@ -2,6 +2,7 @@
 //! copying a field, and opening the commit menu. Each is one daemon action (one undo entry); revert and
 //! `reset --hard` ask first, the way the terminal UI's `log_action_confirmation` does.
 
+use crate::zoom::zpx;
 use gitpoulpi_app::palette::vocab::log_menu::CommitField;
 use gitpoulpi_app::palette::PaletteContext;
 use gitpoulpi_core::domain::{CommitNode, Oid, ResetMode};
@@ -314,13 +315,13 @@ impl LogPanel {
     fn row_anchor(&self) -> Point<Pixels> {
         let bounds = self.scroll.0.borrow().base_handle.bounds();
         let scrolled = -self.scroll.0.borrow().base_handle.offset().y.as_f32();
-        let first = (scrolled / crate::graph::CH).max(0.0) as usize;
+        let first = (scrolled / crate::graph::ch()).max(0.0) as usize;
         let below = self.selected.saturating_sub(first) as f32 + 1.0;
-        let y = (bounds.origin.y + px(crate::graph::CH * below))
+        let y = (bounds.origin.y + px(crate::graph::ch() * below))
             .min(bounds.origin.y + bounds.size.height);
         point(
-            bounds.origin.x + px(80.0),
-            y.max(bounds.origin.y + px(20.0)),
+            bounds.origin.x + zpx(80.0),
+            y.max(bounds.origin.y + zpx(20.0)),
         )
     }
 

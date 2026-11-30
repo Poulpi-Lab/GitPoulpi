@@ -1,6 +1,7 @@
 //! Painting the commit column: its title row with the close cross, the parts' header, the Log's rows, the
 //! scrollbar and the splitter on its right edge.
 
+use crate::zoom::zpx;
 use gitpoulpi_i18n::msg::commit_column as m;
 use gpui_kit::assets::IconName as AssetIcon;
 use gpui_kit::component::{h_flex, scroll::Scrollbar, v_flex, Icon};
@@ -97,7 +98,7 @@ impl CommitColumn {
         h_flex()
             .relative()
             .flex_none()
-            .h(px(26.0))
+            .h(zpx(26.0))
             .w_full()
             .items_center()
             .overflow_hidden()
@@ -111,7 +112,7 @@ impl CommitColumn {
         let hover = skin.hover;
         h_flex()
             .flex_none()
-            .h(px(28.0))
+            .h(zpx(28.0))
             .px_2()
             .gap_2()
             .items_center()
@@ -127,13 +128,13 @@ impl CommitColumn {
             .child(
                 div()
                     .id("commit-column-close")
-                    .p(px(4.0))
-                    .rounded(px(3.0))
+                    .p(zpx(4.0))
+                    .rounded(zpx(3.0))
                     .cursor_pointer()
                     .hover(move |d| d.bg(hover))
                     .child(
                         Icon::new(AssetIcon::Close)
-                            .size(px(12.0))
+                            .size(zpx(12.0))
                             .text_color(skin.muted),
                     )
                     .on_click(cx.listener(|_, _, _, cx| cx.emit(ColumnEvent::Close))),
@@ -148,9 +149,9 @@ impl CommitColumn {
             .id("commit-column-splitter")
             .absolute()
             .top_0()
-            .right(px(-3.0))
+            .right(zpx(-3.0))
             .h_full()
-            .w(px(6.0))
+            .w(zpx(6.0))
             .cursor_col_resize()
             .hover(move |s| s.bg(hover.opacity(0.35)))
             .on_mouse_down(
@@ -158,7 +159,8 @@ impl CommitColumn {
                 cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
                     this.drag = Some(Drag {
                         start_x: ev.position.x.as_f32(),
-                        start_w: width,
+                        // Screen pixels: the width is kept at 100 %.
+                        start_w: crate::zoom::scale(width),
                     });
                     cx.stop_propagation();
                 }),
@@ -178,7 +180,7 @@ impl Render for CommitColumn {
                     if phase.bubble() {
                         entity.update(cx, |this, cx| {
                             let w = drag.start_w + ev.position.x.as_f32() - drag.start_x;
-                            this.width = w.max(MIN_WIDTH);
+                            this.width = (w / crate::zoom::live_factor()).max(MIN_WIDTH);
                             cx.notify();
                         });
                     }
@@ -241,7 +243,7 @@ impl Render for CommitColumn {
             } else {
                 skin.border
             })
-            .rounded(px(3.0))
+            .rounded(zpx(3.0))
             .child(self.title_row(&skin, cx))
             .child(self.header(&skin, cx))
             .child(

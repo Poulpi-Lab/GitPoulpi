@@ -4,6 +4,7 @@
 //! with the cell size (9 x 22 px here) standing where the terminal's cell pixels stood. A lane takes
 //! two cells (glyph + connector), exactly as in the TUI.
 
+use crate::zoom::{live_factor, scale, zpx};
 use std::sync::Arc;
 
 use gpui_kit::{fill, point, px, size, Bounds, Hsla, PathBuilder, Pixels, Point, Window};
@@ -32,12 +33,30 @@ impl Palette {
     }
 }
 
+/// The cell and the node sizes at the window's zoom: every lane size derives from these, so the
+/// graph is the 100 % picture scaled uniformly (a line keeps one width, a node its proportions).
+pub fn cw() -> f32 {
+    scale(CW)
+}
+pub fn ch() -> f32 {
+    scale(CH)
+}
+pub fn connector_y() -> f32 {
+    (ch() / 2.0).floor()
+}
+pub fn avatar_r() -> f32 {
+    AVATAR_NODE_R * live_factor()
+}
+pub fn pad_x() -> f32 {
+    avatar_r() + EDGE_PAD * live_factor() - cw() / 2.0
+}
+
 fn hw() -> f32 {
-    (CW / 7.0).clamp(0.85, 9.0 / 7.0)
+    (CW / 7.0).clamp(0.85, 9.0 / 7.0) * live_factor()
 }
 fn node_r() -> f32 {
-    let from_h = CH * 0.3884 / 2.0;
-    let ceil_w = CW * 0.44;
+    let from_h = ch() * 0.3884 / 2.0;
+    let ceil_w = cw() * 0.44;
     from_h.min(ceil_w).max(hw() * 2.4)
 }
 /// Top of the one-pixel ref connector inside a row; the Ref column's half starts at the same y.
@@ -64,16 +83,20 @@ pub(super) fn avatar_circle(row: &GraphRow) -> Option<(f32, f32, f32)> {
         return None;
     };
     avatarable(kind).then(|| {
-        let diameter = 2.0 * (AVATAR_NODE_R - 2.0 * ring_hw() + 0.5);
-        (PAD_X + ix as f32 * CW + CW / 2.0, CH / 2.0, diameter)
+        let diameter = 2.0 * (avatar_r() - 2.0 * ring_hw() + 0.5);
+        (
+            pad_x() + ix as f32 * cw() + cw() / 2.0,
+            ch() / 2.0,
+            diameter,
+        )
     })
 }
 
 fn ring_hw() -> f32 {
-    (hw() * 0.80).max(0.6)
+    (hw() * 0.80).max(0.6 * live_factor())
 }
 fn corner_r() -> f32 {
-    (CW / 2.0).min(CH / 2.0) * 0.85
+    (cw() / 2.0).min(ch() / 2.0) * 0.85
 }
 /// Stroke width of every lane line, run and corner: one value, so a junction is exactly as thick as
 /// its lane.
@@ -142,8 +165,8 @@ impl Ctx<'_> {
         }
         let off = if vertical { self.phase_y } else { 0.0 };
         let at = |u: f32| if vertical { (a.0, u) } else { (u, a.1) };
-        let visible = 4.0;
-        let period = visible + 3.5;
+        let visible = 4.0 * live_factor();
+        let period = visible + 3.5 * live_factor();
         let half = hw();
         let cap = half.min(visible / 2.0);
         let core = (visible - 2.0 * half).max(0.0);
@@ -214,8 +237,8 @@ impl Ctx<'_> {
     /// (see [`CONNECTOR_Y`]), so the two halves are one straight line.
     fn connector(&mut self, color: Hsla, x0: f32, x1: f32) {
         let b = Bounds::new(
-            self.pt((x0, CONNECTOR_Y)),
-            size(px((x1 - x0).max(0.0)), px(1.0)),
+            self.pt((x0, connector_y())),
+            size(px((x1 - x0).max(0.0)), zpx(1.0)),
         );
         #[cfg(test)]
         QUADS.with(|q| {
@@ -334,7 +357,7 @@ fn dim(c: Hsla) -> Hsla {
 type Runs = (Hsla, Hsla);
 
 fn paint_cell(ctx: &mut Ctx, cell: &TreeCell, x0: f32, color: Hsla, (left, right): Runs) {
-    let (cw, ch) = (CW, CH);
+    let (cw, ch) = (cw(), ch());
     let y0 = 0.0;
     let (cx, cy) = (x0 + cw / 2.0, y0 + ch / 2.0);
     let d = cell.dashed;
@@ -387,7 +410,7 @@ fn paint_cell(ctx: &mut Ctx, cell: &TreeCell, x0: f32, color: Hsla, (left, right
         }
         TreePart::Node { kind, sides } => {
             let r = if ctx.big && avatarable(kind) {
-                AVATAR_NODE_R
+                avatar_r()
             } else {
                 node_r()
             };
@@ -458,9 +481,9 @@ pub(super) fn paint_row(
     pal: &Palette,
 ) {
     let mut ctx = Ctx {
-        ox: bounds.origin.x.as_f32() + PAD_X,
+        ox: bounds.origin.x.as_f32() + pad_x(),
         oy: bounds.origin.y.as_f32(),
-        phase_y: row_index as f32 * CH,
+        phase_y: row_index as f32 * ch(),
         hole: None,
         big,
         window,
@@ -472,15 +495,15 @@ pub(super) fn paint_row(
     if let Some(cell) = row.cells.get(node_ix) {
         if let TreePart::Node { kind, .. } = cell.part {
             let r = if big && avatarable(kind) {
-                AVATAR_NODE_R
+                avatar_r()
             } else {
                 node_r()
             };
-            let cx = node_ix as f32 * CW + CW / 2.0;
+            let cx = node_ix as f32 * cw() + cw() / 2.0;
             ctx.hole = Some((cx - r + ring_hw() * 0.5, cx + r - ring_hw() * 0.5));
             if connector {
                 let end = cx - r + ring_hw();
-                if end > -PAD_X {
+                if end > -pad_x() {
                     link = Some((
                         pal.color(cell.color),
                         connector_spans(&row.cells, node_ix, end),
@@ -493,8 +516,8 @@ pub(super) fn paint_row(
         if cell.part == TreePart::Empty {
             continue;
         }
-        let x0 = c as f32 * CW;
-        if x0 > bounds.size.width.as_f32() - PAD_X {
+        let x0 = c as f32 * cw();
+        if x0 > bounds.size.width.as_f32() - pad_x() {
             break;
         }
         let own = pal.color(cell.color);
@@ -518,12 +541,12 @@ pub(super) fn connector_spans(cells: &[TreeCell], node_ix: usize, end: f32) -> V
     for (c, cell) in cells.iter().enumerate().take(node_ix) {
         let s = cell.part.sides();
         if s.up || s.down {
-            let x = c as f32 * CW + CW / 2.0;
+            let x = c as f32 * cw() + cw() / 2.0;
             gaps.push((x - half, x + half));
         }
     }
     let mut spans = Vec::new();
-    let mut from = -PAD_X;
+    let mut from = -pad_x();
     for (g0, g1) in gaps {
         if g0 > from {
             spans.push((from, g0.min(end)));
@@ -607,7 +630,7 @@ mod tests {
         };
         QUADS.with(|q| q.borrow_mut().clear());
         let cx = cx.add_empty_window();
-        cx.draw(pt(px(0.0), px(0.0)), sz(px(200.0), px(CH)), |_, _| {
+        cx.draw(pt(zpx(0.0), zpx(0.0)), sz(zpx(200.0), px(CH)), |_, _| {
             canvas(
                 |_, _, _| (),
                 move |bounds, _, window, _| paint_row(window, bounds, &row, 0, true, false, &pal),
@@ -686,5 +709,45 @@ mod tests {
         // The Ref column's half is a 1 px div whose top is CONNECTOR_Y; both are integers.
         assert_eq!(CONNECTOR_Y.fract(), 0.0);
         assert_eq!(CONNECTOR_Y, (CH / 2.0).floor());
+    }
+
+    /// The zoom scales the whole picture uniformly: the cell, the lane width, the node and the
+    /// connector row all follow it, so a line keeps one width and the Ref column's half still meets
+    /// the graph's.
+    #[test]
+    fn the_graph_geometry_scales_uniformly_with_the_zoom() {
+        let at = |f: f32| {
+            crate::zoom::set_factor_for_tests(f);
+            (
+                cw(),
+                ch(),
+                lane_w(),
+                node_r(),
+                pad_x(),
+                connector_y(),
+                ring_hw(),
+            )
+        };
+        let one = at(1.0);
+        for f in [1.5, 2.0, 3.0] {
+            let z = at(f);
+            assert!((z.0 - one.0 * f).abs() <= 0.5, "cell width at {f}");
+            assert!((z.1 - one.1 * f).abs() <= 0.5, "cell height at {f}");
+            assert!(
+                (z.2 - one.2 * f).abs() < 1e-3,
+                "lane width at {f}: {} {}",
+                z.2,
+                one.2
+            );
+            assert!((z.3 / one.3 - f).abs() < 0.08, "node radius at {f}");
+            assert!((z.4 - one.4 * f).abs() <= 1.0, "left pad at {f}");
+            assert_eq!(
+                z.5,
+                (z.1 / 2.0).floor(),
+                "the connector row is the row's middle at {f}"
+            );
+            assert!((z.6 - one.6 * f).abs() < 1e-3, "ring width at {f}");
+        }
+        crate::zoom::set_factor_for_tests(1.0);
     }
 }

@@ -1,6 +1,7 @@
 //! Painting the File View and Blame: the rows (line numbers, syntax colours, the annotation column and heat
 //! strip), the header with its buttons and legend, and the detail card of a hunk.
 
+use crate::zoom::{self, zpx};
 use gitpoulpi_i18n::msg;
 use std::sync::Arc;
 
@@ -18,7 +19,7 @@ use gpui_kit::{
 
 use super::blame::{BlameState, Hunk};
 use super::insight::{InsightPanel, Mode};
-use super::look::{code_text, heat_color, LINE_H, TEXT_PX};
+use super::look::{code_text, heat_color, line_h, text_px};
 use super::ViewEvent;
 use crate::fonts;
 use crate::panels::diff::syntax::Syntax;
@@ -62,8 +63,8 @@ impl Rows {
         }
         let number = div()
             .flex_none()
-            .w(px(self.cw * (self.digits as f32 + 1.0) + 6.0))
-            .pr(px(6.0))
+            .w(px(self.cw * (self.digits as f32 + 1.0) + zoom::scale(6.0)))
+            .pr(zpx(6.0))
             .text_right()
             .text_color(skin.muted)
             .child(format!("{}", ix + 1));
@@ -71,10 +72,10 @@ impl Rows {
             .debug_selector(|| format!("blame-code-{ix}"))
             .flex_1()
             .min_w_0()
-            .pl(px(6.0))
+            .pl(zpx(6.0))
             // A gap before the annotation column and an ellipsis where the line is cut: the code never
             // runs into, or under, the annotation next to it.
-            .pr(px(8.0))
+            .pr(zpx(8.0))
             .overflow_hidden()
             .text_ellipsis()
             .cursor_text()
@@ -88,10 +89,10 @@ impl Rows {
         let row = h_flex()
             .id(("frow", ix))
             .w_full()
-            .h(px(LINE_H))
+            .h(px(line_h()))
             .items_center()
             .font_family(fonts::MONO_FAMILY)
-            .text_size(px(TEXT_PX))
+            .text_size(px(text_px()))
             .border_l_2()
             .border_color(if selected {
                 skin.accent
@@ -137,7 +138,7 @@ impl Rows {
                     .debug_selector(move || format!("blame-handle-{ix}"))
                     .id(("blame-handle", ix))
                     .flex_none()
-                    .w(px(5.0))
+                    .w(zpx(5.0))
                     .h_full()
                     .flex()
                     .justify_center()
@@ -146,7 +147,7 @@ impl Rows {
                         cx.stop_propagation();
                         let _ = me.update(cx, |p, cx| p.begin_handle_drag(cx));
                     })
-                    .child(div().w(px(1.0)).h_full().bg(line_color));
+                    .child(div().w(zpx(1.0)).h_full().bg(line_color));
                 let ann = self.annotation(ix, hi, hunk, b);
                 if self.ann_left {
                     row.child(ann)
@@ -199,7 +200,7 @@ impl Rows {
             .flex_none()
             .w(px(self.ann_px))
             .h_full()
-            .px(px(6.0))
+            .px(zpx(6.0))
             .overflow_hidden()
             .whitespace_nowrap()
             .text_color(skin.muted)
@@ -271,7 +272,7 @@ impl Rows {
                 h_flex()
                     .debug_selector(move || format!("blame-ann-text-{ix}"))
                     .h_full()
-                    .gap(px(6.0))
+                    .gap(zpx(6.0))
                     .items_center()
                     .children(face(ix))
                     .child(
@@ -287,7 +288,7 @@ impl Rows {
                 h_flex()
                     .debug_selector(move || format!("blame-ann-text-{ix}"))
                     .h_full()
-                    .gap(px(6.0))
+                    .gap(zpx(6.0))
                     .items_center()
                     .children(face(ix))
                     .child(
@@ -328,7 +329,7 @@ const FULL_ANN_COLS: f32 = 30.0;
 pub(super) fn notice(skin: &Skin, text: String) -> AnyElement {
     div()
         .flex_1()
-        .p(px(12.0))
+        .p(zpx(12.0))
         .text_color(skin.muted)
         .child(SharedString::from(text))
         .into_any_element()
@@ -350,9 +351,9 @@ impl InsightPanel {
         let blame_ready = self.blame_shown();
         h_flex()
             .flex_none()
-            .min_h(px(30.0))
-            .px(px(8.0))
-            .gap(px(6.0))
+            .min_h(zpx(30.0))
+            .px(zpx(8.0))
+            .gap(zpx(6.0))
             .items_center()
             .flex_wrap()
             .border_b_1()
@@ -456,12 +457,12 @@ impl InsightPanel {
             v_flex()
                 .id("blame-card")
                 .absolute()
-                .top(px(6.0))
-                .right(px(16.0))
-                .w(px(340.0))
-                .p(px(8.0))
-                .gap(px(4.0))
-                .rounded(px(4.0))
+                .top(zpx(6.0))
+                .right(zpx(16.0))
+                .w(zpx(340.0))
+                .p(zpx(8.0))
+                .gap(zpx(4.0))
+                .rounded(zpx(4.0))
                 .border_1()
                 .border_color(skin.border)
                 .bg(skin.side_bg)
@@ -478,7 +479,7 @@ impl InsightPanel {
                             div()
                                 .id("card-close")
                                 .cursor_pointer()
-                                .px(px(4.0))
+                                .px(zpx(4.0))
                                 .child("\u{d7}")
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.card = false;
@@ -488,7 +489,7 @@ impl InsightPanel {
                 )
                 .children(when.map(|w| div().text_xs().text_color(skin.muted).child(w)))
                 .child(div().child(line.summary.clone()))
-                .child(h_flex().flex_wrap().gap(px(4.0)).children(buttons))
+                .child(h_flex().flex_wrap().gap(zpx(4.0)).children(buttons))
                 .into_any_element(),
         )
     }
@@ -497,11 +498,11 @@ impl InsightPanel {
 /// The title's legend: the age heat ramp, old to new.
 fn legend(skin: &Skin) -> impl IntoElement {
     h_flex()
-        .gap(px(4.0))
+        .gap(zpx(4.0))
         .items_center()
         .text_xs()
         .text_color(skin.muted)
         .child(bv::LEGEND_OLD.get())
-        .children((0..8).map(|i| div().w(px(8.0)).h(px(8.0)).bg(heat_color(i as f32 / 7.0))))
+        .children((0..8).map(|i| div().w(zpx(8.0)).h(zpx(8.0)).bg(heat_color(i as f32 / 7.0))))
         .child(bv::LEGEND_NEW.get())
 }

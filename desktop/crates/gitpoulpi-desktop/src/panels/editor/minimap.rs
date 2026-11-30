@@ -2,6 +2,7 @@
 //! lines as long as the text there, with the lines in view outlined; a click or a drag on it scrolls there.
 //! The setting is `ui.minimap`, shared with the diff's minimap and the terminal UI (`Alt+M` flips it).
 
+use crate::zoom::zpx;
 use gpui_kit::{
     canvas, div, fill, point, px, size, AnyElement, Bounds, Context, InteractiveElement as _,
     IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, ParentElement as _, Styled as _,
@@ -84,7 +85,7 @@ impl EditorPanel {
         div()
             .id("editor-minimap")
             .flex_none()
-            .w(px(WIDTH))
+            .w(zpx(WIDTH))
             .h_full()
             .border_l_1()
             .border_color(border)

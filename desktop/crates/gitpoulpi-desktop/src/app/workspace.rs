@@ -57,6 +57,7 @@ mod review;
 mod sequence_strip;
 mod stage;
 mod worktree_form;
+mod worktree_remove;
 pub mod views;
 
 use super::live::LiveState;

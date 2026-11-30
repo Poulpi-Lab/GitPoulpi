@@ -1284,6 +1284,8 @@ impl Render for FormView {
             .child(
                 h_flex()
                     .gap_2()
+                    // Many buttons (the worktree removal's) go on a second line instead of out of the dialog.
+                    .flex_wrap()
                     .justify_end()
                     .when(!hint_line.is_empty(), |d| {
                         d.child(

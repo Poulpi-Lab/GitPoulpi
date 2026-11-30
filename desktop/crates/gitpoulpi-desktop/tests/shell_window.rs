@@ -180,13 +180,7 @@ fn dragging_the_right_splitter_resizes_the_status_pane_and_saves(cx: &mut TestAp
 fn a_tiny_window_and_toggling_the_panes_never_panic_and_nothing_vanishes(cx: &mut TestAppContext) {
     let (window, ws, _dir, _paths, _repo) = open(cx);
     for (w, h) in [(700.0, 400.0), (300.0, 200.0), (1.0, 1.0), (1500.0, 900.0)] {
-        cx.update(|cx| {
-            cx.update_window(window, |_, win, _| {
-                let _ = win;
-            })
-            .ok();
-        });
-        let mut v = VisualTestContext::from_window(window, cx);
+        let v = VisualTestContext::from_window(window, cx);
         v.simulate_resize(size(px(w), px(h)));
         frames(cx, window);
     }

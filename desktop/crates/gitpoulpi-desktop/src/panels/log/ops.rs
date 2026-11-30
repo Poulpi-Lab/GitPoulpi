@@ -121,6 +121,7 @@ impl LogPanel {
             .map(|n| n.parents.clone())
             .unwrap_or_default();
         let me = cx.entity().downgrade();
+        let handle = window.window_handle();
         if parents.len() < 2 {
             return self.ask_revert(commit, None, window, cx);
         }
@@ -144,12 +145,13 @@ impl LogPanel {
                 yes_no_keys: false,
             },
             move |ix, cx| {
-                let Some(window) = cx.active_window() else {
-                    return;
-                };
-                let _ = window.update(cx, |_, window, cx| {
-                    let _ = me.update(cx, |this, cx| {
-                        this.ask_revert(commit, Some(ix as u32 + 1), window, cx)
+                // The answer runs inside the window's own update: the next question opens after it.
+                let me = me.clone();
+                cx.defer(move |cx| {
+                    let _ = handle.update(cx, |_, window, cx| {
+                        let _ = me.update(cx, |this, cx| {
+                            this.ask_revert(commit, Some(ix as u32 + 1), window, cx)
+                        });
                     });
                 });
             },

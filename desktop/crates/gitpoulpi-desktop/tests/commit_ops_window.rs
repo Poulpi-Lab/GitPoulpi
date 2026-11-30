@@ -177,6 +177,50 @@ fn the_cherry_pick_view_can_drop_a_commit_and_cancel_applies_nothing(cx: &mut Te
 }
 
 #[gpui_kit::test]
+fn reverting_a_merge_commit_asks_which_parent_stays_then_confirms(cx: &mut TestAppContext) {
+    let repo = repo_with_side();
+    repo.git(&["merge", "--no-ff", "-q", "-m", "merge side", "side"]);
+    let (window, ws) = open_log(cx, &repo, 6);
+    let merge = oid_of_head(&repo);
+    select(cx, &ws, merge);
+    run(cx, window, "git_prefix.revert");
+    // The mainline question first, one row per parent, the first parent (the branch the merge was made on)
+    // is the first row.
+    let title = cx
+        .update(|cx| dialogs::current(cx))
+        .unwrap()
+        .read_with(cx, |q, _| q.spec().title.clone());
+    assert_eq!(title, "Revert a merge commit");
+    let rows = cx
+        .update(|cx| dialogs::current(cx))
+        .unwrap()
+        .read_with(cx, |q, _| {
+            q.spec()
+                .choices
+                .iter()
+                .map(|c| c.label.clone())
+                .collect::<Vec<_>>()
+        });
+    assert_eq!(rows.len(), 2, "{rows:?}");
+    assert!(rows[0].starts_with("Parent 1:") && rows[1].starts_with("Parent 2:"));
+    answer(cx, window, 0);
+    // Then the usual confirmation; Cancel there reverts nothing.
+    wait_until(cx, "the confirmation", |cx| dialog_open(cx, window));
+    answer(cx, window, 1);
+    assert_eq!(oid_of_head(&repo), merge);
+    run(cx, window, "git_prefix.revert");
+    answer(cx, window, 0);
+    wait_until(cx, "the confirmation again", |cx| dialog_open(cx, window));
+    answer(cx, window, 0);
+    wait_until(cx, "the revert commit", |_| {
+        subjects(&repo)[0].starts_with("Revert")
+    });
+    // Parent 1 stays: the side commits are undone, main's own history is untouched.
+    assert!(!repo.root().join("s1.txt").exists());
+    assert!(repo.root().join("b.txt").exists());
+}
+
+#[gpui_kit::test]
 fn revert_asks_first_and_undo_takes_the_revert_back(cx: &mut TestAppContext) {
     let repo = repo_with_side();
     let (window, ws) = open_log(cx, &repo, 4);

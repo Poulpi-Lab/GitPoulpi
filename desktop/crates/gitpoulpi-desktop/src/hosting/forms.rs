@@ -434,7 +434,6 @@ pub fn issue_request(seed: &IssueSeed, values: &Values, meta: &MetaSel) -> NewIs
         },
         issue_type: chosen(|k| k == ChoiceKind::Type),
         list_id: chosen(|k| k != ChoiceKind::Type),
-        ..NewIssue::default()
     }
 }
 
@@ -609,7 +608,6 @@ pub fn pull_request(seed: &PullSeed, values: &Values, meta: &MetaSel) -> NewPull
         } else {
             None
         },
-        ..NewPullRequest::default()
     }
 }
 

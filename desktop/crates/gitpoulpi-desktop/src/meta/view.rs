@@ -481,7 +481,8 @@ pub fn open_collect(
     initial: Vec<String>,
     on_picked: impl FnOnce(Applied, &mut Window, &mut App) + 'static,
 ) -> Entity<MetaView> {
-    let on_picked: Rc<std::cell::RefCell<Option<Box<dyn FnOnce(Applied, &mut Window, &mut App)>>>> =
+    type Picked = Box<dyn FnOnce(Applied, &mut Window, &mut App)>;
+    let on_picked: Rc<std::cell::RefCell<Option<Picked>>> =
         Rc::new(std::cell::RefCell::new(Some(Box::new(on_picked))));
     let view = open(window, cx, factory, target, field, |_, _, _| {});
     view.update(cx, |v, _| {

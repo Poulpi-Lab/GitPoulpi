@@ -59,12 +59,14 @@ fn jira() -> Integration {
 /// Points only the ISSUES list at `g/p` (a provider with no pull requests).
 fn link_issues(repo: &gitpoulpi_testkit::FixtureRepo) {
     let path = gitpoulpi_link::repo_state_path::repo_state_path(repo.root());
-    let mut state = gitpoulpi_session::RepoState::default();
-    state.issues_source = Some(gitpoulpi_session::IssuesSource {
-        integration: "corp".into(),
-        project: "g/p".into(),
-        filter: None,
-    });
+    let state = gitpoulpi_session::RepoState {
+        issues_source: Some(gitpoulpi_session::IssuesSource {
+            integration: "corp".into(),
+            project: "g/p".into(),
+            filter: None,
+        }),
+        ..Default::default()
+    };
     state.save(&path).unwrap();
 }
 

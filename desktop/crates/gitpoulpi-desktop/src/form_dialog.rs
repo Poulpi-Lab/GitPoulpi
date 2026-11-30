@@ -328,6 +328,8 @@ pub struct FormView {
     buttons: Vec<(String, ExtraRun)>,
     /// The footer keys (`key`, what it does), left of the buttons.
     hints: Vec<(String, String)>,
+    /// What the text fields held when the form opened.
+    initial: Vec<String>,
     /// A view under the fields (the table of the Remotes dialog).
     body: Option<gpui_kit::AnyView>,
     /// Told which field changed, once the change is settled (the worktree form's names follow each other).
@@ -534,8 +536,10 @@ impl FormView {
                 _ => 0,
             });
         }
+        let initial = inputs.iter().map(|i| i.value(cx)).collect();
         Self {
             spec,
+            initial,
             inputs,
             checks,
             choices,
@@ -893,6 +897,71 @@ impl FormView {
         self.dismiss_write(cx);
         window.close_dialog(cx);
     }
+
+    /// Whether a text field holds something the user typed (it differs from what the form opened with).
+    pub fn dirty(&self, cx: &App) -> bool {
+        self.inputs
+            .iter()
+            .zip(&self.initial)
+            .any(|(slot, first)| !matches!(slot, Slot::None) && slot.value(cx).trim() != first.trim())
+    }
+
+    /// The form has a multi-line field: closing it with typed work asks "Discard changes?".
+    fn multiline(&self) -> bool {
+        self.spec
+            .fields
+            .iter()
+            .any(|f| matches!(f, Field::Area { .. }))
+    }
+
+    /// Esc, Cancel, the close cross and a click outside: one rule. A multi-line form with typed work asks
+    /// before it goes (and answers false: it stays); a one-line form closes (a click outside it is ignored
+    /// while it holds typed work, see `open`).
+    pub fn try_dismiss(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if !(self.multiline() && self.dirty(cx)) {
+            self.on_submit = None;
+            self.dismiss_write(cx);
+            return true;
+        }
+        use gitpoulpi_i18n::msg::discard_changes as d;
+        let (me, handle) = (cx.entity().downgrade(), window.window_handle());
+        crate::dialogs::open(
+            window,
+            cx,
+            crate::dialogs::Spec {
+                title: d::TITLE.get().to_string(),
+                lines: vec![d::BODY.get().to_string()],
+                // Keep editing is the safe default.
+                choices: vec![
+                    crate::dialogs::Choice::new(d::KEEP.get()),
+                    crate::dialogs::Choice::destructive(d::DISCARD.get()),
+                ],
+                hint: String::new(),
+                highlight_first: true,
+                yes_no_keys: false,
+            },
+            move |ix, cx| {
+                if ix != 1 {
+                    return;
+                }
+                // The answer comes from inside the window's update: close the form on the next turn.
+                cx.defer(move |cx| {
+                    let _ = handle.update(cx, |_, window, cx| {
+                        let _ = me.update(cx, |f, cx| f.cancel(window, cx));
+                    });
+                });
+            },
+            || {},
+        );
+        false
+    }
+
+    /// Cancel, and Escape in a combo's box: the dismiss rule, then close.
+    fn request_cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.try_dismiss(window, cx) {
+            window.close_dialog(cx);
+        }
+    }
 }
 
 /// `key what · key what`, the terminal UI's footer.
@@ -1156,7 +1225,7 @@ impl Render for FormView {
             }))
             .on_action(cx.listener(|this, _: &ComboEscape, window, cx| {
                 if !this.combo_key("escape", window, cx) {
-                    this.cancel(window, cx);
+                    this.request_cancel(window, cx);
                 }
             }))
             .w_full()
@@ -1261,7 +1330,7 @@ impl Render for FormView {
                     .child(
                         button("form-cancel", self.spec.cancel.clone(), false).on_click(
                             move |_, window, cx| {
-                                let _ = me_cancel.update(cx, |this, cx| this.cancel(window, cx));
+                                let _ = me_cancel.update(cx, |this, cx| this.request_cancel(window, cx));
                             },
                         ),
                     )
@@ -1287,11 +1356,15 @@ pub fn open(
     let view = cx.new(|cx| FormView::new(spec, Rc::new(validate), Box::new(on_submit), window, cx));
     cx.set_global(Open(view.downgrade()));
     let held = view.clone();
-    window.open_dialog(cx, move |dialog, _, _| {
+    window.open_dialog(cx, move |dialog, _, cx| {
         let view = held.clone();
+        let guard = view.clone();
+        // A one-line form holding typed work ignores a click outside; Esc and the cross still close it.
+        let outside = !view.read(cx).dirty(cx);
         dialog
             .close_button(true)
-            .overlay_closable(true)
+            .overlay_closable(outside)
+            .on_cancel(move |_, window, cx| guard.update(cx, |f, cx| f.try_dismiss(window, cx)))
             .w(zpx(460.0))
             .p_0()
             .content(move |content, _, _| content.child(view.clone()))

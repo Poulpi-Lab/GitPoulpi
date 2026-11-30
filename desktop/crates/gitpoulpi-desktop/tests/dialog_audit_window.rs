@@ -283,3 +283,47 @@ fn the_ref_list_moves_the_start_and_an_existing_branch_is_checked_out_as_it_is(
     wait_until(cx, "the worktree", |_| folder.join(".git").exists());
     assert!(repo.git(&["worktree", "list"]).contains("[topic]"));
 }
+
+// -- the discard guard ------------------------------------------------------------------------------
+
+#[gpui_kit::test]
+fn a_message_form_asks_before_it_throws_typed_work_away(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, _ws) = open(cx, &repo);
+    run(cx, window, "git_prefix.new_tag");
+    wait_until(cx, "the form", |cx| dialog_open(cx, window));
+    // Nothing typed: Escape closes at once.
+    press(cx, window, "escape");
+    assert!(!dialog_open(cx, window), "an untouched form just closes");
+    run(cx, window, "git_prefix.new_tag");
+    wait_until(cx, "the form", |cx| dialog_open(cx, window));
+    cx.simulate_input(window, "v2");
+    typed(cx, window, 1, "a message nobody wants to lose");
+    // Escape asks; "Keep editing" (the safe default) goes back to the form with its text.
+    press(cx, window, "escape");
+    assert_eq!(question_title(cx), "Discard changes?");
+    answer(cx, window, 0);
+    assert!(dialog_open(cx, window));
+    assert_eq!(texts(cx)[1], "a message nobody wants to lose");
+    // The Cancel button asks the same; Discard closes the form and nothing was created.
+    click(cx, window, "form-cancel");
+    assert_eq!(question_title(cx), "Discard changes?");
+    answer(cx, window, 1);
+    assert!(!dialog_open(cx, window), "discarded");
+    assert!(repo.git(&["tag", "--list", "v2"]).trim().is_empty());
+}
+
+#[gpui_kit::test]
+fn a_one_line_form_ignores_a_click_outside_while_it_holds_typed_work(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, _ws) = open(cx, &repo);
+    run(cx, window, "git_prefix.new_branch");
+    wait_until(cx, "the form", |cx| dialog_open(cx, window));
+    typed(cx, window, 0, "half-typed");
+    let outside = gpui_kit::Point::new(gpui_kit::px(2.0), gpui_kit::px(400.0));
+    click_at(cx, window, outside, Modifiers::default());
+    assert!(dialog_open(cx, window), "a click outside is ignored while dirty");
+    // Escape still closes a one-line form (it is cheap to retype).
+    press(cx, window, "escape");
+    assert!(!dialog_open(cx, window));
+}

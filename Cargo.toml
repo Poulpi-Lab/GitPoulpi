@@ -224,15 +224,9 @@ debug = 1
 
 # RSA key generation (`ssh.key_type = "rsa"`, 4096 bits) takes over a minute
 # unoptimised: build the big-integer maths with optimisations in dev and test.
-[profile.dev.package.num-bigint-dig]
-opt-level = 3
 [profile.dev.package.rsa]
 opt-level = 3
-[profile.dev.package.num-integer]
-opt-level = 3
 [profile.dev.package.num-traits]
-opt-level = 3
-[profile.dev.package.num-iter]
 opt-level = 3
 [profile.dev.package.crypto-bigint]
 opt-level = 3

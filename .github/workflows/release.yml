@@ -74,7 +74,7 @@ jobs:
         with:
           ref: ${{ env.TAG }}
           fetch-depth: 0
-      - uses: EmbarkStudios/cargo-deny-action@70f81531115945ba6eb6b941ec9d39d063438eb9 # v2.1.2
+      - uses: EmbarkStudios/cargo-deny-action@17aeb3c839e42274e2b8adf721c8c65edfdc74dd # v2.1.3
         with:
           command: check
           command-arguments: advisories bans sources licenses
@@ -141,7 +141,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           toolchain: stable
-      - uses: taiki-e/install-action@c509219cf42fba86913069efd0ade2458c59337b # v2.90.1
+      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: cargo-deb
       # Real ELF programs (a copy of /bin/true) so the dependency detection of cargo-deb has something to read.
@@ -246,7 +246,7 @@ jobs:
           mkdir -p target/deb-stage
           tar -xzf "target/dist/$stem.tar.gz" -C target/deb-stage --strip-components=1
           cargo run -q -p xtask -- package-marker --channel apt --version "$version" --target ${{ matrix.target }} --out target/deb-stage/.gitpoulpi-dist
-      - uses: taiki-e/install-action@c509219cf42fba86913069efd0ade2458c59337b # v2.90.1
+      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         if: runner.os == 'Linux'
         with:
           tool: cargo-deb
@@ -334,7 +334,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           toolchain: stable
-      - uses: taiki-e/install-action@c509219cf42fba86913069efd0ade2458c59337b # v2.90.1
+      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: cargo-cyclonedx
       - name: SBOM
@@ -477,7 +477,7 @@ jobs:
         run: echo "::notice::POULPI_BOT_PRIVATE_KEY or POULPI_BOT_APP_ID is not set, the winget update was not submitted"
       # The App installation covers the fork Poulpi-Lab/winget-pkgs. komac needs the package to exist in
       # winget-pkgs already (the first version is submitted by hand), then it opens one pull request per release.
-      - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         if: env.HAS == 'true'
         id: app
         with:
@@ -485,7 +485,7 @@ jobs:
           private-key: ${{ secrets.POULPI_BOT_PRIVATE_KEY }}
           owner: Poulpi-Lab
           repositories: winget-pkgs
-      - uses: taiki-e/install-action@c509219cf42fba86913069efd0ade2458c59337b # v2.90.1
+      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         if: env.HAS == 'true'
         with:
           tool: komac
@@ -528,7 +528,7 @@ jobs:
       - name: Notice when the bot credentials are missing
         if: env.HAS != 'true' && !inputs.dry_run
         run: echo "::notice::POULPI_BOT_PRIVATE_KEY or POULPI_BOT_APP_ID is not set, the Scoop bucket was not updated"
-      - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         if: env.HAS == 'true'
         id: app
         with:
@@ -587,7 +587,7 @@ jobs:
       - name: Notice when the bot credentials are missing
         if: env.HAS != 'true' && !inputs.dry_run
         run: echo "::notice::POULPI_BOT_PRIVATE_KEY or POULPI_BOT_APP_ID is not set, the Homebrew tap was not updated"
-      - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         if: env.HAS == 'true'
         id: app
         with:
@@ -724,7 +724,7 @@ jobs:
       - name: Notice when a secret is missing
         if: env.HAS != 'true' && !inputs.dry_run
         run: echo "::notice::POULPI_BOT_PRIVATE_KEY, POULPI_BOT_APP_ID or APT_GPG_PRIVATE_KEY is not set, the apt repository was not updated"
-      - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         if: env.HAS == 'true'
         id: app
         with:

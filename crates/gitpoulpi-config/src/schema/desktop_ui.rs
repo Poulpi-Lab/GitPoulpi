@@ -49,6 +49,7 @@ pub const DESKTOP_ONLY_KEYS: &[&str] = &[
     "commit_column_mode",
     "commit_column_widths_px",
     "menu_bar",
+    "zoom_percent",
 ];
 
 /// Whether the commit column beside a diff / file view is shown: follow the
@@ -105,6 +106,7 @@ pub fn pixel_range(key: &str) -> Option<(i64, i64)> {
         "window_x" | "window_y" => (-32_000, 32_000),
         "left_pane_width" => (180, 520),
         "right_pane_width" => (280, 760),
+        "zoom_percent" => (50, 300),
         _ => return None,
     })
 }
@@ -370,6 +372,10 @@ pub struct DesktopUiConfig {
     /// The window's menu bar: `auto` (hidden until `Alt` / `F10`, default) or
     /// `always` (always visible).
     pub menu_bar: MenuBarPref,
+    /// The whole window's zoom (UI scale and font size) in percent, 50..300 (default 100):
+    /// Ctrl+Plus / Ctrl+Minus / Ctrl+0.
+    #[serde(deserialize_with = "lenient_u32")]
+    pub zoom_percent: u32,
 }
 
 impl Default for DesktopUiConfig {
@@ -447,6 +453,7 @@ impl Default for DesktopUiConfig {
             commit_column_mode: CommitColumnMode::default(),
             commit_column_widths_px: BTreeMap::new(),
             menu_bar: MenuBarPref::default(),
+            zoom_percent: 100,
         }
     }
 }
@@ -468,6 +475,7 @@ impl DesktopUiConfig {
             .map(|v| clamp("window_y", i64::from(v)) as i32);
         self.left_pane_width = clamp("left_pane_width", i64::from(self.left_pane_width)) as u32;
         self.right_pane_width = clamp("right_pane_width", i64::from(self.right_pane_width)) as u32;
+        self.zoom_percent = clamp("zoom_percent", i64::from(self.zoom_percent)) as u32;
         self.column_widths_px = self.column_widths_px.sanitized();
         // Unknown part names are dropped, the widths clamped.
         let (lo, hi) = COMMIT_COLUMN_PART_PX;

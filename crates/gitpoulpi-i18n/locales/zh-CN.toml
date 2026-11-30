@@ -620,6 +620,8 @@ log_columns_layout_help = "Log 各列的布局方式。fit：所有列都适应�
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
 menu_bar = "Menu bar"
 menu_bar_help = "Auto (default): the window's menu bar is hidden until you press Alt or F10. Always: it stays visible. Applies at once. Desktop window only."
+zoom = "Zoom (%)"
+zoom_help = "The window zoom in percent, 50 to 300 (default 100). Ctrl+Plus, Ctrl+Minus and Ctrl+0 change it too. Applies at once. Desktop window only."
 
 
 [settings_git]
@@ -10947,6 +10949,10 @@ menu_file = "文件"
 menu_edit = "编辑"
 # context: menu bar heading
 menu_view = "视图"
+zoom_menu = "Zoom"
+zoom_in = "Zoom In"
+zoom_out = "Zoom Out"
+zoom_reset = "Reset Zoom"
 # context: menu bar heading
 menu_repository = "仓库"
 # context: menu bar heading

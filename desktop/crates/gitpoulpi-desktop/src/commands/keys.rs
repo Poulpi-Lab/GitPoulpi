@@ -189,6 +189,13 @@ fn in_popup(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -> bool {
 }
 
 fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
+    // Ctrl+Plus / Ctrl+Minus / Ctrl+0 zoom the window wherever the focus is (a dialog, the palette,
+    // Settings, a text field).
+    if let Some(step) = crate::zoom::step_of(&event.keystroke) {
+        cx.stop_propagation();
+        crate::zoom::run(step, cx);
+        return;
+    }
     if event
         .context_stack
         .iter()

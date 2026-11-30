@@ -622,6 +622,8 @@ log_columns_layout_help = "Как Log раскладывает колонки. f
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
 menu_bar = "Menu bar"
 menu_bar_help = "Auto (default): the window's menu bar is hidden until you press Alt or F10. Always: it stays visible. Applies at once. Desktop window only."
+zoom = "Zoom (%)"
+zoom_help = "The window zoom in percent, 50 to 300 (default 100). Ctrl+Plus, Ctrl+Minus and Ctrl+0 change it too. Applies at once. Desktop window only."
 
 
 [settings_git]
@@ -11081,6 +11083,10 @@ menu_file = "Файл"
 menu_edit = "Правка"
 # context: menu bar heading
 menu_view = "Вид"
+zoom_menu = "Zoom"
+zoom_in = "Zoom In"
+zoom_out = "Zoom Out"
+zoom_reset = "Reset Zoom"
 # context: menu bar heading
 menu_repository = "Репозиторий"
 # context: menu bar heading

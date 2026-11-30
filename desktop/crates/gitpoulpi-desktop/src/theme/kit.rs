@@ -46,8 +46,6 @@ pub(super) fn apply_kit_colors(spec: &ThemeSpec, fallback: Hsla, cx: &mut App) {
     Theme::update(cx, |t| {
         t.font_family = fonts::UI_FAMILY.into();
         t.mono_font_family = fonts::MONO_FAMILY.into();
-        t.font_size = gpui_kit::px(13.);
-        t.mono_font_size = gpui_kit::px(12.);
         t.radius = gpui_kit::px(5.);
         t.colors.background = bg;
         t.colors.foreground = text;

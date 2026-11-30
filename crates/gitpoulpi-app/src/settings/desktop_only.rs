@@ -23,9 +23,11 @@ pub struct DesktopOnlyRow {
 
 /// The id of the menu bar row.
 pub const MENU_BAR_ID: &str = "menu_bar";
+/// The id of the zoom row.
+pub const ZOOM_ID: &str = "zoom_percent";
 
 /// Every desktop-only row, in page order, holding the current values.
-pub fn desktop_only_rows(menu_bar: MenuBarPref) -> Vec<DesktopOnlyRow> {
+pub fn desktop_only_rows(menu_bar: MenuBarPref, zoom_percent: u32) -> Vec<DesktopOnlyRow> {
     let options: Vec<String> = ["auto", "always"].map(String::from).to_vec();
     let index = match menu_bar {
         MenuBarPref::Auto => 0,
@@ -38,10 +40,30 @@ pub fn desktop_only_rows(menu_bar: MenuBarPref) -> Vec<DesktopOnlyRow> {
     )
     .with_help(m::MENU_BAR_HELP.get());
     row.live = true;
-    vec![DesktopOnlyRow {
-        id: MENU_BAR_ID,
-        page: Page::Appearance,
-        key: "desktop.ui.menu_bar",
-        row,
-    }]
+    let (lo, hi) = gitpoulpi_config::pixel_range("zoom_percent").unwrap_or((50, 300));
+    let mut zoom = Row::global(
+        m::ZOOM.get(),
+        "ui.zoom_percent",
+        Control::Number {
+            value: i64::from(zoom_percent),
+            min: lo,
+            max: hi,
+        },
+    )
+    .with_help(m::ZOOM_HELP.get());
+    zoom.live = true;
+    vec![
+        DesktopOnlyRow {
+            id: MENU_BAR_ID,
+            page: Page::Appearance,
+            key: "desktop.ui.menu_bar",
+            row,
+        },
+        DesktopOnlyRow {
+            id: ZOOM_ID,
+            page: Page::Appearance,
+            key: "desktop.ui.zoom_percent",
+            row: zoom,
+        },
+    ]
 }

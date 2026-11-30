@@ -36,6 +36,30 @@ pub fn clone_target(v: &Values) -> Result<(String, PathBuf), String> {
     Ok((url.to_string(), dest))
 }
 
+/// What the Clone form sends: the destination and URL of [`clone_target`], and the options (shallow, the
+/// sparse directories) by the shared rules of the terminal UI's dialog (`gitpoulpi_app::clone_form`).
+pub fn clone_plan(v: &Values) -> Result<(String, PathBuf, CloneOptions), String> {
+    let (url, dest) = clone_target(v)?;
+    let name = dest
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let where_to = dest
+        .parent()
+        .map(|p| p.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let sparse = v.check(4).then(|| v.text(5));
+    let (_, dest, opts) = gitpoulpi_app::clone_form::plan(&gitpoulpi_app::clone_form::CloneForm {
+        url: &url,
+        hosted_mode: false,
+        where_to: &where_to,
+        name: &name,
+        shallow: v.check(3),
+        sparse_dirs: sparse,
+    })?;
+    Ok((url, dest, opts))
+}
+
 /// The folder an init form's values name, or why they cannot be used.
 pub fn init_target(v: &Values) -> Result<(PathBuf, Option<String>), String> {
     use msg::init as m;
@@ -128,6 +152,12 @@ impl Shell {
                     "",
                 ),
                 Field::check(msg::clone::SHALLOW.get(), false),
+                Field::check(msg::sparse::CLONE_CHECK.get(), false),
+                Field::text(
+                    msg::sparse::CLONE_HINT.get(),
+                    msg::settings_repo::SPARSE_PLACEHOLDER.get(),
+                    "",
+                ),
             ],
             submit: msg::clone::GO.get().to_string(),
             cancel: msg::dialog::CANCEL.get().to_string(),
@@ -136,13 +166,9 @@ impl Shell {
             window,
             cx,
             spec,
-            |v| clone_target(v).map(|_| ()),
+            |v| clone_plan(v).map(|_| ()),
             |v, window, cx| {
-                if let (Ok((url, dest)), Some(shell)) = (clone_target(&v), super::shell_of(cx)) {
-                    let opts = CloneOptions {
-                        shallow_depth: v.check(3).then_some(1),
-                        ..CloneOptions::default()
-                    };
+                if let (Ok((url, dest, opts)), Some(shell)) = (clone_plan(&v), super::shell_of(cx)) {
                     shell.update(cx, |s, cx| s.start_clone(url, dest, opts, window, cx));
                 }
             },

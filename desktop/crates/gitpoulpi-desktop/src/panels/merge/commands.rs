@@ -10,7 +10,7 @@ use gitpoulpi_i18n::msg::merge as tr;
 use gpui_kit::{Context, Window};
 
 use super::rows::slot;
-use super::{MergeEvent, MergePanel, Step, Strip, Then, H_STEP, OUT_SHARES};
+use super::{MergeEvent, MergePanel, Step, Strip, Then, DEFAULT_OUT_PCT, H_STEP};
 use crate::dialogs::{self, Choice, Spec};
 
 impl MergePanel {
@@ -190,12 +190,18 @@ impl MergePanel {
             MergeCmd::Save => self.save(false, window, cx),
             MergeCmd::SaveResolve => self.save(true, window, cx),
             MergeCmd::Reset => self.reset(window, cx),
-            MergeCmd::CycleHeight => self.out_step = (self.out_step + 1) % OUT_SHARES.len(),
+            MergeCmd::CycleHeight => {
+                self.out_pct = match self.out_pct {
+                    40 => 65,
+                    65 => 25,
+                    _ => DEFAULT_OUT_PCT,
+                }
+            }
             MergeCmd::WidenCurrent => self.widen(ConflictSide::Ours),
             MergeCmd::WidenIncoming => self.widen(ConflictSide::Theirs),
             MergeCmd::ResetPaneSizes => {
                 self.weights = [1.0; 3];
-                self.out_step = 0;
+                self.out_pct = DEFAULT_OUT_PCT;
                 self.say(tr::MSG_PANES_RESET.get(), cx);
             }
             MergeCmd::Close => self.leave(Then::Close, window, cx),

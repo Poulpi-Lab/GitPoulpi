@@ -129,7 +129,24 @@ impl Rows {
                         .h_full()
                         .bg(color)
                 };
-                let handle = strip(skin.border, 1.0, "handle");
+                // The border of the annotation column: a wider grip around its 1 px line, dragged to
+                // size the column (the terminal UI's handle).
+                let line_color = skin.border;
+                let me = self.me.clone();
+                let handle = div()
+                    .debug_selector(move || format!("blame-handle-{ix}"))
+                    .id(("blame-handle", ix))
+                    .flex_none()
+                    .w(px(5.0))
+                    .h_full()
+                    .flex()
+                    .justify_center()
+                    .cursor_col_resize()
+                    .on_mouse_down(MouseButton::Left, move |_, _, cx| {
+                        cx.stop_propagation();
+                        let _ = me.update(cx, |p, cx| p.begin_handle_drag(cx));
+                    })
+                    .child(div().w(px(1.0)).h_full().bg(line_color));
                 let ann = self.annotation(ix, hi, hunk, b);
                 if self.ann_left {
                     row.child(ann)

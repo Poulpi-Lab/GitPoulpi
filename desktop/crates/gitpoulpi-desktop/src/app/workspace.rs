@@ -15,6 +15,10 @@ use gpui_kit::{
     Task, Window, WindowBounds,
 };
 
+/// Dragging a divider past this percentage of the width, from its own edge, collapses the pane (the
+/// terminal UI's `DRAG_COLLAPSE_PERCENT`).
+const DRAG_COLLAPSE_PERCENT: f32 = 4.0;
+
 pub mod agent;
 pub mod agent_propose;
 #[cfg(feature = "ai")]
@@ -109,6 +113,8 @@ pub struct Workspace {
     /// While a sub-mode (diff, merge, file view, ...) holds the centre, the Refs pane is collapsed for
     /// room: the Log's own state, which comes back (and is what is saved) when the Log returns.
     left_in_log: Option<bool>,
+    /// The side pane whose divider the last press was nearest to (the drag that may collapse it).
+    pressed_divider: Option<SidePane>,
     show_right: bool,
     panes: Entity<ResizableState>,
     menu_bar: Entity<MenuBar>,
@@ -316,6 +322,7 @@ impl Workspace {
             center: Center::Log,
             show_left: layout.show_left,
             left_in_log: None,
+            pressed_divider: None,
             show_right: layout.show_right,
             panes,
             menu_bar,
@@ -669,6 +676,11 @@ impl Workspace {
             .collect()
     }
 
+    /// Whether a pane divider is being dragged now (tests).
+    pub fn dividers_resizing(&self, cx: &gpui_kit::App) -> bool {
+        self.panes.read(cx).is_resizing()
+    }
+
     /// Whether the Refs pane is on screen now (tests, agent state).
     pub fn left_pane_shown(&self) -> bool {
         self.show_left
@@ -725,6 +737,84 @@ impl Workspace {
             .filter(|_| sizes.len() >= 2)
             .unwrap_or(stored.right_width);
         PrefsStore::set_panes(cx, self.left_persisted(), self.show_right, left, right);
+    }
+
+    /// The terminal UI's collapse on drag: a divider dragged to the far edge (below `DRAG_COLLAPSE_PERCENT`
+    /// of the width from the left edge, above its complement from the right one) ends the drag and
+    /// collapses that side pane instead of leaving it pinned at its minimum width.
+    fn drag_watch(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let me = cx.entity().downgrade();
+        gpui_kit::canvas(
+            |_, _, _| (),
+            move |bounds, _, window, _| {
+                let press_me = me.clone();
+                window.on_mouse_event(move |e: &gpui_kit::MouseDownEvent, phase, _, cx| {
+                    if phase.bubble() {
+                        let x = (e.position.x - bounds.left()).as_f32();
+                        let width = bounds.size.width.as_f32();
+                        let _ = press_me.update(cx, |this, _| this.note_press(x, width));
+                    }
+                });
+                let me = me.clone();
+                window.on_mouse_event(move |e: &gpui_kit::MouseMoveEvent, phase, window, cx| {
+                    if !phase.bubble() || !cx.has_active_drag() {
+                        return;
+                    }
+                    let width = bounds.size.width.as_f32();
+                    if width <= 0.0 {
+                        return;
+                    }
+                    let pct = (e.position.x - bounds.left()).as_f32() / width * 100.0;
+                    let collapsed = me
+                        .update(cx, |this, cx| this.collapse_on_drag(pct, cx))
+                        .unwrap_or(false);
+                    if collapsed {
+                        // The divider this drag held is gone: end the drag (the group closes its
+                        // resize after the frame).
+                        cx.stop_active_drag(window);
+                    }
+                });
+            },
+        )
+        .absolute()
+        .size_full()
+    }
+
+    /// A press at `x` in a panes area `width` wide: the divider a drag from here holds is the Refs one on
+    /// the left half, the right pane's on the right half (the drag only counts while a divider is held).
+    fn note_press(&mut self, x: f32, width: f32) {
+        self.pressed_divider = Some(if x < width / 2.0 {
+            SidePane::Refs
+        } else {
+            SidePane::Status
+        });
+    }
+
+    /// `pct` is where the pointer is, as a percentage of the panes' width, while a divider is dragged.
+    fn collapse_on_drag(&mut self, pct: f32, cx: &mut Context<Self>) -> bool {
+        if !self.panes.read(cx).is_resizing() {
+            return false;
+        }
+        let collapse = if self.pressed_divider == Some(SidePane::Refs)
+            && self.show_left
+            && pct < DRAG_COLLAPSE_PERCENT
+        {
+            self.show_left = false;
+            true
+        } else if self.pressed_divider == Some(SidePane::Status)
+            && self.show_right
+            && pct > 100.0 - DRAG_COLLAPSE_PERCENT
+        {
+            self.show_right = false;
+            true
+        } else {
+            false
+        };
+        if collapse {
+            self.save_panes(cx);
+            cx.notify();
+        }
+        collapse
     }
 
     /// Writes the side panes' widths once a resize settles.
@@ -809,23 +899,24 @@ impl Render for Workspace {
         };
         let center = self.with_column(center, window, cx);
         let mut panes = h_resizable("gp-panes").with_state(&self.panes);
-        if self.show_left {
-            panes = panes.child(
+        // The side panes keep their slot when hidden (the group gives a hidden panel no room and keeps
+        // its size), so the centre does not inherit a neighbour's width when one is collapsed.
+        panes = panes
+            .child(
                 resizable_panel()
+                    .visible(self.show_left)
                     .size(px(layout.left_width))
                     .size_range(px(LayoutPrefs::left_range().0)..px(LayoutPrefs::left_range().1))
                     .child(self.refs.clone()),
-            );
-        }
-        panes = panes.child(resizable_panel().child(div().size_full().p(px(4.0)).child(center)));
-        if self.show_right {
-            panes = panes.child(
+            )
+            .child(resizable_panel().child(div().size_full().p(px(4.0)).child(center)))
+            .child(
                 resizable_panel()
+                    .visible(self.show_right)
                     .size(px(layout.right_width))
                     .size_range(px(LayoutPrefs::right_range().0)..px(LayoutPrefs::right_range().1))
                     .child(self.right.clone()),
             );
-        }
         v_flex()
             .id("workspace")
             .size_full()
@@ -838,9 +929,11 @@ impl Render for Workspace {
                 div()
                     .flex_1()
                     .min_h_0()
+                    .relative()
                     .border_b_1()
                     .border_color(skin.border)
-                    .child(panes),
+                    .child(panes)
+                    .child(self.drag_watch(cx)),
             )
             .children(crate::commands::keys::pending_hint(cx).map(|hint| {
                 // The pending Ctrl+G / Ctrl+N chord: what each key does, wrapped over as many rows as it needs.

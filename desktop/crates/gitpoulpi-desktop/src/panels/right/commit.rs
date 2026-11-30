@@ -14,7 +14,7 @@ use gpui_kit::component::{h_flex, input::Input, v_flex, ActiveTheme as _, Sizabl
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, px, ClipboardItem, Context, FontWeight, InteractiveElement as _, KeyDownEvent,
-    ParentElement as _, StatefulInteractiveElement as _, Styled as _,
+    ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _,
 };
 
 use super::widgets::{boxed, ListKind};
@@ -80,7 +80,65 @@ fn amend_on_double(
     }
 }
 
+/// The message as the terminal UI shows it: the first line is the summary, everything after it the
+/// description (a blank line between them is not part of either).
+pub fn split_message(message: &str) -> (String, String) {
+    let message = message.trim_end();
+    match message.split_once('\n') {
+        Some((s, b)) => (s.trim().to_string(), b.trim_matches('\n').to_string()),
+        None => (message.trim().to_string(), String::new()),
+    }
+}
+
+/// The text view's look for the message: one plain area. The fence's own box (fill, border, padding) is
+/// taken off, so the details pane's background shows and no frame sits inside the pane's.
+pub fn message_style() -> gpui_kit::component::text::TextViewStyle {
+    gpui_kit::component::text::TextViewStyle::default().code_block(
+        gpui_kit::StyleRefinement::default()
+            .border_0()
+            .p_0()
+            .bg(gpui_kit::transparent_black()),
+    )
+}
+
 impl RightPanel {
+    /// The message block: the summary and the description, each its own selectable area. A double click
+    /// on a line opens the Amend dialog on the part that line belongs to, as the terminal UI does.
+    fn message_block(&self, message: &str) -> impl gpui_kit::IntoElement {
+        let (summary, description) = split_message(message);
+        let part = |id: &'static str, text: String, scope: AmendScope, bold: bool| {
+            div()
+                .debug_selector(move || id.to_string())
+                .id(id)
+                .on_click(amend_on_double(scope))
+                .when(bold, |d| d.font_weight(FontWeight::SEMIBOLD))
+                .child(
+                    TextView::markdown(SharedString::from(format!("{id}-text")), fenced(&text))
+                        .style(message_style())
+                        .selectable(true),
+                )
+        };
+        div()
+            .debug_selector(|| "detail-message".to_string())
+            .id("commit-message")
+            .when(self.message_rows == 0, |d| {
+                d.max_h(px(super::message::AUTO_MAX_PX))
+            })
+            .when(self.message_rows > 0, |d| {
+                d.h(px(super::message::rows_px(self.message_rows)))
+            })
+            .overflow_y_scroll()
+            .child(part("detail-summary", summary, AmendScope::Summary, true))
+            .when(!description.is_empty(), |d| {
+                d.child(div().h(px(6.0))).child(part(
+                    "detail-description",
+                    description,
+                    AmendScope::Description,
+                    false,
+                ))
+            })
+    }
+
     /// Puts `text` on the clipboard and says what was copied.
     pub(super) fn copy_text(&mut self, what: &str, text: String, cx: &mut Context<Self>) {
         let echo: String = text.lines().next().unwrap_or("").chars().take(40).collect();
@@ -386,46 +444,7 @@ impl RightPanel {
                                     cx,
                                 ),
                             ))
-                            .child(
-                                // The whole message, selectable with the mouse (the text view shows the I-beam).
-                                div()
-                                    .debug_selector(|| "detail-message".to_string())
-                                    .id("commit-message")
-                                    .on_click(|ev, window, cx| {
-                                        // The terminal UI's double click on the message: the first
-                                        // line opens the Amend dialog on the summary, the rest on the
-                                        // description.
-                                        if ev.click_count() >= 2 {
-                                            let scope = AmendScope::Message;
-                                            amend(scope, window, cx);
-                                        }
-                                    })
-                                    .when(self.message_rows == 0, |d| {
-                                        d.max_h(px(super::message::AUTO_MAX_PX))
-                                    })
-                                    .when(self.message_rows > 0, |d| {
-                                        d.h(px(super::message::rows_px(self.message_rows)))
-                                    })
-                                    .overflow_y_scroll()
-                                    .child(
-                                        TextView::markdown(
-                                            "commit-message-text",
-                                            fenced(&node.message),
-                                        )
-                                        // One plain area: the fence's own box (fill, border, padding)
-                                        // is taken off, the pane's background shows.
-                                        .style(
-                                            gpui_kit::component::text::TextViewStyle::default()
-                                                .code_block(gpui_kit::StyleRefinement {
-                                                    background: Some(
-                                                        gpui_kit::transparent_black().into(),
-                                                    ),
-                                                    ..Default::default()
-                                                }),
-                                        )
-                                        .selectable(true),
-                                    ),
-                            ),
+                            .child(self.message_block(&node.message)),
                     ),
             );
         self.changed_files(details, skin, cx)

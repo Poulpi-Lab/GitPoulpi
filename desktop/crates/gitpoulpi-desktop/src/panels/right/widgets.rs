@@ -101,6 +101,7 @@ impl RightPanel {
                             let me_menu = me.clone();
                             let is_selected = selected == Some(r.ix) && !r.folder && commit_list;
                             h_flex()
+                                .debug_selector(move || format!("{id}-row-{i}"))
                                 .id((id, i))
                                 .w_full()
                                 .h(px(24.0))

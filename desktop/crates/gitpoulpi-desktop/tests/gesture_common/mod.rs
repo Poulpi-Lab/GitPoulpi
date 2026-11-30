@@ -23,6 +23,15 @@ fn bounds(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &str) -> gpui_k
         .unwrap_or_else(|| panic!("`{sel}` was not drawn"))
 }
 
+/// The size of the element drawn with `debug_selector` `sel`.
+pub fn size_of(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    sel: &str,
+) -> gpui_kit::Size<Pixels> {
+    bounds(cx, window, sel).size
+}
+
 /// The centre of the element drawn with `debug_selector` `sel`.
 pub fn centre(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &str) -> Point<Pixels> {
     bounds(cx, window, sel).center()

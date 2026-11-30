@@ -663,6 +663,16 @@ impl Workspace {
         self.show_left
     }
 
+    /// The widths the panes were last laid out with, left to right (tests, agent state).
+    pub fn pane_sizes(&self, cx: &gpui_kit::App) -> Vec<f32> {
+        self.panes
+            .read(cx)
+            .sizes()
+            .iter()
+            .map(|s| s.as_f32())
+            .collect()
+    }
+
     pub fn toggle_left(&mut self, cx: &mut Context<Self>) {
         self.show_left = !self.show_left;
         self.save_panes(cx);

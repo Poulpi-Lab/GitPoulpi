@@ -1,0 +1,1171 @@
+//! The folder picker: GitPoulpi's own "choose a folder" dialog, the terminal UI's (`folder_picker`), behind
+//! "Open a repository" (Browse) and every Browse button of a dialog. Three zones: the path field with its
+//! Up button, the left column (QUICK ACCESS places and the FOLDERS tree down to the open folder), the open
+//! folder's content (folders, then files dimmed); under them the "Selected:" line, the two toggles, the
+//! new-folder button, the filter, and the footer with the keys and the two buttons.
+//!
+//! Keyboard: `Tab` / `Shift+Tab` between the zones; `Up` / `Down` / `Home` / `End` / `PageUp` / `PageDown`
+//! in a list; `Enter` opens the highlighted folder (or, on the path field, goes to the typed folder);
+//! `Backspace` / `Alt+Up` goes up; `Ctrl+S` (or `Ctrl+Enter`) selects; `Alt+N` makes a new folder;
+//! `Alt+H` shows hidden folders; `Ctrl+F` or `/` goes to the filter; `Esc` cancels. The folders are read off
+//! the UI thread (`gitpoulpi_link::folder_listing::read_folder`), the newest request wins.
+
+use std::path::{Path, PathBuf};
+
+use gitpoulpi_i18n::msg;
+use gitpoulpi_link::folder_listing::{
+    quick_places, read_folder, FolderListing, Place, FOLDER_LIMIT,
+};
+use gpui_kit::base::actions::Confirm;
+use gpui_kit::component::{
+    button::{Button, ButtonVariants as _},
+    checkbox::Checkbox,
+    h_flex,
+    input::{Input, InputEvent, InputState},
+    v_flex, Disableable as _, Sizable as _, WindowExt as _,
+};
+use gpui_kit::prelude::FluentBuilder as _;
+use gpui_kit::{
+    div, uniform_list, App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global,
+    InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Render, ScrollStrategy,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Task,
+    UniformListScrollHandle, WeakEntity, Window,
+};
+
+use crate::theme::Skin;
+use crate::zoom::zpx;
+
+const ROW_H: f32 = 24.0;
+
+/// The dialog that is open, for the tests.
+struct Open(WeakEntity<FolderPicker>);
+impl Global for Open {}
+
+/// The open picker, if any.
+pub fn current(cx: &App) -> Option<Entity<FolderPicker>> {
+    cx.try_global::<Open>().and_then(|o| o.0.upgrade())
+}
+
+/// Whether the picker chooses a folder or a file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Mode {
+    #[default]
+    Folder,
+    File,
+}
+
+/// What the picker asks: its title, the confirming button, folder or file.
+#[derive(Debug, Clone)]
+pub struct Spec {
+    pub title: String,
+    pub confirm: String,
+    pub mode: Mode,
+}
+
+impl Spec {
+    /// "Open a repository" / "Open": what Browse on the Home tab asks.
+    pub fn open_repository() -> Self {
+        Self {
+            title: msg::folder_picker::TITLE_OPEN.get().to_string(),
+            confirm: msg::folder_picker::CONFIRM_OPEN.get().to_string(),
+            mode: Mode::Folder,
+        }
+    }
+
+    /// A folder for a dialog's field ("Select folder").
+    pub fn select_folder(title: impl Into<String>) -> Self {
+        Self {
+            title: title.into(),
+            confirm: msg::folder_picker::CONFIRM_SELECT.get().to_string(),
+            mode: Mode::Folder,
+        }
+    }
+
+    /// A file ("Apply patch" and the like).
+    pub fn select_file(title: impl Into<String>, confirm: impl Into<String>) -> Self {
+        Self {
+            title: title.into(),
+            confirm: confirm.into(),
+            mode: Mode::File,
+        }
+    }
+}
+
+/// A row of the left column.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum LeftRow {
+    Heading(String),
+    Place(usize),
+    Tree {
+        path: PathBuf,
+        name: String,
+        depth: usize,
+        current: bool,
+        is_repo: bool,
+    },
+}
+
+/// A row of the content pane.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum ContentRow {
+    Parent(PathBuf),
+    Dir(usize),
+    File(usize),
+}
+
+type Chosen = Box<dyn FnOnce(PathBuf, &mut Window, &mut App)>;
+
+pub struct FolderPicker {
+    spec: Spec,
+    dir: PathBuf,
+    listing: Option<FolderListing>,
+    places: Vec<Place>,
+    path_in: Entity<InputState>,
+    filter_in: Entity<InputState>,
+    new_in: Entity<InputState>,
+    /// The new-folder field is open.
+    new_folder: bool,
+    show_hidden: bool,
+    /// The highlighted row of the content pane.
+    sel: Option<usize>,
+    left_sel: Option<usize>,
+    message: Option<String>,
+    on_choose: Option<Chosen>,
+    left_focus: FocusHandle,
+    content_focus: FocusHandle,
+    content_scroll: UniformListScrollHandle,
+    left_scroll: UniformListScrollHandle,
+    reading: Option<Task<()>>,
+    _subs: Vec<Subscription>,
+}
+
+impl FolderPicker {
+    fn new(
+        spec: Spec,
+        start: &str,
+        on_choose: Chosen,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let dir = start_dir(start);
+        let field = |placeholder: SharedString,
+                     value: &str,
+                     window: &mut Window,
+                     cx: &mut Context<Self>| {
+            let value = value.to_string();
+            cx.new(|cx| {
+                let mut s = InputState::new(window, cx).placeholder(placeholder);
+                if !value.is_empty() {
+                    s.set_value(value, window, cx);
+                }
+                s
+            })
+        };
+        let path_in = field(
+            msg::folder_picker::PATH_HINT.get().into(),
+            &dir.display().to_string(),
+            window,
+            cx,
+        );
+        let filter_in = field(msg::folder_picker::FILTER_HINT.get().into(), "", window, cx);
+        let new_in = field(
+            msg::folder_picker::NEW_FOLDER_HINT.get().into(),
+            "",
+            window,
+            cx,
+        );
+        let subs = vec![
+            cx.subscribe_in(
+                &path_in,
+                window,
+                |this: &mut FolderPicker, _, ev: &InputEvent, window, cx| {
+                    if let InputEvent::PressEnter { .. } = ev {
+                        this.go_typed(window, cx);
+                    }
+                },
+            ),
+            cx.subscribe_in(
+                &filter_in,
+                window,
+                |this: &mut FolderPicker, _, ev: &InputEvent, _, cx| match ev {
+                    InputEvent::Change => {
+                        this.sel = None;
+                        cx.notify();
+                    }
+                    InputEvent::PressEnter { .. } => {
+                        this.sel = this
+                            .content_rows(cx)
+                            .iter()
+                            .position(|r| matches!(r, ContentRow::Dir(_) | ContentRow::File(_)));
+                        cx.notify();
+                    }
+                    _ => {}
+                },
+            ),
+            cx.subscribe_in(
+                &new_in,
+                window,
+                |this: &mut FolderPicker, _, ev: &InputEvent, window, cx| {
+                    if let InputEvent::PressEnter { .. } = ev {
+                        this.create_folder(window, cx);
+                    }
+                },
+            ),
+        ];
+        let mut this = Self {
+            spec,
+            dir,
+            listing: None,
+            places: Vec::new(),
+            path_in,
+            filter_in,
+            new_in,
+            new_folder: false,
+            show_hidden: false,
+            sel: None,
+            left_sel: None,
+            message: None,
+            on_choose: Some(on_choose),
+            left_focus: cx.focus_handle(),
+            content_focus: cx.focus_handle(),
+            content_scroll: UniformListScrollHandle::new(),
+            left_scroll: UniformListScrollHandle::new(),
+            reading: None,
+            _subs: subs,
+        };
+        this.read_dir(cx);
+        this.read_places(cx);
+        this
+    }
+
+    // -- reading ---------------------------------------------------------------------------------------
+
+    /// Reads the shown folder off the UI thread; an answer for a folder since left is dropped.
+    fn read_dir(&mut self, cx: &mut Context<Self>) {
+        let dir = self.dir.clone();
+        self.listing = None;
+        self.reading = Some(cx.spawn(async move |this, cx| {
+            let asked = dir.clone();
+            let listing = cx
+                .background_executor()
+                .spawn(async move { read_folder(&asked, FOLDER_LIMIT) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                if this.dir == dir {
+                    this.listing = Some(listing);
+                    this.sel = None;
+                    cx.notify();
+                }
+            });
+        }));
+        cx.notify();
+    }
+
+    fn read_places(&mut self, cx: &mut Context<Self>) {
+        let home = std::env::var_os("HOME")
+            .or_else(|| std::env::var_os("USERPROFILE"))
+            .map(PathBuf::from);
+        let clone_root = crate::prefs::PrefsStore::get(cx)
+            .common()
+            .repos
+            .clone_root_or_default();
+        let mut extra = Vec::new();
+        if let Some(root) = clone_root {
+            extra.push((msg::folder_picker::CLONE_FOLDER.get().to_string(), root));
+        }
+        cx.spawn(async move |this, cx| {
+            let places = cx
+                .background_executor()
+                .spawn(async move { quick_places(home.as_deref(), &extra) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.places = places;
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    // -- the rows ------------------------------------------------------------------------------------------
+
+    fn filter(&self, cx: &App) -> String {
+        self.filter_in.read(cx).value().trim().to_lowercase()
+    }
+
+    fn content_rows(&self, cx: &App) -> Vec<ContentRow> {
+        let mut rows = Vec::new();
+        if let Some(parent) = gitpoulpi_app::dir_picker::parent_of(&self.dir) {
+            rows.push(ContentRow::Parent(parent));
+        }
+        let Some(listing) = &self.listing else {
+            return rows;
+        };
+        let filter = self.filter(cx);
+        let matches = |name: &str| filter.is_empty() || name.to_lowercase().contains(&filter);
+        for (i, d) in listing.dirs.iter().enumerate() {
+            if (self.show_hidden || !d.is_hidden) && matches(&d.name) {
+                rows.push(ContentRow::Dir(i));
+            }
+        }
+        for (i, f) in listing.files.iter().enumerate() {
+            if (self.show_hidden || !f.is_hidden) && matches(&f.name) {
+                rows.push(ContentRow::File(i));
+            }
+        }
+        rows
+    }
+
+    fn left_rows(&self) -> Vec<LeftRow> {
+        let mut rows = vec![LeftRow::Heading(
+            msg::folder_picker::HEADING_QUICK.get().to_string(),
+        )];
+        rows.extend((0..self.places.len()).map(LeftRow::Place));
+        rows.push(LeftRow::Heading(
+            msg::folder_picker::HEADING_FOLDERS.get().to_string(),
+        ));
+        let mut chain: Vec<&Path> = self.dir.ancestors().collect();
+        chain.reverse();
+        for (depth, path) in chain.iter().enumerate() {
+            if path.as_os_str().is_empty() {
+                continue;
+            }
+            let name = path
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_else(|| path.display().to_string());
+            let current = *path == self.dir;
+            rows.push(LeftRow::Tree {
+                path: path.to_path_buf(),
+                name,
+                depth,
+                current,
+                is_repo: current && self.listing.as_ref().is_some_and(|l| l.is_repo),
+            });
+        }
+        let depth = chain.len();
+        if let Some(listing) = &self.listing {
+            for d in &listing.dirs {
+                if self.show_hidden || !d.is_hidden {
+                    rows.push(LeftRow::Tree {
+                        path: d.path.clone(),
+                        name: d.name.clone(),
+                        depth,
+                        current: false,
+                        is_repo: d.is_repo,
+                    });
+                }
+            }
+        }
+        rows
+    }
+
+    /// The folder (or file) a press of Select chooses: the highlighted row, else the folder shown.
+    fn selection(&self, cx: &App) -> PathBuf {
+        let rows = self.content_rows(cx);
+        match self.sel.and_then(|i| rows.get(i)) {
+            Some(ContentRow::Dir(i)) => self
+                .listing
+                .as_ref()
+                .and_then(|l| l.dirs.get(*i))
+                .map(|d| d.path.clone())
+                .unwrap_or_else(|| self.dir.clone()),
+            Some(ContentRow::File(i)) if self.spec.mode == Mode::File => self
+                .listing
+                .as_ref()
+                .and_then(|l| l.files.get(*i))
+                .map(|f| self.dir.join(&f.name))
+                .unwrap_or_else(|| self.dir.clone()),
+            Some(ContentRow::Parent(p)) => p.clone(),
+            _ => self.dir.clone(),
+        }
+    }
+
+    // -- navigation ----------------------------------------------------------------------------------------
+
+    /// Shows `dir`: the path field follows, the filter clears.
+    pub fn go(&mut self, dir: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
+        let dir = gitpoulpi_core::paths::strip_verbatim_prefix(&dir);
+        self.dir = dir.clone();
+        self.message = None;
+        self.sel = None;
+        let text = dir.display().to_string();
+        self.path_in
+            .update(cx, |i, cx| i.set_value(text, window, cx));
+        self.filter_in
+            .update(cx, |i, cx| i.set_value(String::new(), window, cx));
+        self.content_scroll.scroll_to_item(0, ScrollStrategy::Top);
+        self.read_dir(cx);
+    }
+
+    /// Enter on the path field: the typed folder, or why not.
+    fn go_typed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let typed = self.path_in.read(cx).value().trim().to_string();
+        if typed.is_empty() {
+            self.message = Some(msg::folder_picker::TYPE_PATH.get().to_string());
+            return cx.notify();
+        }
+        let target = gitpoulpi_app::dir_picker::absolutize(&self.dir, &typed);
+        if target.is_dir() {
+            self.go(target, window, cx);
+            self.content_focus.focus(window, cx);
+        } else {
+            self.message = Some(msg::folder_picker::NO_SUCH_FOLDER.get().to_string());
+            cx.notify();
+        }
+    }
+
+    pub fn go_up(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        match gitpoulpi_app::dir_picker::parent_of(&self.dir) {
+            Some(parent) => self.go(parent, window, cx),
+            None => {
+                self.message = Some(msg::folder_picker::TOP_OF_DRIVE.get().to_string());
+                cx.notify();
+            }
+        }
+    }
+
+    /// Enter on a content row: a folder opens, a file (in file mode) is chosen.
+    fn open_row(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
+        let rows = self.content_rows(cx);
+        match rows.get(index) {
+            Some(ContentRow::Parent(p)) => self.go(p.clone(), window, cx),
+            Some(ContentRow::Dir(i)) => {
+                if let Some(path) = self
+                    .listing
+                    .as_ref()
+                    .and_then(|l| l.dirs.get(*i))
+                    .map(|d| d.path.clone())
+                {
+                    self.go(path, window, cx);
+                }
+            }
+            Some(ContentRow::File(_)) if self.spec.mode == Mode::File => {
+                self.sel = Some(index);
+                self.choose(window, cx);
+            }
+            _ => {}
+        }
+    }
+
+    /// Select: hands the folder (or file) over and closes.
+    pub fn choose(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.spec.mode == Mode::File {
+            let rows = self.content_rows(cx);
+            if !matches!(
+                self.sel.and_then(|i| rows.get(i)),
+                Some(ContentRow::File(_))
+            ) {
+                self.message = Some(msg::folder_picker::TYPE_PATH.get().to_string());
+                return cx.notify();
+            }
+        }
+        let path = self.selection(cx);
+        let Some(done) = self.on_choose.take() else {
+            return;
+        };
+        window.close_dialog(cx);
+        window.defer(cx, move |window, cx| done(path, window, cx));
+    }
+
+    fn toggle_hidden(&mut self, cx: &mut Context<Self>) {
+        self.show_hidden = !self.show_hidden;
+        self.sel = None;
+        cx.notify();
+    }
+
+    fn open_new_folder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.new_folder = true;
+        let handle = self.new_in.read(cx).focus_handle(cx);
+        handle.focus(window, cx);
+        cx.notify();
+    }
+
+    fn create_folder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let name = self.new_in.read(cx).value().trim().to_string();
+        if name.is_empty() {
+            self.message = Some(msg::folder_picker::TYPE_NAME.get().to_string());
+            return cx.notify();
+        }
+        match std::fs::create_dir(self.dir.join(&name)) {
+            Ok(()) => {
+                self.new_folder = false;
+                self.new_in
+                    .update(cx, |i, cx| i.set_value(String::new(), window, cx));
+                self.message = None;
+                self.read_dir(cx);
+                self.content_focus.focus(window, cx);
+            }
+            Err(e) => self.message = Some(msg::folder_picker::create_failed(e.to_string())),
+        }
+        cx.notify();
+    }
+
+    fn focus_filter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let handle = self.filter_in.read(cx).focus_handle(cx);
+        handle.focus(window, cx);
+    }
+
+    // -- keys ----------------------------------------------------------------------------------------------
+
+    fn key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        use gitpoulpi_app::keymap::{Action as A, Ctx};
+        let ks = &ev.keystroke;
+        let action = crate::commands::keys::chord_of(ks).and_then(|chord| {
+            gitpoulpi_app::keymap::current().action_exact(Ctx::FolderPicker, chord)
+        });
+        let typing = self.path_in.read(cx).focus_handle(cx).is_focused(window)
+            || self.filter_in.read(cx).focus_handle(cx).is_focused(window)
+            || self.new_in.read(cx).focus_handle(cx).is_focused(window);
+        match action {
+            Some(A::FolderPickerChoose) => self.choose(window, cx),
+            Some(A::FolderPickerNewFolder) => self.open_new_folder(window, cx),
+            Some(A::FolderPickerHidden) => self.toggle_hidden(cx),
+            // `/` is a character in a field.
+            Some(A::FolderPickerFilter) if !(typing && ks.key == "/") => {
+                self.focus_filter(window, cx)
+            }
+            _ => {
+                if ks.modifiers.alt && ks.key == "up" {
+                    self.go_up(window, cx);
+                } else if ks.key == "escape" && self.new_folder {
+                    self.new_folder = false;
+                    cx.notify();
+                } else {
+                    return;
+                }
+            }
+        }
+        cx.stop_propagation();
+    }
+
+    /// The keys of the content list and the left column; returns whether the key was taken.
+    fn list_key(
+        &mut self,
+        left: bool,
+        ev: &KeyDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let ks = &ev.keystroke;
+        if ks.modifiers.control || ks.modifiers.alt {
+            return false;
+        }
+        let key = ks.key.as_str();
+        if key == "backspace" {
+            self.go_up(window, cx);
+            return true;
+        }
+        let len = if left {
+            self.left_rows().len()
+        } else {
+            self.content_rows(cx).len()
+        };
+        let step = |cur: Option<usize>, delta: i64| -> Option<usize> {
+            if len == 0 {
+                return None;
+            }
+            let from = cur
+                .map(|c| c as i64)
+                .unwrap_or(if delta > 0 { -1 } else { len as i64 });
+            Some((from + delta).clamp(0, len as i64 - 1) as usize)
+        };
+        let cur = if left { self.left_sel } else { self.sel };
+        let next = match key {
+            "down" => step(cur, 1),
+            "up" => step(cur, -1),
+            "pagedown" => step(cur, 10),
+            "pageup" => step(cur, -10),
+            "home" => step(Some(0), -1),
+            "end" => step(Some(len.saturating_sub(1)), 1),
+            "enter" => {
+                if left {
+                    self.open_left(window, cx);
+                } else if let Some(i) = self.sel {
+                    self.open_row(i, window, cx);
+                } else {
+                    self.choose(window, cx);
+                }
+                return true;
+            }
+            _ => return false,
+        };
+        if left {
+            self.left_sel = next;
+            if let Some(n) = next {
+                self.left_scroll.scroll_to_item(n, ScrollStrategy::Nearest);
+            }
+        } else {
+            self.sel = next;
+            if let Some(n) = next {
+                self.content_scroll
+                    .scroll_to_item(n, ScrollStrategy::Nearest);
+            }
+        }
+        cx.notify();
+        true
+    }
+
+    fn open_left(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let rows = self.left_rows();
+        let target = match self.left_sel.and_then(|i| rows.get(i)) {
+            Some(LeftRow::Place(i)) => self.places.get(*i).map(|p| p.path.clone()),
+            Some(LeftRow::Tree { path, .. }) => Some(path.clone()),
+            _ => None,
+        };
+        if let Some(path) = target {
+            self.go(path, window, cx);
+        }
+    }
+
+    // -- tests -----------------------------------------------------------------------------------------------
+
+    /// The folder shown.
+    pub fn dir(&self) -> &Path {
+        &self.dir
+    }
+
+    /// Whether the listing of the shown folder has arrived.
+    pub fn loaded(&self) -> bool {
+        self.listing.is_some()
+    }
+
+    /// The names in the content pane, in order (`..` first).
+    pub fn names(&self, cx: &App) -> Vec<String> {
+        let Some(listing) = &self.listing else {
+            return Vec::new();
+        };
+        self.content_rows(cx)
+            .iter()
+            .map(|r| match r {
+                ContentRow::Parent(_) => "..".to_string(),
+                ContentRow::Dir(i) => listing.dirs[*i].name.clone(),
+                ContentRow::File(i) => listing.files[*i].name.clone(),
+            })
+            .collect()
+    }
+
+    pub fn message(&self) -> Option<&str> {
+        self.message.as_deref()
+    }
+
+    pub fn set_path(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let text = text.to_string();
+        self.path_in
+            .update(cx, |i, cx| i.set_value(text, window, cx));
+    }
+
+    pub fn hidden_shown(&self) -> bool {
+        self.show_hidden
+    }
+
+    pub fn places(&self) -> &[Place] {
+        &self.places
+    }
+}
+
+/// The folder the picker opens on: the one typed (or its nearest existing parent), else home, else `/`.
+fn start_dir(start: &str) -> PathBuf {
+    let typed = crate::daemon::repo_make::expand_home(start.trim());
+    let mut at = typed.as_path();
+    loop {
+        if !at.as_os_str().is_empty() && at.is_absolute() && at.is_dir() {
+            return gitpoulpi_core::paths::strip_verbatim_prefix(at);
+        }
+        match at.parent() {
+            Some(p) if p != at => at = p,
+            _ => break,
+        }
+    }
+    std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .map(PathBuf::from)
+        .filter(|p| p.is_dir())
+        .unwrap_or_else(|| PathBuf::from(std::path::MAIN_SEPARATOR_STR))
+}
+
+impl Focusable for FolderPicker {
+    fn focus_handle(&self, _cx: &App) -> FocusHandle {
+        self.content_focus.clone()
+    }
+}
+
+impl Render for FolderPicker {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let skin = cx.global::<Skin>().clone();
+        let me = cx.entity().downgrade();
+        let rows = self.content_rows(cx);
+        let left = self.left_rows();
+        let content_focused = self.content_focus.is_focused(window);
+        let left_focused = self.left_focus.is_focused(window);
+        let listing = self.listing.clone();
+        let selection = self.selection(cx);
+        let is_repo = self.sel.is_none() && listing.as_ref().is_some_and(|l| l.is_repo)
+            || matches!(
+                self.sel.and_then(|i| rows.get(i)),
+                Some(ContentRow::Dir(i)) if listing.as_ref().is_some_and(|l| l.dirs[*i].is_repo)
+            );
+
+        // -- the left column ---------------------------------------------------------------------------
+        let places = self.places.clone();
+        let left_list = {
+            let (left, skin, me, dir, sel) = (
+                left.clone(),
+                skin.clone(),
+                me.clone(),
+                self.dir.clone(),
+                self.left_sel,
+            );
+            uniform_list("picker-left", left.len(), move |range, _w, _c| {
+                range
+                    .map(|ix| match &left[ix] {
+                        LeftRow::Heading(text) => div()
+                            .id(("pl-head", ix))
+                            .h(zpx(ROW_H))
+                            .px_2()
+                            .flex()
+                            .items_center()
+                            .text_xs()
+                            .font_weight(gpui_kit::FontWeight::BOLD)
+                            .text_color(skin.muted)
+                            .child(text.clone())
+                            .into_any_element(),
+                        LeftRow::Place(i) => {
+                            let place = places[*i].clone();
+                            let me = me.clone();
+                            let path = place.path.clone();
+                            div()
+                                .id(("pl-place", ix))
+                                .h(zpx(ROW_H))
+                                .px_3()
+                                .flex()
+                                .items_center()
+                                .text_sm()
+                                .truncate()
+                                .text_color(skin.text)
+                                .cursor_pointer()
+                                .when(sel == Some(ix) && left_focused, |d| d.bg(skin.selection))
+                                .when(dir == path, |d| d.bg(skin.hover))
+                                .hover(|d| d.bg(skin.hover))
+                                .child(place.label)
+                                .on_click(move |_, window, cx| {
+                                    let path = path.clone();
+                                    let _ = me.update(cx, |this, cx| this.go(path, window, cx));
+                                })
+                                .into_any_element()
+                        }
+                        LeftRow::Tree {
+                            path,
+                            name,
+                            depth,
+                            current,
+                            is_repo,
+                        } => {
+                            let me = me.clone();
+                            let path = path.clone();
+                            div()
+                                .id(("pl-tree", ix))
+                                .h(zpx(ROW_H))
+                                .pl(zpx(8.0 + 10.0 * (*depth as f32).min(10.0)))
+                                .pr_2()
+                                .flex()
+                                .items_center()
+                                .text_sm()
+                                .truncate()
+                                .text_color(if *is_repo { skin.local } else { skin.text })
+                                .cursor_pointer()
+                                .when(sel == Some(ix) && left_focused, |d| d.bg(skin.selection))
+                                .when(*current, |d| {
+                                    d.bg(skin.hover).font_weight(gpui_kit::FontWeight::BOLD)
+                                })
+                                .hover(|d| d.bg(skin.hover))
+                                .child(name.clone())
+                                .on_click(move |_, window, cx| {
+                                    let path = path.clone();
+                                    let _ = me.update(cx, |this, cx| this.go(path, window, cx));
+                                })
+                                .into_any_element()
+                        }
+                    })
+                    .collect()
+            })
+            .track_scroll(&self.left_scroll)
+            .h_full()
+        };
+
+        // -- the content pane --------------------------------------------------------------------------
+        let content: gpui_kit::AnyElement = match &listing {
+            None => div()
+                .p_2()
+                .text_sm()
+                .text_color(skin.muted)
+                .child(msg::folder_picker::LOADING.get().to_string())
+                .into_any_element(),
+            Some(l) if l.error.is_some() => div()
+                .p_2()
+                .text_sm()
+                .text_color(skin.danger)
+                .child(msg::folder_picker::cannot_open(
+                    l.error.clone().unwrap_or_default(),
+                ))
+                .into_any_element(),
+            Some(l) => {
+                let (rows, l, skin, me, sel, mode) = (
+                    rows.clone(),
+                    l.clone(),
+                    skin.clone(),
+                    me.clone(),
+                    self.sel,
+                    self.spec.mode,
+                );
+                uniform_list("picker-content", rows.len(), move |range, _w, _c| {
+                    range
+                        .map(|ix| {
+                            let (name, dim, repo, folder) = match &rows[ix] {
+                                ContentRow::Parent(_) => ("..".to_string(), false, false, true),
+                                ContentRow::Dir(i) => {
+                                    let d = &l.dirs[*i];
+                                    (format!("{}/", d.name), d.is_hidden, d.is_repo, true)
+                                }
+                                ContentRow::File(i) => {
+                                    let f = &l.files[*i];
+                                    (
+                                        f.name.clone(),
+                                        mode == Mode::Folder || f.is_hidden,
+                                        false,
+                                        false,
+                                    )
+                                }
+                            };
+                            let me = me.clone();
+                            h_flex()
+                                .id(("pc-row", ix))
+                                .debug_selector(move || format!("picker-row-{ix}"))
+                                .h(zpx(ROW_H))
+                                .px_2()
+                                .gap_2()
+                                .items_center()
+                                .text_sm()
+                                .cursor_pointer()
+                                .text_color(if dim { skin.muted } else { skin.text })
+                                .when(sel == Some(ix) && content_focused, |d| d.bg(skin.selection))
+                                .when(sel == Some(ix) && !content_focused, |d| d.bg(skin.hover))
+                                .hover(|d| d.bg(skin.hover))
+                                .child(div().flex_1().min_w_0().truncate().child(name))
+                                .when(repo, |d| {
+                                    d.child(
+                                        div()
+                                            .flex_none()
+                                            .text_xs()
+                                            .text_color(skin.local)
+                                            .child(msg::folder_picker::REPO_TAG.get().to_string()),
+                                    )
+                                })
+                                .on_click(move |ev, window, cx| {
+                                    let double = ev.click_count() >= 2;
+                                    let _ = me.update(cx, |this, cx| {
+                                        this.sel = Some(ix);
+                                        this.content_focus.focus(window, cx);
+                                        if double && (folder || mode == Mode::File) {
+                                            this.open_row(ix, window, cx);
+                                        }
+                                        cx.notify();
+                                    });
+                                })
+                                .into_any_element()
+                        })
+                        .collect()
+                })
+                .track_scroll(&self.content_scroll)
+                .h_full()
+                .into_any_element()
+            }
+        };
+
+        // -- the footer --------------------------------------------------------------------------------
+        let km = gitpoulpi_app::keymap::current();
+        use gitpoulpi_app::keymap::Action as A;
+        let pairs: Vec<(String, String)> = vec![
+            (
+                "Tab".into(),
+                msg::folder_picker::HINT_ZONES.get().to_string(),
+            ),
+            ("Enter".into(), msg::dialog::HINT_OPEN.get().to_string()),
+            (
+                km.shown(A::FolderPickerFilter).to_string(),
+                msg::folder_picker::HINT_FILTER.get().to_string(),
+            ),
+            (
+                "Backspace/Alt+Up".into(),
+                msg::folder_picker::HINT_UP.get().to_string(),
+            ),
+            (
+                km.shown(A::FolderPickerChoose).to_string(),
+                msg::folder_picker::HINT_SELECT.get().to_string(),
+            ),
+            (
+                km.shown(A::FolderPickerNewFolder).to_string(),
+                msg::folder_picker::HINT_NEW_FOLDER.get().to_string(),
+            ),
+            (
+                km.shown(A::FolderPickerHidden).to_string(),
+                msg::folder_picker::HINT_HIDDEN.get().to_string(),
+            ),
+        ];
+        let hint = pairs
+            .into_iter()
+            .map(|(k, what)| format!("{k} {what}"))
+            .collect::<Vec<_>>()
+            .join(" \u{00b7} ");
+        let (me_up, me_hidden, me_new, me_ok) = (me.clone(), me.clone(), me.clone(), me.clone());
+        let at_top = gitpoulpi_app::dir_picker::parent_of(&self.dir).is_none();
+        let status_line = match &self.message {
+            Some(m) => (m.clone(), true),
+            None => (String::new(), false),
+        };
+        v_flex()
+            .key_context("GpFolderPicker")
+            .w_full()
+            .p_3()
+            .gap_2()
+            .on_key_down(cx.listener(|this, ev, window, cx| this.key(ev, window, cx)))
+            .on_action(cx.listener(|this, _: &Confirm, window, cx| {
+                if this.path_in.read(cx).focus_handle(cx).is_focused(window) {
+                    this.go_typed(window, cx);
+                } else if this.left_focus.is_focused(window) {
+                    this.open_left(window, cx);
+                } else if let Some(i) = this.sel {
+                    this.open_row(i, window, cx);
+                } else {
+                    this.choose(window, cx);
+                }
+            }))
+            .child(
+                div()
+                    .pr(zpx(32.0))
+                    .text_base()
+                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .child(self.spec.title.clone()),
+            )
+            .child(
+                h_flex()
+                    .gap_2()
+                    .child(
+                        div().debug_selector(|| "picker-up".into()).child(
+                            Button::new("picker-up")
+                                .small()
+                                .label("\u{2191}")
+                                .tooltip(msg::folder_picker::UP_ONE_LEVEL.get())
+                                .disabled(at_top)
+                                .on_click(move |_, window, cx| {
+                                    let _ = me_up.update(cx, |this, cx| this.go_up(window, cx));
+                                }),
+                        ),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .debug_selector(|| "picker-path".into())
+                            .child(Input::new(&self.path_in).cleanable(true)),
+                    ),
+            )
+            .child(
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(
+                        Checkbox::new("picker-hidden")
+                            .label(msg::folder_picker::SHOW_HIDDEN.get().to_string())
+                            .checked(self.show_hidden)
+                            .on_click(move |_, _, cx| {
+                                let _ = me_hidden.update(cx, |this, cx| this.toggle_hidden(cx));
+                            }),
+                    )
+                    .child(div().flex_1())
+                    .when(self.new_folder, |d| {
+                        d.child(
+                            div()
+                                .w(zpx(200.0))
+                                .debug_selector(|| "picker-new-field".into())
+                                .child(Input::new(&self.new_in)),
+                        )
+                    })
+                    .when(!self.new_folder, |d| {
+                        d.child(
+                            Button::new("picker-new")
+                                .small()
+                                .label(msg::folder_picker::NEW_FOLDER_BUTTON.get())
+                                .on_click(move |_, window, cx| {
+                                    let _ = me_new.update(cx, |this, cx| this.open_new_folder(window, cx));
+                                }),
+                        )
+                    })
+                    .child(
+                        div()
+                            .w(zpx(160.0))
+                            .debug_selector(|| "picker-filter".into())
+                            .child(Input::new(&self.filter_in).cleanable(true)),
+                    ),
+            )
+            .child(
+                h_flex()
+                    .h(zpx(ROW_H * 12.0))
+                    .gap_2()
+                    .child(
+                        div()
+                            .id("picker-left-list")
+                            .track_focus(&self.left_focus)
+                            .tab_stop(true)
+                            .on_key_down(cx.listener(|this, ev, window, cx| {
+                                if this.list_key(true, ev, window, cx) {
+                                    cx.stop_propagation();
+                                }
+                            }))
+                            .w(zpx(220.0))
+                            .h_full()
+                            .flex_none()
+                            .border_1()
+                            .border_color(skin.border)
+                            .overflow_hidden()
+                            .child(left_list),
+                    )
+                    .child(
+                        div()
+                            .id("picker-content-list")
+                            .track_focus(&self.content_focus)
+                            .tab_stop(true)
+                            .on_key_down(cx.listener(|this, ev, window, cx| {
+                                if this.list_key(false, ev, window, cx) {
+                                    cx.stop_propagation();
+                                }
+                            }))
+                            .flex_1()
+                            .min_w_0()
+                            .h_full()
+                            .border_1()
+                            .border_color(skin.border)
+                            .overflow_hidden()
+                            .child(
+                                v_flex()
+                                    .size_full()
+                                    .child(
+                                        div()
+                                            .h(zpx(ROW_H))
+                                            .px_2()
+                                            .flex()
+                                            .items_center()
+                                            .text_xs()
+                                            .text_color(skin.muted)
+                                            .child(match &listing {
+                                                Some(l) => msg::folder_picker::summary(
+                                                    msg::folder_picker::folders(l.dirs.len() as u64),
+                                                    msg::folder_picker::files(l.files.len() as u64),
+                                                ),
+                                                None => msg::folder_picker::NAME.get().to_string(),
+                                            }),
+                                    )
+                                    .child(div().flex_1().min_h_0().child(content)),
+                            ),
+                    ),
+            )
+            .child(
+                h_flex()
+                    .id("picker-selected")
+                    .debug_selector(|| "picker-selected".into())
+                    .h(zpx(18.0))
+                    .gap_2()
+                    .text_xs()
+                    .child(
+                        div()
+                            .text_color(skin.muted)
+                            .child(msg::folder_picker::SELECTED.get().to_string()),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .text_color(skin.text)
+                            .child(selection.display().to_string()),
+                    )
+                    .when(is_repo, |d| {
+                        d.child(
+                            div()
+                                .flex_none()
+                                .text_color(skin.local)
+                                .child(msg::folder_picker::REPO_TAG.get().to_string()),
+                        )
+                    }),
+            )
+            .child(
+                div()
+                    .id("picker-message")
+                    .h(zpx(18.0))
+                    .text_xs()
+                    .text_color(if status_line.1 { skin.danger } else { skin.muted })
+                    .child(status_line.0),
+            )
+            .child(
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(
+                        div()
+                            .id("picker-hints")
+                            .debug_selector(|| "picker-hints".into())
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .text_xs()
+                            .text_color(skin.muted)
+                            .child(hint),
+                    )
+                    .child(
+                        div().debug_selector(|| "picker-cancel".into()).child(
+                            Button::new("picker-cancel")
+                                .small()
+                                .label(msg::dialog::CANCEL.get())
+                                .on_click(|_, window, cx| window.close_dialog(cx)),
+                        ),
+                    )
+                    .child(
+                        div().debug_selector(|| "picker-choose".into()).child(
+                            Button::new("picker-choose")
+                                .small()
+                                .primary()
+                                .label(self.spec.confirm.clone())
+                                .on_click(move |_, window, cx| {
+                                    let _ = me_ok.update(cx, |this, cx| this.choose(window, cx));
+                                }),
+                        ),
+                    ),
+            )
+    }
+}
+
+/// Opens the picker on `start`; `on_choose` runs with the chosen path once the dialog is gone.
+pub fn open(
+    window: &mut Window,
+    cx: &mut App,
+    spec: Spec,
+    start: &str,
+    on_choose: impl FnOnce(PathBuf, &mut Window, &mut App) + 'static,
+) -> Entity<FolderPicker> {
+    let view = cx.new(|cx| FolderPicker::new(spec, start, Box::new(on_choose), window, cx));
+    cx.set_global(Open(view.downgrade()));
+    let held = view.clone();
+    window.open_dialog(cx, move |dialog, _, _| {
+        let view = held.clone();
+        dialog
+            .close_button(true)
+            .overlay_closable(true)
+            .w(zpx(860.0))
+            .p_0()
+            .content(move |content, _, _| content.child(view.clone()))
+    });
+    let focus = view.clone();
+    window.defer(cx, move |window, cx| {
+        let handle = focus.read(cx).focus_handle(cx);
+        handle.focus(window, cx);
+    });
+    view
+}

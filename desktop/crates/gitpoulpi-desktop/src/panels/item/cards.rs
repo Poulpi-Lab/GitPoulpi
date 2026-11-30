@@ -1,14 +1,15 @@
 //! The timeline cards of the item view: a comment (with its reply, quote, edit and delete chips when
 //! selected), a review, a code thread and an event line, and the small text helpers they share.
 
+use crate::zoom::zpx;
 use gitpoulpi_hosting::conversation::{Comment, Event, EventKind, TimelineEntry};
 use gitpoulpi_hosting::ReviewState;
 use gitpoulpi_i18n::msg;
 use gpui_kit::component::{h_flex, text::TextView, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement,
-    ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _,
+    div, AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
+    SharedString, StatefulInteractiveElement as _, Styled as _,
 };
 
 use super::render::button;
@@ -114,9 +115,9 @@ impl ItemView {
         };
         v_flex()
             .id(("item-entry", ix * 100 + sub))
-            .gap(px(4.0))
-            .px(px(10.0))
-            .py(px(6.0))
+            .gap(zpx(4.0))
+            .px(zpx(10.0))
+            .py(zpx(6.0))
             .border_b_1()
             .border_color(skin.border)
             .cursor_pointer()
@@ -139,7 +140,7 @@ impl ItemView {
             .when(selected, |d| {
                 d.child(
                     h_flex()
-                        .gap(px(6.0))
+                        .gap(zpx(6.0))
                         .child(
                             chip(
                                 "item-reply",
@@ -199,8 +200,8 @@ impl ItemView {
             TimelineEntry::Comment(c) => self.comment_card(ix, 0, c, selected, skin, cx),
             TimelineEntry::Review(r) => div()
                 .id(("item-entry", ix * 100))
-                .px(px(10.0))
-                .py(px(6.0))
+                .px(zpx(10.0))
+                .py(zpx(6.0))
                 .border_b_1()
                 .border_color(skin.border)
                 .cursor_pointer()
@@ -250,8 +251,8 @@ impl ItemView {
                     .border_color(skin.border)
                     .child(
                         div()
-                            .px(px(10.0))
-                            .py(px(4.0))
+                            .px(zpx(10.0))
+                            .py(zpx(4.0))
                             .text_xs()
                             .text_color(skin.accent)
                             .child(SharedString::from(format!(
@@ -266,7 +267,7 @@ impl ItemView {
                     );
                 let last = t.comments.len().saturating_sub(1);
                 for (sub, c) in t.comments.iter().enumerate() {
-                    col = col.child(div().pl(px(14.0)).child(self.comment_card(
+                    col = col.child(div().pl(zpx(14.0)).child(self.comment_card(
                         ix,
                         sub + 1,
                         c,
@@ -296,8 +297,8 @@ impl ItemView {
             .unwrap_or_default();
         div()
             .id(("item-entry", ix * 100))
-            .px(px(10.0))
-            .py(px(3.0))
+            .px(zpx(10.0))
+            .py(zpx(3.0))
             .text_xs()
             .text_color(skin.muted)
             .cursor_pointer()

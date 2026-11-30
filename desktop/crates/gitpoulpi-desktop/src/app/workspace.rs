@@ -1,6 +1,7 @@
 //! The main window's content: title bar, tab row, three panes (Refs sidebar | Log or file diff | right
 //! pane), the toolbar row and the status line. Chrome lives in `chrome.rs`, the palette in `palette.rs`.
 
+use crate::zoom::zpx;
 use std::time::Duration;
 
 use gitpoulpi_app::keymap::Ctx;
@@ -817,7 +818,7 @@ impl Render for Workspace {
                     .child(self.refs.clone()),
             );
         }
-        panes = panes.child(resizable_panel().child(div().size_full().p(px(4.0)).child(center)));
+        panes = panes.child(resizable_panel().child(div().size_full().p(zpx(4.0)).child(center)));
         if self.show_right {
             panes = panes.child(
                 resizable_panel()
@@ -848,8 +849,8 @@ impl Render for Workspace {
                     .id("prefix-hint")
                     .debug_selector(|| "prefix-hint".into())
                     .flex_none()
-                    .px(px(10.0))
-                    .py(px(4.0))
+                    .px(zpx(10.0))
+                    .py(zpx(4.0))
                     .text_xs()
                     .text_color(skin.text)
                     .bg(skin.selection)

@@ -6,13 +6,14 @@
 //! shows here too. Cancelling is not an undoable mutation: a cancelled push, fetch or clone leaves the
 //! repository as it was.
 
+use crate::zoom::zpx;
 use gitpoulpi_i18n::msg::jobs as m;
 use gitpoulpi_ipc::{JobInfo, JobState};
 use gitpoulpi_link::error_text::error_text;
 use gpui_kit::component::{h_flex, v_flex, WindowExt as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, AnyElement, AnyWindowHandle, App, AppContext as _, Context, Entity, FocusHandle,
+    div, AnyElement, AnyWindowHandle, App, AppContext as _, Context, Entity, FocusHandle,
     Focusable, Global, InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _,
     Render, SharedString, StatefulInteractiveElement as _, Styled as _, Task, WeakEntity, Window,
 };
@@ -201,7 +202,7 @@ impl JobsView {
         let can = job.is_cancellable();
         h_flex()
             .id(("job", id as usize))
-            .h(px(30.0))
+            .h(zpx(30.0))
             .px_3()
             .gap_3()
             .items_center()
@@ -210,7 +211,7 @@ impl JobsView {
             .when(selected, |d| d.bg(skin.selection))
             .cursor_pointer()
             .hover(|d| d.bg(skin.hover))
-            .child(div().flex_none().w(px(96.0)).child(state_word(job.state)))
+            .child(div().flex_none().w(zpx(96.0)).child(state_word(job.state)))
             .child(div().flex_1().truncate().child(label(job)))
             .child(
                 div()
@@ -222,7 +223,7 @@ impl JobsView {
             .child(
                 div()
                     .flex_none()
-                    .max_w(px(260.0))
+                    .max_w(zpx(260.0))
                     .truncate()
                     .text_xs()
                     .text_color(skin.muted)
@@ -266,12 +267,12 @@ impl Render for JobsView {
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, ev, window, cx| this.key(ev, window, cx)))
             .w_full()
-            .h(px(420.0))
+            .h(zpx(420.0))
             .child(
                 div()
                     .px_3()
                     .pt_2()
-                    .pr(px(40.0))
+                    .pr(zpx(40.0))
                     .text_sm()
                     .text_color(skin.muted)
                     .child(m::TITLE.get()),
@@ -301,7 +302,7 @@ impl Render for JobsView {
                 div()
                     .px_3()
                     .py_1()
-                    .h(px(24.0))
+                    .h(zpx(24.0))
                     .text_xs()
                     .text_color(skin.text)
                     .child(SharedString::from(self.note.clone().unwrap_or_default())),
@@ -361,7 +362,7 @@ pub fn open(window: &mut Window, cx: &mut App) -> Option<Entity<JobsView>> {
             dialog
                 .close_button(true)
                 .overlay_closable(true)
-                .w(px(720.0))
+                .w(zpx(720.0))
                 .p_0()
                 .content(move |content, _, _| content.child(view.clone()))
         }

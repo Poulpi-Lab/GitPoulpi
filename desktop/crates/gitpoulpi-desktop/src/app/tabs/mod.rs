@@ -22,7 +22,6 @@ mod agent;
 mod agent_look;
 mod agent_propose;
 pub mod bar;
-pub mod clone_sources;
 mod make;
 pub mod menu;
 pub mod model;

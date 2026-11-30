@@ -20,6 +20,7 @@ mod rows;
 mod size;
 mod visibility;
 
+use crate::zoom::zpx;
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 use std::sync::Arc;
@@ -44,7 +45,7 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    actions, canvas, div, px, uniform_list, AnyElement, App, AppContext as _, Context, Entity,
+    actions, canvas, div, uniform_list, AnyElement, App, AppContext as _, Context, Entity,
     EventEmitter, FocusHandle, Focusable, FontWeight, Hsla, InteractiveElement as _, IntoElement,
     KeyBinding, MouseButton, ParentElement as _, Render, ScrollStrategy, SharedString,
     StatefulInteractiveElement as _, Styled as _, Subscription, Task, UniformListScrollHandle,
@@ -185,7 +186,11 @@ fn section_icon(kind: Kind) -> AssetIcon {
     }
 }
 
-const ROW_H: f32 = 24.0;
+/// A row's height in pixels at the current zoom (the rows, the section bodies and the splitter's row
+/// arithmetic all follow it).
+fn row_h() -> f32 {
+    crate::zoom::scale(24.0)
+}
 
 /// The colours a row is drawn with.
 #[derive(Clone)]
@@ -449,15 +454,15 @@ impl Render for RefsPanel {
         v_flex()
             .size_full()
             .bg(skin.side_bg)
-            .p(px(6.0))
-            .gap(px(6.0))
+            .p(zpx(6.0))
+            .gap(zpx(6.0))
             .child(
                 h_flex()
                     .flex_none()
-                    .h(px(22.0))
+                    .h(zpx(22.0))
                     .items_center()
                     .justify_between()
-                    .gap(px(6.0))
+                    .gap(zpx(6.0))
                     .child(
                         div()
                             .min_w_0()
@@ -470,18 +475,18 @@ impl Render for RefsPanel {
                     .child(
                         h_flex()
                             .flex_none()
-                            .gap(px(6.0))
+                            .gap(zpx(6.0))
                             .items_center()
                             .when_some(button, |d, (label, solo)| {
                                 let hover = skin.hover;
                                 d.child(
                                     div()
                                         .id("refs-title-button")
-                                        .px(px(6.0))
-                                        .h(px(18.0))
+                                        .px(zpx(6.0))
+                                        .h(zpx(18.0))
                                         .flex()
                                         .items_center()
-                                        .rounded(px(3.0))
+                                        .rounded(zpx(3.0))
                                         .text_xs()
                                         .text_color(skin.accent)
                                         .cursor_pointer()
@@ -498,7 +503,7 @@ impl Render for RefsPanel {
                             })
                             .child(
                                 Icon::new(AssetIcon::ChevronLeft)
-                                    .size(px(14.0))
+                                    .size(zpx(14.0))
                                     .text_color(skin.muted),
                             ),
                     ),
@@ -507,7 +512,7 @@ impl Render for RefsPanel {
                 d.child(
                     div()
                         .flex_none()
-                        .px(px(4.0))
+                        .px(zpx(4.0))
                         .text_xs()
                         .text_color(skin.muted)
                         .child(note),
@@ -518,12 +523,12 @@ impl Render for RefsPanel {
                     .flex_none()
                     .border_1()
                     .border_color(skin.border)
-                    .rounded(px(3.0))
-                    .p(px(4.0))
-                    .gap(px(2.0))
+                    .rounded(zpx(3.0))
+                    .p(zpx(4.0))
+                    .gap(zpx(2.0))
                     .child(
                         div()
-                            .px(px(4.0))
+                            .px(zpx(4.0))
                             .text_xs()
                             .text_color(skin.muted)
                             .child(msg::sidebar::FILTER_TITLE.get()),
@@ -546,7 +551,7 @@ impl Render for RefsPanel {
                     .on_action(cx.listener(|this, _: &ToggleSection, _, cx| {
                         this.toggle_selected_section(cx)
                     }))
-                    .rounded(px(3.0))
+                    .rounded(zpx(3.0))
                     .border_1()
                     .border_color(if focused {
                         skin.border_focused

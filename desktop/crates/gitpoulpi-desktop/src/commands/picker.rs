@@ -4,6 +4,7 @@
 //! Keyboard: type to filter, Up / Down / PageUp / PageDown move, Enter runs, Escape (or the close
 //! button) closes. A row can be dimmed: it still runs, but its reason is shown under the list.
 
+use crate::zoom::zpx;
 use std::rc::Rc;
 
 use gpui_kit::component::{
@@ -13,10 +14,9 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, uniform_list, App, AppContext as _, Context, Entity, EventEmitter, Focusable as _,
-    Global, InteractiveElement as _, IntoElement, ParentElement as _, Render, ScrollStrategy,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription,
-    UniformListScrollHandle, Window,
+    div, uniform_list, App, AppContext as _, Context, Entity, EventEmitter, Focusable as _, Global,
+    InteractiveElement as _, IntoElement, ParentElement as _, Render, ScrollStrategy, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Subscription, UniformListScrollHandle, Window,
 };
 
 use crate::theme::Skin;
@@ -227,7 +227,7 @@ impl Render for Picker {
                         };
                         h_flex()
                             .id(("pick", ix))
-                            .h(px(26.0))
+                            .h(zpx(26.0))
                             .px_3()
                             .gap_3()
                             .items_center()
@@ -276,7 +276,7 @@ impl Render for Picker {
                 div()
                     .px_3()
                     .pt_2()
-                    .pr(px(40.0))
+                    .pr(zpx(40.0))
                     .text_sm()
                     .text_color(skin.muted)
                     .child(title),
@@ -288,10 +288,10 @@ impl Render for Picker {
                     .border_color(skin.border)
                     .child(Input::new(&self.input).cleanable(true)),
             )
-            .child(div().h(px(360.0)).flex().child(body))
+            .child(div().h(zpx(360.0)).flex().child(body))
             .child(
                 div()
-                    .h(px(24.0))
+                    .h(zpx(24.0))
                     .px_3()
                     .flex()
                     .items_center()
@@ -321,7 +321,7 @@ pub fn open(window: &mut Window, cx: &mut App, texts: Texts, provider: Provider)
             dialog
                 .close_button(true)
                 .overlay_closable(true)
-                .w(px(680.0))
+                .w(zpx(680.0))
                 .p_0()
                 .content(move |content, _, _| content.child(picker.clone()))
         }

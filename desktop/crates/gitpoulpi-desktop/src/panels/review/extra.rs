@@ -6,6 +6,7 @@
 //! The commits and a commit's diff come from the host's API, like the rest of the review; a host that
 //! cannot list the commits still gets the Files page and says so on this one.
 
+use crate::zoom::zpx;
 use std::collections::HashMap;
 use std::sync::{mpsc, Arc};
 
@@ -16,9 +17,8 @@ use gitpoulpi_i18n::msg::review_view as msg;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement,
-    ParentElement as _, ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Window,
+    div, AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
+    ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
 use super::worker::{self, Call};
@@ -232,9 +232,9 @@ impl ReviewView {
                 col = col.child(
                     h_flex()
                         .id(("rv-commit", ix))
-                        .px(px(6.0))
-                        .min_h(px(24.0))
-                        .gap(px(6.0))
+                        .px(zpx(6.0))
+                        .min_h(zpx(24.0))
+                        .gap(zpx(6.0))
                         .items_center()
                         .cursor_pointer()
                         .when(ix == self.commits.sel, |d| d.bg(skin.hover))
@@ -269,22 +269,22 @@ impl ReviewView {
         }
         let note = |text: String, color| {
             div()
-                .p(px(12.0))
+                .p(zpx(12.0))
                 .text_sm()
                 .text_color(color)
                 .child(SharedString::from(text))
         };
         let left = v_flex()
             .flex_none()
-            .w(px(300.0))
+            .w(zpx(300.0))
             .h_full()
             .border_r_1()
             .border_color(skin.border)
             .child(
                 div()
                     .flex_none()
-                    .px(px(8.0))
-                    .py(px(6.0))
+                    .px(zpx(8.0))
+                    .py(zpx(6.0))
                     .text_xs()
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(skin.muted)

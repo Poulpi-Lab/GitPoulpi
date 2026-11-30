@@ -9,6 +9,7 @@
 //! `FlowRun` request of action `pick_up` (`gitpoulpi_link::flow::issue::PickUp`), journaled like every
 //! flow action.
 
+use crate::zoom::zpx;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
@@ -33,9 +34,9 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, App, AppContext as _, Context, Entity, FocusHandle, Focusable,
-    InteractiveElement as _, IntoElement, ParentElement as _, Render, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Window,
+    div, App, AppContext as _, Context, Entity, FocusHandle, Focusable, InteractiveElement as _,
+    IntoElement, ParentElement as _, Render, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Subscription, Window,
 };
 
 use crate::app::Workspace;
@@ -988,10 +989,10 @@ impl Render for IssueFlowDialog {
             div()
                 .id(id)
                 .px_3()
-                .h(px(28.0))
+                .h(zpx(28.0))
                 .flex()
                 .items_center()
-                .rounded(px(3.0))
+                .rounded(zpx(3.0))
                 .border_1()
                 .border_color(if primary { skin.accent } else { skin.border })
                 .text_sm()
@@ -1041,7 +1042,7 @@ impl Render for IssueFlowDialog {
             .gap_3()
             .child(
                 div()
-                    .pr(px(32.0))
+                    .pr(zpx(32.0))
                     .text_base()
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                     .child(SharedString::from(self.title_text())),
@@ -1078,7 +1079,7 @@ pub fn open_dialog(seed: IssueSeed, window: &mut Window, cx: &mut App) -> Entity
         d.close_button(true)
             .overlay_closable(false)
             .keyboard(false)
-            .w(px(560.0))
+            .w(zpx(560.0))
             .p_0()
             .content(move |content, _, _| content.child(view.clone()))
     });

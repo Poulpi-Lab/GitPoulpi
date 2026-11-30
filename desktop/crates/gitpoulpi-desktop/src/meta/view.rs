@@ -6,6 +6,7 @@
 //! toggles it, the Apply and Cancel buttons click. Everything loads on a worker thread; the dialog opens at
 //! once and shows "Loading..." until the host answers.
 
+use crate::zoom::zpx;
 use std::rc::Rc;
 use std::sync::{mpsc, Arc};
 
@@ -17,7 +18,7 @@ use gpui_kit::component::{
     WindowExt as _,
 };
 use gpui_kit::{
-    px, App, AppContext as _, Context, Entity, Focusable as _, Global, ParentElement as _,
+    App, AppContext as _, Context, Entity, Focusable as _, Global, ParentElement as _,
     ScrollStrategy, Styled as _, Subscription, UniformListScrollHandle, WeakEntity, Window,
 };
 
@@ -445,7 +446,7 @@ pub fn open(
         dialog
             .close_button(true)
             .overlay_closable(true)
-            .w(px(520.0))
+            .w(zpx(520.0))
             .p_0()
             .content(move |content, _, _| content.child(view.clone()))
     });

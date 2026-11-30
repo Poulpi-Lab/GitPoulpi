@@ -2,6 +2,7 @@
 //! question, with the buttons of the phase. The rows and words are the terminal UI's (`flow/dialog.rs`):
 //! the same labels, the same step marks, the same buttons.
 
+use crate::zoom::zpx;
 use gitpoulpi_app::flow::form::label_of;
 use gitpoulpi_app::flow::hook_trust::{LineKind, Pick};
 use gitpoulpi_core::workflow::Token;
@@ -12,7 +13,7 @@ use gitpoulpi_link::flow::dialog_model::{step_text, untrusted, StepState};
 use gpui_kit::component::{checkbox::Checkbox, h_flex, input::Input, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, Render,
+    div, AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, Render,
     SharedString, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
@@ -340,7 +341,7 @@ impl FlowDialog {
                     .font_family(crate::fonts::MONO_FAMILY)
                     .text_color(skin.text)
                     .child(line),
-                LineKind::Blank => div().h(px(8.0)),
+                LineKind::Blank => div().h(zpx(8.0)),
             });
         }
         let heading = if ui.pane.changed {
@@ -354,10 +355,10 @@ impl FlowDialog {
             div()
                 .id(id)
                 .px_3()
-                .h(px(28.0))
+                .h(zpx(28.0))
                 .flex()
                 .items_center()
-                .rounded(px(3.0))
+                .rounded(zpx(3.0))
                 .border_1()
                 .border_color(if cursor == Some(n - 1) {
                     skin.accent
@@ -381,11 +382,11 @@ impl FlowDialog {
             .child(
                 div()
                     .id("flow-trust-pane")
-                    .max_h(px(220.0))
+                    .max_h(zpx(220.0))
                     .p_2()
                     .border_1()
                     .border_color(skin.border)
-                    .rounded(px(3.0))
+                    .rounded(zpx(3.0))
                     .overflow_y_scroll()
                     .track_scroll(&ui.pane.scroll)
                     .child(lines),
@@ -521,10 +522,10 @@ impl Render for FlowDialog {
             div()
                 .id(id)
                 .px_3()
-                .h(px(28.0))
+                .h(zpx(28.0))
                 .flex()
                 .items_center()
-                .rounded(px(3.0))
+                .rounded(zpx(3.0))
                 .border_1()
                 .border_color(if primary { skin.accent } else { skin.border })
                 .text_sm()
@@ -554,7 +555,7 @@ impl Render for FlowDialog {
         }
         let body_scroll = div()
             .id("flow-body")
-            .max_h(px(420.0))
+            .max_h(zpx(420.0))
             .overflow_y_scroll()
             .child(body);
         v_flex()
@@ -581,7 +582,7 @@ impl Render for FlowDialog {
             .gap_3()
             .child(
                 div()
-                    .pr(px(32.0))
+                    .pr(zpx(32.0))
                     .text_base()
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                     .child(SharedString::from(self.title())),

@@ -1,5 +1,6 @@
 //! Drawing the Settings view: the page list, the search field, the rows with their controls.
 
+use crate::zoom::zpx;
 use gitpoulpi_app::settings::{Control, Page};
 use gitpoulpi_i18n::msg::{keys_page, settings_screen as screen};
 use gpui_kit::component::{checkbox::Checkbox, h_flex, input::Input, v_flex};
@@ -25,10 +26,10 @@ pub(super) fn button(
     div()
         .id(id)
         .px_2()
-        .h(px(24.0))
+        .h(zpx(24.0))
         .flex()
         .items_center()
-        .rounded(px(3.0))
+        .rounded(zpx(3.0))
         .border_1()
         .border_color(if on { skin.accent } else { skin.border })
         .text_sm()
@@ -91,7 +92,7 @@ impl SettingsView {
                 h_flex()
                     .gap_1()
                     .when_some(typed, |d, input| {
-                        d.child(div().w(px(180.0)).child(Input::new(input)))
+                        d.child(div().w(zpx(180.0)).child(Input::new(input)))
                     })
                     .child(
                         button(("set-pick", ix), format!("{shown} \u{25BE}"), false, skin)
@@ -162,7 +163,7 @@ impl SettingsView {
                 h_flex()
                     .gap_1()
                     .when_some(self.inputs.get(&key), |d, input| {
-                        d.child(div().w(px(80.0)).child(Input::new(input)))
+                        d.child(div().w(zpx(80.0)).child(Input::new(input)))
                     })
                     .child(
                         button(("set-unit", ix), format!("{label} \u{25BE}"), false, skin)
@@ -192,7 +193,7 @@ impl SettingsView {
         if matches!(row.control, Control::Heading) {
             return div()
                 .px_3()
-                .pt(px(14.0))
+                .pt(zpx(14.0))
                 .pb_1()
                 .text_sm()
                 .font_weight(gpui_kit::FontWeight::SEMIBOLD)
@@ -248,7 +249,7 @@ impl SettingsView {
             .hover(|d| d.bg(skin.hover))
             .child(
                 v_flex()
-                    .w(px(330.0))
+                    .w(zpx(330.0))
                     .flex_none()
                     .gap_0p5()
                     .child(div().child(SharedString::from(row.label.clone())))
@@ -283,7 +284,7 @@ impl SettingsView {
         h_flex()
             .id(("set-bind", ix))
             .w_full()
-            .h(px(28.0))
+            .h(zpx(28.0))
             .px_3()
             .gap_3()
             .items_center()
@@ -307,7 +308,7 @@ impl SettingsView {
             .child(
                 div()
                     .flex_none()
-                    .w(px(170.0))
+                    .w(zpx(170.0))
                     .truncate()
                     .text_right()
                     .when(row.modified, |d| d.text_color(skin.accent))
@@ -406,7 +407,7 @@ impl Render for SettingsView {
                     .id(("set-page", n))
                     .debug_selector(move || format!("settings-page-{n}"))
                     .w_full()
-                    .h(px(26.0))
+                    .h(zpx(26.0))
                     .pl_6()
                     .pr_3()
                     .flex()
@@ -439,7 +440,7 @@ impl Render for SettingsView {
             list = list.child(match v {
                 Vis::Tag(page) => div()
                     .px_3()
-                    .pt(px(12.0))
+                    .pt(zpx(12.0))
                     .text_sm()
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                     .text_color(skin.accent)
@@ -487,7 +488,7 @@ impl Render for SettingsView {
             h_flex()
                 .id("auth-results")
                 .w_full()
-                .max_h(px(200.0))
+                .max_h(zpx(200.0))
                 .overflow_y_scroll()
                 .px_3()
                 .py_2()
@@ -515,7 +516,7 @@ impl Render for SettingsView {
             .child(
                 h_flex()
                     .px_3()
-                    .h(px(34.0))
+                    .h(zpx(34.0))
                     .flex_none()
                     .gap_3()
                     .items_center()
@@ -533,7 +534,7 @@ impl Render for SettingsView {
                             .id("settings-close")
                             .debug_selector(|| "settings-close".into())
                             .px_2()
-                            .rounded(px(3.0))
+                            .rounded(zpx(3.0))
                             .cursor_pointer()
                             .hover(|d| d.bg(skin.hover))
                             .child("\u{2715}")
@@ -550,7 +551,7 @@ impl Render for SettingsView {
                     .child(
                         v_flex()
                             .debug_selector(|| "settings-left".into())
-                            .w(px(230.0))
+                            .w(zpx(230.0))
                             .flex_none()
                             .h_full()
                             .bg(skin.side_bg)
@@ -579,7 +580,7 @@ impl Render for SettingsView {
             .child(
                 div()
                     .debug_selector(|| "settings-hint".into())
-                    .h(px(26.0))
+                    .h(zpx(26.0))
                     .px_3()
                     .flex()
                     .items_center()
@@ -603,7 +604,7 @@ impl Render for SettingsView {
 fn group_header(text: &str, skin: &Skin, repo: bool) -> gpui_kit::Div {
     div()
         .px_3()
-        .pt(px(10.0))
+        .pt(zpx(10.0))
         .pb_1()
         .text_xs()
         .font_weight(gpui_kit::FontWeight::BOLD)

@@ -13,6 +13,7 @@
 //! closes the panel (the owner routes it), Enter in the field drafts, Escape stops a run then closes,
 //! Tab walks the parts, Enter or Space presses the focused one, Up and Down in the field walk Recent.
 
+use crate::zoom::zpx;
 use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -30,9 +31,9 @@ use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable,
-    FontWeight, InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Render,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Task, Window,
+    div, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable, FontWeight,
+    InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Render, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Task, Window,
 };
 
 use super::exec::Gates;
@@ -674,14 +675,14 @@ impl Render for WriteAi {
             .track_focus(&self.focus)
             .capture_key_down(cx.listener(|this, ev, window, cx| this.key(ev, window, cx)))
             .flex_none()
-            .gap(px(6.0))
-            .p(px(8.0))
-            .rounded(px(3.0))
+            .gap(zpx(6.0))
+            .p(zpx(8.0))
+            .rounded(zpx(3.0))
             .border_1()
             .border_color(skin.border)
             .child(
                 h_flex()
-                    .gap(px(8.0))
+                    .gap(zpx(8.0))
                     .items_center()
                     .flex_wrap()
                     .child(
@@ -713,7 +714,7 @@ impl Render for WriteAi {
             .child(Input::new(&self.hint))
             .child(
                 h_flex()
-                    .gap(px(8.0))
+                    .gap(zpx(8.0))
                     .flex_wrap()
                     .child(
                         button(
@@ -735,7 +736,7 @@ impl Render for WriteAi {
             )
             .child(
                 h_flex()
-                    .gap(px(6.0))
+                    .gap(zpx(6.0))
                     .items_center()
                     .flex_wrap()
                     .child(
@@ -768,7 +769,7 @@ impl Render for WriteAi {
             )
             .child(
                 h_flex()
-                    .gap(px(8.0))
+                    .gap(zpx(8.0))
                     .items_center()
                     .flex_wrap()
                     .child(

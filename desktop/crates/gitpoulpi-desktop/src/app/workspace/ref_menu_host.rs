@@ -1,9 +1,10 @@
 //! The ref menu as a part of the window: opening it (a right click, a drop, the menu key), what its
 //! events do and the overlay it is drawn in.
 
+use crate::zoom::zpx;
 use gitpoulpi_i18n::msg;
 use gpui_kit::{
-    anchored, deferred, div, px, Anchor, AnyElement, AppContext as _, Context, Entity,
+    anchored, deferred, div, Anchor, AnyElement, AppContext as _, Context, Entity,
     InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point, Subscription, Window,
 };
 
@@ -28,7 +29,7 @@ impl Workspace {
         self.refs
             .read(cx)
             .selected_row_origin()
-            .unwrap_or_else(|| Point::new(px(48.0), px(120.0)))
+            .unwrap_or_else(|| Point::new(zpx(48.0), zpx(120.0)))
     }
 
     /// The menu key in the Refs sidebar: the menu of the selected row (`open_context_menu` picks the pane).
@@ -214,7 +215,7 @@ impl Workspace {
                 anchored()
                     .position(at)
                     .anchor(Anchor::TopLeft)
-                    .snap_to_window_with_margin(px(8.0))
+                    .snap_to_window_with_margin(zpx(8.0))
                     .child(div().occlude().child(menu.view.clone())),
             )
             .with_priority(2)

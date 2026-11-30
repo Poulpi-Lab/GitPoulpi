@@ -197,3 +197,40 @@ fn a_right_click_on_a_section_header_and_on_a_folder_open_the_terminal_uis_menus
     assert!(labels[2].is_empty(), "a rule: {labels:?}");
     assert!(labels[3].contains("subfolders"), "{labels:?}");
 }
+
+#[gpui_kit::test]
+fn the_open_in_button_lists_the_entries_with_the_default_marked_and_configure_opens_settings(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo();
+    let (window, _ws) = open(cx, &repo);
+    let at = center(cx, window, "title-open-in");
+    click(cx, window, at);
+    let shell = cx.update(|cx| gitpoulpi_desktop::app::tabs::shell_of(cx).expect("the shell"));
+    let menu = shell
+        .read_with(cx, |s, _| s.tab_menu().cloned())
+        .expect("the button opens the Open in popup");
+    let labels = menu.read_with(cx, |m, _| m.labels());
+    let last = labels.last().expect("at least the Configure row");
+    assert!(last.contains("Configure"), "{labels:?}");
+    // Every entry row carries the default mark or its blank (the terminal UI's popup).
+    for l in &labels[..labels.len() - 1] {
+        assert!(l.starts_with("\u{2022} ") || l.starts_with("  "), "{l:?}");
+    }
+    if labels.len() > 1 {
+        assert_eq!(
+            labels.iter().filter(|l| l.starts_with('\u{2022}')).count(),
+            1,
+            "exactly one default: {labels:?}"
+        );
+    }
+    // Down to the last row, Enter: Settings opens on the Open in page.
+    for _ in 0..labels.len() {
+        press(cx, window, "down");
+    }
+    press(cx, window, "enter");
+    let page = cx
+        .update(|cx| gitpoulpi_desktop::settings::current(cx))
+        .map(|v| v.read_with(cx, |v, _| v.page()));
+    assert_eq!(page, Some(gitpoulpi_app::settings::Page::OpenIn));
+}

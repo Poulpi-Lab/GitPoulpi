@@ -14,7 +14,7 @@ use gpui_kit::{
     StatefulInteractiveElement as _, Styled as _,
 };
 
-use super::actions::{OpenRecent, RunCommand, SetLaneTheme, SetLang, SetTheme};
+use super::actions::{RunCommand, SetLaneTheme, SetLang, SetTheme};
 use super::workspace::Workspace;
 use crate::commands;
 use crate::commands::status::{self, Notice};
@@ -56,7 +56,6 @@ pub(super) fn title_bar(
         .map(|c| c.0.clone())
         .unwrap_or_default();
     let cur_lang = gitpoulpi_i18n::current();
-    let recent = PrefsStore::get(cx).recent().to_vec();
     TitleBar::new()
         .child(
             h_flex()
@@ -116,23 +115,21 @@ pub(super) fn title_bar(
                         .child(path),
                 )
                 .child(
-                    Button::new("open-in")
-                        .ghost()
-                        .small()
-                        .label(msg::open_in_bar::BUTTON.get())
-                        .dropdown_menu(move |menu, _, _| {
-                            let mut menu = menu.menu(
-                                msg::radar::ACT_OPEN_REPO.get(),
-                                Box::new(RunCommand("palette.browse_repository".into())),
-                            );
-                            if !recent.is_empty() {
-                                menu = menu.separator();
-                            }
-                            for r in &recent {
-                                menu = menu.menu(r.clone(), Box::new(OpenRecent(r.clone().into())));
-                            }
-                            menu
-                        }),
+                    // The terminal UI's "Open in" combobox: the entries of `ui.open_in` (the default marked,
+                    // "Configure..." last) for the open tab's folder, the same list `Alt+O` opens.
+                    div().debug_selector(|| "title-open-in".into()).child(
+                        Button::new("open-in")
+                            .ghost()
+                            .small()
+                            .label(msg::open_in_bar::BUTTON.get())
+                            .tooltip(open_in_tip(cx))
+                            .on_click(|_, window, cx| {
+                                window.dispatch_action(
+                                    Box::new(RunCommand("palette.tab_open_in".into())),
+                                    cx,
+                                )
+                            }),
+                    ),
                 ),
         )
         .child(
@@ -234,6 +231,18 @@ pub(super) fn title_bar(
                         }),
                 ),
         )
+}
+
+/// The tooltip of the title bar's "Open in" button: "Open in <default entry>...", the plain label with no
+/// entry (the terminal UI's `open_in_bar::tooltip`).
+fn open_in_tip(cx: &gpui_kit::App) -> String {
+    let ui = &PrefsStore::get(cx).common().ui;
+    let entries = crate::commands::file_ops::tab_open_in_entries(ui);
+    let default = crate::commands::file_ops::tab_default_index(ui, &entries);
+    match entries.get(default) {
+        Some(e) => msg::open_in_bar::tooltip(&e.label),
+        None => msg::open_in_bar::BUTTON.get().to_string(),
+    }
 }
 
 impl Workspace {

@@ -266,6 +266,42 @@ pub fn open_in_entries(ext: &External) -> Vec<OpenInEntry> {
     all.into_iter().filter(|e| e.can_open_worktree()).collect()
 }
 
+/// What the machine runs (environment and `PATH`), looked up once per process.
+fn detected() -> &'static open_in::Detected {
+    static DETECTED: OnceLock<open_in::Detected> = OnceLock::new();
+    DETECTED.get_or_init(|| open_in::detect(&|k| std::env::var(k).ok(), Os::current(), &on_path))
+}
+
+/// The tab's "Open in" list, as the terminal UI builds it (`tab_dir::effective_entries`): `ui.open_in`
+/// when set, else the legacy `ui.terminal_launch*` keys' entry plus what the machine has (multiplexers,
+/// terminals, editors on `PATH`). Every entry, not only those that can open a worktree.
+pub fn tab_open_in_entries(ui: &gitpoulpi_config::UiConfig) -> Vec<OpenInEntry> {
+    if let Some(list) = &ui.open_in {
+        return list.clone();
+    }
+    let os = Os::current();
+    let auto = gitpoulpi_config::launch::TERMINAL_AUTO;
+    let legacy = if ui.terminal_launch.trim().is_empty() || ui.terminal_launch == auto {
+        None
+    } else {
+        open_in::migrate_terminal(
+            &ui.terminal_launch,
+            &ui.terminal_launch_command,
+            &ui.launch,
+            &ui.launch_command,
+            os,
+        )
+        .ok()
+        .flatten()
+    };
+    open_in::effective_list(legacy, detected(), os)
+}
+
+/// The index of the default entry (`ui.open_in_default`, else the first).
+pub fn tab_default_index(ui: &gitpoulpi_config::UiConfig, entries: &[OpenInEntry]) -> usize {
+    open_in::default_index(entries, &ui.open_in_default)
+}
+
 /// Runs `entry` with `folder` as `${cwd}`; the entry's label on success.
 pub fn run_open_in(entry: &OpenInEntry, folder: &Path, branch: &str) -> Result<String, String> {
     let cwd = folder.to_string_lossy().into_owned();

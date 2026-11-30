@@ -246,6 +246,40 @@ fn a_clone_from_a_local_bare_repository_runs_as_a_job_and_opens_in_a_tab(cx: &mu
 }
 
 #[gpui_kit::test]
+fn the_clone_form_offers_sparse_checkout_and_refuses_it_without_directories(
+    cx: &mut TestAppContext,
+) {
+    let (_keep, bare) = bare_remote();
+    let (w, _o) = home_with(cx, &[], &[]);
+    let dest_parent = tempfile::tempdir().unwrap();
+    w.run(cx, "global.clone");
+    type_into(cx, w.window, 0, bare.to_str().unwrap());
+    type_into(cx, w.window, 1, dest_parent.path().to_str().unwrap());
+    let f = form(cx);
+    let labels: Vec<String> = f.read_with(cx, |f, _| {
+        f.spec()
+            .fields
+            .iter()
+            .map(|field| format!("{field:?}"))
+            .collect()
+    });
+    assert!(
+        labels.iter().any(|l| l.contains("Sparse checkout")),
+        "the form has the Sparse checkout box: {labels:?}"
+    );
+    f.update(cx, |f, cx| f.set_check(4, true, cx));
+    submit(cx, w.window);
+    let why = form_error(cx).expect("a sparse clone without directories is refused");
+    assert!(!why.is_empty(), "{why}");
+    type_into(cx, w.window, 5, "f1.txt");
+    submit(cx, w.window);
+    assert!(
+        !dialog_open(cx, w.window),
+        "the directories make it valid: the form went through"
+    );
+}
+
+#[gpui_kit::test]
 fn a_clone_the_radar_asked_for_runs_its_action_in_the_new_tab(cx: &mut TestAppContext) {
     use gitpoulpi_link::radar::pending::Pending;
     let (_keep, bare) = bare_remote();

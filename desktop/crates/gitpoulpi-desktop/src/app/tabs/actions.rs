@@ -18,6 +18,9 @@ use crate::commands::status;
 use crate::panels::home::HomeEvent;
 use crate::prefs::PrefsStore;
 
+/// The row of the "Open in" popup that opens Settings (after the entries).
+const CONFIGURE_ROW: usize = usize::MAX;
+
 impl Shell {
     // ---- menus and pickers -----------------------------------------------------------------------------
 
@@ -42,7 +45,7 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let open_in: Vec<String> = file_ops::open_in_entries(&file_ops::External::current(cx))
+        let open_in: Vec<String> = file_ops::tab_open_in_entries(&PrefsStore::get(cx).common().ui)
             .into_iter()
             .map(|e| e.label)
             .collect();
@@ -177,6 +180,10 @@ impl Shell {
                 Ok(said) => status::set(cx, said),
                 Err(why) => status::set_error(cx, why),
             },
+            A::OpenIn(CONFIGURE_ROW) => {
+                let _ =
+                    crate::settings::open(Some(gitpoulpi_app::settings::Page::OpenIn), window, cx);
+            }
             A::OpenIn(i) => self.open_in_entry(&path, Some(i), cx),
             _ => status::set(cx, crate::strings::not_available_yet("")),
         }
@@ -192,13 +199,11 @@ impl Shell {
     /// Runs entry `i` of `ui.open_in` on the folder; without an index the first entry that mentions a
     /// terminal, else the first.
     fn open_in_entry(&mut self, path: &Path, i: Option<usize>, cx: &mut Context<Self>) {
-        let entries = file_ops::open_in_entries(&file_ops::External::current(cx));
+        let ui = &PrefsStore::get(cx).common().ui;
+        let entries = file_ops::tab_open_in_entries(ui);
         let pick = match i {
             Some(i) => entries.get(i),
-            None => entries
-                .iter()
-                .find(|e| e.label.to_lowercase().contains("terminal"))
-                .or(entries.first()),
+            None => entries.get(file_ops::tab_default_index(ui, &entries)),
         };
         match pick {
             Some(e) => match file_ops::run_open_in(e, path, "") {
@@ -211,7 +216,13 @@ impl Shell {
 
     /// `Alt+O` on the Home tab and the tab menu's default entry: the first "Open in" entry.
     pub fn open_in_default_entry(&mut self, path: &Path, cx: &mut Context<Self>) {
-        self.open_in_entry(path, Some(0), cx);
+        let ui = &PrefsStore::get(cx).common().ui;
+        let entries = file_ops::tab_open_in_entries(ui);
+        if entries.is_empty() {
+            return status::set(cx, msg::open_in_bar::NO_ENTRIES.get());
+        }
+        let default = file_ops::tab_default_index(ui, &entries);
+        self.open_in_entry(path, Some(default), cx);
     }
 
     // ---- the Home's events -----------------------------------------------------------------------------
@@ -361,15 +372,22 @@ impl Shell {
         let Some(path) = self.active_path().or_else(|| self.selected_home_path(cx)) else {
             return self.say_no_tab(cx);
         };
-        let entries = file_ops::open_in_entries(&file_ops::External::current(cx));
-        if entries.is_empty() {
-            return status::set(cx, msg::open_in_run::no_entry(1));
-        }
-        let rows = entries
+        // The terminal UI's popup: every entry with the default marked, then "Configure...".
+        let ui = &PrefsStore::get(cx).common().ui;
+        let entries = file_ops::tab_open_in_entries(ui);
+        let default = file_ops::tab_default_index(ui, &entries);
+        let mut rows: Vec<super::menu::MenuRow> = entries
             .iter()
             .enumerate()
-            .map(|(i, e)| super::menu::MenuRow::act(e.label.clone(), A::OpenIn(i)))
+            .map(|(i, e)| {
+                let mark = if i == default { "\u{2022} " } else { "  " };
+                super::menu::MenuRow::act(format!("{mark}{}", e.label), A::OpenIn(i))
+            })
             .collect();
+        rows.push(super::menu::MenuRow::act(
+            format!("  {}", msg::open_in_bar::CONFIGURE.get()),
+            A::OpenIn(CONFIGURE_ROW),
+        ));
         let at = window.mouse_position();
         self.open_rows(path, rows, at, window, cx);
     }

@@ -620,6 +620,8 @@ log_columns_layout_help = "Comment le Log dispose ses colonnes. fit : chaque col
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
 menu_bar = "Menu bar"
 menu_bar_help = "Auto (default): the window's menu bar is hidden until you press Alt or F10. Always: it stays visible. Applies at once. Desktop window only."
+zoom = "Zoom (%)"
+zoom_help = "Le zoom de la fenêtre en pourcentage, de 50 à 300 (100 par défaut). Ctrl+Plus, Ctrl+Moins et Ctrl+0 le changent aussi. S’applique tout de suite. Fenêtre de bureau uniquement."
 
 
 [settings_git]
@@ -10963,6 +10965,10 @@ menu_file = "Fichier"
 menu_edit = "Édition"
 # context: menu bar heading
 menu_view = "Affichage"
+zoom_menu = "Zoom"
+zoom_in = "Zoom avant"
+zoom_out = "Zoom arrière"
+zoom_reset = "Zoom par défaut (100 %)"
 # context: menu bar heading
 menu_repository = "Dépôt"
 # context: menu bar heading

@@ -196,6 +196,8 @@ pub enum Action {
     Command(Command),
     /// A recent repository (path).
     Recent(String),
+    /// The desktop's own View > Zoom rows.
+    Zoom(crate::zoom::ZoomStep),
 }
 
 #[derive(Debug, Clone)]
@@ -305,6 +307,22 @@ pub fn build(ctx: PaletteContext, km: &Keymap, recent: &[String]) -> Vec<Menu> {
                 .unwrap_or(usize::MAX)
         };
         menu.groups.sort_by_key(rank);
+    }
+
+    // View > Zoom: the desktop's own rows (Ctrl+Plus, Ctrl+Minus, Ctrl+0).
+    if let Some(view) = menus.iter_mut().find(|m| m.heading == Heading::View) {
+        view.groups.push(Group {
+            title: msg::desktop::ZOOM_MENU.get().to_string(),
+            items: crate::zoom::ZoomStep::ALL
+                .iter()
+                .map(|step| Item {
+                    action: Action::Zoom(*step),
+                    label: step.label(),
+                    shortcut: step.shortcut().to_string(),
+                    disabled: None,
+                })
+                .collect(),
+        });
     }
 
     // File > Open Recent: the desktop's own list.
@@ -432,7 +450,12 @@ mod tests {
 
     #[test]
     fn every_offered_command_is_in_a_menu() {
-        let in_menus: usize = menus().iter().flat_map(|m| m.items()).count();
+        // The desktop's own View > Zoom rows are not registry commands.
+        let in_menus: usize = menus()
+            .iter()
+            .flat_map(|m| m.items())
+            .filter(|i| !matches!(i.action, Action::Zoom(_)))
+            .count();
         let offered_commands = PALETTE_COMMANDS
             .iter()
             .filter(|e| offered(e.requires) && offered(command_requires(&e.command)))

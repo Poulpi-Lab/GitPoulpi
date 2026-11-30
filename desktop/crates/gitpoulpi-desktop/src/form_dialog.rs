@@ -625,6 +625,22 @@ impl Render for FormView {
             )
             .child(body)
             .children(self.write_panel_element())
+            // A multi-line field says which keys add a line, apply and cancel (the terminal UI's line).
+            .when(
+                self.spec
+                    .fields
+                    .iter()
+                    .any(|f| matches!(f, Field::Area { .. })),
+                |d| {
+                    d.child(
+                        div()
+                            .id("form-keys-hint")
+                            .text_xs()
+                            .text_color(skin.muted)
+                            .child(gitpoulpi_i18n::msg::prompt_dialog::keys_hint("Ctrl+Enter")),
+                    )
+                },
+            )
             .when_some(self.error.clone(), |d, why| {
                 d.child(
                     div()

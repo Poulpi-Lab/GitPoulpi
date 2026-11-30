@@ -250,6 +250,9 @@ impl PrefsStore {
             }
         }
         crate::settings::values::refresh(Self::get(cx));
+        if Self::get(cx).ui().zoom_percent != before_ui.zoom_percent {
+            crate::zoom::sync_theme(cx);
+        }
         if Self::get(cx).common().updates != before_updates {
             crate::updates::configure(cx);
         }

@@ -217,6 +217,7 @@ impl Workspace {
                         this.show_log(cx);
                         this.log.update(cx, |l, cx| l.select_oid(*oid, cx));
                     }
+                    RefsEvent::PaneMenu { menu, at } => this.open_pane_menu(*menu, *at, window, cx),
                     RefsEvent::Menu { target, at } => {
                         this.open_ref_menu(target.clone(), *at, window, cx)
                     }
@@ -673,6 +674,16 @@ impl Workspace {
         self.show_left
     }
 
+    /// The widths the panes were last laid out with, left to right (tests, agent state).
+    pub fn pane_sizes(&self, cx: &gpui_kit::App) -> Vec<f32> {
+        self.panes
+            .read(cx)
+            .sizes()
+            .iter()
+            .map(|s| s.as_f32())
+            .collect()
+    }
+
     pub fn toggle_left(&mut self, cx: &mut Context<Self>) {
         self.show_left = !self.show_left;
         self.save_panes(cx);
@@ -831,6 +842,19 @@ impl Render for Workspace {
                     .border_color(skin.border)
                     .child(panes),
             )
+            .children(crate::commands::keys::pending_hint(cx).map(|hint| {
+                // The pending Ctrl+G / Ctrl+N chord: what each key does, wrapped over as many rows as it needs.
+                div()
+                    .id("prefix-hint")
+                    .debug_selector(|| "prefix-hint".into())
+                    .flex_none()
+                    .px(px(10.0))
+                    .py(px(4.0))
+                    .text_xs()
+                    .text_color(skin.text)
+                    .bg(skin.selection)
+                    .child(hint)
+            }))
             .child(self.toolbar(cx))
             .child(self.status_line(cx))
             .children(self.menu_overlay(cx))

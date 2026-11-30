@@ -261,7 +261,6 @@ impl RefsPanel {
         let color = pal.section[ki];
         let open = !self.closed.contains(&kind);
         let rows = section.rows.len();
-        let tall = rows > 9;
         // The rows the user asked for (`Ctrl+N +` / `-`), else the content up to a limit.
         let user = self.user_rows(kind);
         let body_h = match user {
@@ -308,6 +307,7 @@ impl RefsPanel {
         .track_scroll(&scroll);
         let header = h_flex()
             .id(("sec-head", si))
+            .debug_selector(move || format!("sec-head-{si}"))
             .flex_none()
             .h(px(28.0))
             .px(px(8.0))
@@ -315,6 +315,16 @@ impl RefsPanel {
             .items_center()
             .cursor_pointer()
             .on_click(cx.listener(move |this, _, _, cx| this.toggle_section(kind, cx)))
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(|_, ev: &gpui_kit::MouseDownEvent, _, cx| {
+                    cx.stop_propagation();
+                    cx.emit(RefsEvent::PaneMenu {
+                        menu: PaneMenu::Section,
+                        at: ev.position,
+                    });
+                }),
+            )
             .child(
                 Icon::new(if open {
                     AssetIcon::ChevronDown
@@ -361,6 +371,7 @@ impl RefsPanel {
                 )
             });
         let mut boxed = v_flex()
+            .flex_none()
             .w_full()
             .border_1()
             .border_color(border)
@@ -369,17 +380,21 @@ impl RefsPanel {
             .child(header);
         if open && rows > 0 {
             let body = div()
+                .id(("sec-body", si))
                 .relative()
+                .on_mouse_down(
+                    MouseButton::Right,
+                    cx.listener(|_, ev: &gpui_kit::MouseDownEvent, _, cx| {
+                        cx.stop_propagation();
+                        cx.emit(RefsEvent::PaneMenu {
+                            menu: PaneMenu::Section,
+                            at: ev.position,
+                        });
+                    }),
+                )
                 .child(list)
                 .child(Scrollbar::vertical(&scroll));
-            boxed = if tall && user.is_none() {
-                boxed
-                    .flex_1()
-                    .min_h(px(120.0))
-                    .child(body.flex_1().min_h_0())
-            } else {
-                boxed.flex_none().child(body.h(px(body_h)))
-            };
+            boxed = boxed.flex_none().child(body.h(px(body_h)));
         }
         boxed
     }

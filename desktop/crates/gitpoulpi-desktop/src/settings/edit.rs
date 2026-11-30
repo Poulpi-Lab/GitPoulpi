@@ -58,6 +58,13 @@ pub fn plan(item: &Item, edit: &Edit) -> Result<Vec<Write>, String> {
     let shown = key.strip_prefix("desktop.").unwrap_or(&key).to_string();
     match (&item.row.control, edit) {
         (Control::Toggle(_), Edit::Toggle(on)) => one(bool_text(*on)),
+        // The language row lists display names (endonyms); what is stored is the language's code.
+        (Control::Choice { options, .. }, Edit::Index(i)) if shown == "ui.language" => {
+            match language_code(options, *i) {
+                Some(code) => one(code.to_string()),
+                None => Err(screen::NONE.get().to_string()),
+            }
+        }
         (Control::Choice { options, .. }, Edit::Index(i)) => match options.get(*i) {
             Some(o) => one(o.clone()),
             None => Err(screen::NONE.get().to_string()),
@@ -110,6 +117,16 @@ pub fn plan(item: &Item, edit: &Edit) -> Result<Vec<Write>, String> {
         }
         _ => Err(screen::NONE.get().to_string()),
     }
+}
+
+/// The code of the `index`th language option: the options are `language_options(current)` for some
+/// current language, whose `language_choices` order they follow.
+fn language_code(options: &[String], index: usize) -> Option<&'static str> {
+    use gitpoulpi_app::settings::{language_choices, language_options};
+    gitpoulpi_config::UiLanguage::ALL
+        .iter()
+        .find(|current| language_options(**current) == options)
+        .and_then(|current| language_choices(*current).get(index).map(|l| l.as_str()))
 }
 
 fn whole(key: &str, text: &str) -> Result<i64, String> {

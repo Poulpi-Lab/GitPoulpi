@@ -152,9 +152,12 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
         }
         let mut items = tidy(items, ListKind::of(page).is_some());
         // The rows only this window has (`desktop.ui.menu_bar`), on the page the shared model names.
-        for only in gitpoulpi_app::settings::desktop_only::desktop_only_rows(store.ui().menu_bar)
-            .into_iter()
-            .filter(|o| o.page == page)
+        for only in gitpoulpi_app::settings::desktop_only::desktop_only_rows(
+            store.ui().menu_bar,
+            store.ui().zoom_percent,
+        )
+        .into_iter()
+        .filter(|o| o.page == page)
         {
             items.push(Item {
                 row: only.row,

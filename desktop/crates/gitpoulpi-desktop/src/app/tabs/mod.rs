@@ -754,6 +754,7 @@ impl Shell {
 
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        crate::zoom::sync_window(window, cx);
         // The tabs may have changed: the daemon routes an agent's request by what this window shows.
         self.publish_agent_presence();
         let chip = self.agent_chip(cx);

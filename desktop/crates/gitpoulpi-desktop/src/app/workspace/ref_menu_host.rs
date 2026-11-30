@@ -80,6 +80,32 @@ impl Workspace {
         );
     }
 
+    /// Opens the Refs pane's own menu (a plain folder row's, a section header's) at `at`.
+    pub fn open_pane_menu(
+        &mut self,
+        menu: crate::panels::refs::PaneMenu,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let items = match menu {
+            crate::panels::refs::PaneMenu::Folder {
+                all_hidden,
+                all_soloed,
+            } => ref_menu::folder_items(all_hidden, all_soloed),
+            crate::panels::refs::PaneMenu::Section => ref_menu::section_items(),
+        };
+        // The rows act on the pane, not on a ref (the hosting menus do the same).
+        let target = RefTarget::Local(String::new());
+        self.show_menu(
+            move |cx| RefMenu::new(items, at, cx),
+            target,
+            None,
+            window,
+            cx,
+        );
+    }
+
     /// Opens the menu a drop of `source` on `target` offers.
     pub fn open_drop_menu(
         &mut self,

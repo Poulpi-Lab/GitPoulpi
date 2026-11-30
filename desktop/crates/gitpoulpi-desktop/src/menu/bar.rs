@@ -277,6 +277,7 @@ impl MenuBar {
             Action::Command(command) => {
                 commands::run(command, window, cx);
             }
+            Action::Zoom(step) => crate::zoom::run(step, cx),
             Action::Recent(path) => {
                 crate::app::tabs::open_in_tab(std::path::PathBuf::from(&path), cx);
             }

@@ -160,6 +160,7 @@ pub fn apply(spec: &ThemeSpec, cx: &mut App) {
         hsla(0., 0., 0.98, 1.)
     };
     kit::apply_kit_colors(spec, fallback, cx);
+    crate::zoom::sync_theme(cx);
     syntax::set(&spec.syntax);
     let lane_choice = cx.try_global::<LaneTheme>().and_then(|l| l.0.clone());
     let skin = skin::build(spec, fallback, lane_choice.as_deref());

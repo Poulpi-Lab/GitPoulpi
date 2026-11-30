@@ -58,7 +58,31 @@ pub fn rows(query: &str, ctx: PaletteContext) -> Vec<PickRow> {
         // Stable: the catalogue order is kept inside each group.
         rows.sort_by_key(|(implemented, _)| !implemented);
     }
-    rows.into_iter().map(|(_, row)| row).collect()
+    let mut rows: Vec<PickRow> = rows.into_iter().map(|(_, row)| row).collect();
+    rows.extend(zoom_rows(query));
+    rows
+}
+
+/// The desktop's own View rows: Zoom In, Zoom Out and Reset Zoom (their keys are Ctrl+Plus, Ctrl+Minus
+/// and Ctrl+0), listed for a query they match.
+fn zoom_rows(query: &str) -> Vec<PickRow> {
+    let q = query.trim().to_lowercase();
+    crate::zoom::ZoomStep::ALL
+        .into_iter()
+        .filter_map(|step| {
+            let label = format!("{}: {}", msg::desktop::MENU_VIEW.get(), step.label());
+            if !q.is_empty() && score(&label, &q, Anchor::Whole).is_none() {
+                return None;
+            }
+            Some(PickRow {
+                label: label.into(),
+                shortcut: step.shortcut().into(),
+                dim: false,
+                reason: None,
+                run: Rc::new(move |_, cx| crate::zoom::run(step, cx)),
+            })
+        })
+        .collect()
 }
 
 fn palette_texts() -> Texts {

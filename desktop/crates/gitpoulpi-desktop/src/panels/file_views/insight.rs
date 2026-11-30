@@ -21,6 +21,7 @@ use gpui_kit::{
     ListState, ParentElement as _, Pixels, Point, Render, Styled as _, Subscription, Window,
 };
 
+use super::avatars::Avatars;
 use super::blame::{BlameState, Hunk};
 use super::look::{char_width, now_secs, syntax_for, LINE_H};
 use super::{ViewEvent, INSIGHT_CONTEXT};
@@ -29,6 +30,9 @@ use crate::panels::diff::syntax::Syntax;
 use crate::panels::log::menu::CommitMenu;
 use crate::panels::log::menu_items::{Item, Kind};
 use crate::theme::Skin;
+
+/// How long the pointer rests on a hunk before its card opens (the terminal UI's).
+const HOVER_DELAY: std::time::Duration = std::time::Duration::from_millis(500);
 
 /// What file the view reads and at which revision.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -78,6 +82,13 @@ pub struct InsightPanel {
     /// Shown inside the File History: no close cross of its own.
     pub(super) embedded: bool,
     pub(super) _subs: Vec<Subscription>,
+    /// The window's Log: where the authors' pictures come from.
+    pub(super) log: Entity<crate::panels::log::LogPanel>,
+    /// The hunk the pointer is over in the annotation column (it is tinted).
+    pub(super) hover_hunk: Option<usize>,
+    /// The hunk whose card opened after the pointer rested on it.
+    pub(super) hover_card: Option<usize>,
+    pub(super) _hover_task: Option<gpui_kit::Task<()>>,
 }
 
 impl EventEmitter<ViewEvent> for InsightPanel {}
@@ -88,6 +99,7 @@ impl InsightPanel {
         target: Target,
         mode: Mode,
         embedded: bool,
+        log: Entity<crate::panels::log::LogPanel>,
         cx: &mut Context<Self>,
     ) -> Self {
         let ui = &crate::prefs::PrefsStore::get(cx).common().ui;
@@ -110,7 +122,12 @@ impl InsightPanel {
             menu: None,
             _menu_sub: None,
             embedded,
-            _subs: Vec::new(),
+            // An answered avatar lookup repaints the Log; the annotation repaints with it.
+            _subs: vec![cx.observe(&log, |_, _, cx| cx.notify())],
+            log,
+            hover_hunk: None,
+            hover_card: None,
+            _hover_task: None,
         };
         this.load(cx);
         this
@@ -367,6 +384,49 @@ impl InsightPanel {
         }
     }
 
+    /// The pointer is over a line of the annotation column: its hunk is tinted, and its card opens once
+    /// the pointer has rested a moment.
+    pub(super) fn hover_ann(&mut self, line: usize, cx: &mut Context<Self>) {
+        let hunk = self.blame().and_then(|b| b.hunk_index(line));
+        if hunk == self.hover_hunk {
+            return;
+        }
+        self.hover_hunk = hunk;
+        self.hover_card = None;
+        self._hover_task = hunk.map(|h| {
+            cx.spawn(async move |this, cx| {
+                cx.background_executor().timer(HOVER_DELAY).await;
+                let _ = this.update(cx, |this, cx| {
+                    if this.hover_hunk == Some(h) {
+                        this.hover_card = Some(h);
+                        cx.notify();
+                    }
+                });
+            })
+        });
+        cx.notify();
+    }
+
+    /// The pointer left the annotation cell of `line`.
+    pub(super) fn leave_ann(&mut self, line: usize, cx: &mut Context<Self>) {
+        let hunk = self.blame().and_then(|b| b.hunk_index(line));
+        if hunk.is_some() && self.hover_hunk == hunk {
+            self.hover_hunk = None;
+            self.hover_card = None;
+            self._hover_task = None;
+            cx.notify();
+        }
+    }
+
+    /// The hunk whose card is on show: the pinned one (the cursor line's), else the hovered one.
+    pub fn card_hunk(&self) -> Option<usize> {
+        if self.card {
+            self.blame().and_then(|b| b.hunk_index(self.cursor))
+        } else {
+            self.hover_card
+        }
+    }
+
     pub(super) fn widen(&mut self, by: i32, cx: &mut Context<Self>) {
         self.ann_cols = (i32::from(self.ann_cols) + by)
             .clamp(i32::from(MIN_BLAME_WIDTH), i32::from(MAX_BLAME_WIDTH))
@@ -426,8 +486,10 @@ impl InsightPanel {
         if self.goto.is_some() {
             return self.close_goto(window, cx);
         }
-        if self.card {
+        if self.card || self.hover_card.is_some() {
             self.card = false;
+            self.hover_card = None;
+            self.hover_hunk = None;
             return cx.notify();
         }
         if !self.embedded {
@@ -454,6 +516,8 @@ impl InsightPanel {
             "home" => self.select(0, cx),
             "end" => self.last_row(cx),
             "escape" => self.escape(window, cx),
+            // The terminal UI's Enter on a hunk: its commit in the Log.
+            "enter" if self.blame().is_some() => self.run_blame(BlameOp::ShowInLog, window, cx),
             _ => return,
         }
         cx.stop_propagation();
@@ -581,6 +645,10 @@ impl Render for InsightPanel {
                     ann_left: self.ann_left,
                     digits: self.rows().to_string().len(),
                     now: now_secs(),
+                    dates: crate::prefs::PrefsStore::get(cx).dates().clone(),
+                    avatars: Avatars::of(&self.log, cx),
+                    hover_hunk: self.hover_hunk,
+                    selected_hunk: self.blame().and_then(|b| b.hunk_index(self.cursor)),
                     me: cx.weak_entity(),
                 };
                 let items = list(self.list.clone(), move |ix, _w, cx| rows.row(ix, cx)).size_full();

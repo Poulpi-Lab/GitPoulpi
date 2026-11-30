@@ -12,7 +12,6 @@ use crate::agent_view::proposal::Mark;
 use crate::app::actions::with_workspace;
 use crate::daemon::refs_ops::{self as rules, NewRef, Snapshot};
 use crate::form_dialog::{self, Field, FormSpec, FormView};
-use crate::ref_target::RefTarget;
 
 impl Workspace {
     /// HEAD's commit: the checked-out branch's, else asked from the daemon (a detached HEAD).
@@ -372,46 +371,6 @@ impl Workspace {
                         new_name: new_name.clone(),
                     });
                     ws.say(msg::input::renaming(&old, &new_name), cx);
-                });
-            },
-        );
-    }
-
-    pub(super) fn start_upstream(
-        &mut self,
-        branch: String,
-        snap: Snapshot,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let current = snap
-            .find(&RefTarget::Local(branch.clone()))
-            .and_then(|r| r.upstream.clone())
-            .unwrap_or_default();
-        let refs = snap.refs;
-        let spec = FormSpec {
-            title: msg::prompt_dialog::upstream_title(&branch),
-            intro: vec![msg::desktop::UPSTREAM_EMPTY_UNSETS.get().to_string()],
-            fields: vec![Field::text(
-                msg::desktop::UPSTREAM_LABEL.get(),
-                msg::prompt_dialog::UPSTREAM_PLACEHOLDER.get(),
-                &current,
-            )],
-            submit: msg::prompt_dialog::SET_BUTTON.get().to_string(),
-            cancel: msg::dialog::CANCEL.get().to_string(),
-        };
-        let refs_check = refs.clone();
-        form_dialog::open(
-            window,
-            cx,
-            spec,
-            move |v| rules::validate_upstream(v.text(0), &refs_check).map(|_| ()),
-            move |v, _, cx| {
-                let upstream = rules::validate_upstream(v.text(0), &refs).ok().flatten();
-                with_workspace(cx, move |ws, _, cx| {
-                    let said = msg::prompt_dialog::upstream_title(&branch);
-                    ws.backend.set_upstream(branch, upstream);
-                    ws.say(said, cx);
                 });
             },
         );

@@ -26,6 +26,7 @@ pub mod agent_propose;
 mod ai;
 mod autostash;
 mod board;
+mod branch_remotes;
 mod commit;
 mod commit_column;
 pub use agent::CommitStep;

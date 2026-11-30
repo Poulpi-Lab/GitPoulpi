@@ -2,6 +2,7 @@
 //! validation, the safety confirmations, merge, rebase and fast-forward, each against a fixture repository
 //! with a local bare repository as its remote, with Undo after every mutation.
 
+mod gesture_common;
 mod refs_ops_common;
 
 use gitpoulpi_core::domain::OperationState;
@@ -214,20 +215,20 @@ fn the_remote_branch_can_be_deleted_after_a_confirmation_naming_the_remote(
 }
 
 #[gpui_kit::test]
-fn the_upstream_is_set_and_unset_from_a_form_that_checks_the_remote_branch(
+fn the_upstream_is_set_and_unset_from_the_remotes_dialog_and_undo_takes_it_back(
     cx: &mut TestAppContext,
 ) {
     let repo = repo();
     let (window, ws) = open(cx, &repo);
     select(cx, &ws, local("topic"));
     run(cx, window, "palette.set_upstream");
-    assert!(dialog_open(cx, window));
-    type_into(cx, window, 0, "origin/nothing");
+    wait_until(cx, "the dialog", |cx| dialog_open(cx, window));
+    wait_until(cx, "the remotes", |cx| {
+        gesture_common::drawn(cx, window, "remotes-row-0")
+    });
+    type_into(cx, window, 0, "nowhere/topic");
     submit(cx, window);
-    assert!(
-        form_error(cx).is_some(),
-        "an unknown remote branch is refused"
-    );
+    assert!(form_error(cx).is_some(), "an unknown remote is refused");
     type_into(cx, window, 0, "origin/topic");
     submit(cx, window);
     wait_until(cx, "upstream set", |_| {
@@ -235,29 +236,6 @@ fn the_upstream_is_set_and_unset_from_a_form_that_checks_the_remote_branch(
     });
     undo(cx, window, &ws);
     wait_until(cx, "upstream undone", |_| {
-        repo.try_git(&["config", "branch.topic.remote"]).is_none()
-    });
-    // And unset it for real: set again, then empty field.
-    run(cx, window, "palette.set_upstream");
-    type_into(cx, window, 0, "origin/topic");
-    submit(cx, window);
-    wait_until(cx, "upstream set again", |_| {
-        repo.try_git(&["config", "branch.topic.remote"]).is_some()
-    });
-    wait_until(cx, "the form to be refreshed", |cx| {
-        ws.read_with(cx, |ws, cx| {
-            ws.refs
-                .read(cx)
-                .snapshot()
-                .refs
-                .iter()
-                .any(|r| r.upstream.as_deref() == Some("origin/topic"))
-        })
-    });
-    run(cx, window, "palette.set_upstream");
-    type_into(cx, window, 0, "");
-    submit(cx, window);
-    wait_until(cx, "upstream removed", |_| {
         repo.try_git(&["config", "branch.topic.remote"]).is_none()
     });
 }

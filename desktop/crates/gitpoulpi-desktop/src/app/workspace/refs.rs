@@ -80,7 +80,7 @@ impl Workspace {
                     _ => snap.head().map(|h| h.0.to_string()),
                 };
                 match branch {
-                    Some(n) => self.start_upstream(n, snap, window, cx),
+                    Some(n) => self.start_branch_remotes(n, window, cx),
                     None => say(self, msg::input::SELECT_BRANCH_REFS.get(), cx),
                 }
             }

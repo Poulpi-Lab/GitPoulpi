@@ -69,11 +69,10 @@ reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"
 # In-process ed25519 generation, so an SSH-key flow does not depend on an
 # `ssh-keygen` binary that Windows ships as an optional feature -- see
 # `ssh_key`'s module comment.
-ssh-key = { version = "0.6", default-features = false, features = ["ed25519", "p256", "rsa", "alloc", "std", "getrandom"] }
+ssh-key = { version = "=0.7.0-rc.12", default-features = false, features = ["ed25519", "p256", "rsa", "alloc", "std", "getrandom"] }
 rustls = { workspace = true, optional = true }
 rustls-native-certs = { workspace = true, optional = true }
 webpki-roots = { workspace = true, optional = true }
-rand_core = { version = "0.6", features = ["getrandom"] }
 
 [dev-dependencies]
 tempfile.workspace = true

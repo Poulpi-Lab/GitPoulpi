@@ -851,6 +851,59 @@ pub fn open_form(
     view
 }
 
+/// Opens the popup as the interactive view of cherry-picking `selected` (newest first) onto HEAD: the
+/// terminal UI's "Cherry pick N commits..." (`cherry_pick_form_for`). Refuses a commit that is not in the
+/// loaded page or is a merge, with the reason.
+pub fn start_cherry_pick(
+    window: &mut Window,
+    cx: &mut App,
+    backend: Shared,
+    graph: &gitpoulpi_core::Result<gitpoulpi_core::domain::CommitGraph>,
+    refs: &gitpoulpi_core::Result<Vec<gitpoulpi_core::domain::Ref>>,
+    selected: &[Oid],
+) {
+    let mut rows = Vec::with_capacity(selected.len());
+    for &id in selected {
+        let node = graph
+            .as_ref()
+            .ok()
+            .and_then(|g| g.nodes.iter().find(|n| n.id == id));
+        let Some(node) = node else {
+            return status::set_error(cx, msg::menu_log::SELECTED_GONE.get().to_string());
+        };
+        if node.parents.len() > 1 {
+            return status::set_error(cx, msg::menu_log::cherry_merge(short(id)));
+        }
+        rows.push(RebaseRow::pick(id, &node.summary, &node.message));
+    }
+    let head = refs
+        .as_ref()
+        .ok()
+        .and_then(|rs| {
+            rs.iter().find_map(|r| match &r.kind {
+                gitpoulpi_core::domain::RefKind::LocalBranch { name } if r.is_head => {
+                    Some(name.clone())
+                }
+                _ => None,
+            })
+        })
+        .unwrap_or_else(|| "HEAD".to_string());
+    let view = open_form(
+        window,
+        cx,
+        backend,
+        RebaseSeed {
+            title: head,
+            upstream: None,
+            onto: None,
+            rows,
+            checkout: None,
+            onto_label: None,
+        },
+    );
+    view.update(cx, |v, _| v.plan.cherry_pick = true);
+}
+
 /// The open popup, if any.
 pub fn current(cx: &App) -> Option<Entity<RebaseView>> {
     cx.try_global::<Open>().and_then(|o| o.0.upgrade())

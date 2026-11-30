@@ -129,6 +129,21 @@ fn cherry_picking_several_commits_applies_them_oldest_first_as_one_undo_entry(
     click_row(cx, &ws, window, oid(&repo, "side~1"), CTRL);
     assert_eq!(ws.read_with(cx, |ws, cx| ws.log.read(cx).marked_count()), 2);
     run(cx, window, "git_prefix.cherry_pick");
+    // Several commits open the interactive view, newest first, like the terminal UI's "Cherry pick N commits".
+    assert!(dialog_open(cx, window), "the cherry-pick view opens");
+    let popup = cx
+        .update(|cx| gitpoulpi_desktop::history::rebase::current(cx))
+        .expect("the view");
+    let rows = popup.read_with(cx, |v, _| {
+        v.rows().into_iter().map(|r| r.summary).collect::<Vec<_>>()
+    });
+    assert_eq!(rows, ["side two", "side one"]);
+    assert_eq!(
+        subjects(&repo)[0],
+        "add b",
+        "nothing is applied before Start"
+    );
+    press(cx, window, "ctrl-s");
     wait_until(cx, "both applied", |_| {
         subjects(&repo)[..2] == ["side two", "side one"]
     });
@@ -136,6 +151,29 @@ fn cherry_picking_several_commits_applies_them_oldest_first_as_one_undo_entry(
     wait_until(cx, "one undo took both back", |_| {
         oid_of_head(&repo) == before
     });
+}
+
+#[gpui_kit::test]
+fn the_cherry_pick_view_can_drop_a_commit_and_cancel_applies_nothing(cx: &mut TestAppContext) {
+    let repo = repo_with_side();
+    let (window, ws) = open_log(cx, &repo, 5);
+    let before = oid_of_head(&repo);
+    click_row(cx, &ws, window, oid(&repo, "side"), NONE);
+    click_row(cx, &ws, window, oid(&repo, "side~1"), CTRL);
+    run(cx, window, "git_prefix.cherry_pick");
+    assert!(dialog_open(cx, window));
+    // Escape cancels: nothing was applied.
+    press(cx, window, "escape");
+    assert!(!dialog_open(cx, window));
+    assert_eq!(oid_of_head(&repo), before);
+    // Again: drop the newest row ("d") and Start: only the older commit lands.
+    run(cx, window, "git_prefix.cherry_pick");
+    press(cx, window, "d");
+    press(cx, window, "ctrl-s");
+    wait_until(cx, "the kept commit applied", |_| {
+        subjects(&repo)[0] == "side one"
+    });
+    assert!(!subjects(&repo).contains(&"side two".to_string()));
 }
 
 #[gpui_kit::test]

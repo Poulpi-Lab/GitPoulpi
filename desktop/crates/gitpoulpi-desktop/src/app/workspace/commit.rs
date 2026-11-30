@@ -148,7 +148,26 @@ impl Workspace {
     /// Does what a Log command says.
     pub fn run_commit_op(&mut self, op: CommitOp, window: &mut Window, cx: &mut Context<Self>) {
         match op {
-            CommitOp::CherryPick => self.log.update(cx, |l, cx| l.cherry_pick(cx)),
+            CommitOp::CherryPick => {
+                // Several commits: the interactive view (reorder, reword, squash, drop), like the terminal
+                // UI; one commit is applied at once.
+                let commits = self.log.read(cx).target_commits();
+                if commits.len() > 1 {
+                    let (graph, refs) = self.log.read(cx).history_facts();
+                    // Newest first, as the rows are drawn.
+                    let newest_first: Vec<_> = commits.into_iter().rev().collect();
+                    crate::history::rebase::start_cherry_pick(
+                        window,
+                        cx,
+                        self.backend.clone(),
+                        &graph,
+                        &refs,
+                        &newest_first,
+                    );
+                } else {
+                    self.log.update(cx, |l, cx| l.cherry_pick(cx))
+                }
+            }
             CommitOp::Revert => self.log.update(cx, |l, cx| l.revert(window, cx)),
             CommitOp::Reset(mode) => self.log.update(cx, |l, cx| l.reset(mode, window, cx)),
             CommitOp::Checkout => self.log.update(cx, |l, cx| l.checkout_commit(cx)),

@@ -45,11 +45,10 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let open_in: Vec<String> =
-            file_ops::tab_open_in_entries(&PrefsStore::get(cx).common().ui)
-                .into_iter()
-                .map(|e| e.label)
-                .collect();
+        let open_in: Vec<String> = file_ops::tab_open_in_entries(&PrefsStore::get(cx).common().ui)
+            .into_iter()
+            .map(|e| e.label)
+            .collect();
         let rows = repo_menu_rows(ctx, &open_in);
         self.open_rows(path, rows, at, window, cx);
     }
@@ -182,11 +181,8 @@ impl Shell {
                 Err(why) => status::set_error(cx, why),
             },
             A::OpenIn(CONFIGURE_ROW) => {
-                let _ = crate::settings::open(
-                    Some(gitpoulpi_app::settings::Page::OpenIn),
-                    window,
-                    cx,
-                );
+                let _ =
+                    crate::settings::open(Some(gitpoulpi_app::settings::Page::OpenIn), window, cx);
             }
             A::OpenIn(i) => self.open_in_entry(&path, Some(i), cx),
             _ => status::set(cx, crate::strings::not_available_yet("")),

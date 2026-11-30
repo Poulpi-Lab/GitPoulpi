@@ -161,8 +161,11 @@ pub fn folder_items(all_hidden: bool, all_soloed: bool) -> Vec<Item> {
 pub fn section_items() -> Vec<Item> {
     use msg::tree_fold as t;
     vec![
-        Item::act(t::EXPAND_ALL.get().to_string(), RefOp::FoldAll { expand: true })
-            .keyed(Action::RefsExpandAll),
+        Item::act(
+            t::EXPAND_ALL.get().to_string(),
+            RefOp::FoldAll { expand: true },
+        )
+        .keyed(Action::RefsExpandAll),
         Item::act(
             t::COLLAPSE_ALL.get().to_string(),
             RefOp::FoldAll { expand: false },

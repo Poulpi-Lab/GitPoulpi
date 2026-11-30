@@ -273,7 +273,10 @@ fn the_clone_form_offers_sparse_checkout_and_refuses_it_without_directories(
     assert!(!why.is_empty(), "{why}");
     type_into(cx, w.window, 5, "f1.txt");
     submit(cx, w.window);
-    assert!(!dialog_open(cx, w.window), "the directories make it valid: the form went through");
+    assert!(
+        !dialog_open(cx, w.window),
+        "the directories make it valid: the form went through"
+    );
 }
 
 #[gpui_kit::test]

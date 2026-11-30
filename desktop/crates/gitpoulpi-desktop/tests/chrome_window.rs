@@ -83,8 +83,18 @@ fn the_prefix_chords_show_the_terminal_uis_key_list_and_escape_cancels(cx: &mut 
     assert!(cx.update(|cx| pending_hint(cx)).is_none());
 
     press(cx, window, "ctrl-g");
-    let hint = cx.update(|cx| pending_hint(cx)).expect("Ctrl+G waits for a key");
-    for part in ["Ctrl+G: ", "=stage", "=stage-all", "=pull", "=push", "=stash", "Esc"] {
+    let hint = cx
+        .update(|cx| pending_hint(cx))
+        .expect("Ctrl+G waits for a key");
+    for part in [
+        "Ctrl+G: ",
+        "=stage",
+        "=stage-all",
+        "=pull",
+        "=push",
+        "=stash",
+        "Esc",
+    ] {
         assert!(hint.contains(part), "{part:?} is in {hint:?}");
     }
     draw(cx, window);
@@ -98,8 +108,17 @@ fn the_prefix_chords_show_the_terminal_uis_key_list_and_escape_cancels(cx: &mut 
     assert!(cx.update(|cx| pending_hint(cx)).is_none(), "Esc cancels");
 
     press(cx, window, "ctrl-n");
-    let hint = cx.update(|cx| pending_hint(cx)).expect("Ctrl+N waits for a key");
-    for part in ["Ctrl+N: ", "=theme", "=language", "=settings", "=about", "Esc"] {
+    let hint = cx
+        .update(|cx| pending_hint(cx))
+        .expect("Ctrl+N waits for a key");
+    for part in [
+        "Ctrl+N: ",
+        "=theme",
+        "=language",
+        "=settings",
+        "=about",
+        "Esc",
+    ] {
         assert!(hint.contains(part), "{part:?} is in {hint:?}");
     }
     press(cx, window, "escape");
@@ -126,9 +145,13 @@ fn the_logo_opens_about_the_version_the_release_notes_and_search_the_workspace_s
 
     let at = center(cx, window, "title-version");
     click(cx, window, at);
-    assert!(dialog_open(cx, window), "the version opens the release notes");
     assert!(
-        cx.update(|cx| gitpoulpi_desktop::dialogs::current(cx)).is_none(),
+        dialog_open(cx, window),
+        "the version opens the release notes"
+    );
+    assert!(
+        cx.update(|cx| gitpoulpi_desktop::dialogs::current(cx))
+            .is_none(),
         "it is the notes panel, not the About question"
     );
     press(cx, window, "escape");
@@ -164,8 +187,14 @@ fn a_right_click_on_a_section_header_and_on_a_folder_open_the_terminal_uis_menus
         .expect("a right click on the header opens the section menu");
     let labels = menu.read_with(cx, |m, _| m.labels());
     assert_eq!(labels.len(), 4, "{labels:?}");
-    assert!(labels[0].contains("Expand all") && labels[1].contains("Collapse all"), "{labels:?}");
-    assert!(labels[2].is_empty(), "a rule between the folds and the checklist: {labels:?}");
+    assert!(
+        labels[0].contains("Expand all") && labels[1].contains("Collapse all"),
+        "{labels:?}"
+    );
+    assert!(
+        labels[2].is_empty(),
+        "a rule between the folds and the checklist: {labels:?}"
+    );
     assert!(labels[3].contains("sections"), "{labels:?}");
     press(cx, window, "escape");
     assert!(ws.read_with(cx, |ws, _| ws.ref_menu().is_none()));
@@ -179,7 +208,9 @@ fn a_right_click_on_a_section_header_and_on_a_folder_open_the_terminal_uis_menus
         if on_folder {
             break;
         }
-        ws.update(cx, |ws, cx| ws.refs.update(cx, |r, cx| r.move_selection(1, cx)));
+        ws.update(cx, |ws, cx| {
+            ws.refs.update(cx, |r, cx| r.move_selection(1, cx))
+        });
         frames(cx, window, 2);
         draw(cx, window);
     }

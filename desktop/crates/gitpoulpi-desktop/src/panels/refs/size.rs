@@ -45,8 +45,14 @@ impl RefsPanel {
     /// The draggable rule under section `si`: dragging it down gives the section more rows, up fewer
     /// (the terminal UI's separators between LOCAL / REMOTE / ...). Only an open section with rows has
     /// one; the others get a plain gap.
-    pub(super) fn section_splitter(&mut self, si: usize, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
-        use gpui_kit::{div, px, InteractiveElement as _, IntoElement as _, MouseButton, Styled as _};
+    pub(super) fn section_splitter(
+        &mut self,
+        si: usize,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::AnyElement {
+        use gpui_kit::{
+            div, px, InteractiveElement as _, IntoElement as _, MouseButton, Styled as _,
+        };
         let Some(section) = self.sections.get(si) else {
             return div().into_any_element();
         };

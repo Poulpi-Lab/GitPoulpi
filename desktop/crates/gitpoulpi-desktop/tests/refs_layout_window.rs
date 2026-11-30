@@ -35,7 +35,11 @@ fn draw(cx: &mut TestAppContext, window: AnyWindowHandle) {
     }
 }
 
-fn bounds(cx: &mut TestAppContext, window: AnyWindowHandle, id: &'static str) -> Option<Bounds<Pixels>> {
+fn bounds(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    id: &'static str,
+) -> Option<Bounds<Pixels>> {
     VisualTestContext::from_window(window, cx).debug_bounds(id)
 }
 
@@ -77,7 +81,10 @@ fn in_a_small_window_the_stack_scrolls_and_the_last_section_is_reachable(cx: &mu
     });
     draw(cx, window);
     let after = bounds(cx, window, last).unwrap();
-    assert!(after.top() < first.top() - px(50.0), "the wheel scrolled the stack: {first:?} -> {after:?}");
+    assert!(
+        after.top() < first.top() - px(50.0),
+        "the wheel scrolled the stack: {first:?} -> {after:?}"
+    );
 
     // The keyboard: from the top again, Next section cycles to the last section and shows it.
     let mut v = VisualTestContext::from_window(window, cx);
@@ -108,7 +115,9 @@ fn dragging_a_splitter_resizes_the_section_above_it_a_row_at_a_time(cx: &mut Tes
     let (window, ws) = open(cx, &repo);
     VisualTestContext::from_window(window, cx).simulate_resize(size(px(1100.0), px(900.0)));
     draw(cx, window);
-    let before = ws.read_with(cx, |ws, cx| ws.refs.read(cx).section_rows_shown(SectionKind::Local));
+    let before = ws.read_with(cx, |ws, cx| {
+        ws.refs.read(cx).section_rows_shown(SectionKind::Local)
+    });
     let split = bounds(cx, window, "sec-split-0").expect("a splitter under the first section");
     let from = split.center();
     let none = Modifiers::default();
@@ -140,7 +149,9 @@ fn dragging_a_splitter_resizes_the_section_above_it_a_row_at_a_time(cx: &mut Tes
         click_count: 1,
     });
     draw(cx, window);
-    let grown = ws.read_with(cx, |ws, cx| ws.refs.read(cx).section_rows_shown(SectionKind::Local));
+    let grown = ws.read_with(cx, |ws, cx| {
+        ws.refs.read(cx).section_rows_shown(SectionKind::Local)
+    });
     assert_eq!(grown, before + 2, "48 px is two rows: {before} -> {grown}");
     assert!(!ws.read_with(cx, |ws, cx| ws.refs.read(cx).is_splitting()));
 
@@ -168,6 +179,8 @@ fn dragging_a_splitter_resizes_the_section_above_it_a_row_at_a_time(cx: &mut Tes
         click_count: 1,
     });
     draw(cx, window);
-    let least = ws.read_with(cx, |ws, cx| ws.refs.read(cx).section_rows_shown(SectionKind::Local));
+    let least = ws.read_with(cx, |ws, cx| {
+        ws.refs.read(cx).section_rows_shown(SectionKind::Local)
+    });
     assert_eq!(least, 1);
 }

@@ -21,6 +21,8 @@ fn desktop_only_rows_target_desktop_keys_and_stay_out_of_the_shared_rows() {
     assert_eq!(menu.row.option_label("auto"), "Auto (Alt or F10)");
     assert_eq!(menu.row.option_label("always"), "Always visible");
     for iface in [Interface::Tui, Interface::Desktop] {
-        assert!(rows_for(iface).iter().all(|r| r.row.key != "ui.menu_bar" && r.row.key != "ui.zoom_percent"));
+        assert!(rows_for(iface)
+            .iter()
+            .all(|r| r.row.key != "ui.menu_bar" && r.row.key != "ui.zoom_percent"));
     }
 }

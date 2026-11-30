@@ -143,20 +143,21 @@ pub(super) fn title_bar(
                 })
                 .child(
                     div().debug_selector(|| "title-search".into()).child(
-                    Button::new("global-search")
-                        .ghost()
-                        .small()
-                        .icon(AssetIcon::Search)
-                        .label(msg::tab_bar::SEARCH.get())
-                        .tooltip(msg::tooltip::GLOBAL_SEARCH.get())
-                        // The workspace search (`Ctrl+Alt+F`), as in the terminal UI; the command palette
-                        // is `Ctrl+P`.
-                        .on_click(|_, window, cx| {
-                            window.dispatch_action(
-                                Box::new(RunCommand("global.workspace_search".into())),
-                                cx,
-                            )
-                        })),
+                        Button::new("global-search")
+                            .ghost()
+                            .small()
+                            .icon(AssetIcon::Search)
+                            .label(msg::tab_bar::SEARCH.get())
+                            .tooltip(msg::tooltip::GLOBAL_SEARCH.get())
+                            // The workspace search (`Ctrl+Alt+F`), as in the terminal UI; the command palette
+                            // is `Ctrl+P`.
+                            .on_click(|_, window, cx| {
+                                window.dispatch_action(
+                                    Box::new(RunCommand("global.workspace_search".into())),
+                                    cx,
+                                )
+                            }),
+                    ),
                 )
                 .child(
                     Button::new("gear")

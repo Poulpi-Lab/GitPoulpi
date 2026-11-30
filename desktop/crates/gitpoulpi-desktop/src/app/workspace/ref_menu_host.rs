@@ -97,7 +97,13 @@ impl Workspace {
         };
         // The rows act on the pane, not on a ref (the hosting menus do the same).
         let target = RefTarget::Local(String::new());
-        self.show_menu(move |cx| RefMenu::new(items, at, cx), target, None, window, cx);
+        self.show_menu(
+            move |cx| RefMenu::new(items, at, cx),
+            target,
+            None,
+            window,
+            cx,
+        );
     }
 
     /// Opens the menu a drop of `source` on `target` offers.

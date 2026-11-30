@@ -72,10 +72,7 @@ fn drag(cx: &mut TestAppContext, window: AnyWindowHandle, from: Point<Pixels>, t
     );
     for step in 1..=4 {
         let t = step as f32 / 4.0;
-        let at = Point::new(
-            from.x + (to.x - from.x) * t,
-            from.y + (to.y - from.y) * t,
-        );
+        let at = Point::new(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t);
         sim(
             cx,
             window,
@@ -116,14 +113,22 @@ fn dragging_the_left_splitter_resizes_the_refs_pane_inside_its_limits_and_saves(
     let edge = px(before[0]);
 
     // 60 px to the right: wider by about as much.
-    drag(cx, window, Point::new(edge, y), Point::new(edge + px(60.0), y));
+    drag(
+        cx,
+        window,
+        Point::new(edge, y),
+        Point::new(edge + px(60.0), y),
+    );
     let wider = sizes(cx, &ws);
     assert!(
         wider[0] > before[0] + 30.0,
         "the splitter followed the drag: {before:?} -> {wider:?}"
     );
     let (left, _) = stored(&paths);
-    assert!((left as f32 - wider[0]).abs() <= 1.0, "saved {left} vs {wider:?}");
+    assert!(
+        (left as f32 - wider[0]).abs() <= 1.0,
+        "saved {left} vs {wider:?}"
+    );
 
     // Far to the left (past the window's edge): the schema's minimum, no panic.
     let edge = px(wider[0]);
@@ -149,14 +154,19 @@ fn dragging_the_right_splitter_resizes_the_status_pane_and_saves(cx: &mut TestAp
     assert_eq!(before.len(), 3, "{before:?}");
     let y = px(400.0);
     let edge = px(before[0] + before[1]);
-    drag(cx, window, Point::new(edge, y), Point::new(edge - px(80.0), y));
-    let wider = sizes(cx, &ws);
-    assert!(
-        wider[2] > before[2] + 40.0,
-        "{before:?} -> {wider:?}"
+    drag(
+        cx,
+        window,
+        Point::new(edge, y),
+        Point::new(edge - px(80.0), y),
     );
+    let wider = sizes(cx, &ws);
+    assert!(wider[2] > before[2] + 40.0, "{before:?} -> {wider:?}");
     let (_, right) = stored(&paths);
-    assert!((right as f32 - wider[2]).abs() <= 1.0, "saved {right} vs {wider:?}");
+    assert!(
+        (right as f32 - wider[2]).abs() <= 1.0,
+        "saved {right} vs {wider:?}"
+    );
 
     let edge = px(wider[0] + wider[1]);
     drag(cx, window, Point::new(edge, y), Point::new(px(-3000.0), y));
@@ -167,9 +177,7 @@ fn dragging_the_right_splitter_resizes_the_status_pane_and_saves(cx: &mut TestAp
 }
 
 #[gpui_kit::test]
-fn a_tiny_window_and_toggling_the_panes_never_panic_and_nothing_vanishes(
-    cx: &mut TestAppContext,
-) {
+fn a_tiny_window_and_toggling_the_panes_never_panic_and_nothing_vanishes(cx: &mut TestAppContext) {
     let (window, ws, _dir, _paths, _repo) = open(cx);
     for (w, h) in [(700.0, 400.0), (300.0, 200.0), (1.0, 1.0), (1500.0, 900.0)] {
         cx.update(|cx| {

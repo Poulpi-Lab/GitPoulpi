@@ -168,7 +168,8 @@ impl Shell {
             spec,
             |v| clone_plan(v).map(|_| ()),
             |v, window, cx| {
-                if let (Ok((url, dest, opts)), Some(shell)) = (clone_plan(&v), super::shell_of(cx)) {
+                if let (Ok((url, dest, opts)), Some(shell)) = (clone_plan(&v), super::shell_of(cx))
+                {
                     shell.update(cx, |s, cx| s.start_clone(url, dest, opts, window, cx));
                 }
             },

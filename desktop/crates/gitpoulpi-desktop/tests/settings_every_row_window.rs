@@ -69,11 +69,17 @@ fn every_switch_choice_and_number_row_changes_and_persists(cx: &mut TestAppConte
                 _ => continue,
             };
             // Stored elsewhere (the installation entry, its own port writer) and asking first: each has its own test.
-            if key.starts_with("installation.") || key == "mcp.port" || key == "general.undo_enabled" {
+            if key.starts_with("installation.")
+                || key == "mcp.port"
+                || key == "general.undo_enabled"
+            {
                 continue;
             }
             let expected = if key == "desktop.ui.language" {
-                serde_json::json!(gitpoulpi_app::settings::language_choices(gitpoulpi_config::UiLanguage::Auto)[1].as_str())
+                serde_json::json!(gitpoulpi_app::settings::language_choices(
+                    gitpoulpi_config::UiLanguage::Auto
+                )[1]
+                .as_str())
             } else {
                 expected
             };
@@ -95,7 +101,10 @@ fn every_switch_choice_and_number_row_changes_and_persists(cx: &mut TestAppConte
                 continue;
             }
             match stored(&paths, &key) {
-                Some(v) if v == expected || v.to_string().trim_matches('"') == expected.to_string().trim_matches('"') => {}
+                Some(v)
+                    if v == expected
+                        || v.to_string().trim_matches('"')
+                            == expected.to_string().trim_matches('"') => {}
                 other => failures.push(format!("{key}: expected {expected}, file has {other:?}")),
             }
         }

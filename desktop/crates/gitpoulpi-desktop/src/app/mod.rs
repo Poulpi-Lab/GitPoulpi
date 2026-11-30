@@ -46,6 +46,7 @@ pub fn init(cx: &mut App, paths: Option<ConfigPaths>, overrides: &Overrides) -> 
     panels::review::init(cx);
     panels::board::init(cx);
     crate::form_dialog::init(cx);
+    crate::folder_picker::init(cx);
     panels::diff::init(cx);
     panels::activity::init(cx);
     crate::updates::init(cx);

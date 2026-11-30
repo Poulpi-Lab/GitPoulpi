@@ -62,6 +62,8 @@ pub struct PickRow {
     /// Why the row cannot do its job right now (shown under the list while it is selected).
     pub reason: Option<SharedString>,
     pub dim: bool,
+    /// A rule is drawn above the row (the divider between the groups of a menu).
+    pub rule_above: bool,
     pub run: RunFn,
 }
 
@@ -231,6 +233,8 @@ impl Render for Picker {
                             .items_center()
                             .text_sm()
                             .text_color(text)
+                            .debug_selector(move || format!("pick-row-{ix}"))
+                            .when(row.rule_above, |d| d.border_t_1().border_color(skin.border))
                             .when(ix == selected, |d| d.bg(skin.selection))
                             .hover(|d| d.bg(skin.hover))
                             .child(div().flex_1().truncate().child(row.label.clone()))

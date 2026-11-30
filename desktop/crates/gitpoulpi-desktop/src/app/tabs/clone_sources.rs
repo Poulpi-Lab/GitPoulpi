@@ -27,6 +27,7 @@ fn row(label: String, shortcut: String, run: impl Fn(&mut gpui_kit::App) + 'stat
         shortcut: shortcut.into(),
         reason: None,
         dim: false,
+        rule_above: false,
         run: Rc::new(move |_, cx| run(cx)),
     }
 }
@@ -37,6 +38,7 @@ fn note(label: String) -> PickRow {
         shortcut: "".into(),
         reason: None,
         dim: true,
+        rule_above: false,
         run: Rc::new(|_, _| {}),
     }
 }

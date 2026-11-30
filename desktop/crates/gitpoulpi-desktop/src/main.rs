@@ -3,6 +3,8 @@
 use gitpoulpi_desktop::{app, cli};
 
 fn main() {
+    // Before anything can fail: a crash from a launcher (no terminal) still leaves its trace in the log.
+    gitpoulpi_desktop::crash::install_panic_hook();
     // The viewer id this window registers with names this frontend (`ui viewers` lists `desktop-...`).
     gitpoulpi_link::ui_viewer::set_frontend("desktop");
     let cwd = std::env::current_dir().unwrap_or_else(|_| ".".into());

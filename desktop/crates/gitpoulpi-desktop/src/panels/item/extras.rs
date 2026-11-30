@@ -278,6 +278,7 @@ impl ItemView {
                 shortcut: "".into(),
                 reason: None,
                 dim: false,
+                rule_above: false,
                 run: Rc::new(move |window, cx| activate(link.clone(), window, cx)),
             })
             .collect();
@@ -359,6 +360,7 @@ impl ItemView {
                     shortcut: "".into(),
                     reason: None,
                     dim: false,
+                    rule_above: false,
                     run: Rc::new(move |window, cx| {
                         let _ = me.update(cx, |this, cx| this.edit_meta(field, window, cx));
                     }),

@@ -11,7 +11,9 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use gitpoulpi_config::LogColumnsLayout;
+use gitpoulpi_i18n::msg;
 use gpui_kit::component::h_flex;
+use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, px, App, Context, FontWeight, Hsla, InteractiveElement as _, IntoElement, MouseButton,
     ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _, TextRun,
@@ -28,12 +30,34 @@ use crate::theme::Skin;
 /// Pane width assumed until the first frame measures it.
 const ASSUMED_WIDTH: f32 = 900.0;
 
+/// The Changes column's width: fixed, taken off the pane before the other columns share what is left.
+pub const CHANGES_W: f32 = 150.0;
+
+/// A column edge held down: its width follows the pointer.
 #[derive(Clone, Copy)]
 pub(super) struct Drag {
     col: Col,
     start_x: f32,
     start_w: f32,
+    /// The handle sits on the column's left edge (the column is right of Message, which absorbs the
+    /// change), so the width grows against the pointer.
+    left_edge: bool,
 }
+
+/// A header held down: past a few pixels it is carried, and released over a slot it is dropped there.
+#[derive(Clone, Copy)]
+pub(super) struct HeadDrag {
+    pub col: LogColumn,
+    start_x: f32,
+    /// The pointer, in window coordinates.
+    pub at_x: f32,
+    pub started: bool,
+    /// The insertion slot among the shown columns (`0..=n`), once started.
+    pub slot: Option<usize>,
+}
+
+/// How far the pointer must travel before a pressed header counts as carried.
+const CARRY_PX: f32 = 4.0;
 
 pub(super) struct ColumnState {
     /// The user's preferred widths.
@@ -41,6 +65,9 @@ pub(super) struct ColumnState {
     /// Width of the header row as last measured; read by the next render.
     avail: Rc<Cell<f32>>,
     pub drag: Option<Drag>,
+    pub head: Option<HeadDrag>,
+    /// Left edge of the header row as last measured (window coordinates).
+    origin: Rc<Cell<f32>>,
     /// Which columns are shown and in what order.
     pub order: Order,
     /// The column the keys act on (`Shift+C`), while one is picked.
@@ -56,7 +83,9 @@ impl ColumnState {
             widths: PrefsStore::get(cx).columns_for(repo),
             avail: Rc::new(Cell::new(ASSUMED_WIDTH)),
             drag: None,
-            order: Order::default(),
+            head: None,
+            origin: Rc::new(Cell::new(0.0)),
+            order: Order::default().drawing_changes(),
             picked: None,
             scrolling: false,
             hscroll: 0.0,
@@ -68,7 +97,8 @@ impl ColumnState {
     /// Takes the order, the hidden columns and the layout from the settings.
     pub fn read_layout(&mut self, cx: &App) {
         let ui = PrefsStore::get(cx).ui();
-        self.order = Order::from_lists(&ui.log_columns_order, &ui.log_columns_hidden);
+        self.order =
+            Order::from_lists(&ui.log_columns_order, &ui.log_columns_hidden).drawing_changes();
         self.scrolling = ui.log_columns_layout == LogColumnsLayout::Scroll;
         if self
             .picked
@@ -78,20 +108,73 @@ impl ColumnState {
         }
     }
 
-    /// The widths to draw for the measured pane.
+    /// The Changes column's width while it is shown, else nothing.
+    pub fn changes_width(&self) -> f32 {
+        if self.order.shown().contains(&LogColumn::Changes) {
+            CHANGES_W
+        } else {
+            0.0
+        }
+    }
+
+    /// The widths to draw for the measured pane (Changes, when shown, is taken off the pane first).
     pub fn layout(&self) -> ColumnLayout {
         let show = self.order.shown_sized();
+        let room = (self.avail.get() - self.changes_width()).max(0.0);
         if self.scrolling {
-            scroll_layout(&self.widths, self.avail.get(), &show).0
+            scroll_layout(&self.widths, room, &show).0
         } else {
-            resolve_shown(&self.widths, self.avail.get(), &show)
+            resolve_shown(&self.widths, room, &show)
         }
     }
 
     /// The whole row's width in the `scroll` layout (`None` while the columns fit the pane).
     pub fn content_width(&self) -> Option<f32> {
-        self.scrolling
-            .then(|| scroll_layout(&self.widths, self.avail.get(), &self.order.shown_sized()).1)
+        let room = (self.avail.get() - self.changes_width()).max(0.0);
+        self.scrolling.then(|| {
+            scroll_layout(&self.widths, room, &self.order.shown_sized()).1 + self.changes_width()
+        })
+    }
+
+    /// Where each shown column starts in the row and how wide it is.
+    pub fn spans(&self) -> Vec<(LogColumn, f32, f32)> {
+        let l = self.layout();
+        let mut x = 0.0;
+        self.order
+            .shown()
+            .into_iter()
+            .map(|c| {
+                let w = match (order::sized(c), c) {
+                    (Some(s), _) => l.get(s),
+                    (None, LogColumn::Changes) => CHANGES_W,
+                    (None, _) => l.message_w,
+                };
+                let at = x;
+                x += w;
+                (c, at, w)
+            })
+            .collect()
+    }
+
+    /// The insertion slot for a pointer `x` pixels into the row: before the shown column whose left half
+    /// holds it, else after the last.
+    pub fn drop_slot(&self, x: f32) -> usize {
+        let spans = self.spans();
+        for (i, (_, at, w)) in spans.iter().enumerate() {
+            if x < at + (w / 2.0).max(1.0) {
+                return i;
+            }
+        }
+        spans.len()
+    }
+
+    /// Where the insertion bar of `slot` stands, in pixels into the row.
+    pub fn slot_x(&self, slot: usize) -> f32 {
+        let spans = self.spans();
+        match spans.get(slot) {
+            Some((_, at, _)) => *at,
+            None => spans.last().map_or(0.0, |(_, at, w)| at + w),
+        }
     }
 
     /// The pane width the layout was last resolved for.
@@ -108,12 +191,30 @@ impl ColumnState {
     pub fn drag_to(&mut self, drag: Drag, x: f32) {
         let dx = x - drag.start_x;
         // Right-edge handles (Ref, Graph) grow with the pointer, left-edge handles against it.
-        let signed = if matches!(drag.col, Col::Ref | Col::Graph) {
-            dx
-        } else {
-            -dx
-        };
+        let signed = if drag.left_edge { -dx } else { dx };
         self.widths.set(drag.col, drag.start_w + signed);
+    }
+
+    /// The pointer moved to window `x` while a column edge or a header is held.
+    pub fn pointer_to(&mut self, x: f32) {
+        if let Some(drag) = self.drag {
+            self.drag_to(drag, x);
+        }
+        if let Some(mut head) = self.head {
+            head.at_x = x;
+            if !head.started && (x - head.start_x).abs() >= CARRY_PX {
+                head.started = true;
+            }
+            if head.started {
+                head.slot = Some(self.drop_slot(x - self.origin.get() + self.hscroll));
+            }
+            self.head = Some(head);
+        }
+    }
+
+    /// Whether a pointer gesture of the header is in flight.
+    pub fn dragging(&self) -> bool {
+        self.drag.is_some() || self.head.is_some()
     }
 }
 
@@ -218,6 +319,7 @@ impl LogPanel {
         let (accent, hover) = (skin.accent, skin.hover);
         let cell = h_flex()
             .id(("col-head", id))
+            .debug_selector(move || format!("log-head-{id}"))
             .h_full()
             .items_center()
             .px_2()
@@ -252,6 +354,7 @@ impl LogPanel {
         let id: SharedString = format!("col-handle-{}", col as usize).into();
         let handle = div()
             .id(id)
+            .debug_selector(move || format!("log-handle-{}", col as usize))
             .absolute()
             .top_0()
             .h_full()
@@ -274,6 +377,7 @@ impl LogPanel {
                             col,
                             start_x: ev.position.x.as_f32(),
                             start_w,
+                            left_edge,
                         });
                     }
                     cx.stop_propagation();
@@ -291,8 +395,10 @@ impl LogPanel {
     fn width_probe(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let avail = self.columns.avail.clone();
         let me = cx.entity().downgrade();
+        let origin = self.columns.origin.clone();
         gpui_kit::canvas(
             move |bounds, _, cx| {
+                origin.set(bounds.origin.x.as_f32());
                 let width = bounds.size.width.as_f32();
                 if (avail.get() - width).abs() > 0.5 {
                     avail.set(width);
@@ -319,7 +425,9 @@ impl LogPanel {
             let mut cell = self.header_cell(
                 i,
                 label,
-                sized.map(|c| l.get(c)),
+                sized
+                    .map(|c| l.get(c))
+                    .or((col == LogColumn::Changes).then_some(CHANGES_W)),
                 self.columns.picked == Some(col),
                 skin,
             );
@@ -331,11 +439,28 @@ impl LogPanel {
             if col == LogColumn::Author {
                 cell = cell.child(self.funnel(skin, cx));
             }
+            let carried = self.columns.head.is_some_and(|h| h.started && h.col == col);
             let cell = cell
+                .when(carried, |c| c.opacity(0.45))
                 .on_click(cx.listener(move |this, _, _, cx| this.pick_column(Some(col), cx)))
                 .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, _| {
+                        let x = ev.position.x.as_f32();
+                        this.columns.head = Some(HeadDrag {
+                            col,
+                            start_x: x,
+                            at_x: x,
+                            started: false,
+                            slot: None,
+                        });
+                    }),
+                )
+                .on_mouse_down(
                     MouseButton::Right,
-                    cx.listener(|this, _, window, cx| this.open_column_chooser(window, cx)),
+                    cx.listener(move |this, _, window, cx| {
+                        this.open_column_chooser_for(Some(col), window, cx)
+                    }),
                 );
             cells = cells.child(cell);
         }
@@ -343,6 +468,7 @@ impl LogPanel {
             Some(w) => cells.w(px(w)).ml(px(-self.columns.hscroll)),
             None => cells.w_full(),
         };
+        let carried = self.columns.head.filter(|h| h.started);
         h_flex()
             .relative()
             .flex_none()
@@ -354,6 +480,97 @@ impl LogPanel {
             .border_color(skin.border)
             .child(self.width_probe(cx))
             .child(strip)
+            // The accent insertion bar where the carried header would land, and its ghost.
+            .children(carried.and_then(|h| h.slot).map(|slot| {
+                div()
+                    .debug_selector(|| "log-head-marker".to_string())
+                    .absolute()
+                    .top_0()
+                    .h_full()
+                    .w(px(2.0))
+                    .left(px(self.columns.slot_x(slot) - self.columns.hscroll - 1.0))
+                    .bg(skin.accent)
+            }))
+            .children(carried.map(|h| {
+                let left = h.at_x - self.columns.origin.get() + 10.0;
+                div()
+                    .debug_selector(|| "log-head-ghost".to_string())
+                    .absolute()
+                    .top(px(3.0))
+                    .left(px(left))
+                    .px_2()
+                    .rounded(px(3.0))
+                    .bg(skin.accent)
+                    .text_color(skin.on_button)
+                    .font_weight(FontWeight::BOLD)
+                    .child(order::title(h.col))
+            }))
+    }
+
+    /// The pointer went down on a column edge or a header and has moved: sizes the column, or carries the
+    /// header to its slot.
+    pub(super) fn pointer_moved(&mut self, x: f32, cx: &mut Context<Self>) {
+        if self.columns.dragging() {
+            self.columns.pointer_to(x);
+            cx.notify();
+        }
+    }
+
+    /// The button went up: keeps the width, or drops the carried header into its slot.
+    pub(super) fn pointer_released(&mut self, cx: &mut Context<Self>) {
+        if !self.columns.dragging() {
+            return;
+        }
+        if self.columns.drag.take().is_some() {
+            self.persist_columns(cx);
+        }
+        if let Some(head) = self.columns.head.take() {
+            if let Some(slot) = head.slot.filter(|_| head.started) {
+                if self.columns.order.drop_column(head.col, slot) {
+                    self.save_order(cx);
+                    self.show_column(head.col);
+                }
+            }
+        }
+        cx.notify();
+    }
+
+    /// `Esc` while a header is carried: it lets go where it was and moves nothing. `false` when none is.
+    pub(super) fn cancel_header_drag(&mut self, cx: &mut Context<Self>) -> bool {
+        let Some(head) = self.columns.head.take().filter(|h| h.started) else {
+            return false;
+        };
+        self.say(msg::input::drag_canceled(order::title(head.col)), cx);
+        cx.notify();
+        true
+    }
+
+    /// Registers the window-wide pointer listeners while a column edge or header is held, so the
+    /// gesture follows the pointer off the header and ends wherever the button is released. The listeners
+    /// are registered while painting, so they live in a canvas.
+    pub(super) fn drag_tracker(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let entity = cx.entity();
+        gpui_kit::canvas(
+            |_, _, _| (),
+            move |_, _, window, _| {
+                let moving = entity.clone();
+                window.on_mouse_event(move |ev: &gpui_kit::MouseMoveEvent, phase, _, cx| {
+                    if phase.bubble() {
+                        moving.update(cx, |this, cx| {
+                            this.pointer_moved(ev.position.x.as_f32(), cx)
+                        });
+                    }
+                });
+                let up = entity.clone();
+                window.on_mouse_event(move |_: &gpui_kit::MouseUpEvent, phase, _, cx| {
+                    if phase.bubble() {
+                        up.update(cx, |this, cx| this.pointer_released(cx));
+                    }
+                });
+            },
+        )
+        .absolute()
+        .size_0()
     }
 }
 
@@ -366,7 +583,9 @@ mod tests {
             widths: ColumnWidths::default(),
             avail: Rc::new(Cell::new(1200.0)),
             drag: None,
-            order: Order::default(),
+            head: None,
+            origin: Rc::new(Cell::new(0.0)),
+            order: Order::default().drawing_changes(),
             picked: None,
             scrolling: false,
             hscroll: 0.0,
@@ -380,6 +599,7 @@ mod tests {
             col: Col::Ref,
             start_x: 100.0,
             start_w: 190.0,
+            left_edge: false,
         };
         s.drag_to(drag, 140.0);
         assert_eq!(s.widths.ref_w, 230.0);
@@ -392,6 +612,7 @@ mod tests {
             col: Col::Author,
             start_x: 500.0,
             start_w: 130.0,
+            left_edge: true,
         };
         s.drag_to(drag, 470.0);
         assert_eq!(s.widths.author_w, 160.0);
@@ -405,6 +626,7 @@ mod tests {
                 col: Col::Ref,
                 start_x: 0.0,
                 start_w: 190.0,
+                left_edge: false,
             },
             -5000.0,
         );

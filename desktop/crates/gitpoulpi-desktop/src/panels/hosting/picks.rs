@@ -23,6 +23,7 @@ fn row(label: String, shortcut: String, run: impl Fn(&mut Window, &mut App) + 's
         shortcut: shortcut.into(),
         reason: None,
         dim: false,
+        rule_above: false,
         run: Rc::new(run),
     }
 }
@@ -33,6 +34,7 @@ fn dim(label: String, why: String) -> PickRow {
         shortcut: "".into(),
         reason: Some(why.into()),
         dim: true,
+        rule_above: false,
         run: Rc::new(|_, _| {}),
     }
 }

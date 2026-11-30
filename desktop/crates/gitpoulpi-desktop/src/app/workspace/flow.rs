@@ -172,6 +172,7 @@ impl Workspace {
                         shortcut: "".into(),
                         reason: why.map(Into::into),
                         dim: why.is_some(),
+                        rule_above: false,
                         run: std::rc::Rc::new(move |window, cx| {
                             crate::commands::flow_ops::run(
                                 crate::commands::flow_ops::FlowOp(flow_cmd),

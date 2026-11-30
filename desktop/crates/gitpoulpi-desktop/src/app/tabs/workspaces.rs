@@ -415,6 +415,7 @@ impl Shell {
                             shortcut: shown.clone().into(),
                             reason: None,
                             dim: false,
+                            rule_above: false,
                             run: Rc::new(move |_, cx| {
                                 let (me, pick) = (me.clone(), pick.clone());
                                 cx.defer(move |cx| {

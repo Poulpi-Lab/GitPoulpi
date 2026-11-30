@@ -37,6 +37,10 @@ pub(super) struct RowsContext {
     pub palette: Palette,
     /// The commit whose pill cursor is on, and which pill (see `LogPanel::pill_cursor`).
     pub pill_cursor: Option<(gitpoulpi_core::domain::Oid, usize)>,
+    /// The Changes column's numbers, as far as the daemon has answered.
+    pub stats: Arc<
+        std::collections::HashMap<gitpoulpi_core::domain::Oid, gitpoulpi_core::domain::CommitStat>,
+    >,
     pub marked: Arc<HashSet<usize>>,
     pub matches: Arc<HashSet<usize>>,
     pub query_active: bool,
@@ -65,6 +69,8 @@ struct Cells {
     who: Option<(String, String, String)>,
     date: String,
     sha: String,
+    /// The commit the Changes cell describes (none on the WIP and stash rows).
+    commit: Option<gitpoulpi_core::domain::Oid>,
 }
 
 impl RowsContext {
@@ -75,6 +81,21 @@ impl RowsContext {
             let me = self.me.clone();
             cx.defer(move |cx| {
                 let _ = me.update(cx, |this, cx| this.load_more(below, visible, cx));
+            });
+        }
+        // The Changes column asks for the commits on screen only, and only while it is shown.
+        if self.order.contains(&LogColumn::Changes) {
+            let entries = self.data.layout.entries();
+            let ids: Vec<_> = range
+                .clone()
+                .filter_map(|ix| match entries.get(ix) {
+                    Some(Entry::Commit(ci)) => self.data.nodes.get(*ci).map(|n| n.id),
+                    _ => None,
+                })
+                .collect();
+            let me = self.me.clone();
+            cx.defer(move |cx| {
+                let _ = me.update(cx, |this, cx| this.request_stats(ids, cx));
             });
         }
         let skin = cx.global::<Skin>().clone();
@@ -166,7 +187,11 @@ impl RowsContext {
         };
         let (selection, hover) = (skin.selection, skin.hover);
         // Each column's cell, laid out in the order the user chose (a hidden column has none).
-        let mut parts: [Option<gpui_kit::AnyElement>; 6] = [
+        let changes_cell = match cells.commit {
+            Some(oid) => super::stats::cell(self.stats.get(&oid), super::columns::CHANGES_W, skin),
+            None => div().w(px(super::columns::CHANGES_W)).flex_none(),
+        };
+        let mut parts: [Option<gpui_kit::AnyElement>; 7] = [
             Some(
                 cells
                     .ref_cell
@@ -209,6 +234,11 @@ impl RowsContext {
             }),
             Some(text_cell(cells.date, l.date_w).into_any_element()),
             Some(text_cell(cells.sha, l.sha_w).into_any_element()),
+            Some(
+                changes_cell
+                    .debug_selector(move || format!("log-changes-{ix}"))
+                    .into_any_element(),
+            ),
         ];
         let ordered: Vec<gpui_kit::AnyElement> = self
             .order
@@ -221,7 +251,7 @@ impl RowsContext {
                     LogColumn::Author => 3,
                     LogColumn::Date => 4,
                     LogColumn::Sha => 5,
-                    LogColumn::Changes => return None,
+                    LogColumn::Changes => 6,
                 };
                 parts[slot].take()
             })
@@ -336,6 +366,7 @@ impl RowsContext {
             )),
             date: self.dates.format_time(node.timestamp),
             sha: node.id.to_hex()[..7].to_string(),
+            commit: Some(node.id),
         }
     }
 
@@ -389,6 +420,7 @@ impl RowsContext {
             who: None,
             date: String::new(),
             sha: String::new(),
+            commit: None,
         }
     }
 
@@ -420,6 +452,7 @@ impl RowsContext {
             who: None,
             date,
             sha,
+            commit: None,
         }
     }
 }

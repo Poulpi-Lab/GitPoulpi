@@ -107,6 +107,7 @@ fn pick_variable(window: &mut Window, cx: &mut App) {
                 shortcut: "".into(),
                 reason: None,
                 dim: false,
+                rule_above: false,
                 run: Rc::new(move |window, cx| insert(name, window, cx)),
             }
         })

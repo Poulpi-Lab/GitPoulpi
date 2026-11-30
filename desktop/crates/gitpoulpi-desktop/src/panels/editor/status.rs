@@ -53,6 +53,7 @@ fn row(
         },
         reason: None,
         dim: false,
+        rule_above: false,
         run: Rc::new(run),
     }
 }

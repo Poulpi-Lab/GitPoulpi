@@ -14,7 +14,7 @@ use gitpoulpi_desktop::app::Workspace;
 use gitpoulpi_desktop::panels::commit_column::{Mode, Pref};
 use gitpoulpi_desktop::ref_target::FileSide;
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
-use gpui_kit::{AnyWindowHandle, Entity, TestAppContext};
+use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, TestAppContext};
 
 fn repo() -> FixtureRepo {
     isolate_process_env();

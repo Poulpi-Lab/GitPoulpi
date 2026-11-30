@@ -15,7 +15,7 @@ use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, px, relative, AnyElement, App, Context, Focusable as _, IntoElement as _,
-    ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window,
+    InteractiveElement as _, ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
 use super::file_views::FileTarget;

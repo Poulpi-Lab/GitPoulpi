@@ -309,7 +309,7 @@ fn a_right_click_on_a_conflict_opens_its_menu_and_a_row_acts_on_that_conflict(
         "the view went to the clicked conflict"
     );
     // "A then B" is the third row.
-    let row = centre(cx, window, "gp-menu-row-2");
+    let row = centre(cx, window, "log-menu-row-2");
     click_at(cx, window, row, NONE);
     paint(cx, window);
     assert!(

@@ -1,6 +1,8 @@
 //! Ref pills as a place for the ref menu: a right click opens it, a double click checks the branch out,
 //! and a click picks the pill, so the menu key opens the same menu from the keyboard (`picked_pill`).
 
+use gpui_kit::prelude::FluentBuilder as _;
+use gpui_kit::AppContext as _;
 use gpui_kit::{
     div, px, App, ClickEvent, InteractiveElement as _, IntoElement, MouseButton,
     ParentElement as _, Pixels, Point, StatefulInteractiveElement as _, Styled as _, Window,
@@ -12,6 +14,7 @@ use gitpoulpi_i18n::msg;
 
 use super::LogPanel;
 use crate::app::workspace_of;
+use crate::panels::refs::{DragPreview, DraggedRef};
 use crate::ref_target::RefTarget;
 
 /// The target a pill stands for.
@@ -28,20 +31,52 @@ pub(super) fn interactive(
     ix: usize,
     commit: Oid,
     pill: &Pill,
+    all: Vec<String>,
     element: impl IntoElement,
 ) -> impl IntoElement {
     let target = target_of(pill);
     let double = target.clone();
     let picked = target.clone();
-    div()
+    let dragged = target.clone();
+    let dropped = target.clone();
+    // A single ref says its name; several (the `+N` chip) say every ref of the commit.
+    let tip = if all.len() > 1 {
+        all.join("\n")
+    } else {
+        pill.full.clone()
+    };
+    let draggable = matches!(target, RefTarget::Local(_) | RefTarget::Remote(_));
+    let preview = pill.full.clone();
+    let el = div()
         .min_w_0()
         .id(("log-pill", ix))
+        .debug_selector(move || format!("log-pill-{ix}"))
         .cursor_pointer()
+        // A ref pill is picked up like a Refs sidebar row and dropped on another pill or a sidebar row:
+        // the drop opens the menu of what to do with the pair.
+        .when(draggable, |d| {
+            d.on_drag(DraggedRef(dragged), move |_, _, _, cx| {
+                cx.new(|_| DragPreview(preview.clone()))
+            })
+        })
+        .on_drop(move |source: &DraggedRef, window, cx| {
+            let (source, target, at) = (source.0.clone(), dropped.clone(), window.mouse_position());
+            if let Some(ws) = workspace_of(cx) {
+                ws.update(cx, |ws, cx| {
+                    ws.open_drop_menu(source, target, at, window, cx)
+                });
+            }
+        })
         .on_mouse_down(MouseButton::Right, move |ev, window, cx| {
             cx.stop_propagation();
             let (target, at) = (target.clone(), ev.position);
+            // Asked before the Log is updated: the window state reads the Log too.
+            let palette = crate::commands::context::window_state(window, cx).palette_context();
             if let Some(ws) = workspace_of(cx) {
-                ws.update(cx, |ws, cx| ws.open_ref_menu(target, at, window, cx));
+                let log = ws.read(cx).log.clone();
+                log.update(cx, |l, cx| {
+                    l.open_pill_menu(commit, target, at, palette, window, cx)
+                });
             }
         })
         .on_click(move |ev: &ClickEvent, window: &mut Window, cx: &mut App| {
@@ -64,7 +99,8 @@ pub(super) fn interactive(
                 }
             }
         })
-        .child(element)
+        .child(element);
+    super::tips::with_tip(el, tip)
 }
 
 impl LogPanel {

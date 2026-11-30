@@ -18,6 +18,7 @@ use super::avatar;
 use super::data::LogData;
 use super::order::LogColumn;
 use super::pills::{pill_element, pills_for};
+use super::tips::with_tip;
 use super::LogPanel;
 use crate::graph::{Entry, Palette, RowGraphic, CH};
 use crate::prefs::ColumnLayout;
@@ -71,6 +72,8 @@ struct Cells {
     sha: String,
     /// The commit the Changes cell describes (none on the WIP and stash rows).
     commit: Option<gitpoulpi_core::domain::Oid>,
+    /// What each cell says on hover (empty on the WIP and stash rows).
+    tips: super::tips::CellTips,
 }
 
 impl RowsContext {
@@ -176,20 +179,47 @@ impl RowsContext {
                 None => el,
             }
         };
-        let text_cell = |text: String, width: f32| {
-            div()
+        let text_cell = |name: &'static str, text: String, width: f32, tip: Option<String>| {
+            let cell = div()
+                .id((name, ix))
+                .debug_selector(move || format!("{name}-{ix}"))
                 .w(px(width))
                 .flex_none()
                 .px_2()
                 .truncate()
                 .text_color(skin.muted)
-                .child(text)
+                .child(text);
+            match tip {
+                Some(tip) => with_tip(cell, tip).into_any_element(),
+                None => cell.into_any_element(),
+            }
         };
         let (selection, hover) = (skin.selection, skin.hover);
         // Each column's cell, laid out in the order the user chose (a hidden column has none).
         let changes_cell = match cells.commit {
             Some(oid) => super::stats::cell(self.stats.get(&oid), super::columns::CHANGES_W, skin),
             None => div().w(px(super::columns::CHANGES_W)).flex_none(),
+        };
+        let changes_cell = {
+            let cell = changes_cell.id(("log-changes-tip", ix));
+            match cells.tips.changes.clone() {
+                Some(tip) => with_tip(cell, tip).into_any_element(),
+                None => cell.into_any_element(),
+            }
+        };
+        let message_cell = match cells.tips.message.clone() {
+            Some(tip) => with_tip(
+                div()
+                    .id(("log-message-tip", ix))
+                    .debug_selector(move || format!("log-message-tip-{ix}"))
+                    .flex_1()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .child(cells.message),
+                tip,
+            )
+            .into_any_element(),
+            None => cells.message.into_any_element(),
         };
         let mut parts: [Option<gpui_kit::AnyElement>; 7] = [
             Some(
@@ -201,42 +231,65 @@ impl RowsContext {
                     .into_any_element(),
             ),
             Some(graph_cell.into_any_element()),
-            Some(cells.message.into_any_element()),
+            Some(message_cell),
             Some(match cells.who.as_ref().filter(|_| in_author) {
                 // A round picture at the start of the Author column.
-                Some((n, e, sha)) => h_flex()
-                    .w(px(l.author_w))
-                    .flex_none()
-                    .px_2()
-                    .gap_1p5()
-                    .items_center()
-                    .overflow_hidden()
-                    .text_color(skin.muted)
-                    .child(
-                        div()
-                            .debug_selector(move || format!("log-avatar-author-{ix}"))
-                            .child(avatar::avatar(
-                                &avatar::Who {
-                                    name: n,
-                                    email: e,
-                                    sha,
-                                },
-                                ix,
-                                self.avatar_fallback,
-                                16.0,
-                                skin,
-                                &self.pictures,
-                            )),
-                    )
-                    .child(div().flex_1().min_w_0().truncate().child(cells.author))
-                    .into_any_element(),
-                None => text_cell(cells.author, l.author_w).into_any_element(),
+                Some((n, e, sha)) => {
+                    let cell = h_flex()
+                        .id(("log-author-tip", ix))
+                        .debug_selector(move || format!("log-author-tip-{ix}"))
+                        .w(px(l.author_w))
+                        .flex_none()
+                        .px_2()
+                        .gap_1p5()
+                        .items_center()
+                        .overflow_hidden()
+                        .text_color(skin.muted)
+                        .child(
+                            div()
+                                .debug_selector(move || format!("log-avatar-author-{ix}"))
+                                .child(avatar::avatar(
+                                    &avatar::Who {
+                                        name: n,
+                                        email: e,
+                                        sha,
+                                    },
+                                    ix,
+                                    self.avatar_fallback,
+                                    16.0,
+                                    skin,
+                                    &self.pictures,
+                                )),
+                        )
+                        .child(div().flex_1().min_w_0().truncate().child(cells.author));
+                    match cells.tips.author.clone() {
+                        Some(tip) => with_tip(cell, tip).into_any_element(),
+                        None => cell.into_any_element(),
+                    }
+                }
+                None => text_cell(
+                    "log-author-tip",
+                    cells.author,
+                    l.author_w,
+                    cells.tips.author.clone(),
+                ),
             }),
-            Some(text_cell(cells.date, l.date_w).into_any_element()),
-            Some(text_cell(cells.sha, l.sha_w).into_any_element()),
+            Some(text_cell(
+                "log-date-tip",
+                cells.date,
+                l.date_w,
+                cells.tips.date.clone(),
+            )),
+            Some(text_cell(
+                "log-sha-tip",
+                cells.sha,
+                l.sha_w,
+                cells.tips.sha.clone(),
+            )),
             Some(
-                changes_cell
+                div()
                     .debug_selector(move || format!("log-changes-{ix}"))
+                    .child(changes_cell)
                     .into_any_element(),
             ),
         ];
@@ -258,6 +311,7 @@ impl RowsContext {
             .collect();
         h_flex()
             .id(("row", ix))
+            .debug_selector(move || format!("log-row-{ix}"))
             .w_full()
             .when_some(self.content, |d, (w, x)| d.w(px(w)).ml(px(-x)))
             .h(px(CH))
@@ -322,6 +376,7 @@ impl RowsContext {
                     ci,
                     node.id,
                     p,
+                    pills.iter().map(|p| p.full.clone()).collect(),
                     div()
                         .rounded(px(4.0))
                         .border_1()
@@ -367,6 +422,7 @@ impl RowsContext {
             date: self.dates.format_time(node.timestamp),
             sha: node.id.to_hex()[..7].to_string(),
             commit: Some(node.id),
+            tips: super::tips::for_commit(node, &self.dates, self.stats.get(&node.id)),
         }
     }
 
@@ -421,6 +477,7 @@ impl RowsContext {
             date: String::new(),
             sha: String::new(),
             commit: None,
+            tips: Default::default(),
         }
     }
 
@@ -453,6 +510,7 @@ impl RowsContext {
             date,
             sha,
             commit: None,
+            tips: Default::default(),
         }
     }
 }

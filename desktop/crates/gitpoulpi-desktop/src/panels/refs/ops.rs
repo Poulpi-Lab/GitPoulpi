@@ -20,10 +20,10 @@ use crate::theme::Skin;
 
 /// A ref picked up with the mouse (the drag payload).
 #[derive(Clone)]
-pub(super) struct DraggedRef(pub(super) crate::ref_target::RefTarget);
+pub(crate) struct DraggedRef(pub(crate) crate::ref_target::RefTarget);
 
 /// What follows the pointer while a ref is dragged.
-pub(super) struct DragPreview(pub(super) String);
+pub(crate) struct DragPreview(pub(crate) String);
 
 impl Render for DragPreview {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {

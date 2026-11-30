@@ -1,9 +1,9 @@
 //! The Log's find bar: matches by summary, author or SHA prefix; the other rows dim.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use gitpoulpi_core::domain::CommitNode;
+use gitpoulpi_core::domain::{CommitNode, Oid, Ref, RefKind};
 use gitpoulpi_i18n::msg;
 use gpui_kit::assets::IconName as AssetIcon;
 use gpui_kit::component::{
@@ -39,8 +39,19 @@ impl SearchState {
             window,
             |this: &mut LogPanel, input, ev: &InputEvent, _window, cx| match ev {
                 InputEvent::Change => {
-                    this.search.query = input.read(cx).value().to_string();
+                    let text = input.read(cx).value().to_string();
+                    // Enter reports a change too: the same text must not start the tour over.
+                    if text == this.search.query {
+                        return;
+                    }
+                    this.search.query = text;
                     this.recompute_matches(cx);
+                    // Typing lands on the first hit, as in the terminal UI.
+                    if this.search.active() {
+                        if let Some(&ix) = this.search.matches.first() {
+                            this.select(ix, cx);
+                        }
+                    }
                 }
                 InputEvent::PressEnter { shift, .. } => {
                     this.step_match(if *shift { -1 } else { 1 }, cx)
@@ -61,7 +72,7 @@ impl SearchState {
     }
 
     pub fn active(&self) -> bool {
-        !self.query.is_empty()
+        !self.query.trim().is_empty()
     }
 
     pub fn match_set(&self) -> Arc<HashSet<usize>> {
@@ -69,15 +80,35 @@ impl SearchState {
     }
 }
 
-fn node_matches(n: &CommitNode, lowercase_query: &str) -> bool {
-    n.summary.to_lowercase().contains(lowercase_query)
+/// The terminal UI's rule (`commit_matches`): the whole message, the author's name and email, the hash
+/// anywhere in it, or the name of a ref on the commit, case-insensitively.
+fn node_matches(n: &CommitNode, lowercase_query: &str, ref_names: &[String]) -> bool {
+    n.message.to_lowercase().contains(lowercase_query)
         || n.author_name.to_lowercase().contains(lowercase_query)
-        || n.id.to_hex().starts_with(lowercase_query)
+        || n.author_email.to_lowercase().contains(lowercase_query)
+        || n.id.to_hex().contains(lowercase_query)
+        || ref_names
+            .iter()
+            .any(|r| r.to_lowercase().contains(lowercase_query))
 }
 
-/// Display indices of the commit rows matching `query` (empty query: none).
-pub(super) fn matching_rows(entries: &[Entry], nodes: &[CommitNode], query: &str) -> Vec<usize> {
-    if query.is_empty() {
+/// The names the terminal UI's search reads of a ref (`origin/main` for a remote branch).
+fn ref_name(r: &Ref) -> String {
+    match &r.kind {
+        RefKind::LocalBranch { name } | RefKind::Tag { name } => name.clone(),
+        RefKind::RemoteBranch { remote, name } => format!("{remote}/{name}"),
+    }
+}
+
+/// Display indices of the commit rows matching `query` (a blank query: none).
+pub(super) fn matching_rows(
+    entries: &[Entry],
+    nodes: &[CommitNode],
+    refs: &[Ref],
+    by_commit: &HashMap<Oid, Vec<usize>>,
+    query: &str,
+) -> Vec<usize> {
+    if query.trim().is_empty() {
         return Vec::new();
     }
     let q = query.to_lowercase();
@@ -85,7 +116,16 @@ pub(super) fn matching_rows(entries: &[Entry], nodes: &[CommitNode], query: &str
         .iter()
         .enumerate()
         .filter_map(|(ix, e)| match e {
-            Entry::Commit(i) if node_matches(&nodes[*i], &q) => Some(ix),
+            Entry::Commit(i) => {
+                let n = &nodes[*i];
+                let names: Vec<String> = by_commit
+                    .get(&n.id)
+                    .into_iter()
+                    .flatten()
+                    .map(|r| ref_name(&refs[*r]))
+                    .collect();
+                node_matches(n, &q, &names).then_some(ix)
+            }
             _ => None,
         })
         .collect()
@@ -97,8 +137,15 @@ impl LogPanel {
     pub(super) fn recompute_matches(&mut self, cx: &mut Context<Self>) {
         let entries = self.data.layout.entries();
         let nodes = &self.data.nodes;
-        let text = (!self.search.query.is_empty())
-            .then(|| matching_rows(entries, nodes, &self.search.query));
+        let text = (!self.search.query.trim().is_empty()).then(|| {
+            matching_rows(
+                entries,
+                nodes,
+                &self.data.refs,
+                &self.data.refs_by_commit,
+                &self.search.query,
+            )
+        });
         self.search.matches = if self.authors.is_empty() {
             text.unwrap_or_default()
         } else {
@@ -115,7 +162,7 @@ impl LogPanel {
         cx.notify();
     }
 
-    fn step_match(&mut self, dir: isize, cx: &mut Context<Self>) {
+    pub(super) fn step_match(&mut self, dir: isize, cx: &mut Context<Self>) {
         if self.search.matches.is_empty() {
             return;
         }
@@ -160,6 +207,11 @@ impl LogPanel {
             .focus_handle(cx)
             .focus(window, cx);
         cx.notify();
+    }
+
+    /// The display rows the find (and the author filter) lit.
+    pub fn search_hits(&self) -> Vec<usize> {
+        self.search.matches.clone()
     }
 
     /// The text in the find bar (empty when none is open).
@@ -249,16 +301,37 @@ mod tests {
     }
 
     #[test]
-    fn matches_summary_author_and_sha_prefix_but_not_other_rows() {
-        let nodes = vec![
+    fn matches_message_author_email_sha_and_ref_names_but_not_other_rows() {
+        let mut nodes = vec![
             node(0xab, "Fix the parser", "Alice"),
             node(0xcd, "Add docs", "Bob"),
         ];
+        nodes[0].message = "Fix the parser\n\nlong body about lexers".into();
+        nodes[1].author_email = "bob@example.org".into();
         let entries = [Entry::Wip, Entry::Commit(0), Entry::Commit(1)];
-        assert_eq!(matching_rows(&entries, &nodes, "PARSER"), vec![1]);
-        assert_eq!(matching_rows(&entries, &nodes, "bob"), vec![2]);
-        assert_eq!(matching_rows(&entries, &nodes, "abab"), vec![1]);
-        assert!(matching_rows(&entries, &nodes, "").is_empty());
-        assert!(matching_rows(&entries, &nodes, "zzz").is_empty());
+        let refs = vec![Ref {
+            kind: RefKind::RemoteBranch {
+                remote: "origin".into(),
+                name: "release".into(),
+            },
+            target: Oid([0xcd; 20]),
+            visibility: Default::default(),
+            is_head: false,
+            upstream: None,
+            tag_sync: None,
+            multi_remote: None,
+        }];
+        let by: HashMap<Oid, Vec<usize>> = HashMap::from([(Oid([0xcd; 20]), vec![0])]);
+        let find = |q: &str| matching_rows(&entries, &nodes, &refs, &by, q);
+        assert_eq!(find("PARSER"), vec![1]);
+        assert_eq!(find("lexers"), vec![1], "the body, not only the summary");
+        assert_eq!(find("bob"), vec![2]);
+        assert_eq!(find("example.org"), vec![2], "the email");
+        assert_eq!(find("abab"), vec![1]);
+        assert_eq!(find("babab"), vec![1], "the hash anywhere in it");
+        assert_eq!(find("origin/rel"), vec![2], "a ref name");
+        assert!(find("").is_empty());
+        assert!(find("   ").is_empty(), "a blank query lights nothing");
+        assert!(find("zzz").is_empty());
     }
 }

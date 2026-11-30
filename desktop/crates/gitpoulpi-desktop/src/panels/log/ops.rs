@@ -289,9 +289,6 @@ impl LogPanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.selected_commit().is_none() && self.marks.is_empty() {
-            return self.say(msg::input::SELECT_COMMIT_NOT_WIP.get(), cx);
-        }
         let at = self.row_anchor();
         self.open_menu_at(at, palette, None, window, cx);
     }
@@ -338,7 +335,7 @@ impl LogPanel {
         let marked = self.target_commits();
         let commit = self.selected_commit().or_else(|| marked.first().copied());
         let Some(commit) = commit else {
-            return self.say(msg::input::SELECT_COMMIT_NOT_WIP.get(), cx);
+            return self.open_non_commit_menu(at, palette, window, cx);
         };
         let ctx = MenuCtx {
             head: self
@@ -359,10 +356,25 @@ impl LogPanel {
             None => short(commit),
         };
         let mut items = build(&ctx);
+        if marked.len() < 2 {
+            items = super::menu_items::with_ref_submenus(items, self.ref_submenus(commit));
+        }
         if column.is_some() {
             items = super::menu_items::with_column_rows(items, &ctx);
         }
         let back_to = column.unwrap_or_else(|| self.focus.clone());
+        self.show_menu(title, items, at, back_to, window, cx);
+    }
+
+    fn show_menu(
+        &mut self,
+        title: String,
+        items: Vec<super::menu_items::Item>,
+        at: Point<Pixels>,
+        back_to: gpui_kit::FocusHandle,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let menu = cx.new(|cx| CommitMenu::new(title, items, at, back_to, window, cx));
         self._menu_sub = Some(cx.subscribe(&menu, |this, _, _: &super::menu::Closed, cx| {
             this.menu = None;
@@ -371,6 +383,148 @@ impl LogPanel {
         }));
         self.menu = Some(menu);
         cx.notify();
+    }
+}
+
+impl LogPanel {
+    /// The menu of a ref pill (a right click on it, or the menu key with the pill picked): the ref's rows and
+    /// the commit's in one list.
+    pub fn open_pill_menu(
+        &mut self,
+        commit: Oid,
+        target: crate::ref_target::RefTarget,
+        at: Point<Pixels>,
+        palette: PaletteContext,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(ix) = self.data.position_of(commit) {
+            let key = self.data.mark_at(ix);
+            self.select(ix, cx);
+            self.marks.reset_to(key);
+        }
+        self.focus.focus(window, cx);
+        let snap = crate::daemon::refs_ops::Snapshot::new(
+            self.data.refs.as_ref().clone(),
+            self.data.stashes.as_ref().clone(),
+        );
+        let name = target.name();
+        let facts = crate::ref_menu::MenuFacts {
+            hidden: gitpoulpi_app::refs_tree::hidden_in_graph(
+                &self.hidden,
+                &name,
+                matches!(target, crate::ref_target::RefTarget::Remote(_)),
+            ),
+            solo: self.solo.contains(&name),
+        };
+        let ref_items = crate::ref_menu::items_for(&target, &snap, facts);
+        let others: Vec<_> = self
+            .ref_submenus(commit)
+            .into_iter()
+            .filter(|(full, _)| *full != name)
+            .collect();
+        let ctx = MenuCtx {
+            head: self
+                .data
+                .head_branch
+                .clone()
+                .unwrap_or_else(|| "HEAD".to_string()),
+            detached: self.data.head_branch.is_none(),
+            selected: 1,
+            merge_commit: self.node(commit).is_some_and(|n| n.parents.len() > 1),
+            palette: PaletteContext {
+                selected_commit: true,
+                ..palette
+            },
+        };
+        let items = super::pill_menu::build_pill(&ctx, &target, ref_items, others);
+        let back_to = self.focus.clone();
+        self.show_menu(name, items, at, back_to, window, cx);
+    }
+
+    /// The menu of the WIP row (whole-tree actions) or of a stash row (the stash's own rows): what a right
+    /// click or the menu key on a row that is no commit opens.
+    fn open_non_commit_menu(
+        &mut self,
+        at: Point<Pixels>,
+        palette: PaletteContext,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let ctx = |palette: PaletteContext| MenuCtx {
+            head: self
+                .data
+                .head_branch
+                .clone()
+                .unwrap_or_else(|| "HEAD".to_string()),
+            detached: self.data.head_branch.is_none(),
+            selected: 1,
+            merge_commit: false,
+            palette,
+        };
+        let (title, items) = match self.data.key_at(self.selected) {
+            Some(super::data::RowKey::Wip) => (
+                msg::input::WIP_MENU_TITLE.get().to_string(),
+                super::menu_items::build_wip(&ctx(PaletteContext {
+                    has_wip: self.data.dirty(),
+                    ..palette
+                })),
+            ),
+            Some(super::data::RowKey::Stash(..)) => {
+                let Some(super::Selection::Stash(stash)) = self.data.selection_at(self.selected)
+                else {
+                    return;
+                };
+                let target = crate::ref_target::RefTarget::Stash(stash.id.0);
+                let snap = crate::daemon::refs_ops::Snapshot::new(
+                    self.data.refs.as_ref().clone(),
+                    self.data.stashes.as_ref().clone(),
+                );
+                let rows = crate::ref_menu::items_for(
+                    &target,
+                    &snap,
+                    crate::ref_menu::MenuFacts {
+                        hidden: false,
+                        solo: false,
+                    },
+                );
+                (target.name(), super::menu_items::ref_rows(rows, &target))
+            }
+            _ => return self.say(msg::input::SELECT_COMMIT_NOT_WIP.get(), cx),
+        };
+        let back_to = self.focus.clone();
+        self.show_menu(title, items, at, back_to, window, cx);
+    }
+
+    /// One submenu per ref on `commit` (in the Ref column's order), holding that ref's own rows.
+    fn ref_submenus(&self, commit: Oid) -> Vec<(String, Vec<super::menu_items::Item>)> {
+        let Some(at) = self.data.refs_by_commit.get(&commit) else {
+            return Vec::new();
+        };
+        let snap = crate::daemon::refs_ops::Snapshot::new(
+            self.data.refs.as_ref().clone(),
+            self.data.stashes.as_ref().clone(),
+        );
+        super::pills::pills_for(&self.data.refs, at)
+            .iter()
+            .map(|pill| {
+                let target = super::ref_menu::target_of(pill);
+                let name = target.name();
+                let facts = crate::ref_menu::MenuFacts {
+                    hidden: gitpoulpi_app::refs_tree::hidden_in_graph(
+                        &self.hidden,
+                        &name,
+                        matches!(pill.kind, super::pills::PillKind::Remote),
+                    ),
+                    solo: self.solo.contains(&name),
+                };
+                let rows = super::menu_items::ref_rows(
+                    crate::ref_menu::items_for(&target, &snap, facts),
+                    &target,
+                );
+                (pill.full.clone(), rows)
+            })
+            .collect()
     }
 }
 

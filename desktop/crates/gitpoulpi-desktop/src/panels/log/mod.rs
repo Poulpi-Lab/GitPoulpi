@@ -16,6 +16,7 @@ mod columns;
 pub mod compare;
 mod data;
 mod history;
+mod lit;
 mod load;
 pub mod menu;
 pub mod menu_items;
@@ -24,11 +25,13 @@ mod ops;
 pub mod order;
 mod pick;
 pub mod pictures;
+mod pill_menu;
 mod pills;
 mod ref_menu;
 mod rows;
 mod search;
 mod stats;
+pub mod tips;
 
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -77,24 +80,29 @@ actions!(
 /// Key context of the Log; shortcuts below only apply while it has focus.
 const CONTEXT: &str = "GpLog";
 
+/// The Log's context while no text box (the find bar, whose own context is `Input`) has the keyboard.
+const KEYS_OUTSIDE_TEXT: &str = "GpLog && !Input";
+
 pub fn init(cx: &mut App) {
     menu::init(cx);
     cx.bind_keys([
         KeyBinding::new("up", RowUp, Some(CONTEXT)),
         KeyBinding::new("down", RowDown, Some(CONTEXT)),
-        KeyBinding::new("k", RowUp, Some(CONTEXT)),
-        KeyBinding::new("j", RowDown, Some(CONTEXT)),
+        // Letters and the space bar are only the Log's while no text box has the keyboard: the find bar
+        // sits inside the Log, and typing a `j`, a `k` or a space there must type it.
+        KeyBinding::new("k", RowUp, Some(KEYS_OUTSIDE_TEXT)),
+        KeyBinding::new("j", RowDown, Some(KEYS_OUTSIDE_TEXT)),
         KeyBinding::new("pageup", PageUp, Some(CONTEXT)),
         KeyBinding::new("pagedown", PageDown, Some(CONTEXT)),
         KeyBinding::new("home", RowHome, Some(CONTEXT)),
         KeyBinding::new("end", RowEnd, Some(CONTEXT)),
         KeyBinding::new("escape", CloseSearch, Some(CONTEXT)),
-        KeyBinding::new("space", ToggleMark, Some(CONTEXT)),
+        KeyBinding::new("space", ToggleMark, Some(KEYS_OUTSIDE_TEXT)),
         KeyBinding::new("shift-up", ExtendUp, Some(CONTEXT)),
         KeyBinding::new("shift-down", ExtendDown, Some(CONTEXT)),
         // The pill cursor on the selected commit's refs: keys the shared keymap leaves free.
-        KeyBinding::new("]", NextPill, Some(CONTEXT)),
-        KeyBinding::new("[", PrevPill, Some(CONTEXT)),
+        KeyBinding::new("]", NextPill, Some(KEYS_OUTSIDE_TEXT)),
+        KeyBinding::new("[", PrevPill, Some(KEYS_OUTSIDE_TEXT)),
     ]);
 }
 
@@ -291,6 +299,12 @@ impl LogPanel {
         matches!(self.data.key_at(0), Some(data::RowKey::Wip))
     }
 
+    /// The display row of the first stash row, if the Log shows one.
+    pub fn stash_row(&self) -> Option<usize> {
+        (0..self.data.entry_count())
+            .find(|ix| matches!(self.data.key_at(*ix), Some(data::RowKey::Stash(..))))
+    }
+
     /// The selected row.
     pub fn selected_row(&self) -> usize {
         self.selected
@@ -369,11 +383,6 @@ impl LogPanel {
         self.menu.as_ref()
     }
 
-    fn move_by(&mut self, delta: isize, cx: &mut Context<Self>) {
-        let ix = self.selected.saturating_add_signed(delta);
-        self.select(ix, cx);
-    }
-
     pub fn select_oid(&mut self, oid: Oid, cx: &mut Context<Self>) {
         match self.data.position_of(oid) {
             Some(ix) => self.select(ix, cx),
@@ -418,15 +427,12 @@ impl Render for LogPanel {
             .size_full()
             .key_context(CONTEXT)
             .track_focus(&self.focus)
-            .on_action(cx.listener(|this, _: &RowUp, _, cx| this.move_by(-1, cx)))
-            .on_action(cx.listener(|this, _: &RowDown, _, cx| this.move_by(1, cx)))
-            .on_action(cx.listener(|this, _: &PageUp, _, cx| this.move_by(-20, cx)))
-            .on_action(cx.listener(|this, _: &PageDown, _, cx| this.move_by(20, cx)))
-            .on_action(cx.listener(|this, _: &RowHome, _, cx| this.select(0, cx)))
-            .on_action(cx.listener(|this, _: &RowEnd, _, cx| {
-                let n = this.data.entry_count();
-                this.select(n.saturating_sub(1), cx)
-            }))
+            .on_action(cx.listener(|this, _: &RowUp, _, cx| this.step_rows(-1, false, cx)))
+            .on_action(cx.listener(|this, _: &RowDown, _, cx| this.step_rows(1, false, cx)))
+            .on_action(cx.listener(|this, _: &PageUp, _, cx| this.step_rows(-1, true, cx)))
+            .on_action(cx.listener(|this, _: &PageDown, _, cx| this.step_rows(1, true, cx)))
+            .on_action(cx.listener(|this, _: &RowHome, _, cx| this.jump_rows(false, cx)))
+            .on_action(cx.listener(|this, _: &RowEnd, _, cx| this.jump_rows(true, cx)))
             .on_action(cx.listener(|this, _: &CloseSearch, window, cx| {
                 if this.cancel_header_drag(cx) {
                     return;

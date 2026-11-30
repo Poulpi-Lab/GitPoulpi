@@ -454,7 +454,8 @@ fn the_row_menu_lists_the_rows_and_runs_one(cx: &mut TestAppContext) {
         v.menu.as_ref().unwrap().entries.iter().any(|e| {
             matches!(
                 e,
-                gitpoulpi_desktop::panels::radar::menu::Entry::Disabled { .. }
+                gitpoulpi_desktop::panels::radar::menu::Entry::Disabled { why, .. }
+                    if why.contains("terminal app") || why.contains("not available yet")
             )
         })
     });

@@ -263,10 +263,9 @@ fn the_tab_menu_has_the_terminal_uis_rows_and_runs_them(cx: &mut TestAppContext)
         assert!(labels.iter().any(|l| l == wanted), "{wanted} in {labels:?}");
     }
     assert!(labels.iter().any(|l| l.contains("Sparse")), "{labels:?}");
-    // A row that cannot run yet stays listed and says so when chosen.
+    // The Sparse row runs: on a repository that is not the open one it says to switch to it first.
     let sparse = labels.iter().position(|l| l.contains("Sparse")).unwrap();
-    cx.update(|cx| menu.update(cx, |m, cx| m.activate(sparse, cx)));
-    assert!(notice(cx).contains("not available yet"), "{}", notice(cx));
+    assert!(menu.read_with(cx, |m, _| m.rows()[sparse].disabled.is_none()));
     // Escape closes it; the favorite row stars the repository.
     press(cx, w.window, "escape");
     assert!(w.shell.read_with(cx, |s, _| s.tab_menu().is_none()));

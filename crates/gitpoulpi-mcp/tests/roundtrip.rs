@@ -174,10 +174,16 @@ async fn the_job_tools_are_listed_and_job_list_needs_no_repository() {
     let response = client.call_tool("job_list", json!({})).await;
     let result = &response["result"];
     assert_ne!(result.get("isError"), Some(&json!(true)), "{result}");
-    assert!(
-        result["structuredContent"].is_array() || result["structuredContent"]["jobs"].is_array(),
-        "{result}"
-    );
+    // rmcp 3.11+ moves a non-object structured result into the text content
+    // for a peer on a pre-2026 protocol version (which this client is).
+    let listed = result["structuredContent"].clone();
+    let listed = if listed.is_null() {
+        serde_json::from_str(result["content"][0]["text"].as_str().unwrap_or("null"))
+            .unwrap_or_default()
+    } else {
+        listed
+    };
+    assert!(listed.is_array() || listed["jobs"].is_array(), "{result}");
 }
 
 #[tokio::test]
@@ -710,7 +716,14 @@ mod ui {
             .call_tool("ui_viewers", json!({ "repo": root }))
             .await;
         assert_ne!(viewers["result"]["isError"], json!(true), "{viewers}");
-        assert_eq!(viewers["result"]["structuredContent"][0]["id"], "fake");
+        // A non-object result travels as text content for this legacy peer.
+        let listed: serde_json::Value = serde_json::from_str(
+            viewers["result"]["content"][0]["text"]
+                .as_str()
+                .expect("text content"),
+        )
+        .expect("viewers JSON");
+        assert_eq!(listed[0]["id"], "fake");
         let state = client.call_tool("ui_state", json!({ "repo": root })).await;
         assert_ne!(state["result"]["isError"], json!(true), "{state}");
     }

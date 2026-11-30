@@ -450,7 +450,12 @@ mod tests {
 
     #[test]
     fn every_offered_command_is_in_a_menu() {
-        let in_menus: usize = menus().iter().flat_map(|m| m.items()).count();
+        // The desktop's own View > Zoom rows are not registry commands.
+        let in_menus: usize = menus()
+            .iter()
+            .flat_map(|m| m.items())
+            .filter(|i| !matches!(i.action, Action::Zoom(_)))
+            .count();
         let offered_commands = PALETTE_COMMANDS
             .iter()
             .filter(|e| offered(e.requires) && offered(command_requires(&e.command)))

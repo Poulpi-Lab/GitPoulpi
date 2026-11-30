@@ -13,6 +13,7 @@ use gpui_kit::{ClipboardItem, Context, Window};
 use super::Workspace;
 use crate::app::actions::with_workspace;
 use crate::commands::refs_ops::RefOp;
+use crate::commands::refs_pane_ops::RefsPaneOp;
 use crate::commands::repo_ops::RepoOp;
 use crate::daemon::refs_ops::{self as rules, Plan, Snapshot, TagDelete};
 use crate::dialogs::{self, Choice, Spec};
@@ -198,6 +199,19 @@ impl Workspace {
                 }
                 _ => say(self, msg::input::SELECT_REF_REFS.get(), cx),
             },
+            RefOp::FolderHide => self.refs.update(cx, |r, cx| r.toggle_hidden_selected(cx)),
+            RefOp::FolderSolo => self.refs.update(cx, |r, cx| r.toggle_solo_selected(cx)),
+            RefOp::FoldBelow { expand } => {
+                self.run_refs_pane_op(RefsPaneOp::FoldBelow { expand }, window, cx)
+            }
+            RefOp::FoldAll { expand } => {
+                if expand {
+                    self.refs.update(cx, |r, cx| r.expand_all(cx));
+                } else {
+                    self.refs.update(cx, |r, cx| r.collapse_all(cx));
+                }
+            }
+            RefOp::SectionsMenu => self.run_refs_pane_op(RefsPaneOp::SectionsMenu, window, cx),
             RefOp::Repo(op) => self.run_repo_op(op, selected, window, cx),
             RefOp::DropOnCurrent => match (selected, snap.head()) {
                 (Some(source), Some((head, _))) => {

@@ -62,6 +62,18 @@ pub enum RefOp {
     StartPullRequest,
     ToggleHide,
     ToggleSolo,
+    /// The rows of the Refs pane's own menus (a folder row's, a section header's): hide or solo every
+    /// ref under the selected folder, fold the selected folder's subfolders, fold every folder, open
+    /// the show/hide checklist of sections.
+    FolderHide,
+    FolderSolo,
+    FoldBelow {
+        expand: bool,
+    },
+    FoldAll {
+        expand: bool,
+    },
+    SectionsMenu,
     /// The keyboard twin of dragging the selected ref onto the checked-out branch.
     DropOnCurrent,
     /// A worktree, submodule, remote, LFS or file command a ref menu row carries (`repo_ops.rs`).

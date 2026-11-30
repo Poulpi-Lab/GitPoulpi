@@ -94,7 +94,7 @@ impl Shell {
     /// The tab bar, for a row (`vertical == false`) or the left column.
     pub(super) fn tab_bar(&mut self, vertical: bool, cx: &mut Context<Self>) -> AnyElement {
         let skin = cx.global::<Skin>().clone();
-        let (text, muted, accent, selection, border, hover, warning, danger) = (
+        let (text, muted, accent, selection, border, hover, _warning, danger) = (
             skin.text,
             skin.muted,
             skin.accent,
@@ -108,28 +108,15 @@ impl Shell {
             self.bar.scroll.scroll_to_item(ix);
         }
         let home_active = self.active == Which::Home;
-        let marks: Vec<_> = (0..self.tabs.len())
-            .map(|i| self.tabs[i].ws.as_ref().map(|w| w.read(cx).marks()))
-            .collect();
         let tabs = self.tabs.iter().enumerate().map(|(ix, tab)| {
             let active = self.active == Which::Repo(ix);
-            let m = marks[ix].unwrap_or_default();
             let name = SharedString::from(tab.name.clone());
             let ghost = name.clone();
-            let mark = if self.agent_marks(&tab.path) {
-                // An agent moved this tab's view; until the user's next key or click.
-                Some((crate::agent_view::SPARK, accent))
-            } else if m.operation {
-                Some(("\u{26A0}", warning))
-            } else if m.dirty {
-                Some(("\u{25CF}", warning))
-            } else if m.pending {
-                Some(("\u{25CF}", accent))
-            } else {
-                None
-            };
+            // No status marks on a tab: the terminal UI's tab is its name and a close cross.
             h_flex()
                 .id(("tab", ix))
+                .group(SharedString::from(format!("tab-g{ix}")))
+                .debug_selector(move || format!("tab-{ix}"))
                 .flex_none()
                 .h(px(24.0))
                 .px(px(10.0))
@@ -149,18 +136,15 @@ impl Shell {
                         .when(vertical, |d| d.flex_1().min_w_0().truncate())
                         .child(name.clone()),
                 )
-                .when(m.busy, |d| {
-                    d.child(div().text_xs().text_color(accent).child("\u{27F3}"))
-                })
-                .when_some(mark, |d, (glyph, color)| {
-                    d.child(div().text_xs().text_color(color).child(glyph))
-                })
                 .child(
                     div()
                         .id(("tab-close", ix))
+                        .debug_selector(move || format!("tab-close-{ix}"))
                         .text_xs()
                         .text_color(if active { accent } else { muted })
                         .hover(move |d| d.text_color(danger))
+                        .opacity(if active { 1.0 } else { 0.0 })
+                        .group_hover(SharedString::from(format!("tab-g{ix}")), |d| d.opacity(1.0))
                         .child("\u{00D7}")
                         .on_click(cx.listener(move |this, _, window, cx| {
                             cx.stop_propagation();
@@ -342,6 +326,12 @@ impl Shell {
             .cursor_pointer()
             .hover(move |d| d.bg(hover))
             .child("+")
+            .tooltip(|window, cx| {
+                gpui_kit::component::tooltip::Tooltip::new(
+                    gitpoulpi_i18n::msg::tooltip::NEW_TAB.get().to_string(),
+                )
+                .build(window, cx)
+            })
             .on_click(cx.listener(|this, _, window, cx| this.new_tab(window, cx)));
         let list = div()
             .id("tab-list")

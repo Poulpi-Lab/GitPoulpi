@@ -21,7 +21,108 @@ pub(super) fn stored(heights: &[u16], kind: Kind) -> Option<u16> {
         .map(|h| h - 2)
 }
 
+/// A section's bottom splitter being dragged: which section, where the pointer was (window y) and how many
+/// body rows the section had.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) struct SplitDrag {
+    kind: Kind,
+    start_y: f32,
+    start_rows: u16,
+    /// Set by the first move: a press without a move changes nothing.
+    start_set: bool,
+}
+
 impl RefsPanel {
+    /// The body rows `kind` shows now: the user's, else its content up to the automatic limit.
+    fn shown_rows(&self, kind: Kind) -> u16 {
+        if let Some(n) = self.user_rows(kind) {
+            return n;
+        }
+        let rows = self.section(kind).map_or(1, |s| s.rows.len());
+        (((Self::body_px(rows).min(240.0) - 8.0) / ROW_H).round() as u16).clamp(MIN_ROWS, MAX_ROWS)
+    }
+
+    /// The draggable rule under section `si`: dragging it down gives the section more rows, up fewer
+    /// (the terminal UI's separators between LOCAL / REMOTE / ...). Only an open section with rows has
+    /// one; the others get a plain gap.
+    pub(super) fn section_splitter(&mut self, si: usize, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
+        use gpui_kit::{div, px, InteractiveElement as _, IntoElement as _, MouseButton, Styled as _};
+        let Some(section) = self.sections.get(si) else {
+            return div().into_any_element();
+        };
+        let kind = section.kind;
+        let resizable = !self.closed.contains(&kind) && !section.rows.is_empty();
+        if !resizable {
+            return div().flex_none().h(px(6.0)).into_any_element();
+        }
+        div()
+            .id(("sec-split", si))
+            .debug_selector(move || format!("sec-split-{si}"))
+            .flex_none()
+            .w_full()
+            .h(px(6.0))
+            .cursor_row_resize()
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
+                    cx.stop_propagation();
+                    this.split = Some(SplitDrag {
+                        kind,
+                        start_y: ev.position.y.as_f32(),
+                        start_rows: this.shown_rows(kind),
+                        start_set: true,
+                    });
+                }),
+            )
+            .into_any_element()
+    }
+
+    /// The pointer moved with the splitter held: the section follows, a row at a time, inside 1..=60 rows.
+    pub(super) fn drag_split(&mut self, y: f32, cx: &mut Context<Self>) {
+        let Some(drag) = self.split.filter(|d| d.start_set) else {
+            return;
+        };
+        let delta = ((y - drag.start_y) / ROW_H).round() as i32;
+        let rows = (i32::from(drag.start_rows) + delta)
+            .clamp(i32::from(MIN_ROWS), i32::from(MAX_ROWS)) as u16;
+        let index = drag.kind.section().index();
+        if self.heights.len() <= index {
+            self.heights.resize(index + 1, 0);
+        }
+        if self.heights[index] != rows + 2 {
+            self.heights[index] = rows + 2;
+            cx.notify();
+        }
+    }
+
+    /// The splitter was let go: the heights are kept (the terminal UI's, in the session's layout).
+    pub(super) fn end_split(&mut self, cx: &mut Context<Self>) {
+        if self.split.take().is_some() {
+            gitpoulpi_link::session_store::save_sidebar_heights(
+                self.backend.session(),
+                &self.heights,
+            );
+            cx.notify();
+        }
+    }
+
+    /// Scrolls the stack so section `kind` is on screen (the keyboard moved to it).
+    pub(super) fn reveal_section(&mut self, kind: Kind) {
+        if let Some(si) = self.sections.iter().position(|s| s.kind == kind) {
+            self.pane_scroll.scroll_to_item(2 * si);
+        }
+    }
+
+    /// Whether a section's splitter is being dragged (tests).
+    pub fn is_splitting(&self) -> bool {
+        self.split.is_some()
+    }
+
+    /// The body rows a section shows now (tests).
+    pub fn section_rows_shown(&self, kind: Kind) -> u16 {
+        self.shown_rows(kind)
+    }
+
     /// The section the keys act on: the one the cursor is in, else the first.
     pub fn active_kind(&self) -> Option<Kind> {
         self.cursor

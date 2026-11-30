@@ -125,6 +125,54 @@ pub(crate) fn glyph(g: &str, text: String) -> String {
     format!("{g}  {text}")
 }
 
+/// The menu of a plain folder row (the terminal UI's `folder_menu_entries`): the bulk twin of a leaf's
+/// hide and solo rows, a rule, then folding below the folder.
+pub fn folder_items(all_hidden: bool, all_soloed: bool) -> Vec<Item> {
+    let hide = if all_hidden {
+        m::SHOW_ALL_IN_GRAPH.get()
+    } else {
+        m::HIDE_ALL_IN_GRAPH.get()
+    };
+    let solo = if all_soloed {
+        m::CLEAR_SOLO_ALL.get()
+    } else {
+        m::SOLO_ALL.get()
+    };
+    use msg::tree_fold as t;
+    vec![
+        Item::act(glyph("\u{25C9}", hide.to_string()), RefOp::FolderHide),
+        Item::act(glyph("\u{25C9}", solo.to_string()), RefOp::FolderSolo),
+        Item::Separator,
+        Item::act(
+            t::EXPAND_BELOW.get().to_string(),
+            RefOp::FoldBelow { expand: true },
+        )
+        .keyed(Action::RefsExpandBelow),
+        Item::act(
+            t::COLLAPSE_BELOW.get().to_string(),
+            RefOp::FoldBelow { expand: false },
+        )
+        .keyed(Action::RefsCollapseBelow),
+    ]
+}
+
+/// The menu of a section's header or empty area (the terminal UI's `section_menu_entries`): fold every
+/// folder, a rule, then the way on to the show/hide checklist of sections.
+pub fn section_items() -> Vec<Item> {
+    use msg::tree_fold as t;
+    vec![
+        Item::act(t::EXPAND_ALL.get().to_string(), RefOp::FoldAll { expand: true })
+            .keyed(Action::RefsExpandAll),
+        Item::act(
+            t::COLLAPSE_ALL.get().to_string(),
+            RefOp::FoldAll { expand: false },
+        )
+        .keyed(Action::RefsCollapseAll),
+        Item::Separator,
+        Item::act(t::SECTIONS_MENU.get().to_string(), RefOp::SectionsMenu),
+    ]
+}
+
 fn copy_menu() -> Item {
     Item::Submenu {
         label: glyph("\u{2398}", m::COPY.get().to_string()),

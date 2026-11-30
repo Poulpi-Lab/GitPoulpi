@@ -10,6 +10,7 @@ impl RefsPanel {
             return;
         };
         self.cursor = Some((kind, row.key.clone()));
+        self.reveal_section(kind);
         self.scrolls
             .entry(kind)
             .or_default()

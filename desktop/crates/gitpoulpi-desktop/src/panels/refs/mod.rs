@@ -84,7 +84,21 @@ pub fn init(cx: &mut App) {
     ]);
 }
 
+/// The Refs pane's own menus (not a ref's).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PaneMenu {
+    /// A plain folder row: hide or solo everything under it, fold below it.
+    Folder { all_hidden: bool, all_soloed: bool },
+    /// A section's header or empty area: fold every folder, the sections checklist.
+    Section,
+}
+
 pub enum RefsEvent {
+    /// A right click on a folder row, a section header or an empty area: the window opens the pane's menu.
+    PaneMenu {
+        menu: PaneMenu,
+        at: gpui_kit::Point<gpui_kit::Pixels>,
+    },
     /// A right click on a row: the window opens the ref menu there.
     Menu {
         target: crate::ref_target::RefTarget,
@@ -130,6 +144,10 @@ pub struct RefsPanel {
     heights: Vec<u16>,
     sections: Vec<Arc<Section>>,
     scrolls: HashMap<Kind, UniformListScrollHandle>,
+    /// The whole stack of sections scrolls when they do not fit (every section stays reachable).
+    pane_scroll: gpui_kit::ScrollHandle,
+    /// A section's bottom splitter being dragged.
+    split: Option<size::SplitDrag>,
     /// The selected row: its section and `Row::key`, so a rebuild keeps it.
     cursor: Option<(Kind, String)>,
     /// A line the last action wants to say (a hide that did nothing, and why).
@@ -214,6 +232,8 @@ impl RefsPanel {
             heights,
             sections: Vec::new(),
             scrolls: HashMap::new(),
+            pane_scroll: gpui_kit::ScrollHandle::new(),
+            split: None,
             cursor: None,
             note: None,
             vis_gen: 0,
@@ -403,11 +423,25 @@ impl Render for RefsPanel {
                 skin.muted,
             ],
         };
-        let mut sections = v_flex().flex_1().min_h_0().gap(px(6.0)).overflow_hidden();
+        // The sections are stacked in a column that scrolls when they do not fit, with a splitter under each
+        // one (child `2 * i` is section `i`, `2 * i + 1` its splitter: `reveal_section` relies on it).
+        let mut stack = v_flex()
+            .id("refs-sections")
+            .debug_selector(|| "refs-sections".into())
+            .size_full()
+            .overflow_y_scroll()
+            .track_scroll(&self.pane_scroll);
         for si in 0..self.sections.len() {
-            sections = sections.child(self.section_box(si, &pal, skin.border, cx));
+            stack = stack.child(self.section_box(si, &pal, skin.border, cx));
+            stack = stack.child(self.section_splitter(si, cx));
         }
-        sections = sections.child(self.hosting.clone());
+        stack = stack.child(self.hosting.clone());
+        let sections = div()
+            .relative()
+            .flex_1()
+            .min_h_0()
+            .child(stack)
+            .child(Scrollbar::vertical(&self.pane_scroll));
         let focused = self.focus.contains_focused(window, cx);
         let (title, button) = self.title_parts();
         let soloing = !self.solo.is_empty();
@@ -522,6 +556,21 @@ impl Render for RefsPanel {
                     .child(sections),
             )
             .on_mouse_down(MouseButton::Left, |_, _, _| {})
+            .on_mouse_move(cx.listener(|this, ev: &gpui_kit::MouseMoveEvent, _, cx| {
+                if ev.pressed_button == Some(MouseButton::Left) {
+                    this.drag_split(ev.position.y.as_f32(), cx);
+                } else {
+                    this.end_split(cx);
+                }
+            }))
+            .on_mouse_up(
+                MouseButton::Left,
+                cx.listener(|this, _, _, cx| this.end_split(cx)),
+            )
+            .on_mouse_up_out(
+                MouseButton::Left,
+                cx.listener(|this, _, _, cx| this.end_split(cx)),
+            )
     }
 }
 

@@ -195,6 +195,27 @@ impl RefsPanel {
         self.select(kind, ix, cx);
         if let Some(target) = self.selected_target() {
             cx.emit(RefsEvent::Menu { target, at });
+            return;
+        }
+        // A plain folder has no ref menu: its own one hides, solos and folds what is under it.
+        if let Some((section, row)) = self.cursor_row() {
+            if let RowKind::Folder { path, .. } = &row.kind {
+                let under = gitpoulpi_app::refs_tree::refs_under_folder(
+                    crate::flow::store::grouping().as_deref(),
+                    &section.names,
+                    path,
+                );
+                let all = |set: &std::collections::HashSet<String>| {
+                    !under.is_empty() && under.iter().all(|n| set.contains(n))
+                };
+                cx.emit(RefsEvent::PaneMenu {
+                    menu: super::PaneMenu::Folder {
+                        all_hidden: all(&self.hidden),
+                        all_soloed: all(&self.solo),
+                    },
+                    at,
+                });
+            }
         }
     }
 

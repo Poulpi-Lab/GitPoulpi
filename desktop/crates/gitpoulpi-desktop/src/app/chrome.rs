@@ -62,14 +62,51 @@ pub(super) fn title_bar(
             h_flex()
                 .items_center()
                 .gap(px(8.0))
-                .child(img(logo.clone()).w(px(18.0)).h(px(18.0)))
+                // The logo (and the name) open About, as the octopus does in the terminal UI.
+                .child(
+                    h_flex()
+                        .id("title-about")
+                        .debug_selector(|| "title-about".into())
+                        .items_center()
+                        .gap(px(8.0))
+                        .cursor_pointer()
+                        .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
+                            cx.stop_propagation()
+                        })
+                        .on_click(|_, window, cx| crate::info::open_about(window, cx))
+                        .tooltip(|window, cx| {
+                            gpui_kit::component::tooltip::Tooltip::new(
+                                msg::about::TOOLTIP.get().to_string(),
+                            )
+                            .build(window, cx)
+                        })
+                        .child(img(logo.clone()).w(px(18.0)).h(px(18.0)))
+                        .child(
+                            div()
+                                .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                                .text_color(text)
+                                .child("GitPoulpi"),
+                        ),
+                )
+                // The version opens the release notes.
                 .child(
                     div()
-                        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                        .text_color(text)
-                        .child("GitPoulpi"),
+                        .id("title-version")
+                        .debug_selector(|| "title-version".into())
+                        .cursor_pointer()
+                        .text_color(muted)
+                        .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
+                            cx.stop_propagation()
+                        })
+                        .on_click(|_, window, cx| crate::updates::notes::open(window, cx))
+                        .tooltip(|window, cx| {
+                            gpui_kit::component::tooltip::Tooltip::new(
+                                msg::updates::PALETTE_RELEASE_NOTES.get().to_string(),
+                            )
+                            .build(window, cx)
+                        })
+                        .child(format!("v{VERSION}")),
                 )
-                .child(div().text_color(muted).child(format!("v{VERSION}")))
                 .child(div().text_color(muted).child("-"))
                 .child(
                     div()
@@ -108,15 +145,21 @@ pub(super) fn title_bar(
                     cx.stop_propagation()
                 })
                 .child(
+                    div().debug_selector(|| "title-search".into()).child(
                     Button::new("global-search")
                         .ghost()
                         .small()
                         .icon(AssetIcon::Search)
                         .label(msg::tab_bar::SEARCH.get())
+                        .tooltip(msg::tooltip::GLOBAL_SEARCH.get())
+                        // The workspace search (`Ctrl+Alt+F`), as in the terminal UI; the command palette
+                        // is `Ctrl+P`.
                         .on_click(|_, window, cx| {
-                            window
-                                .dispatch_action(Box::new(RunCommand("global.palette".into())), cx)
-                        }),
+                            window.dispatch_action(
+                                Box::new(RunCommand("global.workspace_search".into())),
+                                cx,
+                            )
+                        })),
                 )
                 .child(
                     Button::new("gear")

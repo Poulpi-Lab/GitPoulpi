@@ -3,11 +3,12 @@
 //! failed run). Both are the requests `Sequence: Continue` and `Sequence: Cancel` make from the palette and
 //! their keys, so the strip adds no second path; the terminal UI shows the same strip text.
 
+use crate::zoom::zpx;
 use gitpoulpi_link::sequence_progress::ProgressButton;
 use gpui_kit::component::h_flex;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, Context, InteractiveElement as _, IntoElement as _, ParentElement as _,
+    div, Context, InteractiveElement as _, IntoElement as _, ParentElement as _,
     StatefulInteractiveElement as _, Styled as _,
 };
 
@@ -25,11 +26,11 @@ fn button(
     div()
         .id(id)
         .flex_none()
-        .px(px(10.0))
-        .h(px(22.0))
+        .px(zpx(10.0))
+        .h(zpx(22.0))
         .flex()
         .items_center()
-        .rounded(px(3.0))
+        .rounded(zpx(3.0))
         .cursor_pointer()
         .bg(skin.accent)
         .text_color(skin.on_button)
@@ -50,9 +51,9 @@ impl Workspace {
             h_flex()
                 .id("sequence-strip")
                 .flex_none()
-                .h(px(30.0))
-                .px(px(10.0))
-                .gap(px(8.0))
+                .h(zpx(30.0))
+                .px(zpx(10.0))
+                .gap(zpx(8.0))
                 .items_center()
                 .border_b_1()
                 .border_color(skin.border)
@@ -97,11 +98,11 @@ impl Workspace {
                     div()
                         .id("sequence-cancel")
                         .flex_none()
-                        .px(px(8.0))
-                        .h(px(22.0))
+                        .px(zpx(8.0))
+                        .h(zpx(22.0))
                         .flex()
                         .items_center()
-                        .rounded(px(3.0))
+                        .rounded(zpx(3.0))
                         .cursor_pointer()
                         .text_color(skin.text)
                         .hover({

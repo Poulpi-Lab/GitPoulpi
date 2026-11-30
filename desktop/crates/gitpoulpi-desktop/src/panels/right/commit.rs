@@ -5,6 +5,7 @@
 //! the author's email and the message on the clipboard. The changed files list (Path or Tree, filter,
 //! sort) opens a file's diff on a click or Enter; Up / Down walk it.
 
+use crate::zoom::zpx;
 use gitpoulpi_app::palette::vocab::reword_ui::AmendScope;
 use gitpoulpi_app::palette::PaletteCommand;
 use gitpoulpi_core::domain::{CommitNode, FileStatus, Oid, RefKind};
@@ -158,9 +159,9 @@ impl RightPanel {
         div()
             .id(id)
             .flex_none()
-            .px(px(5.0))
+            .px(zpx(5.0))
             .text_xs()
-            .rounded(px(2.0))
+            .rounded(zpx(2.0))
             .text_color(skin.accent)
             .cursor_pointer()
             .hover(|d| d.bg(skin.hover))
@@ -283,8 +284,8 @@ impl RightPanel {
             let p = *p;
             div()
                 .id(("parent", i))
-                .px(px(3.0))
-                .rounded(px(2.0))
+                .px(zpx(3.0))
+                .rounded(zpx(2.0))
                 .font_family(mono.clone())
                 .text_color(skin.accent)
                 .cursor_pointer()
@@ -297,12 +298,12 @@ impl RightPanel {
         let details =
             boxed(skin, msg::commit_detail::TITLE.get().into(), None).child(
                 v_flex()
-                    .px(px(8.0))
-                    .pb(px(8.0))
-                    .gap(px(3.0))
+                    .px(zpx(8.0))
+                    .pb(zpx(8.0))
+                    .gap(zpx(3.0))
                     .child(
                         h_flex()
-                            .gap(px(6.0))
+                            .gap(zpx(6.0))
                             .items_center()
                             .child(
                                 div()
@@ -332,7 +333,7 @@ impl RightPanel {
                             .debug_selector(|| "detail-author".to_string())
                             .id("detail-author")
                             .on_click(amend_on_double(AmendScope::Author))
-                            .gap(px(6.0))
+                            .gap(zpx(6.0))
                             .items_center()
                             .child(
                                 div()
@@ -361,7 +362,7 @@ impl RightPanel {
                             .debug_selector(|| "detail-date".to_string())
                             .id("detail-date")
                             .on_click(amend_on_double(AmendScope::Date))
-                            .gap(px(6.0))
+                            .gap(zpx(6.0))
                             .child(
                                 div()
                                     .text_color(skin.muted)
@@ -377,7 +378,7 @@ impl RightPanel {
                     .when(stash.is_none(), |d| {
                         d.child(
                             h_flex()
-                                .gap(px(4.0))
+                                .gap(zpx(4.0))
                                 .flex_wrap()
                                 .items_center()
                                 .child(div().text_color(skin.muted).child(
@@ -393,13 +394,13 @@ impl RightPanel {
                     .when(!refs.is_empty(), |d| {
                         d.child(
                             h_flex()
-                                .gap(px(4.0))
+                                .gap(zpx(4.0))
                                 .flex_wrap()
                                 .children(refs.into_iter().map(|r| {
                                     div()
-                                        .px(px(5.0))
+                                        .px(zpx(5.0))
                                         .text_xs()
-                                        .rounded(px(2.0))
+                                        .rounded(zpx(2.0))
                                         .border_1()
                                         .border_color(skin.border)
                                         .cursor_text()
@@ -409,7 +410,7 @@ impl RightPanel {
                     })
                     .child(
                         h_flex()
-                            .gap(px(12.0))
+                            .gap(zpx(12.0))
                             .text_xs()
                             .when(added > 0, |d| {
                                 d.child(
@@ -433,8 +434,8 @@ impl RightPanel {
                     )
                     .child(
                         v_flex()
-                            .mt(px(6.0))
-                            .gap(px(4.0))
+                            .mt(zpx(6.0))
+                            .gap(zpx(4.0))
                             .child(h_flex().items_center().child(div().flex_1()).child(
                                 self.copy_chip(
                                     "copy-message",
@@ -480,9 +481,9 @@ impl RightPanel {
         .child(
             h_flex()
                 .flex_none()
-                .px(px(8.0))
-                .pb(px(4.0))
-                .gap(px(6.0))
+                .px(zpx(8.0))
+                .pb(zpx(4.0))
+                .gap(zpx(6.0))
                 .items_center()
                 .child(
                     div()
@@ -499,7 +500,7 @@ impl RightPanel {
         .child(list);
         v_flex()
             .size_full()
-            .gap(px(8.0))
+            .gap(zpx(8.0))
             .child(details.flex_none())
             .child(files_box)
     }

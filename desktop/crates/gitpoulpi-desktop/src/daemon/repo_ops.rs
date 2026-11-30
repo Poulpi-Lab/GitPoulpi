@@ -286,7 +286,8 @@ pub fn remote_edit_actions(
             url: fetch_url.to_string(),
         });
     }
-    let new_push = (!push_url.is_empty()).then(|| push_url.to_string());
+    // A push URL equal to the fetch URL means "push where you fetch": no separate one (the terminal UI's rule).
+    let new_push = (!push_url.is_empty() && push_url != fetch_url).then(|| push_url.to_string());
     if new_push != old.push_url {
         out.push(Action::RemoteSetPushUrl {
             name: name.to_string(),

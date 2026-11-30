@@ -1,5 +1,6 @@
 //! Painting the Activity Log and taking its keys.
 
+use crate::zoom::zpx;
 use gitpoulpi_i18n::msg::activity_log as m;
 use gitpoulpi_log::Level;
 use gpui_kit::component::{h_flex, v_flex, WindowExt as _};
@@ -85,7 +86,7 @@ impl ActivityView {
         let text = self.line(ix);
         h_flex()
             .id(("activity-line", ix))
-            .h(px(22.0))
+            .h(zpx(22.0))
             .px_3()
             .items_center()
             .overflow_hidden()
@@ -210,12 +211,12 @@ impl Render for ActivityView {
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, ev, window, cx| this.key(ev, window, cx)))
             .w_full()
-            .h(px(560.0))
+            .h(zpx(560.0))
             .child(
                 div()
                     .px_3()
                     .pt_2()
-                    .pr(px(40.0))
+                    .pr(zpx(40.0))
                     .text_sm()
                     .text_color(skin.muted)
                     .child(m::TITLE.get()),
@@ -254,7 +255,7 @@ impl Render for ActivityView {
                 v_flex()
                     .px_3()
                     .py_1()
-                    .h(px(86.0))
+                    .h(zpx(86.0))
                     .overflow_hidden()
                     .text_xs()
                     .text_color(skin.muted)
@@ -346,7 +347,7 @@ pub fn open(
             dialog
                 .close_button(true)
                 .overlay_closable(true)
-                .w(px(920.0))
+                .w(zpx(920.0))
                 .p_0()
                 .content(move |content, _, _| content.child(view.clone()))
         }

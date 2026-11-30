@@ -19,6 +19,7 @@
 mod trust;
 mod view;
 
+use crate::zoom::zpx;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -40,8 +41,8 @@ use gpui_kit::component::{
     WindowExt as _,
 };
 use gpui_kit::{
-    px, App, AppContext as _, Context, Entity, FocusHandle, Focusable, ParentElement as _,
-    Styled as _, Subscription, Window,
+    App, AppContext as _, Context, Entity, FocusHandle, Focusable, ParentElement as _, Styled as _,
+    Subscription, Window,
 };
 
 use crate::commands::status;
@@ -995,7 +996,7 @@ pub fn open(
         d.close_button(true)
             .overlay_closable(false)
             .keyboard(false)
-            .w(px(580.0))
+            .w(zpx(580.0))
             .p_0()
             .content(move |content, _, _| content.child(view.clone()))
     });

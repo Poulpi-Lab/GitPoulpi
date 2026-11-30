@@ -1,12 +1,13 @@
 //! Drawing the Home tab: the buttons and search row, the sections with their rows, the message line and
 //! the status line (the session's jobs with their cancel cross, and the last answer).
 
+use crate::zoom::zpx;
 use gitpoulpi_app::keymap::Action;
 use gitpoulpi_i18n::msg;
 use gpui_kit::component::{h_flex, input::Input, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton,
+    div, AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton,
     ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
@@ -45,11 +46,11 @@ impl HomeView {
         let (border, hover, muted) = (skin.border, skin.hover, skin.muted);
         h_flex()
             .id(id)
-            .h(px(26.0))
+            .h(zpx(26.0))
             .px_2()
             .gap_2()
             .items_center()
-            .rounded(px(3.0))
+            .rounded(zpx(3.0))
             .border_1()
             .border_color(border)
             .text_sm()
@@ -102,7 +103,7 @@ impl HomeView {
                 div()
                     .id("home-search")
                     .flex_1()
-                    .min_w(px(120.0))
+                    .min_w(zpx(120.0))
                     .on_key_down(
                         cx.listener(|this, ev: &gpui_kit::KeyDownEvent, window, cx| {
                             if ev.keystroke.key == "escape" {
@@ -150,11 +151,11 @@ impl HomeView {
         let (border, hover, muted) = (skin.border, skin.hover, skin.muted);
         h_flex()
             .id(id)
-            .h(px(26.0))
+            .h(zpx(26.0))
             .px_2()
             .gap_2()
             .items_center()
-            .rounded(px(3.0))
+            .rounded(zpx(3.0))
             .border_1()
             .border_color(border)
             .text_sm()
@@ -181,7 +182,7 @@ impl HomeView {
         let (sel, accent, muted, hover) = (skin.selection, skin.accent, skin.muted, skin.hover);
         h_flex()
             .id(("home-header", ix))
-            .h(px(28.0))
+            .h(zpx(28.0))
             .px_3()
             .gap_2()
             .items_center()
@@ -297,10 +298,10 @@ impl HomeView {
             div()
                 .id(id)
                 .px_2()
-                .h(px(20.0))
+                .h(zpx(20.0))
                 .flex()
                 .items_center()
-                .rounded(px(3.0))
+                .rounded(zpx(3.0))
                 .border_1()
                 .border_color(skin.border)
                 .text_xs()
@@ -317,7 +318,7 @@ impl HomeView {
         );
         h_flex()
             .id(("home-row", ix))
-            .h(px(30.0))
+            .h(zpx(30.0))
             .px_3()
             .gap_3()
             .items_center()
@@ -335,7 +336,7 @@ impl HomeView {
             .child(
                 div()
                     .id(("home-star", ix))
-                    .w(px(16.0))
+                    .w(zpx(16.0))
                     .text_color(if favorite { warning } else { muted })
                     .cursor_pointer()
                     .child(if favorite { "\u{2605}" } else { "\u{2606}" })
@@ -346,7 +347,7 @@ impl HomeView {
             )
             .child(
                 div()
-                    .w(px(180.0))
+                    .w(zpx(180.0))
                     .truncate()
                     .font_weight(gpui_kit::FontWeight::MEDIUM)
                     .text_color(if known.available() { text } else { danger })
@@ -354,7 +355,7 @@ impl HomeView {
             )
             .child(
                 h_flex()
-                    .w(px(200.0))
+                    .w(zpx(200.0))
                     .gap_2()
                     .child(
                         div()
@@ -366,7 +367,7 @@ impl HomeView {
             )
             .child(
                 div()
-                    .w(px(140.0))
+                    .w(zpx(140.0))
                     .truncate()
                     .text_color(muted)
                     .child(known.owner_label()),
@@ -441,9 +442,9 @@ impl HomeView {
         let backend = self.backend.clone();
         h_flex()
             .flex_none()
-            .h(px(24.0))
-            .px(px(10.0))
-            .gap(px(8.0))
+            .h(zpx(24.0))
+            .px(zpx(10.0))
+            .gap(zpx(8.0))
             .items_center()
             .border_t_1()
             .border_color(border)
@@ -458,7 +459,7 @@ impl HomeView {
                 d.child(
                     h_flex()
                         .id("home-jobs")
-                        .gap(px(6.0))
+                        .gap(zpx(6.0))
                         .items_center()
                         .text_color(text)
                         .child(msg::jobs::jobs_count(live.len() as u64))
@@ -497,8 +498,8 @@ impl Render for HomeView {
                 Row::Header(section) => self.header_row(ix, section, ix == selected, &skin, cx),
                 Row::Empty(section) => div()
                     .id(("home-empty", ix))
-                    .h(px(26.0))
-                    .px(px(36.0))
+                    .h(zpx(26.0))
+                    .px(zpx(36.0))
                     .text_sm()
                     .text_color(skin.muted)
                     .child(SharedString::from(section.empty_text()))

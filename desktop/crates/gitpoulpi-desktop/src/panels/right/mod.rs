@@ -24,6 +24,7 @@ mod view_all;
 mod widgets;
 mod wip;
 
+use crate::zoom::zpx;
 use std::collections::HashSet;
 use std::sync::Arc;
 
@@ -32,7 +33,7 @@ use gitpoulpi_i18n::msg;
 use gitpoulpi_link::commit_settings::CommitSettings;
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::{
-    div, px, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable,
+    div, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable,
     InteractiveElement as _, IntoElement, ParentElement as _, Render, Styled as _, Subscription,
     Task, UniformListScrollHandle, Window,
 };
@@ -483,7 +484,7 @@ impl Render for RightPanel {
         div()
             .id("right-pane")
             .size_full()
-            .p(px(6.0))
+            .p(zpx(6.0))
             .bg(skin.side_bg)
             .key_context("GpStatusPane")
             .track_focus(&self.focus)

@@ -5,13 +5,14 @@
 //! The daemon's operation state arrives with every refresh; the banner and the status line are a
 //! function of it and of the conflicted files, as in the terminal UI's `operation_banner.rs`.
 
+use crate::zoom::zpx;
 use gitpoulpi_core::domain::OperationState;
 use gitpoulpi_i18n::msg;
 use gitpoulpi_i18n::msg::merge as tr;
 use gpui_kit::component::h_flex;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, App, Context, Focusable as _, InteractiveElement as _, IntoElement as _,
+    div, App, Context, Focusable as _, InteractiveElement as _, IntoElement as _,
     ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
@@ -324,9 +325,9 @@ impl Workspace {
             h_flex()
                 .id("operation-banner")
                 .flex_none()
-                .h(px(30.0))
-                .px(px(10.0))
-                .gap(px(8.0))
+                .h(zpx(30.0))
+                .px(zpx(10.0))
+                .gap(zpx(8.0))
                 .items_center()
                 .border_b_1()
                 .border_color(skin.border)
@@ -351,11 +352,11 @@ impl Workspace {
                         .debug_selector(move || id.to_string())
                         .id(id)
                         .flex_none()
-                        .px(px(10.0))
-                        .h(px(22.0))
+                        .px(zpx(10.0))
+                        .h(zpx(22.0))
                         .flex()
                         .items_center()
-                        .rounded(px(3.0))
+                        .rounded(zpx(3.0))
                         .cursor_pointer()
                         .bg(if abort { skin.danger } else { skin.accent })
                         .text_color(skin.on_button)

@@ -6,14 +6,15 @@
 //! fields); typing never rebuilds them, so the caret stays where it is. A text the rule did not accept stays
 //! on screen with the reason under it.
 
+use crate::zoom::zpx;
 use gitpoulpi_app::rewrite_rules::form::{FieldId, FieldInput, FieldValue};
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::{
-    div, px, AnyElement, AppContext as _, Context, Entity, InteractiveElement as _,
-    IntoElement as _, ParentElement as _, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Subscription, Window,
+    div, AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement as _,
+    ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription,
+    Window,
 };
 
 use super::RewriteView;
@@ -131,10 +132,10 @@ impl RewriteView {
                             div()
                                 .id(("rewrite-choice", at * 16 + k))
                                 .px_2()
-                                .h(px(24.0))
+                                .h(zpx(24.0))
                                 .flex()
                                 .items_center()
-                                .rounded(px(3.0))
+                                .rounded(zpx(3.0))
                                 .border_1()
                                 .border_color(if on { accent } else { border })
                                 .text_xs()

@@ -12,6 +12,7 @@
 //! a query it never submits, Help, the Log's selection, a file view), through the same code a click or a
 //! command uses, and pushes the view it replaced on the Back stack first.
 
+use crate::zoom::zpx;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -27,7 +28,7 @@ use gitpoulpi_link::ui_viewer::{
 use gpui_kit::component::{h_flex, WindowExt as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, Context, InteractiveElement as _, IntoElement, ParentElement as _,
+    div, Context, InteractiveElement as _, IntoElement, ParentElement as _,
     StatefulInteractiveElement as _, Styled as _, Window,
 };
 
@@ -1055,11 +1056,11 @@ impl Shell {
             div()
                 .id(id)
                 .flex_none()
-                .px(px(10.0))
-                .h(px(22.0))
+                .px(zpx(10.0))
+                .h(zpx(22.0))
                 .flex()
                 .items_center()
-                .rounded(px(3.0))
+                .rounded(zpx(3.0))
                 .cursor_pointer()
                 .text_xs()
                 .when(accent, |d| d.bg(skin.accent).text_color(skin.on_button))
@@ -1074,9 +1075,9 @@ impl Shell {
             h_flex()
                 .id("agent-chip")
                 .flex_none()
-                .min_h(px(30.0))
-                .px(px(10.0))
-                .gap(px(8.0))
+                .min_h(zpx(30.0))
+                .px(zpx(10.0))
+                .gap(zpx(8.0))
                 .items_center()
                 .border_b_1()
                 .border_color(skin.border)

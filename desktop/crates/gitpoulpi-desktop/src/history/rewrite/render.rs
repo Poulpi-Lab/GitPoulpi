@@ -3,6 +3,7 @@
 //! the footer with Preview, Apply and Cancel. Nothing here decides anything: every control calls a method
 //! of the model, the same one a `rewrite.*` key reaches.
 
+use crate::zoom::zpx;
 use gitpoulpi_app::keymap::{self, Action as Bind};
 use gitpoulpi_app::palette::vocab::rewrite_view::RuleTemplate;
 use gitpoulpi_core::domain::rewrite::{PushState, RewriteWarning};
@@ -14,7 +15,7 @@ use gpui_kit::component::input::Input;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, AnyElement, Context, InteractiveElement as _, IntoElement, KeyDownEvent,
+    div, AnyElement, Context, InteractiveElement as _, IntoElement, KeyDownEvent,
     ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
@@ -32,10 +33,10 @@ pub(super) fn button(
     div()
         .id(id)
         .px_3()
-        .h(px(26.0))
+        .h(zpx(26.0))
         .flex()
         .items_center()
-        .rounded(px(3.0))
+        .rounded(zpx(3.0))
         .border_1()
         .border_color(if primary { accent } else { border })
         .text_sm()
@@ -80,7 +81,7 @@ impl RewriteView {
                         )),
                 )
             })
-            .child(div().w(px(200.0)).child(Input::new(&self.name)))
+            .child(div().w(zpx(200.0)).child(Input::new(&self.name)))
             .child(
                 div()
                     .text_xs()
@@ -92,10 +93,10 @@ impl RewriteView {
                 div()
                     .id(("rewrite-scope", k as usize))
                     .px_2()
-                    .h(px(24.0))
+                    .h(zpx(24.0))
                     .flex()
                     .items_center()
-                    .rounded(px(3.0))
+                    .rounded(zpx(3.0))
                     .border_1()
                     .border_color(if on { accent } else { border })
                     .text_xs()
@@ -179,7 +180,7 @@ impl RewriteView {
                     .items_center()
                     .child(
                         div()
-                            .w(px(110.0))
+                            .w(zpx(110.0))
                             .text_xs()
                             .text_color(skin.muted)
                             .child(group.label().get().to_string()),
@@ -195,10 +196,10 @@ impl RewriteView {
                         div()
                             .id(("rewrite-template", ix))
                             .px_2()
-                            .h(px(24.0))
+                            .h(zpx(24.0))
                             .flex()
                             .items_center()
-                            .rounded(px(3.0))
+                            .rounded(zpx(3.0))
                             .border_1()
                             .border_color(if ix == at { accent } else { border })
                             .text_xs()
@@ -237,10 +238,10 @@ impl RewriteView {
                 div()
                     .id(("rewrite-saved", ix))
                     .px_2()
-                    .h(px(24.0))
+                    .h(zpx(24.0))
                     .flex()
                     .items_center()
-                    .rounded(px(3.0))
+                    .rounded(zpx(3.0))
                     .text_sm()
                     .cursor_pointer()
                     .hover(move |d| d.bg(hover))
@@ -315,7 +316,7 @@ impl RewriteView {
                     .items_center()
                     .px_2()
                     .py_1()
-                    .rounded(px(3.0))
+                    .rounded(zpx(3.0))
                     .cursor_pointer()
                     .hover(move |d| d.bg(hover))
                     .when(selected, move |d| d.bg(sel))
@@ -368,10 +369,10 @@ impl RewriteView {
                 div()
                     .id(("rewrite-tab", tab as usize))
                     .px_2()
-                    .h(px(24.0))
+                    .h(zpx(24.0))
                     .flex()
                     .items_center()
-                    .rounded(px(3.0))
+                    .rounded(zpx(3.0))
                     .border_1()
                     .border_color(if on { accent } else { border })
                     .text_xs()
@@ -517,7 +518,7 @@ impl RewriteView {
                 v_flex()
                     .id("rewrite-commits")
                     .gap_1()
-                    .max_h(px(360.0))
+                    .max_h(zpx(360.0))
                     .overflow_y_scroll()
                     .when(rows.loaded.is_empty(), |d| {
                         d.child(div().text_sm().text_color(muted).child(if rows.total == 0 {
@@ -765,19 +766,19 @@ impl Render for RewriteView {
                                 .child(
                                     div()
                                         .flex_1()
-                                        .min_w(px(240.0))
+                                        .min_w(zpx(240.0))
                                         .child(self.rules_pane(&skin, cx)),
                                 )
                                 .child(
                                     div()
                                         .flex_1()
-                                        .min_w(px(280.0))
+                                        .min_w(zpx(280.0))
                                         .child(self.detail_pane(&skin, cx)),
                                 )
                                 .child(
                                     div()
                                         .flex_1()
-                                        .min_w(px(300.0))
+                                        .min_w(zpx(300.0))
                                         .child(self.preview_pane(&skin, cx)),
                                 ),
                         ),

@@ -12,6 +12,7 @@
 //! The wording of the blockers, the hosts and the steps restates the terminal UI's
 //! `rewrite_view::purge` (see the extraction requests).
 
+use crate::zoom::zpx;
 use std::time::Duration;
 
 use gitpoulpi_core::domain::rewrite::{
@@ -25,7 +26,7 @@ use gitpoulpi_ipc::rewrite::PurgeArgs;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, AnyElement, ClipboardItem, Context, InteractiveElement as _, IntoElement,
+    div, AnyElement, ClipboardItem, Context, InteractiveElement as _, IntoElement,
     ParentElement as _, StatefulInteractiveElement as _, Styled as _,
 };
 
@@ -692,7 +693,7 @@ impl RewriteView {
                                         .gap_2()
                                         .items_center()
                                         .px_1()
-                                        .rounded(px(3.0))
+                                        .rounded(zpx(3.0))
                                         .hover(move |d| d.bg(hover))
                                         .when(ix == s.cursor, move |d| d.bg(sel))
                                         .on_click(cx.listener(move |this, _, _, cx| {

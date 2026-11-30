@@ -2,12 +2,13 @@
 //! description and the conversation (the comments that are not on code), with the button for a new
 //! conversation comment (posted at once).
 
+use crate::zoom::zpx;
 use gitpoulpi_hosting::{ChecksState, MergeState};
 use gitpoulpi_i18n::msg::review_view as msg;
 use gpui_kit::component::{text::TextView, v_flex};
 use gpui_kit::{
-    div, px, AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement,
-    ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _,
+    div, AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
+    SharedString, StatefulInteractiveElement as _, Styled as _,
 };
 
 use super::ReviewView;
@@ -48,8 +49,8 @@ impl ReviewView {
             .track_scroll(&self.scroll_overview)
             .overflow_y_scroll()
             .size_full()
-            .gap(px(6.0))
-            .p(px(12.0))
+            .gap(zpx(6.0))
+            .p(zpx(12.0))
             .child(
                 div()
                     .text_sm()
@@ -98,7 +99,7 @@ impl ReviewView {
         }
         // The picker of each field the provider takes (the palette's `Review: Edit ...` rows).
         if self.can_edit_meta() {
-            let mut row = div().flex().flex_wrap().gap(px(6.0)).pt(px(2.0));
+            let mut row = div().flex().flex_wrap().gap(zpx(6.0)).pt(zpx(2.0));
             for (i, field) in self.meta_fields().into_iter().enumerate() {
                 row = row.child(
                     button(("rv-meta", i), field.menu_label().to_string(), skin).on_click(
@@ -108,7 +109,7 @@ impl ReviewView {
             }
             col = col.child(row);
         }
-        col = col.child(div().pt(px(6.0)).child(if d.body.trim().is_empty() {
+        col = col.child(div().pt(zpx(6.0)).child(if d.body.trim().is_empty() {
             div()
                 .text_sm()
                 .text_color(skin.muted)
@@ -121,7 +122,7 @@ impl ReviewView {
         }));
         col = col.child(
             div()
-                .pt(px(8.0))
+                .pt(zpx(8.0))
                 .text_xs()
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(skin.muted)
@@ -130,11 +131,11 @@ impl ReviewView {
         for (i, c) in loaded.host.conversation.iter().enumerate() {
             col = col.child(
                 v_flex()
-                    .gap(px(2.0))
-                    .p(px(8.0))
+                    .gap(zpx(2.0))
+                    .p(zpx(8.0))
                     .border_1()
                     .border_color(skin.border)
-                    .rounded(px(3.0))
+                    .rounded(zpx(3.0))
                     .child(line(
                         format!("{}  {}", clean(&c.author), when(&c.created_at)),
                         skin.muted,
@@ -143,7 +144,7 @@ impl ReviewView {
             );
         }
         col.child(
-            div().pt(px(6.0)).child(
+            div().pt(zpx(6.0)).child(
                 button(
                     "rv-new-comment",
                     gitpoulpi_i18n::msg::item_view::NEW_COMMENT
@@ -164,11 +165,11 @@ impl ReviewView {
         let d = &self.ai;
         let mut card = v_flex()
             .id("rv-draft-card")
-            .gap(px(4.0))
-            .p(px(8.0))
+            .gap(zpx(4.0))
+            .p(zpx(8.0))
             .border_1()
             .border_color(skin.accent)
-            .rounded(px(3.0))
+            .rounded(zpx(3.0))
             .child(
                 div()
                     .text_xs()
@@ -212,7 +213,7 @@ impl ReviewView {
         if !d.items.is_empty() {
             card = card.child(
                 div()
-                    .pt(px(4.0))
+                    .pt(zpx(4.0))
                     .text_xs()
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(skin.muted)
@@ -239,7 +240,7 @@ impl ReviewView {
                 );
             }
         }
-        let mut row = div().flex().flex_wrap().gap(px(6.0)).pt(px(4.0));
+        let mut row = div().flex().flex_wrap().gap(zpx(6.0)).pt(zpx(4.0));
         row = row
             .child(
                 button(

@@ -5,6 +5,7 @@
 //! diff, the hover button stages or unstages it, and a row can be dragged onto the other box. The
 //! keyboard does all of it too (see `stage`).
 
+use crate::zoom::zpx;
 use std::sync::Arc;
 
 use gitpoulpi_app::palette::vocab::status_pane::StatusSection;
@@ -35,7 +36,7 @@ impl Render for DragGhost {
         div()
             .px_2()
             .py_1()
-            .rounded(px(3.0))
+            .rounded(zpx(3.0))
             .bg(skin.selection)
             .border_1()
             .border_color(skin.accent)
@@ -147,10 +148,10 @@ impl RightPanel {
                                 .id((id, i))
                                 .group("wip-row")
                                 .w_full()
-                                .h(px(LIST_ROW_H))
-                                .px(px(8.0))
-                                .pl(px(8.0 + r.depth as f32 * 14.0))
-                                .gap(px(6.0))
+                                .h(px(crate::zoom::scale(LIST_ROW_H)))
+                                .px(zpx(8.0))
+                                .pl(px(crate::zoom::scale(8.0 + r.depth as f32 * 14.0)))
+                                .gap(zpx(6.0))
                                 .items_center()
                                 .cursor_pointer()
                                 .when(v.selected, |d| d.bg(selection))
@@ -158,12 +159,12 @@ impl RightPanel {
                                 .hover(|d| d.bg(hover))
                                 .child(if r.folder {
                                     Icon::new(AssetIcon::FolderOpen)
-                                        .size(px(14.0))
+                                        .size(zpx(14.0))
                                         .text_color(warning)
                                         .into_any_element()
                                 } else {
                                     div()
-                                        .w(px(14.0))
+                                        .w(zpx(14.0))
                                         .flex_none()
                                         .text_color(color)
                                         .font_weight(FontWeight::BOLD)
@@ -187,7 +188,7 @@ impl RightPanel {
                                         .invisible()
                                         .group_hover("wip-row", |s| s.visible())
                                         .px_1()
-                                        .rounded(px(2.0))
+                                        .rounded(zpx(2.0))
                                         .text_xs()
                                         .text_color(accent)
                                         .cursor_pointer()
@@ -270,13 +271,16 @@ impl RightPanel {
     ) -> gpui_kit::Div {
         let (rows, files) = self.section_view(section);
         let count = files.len();
-        let height = px(rows.len().clamp(1, 8) as f32 * LIST_ROW_H + 4.0);
+        let height = px(
+            rows.len().clamp(1, 8) as f32 * crate::zoom::scale(LIST_ROW_H)
+                + crate::zoom::scale(4.0),
+        );
         let views = self.row_views(section, rows, &files);
         let button = |id: &'static str, label: &str, color: Hsla| {
             div()
                 .id(id)
                 .px_1()
-                .rounded(px(2.0))
+                .rounded(zpx(2.0))
                 .text_xs()
                 .text_color(color)
                 .font_weight(FontWeight::SEMIBOLD)
@@ -350,17 +354,17 @@ impl RightPanel {
         .to_string();
         v_flex()
             .size_full()
-            .gap(px(8.0))
+            .gap(zpx(8.0))
             .child(
                 h_flex()
                     .flex_none()
-                    .h(px(26.0))
-                    .gap(px(8.0))
+                    .h(zpx(26.0))
+                    .gap(zpx(8.0))
                     .items_center()
                     .child(
                         div()
-                            .px(px(6.0))
-                            .rounded(px(2.0))
+                            .px(zpx(6.0))
+                            .rounded(zpx(2.0))
                             .bg(skin.danger)
                             .text_color(skin.on_dark)
                             .text_xs()

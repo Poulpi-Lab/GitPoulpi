@@ -4,12 +4,13 @@
 //!
 //! The rejected-push dialog (pull first, force push with lease, cancel) is `resolve`.
 
+use crate::zoom::zpx;
 use gitpoulpi_core::domain::{GroupRunStatus, Integration, TargetStatus};
 use gitpoulpi_i18n::msg::push_group as m;
 use gitpoulpi_link::Action;
 use gpui_kit::component::{h_flex, v_flex, WindowExt as _};
 use gpui_kit::{
-    div, px, AnyElement, App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global,
+    div, AnyElement, App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global,
     InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Render, SharedString,
     StatefulInteractiveElement as _, Styled as _, Task, WeakEntity, Window,
 };
@@ -221,16 +222,22 @@ impl Render for GroupView {
                         };
                         h_flex()
                             .id(("group-row", i))
-                            .h(px(26.0))
+                            .h(zpx(26.0))
                             .px_3()
                             .gap_3()
                             .items_center()
                             .text_sm()
-                            .child(div().flex_none().w(px(16.0)).text_color(color).child(glyph))
                             .child(
                                 div()
                                     .flex_none()
-                                    .w(px(200.0))
+                                    .w(zpx(16.0))
+                                    .text_color(color)
+                                    .child(glyph),
+                            )
+                            .child(
+                                div()
+                                    .flex_none()
+                                    .w(zpx(200.0))
                                     .truncate()
                                     .child(SharedString::from(row.remote.clone())),
                             )
@@ -255,7 +262,7 @@ impl Render for GroupView {
                 div()
                     .px_3()
                     .pt_2()
-                    .pr(px(40.0))
+                    .pr(zpx(40.0))
                     .text_sm()
                     .text_color(skin.muted)
                     .child(title),
@@ -267,14 +274,14 @@ impl Render for GroupView {
                     .border_t_1()
                     .border_b_1()
                     .border_color(skin.border)
-                    .min_h(px(60.0))
+                    .min_h(zpx(60.0))
                     .children(rows),
             )
             .child(
                 div()
                     .px_3()
                     .py_1()
-                    .h(px(26.0))
+                    .h(zpx(26.0))
                     .text_xs()
                     .text_color(skin.text)
                     .child(SharedString::from(
@@ -330,7 +337,7 @@ pub fn open(window: &mut Window, cx: &mut App) -> Option<Entity<GroupView>> {
             dialog
                 .close_button(true)
                 .overlay_closable(true)
-                .w(px(560.0))
+                .w(zpx(560.0))
                 .p_0()
                 .content(move |content, _, _| content.child(view.clone()))
         }

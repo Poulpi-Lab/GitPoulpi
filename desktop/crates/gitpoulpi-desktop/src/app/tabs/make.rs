@@ -7,58 +7,13 @@ use std::path::PathBuf;
 
 use gitpoulpi_core::domain::{CloneOptions, InitOptions, RepoRef};
 use gitpoulpi_i18n::msg;
-use gpui_kit::component::WindowExt as _;
 use gpui_kit::{Context, Window};
 
 use super::{store, Shell};
 use crate::commands::status;
-use crate::daemon::repo_make::{clone_dest, expand_home, inspect_dest, repo_name_from_url, Dest};
+use crate::daemon::repo_make::expand_home;
 use crate::form_dialog::{self, Field, FormSpec, Values};
 use crate::prefs::PrefsStore;
-
-/// The destination a clone form's values name, or why they cannot be used.
-pub fn clone_target(v: &Values) -> Result<(String, PathBuf), String> {
-    let url = v.text(0);
-    if url.is_empty() {
-        return Err(msg::clone::ENTER_URL.get().to_string());
-    }
-    if url.contains(char::is_whitespace) {
-        return Err(msg::clone::URL_NO_SPACES.get().to_string());
-    }
-    let name = match v.text(2) {
-        "" => repo_name_from_url(url),
-        n => n.to_string(),
-    };
-    let dest = clone_dest(v.text(1), &name)?;
-    if inspect_dest(&dest) == Dest::NotEmpty {
-        return Err(msg::clone::CONFIRM_NOT_EMPTY.get().to_string());
-    }
-    Ok((url.to_string(), dest))
-}
-
-/// What the Clone form sends: the destination and URL of [`clone_target`], and the options (shallow, the
-/// sparse directories) by the shared rules of the terminal UI's dialog (`gitpoulpi_app::clone_form`).
-pub fn clone_plan(v: &Values) -> Result<(String, PathBuf, CloneOptions), String> {
-    let (url, dest) = clone_target(v)?;
-    let name = dest
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    let where_to = dest
-        .parent()
-        .map(|p| p.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    let sparse = v.check(4).then(|| v.text(5));
-    let (_, dest, opts) = gitpoulpi_app::clone_form::plan(&gitpoulpi_app::clone_form::CloneForm {
-        url: &url,
-        hosted_mode: false,
-        where_to: &where_to,
-        name: &name,
-        shallow: v.check(3),
-        sparse_dirs: sparse,
-    })?;
-    Ok((url, dest, opts))
-}
 
 /// The folder an init form's values name, or why they cannot be used.
 pub fn init_target(v: &Values) -> Result<(PathBuf, Option<String>), String> {
@@ -119,8 +74,7 @@ impl Shell {
         self.clone_form(url, None, window, cx);
     }
 
-    /// The Clone form on `url`; `where_to` replaces the configured clone root (a form reopened by the
-    /// sources picker keeps what was typed).
+    /// The Clone dialog on `url`; `where_to` replaces the configured clone root.
     pub(super) fn clone_form(
         &mut self,
         url: &str,
@@ -128,72 +82,8 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let root = where_to.unwrap_or_else(|| {
-            PrefsStore::get(cx)
-                .common()
-                .repos
-                .clone_root_or_default()
-                .map(|p| p.to_string_lossy().into_owned())
-                .unwrap_or_default()
-        });
-        let spec = FormSpec {
-            title: msg::clone::TITLE.get().to_string(),
-            intro: Vec::new(),
-            fields: vec![
-                Field::text(msg::clone::URL.get(), msg::clone::URL_HINT.get(), url),
-                Field::text(
-                    msg::clone::WHERE_TO.get(),
-                    msg::clone::WHERE_HINT.get(),
-                    &root,
-                ),
-                Field::text(
-                    msg::clone::FOLDER_NAME.get(),
-                    msg::clone::FOLDER_NAME_HINT.get(),
-                    "",
-                ),
-                Field::check(msg::clone::SHALLOW.get(), false),
-                Field::check(msg::sparse::CLONE_CHECK.get(), false),
-                Field::text(
-                    msg::sparse::CLONE_HINT.get(),
-                    msg::settings_repo::SPARSE_PLACEHOLDER.get(),
-                    "",
-                ),
-            ],
-            submit: msg::clone::GO.get().to_string(),
-            cancel: msg::dialog::CANCEL.get().to_string(),
-        };
-        let form = form_dialog::open(
-            window,
-            cx,
-            spec,
-            |v| clone_plan(v).map(|_| ()),
-            |v, window, cx| {
-                if let (Ok((url, dest, opts)), Some(shell)) = (clone_plan(&v), super::shell_of(cx))
-                {
-                    shell.update(cx, |s, cx| s.start_clone(url, dest, opts, window, cx));
-                }
-            },
-        );
-        form.update(cx, |f, cx| {
-            f.add_tool(
-                form_dialog::Tool::Browse,
-                msg::dialog::BROWSE.get().to_string(),
-                |_, window, cx| form_dialog::browse_into(1, true, window, cx),
-                cx,
-            );
-            f.add_tool(
-                form_dialog::Tool::Sources,
-                msg::clone::CLONE_FROM.get().to_string(),
-                |values, window, cx| {
-                    let (url, where_to) = (values.text(0).to_string(), values.text(1).to_string());
-                    window.close_dialog(cx);
-                    if let Some(shell) = super::shell_of(cx) {
-                        shell.update(cx, |s, cx| s.clone_sources(url, where_to, window, cx));
-                    }
-                },
-                cx,
-            );
-        });
+        let start = crate::clone_view::start_from(url, where_to, cx);
+        crate::clone_view::open(cx.weak_entity(), start, window, cx);
     }
 
     /// Sends the clone to the daemon and opens the result when it ends.
@@ -272,6 +162,23 @@ impl Shell {
                 |_, window, cx| form_dialog::browse_into(0, true, window, cx),
                 cx,
             );
+            f.set_hints(
+                form_dialog::keys_hint(msg::dialog::HINT_CREATE.get(), true),
+                cx,
+            );
+            f.add_note(2, msg::init::BRANCH_NOTE.get().to_string(), cx);
+            f.set_preview(
+                std::rc::Rc::new(|v| {
+                    Some(match init_target(v) {
+                        Ok((path, _)) => (
+                            format!("{}{}", msg::init::WILL_CREATE.get(), path.display()),
+                            false,
+                        ),
+                        Err(why) => (why, true),
+                    })
+                }),
+                cx,
+            );
         });
     }
 
@@ -348,23 +255,6 @@ mod tests {
             checks: vec![false],
             ..Values::default()
         }
-    }
-
-    #[test]
-    fn a_clone_needs_a_url_a_full_folder_and_a_free_destination() {
-        let d = tempfile::tempdir().unwrap();
-        let root = d.path().to_str().unwrap();
-        assert!(clone_target(&values(&["", root, ""])).is_err());
-        assert!(clone_target(&values(&["a b", root, ""])).is_err());
-        assert!(clone_target(&values(&["https://h/o/tools.git", "rel", ""])).is_err());
-        let (url, dest) = clone_target(&values(&["https://h/o/tools.git", root, ""])).unwrap();
-        assert_eq!(url, "https://h/o/tools.git");
-        assert_eq!(dest, d.path().join("tools"));
-        let (_, dest) = clone_target(&values(&["https://h/o/tools.git", root, "mine"])).unwrap();
-        assert_eq!(dest, d.path().join("mine"));
-        std::fs::create_dir_all(d.path().join("tools")).unwrap();
-        std::fs::write(d.path().join("tools/f"), "x").unwrap();
-        assert!(clone_target(&values(&["https://h/o/tools.git", root, ""])).is_err());
     }
 
     #[test]

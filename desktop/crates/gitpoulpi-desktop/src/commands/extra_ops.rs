@@ -45,6 +45,7 @@ pub fn for_palette(command: PaletteCommand) -> Option<ExtraOp> {
 /// Runs `op`.
 pub fn run(op: ExtraOp, window: &mut Window, cx: &mut App) {
     match op {
+        // Not reached: `repo_ops` claims the palette command first (the terminal UI's dialog).
         ExtraOp::SparseCheckout => {
             crate::settings::open(Some(Page::SparseCheckout), window, cx);
         }

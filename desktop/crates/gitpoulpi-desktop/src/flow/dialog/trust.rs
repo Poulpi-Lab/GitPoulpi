@@ -8,6 +8,7 @@
 //! has a key: PgUp / PgDn / Home / End scroll like the wheel, 1 / 2 or Up / Down + Enter answer like a
 //! click, Escape goes back to the preview.
 
+use crate::zoom::zpx;
 use gitpoulpi_app::flow::hook_trust::{hook_lines, LineKind, Pick};
 use gitpoulpi_core::workflow::HookInfo;
 use gpui_kit::{point, px, ScrollHandle};
@@ -97,7 +98,7 @@ impl HookTrust {
                 Event::Handled
             }
             "home" => {
-                self.scroll.set_offset(point(px(0.0), px(0.0)));
+                self.scroll.set_offset(point(zpx(0.0), zpx(0.0)));
                 Event::Handled
             }
             "end" => {

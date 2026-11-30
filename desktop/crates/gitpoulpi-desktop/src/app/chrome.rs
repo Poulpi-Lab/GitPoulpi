@@ -1,5 +1,6 @@
 //! The window's chrome around the panes: title bar, tab row, toolbar row and status line.
 
+use crate::zoom::zpx;
 use gitpoulpi_i18n::msg;
 use gpui_kit::assets::IconName as AssetIcon;
 use gpui_kit::component::{
@@ -10,7 +11,7 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, img, px, Anchor, Context, InteractiveElement as _, IntoElement, ParentElement as _,
+    div, img, Anchor, Context, InteractiveElement as _, IntoElement, ParentElement as _,
     StatefulInteractiveElement as _, Styled as _,
 };
 
@@ -60,14 +61,14 @@ pub(super) fn title_bar(
         .child(
             h_flex()
                 .items_center()
-                .gap(px(8.0))
+                .gap(zpx(8.0))
                 // The logo (and the name) open About, as the octopus does in the terminal UI.
                 .child(
                     h_flex()
                         .id("title-about")
                         .debug_selector(|| "title-about".into())
                         .items_center()
-                        .gap(px(8.0))
+                        .gap(zpx(8.0))
                         .cursor_pointer()
                         .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
                             cx.stop_propagation()
@@ -79,7 +80,7 @@ pub(super) fn title_bar(
                             )
                             .build(window, cx)
                         })
-                        .child(img(logo.clone()).w(px(18.0)).h(px(18.0)))
+                        .child(img(logo.clone()).w(zpx(18.0)).h(zpx(18.0)))
                         .child(
                             div()
                                 .font_weight(gpui_kit::FontWeight::SEMIBOLD)
@@ -110,7 +111,7 @@ pub(super) fn title_bar(
                 .child(
                     div()
                         .text_color(text)
-                        .max_w(px(560.0))
+                        .max_w(zpx(560.0))
                         .truncate()
                         .child(path),
                 )
@@ -136,8 +137,8 @@ pub(super) fn title_bar(
             h_flex()
                 .items_center()
                 .justify_end()
-                .gap(px(4.0))
-                .px(px(6.0))
+                .gap(zpx(4.0))
+                .px(zpx(6.0))
                 .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
                     cx.stop_propagation()
                 })
@@ -358,24 +359,24 @@ impl Workspace {
         ];
         let mut row = h_flex()
             .flex_none()
-            .h(px(34.0))
-            .px(px(8.0))
-            .gap(px(6.0))
+            .h(zpx(34.0))
+            .px(zpx(8.0))
+            .gap(zpx(6.0))
             .items_center()
             .border_t_1()
             .border_color(border);
         for (id, icon, ci, label, chevron, disabled) in defs {
             let mut b = h_flex()
                 .id(id)
-                .h(px(24.0))
-                .px(px(8.0))
-                .gap(px(6.0))
+                .h(zpx(24.0))
+                .px(zpx(8.0))
+                .gap(zpx(6.0))
                 .items_center()
-                .rounded(px(3.0))
+                .rounded(zpx(3.0))
                 .bg(if disabled { disabled_bg } else { button })
                 .text_sm()
                 .text_color(if disabled { muted } else { on_button })
-                .child(Icon::new(icon).size(px(14.0)).text_color(if disabled {
+                .child(Icon::new(icon).size(zpx(14.0)).text_color(if disabled {
                     muted
                 } else {
                     icons[ci]
@@ -384,7 +385,7 @@ impl Workspace {
                 .when(chevron && id != "tb-undo", |d| {
                     d.child(
                         Icon::new(AssetIcon::ChevronDown)
-                            .size(px(11.0))
+                            .size(zpx(11.0))
                             .text_color(muted),
                     )
                 });
@@ -400,7 +401,7 @@ impl Workspace {
                 // whether or not there is anything to undo right now.
                 row = row.child(
                     h_flex()
-                        .gap(px(1.0))
+                        .gap(zpx(1.0))
                         .items_center()
                         .child(b)
                         .child(undo_menu_button()),
@@ -443,7 +444,7 @@ impl Workspace {
         Some(
             h_flex()
                 .id("status-jobs")
-                .gap(px(6.0))
+                .gap(zpx(6.0))
                 .items_center()
                 .text_color(text)
                 .cursor_pointer()
@@ -491,9 +492,9 @@ impl Workspace {
         let hint = |t: String| div().child(t);
         h_flex()
             .flex_none()
-            .h(px(24.0))
-            .px(px(10.0))
-            .gap(px(8.0))
+            .h(zpx(24.0))
+            .px(zpx(10.0))
+            .gap(zpx(8.0))
             .items_center()
             .border_t_1()
             .border_color(border)
@@ -501,7 +502,7 @@ impl Workspace {
             .text_color(muted)
             .child(
                 Icon::new(AssetIcon::GitBranch)
-                    .size(px(12.0))
+                    .size(zpx(12.0))
                     .text_color(text),
             )
             .child(div().text_color(text).child(branch))

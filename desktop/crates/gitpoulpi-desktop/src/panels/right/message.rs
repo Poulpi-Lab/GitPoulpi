@@ -15,7 +15,7 @@ const MAX_ROWS: u16 = 40;
 
 /// The pixels of a block of `rows` rows.
 pub(super) fn rows_px(rows: u16) -> f32 {
-    f32::from(rows) * LINE_PX
+    f32::from(rows) * crate::zoom::scale(LINE_PX)
 }
 
 impl RightPanel {

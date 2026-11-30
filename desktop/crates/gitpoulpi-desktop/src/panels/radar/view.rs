@@ -2,6 +2,7 @@
 //! filter, the two checkboxes), the grouped list, the status line and the footer. Every click is the
 //! twin of a key and of a palette command (`RadarView::command`, `RadarView::act`).
 
+use crate::zoom::zpx;
 use gitpoulpi_app::palette::vocab::radar::{Act, ColumnCmd, RadarCommand};
 use gitpoulpi_hosting::ChecksState;
 use gitpoulpi_i18n::msg;
@@ -65,11 +66,11 @@ impl RadarView {
         let (border, hover, muted) = (skin.border, skin.hover, skin.muted);
         h_flex()
             .id(id)
-            .h(px(26.0))
+            .h(zpx(26.0))
             .px_2()
             .gap_2()
             .items_center()
-            .rounded(px(3.0))
+            .rounded(zpx(3.0))
             .border_1()
             .border_color(border)
             .text_sm()
@@ -96,11 +97,11 @@ impl RadarView {
         let (border, hover, muted) = (skin.border, skin.hover, skin.muted);
         h_flex()
             .id(id)
-            .h(px(26.0))
+            .h(zpx(26.0))
             .px_2()
             .gap_2()
             .items_center()
-            .rounded(px(3.0))
+            .rounded(zpx(3.0))
             .border_1()
             .border_color(border)
             .text_sm()
@@ -109,7 +110,7 @@ impl RadarView {
             .child(div().text_color(muted).child(label.to_string()))
             .child(
                 div()
-                    .max_w(px(180.0))
+                    .max_w(zpx(180.0))
                     .truncate()
                     .child(self.current_label(which)),
             )
@@ -207,7 +208,7 @@ impl RadarView {
                 div()
                     .id("radar-filter")
                     .flex_1()
-                    .min_w(px(120.0))
+                    .min_w(zpx(120.0))
                     .on_key_down(cx.listener(|this, ev: &KeyDownEvent, window, cx| {
                         if ev.keystroke.key == "escape" {
                             if this.input.read(cx).value().is_empty() {
@@ -262,7 +263,7 @@ impl RadarView {
         let (sel, accent, muted, hover) = (skin.selection, skin.accent, skin.muted, skin.hover);
         h_flex()
             .id(("radar-heading", ix))
-            .h(px(28.0))
+            .h(zpx(28.0))
             .px_3()
             .gap_2()
             .items_center()
@@ -328,7 +329,7 @@ impl RadarView {
             item.host_project.clone()
         };
         let cols = self.model.state.columns;
-        let mut actions = h_flex().flex_none().w(px(150.0)).gap_1().justify_end();
+        let mut actions = h_flex().flex_none().w(zpx(150.0)).gap_1().justify_end();
         for act in acts {
             let reason = super::acts::why_not(item, act);
             let enabled = reason.is_none() && act_implemented(act);
@@ -345,12 +346,12 @@ impl RadarView {
             actions = actions.child(
                 div()
                     .id(("radar-act", ix * 16 + act_slot(act)))
-                    .w(px(22.0))
-                    .h(px(20.0))
+                    .w(zpx(22.0))
+                    .h(zpx(20.0))
                     .flex()
                     .items_center()
                     .justify_center()
-                    .rounded(px(3.0))
+                    .rounded(zpx(3.0))
                     .text_color(if enabled { text } else { muted })
                     .cursor_pointer()
                     .hover(move |d| d.bg(hover))
@@ -367,7 +368,7 @@ impl RadarView {
         }
         h_flex()
             .id(("radar-row", ix))
-            .h(px(28.0))
+            .h(zpx(28.0))
             .px_3()
             .gap_2()
             .items_center()
@@ -378,7 +379,7 @@ impl RadarView {
             .child(
                 div()
                     .id(("radar-pin", ix))
-                    .w(px(16.0))
+                    .w(zpx(16.0))
                     .text_color(if pinned { warning } else { muted })
                     .cursor_pointer()
                     .child(if pinned { "\u{2605}" } else { "\u{2606}" })
@@ -388,7 +389,7 @@ impl RadarView {
                         this.act(Act::Pin, window, cx);
                     })),
             )
-            .child(div().w(px(16.0)).text_color(accent).child(kind))
+            .child(div().w(zpx(16.0)).text_color(accent).child(kind))
             .child(
                 div()
                     .flex_none()
@@ -459,7 +460,7 @@ impl RadarView {
             .child(
                 div()
                     .id(("radar-menu-btn", ix))
-                    .w(px(18.0))
+                    .w(zpx(18.0))
                     .text_color(muted)
                     .cursor_pointer()
                     .child("\u{22EE}")
@@ -518,20 +519,20 @@ impl RadarView {
         h_flex()
             .id("radar-columns")
             .flex_none()
-            .h(px(20.0))
+            .h(zpx(20.0))
             .px_3()
             .gap_2()
             .items_center()
-            .child(div().flex_none().w(px(16.0)))
-            .child(div().flex_none().w(px(16.0)))
+            .child(div().flex_none().w(zpx(16.0)))
+            .child(div().flex_none().w(zpx(16.0)))
             .child(cell(Col::Repo, cx))
             .child(cell(Col::Num, cx))
             .child(div().flex_1().min_w_0())
             .child(cell(Col::Branches, cx))
             .child(cell(Col::Author, cx))
             .child(cell(Col::Age, cx))
-            .child(div().flex_none().w(px(150.0)))
-            .child(div().flex_none().w(px(18.0)))
+            .child(div().flex_none().w(zpx(150.0)))
+            .child(div().flex_none().w(zpx(18.0)))
             .into_any_element()
     }
 
@@ -543,16 +544,16 @@ impl RadarView {
         let action = n.act.as_ref().map(|(a, _)| *a);
         h_flex()
             .id(("radar-note", ix))
-            .h(px(28.0))
+            .h(zpx(28.0))
             .px_3()
-            .pl(px(36.0))
+            .pl(zpx(36.0))
             .gap_3()
             .items_center()
             .text_sm()
             .cursor_pointer()
             .when(ix == self.model.selected, |d| d.bg(sel))
             .hover(move |d| d.bg(hover))
-            .child(div().w(px(150.0)).truncate().child(n.name.clone()))
+            .child(div().w(zpx(150.0)).truncate().child(n.name.clone()))
             .child(
                 div()
                     .flex_1()
@@ -601,9 +602,9 @@ impl RadarView {
         let (sel, hover, muted, border) = (skin.selection, skin.hover, skin.muted, skin.border);
         h_flex()
             .id(("radar-hint", ix))
-            .h(px(30.0))
+            .h(zpx(30.0))
             .px_3()
-            .pl(px(36.0))
+            .pl(zpx(36.0))
             .gap_3()
             .items_center()
             .text_sm()
@@ -619,7 +620,7 @@ impl RadarView {
                 div()
                     .id(("radar-turn-on", ix))
                     .px_2()
-                    .rounded(px(3.0))
+                    .rounded(zpx(3.0))
                     .border_1()
                     .border_color(border)
                     .cursor_pointer()
@@ -650,32 +651,32 @@ impl RadarView {
         );
         let mut list = v_flex()
             .id("radar-menu")
-            .min_w(px(260.0))
-            .max_w(px(460.0))
-            .py(px(4.0))
+            .min_w(zpx(260.0))
+            .max_w(zpx(460.0))
+            .py(zpx(4.0))
             .bg(bg)
             .border_1()
             .border_color(border)
-            .rounded(px(4.0))
+            .rounded(zpx(4.0))
             .shadow_md()
             .text_sm()
             .on_mouse_down_out(cx.listener(|this, _, _, cx| this.close_menu(cx)))
             .child(
                 div()
                     .px_3()
-                    .pb(px(3.0))
+                    .pb(zpx(3.0))
                     .text_xs()
                     .text_color(muted)
                     .child(SharedString::from(menu.title.clone())),
             );
         for (ix, entry) in menu.entries.iter().enumerate() {
             list = list.child(match entry {
-                Entry::Separator => div().h(px(1.0)).my(px(3.0)).bg(border).into_any_element(),
+                Entry::Separator => div().h(zpx(1.0)).my(zpx(3.0)).bg(border).into_any_element(),
                 Entry::Act {
                     label, danger: bad, ..
                 } => div()
                     .id(("radar-menu-row", ix))
-                    .h(px(26.0))
+                    .h(zpx(26.0))
                     .px_3()
                     .flex()
                     .items_center()
@@ -690,7 +691,7 @@ impl RadarView {
                     let why = why.clone();
                     div()
                         .id(("radar-menu-row", ix))
-                        .h(px(26.0))
+                        .h(zpx(26.0))
                         .px_3()
                         .flex()
                         .items_center()
@@ -713,7 +714,7 @@ impl RadarView {
                 anchored()
                     .position(menu.at)
                     .anchor(Anchor::TopLeft)
-                    .snap_to_window_with_margin(px(8.0))
+                    .snap_to_window_with_margin(zpx(8.0))
                     .child(div().occlude().child(list)),
             )
             .with_priority(2)
@@ -926,7 +927,7 @@ impl Render for RadarView {
                 },
                 Row::Note(i) => self.note_row(ix, *i, &skin, cx),
                 Row::Hint(i) => self.hint_row(ix, *i, &skin, cx),
-                Row::Blank => div().h(px(10.0)).into_any_element(),
+                Row::Blank => div().h(zpx(10.0)).into_any_element(),
                 Row::Empty => {
                     let text = if self.model.repos.is_empty() {
                         msg::radar::EMPTY_SCOPE.get()
@@ -937,8 +938,8 @@ impl Render for RadarView {
                     };
                     div()
                         .id(("radar-empty", ix))
-                        .h(px(28.0))
-                        .px(px(36.0))
+                        .h(zpx(28.0))
+                        .px(zpx(36.0))
                         .flex()
                         .items_center()
                         .text_sm()

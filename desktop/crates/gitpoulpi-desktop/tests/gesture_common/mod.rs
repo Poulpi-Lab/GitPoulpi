@@ -1,0 +1,107 @@
+//! Real pointer gestures for the window tests of the working-changes area: where a thing was drawn is
+//! read back from the `debug_selector` bounds, and the events go through the window like a mouse's.
+#![allow(dead_code)]
+
+use gpui_kit::{
+    AppContext as _, AnyWindowHandle, Modifiers, MouseButton, Pixels, Point, TestAppContext, VisualTestContext,
+};
+
+/// Redraws a few frames so the layout and the selectors settle.
+pub fn settle(cx: &mut TestAppContext, window: AnyWindowHandle) {
+    for _ in 0..3 {
+        cx.update_window(window, |_, w, _| w.refresh()).ok();
+        cx.run_until_parked();
+    }
+}
+
+fn bounds(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    sel: &str,
+) -> gpui_kit::Bounds<Pixels> {
+    settle(cx, window);
+    let mut v = VisualTestContext::from_window(window, cx);
+    let sel: &'static str = Box::leak(sel.to_string().into_boxed_str());
+    v.debug_bounds(sel)
+        .unwrap_or_else(|| panic!("`{sel}` was not drawn"))
+}
+
+/// The centre of the element drawn with `debug_selector` `sel`.
+pub fn centre(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &str) -> Point<Pixels> {
+    bounds(cx, window, sel).center()
+}
+
+/// A point `dx` from the left edge of `sel`, vertically centred.
+pub fn left_of(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    sel: &str,
+    dx: f32,
+) -> Point<Pixels> {
+    let b = bounds(cx, window, sel);
+    Point::new(b.origin.x + gpui_kit::px(dx), b.center().y)
+}
+
+pub fn drawn(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &str) -> bool {
+    settle(cx, window);
+    let mut v = VisualTestContext::from_window(window, cx);
+    let sel: &'static str = Box::leak(sel.to_string().into_boxed_str());
+    v.debug_bounds(sel).is_some()
+}
+
+pub fn click_at(cx: &mut TestAppContext, window: AnyWindowHandle, at: Point<Pixels>, m: Modifiers) {
+    let mut v = VisualTestContext::from_window(window, cx);
+    v.simulate_mouse_move(at, None, m);
+    v.simulate_mouse_down(at, MouseButton::Left, m);
+    v.simulate_mouse_up(at, MouseButton::Left, m);
+    v.run_until_parked();
+}
+
+pub fn double_click_at(cx: &mut TestAppContext, window: AnyWindowHandle, at: Point<Pixels>) {
+    let mut v = VisualTestContext::from_window(window, cx);
+    v.simulate_mouse_move(at, None, Modifiers::default());
+    for count in [1, 2] {
+        v.simulate_event(gpui_kit::MouseDownEvent {
+            position: at,
+            modifiers: Modifiers::default(),
+            button: MouseButton::Left,
+            click_count: count,
+            first_mouse: false,
+        });
+        v.simulate_event(gpui_kit::MouseUpEvent {
+            position: at,
+            modifiers: Modifiers::default(),
+            button: MouseButton::Left,
+            click_count: count,
+        });
+    }
+    v.run_until_parked();
+}
+
+pub fn right_click_at(cx: &mut TestAppContext, window: AnyWindowHandle, at: Point<Pixels>) {
+    let mut v = VisualTestContext::from_window(window, cx);
+    v.simulate_mouse_move(at, None, Modifiers::default());
+    v.simulate_mouse_down(at, MouseButton::Right, Modifiers::default());
+    v.simulate_mouse_up(at, MouseButton::Right, Modifiers::default());
+    v.run_until_parked();
+}
+
+/// Press at `from`, move to `to` in steps, release.
+pub fn drag(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    from: Point<Pixels>,
+    to: Point<Pixels>,
+) {
+    let mut v = VisualTestContext::from_window(window, cx);
+    let m = Modifiers::default();
+    v.simulate_mouse_move(from, None, m);
+    v.simulate_mouse_down(from, MouseButton::Left, m);
+    for i in 1..=8 {
+        let t = i as f32 / 8.0;
+        let p = Point::new(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t);
+        v.simulate_mouse_move(p, MouseButton::Left, m);
+    }
+    v.simulate_mouse_up(to, MouseButton::Left, m);
+    v.run_until_parked();
+}

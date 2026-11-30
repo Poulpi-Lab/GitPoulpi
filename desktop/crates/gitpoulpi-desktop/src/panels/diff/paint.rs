@@ -234,10 +234,18 @@ impl Paint {
             })
             .child(if self.wrap {
                 div().flex_1().min_w_0().cursor_text().child(text)
-            } else {
+            } else if code {
                 div()
                     .flex_none()
                     .w(px(self.text_w))
+                    .whitespace_nowrap()
+                    .cursor_text()
+                    .child(text)
+            } else {
+                // A header or a notice is as wide as its text, so the hunk's buttons sit right after
+                // it, in view, whatever the longest line of the file is.
+                div()
+                    .flex_none()
                     .whitespace_nowrap()
                     .cursor_text()
                     .child(text)
@@ -260,6 +268,7 @@ impl Paint {
         let me = self.me.clone();
         let (down, drag, up) = (self.me.clone(), self.me.clone(), self.me.clone());
         let mut row = h_flex()
+            .debug_selector(move || format!("drow-{ix}"))
             .id(("drow", ix))
             .w_full()
             .items_start()
@@ -271,7 +280,11 @@ impl Paint {
             })
             .when(banded, |d| d.bg(skin.warning.opacity(0.18)))
             .when(selected, |d| d.bg(skin.selection))
-            .child(div().flex_1().min_w_0().child(inner))
+            .child(if header {
+                div().flex_none().child(inner)
+            } else {
+                div().flex_1().min_w_0().child(inner)
+            })
             .on_mouse_down(gpui_kit::MouseButton::Left, move |ev, _, cx| {
                 if !header {
                     let (pos, shift) = (ev.position, ev.modifiers.shift);
@@ -296,6 +309,7 @@ impl Paint {
             let button = |id: &'static str, label: &'static str, color: Hsla, op: PartOp| {
                 let me = self.me.clone();
                 div()
+                    .debug_selector(move || format!("{id}-{ix}"))
                     .id((id, ix))
                     .flex_none()
                     .px_2()

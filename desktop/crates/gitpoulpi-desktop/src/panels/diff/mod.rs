@@ -405,6 +405,31 @@ impl DiffPane {
     }
 }
 
+/// A text toggle of the bar: lit when `on`.
+fn toggle_button(
+    id: &'static str,
+    label: impl Into<gpui_kit::SharedString>,
+    on: bool,
+    accent: gpui_kit::Hsla,
+    muted: gpui_kit::Hsla,
+    hover: gpui_kit::Hsla,
+) -> gpui_kit::Stateful<gpui_kit::Div> {
+    div()
+        .debug_selector(move || format!("diff-bar-{id}"))
+        .id(id)
+        .px(px(8.0))
+        .h(px(20.0))
+        .flex()
+        .items_center()
+        .text_xs()
+        .rounded(px(3.0))
+        .cursor_pointer()
+        .text_color(if on { accent } else { muted })
+        .when(on, |d| d.bg(hover))
+        .hover(move |d| d.bg(hover))
+        .child(label.into())
+}
+
 impl Focusable for DiffPane {
     fn focus_handle(&self, _: &App) -> FocusHandle {
         self.focus.clone()
@@ -443,6 +468,7 @@ impl Render for DiffPane {
         let n = self.files.len();
         let btn = |id: &'static str, icon: AssetIcon| {
             div()
+                .debug_selector(move || format!("diff-bar-{id}"))
                 .id(id)
                 .p(px(4.0))
                 .rounded(px(3.0))
@@ -451,19 +477,7 @@ impl Render for DiffPane {
                 .child(Icon::new(icon).size(px(14.0)).text_color(text))
         };
         let toggle = |id: &'static str, label: &'static str, on: bool| {
-            div()
-                .id(id)
-                .px(px(8.0))
-                .h(px(20.0))
-                .flex()
-                .items_center()
-                .text_xs()
-                .rounded(px(3.0))
-                .cursor_pointer()
-                .text_color(if on { accent } else { muted })
-                .when(on, |d| d.bg(hover))
-                .hover(move |d| d.bg(hover))
-                .child(label)
+            toggle_button(id, label, on, accent, muted, hover)
         };
 
         let cw = char_width(window);
@@ -600,16 +614,32 @@ impl Render for DiffPane {
                             .on_click(cx.listener(|this, _, _, cx| this.step(1, cx))),
                     )
                     .child(
-                        toggle(
-                            "mode",
-                            if self.opts.split {
-                                msg::diff_view::B_SPLIT.get()
-                            } else {
-                                msg::diff_view::B_INLINE.get()
-                            },
-                            true,
-                        )
-                        .on_click(cx.listener(|this, _, _, cx| this.toggle_layout(cx))),
+                        btn("prev-hunk", AssetIcon::ArrowUp)
+                            .on_click(cx.listener(|this, _, _, cx| this.step_hunk(false, cx))),
+                    )
+                    .child(
+                        btn("next-hunk", AssetIcon::ArrowDown)
+                            .on_click(cx.listener(|this, _, _, cx| this.step_hunk(true, cx))),
+                    )
+                    .child(
+                        toggle("mode-inline", msg::diff_view::B_INLINE.get(), !self.opts.split)
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                if this.opts.split {
+                                    this.toggle_layout(cx)
+                                }
+                            })),
+                    )
+                    .child(
+                        toggle("mode-split", msg::diff_view::B_SPLIT.get(), self.opts.split)
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                if !this.opts.split {
+                                    this.toggle_layout(cx)
+                                }
+                            })),
+                    )
+                    .child(
+                        toggle("hunks", msg::diff_view::B_HUNKS.get(), self.hunks_only())
+                            .on_click(cx.listener(|this, _, _, cx| this.toggle_hunks_only(cx))),
                     )
                     .when(!self.embedded, |d| {
                         // The file's other views: the File View, Blame and History (the same commands as
@@ -643,6 +673,58 @@ impl Render for DiffPane {
                         toggle("wrap", msg::diff_view::B_WRAP.get(), self.wrap)
                             .on_click(cx.listener(|this, _, _, cx| this.toggle_wrap(cx))),
                     )
+                    .child(
+                        toggle("map", msg::diff_view::B_MAP.get(), Self::minimap_on(cx))
+                            .on_click(|_, window, cx| {
+                                crate::commands::run(
+                                    crate::commands::Command::Palette(
+                                        gitpoulpi_app::palette::PaletteCommand::ToggleMinimap,
+                                    ),
+                                    window,
+                                    cx,
+                                );
+                            }),
+                    )
+                    .child(
+                        toggle_button(
+                            "encoding",
+                            format!(
+                                "{} \u{25BE}",
+                                self.encoding().map_or_else(
+                                    || msg::diff_view::B_ENCODING_AUTO.get(),
+                                    |c| c.name()
+                                )
+                            ),
+                            self.encoding().is_some(),
+                            accent,
+                            muted,
+                            hover,
+                        )
+                        .on_click(|_, window, cx| {
+                            crate::commands::run(
+                                crate::commands::Command::Palette(
+                                    gitpoulpi_app::palette::PaletteCommand::DiffChooseEncoding,
+                                ),
+                                window,
+                                cx,
+                            );
+                        }),
+                    )
+                    .when(!self.embedded && self.source.is_working(), |d| {
+                        d.child(toggle("edit", msg::diff_view::B_EDIT.get(), false).on_click(
+                            |_, window, cx| {
+                                crate::commands::run(
+                                    crate::commands::Command::Palette(
+                                        gitpoulpi_app::palette::PaletteCommand::FileMenu(
+                                            gitpoulpi_app::palette::vocab::status_pane::FileContextAction::EditFile,
+                                        ),
+                                    ),
+                                    window,
+                                    cx,
+                                );
+                            },
+                        ))
+                    })
                     .when(
                         self.source.is_working() && self.selection().is_some(),
                         |d| {

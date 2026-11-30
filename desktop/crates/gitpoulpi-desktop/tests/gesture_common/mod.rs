@@ -3,7 +3,8 @@
 #![allow(dead_code)]
 
 use gpui_kit::{
-    AppContext as _, AnyWindowHandle, Modifiers, MouseButton, Pixels, Point, TestAppContext, VisualTestContext,
+    AnyWindowHandle, AppContext as _, Modifiers, MouseButton, Pixels, Point, TestAppContext,
+    VisualTestContext,
 };
 
 /// Redraws a few frames so the layout and the selectors settle.
@@ -14,11 +15,7 @@ pub fn settle(cx: &mut TestAppContext, window: AnyWindowHandle) {
     }
 }
 
-fn bounds(
-    cx: &mut TestAppContext,
-    window: AnyWindowHandle,
-    sel: &str,
-) -> gpui_kit::Bounds<Pixels> {
+fn bounds(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &str) -> gpui_kit::Bounds<Pixels> {
     settle(cx, window);
     let mut v = VisualTestContext::from_window(window, cx);
     let sel: &'static str = Box::leak(sel.to_string().into_boxed_str());

@@ -517,7 +517,9 @@ impl InsightPanel {
             "end" => self.last_row(cx),
             "escape" => self.escape(window, cx),
             // The terminal UI's Enter on a hunk: its commit in the Log.
-            "enter" if self.blame().is_some() => self.run_blame(BlameOp::ShowInLog, window, cx),
+            "enter" if self.blame().is_some() && self.goto.is_none() => {
+                self.run_blame(BlameOp::ShowInLog, window, cx)
+            }
             _ => return,
         }
         cx.stop_propagation();

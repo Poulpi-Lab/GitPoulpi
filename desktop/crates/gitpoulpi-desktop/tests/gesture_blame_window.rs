@@ -105,7 +105,10 @@ fn the_gutter_shows_each_hunk_once_laid_out_like_the_terminal_ui(cx: &mut TestAp
     }
     // Line 3 is Ben's one-line hunk: one compact line. Lines 4 and 5 are Ada's 2-line hunk: author row, summary row.
     for ix in 3..6 {
-        assert!(drawn(cx, window, &format!("blame-ann-text-{ix}")), "row {ix}");
+        assert!(
+            drawn(cx, window, &format!("blame-ann-text-{ix}")),
+            "row {ix}"
+        );
     }
     // The strips sit between the code and the annotation, in the terminal UI's order.
     let b = |cx: &mut TestAppContext, sel: &str| {
@@ -120,7 +123,10 @@ fn the_gutter_shows_each_hunk_once_laid_out_like_the_terminal_ui(cx: &mut TestAp
         b(cx, "blame-bar-1"),
         b(cx, "blame-ann-1"),
     );
-    assert!(code.right() <= handle.left() + gpui_kit::px(0.5), "{code:?} {handle:?}");
+    assert!(
+        code.right() <= handle.left() + gpui_kit::px(0.5),
+        "{code:?} {handle:?}"
+    );
     assert!(handle.right() <= heat.left() + gpui_kit::px(0.5));
     assert!(heat.right() <= bar.left() + gpui_kit::px(0.5));
     assert!(bar.right() <= ann.left() + gpui_kit::px(0.5));
@@ -146,13 +152,17 @@ fn a_click_on_a_gutter_entry_selects_and_shows_the_card_a_double_click_goes_to_t
     let p = centre(cx, window, "blame-ann-3");
     double_click_at(cx, window, p);
     wait_until(cx, "the Log shows the commit", |cx| {
-        ws.read_with(cx, |ws, cx| ws.insight_view().is_none() && ws.log.read(cx).selected_commit().is_some())
+        ws.read_with(cx, |ws, cx| {
+            ws.insight_view().is_none() && ws.log.read(cx).selected_commit().is_some()
+        })
     });
     let want = repo
         .git(&["log", "--format=%H", "--grep=Ben shouts four"])
         .trim()
         .to_string();
-    let got = ws.read_with(cx, |ws, cx| ws.log.read(cx).selected_commit().unwrap().to_hex());
+    let got = ws.read_with(cx, |ws, cx| {
+        ws.log.read(cx).selected_commit().unwrap().to_hex()
+    });
     assert_eq!(got, want, "the double click went to Ben's commit");
 }
 
@@ -168,7 +178,10 @@ fn hovering_a_gutter_entry_tints_its_hunk_and_opens_the_card_after_a_moment(
         v.simulate_mouse_move(p, None, NONE);
         v.run_until_parked();
     }
-    assert!(panel.read_with(cx, |p, _| p.card_hunk()).is_none(), "not at once");
+    assert!(
+        panel.read_with(cx, |p, _| p.card_hunk()).is_none(),
+        "not at once"
+    );
     cx.executor()
         .advance_clock(std::time::Duration::from_millis(700));
     cx.run_until_parked();
@@ -180,7 +193,11 @@ fn hovering_a_gutter_entry_tints_its_hunk_and_opens_the_card_after_a_moment(
     // Leaving closes it.
     {
         let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
-        v.simulate_mouse_move(gpui_kit::point(gpui_kit::px(2.0), gpui_kit::px(2.0)), None, NONE);
+        v.simulate_mouse_move(
+            gpui_kit::point(gpui_kit::px(2.0), gpui_kit::px(2.0)),
+            None,
+            NONE,
+        );
         v.run_until_parked();
     }
     assert!(panel.read_with(cx, |p, _| p.card_hunk()).is_none());
@@ -232,14 +249,24 @@ fn a_narrow_annotation_column_keeps_its_text_inside_it(cx: &mut TestAppContext) 
     settle(cx, window);
     let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
     for ix in 0..6usize {
-        let ann = v.debug_bounds(Box::leak(format!("blame-ann-{ix}").into_boxed_str())).unwrap();
-        if let Some(text) = v.debug_bounds(Box::leak(format!("blame-ann-text-{ix}").into_boxed_str())) {
+        let ann = v
+            .debug_bounds(Box::leak(format!("blame-ann-{ix}").into_boxed_str()))
+            .unwrap();
+        if let Some(text) =
+            v.debug_bounds(Box::leak(format!("blame-ann-text-{ix}").into_boxed_str()))
+        {
             assert!(
-                text.right() <= ann.right() + gpui_kit::px(0.5) && text.left() >= ann.left() - gpui_kit::px(0.5),
+                text.right() <= ann.right() + gpui_kit::px(0.5)
+                    && text.left() >= ann.left() - gpui_kit::px(0.5),
                 "row {ix}: text {text:?} spills out of {ann:?}"
             );
         }
-        let code = v.debug_bounds(Box::leak(format!("blame-code-{ix}").into_boxed_str())).unwrap();
-        assert!(code.right() <= ann.left() + gpui_kit::px(8.0) || ann.left() < code.left(), "row {ix} code under annotation");
+        let code = v
+            .debug_bounds(Box::leak(format!("blame-code-{ix}").into_boxed_str()))
+            .unwrap();
+        assert!(
+            code.right() <= ann.left() + gpui_kit::px(8.0) || ann.left() < code.left(),
+            "row {ix} code under annotation"
+        );
     }
 }

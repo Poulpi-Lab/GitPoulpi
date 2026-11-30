@@ -660,7 +660,12 @@ impl Workspace {
 
     /// The widths of the panes as laid out now: Refs (when shown), the centre, the right pane (when shown).
     pub fn pane_widths(&self, cx: &gpui_kit::App) -> Vec<f32> {
-        self.panes.read(cx).sizes().iter().map(|s| s.as_f32()).collect()
+        self.panes
+            .read(cx)
+            .sizes()
+            .iter()
+            .map(|s| s.as_f32())
+            .collect()
     }
 
     /// Whether the Refs pane is on screen now (tests, agent state).

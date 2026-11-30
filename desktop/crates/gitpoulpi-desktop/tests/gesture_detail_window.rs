@@ -44,7 +44,10 @@ fn a_double_click_on_the_author_the_date_or_the_message_opens_amend_a_single_cli
         assert!(!amend_open(cx), "a single click on {sel} opens nothing");
         double_click_at(cx, window, p);
         assert!(amend_open(cx), "a double click on {sel} opens Amend");
-        let scope = cx.update(|cx| reword::current(cx)).unwrap().read_with(cx, |v, _| v.scope());
+        let scope = cx
+            .update(|cx| reword::current(cx))
+            .unwrap()
+            .read_with(cx, |v, _| v.scope());
         use gitpoulpi_app::palette::vocab::reword_ui::AmendScope as S;
         let want = match sel {
             // The dialog keeps its whole scope for a property (the caret goes to the field).

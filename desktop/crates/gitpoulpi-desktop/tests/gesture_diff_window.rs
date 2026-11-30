@@ -13,8 +13,8 @@ use gitpoulpi_desktop::panels::diff::DiffPane;
 use gitpoulpi_desktop::prefs::PrefsStore;
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
 use gpui_kit::{
-    AnyWindowHandle, Entity, Modifiers, MouseButton, ScrollDelta,
-    ScrollEvent, TestAppContext, VisualTestContext,
+    AnyWindowHandle, Entity, Modifiers, MouseButton, ScrollDelta, ScrollEvent, TestAppContext,
+    VisualTestContext,
 };
 
 fn body() -> String {
@@ -134,7 +134,8 @@ fn the_bar_has_the_terminal_uis_buttons_and_each_one_works_by_click(cx: &mut Tes
     // Encoding opens the list.
     bar(cx, window, "encoding");
     assert!(
-        cx.update(|cx| gitpoulpi_desktop::commands::picker::current(cx)).is_some(),
+        cx.update(|cx| gitpoulpi_desktop::commands::picker::current(cx))
+            .is_some(),
         "the encoding list opens"
     );
     gesture_common::settle(cx, window);

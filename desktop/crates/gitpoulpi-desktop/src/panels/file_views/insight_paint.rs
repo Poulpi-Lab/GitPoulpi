@@ -11,8 +11,9 @@ use gitpoulpi_i18n::msg::{blame_view as bv, file_view as fv};
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, relative, AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, MouseButton,
-    ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _, WeakEntity,
+    div, px, relative, AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement,
+    MouseButton, ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _,
+    WeakEntity,
 };
 
 use super::blame::{BlameState, Hunk};
@@ -289,11 +290,16 @@ impl Rows {
                     .child(line.summary.clone()),
             );
         } else if k == 2 && full {
-            cell = cell.child(div().debug_selector(move || format!("blame-ann-text-{ix}")).truncate().child(format!(
-                "{}  {}",
-                short(line.commit),
-                self.dates.format_short(line.timestamp)
-            )));
+            cell = cell.child(
+                div()
+                    .debug_selector(move || format!("blame-ann-text-{ix}"))
+                    .truncate()
+                    .child(format!(
+                        "{}  {}",
+                        short(line.commit),
+                        self.dates.format_short(line.timestamp)
+                    )),
+            );
         }
         cell.into_any_element()
     }

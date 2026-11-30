@@ -200,7 +200,9 @@ fn right_click_opens_the_file_menu_and_clicking_stage_stages_the_file(cx: &mut T
     assert!(labels[0].ends_with(A::Stage.label()), "{labels:?}");
     let p = centre(cx, window, "ref-menu-row-0");
     click_at(cx, window, p, NONE);
-    wait_until(cx, "staged through the menu", |_| staged(&repo) == ["b.txt"]);
+    wait_until(cx, "staged through the menu", |_| {
+        staged(&repo) == ["b.txt"]
+    });
     assert!(ws.read_with(cx, |ws, _| ws.ref_menu().is_none()));
 }
 

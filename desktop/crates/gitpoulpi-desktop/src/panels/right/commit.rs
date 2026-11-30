@@ -5,10 +5,10 @@
 //! the author's email and the message on the clipboard. The changed files list (Path or Tree, filter,
 //! sort) opens a file's diff on a click or Enter; Up / Down walk it.
 
-use gitpoulpi_core::domain::{CommitNode, FileStatus, Oid, RefKind};
-use gitpoulpi_i18n::msg;
 use gitpoulpi_app::palette::vocab::reword_ui::AmendScope;
 use gitpoulpi_app::palette::PaletteCommand;
+use gitpoulpi_core::domain::{CommitNode, FileStatus, Oid, RefKind};
+use gitpoulpi_i18n::msg;
 use gpui_kit::component::text::TextView;
 use gpui_kit::component::{h_flex, input::Input, v_flex, ActiveTheme as _, Sizable as _};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -414,14 +414,15 @@ impl RightPanel {
                                         )
                                         // One plain area: the fence's own box (fill, border, padding)
                                         // is taken off, the pane's background shows.
-                                        .style(gpui_kit::component::text::TextViewStyle::default().code_block({
-                                            let mut s = gpui_kit::StyleRefinement::default();
-                                            s.background = Some(gpui_kit::transparent_black().into());
-                                            s.padding = gpui_kit::EdgesRefinement::default();
-                                            s.border_widths = gpui_kit::EdgesRefinement::default();
-                                            s.corner_radii = gpui_kit::CornersRefinement::default();
-                                            s
-                                        }))
+                                        .style(
+                                            gpui_kit::component::text::TextViewStyle::default()
+                                                .code_block(gpui_kit::StyleRefinement {
+                                                    background: Some(
+                                                        gpui_kit::transparent_black().into(),
+                                                    ),
+                                                    ..Default::default()
+                                                }),
+                                        )
                                         .selectable(true),
                                     ),
                             ),

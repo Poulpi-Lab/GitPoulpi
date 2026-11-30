@@ -12,6 +12,7 @@
 //! | `look.rs`     | colours and small helpers the views share |
 
 pub mod agent;
+pub mod avatars;
 pub mod blame;
 pub mod history;
 mod history_paint;

@@ -109,7 +109,8 @@ impl Workspace {
     ) {
         let backend = self.backend.clone();
         let diff = self.diff.clone();
-        let panel = cx.new(|cx| HistoryPanel::new(backend, path, at, want, diff, cx));
+        let log = self.log.clone();
+        let panel = cx.new(|cx| HistoryPanel::new(backend, path, at, want, diff, log, cx));
         self.views.subs.clear();
         self.views.subs.push(cx.subscribe_in(
             &panel,
@@ -138,7 +139,8 @@ impl Workspace {
             return self.open_image(spec, window, cx);
         }
         let backend = self.backend.clone();
-        let panel = cx.new(|cx| InsightPanel::new(backend, target.insight(), mode, false, cx));
+        let log = self.log.clone();
+        let panel = cx.new(|cx| InsightPanel::new(backend, target.insight(), mode, false, log, cx));
         self.views.subs.clear();
         self.views.subs.push(cx.subscribe_in(
             &panel,

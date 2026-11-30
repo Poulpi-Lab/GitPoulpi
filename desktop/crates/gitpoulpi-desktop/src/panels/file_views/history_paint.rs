@@ -32,11 +32,20 @@ pub(super) struct RowEnv {
     pub(super) loading: bool,
     pub(super) skin: Skin,
     pub(super) dates: gitpoulpi_app::dates::DateSettings,
+    pub(super) avatars: Option<super::avatars::Avatars>,
     pub(super) me: WeakEntity<HistoryPanel>,
 }
 
 impl RowEnv {
-    pub(super) fn row(&self, ix: usize) -> AnyElement {
+    pub(super) fn row(&self, ix: usize, cx: &mut gpui_kit::App) -> AnyElement {
+        let row = self.row_of(ix);
+        if let Some(a) = &self.avatars {
+            a.flush(cx);
+        }
+        row
+    }
+
+    fn row_of(&self, ix: usize) -> AnyElement {
         let skin = &self.skin;
         let Some(e) = self.entries.get(ix) else {
             let text = if self.loading {
@@ -89,17 +98,33 @@ impl RowEnv {
                     .child(format!("{}{rename}", e.summary)),
             )
             .child(
-                div()
-                    .truncate()
-                    .text_xs()
-                    .text_color(skin.muted)
-                    .child(format!(
-                        "{}  {}  {}  {}",
-                        short(e.commit),
-                        e.author_name,
-                        self.dates.format_short(e.timestamp),
-                        stats
-                    )),
+                h_flex()
+                    .gap(px(6.0))
+                    .items_center()
+                    .children(self.avatars.as_ref().map(|a| {
+                        a.draw(
+                            &e.author_name,
+                            &e.author_email,
+                            &e.commit.to_hex(),
+                            ix,
+                            14.0,
+                            skin,
+                        )
+                    }))
+                    .child(
+                        div()
+                            .truncate()
+                            .min_w_0()
+                            .text_xs()
+                            .text_color(skin.muted)
+                            .child(format!(
+                                "{}  {}  {}  {}",
+                                short(e.commit),
+                                e.author_name,
+                                self.dates.format_short(e.timestamp),
+                                stats
+                            )),
+                    ),
             )
             .on_click(move |ev, window, cx| {
                 let shift = ev.modifiers().shift;

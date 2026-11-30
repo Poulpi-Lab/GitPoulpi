@@ -50,6 +50,8 @@ pub struct HistoryPanel {
     pub(super) menu: Option<Entity<CommitMenu>>,
     pub(super) _menu_sub: Option<Subscription>,
     pub(super) _subs: Vec<Subscription>,
+    /// The window's Log: where the authors' pictures come from.
+    pub(super) log: Entity<crate::panels::log::LogPanel>,
 }
 
 impl EventEmitter<ViewEvent> for HistoryPanel {}
@@ -62,6 +64,7 @@ impl HistoryPanel {
         at: Oid,
         want: Option<Oid>,
         diff: Entity<DiffPane>,
+        log: Entity<crate::panels::log::LogPanel>,
         cx: &mut Context<Self>,
     ) -> Self {
         let request = FileInsightRequest {
@@ -87,7 +90,9 @@ impl HistoryPanel {
             _timer: None,
             menu: None,
             _menu_sub: None,
-            _subs: Vec::new(),
+            // An answered avatar lookup repaints the Log; the list repaints with it.
+            _subs: vec![cx.observe(&log, |_, _, cx| cx.notify())],
+            log,
         };
         this.pump(cx);
         this
@@ -247,7 +252,8 @@ impl HistoryPanel {
             Some(panel) => panel.update(cx, |p, cx| p.retarget(target, mode, cx)),
             None => {
                 let backend = self.backend.clone();
-                let panel = cx.new(|cx| InsightPanel::new(backend, target, mode, true, cx));
+                let log = self.log.clone();
+                let panel = cx.new(|cx| InsightPanel::new(backend, target, mode, true, log, cx));
                 self._subs
                     .push(cx.subscribe(&panel, |_, _, ev: &ViewEvent, cx| {
                         cx.emit(ev.clone());
@@ -520,10 +526,11 @@ impl Render for HistoryPanel {
             loading: self.model.loading(),
             skin: skin.clone(),
             dates,
+            avatars: super::avatars::Avatars::of(&self.log, cx),
             me: cx.weak_entity(),
         };
         let _ = env.more;
-        let items = list(self.list.clone(), move |ix, _w, _cx| env.row(ix)).size_full();
+        let items = list(self.list.clone(), move |ix, _w, cx| env.row(ix, cx)).size_full();
         let left: AnyElement = if let Some(why) = &self.model.error {
             message(&skin, hv::failed(why))
         } else if self.model.first_loaded && self.model.entries.is_empty() {

@@ -143,6 +143,7 @@ impl RightPanel {
                             let (focus, paths) = (focus.clone(), v.drag.paths.clone());
                             let button_label = section.row_label();
                             h_flex()
+                                .debug_selector(move || format!("wip-row-{id}-{i}"))
                                 .id((id, i))
                                 .group("wip-row")
                                 .w_full()
@@ -180,6 +181,7 @@ impl RightPanel {
                                 )
                                 .child(
                                     div()
+                                        .debug_selector(move || format!("wip-row-button-{id}-{i}"))
                                         .id((id, i + 1_000_000))
                                         .flex_none()
                                         .invisible()
@@ -303,12 +305,17 @@ impl RightPanel {
             ),
         };
         let accent = skin.accent;
+        let box_id: &'static str = match section {
+            StatusSection::Unstaged => "wip-box-unstaged",
+            StatusSection::Staged => "wip-box-staged",
+        };
         boxed(
             skin,
             self.section_title(section, count).into(),
             Some(actions.into_any_element()),
         )
         .flex_none()
+        .debug_selector(move || box_id.to_string())
         .can_drop(move |d, _, _| {
             d.downcast_ref::<Arc<DraggedFiles>>()
                 .is_some_and(|d| d.from != section)

@@ -83,6 +83,11 @@ impl DiffPane {
         self.rows.hunk_starts.clone()
     }
 
+    /// The row at the top of the list (tests and the status line).
+    pub fn top_row(&self) -> usize {
+        self.list.logical_scroll_top().item_ix
+    }
+
     /// The path shown.
     pub fn current_path(&self) -> Option<std::path::PathBuf> {
         self.files.get(self.selected).map(|f| f.path.clone())

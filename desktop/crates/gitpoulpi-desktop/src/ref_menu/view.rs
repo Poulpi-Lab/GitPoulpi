@@ -300,6 +300,7 @@ fn row(
 ) -> gpui_kit::AnyElement {
     let (hover, sel, muted) = (skin.hover, skin.selection, skin.muted);
     gpui_kit::component::h_flex()
+        .debug_selector(move || format!("ref-menu-row-{ix}"))
         .id(("ref-menu-row", ix))
         .h(px(26.0))
         .px_3()

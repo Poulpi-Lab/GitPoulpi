@@ -363,6 +363,7 @@ impl RightPanel {
         }
         let button = |id: &'static str, label: &'static str, command: C| {
             div()
+                .debug_selector(move || format!("composer-{id}"))
                 .id(id)
                 .px_2()
                 .h(px(24.0))
@@ -416,6 +417,7 @@ impl RightPanel {
         };
         let check = |id: &'static str, on: bool, text: &str| {
             h_flex()
+                .debug_selector(move || format!("composer-{id}"))
                 .id(id)
                 .gap(px(6.0))
                 .text_sm()
@@ -446,11 +448,38 @@ impl RightPanel {
                             ),
                     )
                     .child(
-                        div()
-                            .id("summary-counter")
-                            .text_xs()
-                            .text_color(counter_color)
-                            .child(format!("#\u{25BE} {remaining}")),
+                        h_flex()
+                            .gap(px(6.0))
+                            .items_center()
+                            // The `#` button: types an issue reference into the message (Alt+R).
+                            .child(
+                                div()
+                                    .debug_selector(|| "composer-issue-ref".to_string())
+                                    .id("issue-ref")
+                                    .px_1()
+                                    .rounded(px(2.0))
+                                    .text_xs()
+                                    .text_color(skin.accent)
+                                    .cursor_pointer()
+                                    .hover(|d| d.bg(skin.hover))
+                                    .child("#\u{25BE}")
+                                    .on_click(cx.listener(|_, _, window, cx| {
+                                        crate::commands::run(
+                                            crate::commands::Command::Action(
+                                                gitpoulpi_app::keymap::Action::ComposerInsertIssueRef,
+                                            ),
+                                            window,
+                                            cx,
+                                        );
+                                    })),
+                            )
+                            .child(
+                                div()
+                                    .id("summary-counter")
+                                    .text_xs()
+                                    .text_color(counter_color)
+                                    .child(format!("{remaining}")),
+                            ),
                     ),
             )
             .child(
@@ -460,8 +489,16 @@ impl RightPanel {
                     .rounded(px(3.0))
                     .p(px(4.0))
                     .gap(px(4.0))
-                    .child(Input::new(&self.summary).small())
-                    .child(Textarea::new(&self.description)),
+                    .child(
+                        div()
+                            .debug_selector(|| "composer-summary".to_string())
+                            .child(Input::new(&self.summary).small()),
+                    )
+                    .child(
+                        div()
+                            .debug_selector(|| "composer-description".to_string())
+                            .child(Textarea::new(&self.description)),
+                    ),
             )
             .when_some(self.author.clone(), |d, author| {
                 d.child(
@@ -476,6 +513,7 @@ impl RightPanel {
             .children(self.ai_row(skin, cx))
             .child(
                 div()
+                    .debug_selector(|| "composer-commit".to_string())
                     .id("commit")
                     .h(px(28.0))
                     .flex()

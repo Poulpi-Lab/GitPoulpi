@@ -53,7 +53,10 @@ fn the_find_bar_takes_j_k_and_a_space_as_text(cx: &mut TestAppContext) {
     let q = win
         .ws
         .read_with(cx, |ws, cx| ws.log.read(cx).search_query().to_string());
-    assert_eq!(q, "jk a", "the letters bound to the Log are text in the bar");
+    assert_eq!(
+        q, "jk a",
+        "the letters bound to the Log are text in the bar"
+    );
     assert_eq!(selected(cx, &win), 0, "no row was moved or marked");
     assert_eq!(marked(cx, &win), 0);
 }

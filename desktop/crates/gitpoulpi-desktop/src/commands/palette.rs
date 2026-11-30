@@ -78,6 +78,7 @@ fn zoom_rows(query: &str) -> Vec<PickRow> {
                 label: label.into(),
                 shortcut: step.shortcut().into(),
                 dim: false,
+                rule_above: false,
                 reason: None,
                 run: Rc::new(move |_, cx| crate::zoom::run(step, cx)),
             })

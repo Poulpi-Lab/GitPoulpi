@@ -162,3 +162,63 @@ fn dragging_the_left_divider_to_the_start_collapses_the_refs_pane_and_saves_it(
     settle(cx, window);
     assert!(ws.read_with(cx, |ws, _| ws.left_pane_shown()));
 }
+
+/// One window, two drags: after one divider collapsed its pane, the other divider still takes hold.
+fn collapse_then_drag_other(cx: &mut TestAppContext, left_first: bool) {
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("a.txt", "a\n", "add a")
+        .unwrap()
+        .build();
+    let prefs = tempfile::tempdir().unwrap();
+    let (window, ws) = open(cx, repo.root(), prefs.path());
+    wait_until(cx, "the Log", |cx| {
+        ws.read_with(cx, |ws, cx| ws.log.read(cx).row_count()) >= 2
+    });
+    settle(cx, window);
+    let start = sizes(cx, &ws);
+    let y = 300.0;
+    if left_first {
+        drag(cx, window, point(px(start[0]), px(y)), point(px(2.0), px(y)));
+    } else {
+        let edge = start.iter().sum::<f32>() - start[2];
+        drag(cx, window, point(px(edge), px(y)), point(px(2000.0), px(y)));
+    }
+    settle(cx, window);
+    let mid = sizes(cx, &ws);
+    assert_eq!(mid.len(), 3, "{mid:?}");
+    let collapsed = if left_first { 0 } else { 2 };
+    assert_eq!(mid[collapsed], 0.0, "one pane collapsed: {mid:?}");
+    assert!(!ws.read_with(cx, |ws, cx| ws.dividers_resizing(cx)));
+    let kept = 2 - collapsed;
+    assert_eq!(mid[kept], start[kept], "the other side pane keeps its width: {start:?} -> {mid:?}");
+    let total: f32 = start.iter().sum();
+    let (edge, to, watched) = if left_first {
+        // centre | right: the right divider moves left, widening the right pane.
+        let e = total - mid[2];
+        (e, e - 60.0, 2)
+    } else {
+        // Refs | centre: the Refs divider moves right.
+        (mid[0], mid[0] + 60.0, 0)
+    };
+    drag(cx, window, point(px(edge), px(y)), point(px(to), px(y)));
+    settle(cx, window);
+    let end = sizes(cx, &ws);
+    assert!(
+        (end[watched] - mid[watched]).abs() > 30.0,
+        "the second divider took hold: {mid:?} -> {end:?}"
+    );
+}
+
+#[gpui_kit::test]
+fn right_divider_still_drags_after_the_left_pane_collapsed(cx: &mut TestAppContext) {
+    collapse_then_drag_other(cx, true);
+}
+
+#[gpui_kit::test]
+fn left_divider_still_drags_after_the_right_pane_collapsed(cx: &mut TestAppContext) {
+    collapse_then_drag_other(cx, false);
+}

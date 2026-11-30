@@ -130,7 +130,8 @@ pub fn generate_typed_and_write(
         }
     }
 
-    let mut key = PrivateKey::random(&mut rand_core::OsRng, key_type.algorithm()).map_err(|e| {
+    let mut rng = ::ssh_key::rand_core::UnwrapErr(::ssh_key::getrandom::SysRng);
+    let mut key = PrivateKey::random(&mut rng, key_type.algorithm()).map_err(|e| {
         Error::Ssh(format!(
             "could not generate an {} key: {e}",
             key_type.name()
@@ -325,7 +326,7 @@ mod tests {
                 "the private file matches the public line"
             );
             if let (Some(bits), Some(rsa)) = (bits, parsed.public_key().key_data().rsa()) {
-                assert_eq!(rsa.n.as_positive_bytes().unwrap().len() * 8, bits);
+                assert_eq!(rsa.n().as_positive_bytes().unwrap().len() * 8, bits);
             }
         }
     }

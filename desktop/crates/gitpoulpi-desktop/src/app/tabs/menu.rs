@@ -8,7 +8,6 @@
 
 use gitpoulpi_app::keymap::Action;
 use gitpoulpi_app::palette::vocab::repo_menu::RepoMenuAction;
-use gitpoulpi_i18n::msg;
 use gitpoulpi_i18n::msg::menu_repo as m;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -72,14 +71,6 @@ impl MenuRow {
         let shown = gitpoulpi_app::keymap::current().shown(action);
         self.key = (!shown.is_empty()).then_some(shown);
         self
-    }
-
-    /// A row of the terminal UI's list the desktop does not run yet.
-    pub fn later(label: impl Into<String>, act: RepoMenuAction) -> Self {
-        Self {
-            disabled: Some(msg::desktop::NOT_AVAILABLE_YET.get().to_string()),
-            ..Self::act(label, act)
-        }
     }
 
     fn selectable(&self) -> bool {
@@ -188,11 +179,11 @@ pub fn repo_menu_rows(ctx: MenuCtx, open_in: &[String]) -> Vec<MenuRow> {
         ));
     }
     rows.push(MenuRow::separator());
-    rows.push(MenuRow::later(
+    rows.push(MenuRow::act(
         gitpoulpi_i18n::msg::repo_auth::MENU_ROW.get(),
         A::SshKey,
     ));
-    rows.push(MenuRow::later(
+    rows.push(MenuRow::act(
         gitpoulpi_i18n::msg::sparse::MENU.get(),
         A::Sparse,
     ));
@@ -422,6 +413,31 @@ mod tests {
             .filter(|r| !r.separator)
             .map(|r| r.label.as_str())
             .collect()
+    }
+
+    /// The SSH key and Sparse checkout rows of the terminal UI's menu run: none of the rows is dimmed.
+    #[test]
+    fn the_ssh_key_and_sparse_rows_are_live() {
+        let rows = repo_menu_rows(
+            MenuCtx {
+                from_tab_bar: true,
+                tab: Some(0),
+                tab_count: 1,
+                ..MenuCtx::default()
+            },
+            &[],
+        );
+        for wanted in [
+            gitpoulpi_i18n::msg::repo_auth::MENU_ROW.get(),
+            gitpoulpi_i18n::msg::sparse::MENU.get(),
+        ] {
+            let row = rows.iter().find(|r| r.label == wanted).expect(wanted);
+            assert!(row.disabled.is_none(), "{wanted}");
+        }
+        assert!(
+            rows.iter().all(|r| r.disabled.is_none()),
+            "nothing is dimmed here"
+        );
     }
 
     #[test]

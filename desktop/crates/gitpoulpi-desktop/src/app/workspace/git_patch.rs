@@ -20,6 +20,7 @@ use crate::app::actions::with_workspace;
 use crate::daemon::commit_ops::short;
 use crate::dialogs::{self, Choice, Spec};
 use crate::form_dialog::{self, Field, FormSpec};
+use crate::ref_target::RefTarget;
 
 impl Workspace {
     /// The Create patch form: the folder and the file name (a free name is chosen when it is taken).
@@ -159,8 +160,12 @@ impl Workspace {
     // -- links -----------------------------------------------------------------------------------------
 
     /// Copies the link to the selected Refs branch on the remote it lives on.
-    pub(in crate::app) fn copy_branch_link(&mut self, cx: &mut Context<Self>) {
-        let Some(selected) = self.refs.read(cx).selected_target() else {
+    pub(in crate::app) fn copy_branch_link(
+        &mut self,
+        target: Option<RefTarget>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(selected) = target.or_else(|| self.refs.read(cx).selected_target()) else {
             return self.say(msg::input::SELECT_REF_REFS.get(), cx);
         };
         let Some(kind) = selected
@@ -253,11 +258,12 @@ impl Workspace {
     /// "Merge worktree branch into...": the other worktrees are listed, then Merge, or Merge and remove.
     pub(in crate::app) fn start_worktree_merge(
         &mut self,
+        target: Option<RefTarget>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         use msg::worktree_manage as m;
-        let Some(selected) = self.refs.read(cx).selected_target() else {
+        let Some(selected) = target.or_else(|| self.refs.read(cx).selected_target()) else {
             return self.say(m::SELECT_A_WORKTREE.get(), cx);
         };
         let crate::ref_target::RefTarget::Worktree(path) = selected else {

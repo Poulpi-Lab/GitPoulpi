@@ -215,6 +215,15 @@ pub fn issue_menu(snap: &HostingSnapshot, issue: &IssueSummary, local: bool) -> 
 }
 
 impl HostingUi {
+    /// The profile the Reconnect row of `list` is about.
+    pub fn reconnect_profile(&self, list: HostingList) -> Option<String> {
+        let snap = self.snapshot()?;
+        match list {
+            HostingList::Pulls => snap.profile_id.clone(),
+            HostingList::Issues => snap.issues_target.as_ref().map(|t| t.profile.id.clone()),
+        }
+    }
+
     /// The menu of a row of a list (right-click, the menu key): `None` for a row with no menu.
     pub fn row_menu(&self, list: HostingList, row: &HostingRow) -> Option<HostingMenu> {
         let snap = self.snapshot()?;
@@ -223,16 +232,13 @@ impl HostingUi {
             HostingRow::Issue(i) => {
                 Some(issue_menu(snap, snap.issues.get(*i)?, self.issues_local()))
             }
-            HostingRow::Reconnect => {
-                let _ = list;
-                Some(HostingMenu {
-                    title: msg::hosting_ui::MENU_INTEGRATION.get().to_string(),
-                    rows: vec![off(
-                        msg::hosting_ui::RECONNECT_PREFS.get(),
-                        msg::desktop::NOT_AVAILABLE_YET.get(),
-                    )],
-                })
-            }
+            HostingRow::Reconnect => Some(HostingMenu {
+                title: msg::hosting_ui::MENU_INTEGRATION.get().to_string(),
+                rows: vec![act(
+                    msg::hosting_ui::RECONNECT_PREFS.get(),
+                    HostingAct::Preferences(self.reconnect_profile(list)),
+                )],
+            }),
             _ => None,
         }
     }

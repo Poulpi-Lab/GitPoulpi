@@ -19,7 +19,6 @@ use super::columns::{self, Col};
 use super::labels::{act_label, heading_title, row_title};
 use super::menu::{buttons, Entry};
 use super::{Pick, RadarEvent, RadarView, CONTEXT};
-use crate::commands::radar_ops::act_implemented;
 use crate::theme::Skin;
 
 /// The glyph of an action's button in a row.
@@ -331,16 +330,10 @@ impl RadarView {
         let mut actions = h_flex().flex_none().w(px(150.0)).gap_1().justify_end();
         for act in acts {
             let reason = super::acts::why_not(item, act);
-            let enabled = reason.is_none() && act_implemented(act);
-            let tip = match (reason, act_implemented(act)) {
-                (Some(why), _) => format!("{} ({}): {why}", act_label(act), key_of(act)),
-                (None, false) => format!(
-                    "{} ({}): {}",
-                    act_label(act),
-                    key_of(act),
-                    msg::desktop::NOT_AVAILABLE_YET.get()
-                ),
-                (None, true) => format!("{} ({})", act_label(act), key_of(act)),
+            let enabled = reason.is_none();
+            let tip = match reason {
+                Some(why) => format!("{} ({}): {why}", act_label(act), key_of(act)),
+                None => format!("{} ({})", act_label(act), key_of(act)),
             };
             actions = actions.child(
                 div()

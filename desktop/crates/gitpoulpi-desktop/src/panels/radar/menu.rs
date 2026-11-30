@@ -85,19 +85,7 @@ fn act(a: Act) -> Entry {
     }
 }
 
-/// `a`, or a grayed row when the desktop does not run it yet.
-fn gated(a: Act, implemented: &dyn Fn(Act) -> bool) -> Entry {
-    if implemented(a) {
-        act(a)
-    } else {
-        Entry::Disabled {
-            label: act_label(a).to_string(),
-            why: msg::desktop::NOT_AVAILABLE_YET.get().to_string(),
-        }
-    }
-}
-
-fn item_entries(model: &RadarModel, index: usize, implemented: &dyn Fn(Act) -> bool) -> Vec<Entry> {
+fn item_entries(model: &RadarModel, index: usize) -> Vec<Entry> {
     let Some(item) = model.board.items.get(index) else {
         return Vec::new();
     };
@@ -106,26 +94,26 @@ fn item_entries(model: &RadarModel, index: usize, implemented: &dyn Fn(Act) -> b
     let cloned = item.repo.is_some();
     let mut out = Vec::new();
     if !item.url.is_empty() {
-        out.push(gated(Act::OpenBrowser, implemented));
+        out.push(act(Act::OpenBrowser));
     }
     if cloned {
-        out.push(gated(Act::OpenRepo, implemented));
+        out.push(act(Act::OpenRepo));
     }
     match item.kind {
         ItemKind::Pr => {
             if item.review {
-                out.push(gated(Act::Review, implemented));
+                out.push(act(Act::Review));
             }
             if cloned {
                 for a in [Act::Checkout, Act::Worktree, Act::Show] {
-                    out.push(gated(a, implemented));
+                    out.push(act(a));
                 }
             }
         }
         ItemKind::Issue if cloned => {
-            out.push(gated(Act::Conversation, implemented));
-            out.push(gated(Act::Show, implemented));
-            out.push(gated(Act::StartWork, implemented));
+            out.push(act(Act::Conversation));
+            out.push(act(Act::Show));
+            out.push(act(Act::StartWork));
         }
         ItemKind::Issue | ItemKind::Wip => {}
     }
@@ -133,7 +121,7 @@ fn item_entries(model: &RadarModel, index: usize, implemented: &dyn Fn(Act) -> b
         && !item.integration.is_empty()
         && matches!(item.kind, ItemKind::Issue | ItemKind::Pr)
     {
-        out.push(gated(Act::Conversation, implemented));
+        out.push(act(Act::Conversation));
     }
     // The host's own writes: always listed, grayed with the reason.
     if matches!(item.kind, ItemKind::Pr | ItemKind::Issue) {
@@ -153,7 +141,6 @@ fn item_entries(model: &RadarModel, index: usize, implemented: &dyn Fn(Act) -> b
                     label: format!("{} ({why})", act_label(a)),
                     why,
                 },
-                None if !implemented(a) => gated(a, implemented),
                 None => Entry::Act {
                     label: act_label(a).to_string(),
                     act: a,
@@ -174,7 +161,7 @@ fn item_entries(model: &RadarModel, index: usize, implemented: &dyn Fn(Act) -> b
         } else {
             &[Act::EditAssignees, Act::EditLabels, Act::SetMilestone]
         };
-        out.extend(acts.iter().map(|a| gated(*a, implemented)));
+        out.extend(acts.iter().map(|a| act(*a)));
     }
     out.push(Entry::Separator);
     out.push(if pinned {
@@ -195,11 +182,7 @@ fn item_entries(model: &RadarModel, index: usize, implemented: &dyn Fn(Act) -> b
 }
 
 /// The title and rows of the menu of row `row`; `None` when the row has no menu (a heading).
-pub fn menu_for(
-    model: &RadarModel,
-    row: usize,
-    implemented: &dyn Fn(Act) -> bool,
-) -> Option<(String, Vec<Entry>)> {
+pub fn menu_for(model: &RadarModel, row: usize) -> Option<(String, Vec<Entry>)> {
     match model.rows.get(row)? {
         Row::Item(i) => {
             let title = model
@@ -208,25 +191,18 @@ pub fn menu_for(
                 .get(*i)
                 .map(RadarModel::describe)
                 .unwrap_or_default();
-            let entries = item_entries(model, *i, implemented);
+            let entries = item_entries(model, *i);
             (!entries.is_empty()).then_some((title, entries))
         }
         Row::Note(i) => {
             let note = model.notes.get(*i)?;
-            let mut entries: Vec<Entry> = note
-                .act
-                .iter()
-                .map(|(a, _)| gated(*a, implemented))
-                .collect();
+            let mut entries: Vec<Entry> = note.act.iter().map(|(a, _)| act(*a)).collect();
             if !note.path.as_os_str().is_empty() {
-                entries.push(gated(Act::OpenRepo, implemented));
+                entries.push(act(Act::OpenRepo));
             }
             (!entries.is_empty()).then(|| (note.name.clone(), entries))
         }
-        Row::Hint(i) => Some((
-            model.offers.get(*i)?.label.clone(),
-            vec![gated(Act::TurnOn, implemented)],
-        )),
+        Row::Hint(i) => Some((model.offers.get(*i)?.label.clone(), vec![act(Act::TurnOn)])),
         _ => None,
     }
 }

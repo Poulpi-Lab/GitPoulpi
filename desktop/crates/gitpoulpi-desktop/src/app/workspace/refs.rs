@@ -21,7 +21,19 @@ use crate::ref_target::RefTarget;
 
 impl Workspace {
     pub(super) fn snapshot(&self, cx: &gpui_kit::App) -> Snapshot {
-        self.refs.read(cx).snapshot()
+        self.refs
+            .read(cx)
+            .snapshot()
+            .with_history(self.log.read(cx).graph(), self.merge_ff())
+    }
+
+    /// Whether a merge may fast-forward in this repository (its Merge options, else `git.merge_fast_forward`).
+    pub(in crate::app) fn merge_ff(&self) -> gitpoulpi_core::domain::MergeFastForward {
+        gitpoulpi_link::commit_settings::CommitSettings::load(
+            &self.backend.repo_root(),
+            &Default::default(),
+        )
+        .merge_ff
     }
 
     /// Runs a ref command. `target` is what a menu or a click names; without one the Refs sidebar's
@@ -178,6 +190,23 @@ impl Workspace {
                 }
                 _ => say(self, msg::input::SELECT_BRANCH_REFS.get(), cx),
             },
+            RefOp::Reflog => match selected {
+                // Out of this update: the panel reads the window's repository while it opens.
+                Some(RefTarget::Local(n)) => window.defer(cx, move |window, cx| {
+                    crate::panels::activity::open_safety(
+                        crate::panels::activity::safety_model::Tab::Reflog,
+                        Some(n),
+                        window,
+                        cx,
+                    );
+                }),
+                _ => say(self, msg::input::SELECT_BRANCH_REFS.get(), cx),
+            },
+            RefOp::PushToSelected => match selected {
+                Some(RefTarget::Local(n)) => self.push_to_selected_of(n, cx),
+                _ => say(self, msg::input::SELECT_BRANCH_REFS.get(), cx),
+            },
+            RefOp::CopyBranchLink => self.copy_branch_link(selected, cx),
             RefOp::Reveal => match selected {
                 Some(t) => {
                     if !self.refs.update(cx, |r, cx| r.reveal(&t, cx)) {

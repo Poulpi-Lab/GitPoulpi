@@ -10997,10 +10997,8 @@ help_esc = "Quita el filtro de autor (cuando nada más cercano, como una selecci
 finished = "{title}: hecho"
 # context: status line while daemon jobs run
 jobs_running = { one = "{n} tarea en curso", other = "{n} tareas en curso" }
-# context: the reason shown for a command the desktop app does not implement yet (palette row, disabled menu item, status line)
-not_available_yet = "Aún no disponible en la aplicación de escritorio"
-# context: status line when a command that the desktop app does not implement yet is run; {what} is the command's name
-not_available_yet_what = "{what} - aún no disponible en la aplicación de escritorio"
+# context: status line when a command that only the terminal app has is run; {what} is the command's name
+terminal_only_what = "{what} - solo en la aplicación de terminal"
 # context: refusal when a command that acts on a repository is run while the Home tab is on screen
 open_a_repository_first = "Abre primero una pestaña de repositorio: este comando actúa sobre un repositorio"
 # context: added to the question for closing a tab that has work running

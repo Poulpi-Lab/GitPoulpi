@@ -102,7 +102,8 @@ impl HostingSections {
             }
             C::UseProfile => self.pick_profile(window, cx),
             c if super::extra::is_extra(c) => self.run_extra(c, window, cx),
-            _ => self.say(crate::strings::not_available_yet(""), cx),
+            // `implemented` (hosting_ops.rs) lists what reaches this view: nothing else does.
+            other => self.say(crate::strings::not_offered(&format!("{other:?}")), cx),
         }
     }
 

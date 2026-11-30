@@ -2,8 +2,8 @@
 //! reasons, exactly as the terminal UI lists it, plus the three small pickers (theme, language, graph
 //! colours) that the "Change ..." commands open.
 //!
-//! An entry the shared rules make unavailable is dimmed and carries its reason; an entry the desktop
-//! does not implement yet is dimmed with "not available yet" and running it says so in the status line.
+//! An entry the shared rules make unavailable is dimmed and carries its reason. A command the desktop has
+//! no form of (the terminal-only ones, a feature this build leaves out) is not listed at all.
 
 use std::rc::Rc;
 
@@ -22,23 +22,18 @@ use crate::app::{set_lane_theme, set_language, set_theme};
 use crate::theme;
 
 /// The palette rows for `query` in the given window state, in the order the terminal UI lists them
-/// (available before unavailable, best match first); with an empty query the commands the desktop
-/// implements come first.
+/// (available before unavailable, best match first). Only the commands the desktop runs are listed.
 pub fn rows(query: &str, ctx: PaletteContext) -> Vec<PickRow> {
     let km = keymap::current();
-    let mut rows: Vec<(bool, PickRow)> = palette_matches(query, ctx)
+    let mut rows: Vec<PickRow> = palette_matches(query, ctx)
         .into_iter()
-        .map(|m| {
+        .filter_map(|m| {
             let command = Command::Palette(m.entry.command);
-            let implemented = op_for(command).is_some();
-            let reason: Option<SharedString> = if implemented {
-                m.unavailable.map(Into::into)
-            } else {
-                Some(msg::desktop::NOT_AVAILABLE_YET.get().into())
-            };
-            let blocked = if implemented { m.unavailable } else { None };
+            op_for(command)?;
+            let reason: Option<SharedString> = m.unavailable.map(Into::into);
+            let blocked = m.unavailable;
             let shortcut = entry_shortcut(&km, m.entry).replace(BADGE_SUFFIX, "");
-            let row = PickRow {
+            Some(PickRow {
                 label: m.entry.display_label().into_owned().into(),
                 shortcut: shortcut.into(),
                 dim: reason.is_some(),
@@ -50,15 +45,9 @@ pub fn rows(query: &str, ctx: PaletteContext) -> Vec<PickRow> {
                         exec::run(command, window, cx);
                     }
                 }),
-            };
-            (implemented, row)
+            })
         })
         .collect();
-    if query.trim().is_empty() {
-        // Stable: the catalogue order is kept inside each group.
-        rows.sort_by_key(|(implemented, _)| !implemented);
-    }
-    let mut rows: Vec<PickRow> = rows.into_iter().map(|(_, row)| row).collect();
     rows.extend(zoom_rows(query));
     rows
 }
@@ -79,6 +68,7 @@ fn zoom_rows(query: &str) -> Vec<PickRow> {
                 shortcut: step.shortcut().into(),
                 dim: false,
                 reason: None,
+                rule_above: false,
                 run: Rc::new(move |_, cx| crate::zoom::run(step, cx)),
             })
         })
@@ -228,15 +218,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn an_empty_query_lists_the_implemented_commands_first() {
+    fn an_empty_query_lists_only_commands_the_desktop_runs() {
         let rows = rows("", WindowState::default().palette_context());
         assert!(rows.len() > 500, "the whole catalogue is listed");
-        let first_dim = rows.iter().position(|r| r.dim).expect("some are dim");
-        assert!(first_dim >= 5, "implemented commands lead: {first_dim}");
-        assert!(rows[..first_dim].iter().all(|r| !r.dim));
-        assert!(rows[first_dim..]
-            .iter()
-            .any(|r| r.reason.as_deref() == Some(msg::desktop::NOT_AVAILABLE_YET.get())));
+        assert!(
+            rows.iter().all(|r| r.reason.as_deref()
+                != Some(gitpoulpi_i18n::msg::settings_sequences::PICKER_UNAVAILABLE_BUILD.get())),
+            "no row carries a placeholder reason"
+        );
     }
 
     #[test]
@@ -251,18 +240,15 @@ mod tests {
     }
 
     #[test]
-    fn a_command_not_implemented_yet_says_so() {
-        // A terminal-only command (the terminal scrolls its panes sideways) has no desktop op.
+    fn a_terminal_only_command_is_not_listed() {
+        // The terminal scrolls its panes sideways: the desktop has no such command.
         let rows = rows(
             "scroll the pane left",
             WindowState::default().palette_context(),
         );
-        let row = rows.first().expect("a match");
-        assert!(row.dim);
-        assert_eq!(
-            row.reason.as_deref(),
-            Some(msg::desktop::NOT_AVAILABLE_YET.get())
-        );
+        assert!(rows
+            .iter()
+            .all(|r| !r.label.contains("Scroll the pane left")));
     }
 
     #[test]

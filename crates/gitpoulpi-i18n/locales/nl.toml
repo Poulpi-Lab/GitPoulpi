@@ -10869,10 +10869,8 @@ help_esc = "Auteursfilter laten vallen (als niets dichterbij, zoals een selectie
 finished = "{title}: klaar"
 # context: status line while daemon jobs run
 jobs_running = { one = "{n} taak actief", other = "{n} taken actief" }
-# context: the reason shown for a command the desktop app does not implement yet (palette row, disabled menu item, status line)
-not_available_yet = "Nog niet beschikbaar in de desktop-app"
-# context: status line when a command that the desktop app does not implement yet is run; {what} is the command's name
-not_available_yet_what = "{what} - nog niet beschikbaar in de desktop-app"
+# context: status line when a command that only the terminal app has is run; {what} is the command's name
+terminal_only_what = "{what} - alleen in de terminal-app"
 # context: refusal when a command that acts on a repository is run while the Home tab is on screen
 open_a_repository_first = "Open eerst een repositorytabblad: dit commando werkt op een repository"
 # context: added to the question for closing a tab that has work running

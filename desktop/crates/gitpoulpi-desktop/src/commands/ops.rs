@@ -448,4 +448,31 @@ mod tests {
         }
         assert!(ids.contains("git_prefix.flow_menu"));
     }
+
+    /// The guard against a placeholder coming back: every command of the registry that is not terminal
+    /// only has an op, so no key, menu row or palette command can end in an "unavailable" answer; and
+    /// the generated families are all implemented.
+    #[test]
+    fn every_command_that_is_not_terminal_only_runs_something() {
+        use crate::parity::{rows_with, State};
+        let done = implemented_ids();
+        let missing: Vec<String> = rows_with(&done)
+            .into_iter()
+            .filter(|r| r.state == State::ToDo)
+            .map(|r| r.id)
+            .collect();
+        assert!(
+            missing.is_empty(),
+            "commands with no desktop op that are not terminal only: {missing:?}"
+        );
+    }
+
+    /// A terminal-only command is answered honestly, never with a "not available yet".
+    #[test]
+    fn a_command_without_an_op_says_it_is_the_terminals() {
+        let c = command_for_id("refs.scroll_left").expect("a terminal-only action");
+        assert!(op_for(c).is_none());
+        let text = super::super::exec::why_no_op(c);
+        assert!(text.contains("only in the terminal app"), "{text}");
+    }
 }

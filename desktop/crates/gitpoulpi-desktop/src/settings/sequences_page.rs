@@ -502,7 +502,7 @@ impl SettingsView {
             SeqButton::EditWithAi => self.sequence_ai_edit(window, cx),
             #[cfg(not(feature = "ai"))]
             SeqButton::EditWithAi => self.say(
-                Notice::error(crate::strings::not_available_yet(t::EDIT_AI.get())),
+                Notice::error(crate::strings::not_in_build(t::EDIT_AI.get())),
                 cx,
             ),
         }

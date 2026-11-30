@@ -10873,10 +10873,8 @@ help_esc = "Скинути фільтр авторів (коли Esc не пот
 finished = "{title}: готово"
 # context: status line while daemon jobs run
 jobs_running = { one = "Виконується {n} завдання", few = "Виконуються {n} завдання", many = "Виконується {n} завдань", other = "Виконується {n} завдань" }
-# context: the reason shown for a command the desktop app does not implement yet (palette row, disabled menu item, status line)
-not_available_yet = "Поки що недоступно в настільному застосунку"
-# context: status line when a command that the desktop app does not implement yet is run; {what} is the command's name
-not_available_yet_what = "{what} - поки що недоступно в настільному застосунку"
+# context: status line when a command that only the terminal app has is run; {what} is the command's name
+terminal_only_what = "{what} - лише в терминальному застосунку"
 # context: refusal when a command that acts on a repository is run while the Home tab is on screen
 open_a_repository_first = "Спершу відкрийте вкладку репозиторію: ця команда діє на репозиторій"
 # context: added to the question for closing a tab that has work running

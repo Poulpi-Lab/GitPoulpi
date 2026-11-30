@@ -385,7 +385,24 @@ impl RowsContext {
                         } else {
                             gpui_kit::transparent_black()
                         })
-                        .child(pill_element(p, pills.len() - 1, lane, skin)),
+                        .child(pill_element(
+                            p,
+                            pills.len() - 1,
+                            lane,
+                            skin,
+                            Some((ci, {
+                                let (me, commit) = (self.me.clone(), node.id);
+                                std::rc::Rc::new(
+                                    move |window: &mut gpui_kit::Window, cx: &mut App| {
+                                        let at = window.mouse_position()
+                                            + gpui_kit::point(px(0.0), px(14.0));
+                                        let _ = me.update(cx, |l, cx| {
+                                            l.toggle_ref_popup(commit, at, Some(lane), cx)
+                                        });
+                                    },
+                                )
+                            })),
+                        )),
                 ))
                 .child(
                     div()

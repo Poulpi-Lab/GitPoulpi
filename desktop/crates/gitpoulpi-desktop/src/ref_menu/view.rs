@@ -25,7 +25,7 @@ pub struct RefMenu {
     levels: Vec<Vec<Item>>,
     selected: Vec<usize>,
     /// For a drop menu: the op of each row, in order of the actionable rows.
-    drops: Vec<rules::DropOp>,
+    drops: Vec<Option<rules::DropOp>>,
     /// For a hosting menu: the act of each row, in the rows' order (`None` for a separator or a dimmed row).
     hosting: Vec<Option<crate::hosting::HostingAct>>,
     pub position: Point<Pixels>,
@@ -49,7 +49,7 @@ impl RefMenu {
     /// A drop menu: `title` names the pair, `rows` are the offers.
     pub fn for_drop(
         title: String,
-        rows: Vec<(Item, rules::DropOp)>,
+        rows: Vec<(Item, Option<rules::DropOp>)>,
         position: Point<Pixels>,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -150,7 +150,7 @@ impl RefMenu {
             Item::Action { op: Some(op), .. } => {
                 if self.drops.is_empty() {
                     cx.emit(RefMenuEvent::Run(op));
-                } else if let Some(d) = self.drops.get(ix) {
+                } else if let Some(Some(d)) = self.drops.get(ix) {
                     cx.emit(RefMenuEvent::Drop(*d));
                 }
             }

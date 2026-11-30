@@ -45,7 +45,10 @@ pub(super) fn interactive(
     } else {
         pill.full.clone()
     };
-    let draggable = matches!(target, RefTarget::Local(_) | RefTarget::Remote(_));
+    let draggable = matches!(
+        target,
+        RefTarget::Local(_) | RefTarget::Remote(_) | RefTarget::Tag(_)
+    );
     let preview = pill.full.clone();
     let el = div()
         .min_w_0()

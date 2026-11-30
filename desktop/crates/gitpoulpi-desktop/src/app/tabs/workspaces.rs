@@ -454,7 +454,12 @@ impl Shell {
     pub fn open_workspace_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         use crate::panels::workspaces::search::{self, SearchEvent};
         if !features::offered(Some(Feature::GlobalSearch)) {
-            return status::set(cx, crate::strings::not_available_yet(""));
+            return status::set(
+                cx,
+                crate::commands::exec::why_no_op(crate::commands::Command::Palette(
+                    gitpoulpi_app::palette::PaletteCommand::WorkspaceSearch,
+                )),
+            );
         }
         let Some(dir) = self.store.config_dir().map(Path::to_path_buf) else {
             return status::set(cx, m::SAVE_NO_CONFIG.get());

@@ -244,9 +244,7 @@ impl MergePanel {
             MergeCmd::TogglePanes => cx.emit(MergeEvent::TogglePanes),
             MergeCmd::ScrollLeft => self.h_scroll = self.h_scroll.saturating_sub(H_STEP),
             MergeCmd::ScrollRight => self.h_scroll += H_STEP,
-            MergeCmd::AiSuggest => {
-                self.say(crate::strings::not_available_yet(tr::AI_SUGGEST.get()), cx)
-            }
+            MergeCmd::AiSuggest => cx.emit(MergeEvent::AiSuggest),
         }
         cx.notify();
     }

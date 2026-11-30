@@ -185,7 +185,20 @@ impl Shell {
                     crate::settings::open(Some(gitpoulpi_app::settings::Page::OpenIn), window, cx);
             }
             A::OpenIn(i) => self.open_in_entry(&path, Some(i), cx),
-            _ => status::set(cx, crate::strings::not_available_yet("")),
+            // Both pages work on the window's own repository (the terminal UI's rule too): another
+            // repository's row has to be switched to first.
+            A::SshKey | A::Sparse => {
+                if self.active_path().as_deref() == Some(path.as_path()) {
+                    let page = if act == A::SshKey {
+                        gitpoulpi_app::settings::Page::RepoAuth
+                    } else {
+                        gitpoulpi_app::settings::Page::SparseCheckout
+                    };
+                    let _ = crate::settings::open(Some(page), window, cx);
+                } else {
+                    status::set(cx, msg::tabs::switch_first(&name));
+                }
+            }
         }
     }
 

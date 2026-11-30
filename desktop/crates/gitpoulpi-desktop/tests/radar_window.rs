@@ -451,12 +451,12 @@ fn the_row_menu_lists_the_rows_and_runs_one(cx: &mut TestAppContext) {
     assert!(labels.iter().any(|l| l == msg::radar::ACT_PIN.get()));
     // The rows that need the repository's tab are there and enabled.
     let disabled = view.read_with(cx, |v, _| {
-        v.menu
-            .as_ref()
-            .unwrap()
-            .entries
-            .iter()
-            .any(|e| matches!(e, gitpoulpi_desktop::panels::radar::menu::Entry::Disabled { why, .. } if why == gitpoulpi_i18n::msg::desktop::NOT_AVAILABLE_YET.get()))
+        v.menu.as_ref().unwrap().entries.iter().any(|e| {
+            matches!(
+                e,
+                gitpoulpi_desktop::panels::radar::menu::Entry::Disabled { .. }
+            )
+        })
     });
     assert!(
         !disabled,

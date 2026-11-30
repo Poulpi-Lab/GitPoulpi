@@ -77,6 +77,9 @@ actions!(
     ]
 );
 
+mod ref_popup;
+pub use ref_popup::{RefPopup, POPUP_ROW_BASE};
+
 /// Key context of the Log; shortcuts below only apply while it has focus.
 const CONTEXT: &str = "GpLog";
 
@@ -104,6 +107,7 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("]", NextPill, Some(KEYS_OUTSIDE_TEXT)),
         KeyBinding::new("[", PrevPill, Some(KEYS_OUTSIDE_TEXT)),
     ]);
+    ref_popup::init(cx);
 }
 
 /// What the status line shows about the loaded history.
@@ -138,6 +142,10 @@ pub struct LogPanel {
     pill: Option<(Oid, crate::ref_target::RefTarget)>,
     /// Which pill of the selected commit the pill cursor is on (the order the Ref column lists them in).
     pill_ix: Option<usize>,
+    /// The popup of the `+N` chip's other refs, while it is open (`ref_popup.rs`).
+    ref_popup: Option<RefPopup>,
+    /// The popup a click outside it just closed: the click on its own chip must not open it again.
+    ref_popup_closed: Option<(Oid, std::time::Instant)>,
     /// The open commit menu.
     menu: Option<Entity<menu::CommitMenu>>,
     _menu_sub: Option<Subscription>,
@@ -227,6 +235,8 @@ impl LogPanel {
             swapped: false,
             pill: None,
             pill_ix: None,
+            ref_popup: None,
+            ref_popup_closed: None,
             menu: None,
             _menu_sub: None,
             scroll: UniformListScrollHandle::new(),
@@ -360,6 +370,7 @@ impl LogPanel {
             self.pill = None;
             self.pill_ix = None;
         }
+        self.ref_popup = None;
         self.drop_marks();
         self.scroll.scroll_to_item(ix, ScrollStrategy::Nearest);
         if let Some(sel) = self.data.selection_at(ix) {
@@ -425,8 +436,27 @@ impl Render for LogPanel {
         let focus_ring = self.focus.is_focused(window);
         v_flex()
             .size_full()
-            .key_context(CONTEXT)
+            .key_context(if self.ref_popup.is_some() {
+                "GpLog GpLogRefPopup"
+            } else {
+                CONTEXT
+            })
             .track_focus(&self.focus)
+            .on_action(cx.listener(|this, _: &ref_popup::OpenRefPopup, _, cx| {
+                this.open_ref_popup_selected(cx)
+            }))
+            .on_action(
+                cx.listener(|this, _: &ref_popup::PopupUp, _, cx| this.move_ref_popup(-1, cx)),
+            )
+            .on_action(
+                cx.listener(|this, _: &ref_popup::PopupDown, _, cx| this.move_ref_popup(1, cx)),
+            )
+            .on_action(cx.listener(|this, _: &ref_popup::PopupRun, window, cx| {
+                this.run_ref_popup(window, cx)
+            }))
+            .on_action(
+                cx.listener(|this, _: &ref_popup::PopupClose, _, cx| this.close_ref_popup(cx)),
+            )
             .on_action(cx.listener(|this, _: &RowUp, _, cx| this.step_rows(-1, false, cx)))
             .on_action(cx.listener(|this, _: &RowDown, _, cx| this.step_rows(1, false, cx)))
             .on_action(cx.listener(|this, _: &PageUp, _, cx| this.step_rows(-1, true, cx)))
@@ -470,6 +500,7 @@ impl Render for LogPanel {
                     .child(Scrollbar::vertical(&self.scroll)),
             )
             .children(self.menu.clone())
+            .children(self.ref_popup_overlay(&skin, cx))
     }
 }
 

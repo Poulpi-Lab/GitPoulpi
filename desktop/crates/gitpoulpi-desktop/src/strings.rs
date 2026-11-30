@@ -27,14 +27,23 @@ pub fn sort_label(ascending: bool) -> &'static str {
 /// What the window answers a launcher that asked it to come to the front (read by the CLI, so English).
 pub const RAISED: &str = "the window was asked to come to the front";
 
-/// The status line's answer when `what` is run but not implemented yet: one of two catalog keys,
-/// by whether a command is named.
-pub fn not_available_yet(what: &str) -> String {
-    if what.is_empty() {
-        msg::desktop::NOT_AVAILABLE_YET.get().to_string()
-    } else {
-        msg::desktop::not_available_yet_what(what)
-    }
+/// The answer for a command that belongs to the terminal app only (the terminal scrolls its panes
+/// sideways, picks a colour depth...): the parity table lists each of them as "terminal only".
+pub fn terminal_only(what: &str) -> String {
+    msg::desktop::terminal_only_what(what)
+}
+
+/// The answer for a command this build does not contain (a feature left out of a custom build).
+pub fn not_in_build(what: &str) -> String {
+    format!(
+        "{what} - {}",
+        msg::settings_sequences::PICKER_UNAVAILABLE_BUILD.get()
+    )
+}
+
+/// The answer for an id no command has.
+pub fn not_offered(what: &str) -> String {
+    format!("{what} - {}", msg::settings_sequences::PICKER_UNKNOWN.get())
 }
 
 /// Desktop-only constants of the File History, File View, Blame and image views.
@@ -61,10 +70,10 @@ mod tests {
     #[test]
     fn the_status_line_names_the_command() {
         assert_eq!(
-            not_available_yet("Git: Fetch"),
-            "Git: Fetch - not available yet in the desktop app"
+            terminal_only("Scroll Left"),
+            "Scroll Left - only in the terminal app"
         );
-        assert_eq!(not_available_yet(""), msg::desktop::NOT_AVAILABLE_YET.get());
+        assert!(not_in_build("AI: Explain").starts_with("AI: Explain - "));
     }
 
     #[test]

@@ -79,9 +79,11 @@ pub fn worktree_items(w: &Worktree, entries: &[OpenInEntry]) -> Vec<Item> {
         )
     });
     if let Some(branch) = &w.branch {
-        // The terminal UI merges the branch into another worktree's branch; the daemon's
-        // worktree merge has no desktop form yet.
-        rows.push(Item::later(glyph("\u{21C6}", m::menu_merge(branch))));
+        rows.push(row(
+            "\u{21C6}",
+            m::menu_merge(branch),
+            RepoOp::WorktreeMergeInto,
+        ));
     }
     rows.push(Item::Separator);
     rows.push(if w.is_main {

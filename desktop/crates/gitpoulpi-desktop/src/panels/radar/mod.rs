@@ -370,9 +370,10 @@ impl RadarView {
                 ReviewViewEvent::Close => this.close_review(window, cx),
                 ReviewViewEvent::Say(text) => this.say(text.clone(), cx),
                 ReviewViewEvent::MetaSaved => {}
+                // A review opened from the Radar is of a request that may not be cloned: clone first
+                // (the terminal UI's answer too).
                 ReviewViewEvent::Checkout(_) => {
-                    let text = crate::strings::not_available_yet(labels::act_label(Act::Checkout));
-                    this.say(text, cx)
+                    this.say(msg::radar::MSG_CLONE_FIRST.get().to_string(), cx)
                 }
             },
         );
@@ -722,10 +723,7 @@ impl RadarView {
     // ---- the menu ----------------------------------------------------------------------------------------
 
     pub fn open_menu(&mut self, at: Point<gpui_kit::Pixels>, cx: &mut Context<Self>) {
-        let implemented = |a: Act| crate::commands::radar_ops::act_implemented(a);
-        if let Some((title, entries)) =
-            menu::menu_for(&self.model, self.model.selected, &implemented)
-        {
+        if let Some((title, entries)) = menu::menu_for(&self.model, self.model.selected) {
             self.menu = Some(RowMenu::new(title, entries, at));
         }
         cx.notify();

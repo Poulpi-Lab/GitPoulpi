@@ -259,9 +259,22 @@ fn a_drop_offers_merge_rebase_interactive_rebase_and_fast_forward_and_checks_the
     let dst = RefTarget::Local("feature/x".into());
     let rows = drop_rows(&s, &src, &dst);
     assert_eq!(rows.len(), 4);
+    let ops: Vec<_> = rows.iter().map(|r| r.op).collect();
+    assert_eq!(
+        ops,
+        [
+            Some(DropOp::Merge),
+            Some(DropOp::Rebase),
+            Some(DropOp::InteractiveRebase),
+            Some(DropOp::FastForward)
+        ],
+        "the terminal UI's order"
+    );
     assert!(drop_rows(&s, &src, &src).is_empty());
-    assert!(!drop_is_valid(&RefTarget::Tag("v1".into()), &dst));
-    match drop_plan(&s, DropOp::Merge, &src, &dst) {
+    // A tag is dropped on any ref (the terminal UI's rule); a stash is never a drop source.
+    assert!(drop_is_valid(&RefTarget::Tag("v1".into()), &dst));
+    assert!(!drop_is_valid(&RefTarget::Stash(0), &dst));
+    match drop_plan(&s, DropOp::Merge, &src, &dst, Default::default()) {
         Plan::Submit {
             action: Action::CheckoutThen { branch, then },
             ..
@@ -273,7 +286,7 @@ fn a_drop_offers_merge_rebase_interactive_rebase_and_fast_forward_and_checks_the
     }
     // Rebase of the checked-out source needs no checkout.
     assert!(matches!(
-        drop_plan(&s, DropOp::Rebase, &src, &dst),
+        drop_plan(&s, DropOp::Rebase, &src, &dst, Default::default()),
         Plan::Submit {
             action: Action::Rebase(_),
             ..
@@ -349,4 +362,155 @@ fn the_tag_fetch_take_and_force_push_plans_follow_where_the_tag_differs() {
             ..
         }
     ));
+}
+
+fn ops(rows: &[DropRow]) -> Vec<Option<DropOp>> {
+    rows.iter().map(|r| r.op).collect()
+}
+
+#[test]
+fn a_local_branch_dropped_on_a_remote_one_offers_a_push_that_plans_one() {
+    let s = snap();
+    let (src, dst) = (
+        RefTarget::Local("feature/x".into()),
+        RefTarget::Remote("origin/topic".into()),
+    );
+    assert!(drop_is_valid(&src, &dst));
+    let rows = drop_rows(&s, &src, &dst);
+    assert_eq!(ops(&rows), [Some(DropOp::Push)]);
+    assert!(rows[0].label.contains("feature/x") && rows[0].label.contains("origin/topic"));
+    assert!(matches!(
+        drop_plan(&s, DropOp::Push, &src, &dst, Default::default()),
+        Plan::Submit {
+            action: Action::Push { .. },
+            ..
+        }
+    ));
+    // The other way round offers nothing: a remote branch is not pushed onto a local one.
+    assert!(drop_rows(&s, &dst, &src)
+        .iter()
+        .all(|r| r.op != Some(DropOp::Push)));
+}
+
+#[test]
+fn a_remote_branch_dropped_on_a_local_one_offers_merge_rebase_fast_forward_and_a_pull_from_its_upstream(
+) {
+    let s = snap();
+    let (src, dst) = (
+        RefTarget::Remote("origin/main".into()),
+        RefTarget::Local("feature/x".into()),
+    );
+    let rows = drop_rows(&s, &src, &dst);
+    assert_eq!(
+        ops(&rows),
+        [
+            Some(DropOp::Merge),
+            Some(DropOp::Rebase),
+            Some(DropOp::FastForward)
+        ],
+        "feature/x does not track origin/main: no pull"
+    );
+    // `main` tracks `origin/main`: the pull row is there.
+    let main = RefTarget::Local("main".into());
+    let rows = drop_rows(&s, &src, &main);
+    assert_eq!(rows.last().and_then(|r| r.op), Some(DropOp::Pull));
+    assert!(matches!(
+        drop_plan(&s, DropOp::Pull, &src, &main, Default::default()),
+        Plan::Submit { .. }
+    ));
+}
+
+#[test]
+fn a_tag_dropped_on_a_branch_offers_the_move_and_the_two_merges_below_a_rule() {
+    let s = snap();
+    let tag = RefTarget::Tag("v1".into());
+    let rows = drop_rows(&s, &tag, &RefTarget::Local("feature/x".into()));
+    assert_eq!(
+        ops(&rows),
+        [
+            Some(DropOp::MoveTag),
+            Some(DropOp::MergeTagIntoBranch),
+            None,
+            Some(DropOp::MergeBranchIntoTag)
+        ]
+    );
+    // On a remote branch or another tag: only the move.
+    let on_remote = drop_rows(&s, &tag, &RefTarget::Remote("origin/topic".into()));
+    assert_eq!(ops(&on_remote), [Some(DropOp::MoveTag)]);
+    // A tag already on the target's commit has nothing to move: the row is grayed with the reason.
+    let with_log = s
+        .clone()
+        .with_history(Default::default(), Default::default());
+    let same = drop_rows(&with_log, &tag, &RefTarget::Local("main".into()));
+    assert!(same[0].why.is_some(), "{same:?}");
+    // The move plans a tag move.
+    assert!(matches!(
+        drop_plan(
+            &s,
+            DropOp::MoveTag,
+            &tag,
+            &RefTarget::Local("feature/x".into()),
+            Default::default()
+        ),
+        Plan::Submit {
+            action: Action::TagMove { .. },
+            ..
+        }
+    ));
+}
+
+#[test]
+fn the_merge_row_names_what_the_fast_forward_policy_does() {
+    use gitpoulpi_core::domain::{CommitGraph, CommitNode, MergeFastForward as P};
+    let node = |id: u8, parents: &[u8]| CommitNode {
+        id: oid(id),
+        parents: parents.iter().map(|p| oid(*p)).collect(),
+        summary: String::new(),
+        message: String::new(),
+        author_name: String::new(),
+        author_email: String::new(),
+        timestamp: 0,
+        refs: Vec::new(),
+    };
+    // 1 <- 2 (main) <- 3 (feature), and 4 (side) branching from 1.
+    let graph = CommitGraph {
+        nodes: vec![node(4, &[1]), node(3, &[2]), node(2, &[1]), node(1, &[])],
+    };
+    let refs = vec![
+        local("main", 2, true, None),
+        local("feature", 3, false, None),
+        local("side", 4, false, None),
+    ];
+    let rows = |policy: P, from: &str, to: &str| {
+        let snap = Snapshot::new(refs.clone(), vec![]).with_history(graph.clone(), policy);
+        drop_rows(
+            &snap,
+            &RefTarget::Local(from.into()),
+            &RefTarget::Local(to.into()),
+        )
+    };
+    let merge = |policy: P, from: &str, to: &str| rows(policy, from, to).remove(0);
+    assert!(merge(P::Never, "feature", "main")
+        .label
+        .ends_with("(merge commit)"));
+    assert!(merge(P::Allowed, "feature", "main")
+        .label
+        .ends_with("(fast-forwards)"));
+    assert!(merge(P::Only, "feature", "main")
+        .label
+        .ends_with("(fast-forward only)"));
+    // The explicit Fast-forward row stays beside it under every policy.
+    for policy in P::ALL {
+        assert!(rows(*policy, "feature", "main")
+            .iter()
+            .any(|r| r.op == Some(DropOp::FastForward) && r.why.is_none()));
+    }
+    // A diverged pair: nothing to explain, and `only` grays the row with the reason.
+    assert!(!merge(P::Never, "side", "main").label.contains('('));
+    let only = merge(P::Only, "side", "main");
+    assert!(only.why.is_some(), "{only:?}");
+    // The diverged Fast-forward row is grayed as well.
+    let ff = rows(P::Never, "side", "main").pop().unwrap();
+    assert_eq!(ff.op, Some(DropOp::FastForward));
+    assert!(ff.why.is_some());
 }

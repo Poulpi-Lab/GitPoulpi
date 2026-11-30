@@ -10874,10 +10874,8 @@ help_esc = "Yazar filtresini kaldır (seçim gibi daha yakın bir şey Esc istem
 finished = "{title}: tamamlandı"
 # context: status line while daemon jobs run
 jobs_running = { one = "{n} iş çalışıyor", other = "{n} iş çalışıyor" }
-# context: the reason shown for a command the desktop app does not implement yet (palette row, disabled menu item, status line)
-not_available_yet = "Masaüstü uygulamasında henüz yok"
-# context: status line when a command that the desktop app does not implement yet is run; {what} is the command's name
-not_available_yet_what = "{what} - masaüstü uygulamasında henüz yok"
+# context: status line when a command that only the terminal app has is run; {what} is the command's name
+terminal_only_what = "{what} - yalnızca terminal uygulamasında"
 # context: refusal when a command that acts on a repository is run while the Home tab is on screen
 open_a_repository_first = "Önce bir depo sekmesi açın: bu komut bir depo üzerinde çalışır"
 # context: added to the question for closing a tab that has work running

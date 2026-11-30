@@ -404,10 +404,7 @@ impl LogPanel {
             self.marks.reset_to(key);
         }
         self.focus.focus(window, cx);
-        let snap = crate::daemon::refs_ops::Snapshot::new(
-            self.data.refs.as_ref().clone(),
-            self.data.stashes.as_ref().clone(),
-        );
+        let snap = self.menu_snapshot();
         let name = target.name();
         let facts = crate::ref_menu::MenuFacts {
             hidden: gitpoulpi_app::refs_tree::hidden_in_graph(
@@ -476,10 +473,7 @@ impl LogPanel {
                     return;
                 };
                 let target = crate::ref_target::RefTarget::Stash(stash.id.0);
-                let snap = crate::daemon::refs_ops::Snapshot::new(
-                    self.data.refs.as_ref().clone(),
-                    self.data.stashes.as_ref().clone(),
-                );
+                let snap = self.menu_snapshot();
                 let rows = crate::ref_menu::items_for(
                     &target,
                     &snap,
@@ -497,14 +491,27 @@ impl LogPanel {
     }
 
     /// One submenu per ref on `commit` (in the Ref column's order), holding that ref's own rows.
+    /// The refs, the loaded history and the fast-forward policy: what the ref rows of a menu decide from.
+    fn menu_snapshot(&self) -> crate::daemon::refs_ops::Snapshot {
+        crate::daemon::refs_ops::Snapshot::new(
+            self.data.refs.as_ref().clone(),
+            self.data.stashes.as_ref().clone(),
+        )
+        .with_history(
+            self.graph(),
+            gitpoulpi_link::commit_settings::CommitSettings::load(
+                &self.backend.repo_root(),
+                &Default::default(),
+            )
+            .merge_ff,
+        )
+    }
+
     fn ref_submenus(&self, commit: Oid) -> Vec<(String, Vec<super::menu_items::Item>)> {
         let Some(at) = self.data.refs_by_commit.get(&commit) else {
             return Vec::new();
         };
-        let snap = crate::daemon::refs_ops::Snapshot::new(
-            self.data.refs.as_ref().clone(),
-            self.data.stashes.as_ref().clone(),
-        );
+        let snap = self.menu_snapshot();
         super::pills::pills_for(&self.data.refs, at)
             .iter()
             .map(|pill| {

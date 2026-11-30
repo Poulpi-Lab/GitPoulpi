@@ -560,6 +560,7 @@ impl RadarView {
                         },
                         reason: None,
                         dim: false,
+                        rule_above: false,
                         run: Rc::new(move |window, cx| {
                             let (me, id) = (me.clone(), id.clone());
                             // The chosen list closes: the keyboard goes back to the rows.
@@ -629,6 +630,7 @@ impl RadarView {
                         shortcut: SharedString::default(),
                         reason: None,
                         dim: false,
+                        rule_above: false,
                         run: Rc::new(move |window, cx| {
                             let me = me.clone();
                             window.defer(cx, move |window, cx| {

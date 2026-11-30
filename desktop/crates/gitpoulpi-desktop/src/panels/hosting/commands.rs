@@ -163,6 +163,7 @@ impl HostingSections {
                     shortcut: "".into(),
                     reason: None,
                     dim: false,
+                    rule_above: false,
                     run: Rc::new(move |_, cx| {
                         let id = id.clone();
                         let _ = me.update(cx, |this, cx| {

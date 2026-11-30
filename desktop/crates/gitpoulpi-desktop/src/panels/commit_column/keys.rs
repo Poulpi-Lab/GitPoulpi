@@ -229,6 +229,7 @@ impl CommitColumn {
             shortcut: mark.to_string().into(),
             reason: None,
             dim: false,
+            rule_above: false,
             run,
         };
         let say = |text: String, cx: &mut gpui_kit::App| crate::commands::status::set(cx, text);

@@ -47,20 +47,15 @@ impl LogPanel {
 
     /// Where `col` starts in the row and how wide it is.
     fn column_span(&self, col: LogColumn) -> Option<(f32, f32)> {
-        let l = self.columns.layout();
-        let mut x = 0.0;
-        for c in self.columns.order.shown() {
-            let w = order::sized(c).map_or(l.message_w, |s| l.get(s));
-            if c == col {
-                return Some((x, w));
-            }
-            x += w;
-        }
-        None
+        self.columns
+            .spans()
+            .into_iter()
+            .find(|(c, ..)| *c == col)
+            .map(|(_, x, w)| (x, w))
     }
 
     /// Scrolls the `scroll` layout so `col` is fully in view (nothing in the `fit` layout).
-    fn show_column(&mut self, col: LogColumn) {
+    pub(super) fn show_column(&mut self, col: LogColumn) {
         if !self.columns.scrolling {
             return;
         }
@@ -91,16 +86,13 @@ impl LogPanel {
     }
 
     /// Writes the order and the hidden columns.
-    fn save_order(&self, cx: &mut Context<Self>) {
+    pub(super) fn save_order(&self, cx: &mut Context<Self>) {
         let (order, hidden) = self.columns.order.names();
         PrefsStore::set_log_columns(cx, order, hidden);
     }
 
     /// Shows or hides `col`. Returns the status line.
     pub fn toggle_column(&mut self, col: LogColumn, cx: &mut Context<Self>) -> String {
-        if !order::drawn(col) {
-            return msg::desktop::COLUMN_NOT_DRAWN.get().to_string();
-        }
         if !self.columns.order.toggle(col) {
             return log_draw::ALWAYS_SHOWN.get().to_string();
         }
@@ -234,22 +226,42 @@ impl LogPanel {
         )
     }
 
-    /// The rows of the chooser: a check row per column, the layout, and the fit and reset actions.
-    fn chooser_rows(&self, me: gpui_kit::WeakEntity<LogPanel>) -> Vec<PickRow> {
-        let row = |label: String, mark: String, run: RunFn| -> PickRow {
+    /// Fits `col` to what it holds (the chooser's "Fit this column" row). Returns the status line.
+    fn fit_column(&mut self, col: LogColumn, window: &Window, cx: &mut Context<Self>) -> String {
+        let title = order::title(col);
+        match order::sized(col) {
+            Some(sized) => {
+                self.fit(sized, window);
+                self.persist_columns(cx);
+                self.show_column(col);
+                cx.notify();
+                msg::desktop::column_fitted_px(title, self.columns.widths.get(sized).round() as u32)
+            }
+            None if col == LogColumn::Message => m::COLUMN_FIT_MESSAGE.get().to_string(),
+            None => String::new(),
+        }
+    }
+
+    /// The rows of the chooser, in the terminal UI's order: a check row per column (Message listed but
+    /// fixed), a rule, the layout, the fit row of `target` (the column right-clicked or picked), fit all,
+    /// reset.
+    fn chooser_rows(
+        &self,
+        me: gpui_kit::WeakEntity<LogPanel>,
+        target: Option<LogColumn>,
+    ) -> Vec<PickRow> {
+        let row = |label: String, mark: String, rule_above: bool, run: RunFn| -> PickRow {
             PickRow {
                 label: label.into(),
                 shortcut: mark.into(),
                 reason: None,
                 dim: false,
+                rule_above,
                 run,
             }
         };
         let mut rows = Vec::new();
         for col in order::ALL {
-            if !order::drawn(col) {
-                continue;
-            }
             let on = !self.columns.order.hidden.contains(&col);
             let title = order::title(col);
             let label = if order::hideable(col) {
@@ -258,48 +270,61 @@ impl LogPanel {
                 format!("{title} {}", log_draw::ALWAYS_SHOWN.get())
             };
             let who = me.clone();
-            rows.push(row(
+            let mut r = row(
                 label,
                 if on { "[x]" } else { "[ ]" }.to_string(),
+                false,
                 Rc::new(move |window, cx| {
                     let _ = who.update(cx, |this, cx| {
                         let text = this.toggle_column(col, cx);
                         this.say(text, cx);
                         // The checkboxes keep the chooser open.
-                        this.open_column_chooser(window, cx);
+                        this.open_column_chooser_for(target, window, cx);
                     });
                 }),
-            ));
+            );
+            r.dim = !order::hideable(col);
+            rows.push(r);
         }
         let who = me.clone();
         rows.push(row(
             log_draw::COLUMN_MENU_SCROLL.get().to_string(),
             if self.columns.scrolling { "[x]" } else { "[ ]" }.to_string(),
+            true,
             Rc::new(move |window, cx| {
                 let _ = who.update(cx, |this, cx| {
                     let text = this.toggle_columns_layout(cx);
                     this.say(text, cx);
-                    this.open_column_chooser(window, cx);
+                    this.open_column_chooser_for(target, window, cx);
                 });
             }),
         ));
-        if let Some(col) = self.columns.picked.filter(|c| order::sized(*c).is_some()) {
+        if let Some(col) = target {
             let who = me.clone();
-            rows.push(row(
+            let mut r = row(
                 log_draw::column_menu_fit(order::title(col)),
                 String::new(),
+                false,
                 Rc::new(move |window, cx| {
                     let _ = who.update(cx, |this, cx| {
-                        let text = this.column_cmd(LogColumnCmd::FitToContent, window, cx);
+                        let text = this.fit_column(col, window, cx);
                         this.say(text, cx);
                     });
                 }),
-            ));
+            );
+            // Message (and Changes) have no width of their own to fit: dimmed, like the terminal UI's.
+            if order::sized(col).is_none() {
+                r.dim = true;
+                r.reason = (col == LogColumn::Message)
+                    .then(|| m::COLUMN_FIT_MESSAGE.get().to_string().into());
+            }
+            rows.push(r);
         }
         let who = me.clone();
         rows.push(row(
             log_draw::COLUMN_MENU_FIT_ALL.get().to_string(),
             String::new(),
+            false,
             Rc::new(move |window, cx| {
                 let _ = who.update(cx, |this, cx| {
                     let text = this.column_cmd(LogColumnCmd::FitAllToContent, window, cx);
@@ -310,6 +335,7 @@ impl LogPanel {
         rows.push(row(
             log_draw::COLUMN_MENU_RESET.get().to_string(),
             String::new(),
+            false,
             Rc::new(move |window, cx| {
                 let _ = me.update(cx, |this, cx| {
                     let text = this.column_cmd(LogColumnCmd::ResetWidth, window, cx);
@@ -320,13 +346,24 @@ impl LogPanel {
         rows
     }
 
-    /// Opens the columns chooser (right-click the header, or the palette).
+    /// Opens the columns chooser (the palette, the keys): its fit row acts on the picked column.
     pub fn open_column_chooser(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let target = self.columns.picked;
+        self.open_column_chooser_for(target, window, cx);
+    }
+
+    /// Opens the columns chooser; `target` is the column its fit row acts on (the one right-clicked).
+    pub fn open_column_chooser_for(
+        &mut self,
+        target: Option<LogColumn>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let me = cx.entity().downgrade();
         let provider: Provider = Rc::new(move |query, cx| {
             let rows = me
                 .upgrade()
-                .map(|panel| panel.read(cx).chooser_rows(me.clone()))
+                .map(|panel| panel.read(cx).chooser_rows(me.clone(), target))
                 .unwrap_or_default();
             crate::commands::palette::filtered(rows, query)
         });

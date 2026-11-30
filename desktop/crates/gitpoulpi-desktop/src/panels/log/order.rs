@@ -4,8 +4,8 @@
 //! leaves out follows in default order, Message is never hidden, and Changes stays hidden until an order
 //! that names it was saved.
 //!
-//! The desktop draws six of the seven: Changes needs a per-commit statistic the Log does not fetch yet, so
-//! it is kept in the lists (a file written by the terminal UI keeps its choice) but never drawn.
+//! The Log draws all seven (Changes asks the daemon for the visible commits' statistics, like the terminal
+//! UI); the commit column does not draw Changes, so an `Order` serving it leaves `changes_drawn` off.
 
 use std::collections::HashSet;
 
@@ -70,7 +70,7 @@ pub fn sized(col: LogColumn) -> Option<Col> {
     }
 }
 
-/// Whether the desktop draws the column.
+/// Whether the commit column draws the column (the Log draws every one, see [`Order::draws`]).
 pub fn drawn(col: LogColumn) -> bool {
     col != LogColumn::Changes
 }
@@ -86,6 +86,8 @@ pub struct Order {
     /// Every column, shown or not, in order.
     pub order: Vec<LogColumn>,
     pub hidden: HashSet<LogColumn>,
+    /// The surface draws the Changes column (the Log does, the commit column does not).
+    pub changes_drawn: bool,
 }
 
 impl Default for Order {
@@ -120,7 +122,19 @@ impl Order {
         Self {
             order: full,
             hidden,
+            changes_drawn: false,
         }
+    }
+
+    /// The same lists for a surface that draws every column (the Log).
+    pub fn drawing_changes(mut self) -> Self {
+        self.changes_drawn = true;
+        self
+    }
+
+    /// Whether this surface draws `col` at all, shown or hidden.
+    pub fn draws(&self, col: LogColumn) -> bool {
+        self.changes_drawn || drawn(col)
     }
 
     /// The name lists to store: `(order, hidden)`.
@@ -139,7 +153,7 @@ impl Order {
         self.order
             .iter()
             .copied()
-            .filter(|c| drawn(*c) && !self.hidden.contains(c))
+            .filter(|c| self.draws(*c) && !self.hidden.contains(c))
             .collect()
     }
 
@@ -193,6 +207,35 @@ impl Order {
         true
     }
 
+    /// Moves `col` to the shown slot `slot` (`0..=shown.len()`, before the shown column there; hidden columns
+    /// keep their places), like dropping a dragged header. `false` when that is where it already is.
+    pub fn drop_column(&mut self, col: LogColumn, slot: usize) -> bool {
+        let visible = self.shown();
+        let Some(from) = visible.iter().position(|c| *c == col) else {
+            return false;
+        };
+        if slot == from || slot == from + 1 {
+            return false;
+        }
+        let before = visible.get(slot).copied();
+        let Some(pos) = self.order.iter().position(|c| *c == col) else {
+            return false;
+        };
+        self.order.remove(pos);
+        let at = match before {
+            Some(b) => self.order.iter().position(|c| *c == b),
+            None => visible
+                .iter()
+                .rev()
+                .find(|c| **c != col)
+                .and_then(|last| self.order.iter().position(|c| c == last))
+                .map(|i| i + 1),
+        }
+        .unwrap_or(self.order.len());
+        self.order.insert(at, col);
+        true
+    }
+
     /// Shows or hides `col` (Message cannot be hidden). `false` when nothing changed.
     pub fn toggle(&mut self, col: LogColumn) -> bool {
         if !hideable(col) {
@@ -242,6 +285,27 @@ mod tests {
         assert!(!o.move_column(LogColumn::Message, Side::Left));
         assert!(!o.move_column(LogColumn::Sha, Side::Right));
         assert!(!o.move_column(LogColumn::Graph, Side::Right), "not shown");
+    }
+
+    #[test]
+    fn dropping_a_header_lands_before_the_slot_and_its_own_place_is_a_no_op() {
+        let mut o = Order::default();
+        assert!(o.drop_column(LogColumn::Sha, 0));
+        assert_eq!(
+            names(&o),
+            ["sha", "ref", "graph", "message", "author", "date"]
+        );
+        assert!(!o.drop_column(LogColumn::Sha, 0));
+        assert!(!o.drop_column(LogColumn::Sha, 1));
+        assert!(o.drop_column(LogColumn::Sha, 6));
+        assert_eq!(
+            names(&o),
+            ["ref", "graph", "message", "author", "date", "sha"]
+        );
+        // A hidden column in between keeps its place in the full order.
+        let mut o = Order::from_lists(&[], &["graph".into()]);
+        assert!(o.drop_column(LogColumn::Date, 1));
+        assert_eq!(names(&o), ["ref", "date", "message", "author", "sha"]);
     }
 
     #[test]

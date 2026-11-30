@@ -246,6 +246,7 @@ impl LogPanel {
                     shortcut: shortcut.into(),
                     reason: None,
                     dim: false,
+                    rule_above: false,
                     run,
                 })
                 .collect();

@@ -83,6 +83,12 @@ pub(super) fn lane_w() -> f32 {
 
 type P = (f32, f32);
 
+#[cfg(test)]
+thread_local! {
+    /// The connector quads `paint_row` handed to the window: `(x, y, width, height)`.
+    static QUADS: std::cell::RefCell<Vec<(f32, f32, f32, f32)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
 struct Ctx<'a> {
     ox: f32,
     oy: f32,
@@ -211,6 +217,15 @@ impl Ctx<'_> {
             self.pt((x0, CONNECTOR_Y)),
             size(px((x1 - x0).max(0.0)), px(1.0)),
         );
+        #[cfg(test)]
+        QUADS.with(|q| {
+            q.borrow_mut().push((
+                b.origin.x.as_f32(),
+                b.origin.y.as_f32(),
+                b.size.width.as_f32(),
+                b.size.height.as_f32(),
+            ))
+        });
         self.window.paint_quad(fill(b, color));
     }
 
@@ -451,6 +466,9 @@ pub(super) fn paint_row(
         window,
     };
     let node_ix = row.lane * 2;
+    // The ref-to-commit line, laid after the cells: it is one constant-width line in the node's colour
+    // that the lanes crossing it interrupt, never thicken or tint.
+    let mut link: Option<(Hsla, Vec<(f32, f32)>)> = None;
     if let Some(cell) = row.cells.get(node_ix) {
         if let TreePart::Node { kind, .. } = cell.part {
             let r = if big && avatarable(kind) {
@@ -463,7 +481,10 @@ pub(super) fn paint_row(
             if connector {
                 let end = cx - r + ring_hw();
                 if end > -PAD_X {
-                    ctx.connector(pal.color(cell.color), -PAD_X, end);
+                    link = Some((
+                        pal.color(cell.color),
+                        connector_spans(&row.cells, node_ix, end),
+                    ));
                 }
             }
         }
@@ -480,6 +501,40 @@ pub(super) fn paint_row(
         let runs = run_colors(&row.cells, c, pal);
         paint_cell(&mut ctx, cell, x0, own, runs);
     }
+    if let Some((color, spans)) = link {
+        for (a, b) in spans {
+            ctx.connector(color, a, b);
+        }
+    }
+}
+
+/// The pieces of the ref-to-commit line from the column's left edge to `end`: broken only where another
+/// lane's vertical stroke crosses it (a gap as wide as that stroke), so what is painted is the same one
+/// pixel row, at every point, with nothing else laid over it. Fork and merge arms of the node's own row
+/// are horizontal, run under the line and do not interrupt it.
+pub(super) fn connector_spans(cells: &[TreeCell], node_ix: usize, end: f32) -> Vec<(f32, f32)> {
+    let half = lane_w() / 2.0;
+    let mut gaps: Vec<(f32, f32)> = Vec::new();
+    for (c, cell) in cells.iter().enumerate().take(node_ix) {
+        let s = cell.part.sides();
+        if s.up || s.down {
+            let x = c as f32 * CW + CW / 2.0;
+            gaps.push((x - half, x + half));
+        }
+    }
+    let mut spans = Vec::new();
+    let mut from = -PAD_X;
+    for (g0, g1) in gaps {
+        if g0 > from {
+            spans.push((from, g0.min(end)));
+        }
+        from = from.max(g1);
+    }
+    if from < end {
+        spans.push((from, end));
+    }
+    spans.retain(|(a, b)| b > a);
+    spans
 }
 
 /// Colours of the runs on each side of cell `c`: those of the neighbouring connector cells, which
@@ -499,6 +554,77 @@ fn run_colors(cells: &[TreeCell], c: usize, pal: &Palette) -> Runs {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn cell(part: TreePart) -> TreeCell {
+        TreeCell::new(part, ColorRef::Lane(1))
+    }
+
+    /// A row with the commit on lane 2 (cell 4) and other lanes' verticals at lanes 0 and 1.
+    fn crossed_row() -> GraphRow {
+        let node = TreePart::Node {
+            kind: NodeKind::Ref,
+            sides: Sides::VERTICAL,
+        };
+        GraphRow {
+            cells: vec![
+                cell(TreePart::Vertical),
+                cell(TreePart::Empty),
+                cell(TreePart::Vertical),
+                cell(TreePart::Empty),
+                cell(node),
+            ],
+            lane: 2,
+            color: ColorRef::Lane(1),
+        }
+    }
+
+    #[test]
+    fn the_connector_is_interrupted_only_where_a_lane_crosses_it() {
+        let row = crossed_row();
+        let end = 4.0 * CW + CW / 2.0 - node_r() + ring_hw();
+        let spans = connector_spans(&row.cells, 4, end);
+        assert_eq!(spans.len(), 3, "{spans:?}");
+        // The gaps are the lanes' strokes, centred on their cells.
+        let half = lane_w() / 2.0;
+        assert!((spans[0].1 - (CW / 2.0 - half)).abs() < 1e-4);
+        assert!((spans[1].0 - (CW / 2.0 + half)).abs() < 1e-4);
+        assert!((spans[2].1 - end).abs() < 1e-4);
+        // A row without crossings is one piece from the edge to the dot.
+        let free = connector_spans(&[cell(TreePart::Empty), cell(TreePart::Empty)], 2, 30.0);
+        assert_eq!(free, [(-PAD_X, 30.0)]);
+    }
+
+    /// The quads the window is really handed: one pixel tall, on one pixel row, none overlapping a lane's
+    /// stroke, ending at the dot.
+    #[gpui_kit::test]
+    fn the_painted_connector_quads_keep_one_height_on_one_row(cx: &mut gpui_kit::TestAppContext) {
+        use gpui_kit::{canvas, point as pt, size as sz, Styled as _};
+        let row = crossed_row();
+        let pal = Palette {
+            lanes: Arc::new(vec![Hsla::default(); 4]),
+            wip: Hsla::default(),
+            stash: Hsla::default(),
+        };
+        QUADS.with(|q| q.borrow_mut().clear());
+        let cx = cx.add_empty_window();
+        cx.draw(pt(px(0.0), px(0.0)), sz(px(200.0), px(CH)), |_, _| {
+            canvas(
+                |_, _, _| (),
+                move |bounds, _, window, _| paint_row(window, bounds, &row, 0, true, false, &pal),
+            )
+            .size_full()
+        });
+        let quads = QUADS.with(|q| q.borrow().clone());
+        assert_eq!(quads.len(), 3, "{quads:?}");
+        for (x, y, w, h) in &quads {
+            assert_eq!(*h, 1.0, "constant thickness");
+            assert_eq!(*y, CONNECTOR_Y, "the Ref column's pixel row");
+            assert!(*w > 0.0 && x + w <= 200.0, "{x} {w}");
+        }
+        // Between two pieces there is a gap exactly as wide as a lane's stroke, and nothing else.
+        let gap = quads[1].0 - (quads[0].0 + quads[0].2);
+        assert!((gap - lane_w()).abs() < 1e-3, "{gap}");
+    }
 
     #[test]
     fn the_first_lane_keeps_its_whole_node_inside_the_column() {

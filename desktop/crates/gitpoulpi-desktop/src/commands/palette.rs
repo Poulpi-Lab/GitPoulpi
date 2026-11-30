@@ -42,6 +42,7 @@ pub fn rows(query: &str, ctx: PaletteContext) -> Vec<PickRow> {
                 label: m.entry.display_label().into_owned().into(),
                 shortcut: shortcut.into(),
                 dim: reason.is_some(),
+                rule_above: false,
                 reason,
                 run: Rc::new(move |window, cx| match blocked {
                     Some(why) => status::set(cx, why),
@@ -124,6 +125,7 @@ pub(crate) fn pick(label: String, shortcut: String, run: impl Fn(&mut App) + 'st
         shortcut: shortcut.into(),
         reason: None,
         dim: false,
+        rule_above: false,
         run: Rc::new(move |_, cx| run(cx)),
     }
 }

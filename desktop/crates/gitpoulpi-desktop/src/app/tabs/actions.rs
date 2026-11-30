@@ -288,6 +288,7 @@ impl Shell {
                             shortcut: path.clone().into(),
                             reason: None,
                             dim: false,
+                            rule_above: false,
                             run: Rc::new(move |_, cx| {
                                 let me = me.clone();
                                 cx.defer(move |cx| {

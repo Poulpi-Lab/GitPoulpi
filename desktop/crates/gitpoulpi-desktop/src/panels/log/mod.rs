@@ -28,6 +28,7 @@ mod pills;
 mod ref_menu;
 mod rows;
 mod search;
+mod stats;
 
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -40,9 +41,8 @@ use gpui_kit::component::{scroll::Scrollbar, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     actions, div, px, uniform_list, App, Context, EventEmitter, FocusHandle, Focusable,
-    InteractiveElement as _, IntoElement, KeyBinding, MouseMoveEvent, MouseUpEvent,
-    ParentElement as _, Render, ScrollStrategy, Styled as _, Subscription, Task,
-    UniformListScrollHandle, Window,
+    InteractiveElement as _, IntoElement, KeyBinding, ParentElement as _, Render, ScrollStrategy,
+    Styled as _, Subscription, Task, UniformListScrollHandle, Window,
 };
 
 use crate::daemon::Shared;
@@ -135,6 +135,8 @@ pub struct LogPanel {
     _menu_sub: Option<Subscription>,
     scroll: UniformListScrollHandle,
     columns: ColumnState,
+    /// The Changes column's numbers.
+    stats: stats::Stats,
     search: SearchState,
     /// The chosen authors (`authors.rs`): their commits are the hits, every other row dims.
     authors: std::collections::BTreeSet<String>,
@@ -221,6 +223,7 @@ impl LogPanel {
             _menu_sub: None,
             scroll: UniformListScrollHandle::new(),
             columns,
+            stats: stats::Stats::default(),
             search,
             authors: authors::load(&root),
             focus: cx.focus_handle(),
@@ -394,31 +397,6 @@ impl Render for LogPanel {
         let total = self.data.entry_count();
         let layout = self.columns.layout();
 
-        if let Some(drag) = self.columns.drag {
-            // Track the pointer window-wide while a column edge is held.
-            let entity = cx.entity();
-            window.on_mouse_event({
-                let entity = entity.clone();
-                move |ev: &MouseMoveEvent, phase, _window, cx| {
-                    if phase.bubble() {
-                        entity.update(cx, |this, cx| {
-                            this.columns.drag_to(drag, ev.position.x.as_f32());
-                            cx.notify();
-                        });
-                    }
-                }
-            });
-            window.on_mouse_event(move |_: &MouseUpEvent, phase, _window, cx| {
-                if phase.bubble() {
-                    entity.update(cx, |this, cx| {
-                        this.columns.drag = None;
-                        this.persist_columns(cx);
-                        cx.notify();
-                    });
-                }
-            });
-        }
-
         let rows = self.rows_context(
             cx.entity().downgrade(),
             layout,
@@ -450,6 +428,9 @@ impl Render for LogPanel {
                 this.select(n.saturating_sub(1), cx)
             }))
             .on_action(cx.listener(|this, _: &CloseSearch, window, cx| {
+                if this.cancel_header_drag(cx) {
+                    return;
+                }
                 if this.search.open {
                     this.toggle_search(window, cx);
                 } else if !this.marks.is_empty() {
@@ -470,6 +451,8 @@ impl Render for LogPanel {
                 skin.border
             })
             .rounded(px(3.0))
+            // While a column edge or a header is held, the pointer is followed window-wide.
+            .when(self.columns.dragging(), |d| d.child(self.drag_tracker(cx)))
             .when(self.search.open, |d| d.child(self.search_bar(&skin, cx)))
             .child(self.header(&skin, cx))
             .child(
@@ -511,6 +494,7 @@ impl LogPanel {
                 stash: skin.stash,
             },
             pill_cursor: self.pill_cursor(),
+            stats: self.stats.held.clone(),
             marked: self.marked_rows.clone(),
             matches: self.search.match_set(),
             query_active: self.search.active() || self.author_filter_on(),

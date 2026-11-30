@@ -20,6 +20,7 @@ fn row(label: String, run: impl Fn(&mut Window, &mut App) + 'static) -> PickRow 
         shortcut: "".into(),
         reason: None,
         dim: false,
+        rule_above: false,
         run: Rc::new(run),
     }
 }

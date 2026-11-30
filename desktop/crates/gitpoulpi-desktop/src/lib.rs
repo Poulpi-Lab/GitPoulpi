@@ -41,6 +41,7 @@ pub mod ai;
 pub mod app;
 pub mod cli;
 pub mod commands;
+pub mod crash;
 pub mod daemon;
 pub mod dialogs;
 pub mod flow;

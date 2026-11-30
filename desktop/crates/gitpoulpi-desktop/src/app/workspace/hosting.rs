@@ -188,6 +188,9 @@ impl Workspace {
                 cx.open_url(&link);
                 self.say(msg::local_issues::opening_obsidian(shown), cx);
             }
+            Effect::Preferences(profile) => {
+                crate::settings::open_integrations(profile.as_deref(), false, window, cx);
+            }
             Effect::PushForReview { remote, branch } => {
                 self.backend.submit(Action::PushForReview {
                     remote,

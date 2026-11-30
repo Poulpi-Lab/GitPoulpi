@@ -58,7 +58,8 @@ pub struct MenuCtx {
 pub(super) fn row(label: impl Into<String>, command: PaletteCommand, ctx: &MenuCtx) -> Item {
     let command = Command::Palette(command);
     let disabled = if op_for(command).is_none() {
-        Some(msg::desktop::NOT_AVAILABLE_YET.get().to_string())
+        // No log menu lists a terminal-only command (a test walks them all); the row says why if one did.
+        Some(crate::commands::exec::why_no_op(command))
     } else {
         match command {
             Command::Palette(c) => unavailable_reason(c, ctx.palette).map(str::to_string),
@@ -137,10 +138,7 @@ pub fn ref_rows(items: Vec<crate::ref_menu::Item>, target: &RefTarget) -> Vec<It
                 danger,
                 key,
             } => Item {
-                disabled: match (&op, disabled) {
-                    (None, None) => Some(msg::desktop::NOT_AVAILABLE_YET.get().to_string()),
-                    (_, why) => why,
-                },
+                disabled,
                 kind: Kind::Ref(op, target.clone()),
                 label,
                 danger,

@@ -4,12 +4,9 @@
 //! command acts on the Radar tab while it is on screen, with the palette's availability reasons saying
 //! when it is not.
 //!
-//! Not implemented yet (they stay "to do" in the parity table): the sizing of the list's columns, and the
-//! actions that need the repository's own window (check out, worktree, show, start work, the metadata
-//! pickers) and the clone of a request's repository (so the review that clones first).
 
 use gitpoulpi_app::keymap::Action;
-use gitpoulpi_app::palette::vocab::radar::{Act, RadarCommand};
+use gitpoulpi_app::palette::vocab::radar::RadarCommand;
 use gitpoulpi_app::palette::PaletteCommand;
 use gpui_kit::{App, Entity, Window};
 
@@ -27,45 +24,6 @@ pub enum RadarOp {
     Command(RadarCommand),
 }
 
-/// Whether the desktop runs `act` (the row menu grays the others).
-pub fn act_implemented(act: Act) -> bool {
-    matches!(
-        act,
-        Act::OpenBrowser
-            | Act::OpenRepo
-            | Act::Checkout
-            | Act::Worktree
-            | Act::Show
-            | Act::StartWork
-            | Act::CloneRepo
-            | Act::CloneReview
-            | Act::Pin
-            | Act::Snooze
-            | Act::Unsnooze
-            | Act::Link
-            | Act::Reconnect
-            | Act::Review
-            | Act::ReviewApi
-            | Act::Conversation
-            | Act::Merge
-            | Act::CloseItem
-            | Act::Ready
-            | Act::TurnOn
-            | Act::EditAssignees
-            | Act::EditReviewers
-            | Act::EditLabels
-            | Act::SetMilestone
-    )
-}
-
-/// Whether the desktop runs the Radar command.
-fn command_implemented(command: RadarCommand) -> bool {
-    match command {
-        RadarCommand::Act(act) => act_implemented(act),
-        _ => true,
-    }
-}
-
 /// The op of a key action, if the desktop implements it as a Radar op.
 pub fn for_action(action: Action) -> Option<RadarOp> {
     match action {
@@ -78,7 +36,7 @@ pub fn for_action(action: Action) -> Option<RadarOp> {
 pub fn for_palette(command: PaletteCommand) -> Option<RadarOp> {
     match command {
         PaletteCommand::Radar(RadarCommand::Open) => Some(RadarOp::Open),
-        PaletteCommand::Radar(c) if command_implemented(c) => Some(RadarOp::Command(c)),
+        PaletteCommand::Radar(c) => Some(RadarOp::Command(c)),
         _ => None,
     }
 }
@@ -133,6 +91,7 @@ pub fn run(op: RadarOp, window: &mut Window, cx: &mut App) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use gitpoulpi_app::palette::vocab::radar::Act;
 
     #[test]
     fn the_keys_and_palette_rows_of_the_radar_map_to_ops() {
@@ -149,6 +108,5 @@ mod tests {
             for_palette(PaletteCommand::Radar(RadarCommand::Act(Act::CloneReview))),
             Some(RadarOp::Command(RadarCommand::Act(Act::CloneReview)))
         );
-        assert!(act_implemented(Act::Merge) && act_implemented(Act::Worktree));
     }
 }

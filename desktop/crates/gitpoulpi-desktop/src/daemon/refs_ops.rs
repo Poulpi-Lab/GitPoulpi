@@ -27,6 +27,10 @@ pub use tags::*;
 pub struct Snapshot {
     pub refs: Vec<Ref>,
     pub stashes: Vec<Stash>,
+    /// The Log's loaded history: what tells a fast-forward from a diverged pair. `None`: not asked.
+    pub graph: Option<gitpoulpi_core::domain::CommitGraph>,
+    /// Whether a merge may fast-forward here (it words the Merge rows).
+    pub merge_ff: gitpoulpi_core::domain::MergeFastForward,
 }
 
 /// What a command does once decided.
@@ -76,7 +80,23 @@ pub enum TagScope {
 
 impl Snapshot {
     pub fn new(refs: Vec<Ref>, stashes: Vec<Stash>) -> Self {
-        Self { refs, stashes }
+        Self {
+            refs,
+            stashes,
+            graph: None,
+            merge_ff: Default::default(),
+        }
+    }
+
+    /// With the Log's history and the repository's fast-forward policy, for the rows that need them.
+    pub fn with_history(
+        mut self,
+        graph: gitpoulpi_core::domain::CommitGraph,
+        merge_ff: gitpoulpi_core::domain::MergeFastForward,
+    ) -> Self {
+        self.graph = Some(graph);
+        self.merge_ff = merge_ff;
+        self
     }
 
     /// The remotes that have a branch here, sorted.

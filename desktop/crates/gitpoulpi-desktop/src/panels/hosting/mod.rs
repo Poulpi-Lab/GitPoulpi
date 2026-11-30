@@ -486,7 +486,10 @@ impl HostingSections {
             HostingRow::PullRepo => self.pick_repo(HostingList::Pulls, window, cx),
             HostingRow::IssueProvider => self.pick_provider(HostingList::Issues, window, cx),
             HostingRow::IssueRepo => self.pick_repo(HostingList::Issues, window, cx),
-            HostingRow::Reconnect => self.open_menu_at_selection(cx),
+            HostingRow::Reconnect => {
+                let profile = self.ui.reconnect_profile(list);
+                self.run(HostingAct::Preferences(profile), cx)
+            }
             HostingRow::IssueQuery => self.edit_issue_query(window, cx),
             HostingRow::Notice(_) => {}
         }
@@ -531,15 +534,6 @@ impl HostingSections {
     pub fn selected_menu(&self) -> Option<HostingMenu> {
         let c = self.cursor.as_ref()?;
         self.ui.row_menu(c.list, &c.row)
-    }
-
-    fn open_menu_at_selection(&mut self, cx: &mut Context<Self>) {
-        let at = self
-            .selected_row_origin()
-            .unwrap_or_else(|| Point::new(crate::zoom::zpx(48.0), crate::zoom::zpx(120.0)));
-        if let Some(menu) = self.selected_menu() {
-            cx.emit(HostingEvent::Menu { menu, at });
-        }
     }
 
     /// The menu key: the menu of the selected row.

@@ -20,7 +20,6 @@ use super::Workspace;
 use crate::commands::commit_ops::CommitOp;
 use crate::daemon::commit_ops::{abort_action, short, skip_action};
 use crate::dialogs::{self, Choice, Spec};
-use crate::strings;
 use crate::theme::Skin;
 
 /// The banner's buttons, in the order they are drawn.
@@ -216,10 +215,8 @@ impl Workspace {
                 None => self.say(msg::input::NOTHING_FOR_MENU.get(), cx),
             }
         } else {
-            let label = crate::commands::exec::label_of(crate::commands::Command::Action(
-                gitpoulpi_app::keymap::Action::GlobalContextMenu,
-            ));
-            self.say(strings::not_available_yet(&label), cx);
+            // The keyboard is on the toolbar, the tab bar or a view that has no menu of its own.
+            self.say(msg::input::NOTHING_FOR_MENU.get(), cx);
         }
     }
 

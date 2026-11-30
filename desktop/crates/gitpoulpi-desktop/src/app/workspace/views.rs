@@ -411,6 +411,13 @@ impl Workspace {
                 }
             }
             MergeEvent::ExternalTool => self.external_merge_tool(cx),
+            #[cfg(feature = "ai")]
+            MergeEvent::AiSuggest => {
+                self.run_ai_op(crate::commands::ai_ops::AiOp::MergeSuggest, window, cx)
+            }
+            // Without the AI feature the command has no op, so the view never emits it.
+            #[cfg(not(feature = "ai"))]
+            MergeEvent::AiSuggest => {}
             MergeEvent::TogglePanes => {
                 // Both side panels off for the full width, or both back.
                 let hide = self.show_left && self.show_right;

@@ -14,7 +14,6 @@ use gpui_kit::{App, Window};
 
 use crate::app::tabs::model::{CloseKind, Which};
 use crate::app::tabs::shell_of;
-use crate::commands::status;
 use crate::panels::home::HomeOp;
 use crate::panels::workspaces::WsOp;
 
@@ -141,19 +140,11 @@ pub fn run(op: TabOp, window: &mut Window, cx: &mut App) {
         TabOp::Browse => s.browse(window, cx),
         TabOp::Clone => s.clone_dialog(window, cx),
         TabOp::Init => s.init_dialog(window, cx),
-        TabOp::HomeList(h) if s.active_tab() == Which::Workspaces => {
-            // The same Home commands on the Workspaces tab act on its rows.
-            let op = match h {
-                HomeOp::OpenSelected => Some(WsOp::OpenSelected),
-                HomeOp::CloseOrRemove | HomeOp::RemoveFromList => Some(WsOp::CloseOrRemove),
-                HomeOp::Menu => Some(WsOp::Menu),
-                HomeOp::CollapseAll => Some(WsOp::CollapseAll),
-                HomeOp::ExpandAll => Some(WsOp::ExpandAll),
-                _ => None,
-            };
-            match (op, s.workspaces().cloned()) {
-                (Some(op), Some(view)) => view.update(cx, |v, cx| v.run(op, window, cx)),
-                _ => status::set(cx, crate::strings::not_available_yet("")),
+        // The same Home commands on the Workspaces tab act on its rows; the ones it has no row form of
+        // (favourite, the Home's own list keys) act on the Home tab, which comes to the front.
+        TabOp::HomeList(h) if workspaces_op(s, h).is_some() => {
+            if let (Some(op), Some(view)) = (workspaces_op(s, h), s.workspaces().cloned()) {
+                view.update(cx, |v, cx| v.run(op, window, cx))
             }
         }
         TabOp::HomeList(h) => {
@@ -163,6 +154,22 @@ pub fn run(op: TabOp, window: &mut Window, cx: &mut App) {
             s.home().update(cx, |home, cx| home.run(h, window, cx));
         }
     });
+}
+
+/// The Workspaces row command a Home list command stands for while the Workspaces tab is on screen (and
+/// its view exists).
+fn workspaces_op(s: &crate::app::tabs::Shell, h: HomeOp) -> Option<WsOp> {
+    if s.active_tab() != Which::Workspaces || s.workspaces().is_none() {
+        return None;
+    }
+    match h {
+        HomeOp::OpenSelected => Some(WsOp::OpenSelected),
+        HomeOp::CloseOrRemove | HomeOp::RemoveFromList => Some(WsOp::CloseOrRemove),
+        HomeOp::Menu => Some(WsOp::Menu),
+        HomeOp::CollapseAll => Some(WsOp::CollapseAll),
+        HomeOp::ExpandAll => Some(WsOp::ExpandAll),
+        _ => None,
+    }
 }
 
 #[cfg(test)]

@@ -12,6 +12,22 @@ use crate::commands::Command;
 use crate::panels::log::menu::{Closed, CommitMenu};
 use crate::panels::log::menu_items::{Item, Kind};
 
+/// The AI suggestion row of both menus, with the AI on (the terminal UI marks it with the spark).
+#[cfg(feature = "ai")]
+fn ai_row(row: &dyn Fn(&str, MergeCmd) -> Item) -> Option<Item> {
+    crate::ai::enabled().then(|| {
+        row(
+            &format!("\u{2726} {}", tr::MENU_AI_SUGGEST.get()),
+            MergeCmd::AiSuggest,
+        )
+    })
+}
+
+#[cfg(not(feature = "ai"))]
+fn ai_row(_: &dyn Fn(&str, MergeCmd) -> Item) -> Option<Item> {
+    None
+}
+
 impl MergePanel {
     /// Opens the menu of conflict `c` at `at`: the view goes to that conflict first, so the rows act on it.
     pub fn open_chunk_menu(
@@ -32,7 +48,7 @@ impl MergePanel {
             disabled: None,
             shortcut: String::new(),
         };
-        let items = vec![
+        let mut items = vec![
             row(tr::MENU_TAKE_A.get(), MergeCmd::TakeA),
             row(tr::MENU_TAKE_B.get(), MergeCmd::TakeB),
             row(tr::MENU_A_THEN_B.get(), MergeCmd::TakeBoth),
@@ -41,6 +57,7 @@ impl MergePanel {
             row(tr::MENU_UNPICK.get(), MergeCmd::Unpick),
             row(tr::MENU_EDIT.get(), MergeCmd::EditInOutput),
         ];
+        items.extend(ai_row(&row));
         self.show_menu(tr::conflict_n(c as u64 + 1), items, at, window, cx);
     }
 
@@ -58,7 +75,7 @@ impl MergePanel {
             disabled: None,
             shortcut: String::new(),
         };
-        let items = vec![
+        let mut items = vec![
             row(tr::MENU_TAKE_ALL_A.get(), MergeCmd::TakeAllA),
             row(tr::MENU_TAKE_ALL_B.get(), MergeCmd::TakeAllB),
             row(tr::MENU_BASE.get(), MergeCmd::ToggleBase),
@@ -67,6 +84,7 @@ impl MergePanel {
             row(tr::MENU_USE_A_FILE.get(), MergeCmd::UseFileA),
             row(tr::MENU_USE_B_FILE.get(), MergeCmd::UseFileB),
         ];
+        items.extend(ai_row(&row));
         self.show_menu(String::new(), items, at, window, cx);
     }
 

@@ -1,12 +1,13 @@
 //! The ref context menu: the rows a ref gets (the terminal UI's own list and order, one menu for the Refs
 //! sidebar and the Log's ref pills) and the view that shows them.
 //!
-//! Rows the desktop cannot run yet (worktrees, reflog, the push group, pull requests, fetching a tag...)
-//! are present and dimmed with the reason, so the list stays the terminal UI's. Keyboard: Up / Down move,
+//! Every row runs; a row that cannot run now is dimmed with its reason (a fast-forward that is not one).
+//! Keyboard: Up / Down move,
 //! Enter or Right runs (or opens the Copy submenu), Left goes back, Escape closes; a click outside closes.
 
 use gitpoulpi_app::keymap::Action;
 use gitpoulpi_app::palette::vocab::ref_menu::RefField;
+use gitpoulpi_app::ref_rules::{ff_verdict, FfVerdict, MergeLabel};
 use gitpoulpi_core::domain::TagWhere;
 use gitpoulpi_i18n::msg;
 use gitpoulpi_i18n::msg::menu_ref as m;
@@ -75,11 +76,6 @@ impl Item {
             danger: false,
             key: None,
         }
-    }
-
-    /// A row of the terminal UI's list the desktop does not run yet.
-    pub(crate) fn later(label: String) -> Item {
-        Item::off(label, msg::desktop::NOT_AVAILABLE_YET.get().to_string())
     }
 
     pub(crate) fn keyed(self, action: Action) -> Item {
@@ -186,6 +182,18 @@ fn copy_menu() -> Item {
     }
 }
 
+/// Whether moving `moving` to `to` is a fast-forward, as far as the loaded Log can tell.
+fn ff_verdict_of(snap: &Snapshot, moving: &RefTarget, to: &RefTarget) -> FfVerdict {
+    match (snap.oid_of(moving), snap.oid_of(to)) {
+        (Some(a), Some(b)) => match &snap.graph {
+            Some(g) => ff_verdict(g, a, b),
+            None if a == b => FfVerdict::AlreadyThere,
+            None => FfVerdict::Unknown,
+        },
+        _ => FfVerdict::Unknown,
+    }
+}
+
 fn fast_forward_row(
     label: String,
     snap: &Snapshot,
@@ -193,13 +201,9 @@ fn fast_forward_row(
     to: &RefTarget,
     op: RefOp,
 ) -> Item {
-    let (a, b) = (snap.oid_of(moving), snap.oid_of(to));
-    match (a, b) {
-        (Some(a), Some(b)) => match rules::ff_refusal(&moving.name(), a, b) {
-            Some(why) => Item::off(label, why),
-            None => Item::act(label, op),
-        },
-        _ => Item::act(label, op),
+    match ff_verdict_of(snap, moving, to).refusal(&moving.name()) {
+        Some(why) => Item::off(label, why),
+        None => Item::act(label, op),
     }
 }
 
@@ -279,10 +283,28 @@ pub fn items_for(target: &RefTarget, snap: &Snapshot, facts: MenuFacts) -> Vec<I
                     RefOp::Checkout,
                 ));
                 rows.push(Item::Separator);
-                rows.push(Item::act(
-                    glyph("\u{21C6}", m::merge_into(&name, &head_label)),
-                    RefOp::Merge,
-                ));
+                // The Merge row says what the fast-forward policy will make of this pair, and a fast-forward
+                // only policy on a diverged pair is grayed with the reason, like the terminal UI's row.
+                let current = head.clone().map(RefTarget::Local);
+                let verdict = current
+                    .as_ref()
+                    .map_or(FfVerdict::Unknown, |c| ff_verdict_of(snap, c, target));
+                let merge_text = match MergeLabel::of(snap.merge_ff, verdict) {
+                    MergeLabel::Plain => m::merge_into(&name, &head_label),
+                    MergeLabel::NewCommit => m::merge_into_commit(&name, &head_label),
+                    MergeLabel::FastForwards => m::merge_into_ff(&name, &head_label),
+                    MergeLabel::FastForwardOnly => m::merge_into_ff_only(&name, &head_label),
+                };
+                let merge_label = glyph("\u{21C6}", merge_text);
+                rows.push(match (snap.merge_ff, verdict) {
+                    (gitpoulpi_core::domain::MergeFastForward::Only, FfVerdict::Diverged) => {
+                        Item::off(
+                            merge_label,
+                            verdict.refusal(&head_label).unwrap_or_default(),
+                        )
+                    }
+                    _ => Item::act(merge_label, RefOp::Merge),
+                });
                 rows.push(
                     Item::act(
                         glyph("\u{27F3}", m::rebase_onto(&head_label, &name)),
@@ -309,12 +331,15 @@ pub fn items_for(target: &RefTarget, snap: &Snapshot, facts: MenuFacts) -> Vec<I
                 }
             }
             rows.push(worktree());
-            rows.push(Item::later(glyph(
-                "\u{21BA}",
-                gitpoulpi_i18n::msg::undo_safety::REFLOG_MENU_ROW
-                    .get()
-                    .to_string(),
-            )));
+            rows.push(Item::act(
+                glyph(
+                    "\u{21BA}",
+                    gitpoulpi_i18n::msg::undo_safety::REFLOG_MENU_ROW
+                        .get()
+                        .to_string(),
+                ),
+                RefOp::Reflog,
+            ));
             rows.push(Item::Separator);
             if is_current {
                 rows.push(
@@ -332,13 +357,21 @@ pub fn items_for(target: &RefTarget, snap: &Snapshot, facts: MenuFacts) -> Vec<I
                 )
                 .keyed(Action::GitPush),
             );
-            rows.push(Item::later(glyph(
-                "\u{21E7}",
-                gitpoulpi_i18n::msg::remotes::PUSH_TO_SELECTED
-                    .get()
-                    .to_string(),
-            )));
-            rows.push(Item::later(glyph("\u{21F1}", m::start_pr(&name))));
+            rows.push(Item::act(
+                glyph(
+                    "\u{21E7}",
+                    gitpoulpi_i18n::msg::remotes::PUSH_TO_SELECTED
+                        .get()
+                        .to_string(),
+                ),
+                RefOp::PushToSelected,
+            ));
+            if gitpoulpi_app::features::offered(Some(gitpoulpi_app::features::Feature::Hosting)) {
+                rows.push(Item::act(
+                    glyph("\u{21F1}", m::start_pr(&name)),
+                    RefOp::StartPullRequest,
+                ));
+            }
             rows.push(Item::act(
                 glyph("\u{27F2}", m::FETCH.get().to_string()),
                 RefOp::Repo(RepoOp::BranchFetch),
@@ -371,10 +404,10 @@ pub fn items_for(target: &RefTarget, snap: &Snapshot, facts: MenuFacts) -> Vec<I
             }
             rows.push(Item::Separator);
             if twins.remote.is_some() {
-                rows.push(Item::later(glyph(
-                    "\u{2398}",
-                    m::COPY_BRANCH_LINK.get().to_string(),
-                )));
+                rows.push(Item::act(
+                    glyph("\u{2398}", m::COPY_BRANCH_LINK.get().to_string()),
+                    RefOp::CopyBranchLink,
+                ));
             }
         }
         RefTarget::Remote(_) => {
@@ -406,10 +439,10 @@ pub fn items_for(target: &RefTarget, snap: &Snapshot, facts: MenuFacts) -> Vec<I
                 ));
             }
             rows.push(Item::Separator);
-            rows.push(Item::later(glyph(
-                "\u{2398}",
-                m::COPY_BRANCH_LINK.get().to_string(),
-            )));
+            rows.push(Item::act(
+                glyph("\u{2398}", m::COPY_BRANCH_LINK.get().to_string()),
+                RefOp::CopyBranchLink,
+            ));
         }
         RefTarget::Tag(_) => {
             use gitpoulpi_i18n::msg::tag_where as t;
@@ -486,27 +519,24 @@ pub fn items_for(target: &RefTarget, snap: &Snapshot, facts: MenuFacts) -> Vec<I
     rows
 }
 
-/// The rows the drop of `source` on `target` opens: Merge, Rebase and Fast-forward.
+/// The rows the drop of `source` on `target` opens (the terminal UI's table, `rules::drop_rows`).
 pub fn drop_items(
     snap: &Snapshot,
     source: &RefTarget,
     target: &RefTarget,
-) -> Vec<(Item, rules::DropOp)> {
+) -> Vec<(Item, Option<rules::DropOp>)> {
     rules::drop_rows(snap, source, target)
         .into_iter()
-        .map(|(op, label, why)| {
-            let glyph_ = match op {
-                rules::DropOp::Merge => "\u{21C6}",
-                rules::DropOp::Rebase => "\u{27F3}",
-                rules::DropOp::InteractiveRebase => "\u{2261}",
-                rules::DropOp::FastForward => "\u{21A0}",
-            };
-            let label = glyph(glyph_, label);
-            let item = match why {
-                Some(why) => Item::off(label, why),
-                None => Item::act(label, RefOp::DropOnCurrent),
-            };
-            (item, op)
+        .map(|row| match row.op {
+            None => (Item::Separator, None),
+            Some(op) => {
+                let label = glyph(row.glyph, row.label);
+                let item = match row.why {
+                    Some(why) => Item::off(label, why),
+                    None => Item::act(label, RefOp::DropOnCurrent),
+                };
+                (item, Some(op))
+            }
         })
         .collect()
 }

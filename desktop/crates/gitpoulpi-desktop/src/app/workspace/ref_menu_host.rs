@@ -184,7 +184,11 @@ impl Workspace {
                     .and_then(|m| m.source.clone().map(|s| (s, m.target.clone())));
                 self.close_ref_menu(window, cx);
                 if let Some((source, target)) = pair {
-                    let plan = rules::drop_plan(&self.snapshot(cx), *op, &source, &target);
+                    let pull_mode = gitpoulpi_config::Settings::resolve_ambient()
+                        .map(|s| s.config().git.pull_mode)
+                        .unwrap_or_default();
+                    let plan =
+                        rules::drop_plan(&self.snapshot(cx), *op, &source, &target, pull_mode);
                     self.carry_out(plan, window, cx);
                 }
             }

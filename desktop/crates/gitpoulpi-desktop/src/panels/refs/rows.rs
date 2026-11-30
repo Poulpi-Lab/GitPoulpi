@@ -60,7 +60,11 @@ impl RefsPanel {
         let target = ops::target_of(section, row);
         let draggable = matches!(
             target,
-            Some(crate::ref_target::RefTarget::Local(_) | crate::ref_target::RefTarget::Remote(_))
+            Some(
+                crate::ref_target::RefTarget::Local(_)
+                    | crate::ref_target::RefTarget::Remote(_)
+                    | crate::ref_target::RefTarget::Tag(_)
+            )
         );
         let bounds = view.bounds.clone();
         let btn = |id: &'static str, icon: AssetIcon, active: bool, tint: Hsla| {

@@ -125,6 +125,8 @@ pub enum MergeEvent {
     ExternalTool,
     /// Show or hide the Refs and Status panels.
     TogglePanes,
+    /// Ask the AI for a resolution of the current conflict.
+    AiSuggest,
 }
 
 /// What a finished save means for the window.

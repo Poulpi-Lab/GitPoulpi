@@ -4,7 +4,10 @@ use gitpoulpi_core::domain::{Ref, RefKind};
 use gpui_kit::assets::IconName as AssetIcon;
 use gpui_kit::component::{h_flex, Icon};
 use gpui_kit::prelude::FluentBuilder as _;
-use gpui_kit::{div, px, FontWeight, Hsla, IntoElement, ParentElement as _, Styled as _};
+use gpui_kit::{
+    div, px, FontWeight, Hsla, InteractiveElement as _, IntoElement, ParentElement as _,
+    StatefulInteractiveElement as _, Styled as _,
+};
 
 use crate::theme::Skin;
 
@@ -101,7 +104,17 @@ pub fn icons_width(p: &Pill) -> f32 {
     }
 }
 
-pub fn pill_element(p: &Pill, overflow: usize, lane: Hsla, skin: &Skin) -> impl IntoElement {
+/// What a click on the `+N` chip does.
+pub type ChipClick = std::rc::Rc<dyn Fn(&mut gpui_kit::Window, &mut gpui_kit::App)>;
+
+/// A pill; `chip` is the `+N` chip's row number and click (`None`: the chip is only a label).
+pub fn pill_element(
+    p: &Pill,
+    overflow: usize,
+    lane: Hsla,
+    skin: &Skin,
+    chip: Option<(usize, ChipClick)>,
+) -> impl IntoElement {
     let bg = skin.pill_bg(lane);
     let fg = skin.contrasting_fg(bg);
     let icon = |i: AssetIcon| Icon::new(i).size(px(12.0)).text_color(fg);
@@ -145,18 +158,30 @@ pub fn pill_element(p: &Pill, overflow: usize, lane: Hsla, skin: &Skin) -> impl 
         .items_center()
         .child(main)
         .when(overflow > 0, |d| {
-            d.child(
-                div()
-                    .flex_none()
-                    .h(px(18.0))
-                    .px(px(6.0))
-                    .rounded(px(3.0))
-                    .bg(bg)
-                    .text_color(fg)
-                    .text_xs()
-                    .flex()
-                    .items_center()
-                    .child(format!("+{overflow}")),
-            )
+            let chip_el = div()
+                .flex_none()
+                .h(px(18.0))
+                .px(px(6.0))
+                .rounded(px(3.0))
+                .bg(bg)
+                .text_color(fg)
+                .text_xs()
+                .flex()
+                .items_center()
+                .child(format!("+{overflow}"));
+            match chip {
+                // A click opens the popup of the other refs (and is not a click on the pill under it).
+                Some((ix, click)) => d.child(
+                    chip_el
+                        .id(("log-chip", ix))
+                        .debug_selector(move || format!("log-chip-{ix}"))
+                        .cursor_pointer()
+                        .on_click(move |_, window, cx| {
+                            cx.stop_propagation();
+                            click(window, cx)
+                        }),
+                ),
+                None => d.child(chip_el),
+            }
         })
 }

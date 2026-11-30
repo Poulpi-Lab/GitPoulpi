@@ -10994,10 +10994,8 @@ help_esc = "Zruší filtr autora (když Esc nepotřebuje nic bližšího, třeba
 finished = "{title}: hotovo"
 # context: status line while daemon jobs run
 jobs_running = { one = "Běží {n} úloha", few = "Běží {n} úlohy", other = "Běží {n} úloh" }
-# context: the reason shown for a command the desktop app does not implement yet (palette row, disabled menu item, status line)
-not_available_yet = "V desktopové aplikaci zatím není k dispozici"
-# context: status line when a command that the desktop app does not implement yet is run; {what} is the command's name
-not_available_yet_what = "{what} - v desktopové aplikaci zatím není k dispozici"
+# context: status line when a command that only the terminal app has is run; {what} is the command's name
+terminal_only_what = "{what} - jen v terminálové aplikaci"
 # context: refusal when a command that acts on a repository is run while the Home tab is on screen
 open_a_repository_first = "Nejdřív otevřete kartu repozitáře: tento příkaz pracuje s repozitářem"
 # context: added to the question for closing a tab that has work running

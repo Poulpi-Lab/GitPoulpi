@@ -10994,10 +10994,8 @@ help_esc = "작성자 필터를 해제합니다 (선택처럼 더 가까운 대�
 finished = "{title}: 완료"
 # context: status line while daemon jobs run
 jobs_running = { one = "작업 {n}개 실행 중", other = "작업 {n}개 실행 중" }
-# context: the reason shown for a command the desktop app does not implement yet (palette row, disabled menu item, status line)
-not_available_yet = "데스크톱 앱에서 아직 사용할 수 없습니다"
-# context: status line when a command that the desktop app does not implement yet is run; {what} is the command's name
-not_available_yet_what = "{what} - 데스크톱 앱에서 아직 사용할 수 없습니다"
+# context: status line when a command that only the terminal app has is run; {what} is the command's name
+terminal_only_what = "{what} - 터미널 앱에서만"
 # context: refusal when a command that acts on a repository is run while the Home tab is on screen
 open_a_repository_first = "먼저 저장소 탭을 여세요: 이 명령은 저장소에서 실행됩니다"
 # context: added to the question for closing a tab that has work running

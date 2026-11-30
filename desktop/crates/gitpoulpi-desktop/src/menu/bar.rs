@@ -8,7 +8,6 @@
 
 use crate::zoom::zpx;
 use gitpoulpi_app::keymap;
-use gitpoulpi_i18n::msg;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -632,9 +631,4 @@ impl MenuBar {
         .with_priority(10)
         .into_any_element()
     }
-}
-
-/// The text shown for a menu item that is not implemented, for tests and tooltips.
-pub fn not_available() -> &'static str {
-    msg::desktop::NOT_AVAILABLE_YET.get()
 }

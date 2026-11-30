@@ -100,9 +100,9 @@ impl Workspace {
             GitOp::PatchToHead => self.patch_to_head(window, cx),
             GitOp::PatchFromWip => self.patch_from_wip(window, cx),
             GitOp::ApplyPatch => self.start_apply_patch(window, cx),
-            GitOp::CopyBranchLink => self.copy_branch_link(cx),
+            GitOp::CopyBranchLink => self.copy_branch_link(None, cx),
             GitOp::CopyCommitLink => self.copy_commit_link(cx),
-            GitOp::WorktreeMerge => self.start_worktree_merge(window, cx),
+            GitOp::WorktreeMerge => self.start_worktree_merge(None, window, cx),
             GitOp::PullAllBranches(mode) => {
                 let request = PullAllBranchesRequest {
                     head_mode: mode.map(core_pull_mode),
@@ -251,6 +251,13 @@ impl Workspace {
                 });
             }
         }
+    }
+
+    /// "Push to selected remotes..." of a branch's menu: the tick form for that branch.
+    pub(in crate::app) fn push_to_selected_of(&mut self, branch: String, cx: &mut Context<Self>) {
+        self.list_remotes(cx, move |this, remotes, window, cx| {
+            this.select_remotes_form(branch, remotes, window, cx)
+        });
     }
 
     /// Reads the remotes, then runs `then` with them.

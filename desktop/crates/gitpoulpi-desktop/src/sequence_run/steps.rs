@@ -252,7 +252,7 @@ pub(super) fn execute(
     match plan {
         Plan::Stage | Plan::Action | Plan::StashMessage => {
             if commands::ops::op_for(Command::Palette(command)).is_none() {
-                return ExecResult::Refused(crate::strings::not_available_yet(&label));
+                return ExecResult::Refused(commands::exec::why_no_op(Command::Palette(command)));
             }
             if run_armed(command, ticket, plan, window, cx) {
                 ExecResult::Submitted
@@ -347,7 +347,7 @@ fn agent(options: &StepOptions, folder: &Path, cx: &mut App) -> ExecResult {
 
 #[cfg(not(feature = "ai"))]
 fn agent(_: &StepOptions, _: &Path, _: &mut App) -> ExecResult {
-    ExecResult::Refused(crate::strings::not_available_yet(
+    ExecResult::Refused(crate::strings::not_in_build(
         gitpoulpi_i18n::msg::ai_page::OPEN_AGENT.get(),
     ))
 }
@@ -414,7 +414,7 @@ fn ai(
     cx: &mut App,
 ) -> ExecResult {
     if commands::ops::op_for(Command::Palette(command)).is_none() {
-        return ExecResult::Refused(crate::strings::not_available_yet(label));
+        return ExecResult::Refused(commands::exec::why_no_op(Command::Palette(command)));
     }
     // An end left over from an earlier request is not this step's.
     while gitpoulpi_app::ai_state::take_finished(kind).is_some() {}

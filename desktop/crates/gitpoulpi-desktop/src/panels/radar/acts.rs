@@ -4,13 +4,14 @@
 
 use std::path::PathBuf;
 
-use gitpoulpi_app::palette::vocab::radar::Act;
+use gitpoulpi_app::palette::vocab::radar::{Act, ColumnCmd, SizedColumn};
 use gitpoulpi_hosting::MergeMethod;
 use gitpoulpi_i18n::msg;
 use gitpoulpi_link::radar::model::{Item, ItemKind, Row};
 use gitpoulpi_link::radar::pending::Pending;
 use gitpoulpi_session::SnoozeFor;
 
+use super::columns::Col;
 use super::labels::snooze_label;
 use super::state::RadarModel;
 
@@ -268,9 +269,23 @@ impl RadarModel {
             Act::EditAssignees | Act::EditReviewers | Act::EditLabels | Act::SetMilestone => {
                 self.meta_act(&item, act)
             }
-            _ => Out::Say(crate::strings::not_available_yet(super::labels::act_label(
-                act,
-            ))),
+            Act::FitColumn(sized) => {
+                let col = match sized {
+                    SizedColumn::Repo => Col::Repo,
+                    SizedColumn::Branches => Col::Branches,
+                    SizedColumn::Num => Col::Num,
+                    SizedColumn::Author => Col::Author,
+                    SizedColumn::Age => Col::Age,
+                };
+                let text = self.column_command(&mut Some(col), ColumnCmd::Fit);
+                self.say(text)
+            }
+            Act::FitAllColumns => {
+                let text = self.column_command(&mut None, ColumnCmd::FitAll);
+                self.say(text)
+            }
+            // Like the terminal UI: these belong to a note or a hint row, answered above.
+            Act::Link | Act::Reconnect | Act::TurnOn => Out::None,
         }
     }
 

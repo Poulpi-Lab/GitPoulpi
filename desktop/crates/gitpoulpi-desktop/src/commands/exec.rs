@@ -1,5 +1,6 @@
 //! Runs commands. Every command goes through [`run`]: the ones the desktop implements run as their
-//! [`Op`]; every other one answers "not available yet" in the status line (never a silent no-op).
+//! [`Op`]; the others (terminal-only commands, features a build leaves out) answer why in the status
+//! line (never a silent no-op).
 
 use gitpoulpi_app::palette::vocab::diff_view::DiffViewMode;
 use gitpoulpi_app::palette::vocab::radar::RadarCommand;
@@ -20,8 +21,9 @@ use crate::strings;
 pub enum Outcome {
     /// The command ran.
     Done,
-    /// The desktop does not implement it yet; the status line says so.
-    NotAvailable,
+    /// The command has no desktop form (a terminal-only command, or a feature this build leaves out);
+    /// the status line says which.
+    Declined,
 }
 
 /// The label of a command in the UI language, for messages.
@@ -42,18 +44,33 @@ pub fn label_of(command: Command) -> String {
     }
 }
 
+/// Why a command with no [`Op`] has none: its feature is not in this build, else it is the terminal's.
+pub fn why_no_op(command: Command) -> String {
+    use gitpoulpi_app::features::offered;
+    let label = label_of(command);
+    let left_out = match command {
+        Command::Palette(c) => super::catalog::entry_of(c).is_some_and(|e| !offered(e.requires)),
+        Command::Action(_) => false,
+    };
+    if left_out {
+        strings::not_in_build(&label)
+    } else {
+        strings::terminal_only(&label)
+    }
+}
+
 /// Runs the command with this id (`global.quit`, `palette.refresh`, ...).
 pub fn run_id(id: &str, window: &mut Window, cx: &mut App) -> Outcome {
     match command_for_id(id) {
         Some(command) => run(command, window, cx),
         None => {
-            status::set(cx, strings::not_available_yet(id));
-            Outcome::NotAvailable
+            status::set(cx, strings::not_offered(id));
+            Outcome::Declined
         }
     }
 }
 
-/// Runs a command, or says it is not available yet.
+/// Runs a command, or says why the desktop has none for it.
 pub fn run(command: Command, window: &mut Window, cx: &mut App) -> Outcome {
     match op_for(command) {
         Some(op) => {
@@ -61,8 +78,8 @@ pub fn run(command: Command, window: &mut Window, cx: &mut App) -> Outcome {
             Outcome::Done
         }
         None => {
-            status::set(cx, strings::not_available_yet(&label_of(command)));
-            Outcome::NotAvailable
+            status::set(cx, why_no_op(command));
+            Outcome::Declined
         }
     }
 }

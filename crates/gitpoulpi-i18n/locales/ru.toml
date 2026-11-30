@@ -11005,10 +11005,8 @@ help_esc = "Сбросить фильтр по автору (если Esc не �
 finished = "{title}: готово"
 # context: status line while daemon jobs run
 jobs_running = { one = "{n} задача выполняется", few = "{n} задачи выполняются", many = "{n} задач выполняется", other = "{n} задач выполняется" }
-# context: the reason shown for a command the desktop app does not implement yet (palette row, disabled menu item, status line)
-not_available_yet = "Пока недоступно в настольном приложении"
-# context: status line when a command that the desktop app does not implement yet is run; {what} is the command's name
-not_available_yet_what = "{what} - пока недоступно в настольном приложении"
+# context: status line when a command that only the terminal app has is run; {what} is the command's name
+terminal_only_what = "{what} - только в терминальном приложении"
 # context: refusal when a command that acts on a repository is run while the Home tab is on screen
 open_a_repository_first = "Сначала откройте вкладку репозитория: эта команда работает с репозиторием"
 # context: added to the question for closing a tab that has work running

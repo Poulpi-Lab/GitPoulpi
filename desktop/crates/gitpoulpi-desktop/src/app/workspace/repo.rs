@@ -100,6 +100,7 @@ impl Workspace {
                 }
                 None => self.no_worktree(cx),
             },
+            RepoOp::WorktreeMergeInto => self.start_worktree_merge(target, window, cx),
             RepoOp::WorktreeRemove => match self.worktree_of(&target, cx) {
                 Some(w) => self.start_worktree_remove(w, window, cx),
                 None => self.no_worktree(cx),

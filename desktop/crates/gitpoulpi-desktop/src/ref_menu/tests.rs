@@ -108,21 +108,73 @@ fn a_tag_only_here_offers_a_push() {
     assert!(labels(&rows).iter().any(|x| x.contains("default remote")));
 }
 
+/// The linked tree's menu merge row runs the merge into another one (it was a placeholder).
 #[test]
-fn rows_the_desktop_cannot_run_are_dimmed_with_a_reason() {
+fn a_linked_tree_with_a_branch_has_a_live_merge_row() {
+    let w = gitpoulpi_core::domain::Worktree {
+        path: "/tmp/wt".into(),
+        branch: Some("topic".into()),
+        is_main: false,
+        is_locked: false,
+    };
+    let rows = crate::repo_menu::worktree_items(&w, &[]);
+    assert!(rows.iter().any(|r| matches!(
+        r,
+        Item::Action {
+            op: Some(RefOp::Repo(
+                crate::commands::repo_ops::RepoOp::WorktreeMergeInto
+            )),
+            disabled: None,
+            ..
+        }
+    )));
+}
+
+/// Every row of every ref menu runs something: the rows the terminal UI lists (reflog, push to selected
+/// remotes, start a pull request, copy the branch link, the worktree merge) are not placeholders.
+#[test]
+fn every_row_of_a_ref_menu_runs_and_a_dimmed_one_has_a_real_reason() {
     let s = snap();
-    let rows = items_for(&RefTarget::Local("topic".into()), &s, MenuFacts::default());
-    let dimmed = rows
-        .iter()
-        .filter(|i| {
-            matches!(
-                i,
-                Item::Action {
-                    disabled: Some(_),
-                    ..
+    let targets = [
+        RefTarget::Local("topic".into()),
+        RefTarget::Local("main".into()),
+        RefTarget::Remote("origin/topic".into()),
+        RefTarget::Tag("v1".into()),
+        RefTarget::Stash(0),
+    ];
+    fn walk(items: &[Item], out: &mut Vec<Item>) {
+        for i in items {
+            match i {
+                Item::Submenu { items, .. } => walk(items, out),
+                other => out.push(other.clone()),
+            }
+        }
+    }
+    for target in targets {
+        let mut flat = Vec::new();
+        walk(&items_for(&target, &s, MenuFacts::default()), &mut flat);
+        for item in flat {
+            if let Item::Action {
+                label,
+                op,
+                disabled,
+                ..
+            } = item
+            {
+                assert!(op.is_some(), "{target:?}: `{label}` runs nothing");
+                if let Some(why) = disabled {
+                    assert!(!why.is_empty(), "{target:?}: `{label}` has no reason");
+                    assert!(!why.contains("only in the terminal app"), "{why}");
                 }
-            )
-        })
-        .count();
-    assert!(dimmed >= 3);
+            }
+        }
+    }
+    // The rows that used to be placeholders are there and enabled on a local branch with a remote twin.
+    let rows = items_for(&RefTarget::Local("main".into()), &s, MenuFacts::default());
+    let has = |op: RefOp| {
+        rows.iter()
+            .any(|r| matches!(r, Item::Action { op: Some(o), disabled: None, .. } if *o == op))
+    };
+    assert!(has(RefOp::Reflog) && has(RefOp::PushToSelected) && has(RefOp::CopyBranchLink));
+    assert!(has(RefOp::StartPullRequest));
 }

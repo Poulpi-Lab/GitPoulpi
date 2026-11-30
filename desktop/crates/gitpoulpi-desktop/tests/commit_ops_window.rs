@@ -83,14 +83,16 @@ fn a_menu_row_that_cannot_run_stays_listed_with_its_reason_and_the_menu_closes_b
     let row = |label: &str| rows.iter().find(|i| i.label == label).cloned().unwrap();
     assert!(row(msg::menu_log::EDIT_MESSAGE.get()).disabled.is_none());
     assert!(row(msg::menu_log::SPLIT_COMMIT.get()).disabled.is_none());
-    let unavailable = rows
+    // Patches and the link to the commit run now: no row of the commit menu is a placeholder.
+    let placeholders: Vec<_> = rows
         .iter()
         .filter(|i| {
-            i.disabled.as_deref() == Some(gitpoulpi_i18n::msg::desktop::NOT_AVAILABLE_YET.get())
+            i.disabled
+                .as_deref()
+                .is_some_and(|why| why.contains("only in the terminal app"))
         })
-        .count();
-    // Patches and the link to the commit run now: no row of the commit menu is left unimplemented.
-    assert_eq!(unavailable, 0, "{unavailable} rows are not available yet");
+        .collect();
+    assert!(placeholders.is_empty(), "{placeholders:?}");
     let menu = ws.read_with(cx, |ws, cx| ws.log.read(cx).menu().unwrap().clone());
     cx.update_window(window, |_, w, cx| menu.update(cx, |m, cx| m.close(w, cx)))
         .unwrap();

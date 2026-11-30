@@ -60,6 +60,12 @@ pub enum RefOp {
     Reveal,
     /// The Create pull request form for the selected local branch.
     StartPullRequest,
+    /// The Reflog of the branch (its menu's row).
+    Reflog,
+    /// "Push to selected remotes...": the tick form of the branch.
+    PushToSelected,
+    /// Copy the link to the branch on its remote.
+    CopyBranchLink,
     ToggleHide,
     ToggleSolo,
     /// The rows of the Refs pane's own menus (a folder row's, a section header's): hide or solo every

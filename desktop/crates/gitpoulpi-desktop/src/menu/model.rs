@@ -261,17 +261,17 @@ pub fn build(ctx: PaletteContext, km: &Keymap, recent: &[String]) -> Vec<Menu> {
             continue;
         };
         let command = Command::Palette(entry.command);
+        // A command the desktop has no form of (terminal-only) has no menu row.
+        if op_for(command).is_none() {
+            continue;
+        }
         let (category, body) = display_parts(entry);
         let (category, body) = if entry.command == PaletteCommand::Quit {
             (msg::desktop::MENU_FILE.get().to_string(), body)
         } else {
             (category, body)
         };
-        let disabled = if op_for(command).is_none() {
-            Some(msg::desktop::NOT_AVAILABLE_YET.get().to_string())
-        } else {
-            unavailable_reason(entry.command, ctx).map(str::to_string)
-        };
+        let disabled = unavailable_reason(entry.command, ctx).map(str::to_string);
         let item = Item {
             action: Action::Command(command),
             label: body,
@@ -460,6 +460,8 @@ mod tests {
             .iter()
             .filter(|e| offered(e.requires) && offered(command_requires(&e.command)))
             .filter(|e| !e.command.needs_ai())
+            // A terminal-only command has no menu row.
+            .filter(|e| op_for(Command::Palette(e.command)).is_some())
             .count();
         assert_eq!(in_menus, offered_commands);
     }
@@ -479,12 +481,16 @@ mod tests {
             .expect("Quit is in File");
         assert_eq!(quit.shortcut, "q");
         assert!(quit.disabled.is_none());
-        let some_todo = menus
-            .iter()
-            .flat_map(|m| m.items())
-            .find(|i| i.disabled.as_deref() == Some(msg::desktop::NOT_AVAILABLE_YET.get()))
-            .expect("commands not implemented yet are present but disabled");
-        assert!(!some_todo.label.is_empty());
+        assert!(
+            menus
+                .iter()
+                .flat_map(|m| m.items())
+                .all(|i| match i.action {
+                    Action::Command(c) => op_for(c).is_some(),
+                    _ => true,
+                }),
+            "every menu row runs something"
+        );
     }
 
     #[test]

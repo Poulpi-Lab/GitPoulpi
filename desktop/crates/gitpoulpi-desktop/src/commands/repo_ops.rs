@@ -31,6 +31,8 @@ pub enum RepoOp {
     /// Run the `n`th "Open in" entry on the selected worktree's folder.
     WorktreeOpenIn(u8),
     WorktreeRemove,
+    /// Merge the worktree's branch into another worktree's (its menu's row).
+    WorktreeMergeInto,
     // -- submodules
     SubmoduleUpdate,
     SubmoduleInit,

@@ -11002,10 +11002,8 @@ help_esc = "Den Autorenfilter aufheben (wenn nichts Näheres, etwa eine Auswahl,
 finished = "{title}: fertig"
 # context: status line while daemon jobs run
 jobs_running = { one = "{n} Auftrag läuft", other = "{n} Aufträge laufen" }
-# context: the reason shown for a command the desktop app does not implement yet (palette row, disabled menu item, status line)
-not_available_yet = "In der Desktop-App noch nicht verfügbar"
-# context: status line when a command that the desktop app does not implement yet is run; {what} is the command's name
-not_available_yet_what = "{what} - in der Desktop-App noch nicht verfügbar"
+# context: status line when a command that only the terminal app has is run; {what} is the command's name
+terminal_only_what = "{what} - nur in der Terminal-App"
 # context: refusal when a command that acts on a repository is run while the Home tab is on screen
 open_a_repository_first = "Öffnen Sie zuerst einen Repository-Tab: Dieser Befehl wirkt auf ein Repository"
 # context: added to the question for closing a tab that has work running

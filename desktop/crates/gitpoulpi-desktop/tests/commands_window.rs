@@ -75,7 +75,7 @@ fn ctrl_p_opens_the_command_palette_and_escape_closes_it(cx: &mut TestAppContext
 }
 
 #[gpui_kit::test]
-fn a_command_that_is_not_implemented_answers_in_the_status_line(cx: &mut TestAppContext) {
+fn a_terminal_only_command_answers_in_the_status_line(cx: &mut TestAppContext) {
     let repo = fixture();
     let dir = tempfile::tempdir().unwrap();
     let (window, _ws) = open(cx, repo.root(), dir.path());
@@ -84,16 +84,17 @@ fn a_command_that_is_not_implemented_answers_in_the_status_line(cx: &mut TestApp
             commands::run_id("refs.scroll_left", w, cx)
         })
         .unwrap();
-    assert_eq!(outcome, Outcome::NotAvailable);
+    assert_eq!(outcome, Outcome::Declined);
     let text = status_text(cx).expect("a message");
-    assert!(text.contains("not available yet"), "{text}");
+    assert!(text.contains("only in the terminal app"), "{text}");
+    assert!(!text.contains("not available yet"), "{text}");
     // An unknown id never panics either.
     cx.update_window(window, |_, w, cx| commands::run_id("no.such_id", w, cx))
         .unwrap();
 }
 
 #[gpui_kit::test]
-fn the_git_prefix_chord_reaches_the_command_and_says_it_is_not_there_yet(cx: &mut TestAppContext) {
+fn the_prefix_chord_reaches_the_command_and_says_it_is_the_terminals(cx: &mut TestAppContext) {
     let repo = fixture();
     let dir = tempfile::tempdir().unwrap();
     let (window, _ws) = open(cx, repo.root(), dir.path());
@@ -101,7 +102,7 @@ fn the_git_prefix_chord_reaches_the_command_and_says_it_is_not_there_yet(cx: &mu
     assert!(status_text(cx).is_some(), "the prefix key shows a hint");
     press(cx, window, "m");
     let text = status_text(cx).expect("a message");
-    assert!(text.contains("not available yet"), "{text}");
+    assert!(text.contains("only in the terminal app"), "{text}");
 }
 
 #[gpui_kit::test]
@@ -216,18 +217,20 @@ fn the_palette_filters_moves_and_runs_a_row(cx: &mut TestAppContext) {
         picker.update(cx, |p, cx| p.set_query("scroll the pane left", w, cx))
     })
     .unwrap();
-    let (first, dim, reason) = picker.read_with(cx, |p, _| {
-        let r = &p.rows()[0];
-        (r.label.to_string(), r.dim, r.reason.clone())
+    // A terminal-only command has no row in the desktop's palette.
+    let listed = picker.read_with(cx, |p, _| {
+        p.rows()
+            .iter()
+            .any(|r| r.label.to_lowercase().contains("scroll the pane left"))
     });
+    assert!(!listed, "terminal-only commands are not listed");
     assert!(
-        first.to_lowercase().contains("scroll the pane left"),
-        "{first}"
-    );
-    assert!(dim, "not implemented yet: dimmed");
-    assert_eq!(
-        reason.as_deref(),
-        Some(gitpoulpi_i18n::msg::desktop::NOT_AVAILABLE_YET.get())
+        picker.read_with(cx, |p, _| p.rows().iter().all(|r| r.reason.is_none()
+            || r.reason.as_deref()
+                != Some(
+                    gitpoulpi_i18n::msg::settings_sequences::PICKER_UNAVAILABLE_BUILD.get()
+                ))),
+        "no placeholder reasons"
     );
     // Moving needs more than one row: the whole list, then back to the one that is not there yet.
     cx.update_window(window, |_, w, cx| {
@@ -242,14 +245,6 @@ fn the_palette_filters_moves_and_runs_a_row(cx: &mut TestAppContext) {
         0,
         "Up moves back"
     );
-    cx.update_window(window, |_, w, cx| {
-        picker.update(cx, |p, cx| p.set_query("scroll the pane left", w, cx))
-    })
-    .unwrap();
-    press(cx, window, "enter");
-    assert!(!dialog_open(cx, window), "the palette closed");
-    let text = status_text(cx).expect("the status line answers");
-    assert!(text.contains("not available yet"), "{text}");
 }
 
 #[gpui_kit::test]

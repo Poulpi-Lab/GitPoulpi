@@ -77,6 +77,8 @@ pub enum HostingAct {
     PushForReview {
         branch: String,
     },
+    /// The Reconnect row: Settings on the integration (the profile of the list, when it has one).
+    Preferences(Option<String>),
 }
 
 /// What the window carries out after [`HostingUi::run`].
@@ -127,6 +129,8 @@ pub enum Effect {
         remote: String,
         branch: String,
     },
+    /// Open Settings on the integrations page (of this profile).
+    Preferences(Option<String>),
 }
 
 impl HostingUi {
@@ -250,6 +254,7 @@ impl HostingUi {
                 self.demand();
                 Effect::Message(msg::hosting_ui::REFRESHING.get().into())
             }
+            HostingAct::Preferences(profile) => Effect::Preferences(profile),
             HostingAct::UseProfile(id) => {
                 self.pin_profile(Some(id.clone()));
                 Effect::Message(msg::hosting_ui::now_uses_integration(&id))

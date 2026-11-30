@@ -367,6 +367,66 @@ fn column_labels_apply_only_to_a_board_made_of_labels(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn set_column_labels_proposes_status_labels_and_saves_the_ordered_list(cx: &mut TestAppContext) {
+    let repo = repo();
+    let mut host = host();
+    host.label_board = true;
+    host.labels = vec![
+        ("status::todo".into(), "d73a4a".into()),
+        ("bug".into(), "d73a4a".into()),
+        ("status::doing".into(), "0075ca".into()),
+    ];
+    host.issues[0].labels = vec!["status::todo".into(), "bug".into()];
+    host.issues[1].labels = vec!["status::doing".into()];
+    let (window, ws) = open(cx, &repo, &host, true);
+    let b = open_board(cx, window, &ws);
+    run(cx, window, "palette.board_set_column_labels");
+    wait_until(cx, "the form", |cx| {
+        cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
+            .is_some()
+    });
+    let f = form(cx);
+    assert_eq!(
+        f.read_with(cx, |f, _| f.spec().title.clone()),
+        "Column labels"
+    );
+    // Nothing is set yet: the labels that look like statuses are proposed, the other ones are not.
+    let intro = f.read_with(cx, |f, _| f.spec().intro.join(" "));
+    assert!(
+        intro.contains("status::todo") && intro.contains("status::doing") && !intro.contains("bug"),
+        "{intro}"
+    );
+    type_into(cx, window, 0, "status::todo,  status::doing , status::todo");
+    submit(cx, window);
+    wait_until(cx, "the columns", |cx| {
+        b.read_with(cx, |b, _| {
+            layout_titles(b) == ["Open", "status::todo", "status::doing", "Closed"]
+        })
+    });
+    // The list is kept in the repository's state, in the order typed and without the repeat.
+    let state = gitpoulpi_session::RepoState::load(
+        &gitpoulpi_link::repo_state_path::repo_state_path(repo.root()),
+    )
+    .unwrap();
+    assert_eq!(state.board_labels, ["status::todo", "status::doing"]);
+    // The form starts on the saved list the next time.
+    run(cx, window, "palette.board_set_column_labels");
+    wait_until(cx, "the form again", |cx| {
+        cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
+            .is_some()
+    });
+    assert_eq!(
+        form(cx).read_with(cx, |f, cx| f.values(cx).texts[0].clone()),
+        "status::todo, status::doing"
+    );
+}
+
+fn layout_titles(b: &BoardView) -> Vec<String> {
+    let m = b.model();
+    (0..m.columns.len()).map(|c| m.column_title(c)).collect()
+}
+
+#[gpui_kit::test]
 fn a_card_edits_its_assignees_through_the_picker_and_the_board_reads_again(
     cx: &mut TestAppContext,
 ) {

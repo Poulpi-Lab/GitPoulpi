@@ -63,6 +63,8 @@ pub struct Host {
     pub hold_state: Arc<std::sync::atomic::AtomicBool>,
     /// The types and lists the New issue form of Jira, Trello and the like offers.
     pub options: gitpoulpi_hosting::IssueCreateOptions,
+    /// The board's columns are labels (GitLab, GitHub): "Set Column Labels" applies.
+    pub label_board: bool,
 }
 
 impl Host {
@@ -108,6 +110,7 @@ impl Host {
             refuse_state: false,
             hold_state: Arc::default(),
             options: Default::default(),
+            label_board: false,
         }
     }
 
@@ -235,6 +238,13 @@ impl HostingClient for Client {
             })
             .cloned()
             .collect())
+    }
+    fn board_source(&self) -> gitpoulpi_hosting::board::BoardSource {
+        if self.host.label_board {
+            gitpoulpi_hosting::board::BoardSource::Labels
+        } else {
+            gitpoulpi_hosting::board::BoardSource::OpenClosed
+        }
     }
     async fn issue_create_options(
         &self,

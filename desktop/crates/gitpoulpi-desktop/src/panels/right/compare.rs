@@ -2,11 +2,12 @@
 //! button, one card per selected row (a click moves the Log cursor to that row), then the usual changed
 //! files list of what differs between the oldest and the newest.
 
+use crate::zoom::zpx;
 use gitpoulpi_i18n::msg;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, Context, FontWeight, InteractiveElement as _, IntoElement as _, ParentElement as _,
+    div, Context, FontWeight, InteractiveElement as _, IntoElement as _, ParentElement as _,
     StatefulInteractiveElement as _, Styled as _,
 };
 
@@ -41,11 +42,11 @@ impl RightPanel {
         let swappable = spec.can_swap;
         let swap = div()
             .id("compare-swap")
-            .px(px(8.0))
-            .h(px(20.0))
+            .px(zpx(8.0))
+            .h(zpx(20.0))
             .flex()
             .items_center()
-            .rounded(px(2.0))
+            .rounded(zpx(2.0))
             .text_xs()
             .border_1()
             .border_color(skin.border)
@@ -69,16 +70,16 @@ impl RightPanel {
             };
             v_flex()
                 .id(("compare-card", row))
-                .px(px(8.0))
-                .py(px(3.0))
-                .gap(px(1.0))
+                .px(zpx(8.0))
+                .py(zpx(3.0))
+                .gap(zpx(1.0))
                 .border_b_1()
                 .border_color(skin.border)
                 .cursor_pointer()
                 .hover(|d| d.bg(skin.hover))
                 .child(
                     h_flex()
-                        .gap(px(6.0))
+                        .gap(zpx(6.0))
                         .items_center()
                         .child(div().font_weight(FontWeight::SEMIBOLD).truncate().child(
                             match c.kind {
@@ -91,9 +92,9 @@ impl RightPanel {
                         .when_some(tag, |d, t| {
                             d.child(
                                 div()
-                                    .px(px(5.0))
+                                    .px(zpx(5.0))
                                     .text_xs()
-                                    .rounded(px(2.0))
+                                    .rounded(zpx(2.0))
                                     .bg(skin.accent)
                                     .text_color(skin.on_button)
                                     .child(t),
@@ -124,9 +125,9 @@ impl RightPanel {
         )
         .child(
             v_flex()
-                .px(px(8.0))
-                .pb(px(6.0))
-                .gap(px(3.0))
+                .px(zpx(8.0))
+                .pb(zpx(6.0))
+                .gap(zpx(3.0))
                 .child(
                     div()
                         .truncate()
@@ -148,11 +149,11 @@ impl RightPanel {
                 .child(
                     v_flex()
                         .id("compare-cards")
-                        .max_h(px(180.0))
+                        .max_h(zpx(180.0))
                         .overflow_y_scroll()
                         .border_1()
                         .border_color(skin.border)
-                        .rounded(px(3.0))
+                        .rounded(zpx(3.0))
                         .children(cards),
                 ),
         );

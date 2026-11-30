@@ -6,6 +6,7 @@
 //! lines are dropped from the message. The form clears only once the commit succeeded; a refusal (a hook,
 //! nothing staged) keeps what was typed and shows the daemon's message in the status line.
 
+use crate::zoom::zpx;
 use gitpoulpi_app::commit_form::{self, CommitPlan};
 use gitpoulpi_app::palette::vocab::status_pane::StatusSection;
 use gitpoulpi_i18n::msg;
@@ -15,7 +16,7 @@ use gpui_kit::component::{
     v_flex, Sizable as _,
 };
 use gpui_kit::{
-    div, px, Context, Focusable as _, FontWeight, InteractiveElement as _, ParentElement as _,
+    div, Context, Focusable as _, FontWeight, InteractiveElement as _, ParentElement as _,
     StatefulInteractiveElement as _, Styled as _, Window,
 };
 
@@ -366,10 +367,10 @@ impl RightPanel {
                 .debug_selector(move || format!("composer-{id}"))
                 .id(id)
                 .px_2()
-                .h(px(24.0))
+                .h(zpx(24.0))
                 .flex()
                 .items_center()
-                .rounded(px(3.0))
+                .rounded(zpx(3.0))
                 .border_1()
                 .border_color(skin.border)
                 .text_xs()
@@ -382,7 +383,7 @@ impl RightPanel {
         };
         Some(
             h_flex()
-                .gap(px(6.0))
+                .gap(zpx(6.0))
                 .child(button(
                     "ai-message",
                     msg::desktop::AI_MESSAGE_BUTTON.get(),
@@ -419,7 +420,7 @@ impl RightPanel {
             h_flex()
                 .debug_selector(move || format!("composer-{id}"))
                 .id(id)
-                .gap(px(6.0))
+                .gap(zpx(6.0))
                 .text_sm()
                 .cursor_pointer()
                 .child(if on { "[x]" } else { "[ ]" })
@@ -428,14 +429,14 @@ impl RightPanel {
         use gpui_kit::prelude::FluentBuilder as _;
         v_flex()
             .flex_none()
-            .gap(px(6.0))
+            .gap(zpx(6.0))
             .child(
                 h_flex()
                     .justify_between()
                     .items_center()
                     .child(
                         v_flex()
-                            .gap(px(2.0))
+                            .gap(zpx(2.0))
                             .child(
                                 check("amend", self.amend, msg::composer::AMEND.get())
                                     .on_click(cx.listener(|this, _, _, cx| this.toggle_amend(cx))),
@@ -449,7 +450,7 @@ impl RightPanel {
                     )
                     .child(
                         h_flex()
-                            .gap(px(6.0))
+                            .gap(zpx(6.0))
                             .items_center()
                             // The `#` button: types an issue reference into the message (Alt+R).
                             .child(
@@ -457,7 +458,7 @@ impl RightPanel {
                                     .debug_selector(|| "composer-issue-ref".to_string())
                                     .id("issue-ref")
                                     .px_1()
-                                    .rounded(px(2.0))
+                                    .rounded(zpx(2.0))
                                     .text_xs()
                                     .text_color(skin.accent)
                                     .cursor_pointer()
@@ -486,9 +487,9 @@ impl RightPanel {
                 v_flex()
                     .border_1()
                     .border_color(skin.border)
-                    .rounded(px(3.0))
-                    .p(px(4.0))
-                    .gap(px(4.0))
+                    .rounded(zpx(3.0))
+                    .p(zpx(4.0))
+                    .gap(zpx(4.0))
                     .child(
                         div()
                             .debug_selector(|| "composer-summary".to_string())
@@ -515,11 +516,11 @@ impl RightPanel {
                 div()
                     .debug_selector(|| "composer-commit".to_string())
                     .id("commit")
-                    .h(px(28.0))
+                    .h(zpx(28.0))
                     .flex()
                     .items_center()
                     .justify_center()
-                    .rounded(px(3.0))
+                    .rounded(zpx(3.0))
                     .text_sm()
                     .font_weight(FontWeight::SEMIBOLD)
                     .bg(if ready { skin.accent } else { skin.input_bg })

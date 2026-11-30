@@ -7,13 +7,14 @@
 //! update, Revert, Skip this version, Check now, Update options (the panel). A button the state does not
 //! allow is dimmed; its key still answers with the reason.
 
+use crate::zoom::zpx;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use gitpoulpi_i18n::msg::updates as msg;
 use gitpoulpi_link::updates::{self as shared, UpdatesCommand};
 use gpui_kit::component::{h_flex, text::TextView, v_flex, WindowExt as _};
 use gpui_kit::{
-    div, px, App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global,
+    div, App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global,
     InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Render, SharedString,
     StatefulInteractiveElement as _, Styled as _, Task, WeakEntity, Window,
 };
@@ -284,7 +285,7 @@ impl Render for NotesView {
             .gap_2()
             .child(
                 div()
-                    .pr(px(32.0))
+                    .pr(zpx(32.0))
                     .text_base()
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                     .child(msg::TAB_TITLE.get()),
@@ -299,7 +300,7 @@ impl Render for NotesView {
             .child(
                 div()
                     .id("notes-body")
-                    .h(px(360.0))
+                    .h(zpx(360.0))
                     .overflow_y_scroll()
                     .border_t_1()
                     .border_color(skin.border)
@@ -308,7 +309,7 @@ impl Render for NotesView {
             )
             .child(
                 div()
-                    .min_h(px(18.0))
+                    .min_h(zpx(18.0))
                     .text_xs()
                     .text_color(skin.accent)
                     .child(SharedString::from(self.notice.clone().unwrap_or_default())),
@@ -336,7 +337,7 @@ pub fn open(window: &mut Window, cx: &mut App) {
             dialog
                 .close_button(true)
                 .overlay_closable(true)
-                .w(px(760.0))
+                .w(zpx(760.0))
                 .p_0()
                 .content(move |content, _, _| content.child(view.clone()))
         }

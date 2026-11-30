@@ -1,6 +1,7 @@
 //! Drawing the Workspaces tab: the buttons, the hint, one row per workspace (folded or with its
 //! repositories under it), the message line and the walk's progress with its cancel cross.
 
+use crate::zoom::zpx;
 use gitpoulpi_app::home_workspaces::{WsAction, WsEntry, WsRepo, WsRow};
 use gitpoulpi_app::keymap::Action;
 use gitpoulpi_i18n::msg;
@@ -8,7 +9,7 @@ use gitpoulpi_i18n::msg::workspaces as m;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, AnyElement, Context, Hsla, InteractiveElement as _, IntoElement, MouseButton,
+    div, AnyElement, Context, Hsla, InteractiveElement as _, IntoElement, MouseButton,
     ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
@@ -41,10 +42,10 @@ impl WorkspacesView {
             .id(id)
             .flex_none()
             .px_2()
-            .h(px(20.0))
+            .h(zpx(20.0))
             .flex()
             .items_center()
-            .rounded(px(3.0))
+            .rounded(zpx(3.0))
             .border_1()
             .border_color(border)
             .text_xs()
@@ -71,11 +72,11 @@ impl WorkspacesView {
         h_flex()
             .id(id)
             .flex_none()
-            .h(px(26.0))
+            .h(zpx(26.0))
             .px_2()
             .gap_2()
             .items_center()
-            .rounded(px(3.0))
+            .rounded(zpx(3.0))
             .border_1()
             .border_color(border)
             .text_sm()
@@ -171,7 +172,7 @@ impl WorkspacesView {
         let hovered = self.hover == Some(ix);
         h_flex()
             .id(("ws-row", ix))
-            .h(px(30.0))
+            .h(zpx(30.0))
             .px_3()
             .gap_2()
             .items_center()
@@ -355,8 +356,8 @@ impl WorkspacesView {
         let present = repo.present;
         h_flex()
             .id(("ws-row", ix))
-            .h(px(28.0))
-            .pl(px(44.0))
+            .h(zpx(28.0))
+            .pl(zpx(44.0))
             .pr_3()
             .gap_2()
             .items_center()
@@ -380,7 +381,7 @@ impl WorkspacesView {
                     .overflow_hidden()
                     .child(
                         div()
-                            .w(px(150.0))
+                            .w(zpx(150.0))
                             .flex_none()
                             .truncate()
                             .text_color(if repo.present { text } else { muted })
@@ -493,9 +494,9 @@ impl WorkspacesView {
         let (muted, accent, border) = (skin.muted, skin.accent, skin.border);
         h_flex()
             .flex_none()
-            .min_h(px(24.0))
-            .px(px(10.0))
-            .gap(px(8.0))
+            .min_h(zpx(24.0))
+            .px(zpx(10.0))
+            .gap(zpx(8.0))
             .items_center()
             .border_t_1()
             .border_color(border)
@@ -542,8 +543,8 @@ impl Render for WorkspacesView {
                 }
                 WsRow::Empty(_) => div()
                     .id(("ws-empty", ix))
-                    .h(px(26.0))
-                    .pl(px(44.0))
+                    .h(zpx(26.0))
+                    .pl(zpx(44.0))
                     .text_sm()
                     .text_color(skin.muted)
                     .child(SharedString::from(m::EMPTY_WORKSPACE.get()))

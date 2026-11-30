@@ -81,6 +81,8 @@ pub enum RepoOp {
     LfsLock,
     LfsUnlock,
     LfsForceUnlock,
+    /// `Repository: Sparse Checkout...`: the dialog of the sparse checkout.
+    SparseDialog,
     // -- files
     File(FileOp),
 }
@@ -119,6 +121,7 @@ pub fn for_palette(command: PaletteCommand) -> Option<RepoOp> {
         C::SubmoduleInitSelected => RepoOp::SubmoduleInit,
         C::SubmoduleOpenSelected => RepoOp::SubmoduleOpen,
         C::SubmoduleUpdateAll => RepoOp::SubmoduleUpdateAll,
+        C::SparseCheckout => RepoOp::SparseDialog,
         C::AddRemote => RepoOp::RemoteAdd,
         C::EditRemote => RepoOp::RemoteEdit,
         C::RemoveRemote => RepoOp::RemoteRemove,

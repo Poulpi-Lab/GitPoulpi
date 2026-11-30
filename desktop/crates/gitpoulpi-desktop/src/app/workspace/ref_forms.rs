@@ -213,7 +213,8 @@ impl Workspace {
                     m::PLACEHOLDER_TAG.get(),
                     typed.0,
                 ),
-                Field::text(
+                // The tag's message is several lines, as in the terminal UI's message area.
+                Field::area(
                     if annotated {
                         msg::desktop::TAG_MESSAGE.get()
                     } else {
@@ -265,7 +266,7 @@ impl Workspace {
         let spec = FormSpec {
             title: msg::prompt_dialog::tag_annotate_title(&tag),
             intro: Vec::new(),
-            fields: vec![Field::text(
+            fields: vec![Field::area(
                 msg::desktop::TAG_MESSAGE.get(),
                 msg::prompt_dialog::TAG_PLACEHOLDER.get(),
                 "",

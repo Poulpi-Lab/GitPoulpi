@@ -2,11 +2,12 @@
 //! description of several lines. The reword and amend popup and the interactive rebase's Reword row use the
 //! same pair, so a message is edited the same way everywhere (the terminal UI embeds one form in the other).
 
+use crate::zoom::zpx;
 use gitpoulpi_app::reword::split_message;
 use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
 use gpui_kit::component::v_flex;
 use gpui_kit::{
-    div, px, App, AppContext as _, Context, Entity, FocusHandle, Focusable as _,
+    div, App, AppContext as _, Context, Entity, FocusHandle, Focusable as _,
     InteractiveElement as _, IntoElement, ParentElement as _, SharedString, Styled as _,
     Subscription, Window,
 };
@@ -156,7 +157,7 @@ impl MessageFields {
                             .text_color(skin.muted)
                             .child(SharedString::from(description_label)),
                     )
-                    .child(Textarea::new(&self.description).h(px(110.0))),
+                    .child(Textarea::new(&self.description).h(zpx(110.0))),
             )
     }
 }

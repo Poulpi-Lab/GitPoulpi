@@ -9,12 +9,13 @@
 //!
 //! Keys: Up / Down, PageUp / PageDown, Home / End scroll; Escape, `t` and `q` close, like the cross.
 
+use crate::zoom::zpx;
 use std::rc::Rc;
 
 use gitpoulpi_i18n::msg::about as msg;
 use gpui_kit::component::{v_flex, WindowExt as _};
 use gpui_kit::{
-    div, px, uniform_list, App, AppContext as _, Context, Entity, FocusHandle, Focusable,
+    div, uniform_list, App, AppContext as _, Context, Entity, FocusHandle, Focusable,
     InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Render, ScrollStrategy,
     SharedString, Styled as _, UniformListScrollHandle, Window,
 };
@@ -155,7 +156,7 @@ impl Render for LicensesView {
                 range
                     .map(|ix| {
                         div()
-                            .h(px(18.0))
+                            .h(zpx(18.0))
                             .px_3()
                             .text_xs()
                             .text_color(text)
@@ -180,7 +181,7 @@ impl Render for LicensesView {
                 div()
                     .px_3()
                     .pt_2()
-                    .pr(px(40.0))
+                    .pr(zpx(40.0))
                     .text_sm()
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                     .child(msg::LICENSES_TITLE.get()),
@@ -195,7 +196,7 @@ impl Render for LicensesView {
             )
             .child(
                 div()
-                    .h(px(440.0))
+                    .h(zpx(440.0))
                     .flex()
                     .border_t_1()
                     .border_color(skin.border)
@@ -215,7 +216,7 @@ pub fn open(window: &mut Window, cx: &mut App) -> Entity<LicensesView> {
             dialog
                 .close_button(true)
                 .overlay_closable(true)
-                .w(px(820.0))
+                .w(zpx(820.0))
                 .p_0()
                 .content(move |content, _, _| content.child(view.clone()))
         }

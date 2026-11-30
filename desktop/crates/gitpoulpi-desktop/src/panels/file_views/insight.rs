@@ -77,6 +77,10 @@ pub struct InsightPanel {
     /// The annotation column's width in columns, and the side it is on.
     pub(super) ann_cols: u16,
     pub(super) ann_left: bool,
+    /// The border of the annotation column is held: the pointer sets its width.
+    pub(super) dragging_handle: bool,
+    /// Where the lines were last painted (the drag's reference).
+    pub(super) body_area: std::rc::Rc<std::cell::Cell<gpui_kit::Bounds<Pixels>>>,
     pub(super) menu: Option<Entity<CommitMenu>>,
     pub(super) _menu_sub: Option<Subscription>,
     /// Shown inside the File History: no close cross of its own.
@@ -119,6 +123,8 @@ impl InsightPanel {
             highlight: None,
             ann_cols,
             ann_left,
+            dragging_handle: false,
+            body_area: Default::default(),
             menu: None,
             _menu_sub: None,
             embedded,
@@ -427,11 +433,74 @@ impl InsightPanel {
         }
     }
 
+    /// The border of the annotation column is pressed (`BlameHit::Handle`): the pointer sets the width.
+    pub(super) fn begin_handle_drag(&mut self, cx: &mut Context<Self>) {
+        self.dragging_handle = true;
+        cx.notify();
+    }
+
+    /// The pointer moved at `at` (`held`: the button is down): while the border is dragged the width is
+    /// the pointer's distance from the column's outer edge (the terminal UI's `width_for_pointer`).
+    pub(super) fn drag_handle(
+        &mut self,
+        at: Point<Pixels>,
+        held: bool,
+        cw: f32,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.dragging_handle {
+            return;
+        }
+        if !held {
+            self.dragging_handle = false;
+            return;
+        }
+        let area = self.body_area.get();
+        if cw <= 0.0 || area.size.width.as_f32() <= 0.0 {
+            return;
+        }
+        // A 2 column margin on the left side, 3 on the right: the border is the pointer's column.
+        let cols = if self.ann_left {
+            ((at.x - area.left()).as_f32() / cw - 2.0).round()
+        } else {
+            ((area.right() - at.x).as_f32() / cw - 3.0).round()
+        };
+        self.ann_cols =
+            (cols as i32).clamp(i32::from(MIN_BLAME_WIDTH), i32::from(MAX_BLAME_WIDTH)) as u16;
+        cx.notify();
+    }
+
     pub(super) fn widen(&mut self, by: i32, cx: &mut Context<Self>) {
         self.ann_cols = (i32::from(self.ann_cols) + by)
             .clamp(i32::from(MIN_BLAME_WIDTH), i32::from(MAX_BLAME_WIDTH))
             as u16;
+        self.save_width(cx);
         cx.notify();
+    }
+
+    /// The button is released: the border is let go, and the width it was left at is kept
+    /// (`ui.blame_width`, as the terminal UI keeps it).
+    pub(super) fn end_handle_drag(&mut self, cx: &mut Context<Self>) {
+        if std::mem::take(&mut self.dragging_handle) {
+            self.save_width(cx);
+            cx.notify();
+        }
+    }
+
+    fn save_width(&self, cx: &mut Context<Self>) {
+        if crate::prefs::PrefsStore::get(cx)
+            .common()
+            .ui
+            .blame_width_clamped()
+            == self.ann_cols
+        {
+            return;
+        }
+        // After the current update: the settings are applied to the whole window.
+        let width = self.ann_cols.to_string();
+        cx.defer(move |cx| {
+            let _ = crate::prefs::PrefsStore::set_setting(cx, "ui.blame_width", &width);
+        });
     }
 
     pub(super) fn open_goto(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -595,6 +664,11 @@ impl InsightPanel {
         self.ann_cols
     }
 
+    /// The annotation column is on the left of the code (`ui.blame_side`).
+    pub fn annotation_on_left(&self) -> bool {
+        self.ann_left
+    }
+
     /// The file's title: `File View - path @ rev`.
     pub(super) fn title(&self) -> String {
         let what = match self.mode {
@@ -654,10 +728,45 @@ impl Render for InsightPanel {
                     me: cx.weak_entity(),
                 };
                 let items = list(self.list.clone(), move |ix, _w, cx| rows.row(ix, cx)).size_full();
+                let area = self.body_area.clone();
+                let me = cx.weak_entity();
+                let me_up = me.clone();
                 div()
                     .relative()
                     .flex_1()
                     .min_h_0()
+                    .child(
+                        gpui_kit::canvas(
+                            move |b, _, _| area.set(b),
+                            move |_, _, window, _| {
+                                let me = me.clone();
+                                window.on_mouse_event(
+                                    move |e: &gpui_kit::MouseMoveEvent, phase, _, cx| {
+                                        if phase.bubble() {
+                                            let _ = me.update(cx, |p, cx| {
+                                                p.drag_handle(
+                                                    e.position,
+                                                    e.pressed_button.is_some(),
+                                                    cw,
+                                                    cx,
+                                                )
+                                            });
+                                        }
+                                    },
+                                );
+                                let me = me_up.clone();
+                                window.on_mouse_event(
+                                    move |_: &gpui_kit::MouseUpEvent, phase, _, cx| {
+                                        if phase.bubble() {
+                                            let _ = me.update(cx, |p, cx| p.end_handle_drag(cx));
+                                        }
+                                    },
+                                );
+                            },
+                        )
+                        .absolute()
+                        .size_full(),
+                    )
                     .child(items)
                     .child(Scrollbar::vertical(&self.list))
                     .children(self.card_view(&skin, cx))

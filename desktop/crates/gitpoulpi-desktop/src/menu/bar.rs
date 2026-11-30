@@ -6,6 +6,7 @@
 //! tooltip and in the popup's footer line. When the window is too narrow for every heading, the last
 //! ones fold into one `...` menu that lists their submenus.
 
+use crate::zoom::zpx;
 use gitpoulpi_app::keymap;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -370,9 +371,9 @@ impl Render for MenuBar {
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, ev, window, cx| this.on_key(ev, window, cx)))
             .flex_none()
-            .h(px(BAR_HEIGHT))
-            .px(px(6.0))
-            .gap(px(2.0))
+            .h(px(crate::zoom::scale(BAR_HEIGHT)))
+            .px(zpx(6.0))
+            .gap(zpx(2.0))
             .items_center()
             .border_b_1()
             .border_color(skin.border)
@@ -432,11 +433,11 @@ impl MenuBar {
             .child(
                 div()
                     .id(("gp-menu-heading", ix))
-                    .h(px(BAR_HEIGHT - 6.0))
-                    .px(px(8.0))
+                    .h(px(crate::zoom::scale(BAR_HEIGHT - 6.0)))
+                    .px(zpx(8.0))
                     .flex()
                     .items_center()
-                    .rounded(px(3.0))
+                    .rounded(zpx(3.0))
                     .text_color(skin.text)
                     .when(is_open, |d| d.bg(skin.selection))
                     .hover(|d| d.bg(skin.hover))
@@ -470,11 +471,11 @@ impl MenuBar {
             .child(
                 div()
                     .id("gp-menu-overflow")
-                    .h(px(BAR_HEIGHT - 6.0))
-                    .px(px(8.0))
+                    .h(px(crate::zoom::scale(BAR_HEIGHT - 6.0)))
+                    .px(zpx(8.0))
                     .flex()
                     .items_center()
-                    .rounded(px(3.0))
+                    .rounded(zpx(3.0))
                     .text_color(skin.text)
                     .when(is_open, |d| d.bg(skin.selection))
                     .hover(|d| d.bg(skin.hover))
@@ -511,16 +512,16 @@ impl MenuBar {
 
         let groups_panel = (!flat).then(|| {
             v_flex()
-                .min_w(px(180.0))
-                .py(px(4.0))
+                .min_w(zpx(180.0))
+                .py(zpx(4.0))
                 .border_r_1()
                 .border_color(skin.border)
                 .children(menu.groups.iter().enumerate().map(|(gi, g)| {
                     let selected = gi == o.group;
                     h_flex()
                         .id(("gp-menu-group", gi))
-                        .px(px(10.0))
-                        .h(px(26.0))
+                        .px(zpx(10.0))
+                        .h(zpx(26.0))
                         .gap_3()
                         .items_center()
                         .justify_between()
@@ -545,9 +546,9 @@ impl MenuBar {
                 .id("gp-menu-items")
                 .track_scroll(&self.scroll)
                 .overflow_y_scroll()
-                .max_h(px(440.0))
-                .min_w(px(300.0))
-                .py(px(4.0))
+                .max_h(zpx(440.0))
+                .min_w(zpx(300.0))
+                .py(zpx(4.0))
                 .children(g.items.iter().enumerate().map(|(ii, item)| {
                     let selected = (o.level == Level::Items || flat) && ii == o.item;
                     let disabled = item.disabled.is_some();
@@ -555,8 +556,8 @@ impl MenuBar {
                     let item_for_click = item.clone();
                     h_flex()
                         .id(("gp-menu-item", ii))
-                        .px(px(10.0))
-                        .h(px(26.0))
+                        .px(zpx(10.0))
+                        .h(zpx(26.0))
                         .gap_4()
                         .items_center()
                         .justify_between()
@@ -586,13 +587,13 @@ impl MenuBar {
         deferred(
             v_flex()
                 .absolute()
-                .top(px(BAR_HEIGHT - 4.0))
+                .top(px(crate::zoom::scale(BAR_HEIGHT - 4.0)))
                 .left_0()
                 .occlude()
                 .bg(skin.bg)
                 .border_1()
                 .border_color(skin.border)
-                .rounded(px(4.0))
+                .rounded(zpx(4.0))
                 .shadow_md()
                 .on_mouse_down_out(cx.listener(|this, _, window, cx| this.close(window, cx)))
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
@@ -604,8 +605,8 @@ impl MenuBar {
                 )
                 .child(
                     h_flex()
-                        .h(px(24.0))
-                        .px(px(10.0))
+                        .h(zpx(24.0))
+                        .px(zpx(10.0))
                         .gap_3()
                         .items_center()
                         .justify_between()
@@ -617,8 +618,8 @@ impl MenuBar {
                         .child(
                             div()
                                 .id("gp-menu-close")
-                                .px(px(6.0))
-                                .rounded(px(3.0))
+                                .px(zpx(6.0))
+                                .rounded(zpx(3.0))
                                 .hover(|d| d.bg(skin.hover))
                                 .child("\u{00D7}")
                                 .on_click(

@@ -8,11 +8,12 @@
 //! arrow key or a digit is pressed, so a stray Enter answers nothing (the sensitive-files rule of the
 //! terminal UI).
 
+use crate::zoom::zpx;
 use gpui_kit::base::actions::Confirm;
 use gpui_kit::component::{h_flex, v_flex, WindowExt as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global,
+    div, App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global,
     InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Render, SharedString,
     StatefulInteractiveElement as _, Styled as _, WeakEntity, Window,
 };
@@ -181,10 +182,10 @@ impl Render for ChoiceView {
             div()
                 .id(("choice", ix))
                 .px_3()
-                .h(px(28.0))
+                .h(zpx(28.0))
                 .flex()
                 .items_center()
-                .rounded(px(3.0))
+                .rounded(zpx(3.0))
                 .border_1()
                 .border_color(if highlighted == Some(ix) {
                     skin.accent
@@ -217,7 +218,7 @@ impl Render for ChoiceView {
             .gap_3()
             .child(
                 div()
-                    .pr(px(32.0))
+                    .pr(zpx(32.0))
                     .text_base()
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                     .child(self.spec.title.clone()),
@@ -225,7 +226,7 @@ impl Render for ChoiceView {
             .child(
                 v_flex()
                     .id("choice-lines")
-                    .max_h(px(240.0))
+                    .max_h(zpx(240.0))
                     .overflow_y_scroll()
                     .gap_1()
                     .text_sm()
@@ -270,7 +271,7 @@ pub fn open(
         dialog
             .close_button(true)
             .overlay_closable(true)
-            .w(px(560.0))
+            .w(zpx(560.0))
             .p_0()
             .content(move |content, _, _| content.child(view.clone()))
     });

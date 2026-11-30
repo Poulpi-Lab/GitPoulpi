@@ -1,6 +1,7 @@
 //! The screens of the Secrets, Identities and Size tabs. Nothing here decides anything: every control calls
 //! a method of `analysis.rs`, the one its key reaches too.
 
+use crate::zoom::zpx;
 use gitpoulpi_app::rewrite_analysis::identities as ident_model;
 use gitpoulpi_app::rewrite_analysis::secrets::rule_text;
 use gitpoulpi_app::rewrite_analysis::size::{Row, SizeSort, SizeView};
@@ -12,7 +13,7 @@ use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _,
+    div, AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _,
     SharedString, StatefulInteractiveElement as _, Styled as _,
 };
 
@@ -35,7 +36,7 @@ fn list_row(
         .gap_2()
         .px_1()
         .items_center()
-        .rounded(px(3.0))
+        .rounded(zpx(3.0))
         .cursor_pointer()
         .hover(move |d| d.bg(hover))
         .when(at_cursor, move |d| d.bg(sel))
@@ -226,7 +227,7 @@ impl RewriteView {
         v_flex()
             .id("rewrite-list")
             .gap_0p5()
-            .max_h(px(300.0))
+            .max_h(zpx(300.0))
             .overflow_y_scroll()
             .track_scroll(&self.list_scroll)
             .children(rows)
@@ -300,10 +301,10 @@ impl RewriteView {
             div()
                 .id(id)
                 .px_2()
-                .h(px(22.0))
+                .h(zpx(22.0))
                 .flex()
                 .items_center()
-                .rounded(px(3.0))
+                .rounded(zpx(3.0))
                 .border_1()
                 .border_color(if on { accent } else { border })
                 .text_xs()

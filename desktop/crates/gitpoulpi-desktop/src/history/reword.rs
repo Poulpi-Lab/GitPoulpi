@@ -8,6 +8,7 @@
 //! checked-out branch asks what to do instead of refusing: check out a branch that holds it, rewrite the
 //! history, or make a branch.
 
+use crate::zoom::zpx;
 use gitpoulpi_app::palette::vocab::reword_ui::AmendScope;
 use gitpoulpi_core::domain::{normalize_reword_message, CommitAmend, Oid, RewordRefusal};
 use gitpoulpi_i18n::msg::{self, reword_ui as t};
@@ -16,7 +17,7 @@ use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{h_flex, v_flex, WindowExt as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global,
+    div, App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global,
     InteractiveElement as _, IntoElement, ParentElement as _, Render, SharedString,
     StatefulInteractiveElement as _, Styled as _, Subscription, WeakEntity, Window,
 };
@@ -152,6 +153,26 @@ impl RewordView {
     /// The message-only popup has no author fields and offers no deeper rewrite.
     pub fn scope(&self) -> AmendScope {
         self.scope
+    }
+
+    /// Which message field has the keyboard (`Description` or `Summary`; tests).
+    pub fn focused_message_field(
+        &self,
+        window: &Window,
+        cx: &App,
+    ) -> gitpoulpi_app::palette::vocab::reword_ui::AmendField {
+        use gitpoulpi_app::palette::vocab::reword_ui::AmendField as F;
+        if self
+            .fields
+            .description
+            .read(cx)
+            .focus_handle(cx)
+            .is_focused(window)
+        {
+            F::Description
+        } else {
+            F::Summary
+        }
     }
 
     pub fn commit(&self) -> Oid {
@@ -312,7 +333,7 @@ impl RewordView {
         cfg!(feature = "history-rewrite") && self.scope == AmendScope::All
     }
 
-    fn cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let said = if self.scope == AmendScope::Message {
             msg::input::EDIT_MESSAGE_CANCELED.get()
         } else {
@@ -344,10 +365,10 @@ impl Render for RewordView {
             div()
                 .id(id)
                 .px_3()
-                .h(px(28.0))
+                .h(zpx(28.0))
                 .flex()
                 .items_center()
-                .rounded(px(3.0))
+                .rounded(zpx(3.0))
                 .border_1()
                 .border_color(if primary { skin.accent } else { skin.border })
                 .text_sm()
@@ -370,7 +391,7 @@ impl Render for RewordView {
             .gap_3()
             .child(
                 div()
-                    .pr(px(32.0))
+                    .pr(zpx(32.0))
                     .text_base()
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                     .child(format!(
@@ -493,7 +514,7 @@ pub fn open_form(
         dialog
             .close_button(true)
             .overlay_closable(true)
-            .w(px(520.0))
+            .w(zpx(520.0))
             .p_0()
             .content(move |content, _, _| content.child(view.clone()))
     });

@@ -2,13 +2,14 @@
 //! refs, where the row is on screen (a menu opened from the keyboard appears there), and the mouse
 //! gestures that end in a command (right click, double click, drag and drop).
 
+use crate::zoom::zpx;
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use gitpoulpi_app::refs_tree::RefRowKind;
 use gitpoulpi_core::domain::TagWhere;
 use gpui_kit::{
-    div, px, Bounds, Context, IntoElement, ParentElement as _, Pixels, Point, Render, SharedString,
+    div, Bounds, Context, IntoElement, ParentElement as _, Pixels, Point, Render, SharedString,
     Styled as _, Window,
 };
 
@@ -29,9 +30,9 @@ impl Render for DragPreview {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
         div()
-            .px(px(8.0))
-            .py(px(3.0))
-            .rounded(px(3.0))
+            .px(zpx(8.0))
+            .py(zpx(3.0))
+            .rounded(zpx(3.0))
             .bg(skin.selection)
             .border_1()
             .border_color(skin.accent)

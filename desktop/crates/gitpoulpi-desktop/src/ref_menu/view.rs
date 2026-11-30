@@ -1,6 +1,7 @@
 //! The menu as a view: rows, keyboard and mouse.
 
 use super::*;
+use crate::zoom::zpx;
 
 // -- the view ---------------------------------------------------------------------------------------
 
@@ -214,8 +215,8 @@ impl Render for RefMenu {
             let me = me.clone();
             match item {
                 Item::Separator => div()
-                    .h(px(1.0))
-                    .my(px(3.0))
+                    .h(zpx(1.0))
+                    .my(zpx(3.0))
                     .bg(skin.border)
                     .into_any_element(),
                 Item::Action {
@@ -254,20 +255,20 @@ impl Render for RefMenu {
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, ev, _, cx| this.key(ev, cx)))
             .on_mouse_down_out(cx.listener(|this, _, _, cx| this.close(cx)))
-            .min_w(px(260.0))
-            .max_w(px(460.0))
-            .py(px(4.0))
+            .min_w(zpx(260.0))
+            .max_w(zpx(460.0))
+            .py(zpx(4.0))
             .bg(skin.bg)
             .border_1()
             .border_color(skin.border)
-            .rounded(px(4.0))
+            .rounded(zpx(4.0))
             .shadow_md()
             .text_sm()
             .when_some(self.title.clone(), |d, t| {
                 d.child(
                     div()
                         .px_3()
-                        .pb(px(3.0))
+                        .pb(zpx(3.0))
                         .text_xs()
                         .text_color(skin.muted)
                         .child(SharedString::from(t)),
@@ -278,7 +279,7 @@ impl Render for RefMenu {
                 d.child(
                     div()
                         .px_3()
-                        .pt(px(3.0))
+                        .pt(zpx(3.0))
                         .text_xs()
                         .text_color(skin.muted)
                         .child(SharedString::from(why)),
@@ -302,7 +303,7 @@ fn row(
     gpui_kit::component::h_flex()
         .debug_selector(move || format!("ref-menu-row-{ix}"))
         .id(("ref-menu-row", ix))
-        .h(px(26.0))
+        .h(zpx(26.0))
         .px_3()
         .gap_3()
         .items_center()

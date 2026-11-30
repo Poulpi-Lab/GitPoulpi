@@ -420,7 +420,7 @@ impl RewriteView {
                     .text_xs()
                     .child(
                         div()
-                            .w(gpui_kit::px(64.0))
+                            .w(crate::zoom::zpx(64.0))
                             .flex_none()
                             .text_color(muted)
                             .child(line.commit.unwrap_or_default()),

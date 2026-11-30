@@ -542,7 +542,7 @@ impl HostingSections {
             Some(menu) => {
                 let at = self
                     .selected_row_origin()
-                    .unwrap_or_else(|| Point::new(gpui_kit::px(48.0), gpui_kit::px(120.0)));
+                    .unwrap_or_else(|| Point::new(crate::zoom::zpx(48.0), crate::zoom::zpx(120.0)));
                 cx.emit(HostingEvent::Menu { menu, at });
                 true
             }

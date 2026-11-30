@@ -5,6 +5,7 @@
 //! the author's email and the message on the clipboard. The changed files list (Path or Tree, filter,
 //! sort) opens a file's diff on a click or Enter; Up / Down walk it.
 
+use crate::zoom::zpx;
 use gitpoulpi_app::palette::vocab::reword_ui::AmendScope;
 use gitpoulpi_app::palette::PaletteCommand;
 use gitpoulpi_core::domain::{CommitNode, FileStatus, Oid, RefKind};
@@ -14,7 +15,7 @@ use gpui_kit::component::{h_flex, input::Input, v_flex, ActiveTheme as _, Sizabl
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, px, ClipboardItem, Context, FontWeight, InteractiveElement as _, KeyDownEvent,
-    ParentElement as _, StatefulInteractiveElement as _, Styled as _,
+    ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _,
 };
 
 use super::widgets::{boxed, ListKind};
@@ -80,7 +81,65 @@ fn amend_on_double(
     }
 }
 
+/// The message as the terminal UI shows it: the first line is the summary, everything after it the
+/// description (a blank line between them is not part of either).
+pub fn split_message(message: &str) -> (String, String) {
+    let message = message.trim_end();
+    match message.split_once('\n') {
+        Some((s, b)) => (s.trim().to_string(), b.trim_matches('\n').to_string()),
+        None => (message.trim().to_string(), String::new()),
+    }
+}
+
+/// The text view's look for the message: one plain area. The fence's own box (fill, border, padding) is
+/// taken off, so the details pane's background shows and no frame sits inside the pane's.
+pub fn message_style() -> gpui_kit::component::text::TextViewStyle {
+    gpui_kit::component::text::TextViewStyle::default().code_block(
+        gpui_kit::StyleRefinement::default()
+            .border_0()
+            .p_0()
+            .bg(gpui_kit::transparent_black()),
+    )
+}
+
 impl RightPanel {
+    /// The message block: the summary and the description, each its own selectable area. A double click
+    /// on a line opens the Amend dialog on the part that line belongs to, as the terminal UI does.
+    fn message_block(&self, message: &str) -> impl gpui_kit::IntoElement {
+        let (summary, description) = split_message(message);
+        let part = |id: &'static str, text: String, scope: AmendScope, bold: bool| {
+            div()
+                .debug_selector(move || id.to_string())
+                .id(id)
+                .on_click(amend_on_double(scope))
+                .when(bold, |d| d.font_weight(FontWeight::SEMIBOLD))
+                .child(
+                    TextView::markdown(SharedString::from(format!("{id}-text")), fenced(&text))
+                        .style(message_style())
+                        .selectable(true),
+                )
+        };
+        div()
+            .debug_selector(|| "detail-message".to_string())
+            .id("commit-message")
+            .when(self.message_rows == 0, |d| {
+                d.max_h(px(super::message::AUTO_MAX_PX))
+            })
+            .when(self.message_rows > 0, |d| {
+                d.h(px(super::message::rows_px(self.message_rows)))
+            })
+            .overflow_y_scroll()
+            .child(part("detail-summary", summary, AmendScope::Summary, true))
+            .when(!description.is_empty(), |d| {
+                d.child(div().h(px(6.0))).child(part(
+                    "detail-description",
+                    description,
+                    AmendScope::Description,
+                    false,
+                ))
+            })
+    }
+
     /// Puts `text` on the clipboard and says what was copied.
     pub(super) fn copy_text(&mut self, what: &str, text: String, cx: &mut Context<Self>) {
         let echo: String = text.lines().next().unwrap_or("").chars().take(40).collect();
@@ -100,9 +159,9 @@ impl RightPanel {
         div()
             .id(id)
             .flex_none()
-            .px(px(5.0))
+            .px(zpx(5.0))
             .text_xs()
-            .rounded(px(2.0))
+            .rounded(zpx(2.0))
             .text_color(skin.accent)
             .cursor_pointer()
             .hover(|d| d.bg(skin.hover))
@@ -225,8 +284,8 @@ impl RightPanel {
             let p = *p;
             div()
                 .id(("parent", i))
-                .px(px(3.0))
-                .rounded(px(2.0))
+                .px(zpx(3.0))
+                .rounded(zpx(2.0))
                 .font_family(mono.clone())
                 .text_color(skin.accent)
                 .cursor_pointer()
@@ -239,12 +298,12 @@ impl RightPanel {
         let details =
             boxed(skin, msg::commit_detail::TITLE.get().into(), None).child(
                 v_flex()
-                    .px(px(8.0))
-                    .pb(px(8.0))
-                    .gap(px(3.0))
+                    .px(zpx(8.0))
+                    .pb(zpx(8.0))
+                    .gap(zpx(3.0))
                     .child(
                         h_flex()
-                            .gap(px(6.0))
+                            .gap(zpx(6.0))
                             .items_center()
                             .child(
                                 div()
@@ -274,7 +333,7 @@ impl RightPanel {
                             .debug_selector(|| "detail-author".to_string())
                             .id("detail-author")
                             .on_click(amend_on_double(AmendScope::Author))
-                            .gap(px(6.0))
+                            .gap(zpx(6.0))
                             .items_center()
                             .child(
                                 div()
@@ -303,7 +362,7 @@ impl RightPanel {
                             .debug_selector(|| "detail-date".to_string())
                             .id("detail-date")
                             .on_click(amend_on_double(AmendScope::Date))
-                            .gap(px(6.0))
+                            .gap(zpx(6.0))
                             .child(
                                 div()
                                     .text_color(skin.muted)
@@ -319,7 +378,7 @@ impl RightPanel {
                     .when(stash.is_none(), |d| {
                         d.child(
                             h_flex()
-                                .gap(px(4.0))
+                                .gap(zpx(4.0))
                                 .flex_wrap()
                                 .items_center()
                                 .child(div().text_color(skin.muted).child(
@@ -335,13 +394,13 @@ impl RightPanel {
                     .when(!refs.is_empty(), |d| {
                         d.child(
                             h_flex()
-                                .gap(px(4.0))
+                                .gap(zpx(4.0))
                                 .flex_wrap()
                                 .children(refs.into_iter().map(|r| {
                                     div()
-                                        .px(px(5.0))
+                                        .px(zpx(5.0))
                                         .text_xs()
-                                        .rounded(px(2.0))
+                                        .rounded(zpx(2.0))
                                         .border_1()
                                         .border_color(skin.border)
                                         .cursor_text()
@@ -351,7 +410,7 @@ impl RightPanel {
                     })
                     .child(
                         h_flex()
-                            .gap(px(12.0))
+                            .gap(zpx(12.0))
                             .text_xs()
                             .when(added > 0, |d| {
                                 d.child(
@@ -375,8 +434,8 @@ impl RightPanel {
                     )
                     .child(
                         v_flex()
-                            .mt(px(6.0))
-                            .gap(px(4.0))
+                            .mt(zpx(6.0))
+                            .gap(zpx(4.0))
                             .child(h_flex().items_center().child(div().flex_1()).child(
                                 self.copy_chip(
                                     "copy-message",
@@ -386,46 +445,7 @@ impl RightPanel {
                                     cx,
                                 ),
                             ))
-                            .child(
-                                // The whole message, selectable with the mouse (the text view shows the I-beam).
-                                div()
-                                    .debug_selector(|| "detail-message".to_string())
-                                    .id("commit-message")
-                                    .on_click(|ev, window, cx| {
-                                        // The terminal UI's double click on the message: the first
-                                        // line opens the Amend dialog on the summary, the rest on the
-                                        // description.
-                                        if ev.click_count() >= 2 {
-                                            let scope = AmendScope::Message;
-                                            amend(scope, window, cx);
-                                        }
-                                    })
-                                    .when(self.message_rows == 0, |d| {
-                                        d.max_h(px(super::message::AUTO_MAX_PX))
-                                    })
-                                    .when(self.message_rows > 0, |d| {
-                                        d.h(px(super::message::rows_px(self.message_rows)))
-                                    })
-                                    .overflow_y_scroll()
-                                    .child(
-                                        TextView::markdown(
-                                            "commit-message-text",
-                                            fenced(&node.message),
-                                        )
-                                        // One plain area: the fence's own box (fill, border, padding)
-                                        // is taken off, the pane's background shows.
-                                        .style(
-                                            gpui_kit::component::text::TextViewStyle::default()
-                                                .code_block(gpui_kit::StyleRefinement {
-                                                    background: Some(
-                                                        gpui_kit::transparent_black().into(),
-                                                    ),
-                                                    ..Default::default()
-                                                }),
-                                        )
-                                        .selectable(true),
-                                    ),
-                            ),
+                            .child(self.message_block(&node.message)),
                     ),
             );
         self.changed_files(details, skin, cx)
@@ -461,9 +481,9 @@ impl RightPanel {
         .child(
             h_flex()
                 .flex_none()
-                .px(px(8.0))
-                .pb(px(4.0))
-                .gap(px(6.0))
+                .px(zpx(8.0))
+                .pb(zpx(4.0))
+                .gap(zpx(6.0))
                 .items_center()
                 .child(
                     div()
@@ -480,7 +500,7 @@ impl RightPanel {
         .child(list);
         v_flex()
             .size_full()
-            .gap(px(8.0))
+            .gap(zpx(8.0))
             .child(details.flex_none())
             .child(files_box)
     }

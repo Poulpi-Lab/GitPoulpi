@@ -1,5 +1,6 @@
 //! Building blocks of the right pane: boxed sections, the file list and its controls.
 
+use crate::zoom::zpx;
 use gitpoulpi_i18n::msg;
 use gpui_kit::assets::IconName as AssetIcon;
 use gpui_kit::component::{h_flex, scroll::Scrollbar, v_flex, Icon};
@@ -29,8 +30,8 @@ pub(super) fn boxed(
 ) -> gpui_kit::Div {
     let head = h_flex()
         .flex_none()
-        .h(px(26.0))
-        .px(px(8.0))
+        .h(zpx(26.0))
+        .px(zpx(8.0))
         .items_center()
         .child(
             div()
@@ -45,18 +46,18 @@ pub(super) fn boxed(
         .w_full()
         .border_1()
         .border_color(skin.border)
-        .rounded(px(3.0))
+        .rounded(zpx(3.0))
         .child(head)
 }
 
 fn segment(label: String, on: bool, skin: &Skin) -> gpui_kit::Div {
     div()
-        .px(px(8.0))
-        .h(px(20.0))
+        .px(zpx(8.0))
+        .h(zpx(20.0))
         .flex()
         .items_center()
         .text_xs()
-        .rounded(px(2.0))
+        .rounded(zpx(2.0))
         .when(on, |d| d.bg(skin.accent).text_color(skin.on_button))
         .when(!on, |d| d.text_color(skin.text))
         .child(label)
@@ -101,23 +102,24 @@ impl RightPanel {
                             let me_menu = me.clone();
                             let is_selected = selected == Some(r.ix) && !r.folder && commit_list;
                             h_flex()
+                                .debug_selector(move || format!("{id}-row-{i}"))
                                 .id((id, i))
                                 .w_full()
-                                .h(px(24.0))
-                                .px(px(8.0))
-                                .pl(px(8.0 + r.depth as f32 * 14.0))
-                                .gap(px(6.0))
+                                .h(zpx(24.0))
+                                .px(zpx(8.0))
+                                .pl(px(crate::zoom::scale(8.0 + r.depth as f32 * 14.0)))
+                                .gap(zpx(6.0))
                                 .items_center()
                                 .when(is_selected, |d| d.bg(selection))
                                 .hover(|d| d.bg(hover))
                                 .child(if r.folder {
                                     Icon::new(AssetIcon::FolderOpen)
-                                        .size(px(14.0))
+                                        .size(zpx(14.0))
                                         .text_color(warning)
                                         .into_any_element()
                                 } else {
                                     div()
-                                        .w(px(14.0))
+                                        .w(zpx(14.0))
                                         .flex_none()
                                         .text_color(color)
                                         .font_weight(FontWeight::BOLD)
@@ -191,9 +193,9 @@ impl RightPanel {
     pub(super) fn controls(&self, skin: &Skin, cx: &mut Context<Self>) -> impl IntoElement {
         h_flex()
             .flex_none()
-            .h(px(28.0))
-            .px(px(8.0))
-            .gap(px(10.0))
+            .h(zpx(28.0))
+            .px(zpx(8.0))
+            .gap(zpx(10.0))
             .items_center()
             .text_xs()
             .child(
@@ -208,7 +210,7 @@ impl RightPanel {
             )
             .child(
                 h_flex()
-                    .gap(px(2.0))
+                    .gap(zpx(2.0))
                     .child(
                         segment(
                             msg::commit_detail::MODE_PATH.get().to_string(),
@@ -248,7 +250,7 @@ impl RightPanel {
             .child(
                 h_flex()
                     .id("view-all")
-                    .gap(px(4.0))
+                    .gap(zpx(4.0))
                     .text_color(skin.text)
                     .child(if self.view_all { "[x]" } else { "[ ]" })
                     .child(format!(

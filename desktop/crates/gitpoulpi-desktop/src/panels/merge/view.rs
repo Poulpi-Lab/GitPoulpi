@@ -4,6 +4,7 @@
 //! surface's.
 
 use gitpoulpi_app::keymap::Action;
+use gitpoulpi_app::merge_view::model::ConflictStatus;
 use gitpoulpi_app::palette::vocab::merge_view::{MergeCmd, MergePane};
 use gitpoulpi_core::domain::ConflictSide;
 use gitpoulpi_i18n::msg::{merge as tr, merge_view as mv};
@@ -17,7 +18,7 @@ use gpui_kit::{
 
 use super::cards::Card;
 use super::rows::{side_color, slot, snapshot, TopPaint};
-use super::{labels, MergePanel, Strip, OUT_SHARES};
+use super::{labels, Drag, MergePanel, Strip, MIN_PANE_PX, OUT_PCT_RANGE};
 use crate::panels::editor::surface;
 use crate::panels::editor::view::{back_button, bar_button};
 use crate::theme::Skin;
@@ -57,23 +58,25 @@ impl MergePanel {
         let (k, n) = self.file_pos;
         let cmd =
             |id: &'static str, label: String, on: bool, cmd: MergeCmd, cx: &mut Context<Self>| {
-                bar_button(id, &label, on, skin).on_click(cx.listener(
-                    move |this, _, window, cx| {
+                bar_button(id, &label, on, skin)
+                    .debug_selector(move || format!("merge-{id}"))
+                    .on_click(cx.listener(move |this, _, window, cx| {
                         if on {
                             this.run_cmd(cmd, window, cx)
                         }
-                    },
-                ))
+                    }))
             };
         let toggle =
             |id: &'static str, label: &str, on: bool, command: MergeCmd, cx: &mut Context<Self>| {
                 bar_button(id, label, true, skin)
+                    .debug_selector(move || format!("merge-{id}"))
                     .when(on, |d| d.bg(skin.hover).text_color(skin.accent))
                     .on_click(
                         cx.listener(move |this, _, window, cx| this.run_cmd(command, window, cx)),
                     )
             };
         let text = self.card.is_none();
+        let narrow = self.narrow();
         let dirty = self.model.is_dirty();
         let busy = self.saving.is_some();
         h_flex()
@@ -85,9 +88,15 @@ impl MergePanel {
             .flex_wrap()
             .border_b_1()
             .border_color(skin.border)
-            .child(back_button("merge-close", skin).on_click(
-                cx.listener(|this, _, window, cx| this.run_cmd(MergeCmd::Close, window, cx)),
-            ))
+            .child(
+                back_button("merge-close", skin)
+                    .debug_selector(|| "merge-close".to_string())
+                    .on_click(
+                        cx.listener(|this, _, window, cx| {
+                            this.run_cmd(MergeCmd::Close, window, cx)
+                        }),
+                    ),
+            )
             .child(
                 div()
                     .font_weight(FontWeight::SEMIBOLD)
@@ -152,42 +161,58 @@ impl MergePanel {
                         MergeCmd::NextConflict,
                         cx,
                     ))
-                    .child(
-                        div()
-                            .text_xs()
-                            .text_color(skin.muted)
-                            .child(tr::TAKE_ALL.get()),
-                    )
-                    .child(cmd("all-a", "A".into(), true, MergeCmd::TakeAllA, cx))
-                    .child(cmd("all-b", "B".into(), true, MergeCmd::TakeAllB, cx))
-                    .child(cmd(
-                        "reset",
-                        tr::RESET_ALL.get().into(),
-                        true,
-                        MergeCmd::Reset,
-                        cx,
-                    ))
-                    .child(toggle(
-                        "base",
-                        tr::BASE.get(),
-                        self.show_base,
-                        MergeCmd::ToggleBase,
-                        cx,
-                    ))
-                    .child(toggle(
-                        "full",
-                        tr::FULL_FILE.get(),
-                        self.full_file,
-                        MergeCmd::ToggleFullFile,
-                        cx,
-                    ))
-                    .child(cmd(
-                        "save",
-                        tr::SAVE.get().into(),
-                        dirty && !busy,
-                        MergeCmd::Save,
-                        cx,
-                    ))
+                    .when(!narrow, |d| {
+                        d.child(
+                            div()
+                                .text_xs()
+                                .text_color(skin.muted)
+                                .child(tr::TAKE_ALL.get()),
+                        )
+                        .child(cmd("all-a", "A".into(), true, MergeCmd::TakeAllA, cx))
+                        .child(cmd("all-b", "B".into(), true, MergeCmd::TakeAllB, cx))
+                        .child(cmd(
+                            "reset",
+                            tr::RESET_ALL.get().into(),
+                            true,
+                            MergeCmd::Reset,
+                            cx,
+                        ))
+                        .child(toggle(
+                            "base",
+                            tr::BASE.get(),
+                            self.show_base,
+                            MergeCmd::ToggleBase,
+                            cx,
+                        ))
+                        .child(toggle(
+                            "full",
+                            tr::FULL_FILE.get(),
+                            self.full_file,
+                            MergeCmd::ToggleFullFile,
+                            cx,
+                        ))
+                    })
+                    .when(narrow, |d| {
+                        // Take all, Reset, Base and Full file move behind `...` at a narrow width.
+                        d.child(
+                            bar_button("more", "\u{2026}", true, skin)
+                                .debug_selector(|| "merge-more".to_string())
+                                .on_click(cx.listener(
+                                    |this, ev: &gpui_kit::ClickEvent, window, cx| {
+                                        this.open_more_menu(ev.position(), window, cx)
+                                    },
+                                )),
+                        )
+                    })
+                    .when(!narrow, |d| {
+                        d.child(cmd(
+                            "save",
+                            tr::SAVE.get().into(),
+                            dirty && !busy,
+                            MergeCmd::Save,
+                            cx,
+                        ))
+                    })
                     .child(
                         cmd(
                             "save-resolve",
@@ -252,11 +277,53 @@ impl MergePanel {
         let narrow = self.narrow();
         let sides = self.shown_sides(narrow);
         let cw = surface::cell_width(window);
+        let area = self.panes_area.clone();
+        let total: f32 = sides.iter().map(|s| self.weights[slot(*s)]).sum();
+        let mut cum = 0.0;
+        let dividers: Vec<_> = sides
+            .iter()
+            .take(sides.len().saturating_sub(1))
+            .enumerate()
+            .map(|(i, s)| {
+                cum += self.weights[slot(*s)] / total.max(0.001);
+                div()
+                    .debug_selector(move || format!("merge-divider-{i}"))
+                    .id(("merge-divider", i))
+                    .absolute()
+                    .top_0()
+                    .h_full()
+                    .w(px(6.0))
+                    .left(relative(cum))
+                    .ml(px(-3.0))
+                    .cursor_col_resize()
+                    .hover(|d| d.bg(skin.hover))
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
+                            cx.stop_propagation();
+                            if ev.click_count >= 2 {
+                                // A second press: back to the equal share, no drag.
+                                this.weights = [1.0; 3];
+                                this.drag = None;
+                            } else {
+                                this.drag = Some(Drag::Divider(i));
+                            }
+                            cx.notify();
+                        }),
+                    )
+            })
+            .collect();
         let titles = h_flex()
+            .relative()
             .flex_none()
             .w_full()
             .border_b_1()
             .border_color(skin.border)
+            .child(
+                canvas(move |b, _, _| area.set(b), |_, _, _, _| {})
+                    .absolute()
+                    .size_full(),
+            )
             .children(sides.iter().map(|&side| {
                 let total: f32 = sides.iter().map(|s| self.weights[slot(*s)]).sum();
                 let focused = self.focus_pane.side() == Some(side);
@@ -335,8 +402,10 @@ impl MergePanel {
             row
         })
         .size_full();
+        let marks = self.conflict_marks(skin, cx);
         v_flex()
             .id("merge-panes")
+            .relative()
             .size_full()
             .key_context(SIDES_CONTEXT)
             .track_focus(&self.sides_focus)
@@ -363,9 +432,50 @@ impl MergePanel {
                     .flex_1()
                     .min_h_0()
                     .child(items)
-                    .child(Scrollbar::vertical(&self.list)),
+                    .child(Scrollbar::vertical(&self.list))
+                    .children(marks),
             )
+            // The dividers run the whole height of the panes, as in the terminal UI.
+            .children(dividers)
             .into_any_element()
+    }
+
+    /// The overview ruler beside the scrollbar: a tick per conflict at its place in the file, open ones
+    /// and handled ones apart, the current one lit; a click goes to that conflict.
+    fn conflict_marks(&self, skin: &Skin, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let len = self.top.rows.len();
+        if len == 0 || self.card.is_some() {
+            return Vec::new();
+        }
+        let current = self.model.current();
+        (0..self.model.conflict_count())
+            .filter_map(|c| {
+                let row = *self.top.header_at.get(c)?;
+                let colour = if c == current {
+                    skin.accent
+                } else if self.model.status(c) == Some(ConflictStatus::Unpicked) {
+                    skin.warning
+                } else {
+                    skin.success
+                };
+                Some(
+                    div()
+                        .id(("merge-mark", c))
+                        .debug_selector(move || format!("merge-mark-{c}"))
+                        .absolute()
+                        .right(px(0.0))
+                        .top(relative(row as f32 / len as f32))
+                        .w(px(10.0))
+                        .h(px(4.0))
+                        .bg(colour)
+                        .cursor_pointer()
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.agent_go_to(c, cx);
+                        }))
+                        .into_any_element(),
+                )
+            })
+            .collect()
     }
 
     fn output(&mut self, skin: &Skin, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -506,6 +616,7 @@ impl Render for MergePanel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
         let bounds = self.bounds.clone();
+        let me = cx.weak_entity();
         let body: AnyElement = if self.card.is_some() {
             div()
                 .flex_1()
@@ -513,14 +624,53 @@ impl Render for MergePanel {
                 .child(self.card_view(&skin, cx))
                 .into_any_element()
         } else {
-            let share = OUT_SHARES[self.out_step] as f32 / 100.0;
+            let share = f32::from(self.out_pct) / 100.0;
             let panes = self.panes(&skin, window, cx);
             let output = self.output(&skin, window, cx);
+            let body_area = self.body_area.clone();
             v_flex()
+                .relative()
                 .flex_1()
                 .min_h_0()
+                .child(
+                    canvas(move |b, _, _| body_area.set(b), |_, _, _, _| {})
+                        .absolute()
+                        .size_full(),
+                )
                 .child(div().h(relative(1.0 - share)).min_h_0().child(panes))
-                .child(div().h(relative(share)).min_h_0().child(output))
+                .child(
+                    div()
+                        .relative()
+                        .h(relative(share))
+                        .min_h_0()
+                        .child(output)
+                        .child(
+                            // The rule above the Output: drag to resize, press twice for the default.
+                            div()
+                                .debug_selector(|| "merge-splitter".to_string())
+                                .id("merge-splitter")
+                                .absolute()
+                                .top(px(-3.0))
+                                .left_0()
+                                .w_full()
+                                .h(px(6.0))
+                                .cursor_row_resize()
+                                .hover(|d| d.bg(skin.hover))
+                                .on_mouse_down(
+                                    MouseButton::Left,
+                                    cx.listener(|this, ev: &gpui_kit::MouseDownEvent, _, cx| {
+                                        cx.stop_propagation();
+                                        if ev.click_count >= 2 {
+                                            this.out_pct = super::DEFAULT_OUT_PCT;
+                                            this.drag = None;
+                                        } else {
+                                            this.drag = Some(Drag::Splitter);
+                                        }
+                                        cx.notify();
+                                    }),
+                                ),
+                        ),
+                )
                 .into_any_element()
         };
         v_flex()
@@ -531,12 +681,78 @@ impl Render for MergePanel {
             .border_color(skin.border)
             .rounded(px(3.0))
             .child(
-                canvas(move |b, _, _| bounds.set(b), |_, _, _, _| {})
-                    .absolute()
-                    .size_full(),
+                canvas(
+                    move |b, _, _| bounds.set(b),
+                    move |_, _, window, _| {
+                        // Window-level, so a drag keeps following the pointer past the view's edge.
+                        let me = me.clone();
+                        window.on_mouse_event(move |e: &gpui_kit::MouseMoveEvent, phase, _, cx| {
+                            if phase.bubble() {
+                                let _ = me.update(cx, |p, cx| {
+                                    p.drag_to(e.position, e.pressed_button.is_some(), cx)
+                                });
+                            }
+                        });
+                    },
+                )
+                .absolute()
+                .size_full(),
             )
             .child(self.header(&skin, cx))
             .children(self.strip_bar(&skin, cx))
             .child(body)
+            .children(self.menu.clone())
+    }
+}
+
+impl MergePanel {
+    /// The pointer moved at `at` with the button `held` or not: a drag of the splitter or of a divider
+    /// follows it, within the panes' limits (the terminal UI's `drag_splitter` and `drag_divider`).
+    fn drag_to(
+        &mut self,
+        at: gpui_kit::Point<gpui_kit::Pixels>,
+        held: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(drag) = self.drag else { return };
+        if !held {
+            self.drag = None;
+            return;
+        }
+        match drag {
+            Drag::Splitter => {
+                let body = self.body_area.get();
+                let height = body.size.height.as_f32();
+                if height <= 0.0 {
+                    return;
+                }
+                let out_h = (body.bottom() - at.y).as_f32();
+                let pct = (out_h / height * 100.0).round() as i32;
+                self.out_pct =
+                    pct.clamp(i32::from(OUT_PCT_RANGE.0), i32::from(OUT_PCT_RANGE.1)) as u16;
+            }
+            Drag::Divider(i) => {
+                let area = self.panes_area.get();
+                let width = area.size.width.as_f32();
+                let sides = self.shown_sides(false);
+                if width <= 0.0 || i + 1 >= sides.len() {
+                    return;
+                }
+                let weight = |k: usize| self.weights[slot(sides[k])];
+                let total: f32 = sides.iter().map(|s| self.weights[slot(*s)]).sum();
+                if total <= 0.0 {
+                    return;
+                }
+                let start: f32 = (0..i).map(weight).sum::<f32>() / total * width;
+                let pair_weight = weight(i) + weight(i + 1);
+                let pair_width = pair_weight / total * width;
+                let min = MIN_PANE_PX.min(pair_width / 2.0);
+                let left = ((at.x - area.left()).as_f32() - start).clamp(min, pair_width - min);
+                let share = left / pair_width;
+                self.weights[slot(sides[i])] = pair_weight * share;
+                self.weights[slot(sides[i + 1])] = pair_weight * (1.0 - share);
+            }
+        }
+        cx.notify();
     }
 }

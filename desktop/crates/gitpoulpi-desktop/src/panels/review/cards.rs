@@ -2,14 +2,15 @@
 //! fold), a pending comment (Edit, Delete) and a suggestion of the draft (Accept, Edit, Dismiss). A click
 //! selects a card and shows its line in the diff; every button is also a key and a palette row.
 
+use crate::zoom::zpx;
 use gitpoulpi_hosting::ReviewThread;
 use gitpoulpi_i18n::msg::review_view as msg;
 use gitpoulpi_link::review_model::Sev;
 use gpui_kit::component::{h_flex, text::TextView, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement,
-    ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _,
+    div, AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
+    SharedString, StatefulInteractiveElement as _, Styled as _,
 };
 
 use super::model::{self, Note, NoteKind};
@@ -30,9 +31,9 @@ impl ReviewView {
             .id("rv-notes-scroll")
             .track_scroll(&self.scroll_notes)
             .overflow_y_scroll()
-            .max_h(px(260.0))
-            .gap(px(6.0))
-            .p(px(8.0));
+            .max_h(zpx(260.0))
+            .gap(zpx(6.0))
+            .p(zpx(8.0));
         for (ix, note) in notes.iter().enumerate() {
             col = col.child(match note.kind {
                 NoteKind::Thread(t) => self.thread_card(ix, t, *note, skin, cx),
@@ -59,9 +60,9 @@ impl ReviewView {
         let kind = note.kind;
         v_flex()
             .id(id)
-            .gap(px(4.0))
-            .p(px(8.0))
-            .rounded(px(3.0))
+            .gap(zpx(4.0))
+            .p(zpx(8.0))
+            .rounded(zpx(3.0))
             .border_1()
             .border_color(if selected {
                 skin.border_focused
@@ -90,7 +91,7 @@ impl ReviewView {
         for (i, c) in thread.comments.iter().take(shown).enumerate() {
             card = card.child(
                 v_flex()
-                    .gap(px(2.0))
+                    .gap(zpx(2.0))
                     .child(
                         div()
                             .text_xs()
@@ -125,7 +126,7 @@ impl ReviewView {
                 .is_some_and(|l| l.host.detail.capabilities.resolve);
         card = card.child(
             h_flex()
-                .gap(px(6.0))
+                .gap(zpx(6.0))
                 .child(
                     button(("rv-reply", ix), msg::REPLY.get().to_string(), skin).on_click(
                         cx.listener(move |this, _, window, cx| {
@@ -193,7 +194,7 @@ impl ReviewView {
             )
             .child(
                 h_flex()
-                    .gap(px(6.0))
+                    .gap(zpx(6.0))
                     .child(
                         button(("rv-pedit", ix), msg::EDIT.get().to_string(), skin).on_click(
                             cx.listener(move |this, _, window, cx| {
@@ -254,7 +255,7 @@ impl ReviewView {
             )
             .child(
                 h_flex()
-                    .gap(px(6.0))
+                    .gap(zpx(6.0))
                     .when(placed, |d| {
                         d.child(
                             button(
@@ -301,7 +302,7 @@ fn thread_head(t: &ReviewThread, note: Note, skin: &Skin) -> AnyElement {
         _ => note.line.to_string(),
     };
     h_flex()
-        .gap(px(8.0))
+        .gap(zpx(8.0))
         .items_center()
         .child(
             div()

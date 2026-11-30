@@ -12,6 +12,7 @@ use std::rc::Rc;
 use gitpoulpi_core::domain::{Remote, Worktree};
 use gitpoulpi_i18n::msg;
 use gitpoulpi_link::{Action, StepOutcome, Ticket};
+use gpui_kit::component::WindowExt as _;
 use gpui_kit::{ClipboardItem, Context, Pixels, Point, Window};
 
 use super::Workspace;
@@ -57,6 +58,7 @@ impl Workspace {
                     cx,
                 );
             }
+            RepoOp::SparseDialog => self.start_sparse(window, cx),
             RepoOp::WorktreeFromHead => self.worktree_from_head(false, window, cx),
             RepoOp::WorktreeChoose => self.worktree_from_head(true, window, cx),
             RepoOp::WorktreeFromRef => self.worktree_from_ref(target, window, cx),
@@ -422,6 +424,17 @@ impl Workspace {
                 rules::plan_worktree(&seed, v.text(0), v.text(1), &refs, &worktrees).map(|_| ())
             }
         };
+        let preview = {
+            let (seed, refs, worktrees) = (seed.clone(), refs.clone(), worktrees.clone());
+            move |v: &form_dialog::Values| {
+                Some(
+                    match rules::plan_worktree(&seed, v.text(0), v.text(1), &refs, &worktrees) {
+                        Ok((path, opts)) => (rules::worktree_summary(&path, &opts), false),
+                        Err(why) => (why, true),
+                    },
+                )
+            }
+        };
         let form = form_dialog::open(window, cx, spec, check, move |v, _, cx| {
             let planned = rules::plan_worktree(&seed, v.text(0), v.text(1), &refs, &worktrees);
             let open = v.check(2);
@@ -436,6 +449,98 @@ impl Workspace {
                 |_, window, cx| form_dialog::browse_into(0, true, window, cx),
                 cx,
             );
+            // The terminal UI's footer: Tab next, Enter create, Browse, Space toggles the box.
+            let mut hints = form_dialog::keys_hint(msg::dialog::HINT_CREATE.get(), true);
+            hints.retain(|(k, _)| k != "Ctrl+U");
+            hints.push((
+                "Space".to_string(),
+                msg::dialog::HINT_TOGGLE.get().to_string(),
+            ));
+            f.set_hints(hints, cx);
+            f.set_preview(std::rc::Rc::new(preview), cx);
+        });
+    }
+
+    /// `Repository: Sparse Checkout...`: the terminal UI's dialog, with what the repository has now.
+    fn start_sparse(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let state = self.backend.call::<gitpoulpi_core::domain::SparseState>(
+            gitpoulpi_core::domain::OperationKind::SparseStatus,
+            serde_json::json!({}),
+        );
+        cx.spawn_in(window, async move |this, cx| {
+            let state = state.await.unwrap_or_default();
+            let _ = this.update_in(cx, |this, window, cx| this.sparse_form(state, window, cx));
+        })
+        .detach();
+    }
+
+    fn sparse_form(
+        &mut self,
+        state: gitpoulpi_core::domain::SparseState,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use msg::sparse as m;
+        let spec = FormSpec {
+            title: m::TITLE.get().to_string(),
+            intro: vec![if state.enabled {
+                m::STATUS_ON.get().to_string()
+            } else {
+                m::STATUS_OFF.get().to_string()
+            }],
+            fields: vec![Field::text(
+                m::DIRECTORIES.get(),
+                m::DIRECTORIES_HINT.get(),
+                &if state.enabled {
+                    state.dirs.join(" ")
+                } else {
+                    String::new()
+                },
+            )],
+            submit: m::APPLY.get().to_string(),
+            cancel: msg::dialog::CANCEL.get().to_string(),
+        };
+        let form = form_dialog::open(
+            window,
+            cx,
+            spec,
+            |v| gitpoulpi_app::settings::repo::parse_sparse_dirs(v.text(0)).map(|_| ()),
+            move |v, _, cx| {
+                if let Ok(dirs) = gitpoulpi_app::settings::repo::parse_sparse_dirs(v.text(0)) {
+                    with_workspace(cx, move |ws, _, cx| {
+                        ws.backend.submit(Action::SparseSet { dirs });
+                        ws.say(m::APPLYING.get(), cx);
+                    });
+                }
+            },
+        );
+        form.update(cx, |f, cx| {
+            f.add_note(0, m::NOTE.get().to_string(), cx);
+            f.set_hints(
+                vec![
+                    ("Tab".to_string(), msg::dialog::HINT_NEXT.get().to_string()),
+                    ("Enter".to_string(), m::HINT_APPLY.get().to_string()),
+                    (
+                        "Ctrl+U".to_string(),
+                        msg::dialog::HINT_CLEAR_FIELD.get().to_string(),
+                    ),
+                ],
+                cx,
+            );
+            // Back to a full checkout: only offered while the checkout is sparse.
+            if state.enabled {
+                f.add_button(
+                    m::DISABLE.get().to_string(),
+                    Rc::new(|window, cx| {
+                        window.close_dialog(cx);
+                        with_workspace(cx, move |ws, _, cx| {
+                            ws.backend.submit(Action::SparseDisable);
+                            ws.say(m::DISABLING.get(), cx);
+                        });
+                    }),
+                    cx,
+                );
+            }
         });
     }
 
@@ -658,19 +763,29 @@ impl Workspace {
                 title: m::FORM_ADD_TITLE.get().to_string(),
                 intro: Vec::new(),
                 fields: vec![
-                    Field::text(msg::remotes::FORM_NAME.get(), m::WHAT_REMOTE_NAME.get(), ""),
+                    Field::text(msg::remotes::FORM_NAME.get(), "", ""),
                     Field::text(
                         msg::remotes::FORM_FETCH_URL.get(),
                         "https://host/owner/repo.git",
+                        "",
+                    ),
+                    Field::text(
+                        msg::desktop::REMOTE_PUSH_URL_LABEL.get(),
+                        m::FORM_PUSH_PLACEHOLDER.get(),
                         "",
                     ),
                 ],
                 submit: m::FORM_ADD_BUTTON.get().to_string(),
                 cancel: msg::dialog::CANCEL.get().to_string(),
             };
+            // The terminal UI's rule: a push URL is judged only when it is a separate one.
             let check = Rc::new(move |v: &form_dialog::Values| {
                 rules::validate_remote_name(v.text(0), &remotes, None)?;
-                rules::validate_remote_url(v.text(1)).map_err(m::fetch_url_error)
+                rules::validate_remote_url(v.text(1)).map_err(m::fetch_url_error)?;
+                if !v.text(2).is_empty() && v.text(2) != v.text(1) {
+                    rules::validate_remote_url(v.text(2)).map_err(m::push_url_error)?;
+                }
+                Ok(())
             });
             let validate = check.clone();
             form_dialog::open(
@@ -680,9 +795,20 @@ impl Workspace {
                 move |v| validate(v),
                 move |v, _, cx| {
                     let (name, url) = (v.text(0).to_string(), v.text(1).to_string());
+                    let push = (!v.text(2).is_empty() && v.text(2) != v.text(1))
+                        .then(|| v.text(2).to_string());
                     with_workspace(cx, move |ws, _, cx| {
-                        ws.backend.submit(Action::RemoteAdd { name, url });
-                        ws.say(msg::remotes::FORM_ADD_TITLE.get(), cx);
+                        ws.backend.submit(Action::RemoteAdd {
+                            name: name.clone(),
+                            url,
+                        });
+                        if let Some(url) = push {
+                            ws.backend.submit(Action::RemoteSetPushUrl {
+                                name: name.clone(),
+                                url: Some(url),
+                            });
+                        }
+                        ws.say(msg::remotes::adding_remote(&name), cx);
                     });
                 },
             );
@@ -708,7 +834,11 @@ impl Workspace {
                 intro: Vec::new(),
                 fields: vec![
                     Field::text(msg::remotes::FORM_NAME.get(), "", &old.name),
-                    Field::text(msg::remotes::FORM_FETCH_URL.get(), "", &old.fetch_url),
+                    Field::text(
+                        msg::remotes::FORM_FETCH_URL.get(),
+                        "https://host/owner/repo.git",
+                        &old.fetch_url,
+                    ),
                     Field::text(
                         msg::desktop::REMOTE_PUSH_URL_LABEL.get(),
                         m::FORM_PUSH_PLACEHOLDER.get(),
@@ -719,18 +849,29 @@ impl Workspace {
                 cancel: msg::dialog::CANCEL.get().to_string(),
             };
             let kept = old.name.clone();
+            let (old_fetch, old_push) = (
+                old.fetch_url.clone(),
+                old.push_url.clone().unwrap_or_default(),
+            );
             let check = move |v: &form_dialog::Values| {
                 rules::validate_remote_name(v.text(0), &remotes, Some(&kept))?;
-                rules::validate_remote_url(v.text(1)).map_err(m::fetch_url_error)?;
-                if !v.text(2).is_empty() {
-                    rules::validate_remote_url(v.text(2))?;
+                // Only a URL the user typed is judged: one the remote already had is left alone.
+                if v.text(1) != old_fetch {
+                    rules::validate_remote_url(v.text(1)).map_err(m::fetch_url_error)?;
+                }
+                if !v.text(2).is_empty() && v.text(2) != v.text(1) && v.text(2) != old_push {
+                    rules::validate_remote_url(v.text(2)).map_err(m::push_url_error)?;
                 }
                 Ok(())
             };
             form_dialog::open(window, cx, spec, check, move |v, _, cx| {
                 let actions = rules::remote_edit_actions(&old, v.text(0), v.text(1), v.text(2));
                 with_workspace(cx, move |ws, _, cx| {
-                    let said = msg::remotes::form_edit_title(&old.name);
+                    let said = if actions.is_empty() {
+                        msg::remotes::nothing_changed(&old.name)
+                    } else {
+                        msg::remotes::saving_remote(&old.name)
+                    };
                     for action in actions {
                         ws.backend.submit(action);
                     }

@@ -202,7 +202,7 @@ impl BoardView {
         }
         let selected = rows.iter().position(|r| r.cmd.is_some()).unwrap_or(0);
         let focus: FocusHandle = cx.focus_handle();
-        let at = at.unwrap_or_else(|| Point::new(gpui_kit::px(260.0), gpui_kit::px(140.0)));
+        let at = at.unwrap_or_else(|| Point::new(crate::zoom::zpx(260.0), crate::zoom::zpx(140.0)));
         self.menu = Some(CardMenu {
             rows,
             selected,

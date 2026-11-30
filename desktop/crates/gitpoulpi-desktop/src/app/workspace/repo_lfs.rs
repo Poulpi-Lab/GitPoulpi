@@ -342,19 +342,23 @@ impl Workspace {
             .and_then(|v| v.status.as_ref())
             .map(|s| s.patterns.iter().map(|p| p.pattern.clone()).collect())
             .unwrap_or_default();
-        let (title, button) = if track {
+        // The terminal UI's prompt: its title, its placeholder, its button, patterns separated by spaces.
+        use msg::prompt_dialog as m;
+        let (title, placeholder, button) = if track {
             (
-                msg::palette::LFS_TRACK_PATTERN.get(),
-                msg::palette::LFS_TRACK_PATTERN.get(),
+                m::LFS_TRACK_TITLE.get(),
+                m::LFS_TRACK_PLACEHOLDER.get(),
+                m::TRACK_BUTTON.get(),
             )
         } else {
             (
-                msg::palette::LFS_UNTRACK_PATTERN.get(),
-                msg::palette::LFS_UNTRACK_PATTERN.get(),
+                m::LFS_UNTRACK_TITLE.get(),
+                m::LFS_UNTRACK_PLACEHOLDER.get(),
+                m::UNTRACK_BUTTON.get(),
             )
         };
         let spec = FormSpec {
-            title: title.trim_end_matches("...").to_string(),
+            title: title.to_string(),
             intro: if track {
                 Vec::new()
             } else {
@@ -362,29 +366,35 @@ impl Workspace {
             },
             fields: vec![Field::text(
                 msg::desktop::LFS_PATTERN_LABEL.get(),
-                "*.psd",
+                placeholder,
                 "",
             )],
-            submit: button
-                .trim_end_matches("...")
-                .trim_start_matches("LFS: ")
-                .to_string(),
+            submit: button.to_string(),
             cancel: msg::dialog::CANCEL.get().to_string(),
         };
+        let patterns_of =
+            |text: &str| -> Vec<String> { text.split_whitespace().map(str::to_string).collect() };
         form_dialog::open(
             window,
             cx,
             spec,
-            |v| rules::validate_lfs_pattern(v.text(0)).map(|_| ()),
+            move |v| {
+                if patterns_of(v.text(0)).is_empty() {
+                    Err(msg::prompt_dialog::PATTERN_EMPTY.get().to_string())
+                } else {
+                    Ok(())
+                }
+            },
             move |v, _, cx| {
-                let pattern = v.text(0).to_string();
+                let patterns = patterns_of(v.text(0));
                 with_workspace(cx, move |ws, _, cx| {
+                    let shown = patterns.join(" ");
                     if track {
-                        let said = msg::input::lfs_tracking(&pattern);
-                        ws.submit_lfs(rules::lfs_track_action(vec![pattern]), said, cx);
+                        let said = msg::input::lfs_tracking(&shown);
+                        ws.submit_lfs(rules::lfs_track_action(patterns), said, cx);
                     } else {
-                        let said = msg::input::lfs_untracking(&pattern);
-                        ws.submit_lfs(Action::LfsUntrack(vec![pattern]), said, cx);
+                        let said = msg::input::lfs_untracking(&shown);
+                        ws.submit_lfs(Action::LfsUntrack(patterns), said, cx);
                     }
                 });
             },

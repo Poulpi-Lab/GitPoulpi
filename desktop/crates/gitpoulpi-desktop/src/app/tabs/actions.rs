@@ -1,18 +1,19 @@
 //! The shell's menus, pickers and the Home's events: the repository menu of a tab and of a Home row and what
 //! its rows do, the searchable tab list, Browse and the settings change.
 
+use crate::zoom::zpx;
 use std::path::{Path, PathBuf};
 
 use gitpoulpi_i18n::msg;
 use gitpoulpi_session::same_repo_path;
 use gpui_kit::{
-    anchored, deferred, div, px, Anchor, AnyElement, App, AppContext as _, Context, Focusable as _,
+    anchored, deferred, div, Anchor, AnyElement, App, AppContext as _, Context, Focusable as _,
     InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point, Window,
 };
 
 use super::menu::{repo_menu_rows, MenuCtx, PopEvent, PopMenu};
 use super::model::{self, CloseKind, Which};
-use super::{open_in_tab, path_dialog, store, OpenMenu, Shell};
+use super::{open_in_tab, store, OpenMenu, Shell};
 use crate::commands::file_ops;
 use crate::commands::status;
 use crate::panels::home::HomeEvent;
@@ -273,7 +274,13 @@ impl Shell {
             .active_path()
             .and_then(|p| p.parent().map(|d| format!("{}/", d.display())))
             .unwrap_or_default();
-        path_dialog::open(window, cx, &start, |root, _, cx| open_in_tab(root, cx));
+        crate::folder_picker::open(
+            window,
+            cx,
+            crate::folder_picker::Spec::open_repository(),
+            &start,
+            |root, _, cx| open_in_tab(root, cx),
+        );
     }
 
     /// Searchable list of the open tabs (`t`, `Ctrl+N Tab`): choosing one shows it.
@@ -413,7 +420,7 @@ impl Shell {
                 anchored()
                     .position(at)
                     .anchor(Anchor::TopLeft)
-                    .snap_to_window_with_margin(px(8.0))
+                    .snap_to_window_with_margin(zpx(8.0))
                     .child(div().occlude().child(menu.view.clone())),
             )
             .with_priority(2)

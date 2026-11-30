@@ -118,6 +118,21 @@ pub fn begin_prefix(ctx: Ctx, cx: &mut App) {
     status::set(cx, text);
 }
 
+/// The hint strip of the pending prefix chord: the terminal UI's own list, every key of the mode with what
+/// it does and Esc to cancel. `None` while no prefix waits.
+pub fn pending_hint(cx: &App) -> Option<String> {
+    let ctx = cx.try_global::<PendingPrefix>().and_then(|p| p.0)?;
+    #[cfg(feature = "ai")]
+    let ai_on = crate::ai::enabled();
+    #[cfg(not(feature = "ai"))]
+    let ai_on = false;
+    Some(super::prefix_hint::prefix_hint(
+        &keymap::current(),
+        ctx,
+        ai_on,
+    ))
+}
+
 fn take_prefix(cx: &mut App) -> Option<Ctx> {
     let pending = cx.try_global::<PendingPrefix>().and_then(|p| p.0)?;
     cx.set_global(PendingPrefix(None));

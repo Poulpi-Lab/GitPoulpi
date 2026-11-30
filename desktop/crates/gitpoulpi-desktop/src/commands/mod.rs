@@ -62,6 +62,7 @@ pub mod new_file;
 pub mod ops;
 pub mod palette;
 pub mod picker;
+pub mod prefix_hint;
 pub mod radar_ops;
 pub mod refs_ops;
 pub mod refs_pane_ops;

@@ -832,6 +832,19 @@ impl Render for Workspace {
                     .border_color(skin.border)
                     .child(panes),
             )
+            .children(crate::commands::keys::pending_hint(cx).map(|hint| {
+                // The pending Ctrl+G / Ctrl+N chord: what each key does, wrapped over as many rows as it needs.
+                div()
+                    .id("prefix-hint")
+                    .debug_selector(|| "prefix-hint".into())
+                    .flex_none()
+                    .px(px(10.0))
+                    .py(px(4.0))
+                    .text_xs()
+                    .text_color(skin.text)
+                    .bg(skin.selection)
+                    .child(hint)
+            }))
             .child(self.toolbar(cx))
             .child(self.status_line(cx))
             .children(self.menu_overlay(cx))

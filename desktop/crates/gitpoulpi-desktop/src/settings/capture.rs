@@ -3,13 +3,14 @@
 //! `gitpoulpi_app::settings::keybindings::capture` state machine. The Sequences page opens it for the
 //! shortcut of a sequence; the keys go through the keystroke interceptor (context [`CONTEXT`]).
 
+use crate::zoom::zpx;
 use gitpoulpi_app::keymap::{self, Action, KeyChord};
 use gitpoulpi_app::settings::keybindings::{Btn, Capture, CaptureKey, CaptureStep, KeyKind};
 use gitpoulpi_i18n::msg::keys_page as msg;
 use gpui_kit::component::{h_flex, v_flex, WindowExt as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global,
+    div, App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global,
     InteractiveElement as _, IntoElement, KeystrokeEvent, ParentElement as _, Render, SharedString,
     StatefulInteractiveElement as _, Styled as _, WeakEntity, Window,
 };
@@ -56,7 +57,7 @@ pub fn open(action: Action, window: &mut Window, cx: &mut App, done: Done) -> bo
         dialog
             .close_button(true)
             .overlay_closable(true)
-            .w(px(520.0))
+            .w(zpx(520.0))
             .p_0()
             .content(move |content, _, _| content.child(view.clone()))
     });

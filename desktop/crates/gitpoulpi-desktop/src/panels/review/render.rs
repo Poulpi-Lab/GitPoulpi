@@ -2,14 +2,15 @@
 //! cross), the Files page (file list, the diff pane, the notes under it), and the composer / Finish
 //! panel at the bottom. The Overview page is `overview.rs`, the cards of the notes `cards`.
 
+use crate::zoom::zpx;
 use gitpoulpi_app::palette::vocab::review::{ReviewCmd, Tab};
 use gitpoulpi_hosting::ReviewEvent;
 use gitpoulpi_i18n::msg::review_view as msg;
 use gpui_kit::component::{h_flex, input::Textarea, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
+    div, AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
+    Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
 use super::model::VERDICTS;
@@ -27,9 +28,9 @@ impl ReviewView {
         };
         h_flex()
             .flex_none()
-            .min_h(px(34.0))
-            .px(px(8.0))
-            .gap(px(6.0))
+            .min_h(zpx(34.0))
+            .px(zpx(8.0))
+            .gap(zpx(6.0))
             .items_center()
             .flex_wrap()
             .border_b_1()
@@ -37,7 +38,7 @@ impl ReviewView {
             .child(
                 div()
                     .flex_1()
-                    .min_w(px(160.0))
+                    .min_w(zpx(160.0))
                     .truncate()
                     .text_sm()
                     .font_weight(FontWeight::SEMIBOLD)
@@ -223,9 +224,9 @@ impl ReviewView {
                 col.child(
                     h_flex()
                         .id(("rv-file", ix))
-                        .px(px(6.0))
-                        .min_h(px(24.0))
-                        .gap(px(6.0))
+                        .px(zpx(6.0))
+                        .min_h(zpx(24.0))
+                        .gap(zpx(6.0))
                         .items_center()
                         .cursor_pointer()
                         .when(ix == current, |d| d.bg(skin.hover))
@@ -275,15 +276,15 @@ impl ReviewView {
         }
         v_flex()
             .flex_none()
-            .w(px(260.0))
+            .w(zpx(260.0))
             .h_full()
             .border_r_1()
             .border_color(skin.border)
             .child(
                 div()
                     .flex_none()
-                    .px(px(8.0))
-                    .py(px(6.0))
+                    .px(zpx(8.0))
+                    .py(zpx(6.0))
                     .text_xs()
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(skin.muted)
@@ -309,7 +310,7 @@ impl ReviewView {
                     .child(if empty {
                         div()
                             .flex_1()
-                            .p(px(12.0))
+                            .p(zpx(12.0))
                             .text_sm()
                             .text_color(skin.muted)
                             .child(msg::NO_FILES.get())
@@ -381,7 +382,7 @@ impl ReviewView {
             _ => msg::POST.get(),
         };
         let caps = self.loaded.as_ref().map(|l| l.host.detail.capabilities);
-        let mut verdicts = h_flex().gap(px(6.0)).items_center().flex_wrap();
+        let mut verdicts = h_flex().gap(zpx(6.0)).items_center().flex_wrap();
         if finishing {
             verdicts = verdicts.child(
                 div()
@@ -410,13 +411,13 @@ impl ReviewView {
                         this.cancel_compose(window, cx)
                     }
                 }))
-                .gap(px(6.0))
-                .p(px(8.0))
+                .gap(zpx(6.0))
+                .p(zpx(8.0))
                 .border_t_1()
                 .border_color(skin.border)
                 .child(
                     h_flex()
-                        .gap(px(8.0))
+                        .gap(zpx(8.0))
                         .items_center()
                         .child(
                             div()
@@ -438,7 +439,7 @@ impl ReviewView {
                 .child(verdicts)
                 .child(
                     h_flex()
-                        .gap(px(8.0))
+                        .gap(zpx(8.0))
                         .items_center()
                         .child(
                             button("rv-send", send_label.to_string(), skin)
@@ -474,14 +475,14 @@ impl ReviewView {
     fn body(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
         match &self.phase {
             Phase::Loading => div()
-                .p(px(12.0))
+                .p(zpx(12.0))
                 .text_sm()
                 .text_color(skin.muted)
                 .child(msg::LOADING.get())
                 .into_any_element(),
             Phase::Failed(why) => v_flex()
-                .p(px(12.0))
-                .gap(px(6.0))
+                .p(zpx(12.0))
+                .gap(zpx(6.0))
                 .child(
                     div()
                         .text_sm()

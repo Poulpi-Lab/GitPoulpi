@@ -11,6 +11,7 @@
 //! `split.move_down`) move the selected commit, `Shift+R` (`split.reset`) starts over, `s` signs, Up / Down
 //! move the cursor, `Ctrl+S` / `Ctrl+Enter` split and `Esc` leaves.
 
+use crate::zoom::zpx;
 use gitpoulpi_app::keymap::{self, Action as Bind, Ctx};
 use gitpoulpi_app::split::{RowOwner as Owner, SplitModel, SplitRow as Row};
 use gitpoulpi_core::domain::{Oid, OperationKind, SplitRefusal, SplitSource};
@@ -20,9 +21,9 @@ use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, App, Context, EventEmitter, FocusHandle, Focusable, InteractiveElement as _,
-    IntoElement, KeyDownEvent, ParentElement as _, Render, StatefulInteractiveElement as _,
-    Styled as _, Subscription, Window,
+    div, App, Context, EventEmitter, FocusHandle, Focusable, InteractiveElement as _, IntoElement,
+    KeyDownEvent, ParentElement as _, Render, StatefulInteractiveElement as _, Styled as _,
+    Subscription, Window,
 };
 
 use super::facts::short;
@@ -554,10 +555,10 @@ impl Render for SplitView {
             div()
                 .id(id)
                 .px_2()
-                .h(px(22.0))
+                .h(zpx(22.0))
                 .flex()
                 .items_center()
-                .rounded(px(3.0))
+                .rounded(zpx(3.0))
                 .border_1()
                 .border_color(if on { accent } else { border })
                 .text_xs()
@@ -623,7 +624,7 @@ impl Render for SplitView {
                             .id(("split-part", k))
                             .gap_1()
                             .p_2()
-                            .rounded(px(3.0))
+                            .rounded(zpx(3.0))
                             .border_1()
                             .border_color(if on { accent } else { border })
                             .on_click(cx.listener(move |this, _, _, cx| this.select_part(k, cx)))
@@ -704,7 +705,7 @@ impl Render for SplitView {
                             .items_center()
                             .flex_wrap()
                             .px_2()
-                            .rounded(px(3.0))
+                            .rounded(zpx(3.0))
                             .cursor_pointer()
                             .hover(move |d| d.bg(hover))
                             .when(selected, move |d| d.bg(sel))
@@ -712,7 +713,7 @@ impl Render for SplitView {
                             .child(
                                 div()
                                     .flex_1()
-                                    .min_w(px(160.0))
+                                    .min_w(zpx(160.0))
                                     .truncate()
                                     .text_sm()
                                     .child(self.row_label(row)),
@@ -759,8 +760,8 @@ impl Render for SplitView {
                     .id("split-body")
                     .items_start()
                     .flex_wrap()
-                    .child(div().flex_1().min_w(px(320.0)).child(parts))
-                    .child(div().flex_1().min_w(px(360.0)).child(changes))
+                    .child(div().flex_1().min_w(zpx(320.0)).child(parts))
+                    .child(div().flex_1().min_w(zpx(360.0)).child(changes))
                     .into_any_element()
             }
         };

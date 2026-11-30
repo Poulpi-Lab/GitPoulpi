@@ -10,12 +10,13 @@
 //! Keyboard: Tab moves between the messages and buttons, `Ctrl+S`, `Ctrl+Enter` and `Alt+Enter` create
 //! (`compose.apply`), Escape and the close control cancel; every button has a mouse twin.
 
+use crate::zoom::zpx;
 use gitpoulpi_i18n::msg::compose_ui as msg;
 use gpui_kit::component::input::{Textarea, TextareaState};
 use gpui_kit::component::{h_flex, v_flex, WindowExt as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global,
+    div, App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global,
     InteractiveElement as _, IntoElement, ParentElement as _, Render, SharedString,
     StatefulInteractiveElement as _, Styled as _, WeakEntity, Window,
 };
@@ -409,10 +410,10 @@ impl Render for ComposeView {
             div()
                 .id(id)
                 .px_2()
-                .h(px(24.0))
+                .h(zpx(24.0))
                 .flex()
                 .items_center()
-                .rounded(px(3.0))
+                .rounded(zpx(3.0))
                 .border_1()
                 .border_color(if primary { skin.accent } else { skin.border })
                 .text_xs()
@@ -437,7 +438,7 @@ impl Render for ComposeView {
                         .gap_2()
                         .items_center()
                         .text_xs()
-                        .rounded(px(3.0))
+                        .rounded(zpx(3.0))
                         .cursor_pointer()
                         .when(on, move |d| d.bg(selection))
                         .on_click(move |_, window, cx| {
@@ -501,7 +502,7 @@ impl Render for ComposeView {
                     .p_2()
                     .border_1()
                     .border_color(skin.border)
-                    .rounded(px(3.0))
+                    .rounded(zpx(3.0))
                     .when(item.dropped, |d| d.opacity(0.5))
                     .child(
                         h_flex()
@@ -579,7 +580,7 @@ impl Render for ComposeView {
             .gap_3()
             .child(
                 div()
-                    .pr(px(32.0))
+                    .pr(zpx(32.0))
                     .text_base()
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                     .child(msg::TITLE.get().to_string()),
@@ -598,7 +599,7 @@ impl Render for ComposeView {
             .child(
                 div()
                     .id("compose-body")
-                    .max_h(px(420.0))
+                    .max_h(zpx(420.0))
                     .overflow_y_scroll()
                     .child(cards),
             )
@@ -651,7 +652,7 @@ pub fn open(
         dialog
             .close_button(true)
             .overlay_closable(true)
-            .w(px(640.0))
+            .w(zpx(640.0))
             .p_0()
             .content(move |content, _, _| content.child(view.clone()))
     });

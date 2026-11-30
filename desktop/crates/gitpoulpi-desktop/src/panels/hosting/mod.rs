@@ -536,7 +536,7 @@ impl HostingSections {
     fn open_menu_at_selection(&mut self, cx: &mut Context<Self>) {
         let at = self
             .selected_row_origin()
-            .unwrap_or_else(|| Point::new(gpui_kit::px(48.0), gpui_kit::px(120.0)));
+            .unwrap_or_else(|| Point::new(crate::zoom::zpx(48.0), crate::zoom::zpx(120.0)));
         if let Some(menu) = self.selected_menu() {
             cx.emit(HostingEvent::Menu { menu, at });
         }
@@ -548,7 +548,7 @@ impl HostingSections {
             Some(menu) => {
                 let at = self
                     .selected_row_origin()
-                    .unwrap_or_else(|| Point::new(gpui_kit::px(48.0), gpui_kit::px(120.0)));
+                    .unwrap_or_else(|| Point::new(crate::zoom::zpx(48.0), crate::zoom::zpx(120.0)));
                 cx.emit(HostingEvent::Menu { menu, at });
                 true
             }

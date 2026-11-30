@@ -1,10 +1,11 @@
 //! Drawing the metadata picker: the title, the filter, the rows and the Apply / Cancel buttons.
 
+use crate::zoom::zpx;
 use gitpoulpi_i18n::msg;
 use gpui_kit::component::{h_flex, input::Input, v_flex, WindowExt as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, rgb, uniform_list, Context, InteractiveElement as _, IntoElement, ParentElement as _,
+    div, rgb, uniform_list, Context, InteractiveElement as _, IntoElement, ParentElement as _,
     Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
@@ -47,7 +48,7 @@ impl Render for MetaView {
                         };
                         h_flex()
                             .id(("meta-row", ix))
-                            .h(px(26.0))
+                            .h(zpx(26.0))
                             .px_3()
                             .gap_2()
                             .items_center()
@@ -59,7 +60,11 @@ impl Render for MetaView {
                             .child(div().flex_none().child(glyph))
                             .when_some(color, |d, c| {
                                 d.child(
-                                    div().flex_none().size(px(10.0)).rounded(px(2.0)).bg(rgb(c)),
+                                    div()
+                                        .flex_none()
+                                        .size(zpx(10.0))
+                                        .rounded(zpx(2.0))
+                                        .bg(rgb(c)),
                                 )
                             })
                             .child(div().flex_none().child(SharedString::from(label)))
@@ -93,10 +98,10 @@ impl Render for MetaView {
             div()
                 .id(id)
                 .px_3()
-                .h(px(28.0))
+                .h(zpx(28.0))
                 .flex()
                 .items_center()
-                .rounded(px(3.0))
+                .rounded(zpx(3.0))
                 .border_1()
                 .border_color(if primary { skin.accent } else { skin.border })
                 .text_sm()
@@ -113,7 +118,7 @@ impl Render for MetaView {
                 div()
                     .px_3()
                     .pt_2()
-                    .pr(px(40.0))
+                    .pr(zpx(40.0))
                     .text_sm()
                     .text_color(skin.muted)
                     .child(SharedString::from(format!(
@@ -129,7 +134,7 @@ impl Render for MetaView {
                     .border_color(skin.border)
                     .child(Input::new(&self.filter).cleanable(true)),
             )
-            .child(div().h(px(300.0)).flex().child(body))
+            .child(div().h(zpx(300.0)).flex().child(body))
             .child(
                 h_flex()
                     .px_3()

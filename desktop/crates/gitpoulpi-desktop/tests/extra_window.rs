@@ -7,8 +7,7 @@ mod commit_ops_common;
 use std::sync::{Mutex, MutexGuard};
 
 use commit_ops_common::*;
-use gitpoulpi_app::settings::Page;
-use gitpoulpi_desktop::{dialogs, licenses, settings, trust_review};
+use gitpoulpi_desktop::{dialogs, licenses, trust_review};
 use gitpoulpi_hosting::{TrustProblem, TrustSubject};
 use gitpoulpi_i18n::msg::{profile_bar as pb, trust_dialog as td};
 use gpui_kit::TestAppContext;
@@ -37,7 +36,7 @@ fn dialog_choices(cx: &mut TestAppContext) -> Vec<String> {
 }
 
 #[gpui_kit::test]
-fn sparse_checkout_opens_the_sparse_page_of_settings(cx: &mut TestAppContext) {
+fn sparse_checkout_opens_the_terminal_uis_dialog(cx: &mut TestAppContext) {
     let _lock = guard();
     let prefs = tempfile::tempdir().unwrap();
     let repo = repo_with_side();
@@ -46,10 +45,33 @@ fn sparse_checkout_opens_the_sparse_page_of_settings(cx: &mut TestAppContext) {
         ws.read_with(cx, |ws, cx| ws.log.read(cx).row_count()) >= 3
     });
     run(cx, window, "palette.sparse_checkout");
-    let view = cx
-        .update(|cx| settings::current(cx))
-        .expect("Settings is open");
-    assert_eq!(view.read_with(cx, |v, _| v.page()), Page::SparseCheckout);
+    wait_until(cx, "the dialog", |cx| {
+        cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
+            .is_some()
+    });
+    let form = cx
+        .update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
+        .expect("the Sparse checkout dialog is open");
+    let (title, intro, hint) = form.read_with(cx, |f, _| {
+        (
+            f.spec().title.clone(),
+            f.spec().intro.clone(),
+            f.hint_line(),
+        )
+    });
+    assert_eq!(title, "Sparse checkout");
+    assert_eq!(
+        intro,
+        ["Sparse checkout is off: every file is checked out."]
+    );
+    assert_eq!(
+        hint,
+        "Tab next \u{00b7} Enter apply \u{00b7} Ctrl+U clear field"
+    );
+    // Nothing typed: Apply is refused with the terminal UI's reason.
+    press(cx, window, "enter");
+    let why = form.read_with(cx, |f, _| f.error().map(str::to_string));
+    assert_eq!(why.as_deref(), Some("enter at least one directory"));
 }
 
 #[gpui_kit::test]

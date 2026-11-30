@@ -7,6 +7,7 @@
 //! footer) and its keys. Rows are shown newest first. Every key is a `rebase.*` registry action run through
 //! the dispatcher (`commands::history_ops`); the arrows, Space, Enter and Esc are the popup's own.
 
+use crate::zoom::zpx;
 use gitpoulpi_app::keymap::chord::{Key, KeyChord};
 use gitpoulpi_app::keymap::{self, Action as Bind, Ctx};
 use gitpoulpi_core::domain::{Oid, RebaseAction};
@@ -15,7 +16,7 @@ use gitpoulpi_link::rebase_plan::{RebasePlan, RebaseRow};
 use gpui_kit::component::{checkbox::Checkbox, h_flex, v_flex, WindowExt as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global,
+    div, App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global,
     InteractiveElement as _, IntoElement, ParentElement as _, Render, SharedString,
     StatefulInteractiveElement as _, Styled as _, Subscription, WeakEntity, Window,
 };
@@ -61,7 +62,7 @@ impl Render for Ghost {
         div()
             .px_2()
             .py_1()
-            .rounded(px(3.0))
+            .rounded(zpx(3.0))
             .bg(skin.selection)
             .border_1()
             .border_color(skin.accent)
@@ -517,10 +518,10 @@ impl RebaseView {
             div()
                 .id(id)
                 .px_2()
-                .h(px(22.0))
+                .h(zpx(22.0))
                 .flex()
                 .items_center()
-                .rounded(px(3.0))
+                .rounded(zpx(3.0))
                 .border_1()
                 .border_color(if on { accent } else { border })
                 .text_xs()
@@ -540,8 +541,8 @@ impl RebaseView {
                     .gap_2()
                     .items_center()
                     .px_2()
-                    .h(px(28.0))
-                    .rounded(px(3.0))
+                    .h(zpx(28.0))
+                    .rounded(zpx(3.0))
                     .when(selected, |d| d.bg(sel))
                     .on_click(
                         cx.listener(move |this, ev: &gpui_kit::ClickEvent, window, cx| {
@@ -634,7 +635,7 @@ impl RebaseView {
                     ),
             )
             .when_some(open, |d, (_, at)| {
-                d.child(h_flex().gap_1().pl(px(30.0)).children(
+                d.child(h_flex().gap_1().pl(zpx(30.0)).children(
                     choices.into_iter().enumerate().map(|(k, a)| {
                         chip(
                             ("rebase-choice", ix * 8 + k),
@@ -670,10 +671,10 @@ impl Render for RebaseView {
             div()
                 .id(id)
                 .px_3()
-                .h(px(28.0))
+                .h(zpx(28.0))
                 .flex()
                 .items_center()
-                .rounded(px(3.0))
+                .rounded(zpx(3.0))
                 .border_1()
                 .border_color(if primary { skin.accent } else { skin.border })
                 .text_sm()
@@ -687,7 +688,7 @@ impl Render for RebaseView {
         let list = v_flex()
             .id("rebase-rows")
             .gap_1()
-            .max_h(px(320.0))
+            .max_h(zpx(320.0))
             .overflow_y_scroll()
             .children(
                 rows.iter()
@@ -737,7 +738,7 @@ impl Render for RebaseView {
             .gap_3()
             .child(
                 div()
-                    .pr(px(32.0))
+                    .pr(zpx(32.0))
                     .text_base()
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                     .child(if self.plan.cherry_pick {
@@ -838,7 +839,7 @@ pub fn open_form(
         dialog
             .close_button(true)
             .overlay_closable(true)
-            .w(px(680.0))
+            .w(zpx(680.0))
             .p_0()
             .content(move |content, _, _| content.child(view.clone()))
     });

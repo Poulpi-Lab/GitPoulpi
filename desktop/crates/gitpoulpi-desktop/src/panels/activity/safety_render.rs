@@ -1,5 +1,6 @@
 //! Painting the undo-safety panel and taking its keys.
 
+use crate::zoom::zpx;
 use gitpoulpi_core::domain::{short, JournalState};
 use gitpoulpi_i18n::msg::undo_safety as m;
 use gitpoulpi_link::undo_label as label;
@@ -189,7 +190,7 @@ impl SafetyView {
     ) -> AnyElement {
         let base = h_flex()
             .id(("safety-row", ix))
-            .h(px(ROW_H))
+            .h(px(crate::zoom::scale(ROW_H)))
             .px_3()
             .gap_3()
             .items_center()
@@ -228,7 +229,7 @@ impl SafetyView {
                         .child(
                             div()
                                 .flex_none()
-                                .w(px(110.0))
+                                .w(zpx(110.0))
                                 .text_color(skin.muted)
                                 .child(age(r.entry.summary.at)),
                         )
@@ -271,7 +272,7 @@ impl SafetyView {
                     .child(
                         div()
                             .flex_none()
-                            .w(px(64.0))
+                            .w(zpx(64.0))
                             .text_color(skin.accent)
                             .child(short(e.new)),
                     )
@@ -306,7 +307,7 @@ impl SafetyView {
                     .child(
                         div()
                             .flex_none()
-                            .w(px(64.0))
+                            .w(zpx(64.0))
                             .text_color(skin.accent)
                             .child(short(c.oid)),
                     )
@@ -454,12 +455,12 @@ impl Render for SafetyView {
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, ev, window, cx| this.key(ev, window, cx)))
             .w_full()
-            .h(px(560.0))
+            .h(zpx(560.0))
             .child(
                 div()
                     .px_3()
                     .pt_2()
-                    .pr(px(40.0))
+                    .pr(zpx(40.0))
                     .text_sm()
                     .text_color(skin.muted)
                     .child(self.header(&state)),
@@ -478,7 +479,7 @@ impl Render for SafetyView {
                 v_flex()
                     .px_3()
                     .py_1()
-                    .min_h(px(54.0))
+                    .min_h(zpx(54.0))
                     .text_xs()
                     .text_color(skin.muted)
                     .children(
@@ -534,7 +535,7 @@ pub fn open(
             dialog
                 .close_button(true)
                 .overlay_closable(true)
-                .w(px(880.0))
+                .w(zpx(880.0))
                 .p_0()
                 .content(move |content, _, _| content.child(view.clone()))
         }

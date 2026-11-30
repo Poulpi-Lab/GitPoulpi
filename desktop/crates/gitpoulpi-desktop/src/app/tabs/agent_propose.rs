@@ -8,12 +8,13 @@
 //! then confirmed, or canceled). A proposed sequence run is a banner with Run and Dismiss: nothing runs until
 //! the user presses Run.
 
+use crate::zoom::zpx;
 use gitpoulpi_i18n::msg;
 use gitpoulpi_ipc::ui::{sanitize_display, Proposal, ProposalStatus, UiOrigin, UiOutcome};
 use gpui_kit::component::h_flex;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, Context, InteractiveElement as _, IntoElement, ParentElement as _,
+    div, Context, InteractiveElement as _, IntoElement, ParentElement as _,
     StatefulInteractiveElement as _, Styled as _, Window,
 };
 
@@ -312,11 +313,11 @@ impl Shell {
             div()
                 .id(id)
                 .flex_none()
-                .px(px(10.0))
-                .h(px(22.0))
+                .px(zpx(10.0))
+                .h(zpx(22.0))
                 .flex()
                 .items_center()
-                .rounded(px(3.0))
+                .rounded(zpx(3.0))
                 .cursor_pointer()
                 .text_xs()
                 .when(accent, |d| d.bg(skin.accent).text_color(skin.on_button))
@@ -331,9 +332,9 @@ impl Shell {
             h_flex()
                 .id("agent-proposal")
                 .flex_none()
-                .min_h(px(30.0))
-                .px(px(10.0))
-                .gap(px(8.0))
+                .min_h(zpx(30.0))
+                .px(zpx(10.0))
+                .gap(zpx(8.0))
                 .items_center()
                 .border_b_1()
                 .border_color(skin.border)

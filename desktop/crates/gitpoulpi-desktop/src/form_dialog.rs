@@ -6,6 +6,7 @@
 //! control cancel. A refused entry keeps the dialog open with the reason under the fields; nothing is
 //! submitted until the validation passes.
 
+use crate::zoom::zpx;
 use std::rc::Rc;
 
 use gpui_kit::component::{
@@ -16,7 +17,7 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global,
+    div, App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global,
     InteractiveElement as _, IntoElement, ParentElement as _, Render, SharedString,
     StatefulInteractiveElement as _, Styled as _, Subscription, WeakEntity, Window,
 };
@@ -220,6 +221,14 @@ pub struct FormView {
     focus: FocusHandle,
     /// A button beside Cancel that runs something on the open form (the stash form's AI message).
     extra: Option<(String, ExtraRun)>,
+    /// Buttons beside Cancel with no key of their own (the sparse dialog's "Disable").
+    buttons: Vec<(String, ExtraRun)>,
+    /// The footer keys (`key`, what it does), left of the buttons.
+    hints: Vec<(String, String)>,
+    /// A line computed from the fields, under them.
+    preview: Option<Preview>,
+    /// A muted note under the `n`th field (an example, what an empty entry means).
+    notes: Vec<(usize, String)>,
     /// The "Write with AI" help of a description (made when the form is opened over one).
     #[cfg(feature = "ai")]
     write: Option<ai::FormAi>,
@@ -228,6 +237,30 @@ pub struct FormView {
 
 /// What the extra button does.
 pub type ExtraRun = Rc<dyn Fn(&mut Window, &mut App)>;
+
+/// A line under the fields computed from what they hold: what the dialog will do (`Will create: ...`,
+/// `Full path: ...`), and whether it is a warning.
+pub type Preview = Rc<dyn Fn(&Values) -> Option<(String, bool)>>;
+
+/// The footer keys of a form, the terminal UI's line: `Tab next · Enter <verb> · <Browse> browse ·
+/// Ctrl+U clear field` (`browse`: the form has a Browse tool; `verb`: what Enter does, its i18n word).
+pub fn keys_hint(verb: &str, browse: bool) -> Vec<(String, String)> {
+    use gitpoulpi_app::keymap::Action;
+    use gitpoulpi_i18n::msg::dialog as d;
+    let km = gitpoulpi_app::keymap::current();
+    let mut pairs = vec![
+        ("Tab".to_string(), d::HINT_NEXT.get().to_string()),
+        ("Enter".to_string(), verb.to_string()),
+    ];
+    if browse {
+        pairs.push((
+            km.shown(Action::DialogBrowse).to_string(),
+            d::HINT_BROWSE.get().to_string(),
+        ));
+    }
+    pairs.push(("Ctrl+U".to_string(), d::HINT_CLEAR_FIELD.get().to_string()));
+    pairs
+}
 
 impl FormView {
     fn new(
@@ -344,6 +377,10 @@ impl FormView {
             on_submit: Some(on_submit),
             focus: cx.focus_handle(),
             extra: None,
+            buttons: Vec::new(),
+            hints: Vec::new(),
+            preview: None,
+            notes: Vec::new(),
             #[cfg(feature = "ai")]
             write: None,
             _subs: subs,
@@ -354,6 +391,68 @@ impl FormView {
     pub fn set_extra(&mut self, label: String, run: ExtraRun, cx: &mut Context<Self>) {
         self.extra = Some((label, run));
         cx.notify();
+    }
+
+    /// `Ctrl+U`: empties the text field that has the keyboard.
+    pub fn clear_focused(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        for slot in &self.inputs {
+            match slot {
+                Slot::Line(i) if i.read(cx).focus_handle(cx).is_focused(window) => {
+                    i.update(cx, |s, cx| s.set_value(String::new(), window, cx));
+                }
+                Slot::Area(a) if a.read(cx).focus_handle(cx).is_focused(window) => {
+                    a.update(cx, |s, cx| s.set_value(String::new(), window, cx));
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// Adds a button beside Cancel that runs `run` on the open form (no key).
+    pub fn add_button(&mut self, label: String, run: ExtraRun, cx: &mut Context<Self>) {
+        self.buttons.push((label, run));
+        cx.notify();
+    }
+
+    /// Sets the footer keys.
+    pub fn set_hints(&mut self, hints: Vec<(String, String)>, cx: &mut Context<Self>) {
+        self.hints = hints;
+        cx.notify();
+    }
+
+    /// Sets the line computed from the fields.
+    pub fn set_preview(&mut self, preview: Preview, cx: &mut Context<Self>) {
+        self.preview = Some(preview);
+        cx.notify();
+    }
+
+    /// Adds a muted note under field `ix`.
+    pub fn add_note(&mut self, ix: usize, note: String, cx: &mut Context<Self>) {
+        self.notes.push((ix, note));
+        cx.notify();
+    }
+
+    /// The line computed from the fields now (tests).
+    pub fn preview_line(&self, cx: &App) -> Option<String> {
+        self.preview
+            .as_ref()
+            .and_then(|p| p(&self.values(cx)))
+            .map(|(text, _)| text)
+    }
+
+    /// The notes under the fields (tests).
+    pub fn notes(&self) -> Vec<String> {
+        self.notes.iter().map(|(_, n)| n.clone()).collect()
+    }
+
+    /// The labels of the extra buttons beside Cancel (tests).
+    pub fn button_labels(&self) -> Vec<String> {
+        self.buttons.iter().map(|(l, _)| l.clone()).collect()
+    }
+
+    /// The footer keys as one line (tests).
+    pub fn hint_line(&self) -> String {
+        hint_text(&self.hints)
     }
 
     fn revalidate(&mut self, cx: &mut Context<Self>) {
@@ -471,6 +570,15 @@ impl FormView {
     }
 }
 
+/// `key what · key what`, the terminal UI's footer.
+pub fn hint_text(pairs: &[(String, String)]) -> String {
+    pairs
+        .iter()
+        .map(|(k, what)| format!("{k} {what}"))
+        .collect::<Vec<_>>()
+        .join(" \u{00b7} ")
+}
+
 impl Focusable for FormView {
     fn focus_handle(&self, cx: &App) -> FocusHandle {
         self.inputs
@@ -502,6 +610,12 @@ impl Render for FormView {
                         Slot::None => None,
                     };
                     if let Some(editor) = editor {
+                        let notes: Vec<SharedString> = self
+                            .notes
+                            .iter()
+                            .filter(|(at, _)| *at == ix)
+                            .map(|(_, n)| SharedString::from(n.clone()))
+                            .collect();
                         body = body.child(
                             v_flex()
                                 .gap_1()
@@ -511,7 +625,14 @@ impl Render for FormView {
                                         .text_color(skin.muted)
                                         .child(SharedString::from(label.clone())),
                                 )
-                                .child(editor),
+                                .child(editor)
+                                .children(notes.into_iter().enumerate().map(|(n, note)| {
+                                    div()
+                                        .id(("form-note", ix * 8 + n))
+                                        .text_xs()
+                                        .text_color(skin.muted)
+                                        .child(note)
+                                })),
                         );
                     }
                 }
@@ -558,10 +679,10 @@ impl Render for FormView {
             div()
                 .id(id)
                 .px_3()
-                .h(px(28.0))
+                .h(zpx(28.0))
                 .flex()
                 .items_center()
-                .rounded(px(3.0))
+                .rounded(zpx(3.0))
                 .border_1()
                 .border_color(if primary { skin.accent } else { skin.border })
                 .text_sm()
@@ -575,6 +696,13 @@ impl Render for FormView {
         let extra_key = self.extra.as_ref().map(|(_, run)| run.clone());
         let me_keys = me.clone();
         let write_button = self.write_button(&skin, cx);
+        let preview = self.preview.as_ref().and_then(|p| p(&self.values(cx)));
+        let hint_line = hint_text(&self.hints);
+        // A preview that already says why the entry is refused is not repeated as the error line.
+        let shown_error = self
+            .error
+            .clone()
+            .filter(|e| preview.as_ref().map(|(t, _)| t) != Some(e));
         v_flex()
             .key_context("GpForm")
             .on_key_down(move |ev, window, cx| {
@@ -591,6 +719,13 @@ impl Render for FormView {
                     .and_then(Tool::of);
                 if let (Some(tool), Some(form)) = (tool, me_keys.upgrade()) {
                     if run_tool(&form, tool, window, cx) {
+                        cx.stop_propagation();
+                    }
+                }
+                // `Ctrl+U`: empties the field that has the keyboard (the terminal UI's "clear field").
+                if ks.modifiers.control && ks.key == "u" {
+                    if let Some(form) = me_keys.upgrade() {
+                        form.update(cx, |f, cx| f.clear_focused(window, cx));
                         cx.stop_propagation();
                     }
                 }
@@ -612,7 +747,7 @@ impl Render for FormView {
             .gap_3()
             .child(
                 div()
-                    .pr(px(32.0))
+                    .pr(zpx(32.0))
                     .text_base()
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                     .child(self.spec.title.clone()),
@@ -641,7 +776,16 @@ impl Render for FormView {
                     )
                 },
             )
-            .when_some(self.error.clone(), |d, why| {
+            .when_some(preview.clone(), |d, (text, warn)| {
+                d.child(
+                    div()
+                        .id("form-preview")
+                        .text_xs()
+                        .text_color(if warn { skin.warning } else { skin.muted })
+                        .child(text),
+                )
+            })
+            .when_some(shown_error, |d, why| {
                 d.child(
                     div()
                         .id("form-error")
@@ -654,6 +798,19 @@ impl Render for FormView {
                 h_flex()
                     .gap_2()
                     .justify_end()
+                    .when(!hint_line.is_empty(), |d| {
+                        d.child(
+                            div()
+                                .id("form-hints")
+                                .debug_selector(|| "form-hints".into())
+                                .flex_1()
+                                .min_w_0()
+                                .truncate()
+                                .text_xs()
+                                .text_color(skin.muted)
+                                .child(hint_line.clone()),
+                        )
+                    })
                     .children(self.tools.iter().map(|(tool, label, run)| {
                         let (tool, run, me) = (*tool, run.clone(), me.clone());
                         button(tool.id(), label.clone(), false).on_click(move |_, window, cx| {
@@ -664,6 +821,19 @@ impl Render for FormView {
                         })
                     }))
                     .children(write_button)
+                    .children(self.buttons.iter().enumerate().map(|(n, (label, run))| {
+                        let run = run.clone();
+                        button(
+                            match n {
+                                0 => "form-button-0",
+                                1 => "form-button-1",
+                                _ => "form-button-2",
+                            },
+                            label.clone(),
+                            false,
+                        )
+                        .on_click(move |_, window, cx| run(window, cx))
+                    }))
                     .when_some(extra, |d, (label, run)| {
                         d.child(
                             button("form-extra", label, false)
@@ -704,7 +874,7 @@ pub fn open(
         dialog
             .close_button(true)
             .overlay_closable(true)
-            .w(px(460.0))
+            .w(zpx(460.0))
             .p_0()
             .content(move |content, _, _| content.child(view.clone()))
     });
@@ -737,8 +907,10 @@ pub fn run_tool(form: &Entity<FormView>, tool: Tool, window: &mut Window, cx: &m
 pub struct Chooser(pub Rc<dyn Fn(bool) -> Option<std::path::PathBuf>>);
 impl Global for Chooser {}
 
-/// The system's chooser for a folder (`directories`) or a file; `done` gets the chosen path, once.
-pub fn choose_path(
+/// The folder picker (the terminal UI's own dialog) for a folder (`directories`) or a file, opened on
+/// `start`; `done` gets the chosen path, once.
+pub fn choose_path_from(
+    start: &str,
     directories: bool,
     window: &mut Window,
     cx: &mut App,
@@ -750,29 +922,36 @@ pub fn choose_path(
         }
         return;
     }
-    let rx = cx.prompt_for_paths(gpui_kit::PathPromptOptions {
-        files: !directories,
-        directories,
-        multiple: false,
-        prompt: None,
-    });
-    let handle = window.window_handle();
-    cx.spawn(async move |cx| {
-        if let Ok(Ok(Some(paths))) = rx.await {
-            if let Some(path) = paths.into_iter().next() {
-                cx.update(|cx| {
-                    let _ = handle.update(cx, |_, window, cx| done(path, window, cx));
-                });
-            }
-        }
-    })
-    .detach();
+    let spec = if directories {
+        crate::folder_picker::Spec::select_folder(
+            gitpoulpi_i18n::msg::folder_picker::TITLE_OPEN.get(),
+        )
+    } else {
+        crate::folder_picker::Spec::select_file(
+            gitpoulpi_i18n::msg::folder_picker::TITLE_APPLY.get(),
+            gitpoulpi_i18n::msg::folder_picker::CONFIRM_SELECT.get(),
+        )
+    };
+    crate::folder_picker::open(window, cx, spec, start, done);
+}
+
+/// [`choose_path_from`] with no start (the picker opens on the home folder).
+pub fn choose_path(
+    directories: bool,
+    window: &mut Window,
+    cx: &mut App,
+    done: impl FnOnce(std::path::PathBuf, &mut Window, &mut App) + 'static,
+) {
+    choose_path_from("", directories, window, cx, done)
 }
 
 /// Browse for a folder (or a file) into the `ix`th field of the open form: the tool every form that asks
 /// for a place gives to `Ctrl+B`.
 pub fn browse_into(ix: usize, directories: bool, window: &mut Window, cx: &mut App) {
-    choose_path(directories, window, cx, move |path, window, cx| {
+    let start = current(cx)
+        .map(|f| f.read(cx).values(cx).text(ix).to_string())
+        .unwrap_or_default();
+    choose_path_from(&start, directories, window, cx, move |path, window, cx| {
         if let Some(form) = current(cx) {
             let text = path.to_string_lossy().into_owned();
             form.update(cx, |f, cx| f.set_text(ix, &text, window, cx));

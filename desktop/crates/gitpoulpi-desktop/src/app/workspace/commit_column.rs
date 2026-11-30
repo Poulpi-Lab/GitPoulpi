@@ -3,6 +3,7 @@
 //! picking a commit does to the open view (the view follows: its diff of the file when the commit changed
 //! it, the file as it was otherwise, a Blame stays a Blame), and the commands (`commands/commit_column_ops.rs`).
 
+use crate::zoom::zpx;
 use std::path::PathBuf;
 
 use gitpoulpi_app::palette::vocab::commit_column::{ColumnCmd, ColumnState};
@@ -141,9 +142,9 @@ impl Workspace {
         );
         let bar = h_flex()
             .flex_none()
-            .h(px(28.0))
-            .px(px(6.0))
-            .gap(px(2.0))
+            .h(zpx(28.0))
+            .px(zpx(6.0))
+            .gap(zpx(2.0))
             .items_center()
             .border_b_1()
             .border_color(skin.border)
@@ -155,7 +156,7 @@ impl Workspace {
             h_flex()
                 .size_full()
                 .overflow_hidden()
-                .gap(px(6.0))
+                .gap(zpx(6.0))
                 .child(
                     div()
                         .w(px(width))

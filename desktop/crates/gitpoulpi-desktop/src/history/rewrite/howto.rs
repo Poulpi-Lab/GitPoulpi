@@ -9,6 +9,7 @@
 //! The words of each way and step restate the terminal UI's `rewrite_view::host` (see the extraction
 //! requests).
 
+use crate::zoom::zpx;
 use gitpoulpi_i18n::msg;
 use std::time::Duration;
 
@@ -163,7 +164,7 @@ impl RewriteView {
         self.add_menu = None;
         self.load_menu = None;
         self.host.howto = Some(0);
-        self.host.scroll.set_offset(point(px(0.0), px(0.0)));
+        self.host.scroll.set_offset(point(zpx(0.0), zpx(0.0)));
         cx.notify();
     }
 
@@ -252,7 +253,7 @@ impl RewriteView {
             "right" | "tab" | "down" => self.howto_pick((at + 1).min(links.saturating_sub(1)), cx),
             "pageup" => self.howto_scroll(-200.0),
             "pagedown" => self.howto_scroll(200.0),
-            "home" => self.host.scroll.set_offset(point(px(0.0), px(0.0))),
+            "home" => self.host.scroll.set_offset(point(zpx(0.0), zpx(0.0))),
             "end" => self.howto_scroll(f32::MAX / 4.0),
             "c" | "enter" => self.howto_copy(cx),
             "o" => self.howto_open_link(cx),
@@ -320,7 +321,7 @@ impl RewriteView {
                         .id(("howto-link", ix))
                         .pl_3()
                         .py_0p5()
-                        .rounded(px(3.0))
+                        .rounded(zpx(3.0))
                         .text_sm()
                         .text_color(accent)
                         .cursor_pointer()

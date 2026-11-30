@@ -1,9 +1,10 @@
 //! The few controls the panels of this area share: a button chip and a tab chip.
 
+use crate::zoom::zpx;
 use gpui_kit::component::h_flex;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, ElementId, InteractiveElement as _, ParentElement as _, SharedString, Stateful,
+    div, ElementId, InteractiveElement as _, ParentElement as _, SharedString, Stateful,
     Styled as _,
 };
 
@@ -29,11 +30,11 @@ pub fn chip(
     let key = key.to_string();
     h_flex()
         .id(id)
-        .h(px(26.0))
+        .h(zpx(26.0))
         .px_2()
         .gap_1()
         .items_center()
-        .rounded(px(3.0))
+        .rounded(zpx(3.0))
         .border_1()
         .border_color(skin.border)
         .text_sm()
@@ -59,10 +60,10 @@ pub fn tab_chip(
 ) -> Stateful<gpui_kit::Div> {
     h_flex()
         .id(id)
-        .h(px(26.0))
+        .h(zpx(26.0))
         .px_3()
         .items_center()
-        .rounded(px(3.0))
+        .rounded(zpx(3.0))
         .text_sm()
         .cursor_pointer()
         .when(active, |d| {

@@ -91,6 +91,38 @@ pub fn percent(cx: &App) -> u32 {
         .clamp(MIN, MAX)
 }
 
+thread_local! {
+    /// The zoom factor the layout sizes ([`zpx`]) follow: set with the theme and the window's rem,
+    /// read by every fixed pixel size while the window draws (the one UI thread).
+    static FACTOR: std::cell::Cell<f32> = const { std::cell::Cell::new(1.0) };
+}
+
+/// A fixed layout size (a row height, a gap, an icon) in logical pixels, scaled by the zoom: the rem
+/// based sizes follow the window's rem, so every literal pixel size goes through this to stay in step
+/// with the text. Hairlines (borders under 1.5 px) stay hairlines.
+pub fn zpx(v: f32) -> gpui_kit::Pixels {
+    px(scale(v))
+}
+
+/// [`zpx`]'s number, for sums and comparisons kept as `f32`.
+pub fn scale(v: f32) -> f32 {
+    let f = FACTOR.with(|f| f.get());
+    if v.abs() < 1.5 || (f - 1.0).abs() < f32::EPSILON {
+        v
+    } else {
+        (v * f * 2.0).round() / 2.0
+    }
+}
+
+/// The factor [`zpx`] applies now.
+pub fn live_factor() -> f32 {
+    FACTOR.with(|f| f.get())
+}
+
+fn set_factor(f: f32) {
+    FACTOR.with(|c| c.set(f));
+}
+
 /// The zoom as a factor (1.0 = 100 %).
 pub fn factor(cx: &App) -> f32 {
     percent(cx) as f32 / 100.0
@@ -100,6 +132,7 @@ pub fn factor(cx: &App) -> f32 {
 /// settings are read again.
 pub fn sync_theme(cx: &mut App) {
     let f = factor(cx);
+    set_factor(f);
     Theme::update(cx, |t| {
         t.font_size = px(BASE_FONT * f);
         t.mono_font_size = px(BASE_MONO * f);
@@ -108,6 +141,7 @@ pub fn sync_theme(cx: &mut App) {
 
 /// Gives the window the rem the text sizes are relative to. Called by the shell's every render.
 pub fn sync_window(window: &mut Window, cx: &App) {
+    set_factor(factor(cx));
     let rem = px(BASE_REM * factor(cx));
     if window.rem_size() != rem {
         window.set_rem_size(rem);

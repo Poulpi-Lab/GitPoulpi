@@ -6,6 +6,7 @@
 //! Keyboard: Up / Down move the highlight, Tab (or Enter on a highlighted row) takes it into the field,
 //! Enter on the field opens the typed folder, Escape and the close control cancel.
 
+use crate::zoom::zpx;
 use std::path::{Path, PathBuf};
 
 use gitpoulpi_i18n::msg;
@@ -16,7 +17,7 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, App, AppContext as _, Context, Entity, Focusable, Global, InteractiveElement as _,
+    div, App, AppContext as _, Context, Entity, Focusable, Global, InteractiveElement as _,
     IntoElement, ParentElement as _, PathPromptOptions, Render, SharedString,
     StatefulInteractiveElement as _, Styled as _, Subscription, Task, WeakEntity, Window,
 };
@@ -395,7 +396,7 @@ impl Render for PathView {
             let (sel, hover, muted, accent) = (skin.selection, skin.hover, skin.muted, skin.accent);
             h_flex()
                 .id(("path-row", ix))
-                .h(px(24.0))
+                .h(zpx(24.0))
                 .px_2()
                 .gap_2()
                 .items_center()
@@ -423,10 +424,10 @@ impl Render for PathView {
             div()
                 .id(id)
                 .px_3()
-                .h(px(28.0))
+                .h(zpx(28.0))
                 .flex()
                 .items_center()
-                .rounded(px(3.0))
+                .rounded(zpx(3.0))
                 .border_1()
                 .border_color(if primary { skin.accent } else { skin.border })
                 .text_sm()
@@ -442,7 +443,7 @@ impl Render for PathView {
             .gap_3()
             .child(
                 div()
-                    .pr(px(32.0))
+                    .pr(zpx(32.0))
                     .text_base()
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                     .child(msg::folder_picker::TITLE_OPEN.get()),
@@ -451,7 +452,7 @@ impl Render for PathView {
             .child(
                 v_flex()
                     .id("path-completions")
-                    .max_h(px(200.0))
+                    .max_h(zpx(200.0))
                     .overflow_y_scroll()
                     .children(rows),
             )
@@ -506,7 +507,7 @@ pub fn open(
         dialog
             .close_button(true)
             .overlay_closable(true)
-            .w(px(520.0))
+            .w(zpx(520.0))
             .p_0()
             .content(move |content, _, _| content.child(view.clone()))
     });

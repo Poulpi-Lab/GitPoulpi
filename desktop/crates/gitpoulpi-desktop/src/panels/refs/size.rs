@@ -2,11 +2,12 @@
 //! heights are the terminal UI's own (`sidebar_heights` of the session's layout, in rows of the section's
 //! body plus its two border rows), so both frontends keep the same choice; `0` is "automatic".
 
+use crate::zoom::zpx;
 use gitpoulpi_i18n::msg;
 use gpui_kit::Context;
 
 use super::model::Kind;
-use super::{RefsPanel, ROW_H};
+use super::{row_h, RefsPanel};
 
 /// The fewest and most body rows a section can be given by the keys.
 const MIN_ROWS: u16 = 1;
@@ -39,7 +40,9 @@ impl RefsPanel {
             return n;
         }
         let rows = self.section(kind).map_or(1, |s| s.rows.len());
-        (((Self::body_px(rows).min(240.0) - 8.0) / ROW_H).round() as u16).clamp(MIN_ROWS, MAX_ROWS)
+        (((Self::body_px(rows).min(crate::zoom::scale(240.0)) - crate::zoom::scale(8.0)) / row_h())
+            .round() as u16)
+            .clamp(MIN_ROWS, MAX_ROWS)
     }
 
     /// The draggable rule under section `si`: dragging it down gives the section more rows, up fewer
@@ -50,23 +53,21 @@ impl RefsPanel {
         si: usize,
         cx: &mut Context<Self>,
     ) -> gpui_kit::AnyElement {
-        use gpui_kit::{
-            div, px, InteractiveElement as _, IntoElement as _, MouseButton, Styled as _,
-        };
+        use gpui_kit::{div, InteractiveElement as _, IntoElement as _, MouseButton, Styled as _};
         let Some(section) = self.sections.get(si) else {
             return div().into_any_element();
         };
         let kind = section.kind;
         let resizable = !self.closed.contains(&kind) && !section.rows.is_empty();
         if !resizable {
-            return div().flex_none().h(px(6.0)).into_any_element();
+            return div().flex_none().h(zpx(6.0)).into_any_element();
         }
         div()
             .id(("sec-split", si))
             .debug_selector(move || format!("sec-split-{si}"))
             .flex_none()
             .w_full()
-            .h(px(6.0))
+            .h(zpx(6.0))
             .cursor_row_resize()
             .on_mouse_down(
                 MouseButton::Left,
@@ -88,7 +89,7 @@ impl RefsPanel {
         let Some(drag) = self.split.filter(|d| d.start_set) else {
             return;
         };
-        let delta = ((y - drag.start_y) / ROW_H).round() as i32;
+        let delta = ((y - drag.start_y) / row_h()).round() as i32;
         let rows = (i32::from(drag.start_rows) + delta)
             .clamp(i32::from(MIN_ROWS), i32::from(MAX_ROWS)) as u16;
         let index = drag.kind.section().index();
@@ -145,7 +146,7 @@ impl RefsPanel {
 
     /// The pixels of a section's body for `rows` rows.
     pub(super) fn body_px(rows: usize) -> f32 {
-        rows.max(1) as f32 * ROW_H + 8.0
+        rows.max(1) as f32 * row_h() + crate::zoom::scale(8.0)
     }
 
     /// Grows (`delta > 0`) or shrinks the active section by `delta` rows. Returns the status line.

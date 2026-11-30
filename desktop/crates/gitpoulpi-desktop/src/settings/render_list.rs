@@ -1,13 +1,14 @@
 //! Drawing the pieces of the list pages: the master list with its buttons (a click selects, a drag
 //! reorders), and the button and chip rows of the detail.
 
+use crate::zoom::zpx;
 use gitpoulpi_app::settings::lists::Mark;
 use gitpoulpi_app::settings::Btn;
 use gitpoulpi_i18n::msg::list_editor as t;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, AnyElement, AppContext as _, Context, InteractiveElement as _, IntoElement,
+    div, AnyElement, AppContext as _, Context, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
     WeakEntity, Window,
 };
@@ -33,7 +34,7 @@ impl Render for Ghost {
         div()
             .px_2()
             .py_1()
-            .rounded(px(3.0))
+            .rounded(zpx(3.0))
             .bg(skin.selection)
             .border_1()
             .border_color(skin.accent)
@@ -98,11 +99,11 @@ impl SettingsView {
                 h_flex()
                     .id(("set-list-row", i))
                     .w_full()
-                    .h(px(28.0))
+                    .h(zpx(28.0))
                     .px_2()
                     .gap_2()
                     .items_center()
-                    .rounded(px(3.0))
+                    .rounded(zpx(3.0))
                     .text_sm()
                     .text_color(if matches!(item.mark, Mark::Problem(_)) {
                         skin.warning
@@ -182,7 +183,7 @@ impl SettingsView {
                 div()
                     .w_full()
                     .p_1()
-                    .rounded(px(3.0))
+                    .rounded(zpx(3.0))
                     .border_1()
                     .border_color(if cursor { skin.accent } else { skin.border })
                     .child(rows),

@@ -11,6 +11,7 @@
 //! stays open while an action runs and follows the shared state: the download's percentage, the answer
 //! of a check. The close control, Escape and `q` close it; the buttons wrap when the dialog is narrow.
 
+use crate::zoom::zpx;
 use gitpoulpi_config::UpdateMode;
 use gitpoulpi_i18n::msg::security_notice as security_msg;
 use gitpoulpi_i18n::msg::updates as msg;
@@ -141,8 +142,8 @@ impl Render for UpdatePanel {
         let body = rows.into_iter().map(|row| {
             let (color, bold) = Self::look(row.look, &skin);
             div()
-                .when(row.text.is_empty(), |d| d.h(px(8.0)))
-                .pl(px(16.0 * f32::from(row.indent)))
+                .when(row.text.is_empty(), |d| d.h(zpx(8.0)))
+                .pl(px(crate::zoom::scale(16.0 * f32::from(row.indent))))
                 .text_sm()
                 .text_color(color)
                 .when(bold, |d| d.font_weight(gpui_kit::FontWeight::SEMIBOLD))
@@ -175,7 +176,7 @@ impl Render for UpdatePanel {
             .gap_3()
             .child(
                 div()
-                    .pr(px(32.0))
+                    .pr(zpx(32.0))
                     .text_base()
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                     .child(msg::PANEL_TITLE.get()),
@@ -183,14 +184,14 @@ impl Render for UpdatePanel {
             .child(
                 v_flex()
                     .id("update-body")
-                    .max_h(px(320.0))
+                    .max_h(zpx(320.0))
                     .overflow_y_scroll()
                     .gap_1()
                     .children(body),
             )
             .child(
                 div()
-                    .min_h(px(18.0))
+                    .min_h(zpx(18.0))
                     .text_xs()
                     .text_color(skin.accent)
                     .child(SharedString::from(self.notice.clone().unwrap_or_default())),
@@ -220,7 +221,7 @@ pub fn open(window: &mut Window, cx: &mut App) {
             dialog
                 .close_button(true)
                 .overlay_closable(true)
-                .w(px(640.0))
+                .w(zpx(640.0))
                 .p_0()
                 .content(move |content, _, _| content.child(view.clone()))
         }

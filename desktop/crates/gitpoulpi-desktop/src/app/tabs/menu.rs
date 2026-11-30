@@ -6,6 +6,7 @@
 //! reason. Keyboard: Up / Down move, Enter or Right runs (or opens a submenu), Left goes back, Escape
 //! closes; a click outside closes.
 
+use crate::zoom::zpx;
 use gitpoulpi_app::keymap::Action;
 use gitpoulpi_app::palette::vocab::repo_menu::RepoMenuAction;
 use gitpoulpi_i18n::msg;
@@ -13,8 +14,8 @@ use gitpoulpi_i18n::msg::menu_repo as m;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, App, Context, EventEmitter, FocusHandle, Focusable, InteractiveElement as _,
-    IntoElement, KeyDownEvent, ParentElement as _, Pixels, Point, Render, SharedString,
+    div, App, Context, EventEmitter, FocusHandle, Focusable, InteractiveElement as _, IntoElement,
+    KeyDownEvent, ParentElement as _, Pixels, Point, Render, SharedString,
     StatefulInteractiveElement as _, Styled as _, Window,
 };
 
@@ -345,8 +346,8 @@ impl Render for PopMenu {
         let rows = self.rows().iter().enumerate().map(|(ix, r)| {
             if r.separator {
                 return div()
-                    .h(px(1.0))
-                    .my(px(3.0))
+                    .h(zpx(1.0))
+                    .my(zpx(3.0))
                     .bg(skin.border)
                     .into_any_element();
             }
@@ -359,7 +360,7 @@ impl Render for PopMenu {
             let me = me.clone();
             h_flex()
                 .id(("pop-menu-row", ix))
-                .h(px(26.0))
+                .h(zpx(26.0))
                 .px_3()
                 .gap_3()
                 .items_center()
@@ -390,13 +391,13 @@ impl Render for PopMenu {
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, ev, _, cx| this.key(ev, cx)))
             .on_mouse_down_out(cx.listener(|this, _, _, cx| this.close(cx)))
-            .min_w(px(240.0))
-            .max_w(px(420.0))
-            .py(px(4.0))
+            .min_w(zpx(240.0))
+            .max_w(zpx(420.0))
+            .py(zpx(4.0))
             .bg(skin.bg)
             .border_1()
             .border_color(skin.border)
-            .rounded(px(4.0))
+            .rounded(zpx(4.0))
             .shadow_md()
             .text_sm()
             .children(rows)
@@ -404,7 +405,7 @@ impl Render for PopMenu {
                 d.child(
                     div()
                         .px_3()
-                        .pt(px(3.0))
+                        .pt(zpx(3.0))
                         .text_xs()
                         .text_color(skin.muted)
                         .child(SharedString::from(why)),

@@ -13,6 +13,7 @@
 //! Keyboard: type, Up / Down (Ctrl+J / Ctrl+K) move, Enter goes there, Alt+1 to Alt+8 toggle the kinds,
 //! Alt+0 turns them all on, Escape and the close control close it.
 
+use crate::zoom::zpx;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -30,7 +31,7 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable, Global,
+    div, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable, Global,
     InteractiveElement as _, IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
     StatefulInteractiveElement as _, Styled as _, Subscription, Task, WeakEntity, Window,
 };
@@ -332,10 +333,10 @@ impl Render for SearchView {
                 div()
                     .id(("ws-search-chip", slot))
                     .px_2()
-                    .h(px(22.0))
+                    .h(zpx(22.0))
                     .flex()
                     .items_center()
-                    .rounded(px(3.0))
+                    .rounded(zpx(3.0))
                     .border_1()
                     .border_color(if on { accent } else { border })
                     .text_xs()
@@ -354,7 +355,7 @@ impl Render for SearchView {
                     list = list.child(
                         div()
                             .px_3()
-                            .h(px(24.0))
+                            .h(zpx(24.0))
                             .flex()
                             .items_center()
                             .text_xs()
@@ -377,7 +378,7 @@ impl Render for SearchView {
                     list = list.child(
                         h_flex()
                             .id(("ws-search-row", ix))
-                            .h(px(26.0))
+                            .h(zpx(26.0))
                             .px_3()
                             .gap_3()
                             .items_center()
@@ -437,7 +438,7 @@ impl Render for SearchView {
             .gap_2()
             .child(
                 div()
-                    .pr(px(32.0))
+                    .pr(zpx(32.0))
                     .text_base()
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                     .child(title),
@@ -447,12 +448,12 @@ impl Render for SearchView {
             .child(
                 div()
                     .id("ws-search-list")
-                    .h(px(280.0))
+                    .h(zpx(280.0))
                     .overflow_y_scroll()
                     .track_scroll(&self.scroll)
                     .border_1()
                     .border_color(skin.border)
-                    .rounded(px(3.0))
+                    .rounded(zpx(3.0))
                     .child(list)
                     .when_some(empty, |d, text| {
                         d.child(
@@ -490,7 +491,7 @@ pub fn open(
         dialog
             .close_button(true)
             .overlay_closable(true)
-            .w(px(680.0))
+            .w(zpx(680.0))
             .p_0()
             .content(move |content, _, _| content.child(view.clone()))
     });

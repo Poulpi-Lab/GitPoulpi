@@ -1,6 +1,8 @@
 //! Drawing the Refs sidebar's rows and section boxes.
 
 use super::*;
+use crate::zoom::zpx;
+use gpui_kit::px;
 
 impl RefsPanel {
     pub(super) fn row_element(
@@ -65,17 +67,17 @@ impl RefsPanel {
             div()
                 .id((id, salt + ix))
                 .flex_none()
-                .p(px(3.0))
-                .rounded(px(3.0))
+                .p(zpx(3.0))
+                .rounded(zpx(3.0))
                 .cursor_pointer()
                 .opacity(if active { 1.0 } else { 0.0 })
                 .group_hover("ref-row", |s| s.opacity(1.0))
                 .hover(move |d| d.bg(hover_bg))
-                .child(
-                    Icon::new(icon)
-                        .size(px(12.0))
-                        .text_color(if active { tint } else { muted }),
-                )
+                .child(Icon::new(icon).size(zpx(12.0)).text_color(if active {
+                    tint
+                } else {
+                    muted
+                }))
         };
         let hide_btn = {
             let (me, section, row) = (me.clone(), section.clone(), row.clone());
@@ -106,14 +108,15 @@ impl RefsPanel {
         };
         h_flex()
             .id(("ref-row", salt + ix))
+            .debug_selector(move || format!("ref-row-{}", salt + ix))
             .group("ref-row")
             .w_full()
-            .h(px(ROW_H))
+            .h(px(super::row_h()))
             .flex_none()
             .items_center()
-            .gap(px(5.0))
-            .pl(px(8.0 + row.depth as f32 * 14.0))
-            .pr(px(4.0))
+            .gap(zpx(5.0))
+            .pl(px(crate::zoom::scale(8.0 + row.depth as f32 * 14.0)))
+            .pr(zpx(4.0))
             .cursor_pointer()
             .when(selected, |d| d.bg(sel_bg))
             .hover(move |d| d.bg(hover_bg))
@@ -131,7 +134,7 @@ impl RefsPanel {
             })
             .child(
                 div()
-                    .w(px(12.0))
+                    .w(zpx(12.0))
                     .flex_none()
                     .text_xs()
                     .text_color(text)
@@ -150,7 +153,7 @@ impl RefsPanel {
                     } else {
                         AssetIcon::ChevronRight
                     })
-                    .size(px(11.0))
+                    .size(zpx(11.0))
                     .text_color(muted),
                 )
                 .child(
@@ -161,7 +164,7 @@ impl RefsPanel {
                     } else {
                         AssetIcon::Folder
                     })
-                    .size(px(14.0))
+                    .size(zpx(14.0))
                     .text_color(if remote_root { color } else { pal.folder }),
                 )
             })
@@ -265,7 +268,7 @@ impl RefsPanel {
         let user = self.user_rows(kind);
         let body_h = match user {
             Some(n) => Self::body_px(usize::from(n)),
-            None => Self::body_px(rows).min(240.0),
+            None => Self::body_px(rows).min(crate::zoom::scale(240.0)),
         };
         let soloing = !self.solo.is_empty() && kind.ref_kind().is_some();
         let count_text = if soloing {
@@ -309,9 +312,9 @@ impl RefsPanel {
             .id(("sec-head", si))
             .debug_selector(move || format!("sec-head-{si}"))
             .flex_none()
-            .h(px(28.0))
-            .px(px(8.0))
-            .gap(px(6.0))
+            .h(zpx(28.0))
+            .px(zpx(8.0))
+            .gap(zpx(6.0))
             .items_center()
             .cursor_pointer()
             .on_click(cx.listener(move |this, _, _, cx| this.toggle_section(kind, cx)))
@@ -331,12 +334,12 @@ impl RefsPanel {
                 } else {
                     AssetIcon::ChevronRight
                 })
-                .size(px(12.0))
+                .size(zpx(12.0))
                 .text_color(pal.muted),
             )
             .child(
                 Icon::new(section_icon(kind))
-                    .size(px(15.0))
+                    .size(zpx(15.0))
                     .text_color(color),
             )
             .child(
@@ -355,13 +358,13 @@ impl RefsPanel {
                     div()
                         .id(("sec-plus", si))
                         .flex_none()
-                        .p(px(3.0))
-                        .rounded(px(3.0))
+                        .p(zpx(3.0))
+                        .rounded(zpx(3.0))
                         .cursor_pointer()
                         .hover(move |s| s.bg(hover))
                         .child(
                             Icon::new(AssetIcon::Plus)
-                                .size(px(13.0))
+                                .size(zpx(13.0))
                                 .text_color(pal.muted),
                         )
                         .on_click(move |_, window, cx| {
@@ -375,7 +378,7 @@ impl RefsPanel {
             .w_full()
             .border_1()
             .border_color(border)
-            .rounded(px(3.0))
+            .rounded(zpx(3.0))
             .overflow_hidden()
             .child(header);
         if open && rows > 0 {

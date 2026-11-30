@@ -4,6 +4,7 @@
 //! The data is [`lines`], pure and tested; [`open`] shows it in a dialog with a filter field and a
 //! close button.
 
+use crate::zoom::zpx;
 use std::rc::Rc;
 
 use gitpoulpi_app::keymap::{self, Ctx, Keymap, ACTIONS};
@@ -14,7 +15,7 @@ use gpui_kit::component::{
     v_flex, WindowExt as _,
 };
 use gpui_kit::{
-    div, px, uniform_list, App, AppContext as _, Context, Entity, Focusable as _, IntoElement,
+    div, uniform_list, App, AppContext as _, Context, Entity, Focusable as _, IntoElement,
     ParentElement as _, Render, SharedString, Styled as _, Subscription, UniformListScrollHandle,
     Window,
 };
@@ -141,16 +142,16 @@ impl Render for HelpView {
                 range
                     .map(|ix| match &lines[ix] {
                         Line::Heading(title) => div()
-                            .h(px(28.0))
+                            .h(zpx(28.0))
                             .px_3()
-                            .pt(px(6.0))
+                            .pt(zpx(6.0))
                             .text_sm()
                             .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                             .text_color(skin.accent)
                             .child(SharedString::from(title.clone()))
                             .into_any_element(),
                         Line::Binding { label, keys, id } => h_flex()
-                            .h(px(24.0))
+                            .h(zpx(24.0))
                             .px_3()
                             .gap_3()
                             .items_center()
@@ -172,7 +173,7 @@ impl Render for HelpView {
                             .child(
                                 div()
                                     .flex_none()
-                                    .w(px(190.0))
+                                    .w(zpx(190.0))
                                     .truncate()
                                     .text_right()
                                     .child(SharedString::from(keys.clone())),
@@ -202,7 +203,7 @@ impl Render for HelpView {
                 div()
                     .px_3()
                     .pt_2()
-                    .pr(px(40.0))
+                    .pr(zpx(40.0))
                     .text_sm()
                     .text_color(skin.muted)
                     .child(title()),
@@ -214,7 +215,7 @@ impl Render for HelpView {
                     .border_color(skin.border)
                     .child(Input::new(&self.input).cleanable(true)),
             )
-            .child(div().h(px(440.0)).flex().child(body))
+            .child(div().h(zpx(440.0)).flex().child(body))
     }
 }
 
@@ -228,7 +229,7 @@ pub fn open(window: &mut Window, cx: &mut App) -> Entity<HelpView> {
             dialog
                 .close_button(true)
                 .overlay_closable(true)
-                .w(px(760.0))
+                .w(zpx(760.0))
                 .p_0()
                 .content(move |content, _, _| content.child(view.clone()))
         }

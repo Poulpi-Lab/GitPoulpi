@@ -1,6 +1,7 @@
 //! Drawing the board: the bar (close, title, new, columns, refresh, clear), the filter row, the columns of
 //! cards and the card menu.
 
+use crate::zoom::zpx;
 use gitpoulpi_app::palette::vocab::board::BoardCmd;
 use gitpoulpi_hosting::IssueState;
 use gitpoulpi_hosting::IssueSummary;
@@ -40,7 +41,7 @@ impl Render for Ghost {
         div()
             .px_2()
             .py_1()
-            .rounded(px(3.0))
+            .rounded(zpx(3.0))
             .bg(skin.selection)
             .border_1()
             .border_color(skin.accent)
@@ -59,11 +60,11 @@ fn button(
     div()
         .id(id)
         .flex_none()
-        .px(px(8.0))
-        .h(px(24.0))
+        .px(zpx(8.0))
+        .h(zpx(24.0))
         .flex()
         .items_center()
-        .rounded(px(3.0))
+        .rounded(zpx(3.0))
         .border_1()
         .border_color(skin.border)
         .text_xs()
@@ -80,9 +81,9 @@ impl BoardView {
         let info = msg::info(self.target.project_label(), self.model.issues.len(), shown);
         h_flex()
             .flex_none()
-            .h(px(34.0))
-            .px(px(8.0))
-            .gap(px(6.0))
+            .h(zpx(34.0))
+            .px(zpx(8.0))
+            .gap(zpx(6.0))
             .items_center()
             .border_b_1()
             .border_color(skin.border)
@@ -154,9 +155,9 @@ impl BoardView {
         let f = &self.model.filter;
         h_flex()
             .flex_none()
-            .h(px(36.0))
-            .px(px(8.0))
-            .gap(px(6.0))
+            .h(zpx(36.0))
+            .px(zpx(8.0))
+            .gap(zpx(6.0))
             .items_center()
             .border_b_1()
             .border_color(skin.border)
@@ -180,7 +181,7 @@ impl BoardView {
             ))
             .child(
                 div()
-                    .w(px(220.0))
+                    .w(zpx(220.0))
                     .child(Input::new(&self.search).small().cleanable(true)),
             )
             .when(!self.model.filter.is_empty(), |d| {
@@ -233,9 +234,9 @@ impl BoardView {
             .id(("board-card", number as usize))
             .flex_none()
             .w_full()
-            .gap(px(2.0))
-            .p(px(6.0))
-            .rounded(px(3.0))
+            .gap(zpx(2.0))
+            .p(zpx(6.0))
+            .rounded(zpx(3.0))
             .border_1()
             .border_color(if selected {
                 skin.border_focused
@@ -295,8 +296,8 @@ impl BoardView {
         let selected_col = self.model.sel_col == col;
         let mut list = v_flex()
             .id(("board-col-cards", col))
-            .gap(px(6.0))
-            .p(px(6.0))
+            .gap(zpx(6.0))
+            .p(zpx(6.0))
             .flex_1()
             .min_h_0()
             .overflow_y_scroll();
@@ -317,9 +318,9 @@ impl BoardView {
         v_flex()
             .id(("board-col", col))
             .flex_none()
-            .w(px(COLUMN_W))
+            .w(px(crate::zoom::scale(COLUMN_W)))
             .h_full()
-            .rounded(px(4.0))
+            .rounded(zpx(4.0))
             .border_1()
             .border_color(if selected_col {
                 skin.border_focused
@@ -334,9 +335,9 @@ impl BoardView {
                 h_flex()
                     .id(("board-col-head", col))
                     .flex_none()
-                    .h(px(26.0))
-                    .px(px(8.0))
-                    .gap(px(6.0))
+                    .h(zpx(26.0))
+                    .px(zpx(8.0))
+                    .gap(zpx(6.0))
                     .items_center()
                     .border_b_1()
                     .border_color(skin.border)
@@ -370,8 +371,8 @@ impl BoardView {
     fn body(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
         if let Some(why) = &self.load_err {
             return v_flex()
-                .p(px(12.0))
-                .gap(px(6.0))
+                .p(zpx(12.0))
+                .gap(zpx(6.0))
                 .child(
                     div()
                         .text_sm()
@@ -388,7 +389,7 @@ impl BoardView {
         }
         if !self.model.loaded {
             return div()
-                .p(px(12.0))
+                .p(zpx(12.0))
                 .text_sm()
                 .text_color(skin.muted)
                 .child(msg::LOADING.get())
@@ -399,8 +400,8 @@ impl BoardView {
             .track_scroll(&self.h_scroll)
             .overflow_x_scroll()
             .size_full()
-            .gap(px(8.0))
-            .p(px(8.0));
+            .gap(zpx(8.0))
+            .p(zpx(8.0));
         for col in 0..self.model.columns.len() {
             columns = columns.child(self.column(col, skin, cx));
         }
@@ -410,8 +411,8 @@ impl BoardView {
                 d.child(
                     div()
                         .flex_none()
-                        .px(px(8.0))
-                        .pt(px(4.0))
+                        .px(zpx(8.0))
+                        .pt(zpx(4.0))
                         .text_xs()
                         .text_color(skin.muted)
                         .child(msg::READ_ONLY_NOTE.get()),
@@ -434,9 +435,9 @@ impl BoardView {
                 this.run_menu_row(ix, window, cx);
             }))
             .on_action(cx.listener(|this, _: &Close, window, cx| this.close_menu(window, cx)))
-            .min_w(px(200.0))
-            .py(px(4.0))
-            .rounded(px(4.0))
+            .min_w(zpx(200.0))
+            .py(zpx(4.0))
+            .rounded(zpx(4.0))
             .border_1()
             .border_color(skin.border)
             .bg(skin.bg)
@@ -452,8 +453,8 @@ impl BoardView {
             col = col.child(
                 div()
                     .id(("board-menu-row", ix))
-                    .h(px(26.0))
-                    .px(px(12.0))
+                    .h(zpx(26.0))
+                    .px(zpx(12.0))
                     .flex()
                     .items_center()
                     .text_sm()
@@ -557,8 +558,8 @@ impl Render for BoardView {
                 d.child(
                     div()
                         .flex_none()
-                        .px(px(8.0))
-                        .py(px(2.0))
+                        .px(zpx(8.0))
+                        .py(zpx(2.0))
                         .text_xs()
                         .text_color(skin.muted)
                         .child(SharedString::from(text)),

@@ -5,6 +5,7 @@
 //! The lock comes with every refresh; the auto-stash record lives in the repository's state file, written
 //! by the daemon, and is read again on every refresh and on its change event.
 
+use crate::zoom::zpx;
 use gitpoulpi_app::autostash_banner::{self, AutoStashBannerButton};
 use gitpoulpi_app::stuck_banner;
 use gitpoulpi_core::domain::IndexLock;
@@ -14,7 +15,7 @@ use gitpoulpi_session::{PendingAutoStash, PendingAutoStashState, RepoState};
 use gpui_kit::component::h_flex;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _,
+    div, AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _,
     StatefulInteractiveElement as _, Styled as _, Window,
 };
 
@@ -259,9 +260,9 @@ fn strip(
     h_flex()
         .id(id)
         .flex_none()
-        .min_h(px(30.0))
-        .px(px(10.0))
-        .gap(px(8.0))
+        .min_h(zpx(30.0))
+        .px(zpx(10.0))
+        .gap(zpx(8.0))
         .items_center()
         .flex_wrap()
         .border_b_1()
@@ -274,11 +275,11 @@ fn strip(
             div()
                 .id(b.id)
                 .flex_none()
-                .px(px(10.0))
-                .h(px(22.0))
+                .px(zpx(10.0))
+                .h(zpx(22.0))
                 .flex()
                 .items_center()
-                .rounded(px(3.0))
+                .rounded(zpx(3.0))
                 .cursor_pointer()
                 .bg(if b.danger { skin.danger } else { skin.accent })
                 .text_color(skin.on_button)

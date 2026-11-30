@@ -1,13 +1,14 @@
 //! Drawing the item view: the bar (back, title, refresh, browser, events, check out), the header and
 //! description, the timeline cards, Load older and the composer.
 
+use crate::zoom::zpx;
 use gitpoulpi_hosting::conversation::{ItemHeader, TimelineEntry};
 use gitpoulpi_hosting::ChecksState;
 use gitpoulpi_i18n::msg;
 use gpui_kit::component::{h_flex, input::Textarea, text::TextView, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, AnyElement, Context, FontWeight, Hsla, InteractiveElement as _, IntoElement,
+    div, AnyElement, Context, FontWeight, Hsla, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
@@ -36,11 +37,11 @@ pub(crate) fn button(
     div()
         .id(id)
         .flex_none()
-        .px(px(8.0))
-        .h(px(24.0))
+        .px(zpx(8.0))
+        .h(zpx(24.0))
         .flex()
         .items_center()
-        .rounded(px(3.0))
+        .rounded(zpx(3.0))
         .border_1()
         .border_color(skin.border)
         .text_xs()
@@ -56,9 +57,9 @@ impl ItemView {
         let is_request = self.request.is_some();
         h_flex()
             .flex_none()
-            .h(px(34.0))
-            .px(px(8.0))
-            .gap(px(6.0))
+            .h(zpx(34.0))
+            .px(zpx(8.0))
+            .gap(zpx(6.0))
             .items_center()
             .border_b_1()
             .border_color(skin.border)
@@ -144,13 +145,13 @@ impl ItemView {
     fn header(&self, h: &ItemHeader, skin: &Skin) -> AnyElement {
         let by = msg::item_view::opened_by(clean(&h.author.display), when(&h.created_at));
         v_flex()
-            .gap(px(4.0))
-            .p(px(10.0))
+            .gap(zpx(4.0))
+            .p(zpx(10.0))
             .border_b_1()
             .border_color(skin.border)
             .child(
                 h_flex()
-                    .gap(px(8.0))
+                    .gap(zpx(8.0))
                     .items_center()
                     .child(
                         div()
@@ -196,7 +197,7 @@ impl ItemView {
                         .child(SharedString::from(clean(&h.labels.join(", ")))),
                 )
             })
-            .child(div().pt(px(4.0)).child(if h.body.text.trim().is_empty() {
+            .child(div().pt(zpx(4.0)).child(if h.body.text.trim().is_empty() {
                 div()
                     .text_sm()
                     .text_color(skin.muted)
@@ -216,7 +217,7 @@ impl ItemView {
             return Some(
                 div()
                     .flex_none()
-                    .p(px(8.0))
+                    .p(zpx(8.0))
                     .text_xs()
                     .text_color(skin.muted)
                     .child(msg::item_view::READ_ONLY_NOTE.get())
@@ -231,8 +232,8 @@ impl ItemView {
             return Some(
                 h_flex()
                     .flex_none()
-                    .p(px(8.0))
-                    .gap(px(8.0))
+                    .p(zpx(8.0))
+                    .gap(zpx(8.0))
                     .items_center()
                     .border_t_1()
                     .border_color(skin.border)
@@ -262,8 +263,8 @@ impl ItemView {
         Some(
             v_flex()
                 .flex_none()
-                .gap(px(6.0))
-                .p(px(8.0))
+                .gap(zpx(6.0))
+                .p(zpx(8.0))
                 .border_t_1()
                 .border_color(skin.border)
                 .child(
@@ -277,7 +278,7 @@ impl ItemView {
                 .children(self.ai_panel_element())
                 .child(
                     h_flex()
-                        .gap(px(8.0))
+                        .gap(zpx(8.0))
                         .items_center()
                         .flex_wrap()
                         .child(
@@ -353,8 +354,8 @@ impl ItemView {
                 .id("item-preview-box")
                 .flex_1()
                 .min_w_0()
-                .p(px(6.0))
-                .rounded(px(3.0))
+                .p(zpx(6.0))
+                .rounded(zpx(3.0))
                 .border_1()
                 .border_color(skin.border)
                 .child(body)
@@ -363,7 +364,7 @@ impl ItemView {
             super::ComposerMode::Write => editor.into_any_element(),
             super::ComposerMode::Preview => preview().into_any_element(),
             super::ComposerMode::Split => h_flex()
-                .gap(px(8.0))
+                .gap(zpx(8.0))
                 .items_start()
                 .child(div().flex_1().min_w_0().child(editor))
                 .child(preview())
@@ -382,7 +383,7 @@ impl ItemView {
             }
         };
         h_flex()
-            .gap(px(4.0))
+            .gap(zpx(4.0))
             .child(
                 button(
                     "item-mode-write",
@@ -424,14 +425,14 @@ impl ItemView {
     fn body(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
         match &self.phase {
             Phase::Loading => div()
-                .p(px(12.0))
+                .p(zpx(12.0))
                 .text_sm()
                 .text_color(skin.muted)
                 .child(msg::item_view::LOADING.get())
                 .into_any_element(),
             Phase::Failed(f) => v_flex()
-                .p(px(12.0))
-                .gap(px(6.0))
+                .p(zpx(12.0))
+                .gap(zpx(6.0))
                 .child(
                     div()
                         .text_sm()
@@ -462,7 +463,7 @@ impl ItemView {
                         None => msg::item_view::LOAD_OLDER.get().to_string(),
                     };
                     col = col.child(
-                        div().p(px(8.0)).child(
+                        div().p(zpx(8.0)).child(
                             button("item-older", label, skin)
                                 .on_click(cx.listener(|this, _, _, cx| this.load_older(cx))),
                         ),

@@ -2,6 +2,7 @@
 //! count, and the rows (a state glyph and `!53 title` for an item; a chevron and a count for a group; a
 //! search box, a chooser line for the filter, provider and repository).
 
+use crate::zoom::zpx;
 use std::ops::Range;
 
 use gitpoulpi_hosting::{ChecksState, IssueState, PullRequestState};
@@ -216,12 +217,12 @@ impl HostingSections {
         let base = h_flex()
             .id(("hosting-row", salt + ix))
             .w_full()
-            .h(px(ROW_H))
+            .h(px(crate::zoom::scale(ROW_H)))
             .flex_none()
             .items_center()
-            .gap(px(5.0))
-            .pl(px(8.0 + rv.depth as f32 * 12.0))
-            .pr(px(6.0))
+            .gap(zpx(5.0))
+            .pl(px(crate::zoom::scale(8.0 + rv.depth as f32 * 12.0)))
+            .pr(zpx(6.0))
             .cursor_pointer()
             .when(selected, |d| d.bg(sel))
             .hover(move |d| d.bg(hover))
@@ -253,7 +254,7 @@ impl HostingSections {
             d.child(
                 div()
                     .flex_none()
-                    .w(px(12.0))
+                    .w(zpx(12.0))
                     .text_xs()
                     .text_color(color)
                     .child(g),
@@ -331,7 +332,8 @@ impl HostingSections {
             )
         };
         let n = views.len();
-        let body_h = (n.max(1) as f32 * ROW_H + 8.0).min(260.0);
+        let body_h = (n.max(1) as f32 * crate::zoom::scale(ROW_H) + crate::zoom::scale(8.0))
+            .min(crate::zoom::scale(260.0));
         let scroll = self.scrolls.entry(super::key(list)).or_default().clone();
         let cursor = self.cursor.clone().filter(|c| c.list == list);
         let me = cx.entity().downgrade();
@@ -367,9 +369,9 @@ impl HostingSections {
         let header = h_flex()
             .id(("hosting-head", list as usize))
             .flex_none()
-            .h(px(28.0))
-            .px(px(8.0))
-            .gap(px(6.0))
+            .h(zpx(28.0))
+            .px(zpx(8.0))
+            .gap(zpx(6.0))
             .items_center()
             .cursor_pointer()
             .on_click(cx.listener(move |this, _, _, cx| this.toggle_section(list, cx)))
@@ -379,7 +381,7 @@ impl HostingSections {
                 } else {
                     AssetIcon::ChevronRight
                 })
-                .size(px(12.0))
+                .size(zpx(12.0))
                 .text_color(skin.muted),
             )
             .child(
@@ -388,7 +390,7 @@ impl HostingSections {
                 } else {
                     AssetIcon::Info
                 })
-                .size(px(15.0))
+                .size(zpx(15.0))
                 .text_color(skin.accent),
             )
             .child(
@@ -407,13 +409,13 @@ impl HostingSections {
                     div()
                         .id(("hosting-plus", list as usize))
                         .flex_none()
-                        .p(px(3.0))
-                        .rounded(px(3.0))
+                        .p(zpx(3.0))
+                        .rounded(zpx(3.0))
                         .cursor_pointer()
                         .hover(move |s| s.bg(hover))
                         .child(
                             Icon::new(AssetIcon::Plus)
-                                .size(px(13.0))
+                                .size(zpx(13.0))
                                 .text_color(skin.muted),
                         )
                         .on_click(move |_, window, cx| {
@@ -428,7 +430,7 @@ impl HostingSections {
             .flex_none()
             .border_1()
             .border_color(skin.border)
-            .rounded(px(3.0))
+            .rounded(zpx(3.0))
             .overflow_hidden()
             .child(header);
         if open && n > 0 {
@@ -452,7 +454,7 @@ impl Render for HostingSections {
             .id("hosting-sections")
             .flex_none()
             .w_full()
-            .gap(px(6.0))
+            .gap(zpx(6.0))
             .key_context(CONTEXT)
             .track_focus(&self.focus)
             .on_action(cx.listener(|this, _: &RowUp, _, cx| this.move_selection(-1, cx)))
@@ -460,7 +462,7 @@ impl Render for HostingSections {
             .on_action(cx.listener(|this, _: &Activate, window, cx| this.activate(window, cx)))
             .on_action(cx.listener(|this, _: &Collapse, _, cx| this.set_fold(true, cx)))
             .on_action(cx.listener(|this, _: &Expand, _, cx| this.set_fold(false, cx)))
-            .rounded(px(3.0))
+            .rounded(zpx(3.0))
             .border_1()
             .border_color(if focused {
                 skin.border_focused

@@ -354,112 +354,6 @@ impl Workspace {
         }
     }
 
-    /// The Create worktree form: the folder, the branch (a new name, an existing branch, or empty) and
-    /// whether to open the worktree afterwards. `choose` lists the branches that are free.
-    fn worktree_form(
-        &mut self,
-        seed: WorktreeSeed,
-        choose: bool,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let root = self.backend.repo_root();
-        let refs = self.snapshot(cx).refs;
-        let worktrees = self.refs.read(cx).worktrees().to_vec();
-        let name = rules::generated_worktree_name();
-        let branch = match (&seed.start, seed.branch_busy) {
-            _ if choose => String::new(),
-            (gitpoulpi_core::domain::WorktreeStart::Branch(b), false) => b.clone(),
-            (gitpoulpi_core::domain::WorktreeStart::Commit(_), _)
-                if !seed.new_branch.is_empty() =>
-            {
-                seed.new_branch.clone()
-            }
-            _ => name.clone(),
-        };
-        let folder =
-            rules::default_worktree_path(&root, if branch.is_empty() { &name } else { &branch });
-        let mut intro = vec![msg::worktree::title(&seed.label)];
-        if choose {
-            let free: Vec<String> = refs
-                .iter()
-                .filter_map(|r| match &r.kind {
-                    gitpoulpi_core::domain::RefKind::LocalBranch { name }
-                        if !worktrees.iter().any(|w| w.branch.as_deref() == Some(name)) =>
-                    {
-                        Some(name.clone())
-                    }
-                    _ => None,
-                })
-                .collect();
-            intro.push(free.join(", "));
-        }
-        let spec = FormSpec {
-            title: msg::worktree::title(&seed.label),
-            intro: if choose {
-                intro[1..].to_vec()
-            } else {
-                Vec::new()
-            },
-            fields: vec![
-                Field::text(
-                    msg::worktree::FOLDER.get(),
-                    msg::worktree::FOLDER_HINT.get(),
-                    &folder.to_string_lossy(),
-                ),
-                Field::text(
-                    msg::desktop::WORKTREE_BRANCH_LABEL.get(),
-                    msg::worktree::NEED_BRANCH.get(),
-                    &branch,
-                ),
-                Field::check(msg::desktop::OPEN_WORKTREE_AFTER.get(), true),
-            ],
-            submit: msg::dialog::CREATE.get().to_string(),
-            cancel: msg::dialog::CANCEL.get().to_string(),
-        };
-        let check = {
-            let (seed, refs, worktrees) = (seed.clone(), refs.clone(), worktrees.clone());
-            move |v: &form_dialog::Values| {
-                rules::plan_worktree(&seed, v.text(0), v.text(1), &refs, &worktrees).map(|_| ())
-            }
-        };
-        let preview = {
-            let (seed, refs, worktrees) = (seed.clone(), refs.clone(), worktrees.clone());
-            move |v: &form_dialog::Values| {
-                Some(
-                    match rules::plan_worktree(&seed, v.text(0), v.text(1), &refs, &worktrees) {
-                        Ok((path, opts)) => (rules::worktree_summary(&path, &opts), false),
-                        Err(why) => (why, true),
-                    },
-                )
-            }
-        };
-        let form = form_dialog::open(window, cx, spec, check, move |v, _, cx| {
-            let planned = rules::plan_worktree(&seed, v.text(0), v.text(1), &refs, &worktrees);
-            let open = v.check(2);
-            if let Ok((path, opts)) = planned {
-                with_workspace(cx, move |ws, _, cx| ws.add_worktree(path, opts, open, cx));
-            }
-        });
-        form.update(cx, |f, cx| {
-            f.add_tool(
-                form_dialog::Tool::Browse,
-                msg::dialog::BROWSE.get().to_string(),
-                |_, window, cx| form_dialog::browse_into(0, true, window, cx),
-                cx,
-            );
-            // The terminal UI's footer: Tab next, Enter create, Browse, Space toggles the box.
-            let mut hints = form_dialog::keys_hint(msg::dialog::HINT_CREATE.get(), true);
-            hints.retain(|(k, _)| k != "Ctrl+U");
-            hints.push((
-                "Space".to_string(),
-                msg::dialog::HINT_TOGGLE.get().to_string(),
-            ));
-            f.set_hints(hints, cx);
-            f.set_preview(std::rc::Rc::new(preview), cx);
-        });
-    }
-
     /// `Repository: Sparse Checkout...`: the terminal UI's dialog, with what the repository has now.
     fn start_sparse(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let state = self.backend.call::<gitpoulpi_core::domain::SparseState>(
@@ -543,7 +437,7 @@ impl Workspace {
         });
     }
 
-    fn add_worktree(
+    pub(super) fn add_worktree(
         &mut self,
         path: std::path::PathBuf,
         opts: gitpoulpi_core::domain::WorktreeAddOptions,

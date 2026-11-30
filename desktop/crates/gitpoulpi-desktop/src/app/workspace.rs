@@ -56,6 +56,7 @@ mod repo_lfs;
 mod review;
 mod sequence_strip;
 mod stage;
+mod worktree_form;
 pub mod views;
 
 use super::live::LiveState;

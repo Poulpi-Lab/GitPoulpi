@@ -330,6 +330,8 @@ pub struct FormView {
     hints: Vec<(String, String)>,
     /// A view under the fields (the table of the Remotes dialog).
     body: Option<gpui_kit::AnyView>,
+    /// Told which field changed, once the change is settled (the worktree form's names follow each other).
+    on_edit: Option<EditRun>,
     /// A line computed from the fields, under them.
     preview: Option<Preview>,
     /// A muted note under the `n`th field (an example, what an empty entry means).
@@ -339,6 +341,9 @@ pub struct FormView {
     write: Option<ai::FormAi>,
     _subs: Vec<Subscription>,
 }
+
+/// What runs after a field changed: its index.
+pub type EditRun = Rc<dyn Fn(usize, &mut Window, &mut App)>;
 
 /// What the extra button does.
 pub type ExtraRun = Rc<dyn Fn(&mut Window, &mut App)>;
@@ -392,13 +397,15 @@ impl FormView {
                         s.set_value(value, window, cx);
                         s
                     });
+                    let at = combos.len() - 1;
                     subs.push(cx.subscribe_in(
                         &input,
                         window,
-                        |this: &mut FormView, _, ev: &InputEvent, window, cx| match ev {
+                        move |this: &mut FormView, _, ev: &InputEvent, window, cx| match ev {
                             InputEvent::Change => {
                                 this.touched = true;
                                 this.revalidate(cx);
+                                this.edited(at, window, cx);
                             }
                             InputEvent::PressEnter { .. } => this.submit(window, cx),
                             _ => {}
@@ -503,6 +510,7 @@ impl FormView {
                                     }
                                 }
                                 this.revalidate(cx);
+                                this.edited(at, window, cx);
                             }
                             InputEvent::PressEnter { .. } => this.submit(window, cx),
                             _ => {}
@@ -542,11 +550,58 @@ impl FormView {
             buttons: Vec::new(),
             hints: Vec::new(),
             body: None,
+            on_edit: None,
             preview: None,
             notes: Vec::new(),
             #[cfg(feature = "ai")]
             write: None,
             _subs: subs,
+        }
+    }
+
+    /// Runs the edit hook for field `ix` once the change is settled.
+    fn edited(&mut self, ix: usize, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(run) = self.on_edit.clone() {
+            window.defer(cx, move |window, cx| run(ix, window, cx));
+        }
+    }
+
+    /// Sets what runs after a field of the form changed.
+    pub fn set_on_edit(&mut self, run: EditRun) {
+        self.on_edit = Some(run);
+    }
+
+    /// Replaces the rows of combo `ix` (the text in its box stays).
+    pub fn set_combo_options(&mut self, ix: usize, options: Vec<ComboOption>, cx: &mut Context<Self>) {
+        if let Some(Some(c)) = self.combos.get_mut(ix) {
+            c.options = options;
+            c.hi = 0;
+            cx.notify();
+        }
+    }
+
+    /// Replaces the muted note under field `ix` (`None` removes it).
+    pub fn set_note(&mut self, ix: usize, note: Option<String>, cx: &mut Context<Self>) {
+        self.notes.retain(|(at, _)| *at != ix);
+        if let Some(note) = note {
+            self.notes.push((ix, note));
+        }
+        cx.notify();
+    }
+
+    /// Gives the keyboard to the text box of field `ix`.
+    pub fn focus_field(&mut self, ix: usize, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(handle) = self.inputs.get(ix).and_then(|i| i.focus(cx)) {
+            handle.focus(window, cx);
+        }
+    }
+
+    /// Shows the list of combo `ix` (the Worktree branch list opens when the dialog is to pick one).
+    pub fn open_combo(&mut self, ix: usize, cx: &mut Context<Self>) {
+        if let Some(Some(c)) = self.combos.get_mut(ix) {
+            c.open = true;
+            c.hi = 0;
+            cx.notify();
         }
     }
 
@@ -589,6 +644,7 @@ impl FormView {
         }
         self.touched = true;
         self.revalidate(cx);
+        self.edited(ix, window, cx);
     }
 
     /// The field that is a combo and has the keyboard.
@@ -769,8 +825,11 @@ impl FormView {
             Some(Slot::Area(area)) => {
                 area.update(cx, |a, cx| a.set_value(text.to_string(), window, cx))
             }
-            _ => {}
+            _ => return,
         }
+        // A value set from code is a change like a typed one (the input only says so for typing).
+        self.revalidate(cx);
+        self.edited(ix, window, cx);
     }
 
     /// Types `text` into the `ix`th field at its caret (a variable chosen from a list), and gives the field
@@ -961,7 +1020,20 @@ impl Render for FormView {
                                     .key_context("GpCombo")
                                     .child(Input::new(input).cleanable(true)),
                             )
-                            .when(!rows.is_empty(), |d| d.child(list)),
+                            .when(!rows.is_empty(), |d| d.child(list))
+                            .children(
+                                self.notes
+                                    .iter()
+                                    .filter(|(at, _)| *at == ix)
+                                    .enumerate()
+                                    .map(|(n, (_, note))| {
+                                        div()
+                                            .id(("form-note", ix * 8 + n))
+                                            .text_xs()
+                                            .text_color(skin.muted)
+                                            .child(SharedString::from(note.clone()))
+                                    }),
+                            ),
                     );
                 }
                 Field::Choice { label, options, .. } => {

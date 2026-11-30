@@ -72,20 +72,20 @@ fn a_worktree_is_created_from_the_current_branch_after_the_form_checks_the_entry
     run(cx, window, "palette.create_worktree_from_current_branch");
     // The current branch is checked out here: the form proposes a new branch.
     let proposed = form(cx).read_with(cx, |f, cx| f.values(cx));
-    assert!(proposed.text(1).starts_with("worktree-"), "{proposed:?}");
-    type_into(cx, window, 0, "relative/dir");
+    assert!(proposed.text(3).starts_with("worktree-"), "{proposed:?}");
+    type_into(cx, window, 1, "relative/dir");
     submit(cx, window);
     assert!(form_error(cx).is_some(), "a relative folder is refused");
-    type_into(cx, window, 0, &folder.to_string_lossy());
-    type_into(cx, window, 1, "main");
+    type_into(cx, window, 1, &folder.to_string_lossy());
+    type_into(cx, window, 3, "main");
     submit(cx, window);
     assert!(form_error(cx).is_some(), "main is checked out already");
-    type_into(cx, window, 1, "not a branch");
+    type_into(cx, window, 3, "not a branch");
     submit(cx, window);
     assert!(form_error(cx).is_some(), "a bad branch name is refused");
-    type_into(cx, window, 1, "wt-branch");
+    type_into(cx, window, 3, "wt-branch");
     let f = form(cx);
-    cx.update(|cx| f.update(cx, |f, cx| f.set_check(2, false, cx)));
+    cx.update(|cx| f.update(cx, |f, cx| f.set_check(4, false, cx)));
     submit(cx, window);
     wait_until(cx, "the worktree", |_| folder.join(".git").exists());
     assert!(has_branch(&repo, "wt-branch"));
@@ -103,7 +103,7 @@ fn a_worktree_is_created_from_the_current_branch_after_the_form_checks_the_entry
     // The folder is not empty any more.
     run(cx, window, "palette.create_worktree_from_current_branch");
     wait_form(cx);
-    type_into(cx, window, 0, &folder.to_string_lossy());
+    type_into(cx, window, 1, &folder.to_string_lossy());
     submit(cx, window);
     assert!(form_error(cx).unwrap().contains("not empty"));
 }
@@ -129,9 +129,9 @@ fn a_worktree_made_from_a_commit_or_a_tag_opens_in_the_window(cx: &mut TestAppCo
         Some(RefTarget::Tag("v1".into())),
     );
     let values = form(cx).read_with(cx, |f, cx| f.values(cx));
-    assert!(values.check(2), "open after creating is on by default");
-    type_into(cx, window, 0, &folder.to_string_lossy());
-    type_into(cx, window, 1, "");
+    assert!(values.check(4), "open after creating is on by default");
+    type_into(cx, window, 1, &folder.to_string_lossy());
+    type_into(cx, window, 3, "");
     submit(cx, window);
     wait_until(cx, "the worktree", |_| folder.join(".git").exists());
     wait_until(cx, "the worktree's own tab", |cx| {
@@ -154,7 +154,7 @@ fn a_worktree_made_from_a_commit_or_a_tag_opens_in_the_window(cx: &mut TestAppCo
     wait_form(cx);
     let chosen = form(cx).read_with(cx, |f, cx| f.values(cx));
     assert_eq!(
-        chosen.text(1),
+        chosen.text(3),
         "",
         "Choose a branch starts with an empty branch field"
     );

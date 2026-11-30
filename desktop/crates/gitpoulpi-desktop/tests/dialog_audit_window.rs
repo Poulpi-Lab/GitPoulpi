@@ -6,7 +6,7 @@ mod gesture_common;
 mod refs_ops_common;
 
 use gesture_common::{centre, click_at};
-use gpui_kit::{Modifiers, TestAppContext};
+use gpui_kit::{AppContext as _, Modifiers, TestAppContext};
 use refs_ops_common::*;
 
 fn click(cx: &mut TestAppContext, window: gpui_kit::AnyWindowHandle, sel: &str) {
@@ -149,4 +149,137 @@ fn rename_on_remote_asks_for_the_name_on_the_selected_row(cx: &mut TestAppContex
         repo.git(&["config", "--get-all", "branch.topic.gitpoulpi-push-to"])
             .contains("origin:other-name")
     });
+}
+
+// -- Create worktree --------------------------------------------------------------------------------
+
+fn texts(cx: &mut TestAppContext) -> Vec<String> {
+    form(cx).read_with(cx, |f, cx| f.values(cx).texts)
+}
+
+/// The real thing: the keyboard goes to the field and the text is typed there.
+fn typed(cx: &mut TestAppContext, window: gpui_kit::AnyWindowHandle, ix: usize, text: &str) {
+    let f = form(cx);
+    cx.update_window(window, |_, w, cx| {
+        f.update(cx, |f, cx| {
+            f.set_text(ix, "", w, cx);
+            f.focus_field(ix, w, cx);
+        })
+    })
+    .unwrap();
+    cx.run_until_parked();
+    cx.simulate_input(window, text);
+    cx.run_until_parked();
+}
+
+#[gpui_kit::test]
+fn the_worktree_form_has_the_terminals_fields_and_the_folder_follows_the_name(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo();
+    let (window, _ws) = open(cx, &repo);
+    run(cx, window, "palette.create_worktree_from_current_branch");
+    let f = form(cx);
+    let spec = f.read_with(cx, |f, _| format!("{:?}", f.spec().fields));
+    for label in [
+        "Name",
+        "Folder",
+        "Ref",
+        "Worktree branch",
+        "Open the new worktree as a tab",
+    ] {
+        assert!(spec.contains(label), "{label} in {spec}");
+    }
+    assert_eq!(
+        f.read_with(cx, |f, _| f.button_labels()),
+        ["Name after branch", "Regenerate"],
+        "no AI button while AI is off"
+    );
+    let t = texts(cx);
+    assert!(
+        t[0].starts_with("worktree-") && t[0].len() == "worktree-".len() + 8,
+        "{t:?}"
+    );
+    // The checked-out branch cannot be checked out twice: a new branch with the same generated name.
+    assert_eq!(t[3], t[0], "{t:?}");
+    assert!(t[1].ends_with(&format!("-{}", t[0])), "{t:?}");
+    assert_eq!(t[2], "b:main");
+    // Typing a name moves the Folder with it.
+    typed(cx, window, 0, "mine");
+    assert_eq!(texts(cx)[0], "mine");
+    assert!(texts(cx)[1].ends_with("-mine"), "{:?}", texts(cx));
+    // Editing the Folder cuts the link.
+    typed(cx, window, 1, "/tmp/elsewhere-wt");
+    typed(cx, window, 0, "other");
+    assert_eq!(texts(cx)[1], "/tmp/elsewhere-wt");
+}
+
+#[gpui_kit::test]
+fn name_after_branch_and_regenerate_follow_the_terminals_rules(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, _ws) = open(cx, &repo);
+    run(cx, window, "palette.create_worktree_from_current_branch");
+    // "Name after branch": the Name becomes worktree-<branch>, the Folder follows.
+    typed(cx, window, 3, "feat-x");
+    click(cx, window, "form-button-0");
+    assert_eq!(texts(cx)[0], "worktree-feat-x");
+    assert!(texts(cx)[1].ends_with("-worktree-feat-x"), "{:?}", texts(cx));
+    // An empty branch says what is missing.
+    typed(cx, window, 3, "");
+    click(cx, window, "form-button-0");
+    assert_eq!(
+        form_error(cx).as_deref(),
+        Some("type or pick a branch first")
+    );
+    // Regenerate replaces the Name it made, but never a branch that was typed.
+    typed(cx, window, 3, "feat-y");
+    let before = texts(cx);
+    click(cx, window, "form-button-1");
+    let after = texts(cx);
+    assert_ne!(after[0], before[0], "the name the form made is replaced");
+    assert_eq!(after[3], "feat-y", "a typed branch stays");
+    // A name typed by hand stays, too.
+    typed(cx, window, 0, "keep-me");
+    click(cx, window, "form-button-1");
+    assert_eq!(texts(cx)[0], "keep-me");
+}
+
+#[gpui_kit::test]
+fn the_ref_list_moves_the_start_and_an_existing_branch_is_checked_out_as_it_is(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo();
+    let (window, _ws) = open(cx, &repo);
+    run(cx, window, "palette.create_worktree_from_current_branch");
+    let f = form(cx);
+    // Choose `topic` in the Ref list with the mouse.
+    cx.update_window(window, |_, w, cx| {
+        f.update(cx, |f, cx| f.focus_field(2, w, cx))
+    })
+    .unwrap();
+    press(cx, window, "down");
+    cx.run_until_parked();
+    let rows = f.read_with(cx, |f, cx| f.combo_rows(2, cx));
+    let at = rows
+        .iter()
+        .position(|r| r == "topic")
+        .unwrap_or_else(|| panic!("{rows:?}"));
+    click(cx, window, &format!("form-combo-2-{at}"));
+    assert_eq!(texts(cx)[2], "b:topic");
+    let notes = f.read_with(cx, |f, _| f.notes());
+    assert!(notes.iter().any(|n| n == "new branch from topic"), "{notes:?}");
+    // An existing free branch in the branch field: checked out as it is, the Ref says it is unused.
+    typed(cx, window, 3, "topic");
+    let notes = f.read_with(cx, |f, _| f.notes());
+    assert!(
+        notes.iter().any(|n| n == "checks out this branch"),
+        "{notes:?}"
+    );
+    assert!(notes.iter().any(|n| n.starts_with("not used")), "{notes:?}");
+    let folder = repo.root().parent().unwrap().join("topic-wt");
+    typed(cx, window, 1, &folder.to_string_lossy());
+    cx.update(|cx| f.update(cx, |f, cx| f.set_check(4, false, cx)));
+    click(cx, window, "form-submit");
+    wait_until(cx, "the worktree", |_| folder.join(".git").exists());
+    assert!(repo.git(&["worktree", "list"]).contains("[topic]"));
 }

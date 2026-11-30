@@ -883,8 +883,16 @@ fn click_selector(cx: &mut TestAppContext, w: &Win, sel: &'static str) {
         .unwrap_or_else(|| panic!("`{sel}` was not drawn"))
         .center();
     v.simulate_mouse_move(at, None, gpui_kit::Modifiers::default());
-    v.simulate_mouse_down(at, gpui_kit::MouseButton::Left, gpui_kit::Modifiers::default());
-    v.simulate_mouse_up(at, gpui_kit::MouseButton::Left, gpui_kit::Modifiers::default());
+    v.simulate_mouse_down(
+        at,
+        gpui_kit::MouseButton::Left,
+        gpui_kit::Modifiers::default(),
+    );
+    v.simulate_mouse_up(
+        at,
+        gpui_kit::MouseButton::Left,
+        gpui_kit::Modifiers::default(),
+    );
     v.run_until_parked();
 }
 
@@ -923,7 +931,11 @@ fn add_folder_in_the_workspace_form_opens_the_folder_picker_and_checks_the_repos
     wait_until(cx, "the listing", |cx| p.read_with(cx, |p, _| p.loaded()));
     click_selector(cx, &w, "picker-choose");
     cx.run_until_parked();
-    assert!(notice(cx).contains("not a git repository"), "{}", notice(cx));
+    assert!(
+        notice(cx).contains("not a git repository"),
+        "{}",
+        notice(cx)
+    );
     assert_eq!(f.read_with(cx, |f, _| f.members().len()), 1);
 }
 

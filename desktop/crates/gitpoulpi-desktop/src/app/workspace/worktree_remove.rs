@@ -185,17 +185,16 @@ impl Workspace {
         let shown = s.wt.path.display().to_string();
         let detached = s.wt.branch.is_none();
         let mut intro = vec![m::dirty_count(s.changes.len() as u64, &shown)];
-        intro.extend(s.changes.iter().take(LISTED).map(|c| {
-            format!("  {} {}", if c.untracked { "+" } else { "~" }, c.path)
-        }));
+        intro.extend(
+            s.changes
+                .iter()
+                .take(LISTED)
+                .map(|c| format!("  {} {}", if c.untracked { "+" } else { "~" }, c.path)),
+        );
         if s.changes.len() > LISTED {
             intro.push(format!("  ... {}", s.changes.len() - LISTED));
         }
-        let mut fields = vec![Field::text(
-            m::COMMIT_FIELD.get(),
-            m::COMMIT_HINT.get(),
-            "",
-        )];
+        let mut fields = vec![Field::text(m::COMMIT_FIELD.get(), m::COMMIT_HINT.get(), "")];
         let branch_ix = detached.then(|| {
             fields.push(Field::text(m::BRANCH_FIELD.get(), m::BRANCH_HINT.get(), ""));
             fields.len() - 1
@@ -249,31 +248,22 @@ impl Workspace {
         };
         let path = s.wt.path.clone();
         let own_branch = s.wt.branch.clone();
-        let form = form_dialog::open(
-            window,
-            cx,
-            spec,
-            {
-                let commit_of = commit_of.clone();
-                move |v| commit_of(v).map(|_| ())
-            },
-            {
-                let path = path.clone();
-                move |v, _, cx| {
-                    if let Ok(commit) = commit_of(&v) {
-                        let opts = WorktreeRemoveOptions {
-                            commit: Some(commit),
-                            ..Default::default()
-                        };
-                        // The commit makes the branch newer than anything it was merged into: it never
-                        // goes with the worktree.
-                        with_workspace(cx, move |ws, _, cx| {
-                            ws.submit_worktree_remove(path, opts, None, cx)
-                        });
-                    }
+        let form = form_dialog::open(window, cx, spec, move |v| commit_of(v).map(|_| ()), {
+            let path = path.clone();
+            move |v, _, cx| {
+                if let Ok(commit) = commit_of(&v) {
+                    let opts = WorktreeRemoveOptions {
+                        commit: Some(commit),
+                        ..Default::default()
+                    };
+                    // The commit makes the branch newer than anything it was merged into: it never
+                    // goes with the worktree.
+                    with_workspace(cx, move |ws, _, cx| {
+                        ws.submit_worktree_remove(path, opts, None, cx)
+                    });
                 }
-            },
-        );
+            }
+        });
         form.update(cx, |f, cx| {
             f.add_note(stash_ix, m::STASH_NOTE.get().to_string(), cx);
             // Stash and remove.
@@ -323,7 +313,9 @@ impl Workspace {
                     move |window, cx| {
                         window.close_dialog(cx);
                         let s = s.clone();
-                        with_workspace(cx, move |ws, window, cx| ws.confirm_force_remove(s, window, cx));
+                        with_workspace(cx, move |ws, window, cx| {
+                            ws.confirm_force_remove(s, window, cx)
+                        });
                     }
                 }),
                 cx,
@@ -347,10 +339,7 @@ impl Workspace {
             yes_no_keys: false,
         };
         let path = s.wt.path.clone();
-        let delete = s
-            .merged_into
-            .as_ref()
-            .and_then(|_| s.wt.branch.clone());
+        let delete = s.merged_into.as_ref().and_then(|_| s.wt.branch.clone());
         dialogs::open(
             window,
             cx,
@@ -369,7 +358,9 @@ impl Workspace {
                     // Back: the choices again.
                     let s = s.clone();
                     cx.defer(move |cx| {
-                        with_workspace(cx, move |ws, window, cx| ws.remove_dirty_form(s, window, cx))
+                        with_workspace(cx, move |ws, window, cx| {
+                            ws.remove_dirty_form(s, window, cx)
+                        })
                     });
                 }
             },

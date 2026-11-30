@@ -40,7 +40,11 @@ fn the_remotes_dialog_lists_the_branch_first_and_sets_the_upstream_from_the_keyb
     wait_table(cx, window);
     // No upstream yet: the list is open with the dialog, the same-named branch first, no HEAD.
     let listed = rows(cx);
-    assert_eq!(listed.first().map(String::as_str), Some("origin/topic"), "{listed:?}");
+    assert_eq!(
+        listed.first().map(String::as_str),
+        Some("origin/topic"),
+        "{listed:?}"
+    );
     assert!(listed.iter().all(|r| !r.ends_with("/HEAD")), "{listed:?}");
     // Typing filters the list.
     cx.simulate_input(window, "remote-o");
@@ -61,7 +65,10 @@ fn the_remotes_dialog_lists_the_branch_first_and_sets_the_upstream_from_the_keyb
     wait_until(cx, "the upstream", |_| {
         repo.try_git(&["config", "branch.topic.remote"]).is_some()
     });
-    assert_eq!(repo.git(&["config", "branch.topic.merge"]).trim(), "refs/heads/topic");
+    assert_eq!(
+        repo.git(&["config", "branch.topic.merge"]).trim(),
+        "refs/heads/topic"
+    );
 }
 
 #[gpui_kit::test]
@@ -99,7 +106,8 @@ fn the_push_and_pull_boxes_apply_as_one_undoable_entry_and_unset_drops_the_upstr
     });
     undo(cx, window, &ws);
     wait_until(cx, "the push target undone", |_| {
-        repo.try_git(&["config", "--get-all", "branch.topic.gitpoulpi-push-to"]).is_none()
+        repo.try_git(&["config", "--get-all", "branch.topic.gitpoulpi-push-to"])
+            .is_none()
     });
     // Give the branch an upstream, reopen: the Unset button exists now and drops it.
     repo.git(&["branch", "--set-upstream-to=origin/topic", "topic"]);
@@ -223,7 +231,11 @@ fn name_after_branch_and_regenerate_follow_the_terminals_rules(cx: &mut TestAppC
     typed(cx, window, 3, "feat-x");
     click(cx, window, "form-button-0");
     assert_eq!(texts(cx)[0], "worktree-feat-x");
-    assert!(texts(cx)[1].ends_with("-worktree-feat-x"), "{:?}", texts(cx));
+    assert!(
+        texts(cx)[1].ends_with("-worktree-feat-x"),
+        "{:?}",
+        texts(cx)
+    );
     // An empty branch says what is missing.
     typed(cx, window, 3, "");
     click(cx, window, "form-button-0");
@@ -267,7 +279,10 @@ fn the_ref_list_moves_the_start_and_an_existing_branch_is_checked_out_as_it_is(
     click(cx, window, &format!("form-combo-2-{at}"));
     assert_eq!(texts(cx)[2], "b:topic");
     let notes = f.read_with(cx, |f, _| f.notes());
-    assert!(notes.iter().any(|n| n == "new branch from topic"), "{notes:?}");
+    assert!(
+        notes.iter().any(|n| n == "new branch from topic"),
+        "{notes:?}"
+    );
     // An existing free branch in the branch field: checked out as it is, the Ref says it is unused.
     typed(cx, window, 3, "topic");
     let notes = f.read_with(cx, |f, _| f.notes());
@@ -322,7 +337,10 @@ fn a_one_line_form_ignores_a_click_outside_while_it_holds_typed_work(cx: &mut Te
     typed(cx, window, 0, "half-typed");
     let outside = gpui_kit::Point::new(gpui_kit::px(2.0), gpui_kit::px(400.0));
     click_at(cx, window, outside, Modifiers::default());
-    assert!(dialog_open(cx, window), "a click outside is ignored while dirty");
+    assert!(
+        dialog_open(cx, window),
+        "a click outside is ignored while dirty"
+    );
     // Escape still closes a one-line form (it is cheap to retype).
     press(cx, window, "escape");
     assert!(!dialog_open(cx, window));

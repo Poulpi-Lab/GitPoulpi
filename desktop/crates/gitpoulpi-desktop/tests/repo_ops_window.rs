@@ -285,8 +285,12 @@ fn removing_a_clean_worktree_asks_once_and_a_dirty_one_offers_a_stash(cx: &mut T
         f.read_with(cx, |f, _| f.spec().title.clone()),
         "Remove worktree clean"
     );
-    assert!(f.read_with(cx, |f, _| f.spec().intro[0].contains("Its folder is deleted")));
-    assert!(f.read_with(cx, |f, cx| f.values(cx).check(0)), "delete the merged branch by default");
+    assert!(f.read_with(cx, |f, _| f.spec().intro[0]
+        .contains("Its folder is deleted")));
+    assert!(
+        f.read_with(cx, |f, cx| f.values(cx).check(0)),
+        "delete the merged branch by default"
+    );
     click_form(cx, window, "form-cancel");
     assert!(std::path::Path::new(&clean).exists());
     run_repo(
@@ -328,12 +332,18 @@ fn removing_a_clean_worktree_asks_once_and_a_dirty_one_offers_a_stash(cx: &mut T
     // Remove anyway asks again; Back returns to the choices.
     click_form(cx, window, "form-button-2");
     wait_until(cx, "the second question", |cx| {
-        cx.update(|cx| gitpoulpi_desktop::dialogs::current(cx)).is_some()
+        cx.update(|cx| gitpoulpi_desktop::dialogs::current(cx))
+            .is_some()
     });
     assert_eq!(
         cx.update(|cx| gitpoulpi_desktop::dialogs::current(cx))
             .unwrap()
-            .read_with(cx, |q, _| q.spec().choices.iter().map(|c| c.label.clone()).collect::<Vec<_>>()),
+            .read_with(cx, |q, _| q
+                .spec()
+                .choices
+                .iter()
+                .map(|c| c.label.clone())
+                .collect::<Vec<_>>()),
         ["Discard changes and remove", "Back"]
     );
     answer(cx, window, 1);
@@ -346,7 +356,8 @@ fn removing_a_clean_worktree_asks_once_and_a_dirty_one_offers_a_stash(cx: &mut T
         !std::path::Path::new(&dirty).exists()
     });
     assert!(
-        repo.git(&["log", "-1", "--format=%s", "dirty-b"]).contains("save my work"),
+        repo.git(&["log", "-1", "--format=%s", "dirty-b"])
+            .contains("save my work"),
         "the changes were committed on the branch"
     );
     assert_eq!(stashes(&repo), 0);
@@ -390,16 +401,32 @@ fn a_dirty_worktree_can_be_stashed_or_opened_instead_of_removed(cx: &mut TestApp
     });
     std::fs::write(std::path::Path::new(&busy).join("a.txt"), "edited\n").unwrap();
     // Open to commit: the worktree opens in a tab, nothing is removed.
-    run_repo(cx, window, &ws, RepoOp::WorktreeRemove, Some(RefTarget::Worktree(busy.clone())));
+    run_repo(
+        cx,
+        window,
+        &ws,
+        RepoOp::WorktreeRemove,
+        Some(RefTarget::Worktree(busy.clone())),
+    );
     wait_form(cx);
     click_form(cx, window, "form-button-1");
-    wait_until(cx, "the worktree's tab", |cx| active_root(cx).ends_with("busy"));
+    wait_until(cx, "the worktree's tab", |cx| {
+        active_root(cx).ends_with("busy")
+    });
     assert!(std::path::Path::new(&busy).exists());
     // Stash and remove.
-    run_repo(cx, window, &ws, RepoOp::WorktreeRemove, Some(RefTarget::Worktree(busy.clone())));
+    run_repo(
+        cx,
+        window,
+        &ws,
+        RepoOp::WorktreeRemove,
+        Some(RefTarget::Worktree(busy.clone())),
+    );
     wait_form(cx);
     click_form(cx, window, "form-button-0");
-    wait_until(cx, "the folder gone", |_| !std::path::Path::new(&busy).exists());
+    wait_until(cx, "the folder gone", |_| {
+        !std::path::Path::new(&busy).exists()
+    });
     assert_eq!(stashes(&repo), 1, "the changes were stashed");
 }
 

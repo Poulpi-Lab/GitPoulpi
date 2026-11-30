@@ -97,6 +97,6 @@ fn carried_start_work_and_worktree_open_their_forms(cx: &mut TestAppContext) {
         },
     );
     wait_until(cx, "the worktree form", |cx| dialog_open(cx, window));
-    let branch = form(cx).read_with(cx, |f, cx| f.values(cx).text(1).to_string());
+    let branch = form(cx).read_with(cx, |f, cx| f.values(cx).text(3).to_string());
     assert_eq!(branch, "topic");
 }

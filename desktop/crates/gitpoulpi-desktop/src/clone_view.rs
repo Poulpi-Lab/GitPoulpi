@@ -487,7 +487,12 @@ impl CloneView {
                 }
             })
         });
-        let rx = start_projects(self.factory.clone(), integration, self.profiles.clone(), cache);
+        let rx = start_projects(
+            self.factory.clone(),
+            integration,
+            self.profiles.clone(),
+            cache,
+        );
         self.receivers.insert(source.profile_id, rx);
         cx.notify();
     }

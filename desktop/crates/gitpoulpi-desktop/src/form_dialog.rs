@@ -26,7 +26,10 @@ pub mod ai;
 
 use crate::theme::Skin;
 
-gpui_kit::actions!(gp_form, [Submit, ComboUp, ComboDown, ComboEnter, ComboEscape]);
+gpui_kit::actions!(
+    gp_form,
+    [Submit, ComboUp, ComboDown, ComboEnter, ComboEscape]
+);
 
 /// `Ctrl+S` submits the open form (the registry's `dialog.submit`).
 pub fn init(cx: &mut App) {
@@ -485,7 +488,13 @@ impl FormView {
                         .iter()
                         .find(|o| o.value == *value)
                         .map(|o| o.label.clone())
-                        .unwrap_or_else(|| if *custom { value.clone() } else { String::new() });
+                        .unwrap_or_else(|| {
+                            if *custom {
+                                value.clone()
+                            } else {
+                                String::new()
+                            }
+                        });
                     let placeholder = placeholder.clone();
                     let shown_is_empty = shown.is_empty();
                     let input = cx.new(|cx| {
@@ -576,7 +585,12 @@ impl FormView {
     }
 
     /// Replaces the rows of combo `ix` (the text in its box stays).
-    pub fn set_combo_options(&mut self, ix: usize, options: Vec<ComboOption>, cx: &mut Context<Self>) {
+    pub fn set_combo_options(
+        &mut self,
+        ix: usize,
+        options: Vec<ComboOption>,
+        cx: &mut Context<Self>,
+    ) {
         if let Some(Some(c)) = self.combos.get_mut(ix) {
             c.options = options;
             c.hi = 0;
@@ -900,10 +914,9 @@ impl FormView {
 
     /// Whether a text field holds something the user typed (it differs from what the form opened with).
     pub fn dirty(&self, cx: &App) -> bool {
-        self.inputs
-            .iter()
-            .zip(&self.initial)
-            .any(|(slot, first)| !matches!(slot, Slot::None) && slot.value(cx).trim() != first.trim())
+        self.inputs.iter().zip(&self.initial).any(|(slot, first)| {
+            !matches!(slot, Slot::None) && slot.value(cx).trim() != first.trim()
+        })
     }
 
     /// The form has a multi-line field: closing it with typed work asks "Discard changes?".
@@ -1332,7 +1345,8 @@ impl Render for FormView {
                     .child(
                         button("form-cancel", self.spec.cancel.clone(), false).on_click(
                             move |_, window, cx| {
-                                let _ = me_cancel.update(cx, |this, cx| this.request_cancel(window, cx));
+                                let _ = me_cancel
+                                    .update(cx, |this, cx| this.request_cancel(window, cx));
                             },
                         ),
                     )

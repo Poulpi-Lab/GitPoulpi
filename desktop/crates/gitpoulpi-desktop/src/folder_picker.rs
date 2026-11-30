@@ -15,8 +15,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use gitpoulpi_i18n::msg;
 use gitpoulpi_app::dir_picker::DirEntryInfo;
+use gitpoulpi_i18n::msg;
 use gitpoulpi_link::folder_listing::{
     quick_places, read_folder, FolderListing, Place, FOLDER_LIMIT,
 };
@@ -373,7 +373,8 @@ impl FolderPicker {
     fn after_path_edit(&mut self, cx: &mut Context<Self>) {
         self.typing = true;
         self.completion = None;
-        let fragment = gitpoulpi_app::dir_picker::split_fragment(&self.dir, &self.path_in.read(cx).value());
+        let fragment =
+            gitpoulpi_app::dir_picker::split_fragment(&self.dir, &self.path_in.read(cx).value());
         self.want(fragment.dir, cx);
         cx.notify();
     }
@@ -427,7 +428,12 @@ impl FolderPicker {
     }
 
     /// The pointer moved (the button held or not): a drag of the splitter follows it.
-    fn drag_to(&mut self, at: gpui_kit::Point<gpui_kit::Pixels>, held: bool, cx: &mut Context<Self>) {
+    fn drag_to(
+        &mut self,
+        at: gpui_kit::Point<gpui_kit::Pixels>,
+        held: bool,
+        cx: &mut Context<Self>,
+    ) {
         if !self.dragging {
             return;
         }
@@ -1232,7 +1238,8 @@ impl Render for FolderPicker {
                         .hover(|d| d.bg(skin.hover))
                         .child(format!("{}{}", entry.name, std::path::MAIN_SEPARATOR))
                         .on_click(move |_, window, cx| {
-                            let _ = me.update(cx, |this, cx| this.accept_completion(ix, window, cx));
+                            let _ =
+                                me.update(cx, |this, cx| this.accept_completion(ix, window, cx));
                         }),
                 );
             }

@@ -498,10 +498,12 @@ fn regenerate(
 }
 
 #[cfg(feature = "ai")]
+type AiSink = Box<dyn Fn(gitpoulpi_link::ai_request::AiNames, &mut Window, &mut App)>;
+
+#[cfg(feature = "ai")]
 thread_local! {
     /// Who wants the next "Name with AI" answer: the open Create worktree form.
-    static AI_SINK: RefCell<Option<Box<dyn Fn(gitpoulpi_link::ai_request::AiNames, &mut Window, &mut App)>>> =
-        const { RefCell::new(None) };
+    static AI_SINK: RefCell<Option<AiSink>> = const { RefCell::new(None) };
 }
 
 /// The AI's answer to "Name with AI" (the window hands it over): `worktree-<slug>` and the new branch,

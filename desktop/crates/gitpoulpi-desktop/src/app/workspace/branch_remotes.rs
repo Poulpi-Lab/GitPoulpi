@@ -360,7 +360,7 @@ pub struct RemotesTable {
     model: Rc<RefCell<Model>>,
     focus: FocusHandle,
     /// The "Rename on remote..." button, and `r`: handled by the host.
-    on_rename: Rc<dyn Fn(&mut Window, &mut App)>,
+    on_rename: crate::form_dialog::ExtraRun,
 }
 
 impl Focusable for RemotesTable {
@@ -495,34 +495,44 @@ impl Render for RemotesTable {
                             )
                             .when(!row.gone, |d| {
                                 d.child(
-                                    div().w(zpx(70.0)).flex_none().debug_selector(move || format!("remotes-push-{ix}")).child(
-                                        Checkbox::new(("remotes-push", ix))
-                                            .checked(row.push || primary)
-                                            .on_click(move |_, _, cx| {
-                                                let _ = me_push.update(cx, |this, cx| {
-                                                    this.model.borrow_mut().toggle_push(ix);
-                                                    cx.notify();
-                                                });
-                                            }),
-                                    ),
-                                )
-                                .child(div().w(zpx(90.0)).flex_none().debug_selector(move || format!("remotes-pull-{ix}")).child(if primary {
                                     div()
-                                        .text_xs()
-                                        .text_color(skin.muted)
-                                        .child(m::PULL_UPSTREAM.get().to_string())
-                                        .into_any_element()
-                                } else {
-                                    Checkbox::new(("remotes-pull", ix))
-                                        .checked(row.pull)
-                                        .on_click(move |_, _, cx| {
-                                            let _ = me_pull.update(cx, |this, cx| {
-                                                this.model.borrow_mut().toggle_pull(ix);
-                                                cx.notify();
-                                            });
-                                        })
-                                        .into_any_element()
-                                }))
+                                        .w(zpx(70.0))
+                                        .flex_none()
+                                        .debug_selector(move || format!("remotes-push-{ix}"))
+                                        .child(
+                                            Checkbox::new(("remotes-push", ix))
+                                                .checked(row.push || primary)
+                                                .on_click(move |_, _, cx| {
+                                                    let _ = me_push.update(cx, |this, cx| {
+                                                        this.model.borrow_mut().toggle_push(ix);
+                                                        cx.notify();
+                                                    });
+                                                }),
+                                        ),
+                                )
+                                .child(
+                                    div()
+                                        .w(zpx(90.0))
+                                        .flex_none()
+                                        .debug_selector(move || format!("remotes-pull-{ix}"))
+                                        .child(if primary {
+                                            div()
+                                                .text_xs()
+                                                .text_color(skin.muted)
+                                                .child(m::PULL_UPSTREAM.get().to_string())
+                                                .into_any_element()
+                                        } else {
+                                            Checkbox::new(("remotes-pull", ix))
+                                                .checked(row.pull)
+                                                .on_click(move |_, _, cx| {
+                                                    let _ = me_pull.update(cx, |this, cx| {
+                                                        this.model.borrow_mut().toggle_pull(ix);
+                                                        cx.notify();
+                                                    });
+                                                })
+                                                .into_any_element()
+                                        }),
+                                )
                             })
                             .when(row.gone, |d| {
                                 d.child(
@@ -544,7 +554,9 @@ impl Render for RemotesTable {
                                         d.child(
                                             div()
                                                 .id(("remotes-remove", ix))
-                                                .debug_selector(move || format!("remotes-remove-{ix}"))
+                                                .debug_selector(move || {
+                                                    format!("remotes-remove-{ix}")
+                                                })
                                                 .cursor_pointer()
                                                 .text_color(skin.text)
                                                 .child(m::REMOVE_BUTTON.get().to_string())
@@ -646,7 +658,11 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let model = Rc::new(RefCell::new(Model::new(&branch, &remotes, current.as_deref())));
+        let model = Rc::new(RefCell::new(Model::new(
+            &branch,
+            &remotes,
+            current.as_deref(),
+        )));
         let options = upstream_options(&branch, current.as_deref(), &refs);
         let spec = FormSpec {
             title: m::title(&branch),
@@ -691,7 +707,7 @@ impl Workspace {
                 }
             }
         });
-        let on_rename: Rc<dyn Fn(&mut Window, &mut App)> = {
+        let on_rename: crate::form_dialog::ExtraRun = {
             let (model, form) = (model.clone(), form.downgrade());
             Rc::new(move |window, cx| {
                 let why = model.borrow().rename_error();
@@ -719,7 +735,7 @@ impl Workspace {
         cx.spawn(async move |_, cx| {
             let got = status.await.map_err(|e| e.to_string());
             answer.borrow_mut().loaded(got);
-            let _ = refresh.update(cx, |_, cx| cx.notify());
+            refresh.update(cx, |_, cx| cx.notify());
         })
         .detach();
         form.update(cx, |f, cx| {

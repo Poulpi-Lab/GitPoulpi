@@ -440,7 +440,8 @@ fn a_saved_list_shows_at_once_and_stays_with_a_note_when_the_refresh_fails(
     let v = view(cx);
     wait_until(cx, "the list and its end", |cx| {
         v.update(cx, |_, cx| cx.notify());
-        !v.read_with(cx, |v, cx| v.repos(cx)).is_empty() && v.read_with(cx, |v, _| v.list_note()).is_none()
+        !v.read_with(cx, |v, cx| v.repos(cx)).is_empty()
+            && v.read_with(cx, |v, _| v.list_note()).is_none()
     });
     press(cx, w.window, "escape");
     assert!(!any_dialog(cx, &w));
@@ -466,7 +467,10 @@ fn a_click_outside_is_ignored_while_the_form_holds_typed_work(cx: &mut TestAppCo
     let outside = gpui_kit::Point::new(gpui_kit::px(2.0), gpui_kit::px(500.0));
     // Nothing typed: a click outside closes it.
     click_at(cx, w.window, outside, gpui_kit::Modifiers::default());
-    assert!(!any_dialog(cx, &w), "an empty form closes on a click outside");
+    assert!(
+        !any_dialog(cx, &w),
+        "an empty form closes on a click outside"
+    );
     w.run(cx, "global.clone");
     type_text(cx, &w, "clone-url", "https://example.org/x.git");
     click_at(cx, w.window, outside, gpui_kit::Modifiers::default());

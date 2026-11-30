@@ -56,9 +56,9 @@ mod repo_lfs;
 mod review;
 mod sequence_strip;
 mod stage;
+pub mod views;
 mod worktree_form;
 mod worktree_remove;
-pub mod views;
 
 use super::live::LiveState;
 use crate::commands::context::WindowState;

@@ -130,12 +130,21 @@ fn dragging_the_left_splitter_resizes_the_refs_pane_inside_its_limits_and_saves(
         "saved {left} vs {wider:?}"
     );
 
-    // Far to the left (past the window's edge): the schema's minimum, no panic.
+    // Towards the left short of the collapse zone: the schema's minimum, no panic.
     let edge = px(wider[0]);
-    drag(cx, window, Point::new(edge, y), Point::new(px(-3000.0), y));
+    drag(cx, window, Point::new(edge, y), Point::new(px(120.0), y));
     let narrow = sizes(cx, &ws);
     assert!(narrow[0] >= 179.0, "{narrow:?}");
     assert!(stored(&paths).0 >= 180);
+    // Past the window's edge the pane collapses (the terminal UI's rule); the stored width stays valid.
+    let edge = px(narrow[0]);
+    drag(cx, window, Point::new(edge, y), Point::new(px(-3000.0), y));
+    assert_eq!(sizes(cx, &ws)[0], 0.0, "collapsed");
+    assert!(stored(&paths).0 >= 180);
+    ws.update(cx, |ws, cx| ws.toggle_left(cx));
+    frames(cx, window);
+    let narrow = sizes(cx, &ws);
+    assert!(narrow[0] >= 179.0, "{narrow:?}");
 
     // Far to the right: the schema's maximum, and the centre keeps a width.
     let edge = px(narrow[0]);

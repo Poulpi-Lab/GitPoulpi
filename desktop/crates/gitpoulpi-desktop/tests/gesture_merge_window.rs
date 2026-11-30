@@ -309,7 +309,7 @@ fn a_right_click_on_a_conflict_opens_its_menu_and_a_row_acts_on_that_conflict(
         "the view went to the clicked conflict"
     );
     // "A then B" is the third row.
-    let row = centre(cx, window, "gp-menu-row-2");
+    let row = centre(cx, window, "log-menu-row-2");
     click_at(cx, window, row, NONE);
     paint(cx, window);
     assert!(
@@ -326,4 +326,90 @@ fn a_right_click_on_a_conflict_opens_its_menu_and_a_row_acts_on_that_conflict(
         Some(ConflictStatus::Unpicked),
         "the first is untouched"
     );
+}
+
+#[gpui_kit::test]
+fn the_pane_dividers_run_the_whole_height_of_the_panes(cx: &mut TestAppContext) {
+    let repo = conflicting_merge();
+    let (window, _ws, _panel) = open_by_click(cx, &repo);
+    let divider = size_of(cx, window, "merge-divider-0");
+    assert!(
+        divider.height.as_f32() > 150.0,
+        "the divider spans the rows, not only the titles: {divider:?}"
+    );
+    // A drag from the middle of its height (over the rows) moves it.
+    let before = centre(cx, window, "merge-divider-0");
+    drag(cx, window, before, point(before.x + px(60.0), before.y));
+    paint(cx, window);
+    let after = centre(cx, window, "merge-divider-0");
+    assert!(
+        after.x.as_f32() > before.x.as_f32() + 30.0,
+        "{before:?} -> {after:?}"
+    );
+}
+
+#[gpui_kit::test]
+fn the_scrollbar_carries_a_mark_per_conflict_and_a_click_on_one_goes_there(
+    cx: &mut TestAppContext,
+) {
+    let repo = conflicting_merge();
+    let (window, _ws, panel) = open_by_click(cx, &repo);
+    assert!(
+        drawn(cx, window, "merge-mark-0"),
+        "a mark for the first conflict"
+    );
+    assert!(
+        drawn(cx, window, "merge-mark-1"),
+        "a mark for the second conflict"
+    );
+    assert_eq!(current(cx, &panel), 0);
+    let y0 = centre(cx, window, "merge-mark-0").y.as_f32();
+    let y1 = centre(cx, window, "merge-mark-1").y.as_f32();
+    assert!(y1 > y0, "the marks follow the file: {y0} {y1}");
+    click(cx, window, "merge-mark-1");
+    assert_eq!(current(cx, &panel), 1, "the click went to that conflict");
+}
+
+#[gpui_kit::test]
+fn at_a_narrow_width_the_header_keeps_an_overflow_menu_with_the_rest(cx: &mut TestAppContext) {
+    let repo = conflicting_merge();
+    let (window, _ws, panel) = open_by_click(cx, &repo);
+    assert!(
+        !drawn(cx, window, "merge-more"),
+        "nothing is hidden when wide"
+    );
+    assert!(drawn(cx, window, "merge-all-a"));
+    // A narrow window: the centre is under the width the whole header needs.
+    {
+        let v = gpui_kit::VisualTestContext::from_window(window, cx);
+        v.simulate_resize(gpui_kit::size(px(900.0), px(700.0)));
+    }
+    paint(cx, window);
+    assert!(drawn(cx, window, "merge-more"), "the overflow button");
+    assert!(
+        !drawn(cx, window, "merge-all-a"),
+        "Take all moved behind it"
+    );
+    assert!(!drawn(cx, window, "merge-full"));
+    click(cx, window, "merge-more");
+    let labels = panel
+        .read_with(cx, |p, cx| p.menu_labels(cx))
+        .expect("the menu");
+    use gitpoulpi_i18n::msg::merge as tr;
+    assert_eq!(
+        labels,
+        vec![
+            tr::MENU_TAKE_ALL_A.get().to_string(),
+            tr::MENU_TAKE_ALL_B.get().to_string(),
+            tr::MENU_BASE.get().to_string(),
+            tr::MENU_FULL_FILE.get().to_string(),
+            tr::MENU_RESET.get().to_string(),
+            tr::MENU_USE_A_FILE.get().to_string(),
+            tr::MENU_USE_B_FILE.get().to_string(),
+        ]
+    );
+    // "Take all of A" is the first row.
+    click(cx, window, "log-menu-row-0");
+    assert_eq!(status(cx, &panel, 0), Some(ConflictStatus::Picked));
+    assert_eq!(status(cx, &panel, 1), Some(ConflictStatus::Picked));
 }

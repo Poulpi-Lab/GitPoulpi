@@ -474,7 +474,33 @@ impl InsightPanel {
         self.ann_cols = (i32::from(self.ann_cols) + by)
             .clamp(i32::from(MIN_BLAME_WIDTH), i32::from(MAX_BLAME_WIDTH))
             as u16;
+        self.save_width(cx);
         cx.notify();
+    }
+
+    /// The button is released: the border is let go, and the width it was left at is kept
+    /// (`ui.blame_width`, as the terminal UI keeps it).
+    pub(super) fn end_handle_drag(&mut self, cx: &mut Context<Self>) {
+        if std::mem::take(&mut self.dragging_handle) {
+            self.save_width(cx);
+            cx.notify();
+        }
+    }
+
+    fn save_width(&self, cx: &mut Context<Self>) {
+        if crate::prefs::PrefsStore::get(cx)
+            .common()
+            .ui
+            .blame_width_clamped()
+            == self.ann_cols
+        {
+            return;
+        }
+        // After the current update: the settings are applied to the whole window.
+        let width = self.ann_cols.to_string();
+        cx.defer(move |cx| {
+            let _ = crate::prefs::PrefsStore::set_setting(cx, "ui.blame_width", &width);
+        });
     }
 
     pub(super) fn open_goto(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -704,6 +730,7 @@ impl Render for InsightPanel {
                 let items = list(self.list.clone(), move |ix, _w, cx| rows.row(ix, cx)).size_full();
                 let area = self.body_area.clone();
                 let me = cx.weak_entity();
+                let me_up = me.clone();
                 div()
                     .relative()
                     .flex_1()
@@ -724,6 +751,14 @@ impl Render for InsightPanel {
                                                     cx,
                                                 )
                                             });
+                                        }
+                                    },
+                                );
+                                let me = me_up.clone();
+                                window.on_mouse_event(
+                                    move |_: &gpui_kit::MouseUpEvent, phase, _, cx| {
+                                        if phase.bubble() {
+                                            let _ = me.update(cx, |p, cx| p.end_handle_drag(cx));
                                         }
                                     },
                                 );

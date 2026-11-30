@@ -14,8 +14,8 @@ use gitpoulpi_i18n::msg::commit_column as m;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, relative, AnyElement, App, Context, Focusable as _, IntoElement as _,
-    ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window,
+    div, px, relative, AnyElement, App, Context, Focusable as _, InteractiveElement as _,
+    IntoElement as _, ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
 use super::file_views::FileTarget;
@@ -26,6 +26,9 @@ use crate::panels::editor::view::bar_button;
 use crate::panels::file_views::insight::Mode as InsightMode;
 use crate::panels::file_views::insight::Target;
 use crate::theme::Skin;
+
+/// The reopen strip's width beside the view while the column is hidden.
+const STRIP_WIDTH: f32 = 16.0;
 
 /// What the column sits beside.
 #[derive(Debug, Clone, PartialEq)]
@@ -112,9 +115,13 @@ impl Workspace {
         window: &Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        if self.column_host(cx).is_none() {
+        // The TUI's bar is over every Diff and File View, a working-tree one too (where the choice is
+        // remembered and the column says it has no commit to follow).
+        let host = self.column_host(cx);
+        if host.is_none() && !matches!(self.center, Center::Diff | Center::Insight) {
             return view;
         }
+        let of_a_commit = matches!(host, Some(Host::Diff { .. } | Host::Insight { .. }));
         let skin = cx.global::<Skin>().clone();
         let state = self.column_state(window, cx);
         let remembered = self.column.read(cx).mode();
@@ -158,6 +165,35 @@ impl Workspace {
                         .flex_none()
                         .h_full()
                         .child(self.column.clone()),
+                )
+                .child(div().flex_1().min_w(px(MIN_VIEW)).h_full().child(view))
+                .into_any_element()
+        } else if of_a_commit && Self::window_width(window) >= MIN_WIDTH + MIN_VIEW {
+            // Hidden, and it would fit: a strip brings it back by mouse (Alt+C and the palette's Toggle
+            // are its keyboard twins).
+            let hot = skin.hover;
+            h_flex()
+                .size_full()
+                .overflow_hidden()
+                .child(
+                    div()
+                        .id("column-strip")
+                        .debug_selector(|| "column-strip".to_string())
+                        .flex_none()
+                        .w(px(STRIP_WIDTH))
+                        .h_full()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .border_r_1()
+                        .border_color(skin.border)
+                        .text_color(skin.muted)
+                        .cursor_pointer()
+                        .hover(move |d| d.bg(hot))
+                        .child("\u{203A}")
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.run_column(ColumnCmd::Toggle, window, cx)
+                        })),
                 )
                 .child(div().flex_1().min_w(px(MIN_VIEW)).h_full().child(view))
                 .into_any_element()

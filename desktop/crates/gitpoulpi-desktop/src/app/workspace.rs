@@ -907,6 +907,7 @@ impl Render for Workspace {
                 resizable_panel()
                     .visible(self.show_left)
                     .size(px(layout.left_width))
+                    .fixed()
                     .size_range(px(LayoutPrefs::left_range().0)..px(LayoutPrefs::left_range().1))
                     .child(self.refs.clone()),
             )
@@ -915,6 +916,7 @@ impl Render for Workspace {
                 resizable_panel()
                     .visible(self.show_right)
                     .size(px(layout.right_width))
+                    .fixed()
                     .size_range(px(LayoutPrefs::right_range().0)..px(LayoutPrefs::right_range().1))
                     .child(self.right.clone()),
             );

@@ -315,3 +315,39 @@ fn dragging_the_annotation_border_sets_the_columns_width_within_its_limits(
         gitpoulpi_config::MIN_BLAME_WIDTH
     );
 }
+
+/// The width the border was left at is kept in `ui.blame_width` (what the terminal UI keeps), by the drag
+/// and by the keys.
+#[gpui_kit::test]
+fn the_annotation_width_is_saved_when_the_border_is_released_and_by_the_keys(
+    cx: &mut TestAppContext,
+) {
+    use gpui_kit::{point, px};
+    let repo = repo();
+    let (window, _ws, panel) = open_blame(cx, &repo);
+    let saved = |cx: &mut TestAppContext| {
+        cx.update(|cx| {
+            gitpoulpi_desktop::prefs::PrefsStore::get(cx)
+                .common()
+                .ui
+                .blame_width_clamped()
+        })
+    };
+    let start = panel.read_with(cx, |p, _| p.annotation_cols());
+    let sign = if panel.read_with(cx, |p, _| p.annotation_on_left()) {
+        1.0
+    } else {
+        -1.0
+    };
+    let at = centre(cx, window, "blame-handle-1");
+    drag(cx, window, at, point(at.x - px(100.0 * sign), at.y));
+    settle(cx, window);
+    let narrower = panel.read_with(cx, |p, _| p.annotation_cols());
+    assert!(narrower < start, "{start} -> {narrower}");
+    assert_eq!(saved(cx), narrower, "the release saved the width");
+    // The keys: a step wider is saved as well.
+    commit_ops_common::press(cx, window, ">");
+    let wider = panel.read_with(cx, |p, _| p.annotation_cols());
+    assert!(wider > narrower, "{narrower} -> {wider}");
+    assert_eq!(saved(cx), wider);
+}

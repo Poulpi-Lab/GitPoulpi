@@ -114,6 +114,22 @@ impl SessionStore {
         });
     }
 
+    /// The folder picker's left column as a share of its pane row, per mille (`None`: the default).
+    pub fn picker_split_permille(&self) -> Option<u16> {
+        let (_, s) = self.load()?;
+        let s = s.layout.sanitized().picker_split_permille;
+        (s > 0).then_some(s)
+    }
+
+    /// Remembers the folder picker's splitter (0 = back to the default).
+    pub fn set_picker_split_permille(&self, permille: u16) {
+        self.edit(|s| {
+            let changed = s.layout.picker_split_permille != permille;
+            s.layout.picker_split_permille = permille;
+            changed
+        });
+    }
+
     /// The repository path of the tab last focused, if any.
     pub fn active_path(&self) -> Option<PathBuf> {
         let (_, s) = self.load()?;

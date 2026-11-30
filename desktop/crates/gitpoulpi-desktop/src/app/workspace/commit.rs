@@ -335,13 +335,15 @@ impl Workspace {
                 )
                 .children(buttons.into_iter().map(|(button, label)| {
                     let abort = button == BannerButton::Abort;
+                    let id = match button {
+                        BannerButton::Resolve => "op-resolve",
+                        BannerButton::Continue => "op-continue",
+                        BannerButton::Skip => "op-skip",
+                        BannerButton::Abort => "op-abort",
+                    };
                     div()
-                        .id(match button {
-                            BannerButton::Resolve => "op-resolve",
-                            BannerButton::Continue => "op-continue",
-                            BannerButton::Skip => "op-skip",
-                            BannerButton::Abort => "op-abort",
-                        })
+                        .debug_selector(move || id.to_string())
+                        .id(id)
                         .flex_none()
                         .px(px(10.0))
                         .h(px(22.0))

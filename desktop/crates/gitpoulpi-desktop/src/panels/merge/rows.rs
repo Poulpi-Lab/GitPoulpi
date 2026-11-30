@@ -276,6 +276,9 @@ impl TopPaint {
                 .justify_end()
                 .gap(px(self.cw))
                 .text_color(skin.muted)
+                .when_some(toggle, |d, (c, k)| {
+                    d.debug_selector(move || format!("mgutter-{c}-{s}-{k}"))
+                })
                 .when(toggle.is_some(), |d| {
                     d.cursor_pointer().on_click(move |_, _, cx| {
                         if let Some((c, k)) = toggle {
@@ -286,7 +289,14 @@ impl TopPaint {
                 .child(number)
                 .child(mark);
             let cursor_here = current && self.focused_side == Some(side) && k == Some(self.cursor);
+            let menu_me = self.me.clone();
             div()
+                .when_some(conflict, |d, c| {
+                    d.on_mouse_down(gpui_kit::MouseButton::Right, move |ev, window, cx| {
+                        let _ = menu_me
+                            .update(cx, |p, cx| p.open_chunk_menu(c, ev.position, window, cx));
+                    })
+                })
                 .flex()
                 .h(px(LINE_H))
                 .min_w_0()
@@ -325,6 +335,7 @@ impl TopPaint {
             let me = self.me.clone();
             let hover = skin.hover;
             div()
+                .debug_selector(move || format!("{id}-{c}"))
                 .id((id, ix))
                 .px(px(6.0))
                 .h(px(20.0))
@@ -361,8 +372,12 @@ impl TopPaint {
             };
             format!("{} / {}", name(a), name(b))
         });
+        let menu_me = self.me.clone();
         h_flex()
             .id(("mhead", ix))
+            .on_mouse_down(gpui_kit::MouseButton::Right, move |ev, window, cx| {
+                let _ = menu_me.update(cx, |p, cx| p.open_chunk_menu(c, ev.position, window, cx));
+            })
             .w_full()
             .h(px(LINE_H + 6.0))
             .px(px(6.0))

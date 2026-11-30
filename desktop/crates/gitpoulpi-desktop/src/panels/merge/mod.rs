@@ -17,6 +17,7 @@ pub mod cards;
 mod commands;
 mod keys;
 pub mod labels;
+mod menu;
 mod propose;
 mod rows;
 mod save;
@@ -37,8 +38,8 @@ use gitpoulpi_core::domain::{
     aligned_rows, AlignedRows, ConflictResolution, ConflictSide, MergeDocument, Oid,
 };
 use gpui_kit::{
-    px, Bounds, Context, EventEmitter, FocusHandle, Focusable, Hsla, ListAlignment, ListOffset,
-    ListState, Pixels, Window,
+    px, Bounds, Context, Entity, EventEmitter, FocusHandle, Focusable, Hsla, ListAlignment,
+    ListOffset, ListState, Pixels, Subscription, Window,
 };
 
 use crate::panels::diff::syntax::Syntax;
@@ -49,8 +50,22 @@ use rows::TopRows;
 
 /// How long one frame may spend highlighting the Output before the rest is drawn plain.
 const HIGHLIGHT_BUDGET: Duration = Duration::from_millis(8);
-/// The Output's share of the height, in percent, cycled by `z`.
-const OUT_SHARES: [u16; 3] = [45, 62, 30];
+/// The Output's share of the height in percent: the terminal UI's default, and what `z` cycles
+/// through (40, 65, 25).
+const DEFAULT_OUT_PCT: u16 = 40;
+/// The least and the most a drag of the splitter leaves the Output.
+const OUT_PCT_RANGE: (u16, u16) = (10, 85);
+/// The narrowest a top pane may be dragged to, in pixels.
+const MIN_PANE_PX: f32 = 80.0;
+
+/// A drag the body started with the pointer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Drag {
+    /// The rule above the Output: its height follows the pointer.
+    Splitter,
+    /// The separator after top pane `n` (0 = between the first two).
+    Divider(usize),
+}
 /// Columns one sideways scroll step moves.
 const H_STEP: usize = 8;
 
@@ -146,7 +161,14 @@ pub struct MergePanel {
     list: ListState,
     /// The widths of the panes, by slot `[base, ours, theirs]`.
     weights: [f32; 3],
-    out_step: usize,
+    out_pct: u16,
+    drag: Option<Drag>,
+    /// The context menu of a conflict (right click), and what closes it.
+    menu: Option<Entity<crate::panels::log::menu::CommitMenu>>,
+    _menu_sub: Option<Subscription>,
+    /// Where the panes' title row was last painted (its width is the panes' width), and the body.
+    panes_area: Rc<Cell<Bounds<Pixels>>>,
+    body_area: Rc<Cell<Bounds<Pixels>>>,
     h_scroll: usize,
     strip: Option<Strip>,
     note: Option<String>,
@@ -208,7 +230,12 @@ impl MergePanel {
             hl_pending: false,
             list,
             weights: [1.0; 3],
-            out_step: 0,
+            out_pct: DEFAULT_OUT_PCT,
+            drag: None,
+            menu: None,
+            _menu_sub: None,
+            panes_area: Rc::default(),
+            body_area: Rc::default(),
             h_scroll: 0,
             strip: None,
             note: None,
@@ -223,6 +250,16 @@ impl MergePanel {
     }
 
     // -- facts the window and the tests read -----------------------------------------------------------
+
+    /// The Output's share of the height, in percent.
+    pub fn out_pct(&self) -> u16 {
+        self.out_pct
+    }
+
+    /// The panes' width weights `[A, Base, B]`.
+    pub fn weights(&self) -> [f32; 3] {
+        self.weights
+    }
 
     pub fn path(&self) -> &Path {
         &self.path

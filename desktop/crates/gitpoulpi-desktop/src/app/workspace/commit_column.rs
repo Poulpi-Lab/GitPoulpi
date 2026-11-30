@@ -120,12 +120,13 @@ impl Workspace {
         let seg = |id: &'static str, label: &str, mode: Mode, cx: &mut Context<Self>| {
             let lit = state == mode.state();
             let marked = state == ColumnState::Off && remembered == mode;
-            bar_button(id, label, true, &skin)
-                .when(lit, |d| d.bg(skin.hover).text_color(skin.accent))
-                .when(marked, |d| d.underline())
-                .on_click(
-                    cx.listener(move |this, _, window, cx| this.column_select(mode, window, cx)),
-                )
+            gpui_kit::InteractiveElement::debug_selector(
+                bar_button(id, label, true, &skin),
+                move || id.to_string(),
+            )
+            .when(lit, |d| d.bg(skin.hover).text_color(skin.accent))
+            .when(marked, |d| d.underline())
+            .on_click(cx.listener(move |this, _, window, cx| this.column_select(mode, window, cx)))
         };
         let (file, all) = (
             msg::diff_view::B_COLUMN_FILE.get(),

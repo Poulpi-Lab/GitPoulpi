@@ -12,6 +12,7 @@
 
 mod cfold;
 mod commit;
+pub use commit::{message_style, split_message};
 mod compare;
 mod composer;
 mod file_menu;

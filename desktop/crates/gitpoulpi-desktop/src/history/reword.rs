@@ -154,6 +154,26 @@ impl RewordView {
         self.scope
     }
 
+    /// Which message field has the keyboard (`Description` or `Summary`; tests).
+    pub fn focused_message_field(
+        &self,
+        window: &Window,
+        cx: &App,
+    ) -> gitpoulpi_app::palette::vocab::reword_ui::AmendField {
+        use gitpoulpi_app::palette::vocab::reword_ui::AmendField as F;
+        if self
+            .fields
+            .description
+            .read(cx)
+            .focus_handle(cx)
+            .is_focused(window)
+        {
+            F::Description
+        } else {
+            F::Summary
+        }
+    }
+
     pub fn commit(&self) -> Oid {
         self.seed.reword.commit
     }
@@ -312,7 +332,7 @@ impl RewordView {
         cfg!(feature = "history-rewrite") && self.scope == AmendScope::All
     }
 
-    fn cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let said = if self.scope == AmendScope::Message {
             msg::input::EDIT_MESSAGE_CANCELED.get()
         } else {

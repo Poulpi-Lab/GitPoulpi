@@ -252,6 +252,7 @@ impl Render for CommitMenu {
                 let disabled = item.disabled.is_some();
                 let sub = matches!(item.kind, Kind::Sub(_));
                 h_flex()
+                    .debug_selector(move || format!("gp-menu-row-{ix}"))
                     .id(("gp-log-menu-row", ix))
                     .px(px(10.0))
                     .h(px(26.0))

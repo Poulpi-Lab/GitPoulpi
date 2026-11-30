@@ -270,3 +270,48 @@ fn a_narrow_annotation_column_keeps_its_text_inside_it(cx: &mut TestAppContext) 
         );
     }
 }
+
+/// The border of the annotation column is a handle: dragging it sets the column's width within the
+/// limits, as the terminal UI's does (the annotation is on the right by default, so left is wider).
+#[gpui_kit::test]
+fn dragging_the_annotation_border_sets_the_columns_width_within_its_limits(
+    cx: &mut TestAppContext,
+) {
+    use gpui_kit::{point, px};
+    let repo = repo();
+    let (window, _ws, panel) = open_blame(cx, &repo);
+    let start = panel.read_with(cx, |p, _| p.annotation_cols());
+    // Away from the code is wider: right when the column is on the left, left when it is on the right.
+    let sign = if panel.read_with(cx, |p, _| p.annotation_on_left()) {
+        1.0
+    } else {
+        -1.0
+    };
+    // The test window is narrow (the column already fills it): narrower first, then wider again.
+    let at = centre(cx, window, "blame-handle-1");
+    drag(cx, window, at, point(at.x - px(100.0 * sign), at.y));
+    settle(cx, window);
+    let narrower = panel.read_with(cx, |p, _| p.annotation_cols());
+    assert!(narrower < start, "{start} -> {narrower}");
+    let at = centre(cx, window, "blame-handle-1");
+    drag(cx, window, at, point(at.x + px(40.0 * sign), at.y));
+    settle(cx, window);
+    let wider = panel.read_with(cx, |p, _| p.annotation_cols());
+    assert!(wider > narrower, "{narrower} -> {wider}");
+    // Far past the window either way: never out of the schema's range, never a panic.
+    let at = centre(cx, window, "blame-handle-1");
+    drag(cx, window, at, point(px(25000.0 * sign), at.y));
+    settle(cx, window);
+    let far = panel.read_with(cx, |p, _| p.annotation_cols());
+    assert!(
+        far <= gitpoulpi_config::MAX_BLAME_WIDTH && far >= wider,
+        "{far}"
+    );
+    let at = centre(cx, window, "blame-handle-1");
+    drag(cx, window, at, point(px(25000.0 * -sign), at.y));
+    settle(cx, window);
+    assert_eq!(
+        panel.read_with(cx, |p, _| p.annotation_cols()),
+        gitpoulpi_config::MIN_BLAME_WIDTH
+    );
+}

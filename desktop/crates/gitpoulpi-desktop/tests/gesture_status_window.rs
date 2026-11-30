@@ -226,3 +226,92 @@ fn right_click_discard_asks_and_a_click_on_discard_throws_the_change_away(cx: &m
         std::fs::read_to_string(repo.root().join("b.txt")).unwrap() == "b\n"
     });
 }
+
+// -- the commit form --------------------------------------------------------------------------------
+
+fn head_subject(repo: &FixtureRepo) -> String {
+    repo.git(&["log", "-1", "--format=%s"]).trim().to_string()
+}
+
+fn type_text(cx: &mut TestAppContext, window: AnyWindowHandle, text: &str) {
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.simulate_input(text);
+    v.run_until_parked();
+}
+
+#[gpui_kit::test]
+fn typing_in_the_form_and_clicking_commit_commits_the_staged_files(cx: &mut TestAppContext) {
+    let repo = dirty();
+    let (window, ws) = open_dirty(cx, &repo, 3, 0);
+    // Commit is dead (and says why) with nothing staged.
+    let blocked = ws.read_with(cx, |ws, cx| ws.right.read(cx).commit_blocker(cx));
+    assert!(blocked.is_some());
+    let u = StatusSection::Unstaged;
+    let r = row(cx, &ws, u, "b.txt");
+    let from = centre(cx, window, &r);
+    let to = centre(cx, window, "wip-box-staged");
+    drag(cx, window, from, to);
+    wait_until(cx, "b.txt staged", |_| staged(&repo) == ["b.txt"]);
+    wait_until(cx, "the lists follow", |cx| {
+        len(cx, &ws, StatusSection::Staged) == 1
+    });
+    // Click the summary field and type.
+    let p = centre(cx, window, "composer-summary");
+    click_at(cx, window, p, NONE);
+    type_text(cx, window, "fix: change b");
+    assert_eq!(
+        ws.read_with(cx, |ws, cx| ws.right.read(cx).summary_text(cx)),
+        "fix: change b"
+    );
+    let p = centre(cx, window, "composer-commit");
+    click_at(cx, window, p, NONE);
+    wait_until(cx, "the commit", |_| head_subject(&repo) == "fix: change b");
+    assert_eq!(
+        ws.read_with(cx, |ws, cx| ws.right.read(cx).summary_text(cx)),
+        "",
+        "the form clears once committed"
+    );
+}
+
+#[gpui_kit::test]
+fn the_amend_and_skip_hooks_boxes_toggle_by_click_and_amend_rewrites_the_last_commit(
+    cx: &mut TestAppContext,
+) {
+    let repo = dirty();
+    let (window, ws) = open_dirty(cx, &repo, 3, 0);
+    let before = head_subject(&repo);
+    let p = centre(cx, window, "composer-amend");
+    click_at(cx, window, p, NONE);
+    assert!(ws.read_with(cx, |ws, cx| ws.right.read(cx).is_amending()));
+    let p = centre(cx, window, "composer-hooks");
+    click_at(cx, window, p, NONE);
+    assert!(ws.read_with(cx, |ws, cx| ws.right.read(cx).skips_hooks()));
+    let p = centre(cx, window, "composer-hooks");
+    click_at(cx, window, p, NONE);
+    assert!(!ws.read_with(cx, |ws, cx| ws.right.read(cx).skips_hooks()));
+    // Amend with the summary typed replaces the last message.
+    let p = centre(cx, window, "composer-summary");
+    click_at(cx, window, p, NONE);
+    type_text(cx, window, "reworded");
+    let p = centre(cx, window, "composer-commit");
+    click_at(cx, window, p, NONE);
+    wait_until(cx, "the amend", |_| head_subject(&repo) == "reworded");
+    assert_ne!(before, "reworded");
+}
+
+#[gpui_kit::test]
+fn the_hash_button_is_a_button_and_reacts_when_clicked(cx: &mut TestAppContext) {
+    let repo = dirty();
+    let (window, ws) = open_dirty(cx, &repo, 3, 0);
+    let p = centre(cx, window, "composer-issue-ref");
+    click_at(cx, window, p, NONE);
+    let said = commit_ops_common::notice(cx, &ws);
+    assert!(
+        !said.is_empty()
+            || dialog_open(cx, window)
+            || cx
+                .update(|cx| gitpoulpi_desktop::commands::picker::current(cx))
+                .is_some(),
+        "the # button reacted"
+    );
+}

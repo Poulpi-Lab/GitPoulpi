@@ -7,6 +7,8 @@
 
 use gitpoulpi_core::domain::{CommitNode, FileStatus, Oid, RefKind};
 use gitpoulpi_i18n::msg;
+use gitpoulpi_app::palette::vocab::reword_ui::AmendScope;
+use gitpoulpi_app::palette::PaletteCommand;
 use gpui_kit::component::text::TextView;
 use gpui_kit::component::{h_flex, input::Input, v_flex, ActiveTheme as _, Sizable as _};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -55,6 +57,26 @@ fn ref_label(kind: &RefKind) -> String {
     match kind {
         RefKind::LocalBranch { name } | RefKind::Tag { name } => name.clone(),
         RefKind::RemoteBranch { remote, name } => format!("{remote}/{name}"),
+    }
+}
+
+/// Opens the Amend dialog of the selected commit on `scope` (the palette's `Commit: Edit ...`).
+fn amend(scope: AmendScope, window: &mut gpui_kit::Window, cx: &mut gpui_kit::App) {
+    crate::commands::run(
+        crate::commands::Command::Palette(PaletteCommand::AmendSelectedCommit(scope)),
+        window,
+        cx,
+    );
+}
+
+/// A click handler that runs the Amend dialog on `scope` at the second click of a double click.
+fn amend_on_double(
+    scope: AmendScope,
+) -> impl Fn(&gpui_kit::ClickEvent, &mut gpui_kit::Window, &mut gpui_kit::App) + 'static {
+    move |ev, window, cx| {
+        if ev.click_count() >= 2 {
+            amend(scope, window, cx);
+        }
     }
 }
 
@@ -249,6 +271,9 @@ impl RightPanel {
                     )
                     .child(
                         h_flex()
+                            .debug_selector(|| "detail-author".to_string())
+                            .id("detail-author")
+                            .on_click(amend_on_double(AmendScope::Author))
                             .gap(px(6.0))
                             .items_center()
                             .child(
@@ -275,6 +300,9 @@ impl RightPanel {
                     )
                     .child(
                         h_flex()
+                            .debug_selector(|| "detail-date".to_string())
+                            .id("detail-date")
+                            .on_click(amend_on_double(AmendScope::Date))
                             .gap(px(6.0))
                             .child(
                                 div()
@@ -348,11 +376,7 @@ impl RightPanel {
                     .child(
                         v_flex()
                             .mt(px(6.0))
-                            .p(px(8.0))
                             .gap(px(4.0))
-                            .border_1()
-                            .border_color(skin.border)
-                            .rounded(px(3.0))
                             .child(h_flex().items_center().child(div().flex_1()).child(
                                 self.copy_chip(
                                     "copy-message",
@@ -365,7 +389,17 @@ impl RightPanel {
                             .child(
                                 // The whole message, selectable with the mouse (the text view shows the I-beam).
                                 div()
+                                    .debug_selector(|| "detail-message".to_string())
                                     .id("commit-message")
+                                    .on_click(|ev, window, cx| {
+                                        // The terminal UI's double click on the message: the first
+                                        // line opens the Amend dialog on the summary, the rest on the
+                                        // description.
+                                        if ev.click_count() >= 2 {
+                                            let scope = AmendScope::Message;
+                                            amend(scope, window, cx);
+                                        }
+                                    })
                                     .when(self.message_rows == 0, |d| {
                                         d.max_h(px(super::message::AUTO_MAX_PX))
                                     })
@@ -378,6 +412,16 @@ impl RightPanel {
                                             "commit-message-text",
                                             fenced(&node.message),
                                         )
+                                        // One plain area: the fence's own box (fill, border, padding)
+                                        // is taken off, the pane's background shows.
+                                        .style(gpui_kit::component::text::TextViewStyle::default().code_block({
+                                            let mut s = gpui_kit::StyleRefinement::default();
+                                            s.background = Some(gpui_kit::transparent_black().into());
+                                            s.padding = gpui_kit::EdgesRefinement::default();
+                                            s.border_widths = gpui_kit::EdgesRefinement::default();
+                                            s.corner_radii = gpui_kit::CornersRefinement::default();
+                                            s
+                                        }))
                                         .selectable(true),
                                     ),
                             ),

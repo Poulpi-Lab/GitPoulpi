@@ -2,6 +2,7 @@
 //! as long as the text there, green for added lines and red for removed ones, with the part in view
 //! outlined; a click or a drag on it scrolls there. The setting is `ui.minimap`, shared with the terminal UI.
 
+use crate::zoom::zpx;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -13,7 +14,7 @@ use gpui_kit::{
 };
 
 use super::rows::Line;
-use super::{DiffPane, LINE_H};
+use super::{line_h, DiffPane};
 use crate::theme::Skin;
 
 /// The strip's width.
@@ -40,7 +41,7 @@ impl DiffPane {
         let at = ((y - b.origin.y.as_f32()) / h).clamp(0.0, 1.0);
         let row = (at * total as f32) as usize;
         // A click puts the row in the middle of the view, not at its top.
-        let half = (self.body_bounds.get().size.height.as_f32() / LINE_H / 2.0) as usize;
+        let half = (self.body_bounds.get().size.height.as_f32() / line_h() / 2.0) as usize;
         row.saturating_sub(half).min(total - 1)
     }
 
@@ -49,7 +50,7 @@ impl DiffPane {
         let item_ix = self.minimap_row(y);
         self.list.scroll_to(ListOffset {
             item_ix,
-            offset_in_item: px(0.0),
+            offset_in_item: zpx(0.0),
         });
         cx.notify();
     }
@@ -60,7 +61,7 @@ impl DiffPane {
         let colors = skin.diff;
         let (text, border) = (skin.muted, skin.border);
         let top = self.list.logical_scroll_top().item_ix;
-        let visible = (self.body_bounds.get().size.height.as_f32() / LINE_H).max(1.0);
+        let visible = (self.body_bounds.get().size.height.as_f32() / line_h()).max(1.0);
         let placed = self.minimap_at.clone();
         let strip = canvas(
             move |bounds, _, _| placed.set(bounds),
@@ -124,7 +125,7 @@ impl DiffPane {
         div()
             .id("diff-minimap")
             .flex_none()
-            .w(px(WIDTH))
+            .w(zpx(WIDTH))
             .h_full()
             .border_l_1()
             .border_color(border)

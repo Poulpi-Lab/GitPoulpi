@@ -209,7 +209,7 @@ impl CommitColumn {
         match self.pref {
             Pref::On => true,
             Pref::Off => false,
-            Pref::Auto => width >= AUTO_WIDTH,
+            Pref::Auto => width >= AUTO_WIDTH * crate::zoom::live_factor(),
         }
     }
 
@@ -275,8 +275,8 @@ impl CommitColumn {
     pub fn menu_anchor(&self) -> gpui_kit::Point<gpui_kit::Pixels> {
         let b = self.scroll.0.borrow().base_handle.bounds();
         gpui_kit::point(
-            b.origin.x + gpui_kit::px(60.0),
-            b.origin.y + gpui_kit::px(40.0),
+            b.origin.x + crate::zoom::zpx(60.0),
+            b.origin.y + crate::zoom::zpx(40.0),
         )
     }
 }

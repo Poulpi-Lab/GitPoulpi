@@ -9,7 +9,7 @@ use gitpoulpi_app::text::doc::{visual_col_in, DocKey, Group};
 use gitpoulpi_app::text::Op;
 use gpui_kit::{px, Bounds, Context, Pixels, Point, UTF16Selection};
 
-use super::surface::{TextHost, LINE_H};
+use super::surface::{line_h, TextHost};
 
 // -- UTF-16 positions: the input protocol counts in UTF-16 code units ----------------------------------
 
@@ -220,9 +220,9 @@ pub fn ime_bounds<H: TextHost>(
     Some(Bounds::new(
         Point::new(
             element_bounds.origin.x + px(x),
-            element_bounds.origin.y + px(row * LINE_H),
+            element_bounds.origin.y + px(row * line_h()),
         ),
-        gpui_kit::size(px(width), px(LINE_H)),
+        gpui_kit::size(px(width), px(line_h())),
     ))
 }
 

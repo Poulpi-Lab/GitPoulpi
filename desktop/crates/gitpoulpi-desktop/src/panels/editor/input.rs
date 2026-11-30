@@ -7,7 +7,7 @@ use gitpoulpi_app::text::caret::{KeyEdit, Motion, Op};
 use gitpoulpi_app::text::doc::{byte_at_visual_in, DocKey, Group};
 use gpui_kit::{px, ClipboardItem, Context, KeyDownEvent, Pixels, Point, ScrollEvent, Window};
 
-use super::surface::{TextHost, LINE_H};
+use super::surface::{line_h, TextHost};
 
 /// Two clicks this close in time are a double click.
 const DOUBLE_CLICK: Duration = Duration::from_millis(450);
@@ -161,7 +161,7 @@ fn offset_at<H: TextHost>(h: &H, pos: Point<Pixels>) -> usize {
     let cw = s.cw.get().max(1.0);
     let y = (pos.y - b.origin.y).as_f32().max(0.0);
     let doc = h.doc();
-    let line = (s.top + (y / LINE_H) as usize).min(doc.line_count().saturating_sub(1));
+    let line = (s.top + (y / line_h()) as usize).min(doc.line_count().saturating_sub(1));
     let x = (pos.x - b.origin.x).as_f32() - s.gutter.get() as f32 * cw;
     let col = s.left + (x.max(0.0) / cw).round() as usize;
     doc.line_start(line) + byte_at_visual_in(doc.line(line), col, doc.tab_cols())
@@ -210,8 +210,8 @@ pub fn mouse_up<H: TextHost>(h: &mut H, cx: &mut Context<H>) {
 }
 
 pub fn wheel<H: TextHost>(h: &mut H, ev: &ScrollEvent, cx: &mut Context<H>) {
-    let d = ev.delta.pixel_delta(px(LINE_H));
-    let lines = (-d.y.as_f32() / LINE_H * (WHEEL_LINES / 3.0)).round() as isize;
+    let d = ev.delta.pixel_delta(px(line_h()));
+    let lines = (-d.y.as_f32() / line_h() * (WHEEL_LINES / 3.0)).round() as isize;
     let cols = (-d.x.as_f32() / h.surface().cw.get().max(1.0)).round() as isize;
     let last = h.doc().line_count().saturating_sub(1);
     let s = h.surface_mut();

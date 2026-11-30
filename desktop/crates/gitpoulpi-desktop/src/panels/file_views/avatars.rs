@@ -49,7 +49,7 @@ impl Avatars {
             &Who { name, email, sha },
             ix,
             self.fallback,
-            size,
+            crate::zoom::scale(size),
             skin,
             &self.pictures,
         )

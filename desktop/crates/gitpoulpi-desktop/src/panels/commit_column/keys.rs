@@ -23,8 +23,15 @@ const MAX_WIDTH: f32 = 2400.0;
 impl CommitColumn {
     /// The widths drawn for the room there is, and the whole row's width when it scrolls sideways.
     pub(super) fn layout(&self) -> (ColumnLayout, Option<f32>) {
+        let (layout, whole) = self.layout_base();
+        let f = crate::zoom::live_factor();
+        (layout.scaled(f), whole.map(|w| w * f))
+    }
+
+    /// The layout at 100 % zoom (what the widths hold) for the pane measured in screen pixels.
+    fn layout_base(&self) -> (ColumnLayout, Option<f32>) {
         let show = self.order.shown_sized();
-        let avail = self.avail.get();
+        let avail = self.avail.get() / crate::zoom::live_factor();
         if self.manual {
             let (layout, whole) = scroll_layout(&self.widths, avail, &show);
             (layout, (whole > avail + 0.5).then_some(whole))
@@ -89,7 +96,10 @@ impl CommitColumn {
     fn part_width_line(&self, col: order::LogColumn) -> String {
         let (layout, _) = self.layout();
         let w = order::sized(col).map_or(layout.message_w, |c| layout.get(c));
-        msg::desktop::column_width_px(order::title(col), w.round() as u32)
+        msg::desktop::column_width_px(
+            order::title(col),
+            (w / crate::zoom::live_factor()).round() as u32,
+        )
     }
 
     /// `Tab`: the next shown part is the one the keys size.
@@ -151,7 +161,7 @@ impl CommitColumn {
             return log_table::COLUMN_FIT_MESSAGE.get().to_string();
         };
         // From what is drawn: a narrow column may be showing less than the preference.
-        let now = self.layout().0.get(sized);
+        let now = self.layout_base().0.get(sized);
         let step = if wider { PART_STEP } else { -PART_STEP };
         self.widths.set(sized, now + step);
         self.manual = true;

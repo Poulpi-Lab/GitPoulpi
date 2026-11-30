@@ -1,10 +1,11 @@
 //! Ref pills in the Log's Ref column (the terminal UI's `ref_pills_for_commit` and its drawing).
 
+use crate::zoom::zpx;
 use gitpoulpi_core::domain::{Ref, RefKind};
 use gpui_kit::assets::IconName as AssetIcon;
 use gpui_kit::component::{h_flex, Icon};
 use gpui_kit::prelude::FluentBuilder as _;
-use gpui_kit::{div, px, FontWeight, Hsla, IntoElement, ParentElement as _, Styled as _};
+use gpui_kit::{div, FontWeight, Hsla, IntoElement, ParentElement as _, Styled as _};
 
 use crate::theme::Skin;
 
@@ -104,14 +105,14 @@ pub fn icons_width(p: &Pill) -> f32 {
 pub fn pill_element(p: &Pill, overflow: usize, lane: Hsla, skin: &Skin) -> impl IntoElement {
     let bg = skin.pill_bg(lane);
     let fg = skin.contrasting_fg(bg);
-    let icon = |i: AssetIcon| Icon::new(i).size(px(12.0)).text_color(fg);
+    let icon = |i: AssetIcon| Icon::new(i).size(zpx(12.0)).text_color(fg);
     let mut main = h_flex()
         .min_w_0()
-        .h(px(18.0))
-        .px(px(6.0))
-        .gap(px(5.0))
+        .h(zpx(18.0))
+        .px(zpx(6.0))
+        .gap(zpx(5.0))
         .items_center()
-        .rounded(px(3.0))
+        .rounded(zpx(3.0))
         .bg(bg)
         .text_color(fg)
         .text_xs();
@@ -141,16 +142,16 @@ pub fn pill_element(p: &Pill, overflow: usize, lane: Hsla, skin: &Skin) -> impl 
     };
     h_flex()
         .min_w_0()
-        .gap(px(4.0))
+        .gap(zpx(4.0))
         .items_center()
         .child(main)
         .when(overflow > 0, |d| {
             d.child(
                 div()
                     .flex_none()
-                    .h(px(18.0))
-                    .px(px(6.0))
-                    .rounded(px(3.0))
+                    .h(zpx(18.0))
+                    .px(zpx(6.0))
+                    .rounded(zpx(3.0))
                     .bg(bg)
                     .text_color(fg)
                     .text_xs()

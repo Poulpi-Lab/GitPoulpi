@@ -6,7 +6,7 @@
 use gpui_kit::Context;
 
 use super::LogPanel;
-use crate::graph::CH;
+use crate::graph::ch;
 
 /// Where an arrow key lands while hits are lit: the `count`-th hit from `selected` in the direction of
 /// `delta`'s sign. `hits` are display rows, ascending. A selection on a dimmed row goes to the nearest
@@ -60,10 +60,10 @@ impl LogPanel {
             .size
             .height
             .as_f32();
-        if h < CH {
+        if h < ch() {
             return 10;
         }
-        ((h / CH) as usize).max(1)
+        ((h / ch()) as usize).max(1)
     }
 
     /// The lit rows while a find or the author filter is on.

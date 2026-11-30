@@ -4,6 +4,7 @@
 //! selection stands for, the cache of visited diffs, the debounce); this file paints it and carries the
 //! reads out.
 
+use crate::zoom::zpx;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -81,7 +82,7 @@ impl HistoryPanel {
         let mut this = Self {
             backend,
             model,
-            list: ListState::new(0, ListAlignment::Top, px(ROW_H)),
+            list: ListState::new(0, ListAlignment::Top, px(row_h())),
             diff,
             insight: None,
             focus: cx.focus_handle(),
@@ -130,7 +131,7 @@ impl HistoryPanel {
     // -- reading ---------------------------------------------------------------------------------------
 
     pub(super) fn viewport(&self) -> usize {
-        ((self.list.viewport_bounds().size.height.as_f32() / ROW_H) as usize).max(1)
+        ((self.list.viewport_bounds().size.height.as_f32() / row_h()) as usize).max(1)
     }
 
     /// Asks for the pages the model wants (the first one, then one near the end).
@@ -501,7 +502,7 @@ impl HistoryPanel {
 
     /// Opens the menu of the row under the cursor (the menu key).
     pub fn open_menu_at_cursor(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let at = self.column.get().origin + gpui_kit::point(px(24.0), px(60.0));
+        let at = self.column.get().origin + gpui_kit::point(zpx(24.0), zpx(60.0));
         self.open_menu(self.model.cursor, at, window, cx);
     }
 }
@@ -512,7 +513,7 @@ impl Focusable for HistoryPanel {
     }
 }
 
-use super::history_paint::{message, RowEnv, ROW_H};
+use super::history_paint::{message, row_h, RowEnv};
 
 impl Render for HistoryPanel {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -608,7 +609,7 @@ impl Render for HistoryPanel {
                     .child(
                         div()
                             .id("history-divider")
-                            .w(px(5.0))
+                            .w(zpx(5.0))
                             .h_full()
                             .flex_none()
                             .cursor_col_resize()

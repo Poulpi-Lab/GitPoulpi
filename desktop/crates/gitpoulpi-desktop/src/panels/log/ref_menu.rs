@@ -1,11 +1,12 @@
 //! Ref pills as a place for the ref menu: a right click opens it, a double click checks the branch out,
 //! and a click picks the pill, so the menu key opens the same menu from the keyboard (`picked_pill`).
 
+use crate::zoom::zpx;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::AppContext as _;
 use gpui_kit::{
-    div, px, App, ClickEvent, InteractiveElement as _, IntoElement, MouseButton,
-    ParentElement as _, Pixels, Point, StatefulInteractiveElement as _, Styled as _, Window,
+    div, App, ClickEvent, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _,
+    Pixels, Point, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
 use super::pills::{Pill, PillKind};
@@ -175,6 +176,6 @@ impl LogPanel {
 
     /// Where a menu opened from the keyboard appears (near the Ref column of the Log).
     pub fn selected_row_origin(&self) -> Point<Pixels> {
-        Point::new(px(320.0), px(160.0))
+        Point::new(zpx(320.0), zpx(160.0))
     }
 }

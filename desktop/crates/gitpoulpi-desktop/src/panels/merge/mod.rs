@@ -23,6 +23,7 @@ mod rows;
 mod save;
 mod view;
 
+use crate::zoom::zpx;
 use std::cell::Cell;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
@@ -38,8 +39,8 @@ use gitpoulpi_core::domain::{
     aligned_rows, AlignedRows, ConflictResolution, ConflictSide, MergeDocument, Oid,
 };
 use gpui_kit::{
-    px, Bounds, Context, Entity, EventEmitter, FocusHandle, Focusable, Hsla, ListAlignment,
-    ListOffset, ListState, Pixels, Subscription, Window,
+    Bounds, Context, Entity, EventEmitter, FocusHandle, Focusable, Hsla, ListAlignment, ListOffset,
+    ListState, Pixels, Subscription, Window,
 };
 
 use crate::panels::diff::syntax::Syntax;
@@ -210,7 +211,7 @@ impl MergePanel {
                 crate::theme::syntax::theme_source,
             )
         });
-        let list = ListState::new(top.rows.len(), ListAlignment::Top, px(400.0));
+        let list = ListState::new(top.rows.len(), ListAlignment::Top, zpx(400.0));
         let mut panel = Self {
             model,
             merge,
@@ -411,7 +412,7 @@ impl MergePanel {
         if let Some(&h) = self.top.header_at.get(c) {
             self.list.scroll_to(ListOffset {
                 item_ix: h.saturating_sub(1),
-                offset_in_item: px(0.0),
+                offset_in_item: zpx(0.0),
             });
         }
         if let Some((first, _)) = self.model.region_lines(c) {

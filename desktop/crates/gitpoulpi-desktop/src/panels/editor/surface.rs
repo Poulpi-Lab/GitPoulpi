@@ -11,6 +11,7 @@
 //! Only the lines in view are built, and only the columns in view of each: a 40k-line file or a minified
 //! line paints in bounded time.
 
+use crate::zoom::zpx;
 use std::cell::Cell;
 use std::ops::Range;
 use std::rc::Rc;
@@ -33,6 +34,13 @@ use crate::theme::Skin;
 /// Text size and row height of the surface.
 pub const TEXT_PX: f32 = 13.0;
 pub const LINE_H: f32 = 20.0;
+/// The text and row sizes at the window's zoom.
+pub fn line_h() -> f32 {
+    crate::zoom::scale(LINE_H)
+}
+pub fn text_px() -> f32 {
+    crate::zoom::scale(TEXT_PX)
+}
 
 /// The width of one monospace cell at the surface's text size.
 pub fn cell_width(window: &Window) -> f32 {
@@ -49,7 +57,7 @@ pub fn cell_width(window: &Window) -> f32 {
     };
     window
         .text_system()
-        .shape_line(sample.into(), px(TEXT_PX), &[run], None)
+        .shape_line(sample.into(), px(text_px()), &[run], None)
         .width
         .as_f32()
         / sample.len() as f32
@@ -239,7 +247,7 @@ fn line_text(
                 font_weight: l.bold.then_some(FontWeight::BOLD),
                 font_style: l.italic.then_some(FontStyle::Italic),
                 underline: l.underline.then(|| gpui_kit::UnderlineStyle {
-                    thickness: px(1.0),
+                    thickness: zpx(1.0),
                     color: Some(l.fg),
                     wavy: false,
                 }),
@@ -269,7 +277,7 @@ pub fn render<H: TextHost>(h: &mut H, window: &mut Window, cx: &mut Context<H>) 
         s.gutter.set(digits);
     }
     let bounds = h.surface().bounds.get();
-    let rows = ((bounds.size.height.as_f32() / LINE_H).floor() as usize).max(3);
+    let rows = ((bounds.size.height.as_f32() / line_h()).floor() as usize).max(3);
     let text_cols =
         (((bounds.size.width.as_f32() / cw).floor() as usize).saturating_sub(digits)).max(10);
     h.surface().rows.set(rows);
@@ -339,7 +347,7 @@ pub fn render<H: TextHost>(h: &mut H, window: &mut Window, cx: &mut Context<H>) 
                 .flex()
                 .flex_none()
                 .w_full()
-                .h(px(LINE_H))
+                .h(px(line_h()))
                 .when_some(tint, |d, t| d.bg(t))
                 .when(digits > 0, |d| {
                     d.child(
@@ -371,8 +379,8 @@ pub fn render<H: TextHost>(h: &mut H, window: &mut Window, cx: &mut Context<H>) 
                                     .absolute()
                                     .top_0()
                                     .left(px(cursor_col.saturating_sub(left) as f32 * cw))
-                                    .w(px(2.0))
-                                    .h(px(LINE_H))
+                                    .w(zpx(2.0))
+                                    .h(px(line_h()))
                                     .bg(skin.text),
                             )
                         }),
@@ -391,8 +399,8 @@ pub fn render<H: TextHost>(h: &mut H, window: &mut Window, cx: &mut Context<H>) 
         .bg(skin.input_bg)
         .cursor_text()
         .font_family(fonts::MONO_FAMILY)
-        .text_size(px(TEXT_PX))
-        .line_height(px(LINE_H))
+        .text_size(px(text_px()))
+        .line_height(px(line_h()))
         .child(
             canvas(
                 {

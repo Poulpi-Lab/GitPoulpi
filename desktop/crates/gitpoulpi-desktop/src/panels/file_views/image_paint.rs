@@ -1,6 +1,7 @@
 //! Painting the image view: one pane (caption, the picture in its viewport over a checkerboard, the pointer
 //! handling: drag, wheel, Ctrl+wheel zoom).
 
+use crate::zoom::zpx;
 use gitpoulpi_app::image_view::viewport::{Size, View, ZOOM_STEP};
 use gitpoulpi_i18n::msg::image_view as iv;
 use gpui_kit::component::v_flex;
@@ -131,8 +132,8 @@ impl ImagePanel {
             .child(
                 div()
                     .flex_none()
-                    .px(px(8.0))
-                    .h(px(22.0))
+                    .px(zpx(8.0))
+                    .h(zpx(22.0))
                     .flex()
                     .items_center()
                     .text_xs()
@@ -222,7 +223,7 @@ pub(super) fn centered(skin: &Skin, text: String, wrap: bool) -> AnyElement {
         .flex()
         .items_center()
         .justify_center()
-        .p(px(12.0))
+        .p(zpx(12.0))
         .text_color(skin.muted)
         .when(wrap, |d| d.text_center())
         .child(SharedString::from(text))

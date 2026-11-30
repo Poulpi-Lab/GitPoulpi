@@ -3,7 +3,7 @@
 //! picking a commit does to the open view (the view follows: its diff of the file when the commit changed
 //! it, the file as it was otherwise, a Blame stays a Blame), and the commands (`commands/commit_column_ops.rs`).
 
-use crate::zoom::zpx;
+use crate::zoom::{self, zpx};
 use std::path::PathBuf;
 
 use gitpoulpi_app::palette::vocab::commit_column::{ColumnCmd, ColumnState};
@@ -14,7 +14,7 @@ use gitpoulpi_i18n::msg::commit_column as m;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, relative, AnyElement, App, Context, Focusable as _, InteractiveElement as _,
+    div, relative, AnyElement, App, Context, Focusable as _, InteractiveElement as _,
     IntoElement as _, ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
@@ -159,16 +159,16 @@ impl Workspace {
                 .gap(zpx(6.0))
                 .child(
                     div()
-                        .w(px(width))
-                        .min_w(px(MIN_WIDTH))
+                        .w(zpx(width))
+                        .min_w(zpx(MIN_WIDTH))
                         .max_w(relative(0.6))
                         .flex_none()
                         .h_full()
                         .child(self.column.clone()),
                 )
-                .child(div().flex_1().min_w(px(MIN_VIEW)).h_full().child(view))
+                .child(div().flex_1().min_w(zpx(MIN_VIEW)).h_full().child(view))
                 .into_any_element()
-        } else if of_a_commit && Self::window_width(window) >= MIN_WIDTH + MIN_VIEW {
+        } else if of_a_commit && Self::window_width(window) >= zoom::scale(MIN_WIDTH + MIN_VIEW) {
             // Hidden, and it would fit: a strip brings it back by mouse (Alt+C and the palette's Toggle
             // are its keyboard twins).
             let hot = skin.hover;
@@ -180,7 +180,7 @@ impl Workspace {
                         .id("column-strip")
                         .debug_selector(|| "column-strip".to_string())
                         .flex_none()
-                        .w(px(STRIP_WIDTH))
+                        .w(zpx(STRIP_WIDTH))
                         .h_full()
                         .flex()
                         .items_center()
@@ -195,7 +195,7 @@ impl Workspace {
                             this.run_column(ColumnCmd::Toggle, window, cx)
                         })),
                 )
-                .child(div().flex_1().min_w(px(MIN_VIEW)).h_full().child(view))
+                .child(div().flex_1().min_w(zpx(MIN_VIEW)).h_full().child(view))
                 .into_any_element()
         } else {
             div().size_full().child(view).into_any_element()

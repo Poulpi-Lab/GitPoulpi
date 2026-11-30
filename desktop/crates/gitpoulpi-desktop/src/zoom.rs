@@ -123,6 +123,13 @@ fn set_factor(f: f32) {
     FACTOR.with(|c| c.set(f));
 }
 
+/// Sets the factor the layout sizes follow, for the unit tests of the geometry (it is the one UI
+/// thread's value, so a test puts it back).
+#[cfg(test)]
+pub(crate) fn set_factor_for_tests(f: f32) {
+    set_factor(f);
+}
+
 /// The zoom as a factor (1.0 = 100 %).
 pub fn factor(cx: &App) -> f32 {
     percent(cx) as f32 / 100.0

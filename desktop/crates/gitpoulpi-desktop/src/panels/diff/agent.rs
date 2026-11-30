@@ -2,10 +2,11 @@
 //! and the scroll there, tint a band, pick this view's layout, and say where the pane stands (`ui state`'s
 //! `diff`). View-only: the layout is this pane's, never the saved preference; nothing stages or edits.
 
+use crate::zoom::zpx;
 use gitpoulpi_link::ui_viewer::scroll_for;
-use gpui_kit::{px, Context, ListOffset};
+use gpui_kit::{Context, ListOffset};
 
-use super::{DiffPane, DiffSource, LINE_H};
+use super::{line_h, DiffPane, DiffSource};
 
 /// A band an agent tinted: the side (0 old, 1 new) and the 1-based file lines, inclusive.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,7 +39,7 @@ impl DiffPane {
         if h <= 0.0 {
             30
         } else {
-            ((h / LINE_H) as usize).max(1)
+            ((h / line_h()) as usize).max(1)
         }
     }
 
@@ -50,7 +51,7 @@ impl DiffPane {
         let top = scroll_for(self.cursor, self.viewport_rows());
         self.list.scroll_to(ListOffset {
             item_ix: top,
-            offset_in_item: px(0.0),
+            offset_in_item: zpx(0.0),
         });
         cx.notify();
     }

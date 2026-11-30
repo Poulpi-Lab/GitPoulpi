@@ -6,6 +6,7 @@
 //! starts from the width currently drawn and writes the preference of that one column. In the `scroll`
 //! layout every shown column keeps its preferred width and the row is scrolled sideways instead.
 
+use crate::zoom::zpx;
 use std::cell::Cell;
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -26,6 +27,7 @@ use super::LogPanel;
 use crate::graph::{CW, PAD_X};
 use crate::prefs::{resolve_shown, scroll_layout, Col, ColumnLayout, ColumnWidths, PrefsStore};
 use crate::theme::Skin;
+use crate::zoom::live_factor;
 
 /// Pane width assumed until the first frame measures it.
 const ASSUMED_WIDTH: f32 = 900.0;
@@ -108,19 +110,21 @@ impl ColumnState {
         }
     }
 
-    /// The Changes column's width while it is shown, else nothing.
+    /// The Changes column's width while it is shown, else nothing (screen pixels: the width follows
+    /// the window's zoom, as every width the row draws and every hit test reads).
     pub fn changes_width(&self) -> f32 {
         if self.order.shown().contains(&LogColumn::Changes) {
-            CHANGES_W
+            crate::zoom::scale(CHANGES_W)
         } else {
             0.0
         }
     }
 
-    /// The widths to draw for the measured pane (Changes, when shown, is taken off the pane first).
-    pub fn layout(&self) -> ColumnLayout {
+    /// The widths at 100 % zoom for the measured pane (what the preferences hold and the keys step).
+    pub fn layout_base(&self) -> ColumnLayout {
+        let f = live_factor();
         let show = self.order.shown_sized();
-        let room = (self.avail.get() - self.changes_width()).max(0.0);
+        let room = (self.avail.get() / f - self.changes_width() / f).max(0.0);
         if self.scrolling {
             scroll_layout(&self.widths, room, &show).0
         } else {
@@ -128,11 +132,20 @@ impl ColumnState {
         }
     }
 
+    /// The widths to draw for the measured pane, in screen pixels (Changes, when shown, is taken off
+    /// the pane first). The preferences are at 100 %: the pane is resolved in those units and the
+    /// result scaled, so painting, hit tests and the drag all read the same geometry.
+    pub fn layout(&self) -> ColumnLayout {
+        self.layout_base().scaled(live_factor())
+    }
+
     /// The whole row's width in the `scroll` layout (`None` while the columns fit the pane).
     pub fn content_width(&self) -> Option<f32> {
-        let room = (self.avail.get() - self.changes_width()).max(0.0);
+        let f = live_factor();
+        let room = (self.avail.get() / f - self.changes_width() / f).max(0.0);
         self.scrolling.then(|| {
-            scroll_layout(&self.widths, room, &self.order.shown_sized()).1 + self.changes_width()
+            scroll_layout(&self.widths, room, &self.order.shown_sized()).1 * f
+                + self.changes_width()
         })
     }
 
@@ -146,7 +159,7 @@ impl ColumnState {
             .map(|c| {
                 let w = match (order::sized(c), c) {
                     (Some(s), _) => l.get(s),
-                    (None, LogColumn::Changes) => CHANGES_W,
+                    (None, LogColumn::Changes) => self.changes_width(),
                     (None, _) => l.message_w,
                 };
                 let at = x;
@@ -192,7 +205,8 @@ impl ColumnState {
         let dx = x - drag.start_x;
         // Right-edge handles (Ref, Graph) grow with the pointer, left-edge handles against it.
         let signed = if drag.left_edge { -dx } else { dx };
-        self.widths.set(drag.col, drag.start_w + signed);
+        self.widths
+            .set(drag.col, (drag.start_w + signed) / live_factor());
     }
 
     /// The pointer moved to window `x` while a column edge or a header is held.
@@ -218,7 +232,13 @@ impl ColumnState {
     }
 }
 
+/// The width of `text` at `size` px of the 100 % zoom, in 100 % pixels (measured at the zoomed size).
 fn text_width(window: &Window, text: &str, size: f32, bold: bool) -> f32 {
+    let f = live_factor();
+    text_width_screen(window, text, size * f, bold) / f
+}
+
+fn text_width_screen(window: &Window, text: &str, size: f32, bold: bool) -> f32 {
     let mut font = window.text_style().font();
     if bold {
         font.weight = FontWeight::BOLD;
@@ -358,11 +378,11 @@ impl LogPanel {
             .absolute()
             .top_0()
             .h_full()
-            .w(px(7.0))
+            .w(zpx(7.0))
             .cursor_col_resize()
             .flex()
             .justify_center()
-            .child(div().w(px(1.0)).h_full().bg(border))
+            .child(div().w(zpx(1.0)).h_full().bg(border))
             .hover(move |s| s.bg(hover.opacity(0.35)))
             .on_mouse_down(
                 MouseButton::Left,
@@ -384,9 +404,9 @@ impl LogPanel {
                 }),
             );
         if left_edge {
-            handle.left(px(-3.0))
+            handle.left(zpx(-3.0))
         } else {
-            handle.right(px(-3.0))
+            handle.right(zpx(-3.0))
         }
     }
 
@@ -427,7 +447,7 @@ impl LogPanel {
                 label,
                 sized
                     .map(|c| l.get(c))
-                    .or((col == LogColumn::Changes).then_some(CHANGES_W)),
+                    .or((col == LogColumn::Changes).then_some(self.columns.changes_width())),
                 self.columns.picked == Some(col),
                 skin,
             );
@@ -472,7 +492,7 @@ impl LogPanel {
         h_flex()
             .relative()
             .flex_none()
-            .h(px(26.0))
+            .h(zpx(26.0))
             .w_full()
             .items_center()
             .overflow_hidden()
@@ -487,19 +507,19 @@ impl LogPanel {
                     .absolute()
                     .top_0()
                     .h_full()
-                    .w(px(2.0))
+                    .w(zpx(2.0))
                     .left(px(self.columns.slot_x(slot) - self.columns.hscroll - 1.0))
                     .bg(skin.accent)
             }))
             .children(carried.map(|h| {
-                let left = h.at_x - self.columns.origin.get() + 10.0;
+                let left = h.at_x - self.columns.origin.get() + crate::zoom::scale(10.0);
                 div()
                     .debug_selector(|| "log-head-ghost".to_string())
                     .absolute()
-                    .top(px(3.0))
+                    .top(zpx(3.0))
                     .left(px(left))
                     .px_2()
-                    .rounded(px(3.0))
+                    .rounded(zpx(3.0))
                     .bg(skin.accent)
                     .text_color(skin.on_button)
                     .font_weight(FontWeight::BOLD)

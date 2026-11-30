@@ -1,6 +1,7 @@
 //! Painting the File History's list: a row per commit (summary, author, date, size of the change), the
 //! message of an empty or failed list, and the header with its mode buttons.
 
+use crate::zoom::zpx;
 use gitpoulpi_i18n::msg;
 use std::sync::Arc;
 
@@ -22,6 +23,9 @@ use crate::theme::Skin;
 
 /// Height of one commit in the list: the summary line and the author line.
 pub(super) const ROW_H: f32 = 40.0;
+pub(super) fn row_h() -> f32 {
+    crate::zoom::scale(ROW_H)
+}
 
 /// One row of the list, as a snapshot the list closure owns.
 pub(super) struct RowEnv {
@@ -54,8 +58,8 @@ impl RowEnv {
                 ""
             };
             return div()
-                .h(px(ROW_H))
-                .px(px(8.0))
+                .h(px(row_h()))
+                .px(zpx(8.0))
                 .text_color(skin.muted)
                 .child(text)
                 .into_any_element();
@@ -75,9 +79,9 @@ impl RowEnv {
         v_flex()
             .id(("hrow", ix))
             .w_full()
-            .h(px(ROW_H))
-            .px(px(8.0))
-            .py(px(3.0))
+            .h(px(row_h()))
+            .px(zpx(8.0))
+            .py(zpx(3.0))
             .justify_center()
             .border_l_2()
             .border_color(if ix == self.cursor {
@@ -99,7 +103,7 @@ impl RowEnv {
             )
             .child(
                 h_flex()
-                    .gap(px(6.0))
+                    .gap(zpx(6.0))
                     .items_center()
                     .children(self.avatars.as_ref().map(|a| {
                         a.draw(
@@ -143,7 +147,7 @@ impl RowEnv {
 
 pub(super) fn message(skin: &Skin, text: String) -> AnyElement {
     div()
-        .p(px(12.0))
+        .p(zpx(12.0))
         .text_color(skin.muted)
         .child(SharedString::from(text))
         .into_any_element()
@@ -173,9 +177,9 @@ impl HistoryPanel {
             };
         h_flex()
             .flex_none()
-            .min_h(px(30.0))
-            .px(px(8.0))
-            .gap(px(6.0))
+            .min_h(zpx(30.0))
+            .px(zpx(8.0))
+            .gap(zpx(6.0))
             .items_center()
             .flex_wrap()
             .border_b_1()

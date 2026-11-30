@@ -1,5 +1,6 @@
 //! One Log row: Ref pill, graph cells, message, author, date, SHA.
 
+use crate::zoom::zpx;
 use std::collections::HashSet;
 use std::ops::Range;
 use std::sync::Arc;
@@ -20,7 +21,7 @@ use super::order::LogColumn;
 use super::pills::{pill_element, pills_for};
 use super::tips::with_tip;
 use super::LogPanel;
-use crate::graph::{Entry, Palette, RowGraphic, CH};
+use crate::graph::{ch, Entry, Palette, RowGraphic};
 use crate::prefs::ColumnLayout;
 use crate::strings;
 use crate::theme::Skin;
@@ -197,8 +198,12 @@ impl RowsContext {
         let (selection, hover) = (skin.selection, skin.hover);
         // Each column's cell, laid out in the order the user chose (a hidden column has none).
         let changes_cell = match cells.commit {
-            Some(oid) => super::stats::cell(self.stats.get(&oid), super::columns::CHANGES_W, skin),
-            None => div().w(px(super::columns::CHANGES_W)).flex_none(),
+            Some(oid) => super::stats::cell(
+                self.stats.get(&oid),
+                crate::zoom::scale(super::columns::CHANGES_W),
+                skin,
+            ),
+            None => div().w(zpx(super::columns::CHANGES_W)).flex_none(),
         };
         let changes_cell = {
             let cell = changes_cell.id(("log-changes-tip", ix));
@@ -256,7 +261,7 @@ impl RowsContext {
                                     },
                                     ix,
                                     self.avatar_fallback,
-                                    16.0,
+                                    crate::zoom::scale(16.0),
                                     skin,
                                     &self.pictures,
                                 )),
@@ -314,7 +319,7 @@ impl RowsContext {
             .debug_selector(move || format!("log-row-{ix}"))
             .w_full()
             .when_some(self.content, |d, (w, x)| d.w(px(w)).ml(px(-x)))
-            .h(px(CH))
+            .h(px(ch()))
             .flex_none()
             .items_center()
             .when_some(band.filter(|_| !selected), |d, b| d.bg(b))
@@ -368,7 +373,7 @@ impl RowsContext {
         let shown = (!pills.is_empty()).then(|| cursor.unwrap_or(0));
         let ref_cell = h_flex()
             .items_center()
-            .pl(px(4.0))
+            .pl(zpx(4.0))
             .overflow_hidden()
             .when_some(shown.map(|i| (i, &pills[i])), |d, (i, p)| {
                 let on_cursor = cursor == Some(i);
@@ -378,7 +383,7 @@ impl RowsContext {
                     p,
                     pills.iter().map(|p| p.full.clone()).collect(),
                     div()
-                        .rounded(px(4.0))
+                        .rounded(zpx(4.0))
                         .border_1()
                         .border_color(if on_cursor {
                             skin.accent
@@ -390,14 +395,14 @@ impl RowsContext {
                 .child(
                     div()
                         .flex_1()
-                        .min_w(px(4.0))
-                        .h(px(1.0))
+                        .min_w(zpx(4.0))
+                        .h(zpx(1.0))
                         .bg(lane)
-                        .ml(px(2.0))
+                        .ml(zpx(2.0))
                         // Not centred: its top is the graph connector's pixel row, so both halves
                         // are one straight line.
                         .self_start()
-                        .mt(px(crate::graph::CONNECTOR_Y)),
+                        .mt(px(crate::graph::connector_y())),
                 )
             });
         // The terminal UI draws every Message cell bold, muted when the row is dimmed by a search.
@@ -445,7 +450,7 @@ impl RowsContext {
                 h_flex()
                     .gap_1()
                     .text_color(skin.warning)
-                    .child(Icon::new(AssetIcon::Pencil).size(px(11.0)))
+                    .child(Icon::new(AssetIcon::Pencil).size(zpx(11.0)))
                     .child(format!("{modified}")),
             )
             .child(

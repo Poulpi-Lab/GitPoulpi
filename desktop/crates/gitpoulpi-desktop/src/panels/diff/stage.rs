@@ -6,10 +6,11 @@
 //! shared diff model's (`DiffRow`, `hunk_at`, `selected_lines`), so the numbering is the one the daemon
 //! resolves hunk ids and line indices against.
 
+use crate::zoom::zpx;
 use gitpoulpi_app::diff::{hunk_at, selected_lines};
 use gitpoulpi_core::domain::HunkId;
 use gitpoulpi_i18n::msg::diff_actions as msg;
-use gpui_kit::{px, Context, ListOffset, Window};
+use gpui_kit::{Context, ListOffset, Window};
 
 use super::{DiffPane, DiffPaneEvent};
 use crate::daemon::staging::PartOp;
@@ -255,7 +256,7 @@ impl DiffPane {
     pub fn reveal_cursor(&mut self) {
         self.list.scroll_to(ListOffset {
             item_ix: self.cursor,
-            offset_in_item: px(0.0),
+            offset_in_item: zpx(0.0),
         });
     }
 

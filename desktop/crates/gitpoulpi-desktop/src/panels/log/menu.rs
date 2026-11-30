@@ -3,10 +3,11 @@
 //! back, Esc at the top closes. Rows are commands run through the one dispatcher; a row that cannot run
 //! stays listed with its reason. The close control, a click away and Esc all close it.
 
+use crate::zoom::zpx;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    actions, anchored, deferred, div, point, px, Anchor, App, Context, EventEmitter, FocusHandle,
+    actions, anchored, deferred, div, point, Anchor, App, Context, EventEmitter, FocusHandle,
     Focusable, InteractiveElement as _, IntoElement, KeyBinding, MouseButton, ParentElement as _,
     Pixels, Point, Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
 };
@@ -254,8 +255,8 @@ impl Render for CommitMenu {
             .map(|(ix, item)| {
                 if !is_row(item) {
                     return div()
-                        .h(px(1.0))
-                        .my(px(3.0))
+                        .h(zpx(1.0))
+                        .my(zpx(3.0))
                         .bg(skin.border)
                         .into_any_element();
                 }
@@ -265,8 +266,8 @@ impl Render for CommitMenu {
                     .debug_selector(move || format!("gp-menu-row-{ix}"))
                     .id(("gp-log-menu-row", ix))
                     .debug_selector(move || format!("log-menu-row-{ix}"))
-                    .px(px(10.0))
-                    .h(px(26.0))
+                    .px(zpx(10.0))
+                    .h(zpx(26.0))
                     .gap_4()
                     .items_center()
                     .justify_between()
@@ -304,7 +305,7 @@ impl Render for CommitMenu {
             anchored()
                 .position(point(self.at.x, self.at.y))
                 .anchor(Anchor::TopLeft)
-                .snap_to_window_with_margin(px(8.0))
+                .snap_to_window_with_margin(zpx(8.0))
                 .child(
                     v_flex()
                         .id("gp-log-menu")
@@ -332,12 +333,12 @@ impl Render for CommitMenu {
                             this.press("escape", w, cx);
                         }))
                         .occlude()
-                        .w(px(320.0))
+                        .w(zpx(320.0))
                         .bg(skin.bg)
                         .text_sm()
                         .border_1()
                         .border_color(skin.border)
-                        .rounded(px(4.0))
+                        .rounded(zpx(4.0))
                         .shadow_md()
                         .on_mouse_down_out(
                             cx.listener(|this, _, window, cx| this.close(window, cx)),
@@ -345,8 +346,8 @@ impl Render for CommitMenu {
                         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                         .child(
                             h_flex()
-                                .h(px(26.0))
-                                .px(px(10.0))
+                                .h(zpx(26.0))
+                                .px(zpx(10.0))
                                 .gap_2()
                                 .items_center()
                                 .border_b_1()
@@ -366,8 +367,8 @@ impl Render for CommitMenu {
                                 .child(
                                     div()
                                         .id("gp-log-menu-close")
-                                        .px(px(6.0))
-                                        .rounded(px(3.0))
+                                        .px(zpx(6.0))
+                                        .rounded(zpx(3.0))
                                         .cursor_pointer()
                                         .hover(|d| d.bg(skin.hover))
                                         .child("\u{00D7}")
@@ -379,16 +380,16 @@ impl Render for CommitMenu {
                         .child(
                             v_flex()
                                 .id("gp-log-menu-rows")
-                                .max_h(px(480.0))
+                                .max_h(zpx(480.0))
                                 .overflow_y_scroll()
-                                .py(px(4.0))
+                                .py(zpx(4.0))
                                 .children(rows),
                         )
                         .when(!footer.is_empty(), |d| {
                             d.child(
                                 div()
-                                    .px(px(10.0))
-                                    .h(px(22.0))
+                                    .px(zpx(10.0))
+                                    .h(zpx(22.0))
                                     .flex()
                                     .items_center()
                                     .border_t_1()

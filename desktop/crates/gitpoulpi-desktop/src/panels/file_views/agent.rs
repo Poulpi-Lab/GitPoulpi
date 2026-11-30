@@ -1,11 +1,12 @@
 //! What an AI agent's view intents ask of the File View and Blame: put the cursor on a line, tint a range,
 //! and say where the view stands (`ui state`'s `file`). View-only: nothing here edits, stages or checks out.
 
+use crate::zoom::zpx;
 use gitpoulpi_link::ui_viewer::scroll_for;
-use gpui_kit::{px, Context, ListOffset};
+use gpui_kit::{Context, ListOffset};
 
 use super::insight::{Body, InsightPanel, Mode};
-use super::look::LINE_H;
+use super::look::line_h;
 
 /// Where a placement ended up.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -37,7 +38,7 @@ impl InsightPanel {
         if h <= 0.0 {
             30
         } else {
-            ((h / LINE_H) as usize).max(1)
+            ((h / line_h()) as usize).max(1)
         }
     }
 
@@ -66,7 +67,7 @@ impl InsightPanel {
             let top = scroll_for(self.cursor, self.viewport_rows());
             self.list.scroll_to(ListOffset {
                 item_ix: top,
-                offset_in_item: px(0.0),
+                offset_in_item: zpx(0.0),
             });
         }
         self.highlight = highlight.or(line.map(|l| (l, l))).map(|(a, b)| {

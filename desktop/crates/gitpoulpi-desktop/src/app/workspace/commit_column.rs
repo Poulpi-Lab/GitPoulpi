@@ -14,8 +14,8 @@ use gitpoulpi_i18n::msg::commit_column as m;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, relative, AnyElement, App, Context, Focusable as _, IntoElement as _,
-    InteractiveElement as _, ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window,
+    div, px, relative, AnyElement, App, Context, Focusable as _, InteractiveElement as _,
+    IntoElement as _, ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
 use super::file_views::FileTarget;

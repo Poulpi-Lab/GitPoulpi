@@ -41,7 +41,43 @@ impl MergePanel {
             row(tr::MENU_UNPICK.get(), MergeCmd::Unpick),
             row(tr::MENU_EDIT.get(), MergeCmd::EditInOutput),
         ];
-        let title = tr::conflict_n(c as u64 + 1);
+        self.show_menu(tr::conflict_n(c as u64 + 1), items, at, window, cx);
+    }
+
+    /// The `...` menu of the narrow header: what no longer fits beside the counter (the terminal UI's rows).
+    pub fn open_more_menu(
+        &mut self,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let row = |label: &str, cmd: MergeCmd| Item {
+            label: label.to_string(),
+            kind: Kind::Run(Command::Palette(PaletteCommand::Merge(cmd))),
+            danger: false,
+            disabled: None,
+            shortcut: String::new(),
+        };
+        let items = vec![
+            row(tr::MENU_TAKE_ALL_A.get(), MergeCmd::TakeAllA),
+            row(tr::MENU_TAKE_ALL_B.get(), MergeCmd::TakeAllB),
+            row(tr::MENU_BASE.get(), MergeCmd::ToggleBase),
+            row(tr::MENU_FULL_FILE.get(), MergeCmd::ToggleFullFile),
+            row(tr::MENU_RESET.get(), MergeCmd::Reset),
+            row(tr::MENU_USE_A_FILE.get(), MergeCmd::UseFileA),
+            row(tr::MENU_USE_B_FILE.get(), MergeCmd::UseFileB),
+        ];
+        self.show_menu(String::new(), items, at, window, cx);
+    }
+
+    fn show_menu(
+        &mut self,
+        title: String,
+        items: Vec<Item>,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let back_to = self.sides_focus.clone();
         let menu = cx.new(|cx| CommitMenu::new(title, items, at, back_to, window, cx));
         self._menu_sub = Some(cx.subscribe(&menu, |this, _, _: &Closed, cx| {

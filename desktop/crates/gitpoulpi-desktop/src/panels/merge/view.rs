@@ -4,6 +4,7 @@
 //! surface's.
 
 use gitpoulpi_app::keymap::Action;
+use gitpoulpi_app::merge_view::model::ConflictStatus;
 use gitpoulpi_app::palette::vocab::merge_view::{MergeCmd, MergePane};
 use gitpoulpi_core::domain::ConflictSide;
 use gitpoulpi_i18n::msg::{merge as tr, merge_view as mv};
@@ -75,6 +76,7 @@ impl MergePanel {
                     )
             };
         let text = self.card.is_none();
+        let narrow = self.narrow();
         let dirty = self.model.is_dirty();
         let busy = self.saving.is_some();
         h_flex()
@@ -159,42 +161,58 @@ impl MergePanel {
                         MergeCmd::NextConflict,
                         cx,
                     ))
-                    .child(
-                        div()
-                            .text_xs()
-                            .text_color(skin.muted)
-                            .child(tr::TAKE_ALL.get()),
-                    )
-                    .child(cmd("all-a", "A".into(), true, MergeCmd::TakeAllA, cx))
-                    .child(cmd("all-b", "B".into(), true, MergeCmd::TakeAllB, cx))
-                    .child(cmd(
-                        "reset",
-                        tr::RESET_ALL.get().into(),
-                        true,
-                        MergeCmd::Reset,
-                        cx,
-                    ))
-                    .child(toggle(
-                        "base",
-                        tr::BASE.get(),
-                        self.show_base,
-                        MergeCmd::ToggleBase,
-                        cx,
-                    ))
-                    .child(toggle(
-                        "full",
-                        tr::FULL_FILE.get(),
-                        self.full_file,
-                        MergeCmd::ToggleFullFile,
-                        cx,
-                    ))
-                    .child(cmd(
-                        "save",
-                        tr::SAVE.get().into(),
-                        dirty && !busy,
-                        MergeCmd::Save,
-                        cx,
-                    ))
+                    .when(!narrow, |d| {
+                        d.child(
+                            div()
+                                .text_xs()
+                                .text_color(skin.muted)
+                                .child(tr::TAKE_ALL.get()),
+                        )
+                        .child(cmd("all-a", "A".into(), true, MergeCmd::TakeAllA, cx))
+                        .child(cmd("all-b", "B".into(), true, MergeCmd::TakeAllB, cx))
+                        .child(cmd(
+                            "reset",
+                            tr::RESET_ALL.get().into(),
+                            true,
+                            MergeCmd::Reset,
+                            cx,
+                        ))
+                        .child(toggle(
+                            "base",
+                            tr::BASE.get(),
+                            self.show_base,
+                            MergeCmd::ToggleBase,
+                            cx,
+                        ))
+                        .child(toggle(
+                            "full",
+                            tr::FULL_FILE.get(),
+                            self.full_file,
+                            MergeCmd::ToggleFullFile,
+                            cx,
+                        ))
+                    })
+                    .when(narrow, |d| {
+                        // Take all, Reset, Base and Full file move behind `...` at a narrow width.
+                        d.child(
+                            bar_button("more", "\u{2026}", true, skin)
+                                .debug_selector(|| "merge-more".to_string())
+                                .on_click(cx.listener(
+                                    |this, ev: &gpui_kit::ClickEvent, window, cx| {
+                                        this.open_more_menu(ev.position(), window, cx)
+                                    },
+                                )),
+                        )
+                    })
+                    .when(!narrow, |d| {
+                        d.child(cmd(
+                            "save",
+                            tr::SAVE.get().into(),
+                            dirty && !busy,
+                            MergeCmd::Save,
+                            cx,
+                        ))
+                    })
                     .child(
                         cmd(
                             "save-resolve",
@@ -306,7 +324,6 @@ impl MergePanel {
                     .absolute()
                     .size_full(),
             )
-            .children(dividers)
             .children(sides.iter().map(|&side| {
                 let total: f32 = sides.iter().map(|s| self.weights[slot(*s)]).sum();
                 let focused = self.focus_pane.side() == Some(side);
@@ -385,8 +402,10 @@ impl MergePanel {
             row
         })
         .size_full();
+        let marks = self.conflict_marks(skin, cx);
         v_flex()
             .id("merge-panes")
+            .relative()
             .size_full()
             .key_context(SIDES_CONTEXT)
             .track_focus(&self.sides_focus)
@@ -413,9 +432,50 @@ impl MergePanel {
                     .flex_1()
                     .min_h_0()
                     .child(items)
-                    .child(Scrollbar::vertical(&self.list)),
+                    .child(Scrollbar::vertical(&self.list))
+                    .children(marks),
             )
+            // The dividers run the whole height of the panes, as in the terminal UI.
+            .children(dividers)
             .into_any_element()
+    }
+
+    /// The overview ruler beside the scrollbar: a tick per conflict at its place in the file, open ones
+    /// and handled ones apart, the current one lit; a click goes to that conflict.
+    fn conflict_marks(&self, skin: &Skin, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let len = self.top.rows.len();
+        if len == 0 || self.card.is_some() {
+            return Vec::new();
+        }
+        let current = self.model.current();
+        (0..self.model.conflict_count())
+            .filter_map(|c| {
+                let row = *self.top.header_at.get(c)?;
+                let colour = if c == current {
+                    skin.accent
+                } else if self.model.status(c) == Some(ConflictStatus::Unpicked) {
+                    skin.warning
+                } else {
+                    skin.success
+                };
+                Some(
+                    div()
+                        .id(("merge-mark", c))
+                        .debug_selector(move || format!("merge-mark-{c}"))
+                        .absolute()
+                        .right(px(0.0))
+                        .top(relative(row as f32 / len as f32))
+                        .w(px(10.0))
+                        .h(px(4.0))
+                        .bg(colour)
+                        .cursor_pointer()
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.agent_go_to(c, cx);
+                        }))
+                        .into_any_element(),
+                )
+            })
+            .collect()
     }
 
     fn output(&mut self, skin: &Skin, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {

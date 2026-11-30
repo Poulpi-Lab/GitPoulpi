@@ -62,7 +62,8 @@ fn a_working_tree_diff_has_the_file_all_bar_and_remembers_the_choice(cx: &mut Te
     assert_eq!(state(cx, window, &ws), ColumnState::Off);
     // A click on All: remembered, with the TUI's note that nothing is open to show it beside.
     ws.update(cx, |ws, cx| {
-        ws.column.update(cx, |c, cx| c.set_pref(Pref::Off, Some(Mode::File), cx))
+        ws.column
+            .update(cx, |c, cx| c.set_pref(Pref::Off, Some(Mode::File), cx))
     });
     let p = centre(cx, window, "column-all");
     click_at(cx, window, p, NONE);

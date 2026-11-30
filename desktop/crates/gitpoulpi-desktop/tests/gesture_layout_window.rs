@@ -182,7 +182,12 @@ fn collapse_then_drag_other(cx: &mut TestAppContext, left_first: bool) {
     let start = sizes(cx, &ws);
     let y = 300.0;
     if left_first {
-        drag(cx, window, point(px(start[0]), px(y)), point(px(2.0), px(y)));
+        drag(
+            cx,
+            window,
+            point(px(start[0]), px(y)),
+            point(px(2.0), px(y)),
+        );
     } else {
         let edge = start.iter().sum::<f32>() - start[2];
         drag(cx, window, point(px(edge), px(y)), point(px(2000.0), px(y)));
@@ -194,7 +199,10 @@ fn collapse_then_drag_other(cx: &mut TestAppContext, left_first: bool) {
     assert_eq!(mid[collapsed], 0.0, "one pane collapsed: {mid:?}");
     assert!(!ws.read_with(cx, |ws, cx| ws.dividers_resizing(cx)));
     let kept = 2 - collapsed;
-    assert_eq!(mid[kept], start[kept], "the other side pane keeps its width: {start:?} -> {mid:?}");
+    assert_eq!(
+        mid[kept], start[kept],
+        "the other side pane keeps its width: {start:?} -> {mid:?}"
+    );
     let total: f32 = start.iter().sum();
     let (edge, to, watched) = if left_first {
         // centre | right: the right divider moves left, widening the right pane.

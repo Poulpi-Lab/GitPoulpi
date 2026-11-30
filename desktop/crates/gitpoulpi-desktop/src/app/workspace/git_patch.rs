@@ -9,7 +9,7 @@
 use std::path::{Path, PathBuf};
 
 use gitpoulpi_app::patch_names::first_free_patch_name;
-use gitpoulpi_core::domain::{Oid, PatchSource, Ref, RefKind};
+use gitpoulpi_core::domain::{Oid, PatchSource, RefKind};
 use gitpoulpi_i18n::msg;
 use gitpoulpi_link::remote_links::{pick_remote, remote_link_url_for, LinkTarget};
 use gitpoulpi_link::Action;
@@ -277,93 +277,94 @@ impl Workspace {
         else {
             return self.say(m::SELECT_A_WORKTREE.get(), cx);
         };
-        let Some(branch) = wt.branch.clone() else {
-            return self.say(m::DETACHED_NO_MERGE.get(), cx);
-        };
-        let from: Option<Ref> = self
-            .snapshot(cx)
-            .refs
-            .into_iter()
-            .find(|r| matches!(&r.kind, RefKind::LocalBranch { name } if *name == branch));
-        let Some(from) = from else {
-            return self.say(m::merge_gone(&branch), cx);
-        };
-        let targets: Vec<_> = worktrees
-            .into_iter()
-            .filter(|w| w.path != wt.path && w.branch.is_some())
-            .collect();
-        if targets.is_empty() {
-            return self.say(m::MERGE_NONE.get(), cx);
-        }
-        let choices = targets
-            .iter()
-            .map(|w| {
-                Choice::new(format!(
-                    "{} ({})",
-                    w.branch.clone().unwrap_or_default(),
-                    w.path.display()
-                ))
-            })
-            .collect();
-        let spec = Spec {
-            title: m::merge_pick(&branch),
-            lines: Vec::new(),
-            choices,
-            hint: msg::diff_actions::CONFIRM_HINT.get().to_string(),
-            highlight_first: false,
-            yes_no_keys: false,
-        };
-        dialogs::open(
-            window,
-            cx,
-            spec,
-            move |ix, cx| {
-                let into = targets[ix].clone();
-                with_workspace(cx, move |ws, window, cx| {
-                    ws.confirm_worktree_merge(wt, from, into, window, cx)
-                });
-            },
-            || {},
-        );
+        self.worktree_merge_form(wt, false, None, window, cx)
     }
 
-    fn confirm_worktree_merge(
+    /// The terminal UI's merge stage of its worktree dialog, as one form: the local branches the worktree's
+    /// branch may go into (the main worktree's, else `main` / `master`, first), a note saying where the merge
+    /// runs, Merge and, when the worktree is being removed (`remove`), Merge and remove. `delete` is the
+    /// branch the remove also deletes (ticked "also delete the merged branch").
+    pub(in crate::app) fn worktree_merge_form(
         &mut self,
         wt: gitpoulpi_core::domain::Worktree,
-        from: Ref,
-        into: gitpoulpi_core::domain::Worktree,
+        remove: bool,
+        delete: Option<String>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         use msg::worktree_manage as m;
-        let branch = wt.branch.clone().unwrap_or_default();
-        let target = into.branch.clone().unwrap_or_default();
-        let mut choices = vec![Choice::new(m::MERGE_RUN.get())];
-        if !wt.is_main {
-            choices.push(Choice::destructive(m::MERGE_REMOVE_RUN.get()));
-        }
-        choices.push(Choice::new(msg::dialog::CANCEL.get()));
-        let removable = !wt.is_main;
-        let spec = Spec {
-            title: m::merge_title(&branch),
-            lines: vec![m::merge_checked_out(&target, into.path.display())],
-            choices,
-            hint: msg::diff_actions::CONFIRM_HINT.get().to_string(),
-            highlight_first: false,
-            yes_no_keys: false,
+        let Some(branch) = wt.branch.clone() else {
+            return self.say(m::DETACHED_NO_MERGE.get(), cx);
         };
-        dialogs::open(
-            window,
-            cx,
-            spec,
-            move |ix, cx| {
-                let remove = removable && ix == 1;
-                let cancel = ix == if removable { 2 } else { 1 };
-                if cancel {
+        let refs = self.snapshot(cx).refs;
+        let worktrees = self.refs.read(cx).worktrees().to_vec();
+        let Some(from) = refs
+            .iter()
+            .find(|r| matches!(&r.kind, RefKind::LocalBranch { name } if *name == branch))
+            .cloned()
+        else {
+            return self.say(m::merge_gone(&branch), cx);
+        };
+        let targets: Vec<String> = refs
+            .iter()
+            .filter_map(|r| match &r.kind {
+                RefKind::LocalBranch { name } if *name != branch => Some(name.clone()),
+                _ => None,
+            })
+            .collect();
+        if targets.is_empty() {
+            return self.say(m::MERGE_NONE.get(), cx);
+        }
+        let main = worktrees
+            .iter()
+            .find(|w| w.is_main)
+            .and_then(|w| w.branch.clone());
+        let first = [main, Some("main".to_string()), Some("master".to_string())]
+            .into_iter()
+            .flatten()
+            .filter(|b| *b != branch)
+            .find(|b| targets.contains(b))
+            .unwrap_or_else(|| targets[0].clone());
+        let options = targets
+            .iter()
+            .map(|t| form_dialog::ComboOption::new(t.clone(), t.clone()))
+            .collect();
+        let spec = FormSpec {
+            title: m::merge_title(&branch),
+            intro: vec![m::merge_pick(&branch)],
+            fields: vec![Field::combo("", "", options, &first, false)],
+            submit: m::MERGE_RUN.get().to_string(),
+            cancel: msg::dialog::CANCEL.get().to_string(),
+        };
+        let worktrees = std::rc::Rc::new(worktrees);
+        // Where the chosen branch is checked out: the merge runs there.
+        let checked_out = {
+            let worktrees = worktrees.clone();
+            move |target: &str| {
+                worktrees
+                    .iter()
+                    .find(|w| w.branch.as_deref() == Some(target))
+                    .cloned()
+            }
+        };
+        let note_for = {
+            let checked_out = checked_out.clone();
+            move |target: &str| match checked_out(target) {
+                Some(w) => m::merge_checked_out(target, w.path.display()),
+                None => m::merge_not_checked_out(target),
+            }
+        };
+        let run = {
+            let (wt, from, checked_out) = (wt.clone(), from.clone(), checked_out.clone());
+            let branch = branch.clone();
+            move |target: String, then_remove: bool, cx: &mut gpui_kit::App| {
+                let Some(into) = checked_out(&target) else {
                     return;
-                }
+                };
+                let (wt, from, branch) = (wt.clone(), from.clone(), branch.clone());
+                let delete = delete.clone();
                 with_workspace(cx, move |ws, _, cx| {
-                    let then_remove = remove.then(|| (wt.path.clone(), Some(branch.clone())));
+                    let then_remove = then_remove.then(|| (wt.path.clone(), delete));
                     ws.backend.submit(Action::WorktreeMerge {
                         worktree: into.path.clone(),
                         from: Box::new(from),
@@ -371,8 +372,56 @@ impl Workspace {
                     });
                     ws.say(m::merging(&branch), cx);
                 });
-            },
-            || {},
-        );
+            }
+        };
+        let check = {
+            let checked_out = checked_out.clone();
+            move |v: &form_dialog::Values| {
+                let target = v.text(0);
+                if target.is_empty() {
+                    return Err(m::MERGE_NONE.get().to_string());
+                }
+                match checked_out(target) {
+                    Some(_) => Ok(()),
+                    None => Err(m::merge_not_checked_out(target)),
+                }
+            }
+        };
+        let form = form_dialog::open(window, cx, spec, check.clone(), {
+            let run = run.clone();
+            move |v, _, cx| run(v.text(0).to_string(), false, cx)
+        });
+        form.update(cx, |f, cx| {
+            let first = f.values(cx).text(0).to_string();
+            f.set_note(0, Some(note_for(&first)), cx);
+            f.set_on_edit(std::rc::Rc::new({
+                let weak = cx.entity().downgrade();
+                move |_, _, cx| {
+                    let Some(form) = weak.upgrade() else { return };
+                    form.update(cx, |f, cx| {
+                        let now = f.values(cx).text(0).to_string();
+                        f.set_note(0, Some(note_for(&now)), cx);
+                    });
+                }
+            }));
+            if remove {
+                f.add_button(
+                    m::MERGE_REMOVE_RUN.get().to_string(),
+                    std::rc::Rc::new(move |window, cx| {
+                        let Some(form) = form_dialog::current(cx) else {
+                            return;
+                        };
+                        let v = form.read(cx).values(cx);
+                        if let Err(why) = check(&v) {
+                            form.update(cx, |f, cx| f.set_error(Some(why), cx));
+                            return;
+                        }
+                        gpui_kit::component::WindowExt::close_dialog(window, cx);
+                        run(v.text(0).to_string(), true, cx);
+                    }),
+                    cx,
+                );
+            }
+        });
     }
 }

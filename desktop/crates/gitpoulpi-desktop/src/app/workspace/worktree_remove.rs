@@ -166,7 +166,7 @@ impl Workspace {
         };
         let path = s.wt.path.clone();
         let branch = s.wt.branch.clone();
-        form_dialog::open(
+        let form = form_dialog::open(
             window,
             cx,
             spec,
@@ -178,6 +178,27 @@ impl Workspace {
                 });
             },
         );
+        // A branch can be merged somewhere first, then the worktree goes.
+        if s.wt.branch.is_some() {
+            let subject = s.clone();
+            form.update(cx, |f, cx| {
+                f.add_button(
+                    m::MERGE_THEN_REMOVE.get().to_string(),
+                    Rc::new(move |window, cx| {
+                        let ticked = has_box
+                            && form_dialog::current(cx)
+                                .is_some_and(|f| f.read(cx).values(cx).check(0));
+                        let s = subject.clone();
+                        window.close_dialog(cx);
+                        with_workspace(cx, move |ws, window, cx| {
+                            let delete = ticked.then(|| s.wt.branch.clone()).flatten();
+                            ws.worktree_merge_form(s.wt, true, delete, window, cx)
+                        });
+                    }),
+                    cx,
+                );
+            });
+        }
     }
 
     /// Uncommitted changes: the list, then the choices that keep the work or throw it away.

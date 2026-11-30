@@ -12,7 +12,118 @@ use gitpoulpi_i18n::msg;
 use gitpoulpi_link::hosting_task::ClientFactory;
 
 use super::state::HostingUi;
-use crate::form_dialog::{Field, FormSpec, Values};
+use crate::form_dialog::{ComboOption, Field, FormSpec, Values};
+use crate::meta::{self, Applied, MetaField, MilestoneRef};
+use gitpoulpi_link::pr_seed::PrTab;
+
+/// What a create form has chosen with its metadata pickers (nothing is sent until the form is submitted).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct MetaSel {
+    pub assignees: Vec<String>,
+    pub reviewers: Vec<String>,
+    pub labels: Vec<String>,
+    pub milestone: Option<MilestoneRef>,
+}
+
+impl MetaSel {
+    /// Takes what a picker applied.
+    pub fn apply(&mut self, applied: Applied) {
+        match applied {
+            Applied::List(MetaField::Assignees, l) => self.assignees = l,
+            Applied::List(MetaField::Reviewers, l) => self.reviewers = l,
+            Applied::List(MetaField::Labels, l) => self.labels = l,
+            Applied::List(MetaField::Milestone, _) => {}
+            Applied::Milestone(m) => self.milestone = m,
+        }
+    }
+
+    /// What `field` holds: the values its picker starts ticked on (the milestone by id).
+    pub fn values(&self, field: MetaField) -> Vec<String> {
+        match field {
+            MetaField::Assignees => self.assignees.clone(),
+            MetaField::Reviewers => self.reviewers.clone(),
+            MetaField::Labels => self.labels.clone(),
+            MetaField::Milestone => self.milestone.iter().map(|m| m.id.to_string()).collect(),
+        }
+    }
+
+    /// The line a form shows under its description: `Assignees: kai, lou  Labels: bug`.
+    pub fn summary(&self) -> Option<String> {
+        let parts: Vec<String> = MetaField::ALL
+            .into_iter()
+            .filter_map(|f| {
+                let shown = match f {
+                    MetaField::Milestone => self.milestone.as_ref().map(|m| m.title.clone())?,
+                    _ => {
+                        let l = self.values(f);
+                        if l.is_empty() {
+                            return None;
+                        }
+                        l.join(", ")
+                    }
+                };
+                Some(format!("{}: {shown}", f.title()))
+            })
+            .collect();
+        (!parts.is_empty()).then(|| parts.join("   "))
+    }
+}
+
+/// What the extra dropdown of the New issue form chooses, by provider (the terminal UI's `ChoiceKind`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChoiceKind {
+    /// A Jira issue type, an Azure or Redmine work item type.
+    Type,
+    /// A Trello list.
+    List,
+    /// The status of a local note (its board column), a Linear state, a YouTrack `State`.
+    Status,
+}
+
+impl ChoiceKind {
+    pub fn of(family: gitpoulpi_config::ApiFamily) -> Option<Self> {
+        use gitpoulpi_config::ApiFamily as F;
+        match family {
+            F::Jira | F::AzureDevops | F::Redmine => Some(Self::Type),
+            F::Trello => Some(Self::List),
+            F::LocalMarkdown | F::Linear | F::YouTrack => Some(Self::Status),
+            _ => None,
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Type => msg::issue_form::FIELD_TYPE.get(),
+            Self::List => msg::issue_form::FIELD_LIST.get(),
+            Self::Status => msg::local_issues::FIELD_STATUS.get(),
+        }
+    }
+}
+
+/// Where the New issue form's fields are: Title is 0, then the dropdown some providers have, the
+/// description, and the labels line of the providers that have no picker.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct IssueLayout {
+    pub choice: Option<(usize, ChoiceKind)>,
+    pub body: usize,
+    pub labels: Option<usize>,
+}
+
+pub fn issue_layout(kind: gitpoulpi_config::IntegrationKind) -> IssueLayout {
+    let choice = ChoiceKind::of(kind.family());
+    let mut at = 1;
+    let choice = choice.map(|k| {
+        at += 1;
+        (at - 1, k)
+    });
+    let body = at;
+    let labels = (!meta::supports(kind)).then_some(at + 1);
+    IssueLayout {
+        choice,
+        body,
+        labels,
+    }
+}
 
 /// What opens the New issue form: the tracker the ISSUES list reads from.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -32,6 +143,12 @@ pub struct PullSeed {
     /// The branch as the remote spells it; the host's API wants this as the source.
     pub source_branch: String,
     pub target: String,
+    /// The connected providers that take pull requests, one tab each.
+    pub tabs: Vec<PrTab>,
+    /// The tab the repository's remote belongs to.
+    pub tab: usize,
+    /// The remote's branches, for both branch dropdowns.
+    pub branches: Vec<String>,
 }
 
 impl HostingUi {
@@ -78,7 +195,15 @@ impl HostingUi {
             .find(|i| i.id == id)
             .ok_or_else(|| msg::pull_request::CONNECT_FIRST.get().to_string())?
             .clone();
+        let tab = seed
+            .tabs
+            .iter()
+            .position(|t| t.integration.id == integration.id)
+            .unwrap_or(seed.tab);
         Ok(PullSeed {
+            tabs: seed.tabs,
+            tab,
+            branches: seed.branches,
             integration,
             all,
             project: snap.project.clone(),
@@ -89,41 +214,64 @@ impl HostingUi {
     }
 }
 
-/// The New issue form.
+/// The New issue form: Title, the Type / List / Status dropdown of the providers that have one, the
+/// description, and the labels line of the providers whose labels have no picker.
 pub fn issue_spec(seed: &IssueSeed) -> FormSpec {
+    use gitpoulpi_config::ApiFamily as F;
+    let layout = issue_layout(seed.integration.kind);
+    let title = match seed.integration.kind.family() {
+        F::AzureDevops => msg::issue_form::TITLE_WORK_ITEM.get(),
+        F::Trello => msg::issue_form::TITLE_CARD.get(),
+        F::LocalMarkdown => msg::local_issues::NEW_NOTE_TITLE.get(),
+        _ => msg::issue_form::TITLE.get(),
+    };
+    let mut fields = vec![Field::text(
+        msg::issue_form::FIELD_TITLE.get(),
+        msg::issue_form::TITLE_PLACEHOLDER.get(),
+        "",
+    )];
+    if let Some((_, kind)) = layout.choice {
+        fields.push(Field::combo(
+            kind.label(),
+            msg::issue_form::OPTIONS_LOADING.get(),
+            Vec::new(),
+            "",
+            false,
+        ));
+    }
+    fields.push(Field::area(
+        msg::issue_form::FIELD_DESCRIPTION.get(),
+        msg::issue_form::DESCRIPTION_PLACEHOLDER.get(),
+        "",
+    ));
+    if layout.labels.is_some() {
+        fields.push(Field::text(
+            msg::issue_form::FIELD_LABELS.get(),
+            msg::issue_form::LABELS_PLACEHOLDER.get(),
+            "",
+        ));
+    }
     FormSpec {
-        title: msg::issue_form::TITLE.get().to_string(),
-        intro: vec![seed.project.clone()],
-        fields: vec![
-            Field::text(
-                msg::issue_form::FIELD_TITLE.get(),
-                msg::issue_form::TITLE_PLACEHOLDER.get(),
-                "",
-            ),
-            Field::area(
-                msg::issue_form::FIELD_DESCRIPTION.get(),
-                msg::issue_form::DESCRIPTION_PLACEHOLDER.get(),
-                "",
-            ),
-            Field::text(
-                msg::issue_form::FIELD_LABELS.get(),
-                msg::issue_form::LABELS_PLACEHOLDER.get(),
-                "",
-            ),
-        ],
+        title: title.to_string(),
+        intro: vec![format!(
+            "{} \u{2192} {}",
+            gitpoulpi_link::hosting_rows::provider_name(seed.integration.kind),
+            seed.project
+        )],
+        fields,
         submit: msg::issue_form::CREATE.get().to_string(),
         cancel: msg::issue_form::CANCEL.get().to_string(),
     }
 }
 
 /// The provider's own new-issue form, prefilled with the fields as typed (needs no token).
-pub fn issue_web_url(seed: &IssueSeed, values: &Values) -> Result<String, String> {
+pub fn issue_web_url(seed: &IssueSeed, values: &Values, meta: &MetaSel) -> Result<String, String> {
     let no_web = || msg::issue_form::NO_WEB.get().to_string();
     if seed.integration.kind.capabilities().local_folder {
         return Err(no_web());
     }
     let base = gitpoulpi_hosting::integration_web_base(&seed.integration).ok_or_else(no_web)?;
-    let request = issue_request(seed, values);
+    let request = issue_request(seed, values, meta);
     Ok(gitpoulpi_hosting::new_issue_form_url(
         seed.integration.kind,
         &base,
@@ -135,16 +283,17 @@ pub fn issue_web_url(seed: &IssueSeed, values: &Values) -> Result<String, String
 }
 
 /// The provider's own new pull / merge request form, prefilled with the fields as typed.
-pub fn pull_web_url(seed: &PullSeed, values: &Values) -> Result<String, String> {
-    let base = gitpoulpi_hosting::integration_web_base(&seed.integration)
+pub fn pull_web_url(seed: &PullSeed, values: &Values, meta: &MetaSel) -> Result<String, String> {
+    let integration = pull_integration(seed, values);
+    let base = gitpoulpi_hosting::integration_web_base(&integration)
         .ok_or_else(|| msg::issue_form::NO_WEB.get().to_string())?;
-    let request = pull_request(seed, values);
+    let request = pull_request(seed, values, meta);
     Ok(gitpoulpi_hosting::new_pull_request_form_url(
-        seed.integration.kind,
+        integration.kind,
         &base,
         &gitpoulpi_hosting::PullRequestForm {
             project: &request.project,
-            source_project: None,
+            source_project: request.source_project.as_deref(),
             source_branch: &request.source_branch,
             target_branch: Some(&request.target_branch),
             title: &request.title,
@@ -198,6 +347,7 @@ fn write_scope(root: &std::path::Path) -> gitpoulpi_link::md_ai::AiScope {
 pub fn add_issue_write_ai(
     form: &gpui_kit::Entity<crate::form_dialog::FormView>,
     root: &std::path::Path,
+    body: usize,
     cx: &mut gpui_kit::App,
 ) {
     #[cfg(feature = "ai")]
@@ -208,7 +358,7 @@ pub fn add_issue_write_ai(
                 title: Arc::new(std::sync::Mutex::new(values.text(0).to_string())),
             }) as Box<dyn AiContextSource>)
         });
-        let ai = crate::form_dialog::ai::FormAi::new(write_scope(root), 1, true, source);
+        let ai = crate::form_dialog::ai::FormAi::new(write_scope(root), body, true, source);
         form.update(cx, |f, cx| f.set_write_ai(ai, cx));
     }
 }
@@ -225,16 +375,16 @@ pub fn add_pull_write_ai(
     #[cfg(feature = "ai")]
     {
         use gitpoulpi_link::md_ai::{AiContextSource, PullRequestSource};
-        let source_branch = seed.source_branch.clone();
+        let layout = pull_layout(seed);
         let source: crate::form_dialog::ai::SourceFor = std::rc::Rc::new(move |values: &Values| {
             Ok(Box::new(PullRequestSource {
                 branches: Arc::new(std::sync::Mutex::new((
-                    source_branch.clone(),
-                    values.text(2).to_string(),
+                    values.text(layout.from_branch).to_string(),
+                    values.text(layout.to_branch).to_string(),
                 ))),
             }) as Box<dyn AiContextSource>)
         });
-        let ai = crate::form_dialog::ai::FormAi::new(write_scope(root), 1, false, source);
+        let ai = crate::form_dialog::ai::FormAi::new(write_scope(root), layout.body, false, source);
         form.update(cx, |f, cx| f.set_write_ai(ai, cx));
     }
 }
@@ -247,71 +397,218 @@ pub fn issue_check(values: &Values) -> Result<(), String> {
     Ok(())
 }
 
-pub fn issue_request(seed: &IssueSeed, values: &Values) -> NewIssue {
+pub fn issue_request(seed: &IssueSeed, values: &Values, meta: &MetaSel) -> NewIssue {
+    let layout = issue_layout(seed.integration.kind);
+    let uses_meta = meta::supports(seed.integration.kind);
+    let blocked = gitpoulpi_hosting::scope::assignment_blocked(&seed.integration.id, &seed.project);
+    let chosen = |kind: fn(ChoiceKind) -> bool| {
+        layout
+            .choice
+            .filter(|(_, k)| kind(*k))
+            .map(|(ix, _)| values.text(ix).to_string())
+            .filter(|v| !v.is_empty())
+    };
     NewIssue {
         project: seed.project.clone(),
         title: values.text(0).to_string(),
-        body: values.text(1).to_string(),
-        labels: values
-            .text(2)
-            .split(',')
-            .map(str::trim)
-            .filter(|l| !l.is_empty())
-            .map(str::to_string)
-            .collect(),
+        body: values.text(layout.body).to_string(),
+        labels: match layout.labels {
+            Some(ix) => values
+                .text(ix)
+                .split(',')
+                .map(str::trim)
+                .filter(|l| !l.is_empty())
+                .map(str::to_string)
+                .collect(),
+            None => meta.labels.clone(),
+        },
+        assignees: if uses_meta && !blocked {
+            meta.assignees.clone()
+        } else {
+            Vec::new()
+        },
+        milestone: if uses_meta {
+            meta.milestone.as_ref().map(|m| m.id)
+        } else {
+            None
+        },
+        issue_type: chosen(|k| k == ChoiceKind::Type),
+        list_id: chosen(|k| k != ChoiceKind::Type),
         ..NewIssue::default()
     }
 }
 
-/// The Create pull request form: title, description, the branch to merge into and the draft box.
+/// Where the Create pull request form's fields are: the provider choice (only with two or more connected
+/// providers), the four repository and branch lists, the title, the description and the draft box.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PullLayout {
+    pub tab: Option<usize>,
+    pub from_repo: usize,
+    pub from_branch: usize,
+    pub to_repo: usize,
+    pub to_branch: usize,
+    pub title: usize,
+    pub body: usize,
+    pub draft: usize,
+}
+
+pub fn pull_layout(seed: &PullSeed) -> PullLayout {
+    let t = usize::from(seed.tabs.len() > 1);
+    PullLayout {
+        tab: (t == 1).then_some(0),
+        from_repo: t,
+        from_branch: t + 1,
+        to_repo: t + 2,
+        to_branch: t + 3,
+        title: t + 4,
+        body: t + 5,
+        draft: t + 6,
+    }
+}
+
+/// The profile of the provider tab the form shows.
+pub fn pull_integration(seed: &PullSeed, values: &Values) -> Integration {
+    let layout = pull_layout(seed);
+    let at = layout.tab.map_or(seed.tab, |ix| values.choice(ix));
+    seed.tabs
+        .get(at)
+        .map(|t| t.integration.clone())
+        .unwrap_or_else(|| seed.integration.clone())
+}
+
+/// The Create pull request form: the provider, the repository and branch each side comes from, the title,
+/// the description and the draft box.
 pub fn pull_spec(seed: &PullSeed) -> FormSpec {
+    let layout = pull_layout(seed);
+    let repos = || vec![ComboOption::new(seed.project.clone(), seed.project.clone())];
+    let branches = || {
+        seed.branches
+            .iter()
+            .map(|b| ComboOption::new(b.clone(), b.clone()))
+            .collect::<Vec<_>>()
+    };
+    let select = msg::pull_request::SELECT.get();
+    let mut fields = Vec::new();
+    if layout.tab.is_some() {
+        fields.push(Field::choice(
+            msg::hosting_ui::PROVIDER.get(),
+            seed.tabs.iter().map(|t| t.label.clone()).collect(),
+            seed.tab,
+        ));
+    }
+    fields.extend([
+        Field::combo(
+            msg::pull_request::FROM_REPO.get(),
+            select,
+            repos(),
+            &seed.project,
+            true,
+        ),
+        Field::combo(
+            msg::pull_request::BRANCH.get(),
+            select,
+            branches(),
+            &seed.source_branch,
+            true,
+        ),
+        Field::combo(
+            msg::pull_request::TO_REPO.get(),
+            select,
+            repos(),
+            &seed.project,
+            true,
+        ),
+        Field::combo(
+            msg::pull_request::BRANCH.get(),
+            select,
+            branches(),
+            &seed.target,
+            true,
+        ),
+        Field::text(
+            msg::pull_request::FIELD_TITLE.get(),
+            msg::pull_request::TITLE_PLACEHOLDER.get(),
+            "",
+        ),
+        Field::area(
+            msg::pull_request::FIELD_DESCRIPTION.get(),
+            msg::pull_request::DESCRIPTION_PLACEHOLDER.get(),
+            "",
+        ),
+        Field::check(msg::pull_request::DRAFT.get(), false),
+    ]);
     FormSpec {
         title: msg::pull_request::TITLE.get().to_string(),
         intro: vec![format!(
             "{}  {} \u{2192} {}",
             seed.project, seed.source_branch, seed.target
         )],
-        fields: vec![
-            Field::text(
-                msg::pull_request::FIELD_TITLE.get(),
-                msg::pull_request::TITLE_PLACEHOLDER.get(),
-                "",
-            ),
-            Field::area(
-                msg::pull_request::FIELD_DESCRIPTION.get(),
-                msg::pull_request::DESCRIPTION_PLACEHOLDER.get(),
-                "",
-            ),
-            Field::text(msg::pull_request::BRANCH.get(), "", &seed.target),
-            Field::check(msg::pull_request::DRAFT.get(), false),
-        ],
+        fields,
         submit: msg::pull_request::TITLE.get().to_string(),
         cancel: msg::pull_request::CANCEL.get().to_string(),
     }
 }
 
-/// Why the pull request form cannot be submitted yet.
+/// Why the pull request form cannot be submitted yet (the terminal UI's order of checks).
 pub fn pull_check(seed: &PullSeed, values: &Values) -> Result<(), String> {
-    if values.text(0).is_empty() {
-        return Err(msg::pull_request::PICK_TITLE.get().to_string());
-    }
-    if values.text(2).is_empty() {
-        return Err(msg::pull_request::PICK_TO_BRANCH.get().to_string());
-    }
-    if values.text(2) == seed.source_branch {
+    let l = pull_layout(seed);
+    let need = |ix: usize, why: gitpoulpi_i18n::M| -> Result<(), String> {
+        if values.text(ix).is_empty() {
+            Err(why.get().to_string())
+        } else {
+            Ok(())
+        }
+    };
+    need(l.to_repo, msg::pull_request::PICK_TO_REPO)?;
+    need(l.from_repo, msg::pull_request::PICK_FROM_REPO)?;
+    need(l.from_branch, msg::pull_request::PICK_FROM_BRANCH)?;
+    need(l.to_branch, msg::pull_request::PICK_TO_BRANCH)?;
+    need(l.title, msg::pull_request::PICK_TITLE)?;
+    if values
+        .text(l.from_repo)
+        .eq_ignore_ascii_case(values.text(l.to_repo))
+        && values.text(l.from_branch) == values.text(l.to_branch)
+    {
         return Err(msg::pull_request::SAME_BRANCHES.get().to_string());
     }
     Ok(())
 }
 
-pub fn pull_request(seed: &PullSeed, values: &Values) -> NewPullRequest {
+pub fn pull_request(seed: &PullSeed, values: &Values, meta: &MetaSel) -> NewPullRequest {
+    let l = pull_layout(seed);
+    let integration = pull_integration(seed, values);
+    let uses_meta = meta::supports(integration.kind);
+    let to_repo = values.text(l.to_repo).to_string();
+    let from_repo = values.text(l.from_repo).to_string();
+    let blocked = gitpoulpi_hosting::scope::assignment_blocked(&integration.id, &to_repo);
     NewPullRequest {
-        project: seed.project.clone(),
-        source_branch: seed.source_branch.clone(),
-        target_branch: values.text(2).to_string(),
-        title: values.text(0).to_string(),
-        body: values.text(1).to_string(),
-        draft: values.check(3),
+        source_project: (!from_repo.eq_ignore_ascii_case(&to_repo)).then_some(from_repo),
+        project: to_repo,
+        source_branch: values.text(l.from_branch).to_string(),
+        target_branch: values.text(l.to_branch).to_string(),
+        title: values.text(l.title).to_string(),
+        body: values.text(l.body).to_string(),
+        draft: values.check(l.draft),
+        assignees: if uses_meta && !blocked {
+            meta.assignees.clone()
+        } else {
+            Vec::new()
+        },
+        reviewers: if uses_meta {
+            meta.reviewers.clone()
+        } else {
+            Vec::new()
+        },
+        labels: if uses_meta {
+            meta.labels.clone()
+        } else {
+            Vec::new()
+        },
+        milestone: if uses_meta {
+            meta.milestone.as_ref().map(|m| m.id)
+        } else {
+            None
+        },
         ..NewPullRequest::default()
     }
 }
@@ -377,3 +674,7 @@ pub fn create_pull_request(
     rt.block_on(client.create_pull_request(&request))
         .map_err(|e| gitpoulpi_link::hosting_task::error_text(&e))
 }
+
+pub use super::create_forms::{
+    open_issue_form as open_issue_form_with, open_pull_form as open_pull_form_with, IssueStart,
+};

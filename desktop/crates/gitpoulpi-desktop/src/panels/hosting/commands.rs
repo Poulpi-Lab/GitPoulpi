@@ -3,11 +3,10 @@
 
 use gitpoulpi_app::palette::vocab::hosting_command::{command_unavailable_from, HostingCommand};
 use gitpoulpi_i18n::msg;
-use gitpoulpi_link::hosting_rows::{provider_name, HostingList};
+use gitpoulpi_link::hosting_rows::HostingList;
 use gpui_kit::{Context, Window};
 
 use super::HostingSections;
-use crate::form_dialog;
 use crate::hosting::{edit_url, forms, HostingAct};
 
 impl HostingSections {
@@ -187,24 +186,18 @@ impl HostingSections {
             return self.say(msg::hosting_ui::ISSUES_PICK_BOTH.get().to_string(), cx);
         };
         let me = cx.entity().downgrade();
-        let (web_seed, provider) = (seed.clone(), provider_name(seed.integration.kind));
-        let form = form_dialog::open(
+        let (factory, root) = (self.ui.factory(), self.ui.repo_root().to_path_buf());
+        forms::open_issue_form_with(
             window,
             cx,
-            forms::issue_spec(&seed),
-            forms::issue_check,
-            move |values, _, cx| {
-                let request = forms::issue_request(&seed, &values);
+            seed.clone(),
+            factory,
+            root,
+            Default::default(),
+            move |request, _, cx| {
                 let _ = me.update(cx, |this, cx| this.submit_issue(seed.clone(), request, cx));
             },
         );
-        forms::add_web_tool(
-            &form,
-            provider.to_string(),
-            move |v| forms::issue_web_url(&web_seed, v),
-            cx,
-        );
-        forms::add_issue_write_ai(&form, self.ui.repo_root(), cx);
     }
 
     fn submit_issue(
@@ -299,54 +292,40 @@ impl HostingSections {
             Some(branch) => self.ui.pull_seed_for(branch),
             None => self.ui.pull_seed(),
         };
-        let mut seed = match seed {
+        let seed = match seed {
             Ok(seed) => seed,
             Err(why) => return self.say(why, cx),
         };
-        let mut form_spec = forms::pull_spec(&seed);
-        if let Some((target, title)) = prefill {
-            if !target.is_empty() {
-                seed.target = target.clone();
-                form_spec = forms::pull_spec(&seed);
-            }
-            if let Some(form_dialog::Field::Text { value, .. }) = form_spec.fields.first_mut() {
-                *value = title;
-            }
-        }
         let me = cx.entity().downgrade();
-        let check = {
-            let seed = seed.clone();
-            move |v: &form_dialog::Values| forms::pull_check(&seed, v)
-        };
-        let (web_seed, provider) = (seed.clone(), provider_name(seed.integration.kind));
-        let write_seed = seed.clone();
-        let form = form_dialog::open(window, cx, form_spec, check, move |values, _, cx| {
-            let request = forms::pull_request(&seed, &values);
-            let _ = me.update(cx, |this, cx| this.submit_pull(seed.clone(), request, cx));
-        });
-        forms::add_web_tool(
-            &form,
-            provider.to_string(),
-            move |v| forms::pull_web_url(&web_seed, v),
+        let (factory, root) = (self.ui.factory(), self.ui.repo_root().to_path_buf());
+        forms::open_pull_form_with(
+            window,
             cx,
+            seed,
+            factory,
+            root,
+            prefill,
+            move |request, integration, cx| {
+                let _ = me.update(cx, |this, cx| this.submit_pull(integration, request, cx));
+            },
         );
-        forms::add_pull_write_ai(&form, &write_seed, self.ui.repo_root(), cx);
     }
 
     fn submit_pull(
         &mut self,
-        seed: forms::PullSeed,
+        integration: gitpoulpi_config::Integration,
         request: gitpoulpi_hosting::NewPullRequest,
         cx: &mut Context<Self>,
     ) {
+        let all = self.ui.profiles();
         self.say(msg::pull_request::OPENING.get().to_string(), cx);
         let factory = self.ui.factory();
         cx.spawn(async move |this, cx| {
             let result = cx
                 .background_executor()
-                .spawn(async move {
-                    forms::create_pull_request(factory, seed.integration, seed.all, request)
-                })
+                .spawn(
+                    async move { forms::create_pull_request(factory, integration, all, request) },
+                )
                 .await;
             let _ = this.update(cx, |this, cx| {
                 match result {

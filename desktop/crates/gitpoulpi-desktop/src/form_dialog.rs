@@ -329,6 +329,8 @@ pub struct FormView {
     extra: Option<(String, ExtraRun)>,
     /// Buttons beside Cancel with no key of their own (the sparse dialog's "Disable").
     buttons: Vec<(String, ExtraRun)>,
+    /// Choosers under the fields (the pickers of assignees, labels, milestone): a row of small buttons.
+    chips: Vec<(String, ExtraRun)>,
     /// The footer keys (`key`, what it does), left of the buttons.
     hints: Vec<(String, String)>,
     /// What the text fields held when the form opened.
@@ -561,6 +563,7 @@ impl FormView {
             focus: cx.focus_handle(),
             extra: None,
             buttons: Vec::new(),
+            chips: Vec::new(),
             hints: Vec::new(),
             body: None,
             on_edit: None,
@@ -596,6 +599,21 @@ impl FormView {
             c.hi = 0;
             cx.notify();
         }
+    }
+
+    /// Puts `text` in combo `ix` as a choice made: the list stays closed.
+    pub fn set_combo_text(
+        &mut self,
+        ix: usize,
+        text: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(Some(c)) = self.combos.get_mut(ix) {
+            c.picked = Some(text.trim().to_string());
+            c.open = false;
+        }
+        self.set_text(ix, text, window, cx);
     }
 
     /// Replaces the muted note under field `ix` (`None` removes it).
@@ -732,6 +750,17 @@ impl FormView {
     pub fn add_button(&mut self, label: String, run: ExtraRun, cx: &mut Context<Self>) {
         self.buttons.push((label, run));
         cx.notify();
+    }
+
+    /// Adds a chooser chip to the row under the fields.
+    pub fn add_chip(&mut self, label: String, run: ExtraRun, cx: &mut Context<Self>) {
+        self.chips.push((label, run));
+        cx.notify();
+    }
+
+    /// The labels of the chips under the fields (tests).
+    pub fn chip_labels(&self) -> Vec<String> {
+        self.chips.iter().map(|(l, _)| l.clone()).collect()
     }
 
     /// Puts a view under the fields.
@@ -1123,12 +1152,21 @@ impl Render for FormView {
                     for (o, text) in options.iter().enumerate() {
                         let me = me.clone();
                         row = row.child(
-                            Checkbox::new(("form-choice", ix * 16 + o))
-                                .label(text.clone())
-                                .checked(self.choices[ix] == o)
-                                .on_click(move |_, _, cx| {
-                                    let _ = me.update(cx, |this, cx| this.set_choice(ix, o, cx));
-                                }),
+                            div()
+                                .debug_selector(move || format!("form-choice-{ix}-{o}"))
+                                .child(
+                                    Checkbox::new(("form-choice", ix * 16 + o))
+                                        .label(text.clone())
+                                        .checked(self.choices[ix] == o)
+                                        .on_click(move |_, window, cx| {
+                                            let _ = me.update(cx, |this, cx| {
+                                                this.set_choice(ix, o, cx);
+                                                this.touched = true;
+                                                this.revalidate(cx);
+                                                this.edited(ix, window, cx);
+                                            });
+                                        }),
+                                ),
                         );
                     }
                     body = body.child(
@@ -1258,6 +1296,32 @@ impl Render for FormView {
                     .map(|l| div().text_sm().child(SharedString::from(l.clone()))),
             )
             .child(body)
+            .when(!self.chips.is_empty(), |d| {
+                d.child(
+                    h_flex()
+                        .gap_2()
+                        .flex_wrap()
+                        .children(self.chips.iter().enumerate().map(|(n, (label, run))| {
+                            let run = run.clone();
+                            div()
+                                .id(("form-chip", n))
+                                .debug_selector(move || format!("form-chip-{n}"))
+                                .px_2()
+                                .h(zpx(24.0))
+                                .flex()
+                                .items_center()
+                                .rounded(zpx(3.0))
+                                .border_1()
+                                .border_color(skin.border)
+                                .text_xs()
+                                .text_color(skin.text)
+                                .cursor_pointer()
+                                .hover(|d| d.bg(skin.hover))
+                                .child(label.clone())
+                                .on_click(move |_, window, cx| run(window, cx))
+                        })),
+                )
+            })
             .children(self.body.clone())
             .children(self.write_panel_element())
             // A multi-line field says which keys add a line, apply and cancel (the terminal UI's line).

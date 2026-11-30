@@ -537,9 +537,10 @@ fn the_pill_cursor_walks_the_refs_of_the_selected_commit_and_the_menu_key_opens_
         .name
         .clone();
     press(cx, window, "shift-f10");
+    // The pill's menu is the Log's merged one (the ref's rows and the commit's in one list).
     let menu = ws
-        .read_with(cx, |ws, _| ws.ref_menu().cloned())
-        .expect("the ref menu opened for the pill under the cursor");
+        .read_with(cx, |ws, cx| ws.log.read(cx).menu().cloned())
+        .expect("the pill menu opened for the pill under the cursor");
     assert!(menu
         .read_with(cx, |m, _| m.labels())
         .iter()

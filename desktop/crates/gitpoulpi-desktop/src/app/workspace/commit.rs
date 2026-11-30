@@ -188,6 +188,12 @@ impl Workspace {
         {
             if let Some(target) = self.log.read(cx).picked_pill() {
                 let at = self.log.read(cx).selected_row_origin();
+                let palette = self.command_state(window, cx).palette_context();
+                if let Some(commit) = self.log.read(cx).selected_commit() {
+                    return self.log.update(cx, |l, cx| {
+                        l.open_pill_menu(commit, target, at, palette, window, cx)
+                    });
+                }
                 return self.open_ref_menu(target, at, window, cx);
             }
             let palette = self.command_state(window, cx).palette_context();

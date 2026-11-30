@@ -1,0 +1,106 @@
+//! The Log's hover tooltips, one per cell like the terminal UI's: Message shows the whole message, Author
+//! the name and the email, Date the full timestamp, SHA the whole hash, Changes the full statistic line,
+//! Ref the ref's name (one ref) or every ref of the commit (the `+N` chip). The Graph column has none.
+
+use std::sync::Mutex;
+
+use gitpoulpi_app::dates::DateSettings;
+use gitpoulpi_core::domain::{CommitNode, CommitStat};
+use gitpoulpi_i18n::msg::log_draw as m;
+use gpui_kit::component::tooltip::Tooltip;
+use gpui_kit::StatefulInteractiveElement;
+
+/// What each cell of a commit row says when the pointer rests on it.
+#[derive(Clone, Default)]
+pub struct CellTips {
+    pub message: Option<String>,
+    pub author: Option<String>,
+    pub date: Option<String>,
+    pub sha: Option<String>,
+    pub changes: Option<String>,
+}
+
+/// The tooltips of the cells of `node`.
+pub fn for_commit(node: &CommitNode, dates: &DateSettings, stat: Option<&CommitStat>) -> CellTips {
+    let non_empty = |s: String| (!s.trim().is_empty()).then_some(s);
+    CellTips {
+        message: non_empty(node.message.trim_end().to_string()),
+        author: non_empty(format!("{} <{}>", node.author_name, node.author_email)),
+        date: Some(dates.format_verbose(node.timestamp)),
+        sha: Some(node.id.to_hex()),
+        changes: stat.map(changes_line),
+    }
+}
+
+/// `3 files changed, 12 insertions, 4 deletions`.
+pub fn changes_line(stat: &CommitStat) -> String {
+    m::changes_tooltip(
+        m::changes_files(u64::from(stat.files)),
+        m::changes_insertions(u64::from(stat.insertions)),
+        m::changes_deletions(u64::from(stat.deletions)),
+    )
+}
+
+/// The text of the last tooltip that was asked for (tests read it: a tooltip is built when the pointer
+/// has rested on its cell).
+static LAST: Mutex<Option<String>> = Mutex::new(None);
+
+/// The last tooltip text shown.
+pub fn last_shown() -> Option<String> {
+    LAST.lock().ok().and_then(|g| g.clone())
+}
+
+/// Forgets the last tooltip text.
+pub fn forget_last() {
+    if let Ok(mut g) = LAST.lock() {
+        *g = None;
+    }
+}
+
+/// Gives `el` the tooltip `text`.
+pub(super) fn with_tip<E: StatefulInteractiveElement>(el: E, text: String) -> E {
+    el.tooltip(move |window, cx| {
+        if let Ok(mut g) = LAST.lock() {
+            *g = Some(text.clone());
+        }
+        Tooltip::new(text.clone()).build(window, cx)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gitpoulpi_core::domain::Oid;
+
+    #[test]
+    fn each_cell_says_the_whole_of_what_it_shows() {
+        let node = CommitNode {
+            id: Oid([0xab; 20]),
+            parents: vec![],
+            summary: "fix".into(),
+            message: "fix\n\nthe long body\n".into(),
+            author_name: "Ada".into(),
+            author_email: "ada@example.org".into(),
+            timestamp: 1_700_000_000,
+            refs: vec![],
+        };
+        let dates = DateSettings::default();
+        let stat = CommitStat {
+            id: node.id,
+            files: 2,
+            insertions: 5,
+            deletions: 1,
+        };
+        let tips = for_commit(&node, &dates, Some(&stat));
+        assert_eq!(tips.message.as_deref(), Some("fix\n\nthe long body"));
+        assert_eq!(tips.author.as_deref(), Some("Ada <ada@example.org>"));
+        assert_eq!(tips.sha.as_deref(), Some(node.id.to_hex().as_str()));
+        assert_eq!(
+            tips.date.as_deref(),
+            Some(dates.format_verbose(1_700_000_000).as_str())
+        );
+        assert_eq!(tips.changes.as_deref(), Some(changes_line(&stat).as_str()));
+        assert!(changes_line(&stat).contains("2 files changed"));
+        assert!(for_commit(&node, &dates, None).changes.is_none());
+    }
+}

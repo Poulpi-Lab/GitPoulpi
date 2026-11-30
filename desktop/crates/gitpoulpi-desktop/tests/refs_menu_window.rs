@@ -206,13 +206,16 @@ fn the_menu_key_opens_the_menu_of_the_focused_pane_and_of_a_picked_pill(cx: &mut
     // A picked pill: the ref menu of that ref.
     ws.update(cx, |ws, cx| ws.pick_log_pill(main_oid, local("main"), cx));
     press(cx, window, "shift-f10");
+    // The pill's menu is the Log's merged one: the ref's rows and the commit's in one list.
     let menu = ws
-        .read_with(cx, |ws, _| ws.ref_menu().cloned())
-        .expect("the ref menu opened for the picked pill");
-    assert!(menu
-        .read_with(cx, |m, _| m.labels())
-        .iter()
-        .any(|l| l.contains("main")));
+        .read_with(cx, |ws, cx| ws.log.read(cx).menu().cloned())
+        .expect("the pill menu opened for the picked pill");
+    let labels = menu.read_with(cx, |m, _| m.labels());
+    assert!(labels.iter().any(|l| l.contains("main")), "{labels:?}");
+    assert!(
+        labels.iter().any(|l| l.contains("Revert")),
+        "the commit's rows are in it: {labels:?}"
+    );
     press(cx, window, "escape");
     // Another row drops the pick: the commit menu again.
     let topic_oid = wait_for_oid(cx, &ws, "topic");

@@ -52,7 +52,7 @@ use gpui_kit::{
 };
 use model::{Inputs, Kind, Row, RowKind, Section};
 pub use ops::{target_of, RowBounds};
-use ops::{DragPreview, DraggedRef};
+pub(crate) use ops::{DragPreview, DraggedRef};
 
 use crate::daemon::Shared;
 use crate::theme::Skin;

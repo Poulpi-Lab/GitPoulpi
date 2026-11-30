@@ -145,6 +145,16 @@ impl CommitMenu {
         }
         match item.kind {
             Kind::Rule => {}
+            Kind::Ref(op, target) => {
+                self.close(window, cx);
+                if let Some(op) = op {
+                    window.defer(cx, move |window, cx| {
+                        if let Some(ws) = crate::app::workspace_of(cx) {
+                            ws.update(cx, |ws, cx| ws.run_ref_op(op, Some(target), window, cx));
+                        }
+                    });
+                }
+            }
             Kind::Sub(inner) => {
                 self.path.push(ix);
                 self.cursor = first_row(&inner);
@@ -253,6 +263,7 @@ impl Render for CommitMenu {
                 let sub = matches!(item.kind, Kind::Sub(_));
                 h_flex()
                     .id(("gp-log-menu-row", ix))
+                    .debug_selector(move || format!("log-menu-row-{ix}"))
                     .px(px(10.0))
                     .h(px(26.0))
                     .gap_4()

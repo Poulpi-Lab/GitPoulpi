@@ -1,0 +1,101 @@
+//! Real-gesture audit of the Log's columns beyond the header gestures: what is shown survives a restart,
+//! and the graph and the header survive any pane width.
+
+mod commit_ops_common;
+mod log_audit_common;
+
+use gitpoulpi_app::palette::vocab::log_table::LogColumn as C;
+use gitpoulpi_testkit::{FixtureRepo, FixtureRepoBuilder};
+use gpui_kit::{px, size, TestAppContext};
+use log_audit_common::*;
+
+fn repo() -> FixtureRepo {
+    gitpoulpi_testkit::isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("a.txt", "a\n", "add a")
+        .unwrap()
+        .commit_file("b.txt", "b\n", "add b")
+        .unwrap()
+        .build();
+    repo.git(&["checkout", "-q", "-b", "side", "HEAD~1"]);
+    repo.git(&["commit", "-q", "--allow-empty", "-m", "on side"]);
+    repo.git(&["checkout", "-q", "-"]);
+    repo.git(&["merge", "-q", "--no-ff", "-m", "merge side", "side"]);
+    repo
+}
+
+fn shown(cx: &mut TestAppContext, win: &Win) -> Vec<C> {
+    win.ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).shown_columns())
+}
+
+#[gpui_kit::test]
+fn hidden_and_added_columns_survive_a_restart(cx: &mut TestAppContext) {
+    let prefs = tempfile::tempdir().unwrap();
+    let path = prefs.path().to_path_buf();
+    std::mem::forget(prefs);
+    let mut win = open_drawn_in(cx, repo(), 5, path.clone());
+    // Right-click the Author header: hide Author, show Changes, through the chooser's rows.
+    let author = bounds(&mut win, "log-head-3").center();
+    right_click_at(cx, &mut win, author);
+    let rows = chooser_labels(cx);
+    for label in ["Author", "Changes"] {
+        let ix = rows.iter().position(|l| l == label).unwrap();
+        let at = bounds(&mut win, &format!("pick-row-{ix}")).center();
+        click_at(cx, &mut win, at, NO_MODS);
+    }
+    let before = shown(cx, &win);
+    assert!(!before.contains(&C::Author) && before.contains(&C::Changes));
+    // A second window on the same settings directory (a restart reads them again).
+    let again = open_drawn_in(cx, repo(), 5, path);
+    assert_eq!(shown(cx, &again), before, "what is shown is what was left");
+}
+
+fn chooser_labels(cx: &mut TestAppContext) -> Vec<String> {
+    let picker = cx
+        .update(|cx| gitpoulpi_desktop::commands::picker::current(cx))
+        .expect("the column chooser is open");
+    picker.read_with(cx, |p, _| {
+        p.rows().iter().map(|r| r.label.to_string()).collect()
+    })
+}
+
+#[gpui_kit::test]
+fn the_header_and_the_graph_survive_every_pane_width(cx: &mut TestAppContext) {
+    let mut win = open_drawn(cx, repo(), 5);
+    for width in [1400.0, 900.0, 600.0, 420.0, 300.0, 160.0, 60.0, 8.0, 1200.0] {
+        win.v.simulate_resize(size(px(width), px(500.0)));
+        redraw(cx, &mut win);
+        let n = shown(cx, &win).len();
+        // Every shown column keeps its header cell, and the Log still has its rows.
+        for i in 0..n {
+            assert!(
+                on_screen(&mut win, &format!("log-head-{i}")),
+                "header {i} of {n} at width {width}"
+            );
+        }
+        assert!(
+            win.ws.read_with(cx, |ws, cx| ws.log.read(cx).row_count()) >= 5,
+            "at width {width}"
+        );
+        let l = win
+            .ws
+            .read_with(cx, |ws, cx| ws.log.read(cx).column_layout());
+        for w in [
+            l.ref_w,
+            l.graph_w,
+            l.author_w,
+            l.date_w,
+            l.sha_w,
+            l.message_w,
+        ] {
+            assert!(
+                w.is_finite() && w >= 0.0,
+                "a width of {w} at pane width {width}"
+            );
+        }
+    }
+}

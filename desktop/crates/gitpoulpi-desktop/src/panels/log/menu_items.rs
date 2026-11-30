@@ -12,8 +12,10 @@ use gitpoulpi_core::domain::ResetMode;
 use gitpoulpi_i18n::msg::{self, menu_log as m};
 
 use crate::commands::catalog::entry_of;
+use crate::commands::refs_ops::RefOp;
 use crate::commands::{op_for, Command};
 use crate::daemon::commit_ops::{field_label, FIELDS};
+use crate::ref_target::RefTarget;
 
 /// What a row does.
 #[derive(Clone, Debug)]
@@ -24,6 +26,8 @@ pub enum Kind {
     Sub(Vec<Item>),
     /// A rule between two groups.
     Rule,
+    /// One of a ref's own rows (a commit's per-ref submenus), run on that ref.
+    Ref(Option<RefOp>, RefTarget),
 }
 
 #[derive(Clone, Debug)]
@@ -51,7 +55,7 @@ pub struct MenuCtx {
     pub palette: PaletteContext,
 }
 
-fn row(label: impl Into<String>, command: PaletteCommand, ctx: &MenuCtx) -> Item {
+pub(super) fn row(label: impl Into<String>, command: PaletteCommand, ctx: &MenuCtx) -> Item {
     let command = Command::Palette(command);
     let disabled = if op_for(command).is_none() {
         Some(msg::desktop::NOT_AVAILABLE_YET.get().to_string())
@@ -89,7 +93,7 @@ fn why(mut item: Item, reason: Option<&str>) -> Item {
     item
 }
 
-fn sub(label: impl Into<String>, items: Vec<Item>) -> Item {
+pub(super) fn sub(label: impl Into<String>, items: Vec<Item>) -> Item {
     Item {
         label: label.into(),
         kind: Kind::Sub(items),
@@ -99,7 +103,7 @@ fn sub(label: impl Into<String>, items: Vec<Item>) -> Item {
     }
 }
 
-fn rule() -> Item {
+pub(super) fn rule() -> Item {
     Item {
         label: String::new(),
         kind: Kind::Rule,
@@ -107,6 +111,54 @@ fn rule() -> Item {
         disabled: None,
         shortcut: String::new(),
     }
+}
+
+/// A ref menu's rows as rows of the commit menu, each running on `target`: the per-ref submenu a commit's
+/// menu ends with (the terminal UI's `ref_rows`, without its Reveal row, which the Log is already on).
+pub fn ref_rows(items: Vec<crate::ref_menu::Item>, target: &RefTarget) -> Vec<Item> {
+    use crate::ref_menu::Item as R;
+    let mut items = items;
+    if matches!(
+        items.first(),
+        Some(R::Action {
+            op: Some(RefOp::Reveal),
+            ..
+        })
+    ) {
+        items.drain(..2.min(items.len()));
+    }
+    items
+        .into_iter()
+        .map(|item| match item {
+            R::Action {
+                label,
+                op,
+                disabled,
+                danger,
+                key,
+            } => Item {
+                disabled: match (&op, disabled) {
+                    (None, None) => Some(msg::desktop::NOT_AVAILABLE_YET.get().to_string()),
+                    (_, why) => why,
+                },
+                kind: Kind::Ref(op, target.clone()),
+                label,
+                danger,
+                shortcut: key.unwrap_or_default(),
+            },
+            R::Submenu { label, items } => sub(label, ref_rows(items, target)),
+            R::Separator => rule(),
+        })
+        .collect()
+}
+
+/// `items` followed by a rule and one submenu per ref (`refs`: name and the ref's own rows).
+pub fn with_ref_submenus(mut items: Vec<Item>, refs: Vec<(String, Vec<Item>)>) -> Vec<Item> {
+    if !refs.is_empty() {
+        items.push(rule());
+        items.extend(refs.into_iter().map(|(name, rows)| sub(name, rows)));
+    }
+    items
 }
 
 /// The commit column's menu: what the file view beside it can do at the commit, then the Log's own rows.
@@ -169,7 +221,7 @@ pub fn build(ctx: &MenuCtx) -> Vec<Item> {
     let merge = ctx.merge_commit;
     let merge_reason = m::MERGE_NO_PATCH.get();
     let split_reason = msg::split_ui::REFUSE_MERGE_COMMIT.get();
-    vec![
+    let mut items = vec![
         row(m::cherry_pick_onto(head), C::CherryPickSelectedCommit, ctx),
         danger(row(m::REVERT.get(), C::RevertSelectedCommit, ctx)),
         sub(
@@ -275,7 +327,43 @@ pub fn build(ctx: &MenuCtx) -> Vec<Item> {
                 ])
                 .collect(),
         ),
-    ]
+    ];
+    if ctx.palette.ai_enabled {
+        // After Edit commit message: both are about the commit's story.
+        items.insert(
+            4,
+            row(m::EXPLAIN_CHANGES_AI.get(), C::AiExplainSelectedCommit, ctx),
+        );
+        items.insert(
+            5,
+            why(
+                row(m::SPLIT_COMMIT_AI.get(), C::AiSplitSelectedCommit, ctx),
+                merge.then_some(split_reason),
+            ),
+        );
+    }
+    items
+}
+
+/// The WIP row's menu: a patch of the working changes, apply a patch, then the whole-tree actions.
+pub fn build_wip(ctx: &MenuCtx) -> Vec<Item> {
+    use PaletteCommand as C;
+    let mut items = vec![
+        row(m::WIP_PATCH.get(), C::CreatePatchFromWip, ctx),
+        row(m::APPLY_PATCH.get(), C::ApplyPatch, ctx),
+        rule(),
+        row(m::STASH_ALL.get(), C::StashPush, ctx),
+        row(m::STAGE_ALL.get(), C::StageAll, ctx),
+        danger(row(m::DISCARD_ALL.get(), C::DiscardAllChanges, ctx)),
+    ];
+    if ctx.palette.ai_enabled {
+        items.insert(0, row(m::EXPLAIN_CHANGES_AI.get(), C::AiExplainWip, ctx));
+        items.insert(
+            1,
+            row(m::COMPOSE_COMMITS_AI.get(), C::AiComposeCommits, ctx),
+        );
+    }
+    items
 }
 
 /// The rows that can be picked (rules left out): what the keyboard walks.

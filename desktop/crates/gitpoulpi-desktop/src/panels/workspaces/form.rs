@@ -366,12 +366,24 @@ impl WsForm {
         window.close_dialog(cx);
     }
 
-    /// `Add folder...`: a repository chosen in the path dialog joins the list, checked.
+    /// `Add folder...`: a repository chosen in the folder picker joins the list, checked.
     fn add_folder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let me = cx.weak_entity();
-        crate::app::tabs::path_dialog::open(window, cx, "", move |root, _, cx| {
-            let _ = me.update(cx, |this, cx| this.add_member(root, cx));
-        });
+        crate::folder_picker::open(
+            window,
+            cx,
+            crate::folder_picker::Spec::open_repository(),
+            "",
+            move |chosen, _, cx| match crate::daemon::find_root(&chosen) {
+                Some(root) => {
+                    let _ = me.update(cx, |this, cx| this.add_member(root, cx));
+                }
+                None => crate::commands::status::set(
+                    cx,
+                    gitpoulpi_i18n::msg::repo_dialogs::not_a_repo(chosen.display()),
+                ),
+            },
+        );
     }
 }
 
@@ -472,6 +484,7 @@ impl Render for WsForm {
         let button = |id: &'static str, text: String, primary: bool| {
             div()
                 .id(id)
+                .debug_selector(move || id.to_string())
                 .px_3()
                 .h(zpx(28.0))
                 .flex()

@@ -13,7 +13,6 @@
 //! | `startup`     | which tab a start opens on (`general.startup_tab_*`) |
 //! | `bar`         | the tab bar (top, bottom or left column), scrolling, drag to reorder |
 //! | `menu`        | the repository menu of a tab and of a Home row |
-//! | `path_dialog` | "Open a repository": a typed path with completion, and the folder chooser |
 //! | `make`        | the clone and init forms |
 //! | `radar`       | the Radar tab, right after the Home: opening, closing, the view's events |
 
@@ -25,7 +24,6 @@ pub mod bar;
 mod make;
 pub mod menu;
 pub mod model;
-pub mod path_dialog;
 mod radar;
 mod workspaces;
 pub use workspaces::Chip;

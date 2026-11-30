@@ -205,6 +205,10 @@ impl Workspace {
         let answer = match answer {
             Ok(answer) => answer,
             Err(why) => {
+                if let AiRequest::WorktreeName { .. } = request {
+                    super::worktree_form::ai_failed(&why, cx);
+                    return crate::commands::status::clear(cx);
+                }
                 // The changes could not be read for the AI: the plain editor asks again and says why if it
                 // fails too.
                 if let AiRequest::SplitCommit { oid, .. } = &request {
@@ -274,6 +278,11 @@ impl Workspace {
                 self.say(line, cx);
             }
             (_, AiAnswer::Split { source, plan }) => self.open_ai_split(*source, plan, window, cx),
+            // The Create worktree form's "Name with AI": the open form takes the names.
+            (_, AiAnswer::WorktreeName(names)) => {
+                super::worktree_form::ai_named(names, window, cx);
+                crate::commands::status::clear(cx);
+            }
             // The rules answer is the workbench's (it asked itself, `history::rewrite::ai_rules`); the
             // rest are the pull-request, worktree-name, script and sequence drafts of other areas.
             _ => {}

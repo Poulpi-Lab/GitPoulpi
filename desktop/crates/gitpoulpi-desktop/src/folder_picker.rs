@@ -10,8 +10,12 @@
 //! `Alt+H` shows hidden folders; `Ctrl+F` or `/` goes to the filter; `Esc` cancels. The folders are read off
 //! the UI thread (`gitpoulpi_link::folder_listing::read_folder`), the newest request wins.
 
+use std::cell::Cell;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
+use gitpoulpi_app::dir_picker::DirEntryInfo;
 use gitpoulpi_i18n::msg;
 use gitpoulpi_link::folder_listing::{
     quick_places, read_folder, FolderListing, Place, FOLDER_LIMIT,
@@ -36,6 +40,42 @@ use crate::theme::Skin;
 use crate::zoom::zpx;
 
 const ROW_H: f32 = 24.0;
+/// How many completions the dropdown under the path field shows at once.
+const DROPDOWN_ROWS: usize = 8;
+/// The most sub-folders one level of the left tree lists when siblings are shown.
+const SIBLING_CAP: usize = 500;
+/// The left column's default width and its limits; one `Alt+Left` / `Alt+Right` moves it by `SPLIT_STEP`.
+const LEFT_W: f32 = 220.0;
+const LEFT_MIN: f32 = 120.0;
+const CONTENT_MIN: f32 = 160.0;
+const SPLIT_STEP: f32 = 16.0;
+
+thread_local! {
+    /// The left column's width the next picker opens with (the last one a drag or the keys left).
+    static SPLIT: Cell<Option<f32>> = const { Cell::new(None) };
+}
+
+gpui_kit::actions!(
+    gp_picker,
+    [PathUp, PathDown, PathTab, PathEscape, SplitLeft, SplitRight]
+);
+
+/// The keys of the path field's dropdown and of the splitter (they win over the one-line input's own).
+pub fn init(cx: &mut App) {
+    let field = Some("GpPathBox > Input");
+    let root = Some("GpFolderPicker");
+    let under = Some("GpFolderPicker > Input");
+    cx.bind_keys([
+        gpui_kit::KeyBinding::new("up", PathUp, field),
+        gpui_kit::KeyBinding::new("down", PathDown, field),
+        gpui_kit::KeyBinding::new("tab", PathTab, field),
+        gpui_kit::KeyBinding::new("escape", PathEscape, field),
+        gpui_kit::KeyBinding::new("alt-left", SplitLeft, root),
+        gpui_kit::KeyBinding::new("alt-right", SplitRight, root),
+        gpui_kit::KeyBinding::new("alt-left", SplitLeft, under),
+        gpui_kit::KeyBinding::new("alt-right", SplitRight, under),
+    ]);
+}
 
 /// The dialog that is open, for the tests.
 struct Open(WeakEntity<FolderPicker>);
@@ -126,6 +166,20 @@ pub struct FolderPicker {
     /// The new-folder field is open.
     new_folder: bool,
     show_hidden: bool,
+    /// The left tree lists the sub-folders of every level of the path, not only of the open folder.
+    show_siblings: bool,
+    /// What was listed of the folders above the open one (their sub-folders are the siblings) and of the
+    /// folders the path field completes in.
+    cache: HashMap<PathBuf, FolderListing>,
+    asked: HashSet<PathBuf>,
+    /// The left column's width once a drag or the keys set it.
+    splitter: Option<f32>,
+    dragging: bool,
+    panes: Rc<Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
+    /// The path field was typed in since the last navigation: its dropdown shows.
+    typing: bool,
+    /// The highlighted completion.
+    completion: Option<usize>,
     /// The highlighted row of the content pane.
     sel: Option<usize>,
     left_sel: Option<usize>,
@@ -148,6 +202,11 @@ impl FolderPicker {
         cx: &mut Context<Self>,
     ) -> Self {
         let dir = start_dir(start);
+        // What the last picker left: the two toggles are remembered in the settings.
+        let (cx_hidden, cx_siblings) = {
+            let repos = &crate::prefs::PrefsStore::get(cx).common().repos;
+            (repos.show_hidden, repos.show_siblings)
+        };
         let field = |placeholder: SharedString,
                      value: &str,
                      window: &mut Window,
@@ -178,10 +237,14 @@ impl FolderPicker {
             cx.subscribe_in(
                 &path_in,
                 window,
-                |this: &mut FolderPicker, _, ev: &InputEvent, window, cx| {
-                    if let InputEvent::PressEnter { .. } = ev {
-                        this.go_typed(window, cx);
-                    }
+                |this: &mut FolderPicker, _, ev: &InputEvent, window, cx| match ev {
+                    // Enter takes the highlighted completion into the field, else goes to the typed folder.
+                    InputEvent::PressEnter { .. } => match this.completion {
+                        Some(ix) => this.accept_completion(ix, window, cx),
+                        None => this.go_typed(window, cx),
+                    },
+                    InputEvent::Change => this.after_path_edit(cx),
+                    _ => {}
                 },
             ),
             cx.subscribe_in(
@@ -221,7 +284,15 @@ impl FolderPicker {
             filter_in,
             new_in,
             new_folder: false,
-            show_hidden: false,
+            show_hidden: cx_hidden,
+            show_siblings: cx_siblings,
+            cache: HashMap::new(),
+            asked: HashSet::new(),
+            splitter: SPLIT.with(Cell::get),
+            dragging: false,
+            panes: Rc::new(Cell::new(gpui_kit::Bounds::default())),
+            typing: false,
+            completion: None,
             sel: None,
             left_sel: None,
             message: None,
@@ -235,7 +306,164 @@ impl FolderPicker {
         };
         this.read_dir(cx);
         this.read_places(cx);
+        this.want_ancestors(cx);
         this
+    }
+
+    // -- the siblings, the completion, the splitter -------------------------------------------------------
+
+    /// What is known of `path`'s sub-folders.
+    fn cached(&self, path: &Path) -> Option<&FolderListing> {
+        if path == self.dir {
+            return self.listing.as_ref();
+        }
+        self.cache.get(path)
+    }
+
+    /// Asks for the listing of `path` off the UI thread, once.
+    fn want(&mut self, path: PathBuf, cx: &mut Context<Self>) {
+        if self.cached(&path).is_some() || !self.asked.insert(path.clone()) {
+            return;
+        }
+        cx.spawn(async move |this, cx| {
+            let asked = path.clone();
+            let listing = cx
+                .background_executor()
+                .spawn(async move { read_folder(&asked, FOLDER_LIMIT) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.cache.insert(path, listing);
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// With siblings shown, the levels above the open folder are listed too.
+    fn want_ancestors(&mut self, cx: &mut Context<Self>) {
+        if !self.show_siblings {
+            return;
+        }
+        let missing: Vec<PathBuf> = self
+            .dir
+            .ancestors()
+            .skip(1)
+            .filter(|p| !p.as_os_str().is_empty())
+            .map(Path::to_path_buf)
+            .collect();
+        for path in missing {
+            self.want(path, cx);
+        }
+    }
+
+    fn toggle_siblings(&mut self, cx: &mut Context<Self>) {
+        self.show_siblings = !self.show_siblings;
+        let _ = crate::prefs::PrefsStore::set_setting(
+            cx,
+            "repos.show_siblings",
+            &self.show_siblings.to_string(),
+        );
+        self.want_ancestors(cx);
+        self.left_scroll.scroll_to_item(0, ScrollStrategy::Top);
+        self.left_sel = None;
+        cx.notify();
+    }
+
+    /// The path field was typed in: its dropdown follows, the folder it completes in is listed.
+    fn after_path_edit(&mut self, cx: &mut Context<Self>) {
+        self.typing = true;
+        self.completion = None;
+        let fragment =
+            gitpoulpi_app::dir_picker::split_fragment(&self.dir, &self.path_in.read(cx).value());
+        self.want(fragment.dir, cx);
+        cx.notify();
+    }
+
+    /// The folders that could continue what was typed, best first.
+    pub fn completions(&self, cx: &App) -> Vec<DirEntryInfo> {
+        if !self.typing {
+            return Vec::new();
+        }
+        let fragment =
+            gitpoulpi_app::dir_picker::split_fragment(&self.dir, &self.path_in.read(cx).value());
+        match self.cached(&fragment.dir) {
+            Some(listing) => {
+                gitpoulpi_app::dir_picker::filter_entries(listing.dirs.clone(), &fragment.prefix)
+                    .collect()
+            }
+            None => Vec::new(),
+        }
+    }
+
+    /// The completion `index` goes into the field, with a separator: the next level completes from there.
+    pub fn accept_completion(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(entry) = self.completions(cx).get(index).cloned() else {
+            return;
+        };
+        let text = format!("{}{}", entry.path.display(), std::path::MAIN_SEPARATOR);
+        self.path_in
+            .update(cx, |i, cx| i.set_value(text, window, cx));
+        let handle = self.path_in.read(cx).focus_handle(cx);
+        handle.focus(window, cx);
+        self.after_path_edit(cx);
+    }
+
+    /// The left column's width now.
+    fn left_width(&self) -> f32 {
+        self.splitter.unwrap_or(LEFT_W)
+    }
+
+    /// Moves the splitter so the left column is `want` wide, kept inside the limits.
+    fn set_left_width(&mut self, want: f32, cx: &mut Context<Self>) {
+        let total = self.panes.get().size.width.as_f32();
+        let max = if total > 0.0 {
+            (total - CONTENT_MIN).max(LEFT_MIN)
+        } else {
+            f32::MAX
+        };
+        let width = want.clamp(LEFT_MIN, max);
+        self.splitter = Some(width);
+        SPLIT.with(|s| s.set(Some(width)));
+        cx.notify();
+    }
+
+    /// The pointer moved (the button held or not): a drag of the splitter follows it.
+    fn drag_to(
+        &mut self,
+        at: gpui_kit::Point<gpui_kit::Pixels>,
+        held: bool,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.dragging {
+            return;
+        }
+        if !held {
+            self.dragging = false;
+            return;
+        }
+        let area = self.panes.get();
+        self.set_left_width((at.x - area.left()).as_f32(), cx);
+    }
+
+    /// The left column's current width (tests).
+    pub fn left_column_width(&self) -> f32 {
+        self.left_width()
+    }
+
+    /// Whether siblings are listed (tests).
+    pub fn siblings_shown(&self) -> bool {
+        self.show_siblings
+    }
+
+    /// The left tree's folder names, in order (tests).
+    pub fn tree_names(&self) -> Vec<String> {
+        self.left_rows()
+            .into_iter()
+            .filter_map(|r| match r {
+                LeftRow::Tree { name, .. } => Some(name),
+                _ => None,
+            })
+            .collect()
     }
 
     // -- reading ---------------------------------------------------------------------------------------
@@ -254,6 +482,7 @@ impl FolderPicker {
                 if this.dir == dir {
                     this.listing = Some(listing);
                     this.sel = None;
+                    this.cache.remove(&dir);
                     cx.notify();
                 }
             });
@@ -323,40 +552,85 @@ impl FolderPicker {
         rows.push(LeftRow::Heading(
             msg::folder_picker::HEADING_FOLDERS.get().to_string(),
         ));
-        let mut chain: Vec<&Path> = self.dir.ancestors().collect();
+        let mut chain: Vec<PathBuf> = self
+            .dir
+            .ancestors()
+            .filter(|p| !p.as_os_str().is_empty())
+            .map(Path::to_path_buf)
+            .collect();
         chain.reverse();
-        for (depth, path) in chain.iter().enumerate() {
-            if path.as_os_str().is_empty() {
-                continue;
-            }
-            let name = path
-                .file_name()
-                .map(|n| n.to_string_lossy().into_owned())
-                .unwrap_or_else(|| path.display().to_string());
-            let current = *path == self.dir;
-            rows.push(LeftRow::Tree {
-                path: path.to_path_buf(),
-                name,
-                depth,
-                current,
-                is_repo: current && self.listing.as_ref().is_some_and(|l| l.is_repo),
-            });
-        }
-        let depth = chain.len();
-        if let Some(listing) = &self.listing {
-            for d in &listing.dirs {
-                if self.show_hidden || !d.is_hidden {
-                    rows.push(LeftRow::Tree {
-                        path: d.path.clone(),
-                        name: d.name.clone(),
-                        depth,
-                        current: false,
-                        is_repo: d.is_repo,
-                    });
-                }
-            }
+        if !chain.is_empty() {
+            self.push_node(&mut rows, &chain, 0);
         }
         rows
+    }
+
+    /// The tree row of the path's entry `d`, then what hangs below it: the open folder's sub-folders, or, with
+    /// siblings shown, every sub-folder of this level with the next path entry (and its own subtree) in its place.
+    fn push_node(&self, rows: &mut Vec<LeftRow>, chain: &[PathBuf], d: usize) {
+        let path = &chain[d];
+        let depth = chain.len();
+        let current = d + 1 == depth;
+        let name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| path.display().to_string());
+        rows.push(LeftRow::Tree {
+            path: path.clone(),
+            name,
+            depth: d,
+            current,
+            is_repo: current && self.listing.as_ref().is_some_and(|l| l.is_repo),
+        });
+        if current {
+            if let Some(listing) = &self.listing {
+                for entry in listing
+                    .dirs
+                    .iter()
+                    .filter(|e| self.show_hidden || !e.is_hidden)
+                {
+                    rows.push(Self::folder_row(entry, depth));
+                }
+            }
+            return;
+        }
+        let next = &chain[d + 1];
+        let level = if self.show_siblings {
+            self.cached(path)
+        } else {
+            None
+        };
+        let Some(listing) = level else {
+            return self.push_node(rows, chain, d + 1);
+        };
+        let mut placed = false;
+        let mut shown = 0;
+        for entry in &listing.dirs {
+            if entry.path == *next
+                || next
+                    .file_name()
+                    .is_some_and(|n| n.to_string_lossy() == entry.name)
+            {
+                self.push_node(rows, chain, d + 1);
+                placed = true;
+            } else if (self.show_hidden || !entry.is_hidden) && shown < SIBLING_CAP {
+                shown += 1;
+                rows.push(Self::folder_row(entry, d + 1));
+            }
+        }
+        if !placed {
+            self.push_node(rows, chain, d + 1);
+        }
+    }
+
+    fn folder_row(entry: &DirEntryInfo, depth: usize) -> LeftRow {
+        LeftRow::Tree {
+            path: entry.path.clone(),
+            name: entry.name.clone(),
+            depth,
+            current: false,
+            is_repo: entry.is_repo,
+        }
     }
 
     /// The folder (or file) a press of Select chooses: the highlighted row, else the folder shown.
@@ -394,7 +668,10 @@ impl FolderPicker {
         self.filter_in
             .update(cx, |i, cx| i.set_value(String::new(), window, cx));
         self.content_scroll.scroll_to_item(0, ScrollStrategy::Top);
+        self.typing = false;
+        self.completion = None;
         self.read_dir(cx);
+        self.want_ancestors(cx);
     }
 
     /// Enter on the path field: the typed folder, or why not.
@@ -469,6 +746,11 @@ impl FolderPicker {
 
     fn toggle_hidden(&mut self, cx: &mut Context<Self>) {
         self.show_hidden = !self.show_hidden;
+        let _ = crate::prefs::PrefsStore::set_setting(
+            cx,
+            "repos.show_hidden",
+            &self.show_hidden.to_string(),
+        );
         self.sel = None;
         cx.notify();
     }
@@ -652,6 +934,11 @@ impl FolderPicker {
         let text = text.to_string();
         self.path_in
             .update(cx, |i, cx| i.set_value(text, window, cx));
+    }
+
+    /// What the path field holds (tests).
+    pub fn path_text(&self, cx: &App) -> String {
+        self.path_in.read(cx).value().to_string()
     }
 
     pub fn hidden_shown(&self) -> bool {
@@ -916,21 +1203,105 @@ impl Render for FolderPicker {
             .map(|(k, what)| format!("{k} {what}"))
             .collect::<Vec<_>>()
             .join(" \u{00b7} ");
-        let (me_up, me_hidden, me_new, me_ok) = (me.clone(), me.clone(), me.clone(), me.clone());
+        let (me_up, me_hidden, me_new, me_ok, me_siblings) =
+            (me.clone(), me.clone(), me.clone(), me.clone(), me.clone());
         let at_top = gitpoulpi_app::dir_picker::parent_of(&self.dir).is_none();
         let status_line = match &self.message {
             Some(m) => (m.clone(), true),
             None => (String::new(), false),
         };
+        let comps = self.completions(cx);
+        let dropdown = (!comps.is_empty()).then(|| {
+            let selected = self.completion;
+            let from = selected.unwrap_or(0).saturating_sub(DROPDOWN_ROWS - 1);
+            let mut list = v_flex()
+                .id("picker-completions")
+                .debug_selector(|| "picker-completions".into())
+                .ml(zpx(40.0))
+                .rounded(zpx(3.0))
+                .border_1()
+                .border_color(skin.border);
+            for (ix, entry) in comps.iter().enumerate().skip(from).take(DROPDOWN_ROWS) {
+                let me = me.clone();
+                list = list.child(
+                    div()
+                        .id(("picker-completion", ix))
+                        .debug_selector(move || format!("picker-completion-{ix}"))
+                        .px_2()
+                        .h(zpx(22.0))
+                        .flex()
+                        .items_center()
+                        .text_sm()
+                        .text_color(if entry.is_repo { skin.local } else { skin.text })
+                        .cursor_pointer()
+                        .when(selected == Some(ix), |d| d.bg(skin.selection))
+                        .hover(|d| d.bg(skin.hover))
+                        .child(format!("{}{}", entry.name, std::path::MAIN_SEPARATOR))
+                        .on_click(move |_, window, cx| {
+                            let _ =
+                                me.update(cx, |this, cx| this.accept_completion(ix, window, cx));
+                        }),
+                );
+            }
+            list
+        });
         v_flex()
             .key_context("GpFolderPicker")
             .w_full()
             .p_3()
             .gap_2()
             .on_key_down(cx.listener(|this, ev, window, cx| this.key(ev, window, cx)))
+            .on_action(cx.listener(|this, _: &PathDown, window, cx| {
+                let found = this.completions(cx).len();
+                if found == 0 {
+                    return this.content_focus.focus(window, cx);
+                }
+                this.completion = match this.completion {
+                    None => Some(0),
+                    Some(i) if i + 1 < found => Some(i + 1),
+                    // Off the end, back to the field.
+                    Some(_) => None,
+                };
+                cx.notify();
+            }))
+            .on_action(cx.listener(|this, _: &PathUp, _, cx| {
+                let found = this.completions(cx).len();
+                if found == 0 {
+                    return;
+                }
+                this.completion = match this.completion {
+                    None => Some(found - 1),
+                    Some(0) => None,
+                    Some(i) => Some(i - 1),
+                };
+                cx.notify();
+            }))
+            .on_action(cx.listener(|this, _: &PathTab, window, cx| {
+                let found = this.completions(cx).len();
+                if this.typing && (this.completion.is_some() || found == 1) {
+                    this.accept_completion(this.completion.unwrap_or(0), window, cx);
+                } else {
+                    window.focus_next(cx);
+                }
+            }))
+            .on_action(cx.listener(|this, _: &PathEscape, window, cx| {
+                if this.typing && !this.completions(cx).is_empty() {
+                    this.typing = false;
+                    this.completion = None;
+                    cx.notify();
+                } else {
+                    window.close_dialog(cx);
+                }
+            }))
+            .on_action(cx.listener(|this, _: &SplitLeft, _, cx| {
+                this.set_left_width(this.left_width() - SPLIT_STEP, cx)
+            }))
+            .on_action(cx.listener(|this, _: &SplitRight, _, cx| {
+                this.set_left_width(this.left_width() + SPLIT_STEP, cx)
+            }))
             .on_action(cx.listener(|this, _: &Confirm, window, cx| {
                 if this.path_in.read(cx).focus_handle(cx).is_focused(window) {
-                    this.go_typed(window, cx);
+                    // The field's own Enter does it (`InputEvent::PressEnter`).
                 } else if this.left_focus.is_focused(window) {
                     this.open_left(window, cx);
                 } else if let Some(i) = this.sel {
@@ -965,20 +1336,35 @@ impl Render for FolderPicker {
                         div()
                             .flex_1()
                             .debug_selector(|| "picker-path".into())
+                            .key_context("GpPathBox")
                             .child(Input::new(&self.path_in).cleanable(true)),
                     ),
             )
+            .children(dropdown)
             .child(
                 h_flex()
                     .gap_2()
                     .items_center()
                     .child(
-                        Checkbox::new("picker-hidden")
-                            .label(msg::folder_picker::SHOW_HIDDEN.get().to_string())
-                            .checked(self.show_hidden)
-                            .on_click(move |_, _, cx| {
-                                let _ = me_hidden.update(cx, |this, cx| this.toggle_hidden(cx));
-                            }),
+                        div().debug_selector(|| "picker-hidden".into()).child(
+                            Checkbox::new("picker-hidden")
+                                .label(msg::folder_picker::SHOW_HIDDEN.get().to_string())
+                                .checked(self.show_hidden)
+                                .on_click(move |_, _, cx| {
+                                    let _ = me_hidden.update(cx, |this, cx| this.toggle_hidden(cx));
+                                }),
+                        ),
+                    )
+                    .child(
+                        div().debug_selector(|| "picker-siblings".into()).child(
+                            Checkbox::new("picker-siblings")
+                                .label(msg::folder_picker::SHOW_SIBLINGS.get().to_string())
+                                .checked(self.show_siblings)
+                                .on_click(move |_, _, cx| {
+                                    let _ = me_siblings
+                                        .update(cx, |this, cx| this.toggle_siblings(cx));
+                                }),
+                        ),
                     )
                     .child(div().flex_1())
                     .when(self.new_folder, |d| {
@@ -1008,8 +1394,34 @@ impl Render for FolderPicker {
             )
             .child(
                 h_flex()
+                    .relative()
                     .h(zpx(ROW_H * 12.0))
-                    .gap_2()
+                    .child(
+                        gpui_kit::canvas(
+                            {
+                                let panes = self.panes.clone();
+                                move |b, _, _| panes.set(b)
+                            },
+                            {
+                                let me = me.clone();
+                                move |_, _, window, _| {
+                                    // Window-level, so a drag keeps following the pointer past the pane row.
+                                    let me = me.clone();
+                                    window.on_mouse_event(
+                                        move |e: &gpui_kit::MouseMoveEvent, phase, _, cx| {
+                                            if phase.bubble() {
+                                                let _ = me.update(cx, |p, cx| {
+                                                    p.drag_to(e.position, e.pressed_button.is_some(), cx)
+                                                });
+                                            }
+                                        },
+                                    );
+                                }
+                            },
+                        )
+                        .absolute()
+                        .size_full(),
+                    )
                     .child(
                         div()
                             .id("picker-left-list")
@@ -1020,13 +1432,37 @@ impl Render for FolderPicker {
                                     cx.stop_propagation();
                                 }
                             }))
-                            .w(zpx(220.0))
+                            .w(zpx(self.left_width()))
                             .h_full()
                             .flex_none()
                             .border_1()
                             .border_color(skin.border)
                             .overflow_hidden()
                             .child(left_list),
+                    )
+                    .child(
+                        div()
+                            .id("picker-splitter")
+                            .debug_selector(|| "picker-splitter".into())
+                            .w(zpx(6.0))
+                            .h_full()
+                            .flex_none()
+                            .cursor_col_resize()
+                            .hover(|d| d.bg(skin.hover))
+                            .on_mouse_down(
+                                gpui_kit::MouseButton::Left,
+                                cx.listener(|this, ev: &gpui_kit::MouseDownEvent, _, cx| {
+                                    cx.stop_propagation();
+                                    if ev.click_count >= 2 {
+                                        // A second press: back to the default width.
+                                        this.splitter = None;
+                                        SPLIT.with(|s| s.set(None));
+                                    } else {
+                                        this.dragging = true;
+                                    }
+                                    cx.notify();
+                                }),
+                            ),
                     )
                     .child(
                         div()

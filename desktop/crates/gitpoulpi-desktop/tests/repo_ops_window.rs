@@ -2,6 +2,7 @@
 //! the real main window: the forms and their refusals, the questions (removing a worktree, removing a
 //! remote), the menus of the rows, and undo after each mutation that is journaled.
 
+mod gesture_common;
 mod refs_ops_common;
 mod repo_ops_common;
 
@@ -72,20 +73,20 @@ fn a_worktree_is_created_from_the_current_branch_after_the_form_checks_the_entry
     run(cx, window, "palette.create_worktree_from_current_branch");
     // The current branch is checked out here: the form proposes a new branch.
     let proposed = form(cx).read_with(cx, |f, cx| f.values(cx));
-    assert!(proposed.text(1).starts_with("worktree-"), "{proposed:?}");
-    type_into(cx, window, 0, "relative/dir");
+    assert!(proposed.text(3).starts_with("worktree-"), "{proposed:?}");
+    type_into(cx, window, 1, "relative/dir");
     submit(cx, window);
     assert!(form_error(cx).is_some(), "a relative folder is refused");
-    type_into(cx, window, 0, &folder.to_string_lossy());
-    type_into(cx, window, 1, "main");
+    type_into(cx, window, 1, &folder.to_string_lossy());
+    type_into(cx, window, 3, "main");
     submit(cx, window);
     assert!(form_error(cx).is_some(), "main is checked out already");
-    type_into(cx, window, 1, "not a branch");
+    type_into(cx, window, 3, "not a branch");
     submit(cx, window);
     assert!(form_error(cx).is_some(), "a bad branch name is refused");
-    type_into(cx, window, 1, "wt-branch");
+    type_into(cx, window, 3, "wt-branch");
     let f = form(cx);
-    cx.update(|cx| f.update(cx, |f, cx| f.set_check(2, false, cx)));
+    cx.update(|cx| f.update(cx, |f, cx| f.set_check(4, false, cx)));
     submit(cx, window);
     wait_until(cx, "the worktree", |_| folder.join(".git").exists());
     assert!(has_branch(&repo, "wt-branch"));
@@ -103,7 +104,7 @@ fn a_worktree_is_created_from_the_current_branch_after_the_form_checks_the_entry
     // The folder is not empty any more.
     run(cx, window, "palette.create_worktree_from_current_branch");
     wait_form(cx);
-    type_into(cx, window, 0, &folder.to_string_lossy());
+    type_into(cx, window, 1, &folder.to_string_lossy());
     submit(cx, window);
     assert!(form_error(cx).unwrap().contains("not empty"));
 }
@@ -129,9 +130,9 @@ fn a_worktree_made_from_a_commit_or_a_tag_opens_in_the_window(cx: &mut TestAppCo
         Some(RefTarget::Tag("v1".into())),
     );
     let values = form(cx).read_with(cx, |f, cx| f.values(cx));
-    assert!(values.check(2), "open after creating is on by default");
-    type_into(cx, window, 0, &folder.to_string_lossy());
-    type_into(cx, window, 1, "");
+    assert!(values.check(4), "open after creating is on by default");
+    type_into(cx, window, 1, &folder.to_string_lossy());
+    type_into(cx, window, 3, "");
     submit(cx, window);
     wait_until(cx, "the worktree", |_| folder.join(".git").exists());
     wait_until(cx, "the worktree's own tab", |cx| {
@@ -154,7 +155,7 @@ fn a_worktree_made_from_a_commit_or_a_tag_opens_in_the_window(cx: &mut TestAppCo
     wait_form(cx);
     let chosen = form(cx).read_with(cx, |f, cx| f.values(cx));
     assert_eq!(
-        chosen.text(1),
+        chosen.text(3),
         "",
         "Choose a branch starts with an empty branch field"
     );
@@ -269,7 +270,8 @@ fn removing_a_clean_worktree_asks_once_and_a_dirty_one_offers_a_stash(cx: &mut T
     };
     let (clean, dirty) = (path_of(cx, "clean"), path_of(cx, "dirty"));
 
-    // Clean: one question; Cancel keeps the folder.
+    // Clean: one confirmation with the merged branch's box (ticked, the branch is merged into main); Cancel
+    // keeps the folder.
     run_repo(
         cx,
         window,
@@ -277,14 +279,19 @@ fn removing_a_clean_worktree_asks_once_and_a_dirty_one_offers_a_stash(cx: &mut T
         RepoOp::WorktreeRemove,
         Some(RefTarget::Worktree(clean.clone())),
     );
-    wait_until(cx, "the question", |cx| dialog_open(cx, window));
+    wait_form(cx);
+    let f = form(cx);
     assert_eq!(
-        cx.update(|cx| gitpoulpi_desktop::dialogs::current(cx))
-            .unwrap()
-            .read_with(cx, |q, _| q.spec().choices.len()),
-        2
+        f.read_with(cx, |f, _| f.spec().title.clone()),
+        "Remove worktree clean"
     );
-    answer(cx, window, 1);
+    assert!(f.read_with(cx, |f, _| f.spec().intro[0]
+        .contains("Its folder is deleted")));
+    assert!(
+        f.read_with(cx, |f, cx| f.values(cx).check(0)),
+        "delete the merged branch by default"
+    );
+    click_form(cx, window, "form-cancel");
     assert!(std::path::Path::new(&clean).exists());
     run_repo(
         cx,
@@ -293,14 +300,16 @@ fn removing_a_clean_worktree_asks_once_and_a_dirty_one_offers_a_stash(cx: &mut T
         RepoOp::WorktreeRemove,
         Some(RefTarget::Worktree(clean.clone())),
     );
-    wait_until(cx, "the question again", |cx| dialog_open(cx, window));
-    answer(cx, window, 0);
+    wait_form(cx);
+    click_form(cx, window, "form-submit");
     wait_until(cx, "the folder gone", |_| {
         !std::path::Path::new(&clean).exists()
     });
-    assert!(has_branch(&repo, "clean-b"), "the branch stays");
+    wait_until(cx, "the merged branch gone with it", |_| {
+        !has_branch(&repo, "clean-b")
+    });
 
-    // Dirty: three answers, nothing preselected; "Stash and remove" saves the changes first.
+    // Dirty: the changes are listed; Commit and remove needs a message; Stash and remove saves the changes.
     std::fs::write(std::path::Path::new(&dirty).join("a.txt"), "edited\n").unwrap();
     run_repo(
         cx,
@@ -309,18 +318,114 @@ fn removing_a_clean_worktree_asks_once_and_a_dirty_one_offers_a_stash(cx: &mut T
         RepoOp::WorktreeRemove,
         Some(RefTarget::Worktree(dirty.clone())),
     );
-    wait_until(cx, "the dirty question", |cx| dialog_open(cx, window));
-    let q = cx
-        .update(|cx| gitpoulpi_desktop::dialogs::current(cx))
-        .unwrap();
-    let (n, preset) = q.read_with(cx, |q, _| {
-        (q.spec().choices.len(), q.spec().highlight_first)
+    wait_form(cx);
+    let f = form(cx);
+    let intro = f.read_with(cx, |f, _| f.spec().intro.clone());
+    assert!(intro[0].contains("1 uncommitted change"), "{intro:?}");
+    assert!(intro.iter().any(|l| l.trim() == "~ a.txt"), "{intro:?}");
+    assert_eq!(
+        f.read_with(cx, |f, _| f.button_labels()),
+        ["Stash and remove", "Open to commit", "Remove anyway"]
+    );
+    click_form(cx, window, "form-submit");
+    assert_eq!(form_error(cx).as_deref(), Some("write a commit message"));
+    // Remove anyway asks again; Back returns to the choices.
+    click_form(cx, window, "form-button-2");
+    wait_until(cx, "the second question", |cx| {
+        cx.update(|cx| gitpoulpi_desktop::dialogs::current(cx))
+            .is_some()
     });
-    assert_eq!(n, 3);
-    assert!(!preset, "no answer is the default");
-    answer(cx, window, 0);
+    assert_eq!(
+        cx.update(|cx| gitpoulpi_desktop::dialogs::current(cx))
+            .unwrap()
+            .read_with(cx, |q, _| q
+                .spec()
+                .choices
+                .iter()
+                .map(|c| c.label.clone())
+                .collect::<Vec<_>>()),
+        ["Discard changes and remove", "Back"]
+    );
+    answer(cx, window, 1);
+    wait_form(cx);
+    assert!(std::path::Path::new(&dirty).exists(), "nothing was removed");
+    // Commit and remove: the work lands on the branch, which stays.
+    type_into(cx, window, 0, "save my work");
+    click_form(cx, window, "form-submit");
     wait_until(cx, "the dirty folder gone", |_| {
         !std::path::Path::new(&dirty).exists()
+    });
+    assert!(
+        repo.git(&["log", "-1", "--format=%s", "dirty-b"])
+            .contains("save my work"),
+        "the changes were committed on the branch"
+    );
+    assert_eq!(stashes(&repo), 0);
+}
+
+#[gpui_kit::test]
+fn a_dirty_worktree_can_be_stashed_or_opened_instead_of_removed(cx: &mut TestAppContext) {
+    let (builder, _) = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("a.txt", "a\n", "add a")
+        .unwrap()
+        .with_origin()
+        .unwrap()
+        .push("HEAD:refs/heads/main")
+        .unwrap()
+        .track("main", "origin")
+        .unwrap()
+        .branch("topic")
+        .unwrap()
+        .checkout("main")
+        .unwrap()
+        .worktree("busy", "busy-b")
+        .unwrap();
+    let repo = builder.build();
+    let (window, ws) = open(cx, &repo);
+    wait_until(cx, "the worktree", |cx| {
+        ws.read_with(cx, |ws, cx| ws.refs.read(cx).worktrees().len() >= 2)
+    });
+    let busy = ws.read_with(cx, |ws, cx| {
+        ws.refs
+            .read(cx)
+            .worktrees()
+            .iter()
+            .find(|w| w.path.ends_with("busy"))
+            .unwrap()
+            .path
+            .to_string_lossy()
+            .into_owned()
+    });
+    std::fs::write(std::path::Path::new(&busy).join("a.txt"), "edited\n").unwrap();
+    // Open to commit: the worktree opens in a tab, nothing is removed.
+    run_repo(
+        cx,
+        window,
+        &ws,
+        RepoOp::WorktreeRemove,
+        Some(RefTarget::Worktree(busy.clone())),
+    );
+    wait_form(cx);
+    click_form(cx, window, "form-button-1");
+    wait_until(cx, "the worktree's tab", |cx| {
+        active_root(cx).ends_with("busy")
+    });
+    assert!(std::path::Path::new(&busy).exists());
+    // Stash and remove.
+    run_repo(
+        cx,
+        window,
+        &ws,
+        RepoOp::WorktreeRemove,
+        Some(RefTarget::Worktree(busy.clone())),
+    );
+    wait_form(cx);
+    click_form(cx, window, "form-button-0");
+    wait_until(cx, "the folder gone", |_| {
+        !std::path::Path::new(&busy).exists()
     });
     assert_eq!(stashes(&repo), 1, "the changes were stashed");
 }
@@ -584,4 +689,9 @@ fn a_branch_menu_pushes_pulls_and_fetches_its_remote(cx: &mut TestAppContext) {
             "{needle}"
         );
     }
+}
+
+fn click_form(cx: &mut TestAppContext, window: gpui_kit::AnyWindowHandle, sel: &str) {
+    let at = gesture_common::centre(cx, window, sel);
+    gesture_common::click_at(cx, window, at, gpui_kit::Modifiers::default());
 }

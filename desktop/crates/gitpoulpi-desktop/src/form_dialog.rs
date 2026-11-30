@@ -26,11 +26,22 @@ pub mod ai;
 
 use crate::theme::Skin;
 
-gpui_kit::actions!(gp_form, [Submit]);
+gpui_kit::actions!(
+    gp_form,
+    [Submit, ComboUp, ComboDown, ComboEnter, ComboEscape]
+);
 
 /// `Ctrl+S` submits the open form (the registry's `dialog.submit`).
 pub fn init(cx: &mut App) {
     cx.bind_keys([gpui_kit::KeyBinding::new("ctrl-s", Submit, Some("GpForm"))]);
+    // A combo's box: Up, Down, Enter and Escape drive its list (they win over the single-line input's own).
+    let combo = Some("GpCombo > Input");
+    cx.bind_keys([
+        gpui_kit::KeyBinding::new("up", ComboUp, combo),
+        gpui_kit::KeyBinding::new("down", ComboDown, combo),
+        gpui_kit::KeyBinding::new("enter", ComboEnter, combo),
+        gpui_kit::KeyBinding::new("escape", ComboEscape, combo),
+    ]);
 }
 
 /// One field of a form.
@@ -62,6 +73,79 @@ pub enum Field {
         options: Vec<String>,
         selected: usize,
     },
+    /// A searchable list under a text box (the terminal UI's combo): typing filters the rows, Up and
+    /// Down move, Enter or a click picks. With `custom` a typed value that is no row is the answer
+    /// itself; without it only a row is.
+    Combo {
+        label: String,
+        placeholder: String,
+        options: Vec<ComboOption>,
+        /// The value the field starts on (an option's value, or the custom text).
+        value: String,
+        custom: bool,
+    },
+}
+
+/// One row of a [`Field::Combo`]: what it shows and the value it stands for.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ComboOption {
+    pub label: String,
+    pub value: String,
+    /// The row is the current answer (the upstream the branch has): drawn with a dot.
+    pub marked: bool,
+}
+
+impl ComboOption {
+    pub fn new(label: impl Into<String>, value: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+            value: value.into(),
+            marked: false,
+        }
+    }
+
+    pub fn marked(mut self, marked: bool) -> Self {
+        self.marked = marked;
+        self
+    }
+}
+
+/// What a [`Field::Combo`] holds while the form is up.
+struct ComboState {
+    options: Vec<ComboOption>,
+    custom: bool,
+    /// The list is showing.
+    open: bool,
+    /// The highlighted row of the rows now listed.
+    hi: usize,
+    /// The label of the row last picked: the change that put it in the box does not reopen the list.
+    picked: Option<String>,
+}
+
+impl ComboState {
+    /// The rows `text` lists: all of them while it is empty or is a row's own label (the list just
+    /// opened on a chosen row), else those that contain it.
+    fn listed(&self, text: &str) -> Vec<usize> {
+        let t = text.trim().to_lowercase();
+        let all = t.is_empty() || self.options.iter().any(|o| o.label.to_lowercase() == t);
+        self.options
+            .iter()
+            .enumerate()
+            .filter(|(_, o)| all || o.label.to_lowercase().contains(&t))
+            .map(|(i, _)| i)
+            .collect()
+    }
+
+    /// The answer `text` stands for: the value of the row with that label, else the text when a custom
+    /// value is allowed, else nothing.
+    fn resolve(&self, text: &str) -> String {
+        let t = text.trim();
+        match self.options.iter().find(|o| o.label == t) {
+            Some(o) => o.value.clone(),
+            None if self.custom => t.to_string(),
+            None => String::new(),
+        }
+    }
 }
 
 impl Field {
@@ -96,6 +180,23 @@ impl Field {
         }
     }
 
+    /// A searchable list; `value` is the option (or custom text) it starts on.
+    pub fn combo(
+        label: impl Into<String>,
+        placeholder: impl Into<String>,
+        options: Vec<ComboOption>,
+        value: &str,
+        custom: bool,
+    ) -> Self {
+        Field::Combo {
+            label: label.into(),
+            placeholder: placeholder.into(),
+            options,
+            value: value.to_string(),
+            custom,
+        }
+    }
+
     pub fn check(label: impl Into<String>, checked: bool) -> Self {
         Field::Check {
             label: label.into(),
@@ -103,6 +204,9 @@ impl Field {
         }
     }
 }
+
+/// Rows a combo's list shows at once.
+const COMBO_ROWS: usize = 8;
 
 /// What a form shows.
 #[derive(Clone, Debug)]
@@ -212,6 +316,8 @@ pub struct FormView {
     inputs: Vec<Slot>,
     checks: Vec<bool>,
     choices: Vec<usize>,
+    /// The list of each [`Field::Combo`] (`None` for the other fields).
+    combos: Vec<Option<ComboState>>,
     /// The tools of this form, as buttons beside Cancel and as keys.
     tools: Vec<(Tool, String, ToolRun)>,
     error: Option<String>,
@@ -225,6 +331,12 @@ pub struct FormView {
     buttons: Vec<(String, ExtraRun)>,
     /// The footer keys (`key`, what it does), left of the buttons.
     hints: Vec<(String, String)>,
+    /// What the text fields held when the form opened.
+    initial: Vec<String>,
+    /// A view under the fields (the table of the Remotes dialog).
+    body: Option<gpui_kit::AnyView>,
+    /// Told which field changed, once the change is settled (the worktree form's names follow each other).
+    on_edit: Option<EditRun>,
     /// A line computed from the fields, under them.
     preview: Option<Preview>,
     /// A muted note under the `n`th field (an example, what an empty entry means).
@@ -234,6 +346,9 @@ pub struct FormView {
     write: Option<ai::FormAi>,
     _subs: Vec<Subscription>,
 }
+
+/// What runs after a field changed: its index.
+pub type EditRun = Rc<dyn Fn(usize, &mut Window, &mut App)>;
 
 /// What the extra button does.
 pub type ExtraRun = Rc<dyn Fn(&mut Window, &mut App)>;
@@ -273,8 +388,10 @@ impl FormView {
         let mut inputs = Vec::new();
         let mut checks = Vec::new();
         let mut choices = Vec::new();
+        let mut combos: Vec<Option<ComboState>> = Vec::new();
         let mut subs = Vec::new();
         for field in &spec.fields {
+            combos.push(None);
             match field {
                 Field::Text {
                     placeholder, value, ..
@@ -285,13 +402,15 @@ impl FormView {
                         s.set_value(value, window, cx);
                         s
                     });
+                    let at = combos.len() - 1;
                     subs.push(cx.subscribe_in(
                         &input,
                         window,
-                        |this: &mut FormView, _, ev: &InputEvent, window, cx| match ev {
+                        move |this: &mut FormView, _, ev: &InputEvent, window, cx| match ev {
                             InputEvent::Change => {
                                 this.touched = true;
                                 this.revalidate(cx);
+                                this.edited(at, window, cx);
                             }
                             InputEvent::PressEnter { .. } => this.submit(window, cx),
                             _ => {}
@@ -351,6 +470,67 @@ impl FormView {
                     inputs.push(Slot::Area(area));
                     checks.push(false);
                 }
+                Field::Combo {
+                    placeholder,
+                    options,
+                    value,
+                    custom,
+                    ..
+                } => {
+                    let state = ComboState {
+                        options: options.clone(),
+                        custom: *custom,
+                        open: false,
+                        hi: 0,
+                        picked: None,
+                    };
+                    let shown = options
+                        .iter()
+                        .find(|o| o.value == *value)
+                        .map(|o| o.label.clone())
+                        .unwrap_or_else(|| {
+                            if *custom {
+                                value.clone()
+                            } else {
+                                String::new()
+                            }
+                        });
+                    let placeholder = placeholder.clone();
+                    let shown_is_empty = shown.is_empty();
+                    let input = cx.new(|cx| {
+                        let mut s = InputState::new(window, cx).placeholder(placeholder);
+                        s.set_value(shown, window, cx);
+                        s
+                    });
+                    let at = combos.len() - 1;
+                    // Nothing chosen yet: the list opens with the form (the pick is the point).
+                    let mut state = state;
+                    state.open = shown_is_empty;
+                    subs.push(cx.subscribe_in(
+                        &input,
+                        window,
+                        move |this: &mut FormView, _, ev: &InputEvent, window, cx| match ev {
+                            InputEvent::Change => {
+                                this.touched = true;
+                                let text = this.inputs[at].value(cx);
+                                if let Some(Some(c)) = this.combos.get_mut(at) {
+                                    if c.picked.as_deref() != Some(text.trim()) {
+                                        c.picked = None;
+                                        c.open = true;
+                                        c.hi = 0;
+                                    }
+                                }
+                                this.revalidate(cx);
+                                this.edited(at, window, cx);
+                            }
+                            InputEvent::PressEnter { .. } => this.submit(window, cx),
+                            _ => {}
+                        },
+                    ));
+                    combos[at] = Some(state);
+                    inputs.push(Slot::Line(input));
+                    checks.push(false);
+                }
                 Field::Check { checked, .. } => {
                     inputs.push(Slot::None);
                     checks.push(*checked);
@@ -365,11 +545,14 @@ impl FormView {
                 _ => 0,
             });
         }
+        let initial = inputs.iter().map(|i| i.value(cx)).collect();
         Self {
             spec,
+            initial,
             inputs,
             checks,
             choices,
+            combos,
             tools: Vec::new(),
             error: None,
             touched: false,
@@ -379,12 +562,149 @@ impl FormView {
             extra: None,
             buttons: Vec::new(),
             hints: Vec::new(),
+            body: None,
+            on_edit: None,
             preview: None,
             notes: Vec::new(),
             #[cfg(feature = "ai")]
             write: None,
             _subs: subs,
         }
+    }
+
+    /// Runs the edit hook for field `ix` once the change is settled.
+    fn edited(&mut self, ix: usize, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(run) = self.on_edit.clone() {
+            window.defer(cx, move |window, cx| run(ix, window, cx));
+        }
+    }
+
+    /// Sets what runs after a field of the form changed.
+    pub fn set_on_edit(&mut self, run: EditRun) {
+        self.on_edit = Some(run);
+    }
+
+    /// Replaces the rows of combo `ix` (the text in its box stays).
+    pub fn set_combo_options(
+        &mut self,
+        ix: usize,
+        options: Vec<ComboOption>,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(Some(c)) = self.combos.get_mut(ix) {
+            c.options = options;
+            c.hi = 0;
+            cx.notify();
+        }
+    }
+
+    /// Replaces the muted note under field `ix` (`None` removes it).
+    pub fn set_note(&mut self, ix: usize, note: Option<String>, cx: &mut Context<Self>) {
+        self.notes.retain(|(at, _)| *at != ix);
+        if let Some(note) = note {
+            self.notes.push((ix, note));
+        }
+        cx.notify();
+    }
+
+    /// Gives the keyboard to the text box of field `ix`.
+    pub fn focus_field(&mut self, ix: usize, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(handle) = self.inputs.get(ix).and_then(|i| i.focus(cx)) {
+            handle.focus(window, cx);
+        }
+    }
+
+    /// Shows the list of combo `ix` (the Worktree branch list opens when the dialog is to pick one).
+    pub fn open_combo(&mut self, ix: usize, cx: &mut Context<Self>) {
+        if let Some(Some(c)) = self.combos.get_mut(ix) {
+            c.open = true;
+            c.hi = 0;
+            cx.notify();
+        }
+    }
+
+    /// The labels the list of combo `ix` shows now (tests).
+    pub fn combo_rows(&self, ix: usize, cx: &App) -> Vec<String> {
+        let Some(Some(c)) = self.combos.get(ix) else {
+            return Vec::new();
+        };
+        if !c.open {
+            return Vec::new();
+        }
+        c.listed(&self.inputs[ix].value(cx))
+            .into_iter()
+            .map(|i| c.options[i].label.clone())
+            .collect()
+    }
+
+    /// Picks row `option` (an index of the field's options) of combo `ix`: its label goes in the box, the
+    /// list closes and the field keeps the keyboard.
+    pub fn pick_combo(
+        &mut self,
+        ix: usize,
+        option: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(Some(c)) = self.combos.get_mut(ix) else {
+            return;
+        };
+        let Some(label) = c.options.get(option).map(|o| o.label.clone()) else {
+            return;
+        };
+        c.picked = Some(label.trim().to_string());
+        c.open = false;
+        if let Slot::Line(input) = &self.inputs[ix] {
+            input.update(cx, |i, cx| i.set_value(label, window, cx));
+        }
+        if let Some(handle) = self.inputs[ix].focus(cx) {
+            handle.focus(window, cx);
+        }
+        self.touched = true;
+        self.revalidate(cx);
+        self.edited(ix, window, cx);
+    }
+
+    /// The field that is a combo and has the keyboard.
+    fn focused_combo(&self, window: &Window, cx: &App) -> Option<usize> {
+        self.combos.iter().enumerate().find_map(|(ix, c)| {
+            let focused = self.inputs[ix]
+                .focus(cx)
+                .is_some_and(|h| h.is_focused(window));
+            (c.is_some() && focused).then_some(ix)
+        })
+    }
+
+    /// Up, Down, Enter and Escape in a combo's box. True when the key was used.
+    fn combo_key(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let Some(ix) = self.focused_combo(window, cx) else {
+            return false;
+        };
+        let text = self.inputs[ix].value(cx);
+        let Some(Some(c)) = self.combos.get_mut(ix) else {
+            return false;
+        };
+        let listed = c.listed(&text);
+        match key {
+            "down" => {
+                if c.open {
+                    c.hi = (c.hi + 1).min(listed.len().saturating_sub(1));
+                } else {
+                    c.open = true;
+                    c.hi = 0;
+                }
+            }
+            "up" if c.open => c.hi = c.hi.saturating_sub(1),
+            "escape" if c.open => c.open = false,
+            "enter" if c.open && !listed.is_empty() => {
+                let option = listed[c.hi.min(listed.len() - 1)];
+                self.pick_combo(ix, option, window, cx);
+                return true;
+            }
+            _ => return false,
+        }
+        cx.notify();
+        true
     }
 
     /// Adds the extra button (and `Ctrl+G` for it).
@@ -411,6 +731,18 @@ impl FormView {
     /// Adds a button beside Cancel that runs `run` on the open form (no key).
     pub fn add_button(&mut self, label: String, run: ExtraRun, cx: &mut Context<Self>) {
         self.buttons.push((label, run));
+        cx.notify();
+    }
+
+    /// Puts a view under the fields.
+    pub fn set_body(&mut self, body: gpui_kit::AnyView, cx: &mut Context<Self>) {
+        self.body = Some(body);
+        cx.notify();
+    }
+
+    /// Shows (or clears) the reason line, as a refused entry does.
+    pub fn set_error(&mut self, why: Option<String>, cx: &mut Context<Self>) {
+        self.error = why;
         cx.notify();
     }
 
@@ -463,7 +795,15 @@ impl FormView {
     /// What the fields hold now.
     pub fn values(&self, cx: &App) -> Values {
         Values {
-            texts: self.inputs.iter().map(|i| i.value(cx)).collect(),
+            texts: self
+                .inputs
+                .iter()
+                .zip(&self.combos)
+                .map(|(i, c)| match c {
+                    Some(c) => c.resolve(&i.value(cx)),
+                    None => i.value(cx),
+                })
+                .collect(),
             checks: self.checks.clone(),
             choices: self.choices.clone(),
         }
@@ -503,8 +843,11 @@ impl FormView {
             Some(Slot::Area(area)) => {
                 area.update(cx, |a, cx| a.set_value(text.to_string(), window, cx))
             }
-            _ => {}
+            _ => return,
         }
+        // A value set from code is a change like a typed one (the input only says so for typing).
+        self.revalidate(cx);
+        self.edited(ix, window, cx);
     }
 
     /// Types `text` into the `ix`th field at its caret (a variable chosen from a list), and gives the field
@@ -567,6 +910,70 @@ impl FormView {
         self.on_submit = None;
         self.dismiss_write(cx);
         window.close_dialog(cx);
+    }
+
+    /// Whether a text field holds something the user typed (it differs from what the form opened with).
+    pub fn dirty(&self, cx: &App) -> bool {
+        self.inputs.iter().zip(&self.initial).any(|(slot, first)| {
+            !matches!(slot, Slot::None) && slot.value(cx).trim() != first.trim()
+        })
+    }
+
+    /// The form has a multi-line field: closing it with typed work asks "Discard changes?".
+    fn multiline(&self) -> bool {
+        self.spec
+            .fields
+            .iter()
+            .any(|f| matches!(f, Field::Area { .. }))
+    }
+
+    /// Esc, Cancel, the close cross and a click outside: one rule. A multi-line form with typed work asks
+    /// before it goes (and answers false: it stays); a one-line form closes (a click outside it is ignored
+    /// while it holds typed work, see `open`).
+    pub fn try_dismiss(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if !(self.multiline() && self.dirty(cx)) {
+            self.on_submit = None;
+            self.dismiss_write(cx);
+            return true;
+        }
+        use gitpoulpi_i18n::msg::discard_changes as d;
+        let (me, handle) = (cx.entity().downgrade(), window.window_handle());
+        crate::dialogs::open(
+            window,
+            cx,
+            crate::dialogs::Spec {
+                title: d::TITLE.get().to_string(),
+                lines: vec![d::BODY.get().to_string()],
+                // Keep editing is the safe default.
+                choices: vec![
+                    crate::dialogs::Choice::new(d::KEEP.get()),
+                    crate::dialogs::Choice::destructive(d::DISCARD.get()),
+                ],
+                hint: String::new(),
+                highlight_first: true,
+                yes_no_keys: false,
+            },
+            move |ix, cx| {
+                if ix != 1 {
+                    return;
+                }
+                // The answer comes from inside the window's update: close the form on the next turn.
+                cx.defer(move |cx| {
+                    let _ = handle.update(cx, |_, window, cx| {
+                        let _ = me.update(cx, |f, cx| f.cancel(window, cx));
+                    });
+                });
+            },
+            || {},
+        );
+        false
+    }
+
+    /// Cancel, and Escape in a combo's box: the dismiss rule, then close.
+    fn request_cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.try_dismiss(window, cx) {
+            window.close_dialog(cx);
+        }
     }
 }
 
@@ -636,6 +1043,81 @@ impl Render for FormView {
                         );
                     }
                 }
+                Field::Combo { label, .. } => {
+                    let Slot::Line(input) = &self.inputs[ix] else {
+                        continue;
+                    };
+                    let rows = self.combo_rows(ix, cx);
+                    let state = self.combos[ix].as_ref();
+                    let hi = state.map_or(0, |c| c.hi.min(rows.len().saturating_sub(1)));
+                    let listed = state
+                        .map(|c| c.listed(&self.inputs[ix].value(cx)))
+                        .unwrap_or_default();
+                    let from = hi.saturating_sub(COMBO_ROWS - 1);
+                    let mut list = v_flex()
+                        .id(("form-combo-list", ix))
+                        .rounded(zpx(3.0))
+                        .border_1()
+                        .border_color(skin.border);
+                    for (pos, label) in rows.iter().enumerate().skip(from).take(COMBO_ROWS) {
+                        let option = listed[pos];
+                        let marked = state.is_some_and(|c| c.options[option].marked);
+                        let me = me.clone();
+                        list = list.child(
+                            div()
+                                .id(("form-combo-row", ix * 1024 + pos))
+                                .debug_selector(move || format!("form-combo-{ix}-{pos}"))
+                                .px_2()
+                                .h(zpx(22.0))
+                                .flex()
+                                .items_center()
+                                .text_sm()
+                                .text_color(skin.text)
+                                .cursor_pointer()
+                                .when(pos == hi, |d| d.bg(skin.hover))
+                                .hover(|d| d.bg(skin.hover))
+                                .child(if marked {
+                                    format!("\u{2022} {label}")
+                                } else {
+                                    label.clone()
+                                })
+                                .on_click(move |_, window, cx| {
+                                    let _ = me.update(cx, |this, cx| {
+                                        this.pick_combo(ix, option, window, cx)
+                                    });
+                                }),
+                        );
+                    }
+                    body = body.child(
+                        v_flex()
+                            .gap_1()
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .text_color(skin.muted)
+                                    .child(SharedString::from(label.clone())),
+                            )
+                            .child(
+                                div()
+                                    .key_context("GpCombo")
+                                    .child(Input::new(input).cleanable(true)),
+                            )
+                            .when(!rows.is_empty(), |d| d.child(list))
+                            .children(
+                                self.notes
+                                    .iter()
+                                    .filter(|(at, _)| *at == ix)
+                                    .enumerate()
+                                    .map(|(n, (_, note))| {
+                                        div()
+                                            .id(("form-note", ix * 8 + n))
+                                            .text_xs()
+                                            .text_color(skin.muted)
+                                            .child(SharedString::from(note.clone()))
+                                    }),
+                            ),
+                    );
+                }
                 Field::Choice { label, options, .. } => {
                     let mut row = h_flex().gap_3().flex_wrap();
                     for (o, text) in options.iter().enumerate() {
@@ -678,6 +1160,7 @@ impl Render for FormView {
         let button = |id: &'static str, label: String, primary: bool| {
             div()
                 .id(id)
+                .debug_selector(move || id.to_string())
                 .px_3()
                 .h(zpx(28.0))
                 .flex()
@@ -742,6 +1225,22 @@ impl Render for FormView {
                 }
             })
             .on_action(cx.listener(|this, _: &Submit, window, cx| this.submit(window, cx)))
+            .on_action(cx.listener(|this, _: &ComboUp, window, cx| {
+                this.combo_key("up", window, cx);
+            }))
+            .on_action(cx.listener(|this, _: &ComboDown, window, cx| {
+                this.combo_key("down", window, cx);
+            }))
+            .on_action(cx.listener(|this, _: &ComboEnter, window, cx| {
+                if !this.combo_key("enter", window, cx) {
+                    this.submit(window, cx);
+                }
+            }))
+            .on_action(cx.listener(|this, _: &ComboEscape, window, cx| {
+                if !this.combo_key("escape", window, cx) {
+                    this.request_cancel(window, cx);
+                }
+            }))
             .w_full()
             .p_3()
             .gap_3()
@@ -759,6 +1258,7 @@ impl Render for FormView {
                     .map(|l| div().text_sm().child(SharedString::from(l.clone()))),
             )
             .child(body)
+            .children(self.body.clone())
             .children(self.write_panel_element())
             // A multi-line field says which keys add a line, apply and cancel (the terminal UI's line).
             .when(
@@ -797,6 +1297,8 @@ impl Render for FormView {
             .child(
                 h_flex()
                     .gap_2()
+                    // Many buttons (the worktree removal's) go on a second line instead of out of the dialog.
+                    .flex_wrap()
                     .justify_end()
                     .when(!hint_line.is_empty(), |d| {
                         d.child(
@@ -843,7 +1345,8 @@ impl Render for FormView {
                     .child(
                         button("form-cancel", self.spec.cancel.clone(), false).on_click(
                             move |_, window, cx| {
-                                let _ = me_cancel.update(cx, |this, cx| this.cancel(window, cx));
+                                let _ = me_cancel
+                                    .update(cx, |this, cx| this.request_cancel(window, cx));
                             },
                         ),
                     )
@@ -869,11 +1372,15 @@ pub fn open(
     let view = cx.new(|cx| FormView::new(spec, Rc::new(validate), Box::new(on_submit), window, cx));
     cx.set_global(Open(view.downgrade()));
     let held = view.clone();
-    window.open_dialog(cx, move |dialog, _, _| {
+    window.open_dialog(cx, move |dialog, _, cx| {
         let view = held.clone();
+        let guard = view.clone();
+        // A one-line form holding typed work ignores a click outside; Esc and the cross still close it.
+        let outside = !view.read(cx).dirty(cx);
         dialog
             .close_button(true)
-            .overlay_closable(true)
+            .overlay_closable(outside)
+            .on_cancel(move |_, window, cx| guard.update(cx, |f, cx| f.try_dismiss(window, cx)))
             .w(zpx(460.0))
             .p_0()
             .content(move |content, _, _| content.child(view.clone()))

@@ -864,3 +864,112 @@ fn the_form_edits_the_ai_instructions_only_while_ai_is_on_and_saves_them(cx: &mu
     );
     assert_eq!(f.update(cx, |f, cx| f.ai_sets(cx)), 2);
 }
+
+// -- the add-repository flows use the folder picker ---------------------------------------------------
+
+fn picker_now(cx: &mut TestAppContext) -> Entity<gitpoulpi_desktop::folder_picker::FolderPicker> {
+    cx.update(|cx| gitpoulpi_desktop::folder_picker::current(cx))
+        .expect("the folder picker is open")
+}
+
+fn click_selector(cx: &mut TestAppContext, w: &Win, sel: &'static str) {
+    let mut v = gpui_kit::VisualTestContext::from_window(w.window, cx);
+    for _ in 0..3 {
+        v.update(|window, _| window.refresh());
+        v.run_until_parked();
+    }
+    let at = v
+        .debug_bounds(sel)
+        .unwrap_or_else(|| panic!("`{sel}` was not drawn"))
+        .center();
+    v.simulate_mouse_move(at, None, gpui_kit::Modifiers::default());
+    v.simulate_mouse_down(
+        at,
+        gpui_kit::MouseButton::Left,
+        gpui_kit::Modifiers::default(),
+    );
+    v.simulate_mouse_up(
+        at,
+        gpui_kit::MouseButton::Left,
+        gpui_kit::Modifiers::default(),
+    );
+    v.run_until_parked();
+}
+
+#[gpui_kit::test]
+fn add_folder_in_the_workspace_form_opens_the_folder_picker_and_checks_the_repository(
+    cx: &mut TestAppContext,
+) {
+    let a = repo_with_origin();
+    let (w, _o) = window_with(cx, &[]);
+    open_tab(cx, &w);
+    press(cx, w.window, "n");
+    let f = current_form(cx);
+    click_selector(cx, &w, "ws-add-folder");
+    // The terminal UI's picker, not a typed-path dialog.
+    let p = picker_now(cx);
+    p.update(cx, |_, _| {});
+    // Go to the repository by typing its path and choose it with the Select button.
+    cx.update_window(w.window, |_, win, cx| {
+        p.update(cx, |p, cx| p.go(a.root().to_path_buf(), win, cx))
+    })
+    .unwrap();
+    wait_until(cx, "the listing", |cx| p.read_with(cx, |p, _| p.loaded()));
+    click_selector(cx, &w, "picker-choose");
+    wait_until(cx, "the repository in the list", |cx| {
+        f.read_with(cx, |f, _| f.members().len()) == 1
+    });
+    assert!(f.read_with(cx, |f, _| f.members())[0].ends_with(a.root().file_name().unwrap()));
+    // A folder that is no repository is refused with the picker's wording, the list stays as it is.
+    click_selector(cx, &w, "ws-add-folder");
+    let p = picker_now(cx);
+    let plain = tempfile::tempdir().unwrap();
+    cx.update_window(w.window, |_, win, cx| {
+        p.update(cx, |p, cx| p.go(plain.path().to_path_buf(), win, cx))
+    })
+    .unwrap();
+    wait_until(cx, "the listing", |cx| p.read_with(cx, |p, _| p.loaded()));
+    click_selector(cx, &w, "picker-choose");
+    cx.run_until_parked();
+    assert!(
+        notice(cx).contains("not a git repository"),
+        "{}",
+        notice(cx)
+    );
+    assert_eq!(f.read_with(cx, |f, _| f.members().len()), 1);
+}
+
+#[gpui_kit::test]
+fn locate_asks_with_the_folder_picker(cx: &mut TestAppContext) {
+    let a = repo_with_origin();
+    let moved = repo_with_origin();
+    let (w, _o) = window_with(cx, &[]);
+    let gone = tempfile::tempdir().unwrap().path().join("gone");
+    let dir = config(&w);
+    let mut all = store::load_in(&dir);
+    let ws = all.create("Acme");
+    ws.add_repo(a.root(), None);
+    ws.add_repo(&gone, None);
+    assert!(store::save_in(&dir, &all));
+    open_tab(cx, &w);
+    select_workspace(cx, &w, "Acme");
+    select_repo(cx, &w, "gone");
+    let v = view(cx, &w);
+    cx.update_window(w.window, |_, win, cx| {
+        v.update(cx, |v, cx| v.locate_selected(win, cx))
+    })
+    .unwrap();
+    cx.run_until_parked();
+    let p = picker_now(cx);
+    cx.update_window(w.window, |_, win, cx| {
+        p.update(cx, |p, cx| p.go(moved.root().to_path_buf(), win, cx))
+    })
+    .unwrap();
+    wait_until(cx, "the listing", |cx| p.read_with(cx, |p, _| p.loaded()));
+    click_selector(cx, &w, "picker-choose");
+    wait_until(cx, "the entry repointed", |_| {
+        store::load_in(&dir)
+            .get("acme")
+            .is_some_and(|a| a.contains(moved.root()) && !a.contains(&gone))
+    });
+}

@@ -370,9 +370,21 @@ impl WorkspacesView {
             .parent()
             .map(|p| format!("{}/", p.display()))
             .unwrap_or_default();
-        crate::app::tabs::path_dialog::open(window, cx, &start, move |root, _, cx| {
-            let _ = me.update(cx, |this, cx| this.locate_now(&id, &old_path, &root, cx));
-        });
+        crate::folder_picker::open(
+            window,
+            cx,
+            crate::folder_picker::Spec::open_repository(),
+            &start,
+            move |chosen, _, cx| match crate::daemon::find_root(&chosen) {
+                Some(root) => {
+                    let _ = me.update(cx, |this, cx| this.locate_now(&id, &old_path, &root, cx));
+                }
+                None => crate::commands::status::set(
+                    cx,
+                    gitpoulpi_i18n::msg::repo_dialogs::not_a_repo(chosen.display()),
+                ),
+            },
+        );
     }
 
     /// Points workspace `id`'s entry for `old` at `new`.

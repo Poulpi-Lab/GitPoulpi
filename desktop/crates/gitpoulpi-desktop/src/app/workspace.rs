@@ -26,6 +26,7 @@ pub mod agent_propose;
 mod ai;
 mod autostash;
 mod board;
+mod branch_remotes;
 mod commit;
 mod commit_column;
 pub use agent::CommitStep;
@@ -56,6 +57,8 @@ mod review;
 mod sequence_strip;
 mod stage;
 pub mod views;
+mod worktree_form;
+mod worktree_remove;
 
 use super::live::LiveState;
 use crate::commands::context::WindowState;

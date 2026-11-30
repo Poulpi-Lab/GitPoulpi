@@ -395,3 +395,86 @@ fn browse_opens_the_folder_picker_and_its_choice_fills_where_to_clone_to(cx: &mu
     let (_, at, _) = view(cx).read_with(cx, |v, cx| v.values(cx));
     assert_eq!(Path::new(&at), tree.path().join("sub"));
 }
+
+fn any_dialog(cx: &mut TestAppContext, w: &Win) -> bool {
+    use gpui_kit::component::WindowExt as _;
+    cx.update_window(w.window, |_, win, cx| win.has_active_dialog(cx))
+        .unwrap()
+}
+
+fn install_account(
+    cx: &mut TestAppContext,
+    factory: gitpoulpi_link::hosting_task::fake::FakeFactory,
+) {
+    use gitpoulpi_config::{ConnectedUser, Integration, IntegrationKind};
+    let mut profile = Integration::new(
+        "corp",
+        IntegrationKind::GitlabSelfManaged,
+        "https://gitlab.example.com",
+    );
+    profile.user = Some(ConnectedUser {
+        login: "me".into(),
+        name: String::new(),
+        id: String::new(),
+    });
+    cx.update(|cx| {
+        gitpoulpi_desktop::hosting::testing::install(
+            Arc::new(factory),
+            Arc::new(move || vec![profile.clone()]),
+            cx,
+        )
+    });
+}
+
+#[gpui_kit::test]
+fn a_saved_list_shows_at_once_and_stays_with_a_note_when_the_refresh_fails(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_link::hosting_task::fake::{project, FakeFactory};
+    let (w, _o) = home(cx);
+    let mut factory = FakeFactory::new();
+    factory.projects = vec![project("g/alpha")];
+    install_account(cx, factory);
+    w.run(cx, "global.clone");
+    click(cx, &w, "clone-source-1");
+    let v = view(cx);
+    wait_until(cx, "the list and its end", |cx| {
+        v.update(cx, |_, cx| cx.notify());
+        !v.read_with(cx, |v, cx| v.repos(cx)).is_empty()
+            && v.read_with(cx, |v, _| v.list_note()).is_none()
+    });
+    press(cx, w.window, "escape");
+    assert!(!any_dialog(cx, &w));
+    // The host is unreachable now: the copy saved by the first run still shows, and says why it is old.
+    let mut failing = FakeFactory::new();
+    failing.fail = Some(|| gitpoulpi_hosting::Error::Unsupported("offline".into()));
+    install_account(cx, failing);
+    w.run(cx, "global.clone");
+    click(cx, &w, "clone-source-1");
+    let v = view(cx);
+    wait_until(cx, "the saved list with the failure note", |cx| {
+        v.update(cx, |_, cx| cx.notify());
+        v.read_with(cx, |v, cx| v.repos(cx).len()) == 1
+            && v.read_with(cx, |v, _| v.list_note()).as_deref()
+                == Some("saved list (refresh failed, see the Activity Log)")
+    });
+}
+
+#[gpui_kit::test]
+fn a_click_outside_is_ignored_while_the_form_holds_typed_work(cx: &mut TestAppContext) {
+    let (w, _o) = home(cx);
+    w.run(cx, "global.clone");
+    let outside = gpui_kit::Point::new(gpui_kit::px(2.0), gpui_kit::px(500.0));
+    // Nothing typed: a click outside closes it.
+    click_at(cx, w.window, outside, gpui_kit::Modifiers::default());
+    assert!(
+        !any_dialog(cx, &w),
+        "an empty form closes on a click outside"
+    );
+    w.run(cx, "global.clone");
+    type_text(cx, &w, "clone-url", "https://example.org/x.git");
+    click_at(cx, w.window, outside, gpui_kit::Modifiers::default());
+    assert!(any_dialog(cx, &w), "typed work is kept");
+    press(cx, w.window, "escape");
+    assert!(!any_dialog(cx, &w), "Esc is the terminal UI's Cancel");
+}

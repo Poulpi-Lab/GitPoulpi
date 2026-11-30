@@ -25,6 +25,16 @@ use gitpoulpi_link::hosting_task::{
     start_projects, ClientFactory, ListPhase, ProjectsReceiver, ProjectsState,
 };
 use gpui_kit::base::actions::{Cancel, Confirm};
+
+gpui_kit::actions!(gp_clone, [CloneEscape]);
+
+/// `Esc` in one of the dialog's fields cancels it (or goes back from the destination question).
+pub fn init(cx: &mut App) {
+    cx.bind_keys([
+        gpui_kit::KeyBinding::new("escape", CloneEscape, Some("GpClone")),
+        gpui_kit::KeyBinding::new("escape", CloneEscape, Some("GpClone > Input")),
+    ]);
+}
 use gpui_kit::component::{
     button::{Button, ButtonVariants as _},
     checkbox::Checkbox,
@@ -155,6 +165,8 @@ pub struct CloneView {
     receivers: HashMap<String, ProjectsReceiver>,
     /// Profiles whose shown list is a saved copy, a fresh one on its way.
     refreshing: HashSet<String>,
+    /// Profiles whose refresh failed: the saved list stays, with the reason (the label row says so).
+    refresh_failed: HashMap<String, String>,
     hosted_url: Option<String>,
     chosen: Option<String>,
     cursor: usize,
@@ -239,6 +251,7 @@ impl CloneView {
             projects: HashMap::new(),
             receivers: HashMap::new(),
             refreshing: HashSet::new(),
+            refresh_failed: HashMap::new(),
             hosted_url: None,
             chosen: None,
             cursor: 0,
@@ -464,11 +477,21 @@ impl CloneView {
         };
         self.projects
             .insert(source.profile_id.clone(), ProjectsState::Loading);
+        // The saved copy of the list: shown at once while the host's answer is on its way.
+        let cache = crate::prefs::PrefsStore::get(cx).paths().and_then(|paths| {
+            let login = integration.user.as_ref().map(|u| u.login.as_str());
+            gitpoulpi_hosting::list_cache::ListKey::of(&integration, login).map(|key| {
+                gitpoulpi_link::hosting_task::ListCacheJob {
+                    dir: paths.cache_dir().join("clone-lists"),
+                    key,
+                }
+            })
+        });
         let rx = start_projects(
             self.factory.clone(),
             integration,
             self.profiles.clone(),
-            None,
+            cache,
         );
         self.receivers.insert(source.profile_id, rx);
         cx.notify();
@@ -508,18 +531,24 @@ impl CloneView {
                     self.projects
                         .insert(id.to_string(), ProjectsState::Ready(list));
                     self.refreshing.insert(id.to_string());
+                    self.refresh_failed.remove(id);
                 }
             }
             (ListPhase::Cached, Err(_)) => {}
             (ListPhase::Final, Ok(list)) => {
                 self.refreshing.remove(id);
+                self.refresh_failed.remove(id);
                 self.projects
                     .insert(id.to_string(), ProjectsState::Ready(list));
                 self.check_chosen(id, cx);
             }
             (ListPhase::Final, Err(why)) => {
                 self.refreshing.remove(id);
-                if !(showing && !unauthorized) {
+                if showing && !unauthorized {
+                    // The saved list stays; the label row says the refresh failed.
+                    self.refresh_failed.insert(id.to_string(), why);
+                } else {
+                    self.refresh_failed.remove(id);
                     if self.hosted_source().is_some_and(|s| s.profile_id == id) {
                         self.message = Some(msg::clone::list_failed(&why));
                     }
@@ -910,6 +939,28 @@ impl CloneView {
     // -- tests -----------------------------------------------------------------------------------------------
 
     /// The source shown (0 = URL).
+    /// Typed or picked something worth keeping (the terminal UI's `has_work`): a click outside the dialog is
+    /// then ignored, so a stray click never loses the form.
+    pub fn has_work(&self, cx: &App) -> bool {
+        !Self::text(&self.url_in, cx).is_empty()
+            || self.name_edited
+            || self.hosted_url.is_some()
+            || !Self::text(&self.search_in, cx).is_empty()
+            || !Self::text(&self.dirs_in, cx).is_empty()
+    }
+
+    /// The note on the repository label row: the refresh state of the shown list (tests).
+    pub fn list_note(&self) -> Option<String> {
+        let source = self.hosted_source()?;
+        if self.refreshing.contains(&source.profile_id) {
+            Some(msg::clone::REFRESHING.get().to_string())
+        } else if self.refresh_failed.contains_key(&source.profile_id) {
+            Some(msg::clone::REFRESH_FAILED.get().to_string())
+        } else {
+            None
+        }
+    }
+
     pub fn source(&self) -> usize {
         self.source
     }
@@ -1289,6 +1340,14 @@ impl Render for CloneView {
                     cx.stop_propagation();
                 }
             }))
+            // Esc in a field: the same (a one-line input would otherwise keep it).
+            .on_action(cx.listener(|this, _: &CloneEscape, window, cx| {
+                if this.confirm.is_some() {
+                    this.confirm_back(cx);
+                } else {
+                    window.close_dialog(cx);
+                }
+            }))
             .on_action(cx.listener(|this, _: &Confirm, window, cx| {
                 if this.confirm.is_some() {
                     return;
@@ -1338,9 +1397,13 @@ impl CloneView {
             .and_then(|s| self.projects.get(&s.profile_id))
             .cloned();
         let note = source.as_ref().and_then(|s| {
-            self.refreshing
-                .contains(&s.profile_id)
-                .then(|| msg::clone::REFRESHING.get().to_string())
+            if self.refreshing.contains(&s.profile_id) {
+                Some(msg::clone::REFRESHING.get().to_string())
+            } else if self.refresh_failed.contains_key(&s.profile_id) {
+                Some(msg::clone::REFRESH_FAILED.get().to_string())
+            } else {
+                None
+            }
         });
         let (rows, flat) = {
             let groups = self.grouped(cx);
@@ -1620,11 +1683,13 @@ pub fn open(
     let view = cx.new(|cx| CloneView::new(shell, start, window, cx));
     cx.set_global(Open(view.downgrade()));
     let held = view.clone();
-    window.open_dialog(cx, move |dialog, _, _| {
+    window.open_dialog(cx, move |dialog, _, cx| {
         let view = held.clone();
+        // With typed work in it, a click outside is ignored (Esc and the cross still close).
+        let outside = !view.read(cx).has_work(cx);
         dialog
             .close_button(true)
-            .overlay_closable(true)
+            .overlay_closable(outside)
             .w(zpx(920.0))
             .p_0()
             .content(move |content, _, _| content.child(view.clone()))

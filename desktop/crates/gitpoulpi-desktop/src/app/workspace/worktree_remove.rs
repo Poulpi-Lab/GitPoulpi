@@ -1,0 +1,386 @@
+//! Removing a worktree (the terminal UI's `worktree_remove_dialog`): one dialog for the whole "get rid of this
+//! worktree" question. A clean worktree gets a plain confirmation; a dirty one lists its changes and offers the
+//! choices that keep the work (commit it on its branch, stash it, open the worktree to commit later) or throw it
+//! away (a second, explicit question); a branch that is already merged offers to go with the worktree.
+//!
+//! "Merged" is the terminal UI's rule: the branch's tip is an ancestor of its upstream, of the main worktree's
+//! branch, or of `main` / `master`. The daemon answers the merge-base reads before the dialog opens.
+
+use std::rc::Rc;
+
+use gitpoulpi_core::domain::{
+    Oid, OperationKind, Ref, RefKind, Worktree, WorktreeChange, WorktreeCommit,
+    WorktreeRemoveOptions,
+};
+use gitpoulpi_i18n::msg::worktree_manage as m;
+use gitpoulpi_link::Action;
+use gpui_kit::component::WindowExt as _;
+use gpui_kit::{Context, Window};
+
+use super::Workspace;
+use crate::app::actions::with_workspace;
+use crate::dialogs::{self, Choice, Spec};
+use crate::form_dialog::{self, Field, FormSpec, Values};
+
+/// How many changed files the dialog lists before "and N more".
+const LISTED: usize = 12;
+
+/// What a dialog needs to know about the worktree being removed.
+#[derive(Clone)]
+struct Subject {
+    wt: Worktree,
+    changes: Vec<WorktreeChange>,
+    /// The branch the worktree's branch is merged into, when it is.
+    merged_into: Option<String>,
+}
+
+fn dir_name(w: &Worktree) -> String {
+    w.path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| w.path.display().to_string())
+}
+
+fn local_tip(refs: &[Ref], name: &str) -> Option<Oid> {
+    refs.iter().find_map(|r| match &r.kind {
+        RefKind::LocalBranch { name: n } if n == name => Some(r.target),
+        _ => None,
+    })
+}
+
+impl Workspace {
+    /// Removing a worktree: what its folder holds decides the question. The folder is deleted for good; only
+    /// its branch survives (unless it is merged and the box is ticked).
+    pub(super) fn start_worktree_remove(
+        &mut self,
+        w: Worktree,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if w.is_main {
+            return self.say(m::MAIN_CANNOT_BE_REMOVED.get(), cx);
+        }
+        self.say(m::LOADING.get(), cx);
+        let changes = self.backend.worktree_changes(&w.path);
+        // The branch is merged when its tip is an ancestor of its upstream, of the main worktree's branch, or
+        // of `main` / `master`.
+        let refs = self.snapshot(cx).refs;
+        let worktrees = self.refs.read(cx).worktrees().to_vec();
+        let mut probes = Vec::new();
+        if let Some(branch) = w.branch.as_deref() {
+            if let Some(tip) = local_tip(&refs, branch) {
+                let mut candidates: Vec<(String, Oid)> = Vec::new();
+                let upstream = refs.iter().find_map(|r| match &r.kind {
+                    RefKind::LocalBranch { name } if name == branch => r.upstream.clone(),
+                    _ => None,
+                });
+                if let Some(up) = upstream {
+                    if let Some(r) = refs.iter().find(|r| match &r.kind {
+                        RefKind::RemoteBranch { remote, name } => format!("{remote}/{name}") == up,
+                        _ => false,
+                    }) {
+                        candidates.push((up, r.target));
+                    }
+                }
+                let main = worktrees
+                    .iter()
+                    .find(|x| x.is_main)
+                    .and_then(|x| x.branch.clone());
+                for name in main
+                    .into_iter()
+                    .chain(["main".to_string(), "master".to_string()])
+                {
+                    if name == branch || candidates.iter().any(|(n, _)| *n == name) {
+                        continue;
+                    }
+                    if let Some(base) = local_tip(&refs, &name) {
+                        candidates.push((name, base));
+                    }
+                }
+                for (label, oid) in candidates {
+                    let reply = self.backend.call::<Option<Oid>>(
+                        OperationKind::MergeBase,
+                        serde_json::json!({ "a": tip, "b": oid }),
+                    );
+                    probes.push((label, tip, reply));
+                }
+            }
+        }
+        cx.spawn_in(window, async move |this, cx| {
+            let changes = changes.await;
+            let mut merged_into = None;
+            for (label, tip, reply) in probes {
+                if let Ok(Some(base)) = reply.await {
+                    if base == tip && merged_into.is_none() {
+                        merged_into = Some(label);
+                    }
+                }
+            }
+            let _ = this.update_in(cx, |this, window, cx| {
+                crate::commands::status::clear(cx);
+                match changes {
+                    Ok(changes) => this.ask_worktree_remove(
+                        Subject {
+                            wt: w,
+                            changes,
+                            merged_into,
+                        },
+                        window,
+                        cx,
+                    ),
+                    Err(why) => crate::commands::status::set_error(cx, why),
+                }
+            });
+        })
+        .detach();
+    }
+
+    fn ask_worktree_remove(&mut self, s: Subject, window: &mut Window, cx: &mut Context<Self>) {
+        if s.changes.is_empty() {
+            self.remove_clean_form(s, window, cx)
+        } else {
+            self.remove_dirty_form(s, window, cx)
+        }
+    }
+
+    /// Nothing uncommitted: one confirmation, with the merged branch's box.
+    fn remove_clean_form(&mut self, s: Subject, window: &mut Window, cx: &mut Context<Self>) {
+        let shown = s.wt.path.display().to_string();
+        let mut intro = vec![match &s.wt.branch {
+            Some(b) => m::clean_text(&shown, b),
+            None => m::clean_text_detached(&shown),
+        }];
+        let mut fields = Vec::new();
+        match (&s.wt.branch, &s.merged_into) {
+            (Some(b), Some(into)) => fields.push(Field::check(m::delete_branch(b, into), true)),
+            (Some(b), None) => intro.push(m::branch_not_merged(b)),
+            _ => {}
+        }
+        let has_box = !fields.is_empty();
+        let spec = FormSpec {
+            title: m::remove_title(dir_name(&s.wt)),
+            intro,
+            fields,
+            submit: m::REMOVE.get().to_string(),
+            cancel: m::CANCEL.get().to_string(),
+        };
+        let path = s.wt.path.clone();
+        let branch = s.wt.branch.clone();
+        form_dialog::open(
+            window,
+            cx,
+            spec,
+            |_| Ok(()),
+            move |v, _, cx| {
+                let delete = (has_box && v.check(0)).then(|| branch.clone()).flatten();
+                with_workspace(cx, move |ws, _, cx| {
+                    ws.submit_worktree_remove(path, WorktreeRemoveOptions::default(), delete, cx)
+                });
+            },
+        );
+    }
+
+    /// Uncommitted changes: the list, then the choices that keep the work or throw it away.
+    fn remove_dirty_form(&mut self, s: Subject, window: &mut Window, cx: &mut Context<Self>) {
+        let shown = s.wt.path.display().to_string();
+        let detached = s.wt.branch.is_none();
+        let mut intro = vec![m::dirty_count(s.changes.len() as u64, &shown)];
+        intro.extend(
+            s.changes
+                .iter()
+                .take(LISTED)
+                .map(|c| format!("  {} {}", if c.untracked { "+" } else { "~" }, c.path)),
+        );
+        if s.changes.len() > LISTED {
+            intro.push(format!("  ... {}", s.changes.len() - LISTED));
+        }
+        let mut fields = vec![Field::text(m::COMMIT_FIELD.get(), m::COMMIT_HINT.get(), "")];
+        let branch_ix = detached.then(|| {
+            fields.push(Field::text(m::BRANCH_FIELD.get(), m::BRANCH_HINT.get(), ""));
+            fields.len() - 1
+        });
+        let stash_ix = fields.len();
+        fields.push(Field::text(
+            m::STASH_FIELD.get(),
+            "",
+            &m::stash_default(dir_name(&s.wt)),
+        ));
+        let delete_ix = match (&s.wt.branch, &s.merged_into) {
+            (Some(b), Some(into)) => {
+                fields.push(Field::check(m::delete_branch(b, into), true));
+                Some(fields.len() - 1)
+            }
+            (Some(b), None) => {
+                intro.push(m::branch_not_merged(b));
+                None
+            }
+            _ => None,
+        };
+        let spec = FormSpec {
+            title: m::remove_title(dir_name(&s.wt)),
+            intro,
+            fields,
+            submit: m::COMMIT_REMOVE.get().to_string(),
+            cancel: m::CANCEL.get().to_string(),
+        };
+        // Commit and remove needs a message, and a branch name when HEAD is detached.
+        let commit_of = move |v: &Values| -> Result<WorktreeCommit, String> {
+            if v.text(0).is_empty() {
+                return Err(m::NEED_MESSAGE.get().to_string());
+            }
+            let branch = match branch_ix {
+                Some(ix) => {
+                    let name = v.text(ix);
+                    if name.is_empty() {
+                        return Err(m::NEED_BRANCH.get().to_string());
+                    }
+                    if let Some(why) = gitpoulpi_app::ref_rules::branch_name_error(name) {
+                        return Err(why);
+                    }
+                    Some(name.to_string())
+                }
+                None => None,
+            };
+            Ok(WorktreeCommit {
+                message: v.text(0).to_string(),
+                branch,
+            })
+        };
+        let path = s.wt.path.clone();
+        let own_branch = s.wt.branch.clone();
+        let form = form_dialog::open(window, cx, spec, move |v| commit_of(v).map(|_| ()), {
+            let path = path.clone();
+            move |v, _, cx| {
+                if let Ok(commit) = commit_of(&v) {
+                    let opts = WorktreeRemoveOptions {
+                        commit: Some(commit),
+                        ..Default::default()
+                    };
+                    // The commit makes the branch newer than anything it was merged into: it never
+                    // goes with the worktree.
+                    with_workspace(cx, move |ws, _, cx| {
+                        ws.submit_worktree_remove(path, opts, None, cx)
+                    });
+                }
+            }
+        });
+        form.update(cx, |f, cx| {
+            f.add_note(stash_ix, m::STASH_NOTE.get().to_string(), cx);
+            // Stash and remove.
+            f.add_button(
+                m::STASH_REMOVE.get().to_string(),
+                Rc::new({
+                    let (path, own_branch) = (path.clone(), own_branch.clone());
+                    move |window, cx| {
+                        let Some(v) = form_dialog::current(cx).map(|f| f.read(cx).values(cx))
+                        else {
+                            return;
+                        };
+                        let opts = WorktreeRemoveOptions {
+                            stash: Some(v.text(stash_ix).to_string()).filter(|m| !m.is_empty()),
+                            ..Default::default()
+                        };
+                        let delete = delete_ix
+                            .filter(|ix| v.check(*ix))
+                            .and_then(|_| own_branch.clone());
+                        window.close_dialog(cx);
+                        let path = path.clone();
+                        with_workspace(cx, move |ws, _, cx| {
+                            ws.submit_worktree_remove(path, opts, delete, cx)
+                        });
+                    }
+                }),
+                cx,
+            );
+            // Open to commit: the worktree opens in a tab, nothing is removed.
+            f.add_button(
+                m::OPEN_TO_COMMIT.get().to_string(),
+                Rc::new({
+                    let path = path.clone();
+                    move |window, cx| {
+                        window.close_dialog(cx);
+                        let path = path.clone();
+                        with_workspace(cx, move |ws, _, cx| ws.open_repo(&path, cx));
+                    }
+                }),
+                cx,
+            );
+            // Remove anyway: a second, explicit question.
+            f.add_button(
+                m::REMOVE_ANYWAY.get().to_string(),
+                Rc::new({
+                    let s = s.clone();
+                    move |window, cx| {
+                        window.close_dialog(cx);
+                        let s = s.clone();
+                        with_workspace(cx, move |ws, window, cx| {
+                            ws.confirm_force_remove(s, window, cx)
+                        });
+                    }
+                }),
+                cx,
+            );
+        });
+    }
+
+    /// "Remove anyway": the changes are discarded for good, so it asks again; Back returns to the choices.
+    fn confirm_force_remove(&mut self, s: Subject, window: &mut Window, cx: &mut Context<Self>) {
+        let shown = s.wt.path.display().to_string();
+        let spec = Spec {
+            title: m::remove_title(dir_name(&s.wt)),
+            lines: vec![m::force_text(s.changes.len() as u64, &shown)],
+            choices: vec![
+                Choice::destructive(m::FORCE_YES.get()),
+                Choice::new(m::BACK.get()),
+            ],
+            hint: String::new(),
+            // A destructive answer is never the default: a stray Enter answers nothing.
+            highlight_first: false,
+            yes_no_keys: false,
+        };
+        let path = s.wt.path.clone();
+        let delete = s.merged_into.as_ref().and_then(|_| s.wt.branch.clone());
+        dialogs::open(
+            window,
+            cx,
+            spec,
+            move |ix, cx| {
+                if ix == 0 {
+                    let (path, delete) = (path.clone(), delete.clone());
+                    with_workspace(cx, move |ws, _, cx| {
+                        let opts = WorktreeRemoveOptions {
+                            force: true,
+                            ..Default::default()
+                        };
+                        ws.submit_worktree_remove(path, opts, delete, cx)
+                    });
+                } else {
+                    // Back: the choices again.
+                    let s = s.clone();
+                    cx.defer(move |cx| {
+                        with_workspace(cx, move |ws, window, cx| {
+                            ws.remove_dirty_form(s, window, cx)
+                        })
+                    });
+                }
+            },
+            || {},
+        );
+    }
+
+    fn submit_worktree_remove(
+        &mut self,
+        path: std::path::PathBuf,
+        opts: WorktreeRemoveOptions,
+        delete_branch: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
+        let said = m::removing(path.display());
+        self.backend.submit(Action::WorktreeRemove {
+            path,
+            opts: Box::new(opts),
+            delete_branch,
+        });
+        self.say(said, cx);
+    }
+}

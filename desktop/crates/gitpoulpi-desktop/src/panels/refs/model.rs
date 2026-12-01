@@ -102,6 +102,18 @@ pub fn tag_glyph(w: TagWhere) -> &'static str {
     }
 }
 
+/// The text a row draws: a `/`-folder keeps its slash (`feature/`, as in the terminal UI), a remote's own
+/// node (`origin`) and every other row show the plain label.
+pub fn shown_label(row: &Row) -> String {
+    match row.kind {
+        RowKind::Folder {
+            is_remote_root: false,
+            ..
+        } => format!("{}/", row.label),
+        _ => row.label.clone(),
+    }
+}
+
 /// One drawn row.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Row {
@@ -695,6 +707,33 @@ TAGS (0)
             dump(&sections, &none(), &none()),
             "LOCAL (0)\nREMOTE (0)\nTAGS (5)\n    a-local \u{2B06}\n    b-both \u{2194}\n    c-remote \u{2B07}\n    d-differs \u{21C5}\n    e-unknown\n"
         );
+    }
+
+    #[test]
+    fn a_folder_is_drawn_with_its_slash_and_a_remote_node_without() {
+        let sections = build(&refs(), &[], "", &CollapsedFolders::new());
+        let drawn: Vec<String> = sections[0]
+            .rows
+            .iter()
+            .chain(sections[1].rows.iter())
+            .filter(|r| matches!(r.kind, RowKind::Folder { .. }))
+            .map(shown_label)
+            .collect();
+        assert!(drawn.contains(&"feature/".to_string()), "{drawn:?}");
+        assert!(drawn.contains(&"origin".to_string()), "{drawn:?}");
+        assert!(
+            drawn
+                .iter()
+                .all(|l| l == "origin" || l == "grp/sub" || l.ends_with('/')),
+            "every plain folder ends in a slash, every remote node has none: {drawn:?}"
+        );
+        // A branch is never given one.
+        let leaf = sections[0]
+            .rows
+            .iter()
+            .find(|r| matches!(r.kind, RowKind::Ref { .. }))
+            .expect("a branch row");
+        assert_eq!(shown_label(leaf), leaf.label);
     }
 
     #[test]

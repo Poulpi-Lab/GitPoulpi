@@ -174,14 +174,17 @@ impl RefsPanel {
             })
             .child(
                 div()
-                    .flex_1()
+                    .debug_selector(move || format!("ref-label-{}", salt + ix))
+                    .flex_shrink(1.0)
                     .min_w_0()
                     .truncate()
                     .text_sm()
                     .text_color(label_color)
                     .when(is_head, |d| d.font_weight(FontWeight::BOLD))
                     .when(hidden, |d| d.opacity(0.6))
-                    .child(SharedString::from(row.label.clone())),
+                    // The terminal UI draws a `/`-folder with its slash (`feature/`); a remote's own node
+                    // (`origin`) has none.
+                    .child(SharedString::from(model::shown_label(row))),
             )
             .when_some(tag_where, |d, w| {
                 d.child(
@@ -196,6 +199,8 @@ impl RefsPanel {
                         .child(model::tag_glyph(w)),
                 )
             })
+            // The marker sits right after the tag's name, as in the terminal UI; the buttons go to the end.
+            .child(div().flex_1())
             .when(refish, |d| d.child(hide_btn).child(solo_btn))
             .when_some(tip, |d, tip| {
                 d.tooltip(move |window, cx| {

@@ -9,7 +9,7 @@
 
 pub mod facts;
 pub mod model;
-mod view;
+pub mod view;
 pub use view::short_path;
 
 use std::collections::HashMap;

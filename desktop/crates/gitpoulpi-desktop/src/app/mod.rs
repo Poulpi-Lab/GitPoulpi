@@ -13,6 +13,7 @@ use gpui_kit::{point, px, size, App, AppContext as _, Bounds, WindowBounds, Wind
 pub use crate::commands::status::Notice;
 pub(crate) use actions::workspace as workspace_of;
 pub use actions::{set_lane_theme, set_language, set_theme};
+pub use chrome::version_label;
 pub use tabs::{Launch, Shell};
 pub use workspace::views::View;
 pub use workspace::{BannerButton, SidePane, TabMarks, TabNote, Workspace, PANE_STEP};

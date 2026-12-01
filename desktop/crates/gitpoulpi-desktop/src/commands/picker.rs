@@ -150,6 +150,18 @@ impl Picker {
         self.refresh(cx);
     }
 
+    /// The header: `Command Palette (shown/total)`.
+    pub fn title_text(&self) -> String {
+        (self.texts.title)(self.rows.len(), self.total)
+    }
+
+    /// The count the header shows after the slash (the command palette says how many commands exist, as the
+    /// terminal UI does, not how many this window lists).
+    pub fn set_total(&mut self, total: usize, cx: &mut Context<Self>) {
+        self.total = total;
+        cx.notify();
+    }
+
     /// Marks this picker as the command palette.
     pub fn mark_palette(&mut self) {
         self.palette = true;
@@ -158,6 +170,26 @@ impl Picker {
     /// Whether this is the command palette.
     pub fn is_palette(&self) -> bool {
         self.palette
+    }
+
+    /// Under the list: why the highlighted row cannot run (`\u{26A0} needs an open repository`), else, in
+    /// the palette, the way to the row's shortcut or the general hint (the terminal UI's band).
+    pub fn footer_text(&self) -> Option<SharedString> {
+        match self.rows.get(self.selected) {
+            Some(r) if r.reason.is_some() => {
+                r.reason.as_ref().map(|w| format!("\u{26A0} {w}").into())
+            }
+            Some(r) if self.palette => {
+                let key = gitpoulpi_app::keymap::current()
+                    .shown(gitpoulpi_app::keymap::Action::PaletteConfigureShortcut);
+                if !key.is_empty() && super::palette::bind_action_of(&r.label).is_some() {
+                    Some(gitpoulpi_i18n::msg::palette::hint_with_shortcut(key).into())
+                } else {
+                    Some(gitpoulpi_i18n::msg::palette::HINT.get().into())
+                }
+            }
+            _ => None,
+        }
     }
 
     /// The label of the highlighted row.
@@ -212,6 +244,16 @@ impl Render for Picker {
         let rows = self.rows.clone();
         let selected = self.selected;
         let me = cx.entity().downgrade();
+        // The shortcut column is as wide as its longest key (the terminal UI right-aligns it), and a command
+        // palette row ends in the "set its shortcut" button.
+        let key_w = rows
+            .iter()
+            .map(|r| r.shortcut.chars().count())
+            .max()
+            .unwrap_or(0)
+            .min(24) as f32
+            * 7.0;
+        let palette = self.palette;
         let list = uniform_list("picker-rows", rows.len(), {
             let skin = skin.clone();
             let rows = rows.clone();
@@ -225,8 +267,12 @@ impl Render for Picker {
                         } else {
                             (skin.text, skin.muted)
                         };
+                        let bindable =
+                            palette && super::palette::bind_action_of(&row.label).is_some();
+                        let me_key = me.clone();
                         h_flex()
                             .id(("pick", ix))
+                            .w_full()
                             .h(zpx(26.0))
                             .px_3()
                             .gap_3()
@@ -237,14 +283,49 @@ impl Render for Picker {
                             .when(row.rule_above, |d| d.border_t_1().border_color(skin.border))
                             .when(ix == selected, |d| d.bg(skin.selection))
                             .hover(|d| d.bg(skin.hover))
-                            .child(div().flex_1().truncate().child(row.label.clone()))
+                            // An unavailable row reads as inert, as in the terminal UI.
+                            .when(row.dim, |d| d.opacity(0.55))
+                            .child(div().flex_1().min_w_0().truncate().child(row.label.clone()))
                             .child(
                                 div()
                                     .flex_none()
+                                    .w(zpx(key_w))
+                                    .flex()
+                                    .justify_end()
                                     .text_xs()
                                     .text_color(muted)
                                     .child(row.shortcut.clone()),
                             )
+                            .when(palette, |d| {
+                                d.child(if bindable {
+                                    div()
+                                        .id(("pick-key", ix))
+                                        .debug_selector(move || format!("pick-key-{ix}"))
+                                        .flex_none()
+                                        .w(zpx(28.0))
+                                        .flex()
+                                        .justify_center()
+                                        .rounded(zpx(3.0))
+                                        .text_xs()
+                                        .bg(skin.hover)
+                                        .text_color(skin.text)
+                                        .cursor_pointer()
+                                        .child("[k]")
+                                        .on_click(move |_, window, cx| {
+                                            cx.stop_propagation();
+                                            let _ = me_key.update(cx, |this, cx| {
+                                                this.selected = ix;
+                                                cx.notify();
+                                            });
+                                            window.defer(cx, |window, cx| {
+                                                super::settings_ops::configure_shortcut(window, cx)
+                                            });
+                                        })
+                                        .into_any_element()
+                                } else {
+                                    div().flex_none().w(zpx(28.0)).into_any_element()
+                                })
+                            })
                             .on_click(move |_, window, cx| {
                                 let _ = me.update(cx, |this, cx| this.choose(ix, window, cx));
                             })
@@ -256,8 +337,8 @@ impl Render for Picker {
         .min_h_0()
         .track_scroll(&self.scroll);
 
-        let reason = rows.get(selected).and_then(|r| r.reason.clone());
-        let title = (self.texts.title)(rows.len(), self.total);
+        let reason = self.footer_text();
+        let title = self.title_text();
         let body = if rows.is_empty() {
             div()
                 .flex_1()

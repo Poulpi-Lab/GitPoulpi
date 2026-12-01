@@ -34,6 +34,8 @@ pub struct AiState {
     pub tests: HashMap<String, TestView>,
     /// Whether the key of a profile is stored, by key name: `None` while it is being looked at.
     pub key_present: HashMap<String, Option<bool>>,
+    /// Whether the archive of the old presets is expanded (the terminal's `legacy_open`).
+    pub legacy_open: bool,
 }
 
 /// The list and the rows of the selected profile.
@@ -55,7 +57,7 @@ pub fn build(extras: &Extras, config: &gitpoulpi_config::Config) -> Built {
         enter_key_name: "Enter",
     });
     Built {
-        general: general_rows(config),
+        general: general_rows(config, state.legacy_open),
         pane: ListPane {
             kind: ListKind::Ai,
             spec: shared::list_spec(ai),
@@ -658,12 +660,8 @@ fn action_built(action: gitpoulpi_config::AiAction) -> bool {
 }
 
 /// Repo-Specific Settings > AI for the repository of the active tab: one block per action, each row an
-/// override of the global page (empty inherits). The code review context rows of the terminal UI are
-/// not on this page yet.
-pub fn repo_rows(
-    extras: &Extras,
-    config: &gitpoulpi_config::Config,
-) -> Option<Vec<gitpoulpi_app::settings::Row>> {
+/// override of the global page (empty inherits), the code review context rows inside the code review's.
+pub fn repo_rows(extras: &Extras, config: &gitpoulpi_config::Config) -> Option<Vec<Item>> {
     use gitpoulpi_app::settings::ai::{repo_rows, RepoAiCtx, RepoAiPiece};
     let snap = extras.repo.as_ref()?;
     let pieces = repo_rows(
@@ -674,19 +672,21 @@ pub fn repo_rows(
         },
         action_built,
     );
-    Some(
-        pieces
-            .into_iter()
-            .filter_map(|p| match p {
-                RepoAiPiece::Row(row) => Some(*row),
-                RepoAiPiece::Slot(_) => None,
-            })
-            .collect(),
-    )
+    let mut out = Vec::new();
+    for piece in pieces {
+        match piece {
+            RepoAiPiece::Row(row) => out.push(super::model::own_item(*row)),
+            RepoAiPiece::Slot(gitpoulpi_config::AiAction::CodeReview) => out.extend(
+                super::ai_general::repo_review_items(&config.ai.review, &snap.prefs.ai_review),
+            ),
+            RepoAiPiece::Slot(_) => {}
+        }
+    }
+    Some(out)
 }
 
 /// The key `ai.sent_preview.<action>`, leaked once per action (a row key is a `&'static str`).
-fn preview_key(action: gitpoulpi_config::AiAction) -> &'static str {
+pub(super) fn preview_key(action: gitpoulpi_config::AiAction) -> &'static str {
     use std::sync::OnceLock;
     static KEYS: OnceLock<Vec<(gitpoulpi_config::AiAction, &'static str)>> = OnceLock::new();
     KEYS.get_or_init(|| {
@@ -706,8 +706,11 @@ fn preview_key(action: gitpoulpi_config::AiAction) -> &'static str {
 
 /// The General tab of the AI page, the terminal UI's `ai_general_fields`: Enable AI, the default profile,
 /// the global instructions, one block per action (profile, instructions), the Privacy and Limits rows and
-/// the writing help on a host. (The code review context rows and the archive of old presets are not here.)
-pub fn general_rows(config: &gitpoulpi_config::Config) -> Vec<gitpoulpi_app::settings::Row> {
+/// the writing help on a host, the code review context rows and the archive of the old presets.
+pub fn general_rows(
+    config: &gitpoulpi_config::Config,
+    legacy_open: bool,
+) -> Vec<gitpoulpi_app::settings::Row> {
     use gitpoulpi_app::settings::ai::{AiScope, AiSection};
     use gitpoulpi_app::settings::{Control, Row, Target};
     use gitpoulpi_config::AiAction;
@@ -786,19 +789,24 @@ pub fn general_rows(config: &gitpoulpi_config::Config) -> Vec<gitpoulpi_app::set
             )
             .with_help(t::ACTION_INSTRUCTIONS_HELP.get()),
         );
+        if action == AiAction::CodeReview {
+            rows.extend(super::ai_general::review_rows(&ai.review));
+        }
         if action == AiAction::HostingReply {
             let h = &ai.hosting_reply;
-            rows.push(
-                Row::plain(
-                    hr_t::BASE_PROMPT_LABEL.get(),
-                    Control::Area(h.base_prompt.clone()),
-                    Target::Ai(AiRowTarget::Instructions(
-                        AiScope::Global,
-                        AiSection::HostingBase,
-                    )),
-                )
-                .with_help(hr_t::BASE_PROMPT_HELP.get()),
-            );
+            let mut base = Row::plain(
+                hr_t::BASE_PROMPT_LABEL.get(),
+                Control::Area(h.base_prompt.clone()),
+                Target::Ai(AiRowTarget::Instructions(
+                    AiScope::Global,
+                    AiSection::HostingBase,
+                )),
+            )
+            .with_help(hr_t::BASE_PROMPT_HELP.get());
+            if h.base_prompt.is_empty() {
+                base = base.with_placeholder(gitpoulpi_ai::hosting_reply::BASE_PROMPT);
+            }
+            rows.push(base);
             rows.push(Row::heading(hr_t::REPO_HEADING.get()));
             rows.push(
                 Row::global(
@@ -872,6 +880,12 @@ pub fn general_rows(config: &gitpoulpi_config::Config) -> Vec<gitpoulpi_app::set
             first = false;
         }
         rows.push(row);
+    }
+    if !ai.sent_preview.all_shown() {
+        rows.push(Row::button(
+            priv_t::SHOW_ALL_AGAIN.get(),
+            gitpoulpi_app::settings::Action::Host(super::ai_general::SHOW_ALL),
+        ));
     }
     // Limits.
     use gitpoulpi_config::{
@@ -983,5 +997,6 @@ pub fn general_rows(config: &gitpoulpi_config::Config) -> Vec<gitpoulpi_app::set
         }
         rows.push(row);
     }
+    rows.extend(super::ai_general::legacy_rows(ai, legacy_open));
     rows
 }

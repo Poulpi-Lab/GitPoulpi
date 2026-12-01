@@ -96,6 +96,38 @@ pub fn right_click_at(cx: &mut TestAppContext, window: AnyWindowHandle, at: Poin
     v.run_until_parked();
 }
 
+/// Turns the mouse wheel over `over` (a `debug_selector`) until `sel` is drawn inside the window.
+pub fn reveal_in(cx: &mut TestAppContext, window: AnyWindowHandle, over: &str, sel: &str) {
+    for _ in 0..80 {
+        let view = cx
+            .update_window(window, |_, w, _| w.viewport_size())
+            .unwrap();
+        let b = bounds(cx, window, sel);
+        let top = bounds(cx, window, over);
+        if b.top() >= top.top() && b.bottom() <= view.height - gpui_kit::px(8.0) {
+            return;
+        }
+        let at = top.center();
+        let delta = if b.top() < top.top() { 240.0 } else { -240.0 };
+        let mut v = VisualTestContext::from_window(window, cx);
+        v.simulate_event(gpui_kit::ScrollEvent {
+            position: at,
+            delta: gpui_kit::ScrollDelta::Pixels(Point::new(
+                gpui_kit::px(0.0),
+                gpui_kit::px(delta),
+            )),
+            ..Default::default()
+        });
+        v.run_until_parked();
+    }
+    panic!("`{sel}` could not be scrolled into view");
+}
+
+/// [`reveal_in`] over Settings' rows.
+pub fn reveal(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &str) {
+    reveal_in(cx, window, "settings-rows", sel);
+}
+
 /// Press at `from`, move to `to` in steps, release.
 pub fn drag(
     cx: &mut TestAppContext,

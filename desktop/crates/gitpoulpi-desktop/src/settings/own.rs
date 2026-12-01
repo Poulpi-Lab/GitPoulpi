@@ -355,8 +355,11 @@ impl SettingsView {
             });
         match action {
             Some(Action::Host(name)) => {
-                if !self.press_host(name, window, cx) {
-                    self.integration_press_key(key, name, window, cx);
+                if !self.press_host(name, window, cx)
+                    && !self.integration_press_key(key, name, window, cx)
+                {
+                    #[cfg(feature = "ai")]
+                    self.press_ai_general(name, window, cx);
                 }
             }
             Some(action) => self.press_action(action, window, cx),
@@ -373,7 +376,10 @@ impl SettingsView {
         } else if let Action::RepoAuth(button) = action {
             self.press_repo_auth(button, window, cx);
         } else if let Action::Host(name) = action {
-            self.press_host(name, window, cx);
+            if !self.press_host(name, window, cx) {
+                #[cfg(feature = "ai")]
+                self.press_ai_general(name, window, cx);
+            }
         } else if matches!(action, Action::GenerateSshKey | Action::ForgetCredentials) {
             self.press_ssh(action, window, cx);
         } else if matches!(action, Action::Ai(_)) {

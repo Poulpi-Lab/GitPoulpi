@@ -218,6 +218,7 @@ impl SettingsView {
         };
         if let Some(ix) = self.visible().iter().position(|v| *v == want) {
             self.selected = ix;
+            self.flash = Some(ix);
             self.scroll.scroll_to_item(ix);
         }
         self.focus.focus(window, cx);

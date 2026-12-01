@@ -149,8 +149,25 @@ pub fn rebind(
     window: &mut Window,
     cx: &mut Context<SettingsView>,
 ) {
+    rebind_with(view, b, false, window, cx);
+}
+
+/// The form that rebinds the shortcut `b`; `add` starts it from the keys it has plus a comma (one more
+/// key, the terminal's `a`).
+pub fn rebind_with(
+    view: &mut SettingsView,
+    b: usize,
+    add: bool,
+    window: &mut Window,
+    cx: &mut Context<SettingsView>,
+) {
     let Some(row) = view.bindings.get(b).cloned() else {
         return;
+    };
+    let initial = if add && !row.keys.is_empty() {
+        format!("{}, ", row.keys)
+    } else {
+        row.keys.clone()
     };
     let me = cx.entity().downgrade();
     let spec = FormSpec {
@@ -160,7 +177,7 @@ pub fn rebind(
             Field::text(
                 gitpoulpi_i18n::msg::desktop::KEYBINDING_FIELD.get(),
                 "Ctrl+K, F5",
-                &row.keys,
+                &initial,
             ),
             Field::check(msg::BTN_REPLACE.get(), false),
         ],

@@ -9,17 +9,18 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use crate::gesture_common::{bounds, click_at, drawn, reveal};
 use gitpoulpi_app::settings::{Control, Page};
 use gitpoulpi_config::{Config, ConfigPaths, SshMode};
 use gitpoulpi_desktop::app::{self, Overrides};
 use gitpoulpi_desktop::dialogs;
-use gitpoulpi_desktop::form_dialog;
 use gitpoulpi_desktop::settings::integrations::{self, ssh_keys, Env};
 use gitpoulpi_desktop::settings::{self, SettingsView, Vis};
 use gitpoulpi_hosting::{Method, RecordedTransport};
+use gitpoulpi_i18n::msg::integrations as msg;
 use gitpoulpi_secrets::{InMemoryTokens, TokenStore};
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepoBuilder};
-use gpui_kit::{AnyWindowHandle, AppContext as _, TestAppContext};
+use gpui_kit::{AnyWindowHandle, AppContext as _, Modifiers, TestAppContext};
 
 fn on_view<R>(
     cx: &mut TestAppContext,
@@ -70,33 +71,75 @@ fn ssh_buttons(cx: &mut TestAppContext, window: AnyWindowHandle) -> Vec<String> 
     })
 }
 
-fn press_ssh(cx: &mut TestAppContext, window: AnyWindowHandle, j: usize) {
-    on_view(cx, window, |v, w, cx| v.press_key("@ssh:gl", j, w, cx));
-}
-
-fn submit_form(
-    cx: &mut TestAppContext,
-    window: AnyWindowHandle,
-    texts: &[&str],
-    check: Option<bool>,
-) {
-    let form = cx
-        .update(|cx| form_dialog::current(cx))
-        .expect("a form is open");
-    let texts: Vec<String> = texts.iter().map(|t| t.to_string()).collect();
-    cx.update_window(window, |_, w, cx| {
-        form.update(cx, |f, cx| {
-            for (i, t) in texts.iter().enumerate() {
-                f.set_text(i, t, w, cx);
-            }
-            if let Some(on) = check {
-                f.set_check(1, on, cx);
-            }
-            f.submit(w, cx);
+/// Whether the page has a row with this key.
+fn has_key(cx: &mut TestAppContext, window: AnyWindowHandle, key: &str) -> bool {
+    on_view(cx, window, |v, _, _| {
+        v.visible().iter().any(|l| match l {
+            Vis::Item(p, i) => v
+                .item(*p, *i)
+                .is_some_and(|it| it.key.as_deref() == Some(key)),
+            _ => false,
         })
     })
-    .unwrap();
-    cx.run_until_parked();
+}
+
+/// The line index of the row with this key.
+fn ix_of(cx: &mut TestAppContext, window: AnyWindowHandle, key: &str) -> usize {
+    on_view(cx, window, |v, _, _| {
+        v.visible()
+            .iter()
+            .position(|l| match l {
+                Vis::Item(p, i) => v
+                    .item(*p, *i)
+                    .is_some_and(|it| it.key.as_deref() == Some(key)),
+                _ => false,
+            })
+            .unwrap_or_else(|| panic!("no row `{key}`"))
+    })
+}
+
+fn key_button_enabled(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    key: &str,
+    j: usize,
+) -> bool {
+    on_view(cx, window, |v, _, _| {
+        v.visible()
+            .iter()
+            .find_map(|l| match l {
+                Vis::Item(p, i) => v.item(*p, *i).and_then(|it| {
+                    (it.key.as_deref() == Some(key)).then(|| match &it.row.control {
+                        Control::Buttons(b) => b[j].enabled,
+                        _ => false,
+                    })
+                }),
+                _ => None,
+            })
+            .unwrap_or(false)
+    })
+}
+
+/// A real click on a drawn thing, scrolled into view first.
+fn click(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &str) {
+    reveal(cx, window, sel);
+    let at = bounds(cx, window, sel).center();
+    click_at(cx, window, at, Modifiers::default());
+}
+
+/// A real click on button `j` of the row with `key`.
+fn click_key_button(cx: &mut TestAppContext, window: AnyWindowHandle, key: &str, j: usize) {
+    let ix = ix_of(cx, window, key);
+    click(cx, window, &format!("set-btn-{ix}-{j}"));
+}
+
+trait Not {
+    fn not(self) -> bool;
+}
+impl Not for bool {
+    fn not(self) -> bool {
+        !self
+    }
 }
 
 #[gpui_kit::test]
@@ -150,13 +193,33 @@ fn a_profile_generates_attaches_removes_and_deletes_its_ssh_key(cx: &mut TestApp
     cx.run_until_parked();
     on_view(cx, window, |v, w, cx| v.focus_profile("gl", false, w, cx));
 
-    // ---- No key yet: the default one, with the two ways to give the profile its own.
+    // ---- No key yet: the three radios, the default key picked, its note under them (as the terminal).
     let labels = ssh_buttons(cx, window);
-    assert_eq!(labels.len(), 2, "{labels:?}");
+    assert_eq!(
+        labels,
+        vec![
+            msg::RADIO_DEFAULT.get().to_string(),
+            msg::RADIO_GENERATE.get().to_string(),
+            msg::RADIO_CUSTOM.get().to_string()
+        ]
+    );
+    assert!(
+        has_key(cx, window, "@ssh-go:gl").not(),
+        "the default key has no fields"
+    );
+    assert!(drawn(cx, window, "int-radios"));
 
-    // ---- Generate: the form asks for a title; the key pair is written in the folder and added at the host.
-    press_ssh(cx, window, 0);
-    submit_form(cx, window, &["GitPoulpi test"], Some(true));
+    // ---- Generate: click the radio; the title field, the upload checkbox and the button appear; the key
+    // pair is written in the folder and added at the host.
+    click(cx, window, "int-radio-1");
+    assert!(has_key(cx, window, "@ssh-title:gl"));
+    assert!(has_key(cx, window, "@ssh-upload:gl"));
+    on_view(cx, window, |v, w, cx| {
+        v.type_in("@ssh-title:gl", "GitPoulpi test", w, cx)
+    });
+    click(cx, window, "int-check-gl");
+    click(cx, window, "int-check-gl");
+    click_key_button(cx, window, "@ssh-go:gl", 0);
     settle(cx, 20);
     let ssh = config(&paths).integrations[0].ssh.clone().expect("a key");
     assert_eq!(ssh.mode, SshMode::Generated);
@@ -183,15 +246,19 @@ fn a_profile_generates_attaches_removes_and_deletes_its_ssh_key(cx: &mut TestApp
             .collect::<Vec<_>>()
             .join("\n")
     });
-    assert!(shown.contains("gitpoulpi_"), "{shown}");
     assert!(
         !shown.contains(key_text.lines().nth(1).unwrap_or("##")),
         "no key content"
     );
+    assert!(drawn(cx, window, "int-ssh-key"), "the attached key's lines");
     assert_eq!(ssh_buttons(cx, window).len(), 2, "Remove and Delete now");
+    assert!(
+        !drawn(cx, window, "int-radios"),
+        "the radios are gone once a key is attached"
+    );
 
     // ---- Remove detaches the key and deletes it at the host; the files stay.
-    press_ssh(cx, window, 0);
+    click_key_button(cx, window, "@ssh:gl", 0);
     settle(cx, 20);
     assert!(config(&paths).integrations[0].ssh.is_none());
     assert!(Path::new(&private).is_file(), "Remove keeps the files");
@@ -200,17 +267,28 @@ fn a_profile_generates_attaches_removes_and_deletes_its_ssh_key(cx: &mut TestApp
         .iter()
         .any(|r| r.method == Method::Delete));
 
-    // ---- Use an existing key: a path that is no file is refused with the reason, then a real one is attached.
-    press_ssh(cx, window, 1);
-    submit_form(cx, window, &["/no/such/key"], None);
+    // ---- Use an existing key: the third radio; Use this key waits for a path; a path that is no file is
+    // refused with the reason, then a real one is attached.
+    click(cx, window, "int-radio-2");
+    assert!(has_key(cx, window, "@ssh-path:gl"));
+    assert!(
+        !key_button_enabled(cx, window, "@ssh-use:gl", 1),
+        "no path, no Use"
+    );
+    on_view(cx, window, |v, w, cx| {
+        v.type_in("@ssh-path:gl", "/no/such/key", w, cx)
+    });
+    click_key_button(cx, window, "@ssh-use:gl", 1);
     settle(cx, 3);
     assert!(config(&paths).integrations[0].ssh.is_none());
     let said = on_view(cx, window, |v, _, _| {
         v.message().map(|m| m.text.clone()).unwrap_or_default()
     });
     assert!(said.contains("/no/such/key"), "{said}");
-    press_ssh(cx, window, 1);
-    submit_form(cx, window, &[private.as_str()], None);
+    on_view(cx, window, |v, w, cx| {
+        v.type_in("@ssh-path:gl", private.as_str(), w, cx)
+    });
+    click_key_button(cx, window, "@ssh-use:gl", 1);
     settle(cx, 5);
     let ssh = config(&paths).integrations[0]
         .ssh
@@ -220,13 +298,13 @@ fn a_profile_generates_attaches_removes_and_deletes_its_ssh_key(cx: &mut TestApp
     assert_eq!(ssh.private_key_path.as_deref(), Some(private.as_str()));
 
     // ---- Delete asks first; Keep changes nothing, Delete removes the files too.
-    press_ssh(cx, window, 1);
+    click_key_button(cx, window, "@ssh:gl", 1);
     assert!(cx.update(|cx| dialogs::current(cx)).is_some());
     cx.update_window(window, |_, w, cx| dialogs::answer_open(0, w, cx))
         .unwrap();
     cx.run_until_parked();
     assert!(config(&paths).integrations[0].ssh.is_some());
-    press_ssh(cx, window, 1);
+    click_key_button(cx, window, "@ssh:gl", 1);
     cx.update_window(window, |_, w, cx| dialogs::answer_open(1, w, cx))
         .unwrap();
     settle(cx, 20);

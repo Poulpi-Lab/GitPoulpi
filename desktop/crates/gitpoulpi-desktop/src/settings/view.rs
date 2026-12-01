@@ -96,6 +96,11 @@ pub struct SettingsView {
     /// When a click away last closed a dropdown (the click that closes it must not reopen it).
     pub(super) dropdown_closed_at: Option<std::time::Instant>,
     pub(super) selected: usize,
+    /// The Keybindings page's filters, search and clashes.
+    pub(super) keys: super::keys_ui::KeysUi,
+    /// The line a search jump (or a palette jump) landed on, lit until the next key or click (the
+    /// terminal's `flash`; it shows on a line the keyboard is not on).
+    pub(super) flash: Option<usize>,
     pub(super) search: Entity<InputState>,
     pub(super) query: String,
     pub(super) inputs: HashMap<String, Entity<InputState>>,
@@ -122,6 +127,23 @@ impl SettingsView {
                 _ => {}
             },
         )];
+        let keys_search = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder(gitpoulpi_i18n::msg::keys_page::SEARCH_PLACEHOLDER.get())
+        });
+        let mut subs = subs;
+        subs.push(cx.subscribe_in(
+            &keys_search,
+            window,
+            |this: &mut SettingsView, input, ev: &InputEvent, window, cx| match ev {
+                InputEvent::Change => {
+                    let text = input.read(cx).value().to_string();
+                    this.set_keys_query(&text, cx);
+                }
+                InputEvent::PressEnter { .. } => this.focus.focus(window, cx),
+                _ => {}
+            },
+        ));
         let extras = Extras {
             repo: super::active_root(cx).map(|root| super::repo_pages::RepoSnapshot::read(&root)),
             swatches: swatches_of(cx),
@@ -151,6 +173,17 @@ impl SettingsView {
             dropdown_scroll: ScrollHandle::new(),
             dropdown_closed_at: None,
             selected: 0,
+            keys: super::keys_ui::KeysUi {
+                context: None,
+                show: gitpoulpi_app::settings::keybindings::Show::All,
+                conflicts_of: None,
+                open: None,
+                notice: None,
+                query: String::new(),
+                conflicts: Vec::new(),
+                search: keys_search,
+            },
+            flash: None,
             search,
             query: String::new(),
             inputs: HashMap::new(),
@@ -197,6 +230,19 @@ impl SettingsView {
 
     // ---- What is listed ---------------------------------------------------------------------
 
+    /// Every row of `page` as the desktop builds it, in order (both tabs of a tabbed page, the list's
+    /// detail last): what the audit tests compare with the shared row model.
+    pub fn page_rows(&self, page: Page) -> Vec<&Item> {
+        self.page_ix(page)
+            .map(|p| self.pages[p].items.iter().collect())
+            .unwrap_or_default()
+    }
+
+    /// What the repository pages read about the repository of the active tab.
+    pub fn repo_snapshot(&self) -> Option<&super::repo_pages::RepoSnapshot> {
+        self.extras.repo.as_ref()
+    }
+
     /// The pages of the sidebar.
     pub fn pages(&self) -> Vec<Page> {
         self.pages.iter().map(|p| p.page).collect()
@@ -209,6 +255,18 @@ impl SettingsView {
 
     pub fn page(&self) -> Page {
         self.page
+    }
+
+    /// The line a jump landed on and lit, until the next key or click.
+    pub fn flashing(&self) -> Option<usize> {
+        self.flash
+    }
+
+    /// Puts the flash out (a key or a click).
+    pub fn clear_flash(&mut self, cx: &mut Context<Self>) {
+        if self.flash.take().is_some() {
+            cx.notify();
+        }
     }
 
     pub fn query(&self) -> &str {
@@ -257,7 +315,7 @@ impl SettingsView {
             let end = at.unwrap_or(m.items.len());
             out.extend((0..end).map(|i| Vis::Item(p, i)));
         } else if tabbed && self.page == Page::Keybindings {
-            out.extend((0..self.bindings.len()).map(Vis::Binding));
+            out.extend(self.keys_visible().into_iter().map(Vis::Binding));
         } else if tabbed {
             out.push(Vis::List(p));
             out.extend((at.unwrap_or(0)..m.items.len()).map(|i| Vis::Item(p, i)));
@@ -312,7 +370,7 @@ impl SettingsView {
         })
     }
 
-    fn selectable(&self, v: &Vis) -> bool {
+    pub(super) fn selectable(&self, v: &Vis) -> bool {
         match v {
             Vis::Item(p, i) => self.item(*p, *i).is_some_and(Item::selectable),
             Vis::Binding(_) => true,
@@ -425,6 +483,7 @@ impl SettingsView {
         self.zone = Zone::Rows;
         if let Some(ix) = self.visible().iter().position(|v| *v == Vis::Item(p, i)) {
             self.selected = ix;
+            self.flash = Some(ix);
             self.scroll.scroll_to_item(ix);
         }
         cx.notify();
@@ -455,6 +514,7 @@ impl SettingsView {
             self.zone = Zone::Rows;
         }
         self.row_cursor = None;
+        self.flash = None;
         self.selected = self.first_selectable(0);
         self.scroll.scroll_to_item(0);
         self.message = None;
@@ -677,6 +737,7 @@ impl SettingsView {
         self.host_prepare(cx);
         self.build_pages(cx);
         self.bindings = keys_page::rows();
+        self.keys_refresh();
         if self.page_ix(self.page).is_none() {
             self.page = self.pages.first().map_or(Page::General, |p| p.page);
         }
@@ -784,8 +845,14 @@ impl SettingsView {
         else {
             return;
         };
-        if let Some(result) = self
-            .edit_own(&item, &edit, cx)
+        #[cfg(feature = "ai")]
+        let review = self
+            .edit_ai_review(&item, &edit, cx)
+            .or_else(|| self.edit_repo_review(&item, &edit, cx));
+        #[cfg(not(feature = "ai"))]
+        let review: Option<Result<(), String>> = None;
+        if let Some(result) = review
+            .or_else(|| self.edit_own(&item, &edit, cx))
             .or_else(|| self.edit_repo(&item, &edit, cx))
             .or_else(|| self.edit_integration(&item, &edit, cx))
             .or_else(|| self.edit_host(&item, &edit, window, cx))

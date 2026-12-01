@@ -66,6 +66,47 @@ impl SettingsView {
         self.rebuild(cx);
     }
 
+    /// Whether the keyboard is on the strip of profile chips.
+    pub(in crate::settings) fn on_strip(&self) -> bool {
+        self.selected_key().is_some_and(|k| k.starts_with(ADD_KEY))
+            && match self.selected() {
+                Some(crate::settings::Vis::Item(p, i)) => self
+                    .item(p, i)
+                    .is_some_and(|it| it.row.label == msg::ADD_PROFILE.get()),
+                _ => false,
+            }
+    }
+
+    /// Left and Right on the strip: the next or previous chip. `false` at an end.
+    pub(in crate::settings) fn step_profile(
+        &mut self,
+        delta: isize,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let kind = self.integration_kind();
+        let list = PrefsStore::get(cx).common().integrations.clone();
+        let ids: Vec<String> = list
+            .iter()
+            .filter(|i| i.kind == kind)
+            .map(|i| i.id.clone())
+            .collect();
+        let at = rows::focus_in(&list, &self.extras.integrations, kind)
+            .and_then(|f| ids.iter().position(|id| *id == f.id))
+            .unwrap_or(0) as isize;
+        let to = at + delta;
+        if to < 0 || to >= ids.len() as isize || ids.is_empty() {
+            return false;
+        }
+        self.select_profile(&ids[to as usize].clone(), cx);
+        true
+    }
+
+    /// A click on the chip of profile `id`: the right-hand view shows it.
+    pub fn select_profile(&mut self, id: &str, cx: &mut Context<Self>) {
+        self.extras.integrations.focus = Some(id.to_string());
+        self.rebuild(cx);
+    }
+
     /// Up and Down on the products' list.
     pub(in crate::settings) fn step_kind(&mut self, delta: isize, cx: &mut Context<Self>) {
         let kinds = rows::kinds();
@@ -184,7 +225,7 @@ impl SettingsView {
             }
             return true;
         }
-        if let Some(id) = key.strip_prefix(rows::SSH_KEY) {
+        if let Some(id) = rows::ssh_profile_of_key(key) {
             self.ssh_press(id, name, window, cx);
             return true;
         }
@@ -521,6 +562,34 @@ impl SettingsView {
         cx: &mut Context<Self>,
     ) -> Option<Result<(), String>> {
         let key = item.key.as_deref()?;
+        // The typed pieces of the SSH key block live in the page's facts, not in a file.
+        if let Some(id) = key.strip_prefix(rows::SSH_TITLE_KEY) {
+            let Edit::Text(text) = edit else { return None };
+            self.extras
+                .integrations
+                .ssh_title
+                .insert(id.to_string(), text.trim().to_string());
+            self.rebuild(cx);
+            return Some(Ok(()));
+        }
+        if let Some(id) = key.strip_prefix(rows::SSH_PATH_KEY) {
+            let Edit::Text(text) = edit else { return None };
+            self.extras
+                .integrations
+                .ssh_path
+                .insert(id.to_string(), text.trim().to_string());
+            self.rebuild(cx);
+            return Some(Ok(()));
+        }
+        if let Some(id) = key.strip_prefix(rows::SSH_UPLOAD_KEY) {
+            let Edit::Toggle(on) = edit else { return None };
+            self.extras
+                .integrations
+                .ssh_upload
+                .insert(id.to_string(), *on);
+            self.rebuild(cx);
+            return Some(Ok(()));
+        }
         let rest = key.strip_prefix(rows::RADAR_KEY)?;
         let (id, field) = rest.split_once(':')?;
         let mut list = PrefsStore::get(cx).common().integrations.clone();

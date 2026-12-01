@@ -81,6 +81,9 @@ fn every_switch_choice_and_number_row_changes_and_persists(cx: &mut TestAppConte
                     gitpoulpi_config::UiLanguage::Auto
                 )[1]
                 .as_str())
+            } else if key == "ai.review.run_in_repository" {
+                // The choice lists the words; the file keeps the key of the next one (Profile -> Yes).
+                serde_json::json!(gitpoulpi_config::RunInRepo::Yes.key())
             } else {
                 expected
             };

@@ -15,6 +15,8 @@ pub fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -
     let Some(view) = current(cx) else {
         return false;
     };
+    // Any key puts out the flash of a jump.
+    view.update(cx, |v, cx| v.clear_flash(cx));
     let Some(chord) = keys::chord_of(&event.keystroke) else {
         return false;
     };
@@ -94,6 +96,7 @@ pub fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -
             let v = view.read(cx);
             (!v.auth_results().is_empty() && v.page() == Page::RepoAuth)
                 || (v.in_steps() && v.page() == Page::Sequences)
+                || (v.keys_conflicts_shown() && v.page() == Page::Keybindings)
         };
         if !owned {
             super::view::request_close(window, cx);
@@ -154,6 +157,11 @@ pub fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -
             "up" | "k" if zone == Zone::Sections => v.step_section(-1, window, cx),
             "down" | "j" if zone == Zone::Sections => v.step_section(1, window, cx),
             "enter" | "space" | "right" | "l" if zone == Zone::Sections => v.enter_rows(cx),
+            // On the strip of profile chips Left and Right walk the chips.
+            "left" | "h" | "right" | "l"
+                if zone == Zone::Rows
+                    && v.on_strip()
+                    && v.step_profile(if matches!(key, "left" | "h") { -1 } else { 1 }, cx) => {}
             "right" | "l" if zone == Zone::List => v.enter_detail(cx),
             "left" | "h" if zone != Zone::Sections => v.leave_rows(cx),
             "up" | "k" => v.step(-1, cx),
@@ -168,6 +176,9 @@ pub fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -
                 v.close_auth_results(cx)
             }
             "escape" if v.in_steps() && v.page() == Page::Sequences => v.close_steps(cx),
+            "escape" if v.page() == Page::Keybindings && v.keys_leave_conflicts(cx) => {}
+            // The Keybindings page's own keys: add, remove, unbind, reset, reset all, search, conflicts.
+            _ if zone == Zone::Rows && v.keys_key(key, shift, window, cx) => {}
             _ => return false,
         }
         true

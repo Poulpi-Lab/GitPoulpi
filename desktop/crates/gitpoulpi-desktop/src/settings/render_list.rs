@@ -14,6 +14,7 @@ use gpui_kit::{
 };
 
 use super::edit::Edit;
+use super::layout::cells;
 use super::own::ListCmd;
 use super::render::button;
 use super::view::SettingsView;
@@ -175,25 +176,43 @@ impl SettingsView {
             .pb_2()
             .gap_1()
             .child(
+                // The list's title sits in the top border of its box, as the terminal draws it.
                 div()
-                    .text_sm()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                    .text_color(skin.text)
-                    .child(SharedString::from(spec.title.clone())),
-            )
-            .child(
-                div()
-                    .id(("set-list-box", ix))
-                    .debug_selector(|| "set-list-box".into())
+                    .relative()
                     .w_full()
                     .flex_1()
                     .min_h_0()
-                    .overflow_y_scroll()
-                    .p_1()
-                    .rounded(zpx(3.0))
-                    .border_1()
-                    .border_color(if cursor { skin.accent } else { skin.border })
-                    .child(rows),
+                    .mt(zpx(10.0))
+                    .child(
+                        div()
+                            .id(("set-list-box", ix))
+                            .debug_selector(|| "set-list-box".into())
+                            .size_full()
+                            .overflow_y_scroll()
+                            .p_1()
+                            .pt(zpx(10.0))
+                            .rounded(zpx(3.0))
+                            .border_1()
+                            .border_color(if cursor {
+                                skin.border_focused
+                            } else {
+                                skin.muted
+                            })
+                            .child(rows),
+                    )
+                    .child(
+                        div()
+                            .debug_selector(|| "set-list-title".into())
+                            .absolute()
+                            .top(zpx(-9.0))
+                            .left(cells(1))
+                            .px(cells(1))
+                            .bg(skin.bg)
+                            .text_sm()
+                            .font_weight(gpui_kit::FontWeight::BOLD)
+                            .text_color(skin.text)
+                            .child(SharedString::from(spec.title.clone())),
+                    ),
             )
             .child(
                 h_flex()
@@ -244,8 +263,10 @@ impl SettingsView {
         let mut group = h_flex().gap_1();
         for (j, btn) in buttons.iter().enumerate() {
             let (me, key, enabled) = (me.clone(), key.to_string(), btn.enabled);
+            let selector = format!("set-btn-{ix}-{j}");
             group = group.child(
                 button(("set-btn", ix * 100 + j), btn.label.clone(), false, skin)
+                    .debug_selector(move || selector.clone())
                     .when(!enabled, |d| d.opacity(0.4).cursor_default())
                     .on_click(move |_, window, cx| {
                         if enabled {

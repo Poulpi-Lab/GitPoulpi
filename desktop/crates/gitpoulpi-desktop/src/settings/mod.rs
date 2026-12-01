@@ -18,6 +18,8 @@
 //! any other key to `config.toml`, never `tui.toml`; the files are read again and applied at once.
 
 #[cfg(feature = "ai")]
+pub mod ai_general;
+#[cfg(feature = "ai")]
 pub mod ai_page;
 pub mod apply;
 pub mod capture;
@@ -29,6 +31,7 @@ mod input;
 pub mod installation_page;
 pub mod integrations;
 pub mod keys_page;
+mod keys_ui;
 mod layout;
 pub mod lists;
 pub mod model;

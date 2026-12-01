@@ -186,6 +186,15 @@ bir düğmeye veya onay kutusuna tıklayın.
   açmak için ona **çift tıklayın**. WORKTREE'LER başlığındaki **+** bir worktree
   oluşturur; bir worktree'ye sağ tıklayarak Yeni sekmede aç, Şurada aç, Merge ve
   Kaldır seçeneklerine ulaşın ([Worktree'ler](worktrees.md)).
+- Yerel dalı bulunan **bir uzak dala çift tıklayın** (veya üzerinde `Enter`'a basın): çift
+  tıkladığınız commit'e gidersiniz. Yerel dal onun yalnızca gerisindeyse, checkout yapılır (her
+  checkout ile aynı kurallar ve otomatik stash iletişim kutusu) ve elinizdeki uzak izleme ref'inden
+  (fetch yok) tek adımda uzak dala fast-forward edilir: `feature checkout yapıldı ve origin/feature
+  noktasına fast-forward edildi (2 commit)`. Tek bir `Ctrl+Z` ikisini birden geri alır. Zaten yerel
+  daldaysanız yalnızca fast-forward edilir. İkisi ayrışmışsa dal checkout yapılır ve bir menü
+  *origin/feature dalını feature içine merge et*, *feature dalını origin/feature üstüne rebase et*
+  veya İptal seçeneklerini sorar; hiçbir şey sessizce sıfırlanmaz. Güncel ya da önde ise: düz
+  bir checkout. Yerel dal yoksa, onu izleyen birini oluşturmanız önerilir.
 - Soldaki simgeyi göstermek için bir satırın **üzerine gelin**. Ref'i Log'da
   gizlemek veya yeniden göstermek için ona **tıklayın**. **Solo** açıkken aynı
   yer ref'i solo yapar. Bir klasör satırında simge, klasördeki her ref'e etki eder.
@@ -235,7 +244,9 @@ Bkz. [Barındırma hizmetleri ve issue takipçileri](hosting-integration.md).
 - Commit üzerindeki diğer ref'ler için **bir `+N` rozetinin üzerine gelin**.
   Orada bir ref'e tıklamak için açılır pencereye girin. Checkout yapmak için
   açılır penceredeki bir ref'e çift tıklayın.
-- Checkout yapmak için **bir ref hapına çift tıklayın**.
+- Checkout yapmak için **bir ref hapına çift tıklayın**. Bir uzak dalın hapında,
+  Refs kenar çubuğundaki çift tıklamanın yaptığını yapar (onu izleyen yerel dalda checkout yapar
+  ve fast-forward eder).
 - Commit menüsü için **bir commit'e sağ tıklayın**. Commit üzerindeki her ref
   için bir alt menüsü vardır.
 - Ref'in eylemlerini ve commit'in eylemlerini içeren tek bir menü için **bir ref

@@ -147,6 +147,9 @@ fn launch(
     let root = desktop.dir.path();
     common::launch(repo)
         .session(session)
+        // These open a file's content from the "View all files" list, the File
+        // View; the default File list would open the History diff instead.
+        .commit_list_all()
         .config(format!("[ui]\ngraph_renderer = \"text\"\n{config}"))
         .size(160, 45)
         .no_exit_pause()

@@ -224,6 +224,12 @@ pub(in crate::event_loop) fn focus(cx: &mut CommandCtx<'_>) {
     *cx.commit_file_focus = false;
     cx.commit_col.keys = true;
     release_diff_keys(cx);
+    // In the File state the column is the History's list: it takes the keys.
+    if super::history::is_open(cx) {
+        if let Some(h) = cx.history.as_mut().filter(|h| !h.hidden) {
+            h.pane = crate::history_view::Pane::List;
+        }
+    }
     *cx.last_message = Some(msg::FOCUSED.get().into());
 }
 

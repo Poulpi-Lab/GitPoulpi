@@ -248,15 +248,23 @@ pub(crate) fn subject_of_insight(insight: &FileInsight) -> Subject {
     }
 }
 
-/// The file a Diff view shows, as a subject; none for a comparison.
+/// The file a Diff view shows, as a subject; none for a comparison (but the
+/// File History's one-commit diff).
 fn diff_subject(state: &crate::diff_view::DiffViewState) -> Option<Subject> {
     use crate::diff_view::DiffSource;
     let source = match state.source {
         DiffSource::Unstaged => super::Source::WorkingTree,
         DiffSource::Staged => super::Source::Index,
         DiffSource::Commit => super::Source::Commit(state.commit),
-        // A comparison's sides are two arbitrary revisions: not wired.
-        DiffSource::Compare => return None,
+        // The File History's diff (the commit column's File list) is one commit
+        // against its parent: that commit's version of the file. Any other
+        // comparison has two arbitrary revisions: not wired.
+        DiffSource::Compare => match state.compare {
+            Some(gitpoulpi_core::domain::DiffTarget::CommitVsParent(commit)) => {
+                super::Source::Commit(commit)
+            }
+            _ => return None,
+        },
     };
     Some(Subject {
         path: state.path.clone(),

@@ -76,6 +76,8 @@ pub const DESKTOP_LIVE_KEYS: &[&str] = &[
     "desktop.ui.diff_word_wrap",
     "desktop.ui.diff_intraline",
     "desktop.ui.minimap",
+    "desktop.ui.input_color",
+    "desktop.ui.input_color_custom",
 ];
 
 /// The prefix every `desktop.toml` key carries in `config get|set`.

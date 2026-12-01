@@ -197,3 +197,54 @@ fn settings_covers_the_tab_bar_and_the_page_runs_from_below_the_title_bar(
     cx.update_window(window, |_, w, cx| settings::close(w, cx)).unwrap();
     assert!(drawn(cx, window, "tab-radar"), "and back when it closes");
 }
+
+#[gpui_kit::test]
+fn the_input_color_rows_write_desktop_toml_and_recolour_the_inputs_live(cx: &mut TestAppContext) {
+    use gitpoulpi_desktop::settings::edit::Edit;
+    gitpoulpi_desktop::process_lock::exclusive();
+    let (window, dir) = open(cx);
+    let paths = ConfigPaths::for_dir(dir.path());
+    let input_bg = |cx: &mut TestAppContext| {
+        cx.update(|cx| {
+            gitpoulpi_desktop::theme::rgb_of(cx.global::<gitpoulpi_desktop::theme::Skin>().input_bg)
+        })
+    };
+    // Both rows are on the Appearance page.
+    on_view(cx, window, |v, w, cx| v.set_page(Page::Appearance, w, cx));
+    assert!(on_view(cx, window, |v, _, _| v
+        .item_of("desktop.ui.input_color")
+        .is_some()));
+    assert!(on_view(cx, window, |v, _, _| v
+        .item_of("desktop.ui.input_color_custom")
+        .is_some()));
+    // The default follows the theme; "blue" paints the inputs (28, 34, 52) at once.
+    let before = input_bg(cx);
+    on_view(cx, window, |v, w, cx| {
+        v.edit("desktop.ui.input_color", Edit::Index(2), w, cx)
+    });
+    assert_eq!(input_bg(cx), (28, 34, 52));
+    assert_ne!(before, (28, 34, 52));
+    let file = std::fs::read_to_string(paths.desktop_file()).unwrap_or_default();
+    assert!(file.contains("input_color") && file.contains("blue"), "{file}");
+    assert!(!paths.tui_file().exists(), "tui.toml is never written");
+    // Custom: a bad value is refused with the terminal's message, a good one applies.
+    on_view(cx, window, |v, w, cx| {
+        v.edit("desktop.ui.input_color", Edit::Index(5), w, cx)
+    });
+    on_view(cx, window, |v, w, cx| {
+        v.edit("desktop.ui.input_color_custom", Edit::Text("nope".into()), w, cx)
+    });
+    assert!(
+        on_view(cx, window, |v, _, _| v.message().is_some()),
+        "not a #rrggbb"
+    );
+    on_view(cx, window, |v, w, cx| {
+        v.edit("desktop.ui.input_color_custom", Edit::Text("#102030".into()), w, cx)
+    });
+    assert_eq!(input_bg(cx), (0x10, 0x20, 0x30));
+    // Back to the theme's own.
+    on_view(cx, window, |v, w, cx| {
+        v.edit("desktop.ui.input_color", Edit::Index(0), w, cx)
+    });
+    assert_eq!(input_bg(cx), before);
+}

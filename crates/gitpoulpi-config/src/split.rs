@@ -159,9 +159,9 @@ pub const KEY_HOME: &[(&str, Home)] = &[
     ("ui.launch_command", Tui),
     ("ui.launch_terminal", Tui),
     ("ui.relaunch_in_terminal", Tui),
-    // A fix for terminal palettes.
-    ("ui.input_color", Tui),
-    ("ui.input_color_custom", Tui),
+    // The colour of text inputs (a fix for terminal palettes; the desktop honours it too).
+    ("ui.input_color", PerInterface),
+    ("ui.input_color_custom", PerInterface),
     // Legacy: `diff_view_mode` is folded into `diff_layout` / `diff_hunks_only`
     // while the `tui.toml` is derived (it is never serialized, so the
     // exhaustiveness test cannot see it).

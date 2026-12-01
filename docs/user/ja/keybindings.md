@@ -467,9 +467,9 @@ Windows のコンソールは修飾キーを自分で報告するので、この
 | ナビゲーション: Refs > Stashesにフォーカス | `Ctrl+N <badge>` |
 | ナビゲーション: Refs > Tagsにフォーカス | `Ctrl+N <badge>` |
 | サイドバー: セクションの表示/非表示... |  |
-| Refs: Maximize Section |  |
-| Refs: Hide All in Section |  |
-| Refs: Show All in Section |  |
+| Refs: セクションを最大化 |  |
+| Refs: セクション内をすべて非表示 |  |
+| Refs: セクション内をすべて表示 |  |
 | サイドバー: セクションを既定の状態に戻す |  |
 | サイドバー: このセクション設定をすべてのリポジトリに使う |  |
 | サイドバー: ローカルブランチの表示/非表示 |  |
@@ -707,7 +707,7 @@ Windows のコンソールは修飾キーを自分で報告するので、この
 | Commit: 作成者のメールアドレスをコピー |  |
 | Commit: 日付をコピー |  |
 | Commit: 短い SHA をコピー |  |
-| Commit: Go to Parent |  |
+| Commit: 親へ移動 |  |
 | Commit: 完全な SHA をコピー |  |
 | Git: 選択中のCommitをリバート... | `Ctrl+G v` |
 | Git: Commitメッセージを編集... | `Ctrl+G e` |

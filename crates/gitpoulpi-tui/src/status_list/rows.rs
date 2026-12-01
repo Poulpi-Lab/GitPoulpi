@@ -128,12 +128,27 @@ pub(crate) fn status_row_item<'a>(
             let marker = status.map(status_marker).unwrap_or(" ");
             let marker_color = status.map(file_status_color).unwrap_or(th().ui.muted);
             let indent = "  ".repeat(*depth);
+            // A name wider than the row is cut in the middle, so the file name
+            // stays; a hovered row also leaves room for its button.
+            let room = if hovered {
+                (list_area.width as usize).saturating_sub(display_width(section.row_label()) + 2)
+            } else {
+                list_area.width as usize
+            };
+            let label = crate::file_rows::fit_label(label, tag_cells(*depth, lfs), room);
+            if hovered && display_width(&label) < display_width(&path.to_string_lossy()) {
+                crate::path_tip::record(
+                    path.to_string_lossy().into_owned(),
+                    list_area.x + 2,
+                    row_y,
+                );
+            }
             let mut spans = vec![
                 Span::styled(
                     format!("{indent}{marker} "),
                     Style::default().fg(marker_color),
                 ),
-                Span::styled(label.clone(), Style::default().fg(th().ui.text)),
+                Span::styled(label, Style::default().fg(th().ui.text)),
             ];
             // A file stored with Git LFS says so, in plain ASCII (no
             // glyph to measure), dim and after the name so an aligned
@@ -292,9 +307,22 @@ pub(crate) fn status_row_items<'a>(
         .collect()
 }
 
+/// The cells of a file row that are not its name: indent, marker, and the
+/// `LFS` / `locked by` tags after it.
+fn tag_cells(depth: usize, mark: LfsMark<'_>) -> usize {
+    let mut w = depth * 2 + 2;
+    if mark.is_lfs {
+        w += 4;
+    }
+    if let Some(owner) = mark.locked_by {
+        w += crate::cell_text::cells(&gitpoulpi_i18n::msg::status_list::locked_by(owner));
+    }
+    w
+}
+
 /// How wide a row is before it scrolls: the indent, the marker, the name and
 /// the tags after it.
-fn row_width(line: &StatusPaneLine, mark: LfsMark<'_>) -> usize {
+fn row_width(line: &StatusPaneLine, mark: LfsMark<'_>, width: usize) -> usize {
     match line {
         StatusPaneLine::Folder {
             depth,
@@ -311,14 +339,8 @@ fn row_width(line: &StatusPaneLine, mark: LfsMark<'_>) -> usize {
                 + crate::cell_text::cells(&crate::status_pane::folder_count_text(*files))
         }
         StatusPaneLine::File { depth, label, .. } => {
-            let mut w = depth * 2 + 2 + crate::cell_text::cells(label);
-            if mark.is_lfs {
-                w += 4;
-            }
-            if let Some(owner) = mark.locked_by {
-                w += crate::cell_text::cells(&gitpoulpi_i18n::msg::status_list::locked_by(owner));
-            }
-            w
+            let fixed = tag_cells(*depth, mark);
+            fixed + crate::cell_text::cells(&crate::file_rows::fit_label(label, fixed, width))
         }
     }
 }
@@ -352,7 +374,7 @@ pub(crate) fn status_content_width(
                 StatusPaneLine::File { path, .. } => LfsMark::of(lfs, path),
                 StatusPaneLine::Folder { .. } => LfsMark::default(),
             };
-            row_width(line, mark)
+            row_width(line, mark, width)
         })
         .max()
         .map_or(0, |w| if w > width { w + button } else { w })

@@ -208,29 +208,26 @@ fn short_rows_get_no_bar() {
     quit(term);
 }
 
-/// The Unstaged list scrolls its long path: the bar on the section's bottom
-/// border, the wheel, and the row's Stage button (hover) stays at the pane's
-/// right edge instead of scrolling away.
+/// The Unstaged list cuts a long file name in its own middle (the extension
+/// and the tail stay) instead of scrolling it: no bar, and the row's Stage
+/// button (hover) comes after the still-visible tail.
 ///
-/// Falsified: with the `h_off` argument of `status_row_item` ignored the tail
-/// never shows (red at "the tail"; the unit test
-/// `a_scrolled_row_keeps_its_hover_button_at_the_right_end` pins the button).
+/// Falsified: with `fit_label` returning the label whole the row overflows,
+/// the tail is cut off the pane and a bar appears (red at "the tail").
 #[test]
-fn a_long_path_scrolls_in_the_unstaged_list() {
+fn a_long_name_is_cut_in_the_unstaged_list_instead_of_scrolling() {
     let repo = fixture();
     let mut term = launch(&repo, "hscroll-status");
     let s = snap(&term);
     let (_, row) = s.find("worktree_file").unwrap();
-    assert!(!region(&s, RIGHT, 3..14).contains(TAIL));
+    let line = region(&s, RIGHT, row..row + 1);
+    assert!(line.contains(TAIL) && line.contains('\u{2026}'), "{line:?}");
     let right_bars: Vec<_> = bars(&s).into_iter().filter(|(c, _)| *c >= 70).collect();
-    assert_eq!(right_bars.len(), 1, "{right_bars:?}");
-    wheel_right(&mut term, 90, row, 30);
-    term.wait_for("the tail", STEP, |s| region(s, RIGHT, 3..14).contains(TAIL))
-        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
-    // Hovering the row shows its button at the right edge, text still scrolled.
+    assert!(right_bars.is_empty(), "{right_bars:?}");
+    // Hovering the row shows its button, the name still cut around its tail.
     term.move_to(90, row).unwrap();
     term.move_to(91, row).unwrap();
-    term.wait_for("Stage button pinned", STEP, |s| {
+    term.wait_for("Stage button after the tail", STEP, |s| {
         let r = region(s, RIGHT, row..row + 1);
         r.contains("Stage") && r.contains(TAIL)
     })
@@ -243,11 +240,10 @@ fn a_long_path_scrolls_in_the_unstaged_list() {
 /// Log: the info lines; inside the files: the files).
 ///
 /// Falsified: with the info lines never cut (`cut_line` returning the line)
-/// the author's tail never shows (red at "author tail"); with the commit
-/// files list rendered with a fixed offset 0 the file's tail never shows (red
-/// at "file tail").
+/// the author's tail never shows (red at "author tail"). The files list cuts
+/// a long name in its middle instead (tail visible, no bar of its own).
 #[test]
-fn the_commit_info_and_files_scroll_sideways() {
+fn the_commit_info_scrolls_sideways_and_the_files_are_cut_in_the_middle() {
     let repo = fixture();
     let mut term = launch(&repo, "hscroll-commit");
     let (c, r) = snap(&term).find("base").unwrap();
@@ -257,23 +253,22 @@ fn the_commit_info_and_files_scroll_sideways() {
         .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     let s = if bars(&s).len() < 3 { snap(&term) } else { s };
     let (_, file_row) = s.find("committed_file").unwrap();
-    assert!(!region(&s, RIGHT, 3..40).contains(TAIL));
+    assert!(!region(&s, RIGHT, 3..8).contains(TAIL));
+    let file_line = region(&s, RIGHT, file_row..file_row + 1);
+    assert!(
+        file_line.contains(TAIL) && file_line.contains('\u{2026}'),
+        "{file_line:?}"
+    );
     assert_eq!(
         bars(&s).into_iter().filter(|(c, _)| *c >= 70).count(),
-        2,
-        "the info and the files: {}",
+        1,
+        "only the info scrolls: {}",
         term.text()
     );
     // The wheel over the info lines.
     wheel_right(&mut term, 90, 4, 30);
     term.wait_for("author tail", STEP, |s| {
         region(s, RIGHT, 3..8).contains(TAIL)
-    })
-    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
-    // The wheel over the files.
-    wheel_right(&mut term, 90, file_row, 30);
-    term.wait_for("file tail", STEP, |s| {
-        region(s, RIGHT, 11..40).contains(TAIL)
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     // The keyboard: the Log has it, Alt+Left brings the info lines back.
@@ -289,22 +284,6 @@ fn the_commit_info_and_files_scroll_sideways() {
     }
     term.wait_for("Alt+Right: the info tail", STEP, |s| {
         region(s, RIGHT, 3..8).contains(TAIL)
-    })
-    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
-    // Inside the files (Enter browses them) the same keys scroll the files.
-    term.send_keys("Enter").unwrap();
-    for _ in 0..30 {
-        term.send_keys("M-Left").unwrap();
-    }
-    term.wait_for("Alt+Left: the file head", STEP, |s| {
-        !region(s, RIGHT, 11..40).contains(TAIL)
-    })
-    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
-    for _ in 0..30 {
-        term.send_keys("M-Right").unwrap();
-    }
-    term.wait_for("Alt+Right: the file tail", STEP, |s| {
-        region(s, RIGHT, 11..40).contains(TAIL)
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     quit(term);

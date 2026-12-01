@@ -35,6 +35,23 @@ pub(crate) struct FileRows<'a> {
     pub(crate) file_picked: &'a dyn Fn(&Path) -> bool,
     /// A folder row whose files are all picked.
     pub(crate) folder_picked: &'a dyn Fn(&Path) -> bool,
+    /// The list's inner width in cells: a file name that would overflow it is
+    /// cut in the middle (`gitpoulpi_app::path_elide`), so the file name stays
+    /// visible. `None` leaves labels whole (they then scroll sideways).
+    pub(crate) width: Option<usize>,
+}
+
+/// `label` cut to what is left of a `width`-cell row once `fixed` cells of
+/// marker, indent and tags are taken (`path_elide::middle`). Never below
+/// 8 cells (or the label itself, when shorter), so a long tail after the name
+/// does not squeeze it to nothing; that row scrolls sideways instead.
+pub(crate) fn fit_label(label: &str, fixed: usize, width: usize) -> String {
+    let have = crate::cell_text::cells(label);
+    if fixed + have <= width {
+        return label.to_string();
+    }
+    let floor = have.min(8);
+    gitpoulpi_app::path_elide::middle(label, width.saturating_sub(fixed).max(floor))
 }
 
 impl FileRows<'_> {
@@ -76,10 +93,24 @@ impl FileRows<'_> {
                     let status = path.and_then(|p| (self.status_of)(p));
                     let marker = status.map(status_marker).unwrap_or(" ");
                     let color = status.map(file_status_color).unwrap_or(th().ui.muted);
-                    let label = match path.and_then(|p| (self.renamed_from)(p)) {
-                        Some(from) => format!("{label} <- {}", from.display()),
+                    let suffix = path
+                        .and_then(|p| (self.renamed_from)(p))
+                        .map(|from| format!(" <- {}", from.display()))
+                        .unwrap_or_default();
+                    let lfs_w = if path.is_some_and(|p| (self.is_lfs)(p)) {
+                        4
+                    } else {
+                        0
+                    };
+                    let label = match self.width {
+                        Some(w) => fit_label(
+                            label,
+                            depth * 2 + 2 + crate::cell_text::cells(&suffix) + lfs_w,
+                            w,
+                        ),
                         None => label.clone(),
                     };
+                    let label = format!("{label}{suffix}");
                     let mut spans = vec![
                         Span::styled(
                             format!("{}{marker} ", "  ".repeat(*depth)),
@@ -218,6 +249,7 @@ mod tests {
                 renamed_from: &|_| None,
                 file_picked: &picked,
                 folder_picked: &none,
+                width: None,
             }
             .items();
             let old = reference(&rows, &paths, &status, &lfs, &picked);
@@ -232,10 +264,47 @@ mod tests {
                     renamed_from: &|_| None,
                     file_picked: &picked,
                     folder_picked: &none,
+                    width: None,
                 }
                 .items(),
             ));
             assert!(text.contains("a.rs") && text.contains("LFS"), "{text}");
         }
+    }
+
+    /// A changed-files list in Path mode cuts a long path in the middle, the
+    /// file name stays and the LFS tag keeps its place; with no width the label
+    /// stays whole.
+    #[test]
+    fn a_long_path_is_cut_in_the_middle_and_keeps_its_name() {
+        let long = "desktop/crates/gitpoulpi-desktop/src/app/widgets/commit.rs";
+        let paths = vec![PathBuf::from(long)];
+        let rows = build_tree_rows(&paths, FileListMode::Path, &HashSet::new(), "");
+        let none = |_: &Path| false;
+        let lfs = |_: &Path| true;
+        let rows_at = |width: Option<usize>| {
+            let items = FileRows {
+                rows: &rows,
+                paths: &paths,
+                status_of: &|_| Some(FileStatus::Modified),
+                is_lfs: &lfs,
+                renamed_from: &|_| None,
+                file_picked: &none,
+                folder_picked: &none,
+                width,
+            }
+            .items();
+            crate::dialog_kit::buffer_text(&paint(items))
+        };
+        let cut = rows_at(Some(40));
+        let first = cut.lines().next().unwrap().trim_end().to_string();
+        assert!(first.ends_with("\u{2026}/commit.rs LFS"), "{first:?}");
+        assert!(first.contains(" desktop/crates/"), "{first:?}");
+        assert!(crate::cell_text::cells(&first) <= 40, "{first:?}");
+        let whole = rows_at(None);
+        assert!(
+            whole.contains(long) || !whole.contains('\u{2026}'),
+            "{whole}"
+        );
     }
 }

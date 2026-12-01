@@ -64,6 +64,9 @@ pub(crate) enum TooltipKey {
     AuthorFilter,
     /// The remotes badge of a Refs row (`multi_remote_badge::hover_key`).
     RefRemotes(u64),
+    /// The full path of a file row cut in the middle (`path_tip`); the value
+    /// is a hash of the path.
+    FilePath(u64),
 }
 
 // The email behind the commit-detail author name, set by the paint walk

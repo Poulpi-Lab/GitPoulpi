@@ -506,9 +506,9 @@ applicano. I tasti sono quelli predefiniti.
 | Navigazione: Vai a Refs > Stash | `Ctrl+N <badge>` |
 | Navigazione: Vai a Refs > Tag | `Ctrl+N <badge>` |
 | Barra laterale: Mostra o nascondi le sezioni... |  |
-| Refs: Maximize Section |  |
-| Refs: Hide All in Section |  |
-| Refs: Show All in Section |  |
+| Refs: Ingrandisci la sezione |  |
+| Refs: Nascondi tutto nella sezione |  |
+| Refs: Mostra tutto nella sezione |  |
 | Barra laterale: Ripristina le sezioni predefinite |  |
 | Barra laterale: Usa queste sezioni per tutti i repository |  |
 | Barra laterale: Mostra o nascondi i branch locali |  |
@@ -746,7 +746,7 @@ applicano. I tasti sono quelli predefiniti.
 | Commit: Copia l'e-mail dell'autore |  |
 | Commit: Copia la data |  |
 | Commit: Copia lo SHA breve |  |
-| Commit: Go to Parent |  |
+| Commit: Vai al genitore |  |
 | Commit: Copia lo SHA completo |  |
 | Git: Revert del commit selezionato... | `Ctrl+G v` |
 | Git: Modifica il messaggio del commit... | `Ctrl+G e` |

@@ -127,6 +127,7 @@ göründüğü her diğer yer için `▌`. Merge düzenleyicisi her çakışmay�
 - Sütunu solundaki içeriğe sığdırmak için **iki Log başlığı arasındaki kenarlığa çift tıklayın** (klavyede: sütunu seçmek için `Shift+C`, sonra `=`; `+` her sütunu sığdırır). Son sütunun kendi son hücresinde bir tutamacı vardır: o sütunu yeniden boyutlandırmak için sürükleyin, farkı Mesaj sütunu karşılar.
 - **Log'u yana kaydırın** (`scroll` sütun düzeni; Ayarlar > Log ve grafik > Sütun düzeni ya da seçicinin `Yana kaydır` onay kutusu): tabloda yatay tekerlek veya `Shift`+tekerlek, alt kenarlıktaki çubuk (tutamacını sürükleyin, boş yola basın, uç oklarına tıklayın) ya da `Shift+Left` / `Shift+Right`. Varsayılan `fit` düzeninde sütunlar bölmeyi doldurur ve kaydırılacak bir şey yoktur.
 - Bir satır panelden genişse **bir liste panelini yana kaydırın**: bir Refs bölümü (uzun bir dal, tag veya stash adı), Unstaged ve Staged listeleri, commit'in (veya bir karşılaştırmanın) değişen dosyaları ve commit ayrıntılarının bilgi satırları (id, yazar, yazılma tarihi, sayılar). Panelin üzerinde yatay tekerlek veya `Shift`+tekerlek onu kaydırır; panelin alt kenarlığında bir çubuk yalnızca bir şey taştığında görünür (tutamacını sürükleyin, boş yola basın, uç oklarına tıklayın), bu yüzden asla bir satır kaplamaz. Klavyeden `Alt+Left` / `Alt+Right` onu alan paneli kaydırır (Log commit ayrıntılarını kaydırır; değişen dosyaların içindeyken dosyaları); palette `Görünüm: Paneli Sola/Sağa Kaydır` vardır. Satırın tamamı kayar (girinti, durum işareti, ok ve ad birlikte); panelin başlığı, kenarlığı, kaydırma çubukları ve üzerine gelinen bir Durum satırının Stage/Unstage düğmesi yerinde kalır. Bir ad artık üç nokta ile kesilmez: kuyruğu bir kaydırma uzaklığındadır (ek push hedefleri olan bir dal bunun yerine `⇉` rozetini görünür tutar, böylece adı yine yol verir). Uzaklık panel başınadır, görünümdeki en geniş satırda durur ve depoyu değiştirdiğinizde unutulur. Commit mesajı bloğu metnini kaydırır, bu yüzden kaydırılacak bir şeyi yoktur. Bir bölüm yana kaydırılmışken alt kenarlığı çubuğu taşır, bu yüzden o bölümü klavye komutlarıyla ya da sığan bir bölümden yeniden boyutlandırın.
+- **Bir uzak dalı aynı uzak deponun başka bir dalının üstüne sürükleyin** (Refs panelinde veya bir Log ref hap'ından) ve bırakın: bırakma menüsü *<kaynak> dalından <hedef> dalına pull request başlat* satırını sunar; bu satır Oluştur formunu iki dal da doldurulmuş olarak açar. Push edilmiş bir yerel dalı kendi uzak deposunun bir uzak dalının üstüne sürüklemek, onu Push'un yanında sunar. Klavye karşılığı: kaynakta `m`, sonra hedefte `Shift+M` (Log ve geçmiş sayfasındaki "Ref'leri sürüklemek" bölümüne bakın).
 - Sütunu taşımak için **bir Log başlığını sürükleyin**: adının bir hayaleti imleci izler, ayrıldığı başlık soluklaşır ve bir vurgu çubuğu ineceği yeri işaretler. Sütunlar bıraktığınızda taşınır; `Esc` iptal eder ve onu taşırken imleç açık el olur (klavyede: sütunu seçmek için `Shift+C`, sonra `<` / `>`).
 
 GitPoulpi her boyutu hatırlar. Bkz.
@@ -251,8 +252,7 @@ Bkz. [Barındırma hizmetleri ve issue takipçileri](hosting-integration.md).
 
 **Klasörler** (`a/b/c` adlı dallar ve tag'ler, ağaç görünümünde sağ panelin dosyaları) hepsi birden
 açılıp kapanır: klasörü olan bir **bölümün başlığına veya boş kısmına sağ tıklayın**, **Tümünü
-genişlet** / **Tümünü daralt** için (ve aşağıdaki onay listesine götüren **Bölümleri göster/gizle...**
-için), **bir klasör satırına sağ tıklayın** ise **Tüm alt klasörleri genişlet** / **Tüm alt klasörleri
+genişlet** / **Tümünü daralt** için (aşağıda anlatılan bölüm menüsünde), **bir klasör satırına sağ tıklayın** ise **Tüm alt klasörleri genişlet** / **Tüm alt klasörleri
 daralt** için (klasör ve altındaki her şey). Tuşlar, Refs panelinde, Unstaged ve Staged listelerinde ve
 bir commit'in değişen dosyalarında aynıdır: `=` hepsini genişletir, `-` hepsini daraltır, `*` (veya
 `Shift+Right`) imlecin altındaki klasörü ve altındaki her şeyi genişletir, `_` (veya `Shift+Left`) onu
@@ -263,8 +263,27 @@ alanı), eşleşme içeren her klasör, ne daraltmış olursanız olun açık g�
 değiştirilmez ya da kaydedilmez: filtreyi temizleyin, geri gelirler. Filtre sırasında yaptığınız bir
 daraltma gösterilenler üzerinde işler ve filtreyle birlikte unutulur.
 
-Bir bölüm başlığına (klasörü olmayan bir bölümün ya da sol panelin boş kısmına) **sağ tıklayın**: bölümlerinin onay
-listesi açılır; Yerel, Uzak, Worktree'ler, Stash'ler, Tag'ler, Pull Request'ler, Issue'lar ve
+**Bir bölümün başlığına** (veya bir Refs bölümünün satırlarının altındaki boş kısma) **sağ tıklayın**:
+bölümün kendi menüsü, gruplar halinde açılır: **Tümünü genişlet** / **Tümünü daralt** (yalnızca klasörleri
+varsa), **Bu bölümü büyüt**, **Tümünü gizle ...** / **Tümünü göster ...** (yalnızca Yerel, Uzak ve Tag'ler) ve
+aşağıdaki onay listesine götüren **Bölümleri göster/gizle...**.
+
+- **Bu bölümü büyüt**, bölüme panelin tüm yüksekliğini verir ve diğer her bölümü başlık satırına
+  katlar; aynı satır artık **Bölümleri geri yükle** yazar ve önceki düzeni geri getirir, panelde `Esc` de öyle.
+  Bu bir görünüm kipidir: hiçbir şey hatırlanmaz (yeniden başlatma veya sekme değişimi olağan düzeni
+  gösterir; sürüklediğiniz yükseklikler ve seçtiğiniz daraltmalar asla değişmez). Bir bölümün alt kenarlığını
+  sürüklemek veya `Ctrl+N +` / `Ctrl+N -` (etkin bölümü bir satır büyüt / küçült) önce düzeni geri yükler,
+  sonra eskisi gibi yeniden boyutlandırır. Palet: *Refs: Bölümü Büyüt* (klavyeyi alan bölümde işler; yine
+  çalıştırılırsa geri yükler).
+- **Tüm yerel dalları gizle** / **Tüm uzak dalları gizle** / **Tüm tag'leri gizle**, bölümün her ref'ini Log
+  grafiğinden çıkarır; bu, bir ref satırındaki gözle aynı gizli ref durumudur (depo başına tutulan bir görünüm
+  ayarı, `Ctrl+Z` ile asla geri alınmaz; solo yapılmış ref'lere dokunulmaz, göz de onları öyle bırakır).
+  **Tümünü göster ...** tersidir (ayrıca uzak depo satırından gizlenmiş bütün bir uzak depoyu da kaldırır).
+  Yapacak işi olmayan satır nedeni belirtilerek gri olur: *hepsi zaten gizli*, *hiçbiri gizli değil*. Palet:
+  *Refs: Bölümdekilerin Tümünü Gizle* ve *Refs: Bölümdekilerin Tümünü Göster*, klavyeyi alan bölümde.
+
+**Onay listesi** (**Bölümleri göster/gizle...** satırından veya paletin *Sol panel: Bölümleri Göster/Gizle...*
+komutundan) bölümlerini tutar: Yerel, Uzak, Worktree'ler, Stash'ler, Tag'ler, Pull Request'ler, Issue'lar ve
 Alt modüller. Bir tık bölümü işaretler ya da işaretini kaldırır; menü açık kalır. Gizli bir bölüm
 çizilmez ve klavye onu atlar. Görünen son bölümün işareti kaldırılamaz. Seçim her depo için ayrı tutulur ve yeniden başlatmalarda korunur; kendi seçimi olmayan depo varsayılanı (genel `ui.sidebar_sections_hidden`) izler. *Tüm depolar için kullan* geçerli seçimi varsayılan yapar, *Varsayılana sıfırla* bu deponun kendi seçimini siler (palet: *Sol panel: Bu Bölümleri Tüm Depolar İçin Kullan*). Palet: *Sol panel:
 Bölümleri Göster/Gizle...*, her bölüm için bir *Göster/Gizle* komutu ve *Bölümleri Varsayılana Sıfırla*.
@@ -493,7 +512,7 @@ Aynı türden bir bileşen uygulamanın her yerinde aynı imleci verir: Radar ü
 - **İşaret eden el** denetimlerin üzerindedir: düğmeler, onay kutuları ve anahtarlar, açılır listeler (Ayarlar'da, issue ve pull request panellerinde, Radar'da, iletişim kutularında), sekmeler ve çarpıları, `+` düğmeleri, bağlantılar ve referanslar (`#12`, `!45`), genişletme oklu grup ve klasör başlıkları, ref hapları, kaydırma çubukları ve durum çubuğunun Etkinlik, işler ve sürüm düğmeleri. Bir satırın içindeki onay kutusu ya da düğme eli korur.
 - **Ok** satırlardadır. Bir satır, imleç üzerindeyken bütün olarak aydınlanır (her listede aynı ışık) ve kendi başına bir denetim değildir: Refs, Worktree'ler, Stash'ler ve Alt modüller panellerinin satırları, Log ve commit sütunu (yalnızca bir ref hapı eli alır), bir diff'in olukları, değişen dosyalar, pull request, issue ve Radar öğeleri ile iletişim kutularındaki ve panellerdeki listelerin satırları (klonlama, klasör seçici, Çalışma alanları, panonun kartları, İşler paneli, atanan, etiket ve kilometre taşı seçicileri, rebase adımları, inceleme dosyaları ve commit'leri, menü ve açılır liste seçenekleri).
 - **Metin imleci (I-beam)** giriş kutularındadır, kutunun tamamı üzerinde: arama kutuları (genel arama, Ayarlar, komut paleti, Ana sayfa), filtreler (Refs, dosyalar, Radar, Etkinlik günlüğü, issue panelinin araması), Ayarlar'ın metin, sayı ve alan satırları (düzenlerken de), iletişim kutularının alanları, inceleme yorum kutuları, commit besteleyici, dosya düzenleyicinin metni ve merge düzenleyicinin düzenlenebilir sonucu (salt okunur panelleri oku korur, çünkü orada bir sürükleme hiçbir şey seçmez). Tek bir kural salt okunur metni de kapsar: bir fare sürüklemesinin metin seçebildiği her yerde imleç I-beam'dir. Bunlar bir diff'in kodu (Diff görünümü, Satır İçi ve Bölünmüş, ve incelemenin diff paneli), Dosya Görünümü ve Blame'in kodudur. Satır numaraları, işaretleri ve hunk başlıkları oku korur ve bir satırdaki düğme eli korur. Aynısı bir issue'nun veya isteğin konuşması (ayrıca incelemenin Genel Bakış'ı ve taslak bloğu), commit ayrıntılarının mesajı, Sürüm notları, Etkinlik günlüğü (iki sekme de), yardım açılır penceresi, yorum düzenleyicinin Markdown önizlemesi ve incelemenin diff'i içindeki yorumlar, bekleyen notlar ve öneriler için geçerlidir: bir sürükleme metni seçer (düz bir tıklama anlamını korur: bir bağlantı açılır, bir düğme eylem yapar, bir Etkinlik günlüğü girdisi veya bir konuşma dizisi açılır ya da katlanır), `Ctrl+C` kopyalar, `Esc` ya da bir tık onu bırakır. Bir seçim kaydırdığınızda metnini izler. Commit mesajı ayrıca düzenlenebilirdir (çift tık düzeltir) ve bloğun tamamı hafifçe aydınlanır.
-- **Commit ayrıntılarında** bilgi satırları denetimlerdir: kısa kimliği kopyalamak için `commit: <id>` üzerine tıklayın, düzeltmek için yazar ya da tarih satırına çift tıklayın (el ve hafif bir işaret onları belirtir). İstatistik satırı yalnızca bilgi verir ve oku korur.
+- **Commit ayrıntılarında** bilgi satırları denetimlerdir: kısa kimliği kopyalamak için `commit: <id>` üzerine tıklayın (ipucu *Kopyala*; palet: *Commit: Kısa SHA'yı Kopyala*), o üst commit'i Log'da seçip oraya kaydırmak için `parent: <id>` üzerine tıklayın (ipucu *Grafikte commit'e git*; palet: *Commit: Üst Commit'e Git*, commit bir kök commit ise bunu söyler), düzeltmek için yazar ya da tarih satırına çift tıklayın (el ve hafif bir işaret onları belirtir). İstatistik satırı yalnızca bilgi verir ve oku korur.
 
 Yeniden boyutlandırma imleçleri ayırıcıların ve sütun sınırlarının üzerinde kalır; açık el yalnızca bir ref taşırken görünür.
 

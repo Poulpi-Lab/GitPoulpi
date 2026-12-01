@@ -50,4 +50,24 @@ impl RightPanel {
         cx.notify();
         msg::input::message_rows(u64::from(self.message_rows))
     }
+
+    /// How far the message block is scrolled, in pixels (tests).
+    pub fn message_scrolled(&self) -> f32 {
+        -self.message_scroll.offset().y.as_f32()
+    }
+
+    /// Scrolls the message block by `rows` rows (negative: up), clamped to the text, as the terminal UI's
+    /// `Commit Details: Scroll Message Up / Down` do. Returns the status line, empty when it moved.
+    pub fn scroll_message(&mut self, rows: i32, cx: &mut Context<Self>) -> String {
+        if !matches!(self.mode, Mode::Commit(..)) {
+            return msg::input::SELECT_COMMIT_RESIZE.get().to_string();
+        }
+        let max = self.message_scroll.max_offset().y;
+        let at = self.message_scroll.offset();
+        let step = gpui_kit::px(rows as f32 * crate::zoom::scale(LINE_PX));
+        let y = (at.y - step).max(-max).min(gpui_kit::px(0.0));
+        self.message_scroll.set_offset(gpui_kit::point(at.x, y));
+        cx.notify();
+        String::new()
+    }
 }

@@ -129,6 +129,8 @@ pub struct RefsPanel {
     worktrees: Vec<Worktree>,
     /// The repository has at least one remote (the palette's remote-gated commands).
     has_remotes: bool,
+    /// The remotes as last read (the toolbar's Push menu lists them).
+    remotes: Vec<gitpoulpi_core::domain::Remote>,
     submodules: Vec<Submodule>,
     /// Where each tag lives, for the place marker and its tooltip.
     tags: Arc<HashMap<String, TagInfo>>,
@@ -226,6 +228,7 @@ impl RefsPanel {
             stashes: Vec::new(),
             worktrees: Vec::new(),
             has_remotes: false,
+            remotes: Vec::new(),
             submodules: Vec::new(),
             tags: Arc::default(),
             hidden_sections: HashSet::new(),
@@ -279,6 +282,7 @@ impl RefsPanel {
                 this.hosting
                     .update(cx, |h, cx| h.on_repo_refresh(&remotes, &refs, cx));
                 this.has_remotes = !remotes.is_empty();
+                this.remotes = remotes;
                 this.refs = refs;
                 this.stashes = stashes;
                 this.worktrees = worktrees;

@@ -27,6 +27,7 @@ const FOLDER: usize = 1;
 const REF: usize = 2;
 const BRANCH: usize = 3;
 /// The AI description (only while AI is on) and the "open as a tab" box follow.
+#[cfg(feature = "ai")]
 const DESCRIBE: usize = 4;
 
 /// What the form remembers beyond its fields.

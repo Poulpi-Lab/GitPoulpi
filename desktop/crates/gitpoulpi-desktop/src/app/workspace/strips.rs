@@ -2,6 +2,7 @@
 //! narrow column with a `›` in the middle, a click (or the pane's key and palette command) brings the
 //! pane back. It is drawn in the Log and in every sub-mode, so the pane is always one click away.
 
+use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, Context, InteractiveElement as _, IntoElement as _, ParentElement as _,
     StatefulInteractiveElement as _, Styled as _,
@@ -23,26 +24,53 @@ impl Workspace {
         if self.show_left {
             return None;
         }
+        Some(self.side_strip("refs-strip", "\u{203A}", false, cx))
+    }
+
+    /// The restore strip of the Status (details) pane at the right edge, while the pane is hidden: a `\u{2039}`
+    /// pointing toward the centre it would come back into, as the terminal UI draws it.
+    pub(in crate::app) fn status_strip(
+        &self,
+        cx: &mut Context<Self>,
+    ) -> Option<gpui_kit::AnyElement> {
+        if self.show_right {
+            return None;
+        }
+        Some(self.side_strip("status-strip", "\u{2039}", true, cx))
+    }
+
+    fn side_strip(
+        &self,
+        id: &'static str,
+        glyph: &'static str,
+        right: bool,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::AnyElement {
         let skin = cx.global::<Skin>().clone();
         let hot = skin.hover;
-        Some(
-            div()
-                .id("refs-strip")
-                .debug_selector(|| "refs-strip".to_string())
-                .flex_none()
-                .w(zpx(STRIP_WIDTH))
-                .h_full()
-                .flex()
-                .items_center()
-                .justify_center()
-                .border_r_1()
-                .border_color(skin.border)
-                .text_color(skin.muted)
-                .cursor_pointer()
-                .hover(move |d| d.bg(hot))
-                .child("\u{203A}")
-                .on_click(cx.listener(|this, _, _, cx| this.toggle_left(cx)))
-                .into_any_element(),
-        )
+        div()
+            .id(id)
+            .debug_selector(move || id.to_string())
+            .flex_none()
+            .w(zpx(STRIP_WIDTH))
+            .h_full()
+            .flex()
+            .items_center()
+            .justify_center()
+            .when(right, |d| d.border_l_1())
+            .when(!right, |d| d.border_r_1())
+            .border_color(skin.border)
+            .text_color(skin.muted)
+            .cursor_pointer()
+            .hover(move |d| d.bg(hot))
+            .child(glyph)
+            .on_click(cx.listener(move |this, _, _, cx| {
+                if right {
+                    this.toggle_right(cx)
+                } else {
+                    this.toggle_left(cx)
+                }
+            }))
+            .into_any_element()
     }
 }

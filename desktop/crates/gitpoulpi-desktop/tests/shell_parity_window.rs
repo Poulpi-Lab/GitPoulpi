@@ -147,11 +147,12 @@ fn the_toolbar_is_the_terminal_uis_buttons_in_order_with_split_arrows(cx: &mut T
         assert!(b.origin.x >= button.origin.x + button.size.width - px(1.0));
     }
 
-    // The Pull arrow opens the pull choices (a question), not a pull.
+    // The Pull arrow opens the pull dropdown (a menu, see below), not a pull and not a question.
     click(cx, w.window, "tb-pull-arrow");
-    assert!(dialog_open(cx, w.window), "the Pull arrow opens its menu");
+    draw(cx, w.window);
+    assert!(!dialog_open(cx, w.window), "the Pull arrow opens a menu");
+    assert!(bounds(cx, w.window, "tb-pull-row-0").is_some());
     press(cx, w.window, "escape");
-    assert!(!dialog_open(cx, w.window));
     // The Branch button opens the new-branch form.
     click(cx, w.window, "tb-branch");
     assert!(dialog_open(cx, w.window), "Branch opens its form");
@@ -482,4 +483,93 @@ fn the_palette_header_counts_the_whole_catalogue_as_the_terminal_ui_does(cx: &mu
         "`Command Palette (listed/total)`, the total being the whole catalogue"
     );
     assert!(listed > 500);
+}
+
+// -- leftovers: the Home footer follows the search box, the Pull and Push dropdowns ------------------------
+
+#[gpui_kit::test]
+fn the_home_footer_hints_switch_while_the_search_box_has_the_keyboard(cx: &mut TestAppContext) {
+    let a = repo_with(2);
+    let (w, _o) = home_with(cx, &[], &[a.root()]);
+    let home = w.shell.read_with(cx, |s, _| s.home().clone());
+    draw(cx, w.window);
+    assert!(
+        bounds(cx, w.window, "home-hint-Space").is_some(),
+        "the list's hints"
+    );
+    assert!(bounds(cx, w.window, "home-hint-type").is_none());
+    // A click in the search box puts the keyboard there: type, Enter opens the best match, Esc leaves.
+    click(cx, w.window, "home-search");
+    draw(cx, w.window);
+    assert!(
+        cx.update_window(w.window, |_, window, cx| home
+            .read(cx)
+            .search_focused(window, cx))
+            .unwrap(),
+        "the click focused the search box"
+    );
+    draw(cx, w.window);
+    for key in [
+        gitpoulpi_i18n::msg::home::HINT_TYPE.get().to_string(),
+        "Enter".to_string(),
+        "Esc".to_string(),
+    ] {
+        assert!(
+            bounds(cx, w.window, &format!("home-hint-{key}")).is_some(),
+            "`{key}` is a hint of the focused search"
+        );
+    }
+    assert!(
+        bounds(cx, w.window, "home-hint-Space").is_none(),
+        "the list's hints are gone"
+    );
+    // Escape leaves the search: the list's hints come back.
+    cx.update_window(w.window, |_, window, cx| {
+        window.dispatch_keystroke(gpui_kit::Keystroke::parse("escape").unwrap(), cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    draw(cx, w.window);
+    assert!(
+        bounds(cx, w.window, "home-hint-Space").is_some(),
+        "the list's hints are back"
+    );
+    assert!(bounds(cx, w.window, "home-hint-type").is_none());
+}
+
+#[gpui_kit::test]
+fn the_pull_arrow_opens_the_terminal_uis_menu_and_a_row_runs(cx: &mut TestAppContext) {
+    let repo = repo_with(2);
+    let w = open_on(cx, repo.root());
+    draw(cx, w.window);
+    click(cx, w.window, "tb-pull-arrow");
+    draw(cx, w.window);
+    assert!(!dialog_open(cx, w.window), "a menu, not a question");
+    // Fetch All, the three modes, a separator, Pull all branches and the two other modes (row 4 is the rule).
+    for ix in [0, 1, 2, 3, 5, 6, 7] {
+        assert!(
+            bounds(cx, w.window, &format!("tb-pull-row-{ix}")).is_some(),
+            "row {ix} of the Pull menu"
+        );
+    }
+    assert!(bounds(cx, w.window, "tb-pull-row-8").is_none());
+    // A row is a real command: Fetch All.
+    click(cx, w.window, "tb-pull-row-0");
+    wait_until(cx, "the fetch to be said", |cx| {
+        notice(cx).to_lowercase().contains("fetch")
+    });
+}
+
+#[gpui_kit::test]
+fn the_push_arrow_with_no_remote_says_why_in_its_menu(cx: &mut TestAppContext) {
+    let repo = repo_with(2);
+    let w = open_on(cx, repo.root());
+    draw(cx, w.window);
+    click(cx, w.window, "tb-push-arrow");
+    draw(cx, w.window);
+    assert!(!dialog_open(cx, w.window), "a menu, not a question");
+    assert!(
+        bounds(cx, w.window, "tb-push-row-0").is_none(),
+        "no remote: no row to run, only the reason"
+    );
 }

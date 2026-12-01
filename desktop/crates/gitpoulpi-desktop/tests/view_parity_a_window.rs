@@ -395,3 +395,84 @@ fn the_logs_date_and_sha_columns_fit_their_content_by_default(cx: &mut TestAppCo
     );
     assert!(l.sha_w + 0.5 >= sha * f, "sha {} fits {}", l.sha_w, sha * f);
 }
+
+// -- leftovers: the Status pane's strip, the message's keyboard scroll --------------------------------------
+
+#[gpui_kit::test]
+fn a_hidden_status_pane_leaves_a_strip_at_the_right_edge_and_a_click_or_the_key_brings_it_back(
+    cx: &mut TestAppContext,
+) {
+    let repo = linear();
+    let (window, ws) = selected(cx, &repo, "HEAD~1");
+    assert!(ws.read_with(cx, |ws, _| ws.right_pane_shown()));
+    assert!(!drawn(cx, window, "status-strip"), "no strip while shown");
+    // The pane's palette command (the key's twin) hides it: the strip is at the right edge.
+    run(cx, window, "palette.toggle_status_pane_collapsed");
+    assert!(!ws.read_with(cx, |ws, _| ws.right_pane_shown()));
+    assert!(drawn(cx, window, "status-strip"), "the strip stands in");
+    let strip = centre(cx, window, "status-strip");
+    assert!(
+        ws.read_with(cx, |ws, _| ws.left_pane_shown()),
+        "the Refs pane is not the one hidden"
+    );
+    assert!(
+        strip.x.as_f32() > 1000.0,
+        "at the right edge, not the left: {strip:?}"
+    );
+    click_at(cx, window, strip, NONE);
+    assert!(
+        ws.read_with(cx, |ws, _| ws.right_pane_shown()),
+        "a click on the strip reopens the pane"
+    );
+    assert!(!drawn(cx, window, "status-strip"));
+    // And the key's twin both ways.
+    run(cx, window, "palette.toggle_status_pane_collapsed");
+    assert!(!ws.read_with(cx, |ws, _| ws.right_pane_shown()));
+    run(cx, window, "palette.toggle_status_pane_collapsed");
+    assert!(ws.read_with(cx, |ws, _| ws.right_pane_shown()));
+}
+
+#[gpui_kit::test]
+fn the_message_scrolls_by_the_palette_commands_and_stops_at_its_ends(cx: &mut TestAppContext) {
+    isolate_process_env();
+    let long: String = (0..80).map(|i| format!("line {i}\n\n")).collect();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("f.txt", "one\n", &format!("a long one\n\n{long}"))
+        .unwrap()
+        .commit_file("g.txt", "x\n", "add g")
+        .unwrap()
+        .commit_file("h.txt", "x\n", "add h")
+        .unwrap()
+        .build();
+    let (window, ws) = selected(cx, &repo, "HEAD~2");
+    assert!(drawn(cx, window, "detail-message"));
+    let scrolled =
+        |cx: &mut TestAppContext| ws.read_with(cx, |ws, cx| ws.right.read(cx).message_scrolled());
+    assert_eq!(scrolled(cx), 0.0);
+    run(cx, window, "palette.scroll_commit_message_down");
+    settle(cx, window);
+    let one = scrolled(cx);
+    assert!(one > 0.0, "down scrolled the message: {one}");
+    run(cx, window, "palette.scroll_commit_message_down");
+    settle(cx, window);
+    assert!(scrolled(cx) > one, "and again");
+    run(cx, window, "palette.scroll_commit_message_up");
+    settle(cx, window);
+    assert_eq!(scrolled(cx), one, "up came back one step");
+    for _ in 0..200 {
+        run(cx, window, "palette.scroll_commit_message_down");
+    }
+    settle(cx, window);
+    let end = scrolled(cx);
+    run(cx, window, "palette.scroll_commit_message_down");
+    settle(cx, window);
+    assert_eq!(scrolled(cx), end, "it stops at the end of the text");
+    for _ in 0..200 {
+        run(cx, window, "palette.scroll_commit_message_up");
+    }
+    settle(cx, window);
+    assert_eq!(scrolled(cx), 0.0, "and at the top");
+}

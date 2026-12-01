@@ -2,13 +2,10 @@
 //! message of an empty or failed list, and the header with its mode buttons.
 
 use crate::zoom::zpx;
-use gitpoulpi_i18n::msg;
 use std::sync::Arc;
 
-use gitpoulpi_app::palette::vocab::history::HistoryAction;
 use gitpoulpi_core::domain::{short, FileHistoryEntry};
 use gitpoulpi_i18n::msg::history_view as hv;
-use gitpoulpi_link::history_model::ViewMode;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -18,7 +15,6 @@ use gpui_kit::{
 
 use super::history::HistoryPanel;
 use super::ViewEvent;
-use crate::panels::editor::view::{back_button, bar_button};
 use crate::theme::Skin;
 
 /// Height of one commit in the list: the summary line and the author line.
@@ -162,32 +158,18 @@ impl HistoryPanel {
         } else {
             hv::title(&path)
         };
-        let mode_button =
-            |id: &'static str, label: &'static str, mode: ViewMode, cx: &mut Context<Self>| {
-                bar_button(id, label, true, skin)
-                    .when(self.model.mode == mode && !self.model.vs_worktree, |d| {
-                        d.bg(skin.hover).text_color(skin.accent)
-                    })
-                    .on_click(cx.listener(move |this, _, _, cx| this.set_mode(mode, cx)))
-            };
-        let act =
-            |id: &'static str, label: &'static str, a: HistoryAction, cx: &mut Context<Self>| {
-                bar_button(id, label, true, skin)
-                    .on_click(cx.listener(move |this, _, window, cx| this.run(a, window, cx)))
-            };
+        // As the terminal UI's border title: the file, and the close cross. The view tabs, the column
+        // selector and the Diff's controls are on the one bar over the view (`app/workspace/view_bar.rs`); the
+        // working-tree comparison, Show in Log and Restore are the list's menu and the palette.
         h_flex()
+            .debug_selector(|| "history-title".to_string())
             .flex_none()
-            .min_h(zpx(30.0))
+            .min_h(zpx(26.0))
             .px(zpx(8.0))
-            .gap(zpx(6.0))
+            .gap(zpx(8.0))
             .items_center()
-            .flex_wrap()
             .border_b_1()
             .border_color(skin.border)
-            .child(
-                back_button("history-close", skin)
-                    .on_click(cx.listener(|_, _, _, cx| cx.emit(ViewEvent::Close))),
-            )
             .child(
                 div()
                     .font_weight(FontWeight::SEMIBOLD)
@@ -196,44 +178,20 @@ impl HistoryPanel {
                     .child(title),
             )
             .child(div().flex_1())
-            .child(mode_button(
-                "mode-diff",
-                msg::desktop::FILE_VIEWS_MODE_DIFF.get(),
-                ViewMode::Diff,
-                cx,
-            ))
-            .child(mode_button(
-                "mode-file",
-                msg::desktop::FILE_VIEWS_MODE_FILE.get(),
-                ViewMode::File,
-                cx,
-            ))
-            .child(mode_button(
-                "mode-blame",
-                msg::diff_view::B_BLAME.get(),
-                ViewMode::Blame,
-                cx,
-            ))
             .child(
-                act(
-                    "mode-worktree",
-                    msg::compare::WORKING_TREE.get(),
-                    HistoryAction::CompareWorkingTree,
-                    cx,
-                )
-                .when(self.model.vs_worktree, |d| {
-                    d.bg(skin.hover).text_color(skin.accent)
-                }),
-            )
-            .child(act("show-in-log", "Log", HistoryAction::ShowInLog, cx))
-            .child(
-                act(
-                    "restore",
-                    msg::desktop::FILE_VIEWS_RESTORE.get(),
-                    HistoryAction::Restore,
-                    cx,
-                )
-                .text_color(skin.danger),
+                div()
+                    .id("history-close")
+                    .debug_selector(|| "history-close".to_string())
+                    .p(zpx(4.0))
+                    .rounded(zpx(3.0))
+                    .cursor_pointer()
+                    .text_color(skin.muted)
+                    .hover({
+                        let hover = skin.hover;
+                        move |d| d.bg(hover)
+                    })
+                    .child("\u{2715}")
+                    .on_click(cx.listener(|_, _, _, cx| cx.emit(ViewEvent::Close))),
             )
     }
 }

@@ -30,6 +30,7 @@ mod branch_remotes;
 mod commit;
 mod commit_column;
 mod strips;
+pub(in crate::app) mod transfer_menu;
 mod view_bar;
 pub use agent::CommitStep;
 pub use commit::BannerButton;
@@ -692,6 +693,11 @@ impl Workspace {
         self.show_left
     }
 
+    /// Whether the Status (details) pane is on screen now (tests, agent state).
+    pub fn right_pane_shown(&self) -> bool {
+        self.show_right
+    }
+
     /// The widths the panes were last laid out with, left to right (tests, agent state).
     pub fn pane_sizes(&self, cx: &gpui_kit::App) -> Vec<f32> {
         self.panes
@@ -940,15 +946,20 @@ impl Render for Workspace {
                     .relative()
                     .border_b_1()
                     .border_color(skin.border)
-                    .child(match self.refs_strip(cx) {
-                        // The hidden Refs pane leaves its restore strip at the left edge.
-                        Some(strip) => div()
-                            .flex()
-                            .size_full()
-                            .child(strip)
-                            .child(div().flex_1().min_w_0().h_full().child(panes))
-                            .into_any_element(),
-                        None => panes.into_any_element(),
+                    .child({
+                        // The hidden side panes leave their restore strips at the window's edges.
+                        let (left, right) = (self.refs_strip(cx), self.status_strip(cx));
+                        if left.is_none() && right.is_none() {
+                            panes.into_any_element()
+                        } else {
+                            div()
+                                .flex()
+                                .size_full()
+                                .children(left)
+                                .child(div().flex_1().min_w_0().h_full().child(panes))
+                                .children(right)
+                                .into_any_element()
+                        }
                     })
                     .child(self.drag_watch(cx)),
             )

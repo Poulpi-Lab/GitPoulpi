@@ -199,6 +199,9 @@ impl PrefsStore {
         let (lang, slug, lane) = (store.language(), store.theme_slug(), store.lane_theme());
         let (translate, english) = (store.ui().translate_git_terms, store.ui().git_terms_english);
         let config = store.keymap_config();
+        // `git.lfs_enabled`: the global default of the toolbar's LFS button and the banners, as the terminal UI
+        // installs it; a repository's own choice still wins (`lfs_ui::resolved_enabled`).
+        gitpoulpi_link::lfs_ui::install_default(store.common().git.lfs_enabled);
         gitpoulpi_i18n::set(lang);
         gitpoulpi_i18n::set_translate_git_terms(translate);
         gitpoulpi_i18n::set_english_git_terms(english);
@@ -233,6 +236,7 @@ impl PrefsStore {
             store.loaded = loaded;
             store.epoch += 1;
         }
+        gitpoulpi_link::lfs_ui::install_default(Self::get(cx).common().git.lfs_enabled);
         let store = Self::get(cx);
         let appearance = store.loaded.look != before_look
             || store.ui().language != before_ui.language

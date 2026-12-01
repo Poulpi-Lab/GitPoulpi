@@ -3124,6 +3124,14 @@ id = "palette.safety_undo_to"
 status = "done"
 
 [[action]]
+id = "palette.scroll_commit_message_down"
+status = "done"
+
+[[action]]
+id = "palette.scroll_commit_message_up"
+status = "done"
+
+[[action]]
 id = "palette.search_settings"
 status = "done"
 

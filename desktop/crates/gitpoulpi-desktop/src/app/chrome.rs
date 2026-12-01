@@ -441,7 +441,12 @@ impl Workspace {
                 let chip = if id == "tb-undo" {
                     undo_menu_button().into_any_element()
                 } else {
-                    split_arrow(id).into_any_element()
+                    let menu = if id == "tb-pull" {
+                        super::workspace::transfer_menu::Menu::Pull
+                    } else {
+                        super::workspace::transfer_menu::Menu::Push
+                    };
+                    transfer_arrow(id, menu, cx.entity()).into_any_element()
                 };
                 row = row.child(h_flex().gap(zpx(1.0)).items_center().child(b).child(chip));
             } else {
@@ -618,26 +623,48 @@ fn is_split(id: &str) -> bool {
     matches!(id, "tb-undo" | "tb-pull" | "tb-push")
 }
 
-/// The `▾` chip of the Pull and Push buttons.
-fn split_arrow(id: &'static str) -> impl IntoElement {
-    let command = split_command(id);
+/// The `▾` chip of the Pull and Push buttons: the terminal UI's dropdown, built when it opens (the group's
+/// rows, one row per remote, Fetch All and the modes; `app/workspace/transfer_menu.rs`).
+fn transfer_arrow(
+    id: &'static str,
+    menu: super::workspace::transfer_menu::Menu,
+    ws: gpui_kit::Entity<Workspace>,
+) -> impl IntoElement {
+    use super::workspace::transfer_menu::Row;
+    use gpui_kit::component::menu::PopupMenuItem;
     div().debug_selector(move || format!("{id}-arrow")).child(
         Button::new(id)
             .ghost()
             .xsmall()
             .icon(AssetIcon::ChevronDown)
-            .on_click(move |_, window, cx| {
-                commands::run_id(command, window, cx);
+            .dropdown_menu(move |popup, _, cx| {
+                let rows = match ws.read(cx).transfer_rows(menu, cx) {
+                    Ok(rows) => rows,
+                    Err(why) => {
+                        return popup.item(PopupMenuItem::new(why).disabled(true));
+                    }
+                };
+                rows.into_iter()
+                    .enumerate()
+                    .fold(popup, |popup, (ix, row)| match row {
+                        Row::Separator => popup.separator(),
+                        Row::Item(label, act) => {
+                            let ws = ws.clone();
+                            popup.item(
+                                PopupMenuItem::element(move |_, _| {
+                                    div()
+                                        .debug_selector(move || format!("{id}-row-{ix}"))
+                                        .child(label.clone())
+                                })
+                                .on_click(move |_, window, cx| {
+                                    let act = act.clone();
+                                    ws.update(cx, |w, cx| w.run_transfer(act, window, cx));
+                                }),
+                            )
+                        }
+                    })
             }),
     )
-}
-
-/// The command behind a split button's arrow.
-fn split_command(id: &str) -> &'static str {
-    match id {
-        "tb-pull" => "palette.choose_pull_button_action",
-        _ => "palette.push_to_remote",
-    }
 }
 
 /// The command (an id of the shared registry) a toolbar button stands for.

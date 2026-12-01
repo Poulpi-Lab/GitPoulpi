@@ -36,7 +36,7 @@ pub fn core_pull_mode(mode: PullButtonMode) -> PullMode {
 }
 
 /// The Pull button's mode from `config.toml` (read when used, as the terminal UI does).
-fn pull_setting() -> PullButtonMode {
+pub(super) fn pull_setting() -> PullButtonMode {
     gitpoulpi_config::Settings::resolve_ambient()
         .map(|s| s.config().git.pull_mode)
         .unwrap_or_default()

@@ -147,6 +147,7 @@ impl RightPanel {
                 d.h(px(super::message::rows_px(self.message_rows)))
             })
             .overflow_y_scroll()
+            .track_scroll(&self.message_scroll)
             .child(part("detail-summary", summary, AmendScope::Summary, true))
             .when(!description.is_empty(), |d| {
                 d.child(div().h(px(6.0))).child(part(

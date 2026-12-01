@@ -858,6 +858,8 @@ fn a_missing_or_retired_relaunch_exe_restarts_gitpoulpi() {
     let mut w = World::new(&fx);
     let j = job(&fx, Action::Apply, JobElevation::None);
     let new = fx.install.join(fx.exe("gitpoulpi"));
+    // The Windows fixture ships the launcher, which would front every plan.
+    let _ = std::fs::remove_file(fx.install.join(fx.exe("gitpoulpi-launch")));
 
     // Recorded exe present and not retired: kept.
     let kept = flow::relaunch_plan(&w.env(), &j);

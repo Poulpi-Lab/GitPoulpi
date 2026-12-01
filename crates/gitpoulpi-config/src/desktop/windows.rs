@@ -2337,7 +2337,9 @@ otepad.exe",
         let log = RefCell::new(Vec::new());
         install_with(Place::StartMenu, &m.dirs, &r, &fake(&log)).unwrap();
         install_with(Place::Desktop, &m.dirs, &r, &fake(&log)).unwrap();
-        refresh_icon(&m.dirs, &r).ok();
+        // The recording runner, not PowerShell: a real script would rewrite
+        // the shortcut on a Windows machine.
+        refresh_icon_with(&m.dirs, &r, &fake(&log), &|| {}).ok();
         assert_eq!(std::fs::read(&legacy).unwrap(), before);
         assert_eq!(std::fs::read(&pin).unwrap(), before);
         assert!(pinned_ours(&m.dirs, &r).is_empty());

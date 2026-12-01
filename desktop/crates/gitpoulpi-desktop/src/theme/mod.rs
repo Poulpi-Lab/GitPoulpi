@@ -42,6 +42,9 @@ pub struct Skin {
     pub on_light: Hsla,
     pub on_dark: Hsla,
     pub on_button: Hsla,
+    /// The chip an agent offers a view with (`chrome.marker`) and the text colour on it (`chrome.on_bright`).
+    pub marker: Hsla,
+    pub on_bright: Hsla,
     pub header_fg: Hsla,
     pub input_bg: Hsla,
     pub tb_bg: Hsla,

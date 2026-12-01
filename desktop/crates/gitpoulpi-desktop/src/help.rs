@@ -40,8 +40,8 @@ pub const WIDTH_PERCENT: f32 = 0.70;
 /// See [`WIDTH_PERCENT`].
 pub const HEIGHT_PERCENT: f32 = 0.80;
 
-/// The active tab (kept while the popup is closed: it reopens where it was).
 thread_local! {
+    /// The active tab (kept while the popup is closed: it reopens where it was).
     static TAB: Cell<usize> = const { Cell::new(0) };
 }
 

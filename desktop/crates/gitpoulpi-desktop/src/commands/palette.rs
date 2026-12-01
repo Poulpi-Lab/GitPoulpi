@@ -8,7 +8,7 @@
 use std::rc::Rc;
 
 use gitpoulpi_app::keymap;
-use gitpoulpi_app::palette::{entry_shortcut, palette_matches, PaletteContext, BADGE_SUFFIX};
+use gitpoulpi_app::palette::{entry_shortcut, palette_matches, PaletteContext};
 use gitpoulpi_core::fuzzy::{score, Anchor};
 use gitpoulpi_i18n::msg;
 use gpui_kit::{App, SharedString, Window};
@@ -32,7 +32,7 @@ pub fn rows(query: &str, ctx: PaletteContext) -> Vec<PickRow> {
             op_for(command)?;
             let reason: Option<SharedString> = m.unavailable.map(Into::into);
             let blocked = m.unavailable;
-            let shortcut = entry_shortcut(&km, m.entry).replace(BADGE_SUFFIX, "");
+            let shortcut = entry_shortcut(&km, m.entry);
             Some(PickRow {
                 label: m.entry.display_label().into_owned().into(),
                 shortcut: shortcut.into(),

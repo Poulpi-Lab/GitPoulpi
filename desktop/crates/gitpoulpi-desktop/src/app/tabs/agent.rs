@@ -25,8 +25,7 @@ use gitpoulpi_ipc::ui::{
 use gitpoulpi_link::ui_viewer::{
     is_local, local_origin, stale_after, Inbound, Queued, REVEAL_POLL, SHOWN_FOR, TOAST_FOR,
 };
-use gpui_kit::component::{h_flex, WindowExt as _};
-use gpui_kit::prelude::FluentBuilder as _;
+use gpui_kit::component::WindowExt as _;
 use gpui_kit::{
     div, Context, InteractiveElement as _, IntoElement, ParentElement as _,
     StatefulInteractiveElement as _, Styled as _, Window,
@@ -1048,61 +1047,32 @@ impl Shell {
 
     // ---- the chip ----------------------------------------------------------------------------------------
 
-    /// The strip under the menu bar offering a view an agent asked to show: its sentence, a Show button and
-    /// a cross. Both have keys (`Ctrl+N Enter`, `Ctrl+N Backspace`, Esc) and palette rows.
+    /// The chip offering a view an agent asked to show, at the bottom right of the status line (the
+    /// terminal UI's `ui_viewer` chip): its sentence in the marker colours, one click shows it. The keys are
+    /// the sentence's own (`Ctrl+N Enter`, Esc) and the palette rows.
     pub(crate) fn agent_chip(&self, cx: &mut Context<Self>) -> Option<gpui_kit::AnyElement> {
         let text = self.agent_chip_text()?;
         let skin = cx.global::<Skin>().clone();
-        let button = |id: &'static str, label: String, accent: bool| {
+        Some(
             div()
-                .id(id)
-                .flex_none()
-                .px(zpx(10.0))
-                .h(zpx(22.0))
+                .id("agent-chip")
+                .debug_selector(|| "agent-chip".into())
+                .absolute()
+                .right_0()
+                .bottom_0()
+                .h(zpx(24.0))
+                .max_w_full()
+                .px(zpx(8.0))
                 .flex()
                 .items_center()
-                .rounded(zpx(3.0))
-                .cursor_pointer()
+                .overflow_hidden()
+                .whitespace_nowrap()
                 .text_xs()
-                .when(accent, |d| d.bg(skin.accent).text_color(skin.on_button))
-                .when(!accent, |d| {
-                    d.border_1()
-                        .border_color(skin.border)
-                        .hover(|h| h.bg(skin.hover))
-                })
-                .child(label)
-        };
-        Some(
-            h_flex()
-                .id("agent-chip")
-                .flex_none()
-                .min_h(zpx(30.0))
-                .px(zpx(10.0))
-                .gap(zpx(8.0))
-                .items_center()
-                .border_b_1()
-                .border_color(skin.border)
-                .text_sm()
-                .text_color(skin.accent)
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .truncate()
-                        .child(format!("{} {text}", agent_view::SPARK)),
-                )
-                .child(
-                    button("agent-show", msg::keys_page::SHOW.get().to_string(), true)
-                        .on_click(cx.listener(|this, _, window, cx| this.agent_show(window, cx))),
-                )
-                .child(
-                    button(
-                        "agent-dismiss",
-                        format!("\u{2715} {}", msg::ui_intent::BUTTON_DISMISS.get()),
-                        false,
-                    )
-                    .on_click(cx.listener(|this, _, _, cx| this.agent_dismiss(cx))),
-                )
+                .bg(skin.marker)
+                .text_color(skin.on_bright)
+                .cursor_pointer()
+                .child(format!("{} {text}", agent_view::SPARK))
+                .on_click(cx.listener(|this, _, window, cx| this.agent_show(window, cx)))
                 .into_any_element(),
         )
     }

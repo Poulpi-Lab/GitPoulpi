@@ -77,6 +77,8 @@ pub(super) struct ColumnState {
     /// The `scroll` layout is on, and how far the row is scrolled sideways.
     pub scrolling: bool,
     pub hscroll: f32,
+    /// The Date and SHA widths were fitted to their content once (the shared defaults are only a start).
+    pub fitted_defaults: bool,
 }
 
 impl ColumnState {
@@ -91,6 +93,7 @@ impl ColumnState {
             picked: None,
             scrolling: false,
             hscroll: 0.0,
+            fitted_defaults: false,
         };
         this.read_layout(cx);
         this
@@ -313,6 +316,44 @@ impl LogPanel {
                 w
             }
         }
+    }
+
+    /// The first time commits are on screen with the shared default widths (nothing chosen by hand), the
+    /// Date and SHA columns take the width their content needs, as the terminal UI's do: a date such as
+    /// `2026-09-10 21:42` and the short id are never cut. A chosen width is left alone, and the fit is
+    /// not saved (it is not a choice).
+    pub(super) fn fit_defaults(&mut self, window: &Window, cx: &App) {
+        if self.columns.fitted_defaults || self.data.nodes.is_empty() {
+            return;
+        }
+        self.columns.fitted_defaults = true;
+        if self.columns.widths != ColumnWidths::default() {
+            return;
+        }
+        let (date, sha) = self.content_fit(window, cx);
+        let (was_date, was_sha) = (
+            self.columns.widths.get(Col::Date),
+            self.columns.widths.get(Col::Sha),
+        );
+        self.columns.widths.set(Col::Date, date.max(was_date));
+        self.columns.widths.set(Col::Sha, sha.max(was_sha));
+    }
+
+    /// The width the Date and SHA columns need for the commits held: the real dates as the settings
+    /// format them and the short ids, plus the cell's padding (`px_2`) and a little air.
+    pub fn content_fit(&self, window: &Window, cx: &App) -> (f32, f32) {
+        let dates = PrefsStore::get(cx).dates().clone();
+        let (mut date, mut sha) = (0.0f32, 0.0f32);
+        for n in self.data.nodes.iter().take(200) {
+            date = date.max(text_width(
+                window,
+                &dates.format_time(n.timestamp),
+                13.0,
+                false,
+            ));
+            sha = sha.max(text_width(window, &n.id.to_hex()[..7], 13.0, false));
+        }
+        (date + 20.0, sha + 20.0)
     }
 
     pub(super) fn fit(&mut self, col: Col, window: &Window) {
@@ -609,6 +650,7 @@ mod tests {
             picked: None,
             scrolling: false,
             hscroll: 0.0,
+            fitted_defaults: true,
         }
     }
 

@@ -316,6 +316,19 @@ impl LogPanel {
             .find(|ix| matches!(self.data.key_at(*ix), Some(data::RowKey::Stash(..))))
     }
 
+    /// The display rows that are commits (not the working changes nor a stash), in order: what the commit
+    /// column beside a file's view lists, as the terminal UI's does.
+    pub fn commit_rows(&self) -> Vec<usize> {
+        self.data
+            .layout
+            .entries()
+            .iter()
+            .enumerate()
+            .filter(|(_, e)| matches!(e, crate::graph::Entry::Commit(_)))
+            .map(|(ix, _)| ix)
+            .collect()
+    }
+
     /// The selected row.
     pub fn selected_row(&self) -> usize {
         self.selected
@@ -414,6 +427,7 @@ impl Focusable for LogPanel {
 
 impl Render for LogPanel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.fit_defaults(window, cx);
         let skin = cx.global::<Skin>().clone();
         let total = self.data.entry_count();
         let layout = self.columns.layout();

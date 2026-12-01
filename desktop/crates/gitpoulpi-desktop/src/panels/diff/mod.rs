@@ -488,6 +488,64 @@ impl Render for DiffPane {
             toggle_button(id, label, on, accent, muted, hover)
         };
 
+        // Over the Diff proper the view carries its path and a close cross, as the terminal UI's border
+        // title does; its controls are on the one bar over the commit column and the view
+        // (`app/workspace/view_bar.rs`). Inside the File History the pane keeps its own.
+        let slim = h_flex()
+            .debug_selector(|| "diff-title".to_string())
+            .flex_none()
+            .min_h(zpx(26.0))
+            .px(zpx(8.0))
+            .gap(zpx(8.0))
+            .items_center()
+            .border_b_1()
+            .border_color(border)
+            .child(
+                div()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .truncate()
+                    .min_w_0()
+                    .child(path.clone()),
+            )
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(success)
+                    .child(format!("+{adds}")),
+            )
+            .child(div().text_xs().text_color(danger).child(format!("-{dels}")))
+            .child(div().flex_1())
+            .when(
+                self.source.is_working() && self.selection().is_some(),
+                |d| {
+                    let staged = self.source == DiffSource::Staged;
+                    d.child(
+                        toggle(
+                            "lines-stage",
+                            if staged {
+                                msg_actions::LINES_UNSTAGE.get()
+                            } else {
+                                msg_actions::LINES_STAGE.get()
+                            },
+                            true,
+                        )
+                        .on_click(cx.listener(|this, _, _, cx| this.request_toggle_lines(cx))),
+                    )
+                    .when(!staged, |d| {
+                        d.child(
+                            toggle("lines-discard", msg_actions::LINES_DISCARD.get(), false)
+                                .text_color(danger)
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.request_lines(PartOp::Discard, cx)
+                                })),
+                        )
+                    })
+                },
+            )
+            .child(
+                btn("close", AssetIcon::Close)
+                    .on_click(cx.listener(|_, _, _, cx| cx.emit(DiffPaneEvent::Close))),
+            );
         let cw = char_width(window);
         let paint = Paint {
             rows: self.rows.clone(),
@@ -577,7 +635,7 @@ impl Render for DiffPane {
             .border_1()
             .border_color(border)
             .rounded(zpx(3.0))
-            .child(
+            .when(self.embedded, |d| d.child(
                 h_flex()
                     .flex_none()
                     .min_h(zpx(30.0))
@@ -766,7 +824,8 @@ impl Render for DiffPane {
                             })
                         },
                     ),
-            )
+            ))
+            .when(!self.embedded, |d| d.child(slim))
             .child(div().flex_1().min_h_0().p(zpx(4.0)).child(body))
     }
 }

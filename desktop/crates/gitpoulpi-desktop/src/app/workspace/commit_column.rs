@@ -12,7 +12,6 @@ use gitpoulpi_core::domain::Oid;
 use gitpoulpi_i18n::msg;
 use gitpoulpi_i18n::msg::commit_column as m;
 use gpui_kit::component::{h_flex, v_flex};
-use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, relative, AnyElement, App, Context, Focusable as _, InteractiveElement as _,
     IntoElement as _, ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window,
@@ -22,7 +21,6 @@ use super::file_views::FileTarget;
 use super::Center;
 use super::Workspace;
 use crate::panels::commit_column::{ColumnEvent, Mode, Pref, MIN_VIEW, MIN_WIDTH};
-use crate::panels::editor::view::bar_button;
 use crate::panels::file_views::insight::Mode as InsightMode;
 use crate::panels::file_views::insight::Target;
 use crate::theme::Skin;
@@ -125,32 +123,7 @@ impl Workspace {
         let skin = cx.global::<Skin>().clone();
         let state = self.column_state(window, cx);
         let remembered = self.column.read(cx).mode();
-        let seg = |id: &'static str, label: &str, mode: Mode, cx: &mut Context<Self>| {
-            let lit = state == mode.state();
-            let marked = state == ColumnState::Off && remembered == mode;
-            gpui_kit::InteractiveElement::debug_selector(
-                bar_button(id, label, true, &skin),
-                move || id.to_string(),
-            )
-            .when(lit, |d| d.bg(skin.hover).text_color(skin.accent))
-            .when(marked, |d| d.underline())
-            .on_click(cx.listener(move |this, _, window, cx| this.column_select(mode, window, cx)))
-        };
-        let (file, all) = (
-            msg::diff_view::B_COLUMN_FILE.get(),
-            msg::diff_view::B_COLUMN_ALL.get(),
-        );
-        let bar = h_flex()
-            .flex_none()
-            .h(zpx(28.0))
-            .px(zpx(6.0))
-            .gap(zpx(2.0))
-            .items_center()
-            .border_b_1()
-            .border_color(skin.border)
-            .child(div().text_xs().text_color(skin.muted).child(m::TITLE.get()))
-            .child(seg("column-file", file, Mode::File, cx))
-            .child(seg("column-all", all, Mode::All, cx));
+        let bar = self.view_bar(state, remembered, cx);
         let body = if state == ColumnState::Graph {
             let width = self.column.read(cx).width();
             h_flex()

@@ -336,8 +336,47 @@ pub(super) fn notice(skin: &Skin, text: String) -> AnyElement {
 }
 
 impl InsightPanel {
-    pub(super) fn header(&self, skin: &Skin, cx: &mut Context<Self>) -> impl IntoElement {
+    pub(super) fn header(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
         let blame = self.mode == Mode::Blame;
+        if !self.embedded {
+            // As the terminal UI's border title: `File View - path @ rev`, a Blame's age ramp, and the
+            // close cross. The view tabs, the column selector and Edit are on the bar over the view
+            // (`app/workspace/view_bar.rs`); the Blame's other actions are its keys and its menu.
+            return h_flex()
+                .debug_selector(|| "insight-title".to_string())
+                .flex_none()
+                .min_h(zpx(26.0))
+                .px(zpx(8.0))
+                .gap(zpx(8.0))
+                .items_center()
+                .border_b_1()
+                .border_color(skin.border)
+                .child(
+                    div()
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .truncate()
+                        .min_w_0()
+                        .child(self.title()),
+                )
+                .when(blame, |d| d.child(legend(skin)))
+                .child(div().flex_1())
+                .child(
+                    div()
+                        .id("insight-close")
+                        .debug_selector(|| "insight-close".to_string())
+                        .p(zpx(4.0))
+                        .rounded(zpx(3.0))
+                        .cursor_pointer()
+                        .text_color(skin.muted)
+                        .hover({
+                            let hover = skin.hover;
+                            move |d| d.bg(hover)
+                        })
+                        .child("\u{2715}")
+                        .on_click(cx.listener(|_, _, _, cx| cx.emit(ViewEvent::Close))),
+                )
+                .into_any_element();
+        }
         let op =
             |id: &'static str, label: String, on: bool, op: BlameOp, cx: &mut Context<Self>| {
                 bar_button(id, &label, on, skin).on_click(cx.listener(
@@ -429,6 +468,7 @@ impl InsightPanel {
                     ),
                 )
             })
+            .into_any_element()
     }
 
     /// The detail card of the cursor line's hunk, when it is pinned.
@@ -503,6 +543,6 @@ fn legend(skin: &Skin) -> impl IntoElement {
         .text_xs()
         .text_color(skin.muted)
         .child(bv::LEGEND_OLD.get())
-        .children((0..8).map(|i| div().w(zpx(8.0)).h(zpx(8.0)).bg(heat_color(i as f32 / 7.0))))
+        .children((0..5).map(|i| div().w(zpx(8.0)).h(zpx(8.0)).bg(heat_color(i as f32 / 4.0))))
         .child(bv::LEGEND_NEW.get())
 }

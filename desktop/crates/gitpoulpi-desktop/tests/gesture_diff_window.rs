@@ -79,7 +79,13 @@ fn open_diff(
 }
 
 fn bar(cx: &mut TestAppContext, window: AnyWindowHandle, id: &str) {
-    let p = centre(cx, window, &format!("diff-bar-{id}"));
+    // The view controls are on the one bar over the column and the view; the line buttons are the title row's.
+    let sel = if id.starts_with("lines-") {
+        format!("diff-bar-{id}")
+    } else {
+        format!("view-bar-{id}")
+    };
+    let p = centre(cx, window, &sel);
     click_at(cx, window, p, NONE);
 }
 
@@ -100,10 +106,20 @@ fn the_bar_has_the_terminal_uis_buttons_and_each_one_works_by_click(cx: &mut Tes
         "edit",
         "file-view",
         "blame",
-        "history",
+        "diff-view",
+        "column-file",
+        "column-all",
     ] {
         assert!(
-            drawn(cx, window, &format!("diff-bar-{id}")),
+            drawn(
+                cx,
+                window,
+                &if id.starts_with("column-") {
+                    id.to_string()
+                } else {
+                    format!("view-bar-{id}")
+                }
+            ),
             "the bar draws `{id}`"
         );
     }

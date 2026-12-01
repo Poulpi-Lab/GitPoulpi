@@ -428,9 +428,10 @@ pub fn build(ctx: &MenuCtx) -> Vec<Item> {
                 .iter()
                 .map(|f| row(copy_label(*f), C::CopyCommitField(*f), ctx))
                 .chain(MERMAID.then(rule))
-                .chain(MERMAID.then(|| {
-                    row(msg::mermaid::MENU_COPY.get(), C::CopySelectedAsMermaid, ctx)
-                }))
+                .chain(
+                    MERMAID
+                        .then(|| row(msg::mermaid::MENU_COPY.get(), C::CopySelectedAsMermaid, ctx)),
+                )
                 .collect(),
         ),
     ]);

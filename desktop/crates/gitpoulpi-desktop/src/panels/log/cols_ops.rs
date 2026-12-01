@@ -12,9 +12,9 @@ use gitpoulpi_config::LogColumnsLayout;
 use gitpoulpi_i18n::msg::{log_draw, log_table as m};
 use gpui_kit::{Context, Window};
 
+use super::menu_items::{rule, Item};
 use super::order::{self, LogColumn};
 use super::LogPanel;
-use super::menu_items::{rule, Item};
 use crate::prefs::PrefsStore;
 
 /// What one `[` / `]` changes a width by, in pixels.
@@ -349,7 +349,10 @@ impl LogPanel {
     ) {
         let items = self.chooser_items(cx.entity().downgrade(), target);
         let area = self.scroll.0.borrow().base_handle.bounds();
-        let (w, h) = (crate::zoom::scale(340.0), crate::zoom::scale(26.0 * items.len() as f32 + 32.0));
+        let (w, h) = (
+            crate::zoom::scale(340.0),
+            crate::zoom::scale(26.0 * items.len() as f32 + 32.0),
+        );
         let at = gpui_kit::point(
             area.origin.x + (area.size.width - gpui_kit::px(w)) / 2.0,
             area.origin.y + ((area.size.height - gpui_kit::px(h)) / 2.0).max(gpui_kit::px(0.0)),

@@ -4,7 +4,9 @@
 
 use crate::log_audit_common;
 
-use gitpoulpi_i18n::msg::{menu_ctx, menu_log as m, menu_pill as p, menu_ref, mermaid, undo_safety};
+use gitpoulpi_i18n::msg::{
+    menu_ctx, menu_log as m, menu_pill as p, menu_ref, mermaid, undo_safety,
+};
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
 use gpui_kit::TestAppContext;
 use log_audit_common::*;
@@ -87,7 +89,10 @@ fn commit_rows(merge: Option<&str>) -> Vec<String> {
         g("\u{2713}", m::CHECKOUT_COMMIT.get()),
         g("\u{229E}", m::CREATE_WORKTREE_HERE.get()),
     ]);
-    let (patch, to_head) = (m::PATCH_FROM_COMMIT.get().to_string(), m::patch_to_head(head));
+    let (patch, to_head) = (
+        m::PATCH_FROM_COMMIT.get().to_string(),
+        m::patch_to_head(head),
+    );
     if merge.is_some() {
         rows.push(why(patch, merge_reason));
         rows.push(why(to_head, merge_reason));
@@ -119,7 +124,11 @@ fn a_commit_row_opens_the_terminal_uis_menu_titled_with_its_short_id(cx: &mut Te
         .nth(1)
         .map(|(_, sha, _)| sha)
         .unwrap();
-    assert_eq!(menu_title(cx, &win).unwrap(), id, "the short id, nothing else");
+    assert_eq!(
+        menu_title(cx, &win).unwrap(),
+        id,
+        "the short id, nothing else"
+    );
     assert_eq!(lines(cx, &win), commit_rows(None));
     let (red, gray) = menu_flags(cx, &win);
     assert_eq!(red, [g("\u{21BA}", m::REVERT.get())], "only Revert is red");
@@ -181,11 +190,17 @@ fn a_commit_menu_row_runs_what_the_terminal_uis_row_runs(cx: &mut TestAppContext
     let rows = menu_rows(cx, &win).unwrap();
     let tag = menu_ix(&rows, &g("\u{25C7}", m::CREATE_TAG_HERE.get()));
     click_menu_row(cx, &mut win, tag);
-    assert!(menu_title(cx, &win).is_none(), "a row that ran closes the menu");
-    let opened = cx.update(|cx| gitpoulpi_desktop::dialogs::current(cx).is_some())
-        || chooser_open(cx)
-        || cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx).is_some());
-    assert!(opened, "Create tag here... opened its prompt");
+    assert!(
+        menu_title(cx, &win).is_none(),
+        "a row that ran closes the menu"
+    );
+    // Create tag here... names the tag in a box on the commit's row (the terminal UI's inline box).
+    let (_, kind) = win
+        .ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).inline_open())
+        .expect("the inline box opened");
+    assert_eq!(kind, gitpoulpi_desktop::panels::log::InlineKind::Tag);
+    assert!(on_screen(&mut win, "log-inline-box"));
 }
 
 #[gpui_kit::test]
@@ -222,4 +237,167 @@ fn the_wip_row_and_a_stash_row_open_their_own_menus(cx: &mut TestAppContext) {
     );
     assert_eq!(menu_flags(cx, &win).0, [m::DISCARD_ALL.get()]);
     close(cx, &mut win);
+}
+
+#[gpui_kit::test]
+fn several_selected_commits_open_the_multi_commit_menu(cx: &mut TestAppContext) {
+    let mut win = open_drawn(cx, orbit(), 7);
+    close(cx, &mut win);
+    let first = message_point(&mut win, 3);
+    click_at(cx, &mut win, first, NO_MODS);
+    let second = message_point(&mut win, 5);
+    click_at(cx, &mut win, second, CTRL);
+    right_click_at(cx, &mut win, second);
+    assert_eq!(
+        lines(cx, &win),
+        [
+            g("\u{2295}", m::cherry_pick_many(2, "main")),
+            format!("{} \u{203A}", g("\u{21BB}", m::REWRITE_HISTORY.get())),
+            format!("{}  Y", g("\u{2398}", mermaid::MENU_COPY.get())),
+        ]
+    );
+    close(cx, &mut win);
+}
+
+#[gpui_kit::test]
+fn a_branch_pill_and_a_tag_pill_open_the_merged_menus_in_the_terminal_uis_groups(
+    cx: &mut TestAppContext,
+) {
+    let mut win = open_drawn(cx, orbit(), 7);
+    let n = |win: &mut Win| {
+        (0..6)
+            .filter(|i| on_screen(win, &format!("log-pill-{i}")))
+            .count()
+    };
+    assert!(n(&mut win) >= 3, "main, side and v1 are drawn");
+    // The pill menus carry the ref's rows and the commit's, one list.
+    let mut seen = Vec::new();
+    for i in (0..6).rev() {
+        if !on_screen(&mut win, &format!("log-pill-{i}")) {
+            continue;
+        }
+        close(cx, &mut win);
+        let at = bounds(&mut win, &format!("log-pill-{i}")).center();
+        right_click_at(cx, &mut win, at);
+        let title = menu_title(cx, &win).unwrap();
+        let rows = lines(cx, &win);
+        seen.push(title.clone());
+        // The common frame: no rule leads, trails or doubles; the copy, checkout and tag rows are glyphed.
+        assert_ne!(rows.first().map(String::as_str), Some("-"), "{title}");
+        assert_ne!(rows.last().map(String::as_str), Some("-"), "{title}");
+        assert!(
+            !rows.windows(2).any(|w| w[0] == "-" && w[1] == "-"),
+            "{title}"
+        );
+        let has = |t: &str| rows.iter().any(|r| r == t);
+        assert!(
+            has(&g("\u{2398}", p::COPY_BRANCH_NAME.get())),
+            "{title}: {rows:?}"
+        );
+        assert!(
+            has(&g("\u{2398}", p::COPY_COMMIT_SHA.get())),
+            "{title}: {rows:?}"
+        );
+        assert!(
+            has(&format!("{} \u{203A}", g("\u{2398}", p::COPY_MORE.get()))),
+            "{title}"
+        );
+        assert!(
+            has(&format!("{} \u{203A}", g("\u{2713}", p::CHECKOUT.get()))),
+            "{title}"
+        );
+        assert!(
+            has(&format!(
+                "{} \u{203A}",
+                g("\u{229E}", p::WORKTREE_FROM.get())
+            )),
+            "{title}"
+        );
+        assert!(has(&g("\u{25C7}", m::CREATE_TAG_HERE.get())), "{title}");
+        assert!(has(m::APPLY_PATCH.get()), "{title}");
+        if title == "v1" {
+            // A tag's own rows after Apply patch: push, annotate, then Delete (red) last of the group.
+            let annotate = rows
+                .iter()
+                .position(|r| r.starts_with("\u{270E} ") && r.contains("v1"))
+                .expect("Annotate v1");
+            let delete = rows
+                .iter()
+                .position(|r| r.starts_with("\u{2717} ") && r.contains("v1"))
+                .expect("Delete v1");
+            assert!(annotate < delete, "{rows:?}");
+            assert!(rows[delete + 1] == "-", "Delete ends the group: {rows:?}");
+            assert_eq!(menu_flags(cx, &win).0.len(), 2, "Revert and Delete are red");
+        } else {
+            // A branch: the sync rows lead.
+            assert!(
+                rows[0].starts_with('\u{21E9}') || rows[0].starts_with('\u{21E7}'),
+                "{rows:?}"
+            );
+        }
+    }
+    assert!(
+        seen.iter().any(|t| t == "v1") && seen.iter().any(|t| t == "side"),
+        "{seen:?}"
+    );
+    close(cx, &mut win);
+}
+
+#[gpui_kit::test]
+fn the_column_header_opens_the_columns_checklist_over_the_log_and_its_rows_work(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_i18n::msg::log_draw as d;
+    let mut win = open_drawn(cx, orbit(), 7);
+    close(cx, &mut win);
+    // Right click the Date header: its own "Fit Date to content" row is there.
+    let date = bounds(&mut win, "log-head-4").center();
+    right_click_at(cx, &mut win, date);
+    assert_eq!(menu_title(cx, &win).unwrap(), d::COLUMNS_TITLE.get());
+    assert_eq!(
+        lines(cx, &win),
+        [
+            "[x] Ref".to_string(),
+            "[x] Graph".into(),
+            format!("[x] Message {}", d::ALWAYS_SHOWN.get()),
+            "[x] Author".into(),
+            "[x] Date".into(),
+            "[ ] Changes".into(),
+            "[x] SHA".into(),
+            "-".into(),
+            format!("[ ] {}", d::COLUMN_MENU_SCROLL.get()),
+            d::column_menu_fit("Date"),
+            d::COLUMN_MENU_FIT_ALL.get().to_string(),
+            d::COLUMN_MENU_RESET.get().to_string(),
+        ]
+    );
+    // Message is listed grayed with no reason beside it, and the title has the close cross.
+    assert_eq!(
+        menu_flags(cx, &win).1,
+        [format!("[x] Message {}", d::ALWAYS_SHOWN.get())]
+    );
+    assert!(on_screen(&mut win, "log-menu-close"));
+    // A box toggles and keeps the chooser open with the box redrawn.
+    let rows = menu_rows(cx, &win).unwrap();
+    let author = menu_ix(&rows, "[x] Author");
+    click_menu_row(cx, &mut win, author);
+    assert!(
+        lines(cx, &win).contains(&"[ ] Author".to_string()),
+        "{:?}",
+        lines(cx, &win)
+    );
+    let shown = win
+        .ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).shown_columns());
+    assert!(!shown.contains(&gitpoulpi_app::palette::vocab::log_table::LogColumn::Author));
+    // A fit row runs and closes the chooser.
+    let rows = menu_rows(cx, &win).unwrap();
+    let fit_all = menu_ix(&rows, d::COLUMN_MENU_FIT_ALL.get());
+    click_menu_row(cx, &mut win, fit_all);
+    assert!(menu_title(cx, &win).is_none());
+    // The cross closes it.
+    right_click_at(cx, &mut win, date);
+    let cross = bounds(&mut win, "log-menu-close").center();
+    click_at(cx, &mut win, cross, NO_MODS);
+    assert!(menu_title(cx, &win).is_none());
 }

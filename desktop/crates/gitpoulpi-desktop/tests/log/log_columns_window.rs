@@ -162,17 +162,28 @@ fn a_column_can_be_hidden_and_shown_and_the_choice_is_kept(cx: &mut TestAppConte
     run(cx, window, "palette.log_column_chooser");
     let labels = |cx: &mut TestAppContext| -> Vec<String> {
         ws.read_with(cx, |ws, cx| {
-            ws.log.read(cx).menu().map(|m| m.read(cx).labels()).unwrap_or_default()
+            ws.log
+                .read(cx)
+                .menu()
+                .map(|m| m.read(cx).labels())
+                .unwrap_or_default()
         })
     };
-    assert!(labels(cx).iter().any(|l| l == "[x] Author"), "{:?}", labels(cx));
+    assert!(
+        labels(cx).iter().any(|l| l == "[x] Author"),
+        "{:?}",
+        labels(cx)
+    );
     // The cursor starts on Ref; Down twice reaches Author (Message is grayed and skipped).
     for _ in 0..2 {
         press(cx, window, "down");
     }
     press(cx, window, "space");
     assert!(!shown(cx, &ws).contains(&C::Author));
-    assert!(labels(cx).iter().any(|l| l == "[ ] Author"), "it stayed open");
+    assert!(
+        labels(cx).iter().any(|l| l == "[ ] Author"),
+        "it stayed open"
+    );
 }
 
 #[gpui_kit::test]
@@ -214,7 +225,10 @@ fn shift_a_filters_the_log_by_author_dims_the_rest_and_keeps_the_choice(cx: &mut
     let labels: Vec<String> = list.read_with(cx, |p, _| {
         p.rows().iter().map(|r| r.label.to_string()).collect()
     });
-    assert_eq!(labels[0], msg::author_filter::CLEAR.get());
+    assert_eq!(
+        labels[0],
+        format!("\u{2715} {}", msg::author_filter::CLEAR.get())
+    );
     assert!(
         labels.iter().any(|l| l.contains("zed@example.org")),
         "{labels:?}"

@@ -206,9 +206,19 @@ impl CommitMenu {
                 self.close(window, cx);
                 if let Some(op) = op {
                     window.defer(cx, move |window, cx| {
-                        if let Some(ws) = crate::app::workspace_of(cx) {
-                            ws.update(cx, |ws, cx| ws.run_ref_op(op, Some(target), window, cx));
+                        let Some(ws) = crate::app::workspace_of(cx) else {
+                            return;
+                        };
+                        // A rename from a pill is typed in a box over the pill, in the Log.
+                        if let (crate::commands::refs_ops::RefOp::Rename, Some(name)) =
+                            (op, local_name(&target))
+                        {
+                            let log = ws.read(cx).log.clone();
+                            if log.update(cx, |l, cx| l.start_inline_rename(&name, window, cx)) {
+                                return;
+                            }
                         }
+                        ws.update(cx, |ws, cx| ws.run_ref_op(op, Some(target), window, cx));
                     });
                 }
             }
@@ -293,6 +303,14 @@ impl CommitMenu {
             }
         }
         label
+    }
+}
+
+/// The name of a local branch target.
+fn local_name(target: &crate::ref_target::RefTarget) -> Option<String> {
+    match target {
+        crate::ref_target::RefTarget::Local(n) => Some(n.clone()),
+        _ => None,
     }
 }
 

@@ -49,14 +49,41 @@ impl Workspace {
         let selected = target.or_else(|| self.refs.read(cx).selected_target());
         let say = |this: &mut Self, text: &str, cx: &mut Context<Self>| this.say(text, cx);
         match op {
-            RefOp::NewBranch => self.start_new_branch(None, window, cx),
+            // A new branch or tag is named in a box in the Log's Ref column, on its commit's row (the terminal
+            // UI's inline box); the dialog stays for what the box cannot hold (no Ref column room, an annotated
+            // tag's message).
+            RefOp::NewBranch => match snap.head() {
+                Some((_, at))
+                    if self
+                        .log
+                        .update(cx, |l, cx| l.start_inline_branch(at, window, cx)) => {}
+                _ => self.start_new_branch(None, window, cx),
+            },
             RefOp::NewBranchAtCommit => match self.log.read(cx).selected_commit() {
-                Some(at) => self.start_new_branch(Some(at), window, cx),
+                Some(at) => {
+                    if !self
+                        .log
+                        .update(cx, |l, cx| l.start_inline_branch(at, window, cx))
+                    {
+                        self.start_new_branch(Some(at), window, cx)
+                    }
+                }
                 None => say(self, msg::input::SELECT_LOG_COMMIT_NOT_WIP.get(), cx),
             },
-            RefOp::NewTag => self.start_new_tag(None, false, window, cx),
+            RefOp::NewTag => match snap.head() {
+                Some((_, at))
+                    if self
+                        .log
+                        .update(cx, |l, cx| l.start_inline_tag(at, window, cx)) => {}
+                _ => self.start_new_tag(None, false, window, cx),
+            },
             RefOp::NewTagAtCommit | RefOp::NewAnnotatedTagAtCommit => {
                 match self.log.read(cx).selected_commit() {
+                    Some(at)
+                        if op == RefOp::NewTagAtCommit
+                            && self
+                                .log
+                                .update(cx, |l, cx| l.start_inline_tag(at, window, cx)) => {}
                     Some(at) => self.start_new_tag(
                         Some(at),
                         op == RefOp::NewAnnotatedTagAtCommit,

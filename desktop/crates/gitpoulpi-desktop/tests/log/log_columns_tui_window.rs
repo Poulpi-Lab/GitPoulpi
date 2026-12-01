@@ -26,7 +26,10 @@ fn repo() -> FixtureRepo {
 }
 
 /// The widths drawn now and what the Date and SHA cells need (shaped as the cells draw them), in screen pixels.
-fn drawn(cx: &mut TestAppContext, win: &mut Win) -> (gitpoulpi_desktop::prefs::ColumnLayout, f32, f32) {
+fn drawn(
+    cx: &mut TestAppContext,
+    win: &mut Win,
+) -> (gitpoulpi_desktop::prefs::ColumnLayout, f32, f32) {
     let l = win
         .ws
         .read_with(cx, |ws, cx| ws.log.read(cx).column_layout());
@@ -64,7 +67,9 @@ fn at_1920_with_the_right_pane_open_the_date_and_the_sha_are_whole_and_message_h
     assert!(l.date_w + 0.5 >= date, "Date {} needs {date}", l.date_w);
     assert!(l.sha_w + 0.5 >= sha, "SHA {} needs {sha}", l.sha_w);
     // What the cells draw is not cut: the widest date fits its cell's text area.
-    let prefs = win.ws.read_with(cx, |ws, cx| ws.log.read(cx).column_prefs());
+    let prefs = win
+        .ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).column_prefs());
     assert_eq!(prefs.ref_w, 200.0, "the chosen Ref width is kept");
     // Message takes what the others leave, and is the widest column.
     assert!(l.message_w > l.ref_w && l.message_w > l.date_w, "{l:?}");
@@ -83,7 +88,9 @@ fn at_1300_with_the_right_pane_open_message_and_the_other_columns_give_before_th
     let (l, date, sha) = drawn(cx, &mut win);
     assert!(l.date_w + 0.5 >= date, "Date {} needs {date}", l.date_w);
     assert!(l.sha_w + 0.5 >= sha, "SHA {} needs {sha}", l.sha_w);
-    let prefs = win.ws.read_with(cx, |ws, cx| ws.log.read(cx).column_prefs());
+    let prefs = win
+        .ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).column_prefs());
     // The pane is tight: what gave is Author first, then Graph, then Ref, never Date or SHA.
     assert!(l.author_w <= prefs.author_w + 0.5);
     if l.ref_w < prefs.ref_w - 0.5 {
@@ -109,7 +116,9 @@ fn every_width_keeps_every_header_and_the_date_whole_while_nothing_else_can_give
         win.v.simulate_resize(size(px(width), px(800.0)));
         redraw(cx, &mut win);
         let (l, date, sha) = drawn(cx, &mut win);
-        let prefs = win.ws.read_with(cx, |ws, cx| ws.log.read(cx).column_prefs());
+        let prefs = win
+            .ws
+            .read_with(cx, |ws, cx| ws.log.read(cx).column_prefs());
         let f = gitpoulpi_desktop::zoom::live_factor();
         let ref_min = gitpoulpi_desktop::prefs::Col::Ref.min() * f;
         let (author_min, graph_min) = (

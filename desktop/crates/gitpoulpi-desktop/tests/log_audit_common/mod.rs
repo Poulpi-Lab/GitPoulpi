@@ -185,7 +185,10 @@ pub fn menu_lines(cx: &mut TestAppContext, win: &Win) -> Option<Vec<String>> {
             let m = m.read(cx);
             let mut out = Vec::new();
             if m.depth() > 0 {
-                out.push(format!("{BACK_MARK} {}", gitpoulpi_i18n::msg::menu_ctx::BACK.get()));
+                out.push(format!(
+                    "{BACK_MARK} {}",
+                    gitpoulpi_i18n::msg::menu_ctx::BACK.get()
+                ));
             }
             for i in m.items() {
                 out.push(match &i.kind {
@@ -202,8 +205,9 @@ pub fn menu_lines(cx: &mut TestAppContext, win: &Win) -> Option<Vec<String>> {
 
 /// The open menu's title.
 pub fn menu_title(cx: &mut TestAppContext, win: &Win) -> Option<String> {
-    win.ws
-        .read_with(cx, |ws, cx| ws.log.read(cx).menu().map(|m| m.read(cx).title()))
+    win.ws.read_with(cx, |ws, cx| {
+        ws.log.read(cx).menu().map(|m| m.read(cx).title())
+    })
 }
 
 /// Which rows of the open menu are red (danger) and which are grayed, by their text.
@@ -214,7 +218,12 @@ pub fn menu_flags(cx: &mut TestAppContext, win: &Win) -> (Vec<String>, Vec<Strin
             return (Vec::new(), Vec::new());
         };
         let m = m.read(cx);
-        let red = m.items().iter().filter(|i| i.danger).map(|i| i.label.clone()).collect();
+        let red = m
+            .items()
+            .iter()
+            .filter(|i| i.danger)
+            .map(|i| i.label.clone())
+            .collect();
         let gray = m
             .items()
             .iter()

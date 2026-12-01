@@ -308,7 +308,11 @@ mod tests {
         // above the minimum, Graph the other 106, Ref and the Date and SHA are untouched.
         let l = resolve(&prefs, 700.0);
         assert_eq!(l.author_w, Col::Author.min());
-        assert!((l.graph_w - (prefs.graph_w - 106.0)).abs() < 0.01, "{}", l.graph_w);
+        assert!(
+            (l.graph_w - (prefs.graph_w - 106.0)).abs() < 0.01,
+            "{}",
+            l.graph_w
+        );
         assert_eq!(l.ref_w, prefs.ref_w);
         assert_eq!(l.date_w, prefs.date_w);
         assert_eq!(l.sha_w, prefs.sha_w);

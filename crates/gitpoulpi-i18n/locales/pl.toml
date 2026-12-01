@@ -618,8 +618,8 @@ log_columns_layout = "Układ kolumn"
 # context: help text of the Log column layout row; "fit" and "scroll" are the two choices
 log_columns_layout_help = "Jak Log układa swoje kolumny. fit: każda kolumna mieści się w panelu i tylko Opis się rozciąga. scroll: kolumny zachowują swoje szerokości, Opis też, a tabela przewija się w poziomie, gdy jest szersza niż panel."
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
-menu_bar = "Menu bar"
-menu_bar_help = "Auto (default): the window's menu bar is hidden until you press Alt or F10. Always: it stays visible. Applies at once. Desktop window only."
+menu_bar = "Pasek menu"
+menu_bar_help = "Auto (domyślnie): pasek menu okna jest ukryty, dopóki nie naciśniesz Alt lub F10. Zawsze: pozostaje widoczny. Działa od razu. Tylko okno desktopowe."
 
 
 [settings_git]
@@ -788,9 +788,9 @@ geometry_never = "Nigdy"
 layout_fit = "Dopasuj do panelu"
 layout_scroll = "Przewijaj w poziomie"
 # context: dropdown choice for the Menu bar setting: hidden until Alt or F10 is pressed
-menu_bar_auto = "Auto (Alt or F10)"
+menu_bar_auto = "Auto (Alt lub F10)"
 # context: dropdown choice for the Menu bar setting: always visible
-menu_bar_always = "Always visible"
+menu_bar_always = "Zawsze widoczny"
 
 
 [reltime]
@@ -1016,8 +1016,8 @@ rebase_interactive = { git = "Interaktywny rebase {source} na {target}...", loca
 push_to = "{$Push} {source} do {target}"
 rebase_target_onto = "{$Rebase} {target} na {source}"
 pull_into = "{$Pull} {source} do {target}"
-start_pr = "Start a {$pr} to {target} from {source}..."
-push_start_pr = "{$Push} {source} and start a {$pr} to {target}..."
+start_pr = "Rozpocznij {$pr} do {target} z {source}..."
+push_start_pr = "{$Push} {source} i rozpocznij {$pr} do {target}..."
 merging = { git = "merge {source} do {target}...", local = "scalanie {source} do {target}..." }
 rebasing_source = { git = "rebase {source} na {target}...", local = "rebase {source} na {target}..." }
 rebasing_target = { git = "rebase {target} na {source}...", local = "rebase {target} na {source}..." }
@@ -3095,10 +3095,10 @@ action_issue_body = "Opis zgłoszenia"
 title_hosting_base = "Prompt bazowy dla odpowiedzi"
 
 [palette]
-commit_go_to_parent = "Commit: Go to Parent"
-refs_maximize_section = "Refs: Maximize Section"
-refs_hide_all_in_section = "Refs: Hide All in Section"
-refs_show_all_in_section = "Refs: Show All in Section"
+commit_go_to_parent = { git = "Commit: Przejdź do rodzica", local = "Zatwierdzenie: Przejdź do rodzica" }
+refs_maximize_section = "Refs: Maksymalizuj sekcję"
+refs_hide_all_in_section = "Refs: Ukryj wszystko w sekcji"
+refs_show_all_in_section = "Refs: Pokaż wszystko w sekcji"
 # context: palette row: cancel the running sequence
 sequence_cancel = "Sekwencja: Anuluj"
 # context: palette row: continue the paused sequence
@@ -4457,8 +4457,8 @@ tools_4 = "MCP|gitpoulpi mcp serve --stdio daje agentom AI jedno narzędzie na p
 tools_5 = "Nakładka powłoki|Z nakładką powłoki gp „Zakończ i cd tutaj” zostawia powłokę w folderze aktywnej karty po zamknięciu GitPoulpi."
 
 [tooltip]
-copy = "Copy"
-jump_to_commit_in_graph = "Jump to commit in graph"
+copy = "Kopiuj"
+jump_to_commit_in_graph = { git = "Przejdź do commita w grafie", local = "Przejdź do zatwierdzenia w grafie" }
 # context: tooltip of the faded ghost ref pill in the Log (the ref the hovered commit belongs to)
 ghost_remote = "{remote} -> {name} (Gałąź zdalna)"
 ghost_local = "{name} (Gałąź lokalna)"
@@ -4529,17 +4529,17 @@ all_keys = "{key}=wszystkie klawisze"
 esc_cancel = "(Esc anuluje)"
 
 [sidebar]
-section_maximize = "Maximize this section"
-section_restore = "Restore sections"
-hide_all_local = "Hide all local branches"
-show_all_local = "Show all local branches"
-hide_all_remote = "Hide all remote branches"
-show_all_remote = "Show all remote branches"
-hide_all_tags = "Hide all {$tags}"
-show_all_tags = "Show all {$tags}"
-why_all_hidden = "all are already hidden"
-why_none_hidden = "none is hidden"
-section_no_refs = "This section has no refs to hide or show"
+section_maximize = "Maksymalizuj tę sekcję"
+section_restore = "Przywróć sekcje"
+hide_all_local = "Ukryj wszystkie gałęzie lokalne"
+show_all_local = "Pokaż wszystkie gałęzie lokalne"
+hide_all_remote = "Ukryj wszystkie gałęzie zdalne"
+show_all_remote = "Pokaż wszystkie gałęzie zdalne"
+hide_all_tags = "Ukryj wszystkie {$tags}"
+show_all_tags = "Pokaż wszystkie {$tags}"
+why_all_hidden = "wszystkie są już ukryte"
+why_none_hidden = "żadna nie jest ukryta"
+section_no_refs = "Ta sekcja nie ma refów do ukrycia ani pokazania"
 # context: caption of the left pane's section checklist
 sections_menu_title = "Sekcje (kliknij, by przełączyć, kliknij obok, by zamknąć)"
 # context: row of the left pane's section checklist: show every section again
@@ -4702,7 +4702,7 @@ rule_file_picker_hint = "Up/Down: ruch, Enter: zapisz tutaj, Esc: anuluj"
 confirm_title = "Potwierdź"
 
 [commit_detail]
-no_parent = "This commit has no parent"
+no_parent = { git = "Ten commit nie ma rodzica", local = "To zatwierdzenie nie ma rodzica" }
 title = { git = "Szczegóły commita", local = "Szczegóły zatwierdzenia" }
 link_lost = "Utracono połączenie z demonem"
 loading_title = "Wczytywanie..."

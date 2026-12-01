@@ -103,12 +103,13 @@ impl RowsContext {
             });
         }
         let skin = cx.global::<Skin>().clone();
-        let rows = range.map(|ix| self.row(ix, &skin)).collect();
+        let family = super::cell_text::family(cx);
+        let rows = range.map(|ix| self.row(ix, &skin, &family)).collect();
         self.pictures.flush(&self.me, cx);
         rows
     }
 
-    fn row(&self, ix: usize, skin: &Skin) -> AnyElement {
+    fn row(&self, ix: usize, skin: &Skin, family: &gpui_kit::SharedString) -> AnyElement {
         let cursor = ix == self.selected;
         let selected = cursor || self.marked.contains(&ix);
         let dim = self.query_active && !self.matches.contains(&ix);
@@ -189,6 +190,9 @@ impl RowsContext {
                 .px_2()
                 .truncate()
                 .text_color(skin.muted)
+                // The explicit style the column fit measures with (`cell_text`).
+                .font_family(family.clone())
+                .text_size(gpui_kit::rems(super::cell_text::CELL_REMS))
                 .child(text);
             match tip {
                 Some(tip) => with_tip(cell, tip).into_any_element(),
@@ -250,6 +254,8 @@ impl RowsContext {
                         .items_center()
                         .overflow_hidden()
                         .text_color(skin.muted)
+                        .font_family(family.clone())
+                        .text_size(gpui_kit::rems(super::cell_text::CELL_REMS))
                         .child(
                             div()
                                 .debug_selector(move || format!("log-avatar-author-{ix}"))

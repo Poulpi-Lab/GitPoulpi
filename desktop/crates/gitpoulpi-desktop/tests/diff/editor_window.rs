@@ -400,6 +400,7 @@ fn select_changed_file(cx: &mut TestAppContext, ws: &Entity<gitpoulpi_desktop::a
 
 #[gpui_kit::test]
 fn open_in_editor_opens_the_built_in_one_when_it_is_the_configured_editor(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = repo_with_change();
     let (window, ws) = open_with_builtin_editor(cx, &repo);
     select_changed_file(cx, &ws);

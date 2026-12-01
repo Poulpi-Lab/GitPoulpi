@@ -111,6 +111,7 @@ fn ask(cx: &mut gpui_kit::TestAppContext, window: gpui_kit::AnyWindowHandle, ws:
 
 #[gpui_kit::test]
 fn a_draft_is_made_only_when_asked_and_only_with_ai_on(cx: &mut gpui_kit::TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     ai_config(false, false);
     let host = Host::new();
@@ -148,6 +149,7 @@ fn a_draft_is_made_only_when_asked_and_only_with_ai_on(cx: &mut gpui_kit::TestAp
 fn using_the_draft_adds_the_comments_and_fills_the_finish_form_and_submitting_spends_it(
     cx: &mut gpui_kit::TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     ai_config(true, false);
     let host = Host::new();
@@ -199,6 +201,7 @@ fn using_the_draft_adds_the_comments_and_fills_the_finish_form_and_submitting_sp
 fn the_text_is_edited_the_summary_taken_and_the_whole_draft_thrown_away(
     cx: &mut gpui_kit::TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     ai_config(true, false);
     let host = Host::new();
@@ -249,6 +252,7 @@ fn the_text_is_edited_the_summary_taken_and_the_whole_draft_thrown_away(
 
 #[gpui_kit::test]
 fn escape_stops_a_run_and_its_answer_is_dropped(cx: &mut gpui_kit::TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     ai_config(true, false);
     let host = Host::new();
@@ -328,6 +332,7 @@ impl Agent {
 fn the_what_is_sent_question_comes_first_and_cancel_sends_nothing(
     cx: &mut gpui_kit::TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     let agent = Agent::new();
     isolate_process_env();
@@ -384,6 +389,7 @@ fn the_what_is_sent_question_comes_first_and_cancel_sends_nothing(
 fn the_review_options_open_first_run_with_the_choices_and_keep_them_when_asked(
     cx: &mut gpui_kit::TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     ai_config(true, false);
     let host = Host::new();

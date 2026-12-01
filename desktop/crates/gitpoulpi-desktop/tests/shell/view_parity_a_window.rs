@@ -396,6 +396,58 @@ fn the_logs_date_and_sha_columns_fit_their_content_by_default(cx: &mut TestAppCo
     assert!(l.sha_w + 0.5 >= sha * f, "sha {} fits {}", l.sha_w, sha * f);
 }
 
+/// The date and the short id of every drawn row, shaped in the UI family at the one rem the cells inherit
+/// (spelled out here, not through the code under test), fit inside their drawn cell's text area.
+#[gpui_kit::test]
+fn the_drawn_date_and_sha_text_fits_inside_its_cells_without_an_ellipsis(cx: &mut TestAppContext) {
+    use gpui_kit::{Font, Hsla, TextRun, VisualTestContext};
+    let repo = linear();
+    let (window, ws) = open_log(cx, &repo, 4);
+    settle(cx, window);
+    let nodes = ws.read_with(cx, |ws, cx| ws.log.read(cx).node_texts(cx));
+    assert!(!nodes.is_empty());
+    let mut checked = 0;
+    for (ix, (date, sha, _)) in nodes.iter().enumerate() {
+        for (name, text) in [("log-date-tip", date), ("log-sha-tip", sha)] {
+            let id: &'static str = Box::leak(format!("{name}-{ix}").into_boxed_str());
+            let Some(cell) = VisualTestContext::from_window(window, cx).debug_bounds(id) else {
+                continue;
+            };
+            let (shaped, rem) = cx
+                .update_window(window, |_, w, _| {
+                    let rem = w.rem_size();
+                    let run = TextRun {
+                        len: text.len(),
+                        font: Font {
+                            family: gitpoulpi_desktop::fonts::UI_FAMILY.into(),
+                            ..Font::default()
+                        },
+                        color: Hsla::default(),
+                        background_color: None,
+                        underline: None,
+                        strikethrough: None,
+                    };
+                    (
+                        w.text_system()
+                            .shape_line(text.clone().into(), rem, &[run], None)
+                            .width
+                            .as_f32(),
+                        rem.as_f32(),
+                    )
+                })
+                .unwrap();
+            // px_2 is half a rem per side.
+            let inner = cell.size.width.as_f32() - rem;
+            assert!(
+                inner >= shaped,
+                "{name} row {ix}: `{text}` needs {shaped} but the cell has {inner} inside its padding"
+            );
+            checked += 1;
+        }
+    }
+    assert!(checked >= 4, "cells were drawn and checked: {checked}");
+}
+
 // -- leftovers: the Status pane's strip, the message's keyboard scroll --------------------------------------
 
 #[gpui_kit::test]

@@ -85,6 +85,7 @@ fn press(cx: &mut TestAppContext, window: AnyWindowHandle, keys: &'static str) {
 
 #[gpui_kit::test]
 fn connect_check_disconnect_and_remove_keep_the_token_in_the_store(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()

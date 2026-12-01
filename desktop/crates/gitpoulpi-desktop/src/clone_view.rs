@@ -266,23 +266,23 @@ impl CloneView {
             load_gen: 0,
             _subs: subs,
         };
+        // The epoch is read here, before any worker is started: a task that read it on its first poll would
+        // miss an answer that landed in between (a saved list opens its source at once).
+        let notifier = crate::hosting::wake::notifier();
+        let mut seen = notifier.epoch();
         this.sync_name(window, cx);
         let at = start_source_index(&start.setting, start.last.as_deref(), &this.hosted);
         if at > 0 {
             this.select_source(at, window, cx);
             this.load_now(cx);
         }
-        let notifier = crate::hosting::wake::notifier();
-        cx.spawn_in(window, async move |this, cx| {
-            let mut seen = notifier.epoch();
-            loop {
-                notifier.changed(&mut seen).await;
-                if this
-                    .update_in(cx, |this, window, cx| this.pump(window, cx))
-                    .is_err()
-                {
-                    break;
-                }
+        cx.spawn_in(window, async move |this, cx| loop {
+            notifier.changed(&mut seen).await;
+            if this
+                .update_in(cx, |this, window, cx| this.pump(window, cx))
+                .is_err()
+            {
+                break;
             }
         })
         .detach();

@@ -75,6 +75,7 @@ fn has_button(cx: &mut TestAppContext, window: AnyWindowHandle, button: RaButton
 
 #[gpui_kit::test]
 fn the_key_file_is_restricted_and_the_pin_moves_into_the_profile(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()

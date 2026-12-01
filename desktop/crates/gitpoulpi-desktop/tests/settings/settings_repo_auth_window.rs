@@ -67,6 +67,7 @@ fn dialog_open(cx: &mut TestAppContext, window: AnyWindowHandle) -> bool {
 
 #[gpui_kit::test]
 fn the_credentials_page_confirms_a_command_and_asks_before_defaults(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()

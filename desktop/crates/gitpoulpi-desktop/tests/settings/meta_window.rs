@@ -40,6 +40,7 @@ fn apply(cx: &mut TestAppContext, window: AnyWindowHandle, p: &Entity<view::Meta
 fn the_assignees_of_a_request_are_chosen_from_the_palette_and_sent_to_the_host(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = repo();
     let host = Host::new();
     let (window, ws) = open(cx, &repo, &host, true);
@@ -83,6 +84,7 @@ fn the_assignees_of_a_request_are_chosen_from_the_palette_and_sent_to_the_host(
 
 #[gpui_kit::test]
 fn reviewers_are_for_requests_only_and_a_cancel_sends_nothing(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = repo();
     let host = Host::new();
     let (window, _ws) = open(cx, &repo, &host, true);
@@ -110,6 +112,7 @@ fn reviewers_are_for_requests_only_and_a_cancel_sends_nothing(cx: &mut TestAppCo
 fn labels_of_an_issue_keep_the_hosts_order_and_the_milestone_is_one_choice(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = repo();
     let host = Host::new();
     let (window, _ws) = open(cx, &repo, &host, true);
@@ -167,6 +170,7 @@ fn labels_of_an_issue_keep_the_hosts_order_and_the_milestone_is_one_choice(
 
 #[gpui_kit::test]
 fn the_filter_narrows_the_rows_and_space_toggles_only_while_it_is_empty(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = repo();
     let mut host = Host::new();
     let (window, _ws) = open(cx, &repo, &host, true);
@@ -199,6 +203,7 @@ fn the_filter_narrows_the_rows_and_space_toggles_only_while_it_is_empty(cx: &mut
 
 #[gpui_kit::test]
 fn the_row_menus_list_the_fields_the_item_takes(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = repo();
     let host = Host::new();
     let (window, ws) = open(cx, &repo, &host, true);
@@ -226,6 +231,7 @@ fn the_row_menus_list_the_fields_the_item_takes(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn a_provider_without_metadata_offers_no_rows_and_the_palette_says_why(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     use gitpoulpi_desktop::hosting::meta::menu_rows;
     assert_eq!(
         menu_rows(Some(IntegrationKind::GitlabSelfManaged), true, 1).len(),

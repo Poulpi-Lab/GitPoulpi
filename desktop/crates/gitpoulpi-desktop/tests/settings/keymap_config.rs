@@ -55,6 +55,7 @@ fn dialog_open(cx: &mut TestAppContext, window: AnyWindowHandle) -> bool {
 
 #[gpui_kit::test]
 fn a_remapped_key_follows_desktop_toml(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = fixture();
     let dir = tempfile::tempdir().unwrap();
     // The terminal UI's bindings (`config.toml`) are not the desktop's: only `desktop.toml` counts.

@@ -107,6 +107,7 @@ fn close_dialog(cx: &mut TestAppContext, w: &Win) {
 fn a_reword_proposal_fills_the_popup_and_changes_nothing_until_the_user_applies(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = repo_with(3);
     let w = ready(cx, repo.root(), 3);
     let head = head_oid(&repo);
@@ -154,6 +155,7 @@ fn a_reword_proposal_fills_the_popup_and_changes_nothing_until_the_user_applies(
 fn an_edited_reword_is_reported_as_accepted_edited_and_a_closed_popup_as_rejected(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = repo_with(3);
     let w = ready(cx, repo.root(), 3);
     let head = head_oid(&repo);
@@ -201,6 +203,7 @@ fn an_edited_reword_is_reported_as_accepted_edited_and_a_closed_popup_as_rejecte
 
 #[gpui_kit::test]
 fn a_second_proposal_is_refused_while_the_first_waits_for_the_user(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = repo_with(3);
     let w = ready(cx, repo.root(), 3);
     let head = head_oid(&repo);
@@ -238,6 +241,7 @@ fn a_second_proposal_is_refused_while_the_first_waits_for_the_user(cx: &mut Test
 fn a_branch_proposal_opens_the_form_named_and_creates_nothing_until_it_is_submitted(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = repo_with(3);
     let w = ready(cx, repo.root(), 3);
     let head = head_oid(&repo);
@@ -270,6 +274,7 @@ fn a_branch_proposal_opens_the_form_named_and_creates_nothing_until_it_is_submit
 
 #[gpui_kit::test]
 fn a_canceled_branch_proposal_is_rejected_and_creates_nothing(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = repo_with(3);
     let w = ready(cx, repo.root(), 3);
     let out = propose(
@@ -292,6 +297,7 @@ fn a_canceled_branch_proposal_is_rejected_and_creates_nothing(cx: &mut TestAppCo
 fn an_annotated_tag_proposal_carries_its_message_and_a_renamed_one_is_accepted_edited(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = repo_with(3);
     let w = ready(cx, repo.root(), 3);
     let head = head_oid(&repo);
@@ -326,6 +332,7 @@ fn an_annotated_tag_proposal_carries_its_message_and_a_renamed_one_is_accepted_e
 fn a_commit_message_proposal_fills_the_composer_and_commits_nothing_until_the_user_commits(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = repo_with(3);
     let w = ready(cx, repo.root(), 3);
     let ws = w.ws(cx, 0);
@@ -374,6 +381,7 @@ fn a_commit_message_proposal_fills_the_composer_and_commits_nothing_until_the_us
 fn a_commit_message_proposal_is_refused_over_the_users_draft_and_rejected_once_cleared(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = repo_with(3);
     let w = ready(cx, repo.root(), 3);
     let ws = w.ws(cx, 0);
@@ -430,6 +438,7 @@ fn a_commit_message_proposal_is_refused_over_the_users_draft_and_rejected_once_c
 
 #[gpui_kit::test]
 fn an_ask_mode_proposal_waits_on_the_chip_and_dismissing_it_rejects_it(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = repo_with(3);
     let w = ready(cx, repo.root(), 3);
     let out = propose(
@@ -516,6 +525,7 @@ fn split_proposal(commit: Oid) -> Proposal {
 fn a_split_proposal_opens_the_editor_filled_and_splits_nothing_until_the_user_applies(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = repo_with_a_two_file_commit();
     let w = ready(cx, repo.root(), 3);
     let ws = w.ws(cx, 0);
@@ -557,6 +567,7 @@ fn a_split_proposal_opens_the_editor_filled_and_splits_nothing_until_the_user_ap
 
 #[gpui_kit::test]
 fn closing_a_split_proposal_rejects_it_and_an_unknown_commit_fails(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = repo_with_a_two_file_commit();
     let w = ready(cx, repo.root(), 3);
     let ws = w.ws(cx, 0);
@@ -600,6 +611,7 @@ fn closing_a_split_proposal_rejects_it_and_an_unknown_commit_fails(cx: &mut Test
 fn a_rewrite_proposal_opens_the_workbench_with_the_recipe_and_runs_nothing_until_applied(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     use gitpoulpi_core::domain::rewrite::message::{TextPattern, TextReplace};
     use gitpoulpi_core::domain::rewrite::{Recipe, Rule, RuleKind, Scope};
     let repo = repo_with(4);
@@ -657,6 +669,7 @@ fn a_rewrite_proposal_opens_the_workbench_with_the_recipe_and_runs_nothing_until
 fn a_rewrite_proposal_with_no_rule_is_refused_and_a_closed_workbench_rejects(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     use gitpoulpi_core::domain::rewrite::{Recipe, Rule, RuleKind, Scope};
     let repo = repo_with(3);
     let w = ready(cx, repo.root(), 3);
@@ -776,6 +789,7 @@ fn conflicted_window(cx: &mut TestAppContext, repo: &gitpoulpi_testkit::FixtureR
 fn a_resolution_proposal_fills_the_merge_editor_and_writes_nothing_until_save_and_mark_resolved(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = conflicting_merge();
     let w = conflicted_window(cx, &repo);
     let ws = w.ws(cx, 0);
@@ -817,6 +831,7 @@ fn a_resolution_proposal_fills_the_merge_editor_and_writes_nothing_until_save_an
 fn a_resolution_proposal_is_rejected_when_the_user_discards_it_and_refused_when_the_stages_moved(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = conflicting_merge();
     let w = conflicted_window(cx, &repo);
     let ws = w.ws(cx, 0);
@@ -896,6 +911,7 @@ fn wait_clock(cx: &mut TestAppContext, what: &str, mut done: impl FnMut() -> boo
 fn a_sequence_proposal_is_a_banner_with_run_and_dismiss_and_nothing_runs_until_run(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     gitpoulpi_testkit::isolate_process_env();
     let repo = repo_with(3);
     std::fs::write(repo.root().join("n.txt"), "new\n").unwrap();

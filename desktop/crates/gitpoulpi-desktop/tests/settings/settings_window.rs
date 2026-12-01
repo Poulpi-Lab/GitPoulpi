@@ -70,6 +70,7 @@ fn read(path: &Path) -> String {
 
 #[gpui_kit::test]
 fn settings_open_edit_and_write_where_the_model_says(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()
@@ -385,6 +386,7 @@ fn open_drawn(
 
 #[gpui_kit::test]
 fn the_settings_panel_takes_the_main_area_and_its_lists_stay_inside_it(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let (window, _dir, _repo) = open_drawn(cx);
     let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
     let root = v.debug_bounds("settings-root").unwrap();
@@ -429,6 +431,7 @@ fn the_settings_panel_takes_the_main_area_and_its_lists_stay_inside_it(cx: &mut 
 fn the_search_sits_at_the_top_of_the_left_column_and_the_cross_closes_the_panel(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let (window, _dir, _repo) = open_drawn(cx);
     let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
     let left = v.debug_bounds("settings-left").unwrap();
@@ -463,6 +466,7 @@ fn the_search_sits_at_the_top_of_the_left_column_and_the_cross_closes_the_panel(
 
 #[gpui_kit::test]
 fn the_repository_pages_sit_under_a_header_so_the_two_ai_pages_differ(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let (window, _dir, _repo) = open_drawn(cx);
     let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
     assert!(
@@ -475,6 +479,7 @@ fn the_repository_pages_sit_under_a_header_so_the_two_ai_pages_differ(cx: &mut T
 fn the_two_groups_have_their_own_headers_and_the_repo_pages_sit_under_the_repo_one(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let (window, _dir, _repo) = open_drawn(cx);
     let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
     let global = v

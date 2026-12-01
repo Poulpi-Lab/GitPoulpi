@@ -82,6 +82,7 @@ fn is_buttons(t: &Target, c: &Control) -> bool {
 
 #[gpui_kit::test]
 fn the_repository_pages_write_where_the_model_says(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()

@@ -100,6 +100,9 @@ pub fn cancel() -> bool {
 /// gates, "What is sent" included, still run). `None` puts the profile's own client back.
 #[doc(hidden)]
 pub fn set_test_client(client: Option<Arc<dyn AiClient>>) {
+    // The client, the running request and the cached profile are process-wide: the test that installs a
+    // client runs with no other window alive.
+    crate::process_lock::exclusive();
     *lock(&TEST_CLIENT) = client;
 }
 

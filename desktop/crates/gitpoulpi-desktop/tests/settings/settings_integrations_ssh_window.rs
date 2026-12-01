@@ -101,6 +101,7 @@ fn submit_form(
 
 #[gpui_kit::test]
 fn a_profile_generates_attaches_removes_and_deletes_its_ssh_key(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()

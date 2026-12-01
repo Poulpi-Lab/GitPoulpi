@@ -172,6 +172,7 @@ fn staged_names(repo: &FixtureRepo) -> Vec<String> {
 fn the_sections_list_the_files_with_counts_and_stage_and_unstage_undo_as_one_entry(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = dirty();
     let (window, ws) = open_dirty(cx, &repo, 3, 0);
     // The title counts the files; the untracked file is in Unstaged.
@@ -207,6 +208,7 @@ fn the_sections_list_the_files_with_counts_and_stage_and_unstage_undo_as_one_ent
 
 #[gpui_kit::test]
 fn a_plain_click_opens_the_diff_while_ctrl_and_shift_clicks_only_select(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = dirty();
     let (window, ws) = open_dirty(cx, &repo, 3, 0);
     let diff_open = |cx: &mut TestAppContext| ws.read_with(cx, |ws, _| ws.diff_is_open());
@@ -239,6 +241,7 @@ fn a_plain_click_opens_the_diff_while_ctrl_and_shift_clicks_only_select(cx: &mut
 
 #[gpui_kit::test]
 fn a_multi_selection_stages_as_one_entry_that_one_undo_takes_back(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = dirty();
     let (window, ws) = open_dirty(cx, &repo, 3, 0);
     click(cx, &ws, StatusSection::Unstaged, 0, NONE);
@@ -261,6 +264,7 @@ fn a_multi_selection_stages_as_one_entry_that_one_undo_takes_back(cx: &mut TestA
 
 #[gpui_kit::test]
 fn dragging_a_file_onto_the_other_list_moves_it(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = dirty();
     let (_window, ws) = open_dirty(cx, &repo, 3, 0);
     let dragged = gitpoulpi_desktop::panels::right::DraggedFiles {
@@ -290,6 +294,7 @@ fn dragging_a_file_onto_the_other_list_moves_it(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn discard_asks_first_and_one_undo_brings_the_changes_back(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = dirty();
     let (window, ws) = open_dirty(cx, &repo, 3, 0);
     let ix = row_of(cx, &ws, StatusSection::Unstaged, "b.txt");
@@ -319,6 +324,7 @@ fn discard_asks_first_and_one_undo_brings_the_changes_back(cx: &mut TestAppConte
 
 #[gpui_kit::test]
 fn discard_all_says_how_many_are_untracked(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = dirty();
     let (window, _ws) = open_dirty(cx, &repo, 3, 0);
     run(cx, window, "git_prefix.discard_all");
@@ -354,6 +360,7 @@ fn open_diff(
 
 #[gpui_kit::test]
 fn a_hunk_stages_and_unstages_from_the_diff_and_the_diff_follows(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = dirty();
     let (window, ws) = open_dirty(cx, &repo, 3, 0);
     open_diff(cx, &ws, window, StatusSection::Unstaged, "a.txt");
@@ -383,6 +390,7 @@ fn a_hunk_stages_and_unstages_from_the_diff_and_the_diff_follows(cx: &mut TestAp
 
 #[gpui_kit::test]
 fn selected_lines_stage_alone(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = base().build();
     std::fs::write(repo.root().join("b.txt"), "b\nadded 1\nadded 2\nadded 3\n").unwrap();
     let (window, ws) = open_dirty(cx, &repo, 1, 0);
@@ -409,6 +417,7 @@ fn selected_lines_stage_alone(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn discarding_a_hunk_asks_and_a_refusal_changes_nothing(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = dirty();
     let (window, ws) = open_dirty(cx, &repo, 3, 0);
     open_diff(cx, &ws, window, StatusSection::Unstaged, "a.txt");
@@ -434,6 +443,7 @@ fn discarding_a_hunk_asks_and_a_refusal_changes_nothing(cx: &mut TestAppContext)
 
 #[gpui_kit::test]
 fn a_commit_diff_is_read_only(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = dirty();
     let (window, ws) = open_dirty(cx, &repo, 3, 0);
     open_diff(cx, &ws, window, StatusSection::Unstaged, "a.txt");
@@ -470,6 +480,7 @@ fn stage_and_message(
 
 #[gpui_kit::test]
 fn committing_clears_the_form_and_the_log_shows_the_commit(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = dirty();
     repo.git(&["add", "b.txt"]);
     let (window, ws) = open_dirty(cx, &repo, 2, 1);
@@ -497,6 +508,7 @@ fn committing_clears_the_form_and_the_log_shows_the_commit(cx: &mut TestAppConte
 
 #[gpui_kit::test]
 fn amend_replaces_the_last_commit_and_the_toggles_are_commands(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = dirty();
     repo.git(&["add", "b.txt"]);
     let (window, ws) = open_dirty(cx, &repo, 2, 1);
@@ -526,6 +538,7 @@ fn amend_replaces_the_last_commit_and_the_toggles_are_commands(cx: &mut TestAppC
 
 #[gpui_kit::test]
 fn the_button_says_why_it_cannot_commit_and_nothing_is_sent(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = dirty();
     let (window, ws) = open_dirty(cx, &repo, 3, 0);
     let why = ws.read_with(cx, |ws, cx| ws.right.read(cx).commit_blocker(cx));
@@ -543,6 +556,7 @@ fn the_button_says_why_it_cannot_commit_and_nothing_is_sent(cx: &mut TestAppCont
 #[cfg(unix)]
 #[gpui_kit::test]
 fn a_failing_hook_keeps_the_message_and_shows_the_daemons_text(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     use std::os::unix::fs::PermissionsExt;
     let repo = dirty();
     repo.git(&["add", "b.txt"]);
@@ -573,6 +587,7 @@ fn a_failing_hook_keeps_the_message_and_shows_the_daemons_text(cx: &mut TestAppC
 fn a_sensitive_file_asks_and_cancel_stages_nothing_while_stage_anyway_stages_it(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = base().build();
     std::fs::write(repo.root().join(".env"), "TOKEN=abc\n").unwrap();
     std::fs::write(repo.root().join("ok.txt"), "fine\n").unwrap();
@@ -618,6 +633,7 @@ fn a_sensitive_file_asks_and_cancel_stages_nothing_while_stage_anyway_stages_it(
 
 #[gpui_kit::test]
 fn closing_the_question_without_answering_stages_nothing(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = base().build();
     std::fs::write(repo.root().join(".env"), "TOKEN=abc\n").unwrap();
     let (window, ws) = open_dirty(cx, &repo, 1, 0);
@@ -635,6 +651,7 @@ fn closing_the_question_without_answering_stages_nothing(cx: &mut TestAppContext
 fn show_in_file_looks_at_the_first_finding_and_the_question_comes_back_untouched(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     use gitpoulpi_desktop::commands::context::window_state;
     let repo = base().build();
     std::fs::write(repo.root().join(".env"), "TOKEN=abc\n").unwrap();
@@ -688,6 +705,7 @@ fn show_in_file_looks_at_the_first_finding_and_the_question_comes_back_untouched
 
 #[gpui_kit::test]
 fn the_commands_are_available_where_the_terminal_ui_offers_them(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     use gitpoulpi_desktop::commands::context::window_state;
     let repo = dirty();
     let (window, ws) = open_dirty(cx, &repo, 3, 0);
@@ -715,6 +733,7 @@ fn press(cx: &mut TestAppContext, window: AnyWindowHandle, keys: &'static str) {
 
 #[gpui_kit::test]
 fn the_keyboard_walks_selects_stages_and_opens_the_diff(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = dirty();
     let (window, ws) = open_dirty(cx, &repo, 3, 0);
     run(cx, window, "palette.focus_status");
@@ -766,6 +785,7 @@ fn the_keyboard_walks_selects_stages_and_opens_the_diff(cx: &mut TestAppContext)
 
 #[gpui_kit::test]
 fn ctrl_enter_in_the_summary_commits_and_c_focuses_it(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = dirty();
     repo.git(&["add", "b.txt"]);
     let (window, ws) = open_dirty(cx, &repo, 2, 1);
@@ -786,6 +806,7 @@ fn ctrl_enter_in_the_summary_commits_and_c_focuses_it(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn tree_mode_folds_and_unfolds_the_folders(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = base()
         .commit_file("src/x.txt", "x\n", "add x")
         .unwrap()

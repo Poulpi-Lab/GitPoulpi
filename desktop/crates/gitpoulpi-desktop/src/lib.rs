@@ -61,6 +61,7 @@ pub mod meta;
 pub mod panels;
 pub mod parity;
 pub mod prefs;
+pub mod process_lock;
 pub mod profile;
 pub mod ref_menu;
 pub mod ref_target;

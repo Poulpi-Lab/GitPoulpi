@@ -106,6 +106,9 @@ fn shift_c_picks_a_column_and_the_keys_move_size_and_fit_it(cx: &mut TestAppCont
     let width = |cx: &mut TestAppContext| {
         ws.read_with(cx, |ws, cx| ws.log.read(cx).column_layout().graph_w)
     };
+    // The shared default widths (the fit of Date, SHA and Author to their content would squeeze this narrow
+    // test pane, and the drawn width starts every step).
+    press(cx, window, "0");
     let before = width(cx);
     press(cx, window, "]");
     let wider = width(cx);

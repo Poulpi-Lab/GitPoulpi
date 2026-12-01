@@ -46,6 +46,7 @@ fn key_of(cx: &mut TestAppContext, window: AnyWindowHandle, target: Target) -> S
 
 #[gpui_kit::test]
 fn the_repo_ai_page_writes_overrides_to_the_repository_state(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()

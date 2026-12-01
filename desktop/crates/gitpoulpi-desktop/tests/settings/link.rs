@@ -132,6 +132,7 @@ fn commit_through_another_client(repo: &FixtureRepo, session: &str, file: &str, 
 
 #[gpui_kit::test]
 fn a_commit_made_through_another_client_shows_in_the_log(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = fixture(false);
     let o = open(cx, repo.root());
     wait_for(cx, "the first load", |cx| commits(cx, &o.ws) == 3);
@@ -144,6 +145,7 @@ fn a_commit_made_through_another_client_shows_in_the_log(cx: &mut TestAppContext
 
 #[gpui_kit::test]
 fn a_live_reload_keeps_the_selection_on_its_commit(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = fixture(false);
     let o = open(cx, repo.root());
     wait_for(cx, "the first load", |cx| commits(cx, &o.ws) == 3);
@@ -163,6 +165,7 @@ fn a_live_reload_keeps_the_selection_on_its_commit(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn a_plain_git_commit_is_picked_up_without_user_action(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = fixture(false);
     let o = open(cx, repo.root());
     wait_for(cx, "the first load", |cx| commits(cx, &o.ws) == 3);
@@ -184,6 +187,7 @@ fn a_plain_git_commit_is_picked_up_without_user_action(cx: &mut TestAppContext) 
 
 #[gpui_kit::test]
 fn undo_and_redo_through_the_window_move_the_log(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = fixture(false);
     let o = open(cx, repo.root());
     wait_for(cx, "the first load", |cx| commits(cx, &o.ws) == 3);
@@ -214,6 +218,7 @@ fn undo_and_redo_through_the_window_move_the_log(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn undo_with_nothing_to_undo_says_why_and_changes_nothing(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = fixture(false);
     let o = open(cx, repo.root());
     wait_for(cx, "the first load", |cx| commits(cx, &o.ws) == 3);
@@ -226,6 +231,7 @@ fn undo_with_nothing_to_undo_says_why_and_changes_nothing(cx: &mut TestAppContex
 
 #[gpui_kit::test]
 fn push_fetch_and_pull_run_through_the_link(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = fixture(true);
     let branch = branch_of(&repo);
     let o = open(cx, repo.root());
@@ -267,6 +273,7 @@ fn push_fetch_and_pull_run_through_the_link(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn push_without_a_remote_says_so(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = fixture(false);
     let o = open(cx, repo.root());
     wait_for(cx, "the first load", |cx| commits(cx, &o.ws) == 3);

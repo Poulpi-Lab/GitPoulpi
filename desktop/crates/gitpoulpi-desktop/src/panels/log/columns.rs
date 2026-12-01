@@ -16,11 +16,12 @@ use gitpoulpi_i18n::msg;
 use gpui_kit::component::h_flex;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, App, Context, FontWeight, Hsla, InteractiveElement as _, IntoElement, MouseButton,
-    ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _, TextRun,
-    Window,
+    div, px, App, Context, FontWeight, InteractiveElement as _, IntoElement, MouseButton,
+    ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
+use super::avatar;
+use super::cell_text;
 use super::order::{self, LogColumn, Order};
 use super::pills::{icons_width, pills_for};
 use super::LogPanel;
@@ -235,33 +236,36 @@ impl ColumnState {
     }
 }
 
-/// The width of `text` at `size` px of the 100 % zoom, in 100 % pixels (measured at the zoomed size).
-fn text_width(window: &Window, text: &str, size: f32, bold: bool) -> f32 {
+/// The width of `text` at `size` px of the 100 % zoom, in 100 % pixels (measured at the zoomed size,
+/// in the UI family the cells are drawn in).
+fn text_width(window: &Window, cx: &App, text: &str, size: f32, bold: bool) -> f32 {
     let f = live_factor();
-    text_width_screen(window, text, size * f, bold) / f
+    cell_text::shaped(window, cx, text, px(size * f), bold) / f
 }
 
-fn text_width_screen(window: &Window, text: &str, size: f32, bold: bool) -> f32 {
-    let mut font = window.text_style().font();
-    if bold {
-        font.weight = FontWeight::BOLD;
-    }
-    let run = TextRun {
-        len: text.len(),
-        font,
-        color: Hsla::default(),
-        background_color: None,
-        underline: None,
-        strikethrough: None,
-    };
-    window
-        .text_system()
-        .shape_line(text.to_string().into(), px(size), &[run], None)
-        .width
-        .as_f32()
+/// The width of `text` drawn as a plain cell does (UI family, one rem), in 100 % pixels.
+fn cell_width(window: &Window, cx: &App, text: &str) -> f32 {
+    cell_text::text_width(window, cx, text) / live_factor()
 }
 
 impl LogPanel {
+    /// The formatted date and the short id of every commit held (what the Date and SHA cells show), for
+    /// the tests that compare them with what is drawn.
+    pub fn node_texts(&self, cx: &App) -> Vec<(String, String, String)> {
+        let dates = PrefsStore::get(cx).dates().clone();
+        self.data
+            .nodes
+            .iter()
+            .map(|n| {
+                (
+                    dates.format_time(n.timestamp),
+                    n.id.to_hex()[..7].to_string(),
+                    n.author_name.clone(),
+                )
+            })
+            .collect()
+    }
+
     /// Width of the column header as measured by the last frame (what the columns were resolved for).
     pub fn measured_width(&self) -> f32 {
         self.columns.avail.get()
@@ -281,23 +285,37 @@ impl LogPanel {
         cx.notify();
     }
 
-    /// The width `col`'s content needs, in pixels.
-    pub(crate) fn natural_width(&self, col: Col, window: &Window) -> f32 {
-        const SIZE: f32 = 13.0;
-        const PAD: f32 = 18.0;
+    /// The width `col`'s content needs, in 100 % pixels: the shaped text as the cell draws it plus the
+    /// cell's padding.
+    pub(crate) fn natural_width(&self, col: Col, window: &Window, cx: &App) -> f32 {
+        let pad = cell_text::padding(window) / live_factor();
         match col {
             Col::Author => {
                 let mut seen = HashSet::new();
                 let mut w: f32 = 0.0;
                 for n in self.data.nodes.iter().take(4000) {
                     if seen.insert(n.author_name.as_str()) {
-                        w = w.max(text_width(window, &n.author_name, SIZE, false));
+                        w = w.max(cell_width(window, cx, &n.author_name));
                     }
                 }
-                w + PAD
+                // The round picture (16 px and its gap) when the avatars stand in this column.
+                let picture = if avatar::placement(PrefsStore::get(cx).ui())
+                    == gitpoulpi_config::AvatarPlacement::Author
+                {
+                    16.0 + 6.0
+                } else {
+                    0.0
+                };
+                w + picture + pad
             }
-            Col::Date => text_width(window, "0000-00-00 00:00", SIZE, false) + PAD,
-            Col::Sha => text_width(window, "abcdef0", SIZE, false) + PAD,
+            Col::Date => {
+                let (date, _) = self.content_fit(window, cx);
+                date
+            }
+            Col::Sha => {
+                let (_, sha) = self.content_fit(window, cx);
+                sha
+            }
             Col::Graph => self.data.layout.max_cells() as f32 * CW + PAD_X + 8.0,
             Col::Ref => {
                 let mut w: f32 = 0.0;
@@ -306,7 +324,7 @@ impl LogPanel {
                     if let Some(p) = pills.first() {
                         let extra = if pills.len() > 1 { 34.0 } else { 0.0 };
                         w = w.max(
-                            text_width(window, &p.name, 12.0, p.checked_out)
+                            text_width(window, cx, &p.name, 12.0, p.checked_out)
                                 + icons_width(p)
                                 + extra
                                 + 26.0,
@@ -337,33 +355,46 @@ impl LogPanel {
         );
         self.columns.widths.set(Col::Date, date.max(was_date));
         self.columns.widths.set(Col::Sha, sha.max(was_sha));
+        // The Author column too: a name is not cut while the pane has room (the terminal UI's automatic
+        // layout gives it its content), up to the column's limit. Only when nothing else has to give way
+        // for it: a narrow pane keeps the shared default and squeezes as before.
+        let author = self.natural_width(Col::Author, window, cx);
+        let mut wanted = self.columns.widths;
+        wanted.set(Col::Author, author.max(wanted.get(Col::Author)));
+        let f = live_factor();
+        let room = (self.columns.avail.get() / f - self.columns.changes_width() / f).max(0.0);
+        let drawn = resolve_shown(&wanted, room, &self.columns.order.shown_sized());
+        if (drawn.ref_w - wanted.ref_w).abs() < 0.5
+            && (drawn.graph_w - wanted.graph_w).abs() < 0.5
+            && (drawn.author_w - wanted.author_w).abs() < 0.5
+        {
+            self.columns.widths = wanted;
+        }
     }
 
-    /// The width the Date and SHA columns need for the commits held: the real dates as the settings
-    /// format them and the short ids, plus the cell's padding (`px_2`) and a little air.
+    /// The width the Date and SHA columns need for the commits held, in 100 % pixels: the real dates as
+    /// the settings format them (and the WIP / stash rows' own), the short ids, as the cells draw them,
+    /// plus the cell's padding. Dates are digits, which differ in width per glyph, so every distinct
+    /// formatted date of the first 200 commits is measured and the widest taken.
     pub fn content_fit(&self, window: &Window, cx: &App) -> (f32, f32) {
         let dates = PrefsStore::get(cx).dates().clone();
         let (mut date, mut sha) = (0.0f32, 0.0f32);
         for n in self.data.nodes.iter().take(200) {
-            date = date.max(text_width(
-                window,
-                &dates.format_time(n.timestamp),
-                13.0,
-                false,
-            ));
-            sha = sha.max(text_width(window, &n.id.to_hex()[..7], 13.0, false));
+            date = date.max(cell_width(window, cx, &dates.format_time(n.timestamp)));
+            sha = sha.max(cell_width(window, cx, &n.id.to_hex()[..7]));
         }
-        (date + 20.0, sha + 20.0)
+        let pad = cell_text::padding(window) / live_factor();
+        (date + pad, sha + pad)
     }
 
-    pub(super) fn fit(&mut self, col: Col, window: &Window) {
-        let width = self.natural_width(col, window);
+    pub(super) fn fit(&mut self, col: Col, window: &Window, cx: &App) {
+        let width = self.natural_width(col, window, cx);
         self.columns.widths.set(col, width);
     }
 
     pub fn fit_all(&mut self, window: &Window, cx: &mut Context<Self>) {
         for col in Col::ALL {
-            self.fit(col, window);
+            self.fit(col, window, cx);
         }
         self.persist_columns(cx);
         cx.notify();
@@ -429,7 +460,7 @@ impl LogPanel {
                 MouseButton::Left,
                 cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, window, cx| {
                     if ev.click_count >= 2 {
-                        this.fit(col, window);
+                        this.fit(col, window, cx);
                         this.persist_columns(cx);
                         cx.notify();
                     } else {

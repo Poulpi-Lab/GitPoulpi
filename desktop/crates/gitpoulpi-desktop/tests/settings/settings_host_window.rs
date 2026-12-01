@@ -142,6 +142,7 @@ fn row_labels(cx: &mut TestAppContext, window: AnyWindowHandle) -> Vec<String> {
 
 #[gpui_kit::test]
 fn the_launcher_alias_token_colour_and_primary_rows_act_on_a_temp_machine(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()

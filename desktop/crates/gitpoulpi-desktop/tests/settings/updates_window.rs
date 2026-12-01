@@ -88,6 +88,7 @@ fn rows_of(
 fn the_panel_of_a_command_install_lists_the_release_and_every_button_works_from_its_key(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _lock = guard();
     let prefs = tempfile::tempdir().unwrap();
     let repo = repo_with_side();
@@ -176,6 +177,7 @@ fn notice_of(
 
 #[gpui_kit::test]
 fn the_palette_rows_say_why_they_do_nothing_and_run_the_shared_actions(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _lock = guard();
     let prefs = tempfile::tempdir().unwrap();
     let log = prefs.path().join("opened.txt");
@@ -250,6 +252,7 @@ fn the_palette_rows_say_why_they_do_nothing_and_run_the_shared_actions(cx: &mut 
 fn the_release_notes_window_opens_closes_and_acts_from_the_palette_and_the_keys(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _lock = guard();
     let prefs = tempfile::tempdir().unwrap();
     let repo = repo_with_side();
@@ -298,6 +301,7 @@ fn the_release_notes_window_opens_closes_and_acts_from_the_palette_and_the_keys(
 
 #[gpui_kit::test]
 fn a_download_is_a_job_the_jobs_list_shows_and_cancels(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _lock = guard();
     let prefs = tempfile::tempdir().unwrap();
     let repo = repo_with_side();

@@ -86,6 +86,7 @@ fn open(cx: &mut TestAppContext, window: AnyWindowHandle, page: Page) {
 
 #[gpui_kit::test]
 fn the_list_pages_edit_and_write_their_arrays(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let (window, paths, _dir, _repo) = setup(cx);
     open(cx, window, Page::Profiles);
     assert!(on_view(cx, window, |v, _, _| v

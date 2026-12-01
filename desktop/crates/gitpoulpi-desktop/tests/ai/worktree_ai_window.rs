@@ -38,6 +38,7 @@ fn click(cx: &mut TestAppContext, window: gpui_kit::AnyWindowHandle, sel: &str) 
 
 #[gpui_kit::test]
 fn the_ai_button_asks_for_a_description_and_the_answer_fills_the_names(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     ai_on(r#"{"name": "fix empty config", "branch": "fix/empty-config"}"#);
     let repo = repo();
     let (window, _ws) = open(cx, &repo);

@@ -210,6 +210,7 @@ fn row_state(
 
 #[gpui_kit::test]
 fn with_ai_off_there_is_no_button_no_panel_and_nothing_runs(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     let fake = Fake::new("never asked");
     let (window, ws, _repo, host) = open_issue(cx, false, &fake, "");
@@ -232,6 +233,7 @@ fn with_ai_off_there_is_no_button_no_panel_and_nothing_runs(cx: &mut TestAppCont
 fn alt_e_opens_the_panel_and_a_draft_fills_the_box_in_one_undo_step_and_previews(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     let fake = Fake::new("Agreed. Could you add a failing test?");
     let (window, ws, _repo, host) = open_issue(
@@ -288,6 +290,7 @@ fn alt_e_opens_the_panel_and_a_draft_fills_the_box_in_one_undo_step_and_previews
 
 #[gpui_kit::test]
 fn escape_stops_a_running_draft_and_its_answer_never_lands(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     let fake = Fake::hanging();
     let (window, ws, _repo, _host) = open_issue(
@@ -314,6 +317,7 @@ fn escape_stops_a_running_draft_and_its_answer_never_lands(cx: &mut TestAppConte
 
 #[gpui_kit::test]
 fn up_in_the_field_walks_the_recent_instructions(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     let fake = Fake::new("ok");
     let (window, ws, _repo, _host) = open_issue(
@@ -366,6 +370,7 @@ fn up_in_the_field_walks_the_recent_instructions(cx: &mut TestAppContext) {
 fn the_repository_box_says_why_it_is_off_and_refresh_context_needs_it_ticked(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     let fake = Fake::new("ok");
     let (window, ws, _repo, _host) = open_issue(
@@ -408,6 +413,7 @@ fn the_repository_box_says_why_it_is_off_and_refresh_context_needs_it_ticked(
 
 #[gpui_kit::test]
 fn the_requests_of_a_sitting_go_back_to_the_model_until_refresh_context(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     let fake = Fake::new("second answer");
     let (window, ws, _repo, _host) = open_issue(
@@ -447,6 +453,7 @@ fn the_requests_of_a_sitting_go_back_to_the_model_until_refresh_context(cx: &mut
 
 #[gpui_kit::test]
 fn what_is_sent_shows_the_prompt_and_cancel_sends_nothing(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     let fake = Fake::agent("Drafted by the agent.");
     let (window, ws, _repo, _host) = open_issue(cx, true, &fake, "");
@@ -496,6 +503,7 @@ fn what_is_sent_shows_the_prompt_and_cancel_sends_nothing(cx: &mut TestAppContex
 
 #[gpui_kit::test]
 fn insert_prompt_variable_fills_the_instructions_editor_and_saves_it(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     let fake = Fake::new("unused");
     let (window, _ws, _repo, _host) = open_issue(cx, true, &fake, "");
@@ -538,6 +546,7 @@ fn insert_prompt_variable_fills_the_instructions_editor_and_saves_it(cx: &mut Te
 
 #[gpui_kit::test]
 fn with_ai_off_insert_prompt_variable_is_dimmed(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     let fake = Fake::new("unused");
     let (window, _ws, _repo, _host) = open_issue(cx, false, &fake, "");

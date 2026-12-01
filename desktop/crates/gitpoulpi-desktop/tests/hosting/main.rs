@@ -1,0 +1,35 @@
+//! Integration tests, group `hosting`: one test binary for all the modules below (see desktop/README.md).
+
+// A helper that another one includes by `#[path]` is also a root module of the binary.
+#![allow(clippy::duplicate_mod)]
+#[path = "../activity_common/mod.rs"]
+mod activity_common;
+#[path = "../commit_ops_common/mod.rs"]
+mod commit_ops_common;
+#[path = "../hosting_common/mod.rs"]
+mod hosting_common;
+#[path = "../refs_ops_common/mod.rs"]
+mod refs_ops_common;
+#[path = "../review_common/mod.rs"]
+mod review_common;
+#[path = "../tabs_common/mod.rs"]
+mod tabs_common;
+
+mod activity_diagnostics_window;
+mod activity_forget_window;
+mod activity_jobs_palette_window;
+mod activity_window;
+mod activity_window_panels;
+mod avatars_window;
+mod board_window;
+mod flow_issue_window;
+mod hosting_window;
+mod item_more_window;
+mod item_window;
+mod local_issues_window;
+mod radar_carry_window;
+mod radar_window;
+mod review_extra_window;
+mod review_link_window;
+mod review_patchset_window;
+mod review_window;

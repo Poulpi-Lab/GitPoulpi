@@ -8,6 +8,7 @@ license.workspace = true
 repository.workspace = true
 publish.workspace = true
 description = "GitPoulpi desktop frontend: a native window over the same daemon the terminal UI uses."
+autotests = false
 
 [lib]
 name = "gitpoulpi_desktop"
@@ -66,3 +67,43 @@ gitpoulpi-testkit = { path = "../../../crates/gitpoulpi-testkit" }
 tempfile = "3"
 async-trait = "0.1"
 gitpoulpi-link = { path = "../../../crates/gitpoulpi-link", features = ["test-support", "radar", "github", "gitlab", "conversation"] }
+
+# The integration tests are grouped into a few binaries: every test binary links the whole GPUI toolkit
+# (hundreds of MB each), so one binary per file cost tens of GB and most of the link time.
+# `crash_hook` (a process-wide panic hook) and `workspaces` (sets the config dir for the whole process)
+# keep their own binary. Each group is tests/<name>/main.rs declaring its files as modules.
+[[test]]
+name = "ai"
+path = "tests/ai/main.rs"
+
+[[test]]
+name = "dialogs"
+path = "tests/dialogs/main.rs"
+
+[[test]]
+name = "diff"
+path = "tests/diff/main.rs"
+
+[[test]]
+name = "hosting"
+path = "tests/hosting/main.rs"
+
+[[test]]
+name = "log"
+path = "tests/log/main.rs"
+
+[[test]]
+name = "settings"
+path = "tests/settings/main.rs"
+
+[[test]]
+name = "shell"
+path = "tests/shell/main.rs"
+
+[[test]]
+name = "crash_hook"
+path = "tests/crash_hook.rs"
+
+[[test]]
+name = "workspaces_window"
+path = "tests/workspaces_window.rs"

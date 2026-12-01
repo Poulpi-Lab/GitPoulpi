@@ -1,0 +1,173 @@
+//! Headless tests of the workbench's analysis tabs on the real main window: Secrets (scan, tick, "Remove from
+//! history" adds one rule), Size (F7 analyses, a ticked row becomes a removal rule) and Identities (the palette
+//! row lists the names, "Merge into..." writes `.mailmap` as one undo entry). Fixture repositories and a
+//! temporary config directory; no network, no visible window.
+
+#![cfg(feature = "history-rewrite")]
+
+use crate::commit_ops_common;
+
+use commit_ops_common::*;
+use gitpoulpi_app::rewrite_analysis::secrets::is_id_rule;
+use gitpoulpi_core::domain::rewrite::RuleKind;
+use gitpoulpi_desktop::app::Workspace;
+use gitpoulpi_desktop::history::rewrite::{PlanState, RewriteView, Tab};
+use gitpoulpi_i18n::msg::{rewrite_identities as m, rewrite_secrets as s, rewrite_size as z};
+use gitpoulpi_testkit::{FixtureRepo, FixtureRepoBuilder};
+use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, TestAppContext};
+
+const TOKEN: &str = "ghp_a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8";
+
+fn repo() -> FixtureRepo {
+    gitpoulpi_testkit::isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("config.txt", &format!("token = {TOKEN}\n"), "add a config")
+        .unwrap()
+        .commit_file("big.bin", &"x".repeat(50_000), "add a big file")
+        .unwrap()
+        .build();
+    repo.git(&[
+        "-c",
+        "user.name=Bob",
+        "-c",
+        "user.email=bob@example.org",
+        "commit",
+        "--allow-empty",
+        "-m",
+        "by bob",
+    ]);
+    repo
+}
+
+fn view(cx: &mut TestAppContext, ws: &Entity<Workspace>) -> Entity<RewriteView> {
+    ws.read_with(cx, |ws, _| ws.rewrite_view().cloned())
+        .expect("the workbench is open")
+}
+
+fn with_view<R>(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    ws: &Entity<Workspace>,
+    f: impl FnOnce(&mut RewriteView, &mut gpui_kit::Window, &mut gpui_kit::Context<RewriteView>) -> R,
+) -> R {
+    let v = view(cx, ws);
+    let out = cx
+        .update_window(window, |_, w, cx| v.update(cx, |v, cx| f(v, w, cx)))
+        .unwrap();
+    cx.run_until_parked();
+    out
+}
+
+#[gpui_kit::test]
+fn the_secrets_tab_scans_and_a_removal_adds_one_rule(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open_log(cx, &repo, 4);
+    run(cx, window, "git_prefix.rewrite_workbench");
+    with_view(cx, window, &ws, |v, _, cx| v.set_tab(Tab::Secrets, cx));
+    // Removing before any scan says to tick something and adds nothing.
+    with_view(cx, window, &ws, |v, w, cx| v.remove_findings(w, cx));
+    let notice = view(cx, &ws).read_with(cx, |v, _| v.notice().map(|n| (n.text.clone(), n.error)));
+    assert_eq!(notice, Some((s::NONE_TICKED.get().to_string(), true)));
+    assert_eq!(
+        view(cx, &ws).read_with(cx, |v, _| v.recipe().rules.len()),
+        0
+    );
+
+    with_view(cx, window, &ws, |v, _, cx| v.start_scan(cx));
+    wait_until(cx, "the scan", |cx| {
+        view(cx, &ws).read_with(cx, |v, _| v.secrets().result.is_some())
+    });
+    let found = view(cx, &ws).read_with(cx, |v, _| v.secrets().len());
+    assert!(found >= 1, "the token is found");
+    // Untick all, then none is removed; tick one by its row and remove.
+    with_view(cx, window, &ws, |v, _, cx| v.tick_all(false, cx));
+    with_view(cx, window, &ws, |v, w, cx| v.remove_findings(w, cx));
+    assert_eq!(
+        view(cx, &ws).read_with(cx, |v, _| v.recipe().rules.len()),
+        0
+    );
+    with_view(cx, window, &ws, |v, _, cx| v.toggle_row(0, cx));
+    with_view(cx, window, &ws, |v, w, cx| v.remove_findings(w, cx));
+    let rules = view(cx, &ws).read_with(cx, |v, _| v.recipe().rules.clone());
+    assert_eq!(rules.len(), 1);
+    assert!(is_id_rule(&rules[0]));
+    // A second removal extends that rule instead of adding another.
+    with_view(cx, window, &ws, |v, w, cx| v.remove_findings(w, cx));
+    assert_eq!(
+        view(cx, &ws).read_with(cx, |v, _| v.recipe().rules.len()),
+        1
+    );
+    // The rule previews: one commit rewrites the token away.
+    press(cx, window, "f5");
+    wait_until(cx, "the preview", |cx| {
+        view(cx, &ws).read_with(cx, |v, _| v.plan_state() == PlanState::Current)
+    });
+}
+
+#[gpui_kit::test]
+fn f7_analyses_the_sizes_and_a_ticked_file_becomes_a_removal_rule(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open_log(cx, &repo, 4);
+    run(cx, window, "git_prefix.rewrite_workbench");
+    run(cx, window, "rewrite.analyze");
+    assert_eq!(view(cx, &ws).read_with(cx, |v, _| v.tab()), Tab::Size);
+    wait_until(cx, "the analysis", |cx| {
+        view(cx, &ws).read_with(cx, |v, _| v.size().result.is_some())
+    });
+    // Nothing ticked: refused with the reason.
+    with_view(cx, window, &ws, |v, w, cx| v.remove_ticked_paths(w, cx));
+    let notice = view(cx, &ws).read_with(cx, |v, _| v.notice().map(|n| n.text.clone()));
+    assert_eq!(notice.as_deref(), Some(z::NONE_TICKED.get()));
+    // The keys: the list has them once the tab is on screen; space ticks the row under the cursor.
+    press(cx, window, "space");
+    assert_eq!(
+        view(cx, &ws).read_with(cx, |v, _| v.size().ticked_count()),
+        1
+    );
+    press(cx, window, "r");
+    let rule = view(cx, &ws).read_with(cx, |v, _| v.current_rule().map(|r| r.kind.clone()));
+    assert!(
+        matches!(rule, Some(RuleKind::RemovePaths { .. })),
+        "{rule:?}"
+    );
+    // Asking again does not repeat the path.
+    with_view(cx, window, &ws, |v, w, cx| v.remove_ticked_paths(w, cx));
+    assert_eq!(
+        view(cx, &ws).read_with(cx, |v, _| v.recipe().rules.len()),
+        1
+    );
+}
+
+#[gpui_kit::test]
+fn the_identities_row_lists_the_names_and_a_merge_is_one_undo_entry(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open_log(cx, &repo, 4);
+    run(cx, window, "palette.rewrite_identities");
+    assert_eq!(view(cx, &ws).read_with(cx, |v, _| v.tab()), Tab::Identities);
+    wait_until(cx, "the identities", |cx| {
+        view(cx, &ws).read_with(cx, |v, _| v.identities().loaded.is_some())
+    });
+    let rows = view(cx, &ws).read_with(cx, |v, _| v.identities().rows().len());
+    assert!(rows >= 2, "two names wrote commits: {rows}");
+    // One ticked is not enough to merge.
+    with_view(cx, window, &ws, |v, _, cx| v.toggle_row(0, cx));
+    with_view(cx, window, &ws, |v, _, cx| v.open_merge_pick(cx));
+    assert!(!dialog_open(cx, window));
+    with_view(cx, window, &ws, |v, _, cx| v.tick_all(true, cx));
+    with_view(cx, window, &ws, |v, _, cx| v.open_merge_pick(cx));
+    assert!(
+        dialog_open(cx, window),
+        "the dialog picks the identity to keep"
+    );
+    answer(cx, window, 0);
+    wait_until(cx, "the .mailmap", |cx| {
+        view(cx, &ws).read_with(cx, |v, _| v.identities().done.is_some())
+    });
+    let mailmap = repo.root().join(".mailmap");
+    assert!(mailmap.exists(), "{}", m::MERGED_NONE.get());
+    undo(cx, window, &ws);
+    wait_until(cx, "undo", |_| !mailmap.exists());
+}

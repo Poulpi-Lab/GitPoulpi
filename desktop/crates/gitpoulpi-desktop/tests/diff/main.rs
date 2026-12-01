@@ -1,0 +1,29 @@
+//! Integration tests, group `diff`: one test binary for all the modules below (see desktop/README.md).
+
+// A helper that another one includes by `#[path]` is also a root module of the binary.
+#![allow(clippy::duplicate_mod)]
+#[path = "../commit_ops_common/mod.rs"]
+mod commit_ops_common;
+#[path = "../gesture_common/mod.rs"]
+mod gesture_common;
+#[path = "../refs_ops_common/mod.rs"]
+mod refs_ops_common;
+#[path = "../repo_ops_common/mod.rs"]
+mod repo_ops_common;
+
+mod blame_window;
+mod diff_text_window;
+mod diff_toggles_window;
+mod editor_window;
+mod external_diff_window;
+mod flow_conflict_window;
+mod gesture_blame_window;
+mod gesture_detail_window;
+mod gesture_diff_window;
+mod gesture_merge_window;
+mod gesture_status_window;
+mod git_patch_window;
+mod image_window;
+mod merge_window;
+mod repo_files_window;
+mod staging_window;

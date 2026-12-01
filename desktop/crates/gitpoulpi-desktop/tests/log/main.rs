@@ -1,0 +1,32 @@
+//! Integration tests, group `log`: one test binary for all the modules below (see desktop/README.md).
+
+// A helper that another one includes by `#[path]` is also a root module of the binary.
+#![allow(clippy::duplicate_mod)]
+#[path = "../commit_ops_common/mod.rs"]
+mod commit_ops_common;
+#[path = "../gesture_common/mod.rs"]
+mod gesture_common;
+#[path = "../log_audit_common/mod.rs"]
+mod log_audit_common;
+
+mod commit_column_window;
+mod commit_ops_window;
+mod gesture_column_strip_window;
+mod gesture_column_window;
+mod history_window;
+mod log_audit_columns_window;
+mod log_audit_pillmenu_window;
+mod log_audit_pills_window;
+mod log_audit_rows_window;
+mod log_audit_search_window;
+mod log_columns_window;
+mod log_commands_window;
+mod log_gestures_window;
+mod rebase_window;
+mod reword_window;
+mod rewrite_analysis_window;
+mod rewrite_purge_window;
+mod rewrite_script_window;
+mod rewrite_window;
+mod sequence_run_window;
+mod sequence_steps_window;

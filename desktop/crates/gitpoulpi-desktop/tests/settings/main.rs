@@ -1,0 +1,37 @@
+//! Integration tests, group `settings`: one test binary for all the modules below (see desktop/README.md).
+
+// A helper that another one includes by `#[path]` is also a root module of the binary.
+#![allow(clippy::duplicate_mod)]
+#[path = "../commit_ops_common/mod.rs"]
+mod commit_ops_common;
+#[path = "../hosting_common/mod.rs"]
+mod hosting_common;
+#[path = "../refs_ops_common/mod.rs"]
+mod refs_ops_common;
+#[path = "../tabs_common/mod.rs"]
+mod tabs_common;
+
+mod keymap_config;
+mod lang_window;
+mod lfs_default_window;
+mod link;
+mod meta_window;
+mod settings_ai_window;
+mod settings_close_guard_window;
+mod settings_every_row_window;
+mod settings_host_launcher_window;
+mod settings_host_window;
+mod settings_integrations_ssh_window;
+mod settings_integrations_window;
+mod settings_lists_window;
+mod settings_reload_window;
+mod settings_repo_ai_window;
+mod settings_repo_auth_keys_window;
+mod settings_repo_auth_window;
+mod settings_repo_window;
+mod settings_sequences_ai_window;
+mod settings_sequences_window;
+mod settings_shortcut_window;
+mod settings_window;
+mod settings_workflow_window;
+mod updates_window;

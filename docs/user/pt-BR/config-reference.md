@@ -417,6 +417,40 @@ padrão `todo`, `doing`, `done`), `done_status` (padrão `done`),
 `reference_prefix` (`LOC` mostra `LOC-12`) e `me` (o que "atribuídas a mim" quer dizer).
 Veja [Issues locais e Obsidian](local-issues.md).
 
+### `git_https` (usar esta conta para git por HTTPS)
+
+Chave opcional de um perfil de host de código, `false` (e omitida) por padrão:
+
+```toml
+[[integrations]]
+id = "gitlab"
+kind = "gitlab_self_managed"
+url = "https://gitlab.example.com"
+git_https = true   # fetch, pull e push de remotos https:// em gitlab.example.com entram com este token
+```
+
+Ligada, todo repositório com um remoto `https://` no host do perfil usa o token do
+perfil para o git, em vez do auxiliar de credenciais do sistema (sem janela do Git
+Credential Manager). Precedência, da mais alta para a mais baixa: a configuração
+HTTPS de `repo-auth` do próprio repositório, depois este padrão, depois os
+auxiliares do sistema. `gitpoulpi repo-auth show` informa a origem efetiva
+(`https_source`: `repository`, `integration_default` ou `system`, e
+`https_source_text`, por exemplo `integration default: gitlab`). Valem as mesmas
+recusas de um `repo-auth set --https integration:<id>` explícito: o token só é
+enviado ao host do próprio perfil, só por `https`, e um perfil desativado, sem
+confiança ou sem token recusa a transferência em vez de recorrer às credenciais da
+máquina. Um repositório cujos remotos são ssh, estão em outro host ou usam `http`
+simples não é afetado. Só um perfil por host pode tê-la ligada: ligá-la em um
+segundo é recusado (um arquivo editado à mão com dois é lido como o primeiro na
+ordem do arquivo, e `repo-auth show` avisa). Defina-a com
+`gitpoulpi hosting integrations git-https <id> --enabled on|off` ou em
+Configurações > Integrações (a caixa de um perfil conectado). Um repositório que
+também tem remotos em outro host deve manter uma configuração explícita de
+`repo-auth`: com o padrão, esse outro host não recebe nenhuma credencial deste
+perfil e nenhum prompt.
+
+Arquivo: `tui.toml`.
+
 ### `[integrations.radar]` (listas de toda a conta)
 
 Tabela opcional de um perfil de host de código (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket Data Center, Gerrit; não o Bitbucket Cloud). Ausente

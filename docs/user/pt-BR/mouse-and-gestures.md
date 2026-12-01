@@ -188,6 +188,17 @@ e clique em um botão ou caixa de seleção para usá-lo.
   todas as refs da pasta.
 - **Clique em Parar solo** ou **Mostrar tudo** no título da barra lateral para
   limpar todo solo ou todas as refs ocultas.
+- **Dê um clique duplo em uma branch remota** (ou pressione `Enter` nela) cuja branch
+  local existe: você vai para o commit em que deu o clique duplo. Quando a branch local
+  só está atrás dela, é feito checkout dela (mesmas regras e mesmo diálogo de
+  auto-stash de qualquer checkout) e fast-forward até a branch remota em um só passo, a
+  partir da ref de rastreamento remoto que você já tem (sem fetch): `Checkout de feature
+  feito e fast-forward até origin/feature (2 commits)`. Um `Ctrl+Z` desfaz os dois.
+  Quando você já está na branch local, é feito apenas o fast-forward. Quando as duas
+  divergiram, é feito checkout da branch e um menu pergunta *Merge de origin/feature em
+  feature*, *Rebase de feature sobre origin/feature* ou Cancelar; nada é redefinido em
+  silêncio. Em dia ou à frente: um checkout simples. Sem branch local, é oferecido criar
+  uma que a acompanhe.
 - **Clique com o botão direito** em uma linha para ver o menu: checkout, merge, fast-forward,
   rebase, criar um worktree, renomear, excluir, ocultar, solo e mais. A linha própria
   de um remoto tem **Fetch**, **Editar**, **Remover** e outras ações de remoto. Um
@@ -233,7 +244,9 @@ Veja [Integrações de hospedagem e de rastreadores de issues](hosting-integrati
 - **Passe o mouse sobre um selo `+N`** para ver as outras refs do commit. Mova-se
   para dentro do popup para clicar em uma ref ali. Clique duplo em uma ref do popup
   faz checkout dela.
-- **Clique duplo em uma pílula de ref** para fazer checkout dela.
+- **Clique duplo em uma pílula de ref** para fazer checkout dela. Na pílula de uma
+  branch remota, faz o mesmo que o clique duplo na barra lateral Refs (faz checkout e
+  fast-forward da branch local que a acompanha).
 - **Clique com o botão direito em um commit** para o menu do commit. Ele tem um submenu para cada
   ref do commit.
 - **Clique com o botão direito em uma pílula de ref** para um único menu com as ações da ref e as
@@ -251,7 +264,7 @@ Veja [Integrações de hospedagem e de rastreadores de issues](hosting-integrati
 **As pastas** (branches e tags com nomes como `a/b/c`, os arquivos do painel direito na
 visão em árvore) se dobram e desdobram de uma vez: **clique com o botão direito no cabeçalho ou no espaço
 vazio de uma seção** que tem pastas para **Expandir tudo** / **Recolher tudo**
-(e **Mostrar/ocultar seções...**, que leva à lista de verificação abaixo), e
+(no menu da seção descrito abaixo), e
 **clique com o botão direito em uma linha de pasta** para **Expandir todas as subpastas** / **Recolher
 todas as subpastas** (a pasta e tudo o que há abaixo dela). Teclas, no painel Refs, nas
 listas Unstaged e Staged e nos arquivos alterados de um commit: `=` expande tudo,
@@ -265,8 +278,30 @@ que contém uma correspondência aparece aberta, não importa o que você tinha 
 próprias dobras não são alteradas nem salvas: limpe o filtro e elas voltam. Uma dobra feita
 durante o filtro age sobre o que é mostrado e é esquecida junto com o filtro.
 
-**Clique com o botão direito no cabeçalho de uma seção** (uma seção sem pastas, ou a parte vazia do painel
-esquerdo) para ver uma lista de verificação das seções: Local, Remoto, Worktrees,
+**Clique com o botão direito no cabeçalho de uma seção** (ou no espaço vazio sob as
+linhas de uma seção do Refs) para ver o menu próprio dela, em grupos: **Expandir tudo** /
+**Recolher tudo** (só quando ela tem pastas), **Maximizar esta seção**, **Ocultar tudo ...** /
+**Mostrar tudo ...** (só Local, Remoto e Tags) e **Mostrar/ocultar seções...**, que leva à
+lista de verificação abaixo.
+
+- **Maximizar esta seção** dá à seção a altura inteira do painel e dobra todas as outras
+  até a linha de cabeçalho; a mesma linha passa a dizer **Restaurar as seções** e traz de
+  volta o layout anterior, assim como `Esc` no painel. É um modo de visualização: nada
+  dele é lembrado (reiniciar ou trocar de aba mostra o layout de sempre, e as alturas
+  que você arrastou e as dobras que você escolheu nunca são tocadas). Arrastar a borda
+  inferior de uma seção ou `Ctrl+N +` / `Ctrl+N -` (aumentar / diminuir a seção ativa em
+  uma linha) restaura primeiro o layout e depois redimensiona como antes. Paleta:
+  *Refs: Maximizar a seção* (age na seção que tem o teclado; de novo, ela restaura).
+- **Ocultar todos os branches locais** / **Ocultar todos os branches remotos** /
+  **Ocultar todas as tags** tiram todas as refs da seção do grafo do Log, o mesmo estado
+  de ref oculta do olho de uma linha de ref (uma configuração de visualização, guardada
+  por repositório, nunca desfeita por `Ctrl+Z`; refs em solo são deixadas como estão, como
+  o olho as deixa). **Mostrar tudo ...** é o inverso (e também levanta um remoto inteiro
+  oculto a partir da linha do remoto). A linha que não tem nada a fazer fica acinzentada
+  com o motivo: *todos já estão ocultos*, *nenhum está oculto*. Paleta: *Refs: Ocultar
+  tudo na seção* e *Refs: Mostrar tudo na seção*, na seção que tem o teclado.
+
+A **lista de verificação** (de **Mostrar/ocultar seções...**, ou da paleta *Painel esquerdo: mostrar ou ocultar seções...*) contém as seções: Local, Remoto, Worktrees,
 Stashes, Tags, Pull requests, Issues e Submódulos. Um clique desmarca ou marca uma
 seção; o menu continua aberto. Uma seção oculta não é desenhada e o teclado a pula.
 A última seção visível não pode ser desmarcada. A escolha vale por repositório e fica guardada entre reinícios; um repositório sem escolha própria segue o padrão (o `ui.sidebar_sections_hidden` global). *Usar em todos os repositórios* torna a escolha atual o padrão, e *Restaurar o padrão* descarta a escolha própria deste repositório (paleta: *Painel esquerdo: usar estas seções em todos os repositórios*). Paleta: *Painel esquerdo: mostrar ou
@@ -543,7 +578,10 @@ O mesmo tipo de componente dá o mesmo ponteiro em todo o aplicativo: os botões
   Uma seleção acompanha o texto dela quando você rola. A mensagem do commit também é
   editável (o clique duplo a emenda), e o bloco inteiro se acende de leve.
 - **Nos detalhes do commit**, as linhas de informação são controles: clique em `commit: <id>`
-  para copiar o id curto, dê um clique duplo na linha do autor ou da data para emendá-la
+  para copiar o id curto (dica *Copiar*; paleta: *Commit: copiar SHA curto*), clique em
+  `parent: <id>` para selecionar esse pai no Log, rolando até ele (dica *Ir para o commit
+  no grafo*; paleta: *Commit: Ir para o pai*, que avisa quando o commit é uma raiz), dê
+  um clique duplo na linha do autor ou da data para emendá-la
   (a mão e uma marca leve as indicam). A linha de estatísticas só informa e mantém a
   seta.
 

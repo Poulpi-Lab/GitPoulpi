@@ -2031,7 +2031,7 @@ atalhos do painel.
 | `Ctrl+U` | Apaga do cursor até o início da linha (ou a seleção) |
 | `Ctrl+K` | Apaga do cursor até o fim da linha (ou a seleção) |
 | `Ctrl+C` / `Ctrl+X` | Copiam / recortam a seleção (não em um campo de senha) |
-| colar (o colar do próprio terminal) | Insere no cursor, substituindo a seleção |
+| `Ctrl+V` / `Shift+Insert`, ou o colar do próprio terminal | Insere a área de transferência no cursor, substituindo a seleção (um campo secreto também a aceita, e nunca a mostra em outro lugar) |
 
 Na descrição do commit, `Enter` digita uma nova linha e `Ctrl+Enter` faz commit.
 Nem todos os terminais enviam `Ctrl+Enter` do mesmo jeito, então `Alt+Enter` e

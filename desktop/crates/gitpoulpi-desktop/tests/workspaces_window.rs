@@ -240,12 +240,13 @@ fn the_tab_opens_with_the_key_and_closes_with_its_command_and_stays_closed(
 }
 
 #[gpui_kit::test]
-fn the_tab_menu_leads_to_the_tab_only_while_it_is_closed(cx: &mut TestAppContext) {
+fn the_plus_menu_leads_to_the_tab_only_while_it_is_closed(cx: &mut TestAppContext) {
     let repo = repo_with_origin();
     let (w, _o) = window_with(cx, &[repo.root()]);
     let labels = |cx: &mut TestAppContext, w: &Win| -> Vec<String> {
         w.with(cx, |s, window, cx| {
-            s.open_tab_menu(0, gpui_kit::Point::default(), window, cx)
+            // The `+` menu (the terminal UI's), not the tab's own menu.
+            s.open_new_menu(gpui_kit::Point::default(), window, cx)
         });
         w.shell
             .read_with(cx, |s, cx| s.tab_menu().map(|m| m.read(cx).labels()))

@@ -11062,10 +11062,10 @@ ai_rules_button = "YZ ile Kural Oluştur..."
 # Settings > Integrations, the git over HTTPS row of a connected code host (integrations_page/git_https.rs).
 [git_https_settings]
 # context: checkbox row of a connected code-host profile; {host} is the host of the profile, e.g. gitlab.example.com; git over HTTPS means fetch, pull and push of an https:// remote
-row = "Use this account for git over HTTPS on {host}"
+row = "Bu hesabı {host} üzerinde HTTPS üzerinden git için kullan"
 # context: help under that checkbox; the credential helper is git's own sign-in (for example Git Credential Manager); a repository's own authentication setting is the Settings > Repository > Authentication page
-help = "Every repository with an https remote on this host signs in with this account's token instead of the system credential helper (for example Git Credential Manager). A repository's own authentication setting, if it has one, takes precedence. Off by default."
+help = "Bu ana makinede https uzak deposu olan her depo, sistemin kimlik bilgisi yardımcısı (örneğin Git Credential Manager) yerine bu hesabın token'ı ile oturum açar. Deponun kendi kimlik doğrulama ayarı varsa o önceliklidir. Varsayılan kapalı."
 # context: line under the checkbox when turning it on is refused because the profile's address is not https://
-refused_address = "This account's address is not an https:// one: its token is not used for git over plain http."
+refused_address = "Bu hesabın adresi https:// değil: token'ı düz http üzerinden git için kullanılmaz."
 # context: line under the checkbox when turning it on is refused because another profile already has it on for the same host; {id} is that profile's id
-refused_taken = "The account \"{id}\" is already the git over HTTPS account of this host: turn it off first."
+refused_taken = "\"{id}\" hesabı zaten bu ana makinenin HTTPS üzerinden git hesabı: önce onu kapatın."

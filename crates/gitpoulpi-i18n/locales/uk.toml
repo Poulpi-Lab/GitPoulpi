@@ -5530,6 +5530,7 @@ connecting = "підключення до демона сесії..."
 reconnecting = "перепідключення до демона сесії..."
 link_lost = "помилка: втрачено з'єднання з демоном сесії: {reason} - натисніть r, щоб повторити"
 error_line = "помилка: {error}"
+folder_left_in_place = "Folder {path} left in place: in use by another program"
 unsaved_changes = "незбережені зміни в {path} - спершу збережіть або відкиньте їх"
 auto_fetching = "автозавантаження всіх remote..."
 ai_wrote_commit = { git = "ШІ написав повідомлення commit'у - перегляньте, потім commit", local = "ШІ написав повідомлення коміту - перегляньте, потім закомітьте" }

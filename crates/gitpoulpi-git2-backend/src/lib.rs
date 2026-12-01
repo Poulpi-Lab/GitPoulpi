@@ -418,17 +418,12 @@ impl GitBackend for Git2Backend {
         }
         mutate::commit(repo, message, opts)
     }
-    /// Writes the working tree, so in an LFS repository it goes to the
-    /// system git (which runs the smudge filter); libgit2 would write
-    /// pointer text (ADR 0009).
+    /// Writes the working tree, so it goes to the system git: it smudges LFS
+    /// files (ADR 0009) and, like every working-tree update here, leaves a
+    /// folder it cannot remove (another program holds it open, on Windows)
+    /// in place with a warning, where libgit2's checkout fails half done.
     fn checkout(&self, repo: &RepoRef, target: &CheckoutTarget) -> Result<()> {
-        if lfs::is_active(repo) {
-            return self.fallback.checkout(repo, target);
-        }
-        match mutate::checkout(repo, target) {
-            Err(gitpoulpi_core::Error::Unsupported { .. }) => self.fallback.checkout(repo, target),
-            other => other,
-        }
+        self.fallback.checkout(repo, target)
     }
     // Native on the index (`staging::discard`), except in an LFS repository
     // where the checkout needs the smudge filter.
@@ -447,12 +442,10 @@ impl GitBackend for Git2Backend {
         local_name: &str,
         upstream: &str,
     ) -> Result<()> {
-        if lfs::is_active(repo) {
-            return self
-                .fallback
-                .branch_create_tracking(repo, local_name, upstream);
-        }
-        mutate::branch_create_tracking(repo, local_name, upstream)
+        // Moves the working tree onto the new branch: system git (see
+        // `checkout`).
+        self.fallback
+            .branch_create_tracking(repo, local_name, upstream)
     }
     fn branch_delete(&self, repo: &RepoRef, name: &str) -> Result<()> {
         mutate::branch_delete(repo, name)
@@ -474,7 +467,9 @@ impl GitBackend for Git2Backend {
         branch: &str,
         target: Oid,
     ) -> Result<FastForwardOutcome> {
-        if lfs::is_active(repo) {
+        // The checked-out branch updates the working tree: system git (see
+        // `checkout`). Any other branch moves by its ref alone, natively.
+        if lfs::is_active(repo) || mutate::is_checked_out(repo, branch) {
             return self.fallback.fast_forward(repo, branch, target);
         }
         mutate::fast_forward(repo, branch, target)
@@ -566,10 +561,11 @@ impl GitBackend for Git2Backend {
         self.fallback.rebase_state(repo)
     }
     /// `Soft` only moves the branch, so it stays native; `Mixed` and
-    /// `Hard` rewrite the index / working tree and go to the system git in
-    /// an LFS repository (ADR 0009).
+    /// `Hard` rewrite the index / working tree and go to the system git
+    /// (LFS smudge, ADR 0009; folders that cannot be removed, see
+    /// `checkout`).
     fn reset(&self, repo: &RepoRef, target: Oid, mode: ResetMode) -> Result<()> {
-        if mode != ResetMode::Soft && lfs::is_active(repo) {
+        if mode != ResetMode::Soft {
             return self.fallback.reset(repo, target, mode);
         }
         mutate::reset(repo, target, mode)

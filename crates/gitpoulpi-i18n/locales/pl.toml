@@ -5529,6 +5529,7 @@ connecting = "łączenie z demonem sesji..."
 reconnecting = "ponowne łączenie z demonem sesji..."
 link_lost = "błąd: utracono połączenie z demonem sesji: {reason} - naciśnij r, by spróbować ponownie"
 error_line = "błąd: {error}"
+folder_left_in_place = "Folder {path} left in place: in use by another program"
 unsaved_changes = "niezapisane zmiany w {path} - najpierw je zapisz lub odrzuć"
 auto_fetching = "auto-fetch każdego zdalnego..."
 ai_wrote_commit = { git = "AI napisało opis commita - sprawdź go, potem zatwierdź", local = "AI napisało opis zatwierdzenia - sprawdź go, potem zatwierdź" }

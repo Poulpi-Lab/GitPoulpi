@@ -56,12 +56,18 @@ fn pushed(stdout: &str) -> Result<Option<StashId>> {
 }
 
 pub fn stash_pop(repo: &RepoRef, id: StashId) -> Result<()> {
-    run(&repo.root, &["stash", "pop", &stash_ref(id)])?;
+    let stash = stash_ref(id);
+    crate::tree_warnings::watch_stash(&repo.root, &stash, || {
+        run(&repo.root, &["stash", "pop", &stash])
+    })?;
     Ok(())
 }
 
 pub fn stash_apply(repo: &RepoRef, id: StashId) -> Result<()> {
-    run(&repo.root, &["stash", "apply", &stash_ref(id)])?;
+    let stash = stash_ref(id);
+    crate::tree_warnings::watch_stash(&repo.root, &stash, || {
+        run(&repo.root, &["stash", "apply", &stash])
+    })?;
     Ok(())
 }
 

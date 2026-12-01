@@ -5540,6 +5540,7 @@ connecting = "connexion au démon de la session..."
 reconnecting = "reconnexion au démon de la session..."
 link_lost = "erreur : connexion au démon de la session perdue : {reason} - appuyez sur r pour réessayer"
 error_line = "erreur : {error}"
+folder_left_in_place = "Folder {path} left in place: in use by another program"
 unsaved_changes = "modifications non enregistrées dans {path} - enregistrez-les ou abandonnez-les d'abord"
 auto_fetching = { git = "fetch automatique de chaque distant...", local = "récupération automatique de chaque distant..." }
 ai_wrote_commit = { git = "L'IA a rédigé un message de commit - relisez-le, puis faites le commit", local = "L'IA a rédigé un message de validation - relisez-le, puis validez" }

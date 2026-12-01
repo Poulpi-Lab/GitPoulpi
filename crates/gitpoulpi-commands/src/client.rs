@@ -309,6 +309,11 @@ impl Session {
             // flushing here flushes the daemon's.
             gitpoulpi_daemon::flush_undo_journal();
         }
+        // What the operation completed without doing (a folder it could not
+        // remove): on stderr, so the machine-readable output stays as it was.
+        for warning in &response.warnings {
+            eprintln!("warning: {warning}");
+        }
         match response.result {
             Ok(value) => serde_json::from_value(value)
                 .map(Ok)

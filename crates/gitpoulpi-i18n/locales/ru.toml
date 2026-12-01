@@ -5521,6 +5521,7 @@ connecting = "подключение к демону сеанса..."
 reconnecting = "переподключение к демону сеанса..."
 link_lost = "ошибка: соединение с демоном сеанса потеряно: {reason} - нажмите r для повтора"
 error_line = "ошибка: {error}"
+folder_left_in_place = "Folder {path} left in place: in use by another program"
 unsaved_changes = "несохранённые изменения в {path} - сначала сохраните или отбросьте их"
 auto_fetching = "автозагрузка всех remote..."
 ai_wrote_commit = { git = "ИИ написал сообщение commit'а - проверьте и сделайте commit", local = "ИИ написал сообщение коммита - проверьте и сделайте коммит" }

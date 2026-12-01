@@ -49,7 +49,13 @@ fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, ConfigPaths, tempfile::Tem
             IntegrationKind::Github,
             "https://github.com",
         ),
-        connected("gh2", "grace", "", IntegrationKind::Github, "https://github.com"),
+        connected(
+            "gh2",
+            "grace",
+            "",
+            IntegrationKind::Github,
+            "https://github.com",
+        ),
         Integration::new("gh3", IntegrationKind::Github, "https://github.com"),
     ];
     set_list_in_file(&paths.config_file(), "integrations", &list).unwrap();
@@ -143,7 +149,10 @@ fn the_integrations_view_has_the_chip_strip_the_account_card_the_ssh_and_radar_b
     let c1 = bounds(cx, window, "int-chip-1");
     let c2 = bounds(cx, window, "int-chip-2");
     let add = bounds(cx, window, "int-add-chip");
-    assert!(!drawn(cx, window, "int-chip-3"), "three profiles, three chips");
+    assert!(
+        !drawn(cx, window, "int-chip-3"),
+        "three profiles, three chips"
+    );
     assert!(c0.right() <= c1.left() && c1.right() <= c2.left() && c2.right() <= add.left());
     assert!((c0.top() - add.top()).abs() < px(1.0), "one line");
     // The kind's header is above the strip, the card below it.
@@ -200,10 +209,14 @@ fn the_integrations_view_has_the_chip_strip_the_account_card_the_ssh_and_radar_b
     assert!(card.bottom() < review.top());
 
     // ---- A real click on a Radar switch writes the profile's options.
-    let before = config(&paths).integrations[0].radar_options().include_drafts;
+    let before = config(&paths).integrations[0]
+        .radar_options()
+        .include_drafts;
     click(cx, window, "int-check-include_drafts");
     assert_eq!(
-        config(&paths).integrations[0].radar_options().include_drafts,
+        config(&paths).integrations[0]
+            .radar_options()
+            .include_drafts,
         !before,
         "the click flipped the switch"
     );
@@ -229,7 +242,9 @@ fn the_integrations_view_has_the_chip_strip_the_account_card_the_ssh_and_radar_b
             .iter()
             .position(|l| match l {
                 Vis::Item(p, i) => v.item(*p, *i).is_some_and(|it| {
-                    it.key.as_deref().is_some_and(|k| k.starts_with("@integration-add:"))
+                    it.key
+                        .as_deref()
+                        .is_some_and(|k| k.starts_with("@integration-add:"))
                         && it.row.label == gitpoulpi_i18n::msg::integrations::ADD_PROFILE.get()
                 }),
                 _ => false,

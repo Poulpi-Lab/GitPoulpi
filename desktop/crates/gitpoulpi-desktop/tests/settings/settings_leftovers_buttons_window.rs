@@ -94,9 +94,7 @@ fn config(paths: &ConfigPaths) -> Config {
 }
 
 #[gpui_kit::test]
-fn open_in_and_images_keep_restore_in_general_and_test_in_the_entries_tab(
-    cx: &mut TestAppContext,
-) {
+fn open_in_and_images_keep_restore_in_general_and_test_in_the_entries_tab(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();
     let (window, paths, _dir) = open(cx);
 
@@ -136,12 +134,19 @@ fn open_in_and_images_keep_restore_in_general_and_test_in_the_entries_tab(
     on_view(cx, window, |v, w, cx| v.set_sub_tab(SubTab::General, w, cx));
     let (label, ix) = last_row(cx, window);
     assert_eq!(label, open_t::RESTORE.get());
-    assert_eq!(config(&paths).ui.image_editors.as_ref().map(|l| l.len()), Some(1));
+    assert_eq!(
+        config(&paths).ui.image_editors.as_ref().map(|l| l.len()),
+        Some(1)
+    );
     click(cx, window, &format!("set-btn-{ix}-0"));
     assert!(config(&paths).ui.image_editors.is_none());
     on_view(cx, window, |v, w, cx| v.set_sub_tab(SubTab::List, w, cx));
     let (label, _) = last_row(cx, window);
-    assert_eq!(label, images_t::TEST.get(), "Test with a sample image closes the Entries tab");
+    assert_eq!(
+        label,
+        images_t::TEST.get(),
+        "Test with a sample image closes the Entries tab"
+    );
 }
 
 /// The save bar of the Workflow page, pressed by real clicks: it says "No changes" with Discard dimmed,
@@ -155,8 +160,10 @@ fn the_workflow_save_bar_saves_to_the_shared_file_and_discards_by_click(cx: &mut
     let (window, paths, _dir) = open(cx);
     let config = config(&paths);
     go(cx, window, Page::Workflow);
-    let root = on_view(cx, window, |v, _, _| v.repo_snapshot().map(|s| s.root.clone()))
-        .expect("a repository is open");
+    let root = on_view(cx, window, |v, _, _| {
+        v.repo_snapshot().map(|s| s.root.clone())
+    })
+    .expect("a repository is open");
     let shared = gitpoulpi_session::workflow_path_for(&root, &config.session.per_repo_state_dir);
     on_view(cx, window, |v, w, cx| v.set_sub_tab(SubTab::List, w, cx));
 
@@ -196,7 +203,9 @@ fn the_workflow_save_bar_saves_to_the_shared_file_and_discards_by_click(cx: &mut
     );
 
     // A rule makes the draft dirty: Discard lights up; a click on it drops the draft.
-    on_view(cx, window, |v, w, cx| v.list_op(ListOp::Add(Some(0)), w, cx));
+    on_view(cx, window, |v, w, cx| {
+        v.list_op(ListOp::Add(Some(0)), w, cx)
+    });
     let (ix, buttons, said) = bar(cx);
     assert_eq!(said, wf::UNSAVED.get());
     assert!(buttons[2].1, "Discard is lit");
@@ -207,7 +216,9 @@ fn the_workflow_save_bar_saves_to_the_shared_file_and_discards_by_click(cx: &mut
     assert!(!shared.exists());
 
     // Save to the shared file writes the workflow file.
-    on_view(cx, window, |v, w, cx| v.list_op(ListOp::Add(Some(0)), w, cx));
+    on_view(cx, window, |v, w, cx| {
+        v.list_op(ListOp::Add(Some(0)), w, cx)
+    });
     let (ix, _, _) = bar(cx);
     click(cx, window, &format!("set-btn-{ix}-0"));
     assert!(

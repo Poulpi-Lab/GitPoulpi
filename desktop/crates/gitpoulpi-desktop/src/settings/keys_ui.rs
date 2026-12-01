@@ -61,7 +61,11 @@ impl SettingsView {
             },
         )
         .into_iter()
-        .filter_map(|i| self.bindings.iter().position(|r| r.action == ACTIONS[i].action))
+        .filter_map(|i| {
+            self.bindings
+                .iter()
+                .position(|r| r.action == ACTIONS[i].action)
+        })
         .collect()
     }
 
@@ -99,7 +103,10 @@ impl SettingsView {
     /// Keeps the keyboard on a shortcut that is still listed.
     fn reselect_binding(&mut self) {
         let visible = self.visible();
-        if !visible.get(self.selected).is_some_and(|v| self.selectable(v)) {
+        if !visible
+            .get(self.selected)
+            .is_some_and(|v| self.selectable(v))
+        {
             if let Some(at) = visible.iter().position(|v| self.selectable(v)) {
                 self.selected = at;
             }
@@ -178,7 +185,13 @@ impl SettingsView {
     }
 
     /// Writes `chords` as the keys of `row`, with the notice for it.
-    fn keys_write(&mut self, row: &KeyRow, chords: Vec<gitpoulpi_app::keymap::chord::KeyChord>, said: String, cx: &mut Context<Self>) {
+    fn keys_write(
+        &mut self,
+        row: &KeyRow,
+        chords: Vec<gitpoulpi_app::keymap::chord::KeyChord>,
+        said: String,
+        cx: &mut Context<Self>,
+    ) {
         match keys_page::save(cx, row.action, &chords) {
             Ok(()) => {
                 self.keys_refresh();
@@ -342,7 +355,11 @@ impl SettingsView {
                             .w(cells(30))
                             .h(zpx(22.0))
                             .bg(skin.input_bg)
-                            .child(Input::new(&self.keys.search).appearance(false).bordered(false)),
+                            .child(
+                                Input::new(&self.keys.search)
+                                    .appearance(false)
+                                    .bordered(false),
+                            ),
                     ),
             )
             .child(
@@ -362,7 +379,12 @@ impl SettingsView {
                     .child(
                         div()
                             .relative()
-                            .child(band("keys-show", self.keys.show.label().to_string(), 12, Combo::Show))
+                            .child(band(
+                                "keys-show",
+                                self.keys.show.label().to_string(),
+                                12,
+                                Combo::Show,
+                            ))
                             .children(popup(Combo::Show)),
                     )
                     .child(

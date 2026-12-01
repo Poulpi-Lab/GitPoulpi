@@ -399,23 +399,24 @@ impl SettingsView {
                     .as_ref()
                     .map(|r| r.display().to_string())
                     .unwrap_or_default();
-                let pick = move |this: &mut Self, path: std::path::PathBuf, cx: &mut Context<Self>| {
-                    // A file inside the repository is kept relative to its root.
-                    let value = root
-                        .as_deref()
-                        .and_then(|r| path.strip_prefix(r).ok())
-                        .unwrap_or(&path)
-                        .to_string_lossy()
-                        .into_owned();
-                    let result = this.write_repo_review(
-                        move |o| {
-                            o.no_extra_file = None;
-                            o.extra_file = (!value.is_empty()).then_some(value);
-                        },
-                        cx,
-                    );
-                    this.finished(result, cx);
-                };
+                let pick =
+                    move |this: &mut Self, path: std::path::PathBuf, cx: &mut Context<Self>| {
+                        // A file inside the repository is kept relative to its root.
+                        let value = root
+                            .as_deref()
+                            .and_then(|r| path.strip_prefix(r).ok())
+                            .unwrap_or(&path)
+                            .to_string_lossy()
+                            .into_owned();
+                        let result = this.write_repo_review(
+                            move |o| {
+                                o.no_extra_file = None;
+                                o.extra_file = (!value.is_empty()).then_some(value);
+                            },
+                            cx,
+                        );
+                        this.finished(result, cx);
+                    };
                 if let Some(chooser) = cx.try_global::<crate::form_dialog::Chooser>().cloned() {
                     if let Some(path) = (chooser.0)(false) {
                         pick(self, path, cx);

@@ -103,7 +103,10 @@ fn the_keybindings_page_has_the_terminals_controls_hints_groups_and_keys(cx: &mu
     let show = bounds(cx, window, "keys-show");
     let reset_all = bounds(cx, window, "keys-reset-all");
     assert!(context.right() <= show.left() && show.right() <= reset_all.left());
-    assert!((context.top() - reset_all.top()).abs() < gpui_kit::px(6.0), "one line");
+    assert!(
+        (context.top() - reset_all.top()).abs() < gpui_kit::px(6.0),
+        "one line"
+    );
     let first = listed(cx, window)[0];
     let first_ix = line_of(cx, window, first);
     let row = bounds(cx, window, &format!("set-bind-{first_ix}"));
@@ -120,7 +123,11 @@ fn the_keybindings_page_has_the_terminals_controls_hints_groups_and_keys(cx: &mu
     assert!(drawn(cx, window, "keys-entry-0-1"));
     click(cx, window, "keys-entry-0-1");
     let only = listed(cx, window);
-    assert!(!only.is_empty() && only.len() < all, "{} of {all}", only.len());
+    assert!(
+        !only.is_empty() && only.len() < all,
+        "{} of {all}",
+        only.len()
+    );
     let ctxs: std::collections::HashSet<_> = on_view(cx, window, |v, _, _| {
         only.iter().map(|b| v.bindings()[*b].ctx.name()).collect()
     });
@@ -139,25 +146,43 @@ fn the_keybindings_page_has_the_terminals_controls_hints_groups_and_keys(cx: &mu
     // ---- `u` unbinds the selected shortcut: its row says (unbound), is marked and gets a Reset button;
     // the Show filter "Modified" lists only it; the button puts the shipped keys back.
     let palette = on_view(cx, window, |v, _, _| {
-        v.bindings().iter().position(|b| b.id == "global.palette").unwrap()
+        v.bindings()
+            .iter()
+            .position(|b| b.id == "global.palette")
+            .unwrap()
     });
     let ix = line_of(cx, window, palette);
     on_view(cx, window, |v, _, cx| v.select(ix, cx));
-    assert!(!drawn(cx, window, &format!("set-bind-reset-{ix}")), "unchanged: no Reset");
+    assert!(
+        !drawn(cx, window, &format!("set-bind-reset-{ix}")),
+        "unchanged: no Reset"
+    );
     press(cx, window, "u");
     assert!(on_view(cx, window, |v, _, _| v.bindings()[palette].modified));
-    assert!(on_view(cx, window, |v, _, _| v.bindings()[palette].keys.is_empty()));
+    assert!(on_view(cx, window, |v, _, _| v.bindings()[palette]
+        .keys
+        .is_empty()));
     assert!(on_view(cx, window, |v, _, _| v
         .keys_notice()
         .is_some_and(|n| n.contains(&v.bindings()[palette].label))));
-    assert!(drawn(cx, window, &format!("set-bind-reset-{ix}")), "changed: Reset shows");
+    assert!(
+        drawn(cx, window, &format!("set-bind-reset-{ix}")),
+        "changed: Reset shows"
+    );
     click(cx, window, "keys-show");
     click(cx, window, "keys-entry-1-1");
-    assert_eq!(listed(cx, window), vec![palette], "Modified lists the changed one");
+    assert_eq!(
+        listed(cx, window),
+        vec![palette],
+        "Modified lists the changed one"
+    );
     let ix = line_of(cx, window, palette);
     click(cx, window, &format!("set-bind-reset-{ix}"));
     assert!(!on_view(cx, window, |v, _, _| v.bindings()[palette].modified));
-    assert!(listed(cx, window).is_empty(), "nothing is modified any more");
+    assert!(
+        listed(cx, window).is_empty(),
+        "nothing is modified any more"
+    );
     click(cx, window, "keys-show");
     click(cx, window, "keys-entry-1-0");
     assert_eq!(listed(cx, window).len(), all);
@@ -171,7 +196,10 @@ fn the_keybindings_page_has_the_terminals_controls_hints_groups_and_keys(cx: &mu
         Some(msg::NO_CONFLICTS.get().to_string())
     );
     click(cx, window, "keys-reset-all");
-    assert!(cx.update(|cx| dialogs::current(cx)).is_some(), "Reset all... asks first");
+    assert!(
+        cx.update(|cx| dialogs::current(cx)).is_some(),
+        "Reset all... asks first"
+    );
     cx.update_window(window, |_, w, cx| dialogs::answer_open(0, w, cx))
         .unwrap();
     cx.run_until_parked();

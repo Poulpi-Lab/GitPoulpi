@@ -78,7 +78,11 @@ impl SettingsView {
     }
 
     /// Left and Right on the strip: the next or previous chip. `false` at an end.
-    pub(in crate::settings) fn step_profile(&mut self, delta: isize, cx: &mut Context<Self>) -> bool {
+    pub(in crate::settings) fn step_profile(
+        &mut self,
+        delta: isize,
+        cx: &mut Context<Self>,
+    ) -> bool {
         let kind = self.integration_kind();
         let list = PrefsStore::get(cx).common().integrations.clone();
         let ids: Vec<String> = list

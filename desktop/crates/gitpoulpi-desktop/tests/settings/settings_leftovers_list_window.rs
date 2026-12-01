@@ -9,7 +9,9 @@ use gitpoulpi_desktop::app::{self, Overrides, Workspace};
 use gitpoulpi_desktop::daemon::Backend;
 use gitpoulpi_desktop::settings::{self, SettingsView, SubTab};
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepoBuilder};
-use gpui_kit::{px, AnyWindowHandle, AppContext as _, Entity, Keystroke, Modifiers, TestAppContext};
+use gpui_kit::{
+    px, AnyWindowHandle, AppContext as _, Entity, Keystroke, Modifiers, TestAppContext,
+};
 
 fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, tempfile::TempDir) {
     isolate_process_env();
@@ -61,7 +63,10 @@ fn a_list_title_is_drawn_in_the_top_border_of_its_box(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();
     let (window, _dir) = open(cx);
     on_view(cx, window, |v, w, cx| v.set_sub_tab(SubTab::List, w, cx));
-    assert!(drawn(cx, window, "set-list-title"), "the list has its title");
+    assert!(
+        drawn(cx, window, "set-list-title"),
+        "the list has its title"
+    );
     let title = bounds(cx, window, "set-list-title");
     let list = bounds(cx, window, "set-list-box");
     // The border runs through the middle of the title: the box starts inside the title's height.
@@ -91,10 +96,17 @@ fn a_search_jump_flashes_its_row_until_the_next_key_or_click(cx: &mut TestAppCon
     assert_eq!(on_view(cx, window, |v, _, _| v.page()), Page::DiffEditor);
     let (flash, selected) = on_view(cx, window, |v, _, _| {
         let sel = v.selected();
-        (v.flashing(), v.visible().iter().position(|l| Some(l) == sel.as_ref()))
+        (
+            v.flashing(),
+            v.visible().iter().position(|l| Some(l) == sel.as_ref()),
+        )
     });
     let landed = flash.expect("the jump flashes the row it landed on");
-    assert_eq!(Some(landed), selected, "the flash is on the row the jump selected");
+    assert_eq!(
+        Some(landed),
+        selected,
+        "the flash is on the row the jump selected"
+    );
     assert!(
         drawn(cx, window, &format!("set-label-{landed}")),
         "the flashed row is drawn"

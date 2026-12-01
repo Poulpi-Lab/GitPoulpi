@@ -9,6 +9,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use crate::gesture_common::{bounds, click_at, drawn, reveal};
 use gitpoulpi_app::settings::{Control, Page};
 use gitpoulpi_config::{Config, ConfigPaths, SshMode};
 use gitpoulpi_desktop::app::{self, Overrides};
@@ -16,10 +17,9 @@ use gitpoulpi_desktop::dialogs;
 use gitpoulpi_desktop::settings::integrations::{self, ssh_keys, Env};
 use gitpoulpi_desktop::settings::{self, SettingsView, Vis};
 use gitpoulpi_hosting::{Method, RecordedTransport};
+use gitpoulpi_i18n::msg::integrations as msg;
 use gitpoulpi_secrets::{InMemoryTokens, TokenStore};
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepoBuilder};
-use crate::gesture_common::{bounds, click_at, drawn, reveal};
-use gitpoulpi_i18n::msg::integrations as msg;
 use gpui_kit::{AnyWindowHandle, AppContext as _, Modifiers, TestAppContext};
 
 fn on_view<R>(
@@ -98,7 +98,12 @@ fn ix_of(cx: &mut TestAppContext, window: AnyWindowHandle, key: &str) -> usize {
     })
 }
 
-fn key_button_enabled(cx: &mut TestAppContext, window: AnyWindowHandle, key: &str, j: usize) -> bool {
+fn key_button_enabled(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    key: &str,
+    j: usize,
+) -> bool {
     on_view(cx, window, |v, _, _| {
         v.visible()
             .iter()

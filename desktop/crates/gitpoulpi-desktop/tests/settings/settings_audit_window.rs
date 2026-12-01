@@ -188,7 +188,9 @@ fn every_page_shows_the_terminals_row_model(cx: &mut TestAppContext) {
                     .expect("the key path row");
                 want.insert(
                     at + 1,
-                    gitpoulpi_i18n::msg::mcp_security::FINGERPRINT.get().to_string(),
+                    gitpoulpi_i18n::msg::mcp_security::FINGERPRINT
+                        .get()
+                        .to_string(),
                 );
                 Some(want)
             }
@@ -219,7 +221,12 @@ fn every_page_shows_the_terminals_row_model(cx: &mut TestAppContext) {
                     want.push(t::PROFILE.get().to_string());
                     want.push(t::CUSTOM_INSTRUCTIONS.get().to_string());
                     if a == AiAction::CodeReview {
-                        for l in [rv::RUN_LABEL, rv::CLAUDE_LABEL, rv::AGENTS_LABEL, rv::EXTRA_LABEL] {
+                        for l in [
+                            rv::RUN_LABEL,
+                            rv::CLAUDE_LABEL,
+                            rv::AGENTS_LABEL,
+                            rv::EXTRA_LABEL,
+                        ] {
                             want.push(l.get().to_string());
                         }
                         want.push(gitpoulpi_i18n::msg::dialog::BROWSE.get().to_string());
@@ -236,7 +243,12 @@ fn every_page_shows_the_terminals_row_model(cx: &mut TestAppContext) {
                         }
                     }
                 }
-                for l in [pv::SETTINGS_HEADING, pv::REDACT_LABEL, pv::EXCLUDE_LABEL, pv::SENT_HEADING] {
+                for l in [
+                    pv::SETTINGS_HEADING,
+                    pv::REDACT_LABEL,
+                    pv::EXCLUDE_LABEL,
+                    pv::SENT_HEADING,
+                ] {
                     want.push(l.get().to_string());
                 }
                 for a in AiAction::ALL.into_iter().filter(|a| built(*a)) {
@@ -244,7 +256,10 @@ fn every_page_shows_the_terminals_row_model(cx: &mut TestAppContext) {
                         a,
                         AiAction::RewriteScript | AiAction::RewriteRules | AiAction::WorktreeName
                     ) {
-                        want.push(gitpoulpi_app::settings::lists::ai_profiles::action_label(a).to_string());
+                        want.push(
+                            gitpoulpi_app::settings::lists::ai_profiles::action_label(a)
+                                .to_string(),
+                        );
                     }
                 }
                 want.push(lim::SETTINGS_HEADING.get().to_string());
@@ -266,7 +281,9 @@ fn every_page_shows_the_terminals_row_model(cx: &mut TestAppContext) {
                 use gitpoulpi_i18n::msg::integrations as msg;
                 let mut l = labels(&tidy(table_rows(page), false));
                 l.push(msg::ADD_PROFILE.get().to_string());
-                l.push(msg::no_profile_yet(gitpoulpi_config::IntegrationKind::Github.label()));
+                l.push(msg::no_profile_yet(
+                    gitpoulpi_config::IntegrationKind::Github.label(),
+                ));
                 l.push(msg::CONNECT_HINT.get().to_string());
                 l.push(msg::CONNECT.get().to_string());
                 Some(l)
@@ -285,7 +302,8 @@ fn every_page_shows_the_terminals_row_model(cx: &mut TestAppContext) {
                 Some(labels(&rows))
             }
             Page::Profiles => {
-                let mut rows = profiles::general_rows(&config.profiles, &config.general.active_profile);
+                let mut rows =
+                    profiles::general_rows(&config.profiles, &config.general.active_profile);
                 rows.extend(profiles::detail_rows(&config.profiles, 0));
                 Some(labels(&rows))
             }

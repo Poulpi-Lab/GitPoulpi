@@ -106,7 +106,12 @@ pub fn items(i: &Integration, facts: &Facts) -> Vec<Item> {
             Btn::new(msg::RADIO_CUSTOM.get(), Action::Host(MODE_CUSTOM)),
         ],
     )));
-    match facts.ssh_mode.get(&i.id).copied().unwrap_or(SshMode::Default) {
+    match facts
+        .ssh_mode
+        .get(&i.id)
+        .copied()
+        .unwrap_or(SshMode::Default)
+    {
         SshMode::Default => out.push(Item {
             row: Row::plain(
                 msg::SSH_DEFAULT_NOTE.get(),

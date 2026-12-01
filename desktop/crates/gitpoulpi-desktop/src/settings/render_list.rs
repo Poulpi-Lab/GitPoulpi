@@ -14,8 +14,8 @@ use gpui_kit::{
 };
 
 use super::edit::Edit;
-use super::own::ListCmd;
 use super::layout::cells;
+use super::own::ListCmd;
 use super::render::button;
 use super::view::SettingsView;
 use crate::theme::Skin;
@@ -193,7 +193,11 @@ impl SettingsView {
                             .pt(zpx(10.0))
                             .rounded(zpx(3.0))
                             .border_1()
-                            .border_color(if cursor { skin.border_focused } else { skin.muted })
+                            .border_color(if cursor {
+                                skin.border_focused
+                            } else {
+                                skin.muted
+                            })
                             .child(rows),
                     )
                     .child(

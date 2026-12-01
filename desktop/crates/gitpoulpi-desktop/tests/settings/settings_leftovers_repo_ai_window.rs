@@ -35,7 +35,9 @@ fn rows(cx: &mut TestAppContext, window: AnyWindowHandle) -> Vec<(Option<String>
         v.visible()
             .iter()
             .filter_map(|l| match l {
-                Vis::Item(p, i) => v.item(*p, *i).map(|it| (it.key.clone(), it.row.label.clone())),
+                Vis::Item(p, i) => v
+                    .item(*p, *i)
+                    .map(|it| (it.key.clone(), it.row.label.clone())),
                 _ => None,
             })
             .collect()
@@ -47,9 +49,9 @@ fn click_button(cx: &mut TestAppContext, window: AnyWindowHandle, label: &str) {
         v.visible()
             .iter()
             .position(|l| match l {
-                Vis::Item(p, i) => v
-                    .item(*p, *i)
-                    .is_some_and(|it| it.row.label == label && matches!(it.row.control, Control::Buttons(_))),
+                Vis::Item(p, i) => v.item(*p, *i).is_some_and(|it| {
+                    it.row.label == label && matches!(it.row.control, Control::Buttons(_))
+                }),
                 _ => false,
             })
             .unwrap_or_else(|| panic!("no button row `{label}`"))
@@ -108,12 +110,18 @@ fn the_repository_ai_page_has_the_code_review_rows_and_writes_them_to_the_repo_s
 
     // ---- A pick writes the repository's own value; the Reset button appears.
     let key = |name: &str| format!("@ai-review:{name}");
-    on_view(cx, window, |v, w, cx| v.edit(&key("run"), Edit::Index(2), w, cx));
-    on_view(cx, window, |v, w, cx| v.edit(&key("claude"), Edit::Index(1), w, cx));
+    on_view(cx, window, |v, w, cx| {
+        v.edit(&key("run"), Edit::Index(2), w, cx)
+    });
+    on_view(cx, window, |v, w, cx| {
+        v.edit(&key("claude"), Edit::Index(1), w, cx)
+    });
     let own = RepoState::load(&state_path).unwrap().preferences.ai_review;
     assert_eq!(own.run_in_repository, Some(RunInRepo::Yes));
     assert_eq!(own.include_claude_md, Some(true));
-    assert!(rows(cx, window).iter().any(|(_, l)| l == t::RESET_TO_GLOBAL.get()));
+    assert!(rows(cx, window)
+        .iter()
+        .any(|(_, l)| l == t::RESET_TO_GLOBAL.get()));
 
     // ---- Browse: a file inside the repository is kept relative to its root.
     let inside = repo.root().join("docs/notes.md");
@@ -125,13 +133,21 @@ fn the_repository_ai_page_has_the_code_review_rows_and_writes_them_to_the_repo_s
     let own = RepoState::load(&state_path).unwrap().preferences.ai_review;
     assert_eq!(own.extra_file.as_deref(), Some("docs/notes.md"));
     // "No extra file" and a file exclude each other.
-    on_view(cx, window, |v, w, cx| v.edit(&key("no_extra"), Edit::Toggle(true), w, cx));
+    on_view(cx, window, |v, w, cx| {
+        v.edit(&key("no_extra"), Edit::Toggle(true), w, cx)
+    });
     let own = RepoState::load(&state_path).unwrap().preferences.ai_review;
     assert_eq!(own.no_extra_file, Some(true));
     assert_eq!(own.extra_file, None);
 
     // ---- Reset to global drops all of it.
     click_button(cx, window, t::RESET_TO_GLOBAL.get());
-    assert!(RepoState::load(&state_path).unwrap().preferences.ai_review.is_empty());
-    assert!(!rows(cx, window).iter().any(|(_, l)| l == t::RESET_TO_GLOBAL.get()));
+    assert!(RepoState::load(&state_path)
+        .unwrap()
+        .preferences
+        .ai_review
+        .is_empty());
+    assert!(!rows(cx, window)
+        .iter()
+        .any(|(_, l)| l == t::RESET_TO_GLOBAL.get()));
 }

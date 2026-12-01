@@ -7,9 +7,7 @@
 
 use gitpoulpi_app::settings::{Btn, Control};
 use gitpoulpi_config::{Integration, SshMode};
-use gitpoulpi_i18n::msg::{
-    integrations as msg, integrations_page as msg2, local_issues as lmsg,
-};
+use gitpoulpi_i18n::msg::{integrations as msg, integrations_page as msg2, local_issues as lmsg};
 use gpui_kit::component::{checkbox::Checkbox, h_flex, input::Input, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -52,11 +50,7 @@ fn kv(key: &str, value: String, skin: &Skin) -> AnyElement {
                 .text_color(skin.muted)
                 .child(SharedString::from(key.to_string())),
         )
-        .child(
-            div()
-                .text_color(skin.text)
-                .child(SharedString::from(value)),
-        )
+        .child(div().text_color(skin.text).child(SharedString::from(value)))
         .into_any_element()
 }
 
@@ -244,11 +238,7 @@ impl SettingsView {
                                     .when(selected, |d| d.bg(skin.selection))
                                     .child(SharedString::from(row.label.clone())),
                             )
-                            .children(
-                                row.help
-                                    .clone()
-                                    .map(|h| muted_text(h, skin, geo)),
-                            )
+                            .children(row.help.clone().map(|h| muted_text(h, skin, geo)))
                             .child(control),
                     )
                     .on_click(select)
@@ -391,7 +381,11 @@ impl SettingsView {
                 None => msg::TOKEN_CHECKING.get().to_string(),
             };
             card = card.child(kv(msg::KV_TOKEN.get(), token, skin));
-            card = card.child(kv(msg::KV_AUTH.get(), msg::AUTH_PAT.get().to_string(), skin));
+            card = card.child(kv(
+                msg::KV_AUTH.get(),
+                msg::AUTH_PAT.get().to_string(),
+                skin,
+            ));
             if let Some(warning) = &row.warning {
                 card = card.child(
                     div()
@@ -536,7 +530,11 @@ impl SettingsView {
             .child(muted_text(remote, skin, geo))
             .child(div().h(zpx(8.0)))
             .child(self.buttons_control(ix, key, buttons, skin, me))
-            .child(muted_text(msg::KEY_BUTTONS_NOTE.get().to_string(), skin, geo))
+            .child(muted_text(
+                msg::KEY_BUTTONS_NOTE.get().to_string(),
+                skin,
+                geo,
+            ))
             .into_any_element()
     }
 }

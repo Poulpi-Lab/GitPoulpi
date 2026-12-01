@@ -685,7 +685,8 @@ impl Render for SettingsView {
         // The Integrations page: the products' list left, the selected product's view right.
         let mut kinds_block: Option<AnyElement> = None;
         let mut detail = v_flex().flex_1().min_w_0();
-        let keys_tab = self.page() == Page::Keybindings && self.sub_tab() == super::view::SubTab::List;
+        let keys_tab =
+            self.page() == Page::Keybindings && self.sub_tab() == super::view::SubTab::List;
         let mut last_ctx = None;
         if keys_tab {
             list = list.child(self.keys_header(&skin, &me));
@@ -708,7 +709,9 @@ impl Render for SettingsView {
                                 )
                             })
                             .flatten()
-                            .unwrap_or_else(|| self.item_line(ix, item, selected, &geo, &skin, &me));
+                            .unwrap_or_else(|| {
+                                self.item_line(ix, item, selected, &geo, &skin, &me)
+                            });
                         if kinds_block.is_some() {
                             detail = detail.child(line);
                         } else {

@@ -59,9 +59,9 @@ pub struct PaneLayout {
     pub commit_column: u8,
     /// Its width in cells (border included). `0` = the default.
     pub commit_column_cols: u16,
-    /// Which list it shows when shown: `0` = every commit with the graph
-    /// (what a session written before this field meant), `1` = the open
-    /// file's commits. Kept while the column is hidden.
+    /// Which list it shows when shown: `2` = every commit with the graph,
+    /// `1` = the open file's commits; `0` (unset, or the old default of a
+    /// session that never picked) reads as the file's commits. Kept while the column is hidden.
     pub commit_column_mode: u8,
     /// Legacy: the part widths used to live here; they are now
     /// `ui.commit_column_columns_widths` in `config.toml`. Only read, once,
@@ -130,7 +130,7 @@ impl PaneLayout {
             let (lo, hi) = COMMIT_COLUMN_COLS_RANGE;
             self.commit_column_cols = self.commit_column_cols.clamp(lo, hi);
         }
-        if self.commit_column_mode > 1 {
+        if self.commit_column_mode > 2 {
             self.commit_column_mode = 0;
         }
         self.commit_column_widths.truncate(5);
@@ -509,7 +509,7 @@ mod tests {
     }
 
     /// A layout written before the column kept its list and its part widths
-    /// loads as it always did: all commits, every width automatic. Red when
+    /// loads with the defaults: the file list, every width automatic. Red when
     /// the new fields have no default.
     #[test]
     fn a_layout_from_before_the_list_and_the_part_widths_loads_with_defaults() {

@@ -379,9 +379,9 @@ Plan: [mcp-show-ui](../developer/the mcp-show-ui design); user page: [mcp-and-ag
   `commands::commit_column::{current_state, set_state, toggle, select}` are the only writers. File = a `HistoryView`
   is open and its list is not `hidden`; Graph = the saved `Pref` wants the column and a commit's view is open; Off =
   anything else. **Shown / hidden and which list are two settings.** `Pref` (`commit_column`: 0 auto, 1 on, 2 off) is
-  shown / hidden; `CommitColumn::mode` (`commit_column_mode`: 0 all, 1 file) is the list it comes back with. A
-  session written before the mode existed has no `commit_column_mode` and reads as `All` (what the column always
-  showed first). `draw_central` sets `mode` from what is painted (a History list shown = File, the graph = All), so
+  shown / hidden; `CommitColumn::mode` (`commit_column_mode`: 2 all, 1 file, 0 unset) is the list it comes back with. 0 (unset, or a session that only ever
+  stored the old default "all" as 0) reads as `File`, the default list since 2026-12; only an explicit pick of
+  `All` writes 2. `draw_central` sets `mode` from what is painted (a History list shown = File, the graph = All), so
   the mode follows a History opened from a menu; only `set_state` saves it. The saved mode also decides what a freshly opened commit file shows: with `File` remembered and the column wanted, `WindowState::apply_remembered_list` (tick, before the draw, once per file) turns the view into that file's History, so the pick survives the view closing, another file and a restart (it was only used by `Alt+C` before; `pty_commit_column`). Off is one choice for both lists: it
   writes `Pref::Off` and hides the open History's list (`HistoryView::hidden`, `strip`) and leaves the mode alone.
   `Alt+C`, the strip and a Ctrl+click on the selector are `toggle`: off -> `mode.state()` (File inside an open

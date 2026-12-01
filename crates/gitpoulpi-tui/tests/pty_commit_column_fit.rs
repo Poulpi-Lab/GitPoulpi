@@ -38,6 +38,7 @@ fn fixture() -> FixtureRepo {
 
 fn launch(repo: &Path, session: &str) -> (Terminal, tempfile::TempDir) {
     common::launch(repo)
+        .commit_list_all()
         .session(session)
         .size(200, 40)
         .no_exit_pause()

@@ -19,6 +19,7 @@ const TITLE: &str = " Commits ";
 
 fn launch(repo: &Path, session: &str, cols: u16) -> (Terminal, tempfile::TempDir) {
     common::launch(repo)
+        .commit_list_all()
         .session(session)
         .size(cols, 40)
         .no_exit_pause()
@@ -35,6 +36,7 @@ const HEADER_MODE: &str = "[ui]\ncolumn_resize = \"header\"\n";
 
 fn launch_header(repo: &Path, session: &str, cols: u16) -> (Terminal, tempfile::TempDir) {
     common::launch(repo)
+        .commit_list_all()
         .session(session)
         .config(HEADER_MODE)
         .size(cols, 40)
@@ -48,6 +50,21 @@ fn launch_header(repo: &Path, session: &str, cols: u16) -> (Terminal, tempfile::
 
 /// The same, in a config directory that outlives the run (a restart).
 fn launch_in(repo: &Path, config: &Path, session: &str, cols: u16) -> Terminal {
+    common::launch(repo)
+        .commit_list_all()
+        .session(session)
+        .config_dir(config)
+        .size(cols, 40)
+        .no_exit_pause()
+        .ready_when("the commit detail of HEAD", |s| {
+            s.contains("View all files") && s.contains("c.txt")
+        })
+        .mouse_capture()
+        .spawn()
+}
+
+/// `launch_in` without the seeded `All` list: a fresh session's own default.
+fn launch_in_fresh(repo: &Path, config: &Path, session: &str, cols: u16) -> Terminal {
     common::launch(repo)
         .session(session)
         .config_dir(config)
@@ -649,6 +666,7 @@ fn the_wheel_scrolls_the_column_and_its_end_loads_more_commits() {
     )
     .unwrap();
     let mut term = common::launch(repo.path())
+        .commit_list_all()
         .session("pty-cc-scroll")
         .config_dir(config.path())
         .size(200, 40)
@@ -904,7 +922,7 @@ fn a_segment_click_picks_the_list_and_opens_the_column() {
         s.contains(TITLE) && !s.contains(" History - c.txt ")
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
-    wait_for_saved(config.path(), "commit_column_mode = 0");
+    wait_for_saved(config.path(), "commit_column_mode = 2");
     // The view stays the file's diff throughout.
     assert!(term.text().contains("+gamma"), "{}", term.text());
     term.stop().unwrap();
@@ -1013,7 +1031,7 @@ fn the_picked_list_applies_to_the_next_file_and_survives_a_restart() {
         s.contains(TITLE) && !s.contains(" History - c.txt ")
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
-    wait_for_saved(config.path(), "commit_column_mode = 0");
+    wait_for_saved(config.path(), "commit_column_mode = 2");
     term.send_keys("Escape").unwrap();
     term.wait_for("the Log back", STEP, |s| {
         !s.contains(TITLE) && s.contains("Refs")
@@ -1989,7 +2007,7 @@ fn an_older_sessions_parts_are_migrated_to_the_config() {
     std::fs::create_dir_all(config.path().join("sessions")).unwrap();
     std::fs::write(
         config.path().join("sessions").join("pty-cc-migrate.toml"),
-        "[layout]\ncommit_column_visible = [\"graph\", \"message\", \"author\"]\n\
+        "[layout]\ncommit_column_mode = 2\ncommit_column_visible = [\"graph\", \"message\", \"author\"]\n\
          commit_column_widths = [0, 14, 0, 0, 0]\n",
     )
     .unwrap();
@@ -2410,6 +2428,36 @@ fn line_mode_the_line_does_not_stay_after_a_drag_is_released() {
     term.move_to(new_gap + 8, row + 4).unwrap();
     term.wait_for("the line gone", STEP, |s| {
         text(s, new_gap, row + 4) != "\u{2502}"
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    term.stop().unwrap();
+}
+
+/// A fresh session opens a commit's file with the file's own commits (the
+/// `File` list), not the whole graph, and a click on `All` is remembered: the
+/// next run opens the graph. Red when the default list is `All` again, or
+/// `All` is saved as the unset value (0) and so reads back as `File`.
+#[test]
+fn a_fresh_session_opens_the_file_list_and_all_is_remembered() {
+    let repo = fixture();
+    let config = tempfile::tempdir().unwrap();
+    let mut term = launch_in_fresh(repo.root(), config.path(), "pty-cc-default", 180);
+    open_head_file(&mut term);
+    term.wait_for("the file history, by default", STEP, history_shown)
+        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    assert!(!term.text().contains(TITLE), "{}", term.text());
+    click_all_segment(&mut term);
+    term.wait_for("the graph column", STEP, |s| {
+        s.contains(TITLE) && !s.contains(" History - c.txt ")
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    wait_for_saved(config.path(), "commit_column_mode = 2");
+    term.stop().unwrap();
+
+    let mut term = launch_in_fresh(repo.root(), config.path(), "pty-cc-default", 180);
+    open_head_file(&mut term);
+    term.wait_for("the graph column after a restart", STEP, |s| {
+        s.contains(TITLE) && !s.contains(" History - c.txt ")
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     term.stop().unwrap();

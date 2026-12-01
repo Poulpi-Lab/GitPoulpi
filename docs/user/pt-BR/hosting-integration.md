@@ -331,6 +331,18 @@ A chave global em Configurações > SSH e credenciais (*Caminho da chave privada
 *Gerar par de chaves*) vale para todo repositório sem escolha própria.
 O arquivo de chave ou a fixação de um repositório prevalece sobre ela.
 
+### Git por HTTPS com esta conta
+
+Por padrão, um perfil conectado é usado só para a API do host, e o git (fetch,
+pull, push de um remoto `https://`) pede ao auxiliar de credenciais do sistema
+(por exemplo o Git Credential Manager). Marque **Usar esta conta para git por
+HTTPS em <host>** em Configurações > Integrações (ou execute `gitpoulpi hosting
+integrations git-https <id> --enabled on`) e todo repositório com um remoto https
+nesse host passa a entrar com o token do perfil. A configuração `repo-auth` do
+próprio repositório (Configurações > Repositório > Autenticação) ainda
+prevalece, e só um perfil por host pode ter a caixa marcada. Detalhes e regras de
+recusa: [referência de configuração](config-reference.md#git_https-usar-esta-conta-para-git-por-https).
+
 ## 6. Proteção de branch, para uma reescrita de histórico
 
 Quando você reescreve o histórico ([o painel](history-rewrite.md)), o GitPoulpi pergunta ao host

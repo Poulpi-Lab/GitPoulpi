@@ -391,6 +391,38 @@ standard `todo`, `doing`, `done`), `done_status` (standard `done`),
 `reference_prefix` (`LOC` visar `LOC-12`) och `me` (vem ”tilldelade mig” betyder).
 Se [Lokala ärenden och Obsidian](local-issues.md).
 
+### `git_https` (använd det här kontot för git över HTTPS)
+
+Valfri nyckel i en kodvärdsprofil, `false` (och utelämnad) som standard:
+
+```toml
+[[integrations]]
+id = "gitlab"
+kind = "gitlab_self_managed"
+url = "https://gitlab.example.com"
+git_https = true   # fetch, pull och push av https://-remotes på gitlab.example.com loggar in med den här token
+```
+
+På: varje repository med en `https://`-remote på profilens värd använder profilens
+token för git i stället för credential helpern i systemet (inget fönster från Git
+Credential Manager). Företräde, högst först: repositoryts egen `repo-auth`
+HTTPS-inställning, sedan den här standarden, sedan systemets helpers.
+`gitpoulpi repo-auth show` anger den gällande källan (`https_source`: `repository`,
+`integration_default` eller `system`, och `https_source_text`, till exempel
+`integration default: gitlab`). Samma nekanden som för ett uttryckligt
+`repo-auth set --https integration:<id>` gäller: token skickas bara till profilens
+egen värd, bara över `https`, och en profil som är avstängd, inte betrodd eller utan
+token nekar överföringen i stället för att falla tillbaka på datorns egna
+inloggningsuppgifter. Ett repository vars remotes är ssh, på en annan värd eller på
+vanlig `http` påverkas inte. Bara en profil per värd kan ha det på: att slå på det
+för en andra nekas (en handredigerad fil med två läses som den första i filordning,
+och `repo-auth show` varnar). Ställ in det med
+`gitpoulpi hosting integrations git-https <id> --enabled on|off` eller i
+Inställningar > Integrationer (kryssrutan på en ansluten profil). Ett repository som
+också har remotes på en annan värd bör behålla en uttrycklig `repo-auth`-inställning:
+under standarden får den andra värden ingen inloggningsuppgift från den här profilen
+och ingen fråga.
+
 ### `[integrations.radar]` (kontoövergripande listor)
 
 Valfri tabell i en kodvärdsprofil (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket Data Center, Gerrit; inte Bitbucket Cloud). Saknad

@@ -2032,7 +2032,7 @@ rutornas genvägar.
 | `Ctrl+U` | Radera från markören till radens början (eller markeringen) |
 | `Ctrl+K` | Radera från markören till radens slut (eller markeringen) |
 | `Ctrl+C` / `Ctrl+X` | Kopiera / klipp ut markeringen (inte i ett lösenordsfält) |
-| klistra in (terminalens egen inklistring) | Infoga vid markören och ersätt markeringen |
+| `Ctrl+V` / `Shift+Insert`, eller terminalens egen inklistring | Infoga urklippet vid markören och ersätt markeringen (ett hemligt fält tar emot det också och visar det aldrig någon annanstans) |
 
 I commit-description skriver `Enter` en ny rad och `Ctrl+Enter` commitar.
 Alla terminaler skickar inte `Ctrl+Enter` på samma sätt, så `Alt+Enter` och

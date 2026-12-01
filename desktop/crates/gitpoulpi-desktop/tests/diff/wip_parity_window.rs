@@ -670,7 +670,7 @@ fn nothing_leaves_the_pane_at_a_wide_and_a_narrow_window(cx: &mut TestAppContext
     let repo = project();
     let (window, _ws) = open_project(cx, &repo);
     for (w, h) in [(1920.0, 1200.0), (1100.0, 700.0)] {
-        let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+        let v = gpui_kit::VisualTestContext::from_window(window, cx);
         v.simulate_resize(gpui_kit::size(gpui_kit::px(w), gpui_kit::px(h)));
         v.run_until_parked();
         settle(cx, window);

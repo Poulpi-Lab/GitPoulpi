@@ -375,9 +375,13 @@ fn snoozing_hides_the_item_until_it_is_unsnoozed(cx: &mut TestAppContext) {
     let view = open_radar(cx, &f);
     select(cx, &view, "alpha !2");
     press(cx, f.w.window, "z");
-    assert!(dialog_open(cx, f.w.window), "the durations are listed");
+    assert_eq!(
+        view.read_with(cx, |v, _| v.combo.as_ref().map(|c| c.rows.len())),
+        Some(gitpoulpi_session::SnoozeFor::ALL.len()),
+        "the durations are listed"
+    );
     press(cx, f.w.window, "enter");
-    assert!(!dialog_open(cx, f.w.window));
+    assert!(view.read_with(cx, |v, _| v.combo.is_none()));
     assert!(!items(cx, &view).contains(&"alpha !2".to_string()));
     assert_eq!(view.read_with(cx, |v, _| v.model.board.snoozed.len()), 1);
     assert_eq!(state(&f).snoozes.len(), 1, "kept in radar.toml");
@@ -395,21 +399,22 @@ fn the_lists_and_the_filter_narrow_the_rows(cx: &mut TestAppContext) {
     features::install_radar_enabled_local(true);
     let f = fixture(cx);
     let view = open_radar(cx, &f);
-    // `v` opens the list of views; choosing Issues leaves only the issues.
+    // `v` opens the list of views under its field; the close key closes it.
     press(cx, f.w.window, "v");
-    assert!(dialog_open(cx, f.w.window));
+    assert!(view.read_with(cx, |v, _| v.combo.is_some()));
     press(cx, f.w.window, "escape");
-    assert!(!dialog_open(cx, f.w.window), "the close key closes it");
-    let picker = cx
-        .update_window(f.w.window, |_, w, cx| {
-            view.update(cx, |v, cx| v.pick(Pick::View, w, cx))
-        })
-        .unwrap();
-    cx.update_window(f.w.window, |_, w, cx| {
-        picker.update(cx, |p, cx| p.set_query("issues", w, cx));
-        picker.update(cx, |p, cx| p.confirm(w, cx));
-    })
-    .unwrap();
+    assert!(
+        view.read_with(cx, |v, _| v.combo.is_none()),
+        "the close key closes it"
+    );
+    // Choosing Issues with the keys: Down to it, Enter.
+    press(cx, f.w.window, "v");
+    let at = View::ALL.iter().position(|v| *v == View::Issues).unwrap();
+    let from = View::ALL.iter().position(|v| *v == View::All).unwrap();
+    for _ in from..at {
+        press(cx, f.w.window, "down");
+    }
+    press(cx, f.w.window, "enter");
     cx.run_until_parked();
     let mut shown = items(cx, &view);
     shown.sort();
@@ -670,14 +675,17 @@ fn the_columns_are_sized_by_palette_and_keys_and_kept_in_radar_toml(cx: &mut Tes
     // Pick starts on the repository column; the palette row widens it by one key step.
     f.w.run(cx, "palette.radar_column_pick");
     assert_eq!(view.read_with(cx, |v, _| v.col_pick), Some(Col::Repo));
+    // An automatic width is the widest entry's (the terminal's rule), so the step is counted from it.
+    let auto = view.read_with(cx, |v, _| v.model.width_of(Col::Repo));
+    assert!(auto > 0);
     f.w.run(cx, "palette.radar_column_wider");
-    assert_eq!(state(&f).columns.repo, Some(22));
+    assert_eq!(state(&f).columns.repo, Some((auto + 2) as u16));
     // While a column is picked the bare keys size it, Pick moves on, `0` resets.
     press(cx, f.w.window, "]");
-    assert_eq!(state(&f).columns.repo, Some(24));
+    assert_eq!(state(&f).columns.repo, Some((auto + 4) as u16));
     press(cx, f.w.window, "[");
     press(cx, f.w.window, "[");
-    assert_eq!(state(&f).columns.repo, Some(20));
+    assert_eq!(state(&f).columns.repo, Some(auto as u16));
     f.w.run(cx, "palette.radar_column_pick");
     assert_eq!(view.read_with(cx, |v, _| v.col_pick), Some(Col::Branches));
     press(cx, f.w.window, "0");

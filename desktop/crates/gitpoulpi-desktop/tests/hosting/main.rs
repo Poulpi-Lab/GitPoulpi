@@ -6,6 +6,8 @@
 mod activity_common;
 #[path = "../commit_ops_common/mod.rs"]
 mod commit_ops_common;
+#[path = "../gesture_common/mod.rs"]
+mod gesture_common;
 #[path = "../hosting_common/mod.rs"]
 mod hosting_common;
 #[path = "../refs_ops_common/mod.rs"]

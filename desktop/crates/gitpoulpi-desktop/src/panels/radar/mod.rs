@@ -18,6 +18,8 @@
 
 pub mod acts;
 pub mod columns;
+pub mod combo;
+pub mod geo;
 mod host_call;
 pub mod labels;
 pub mod menu;
@@ -27,23 +29,21 @@ pub mod state;
 mod view;
 
 use std::path::PathBuf;
-use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
 use gitpoulpi_app::features::{self, Feature};
 use gitpoulpi_app::palette::vocab::radar::{Act, RadarCommand};
 use gitpoulpi_i18n::msg;
-use gitpoulpi_link::radar::model::{Row, View, Who};
+use gitpoulpi_link::radar::model::{ItemKind, Row, View, Who};
 use gitpoulpi_session::SnoozeFor;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::{
     AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable, Global, Point,
-    ScrollHandle, SharedString, Subscription, Task, WeakEntity, Window,
+    ScrollHandle, Subscription, Task, WeakEntity, Window,
 };
 
 use crate::commands::file_ops;
-use crate::commands::picker::{self, PickRow, Provider};
 use crate::dialogs::{self, Choice, Spec};
 use crate::panels::item::{ItemEvent, ItemView};
 use crate::panels::review::{ReviewView, ReviewViewEvent};
@@ -114,6 +114,16 @@ pub struct RadarView {
     follow: bool,
     /// The column the keyboard sizes (`C`).
     pub col_pick: Option<columns::Col>,
+    /// A separator being dragged: its column, where the pointer was (pixels) and how wide the column was.
+    pub col_drag: Option<(columns::Col, f32, usize)>,
+    /// The open combobox (one of the four lists of the header, or the snooze durations of a row).
+    pub combo: Option<combo::Combo>,
+    combo_closed_at: Option<std::time::Instant>,
+    /// Whether the filter field has the keyboard (the last frame's answer).
+    pub input_focused: bool,
+    /// The window's width in cells and the rows the list shows (the last frame's).
+    pub cells_wide: f32,
+    pub list_rows: usize,
     active: bool,
     pump: Option<Task<()>>,
     /// The hosting factory the conversation view reads through.
@@ -165,6 +175,12 @@ impl RadarView {
             acting: false,
             follow: true,
             col_pick: None,
+            col_drag: None,
+            combo: None,
+            combo_closed_at: None,
+            input_focused: false,
+            cells_wide: 120.0,
+            list_rows: 10,
             active: false,
             pump: None,
             factory,
@@ -203,7 +219,8 @@ impl RadarView {
 
     /// Takes what the worker answered. True when something on screen changed.
     pub fn tick(&mut self) -> bool {
-        self.model.poll()
+        // A round in flight repaints, so the status line's spinner turns.
+        self.model.poll() || self.model.in_flight
     }
 
     pub fn is_active(&self) -> bool {
@@ -435,15 +452,18 @@ impl RadarView {
                 self.follow = true;
                 cx.notify();
             }
+            // A request not cloned asks how to review it (the menu's and the button's Review): there is no
+            // repository to open yet.
             Row::Item(_) => {
-                let act = match self.model.selected_item() {
-                    Some(item) if item.repo.is_some() => Act::OpenRepo,
-                    Some(item) if item.review => Act::Review,
-                    _ => Act::OpenBrowser,
-                };
-                self.act(act, window, cx);
+                let review_far = self.model.selected_item().is_some_and(|item| {
+                    item.repo.is_none()
+                        && item.kind == ItemKind::Pr
+                        && item.review
+                        && features::REVIEW
+                });
+                self.act(if review_far { Act::Review } else { Act::OpenRepo }, window, cx);
             }
-            Row::Note(_) => self.act(Act::OpenRepo, window, cx),
+            Row::Note(_) => self.act(Act::Link, window, cx),
             Row::Hint(_) => self.act(Act::TurnOn, window, cx),
             Row::Empty | Row::Blank => {}
         }
@@ -527,61 +547,87 @@ impl RadarView {
             .unwrap_or_default()
     }
 
-    /// Opens the list of a header control: Scope, View, Show or Profile. One row chosen sets it.
-    pub fn pick(
-        &mut self,
-        which: Pick,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Entity<picker::Picker> {
+    /// Opens the list of a header control: Scope, View, Show or Profile, hanging under its field. One row
+    /// chosen sets it; Esc or a click away closes it.
+    pub fn pick(&mut self, which: Pick, window: &mut Window, cx: &mut Context<Self>) {
         self.menu = None;
         if which == Pick::Scope || which == Pick::Profile {
             self.model.reread_profiles();
         }
-        let title = match which {
-            Pick::Scope => msg::radar::LABEL_SCOPE.get(),
-            Pick::View => msg::radar::LABEL_VIEW.get(),
-            Pick::Who => msg::radar::LABEL_SHOW.get(),
-            Pick::Profile => msg::radar::LABEL_PROFILE.get(),
+        let rows = self
+            .pick_rows(which)
+            .into_iter()
+            .map(|(label, value, current)| combo::ComboRow {
+                greyed: which == Pick::Scope
+                    && matches!(value.as_str(), scope::CLONE_FOLDER | scope::BROWSE_FOLDER)
+                    && !self.folder_set(&value),
+                label,
+                value,
+                current,
+            })
+            .collect();
+        let target = match which {
+            Pick::Scope => combo::Target::Scope,
+            Pick::View => combo::Target::View,
+            Pick::Who => combo::Target::Who,
+            Pick::Profile => combo::Target::Profile,
         };
-        let rows = self.pick_rows(which);
-        let me = cx.weak_entity();
-        let provider: Provider = Rc::new(move |query, _| {
-            let q = query.trim().to_lowercase();
-            rows.iter()
-                .filter(|(label, _, _)| q.is_empty() || label.to_lowercase().contains(&q))
-                .map(|(label, id, on)| {
-                    let (me, id) = (me.clone(), id.clone());
-                    PickRow {
-                        label: SharedString::from(label.clone()),
-                        shortcut: if *on {
-                            "*".into()
-                        } else {
-                            SharedString::default()
-                        },
-                        reason: None,
-                        dim: false,
-                        rule_above: false,
-                        run: Rc::new(move |window, cx| {
-                            let (me, id) = (me.clone(), id.clone());
-                            // The chosen list closes: the keyboard goes back to the rows.
-                            window.defer(cx, move |window, cx| {
-                                let _ = me.update(cx, |v, cx| {
-                                    v.picked(which, &id, window, cx);
-                                    v.focus_list(window, cx);
-                                });
-                            });
-                        }),
-                    }
-                })
-                .collect()
-        });
-        picker::open(
-            window,
-            cx,
-            crate::commands::palette::simple_texts(title, title),
-            provider,
-        )
+        self.combo = Some(combo::Combo::new(target, rows));
+        // The keyboard is the list's: the combobox is modal and takes its keys from there.
+        self.focus.focus(window, cx);
+        cx.notify();
+    }
+
+    fn folder_set(&self, id: &str) -> bool {
+        self.model
+            .dir
+            .as_deref()
+            .is_some_and(|d| scope::folder_of(d, id).is_some())
+    }
+
+    /// Closes the open combobox without a choice.
+    pub fn close_combo(&mut self, cx: &mut Context<Self>) {
+        if self.combo.take().is_some() {
+            self.combo_closed_at = Some(std::time::Instant::now());
+            cx.notify();
+        }
+    }
+
+    /// Whether a combobox closed an instant ago (the click that closed it by pressing away must not reopen
+    /// it on its release).
+    pub fn combo_recently_closed(&mut self) -> bool {
+        self.combo_closed_at
+            .take()
+            .is_some_and(|t| t.elapsed() < Duration::from_millis(250))
+    }
+
+    /// A click on row `n` of the open combobox: picks it.
+    pub fn combo_click(&mut self, n: usize, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(combo) = self.combo.as_ref() else {
+            return;
+        };
+        if let combo::Outcome::Picked(value) = combo.click(n) {
+            self.combo_picked(value, window, cx);
+        }
+    }
+
+    /// The combobox's row `value` was chosen: it closes and its target is set.
+    pub fn combo_picked(&mut self, value: String, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(combo) = self.combo.take() else {
+            return;
+        };
+        match combo.target {
+            combo::Target::Scope => self.picked(Pick::Scope, &value, window, cx),
+            combo::Target::View => self.picked(Pick::View, &value, window, cx),
+            combo::Target::Who => self.picked(Pick::Who, &value, window, cx),
+            combo::Target::Profile => self.picked(Pick::Profile, &value, window, cx),
+            combo::Target::Snooze(index) => {
+                if let Some(how) = gitpoulpi_link::radar::labels::snooze_from_key(&value) {
+                    self.snoozed(index, how, cx);
+                }
+            }
+        }
+        self.focus_list(window, cx);
     }
 
     fn picked(&mut self, which: Pick, id: &str, window: &mut Window, cx: &mut Context<Self>) {
@@ -609,48 +655,19 @@ impl RadarView {
     }
 
     fn pick_snooze(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
-        self.snooze_picker(index, window, cx);
-    }
-
-    /// The list of snooze durations for item `index` of the board.
-    pub fn snooze_picker(
-        &mut self,
-        index: usize,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Entity<picker::Picker> {
-        let title = msg::radar::ACT_SNOOZE.get();
-        let me = cx.weak_entity();
-        let provider: Provider = Rc::new(move |_, _| {
-            SnoozeFor::ALL
-                .into_iter()
-                .map(|how| {
-                    let me = me.clone();
-                    PickRow {
-                        label: labels::snooze_label(how).into(),
-                        shortcut: SharedString::default(),
-                        reason: None,
-                        dim: false,
-                        rule_above: false,
-                        run: Rc::new(move |window, cx| {
-                            let me = me.clone();
-                            window.defer(cx, move |window, cx| {
-                                let _ = me.update(cx, |v, cx| {
-                                    v.snoozed(index, how, cx);
-                                    v.focus_list(window, cx);
-                                });
-                            });
-                        }),
-                    }
-                })
-                .collect()
-        });
-        picker::open(
-            window,
-            cx,
-            crate::commands::palette::simple_texts(title, title),
-            provider,
-        )
+        self.menu = None;
+        let rows = SnoozeFor::ALL
+            .into_iter()
+            .map(|how| combo::ComboRow {
+                label: labels::snooze_label(how).to_string(),
+                value: gitpoulpi_link::radar::labels::snooze_key(how).to_string(),
+                current: false,
+                greyed: false,
+            })
+            .collect();
+        self.combo = Some(combo::Combo::new(combo::Target::Snooze(index), rows));
+        self.focus.focus(window, cx);
+        cx.notify();
     }
 
     fn snoozed(&mut self, index: usize, how: SnoozeFor, cx: &mut Context<Self>) {
@@ -732,6 +749,81 @@ impl RadarView {
     fn open_menu_at_selected(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let at = window.mouse_position();
         self.open_menu(at, cx);
+    }
+
+    /// The menu of the column titles: fit the column whose title was right-clicked, or all of them.
+    pub fn open_header_menu(
+        &mut self,
+        col: Option<columns::Col>,
+        at: Point<gpui_kit::Pixels>,
+        cx: &mut Context<Self>,
+    ) {
+        use gitpoulpi_app::palette::vocab::radar::SizedColumn;
+        let mut entries: Vec<menu::Entry> = Vec::new();
+        if let Some(col) = col {
+            let sized = match col {
+                columns::Col::Repo => SizedColumn::Repo,
+                columns::Col::Branches => SizedColumn::Branches,
+                columns::Col::Num => SizedColumn::Num,
+                columns::Col::Author => SizedColumn::Author,
+                columns::Col::Age => SizedColumn::Age,
+            };
+            entries.push(menu::Entry::Act {
+                label: msg::log_draw::column_menu_fit(col.name()),
+                act: Act::FitColumn(sized),
+                danger: false,
+            });
+        }
+        entries.push(menu::Entry::Act {
+            label: msg::log_draw::COLUMN_MENU_FIT_ALL.get().to_string(),
+            act: Act::FitAllColumns,
+            danger: false,
+        });
+        self.combo = None;
+        self.menu = Some(RowMenu::new(
+            msg::commit_column::COLUMNS_MENU_TITLE.get().to_string(),
+            entries,
+            at,
+        ));
+        cx.notify();
+    }
+
+    /// A press on a separator: a double click fits the column to its content, else a drag begins.
+    pub fn divider_press(&mut self, col: columns::Col, x: f32, double: bool, cx: &mut Context<Self>) {
+        if double {
+            self.col_drag = None;
+            let shown = self.model.fit_one(col);
+            self.model.save_state();
+            let text = msg::radar::column_width(col.name(), shown as u64);
+            self.say(text, cx);
+            return;
+        }
+        self.col_drag = Some((col, x, self.model.width_of(col)));
+        cx.notify();
+    }
+
+    /// The pointer moved with the button down on a separator.
+    pub fn divider_drag(&mut self, x: f32, cx: &mut Context<Self>) {
+        let Some((col, start_x, start_w)) = self.col_drag else {
+            return;
+        };
+        let cell = f32::from(crate::zoom::zpx(columns::CELL_PX));
+        let mut delta = ((x - start_x) / cell).round() as i32;
+        // The author and the age sit at the right: their separator is on the left edge.
+        if matches!(col, columns::Col::Author | columns::Col::Age) {
+            delta = -delta;
+        }
+        let width = (start_w as i32 + delta).max(columns::MIN_WIDTH as i32) as usize;
+        self.model.set_width(col, Some(width));
+        cx.notify();
+    }
+
+    /// The button came up: saves a finished drag.
+    pub fn divider_release(&mut self, cx: &mut Context<Self>) {
+        if self.col_drag.take().is_some() {
+            self.model.save_state();
+            cx.notify();
+        }
     }
 
     pub fn close_menu(&mut self, cx: &mut Context<Self>) {

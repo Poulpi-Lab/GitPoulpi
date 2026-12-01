@@ -1,251 +1,524 @@
-//! Drawing the Radar and its keyboard and mouse: the header (Back, Refresh, Scope, View, Show, Profile, the
-//! filter, the two checkboxes), the grouped list, the status line and the footer. Every click is the
-//! twin of a key and of a palette command (`RadarView::command`, `RadarView::act`).
+//! Drawing the Radar and its keyboard and mouse, laid out like the terminal UI's `radar/render.rs`: the title
+//! with its Back and Refresh buttons, the four comboboxes (Scope, View, Show, Profile) with their labels, the
+//! filter line with the two checkboxes, the status line, the column titles, the grouped list, the footer.
+//! Columns sit at the cells `geo::Geo` gives them (the same arithmetic as the terminal's), a cell being
+//! `CELL_PX` pixels. Every click is the twin of a key and of a palette command (`RadarView::command`,
+//! `RadarView::act`).
 
-use crate::zoom::zpx;
+use crate::zoom::{scale, zpx};
 use gitpoulpi_app::palette::vocab::radar::{Act, ColumnCmd, RadarCommand};
 use gitpoulpi_hosting::ChecksState;
 use gitpoulpi_i18n::msg;
 use gitpoulpi_link::hosting_task::age_label;
+use gitpoulpi_link::radar::item_rules::{self, Slot};
 use gitpoulpi_link::radar::model::{iso_to_unix, Heading, Item, ItemKind, Row};
-use gpui_kit::component::{h_flex, input::Input, v_flex};
+use gpui_kit::component::{input::Input, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    anchored, deferred, div, px, Anchor, AnyElement, Context, InteractiveElement as _, IntoElement,
-    KeyDownEvent, MouseButton, ParentElement as _, Render, SharedString,
+    anchored, deferred, div, Anchor, AnyElement, Context, Div, InteractiveElement as _,
+    Focusable as _, IntoElement, KeyDownEvent, MouseButton, ParentElement as _, Pixels, Render, SharedString,
     StatefulInteractiveElement as _, Styled as _, Window,
 };
 
-use super::columns::{self, Col};
-use super::labels::{act_label, heading_title, row_title};
-use super::menu::{buttons, Entry};
+use super::columns::{Col, CELL_PX};
+use super::combo::{Combo, Outcome as ComboOutcome, Target};
+use super::geo::{self, display_width, Geo, Measured};
+use super::labels::{act_label, heading_title, row_title, status_words};
+use super::menu::Entry;
 use super::{Pick, RadarEvent, RadarView, CONTEXT};
 use crate::theme::Skin;
 
-/// The glyph of an action's button in a row.
-fn glyph(act: Act) -> &'static str {
-    match act {
-        Act::Review => "\u{25CE}",
-        Act::StartWork => "\u{2192}",
-        Act::OpenBrowser => "\u{2197}",
-        Act::Conversation => "\u{2261}",
-        Act::Ready => "\u{00BB}",
-        Act::Merge => "\u{2295}",
-        Act::CloseItem => "\u{00D7}",
-        Act::CloneRepo => "\u{21E3}",
-        _ => "\u{2022}",
-    }
+/// The height of one line of the Radar (a terminal row).
+const ROW_H: f32 = 26.0;
+/// Rows above the list (title, blank, combos, filter, status, column titles) and below it (the footer).
+const CHROME_ROWS: f32 = 7.0;
+
+const STAR: &str = "\u{2605}";
+const MORE: &str = "\u{22EE}";
+const PR_ICON: &str = "\u{21C4}";
+const ISSUE_ICON: &str = "\u{25CF}";
+const WIP_ICON: &str = "\u{270E}";
+
+/// `n` cells in pixels.
+fn cell(n: f32) -> Pixels {
+    zpx(CELL_PX * n)
 }
 
-/// The key that runs `act` on the selected row, for the button's tip.
-fn key_of(act: Act) -> &'static str {
-    match act {
-        Act::Review => "e",
-        Act::StartWork => "n",
-        Act::OpenBrowser => "o",
-        Act::Conversation => "i",
-        Act::Ready => "y",
-        Act::Merge => "m",
-        Act::CloseItem => "x",
-        Act::CloneRepo => "g",
-        _ => "",
-    }
+/// A line of the Radar: `ROW_H` high, its children placed by cell.
+fn line() -> Div {
+    div().relative().flex_none().w_full().h(zpx(ROW_H))
+}
+
+/// A child of a line at cell `x`, `w` cells wide, its content vertically centred.
+fn at(x: f32, w: f32) -> Div {
+    div()
+        .absolute()
+        .top_0()
+        .h(zpx(ROW_H))
+        .left(cell(x))
+        .w(cell(w))
+        .flex()
+        .items_center()
 }
 
 impl RadarView {
-    fn button(
+    /// What a click on a column title picks (the keyboard's `C`).
+    fn title_button(
         &self,
         id: &'static str,
-        label: String,
-        key: &str,
+        text: String,
+        x: f32,
+        w: f32,
         cmd: RadarCommand,
         skin: &Skin,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let (border, hover, muted) = (skin.border, skin.hover, skin.muted);
-        h_flex()
+        let (bg, hover, fg) = (skin.button, skin.button_hover, skin.on_button);
+        at(x, w)
             .id(id)
-            .h(zpx(26.0))
-            .px_2()
-            .gap_2()
-            .items_center()
-            .rounded(zpx(3.0))
-            .border_1()
-            .border_color(border)
-            .text_sm()
+            .justify_center()
+            .bg(bg)
+            .text_color(fg)
             .cursor_pointer()
             .hover(move |d| d.bg(hover))
-            .child(label)
-            .when(!key.is_empty(), |d| {
-                d.child(div().text_xs().text_color(muted).child(key.to_string()))
-            })
+            .child(SharedString::from(text))
             .on_click(cx.listener(move |this, _, window, cx| this.command(cmd, window, cx)))
             .into_any_element()
     }
 
-    /// One of the four lists of the header: its label and its current choice.
-    fn combo(
+    /// The title line: the title at the left, Back and Refresh at the right when the window is wide enough.
+    fn title_line(&self, width: f32, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+        let back = format!(" {} ", msg::radar::BTN_BACK.get());
+        let refresh = format!(" {} ", msg::radar::BTN_REFRESH.get());
+        let (back_w, refresh_w) = (
+            display_width(&back) as f32,
+            display_width(&refresh) as f32,
+        );
+        let mut row = line().child(
+            at(1.0, (width - 2.0).max(0.0))
+                .font_weight(gpui_kit::FontWeight::BOLD)
+                .child(msg::radar::TITLE.get()),
+        );
+        if width > back_w + refresh_w + 24.0 {
+            let back_x = width - back_w - 1.0;
+            let refresh_x = back_x - refresh_w - 1.0;
+            row = row
+                .child(self.title_button(
+                    "radar-refresh",
+                    refresh,
+                    refresh_x,
+                    refresh_w,
+                    RadarCommand::Refresh,
+                    skin,
+                    cx,
+                ))
+                .child(self.title_button(
+                    "radar-back",
+                    back,
+                    back_x,
+                    back_w,
+                    RadarCommand::Back,
+                    skin,
+                    cx,
+                ));
+        }
+        row.into_any_element()
+    }
+
+    /// One combobox field: its current choice and a chevron, the list hanging under it while it is open.
+    fn combo_field(
         &self,
         id: &'static str,
-        label: &str,
-        key: &str,
         which: Pick,
+        x: f32,
+        w: f32,
         skin: &Skin,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let (border, hover, muted) = (skin.border, skin.hover, skin.muted);
-        h_flex()
+        let target = match which {
+            Pick::Scope => Target::Scope,
+            Pick::View => Target::View,
+            Pick::Who => Target::Who,
+            Pick::Profile => Target::Profile,
+        };
+        let open = self.combo.as_ref().is_some_and(|c| c.target == target);
+        let (muted, accent, hover, input_bg) = (skin.muted, skin.accent, skin.hover, skin.input_bg);
+        let mut field = at(x, w)
             .id(id)
-            .h(zpx(26.0))
-            .px_2()
-            .gap_2()
-            .items_center()
-            .rounded(zpx(3.0))
-            .border_1()
-            .border_color(border)
-            .text_sm()
+            .debug_selector(move || id.to_string())
+            .bg(input_bg)
             .cursor_pointer()
             .hover(move |d| d.bg(hover))
-            .child(div().text_color(muted).child(label.to_string()))
             .child(
                 div()
-                    .max_w(zpx(180.0))
+                    .absolute()
+                    .left(cell(1.0))
+                    .right(cell(3.0))
                     .truncate()
-                    .child(self.current_label(which)),
+                    .child(SharedString::from(self.current_label(which))),
             )
             .child(
                 div()
-                    .text_xs()
-                    .text_color(muted)
-                    .child(format!("{key} \u{25BE}")),
+                    .absolute()
+                    .right(cell(2.0))
+                    .text_color(if open { accent } else { muted })
+                    .child("\u{25BE}"),
             )
             .on_click(cx.listener(move |this, _, window, cx| {
+                if this.combo_recently_closed() {
+                    return;
+                }
                 this.pick(which, window, cx);
-            }))
-            .into_any_element()
+            }));
+        if open {
+            if let Some(combo) = &self.combo {
+                field = field.child(self.combo_list(combo, w, ROW_H, skin, cx));
+            }
+        }
+        field.into_any_element()
     }
 
-    fn header(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
-        let muted = skin.muted;
-        let top = h_flex()
-            .flex_none()
-            .gap_2()
-            .px_2()
-            .pt_2()
-            .items_center()
-            .child(self.button(
-                "radar-back",
-                msg::radar::BTN_BACK.get().to_string(),
-                "Esc",
-                RadarCommand::Back,
-                skin,
-                cx,
-            ))
-            .child(
+    /// The list of an open combobox, under its field: a search line above a long list, the current choice
+    /// marked, the highlighted row banded.
+    fn combo_list(
+        &self,
+        combo: &Combo,
+        field_w: f32,
+        field_h: f32,
+        skin: &Skin,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let me = cx.weak_entity();
+        let m_out = me.clone();
+        let row_h = ROW_H - 4.0;
+        let widest = combo
+            .shown()
+            .iter()
+            .map(|i| display_width(&combo.rows[*i].label))
+            .max()
+            .unwrap_or(0) as f32
+            + 4.0;
+        let width = field_w.max(widest.min(60.0)).max(16.0);
+        let mut list = v_flex()
+            .id("radar-combo-list")
+            .debug_selector(|| "radar-combo-list".into())
+            .absolute()
+            .top(zpx(field_h))
+            .left_0()
+            .w(cell(width))
+            .occlude()
+            .bg(skin.side_bg)
+            .border_1()
+            .border_color(skin.accent)
+            .text_color(skin.text)
+            .on_mouse_down_out(move |_, _, cx| {
+                let _ = m_out.update(cx, |v, cx| v.close_combo(cx));
+            });
+        if combo.searchable() {
+            let (text, color) = if combo.filter.is_empty() {
+                (
+                    format!("\u{2315} {}", msg::combo::TYPE_TO_SEARCH.get()),
+                    skin.muted,
+                )
+            } else {
+                (format!("\u{2315} {}\u{2588}", combo.filter), skin.text)
+            };
+            list = list.child(
                 div()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                    .child(msg::radar::TITLE.get()),
-            )
-            .child(self.button(
-                "radar-refresh",
-                msg::radar::BTN_REFRESH.get().to_string(),
-                "r",
-                RadarCommand::Refresh,
-                skin,
-                cx,
-            ))
-            .child(div().flex_1())
-            .child(
+                    .debug_selector(|| "radar-combo-search".into())
+                    .h(zpx(row_h))
+                    .flex_none()
+                    .px(cell(0.5))
+                    .flex()
+                    .items_center()
+                    .bg(skin.input_bg)
+                    .text_color(color)
+                    .child(SharedString::from(text)),
+            );
+        }
+        let shown = combo.shown();
+        if shown.is_empty() {
+            list = list.child(
                 div()
-                    .id("radar-close")
-                    .px_2()
-                    .text_color(muted)
+                    .h(zpx(row_h))
+                    .px(cell(0.5))
+                    .flex()
+                    .items_center()
+                    .text_color(skin.disabled)
+                    .child(msg::combo::NO_MATCH.get()),
+            );
+        }
+        for (n, i) in shown.into_iter().enumerate() {
+            let row = &combo.rows[i];
+            let mark = if row.current { "\u{2713} " } else { "  " };
+            let me = me.clone();
+            let (sel, hover) = (skin.selection, skin.hover);
+            let highlighted = n == combo.cursor;
+            list = list.child(
+                div()
+                    .id(("radar-combo-row", n))
+                    .debug_selector(move || format!("radar-combo-row-{n}"))
+                    .h(zpx(row_h))
+                    .flex_none()
+                    .px(cell(0.5))
+                    .flex()
+                    .items_center()
+                    .whitespace_nowrap()
                     .cursor_pointer()
-                    .child("\u{00D7}")
-                    .on_click(cx.listener(|this, _, window, cx| {
-                        this.command(RadarCommand::CloseTab, window, cx)
-                    })),
+                    .text_color(if row.greyed { skin.disabled } else { skin.text })
+                    .when(highlighted, |d| {
+                        d.bg(sel).font_weight(gpui_kit::FontWeight::BOLD)
+                    })
+                    .hover(move |d| d.bg(hover))
+                    .child(SharedString::from(format!("{mark}{}", row.label)))
+                    .on_click(move |_, window, cx| {
+                        let _ = me.update(cx, |v, cx| v.combo_click(n, window, cx));
+                    }),
             );
-        let mut filters = h_flex()
-            .flex_none()
-            .gap_2()
-            .p_2()
-            .items_center()
-            .child(self.combo(
-                "radar-scope",
-                msg::radar::LABEL_SCOPE.get(),
-                "w",
-                Pick::Scope,
-                skin,
-                cx,
-            ))
-            .child(self.combo(
-                "radar-view",
-                msg::radar::LABEL_VIEW.get(),
-                "v",
-                Pick::View,
-                skin,
-                cx,
-            ))
-            .child(self.combo(
-                "radar-who",
-                msg::radar::LABEL_SHOW.get(),
-                "f",
-                Pick::Who,
-                skin,
-                cx,
-            ))
-            .child(self.combo(
-                "radar-profile",
-                msg::radar::LABEL_PROFILE.get(),
-                "P",
-                Pick::Profile,
-                skin,
-                cx,
-            ))
-            .child(
-                div()
-                    .id("radar-filter")
-                    .flex_1()
-                    .min_w(zpx(120.0))
-                    .on_key_down(cx.listener(|this, ev: &KeyDownEvent, window, cx| {
-                        if ev.keystroke.key == "escape" {
-                            if this.input.read(cx).value().is_empty() {
-                                this.focus_list(window, cx);
-                            } else {
-                                this.input
-                                    .update(cx, |i, cx| i.set_value(String::new(), window, cx));
-                            }
-                            cx.stop_propagation();
-                        }
-                    }))
-                    .child(Input::new(&self.input).cleanable(true)),
-            );
-        if !self.model.active.is_empty() {
-            for (id, label, on, cmd, key) in [
+        }
+        deferred(list).with_priority(3).into_any_element()
+    }
+
+    /// The four comboboxes with their labels. A narrow window shrinks them (and, below a readable width,
+    /// their labels); none ever vanishes.
+    fn combos_line(&self, width: f32, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+        let labels = [
+            msg::radar::LABEL_SCOPE.get(),
+            msg::radar::LABEL_VIEW.get(),
+            msg::radar::LABEL_SHOW.get(),
+            msg::radar::LABEL_PROFILE.get(),
+        ]
+        .map(|l| format!("{l} "));
+        let label_w = labels.clone().map(|l| display_width(&l));
+        let ids = [
+            ("radar-scope", Pick::Scope),
+            ("radar-view", Pick::View),
+            ("radar-who", Pick::Who),
+            ("radar-profile", Pick::Profile),
+        ];
+        let mut x = 1usize;
+        let right = width as usize;
+        let room = right.saturating_sub(x + 1);
+        let gaps = 2 * (ids.len() - 1);
+        let with_labels = room.saturating_sub(gaps + label_w.iter().sum::<usize>());
+        let (shown, total) = if with_labels >= ids.len() * 9 {
+            (true, with_labels)
+        } else {
+            (false, room.saturating_sub(gaps))
+        };
+        let widths = [32usize, 22, 22, 24].map(|pct| (total * pct / 100).clamp(3, 30));
+        let mut row = line();
+        for (i, (id, which)) in ids.into_iter().enumerate() {
+            if x >= right {
+                break;
+            }
+            if shown {
+                row = row.child(
+                    at(x as f32, label_w[i] as f32)
+                        .text_color(skin.muted)
+                        .child(SharedString::from(labels[i].clone())),
+                );
+                x += label_w[i];
+            }
+            let w = widths[i].min(right - x);
+            row = row.child(self.combo_field(id, which, x as f32, w as f32, skin, cx));
+            x += w + 2;
+        }
+        row.into_any_element()
+    }
+
+    /// The filter line: `/ `, the field, then the two account checkboxes when an account-wide list is asked.
+    fn filter_line(&self, width: f32, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+        let boxes: Vec<(&'static str, String, RadarCommand)> = if self.model.active.is_empty() {
+            Vec::new()
+        } else {
+            let mark = |on: bool| if on { "[x]" } else { "[ ]" };
+            vec![
                 (
                     "radar-not-cloned",
-                    msg::radar::NOT_CLONED.get(),
-                    self.model.state.show_not_cloned,
+                    format!(
+                        "{} {}",
+                        mark(self.model.state.show_not_cloned),
+                        msg::radar::NOT_CLONED.get()
+                    ),
                     RadarCommand::NotCloned,
-                    "a",
                 ),
                 (
                     "radar-drafts",
-                    msg::radar::CHECK_DRAFTS.get(),
-                    self.model.state.show_drafts,
+                    format!(
+                        "{} {}",
+                        mark(self.model.state.show_drafts),
+                        msg::radar::CHECK_DRAFTS.get()
+                    ),
                     RadarCommand::Drafts,
-                    "d",
                 ),
-            ] {
-                let text = format!("{} {label}", if on { "[x]" } else { "[ ]" });
-                filters = filters.child(self.button(id, text, key, cmd, skin, cx));
+            ]
+        };
+        let boxes_w: f32 = boxes
+            .iter()
+            .map(|(_, t, _)| display_width(t) as f32 + 2.0)
+            .sum();
+        let fw = (width - 4.0 - boxes_w)
+            .min(64.0)
+            .max(10f32.min(width - 4.0));
+        let focused = self.input_focused;
+        let (muted, accent, hover) = (skin.muted, skin.accent, skin.hover);
+        let mut row = line()
+            .child(at(1.0, 2.0).text_color(if focused { accent } else { muted }).child("/ "))
+            .child(
+                at(3.0, fw)
+                    .id("radar-filter")
+                    .debug_selector(|| "radar-filter".into())
+                    .bg(skin.input_bg)
+                    .on_key_down(cx.listener(|this, ev: &KeyDownEvent, window, cx| {
+                        let key = ev.keystroke.key.as_str();
+                        if key == "escape" {
+                            // Esc gives the keyboard back to the list and clears what was typed.
+                            if !this.input.read(cx).value().is_empty() {
+                                this.input
+                                    .update(cx, |i, cx| i.set_value(String::new(), window, cx));
+                            }
+                            this.focus_list(window, cx);
+                            cx.stop_propagation();
+                        } else if key == "down" {
+                            this.focus_list(window, cx);
+                            cx.stop_propagation();
+                        }
+                    }))
+                    .child(div().size_full().child(
+                        Input::new(&self.input).appearance(false).bordered(false),
+                    )),
+            );
+        let mut bx = 3.0 + fw + 2.0;
+        for (id, text, cmd) in boxes {
+            let w = display_width(&text) as f32;
+            if bx + w > width {
+                break;
             }
+            row = row.child(
+                at(bx, w)
+                    .id(id)
+                    .debug_selector(move || id.to_string())
+                    .cursor_pointer()
+                    .hover(move |d| d.bg(hover))
+                    .child(SharedString::from(text))
+                    .on_click(cx.listener(move |this, _, window, cx| this.command(cmd, window, cx))),
+            );
+            bx += w + 2.0;
         }
-        v_flex()
-            .flex_none()
-            .child(top)
-            .child(filters)
+        row.into_any_element()
+    }
+
+    /// The column titles, at the cells the rows use; a click picks the column, a right click opens its fit
+    /// menu, a drag on the boundary after it sizes it, a double click fits it.
+    fn titles_line(&self, m: &Measured, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+        let g = &m.geo;
+        let picked = self.col_pick;
+        let (muted, accent) = (skin.muted, skin.accent);
+        let mut row = line();
+        let put = |row: Div, x: f32, w: usize, text: &str, col: Option<Col>| -> Div {
+            if w == 0 {
+                return row;
+            }
+            let lit = col.is_some() && picked == col;
+            let el = at(x, w as f32)
+                .font_weight(gpui_kit::FontWeight::BOLD)
+                .text_color(if lit { accent } else { muted })
+                .truncate()
+                .child(SharedString::from(text.to_string()));
+            if let Some(col) = col {
+                return row.child(
+                    el.id(("radar-col", col as usize))
+                    .debug_selector(move || format!("radar-col-{}", col as usize))
+                    .cursor_pointer()
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.col_pick = Some(col);
+                        let text = msg::radar::column_picked(
+                            col.name(),
+                            this.model.width_of(col) as u64,
+                        );
+                        this.say(text, cx);
+                    }))
+                    .on_mouse_down(
+                        MouseButton::Right,
+                        cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
+                            this.open_header_menu(Some(col), ev.position, cx);
+                        }),
+                    ),
+                );
+            }
+            row.child(el)
+        };
+        row = put(
+            row,
+            g.repo_x as f32,
+            g.chip_w,
+            msg::radar::COLUMN_REPOSITORY.get(),
+            Some(Col::Repo),
+        );
+        if let Some((x, w)) = g.branch {
+            row = put(row, x as f32, w, msg::radar::COLUMN_BRANCHES.get(), Some(Col::Branches));
+        }
+        if let Some(x) = g.label_x {
+            row = put(row, x as f32, g.num_w, "#", Some(Col::Num));
+        }
+        row = put(
+            row,
+            g.title_x as f32,
+            g.title_w,
+            msg::radar::COLUMN_TITLE.get(),
+            None,
+        );
+        if let Some((x, w)) = g.author {
+            row = put(row, x as f32, w, msg::radar::COLUMN_AUTHOR.get(), Some(Col::Author));
+        }
+        if let Some((x, w)) = g.age {
+            row = put(row, x as f32, w, msg::radar::COLUMN_AGE.get(), Some(Col::Age));
+        }
+        if let Some((x, w, _)) = g.actions {
+            row = put(row, x as f32, w, msg::radar::COLUMN_ACTIONS.get(), None);
+        }
+        // The boundaries that can be dragged: after the repository, the branches and the number, before
+        // the author and the age.
+        let mut edges: Vec<(Col, f32)> = vec![(Col::Repo, (g.repo_x as usize + g.chip_w) as f32 + 0.5)];
+        if let Some((x, w)) = g.branch {
+            edges.push((Col::Branches, (x as usize + w) as f32 + 0.5));
+        }
+        if let Some(x) = g.label_x {
+            edges.push((Col::Num, (x as usize + g.num_w) as f32 + 0.5));
+        }
+        if let Some((x, _)) = g.author {
+            edges.push((Col::Author, x as f32 - 0.5));
+        }
+        if let Some((x, _)) = g.age {
+            edges.push((Col::Age, x as f32 - 0.5));
+        }
+        let (accent, hover) = (skin.accent, skin.hover);
+        for (col, x) in edges {
+            let sizing = self.col_drag.is_some_and(|d| d.0 == col) || picked == Some(col);
+            row = row.child(
+                div()
+                    .id(("radar-divider", col as usize))
+                    .debug_selector(move || format!("radar-divider-{}", col as usize))
+                    .absolute()
+                    .top_0()
+                    .h(zpx(ROW_H))
+                    .left(cell(x) - zpx(4.0))
+                    .w(zpx(8.0))
+                    .cursor_col_resize()
+                    .hover(move |d| d.bg(hover))
+                    .when(sizing, move |d| d.bg(accent))
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
+                            this.divider_press(col, f32::from(ev.position.x), ev.click_count >= 2, cx);
+                            cx.stop_propagation();
+                        }),
+                    ),
+            );
+        }
+        row.id("radar-columns")
+            .debug_selector(|| "radar-columns".into())
             .into_any_element()
     }
 
@@ -260,26 +533,28 @@ impl RadarView {
         let selected = ix == self.model.selected;
         let folded = self.model.folded.contains(&heading);
         let (sel, accent, muted, hover) = (skin.selection, skin.accent, skin.muted, skin.hover);
-        h_flex()
+        let title = heading_title(heading).to_uppercase();
+        let title_w = display_width(&title) as f32;
+        line()
             .id(("radar-heading", ix))
-            .h(zpx(28.0))
-            .px_3()
-            .gap_2()
-            .items_center()
             .cursor_pointer()
             .when(selected, |d| d.bg(sel))
             .hover(move |d| d.bg(hover))
+            .child(at(0.0, 3.0).justify_center().text_color(accent).child(if folded {
+                "\u{25B8}"
+            } else {
+                "\u{25BE}"
+            }))
             .child(
-                div()
-                    .text_color(accent)
-                    .child(if folded { "\u{25B8}" } else { "\u{25BE}" }),
+                at(3.0, title_w + 1.0)
+                    .font_weight(gpui_kit::FontWeight::BOLD)
+                    .child(SharedString::from(title)),
             )
             .child(
-                div()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                    .child(heading_title(heading).to_uppercase()),
+                at(3.0 + title_w, 8.0)
+                    .text_color(muted)
+                    .child(SharedString::from(format!("  {count}"))),
             )
-            .child(div().text_xs().text_color(muted).child(count.to_string()))
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.model.selected = ix;
                 this.model.toggle_fold();
@@ -288,388 +563,469 @@ impl RadarView {
             .into_any_element()
     }
 
-    fn item_row(&self, ix: usize, item: &Item, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
-        let selected = ix == self.model.selected;
-        let (sel, hover, text, muted, accent, success, danger, warning) = (
+    /// A button of the Actions column: its word or glyph on the button's fill, grayed when a host button
+    /// cannot run now; the tooltip says what it does and its key (and why not).
+    #[allow(clippy::too_many_arguments)]
+    fn action_button(
+        &self,
+        ix: usize,
+        item: &Item,
+        b: &item_rules::ActionButton,
+        x: f32,
+        w: f32,
+        icons: bool,
+        skin: &Skin,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let text = if b.slot == Slot::Primary && !icons {
+            format!(" {} ", b.label)
+        } else {
+            format!(" {} ", geo::glyph_of(b.slot, b.act == Act::Review))
+        };
+        let gray = b.slot.is_host() && super::acts::why_not(item, b.act).is_some();
+        let (bg, hover, fg, muted) = (skin.button, skin.button_hover, skin.on_button, skin.muted);
+        let tip = item_rules::button_tip(b, item);
+        let (act, slot) = (b.act, b.slot);
+        let slot_ix = slot as usize;
+        // Centered in its cell, so a short word sits like the others.
+        let used = display_width(&text) as f32;
+        let pad = ((w - used).max(0.0) / 2.0).floor();
+        at(x + pad, used.min(w))
+            .id(("radar-act", ix * 16 + slot_ix))
+            .debug_selector(move || format!("radar-act-{ix}-{slot_ix}"))
+            .justify_center()
+            .when(gray, move |d| d.text_color(muted).bg(bg))
+            .when(!gray, move |d| d.bg(bg).text_color(fg).hover(move |d| d.bg(hover)))
+            .cursor_pointer()
+            .whitespace_nowrap()
+            .tooltip(move |window, cx| {
+                gpui_kit::component::tooltip::Tooltip::new(tip.clone()).build(window, cx)
+            })
+            .child(SharedString::from(text))
+            .on_click(cx.listener(move |this, _, window, cx| {
+                cx.stop_propagation();
+                this.model.selected = ix;
+                this.follow = false;
+                this.act(act, window, cx);
+            }))
+            .into_any_element()
+    }
+
+    /// A cell of a row whose text may be cut by its column: the full text is its tooltip when it is.
+    fn cut_cell(
+        &self,
+        id: (&'static str, usize),
+        x: f32,
+        w: usize,
+        text: String,
+        full: String,
+        color: gpui_kit::Hsla,
+    ) -> gpui_kit::Stateful<Div> {
+        let cut = display_width(&text) > w;
+        let mut el = at(x, w as f32).id(id).text_color(color).truncate();
+        if cut {
+            el = el.tooltip(move |window, cx| {
+                gpui_kit::component::tooltip::Tooltip::new(full.clone()).build(window, cx)
+            });
+        }
+        el.child(SharedString::from(text))
+    }
+
+    fn item_row(
+        &self,
+        ix: usize,
+        board_ix: usize,
+        item: &Item,
+        m: &Measured,
+        skin: &Skin,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let g: &Geo = &m.geo;
+        let selected = ix == self.model.selected && !self.input_focused;
+        let (sel, hover, text, muted, accent, warning, success, danger) = (
             skin.selection,
             skin.hover,
             skin.text,
             skin.muted,
             skin.accent,
+            skin.warning,
             skin.success,
             skin.danger,
-            skin.warning,
         );
         let pinned = self.model.state.is_pinned(&item.key);
-        let kind = match item.kind {
-            ItemKind::Pr => "\u{21C4}",
-            ItemKind::Issue => "\u{25CF}",
-            ItemKind::Wip => "\u{270E}",
-        };
-        let (checks, checks_color) = match item.checks {
-            Some(ChecksState::Passing) => ("\u{2713}", success),
-            Some(ChecksState::Failing) => ("\u{2717}", danger),
-            Some(ChecksState::Pending) => ("\u{25CF}", warning),
-            None => ("", muted),
-        };
-        let conflict = item.has_conflicts == Some(true);
+        let now = self.model.now();
         let age = iso_to_unix(&item.updated_at)
-            .filter(|_| item.kind != ItemKind::Wip)
-            .map(|t| age_label(self.model.now(), t))
+            .map(|t| age_label(now, t))
             .unwrap_or_default();
-        let cloned = item.repo.is_some();
-        let branches = item.branches_text();
         let title = row_title(item);
-        let tip = super::labels::status_words(item).join(", ");
-        let acts = buttons(item);
-        let hint_repo = if cloned {
+        let branches = item.branches_text();
+        let full_repo = if item.project.is_empty() {
             item.repo_name.clone()
         } else {
-            item.host_project.clone()
+            item.project.clone()
         };
-        let cols = self.model.state.columns;
-        let mut actions = h_flex().flex_none().w(zpx(150.0)).gap_1().justify_end();
-        for act in acts {
-            let reason = super::acts::why_not(item, act);
-            let enabled = reason.is_none();
-            let tip = match reason {
-                Some(why) => format!("{} ({}): {why}", act_label(act), key_of(act)),
-                None => format!("{} ({})", act_label(act), key_of(act)),
-            };
-            actions = actions.child(
-                div()
-                    .id(("radar-act", ix * 16 + act_slot(act)))
-                    .w(zpx(22.0))
-                    .h(zpx(20.0))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded(zpx(3.0))
-                    .text_color(if enabled { text } else { muted })
-                    .cursor_pointer()
-                    .hover(move |d| d.bg(hover))
-                    .tooltip(move |window, cx| {
-                        gpui_kit::component::tooltip::Tooltip::new(tip.clone()).build(window, cx)
-                    })
-                    .child(glyph(act))
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        cx.stop_propagation();
-                        this.model.selected = ix;
-                        this.act(act, window, cx);
-                    })),
-            );
-        }
-        h_flex()
+        let (icon, icon_color) = match item.kind {
+            ItemKind::Pr => (PR_ICON, if item.draft { muted } else { skin.local }),
+            ItemKind::Issue => (ISSUE_ICON, skin.local),
+            ItemKind::Wip => (WIP_ICON, warning),
+        };
+        let repo_color = match item.repo.as_deref() {
+            Some(path) => self.repo_color(path, skin),
+            None => muted,
+        };
+        let mut row = line()
             .id(("radar-row", ix))
-            .h(zpx(28.0))
-            .px_3()
-            .gap_2()
-            .items_center()
-            .text_sm()
+            .debug_selector(move || format!("radar-row-{ix}"))
             .cursor_pointer()
             .when(selected, |d| d.bg(sel))
             .hover(move |d| d.bg(hover))
             .child(
-                div()
+                at(1.0, 1.0)
                     .id(("radar-pin", ix))
-                    .w(zpx(16.0))
-                    .text_color(if pinned { warning } else { muted })
-                    .cursor_pointer()
-                    .child(if pinned { "\u{2605}" } else { "\u{2606}" })
+                    .debug_selector(move || format!("radar-pin-{ix}"))
+                    .justify_center()
+                    .text_color(warning)
+                    .hover(move |d| d.text_color(accent))
+                    .child(if pinned { STAR } else { " " })
                     .on_click(cx.listener(move |this, _, window, cx| {
                         cx.stop_propagation();
                         this.model.selected = ix;
                         this.act(Act::Pin, window, cx);
                     })),
             )
-            .child(div().w(zpx(16.0)).text_color(accent).child(kind))
-            .child(
-                div()
-                    .flex_none()
-                    .w(px(columns::width_px(&cols, Col::Repo)))
-                    .truncate()
-                    .font_weight(gpui_kit::FontWeight::MEDIUM)
-                    .text_color(if cloned { text } else { muted })
-                    .child(hint_repo),
-            )
-            .child(
-                h_flex()
-                    .id(("radar-num", ix))
-                    .flex_none()
-                    .w(px(columns::width_px(&cols, Col::Num)))
-                    .overflow_hidden()
-                    .gap_1()
-                    .text_color(muted)
-                    .tooltip(move |window, cx| {
-                        gpui_kit::component::tooltip::Tooltip::new(tip.clone()).build(window, cx)
-                    })
-                    .child(item.label.clone())
-                    .child(div().text_color(checks_color).child(checks))
-                    .when(conflict, |d| d.child(div().text_color(danger).child("!"))),
-            )
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .truncate()
-                    .child(SharedString::from(title))
-                    .when(item.draft, |d| {
-                        d.child(
-                            div()
-                                .ml_2()
-                                .text_xs()
-                                .text_color(muted)
-                                .child(msg::radar::STATE_DRAFT.get()),
-                        )
-                    }),
-            )
-            .child(
-                div()
-                    .flex_none()
-                    .w(px(columns::width_px(&cols, Col::Branches)))
-                    .truncate()
-                    .text_xs()
-                    .text_color(muted)
-                    .child(branches),
-            )
-            .child(
-                div()
-                    .flex_none()
-                    .w(px(columns::width_px(&cols, Col::Author)))
-                    .truncate()
-                    .text_color(muted)
-                    .child(item.author.clone()),
-            )
-            .child(
-                div()
-                    .flex_none()
-                    .w(px(columns::width_px(&cols, Col::Age)))
-                    .truncate()
-                    .text_xs()
-                    .text_color(muted)
-                    .child(age),
-            )
-            .child(actions)
-            .child(
-                div()
-                    .id(("radar-menu-btn", ix))
-                    .w(zpx(18.0))
-                    .text_color(muted)
-                    .cursor_pointer()
-                    .child("\u{22EE}")
-                    .on_click(cx.listener(move |this, ev: &gpui_kit::ClickEvent, _, cx| {
-                        cx.stop_propagation();
-                        this.model.selected = ix;
-                        this.open_menu(ev.position(), cx);
-                    })),
-            )
-            .on_click(
-                cx.listener(move |this, ev: &gpui_kit::ClickEvent, window, cx| {
-                    this.model.selected = ix;
-                    this.menu = None;
-                    if ev.click_count() >= 2 {
-                        this.activate(window, cx);
-                    }
-                    cx.notify();
-                }),
-            )
-            .on_mouse_down(
-                MouseButton::Right,
-                cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
-                    this.model.selected = ix;
-                    this.open_menu(ev.position, cx);
-                }),
-            )
-            .into_any_element()
-    }
-
-    /// The titles of the sizable columns, above the list; the picked one is lit. A click on a title picks it.
-    fn column_header(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
-        let cols = self.model.state.columns;
-        let (muted, accent, hover) = (skin.muted, skin.accent, skin.hover);
-        let cell = |col: Col, cx: &mut Context<Self>| {
-            let picked = self.col_pick == Some(col);
-            div()
-                .id(("radar-col", col as usize))
-                .flex_none()
-                .w(px(columns::width_px(&cols, col)))
-                .truncate()
-                .text_xs()
-                .text_color(if picked { accent } else { muted })
-                .when(picked, |d| d.font_weight(gpui_kit::FontWeight::BOLD))
-                .cursor_pointer()
-                .hover(move |d| d.bg(hover))
-                .child(col.name())
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.col_pick = Some(col);
-                    let text = msg::radar::column_picked(
-                        col.name(),
-                        columns::width(&this.model.state.columns, col) as u64,
-                    );
-                    this.say(text, cx);
-                }))
+            .child(at(3.0, 1.0).justify_center().text_color(icon_color).child(icon))
+            .child(self.cut_cell(
+                ("radar-repo", ix),
+                g.repo_x as f32,
+                g.chip_w,
+                item.repo_name.clone(),
+                full_repo,
+                repo_color,
+            ));
+        if let Some((bx, bw)) = g.branch {
+            // A request's `source -> target`; an issue's cell stays empty.
+            if let Some((source, target)) = item.branches_parts() {
+                let cut = geo::fit_branches(&source, target.as_deref(), bw);
+                row = row.child(self.cut_cell(
+                    ("radar-branches", ix),
+                    bx as f32,
+                    bw,
+                    cut.trim_end().to_string(),
+                    branches.clone(),
+                    muted,
+                ));
+            }
+        }
+        if let Some(lx) = g.label_x {
+            let label_area = g.num_w - g.status_w;
+            row = row.child(self.cut_cell(
+                ("radar-num", ix),
+                lx as f32,
+                label_area,
+                item.label.clone(),
+                item.label.clone(),
+                muted,
+            ));
+            if g.status_w > 0 && geo::has_status(item) {
+                let x = lx as f32 + label_area as f32 + 1.0;
+                let (glyph, color) = match item.checks {
+                    Some(ChecksState::Passing) => ("\u{2713}", success),
+                    Some(ChecksState::Failing) => ("\u{2717}", danger),
+                    Some(ChecksState::Pending) => ("\u{25CF}", warning),
+                    None => (" ", muted),
+                };
+                let tip = status_words(item).join("\n");
+                row = row.child(
+                    at(x, 2.0)
+                        .id(("radar-status", ix))
+                        .debug_selector(move || format!("radar-status-{ix}"))
+                        .tooltip(move |window, cx| {
+                            gpui_kit::component::tooltip::Tooltip::new(tip.clone())
+                                .build(window, cx)
+                        })
+                        .child(div().text_color(color).child(glyph))
+                        .when(item.has_conflicts == Some(true), |d| {
+                            d.child(
+                                div()
+                                    .text_color(danger)
+                                    .font_weight(gpui_kit::FontWeight::BOLD)
+                                    .child("!"),
+                            )
+                        }),
+                );
+            }
+        }
+        // The title, and the labels after it when there is room.
+        let shown = display_width(&title).min(g.title_w);
+        let cut_title = display_width(&title) > g.title_w || (g.branch.is_none() && !branches.is_empty());
+        let full_title = if branches.is_empty() {
+            title.clone()
+        } else {
+            format!("{title} ({branches})")
         };
-        h_flex()
-            .id("radar-columns")
-            .flex_none()
-            .h(zpx(20.0))
-            .px_3()
-            .gap_2()
-            .items_center()
-            .child(div().flex_none().w(zpx(16.0)))
-            .child(div().flex_none().w(zpx(16.0)))
-            .child(cell(Col::Repo, cx))
-            .child(cell(Col::Num, cx))
-            .child(div().flex_1().min_w_0())
-            .child(cell(Col::Branches, cx))
-            .child(cell(Col::Author, cx))
-            .child(cell(Col::Age, cx))
-            .child(div().flex_none().w(zpx(150.0)))
-            .child(div().flex_none().w(zpx(18.0)))
-            .into_any_element()
+        let mut title_el = at(g.title_x as f32, shown as f32)
+            .id(("radar-title", ix))
+            .text_color(text)
+            .truncate();
+        if cut_title {
+            title_el = title_el.tooltip(move |window, cx| {
+                gpui_kit::component::tooltip::Tooltip::new(full_title.clone()).build(window, cx)
+            });
+        }
+        row = row.child(title_el.child(SharedString::from(title.clone())));
+        if !item.labels.is_empty() {
+            let left = g.title_w.saturating_sub(shown + 2);
+            if left > 6 {
+                let labels = item.labels.join(" \u{00B7} ");
+                row = row.child(self.cut_cell(
+                    ("radar-labels", ix),
+                    (g.title_x as usize + shown + 2) as f32,
+                    left,
+                    labels.clone(),
+                    labels,
+                    muted,
+                ));
+            }
+        }
+        if let Some((tx, w)) = g.state {
+            row = row.child(
+                at(tx as f32, w as f32)
+                    .text_color(warning)
+                    .child(SharedString::from(geo::state_chip(item))),
+            );
+        }
+        if let Some((tx, w)) = g.author {
+            row = row.child(self.cut_cell(
+                ("radar-author", ix),
+                tx as f32,
+                w,
+                item.author.clone(),
+                item.author.clone(),
+                muted,
+            ));
+        }
+        if let Some((tx, w)) = g.age {
+            row = row.child(self.cut_cell(
+                ("radar-age", ix),
+                tx as f32,
+                w,
+                age,
+                item.updated_at.clone(),
+                muted,
+            ));
+        }
+        if let Some((ax, _, icons)) = g.actions {
+            let mine = item_rules::action_buttons(item);
+            let mut x = ax as f32;
+            for slot in g.spec.slots() {
+                let w = g.spec.slot_width(slot, icons) as f32;
+                if let Some(b) = mine.iter().find(|b| b.slot == slot) {
+                    row = row.child(self.action_button(ix, item, b, x, w, icons, skin, cx));
+                }
+                x += w + 1.0;
+            }
+        }
+        row = row.child(
+            at(g.edge as f32 - 0.5, 2.0)
+                .id(("radar-menu-btn", ix))
+                .debug_selector(move || format!("radar-menu-btn-{ix}"))
+                .justify_center()
+                .text_color(muted)
+                .cursor_pointer()
+                .hover(move |d| d.text_color(accent))
+                .child(MORE)
+                .on_click(cx.listener(move |this, ev: &gpui_kit::ClickEvent, _, cx| {
+                    cx.stop_propagation();
+                    this.model.selected = ix;
+                    this.open_menu(ev.position(), cx);
+                })),
+        );
+        // The snooze durations hang under the row when it asked (`z`).
+        if let Some(combo) = self
+            .combo
+            .as_ref()
+            .filter(|c| c.target == Target::Snooze(board_ix))
+        {
+            row = row.child(at(4.0, 22.0).child(self.combo_list(combo, 22.0, ROW_H, skin, cx)));
+        }
+        row.on_click(
+            cx.listener(move |this, ev: &gpui_kit::ClickEvent, window, cx| {
+                this.model.selected = ix;
+                this.follow = false;
+                this.menu = None;
+                if ev.click_count() >= 2 {
+                    this.activate(window, cx);
+                }
+                cx.notify();
+            }),
+        )
+        .on_mouse_down(
+            MouseButton::Right,
+            cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
+                this.model.selected = ix;
+                this.open_menu(ev.position, cx);
+            }),
+        )
+        .into_any_element()
     }
 
     fn note_row(&self, ix: usize, note: usize, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
         let Some(n) = self.model.notes.get(note).cloned() else {
             return div().into_any_element();
         };
-        let (sel, hover, muted, accent) = (skin.selection, skin.hover, skin.muted, skin.accent);
-        let action = n.act.as_ref().map(|(a, _)| *a);
-        h_flex()
+        let width = self.cells_wide;
+        let (sel, hover, warning) = (skin.selection, skin.hover, skin.warning);
+        let color = self.repo_color(&n.path, skin);
+        let name_w = 18.0f32;
+        let mut right = width - 1.0;
+        let mut row = line()
             .id(("radar-note", ix))
-            .h(zpx(28.0))
-            .px_3()
-            .pl(zpx(36.0))
-            .gap_3()
-            .items_center()
-            .text_sm()
             .cursor_pointer()
             .when(ix == self.model.selected, |d| d.bg(sel))
             .hover(move |d| d.bg(hover))
-            .child(div().w(zpx(150.0)).truncate().child(n.name.clone()))
             .child(
-                div()
-                    .flex_1()
+                at(3.0, name_w)
+                    .text_color(color)
                     .truncate()
-                    .text_color(muted)
-                    .child(n.text.clone()),
-            )
-            .when_some(action, |d, a| {
-                d.child(
-                    div()
+                    .child(SharedString::from(n.name.clone())),
+            );
+        if let Some((act, _)) = &n.act {
+            let label = format!(" {} ", act_label(*act));
+            let w = display_width(&label) as f32;
+            if right > 3.0 + name_w + w + 4.0 {
+                right -= w;
+                let (bg, bh, fg) = (skin.button, skin.button_hover, skin.on_button);
+                let act = *act;
+                row = row.child(
+                    at(right, w)
                         .id(("radar-note-act", ix))
-                        .px_2()
-                        .text_color(accent)
+                        .justify_center()
+                        .bg(bg)
+                        .text_color(fg)
                         .cursor_pointer()
-                        .child(act_label(a))
+                        .hover(move |d| d.bg(bh))
+                        .child(SharedString::from(label))
                         .on_click(cx.listener(move |this, _, window, cx| {
                             cx.stop_propagation();
                             this.model.selected = ix;
-                            this.act(a, window, cx);
+                            this.act(Act::Link, window, cx);
+                            let _ = act;
                         })),
-                )
-            })
-            .on_click(
-                cx.listener(move |this, ev: &gpui_kit::ClickEvent, window, cx| {
-                    this.model.selected = ix;
-                    if ev.click_count() >= 2 {
-                        this.activate(window, cx);
-                    }
-                    cx.notify();
-                }),
-            )
-            .on_mouse_down(
-                MouseButton::Right,
-                cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
-                    this.model.selected = ix;
-                    this.open_menu(ev.position, cx);
-                }),
-            )
-            .into_any_element()
+                );
+            }
+        }
+        row = row.child(
+            at(3.0 + name_w + 2.0, (right - (3.0 + name_w + 3.0)).max(0.0))
+                .text_color(warning)
+                .truncate()
+                .child(SharedString::from(n.text.clone())),
+        );
+        row.on_click(
+            cx.listener(move |this, ev: &gpui_kit::ClickEvent, window, cx| {
+                this.model.selected = ix;
+                if ev.click_count() >= 2 {
+                    this.activate(window, cx);
+                }
+                cx.notify();
+            }),
+        )
+        .on_mouse_down(
+            MouseButton::Right,
+            cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
+                this.model.selected = ix;
+                this.open_menu(ev.position, cx);
+            }),
+        )
+        .into_any_element()
     }
 
+    /// The code host offering its account-wide review requests, with the `[Turn on]` button.
     fn hint_row(&self, ix: usize, offer: usize, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
         let Some(o) = self.model.offers.get(offer).cloned() else {
             return div().into_any_element();
         };
-        let (sel, hover, muted, border) = (skin.selection, skin.hover, skin.muted, skin.border);
-        h_flex()
+        let width = self.cells_wide;
+        let (sel, hover, muted) = (skin.selection, skin.hover, skin.muted);
+        let label = format!(" {} ", msg::radar::ACT_TURN_ON.get());
+        let w = display_width(&label) as f32;
+        let mut right = width - 1.0;
+        let mut row = line()
             .id(("radar-hint", ix))
-            .h(zpx(30.0))
-            .px_3()
-            .pl(zpx(36.0))
-            .gap_3()
-            .items_center()
-            .text_sm()
             .when(ix == self.model.selected, |d| d.bg(sel))
-            .child(
-                div()
-                    .flex_1()
-                    .truncate()
-                    .text_color(muted)
-                    .child(msg::radar::offer(o.label)),
-            )
-            .child(
-                div()
+            .hover(move |d| d.bg(hover));
+        if right > w + 8.0 {
+            right -= w;
+            let (bg, bh, fg) = (skin.button, skin.button_hover, skin.on_button);
+            row = row.child(
+                at(right, w)
                     .id(("radar-turn-on", ix))
-                    .px_2()
-                    .rounded(zpx(3.0))
-                    .border_1()
-                    .border_color(border)
+                    .justify_center()
+                    .bg(bg)
+                    .text_color(fg)
                     .cursor_pointer()
-                    .hover(move |d| d.bg(hover))
-                    .child(msg::radar::ACT_TURN_ON.get())
+                    .hover(move |d| d.bg(bh))
+                    .child(SharedString::from(label))
                     .on_click(cx.listener(move |this, _, window, cx| {
+                        cx.stop_propagation();
                         this.model.selected = ix;
                         this.act(Act::TurnOn, window, cx);
                     })),
-            )
-            .on_click(cx.listener(move |this, _, _, cx| {
-                this.model.selected = ix;
-                cx.notify();
-            }))
-            .into_any_element()
+            );
+        }
+        row.child(
+            at(3.0, (right - 4.0).max(0.0))
+                .text_color(muted)
+                .truncate()
+                .child(SharedString::from(msg::radar::offer(o.label))),
+        )
+        .on_click(cx.listener(move |this, ev: &gpui_kit::ClickEvent, window, cx| {
+            this.model.selected = ix;
+            if ev.click_count() >= 2 {
+                this.activate(window, cx);
+            }
+            cx.notify();
+        }))
+        .into_any_element()
     }
 
     fn menu_overlay(&self, skin: &Skin, cx: &mut Context<Self>) -> Option<AnyElement> {
         let menu = self.menu.as_ref()?;
-        let (bg, border, text, muted, sel, hover, danger) = (
-            skin.bg,
-            skin.border,
+        let (bg, accent, text, sel, hover, danger, disabled) = (
+            skin.side_bg,
+            skin.accent,
             skin.text,
-            skin.muted,
             skin.selection,
             skin.hover,
             skin.danger,
+            skin.disabled,
         );
         let mut list = v_flex()
             .id("radar-menu")
+            .debug_selector(|| "radar-menu".into())
             .min_w(zpx(260.0))
             .max_w(zpx(460.0))
             .py(zpx(4.0))
             .bg(bg)
             .border_1()
-            .border_color(border)
+            .border_color(accent)
             .rounded(zpx(4.0))
             .shadow_md()
-            .text_sm()
             .on_mouse_down_out(cx.listener(|this, _, _, cx| this.close_menu(cx)))
             .child(
                 div()
                     .px_3()
                     .pb(zpx(3.0))
-                    .text_xs()
-                    .text_color(muted)
+                    .text_color(accent)
                     .child(SharedString::from(menu.title.clone())),
             );
         for (ix, entry) in menu.entries.iter().enumerate() {
             list = list.child(match entry {
-                Entry::Separator => div().h(zpx(1.0)).my(zpx(3.0)).bg(border).into_any_element(),
+                Entry::Separator => div().h(zpx(1.0)).my(zpx(3.0)).bg(accent).into_any_element(),
                 Entry::Act {
                     label, danger: bad, ..
                 } => div()
                     .id(("radar-menu-row", ix))
-                    .h(zpx(26.0))
+                    .h(zpx(ROW_H))
                     .px_3()
                     .flex()
                     .items_center()
@@ -680,24 +1036,22 @@ impl RadarView {
                     .child(SharedString::from(label.clone()))
                     .on_click(cx.listener(move |this, _, window, cx| this.menu_run(ix, window, cx)))
                     .into_any_element(),
+                // Never highlighted (it cannot be selected, a hover band would say "clickable"); a click
+                // on it is consumed and its reason goes to the status line.
                 Entry::Disabled { label, why } => {
                     let why = why.clone();
                     div()
                         .id(("radar-menu-row", ix))
-                        .h(zpx(26.0))
+                        .h(zpx(ROW_H))
                         .px_3()
                         .flex()
                         .items_center()
-                        .text_color(muted)
-                        .cursor_pointer()
-                        .tooltip(move |window, cx| {
-                            gpui_kit::component::tooltip::Tooltip::new(why.clone())
-                                .build(window, cx)
-                        })
+                        .text_color(disabled)
                         .child(SharedString::from(label.clone()))
-                        .on_click(
-                            cx.listener(move |this, _, window, cx| this.menu_run(ix, window, cx)),
-                        )
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            let why = why.clone();
+                            this.say(why, cx);
+                        }))
                         .into_any_element()
                 }
             });
@@ -746,6 +1100,12 @@ impl RadarView {
             return false;
         }
         let key = ks.key.as_str();
+        // A combobox popup is modal.
+        if self.combo.is_some() {
+            let typed = ks.key_char.as_deref();
+            self.combo_key(key, typed, ks.modifiers.control, window, cx);
+            return true;
+        }
         if self.menu.is_some() {
             self.menu_key(key, window, cx);
             return true;
@@ -783,12 +1143,13 @@ impl RadarView {
                 return true;
             }
         }
+        let page = self.list_rows as isize;
         match key {
             "escape" => return self.escape(cx),
             "up" => self.model.step(-1),
             "down" => self.model.step(1),
-            "pageup" => self.model.step(-10),
-            "pagedown" => self.model.step(10),
+            "pageup" => self.model.step(-page),
+            "pagedown" => self.model.step(page),
             "home" => self.model.step(isize::MIN / 2),
             "end" => self.model.step(isize::MAX / 2),
             "enter" => return self.take(window, cx, |this, w, cx| this.activate(w, cx)),
@@ -805,18 +1166,24 @@ impl RadarView {
                     None if ks.modifiers.shift && key.chars().count() == 1 => key.to_uppercase(),
                     None => key.to_string(),
                 };
-                let Some(cmd) = command_of(&typed) else {
-                    return false;
-                };
-                return self.take(window, cx, move |t, w, cx| match cmd {
-                    Keyed::Cmd(c) => t.command(c, w, cx),
-                    Keyed::Quit => {
-                        crate::commands::exec::run_id("global.quit", w, cx);
+                match typed.as_str() {
+                    "k" => self.model.step(-1),
+                    "j" => self.model.step(1),
+                    _ => {
+                        let Some(cmd) = command_of(&typed) else {
+                            return false;
+                        };
+                        return self.take(window, cx, move |t, w, cx| match cmd {
+                            Keyed::Cmd(c) => t.command(c, w, cx),
+                            Keyed::Quit => {
+                                crate::commands::exec::run_id("global.quit", w, cx);
+                            }
+                            Keyed::Help => {
+                                crate::commands::exec::run_id("global.help", w, cx);
+                            }
+                        });
                     }
-                    Keyed::Help => {
-                        crate::commands::exec::run_id("global.help", w, cx);
-                    }
-                });
+                }
             }
         }
         self.follow = true;
@@ -838,6 +1205,25 @@ impl RadarView {
         cx.emit(RadarEvent::Back);
         true
     }
+
+    /// A combobox's key: moves, picks, closes or types into its search line.
+    fn combo_key(
+        &mut self,
+        key: &str,
+        typed: Option<&str>,
+        ctrl: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(combo) = self.combo.as_mut() else {
+            return;
+        };
+        match combo.key(key, typed, ctrl) {
+            ComboOutcome::Stay => cx.notify(),
+            ComboOutcome::Closed => self.close_combo(cx),
+            ComboOutcome::Picked(value) => self.combo_picked(value, window, cx),
+        }
+    }
 }
 
 /// What a typed character does.
@@ -851,7 +1237,6 @@ fn command_of(typed: &str) -> Option<Keyed> {
     use RadarCommand as C;
     let act = |a| Keyed::Cmd(C::Act(a));
     Some(match typed {
-        "k" => return None,
         "o" => act(Act::OpenBrowser),
         "a" => Keyed::Cmd(C::NotCloned),
         "d" => Keyed::Cmd(C::Drafts),
@@ -883,22 +1268,8 @@ fn command_of(typed: &str) -> Option<Keyed> {
     })
 }
 
-/// A slot number for a button's element id.
-fn act_slot(act: Act) -> usize {
-    match act {
-        Act::Review | Act::StartWork => 0,
-        Act::OpenBrowser => 1,
-        Act::Conversation => 2,
-        Act::Ready => 3,
-        Act::Merge => 4,
-        Act::CloseItem => 5,
-        Act::CloneRepo => 6,
-        _ => 7,
-    }
-}
-
 impl Render for RadarView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if let Some(view) = self.review() {
             return view.clone().into_any_element();
         }
@@ -906,21 +1277,40 @@ impl Render for RadarView {
             return view.clone().into_any_element();
         }
         let skin = cx.global::<Skin>().clone();
+        let size = window.viewport_size();
+        let cell_px = f32::from(zpx(CELL_PX));
+        let width = (f32::from(size.width) / cell_px).floor().max(1.0);
+        self.cells_wide = width;
+        let row_px = scale(ROW_H);
+        self.list_rows = (((f32::from(size.height) / row_px) - CHROME_ROWS).floor().max(1.0)) as usize;
+        self.input_focused = self.input.read(cx).focus_handle(cx).is_focused(window);
+
+        // The columns' widths measured over every item, so they do not jump while scrolling.
+        let items = self.model.board.items.clone();
+        let m = geo::measure(
+            &items,
+            &self.model.state.columns,
+            width as u16,
+            self.model.now(),
+            row_title,
+        );
+        self.model.col_eff = m.eff;
+        self.model.col_auto = m.auto;
+        self.model.col_content = m.content;
+        self.model.repo_max = m.repo_max;
+
         let mut list = v_flex();
         let rows = self.model.rows.clone();
         for (ix, row) in rows.iter().enumerate() {
             let el = match row {
                 Row::Heading(h, count) => self.heading_row(ix, *h, *count, &skin, cx),
-                Row::Item(i) => match self.model.board.items.get(*i) {
-                    Some(item) => {
-                        let item = item.clone();
-                        self.item_row(ix, &item, &skin, cx)
-                    }
+                Row::Item(i) => match items.get(*i) {
+                    Some(item) => self.item_row(ix, *i, item, &m, &skin, cx),
                     None => continue,
                 },
                 Row::Note(i) => self.note_row(ix, *i, &skin, cx),
                 Row::Hint(i) => self.hint_row(ix, *i, &skin, cx),
-                Row::Blank => div().h(zpx(10.0)).into_any_element(),
+                Row::Blank => div().h(zpx(ROW_H)).into_any_element(),
                 Row::Empty => {
                     let text = if self.model.repos.is_empty() {
                         msg::radar::EMPTY_SCOPE.get()
@@ -929,15 +1319,15 @@ impl Render for RadarView {
                     } else {
                         msg::radar::EMPTY.get()
                     };
-                    div()
+                    line()
                         .id(("radar-empty", ix))
-                        .h(zpx(28.0))
-                        .px(zpx(36.0))
-                        .flex()
-                        .items_center()
-                        .text_sm()
-                        .text_color(skin.muted)
-                        .child(text)
+                        .child(
+                            at(3.0, (width - 4.0).max(0.0))
+                                .italic()
+                                .text_color(skin.muted)
+                                .truncate()
+                                .child(text),
+                        )
                         .into_any_element()
                 }
             };
@@ -947,20 +1337,24 @@ impl Render for RadarView {
             self.follow = false;
             self.scroll.scroll_to_item(self.model.selected);
         }
-        let busy = self.model.busy() || self.acting;
-        let status = if busy {
-            format!("{}  {}", "\u{2026}", self.model.status_line())
-        } else {
-            self.model.status_line()
-        };
-        let footer = self
+        // The status line: the spinner after 150 ms, else the counts.
+        let slow = self
             .model
-            .message
-            .clone()
-            .unwrap_or_else(|| msg::radar::HINT.get().to_string());
+            .started
+            .map(|t| t.elapsed())
+            .filter(|e| self.model.in_flight && *e >= std::time::Duration::from_millis(150));
+        let status = match slow {
+            Some(elapsed) => msg::radar::status_loading(gitpoulpi_link::activity::spinner_frame(elapsed)),
+            None => self.model.status_line(),
+        };
+        let (footer, footer_color) = match self.model.message.clone() {
+            Some(message) => (format!(" {message}"), skin.warning),
+            None => (format!(" {}", msg::radar::HINT.get()), skin.muted),
+        };
         let overlay = self.menu_overlay(&skin, cx);
         v_flex()
             .id("radar")
+            .debug_selector(|| "radar".into())
             .key_context(CONTEXT)
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, ev: &KeyDownEvent, window, cx| {
@@ -968,43 +1362,90 @@ impl Render for RadarView {
                     cx.stop_propagation();
                 }
             }))
+            .on_mouse_move(cx.listener(|this, ev: &gpui_kit::MouseMoveEvent, _, cx| {
+                if ev.dragging() {
+                    this.divider_drag(f32::from(ev.position.x), cx);
+                }
+            }))
+            .on_mouse_up(
+                MouseButton::Left,
+                cx.listener(|this, _, _, cx| this.divider_release(cx)),
+            )
             .size_full()
             .bg(skin.bg)
             .text_color(skin.text)
-            .child(self.header(&skin, cx))
+            .text_sm()
+            .child(self.title_line(width, &skin, cx))
+            .child(line())
+            .child(self.combos_line(width, &skin, cx))
+            .child(self.filter_line(width, &skin, cx))
             .child(
-                div()
-                    .flex_none()
-                    .px_3()
-                    .pb_1()
-                    .text_xs()
-                    .text_color(skin.muted)
-                    .truncate()
-                    .child(SharedString::from(status)),
+                line().child(
+                    at(1.0, (width - 2.0).max(0.0))
+                        .text_color(skin.muted)
+                        .truncate()
+                        .child(SharedString::from(status)),
+                ),
             )
-            .child(self.column_header(&skin, cx))
+            .child(self.titles_line(&m, &skin, cx))
             .child(
                 div()
                     .id("radar-list")
+                    .debug_selector(|| "radar-list".into())
                     .flex_1()
                     .min_h_0()
                     .overflow_y_scroll()
                     .track_scroll(&self.scroll)
-                    .border_t_1()
-                    .border_color(skin.border)
                     .child(list),
             )
             .child(
-                div()
-                    .flex_none()
-                    .px_3()
-                    .py_1()
-                    .text_xs()
-                    .text_color(skin.muted)
-                    .truncate()
-                    .child(SharedString::from(footer)),
+                line().child(
+                    at(0.0, width)
+                        .text_color(footer_color)
+                        .truncate()
+                        .child(SharedString::from(footer)),
+                ),
             )
             .children(overlay)
             .into_any_element()
     }
+}
+
+impl RadarView {
+    /// A workspace colour name or `#rrggbb` as the chip colour of a repository; the accent when unknown.
+    fn repo_color(&self, path: &std::path::Path, skin: &Skin) -> gpui_kit::Hsla {
+        let name = self
+            .model
+            .repos
+            .iter()
+            .find(|r| r.path == path)
+            .and_then(|r| r.color.as_deref());
+        chip_color(name, skin)
+    }
+}
+
+/// A workspace's colour name or `#rrggbb` as a chip colour; the accent when it names nothing known (the
+/// terminal UI's `chip_color`, the same values).
+pub fn chip_color(name: Option<&str>, skin: &Skin) -> gpui_kit::Hsla {
+    let Some(name) = name else {
+        return skin.accent;
+    };
+    let hex = name.trim().trim_start_matches('#');
+    if hex.len() == 6 && name.trim().starts_with('#') {
+        if let Ok(v) = u32::from_str_radix(hex, 16) {
+            return gpui_kit::rgb(v).into();
+        }
+    }
+    let v = match name.trim().to_ascii_lowercase().as_str() {
+        "red" => 0xE06C75,
+        "orange" => 0xD19A66,
+        "yellow" => 0xE5C07B,
+        "green" => 0x98C379,
+        "teal" => 0x56B6C2,
+        "blue" => 0x61AFEF,
+        "purple" => 0xC678DD,
+        "pink" => 0xE08FC0,
+        _ => return skin.accent,
+    };
+    gpui_kit::rgb(v).into()
 }

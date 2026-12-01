@@ -134,6 +134,13 @@ pub struct RadarModel {
     pub folded: HashSet<Heading>,
     pub selected: usize,
     pub message: Option<String>,
+    /// What the last paint measured, in the order repository, author, `#`, age, branches: the width each
+    /// column was drawn with, the automatic one and the widest entry (the terminal UI's `col_eff`,
+    /// `col_auto`, `col_content`), and the repository column's limit.
+    pub col_eff: [usize; 5],
+    pub col_auto: [usize; 5],
+    pub col_content: [usize; 5],
+    pub repo_max: usize,
 }
 
 impl RadarModel {
@@ -206,6 +213,10 @@ impl RadarModel {
             folded: FOLDED_BY_DEFAULT.into_iter().collect(),
             selected: 0,
             message: None,
+            col_eff: [0; 5],
+            col_auto: [0; 5],
+            col_content: [0; 5],
+            repo_max: 60,
         };
         model.rebuild();
         model
@@ -690,7 +701,11 @@ impl RadarModel {
             }
             line.push_str(&format!(
                 "  \u{00B7}  {} {} {}",
-                item.repo_name,
+                if item.project.is_empty() {
+                    &item.repo_name
+                } else {
+                    &item.project
+                },
                 item.label,
                 super::labels::row_title(item)
             ));

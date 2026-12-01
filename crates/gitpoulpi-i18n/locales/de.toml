@@ -619,10 +619,10 @@ log_columns_layout = "Spaltenlayout"
 # context: help text of the Log column layout row; "fit" and "scroll" are the two choices
 log_columns_layout_help = "Wie das Log seine Spalten anordnet. fit: jede Spalte passt in den Bereich, nur die Nachricht ist flexibel. scroll: Spalten behalten ihre Breiten, die Nachricht auch, und die Tabelle scrollt seitlich, wenn sie breiter als der Bereich ist."
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
-menu_bar = "Menu bar"
-menu_bar_help = "Auto (default): the window's menu bar is hidden until you press Alt or F10. Always: it stays visible. Applies at once. Desktop window only."
+menu_bar = "Menüleiste"
+menu_bar_help = "Auto (Standard): Die Menüleiste des Fensters bleibt verborgen, bis Sie Alt oder F10 drücken. Immer: Sie bleibt sichtbar. Wirkt sofort. Nur im Desktop-Fenster."
 zoom = "Zoom (%)"
-zoom_help = "The window zoom in percent, 50 to 300 (default 100). Ctrl+Plus, Ctrl+Minus and Ctrl+0 change it too. Applies at once. Desktop window only."
+zoom_help = "Der Zoom des Fensters in Prozent, 50 bis 300 (Standard 100). Ctrl+Plus, Ctrl+Minus und Ctrl+0 ändern ihn ebenfalls. Wirkt sofort. Nur im Desktop-Fenster."
 
 
 [settings_git]
@@ -791,9 +791,9 @@ geometry_never = "Nie"
 layout_fit = "An Bereich anpassen"
 layout_scroll = "Seitlich scrollen"
 # context: dropdown choice for the Menu bar setting: hidden until Alt or F10 is pressed
-menu_bar_auto = "Auto (Alt or F10)"
+menu_bar_auto = "Auto (Alt oder F10)"
 # context: dropdown choice for the Menu bar setting: always visible
-menu_bar_always = "Always visible"
+menu_bar_always = "Immer sichtbar"
 
 
 [reltime]
@@ -11003,7 +11003,7 @@ finished = "{title}: fertig"
 # context: status line while daemon jobs run
 jobs_running = { one = "{n} Auftrag läuft", other = "{n} Aufträge laufen" }
 # context: status line when a command that only the terminal app has is run; {what} is the command's name
-terminal_only_what = "{what} - nur in der Terminal-App"
+terminal_only_what = "{what} gibt es nur in der Terminal-App"
 # context: refusal when a command that acts on a repository is run while the Home tab is on screen
 open_a_repository_first = "Öffnen Sie zuerst einen Repository-Tab: Dieser Befehl wirkt auf ein Repository"
 # context: added to the question for closing a tab that has work running
@@ -11079,9 +11079,9 @@ menu_edit = "Bearbeiten"
 # context: menu bar heading
 menu_view = "Ansicht"
 zoom_menu = "Zoom"
-zoom_in = "Zoom In"
-zoom_out = "Zoom Out"
-zoom_reset = "Reset Zoom"
+zoom_in = "Vergrößern"
+zoom_out = "Verkleinern"
+zoom_reset = "Zoom zurücksetzen"
 # context: menu bar heading
 menu_repository = "Repository"
 # context: menu bar heading

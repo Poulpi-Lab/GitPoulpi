@@ -104,6 +104,7 @@ fn write_account(id: &str, url: &str) {
         local: None,
         radar: None,
         markup: Default::default(),
+        git_https: false,
     };
     gitpoulpi_config::set_list_in_file(
         &config_dir().join("config.toml"),

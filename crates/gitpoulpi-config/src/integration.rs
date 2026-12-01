@@ -498,6 +498,12 @@ pub struct Integration {
     /// comments are read as and what is written back. Other kinds ignore it.
     #[serde(default, skip_serializing_if = "RedmineMarkup::is_default")]
     pub markup: RedmineMarkup,
+    /// "Use this account for git over HTTPS on its host": every repository
+    /// whose https remote is on this profile's host authenticates its git
+    /// transfers with this profile's token, unless the repository has its own
+    /// `repo-auth` HTTPS setting. Off by default; see [`git_https_check`].
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub git_https: bool,
 }
 
 /// How a Redmine server formats text (Administration > Settings >
@@ -752,6 +758,7 @@ impl Integration {
             local: None,
             radar: None,
             markup: RedmineMarkup::default(),
+            git_https: false,
         }
     }
 
@@ -913,6 +920,90 @@ pub fn normalize_azure_url(url: &str) -> String {
     trimmed.to_string()
 }
 
+/// Why "use this account for git over HTTPS" cannot be turned on for a profile.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum GitHttpsRefusal {
+    /// An issue tracker or a local folder: no git remote lives there.
+    NotCodeHost,
+    /// The profile's address is not a usable `https://` one (the token is
+    /// never sent over plain http).
+    NotHttps,
+    /// Another profile with the same host already has it on (its id).
+    HostTaken(String),
+}
+
+impl std::fmt::Display for GitHttpsRefusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NotCodeHost => f.write_str("only a code host has git remotes"),
+            Self::NotHttps => f.write_str(
+                "the profile's address is not an https:// one: its token is never used for git over plain http",
+            ),
+            Self::HostTaken(id) => write!(
+                f,
+                "the profile `{id}` already is the git over HTTPS account of this host: turn it off first"
+            ),
+        }
+    }
+}
+
+/// The lowercase `host[:port]` of an `https://` URL (userinfo dropped, the
+/// default port `:443` removed), `None` for any other scheme. What a remote's
+/// host is compared with the profile's by.
+pub fn https_authority(url: &str) -> Option<String> {
+    let (scheme, rest) = url.trim().split_once("://")?;
+    if !scheme.eq_ignore_ascii_case("https") {
+        return None;
+    }
+    let authority = rest.split(['/', '?', '#']).next()?;
+    let host = authority.rsplit('@').next()?.to_ascii_lowercase();
+    let host = host.strip_suffix(":443").unwrap_or(&host).to_string();
+    (!host.is_empty()).then_some(host)
+}
+
+impl Integration {
+    /// The `https` authority git remotes of this profile's host carry, `None`
+    /// when the profile is not on an `https://` address.
+    pub fn git_https_authority(&self) -> Option<String> {
+        https_authority(&self.url)
+    }
+}
+
+/// Whether profile `index` may have `git_https` turned on: the host it would
+/// serve (a code host on an `https://` address) when it may, else why not.
+/// Two profiles on one host are never both on: the second is refused here.
+/// (A hand-edited file that has both on is read as "the first in file order",
+/// see [`git_https_profiles`].)
+pub fn git_https_check(list: &[Integration], index: usize) -> Result<String, GitHttpsRefusal> {
+    let profile = &list[index];
+    if profile.kind.category() != IntegrationCategory::Hosting {
+        return Err(GitHttpsRefusal::NotCodeHost);
+    }
+    let host = profile
+        .git_https_authority()
+        .ok_or(GitHttpsRefusal::NotHttps)?;
+    if let Some(other) = list.iter().enumerate().find(|(i, o)| {
+        *i != index && o.git_https && o.git_https_authority().as_deref() == Some(host.as_str())
+    }) {
+        return Err(GitHttpsRefusal::HostTaken(other.1.id.clone()));
+    }
+    Ok(host)
+}
+
+/// The enabled profiles that have `git_https` on and serve `authority`, in
+/// file order. The first one is the one used; more than one only happens in a
+/// hand-edited file.
+pub fn git_https_profiles<'a>(list: &'a [Integration], authority: &str) -> Vec<&'a Integration> {
+    list.iter()
+        .filter(|i| {
+            i.git_https
+                && i.enabled
+                && i.kind.category() == IntegrationCategory::Hosting
+                && i.git_https_authority().as_deref() == Some(authority)
+        })
+        .collect()
+}
+
 fn host_of(url: &str) -> Option<String> {
     let rest = url.split_once("://").map(|(_, rest)| rest).unwrap_or(url);
     let host = rest.split('/').next().unwrap_or("").trim();
@@ -933,6 +1024,81 @@ fn is_dot_com(url: &str, domain: &str) -> bool {
 mod tests {
     use super::*;
     use crate::Config;
+
+    fn host_profile(id: &str, kind: IntegrationKind, url: &str, on: bool) -> Integration {
+        let mut i = Integration::new(id, kind, url);
+        i.git_https = on;
+        i
+    }
+
+    #[test]
+    fn git_https_is_off_by_default_and_round_trips() {
+        let i = Integration::new("a", IntegrationKind::GitlabSelfManaged, "https://g.example");
+        assert!(!i.git_https);
+        assert!(!toml::to_string(&i).unwrap().contains("git_https"));
+        let mut on = i.clone();
+        on.git_https = true;
+        let text = toml::to_string(&on).unwrap();
+        assert!(text.contains("git_https = true"), "{text}");
+        assert!(toml::from_str::<Integration>(&text).unwrap().git_https);
+    }
+
+    #[test]
+    fn the_authority_of_an_https_url_is_normalised_and_other_schemes_have_none() {
+        assert_eq!(
+            https_authority("https://User@GitLab.Example:443/a/b.git").as_deref(),
+            Some("gitlab.example")
+        );
+        assert_eq!(
+            https_authority("https://gitlab.example:8443/x").as_deref(),
+            Some("gitlab.example:8443")
+        );
+        assert_eq!(https_authority("http://gitlab.example/x"), None);
+        assert_eq!(https_authority("git@gitlab.example:a/b.git"), None);
+        assert_eq!(https_authority("https://"), None);
+    }
+
+    #[test]
+    fn turning_git_https_on_is_refused_for_the_wrong_kind_address_or_a_taken_host() {
+        let gl = IntegrationKind::GitlabSelfManaged;
+        let list = vec![
+            host_profile("a", gl, "https://g.example", true),
+            host_profile("b", gl, "https://G.example/base", false),
+            host_profile("c", gl, "http://plain.example", false),
+            host_profile("d", IntegrationKind::Redmine, "https://g.example", false),
+            host_profile("e", gl, "https://other.example", false),
+        ];
+        assert_eq!(
+            git_https_check(&list, 1),
+            Err(GitHttpsRefusal::HostTaken("a".into()))
+        );
+        assert_eq!(git_https_check(&list, 2), Err(GitHttpsRefusal::NotHttps));
+        assert_eq!(git_https_check(&list, 3), Err(GitHttpsRefusal::NotCodeHost));
+        assert_eq!(git_https_check(&list, 4).as_deref(), Ok("other.example"));
+        // The one that has it on is not refused by itself.
+        assert_eq!(git_https_check(&list, 0).as_deref(), Ok("g.example"));
+    }
+
+    #[test]
+    fn the_profiles_serving_a_host_are_the_enabled_ones_that_have_it_on_in_file_order() {
+        let gl = IntegrationKind::GitlabSelfManaged;
+        let mut off = host_profile("off", gl, "https://g.example", false);
+        off.enabled = true;
+        let mut disabled = host_profile("disabled", gl, "https://g.example", true);
+        disabled.enabled = false;
+        let list = vec![
+            off,
+            disabled,
+            host_profile("first", gl, "https://g.example", true),
+            host_profile("second", gl, "https://g.example:443", true),
+        ];
+        let ids: Vec<&str> = git_https_profiles(&list, "g.example")
+            .iter()
+            .map(|i| i.id.as_str())
+            .collect();
+        assert_eq!(ids, ["first", "second"]);
+        assert!(git_https_profiles(&list, "other.example").is_empty());
+    }
 
     fn migrated(kind: &str, url: &str) -> IntegrationKind {
         let raw = format!(

@@ -344,6 +344,18 @@ The global key on Settings > SSH & credentials (*Private key path*, or
 *Generate key pair*) applies to every repository without a choice of its own.
 A repository's key file or pin wins over it.
 
+### Git over HTTPS with this account
+
+By default a connected profile is used for the host's API only, and git
+(fetch, pull, push of an `https://` remote) asks your system credential helper
+(for example Git Credential Manager). Tick **Use this account for git over HTTPS
+on <host>** in Settings > Integrations (or run `gitpoulpi hosting integrations
+git-https <id> --enabled on`) and every repository with an https remote on that
+host signs in with the profile's token instead. A repository's own
+`repo-auth` setting (Settings > Repository > Authentication) still wins, and
+only one profile per host can have the box ticked. Details and the refusal
+rules: [config reference](config-reference.md#git_https-use-this-account-for-git-over-https).
+
 ## 6. Branch protection, for a history rewrite
 
 When you rewrite history ([the workbench](history-rewrite.md)), GitPoulpi

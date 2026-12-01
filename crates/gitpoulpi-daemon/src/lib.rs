@@ -50,7 +50,7 @@ pub use account_source::set_token_store;
 pub use backend::{backend_for, backend_from_ambient_config};
 pub use gitpoulpi_ipc::{DaemonInfo, DaemonKind};
 pub use status::{DaemonStatus, SessionDaemonInfo};
-pub use test_hook::{panic_on_for_tests, Hold};
+pub use test_hook::{network_auth_for_tests, panic_on_for_tests, Hold};
 
 /// Forgets every in-memory rewrite plan, as a daemon restart does (the
 /// plan store is process-wide, so tests that restart a daemon in one process

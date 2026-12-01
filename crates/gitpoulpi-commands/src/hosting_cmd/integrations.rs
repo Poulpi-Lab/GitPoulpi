@@ -57,6 +57,8 @@ pub(super) fn integration_row(i: &Integration) -> Value {
         })),
         // The account-wide Radar settings; null while none was ever saved.
         "radar": i.radar,
+        // Whether the token is the default for git over HTTPS on the host.
+        "git_https": i.git_https,
     })
 }
 
@@ -197,6 +199,31 @@ pub(super) async fn run_integrations(
                     "token_error": token_error.map(|e| e.to_string()),
                 }),
                 human,
+            })
+        }
+
+        IntegrationsAction::GitHttps { id, enabled } => {
+            let mut integrations = env.integrations()?;
+            let position = integrations
+                .iter()
+                .position(|i| i.id == id)
+                .ok_or_else(|| format!("no integration `{id}`"))?;
+            let before = integrations[position].git_https;
+            let after = enabled.map_or(before, |v| v == crate::cli::OnOff::On);
+            if after && !before {
+                // The same refusals as everywhere this is turned on.
+                gitpoulpi_config::git_https_check(&integrations, position)
+                    .map_err(|why| format!("cannot use `{id}` for git over HTTPS: {why}"))?;
+            }
+            if after != before {
+                integrations[position].git_https = after;
+                env.save_integrations(&integrations)?;
+            }
+            let state = if after { "on" } else { "off" };
+            Ok(Emitted {
+                exit_code: 0,
+                json: json!({ "id": id, "git_https": after, "changed": after != before }),
+                human: format!("{id}: use for git over HTTPS {state}"),
             })
         }
 

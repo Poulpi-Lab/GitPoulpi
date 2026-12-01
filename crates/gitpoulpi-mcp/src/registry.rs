@@ -50,6 +50,10 @@ pub const EXCLUDED: &[(&[&str], &str)] = &[
         "accepting a changed address, account or certificate is the user's decision; an agent is told the security check needs the user",
     ),
     (
+        &["hosting", "integrations", "git-https"],
+        "which account's token git uses over HTTPS is the user's decision; an agent could switch repositories to a more privileged token (the `hosting_integrations_list` and `repo_auth_show` tools report it)",
+    ),
+    (
         &["ai", "trust"],
         "binding an API key to another address is the user's decision",
     ),

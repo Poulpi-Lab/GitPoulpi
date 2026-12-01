@@ -20,6 +20,25 @@ pub fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -
     };
     // An open dropdown owns the keyboard: Up and Down move its highlight, Enter keeps it, Esc goes back.
     if view.read(cx).dropdown().is_some() && !event.keystroke.modifiers.modified() {
+        // A long list (or an editable one) has a search line: what is typed narrows it.
+        let searchable = view
+            .read(cx)
+            .dropdown()
+            .is_some_and(|d| d.searchable());
+        if searchable {
+            if event.keystroke.key == "backspace" {
+                view.update(cx, |v, cx| v.dropdown_backspace(cx));
+                return true;
+            }
+            let typed = match event.keystroke.key.as_str() {
+                "space" => Some(" ".to_string()),
+                _ => event.keystroke.key_char.clone().filter(|c| !c.is_empty()),
+            };
+            if let Some(text) = typed.filter(|t| t.chars().all(|c| !c.is_control())) {
+                view.update(cx, |v, cx| v.dropdown_type(&text, cx));
+                return true;
+            }
+        }
         let step = match event.keystroke.key.as_str() {
             "up" => -1,
             "down" => 1,

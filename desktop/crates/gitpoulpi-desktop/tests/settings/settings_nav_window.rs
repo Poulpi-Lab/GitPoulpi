@@ -248,3 +248,49 @@ fn the_input_color_rows_write_desktop_toml_and_recolour_the_inputs_live(cx: &mut
     });
     assert_eq!(input_bg(cx), before);
 }
+
+#[gpui_kit::test]
+fn a_long_dropdown_has_a_search_line_that_narrows_it_and_enter_picks_the_first_match(
+    cx: &mut TestAppContext,
+) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let (window, _dir) = open(cx);
+    on_view(cx, window, |v, w, cx| v.set_page(Page::Appearance, w, cx));
+    // The Theme row lists every preset: more than seven, so it is searchable.
+    click(cx, window, "set-pick-0");
+    let total = on_view(cx, window, |v, _, _| v.dropdown().map(|d| d.entries.len())).unwrap();
+    assert!(total > 7, "{total} themes");
+    assert!(drawn(cx, window, "set-dd-search"), "the search line is drawn");
+    press(cx, window, "d r");
+    let (filter, shown, labels) = on_view(cx, window, |v, _, _| {
+        let d = v.dropdown().unwrap();
+        (
+            d.filter.clone(),
+            d.shown().len(),
+            d.shown().iter().map(|i| d.entries[*i].label.to_lowercase()).collect::<Vec<_>>(),
+        )
+    });
+    assert_eq!(filter, "dr");
+    assert!(shown > 0 && shown < total, "{shown} of {total}");
+    assert!(labels.iter().all(|l| l.contains("dr")), "{labels:?}");
+    // Backspace widens it again; a word that matches nothing says so.
+    press(cx, window, "backspace");
+    let wider = on_view(cx, window, |v, _, _| v.dropdown().unwrap().shown().len());
+    assert!(wider >= shown);
+    press(cx, window, "z z z z");
+    assert_eq!(on_view(cx, window, |v, _, _| v.dropdown().unwrap().shown().len()), 0);
+    for _ in 0..5 {
+        press(cx, window, "backspace");
+    }
+    // Enter keeps the first match: the row's value is now that theme.
+    press(cx, window, "d r");
+    let want = on_view(cx, window, |v, _, _| {
+        let d = v.dropdown().unwrap();
+        d.entries[d.shown()[0]].label.clone()
+    });
+    press(cx, window, "enter");
+    assert!(on_view(cx, window, |v, _, _| v.dropdown().is_none()));
+    let slug = cx.update(|cx| gitpoulpi_desktop::prefs::PrefsStore::get(cx).theme_slug());
+    let name = cx.update(|_| gitpoulpi_desktop::theme::find_preset(&slug).name);
+    assert_eq!(name, want, "Enter picked the first match");
+}

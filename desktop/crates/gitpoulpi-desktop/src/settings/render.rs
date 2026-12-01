@@ -140,7 +140,7 @@ impl SettingsView {
                 .top(zpx(22.0))
                 .left_0()
                 .min_w(width)
-                .max_h(zpx(22.0 * super::dropdown::VISIBLE_ROWS as f32))
+                .max_h(zpx(22.0 * (super::dropdown::VISIBLE_ROWS + 1) as f32))
                 .overflow_y_scroll()
                 .track_scroll(&self.dropdown_scroll)
                 .occlude()
@@ -150,8 +150,56 @@ impl SettingsView {
                 .on_mouse_down_out(move |_, _, cx| {
                     let _ = m_out.update(cx, |v, cx| v.dropdown_dismiss(cx));
                 });
-            for (i, entry) in d.entries.iter().enumerate() {
+            // A long (or editable) list opens with its search line: what is typed narrows the rows.
+            if d.searchable() {
+                let line = if d.filter.is_empty() {
+                    let hint = if d.custom {
+                        gitpoulpi_i18n::msg::combo::TYPE_TO_USE_OWN.get()
+                    } else {
+                        gitpoulpi_i18n::msg::combo::TYPE_TO_SEARCH.get()
+                    };
+                    (format!("\u{2315} {hint}"), skin.muted)
+                } else {
+                    (format!("\u{2315} {}\u{2588}", d.filter), skin.text)
+                };
+                list = list.child(
+                    div()
+                        .debug_selector(|| "set-dd-search".into())
+                        .h(zpx(22.0))
+                        .flex_none()
+                        .px(zpx(CELL))
+                        .flex()
+                        .items_center()
+                        .text_sm()
+                        .bg(skin.input_bg)
+                        .text_color(line.1)
+                        .child(SharedString::from(line.0)),
+                );
+            }
+            let mut rows: Vec<usize> = d.shown();
+            if d.custom_row().is_some() {
+                rows.push(d.custom_at());
+            }
+            if rows.is_empty() {
+                list = list.child(
+                    div()
+                        .h(zpx(22.0))
+                        .px(zpx(CELL))
+                        .flex()
+                        .items_center()
+                        .text_sm()
+                        .text_color(skin.muted)
+                        .child(gitpoulpi_i18n::msg::combo::NO_MATCH.get()),
+                );
+            }
+            // A long list selects on the first click and picks on the second.
+            let confirm = d.searchable() && d.entries.len() > 12;
+            for i in rows {
                 let me = me2.clone();
+                let label = match d.entries.get(i) {
+                    Some(e) => e.label.clone(),
+                    None => gitpoulpi_i18n::msg::combo::use_value(d.filter.trim()),
+                };
                 list = list.child(
                     div()
                         .id(("set-dd-entry", i))
@@ -171,17 +219,19 @@ impl SettingsView {
                         })
                         .when(i == d.highlight, |d| d.bg(skin.selection))
                         .hover(|d| d.bg(skin.hover))
-                        .child(SharedString::from(entry.label.clone()))
+                        .child(SharedString::from(label))
                         .on_mouse_move({
                             let me = me.clone();
                             move |_, _, cx| {
                                 let _ = me.update(cx, |v, cx| v.dropdown_highlight(i, cx));
                             }
                         })
-                        .on_click(move |_, window, cx| {
+                        .on_click(move |ev, window, cx| {
                             let _ = me.update(cx, |v, cx| {
                                 v.dropdown_highlight(i, cx);
-                                v.dropdown_commit(window, cx);
+                                if !confirm || ev.click_count() >= 2 {
+                                    v.dropdown_commit(window, cx);
+                                }
                             });
                         }),
                 );

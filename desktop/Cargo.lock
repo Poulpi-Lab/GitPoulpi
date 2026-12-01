@@ -2586,6 +2586,7 @@ dependencies = [
  "tempfile",
  "tokio",
  "toml 1.2.3+spec-1.1.0",
+ "unicode-width 0.2.3",
 ]
 
 [[package]]

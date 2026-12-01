@@ -117,6 +117,8 @@ pub struct ItemView {
     page: Option<TimelinePage>,
     caps: Option<ConversationCaps>,
     identity: Option<PostingIdentity>,
+    /// The last line of the view: what just happened (the terminal's footer message).
+    message: Option<String>,
     show_events: bool,
     /// The selected entry, as an index into the entries shown.
     cursor: Option<usize>,
@@ -226,6 +228,7 @@ impl ItemView {
             page: None,
             caps: None,
             identity: None,
+            message: None,
             show_events: true,
             cursor: None,
             composer,
@@ -527,6 +530,7 @@ impl ItemView {
     }
 
     pub(super) fn say(&mut self, text: String, cx: &mut Context<Self>) {
+        self.message = Some(text.clone());
         cx.emit(ItemEvent::Say(text));
     }
 
@@ -552,6 +556,7 @@ impl ItemView {
     }
 
     pub fn move_cursor(&mut self, delta: isize, cx: &mut Context<Self>) {
+        self.message = None;
         let n = self.shown().len();
         if n == 0 {
             return;

@@ -3,11 +3,10 @@
 //! not run yet is listed too, grayed with that reason.
 
 use gitpoulpi_app::palette::vocab::radar::Act;
-use gitpoulpi_i18n::msg;
-use gitpoulpi_link::radar::model::{Item, ItemKind, Row};
+use gitpoulpi_link::radar::item_rules;
+use gitpoulpi_link::radar::model::Row;
 use gpui_kit::{Pixels, Point};
 
-use super::acts::why_not;
 use super::labels::act_label;
 use super::state::RadarModel;
 
@@ -91,94 +90,24 @@ fn item_entries(model: &RadarModel, index: usize) -> Vec<Entry> {
     };
     let pinned = model.state.is_pinned(&item.key);
     let snoozed = model.board.snoozed.contains(&index);
-    let cloned = item.repo.is_some();
-    let mut out = Vec::new();
-    if !item.url.is_empty() {
-        out.push(act(Act::OpenBrowser));
-    }
-    if cloned {
-        out.push(act(Act::OpenRepo));
-    }
-    match item.kind {
-        ItemKind::Pr => {
-            if item.review {
-                out.push(act(Act::Review));
-            }
-            if cloned {
-                for a in [Act::Checkout, Act::Worktree, Act::Show] {
-                    out.push(act(a));
-                }
-            }
-        }
-        ItemKind::Issue if cloned => {
-            out.push(act(Act::Conversation));
-            out.push(act(Act::Show));
-            out.push(act(Act::StartWork));
-        }
-        ItemKind::Issue | ItemKind::Wip => {}
-    }
-    if !cloned
-        && !item.integration.is_empty()
-        && matches!(item.kind, ItemKind::Issue | ItemKind::Pr)
-    {
-        out.push(act(Act::Conversation));
-    }
-    // The host's own writes: always listed, grayed with the reason.
-    if matches!(item.kind, ItemKind::Pr | ItemKind::Issue) {
-        out.push(Entry::Separator);
-        let mut acts: Vec<Act> = Vec::new();
-        if item.kind == ItemKind::Pr {
-            if item.draft {
-                acts.push(Act::Ready);
-            }
-            acts.push(Act::Merge);
-        }
-        acts.push(Act::CloseItem);
-        acts.push(Act::CloneRepo);
-        for a in acts {
-            out.push(match why_not(item, a) {
+    // The rows and their conditions are the terminal UI's: one rule for both (`item_rules::item_menu`).
+    item_rules::item_menu(item, pinned, snoozed)
+        .into_iter()
+        .map(|row| match row {
+            item_rules::MenuRow::Separator => Entry::Separator,
+            item_rules::MenuRow::Action(a) => match a.reason {
                 Some(why) => Entry::Disabled {
-                    label: format!("{} ({why})", act_label(a)),
+                    label: format!("{} ({why})", a.label),
                     why,
                 },
                 None => Entry::Act {
-                    label: act_label(a).to_string(),
-                    act: a,
-                    danger: matches!(a, Act::Merge | Act::CloseItem),
+                    label: a.label,
+                    act: a.act,
+                    danger: a.destructive,
                 },
-            });
-        }
-    }
-    if item.meta && cloned {
-        out.push(Entry::Separator);
-        let acts: &[Act] = if item.kind == ItemKind::Pr {
-            &[
-                Act::EditAssignees,
-                Act::EditReviewers,
-                Act::EditLabels,
-                Act::SetMilestone,
-            ]
-        } else {
-            &[Act::EditAssignees, Act::EditLabels, Act::SetMilestone]
-        };
-        out.extend(acts.iter().map(|a| act(*a)));
-    }
-    out.push(Entry::Separator);
-    out.push(if pinned {
-        Entry::Act {
-            label: msg::radar::ACT_UNPIN.get().to_string(),
-            act: Act::Pin,
-            danger: false,
-        }
-    } else {
-        act(Act::Pin)
-    });
-    out.push(if snoozed {
-        act(Act::Unsnooze)
-    } else {
-        act(Act::Snooze)
-    });
-    out
+            },
+        })
+        .collect()
 }
 
 /// The title and rows of the menu of row `row`; `None` when the row has no menu (a heading).
@@ -205,44 +134,4 @@ pub fn menu_for(model: &RadarModel, row: usize) -> Option<(String, Vec<Entry>)> 
         Row::Hint(i) => Some((model.offers.get(*i)?.label.clone(), vec![act(Act::TurnOn)])),
         _ => None,
     }
-}
-
-/// Whether `item` has a button for `act` in the Actions column (the row's own hover buttons).
-pub fn buttons(item: &Item) -> Vec<Act> {
-    let mut out = Vec::new();
-    let cloned = item.repo.is_some();
-    match item.kind {
-        ItemKind::Pr if item.review => out.push(Act::Review),
-        ItemKind::Issue if cloned => out.push(Act::StartWork),
-        _ => {}
-    }
-    if matches!(item.kind, ItemKind::Pr | ItemKind::Issue) && !item.url.is_empty() {
-        out.push(Act::OpenBrowser);
-    }
-    let talks = match item.kind {
-        ItemKind::Issue => cloned || !item.integration.is_empty(),
-        ItemKind::Pr => !cloned && !item.integration.is_empty(),
-        ItemKind::Wip => false,
-    };
-    if talks {
-        out.push(Act::Conversation);
-    }
-    let request = item.kind == ItemKind::Pr;
-    if request && item.draft && item.acts.ready {
-        out.push(Act::Ready);
-    }
-    if request && item.acts.merge {
-        out.push(Act::Merge);
-    }
-    if matches!(item.kind, ItemKind::Pr | ItemKind::Issue) && item.acts.close {
-        out.push(Act::CloseItem);
-    }
-    if !cloned
-        && matches!(item.kind, ItemKind::Pr | ItemKind::Issue)
-        && !item.clone_url.is_empty()
-        && !item.integration.is_empty()
-    {
-        out.push(Act::CloneRepo);
-    }
-    out
 }

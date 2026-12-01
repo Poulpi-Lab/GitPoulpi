@@ -719,3 +719,63 @@ fn the_review_runs_hunks_only_scroll_and_minimap_rows_on_its_own_diff(
         !before
     );
 }
+
+#[gpui_kit::test]
+fn the_footer_lists_the_keys_of_the_page_in_the_terminals_order(cx: &mut gpui_kit::TestAppContext) {
+    use gitpoulpi_i18n::msg::item_view as item_msg;
+    let host = Host::new();
+    let repo = repo();
+    let (window, ws) = open_review(cx, &host, &repo);
+    let v = view(cx, &ws);
+    let keys = |cx: &mut gpui_kit::TestAppContext| -> Vec<String> {
+        view(cx, &ws).read_with(cx, |v, _| {
+            v.footer_pairs().into_iter().map(|(k, _)| k).collect()
+        })
+    };
+    // The Files page: move, line comment, reply, resolve, viewed, finish, the pages, Esc.
+    assert_eq!(
+        keys(cx),
+        [
+            "\u{2191}\u{2193}",
+            "c",
+            "r",
+            "x",
+            "v",
+            "f",
+            "Alt+1-3",
+            msg::KEY_ESC.get()
+        ]
+    );
+    let words: Vec<String> = v.read_with(cx, |v, _| {
+        v.footer_pairs().into_iter().map(|(_, w)| w).collect()
+    });
+    assert_eq!(words[1], msg::HINT_COMMENT_LINE.get());
+    assert_eq!(words[7], msg::HINT_CLOSE.get());
+    // The Overview has an issue's keys.
+    v.update(cx, |v, cx| v.set_tab(Tab::Overview, cx));
+    assert_eq!(
+        keys(cx),
+        [
+            "\u{2191}\u{2193}",
+            "r",
+            "c",
+            "f",
+            "o",
+            "Alt+1-3",
+            msg::KEY_ESC.get()
+        ]
+    );
+    let words: Vec<String> = v.read_with(cx, |v, _| {
+        v.footer_pairs().into_iter().map(|(_, w)| w).collect()
+    });
+    assert_eq!(words[0], item_msg::HINT_MOVE.get());
+    // The Commits page: open the diff.
+    v.update(cx, |v, cx| v.set_tab(Tab::Commits, cx));
+    assert_eq!(
+        keys(cx),
+        ["\u{2191}\u{2193}", "Enter", "Alt+1-3", msg::KEY_ESC.get()]
+    );
+    // The row is drawn at the bottom of the review.
+    crate::gesture_common::settle(cx, window);
+    assert!(crate::gesture_common::drawn(cx, window, "review-footer"));
+}

@@ -19,6 +19,88 @@ use crate::panels::item::render::button;
 use crate::theme::Skin;
 
 impl ReviewView {
+    /// The last row: the keys of the page, in the terminal's order and words (`review_view/draw.rs`
+    /// `footer`): the Overview has an issue's keys, the Files page the line comment ones, the Commits page
+    /// the open-diff one; a host that cannot resolve has no `x`, AI on adds its keys after the second.
+    pub fn footer_pairs(&self) -> Vec<(String, String)> {
+        use gitpoulpi_i18n::msg::item_view as item_msg;
+        let tabs_key = "Alt+1-3".to_string();
+        let esc = msg::KEY_ESC.get().to_string();
+        let t = |k: &str, w: &str| (k.to_string(), w.to_string());
+        let mv = t("\u{2191}\u{2193}", item_msg::HINT_MOVE.get());
+        let mv_review = t("\u{2191}\u{2193}", msg::HINT_MOVE.get());
+        let mut pairs: Vec<(String, String)> = match self.tab {
+            Tab::Overview => vec![
+                mv,
+                t("r", item_msg::HINT_REPLY.get()),
+                t("c", item_msg::HINT_COMMENT.get()),
+                t("f", msg::HINT_FINISH.get()),
+                t("o", msg::HINT_BROWSER.get()),
+                (tabs_key, msg::HINT_TABS.get().to_string()),
+                (esc, msg::HINT_CLOSE.get().to_string()),
+            ],
+            Tab::Files => vec![
+                mv_review,
+                t("c", msg::HINT_COMMENT_LINE.get()),
+                t("r", msg::HINT_REPLY.get()),
+                t("x", msg::HINT_RESOLVE.get()),
+                t("v", msg::HINT_VIEWED.get()),
+                t("f", msg::HINT_FINISH.get()),
+                (tabs_key, msg::HINT_TABS.get().to_string()),
+                // After a jump from a comment, Esc goes back to it.
+                (
+                    esc,
+                    if self.can_return() {
+                        item_msg::HINT_BACK.get().to_string()
+                    } else {
+                        msg::HINT_CLOSE.get().to_string()
+                    },
+                ),
+            ],
+            Tab::Commits => vec![
+                mv_review,
+                t("Enter", msg::HINT_OPEN_DIFF.get()),
+                (tabs_key, msg::HINT_TABS.get().to_string()),
+                (esc, msg::HINT_CLOSE.get().to_string()),
+            ],
+        };
+        // The host cannot resolve (Forgejo, Gerrit's patch sets): no `x` hint.
+        let can_resolve = self
+            .loaded
+            .as_ref()
+            .is_none_or(|l| l.host.detail.capabilities.resolve);
+        if !can_resolve {
+            pairs.retain(|(key, _)| key != "x");
+        }
+        pairs
+    }
+
+    fn footer(&self, skin: &Skin) -> AnyElement {
+        let row = h_flex()
+            .id("review-footer")
+            .debug_selector(|| "review-footer".into())
+            .flex_none()
+            .h(zpx(22.0))
+            .px(zpx(15.0))
+            .items_center()
+            .overflow_hidden()
+            .whitespace_nowrap();
+        let (accent, muted) = (skin.accent, skin.muted);
+        let mut row = row;
+        for (i, (key, what)) in self.footer_pairs().into_iter().enumerate() {
+            let sep = if i == 0 { "" } else { " \u{00b7} " };
+            row = row
+                .child(div().text_color(muted).child(sep))
+                .child(
+                    div()
+                        .text_color(accent)
+                        .child(SharedString::from(format!("{key} "))),
+                )
+                .child(div().text_color(muted).child(SharedString::from(what)));
+        }
+        row.into_any_element()
+    }
+
     fn bar(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
         let title = msg::title(&self.target.iid_label);
         let pending = self.draft.comments.len() as u64;
@@ -657,5 +739,6 @@ impl Render for ReviewView {
                     .child(body),
             )
             .children(composer)
+            .child(self.footer(&skin))
     }
 }

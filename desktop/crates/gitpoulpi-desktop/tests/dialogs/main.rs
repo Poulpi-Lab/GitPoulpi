@@ -29,6 +29,7 @@ mod extra_ops_window;
 mod extra_window;
 mod flow_window;
 mod git_sync_window;
+mod help_window;
 mod operation_banner_window;
 mod placeholders_window;
 mod repo_ops_window;

@@ -726,6 +726,7 @@ impl Shell {
                 Applied::Done
             }
             UiIntent::ShowHelp { topic } => {
+                crate::help::set_tab(0);
                 let view = crate::help::open(window, cx);
                 if let Some(topic) = topic {
                     let text = sanitize_with_limit(topic, 100);

@@ -31,6 +31,8 @@ pub mod file_selection;
 pub mod flow;
 pub mod graph;
 pub mod group_plan;
+pub mod help_guide;
+pub mod help_text;
 pub mod highlight;
 pub mod home;
 pub mod home_workspaces;

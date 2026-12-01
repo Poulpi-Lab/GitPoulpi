@@ -214,6 +214,17 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
     if event
         .context_stack
         .iter()
+        .any(|c| c.contains(crate::help::CONTEXT))
+    {
+        // The help overlay: the terminal UI's keys (tabs, scroll, the filter's Esc, the help key).
+        if crate::help::on_keystroke(event, window, cx) {
+            cx.stop_propagation();
+        }
+        return;
+    }
+    if event
+        .context_stack
+        .iter()
         .any(|c| c.contains(picker::CONTEXT))
     {
         let ks = &event.keystroke;

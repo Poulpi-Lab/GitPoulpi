@@ -5530,7 +5530,7 @@ connecting = "セッションデーモンに接続中..."
 reconnecting = "セッションデーモンに再接続中..."
 link_lost = "エラー：セッションデーモンとの接続が切れました：{reason} - r で再試行してください"
 error_line = "エラー：{error}"
-folder_left_in_place = "Folder {path} left in place: in use by another program"
+folder_left_in_place = "フォルダー {path} は他のプログラムが使用中のため、そのまま残しました"
 unsaved_changes = "{path} に未保存の変更があります - 先に保存するか破棄してください"
 auto_fetching = "すべてのリモートを自動{$fetch}中..."
 ai_wrote_commit = { git = "AI が{$commit}メッセージを書きました - 確認してから{$commit}してください", local = "AI が{$commit}メッセージを書きました - 確認してから{$commit}してください" }

@@ -76,6 +76,7 @@ impl RadarView {
         let (bg, hover, fg) = (skin.button, skin.button_hover, skin.on_button);
         at(x, w)
             .id(id)
+            .debug_selector(move || id.to_string())
             .justify_center()
             .bg(bg)
             .text_color(fg)
@@ -622,7 +623,11 @@ impl RadarView {
         color: gpui_kit::Hsla,
     ) -> gpui_kit::Stateful<Div> {
         let cut = display_width(&text) > w;
-        let mut el = at(x, w as f32).id(id).text_color(color).truncate();
+        let mut el = at(x, w as f32)
+            .id(id)
+            .debug_selector(move || format!("{}-{}", id.0, id.1))
+            .text_color(color)
+            .truncate();
         if cut {
             el = el.tooltip(move |window, cx| {
                 gpui_kit::component::tooltip::Tooltip::new(full.clone()).build(window, cx)
@@ -765,6 +770,7 @@ impl RadarView {
         };
         let mut title_el = at(g.title_x as f32, shown as f32)
             .id(("radar-title", ix))
+            .debug_selector(move || format!("radar-title-{ix}"))
             .text_color(text)
             .truncate();
         if cut_title {

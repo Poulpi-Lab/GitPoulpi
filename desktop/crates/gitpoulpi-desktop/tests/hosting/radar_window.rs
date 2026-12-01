@@ -702,3 +702,277 @@ fn the_columns_are_sized_by_palette_and_keys_and_kept_in_radar_toml(cx: &mut Tes
     assert_eq!(view.read_with(cx, |v, _| v.col_pick), None);
     assert_eq!(f.w.active(cx), Which::Radar);
 }
+
+// ---- the layout and the gestures, against the terminal UI's ---------------------------------------------
+
+use crate::gesture_common as g;
+use gitpoulpi_desktop::panels::radar::columns::CELL_PX;
+use gpui_kit::{px, size};
+
+fn resize(cx: &mut TestAppContext, f: &Fix, w: f32, h: f32) {
+    let v = gpui_kit::VisualTestContext::from_window(f.w.window, cx);
+    v.simulate_resize(size(px(w), px(h)));
+    v.run_until_parked();
+    g::settle(cx, f.w.window);
+}
+
+/// A real click on the middle of the element drawn with `debug_selector` `sel`.
+fn click(cx: &mut TestAppContext, w: gpui_kit::AnyWindowHandle, sel: &str) {
+    let at = g::centre(cx, w, sel);
+    g::click_at(cx, w, at, Default::default());
+}
+
+/// The row offset of the item `repo label`.
+fn row_of(cx: &mut TestAppContext, view: &Entity<RadarView>, what: &str) -> usize {
+    select(cx, view, what);
+    view.read_with(cx, |v, _| v.model.selected)
+}
+
+#[gpui_kit::test]
+fn the_title_line_the_comboboxes_and_the_filter_sit_where_the_terminal_puts_them(
+    cx: &mut TestAppContext,
+) {
+    features::install_radar_enabled_local(true);
+    let f = fixture(cx);
+    let _view = open_radar(cx, &f);
+    let w = f.w.window;
+    resize(cx, &f, 1920.0, 1200.0);
+    let cell = CELL_PX;
+    // The title line: Refresh, then Back at the right edge, one cell in; the same line.
+    let back = g::bounds(cx, w, "radar-back");
+    let refresh = g::bounds(cx, w, "radar-refresh");
+    assert_eq!(back.origin.y, refresh.origin.y);
+    assert!(refresh.right() < back.origin.x, "Refresh is left of Back");
+    let cells = (1920.0 / cell).floor();
+    assert!(
+        (f32::from(back.right()) - (cells - 1.0) * cell).abs() < 1.5,
+        "Back ends one cell before the edge: {back:?}"
+    );
+    // The four comboboxes in one line below the (blank) second line: Scope, View, Show, Profile.
+    let fields: Vec<_> = ["radar-scope", "radar-view", "radar-who", "radar-profile"]
+        .iter()
+        .map(|s| g::bounds(cx, w, s))
+        .collect();
+    for pair in fields.windows(2) {
+        assert!(pair[0].right() < pair[1].origin.x, "left to right");
+        assert_eq!(pair[0].origin.y, pair[1].origin.y);
+    }
+    let line = f32::from(back.size.height);
+    assert!(
+        f32::from(fields[0].origin.y - back.origin.y) >= 2.0 * line - 1.0,
+        "a blank line sits between the title line and the comboboxes"
+    );
+    // Wide: every field is 30 cells (the terminal's cap).
+    for b in &fields {
+        assert!((f32::from(b.size.width) - 30.0 * cell).abs() < 1.5, "{b:?}");
+    }
+    // The filter is the next line, from the third cell; the column titles after the status line.
+    let filter = g::bounds(cx, w, "radar-filter");
+    assert!(filter.origin.y > fields[0].origin.y);
+    assert!((f32::from(filter.origin.x) - 3.0 * cell).abs() < 1.5);
+    let titles = g::bounds(cx, w, "radar-columns");
+    assert!(
+        f32::from(titles.origin.y - filter.origin.y) >= 2.0 * line - 1.0,
+        "the status line sits between the filter and the column titles"
+    );
+}
+
+#[gpui_kit::test]
+fn a_row_has_the_terminals_columns_in_its_order_and_a_narrow_window_drops_them_in_its_order(
+    cx: &mut TestAppContext,
+) {
+    features::install_radar_enabled_local(true);
+    let f = fixture(cx);
+    let view = open_radar(cx, &f);
+    let w = f.w.window;
+    let ix = row_of(cx, &view, "alpha !1");
+    resize(cx, &f, 1920.0, 1200.0);
+    let left = |cx: &mut TestAppContext, sel: String| f32::from(g::bounds(cx, w, &sel).origin.x);
+    // Repository, Branches, `#` (label and marks), Title, Author, Age, Actions, then the menu button.
+    let repo = left(cx, format!("radar-repo-{ix}"));
+    let branches = left(cx, format!("radar-branches-{ix}"));
+    let num = left(cx, format!("radar-num-{ix}"));
+    let title = left(cx, format!("radar-title-{ix}"));
+    let author = left(cx, format!("radar-author-{ix}"));
+    let age = left(cx, format!("radar-age-{ix}"));
+    let primary = left(cx, format!("radar-act-{ix}-0"));
+    let menu = left(cx, format!("radar-menu-btn-{ix}"));
+    assert!(
+        repo < branches && branches < num && num < title && title < author && author < age,
+        "{repo} {branches} {num} {title} {author} {age}"
+    );
+    assert!(age < primary && primary < menu, "{age} {primary} {menu}");
+    // The terminal's cells: the repository starts at cell 5.
+    assert!((repo - 5.0 * CELL_PX).abs() < 1.5);
+    // The column titles sit over the same cells (the header's repository title and the row's repository).
+    assert!((left(cx, "radar-col-0".into()) - repo).abs() < 1.5);
+    assert!((left(cx, "radar-col-1".into()) - branches).abs() < 1.5);
+    // Narrow: the author and the age go first (they need 60 and 40 cells of room).
+    resize(cx, &f, 400.0, 900.0);
+    assert!(!g::drawn(cx, w, &format!("radar-author-{ix}")), "no author");
+    assert!(!g::drawn(cx, w, &format!("radar-age-{ix}")), "no age");
+    assert!(g::drawn(cx, w, &format!("radar-title-{ix}")), "the title stays");
+    assert!(g::drawn(cx, w, &format!("radar-menu-btn-{ix}")), "the menu stays");
+    assert!(g::bounds(cx, w, &format!("radar-menu-btn-{ix}")).right() <= px(400.5));
+    // The four comboboxes never vanish.
+    for s in ["radar-scope", "radar-view", "radar-who", "radar-profile"] {
+        assert!(g::drawn(cx, w, s), "{s} stays at 400 px");
+    }
+}
+
+#[gpui_kit::test]
+fn a_combobox_opens_under_its_field_picks_by_click_and_closes_by_a_click_away(
+    cx: &mut TestAppContext,
+) {
+    features::install_radar_enabled_local(true);
+    let f = fixture(cx);
+    let view = open_radar(cx, &f);
+    let w = f.w.window;
+    resize(cx, &f, 1920.0, 1200.0);
+    let field = g::bounds(cx, w, "radar-view");
+    g::click_at(cx, w, field.center(), Default::default());
+    assert!(view.read_with(cx, |v, _| v.combo.is_some()), "the click opens it");
+    let list = g::bounds(cx, w, "radar-combo-list");
+    assert_eq!(list.origin.x, field.origin.x, "hangs from the field's left edge");
+    assert!(list.origin.y >= field.bottom() - px(1.0), "under the field");
+    // A click on the field again closes it and does not reopen it.
+    g::click_at(cx, w, field.center(), Default::default());
+    assert!(view.read_with(cx, |v, _| v.combo.is_none()));
+    // Open, choose "Issues" by clicking its row.
+    g::click_at(cx, w, field.center(), Default::default());
+    let n = View::ALL.iter().position(|v| *v == View::Issues).unwrap();
+    let row = g::centre(cx, w, &format!("radar-combo-row-{n}"));
+    g::click_at(cx, w, row, Default::default());
+    assert!(view.read_with(cx, |v, _| v.combo.is_none()), "a pick closes it");
+    let mut shown = items(cx, &view);
+    shown.sort();
+    assert_eq!(shown, ["alpha #9", "beta #9"]);
+    assert_eq!(
+        view.read_with(cx, |v, _| v.current_label(Pick::View)),
+        msg::radar::VIEW_ISSUES.get()
+    );
+    // A click away closes without a choice.
+    g::click_at(cx, w, field.center(), Default::default());
+    assert!(view.read_with(cx, |v, _| v.combo.is_some()));
+    click(cx, w, "radar-list");
+    assert!(view.read_with(cx, |v, _| v.combo.is_none()));
+    assert_eq!(
+        view.read_with(cx, |v, _| v.current_label(Pick::View)),
+        msg::radar::VIEW_ISSUES.get(),
+        "nothing was picked"
+    );
+    // `P` opens the Profile list from the keyboard, Esc closes it.
+    press(cx, w, "P");
+    assert!(view.read_with(cx, |v, _| v.combo.is_some()));
+    press(cx, w, "escape");
+    assert!(view.read_with(cx, |v, _| v.combo.is_none()));
+}
+
+#[gpui_kit::test]
+fn the_star_menu_button_and_title_buttons_do_what_their_keys_do(cx: &mut TestAppContext) {
+    features::install_radar_enabled_local(true);
+    let f = fixture(cx);
+    let view = open_radar(cx, &f);
+    let w = f.w.window;
+    resize(cx, &f, 1920.0, 1200.0);
+    let ix = row_of(cx, &view, "alpha !2");
+    // The star: a click pins, the row moves to the Pinned group.
+    click(cx, w, &format!("radar-pin-{ix}"));
+    assert_eq!(state(&f).pins.len(), 1);
+    assert_eq!(
+        headings(cx, &view)[0].split(':').next().unwrap(),
+        msg::radar::HEADING_PINNED.get()
+    );
+    // The menu button opens the row's menu; a grayed row names its reason in its label and is consumed.
+    let ix = row_of(cx, &view, "alpha !2");
+    click(cx, w, &format!("radar-menu-btn-{ix}"));
+    let menu = view.read_with(cx, |v, _| v.menu.clone()).expect("the row's menu");
+    assert!(
+        menu.labels().iter().any(|l| l.contains(" (")),
+        "a grayed host row with its reason: {:?}",
+        menu.labels()
+    );
+    press(cx, w, "escape");
+    assert!(view.read_with(cx, |v, _| v.menu.is_none()));
+    // Refresh asks again (the same words as `r`).
+    click(cx, w, "radar-refresh");
+    assert_eq!(
+        view.read_with(cx, |v, _| v.model.message.clone()),
+        Some(msg::hosting_ui::REFRESHING.get().to_string())
+    );
+    // Back goes to the Home tab.
+    click(cx, w, "radar-back");
+    assert_ne!(f.w.active(cx), Which::Radar);
+}
+
+#[gpui_kit::test]
+fn a_column_boundary_is_dragged_to_size_and_double_clicked_to_fit_and_a_title_right_click_offers_the_fit(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_desktop::panels::radar::columns::Col;
+    features::install_radar_enabled_local(true);
+    let f = fixture(cx);
+    let view = open_radar(cx, &f);
+    let w = f.w.window;
+    resize(cx, &f, 1920.0, 1200.0);
+    let auto = view.read_with(cx, |v, _| v.model.width_of(Col::Repo));
+    let handle = g::centre(cx, w, "radar-divider-0");
+    let to = gpui_kit::point(handle.x + px(3.0 * CELL_PX), handle.y);
+    g::drag(cx, w, handle, to);
+    assert_eq!(
+        state(&f).columns.repo,
+        Some((auto + 3) as u16),
+        "three cells wider, kept"
+    );
+    // A double click on the boundary fits the column again (automatic when it already shows everything).
+    g::settle(cx, w);
+    let handle = g::centre(cx, w, "radar-divider-0");
+    g::double_click_at(cx, w, handle);
+    assert_eq!(state(&f).columns.repo, None);
+    // A right click on a title opens the menu with the column's fit row and the fit of all.
+    let at = g::centre(cx, w, "radar-col-0");
+    g::right_click_at(cx, w, at);
+    let menu = view
+        .read_with(cx, |v, _| v.menu.clone())
+        .expect("the header menu");
+    assert_eq!(menu.title, msg::commit_column::COLUMNS_MENU_TITLE.get());
+    assert_eq!(
+        menu.labels(),
+        [
+            msg::log_draw::column_menu_fit(Col::Repo.name()),
+            msg::log_draw::COLUMN_MENU_FIT_ALL.get().to_string()
+        ]
+    );
+}
+
+#[gpui_kit::test]
+fn the_filter_line_takes_the_keyboard_on_slash_and_gives_it_back_on_escape(
+    cx: &mut TestAppContext,
+) {
+    features::install_radar_enabled_local(true);
+    let f = fixture(cx);
+    let view = open_radar(cx, &f);
+    let w = f.w.window;
+    press(cx, w, "/");
+    g::settle(cx, w);
+    assert!(
+        view.read_with(cx, |v, _| v.input_focused),
+        "`/` focuses the filter"
+    );
+    view.update(cx, |v, _| v.model.set_query("draft"));
+    press(cx, w, "escape");
+    g::settle(cx, w);
+    assert!(
+        !view.read_with(cx, |v, _| v.input_focused),
+        "Esc leaves the field"
+    );
+    // j and k move like the arrows.
+    view.update(cx, |v, _| {
+        v.model.set_query("");
+        v.model.selected = 0;
+    });
+    press(cx, w, "j");
+    assert_eq!(view.read_with(cx, |v, _| v.model.selected), 1);
+    press(cx, w, "k");
+    assert_eq!(view.read_with(cx, |v, _| v.model.selected), 0);
+}

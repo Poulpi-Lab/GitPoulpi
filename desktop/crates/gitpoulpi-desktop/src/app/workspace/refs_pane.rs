@@ -13,10 +13,9 @@ use gitpoulpi_i18n::msg;
 use gpui_kit::{Context, Focusable as _, Window};
 
 use super::Workspace;
-use crate::app::actions::with_workspace;
 use crate::commands::refs_pane_ops::RefsPaneOp;
 use crate::daemon::refs_ops::drop_is_valid;
-use crate::form_dialog::{self, Field, FormSpec};
+
 use crate::panels::refs::SectionKind;
 use crate::prefs::sidebar;
 
@@ -71,7 +70,10 @@ impl Workspace {
             }
             RefsPaneOp::ToggleSection(section) => self.toggle_section_shown(section, cx),
             RefsPaneOp::ShowWorktrees => self.show_worktrees(window, cx),
-            RefsPaneOp::SectionsMenu => self.sections_form(window, cx),
+            RefsPaneOp::SectionsMenu => {
+                let at = self.menu_origin(cx);
+                self.open_sections_menu(at, window, cx)
+            }
             RefsPaneOp::ResetSections => {
                 let root = self.backend.repo_root();
                 match sidebar::reset(cx, &root) {
@@ -210,54 +212,19 @@ impl Workspace {
     }
 
     /// The checklist: one tick per section that exists here, at least one stays ticked.
-    fn sections_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    /// The rows of the sections checklist as the pane stands now.
+    pub(in crate::app) fn sections_menu_items(
+        &self,
+        cx: &gpui_kit::App,
+    ) -> Vec<crate::ref_menu::Item> {
         let (set, linked) = {
             let refs = self.refs.read(cx);
             (refs.hidden_sections().clone(), refs.linked_worktrees())
         };
-        let available = self.available(cx);
-        let hidden = effective_hidden(&set, linked);
-        let spec = FormSpec {
-            title: msg::sidebar::SECTIONS_MENU_TITLE.get().to_string(),
-            intro: Vec::new(),
-            fields: available
-                .iter()
-                .map(|s| Field::check(s.display_title(), !hidden.contains(s)))
-                .collect(),
-            submit: msg::remotes::FORM_SAVE.get().to_string(),
-            cancel: msg::dialog::CANCEL.get().to_string(),
-        };
-        let sections = available.clone();
-        let check = move |v: &form_dialog::Values| {
-            if (0..sections.len()).any(|i| v.check(i)) {
-                Ok(())
-            } else {
-                Err(msg::sidebar::SECTIONS_LAST_ONE.get().to_string())
-            }
-        };
-        form_dialog::open(window, cx, spec, check, move |v, _, cx| {
-            with_workspace(cx, move |ws, _, cx| {
-                let (mut set, linked) = {
-                    let refs = ws.refs.read(cx);
-                    (refs.hidden_sections().clone(), refs.linked_worktrees())
-                };
-                for (i, section) in available.iter().enumerate() {
-                    let shown = !effective_hidden(&set, linked).contains(section);
-                    if shown == v.check(i) {
-                        continue;
-                    }
-                    if *section == SidebarSection::Worktrees {
-                        set_worktrees_shown(&mut set, linked, v.check(i));
-                    } else if v.check(i) {
-                        set.remove(section);
-                    } else {
-                        set.insert(*section);
-                    }
-                }
-                if let Err(why) = ws.apply_sections(set, cx) {
-                    ws.say(why, cx);
-                }
-            });
-        });
+        crate::ref_menu::sections_items(
+            &effective_hidden(&set, linked),
+            &self.available(cx),
+            sidebar::is_global(cx),
+        )
     }
 }

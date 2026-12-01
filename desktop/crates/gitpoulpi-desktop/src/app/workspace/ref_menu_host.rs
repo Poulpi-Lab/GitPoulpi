@@ -67,13 +67,47 @@ impl Workspace {
             return self.open_file_menu(path.clone(), *side, at, window, cx);
         }
         if let Some(items) = self.repo_target_items(&target, cx) {
-            return self.show_items(items, target, at, window, cx);
+            let title = self.menu_title_of(&target, cx);
+            return self.show_items_titled(items, title, target, at, window, cx);
         }
         let snap = self.snapshot(cx);
         let (hidden, solo) = self.refs.read(cx).hidden_or_solo(&target);
         let items = ref_menu::items_for(&target, &snap, MenuFacts { hidden, solo });
+        let title = self.menu_title_of(&target, cx);
         self.show_menu(
-            move |cx| RefMenu::new(items, at, cx),
+            move |cx| RefMenu::new(items, at, cx).with_title(title),
+            target,
+            None,
+            window,
+            cx,
+        );
+    }
+
+    /// The caption of the menu of `target` (the terminal UI's: the ref's name, `stash@{n}`, a remote as
+    /// "remote origin", a worktree's folder name, a submodule's path).
+    fn menu_title_of(&self, target: &RefTarget, _cx: &gpui_kit::App) -> String {
+        match target {
+            RefTarget::RemoteNode(name) => msg::remotes::menu_title(name),
+            RefTarget::Stash(id) => format!("stash@{{{id}}}"),
+            RefTarget::Worktree(path) => std::path::Path::new(path)
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_else(|| path.clone()),
+            other => other.name().to_string(),
+        }
+    }
+
+    fn show_items_titled(
+        &mut self,
+        items: Vec<crate::ref_menu::Item>,
+        title: String,
+        target: RefTarget,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.show_menu(
+            move |cx| RefMenu::new(items, at, cx).with_title(title),
             target,
             None,
             window,
@@ -89,18 +123,40 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let items = match menu {
-            crate::panels::refs::PaneMenu::Folder {
+        use crate::panels::refs::PaneMenu;
+        let (items, title) = match menu {
+            PaneMenu::Folder {
+                path,
                 all_hidden,
                 all_soloed,
-            } => ref_menu::folder_items(all_hidden, all_soloed),
-            crate::panels::refs::PaneMenu::Section => ref_menu::section_items(),
+            } => (ref_menu::folder_items(all_hidden, all_soloed), path),
+            PaneMenu::Section { title } => (ref_menu::section_items(), title),
+            PaneMenu::Sections => return self.open_sections_menu(at, window, cx),
         };
         // The rows act on the pane, not on a ref (the hosting menus do the same).
         let target = RefTarget::Local(String::new());
         self.show_menu(
-            move |cx| RefMenu::new(items, at, cx),
+            move |cx| RefMenu::new(items, at, cx).with_title(title),
             target,
+            None,
+            window,
+            cx,
+        );
+    }
+
+    /// Opens the show/hide checklist of sections at `at` (the terminal UI's `open_menu` of
+    /// `sidebar_sections`): the boxes flip and the menu stays open.
+    pub fn open_sections_menu(
+        &mut self,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let items = self.sections_menu_items(cx);
+        let title = msg::sidebar::SECTIONS_MENU_TITLE.get().to_string();
+        self.show_menu(
+            move |cx| RefMenu::new(items, at, cx).with_title(title),
+            RefTarget::Local(String::new()),
             None,
             window,
             cx,
@@ -171,6 +227,21 @@ impl Workspace {
                 let act = act.clone();
                 self.close_ref_menu(window, cx);
                 self.run_hosting_act(act, window, cx);
+            }
+            // The checklist stays open: the boxes flip in place.
+            RefMenuEvent::Run(crate::commands::refs_ops::RefOp::Sections(op)) => {
+                self.run_refs_pane_op(*op, window, cx);
+                let items = self.sections_menu_items(cx);
+                if let Some(menu) = self.ref_menu.as_ref() {
+                    menu.view.update(cx, |m, cx| m.replace_items(items, cx));
+                }
+            }
+            // From the section's fold menu: the checklist opens where that menu was.
+            RefMenuEvent::Run(crate::commands::refs_ops::RefOp::SectionsMenu) => {
+                let at = self.ref_menu.as_ref().map(|m| m.view.read(cx).position);
+                self.close_ref_menu(window, cx);
+                let at = at.unwrap_or_else(|| self.menu_origin(cx));
+                self.open_sections_menu(at, window, cx);
             }
             RefMenuEvent::Run(op) => {
                 let target = self.ref_menu.as_ref().map(|m| m.target.clone());

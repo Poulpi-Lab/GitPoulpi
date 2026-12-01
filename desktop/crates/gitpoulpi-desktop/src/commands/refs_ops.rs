@@ -43,6 +43,14 @@ pub enum RefOp {
     TakeRemoteTag,
     /// Force push a tag that differs.
     ForcePushTag,
+    /// The menu's "Use <remote>'s version" row of the `n`th differing remote.
+    TakeRemoteTagAt(u8),
+    /// The menu's "Force push to <remote>" row of the `n`th differing remote.
+    ForcePushTagAt(u8),
+    /// "Push <branch> to <remote> only": the `n`th push target of the branch's group.
+    PushToTarget(u8),
+    /// "Pull from <remote> only": the `n`th remote of the checked-out branch's group.
+    PullFromTarget(u8),
     /// Move the selected tag to the Log's selected commit.
     MoveTagToCommit,
     PushAllTags,
@@ -68,6 +76,8 @@ pub enum RefOp {
     CopyBranchLink,
     ToggleHide,
     ToggleSolo,
+    /// A row of the sections checklist: it runs without closing the menu.
+    Sections(super::refs_pane_ops::RefsPaneOp),
     /// The rows of the Refs pane's own menus (a folder row's, a section header's): hide or solo every
     /// ref under the selected folder, fold the selected folder's subfolders, fold every folder, open
     /// the show/hide checklist of sections.

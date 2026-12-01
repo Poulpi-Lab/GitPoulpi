@@ -97,6 +97,11 @@ impl RefMenu {
         menu
     }
 
+    /// The caption over the rows, if any.
+    pub fn title(&self) -> Option<&str> {
+        self.title.as_deref()
+    }
+
     /// The rows shown now.
     pub fn items(&self) -> &[Item] {
         self.levels.last().map(Vec::as_slice).unwrap_or(&[])

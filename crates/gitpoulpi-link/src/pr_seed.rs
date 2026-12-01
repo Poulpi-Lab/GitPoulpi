@@ -249,3 +249,43 @@ mod tests {
         assert_eq!(err, msg::pull_request::CONNECT_FIRST.get());
     }
 }
+
+/// Why "Start a pull request" is disabled for `branch`, or `None` to offer
+/// it: no upstream (never pushed), or a remote whose host cannot be
+/// addressed (no matching integration and not a well-known host). The same
+/// rule the terminal UI's ref menu applies; no I/O and no token lookup.
+pub fn pull_request_reason(
+    branch: &str,
+    refs: &[Ref],
+    remotes: &[Remote],
+    integrations: &[Integration],
+) -> Option<String> {
+    let this = refs
+        .iter()
+        .find(|r| matches!(&r.kind, RefKind::LocalBranch { name } if name == branch));
+    let Some(this) = this else {
+        return Some(msg::git_actions::gone(branch, ""));
+    };
+    let push_first = || Some(msg::pull_request::push_first(branch));
+    let Some(upstream) = &this.upstream else {
+        return push_first();
+    };
+    let remote_names: Vec<String> = remotes.iter().map(|r| r.name.clone()).collect();
+    let Some((remote_name, _)) = gitpoulpi_core::domain::split_remote_ref(upstream, &remote_names)
+    else {
+        return push_first();
+    };
+    let Some(remote) = remotes.iter().find(|r| r.name == remote_name) else {
+        return push_first();
+    };
+    let Some((web_base, _)) = remote_web_base(&remote.fetch_url) else {
+        return Some(msg::pull_request::HOST_UNKNOWN.get().into());
+    };
+    let integration = matching_integration(remote, integrations);
+    let web_base = gitpoulpi_hosting::web_base_for(integration, web_base);
+    let kind = integration
+        .map(|i| i.kind)
+        .or_else(|| gitpoulpi_hosting::well_known_kind(&web_base));
+    kind.is_none()
+        .then(|| msg::pull_request::HOST_UNKNOWN.get().into())
+}

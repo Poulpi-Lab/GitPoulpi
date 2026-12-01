@@ -86,12 +86,20 @@ pub fn init(cx: &mut App) {
 }
 
 /// The Refs pane's own menus (not a ref's).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PaneMenu {
-    /// A plain folder row: hide or solo everything under it, fold below it.
-    Folder { all_hidden: bool, all_soloed: bool },
-    /// A section's header or empty area: fold every folder, the sections checklist.
-    Section,
+    /// A plain folder row: hide or solo everything under it, fold below it. `path` is the menu's caption.
+    Folder {
+        path: String,
+        all_hidden: bool,
+        all_soloed: bool,
+    },
+    /// The header or empty area of a section that has folders: fold every folder, the way on to the
+    /// sections checklist. `title` is the section's name, the menu's caption.
+    Section { title: String },
+    /// The show/hide checklist of sections: a right click on the header of a section without folders, or on
+    /// the pane outside every section.
+    Sections,
 }
 
 pub enum RefsEvent {
@@ -573,6 +581,17 @@ impl Render for RefsPanel {
                     .child(sections),
             )
             .on_mouse_down(MouseButton::Left, |_, _, _| {})
+            // The terminal UI: a right click on the pane outside every section (the filter box, the gap under
+            // the last section) opens the show/hide checklist.
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(|_, ev: &gpui_kit::MouseDownEvent, _, cx| {
+                    cx.emit(RefsEvent::PaneMenu {
+                        menu: PaneMenu::Sections,
+                        at: ev.position,
+                    });
+                }),
+            )
             .on_mouse_move(cx.listener(|this, ev: &gpui_kit::MouseMoveEvent, _, cx| {
                 if ev.pressed_button == Some(MouseButton::Left) {
                     this.drag_split(ev.position.y.as_f32(), cx);

@@ -261,6 +261,50 @@ impl Workspace {
         }
     }
 
+    /// "Push <branch> to <remote> only" of a branch's menu: the `i`th push target of its group, once.
+    pub(in crate::app) fn push_branch_to_target(
+        &mut self,
+        branch: &str,
+        i: usize,
+        cx: &mut Context<Self>,
+    ) {
+        let refs = self.snapshot(cx).refs;
+        let Some((remote, there)) = group_of(&refs, branch).and_then(|g| g.push.get(i).cloned())
+        else {
+            return;
+        };
+        let upstream = refs.iter().any(|r| {
+            matches!(&r.kind, RefKind::LocalBranch { name } if name == branch)
+                && r.upstream.is_some()
+        });
+        self.backend.submit(Action::Push {
+            remote: remote.clone(),
+            opts: PushOptions {
+                set_upstream: !upstream,
+                branch: Some(branch.to_string()),
+                remote_branch: (there != branch).then_some(there),
+                ..PushOptions::default()
+            },
+        });
+        self.say(m::pushing_to(branch, &remote), cx);
+    }
+
+    /// "Pull from <remote> only" of the checked-out branch's menu: the `i`th remote of its group, once.
+    pub(in crate::app) fn pull_from_target(
+        &mut self,
+        branch: &str,
+        i: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let refs = self.snapshot(cx).refs;
+        if let Some((remote, branch)) =
+            group_of(&refs, branch).and_then(|g| g.pull_one.get(i).cloned())
+        {
+            self.run_transfer(Act::PullOne { remote, branch }, window, cx);
+        }
+    }
+
     /// Runs one row of a dropdown.
     pub(in crate::app) fn run_transfer(
         &mut self,

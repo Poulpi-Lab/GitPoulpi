@@ -106,6 +106,15 @@ impl RefsPanel {
         self.visibility_changed(cx);
     }
 
+    /// Whether `remote` is the default remote (the terminal UI's rule: the one chosen for this repository, else
+    /// the checked-out branch's upstream's, else `origin`, else the only one).
+    pub fn is_default_remote(&self, remote: &str) -> bool {
+        let names: Vec<String> = self.remotes.iter().map(|r| r.name.clone()).collect();
+        let chosen = crate::daemon::default_remote::load(&self.backend.repo_root());
+        gitpoulpi_link::ref_drop::default_remote(chosen.as_deref(), &self.refs, &names).as_deref()
+            == Some(remote)
+    }
+
     /// Whether `remote` is hidden from the graph as a whole.
     pub fn remote_is_hidden(&self, remote: &str) -> bool {
         gitpoulpi_app::refs_tree::remote_hidden(&self.hidden, remote)

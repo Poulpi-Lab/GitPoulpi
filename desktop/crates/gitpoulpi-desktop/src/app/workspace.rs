@@ -247,7 +247,9 @@ impl Workspace {
                         this.show_log(cx);
                         this.log.update(cx, |l, cx| l.select_oid(*oid, cx));
                     }
-                    RefsEvent::PaneMenu { menu, at } => this.open_pane_menu(*menu, *at, window, cx),
+                    RefsEvent::PaneMenu { menu, at } => {
+                        this.open_pane_menu(menu.clone(), *at, window, cx)
+                    }
                     RefsEvent::Menu { target, at } => {
                         this.open_ref_menu(target.clone(), *at, window, cx)
                     }

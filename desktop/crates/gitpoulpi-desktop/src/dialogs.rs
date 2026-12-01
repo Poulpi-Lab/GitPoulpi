@@ -28,9 +28,18 @@ pub struct Choice {
     pub destructive: bool,
     /// A letter that answers it (`s` for Save), besides its number.
     pub key: Option<char>,
+    /// What the choice does, in muted text under the choices while it is the highlighted one (the terminal
+    /// UI's tag delete dialog explains each row that way).
+    pub detail: Option<String>,
 }
 
 impl Choice {
+    /// What this choice does, shown under the choices while it is highlighted.
+    pub fn detail(mut self, detail: impl Into<String>) -> Self {
+        self.detail = Some(detail.into());
+        self
+    }
+
     /// Also answered by this letter (either case).
     pub fn key(mut self, key: char) -> Self {
         self.key = Some(key);
@@ -42,6 +51,7 @@ impl Choice {
             label: label.into(),
             destructive: false,
             key: None,
+            detail: None,
         }
     }
 
@@ -50,6 +60,7 @@ impl Choice {
             label: label.into(),
             destructive: true,
             key: None,
+            detail: None,
         }
     }
 }
@@ -172,6 +183,12 @@ impl Render for ChoiceView {
         let skin = cx.global::<Skin>().clone();
         let me = cx.entity().downgrade();
         let highlighted = self.highlighted;
+        // The row the terminal UI selects first explains itself while nothing else is highlighted.
+        let detail = self
+            .spec
+            .choices
+            .get(highlighted.unwrap_or(0))
+            .and_then(|c| c.detail.clone());
         let buttons = self.spec.choices.iter().enumerate().map(|(ix, c)| {
             let me = me.clone();
             let color = if c.destructive {
@@ -238,6 +255,9 @@ impl Render for ChoiceView {
                     ),
             )
             .child(h_flex().gap_2().flex_wrap().children(buttons))
+            .when_some(detail, |d, text| {
+                d.child(div().text_xs().text_color(skin.muted).child(text))
+            })
             .child(
                 div()
                     .text_xs()

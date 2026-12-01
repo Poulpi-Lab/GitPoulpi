@@ -586,6 +586,21 @@ impl WindowState {
             let requester = self.link.activity_handle().raw.requester();
             crate::branch_sync_dialog::tick(&self.repo.root, &requester, &self.link);
         }
+        if crate::remote_checkout::is_pending(&self.repo.root) {
+            match crate::remote_checkout::tick(&self.repo.root, &self.link) {
+                Some(crate::remote_checkout::Done::Message(line)) => {
+                    self.last_message = Some(line);
+                }
+                Some(crate::remote_checkout::Done::Diverged { local, upstream }) => {
+                    let (col, row) = self.remote_ui.push_anchor();
+                    self.last_message = Some(
+                        self.remote_ui
+                            .open_diverged_checkout(&local, &upstream, col, row),
+                    );
+                }
+                None => {}
+            }
+        }
         if self.link.take_pending_auto_stash_changed() {
             self.pending_auto_stash = crate::autostash_banner::load(&self.repo.root);
         }

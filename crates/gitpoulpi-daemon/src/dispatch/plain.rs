@@ -248,6 +248,11 @@ pub(super) fn dispatch_plain(backend: &dyn GitBackend, request: &Request) -> Dis
             let b: Oid = arg_or_err!(args, "b", request.id);
             to_json!(backend.merge_base(&repo, a, b))
         }
+        OperationKind::AheadBehind => {
+            let tip: Oid = arg_or_err!(args, "tip", request.id);
+            let base: Oid = arg_or_err!(args, "base", request.id);
+            to_json!(backend.ahead_behind(&repo, tip, base))
+        }
         OperationKind::ReadBlob => {
             let path: PathBuf = arg_or_err!(args, "path", request.id);
             let source: BlobSource = arg_or_err!(args, "source", request.id);
@@ -495,7 +500,16 @@ pub(super) fn dispatch_plain(backend: &dyn GitBackend, request: &Request) -> Dis
         OperationKind::FastForward => {
             let branch: String = arg_or_err!(args, "branch", request.id);
             let target: Oid = arg_or_err!(args, "target", request.id);
-            to_json!(backend.fast_forward(&repo, &branch, target))
+            let checkout = args
+                .get("checkout")
+                .and_then(serde_json::Value::as_bool)
+                .unwrap_or(false);
+            let moved = if checkout {
+                checkout_and_fast_forward(backend, &repo, &branch, target)
+            } else {
+                backend.fast_forward(&repo, &branch, target)
+            };
+            to_json!(moved)
         }
         OperationKind::WorktreeAdd => {
             let path: PathBuf = arg_or_err!(args, "path", request.id);
@@ -1072,4 +1086,40 @@ fn unresolved_conflicts_message(entries: &[gitpoulpi_core::domain::ConflictEntry
         "cannot commit: {files} ({}): resolve them and stage the results first",
         names.join(", ")
     )
+}
+
+/// One action, one operation: check `branch` out, then move it to `target`.
+///
+/// Nothing is touched when the two have diverged ([`gitpoulpi_core::Error::NotFastForward`]):
+/// the caller asks what to do instead (merge, rebase, cancel). A fast-forward
+/// that is refused after the checkout (local changes in the way, a race) puts
+/// HEAD back, so a refused double-click leaves the repository as it was.
+fn checkout_and_fast_forward(
+    backend: &dyn GitBackend,
+    repo: &RepoRef,
+    branch: &str,
+    target: Oid,
+) -> gitpoulpi_core::Result<gitpoulpi_core::domain::FastForwardOutcome> {
+    use gitpoulpi_core::domain::{HeadState, RefScope};
+    let diverged = backend
+        .resolve(repo, &format!("refs/heads/{branch}"))
+        .and_then(|tip| backend.ahead_behind(repo, tip, target))
+        .is_ok_and(|(ahead, behind)| ahead > 0 && behind > 0);
+    if diverged {
+        return Err(gitpoulpi_core::Error::NotFastForward);
+    }
+    let previous = crate::journal_snap::ref_snapshot(backend, repo, &RefScope::heads())
+        .ok()
+        .map(|snap| snap.head);
+    backend.checkout(repo, &CheckoutTarget::Branch(branch.to_string()))?;
+    backend.fast_forward(repo, branch, target).inspect_err(|_| {
+        let back = match &previous {
+            Some(HeadState::Branch(b)) => Some(CheckoutTarget::Branch(b.clone())),
+            Some(HeadState::Detached(o)) => Some(CheckoutTarget::Commit(*o)),
+            None => None,
+        };
+        if let Some(back) = back {
+            let _ = backend.checkout(repo, &back);
+        }
+    })
 }

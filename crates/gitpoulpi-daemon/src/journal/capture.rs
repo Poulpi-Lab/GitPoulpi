@@ -77,7 +77,7 @@ pub(super) struct Before {
 pub(crate) fn checks_out(request: &Request) -> bool {
     matches!(
         request.command,
-        OperationKind::BranchCreate | OperationKind::FetchRefAsBranch
+        OperationKind::BranchCreate | OperationKind::FetchRefAsBranch | OperationKind::FastForward
     ) && request
         .args
         .get("checkout")
@@ -379,6 +379,24 @@ pub(super) fn capture_before(
         // so the whole old history stays reachable through the pins.
         OperationKind::RewriteApply => capture_rewrite(backend, repo, request, &mut before)?,
         // The outcome carries everything: nothing to read before.
+        OperationKind::FastForward if checks_out(request) => {
+            let branch = arg_str(request, "branch").unwrap_or_default();
+            capture_scoped(
+                backend,
+                repo,
+                &mut before,
+                RefScope::heads(),
+                &[head_ref(&branch)],
+            )?;
+            // Checks the branch out first: undo goes back to this HEAD.
+            if let Some(snap) = &before.snapshot {
+                if let HeadState::Detached(oid) = &snap.head {
+                    before.pins.push(*oid);
+                }
+                before.head = Some(snap.head.clone());
+                before.require_head = true;
+            }
+        }
         OperationKind::FastForward => {}
         _ => {}
     }

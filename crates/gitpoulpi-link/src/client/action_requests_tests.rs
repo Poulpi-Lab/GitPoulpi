@@ -386,6 +386,15 @@ fn every_action() -> Vec<Action> {
             branch: s("topic"),
             target: oid(9),
             target_label: s("origin/topic"),
+            checkout: false,
+            commits: 0,
+        },
+        Action::FastForward {
+            branch: s("topic"),
+            target: oid(9),
+            target_label: s("origin/topic"),
+            checkout: true,
+            commits: 3,
         },
         Action::WorktreeAdd {
             path: path("../wt"),

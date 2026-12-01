@@ -439,6 +439,8 @@ pub(crate) fn apply_ref_context_action(
                         branch,
                         target,
                         target_label,
+                        checkout: false,
+                        commits: 0,
                     });
                     message
                 }

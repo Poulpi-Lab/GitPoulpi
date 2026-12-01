@@ -1203,15 +1203,29 @@ async fn dispatch(
             branch,
             target,
             target_label,
+            checkout,
+            commits,
         } => {
+            let mut args = serde_json::json!({ "branch": branch, "target": target });
+            if checkout {
+                args["checkout"] = serde_json::json!(true);
+                // The answer to the auto-stash dialog travels with it.
+                args = autostash_args(args);
+            }
             reported::<FastForwardOutcome>(
                 conn,
                 action_message_tx,
                 OperationKind::FastForward,
-                serde_json::json!({ "branch": branch, "target": target }),
+                args,
                 |outcome| match outcome {
+                    FastForwardOutcome::FastForwarded { .. } if checkout => {
+                        l::checked_out_fast_forwarded(u64::from(commits), &branch, &target_label)
+                    }
                     FastForwardOutcome::FastForwarded { from, to } => {
                         l::fast_forwarded(&branch, &target_label, short(from), short(to))
+                    }
+                    FastForwardOutcome::UpToDate if checkout => {
+                        l::checked_out_up_to_date(&branch, &target_label)
                     }
                     FastForwardOutcome::UpToDate => l::already_contains(&branch, &target_label),
                 },

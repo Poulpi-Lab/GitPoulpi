@@ -171,6 +171,16 @@ pub(crate) enum RemoteUiAction {
         remote: String,
         branch: String,
     },
+    /// The diverged-checkout choice: merge / rebase the checked-out branch
+    /// with this remote branch (`remote/branch`), which is already local.
+    DivergedMerge {
+        local: String,
+        upstream: String,
+    },
+    DivergedRebase {
+        local: String,
+        upstream: String,
+    },
     /// The auto-stash dialog's yes: resend the refused operation, wrapped
     /// so the daemon stashes what blocks it, runs it and pops the stash.
     AutoStashContinue,
@@ -507,6 +517,34 @@ pub(crate) fn diverged_entries(rejection: &PushRejection) -> Vec<Entry<RemoteUiA
                 remote,
                 branch,
                 after_fetch: true,
+            },
+        ),
+        Entry::Separator,
+        Entry::action(
+            gitpoulpi_i18n::msg::dialog::CANCEL.get(),
+            RemoteUiAction::Cancel,
+        ),
+    ]
+}
+
+/// The choice after a double click checked out a branch that has diverged
+/// from its remote branch: merge it in, rebase onto it, or cancel (the
+/// branch stays checked out, nothing is reset).
+pub(crate) fn diverged_checkout_entries(local: &str, upstream: &str) -> Vec<Entry<RemoteUiAction>> {
+    use gitpoulpi_i18n::msg::git_actions as m;
+    vec![
+        Entry::action(
+            glyph_label("\u{21E9}", m::diverged_checkout_merge(upstream, local)),
+            RemoteUiAction::DivergedMerge {
+                local: local.to_string(),
+                upstream: upstream.to_string(),
+            },
+        ),
+        Entry::action(
+            glyph_label("\u{21E9}", m::diverged_checkout_rebase(local, upstream)),
+            RemoteUiAction::DivergedRebase {
+                local: local.to_string(),
+                upstream: upstream.to_string(),
             },
         ),
         Entry::Separator,

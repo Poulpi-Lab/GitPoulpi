@@ -282,6 +282,7 @@ mod chrome;
 mod commit_detail;
 #[cfg(test)]
 mod commit_files_bench;
+mod remote_checkout;
 pub(crate) use gitpoulpi_app::compare;
 mod compare_cards;
 mod compose_ui;

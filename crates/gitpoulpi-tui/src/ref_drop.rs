@@ -735,6 +735,7 @@ mod tests {
                     branch,
                     target,
                     target_label,
+                    ..
                 },
                 _,
             )) => {

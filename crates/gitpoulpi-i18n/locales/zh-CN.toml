@@ -5411,6 +5411,10 @@ upstream_set = "{branch} 现在跟踪 {upstream}"
 upstream_cleared = "{branch} 不跟踪任何分支"
 fast_forwarded = "已将 {branch} 快进到 {target}（{from} -> {to}）"
 already_contains = "{branch} 已包含 {target}"
+# context: status line after a double click on a remote branch whose local branch was behind; {branch} is the local branch, {target} the remote branch, {n} the commits it moved
+checked_out_fast_forwarded = { one = "checked out {branch} and fast-forwarded it to {target} ({n} commit)", other = "checked out {branch} and fast-forwarded it to {target} ({n} commits)" }
+# context: status line after a double click on a remote branch whose local branch already contains it
+checked_out_up_to_date = "checked out {branch}, which already contains {target}"
 worktree_added = { git = "已添加 worktree {path}（{branch}）", local = "已添加工作树 {path}（{branch}）" }
 detached_head = "{$head} 已分离"
 patch_written = { one = { git = "已将 {n} 个 {$commit} 写入 {path}", local = "已将 {n} 个{$commit}写入 {path}" }, other = { git = "已将 {n} 个 {$commit} 写入 {path}", local = "已将 {n} 个{$commit}写入 {path}" } }
@@ -5884,6 +5888,16 @@ gone = "{name} 已不存在 - 请刷新{hint}"
 no_default_remote_long = "没有默认远程 - 请在 {section} 分区中右键点击一个远程并选择 {action}（或使用命令面板的 {command}）"
 already_on = "已在 {local} 上，它跟踪 {name}"
 checking_out_tracks = "正在检出 {local}（跟踪 {name}）…"
+# context: status line; {local} is a local branch that is behind {name}, which is fast-forwarded to it after the checkout
+checking_out_fast_forward = "checking out {local} and fast-forwarding it to {name}..."
+# context: title of the choice shown after checking out a branch that has diverged from its remote branch
+diverged_checkout_title = "{local} has diverged from {name}"
+# context: status line under the choice: both have commits the other lacks
+diverged_checkout_message = "{local} and {name} each have commits the other lacks - merge or rebase?"
+# context: row of the choice for a diverged branch: merge the remote branch into the checked-out one
+diverged_checkout_merge = "Merge {name} into {local}"
+# context: row of the choice for a diverged branch: rebase the checked-out branch onto the remote one
+diverged_checkout_rebase = "Rebase {local} onto {name}"
 offer_create = "没有本地分支跟踪 {upstream}。\n要创建跟踪它的 {local} 并检出吗？"
 name_taken_other = "{local} 已存在，且跟踪的是 {other} 而不是 {name} - 请重命名它，或直接检出它"
 name_taken_none = "{local} 已存在，且不跟踪任何分支 - 请直接检出它，或先重命名它"

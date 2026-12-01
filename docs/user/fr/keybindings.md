@@ -503,6 +503,9 @@ quand elles ne s'appliquent pas. Les touches sont celles par défaut.
 | Navigation : Aller à Refs > Stashes | `Ctrl+N <badge>` |
 | Navigation : Aller à Refs > Tags | `Ctrl+N <badge>` |
 | Volet gauche : Afficher/masquer les sections... |  |
+| Refs : Maximiser la section |  |
+| Refs : Masquer tout dans la section |  |
+| Refs : Afficher tout dans la section |  |
 | Volet gauche : Réinitialiser les sections |  |
 | Volet gauche : Utiliser ces sections pour tous les dépôts |  |
 | Volet gauche : Afficher/masquer Locales |  |
@@ -740,6 +743,7 @@ quand elles ne s'appliquent pas. Les touches sont celles par défaut.
 | Commit : Copier l'e-mail de l'auteur |  |
 | Commit : Copier la date |  |
 | Commit : Copier le SHA court |  |
+| Commit : Aller au parent |  |
 | Commit : Copier le SHA complet |  |
 | Git : Revert du commit sélectionné... | `Ctrl+G v` |
 | Git : Modifier le message du commit... | `Ctrl+G e` |

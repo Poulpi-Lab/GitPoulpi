@@ -11,6 +11,8 @@ pub(in crate::event_loop) struct SidebarDrawCtx<'a> {
     pub(in crate::event_loop) hovered_target: &'a Option<HitTarget>,
     pub(in crate::event_loop) hidden_from_graph: &'a std::collections::HashSet<String>,
     pub(in crate::event_loop) collapsed_ref_sections: &'a std::collections::HashSet<String>,
+    /// The maximized section: it takes the pane, the others are folded.
+    pub(in crate::event_loop) maximized_section: Option<SidebarSection>,
     pub(in crate::event_loop) collapsed_ref_folders:
         &'a std::collections::HashSet<(RefRowKind, String)>,
     pub(in crate::event_loop) hovered_ref_row: &'a Option<String>,
@@ -357,7 +359,11 @@ pub(in crate::event_loop) fn draw_sidebar(frame: &mut Frame, ctx: &mut SidebarDr
         .map(|s| sidebar_layout::SectionSpec {
             expanded: !collapsed_ref_sections.contains(s.title()),
             rows: section_row_count(*s),
-            user: sidebar_layout::stored_height(sidebar_heights, s.index()),
+            user: if ctx.maximized_section == Some(*s) {
+                refs_inner.height
+            } else {
+                sidebar_layout::stored_height(sidebar_heights, s.index())
+            },
         })
         .collect();
     *sidebar_layout_avail = refs_inner.height;
@@ -1126,6 +1132,7 @@ mod tests {
                         hovered_target: &hovered,
                         hidden_from_graph: &hidden,
                         collapsed_ref_sections: &collapsed_sections,
+                        maximized_section: None,
                         collapsed_ref_folders: &collapsed_folders,
                         hovered_ref_row: &hovered_row,
                         hovered_ref_folder: &hovered_folder,
@@ -1237,6 +1244,7 @@ mod tests {
                             hovered_target: &hovered,
                             hidden_from_graph: &hidden,
                             collapsed_ref_sections: &sections,
+                            maximized_section: None,
                             collapsed_ref_folders: &collapsed,
                             hovered_ref_row: &hovered_row,
                             hovered_ref_folder: &hovered_folder,
@@ -1364,6 +1372,7 @@ mod tests {
                             hovered_target: &hovered,
                             hidden_from_graph: &hidden,
                             collapsed_ref_sections: &collapsed_sections,
+                            maximized_section: None,
                             collapsed_ref_folders: &collapsed_folders,
                             hovered_ref_row: &hovered_row,
                             hovered_ref_folder: &hovered_folder,

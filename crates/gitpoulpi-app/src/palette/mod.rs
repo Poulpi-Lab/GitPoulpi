@@ -298,6 +298,14 @@ pub enum PaletteCommand {
     PaneScroll(crate::palette::vocab::hscroll::Dir),
     /// Opens the left pane's show/hide checklist of sections.
     SidebarSectionsMenu,
+    /// Maximizes the focused Refs section (the others fold to their header
+    /// line), or puts the sections back when one is already maximized.
+    RefsMaximizeSection,
+    /// Hides every ref of the focused LOCAL / REMOTE / TAGS section from the
+    /// graph (the per-ref eye, in bulk).
+    RefsHideAllInSection,
+    /// Shows every ref of the focused LOCAL / REMOTE / TAGS section again.
+    RefsShowAllInSection,
     /// Shows or hides one left-pane section (the last visible one stays).
     ToggleSidebarSection(SidebarSection),
     /// Shows every left-pane section again.
@@ -438,6 +446,8 @@ pub enum PaletteCommand {
     /// One command per field, so each is findable by typing the field's
     /// own name into the palette.
     CopyCommitField(CommitField),
+    /// Selects the selected commit's first parent in the Log (scrolling to it).
+    GoToParentCommit,
     /// Put the selected ref's name, fully-qualified name or target SHA on
     /// the system clipboard.
     CopyRefField(RefField),

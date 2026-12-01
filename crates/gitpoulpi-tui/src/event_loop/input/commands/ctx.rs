@@ -18,6 +18,8 @@ pub(in crate::event_loop) struct CommandCtx<'a> {
     pub(in crate::event_loop) collapsed_commit_folders: &'a mut HashSet<PathBuf>,
     pub(in crate::event_loop) collapsed_ref_folders: &'a mut HashSet<(RefRowKind, String)>,
     pub(in crate::event_loop) collapsed_ref_sections: &'a mut HashSet<String>,
+    pub(in crate::event_loop) maximized_ref_section:
+        &'a mut Option<(SidebarSection, HashSet<String>)>,
     pub(in crate::event_loop) collapsed_status_folders: &'a mut HashSet<PathBuf>,
     pub(in crate::event_loop) collapsed_status_sections: &'a mut HashSet<StatusSection>,
     pub(in crate::event_loop) commit_amend: &'a mut bool,

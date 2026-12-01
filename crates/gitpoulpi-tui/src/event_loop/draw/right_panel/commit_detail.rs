@@ -444,6 +444,9 @@ pub(super) fn draw_commit_detail(frame: &mut Frame, ctx: &mut RightPanelDrawCtx<
     // Where the author's name sits on the block's first line (offset and
     // width) and the email its hover tooltip shows.
     let mut author_name_hit: Option<(u16, u16, String)> = None;
+    // Where the `parent: <id>` text sits on the block's first line (offset and
+    // width); none for a root commit.
+    let mut parent_hit: Option<(u16, u16)> = None;
     let author_lines: Vec<Line> = match selected_summary.filter(|_| compare.is_none()) {
         Some(commit) => {
             let parent = commit
@@ -505,6 +508,12 @@ pub(super) fn draw_commit_detail(frame: &mut Frame, ctx: &mut RightPanelDrawCtx<
                     lead as u16,
                     display_width(&name) as u16,
                     commit.author_email.clone(),
+                ));
+            }
+            if !commit.parents.is_empty() {
+                parent_hit = Some((
+                    (lead + display_width(&name) + gap) as u16,
+                    display_width(&parent_label) as u16,
                 ));
             }
             first.push(Span::styled(name, Style::default().fg(th().ui.text)));
@@ -917,6 +926,25 @@ pub(super) fn draw_commit_detail(frame: &mut Frame, ctx: &mut RightPanelDrawCtx<
             let rect = Rect::new(area.x + from as u16, area.y, (to - from) as u16, 1);
             frame_hits.push((rect, HitTarget::CommitAuthorName));
             crate::tooltip::set_author_email(Some(email));
+        }
+    }
+    // The parent id: a link to that commit in the graph. Scrolls with its
+    // line, clipped to the block, registered before the author block below
+    // (inner first). Hand and hover light like the id line.
+    if let Some((offset, width)) = parent_hit {
+        let area = layout.author_area;
+        let start = i32::from(offset) - info_off as i32;
+        let (from, to) = (
+            start.max(0),
+            (start + i32::from(width)).min(i32::from(area.width)),
+        );
+        if to > from && area.height > 0 {
+            let rect = Rect::new(area.x + from as u16, area.y, (to - from) as u16, 1);
+            frame_hits.push((rect, HitTarget::CommitParentLink));
+            crate::pointer_map::hand(rect);
+            if *hovered_target == Some(HitTarget::CommitParentLink) {
+                light(frame.buffer_mut(), rect);
+            }
         }
     }
     // The pointer over the message block and the info lines (each owns its

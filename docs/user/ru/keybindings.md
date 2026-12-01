@@ -508,6 +508,9 @@ stage_file = "z"
 | Навигация: фокус на Refs > Stashes | `Ctrl+N <badge>` |
 | Навигация: фокус на Refs > Tags | `Ctrl+N <badge>` |
 | Левая панель: показать/скрыть разделы... |  |
+| Refs: Maximize Section |  |
+| Refs: Hide All in Section |  |
+| Refs: Show All in Section |  |
 | Левая панель: вернуть разделы по умолчанию |  |
 | Левая панель: использовать эти разделы для всех репозиториев |  |
 | Левая панель: показать/скрыть локальные ветки |  |
@@ -745,6 +748,7 @@ stage_file = "z"
 | Commit: копировать email автора |  |
 | Commit: копировать дату |  |
 | Commit: копировать короткий SHA |  |
+| Commit: Go to Parent |  |
 | Commit: копировать полный SHA |  |
 | Git: revert выбранного commit'а... | `Ctrl+G v` |
 | Git: изменить сообщение commit'а... | `Ctrl+G e` |

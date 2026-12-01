@@ -244,7 +244,7 @@ See [Hosting and issue trackers](hosting-integration.md).
 **Folders** (branches and tags named `a/b/c`, the files of the right pane in
 tree view) fold and unfold all at once: **right-click the header or the empty
 space of a section** that has folders for **Expand all** / **Collapse all**
-(and **Show/hide sections...**, which leads to the checklist below), and
+(in the section menu described below), and
 **right-click a folder row** for **Expand all subfolders** / **Collapse all
 subfolders** (the folder and everything under it). Keys, in the Refs pane, the
 Unstaged and Staged lists and a commit's changed files alike: `=` expands all,
@@ -258,8 +258,31 @@ holding a match is shown open whatever you had folded, and your own folds are
 neither changed nor saved: clear the filter and they come back. A fold you make
 during the filter acts on what is shown and is forgotten with the filter.
 
-**Right-click a section header** (a section without folders, or the empty part of the left pane) for a
-checklist of its sections: Local, Remote, Worktrees, Stashes, Tags, Pull
+**Right-click a section's header** (or the empty space under a Refs section's
+rows) for its own menu, in groups: **Expand all** / **Collapse all** (only when
+it has folders), **Maximize this section**, **Hide all ...** / **Show all ...**
+(Local, Remote and Tags only) and **Show/hide sections...**, which leads to the
+checklist below.
+
+- **Maximize this section** gives the section the whole height of the pane and
+  folds every other section to its header line; the same row now reads
+  **Restore sections** and brings the previous layout back, as does `Esc` in the
+  pane. It is a view mode: nothing about it is remembered (a restart, or a tab
+  switch, shows the usual layout, and the heights you dragged and the folds you
+  chose are never touched). Dragging a section's bottom border or `Ctrl+N +` /
+  `Ctrl+N -` (grow / shrink the active section by a row) restores the layout
+  first, then resize as before. Palette: *Refs: Maximize Section* (acts on the
+  section that has the keyboard; again, it restores).
+- **Hide all local branches** / **Hide all remote branches** / **Hide all tags**
+  take every ref of the section out of the Log graph, the same hidden-ref state
+  as the eye on a ref row (a view setting, kept per repository, never undone by
+  `Ctrl+Z`; soloed refs are left alone, as the eye leaves them). **Show all ...**
+  is the reverse (and also lifts a whole remote hidden from its remote row). The
+  row that has nothing to do is grayed with its reason: *all are already
+  hidden*, *none is hidden*. Palette: *Refs: Hide All in Section* and *Refs:
+  Show All in Section*, on the section that has the keyboard.
+
+The **checklist** (from **Show/hide sections...**, or the palette's *Left pane: Show/Hide Sections...*) holds its sections: Local, Remote, Worktrees, Stashes, Tags, Pull
 requests, Issues and Submodules. A click unchecks or checks a section; the menu
 stays open. A hidden section is not drawn and the keyboard skips it. The last
 visible section cannot be unchecked. The choice is kept per repository and across restarts (Settings, *Left pane sections*, can make it global instead: one set for every repository, and then *Use for all repositories* is not offered); a repository with none of its own follows the default (the global `ui.sidebar_sections_hidden`). *Use for all repositories* makes the current choice the default, and *Reset to default* drops this repository's own choice (palette: *Left pane: Apply These Sections to All Repositories*). Palette: *Left pane: Show/Hide
@@ -538,7 +561,10 @@ The same kind of component gives the same pointer everywhere in the app: the but
   it. A selection follows its text when you scroll. The commit message is also
   editable (double-click amends it), and the whole block lights lightly.
 - **In the commit details**, the info lines are controls: click `commit: <id>`
-  to copy the short id, double-click the author or the date line to amend it
+  to copy the short id (tooltip *Copy*; palette: *Commit: Copy Short SHA*), click
+  `parent: <id>` to select that parent in the Log, scrolling to it (tooltip
+  *Jump to commit in graph*; palette: *Commit: Go to Parent*, which says so when
+  the commit is a root), double-click the author or the date line to amend it
   (the hand and a light mark them). The stats line only informs and keeps the
   arrow.
 

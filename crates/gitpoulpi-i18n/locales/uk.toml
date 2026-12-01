@@ -3096,6 +3096,10 @@ action_issue_body = "Опис issue"
 title_hosting_base = "Базовий промпт для відповідей"
 
 [palette]
+commit_go_to_parent = "Commit: Go to Parent"
+refs_maximize_section = "Refs: Maximize Section"
+refs_hide_all_in_section = "Refs: Hide All in Section"
+refs_show_all_in_section = "Refs: Show All in Section"
 # context: palette row: cancel the running sequence
 sequence_cancel = "Послідовність: скасувати"
 # context: palette row: continue the paused sequence
@@ -4454,6 +4458,8 @@ tools_4 = "MCP|gitpoulpi mcp serve --stdio дає ШІ-агентам по ін�
 tools_5 = "Обгортка оболонки|З обгорткою оболонки gp «Вийти й cd сюди» залишає вашу оболонку в папці активної вкладки під час виходу з GitPoulpi."
 
 [tooltip]
+copy = "Copy"
+jump_to_commit_in_graph = "Jump to commit in graph"
 # context: tooltip of the faded ghost ref pill in the Log (the ref the hovered commit belongs to)
 ghost_remote = "{remote} -> {name} (Віддалена гілка)"
 ghost_local = "{name} (Локальна гілка)"
@@ -4524,6 +4530,17 @@ all_keys = "{key}=усі клавіші"
 esc_cancel = "(Esc - скасувати)"
 
 [sidebar]
+section_maximize = "Maximize this section"
+section_restore = "Restore sections"
+hide_all_local = "Hide all local branches"
+show_all_local = "Show all local branches"
+hide_all_remote = "Hide all remote branches"
+show_all_remote = "Show all remote branches"
+hide_all_tags = "Hide all {$tags}"
+show_all_tags = "Show all {$tags}"
+why_all_hidden = "all are already hidden"
+why_none_hidden = "none is hidden"
+section_no_refs = "This section has no refs to hide or show"
 # context: caption of the left pane's section checklist
 sections_menu_title = "Розділи (клацніть, щоб перемкнути; клацніть поза меню, щоб закрити)"
 # context: row of the left pane's section checklist: show every section again
@@ -4686,6 +4703,7 @@ rule_file_picker_hint = "Вгору/Вниз - переміщення, Enter - �
 confirm_title = "Підтвердження"
 
 [commit_detail]
+no_parent = "This commit has no parent"
 title = { git = "Деталі commit'у", local = "Деталі коміту" }
 link_lost = "З'єднання з демоном втрачено"
 loading_title = "Завантаження..."

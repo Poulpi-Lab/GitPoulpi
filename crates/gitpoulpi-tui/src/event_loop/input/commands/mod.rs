@@ -37,12 +37,13 @@ pub(in crate::event_loop) use guides::{
     block_on_conflicts, guard_off_branch, guide_key, guide_mouse, open_limit_setting, start_ai,
 };
 pub(in crate::event_loop) use hscroll::{hscroll_key, scroll_focused_pane};
-pub(in crate::event_loop) use nav::clear_author_filter;
+pub(in crate::event_loop) use nav::{clear_author_filter, go_to_parent};
 pub(in crate::event_loop) use pane::*;
 pub(in crate::event_loop) use shared::*;
 #[allow(unused_imports)]
 pub(in crate::event_loop) use sidebar_sections::{
-    apply as apply_sidebar_sections_action, open_menu as open_sidebar_sections_menu, show_worktrees,
+    apply as apply_sidebar_sections_action, open_menu as open_sidebar_sections_menu,
+    restore_sections, show_worktrees,
 };
 
 /// What the loop does after a command ran.
@@ -156,6 +157,10 @@ pub(in crate::event_loop) fn run_command(cx: &mut CommandCtx<'_>, cmd: PaletteCo
         | PaletteCommand::PrevRefSection
         | PaletteCommand::ToggleSectionCollapse
         | PaletteCommand::ToggleHierarchy => refs::run(cx, cmd, &sel_ref),
+        PaletteCommand::GoToParentCommit => {
+            go_to_parent(cx);
+            true
+        }
         PaletteCommand::RefsFold(..) | PaletteCommand::FilesFold(..) => folds::run(cx, cmd),
         PaletteCommand::PaneScroll(dir) => {
             scroll_focused_pane(cx, dir);
@@ -171,7 +176,10 @@ pub(in crate::event_loop) fn run_command(cx: &mut CommandCtx<'_>, cmd: PaletteCo
         | PaletteCommand::SidebarSectionsMenu
         | PaletteCommand::ToggleSidebarSection(..)
         | PaletteCommand::ResetSidebarSections
-        | PaletteCommand::UseSidebarSectionsForAll => sidebar_sections::run(cx, cmd),
+        | PaletteCommand::UseSidebarSectionsForAll
+        | PaletteCommand::RefsMaximizeSection
+        | PaletteCommand::RefsHideAllInSection
+        | PaletteCommand::RefsShowAllInSection => sidebar_sections::run(cx, cmd),
         PaletteCommand::FileMenu(..)
         | PaletteCommand::FilesOpenMenu
         | PaletteCommand::FilesSelectAll

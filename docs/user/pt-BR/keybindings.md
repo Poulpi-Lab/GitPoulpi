@@ -500,6 +500,9 @@ As teclas são as padrão.
 | Navegação: focar Refs > Stashes | `Ctrl+N <badge>` |
 | Navegação: focar Refs > Tags | `Ctrl+N <badge>` |
 | Painel esquerdo: mostrar ou ocultar seções... |  |
+| Refs: Maximize Section |  |
+| Refs: Hide All in Section |  |
+| Refs: Show All in Section |  |
 | Painel esquerdo: restaurar as seções padrão |  |
 | Painel esquerdo: usar estas seções em todos os repositórios |  |
 | Painel esquerdo: mostrar ou ocultar as branches locais |  |
@@ -737,6 +740,7 @@ As teclas são as padrão.
 | Commit: copiar e-mail do autor |  |
 | Commit: copiar data |  |
 | Commit: copiar SHA curto |  |
+| Commit: Go to Parent |  |
 | Commit: copiar SHA completo |  |
 | Git: reverter o commit selecionado... | `Ctrl+G v` |
 | Git: editar mensagem do commit... | `Ctrl+G e` |

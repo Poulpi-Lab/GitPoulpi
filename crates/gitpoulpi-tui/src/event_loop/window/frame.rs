@@ -304,6 +304,7 @@ impl WindowState {
                         hovered_target: &self.hovered_target,
                         hidden_from_graph: &self.hidden_from_graph,
                         collapsed_ref_sections: &self.collapsed_ref_sections,
+                        maximized_section: self.maximized_ref_section.as_ref().map(|(s, _)| *s),
                         collapsed_ref_folders: &self.collapsed_ref_folders,
                         hovered_ref_row: &self.hovered_ref_row,
                         hovered_ref_folder: &self.hovered_ref_folder,

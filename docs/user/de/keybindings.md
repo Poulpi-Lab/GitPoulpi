@@ -497,6 +497,9 @@ die Standardtasten.
 | Navigation: Refs > Stashes fokussieren | `Ctrl+N <badge>` |
 | Navigation: Refs > Tags fokussieren | `Ctrl+N <badge>` |
 | Seitenleiste: Abschnitte ein-/ausblenden... |  |
+| Refs: Maximize Section |  |
+| Refs: Hide All in Section |  |
+| Refs: Show All in Section |  |
 | Seitenleiste: Abschnitte auf Standard zurücksetzen |  |
 | Seitenleiste: Diese Abschnitte für alle Repositories verwenden |  |
 | Seitenleiste: Lokale Branches ein-/ausblenden |  |
@@ -734,6 +737,7 @@ die Standardtasten.
 | Commit: Autoren-E-Mail kopieren |  |
 | Commit: Datum kopieren |  |
 | Commit: Kurz-SHA kopieren |  |
+| Commit: Go to Parent |  |
 | Commit: Voll-SHA kopieren |  |
 | Git: Ausgewählten Commit rückgängig machen (Revert)... | `Ctrl+G v` |
 | Git: Commit-Nachricht bearbeiten... | `Ctrl+G e` |

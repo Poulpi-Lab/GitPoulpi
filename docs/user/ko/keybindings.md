@@ -494,6 +494,9 @@ Windows 콘솔은 수정 키를 직접 보고하므로 프로토콜이 필요하
 | 탐색: Refs > Stashes로 포커스 | `Ctrl+N <badge>` |
 | 탐색: Refs > Tags로 포커스 | `Ctrl+N <badge>` |
 | 왼쪽 창: 섹션 표시/숨기기... |  |
+| Refs: Maximize Section |  |
+| Refs: Hide All in Section |  |
+| Refs: Show All in Section |  |
 | 왼쪽 창: 섹션을 기본값으로 초기화 |  |
 | 왼쪽 창: 이 섹션 설정을 모든 저장소에 사용 |  |
 | 왼쪽 창: 로컬 브랜치 표시/숨기기 |  |
@@ -731,6 +734,7 @@ Windows 콘솔은 수정 키를 직접 보고하므로 프로토콜이 필요하
 | Commit: 작성자 이메일 복사 |  |
 | Commit: 날짜 복사 |  |
 | Commit: 짧은 SHA 복사 |  |
+| Commit: Go to Parent |  |
 | Commit: 전체 SHA 복사 |  |
 | Git: 선택한 Commit 되돌리기... | `Ctrl+G v` |
 | Git: Commit 메시지 편집... | `Ctrl+G e` |

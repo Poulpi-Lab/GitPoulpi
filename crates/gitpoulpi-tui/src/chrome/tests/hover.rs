@@ -112,6 +112,7 @@ fn hover_style_for(target: &HitTarget) -> HoverKind {
         ),
         HitTarget::CommitSortButton => Required("event_loop.rs hover_style on the sort label"),
         HitTarget::CommitIdLine => Required("commit_detail.rs light() on the `commit <id>` line"),
+        HitTarget::CommitParentLink => Required("commit_detail.rs light() on the `parent: <id>` text"),
         HitTarget::CompareSwap => Required("right_panel/commit_detail.rs plain_button_style on the Swap label"),
         HitTarget::CompareCard(_) => Required("right_panel/commit_detail.rs: the hovered card gets the hover background"),
         HitTarget::LogColumnBoundary(_)
@@ -471,6 +472,7 @@ fn sample_hit_targets() -> Vec<HitTarget> {
         HitTarget::CommitMessageBoundary,
         HitTarget::CommitSortButton,
         HitTarget::CommitIdLine,
+        HitTarget::CommitParentLink,
         HitTarget::CompareSwap,
         HitTarget::CompareCard(0),
         HitTarget::CommitReference(0),

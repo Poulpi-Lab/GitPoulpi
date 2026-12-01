@@ -502,6 +502,9 @@ Settings has rows of its own that are not listed here: one `Settings: Toggle <se
 | Navigation: Focus Refs > Stashes | `Ctrl+N <badge>` |
 | Navigation: Focus Refs > Tags | `Ctrl+N <badge>` |
 | Left pane: Show/Hide Sections... |  |
+| Refs: Maximize Section |  |
+| Refs: Hide All in Section |  |
+| Refs: Show All in Section |  |
 | Left pane: Reset Sections to Default |  |
 | Left pane: Apply These Sections to All Repositories |  |
 | Left pane: Show/Hide Local Branches |  |
@@ -739,6 +742,7 @@ Settings has rows of its own that are not listed here: one `Settings: Toggle <se
 | Commit: Copy Author Email |  |
 | Commit: Copy Date |  |
 | Commit: Copy Short SHA |  |
+| Commit: Go to Parent |  |
 | Commit: Copy Full SHA |  |
 | Git: Revert Selected Commit... | `Ctrl+G v` |
 | Git: Edit Commit Message... | `Ctrl+G e` |

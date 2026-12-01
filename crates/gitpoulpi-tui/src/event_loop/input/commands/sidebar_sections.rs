@@ -26,6 +26,19 @@ pub(super) fn run(cx: &mut CommandCtx<'_>, cmd: PaletteCommand) -> bool {
         PaletteCommand::UseSidebarSectionsForAll => {
             apply(cx, RefContextAction::UseSidebarSectionsForAll);
         }
+        PaletteCommand::RefsMaximizeSection => {
+            *cx.left_pane_collapsed = false;
+            let section = *cx.active_ref_section;
+            toggle_maximize(cx, section);
+        }
+        PaletteCommand::RefsHideAllInSection => {
+            let section = *cx.active_ref_section;
+            set_section_refs_hidden(cx, section, true);
+        }
+        PaletteCommand::RefsShowAllInSection => {
+            let section = *cx.active_ref_section;
+            set_section_refs_hidden(cx, section, false);
+        }
         _ => return false,
     }
     true
@@ -147,4 +160,54 @@ pub(in crate::event_loop) fn show_worktrees(cx: &mut CommandCtx<'_>) {
     }
     *cx.left_pane_collapsed = false;
     *cx.active_ref_section = SidebarSection::Worktrees;
+}
+
+/// "Maximize this section" / "Restore sections": the section takes the whole
+/// pane and every other one folds to its header line; the same call again
+/// puts the previous folds back. A view mode: nothing about it is saved (the
+/// parked folds are what the repository remembers, and the dragged heights are
+/// never touched), so a restart or a tab switch starts with the usual layout.
+pub(in crate::event_loop) fn toggle_maximize(cx: &mut CommandCtx<'_>, section: SidebarSection) {
+    if restore_sections(cx) {
+        return;
+    }
+    let parked = std::mem::take(&mut *cx.collapsed_ref_sections);
+    *cx.collapsed_ref_sections = SidebarSection::ORDER
+        .iter()
+        .filter(|s| **s != section)
+        .map(|s| s.title().to_string())
+        .collect();
+    *cx.maximized_ref_section = Some((section, parked));
+    *cx.active_ref_section = section;
+    *cx.focus = Focus::Refs;
+}
+
+/// Puts the folds back when a section is maximized; whether one was.
+pub(in crate::event_loop) fn restore_sections(cx: &mut CommandCtx<'_>) -> bool {
+    match cx.maximized_ref_section.take() {
+        Some((_, parked)) => {
+            *cx.collapsed_ref_sections = parked;
+            true
+        }
+        None => false,
+    }
+}
+
+/// "Hide all" / "Show all" of a LOCAL, REMOTE or TAGS section: the per-ref
+/// eye in bulk (the hidden set the eye writes, sent to the daemon the same
+/// way; the solo set is not touched, exactly as the eye leaves it).
+pub(in crate::event_loop) fn set_section_refs_hidden(
+    cx: &mut CommandCtx<'_>,
+    section: SidebarSection,
+    hide: bool,
+) {
+    let (Some(kind), Ok(refs)) = (section.ref_kind(), cx.refs_result.as_ref()) else {
+        *cx.last_message = Some(msg::sidebar::SECTION_NO_REFS.get().into());
+        return;
+    };
+    // Unfiltered, like the folder menu: the search box filters what is
+    // drawn, not what a bulk hide reaches.
+    let names = group_refs(refs, "").names(kind).to_vec();
+    refs_tree::set_all_hidden(&mut *cx.hidden_from_graph, &names, kind, hide);
+    refs_tree::submit_ref_visibility(cx.link, &*cx.hidden_from_graph, &*cx.solo_refs);
 }

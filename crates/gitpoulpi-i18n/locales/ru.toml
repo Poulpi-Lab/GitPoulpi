@@ -3089,6 +3089,10 @@ action_issue_body = "Описание задачи"
 title_hosting_base = "Базовый промпт для ответов"
 
 [palette]
+commit_go_to_parent = "Commit: Go to Parent"
+refs_maximize_section = "Refs: Maximize Section"
+refs_hide_all_in_section = "Refs: Hide All in Section"
+refs_show_all_in_section = "Refs: Show All in Section"
 # context: palette row: cancel the running sequence
 sequence_cancel = "Последовательность: отменить"
 # context: palette row: continue the paused sequence
@@ -4448,6 +4452,8 @@ tools_4 = "MCP|gitpoulpi mcp serve --stdio даёт ИИ-агентам по и�
 tools_5 = "Обёртка оболочки|С обёрткой оболочки gp «Выйти и cd сюда» оставляет вашу оболочку в папке активной вкладки при выходе из GitPoulpi."
 
 [tooltip]
+copy = "Copy"
+jump_to_commit_in_graph = "Jump to commit in graph"
 # context: tooltip of the faded ghost ref pill in the Log (the ref the hovered commit belongs to)
 ghost_remote = "{remote} -> {name} (Удалённая ветка)"
 ghost_local = "{name} (Локальная ветка)"
@@ -4518,6 +4524,17 @@ all_keys = "{key}=все клавиши"
 esc_cancel = "(Esc - отмена)"
 
 [sidebar]
+section_maximize = "Maximize this section"
+section_restore = "Restore sections"
+hide_all_local = "Hide all local branches"
+show_all_local = "Show all local branches"
+hide_all_remote = "Hide all remote branches"
+show_all_remote = "Show all remote branches"
+hide_all_tags = "Hide all {$tags}"
+show_all_tags = "Show all {$tags}"
+why_all_hidden = "all are already hidden"
+why_none_hidden = "none is hidden"
+section_no_refs = "This section has no refs to hide or show"
 # context: caption of the left pane's section checklist
 sections_menu_title = "Разделы (щёлкните для переключения, щёлкните в стороне для закрытия)"
 # context: row of the left pane's section checklist: show every section again
@@ -4680,6 +4697,7 @@ rule_file_picker_hint = "Вверх/Вниз - перемещение, Enter - �
 confirm_title = "Подтверждение"
 
 [commit_detail]
+no_parent = "This commit has no parent"
 title = { git = "Сведения о commit'е", local = "Сведения о коммите" }
 link_lost = "Соединение с демоном потеряно"
 loading_title = "Загрузка..."

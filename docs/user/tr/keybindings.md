@@ -501,6 +501,9 @@ Tuşlar varsayılanlardır.
 | Gezinme: Refs > Stash'lere Odaklan | `Ctrl+N <badge>` |
 | Gezinme: Refs > Tag'lere Odaklan | `Ctrl+N <badge>` |
 | Sol panel: Bölümleri Göster/Gizle... |  |
+| Refs: Maximize Section |  |
+| Refs: Hide All in Section |  |
+| Refs: Show All in Section |  |
 | Sol panel: Bölümleri Varsayılana Sıfırla |  |
 | Sol panel: Bu Bölümleri Tüm Depolar İçin Kullan |  |
 | Sol panel: Yerel Dallar Bölümünü Göster/Gizle |  |
@@ -738,6 +741,7 @@ Tuşlar varsayılanlardır.
 | Commit: Yazar E-postasını Kopyala |  |
 | Commit: Tarihi Kopyala |  |
 | Commit: Kısa SHA'yı Kopyala |  |
+| Commit: Go to Parent |  |
 | Commit: Tam SHA'yı Kopyala |  |
 | Git: Seçili Commit'i Revert Et... | `Ctrl+G v` |
 | Git: Commit Mesajını Düzenle... | `Ctrl+G e` |

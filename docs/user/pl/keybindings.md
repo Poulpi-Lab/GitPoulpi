@@ -500,6 +500,9 @@ zastosowania. Klawisze są domyślne.
 | Nawigacja: Przejdź do Refs > Stashes | `Ctrl+N <badge>` |
 | Nawigacja: Przejdź do Refs > Tags | `Ctrl+N <badge>` |
 | Panel boczny: Pokaż/ukryj sekcje... |  |
+| Refs: Maximize Section |  |
+| Refs: Hide All in Section |  |
+| Refs: Show All in Section |  |
 | Panel boczny: Przywróć domyślne sekcje |  |
 | Panel boczny: Użyj tych sekcji we wszystkich repozytoriach |  |
 | Panel boczny: Pokaż/ukryj gałęzie lokalne |  |
@@ -737,6 +740,7 @@ zastosowania. Klawisze są domyślne.
 | Commit: Kopiuj e-mail autora |  |
 | Commit: Kopiuj datę |  |
 | Commit: Kopiuj krótki SHA |  |
+| Commit: Go to Parent |  |
 | Commit: Kopiuj pełny SHA |  |
 | Git: Revert zaznaczonego commita... | `Ctrl+G v` |
 | Git: Edytuj opis commita... | `Ctrl+G e` |

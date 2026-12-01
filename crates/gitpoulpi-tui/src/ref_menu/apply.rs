@@ -450,7 +450,9 @@ pub(crate) fn apply_ref_context_action(
         | RefContextAction::ResetSidebarSections
         | RefContextAction::UseSidebarSectionsForAll
         | RefContextAction::Fold(_)
-        | RefContextAction::OpenSectionsChecklist => {}
+        | RefContextAction::OpenSectionsChecklist
+        | RefContextAction::ToggleMaximizeSection
+        | RefContextAction::SetSectionRefsHidden(_) => {}
         RefContextAction::Drop(op) => {
             let (Some((source, source_kind)), Some(target_kind)) =
                 (drop_source, section.ref_kind())

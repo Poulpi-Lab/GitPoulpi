@@ -36,6 +36,49 @@ pub enum IntOp {
 }
 
 impl SettingsView {
+    /// The products of the left-hand list, in the page's order.
+    pub fn integration_kinds(&self) -> Vec<IntegrationKind> {
+        rows::kinds()
+    }
+
+    /// The product selected in the left-hand list.
+    pub fn integration_kind(&self) -> IntegrationKind {
+        rows::selected_kind(&self.extras.integrations)
+    }
+
+    /// Selects product `kind`: its profiles and its Add or Connect button are what the right shows.
+    pub fn select_kind(&mut self, kind: IntegrationKind, cx: &mut Context<Self>) {
+        self.extras.integrations.kind = Some(kind);
+        let first = PrefsStore::get(cx)
+            .common()
+            .integrations
+            .iter()
+            .find(|i| i.kind == kind && i.user.is_some())
+            .or_else(|| {
+                PrefsStore::get(cx)
+                    .common()
+                    .integrations
+                    .iter()
+                    .find(|i| i.kind == kind)
+            })
+            .map(|i| i.id.clone());
+        self.extras.integrations.focus = first;
+        self.rebuild(cx);
+    }
+
+    /// Up and Down on the products' list.
+    pub(in crate::settings) fn step_kind(&mut self, delta: isize, cx: &mut Context<Self>) {
+        let kinds = rows::kinds();
+        let at = kinds
+            .iter()
+            .position(|k| *k == self.integration_kind())
+            .unwrap_or(0) as isize;
+        let to = (at + delta).clamp(0, kinds.len() as isize - 1) as usize;
+        if to as isize != at {
+            self.select_kind(kinds[to], cx);
+        }
+    }
+
     /// The profile a key names, from the configuration.
     fn profile(&self, id: &str, cx: &Context<Self>) -> Option<Integration> {
         PrefsStore::get(cx)
@@ -94,6 +137,7 @@ impl SettingsView {
         cx: &mut Context<Self>,
     ) {
         self.extras.integrations.focus = Some(id.to_string());
+        self.extras.integrations.kind = rows::kind_of_profile(PrefsStore::get(cx).common(), id);
         self.rebuild(cx);
         let key = if radar {
             format!("{}{id}:review_requests", rows::RADAR_KEY)
@@ -106,7 +150,10 @@ impl SettingsView {
     /// The commands of the page's keys and the palette.
     pub fn integration_op(&mut self, op: IntOp, window: &mut Window, cx: &mut Context<Self>) {
         match op {
-            IntOp::Add => self.pick_product(window, cx),
+            IntOp::Add => {
+                let kind = rows::selected_kind(&self.extras.integrations);
+                self.open_form(kind, None, window, cx)
+            }
             IntOp::Edit | IntOp::OpenToken | IntOp::Remove => {
                 let Some(id) = self.selected_profile().or_else(|| self.only_profile(cx)) else {
                     self.say(Notice::error(screen::NONE.get()), cx);
@@ -131,7 +178,10 @@ impl SettingsView {
         cx: &mut Context<Self>,
     ) -> bool {
         if key.starts_with(ADD_KEY) && name == ADD {
-            self.pick_product(window, cx);
+            match rows::kind_of_add_key(key) {
+                Some(kind) => self.open_form(kind, None, window, cx),
+                None => self.pick_product(window, cx),
+            }
             return true;
         }
         if let Some(id) = key.strip_prefix(rows::SSH_KEY) {

@@ -359,7 +359,9 @@ impl SettingsView {
             (AiRowTarget::Instructions(AiScope::Global, section), Edit::Text(text)) => {
                 let key = match section {
                     AiSection::Global => "ai.global_instructions".to_string(),
-                    AiSection::Action(action) => format!("ai.actions.{}.instructions", action.key()),
+                    AiSection::Action(action) => {
+                        format!("ai.actions.{}.instructions", action.key())
+                    }
                     AiSection::HostingBase => "ai.hosting_reply.base_prompt".to_string(),
                 };
                 PrefsStore::set_setting(cx, &key, text)
@@ -879,18 +881,90 @@ pub fn general_rows(config: &gitpoulpi_config::Config) -> Vec<gitpoulpi_app::set
     };
     let l = &ai.limits;
     let limits = [
-        (lim_t::CONFLICT_LABEL.get(), lim_t::CONFLICT_HELP.get(), l.conflict_bytes_clamped(), MIN_CONFLICT_BYTES, MAX_CONFLICT_BYTES),
-        (lim_t::DIFF_LABEL.get(), lim_t::DIFF_HELP.get(), l.diff_bytes_clamped(), MIN_LIMIT_BYTES, MAX_LIMIT_BYTES),
-        (lim_t::REVIEW_FILE_LABEL.get(), lim_t::REVIEW_FILE_HELP.get(), l.review_file_bytes_clamped(), MIN_LIMIT_BYTES, MAX_LIMIT_BYTES),
-        (lim_t::REVIEW_TEXT_LABEL.get(), lim_t::REVIEW_TEXT_HELP.get(), l.review_text_bytes_clamped(), MIN_LIMIT_BYTES, MAX_LIMIT_BYTES),
-        (lim_t::REVIEW_THREADS_LABEL.get(), lim_t::REVIEW_THREADS_HELP.get(), l.review_threads_bytes_clamped(), MIN_LIMIT_BYTES, MAX_LIMIT_BYTES),
-        (lim_t::REVIEW_CONTEXT_FILE_LABEL.get(), lim_t::REVIEW_CONTEXT_FILE_HELP.get(), l.review_context_file_bytes_clamped(), MIN_LIMIT_BYTES, MAX_LIMIT_BYTES),
-        (lim_t::REVIEW_CONTEXT_LABEL.get(), lim_t::REVIEW_CONTEXT_HELP.get(), l.review_context_bytes_clamped(), MIN_LIMIT_BYTES, MAX_LIMIT_BYTES),
-        (lim_t::HOSTING_REPLY_CONTEXT_LABEL.get(), lim_t::HOSTING_REPLY_CONTEXT_HELP.get(), l.hosting_reply_context_bytes_clamped(), MIN_LIMIT_BYTES, MAX_LIMIT_BYTES),
-        (lim_t::HOSTING_REPLY_FILE_LABEL.get(), lim_t::HOSTING_REPLY_FILE_HELP.get(), l.hosting_reply_file_bytes_clamped(), MIN_LIMIT_BYTES, MAX_LIMIT_BYTES),
-        (lim_t::HOSTING_REPLY_MAP_LABEL.get(), lim_t::HOSTING_REPLY_MAP_HELP.get(), l.hosting_reply_map_bytes_clamped(), MIN_LIMIT_BYTES, MAX_LIMIT_BYTES),
-        (lim_t::HOSTING_REPLY_HITS_LABEL.get(), lim_t::HOSTING_REPLY_HITS_HELP.get(), l.hosting_reply_hits_per_term_clamped(), MIN_HOSTING_REPLY_HITS, MAX_HOSTING_REPLY_HITS),
-        (lim_t::HOSTING_REPLY_TERMS_LABEL.get(), lim_t::HOSTING_REPLY_TERMS_HELP.get(), l.hosting_reply_terms_clamped(), MIN_HOSTING_REPLY_TERMS, MAX_HOSTING_REPLY_TERMS),
+        (
+            lim_t::CONFLICT_LABEL.get(),
+            lim_t::CONFLICT_HELP.get(),
+            l.conflict_bytes_clamped(),
+            MIN_CONFLICT_BYTES,
+            MAX_CONFLICT_BYTES,
+        ),
+        (
+            lim_t::DIFF_LABEL.get(),
+            lim_t::DIFF_HELP.get(),
+            l.diff_bytes_clamped(),
+            MIN_LIMIT_BYTES,
+            MAX_LIMIT_BYTES,
+        ),
+        (
+            lim_t::REVIEW_FILE_LABEL.get(),
+            lim_t::REVIEW_FILE_HELP.get(),
+            l.review_file_bytes_clamped(),
+            MIN_LIMIT_BYTES,
+            MAX_LIMIT_BYTES,
+        ),
+        (
+            lim_t::REVIEW_TEXT_LABEL.get(),
+            lim_t::REVIEW_TEXT_HELP.get(),
+            l.review_text_bytes_clamped(),
+            MIN_LIMIT_BYTES,
+            MAX_LIMIT_BYTES,
+        ),
+        (
+            lim_t::REVIEW_THREADS_LABEL.get(),
+            lim_t::REVIEW_THREADS_HELP.get(),
+            l.review_threads_bytes_clamped(),
+            MIN_LIMIT_BYTES,
+            MAX_LIMIT_BYTES,
+        ),
+        (
+            lim_t::REVIEW_CONTEXT_FILE_LABEL.get(),
+            lim_t::REVIEW_CONTEXT_FILE_HELP.get(),
+            l.review_context_file_bytes_clamped(),
+            MIN_LIMIT_BYTES,
+            MAX_LIMIT_BYTES,
+        ),
+        (
+            lim_t::REVIEW_CONTEXT_LABEL.get(),
+            lim_t::REVIEW_CONTEXT_HELP.get(),
+            l.review_context_bytes_clamped(),
+            MIN_LIMIT_BYTES,
+            MAX_LIMIT_BYTES,
+        ),
+        (
+            lim_t::HOSTING_REPLY_CONTEXT_LABEL.get(),
+            lim_t::HOSTING_REPLY_CONTEXT_HELP.get(),
+            l.hosting_reply_context_bytes_clamped(),
+            MIN_LIMIT_BYTES,
+            MAX_LIMIT_BYTES,
+        ),
+        (
+            lim_t::HOSTING_REPLY_FILE_LABEL.get(),
+            lim_t::HOSTING_REPLY_FILE_HELP.get(),
+            l.hosting_reply_file_bytes_clamped(),
+            MIN_LIMIT_BYTES,
+            MAX_LIMIT_BYTES,
+        ),
+        (
+            lim_t::HOSTING_REPLY_MAP_LABEL.get(),
+            lim_t::HOSTING_REPLY_MAP_HELP.get(),
+            l.hosting_reply_map_bytes_clamped(),
+            MIN_LIMIT_BYTES,
+            MAX_LIMIT_BYTES,
+        ),
+        (
+            lim_t::HOSTING_REPLY_HITS_LABEL.get(),
+            lim_t::HOSTING_REPLY_HITS_HELP.get(),
+            l.hosting_reply_hits_per_term_clamped(),
+            MIN_HOSTING_REPLY_HITS,
+            MAX_HOSTING_REPLY_HITS,
+        ),
+        (
+            lim_t::HOSTING_REPLY_TERMS_LABEL.get(),
+            lim_t::HOSTING_REPLY_TERMS_HELP.get(),
+            l.hosting_reply_terms_clamped(),
+            MIN_HOSTING_REPLY_TERMS,
+            MAX_HOSTING_REPLY_TERMS,
+        ),
     ];
     rows.push(Row::heading(lim_t::SETTINGS_HEADING.get()));
     for ((label, help, value, min, max), key) in limits.into_iter().zip(AiLimits::KEYS) {

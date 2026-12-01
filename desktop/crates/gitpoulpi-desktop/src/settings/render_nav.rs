@@ -87,6 +87,124 @@ impl SettingsView {
         .into_any_element()
     }
 
+    /// The right-hand view's first line: the product in bold, what it offers muted (the terminal's
+    /// `render_right`).
+    pub(super) fn kind_header(&self, skin: &Skin) -> AnyElement {
+        use gitpoulpi_config::IntegrationCategory as Cat;
+        use gitpoulpi_i18n::msg::integrations as msg;
+        let kind = self.integration_kind();
+        let blurb = match kind.category() {
+            Cat::Hosting => msg::HOSTING_BLURB,
+            Cat::IssueTracker => msg::ISSUE_TRACKING_BLURB,
+        }
+        .get();
+        h_flex()
+            .debug_selector(|| "settings-kind-header".into())
+            .gap(cells(1))
+            .items_baseline()
+            .text_sm()
+            .child(
+                div()
+                    .font_weight(gpui_kit::FontWeight::BOLD)
+                    .text_color(skin.text)
+                    .child(SharedString::from(kind.label().to_string())),
+            )
+            .child(
+                div()
+                    .text_color(skin.muted)
+                    .child(SharedString::from(blurb.to_string())),
+            )
+            .into_any_element()
+    }
+
+    /// The products' list of the Integrations page: Hosting then Issue trackers, each product with a
+    /// dot (filled when a profile is connected) and a count.
+    pub(super) fn kind_list(
+        &self,
+        config: &[gitpoulpi_config::Integration],
+        cursor: bool,
+        skin: &Skin,
+        me: &WeakEntity<Self>,
+    ) -> AnyElement {
+        use gitpoulpi_config::IntegrationCategory as Cat;
+        use gitpoulpi_i18n::msg::integrations as msg;
+
+        let selected = self.integration_kind();
+        let mut col = v_flex()
+            .id("settings-kinds")
+            .debug_selector(|| "settings-kinds".into())
+            .w(cells(28))
+            .flex_none();
+        let mut prev: Option<Cat> = None;
+        for (n, kind) in self.integration_kinds().into_iter().enumerate() {
+            let cat = kind.category();
+            if prev != Some(cat) {
+                col = col.child(
+                    div()
+                        .pt(if prev.is_some() { zpx(14.0) } else { zpx(0.0) })
+                        .text_sm()
+                        .font_weight(gpui_kit::FontWeight::BOLD)
+                        .text_color(skin.muted)
+                        .child(match cat {
+                            Cat::Hosting => msg::HOSTING_HEAD.get(),
+                            Cat::IssueTracker => msg::ISSUE_TRACKERS_HEAD.get(),
+                        }),
+                );
+                prev = Some(cat);
+            }
+            let mine: Vec<_> = config.iter().filter(|i| i.kind == kind).collect();
+            let connected = mine.iter().any(|i| i.user.is_some());
+            let badge = if mine.is_empty() {
+                String::new()
+            } else {
+                mine.len().to_string()
+            };
+            let on = kind == selected;
+            let me = me.clone();
+            col = col.child(
+                h_flex()
+                    .id(("set-kind", n))
+                    .debug_selector(move || format!("set-kind-{n}"))
+                    .h(zpx(22.0))
+                    .px(cells(1))
+                    .gap(cells(1))
+                    .items_center()
+                    .text_sm()
+                    .cursor_pointer()
+                    .text_color(skin.text)
+                    .when(on && cursor, |d| d.bg(skin.selection))
+                    .when(on && !cursor, |d| d.bg(skin.hover))
+                    .hover(|d| d.bg(skin.hover))
+                    .child(
+                        div()
+                            .flex_none()
+                            .text_color(if connected { skin.local } else { skin.muted })
+                            .child(if connected { "\u{25CF}" } else { "\u{25CB}" }),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .truncate()
+                            .child(SharedString::from(kind.label().to_string())),
+                    )
+                    .child(
+                        div()
+                            .flex_none()
+                            .text_color(skin.muted)
+                            .child(SharedString::from(badge)),
+                    )
+                    .on_click(move |_, window, cx| {
+                        let _ = me.update(cx, |v, cx| {
+                            v.focus_list_line(cx);
+                            v.select_kind(kind, cx);
+                            let _ = window;
+                        });
+                    }),
+            );
+        }
+        col.into_any_element()
+    }
+
     /// The search popup under the search box while it is open.
     pub(super) fn search_popup_view(
         &self,
@@ -204,4 +322,3 @@ impl SettingsView {
         Some(deferred(frame).into_any_element())
     }
 }
-

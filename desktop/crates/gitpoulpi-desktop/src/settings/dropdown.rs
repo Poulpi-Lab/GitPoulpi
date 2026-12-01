@@ -68,7 +68,9 @@ impl Dropdown {
             && !q.is_empty()
             && !self.entries.iter().any(|e| {
                 e.label.eq_ignore_ascii_case(q)
-                    || e.value.as_deref().is_some_and(|v| v.eq_ignore_ascii_case(q))
+                    || e.value
+                        .as_deref()
+                        .is_some_and(|v| v.eq_ignore_ascii_case(q))
             }))
         .then(|| q.to_string())
     }

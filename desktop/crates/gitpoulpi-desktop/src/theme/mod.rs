@@ -80,9 +80,8 @@ impl Global for InputColor {}
 
 /// The [`InputColor`] a `ui.input_color` / `ui.input_color_custom` pair asks for.
 pub fn input_color_of(preset: &str, custom: &str) -> Option<Hsla> {
-    gitpoulpi_app::settings::input_color_rgb(preset, custom).map(|(r, g, b)| {
-        rgb((u32::from(r) << 16) | (u32::from(g) << 8) | u32::from(b)).into()
-    })
+    gitpoulpi_app::settings::input_color_rgb(preset, custom)
+        .map(|(r, g, b)| rgb((u32::from(r) << 16) | (u32::from(g) << 8) | u32::from(b)).into())
 }
 
 /// `ui.graph_color_theme`: `None` follows the theme's own lane palette.

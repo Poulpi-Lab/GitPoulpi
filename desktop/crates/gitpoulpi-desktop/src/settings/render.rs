@@ -722,7 +722,9 @@ impl Render for SettingsView {
         let body_px =
             window.viewport_size().width.as_f32() - zpx(CELL).as_f32() * SIDEBAR_CELLS as f32;
         let body_cells = cells_in(body_px);
-        let list_tab = self.list_shown();
+        let integrations = self.page() == Page::Integrations;
+        let integ_profiles = PrefsStore::get(cx).common().integrations.clone();
+        let list_tab = self.list_shown() && !integrations;
         let narrow = body_cells < NARROW_CELLS;
         let list_cells = if narrow {
             body_cells
@@ -731,6 +733,8 @@ impl Render for SettingsView {
         };
         let detail_cells = if list_tab && !narrow {
             body_cells.saturating_sub(list_cells + 2)
+        } else if integrations {
+            body_cells.saturating_sub(31)
         } else {
             body_cells
         };
@@ -759,13 +763,30 @@ impl Render for SettingsView {
             .pb_3();
         let rows_have_keyboard = self.zone() == Zone::Rows;
         let mut list_pane: Option<AnyElement> = None;
+        // The Integrations page: the products' list left, the selected product's view right.
+        let mut kinds_block: Option<AnyElement> = None;
+        let mut detail = v_flex().flex_1().min_w_0();
         for (ix, v) in vis.iter().enumerate() {
             let selected = ix == self.selected && rows_have_keyboard;
             match v {
                 Vis::Item(p, i) => {
                     if let Some(item) = self.item(*p, *i) {
-                        list = list.child(self.item_line(ix, item, selected, &geo, &skin, &me));
+                        let line = self.item_line(ix, item, selected, &geo, &skin, &me);
+                        if kinds_block.is_some() {
+                            detail = detail.child(line);
+                        } else {
+                            list = list.child(line);
+                        }
                     }
+                }
+                Vis::List(_) if integrations => {
+                    kinds_block = Some(self.kind_list(
+                        &integ_profiles,
+                        self.zone() == Zone::List,
+                        &skin,
+                        &me,
+                    ));
+                    detail = detail.child(self.kind_header(&skin));
                 }
                 Vis::List(_) => {
                     let block = self.list_block(ix, self.zone() == Zone::List, &skin, &me);
@@ -783,13 +804,29 @@ impl Render for SettingsView {
             }
         }
 
+        if let Some(kinds) = kinds_block {
+            list = list.child(
+                h_flex()
+                    .debug_selector(|| "settings-integrations".into())
+                    .w_full()
+                    .items_start()
+                    .pt(zpx(14.0))
+                    .child(kinds)
+                    .child(div().flex_none().w(px(1.0)).self_stretch().bg(skin.border))
+                    .child(detail.pl(cells(1))),
+            );
+        }
+
         let message = self.message().cloned();
         let body_title = if self.page().is_repo_scoped() {
             screen::page_title_repo(self.page().title())
         } else {
             screen::page_title_global(self.page().title())
         };
-        let strip = self.page().has_sub_tabs().then(|| self.tab_strip(&skin, &me));
+        let strip = self
+            .page()
+            .has_sub_tabs()
+            .then(|| self.tab_strip(&skin, &me));
         let content = match list_pane {
             Some(pane) if narrow => v_flex()
                 .flex_1()

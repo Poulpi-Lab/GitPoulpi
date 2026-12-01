@@ -309,7 +309,9 @@ impl SettingsView {
         let result = match (item.row.target, edit) {
             #[cfg(feature = "ai")]
             (Target::Global("ai.default_profile"), Edit::Index(i)) => {
-                let id = gitpoulpi_app::settings::lists::ai_profiles::default_profile_for_choice(&config.ai, *i);
+                let id = gitpoulpi_app::settings::lists::ai_profiles::default_profile_for_choice(
+                    &config.ai, *i,
+                );
                 return Some(PrefsStore::set_setting(cx, "ai.default_profile", &id));
             }
             (Target::Global("general.active_profile"), Edit::Index(i)) => {

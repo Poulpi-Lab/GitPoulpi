@@ -228,18 +228,26 @@ fn settings_open_edit_and_write_where_the_model_says(cx: &mut TestAppContext) {
     assert!(on_view(cx, window, |v, _, _| v.popup().is_none()));
     assert_eq!(on_view(cx, window, |v, _, _| v.query().to_string()), "");
 
-
     // ---- The keys: Alt+Right goes to the next sub-tab (nothing on a page without tabs), Down moves,
     // Space flips a switch.
     on_view(cx, window, |v, w, cx| v.set_page(Page::General, w, cx));
     press(cx, window, "alt-right");
     assert_eq!(on_view(cx, window, |v, _, _| v.page()), Page::General);
     on_view(cx, window, |v, w, cx| v.set_page(Page::Profiles, w, cx));
-    assert_eq!(on_view(cx, window, |v, _, _| v.sub_tab()), settings::SubTab::General);
+    assert_eq!(
+        on_view(cx, window, |v, _, _| v.sub_tab()),
+        settings::SubTab::General
+    );
     press(cx, window, "alt-right");
-    assert_eq!(on_view(cx, window, |v, _, _| v.sub_tab()), settings::SubTab::List);
+    assert_eq!(
+        on_view(cx, window, |v, _, _| v.sub_tab()),
+        settings::SubTab::List
+    );
     press(cx, window, "alt-left");
-    assert_eq!(on_view(cx, window, |v, _, _| v.sub_tab()), settings::SubTab::General);
+    assert_eq!(
+        on_view(cx, window, |v, _, _| v.sub_tab()),
+        settings::SubTab::General
+    );
     on_view(cx, window, |v, w, cx| v.set_page(Page::General, w, cx));
     on_view(cx, window, |v, w, cx| {
         v.set_page(Page::DiffEditor, w, cx);

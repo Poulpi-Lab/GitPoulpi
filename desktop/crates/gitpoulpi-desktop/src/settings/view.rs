@@ -13,8 +13,8 @@ use gpui_kit::{
 
 use super::apply;
 use super::edit::Edit;
-use super::lists::ListKind;
 use super::keys_page::{self, KeyRow};
+use super::lists::ListKind;
 use super::model::{self, Extras, Item, PageModel};
 use crate::commands::status::Notice;
 use crate::prefs::PrefsStore;
@@ -186,6 +186,12 @@ impl SettingsView {
     /// Builds the pages again from the files, with the colours of the theme in force.
     pub(super) fn build_pages(&mut self, cx: &App) {
         self.extras.swatches = swatches_of(cx);
+        self.extras.integrations.profile_kinds = PrefsStore::get(cx)
+            .common()
+            .integrations
+            .iter()
+            .map(|i| (i.id.clone(), i.kind))
+            .collect();
         self.pages = model::pages_with(PrefsStore::get(cx), &self.extras);
     }
 
@@ -219,9 +225,7 @@ impl SettingsView {
 
     /// The tab of `page` (the list tab for a page without tabs).
     pub fn sub_tab_of(&self, page: Page) -> SubTab {
-        if !page.has_sub_tabs() {
-            SubTab::List
-        } else if self.list_tabs.contains(&page) {
+        if !page.has_sub_tabs() || self.list_tabs.contains(&page) {
             SubTab::List
         } else {
             SubTab::General
@@ -235,7 +239,8 @@ impl SettingsView {
 
     /// Whether the list of a list page is on screen (its tab is in front).
     pub fn list_shown(&self) -> bool {
-        ListKind::of(self.page).is_some() && self.sub_tab() == SubTab::List
+        (ListKind::of(self.page).is_some() && self.sub_tab() == SubTab::List)
+            || self.page == Page::Integrations
     }
 
     /// The lines of the list: the current page's rows of the tab in front.
@@ -256,6 +261,29 @@ impl SettingsView {
         } else if tabbed {
             out.push(Vis::List(p));
             out.extend((at.unwrap_or(0)..m.items.len()).map(|i| Vis::Item(p, i)));
+        } else if self.page == Page::Integrations {
+            // The generic rows, then the products' list and the selected product's view; the lines of
+            // the other products are not shown.
+            let kind = super::integrations::rows::selected_kind(&self.extras.integrations);
+            let first = m.items.iter().position(|it| {
+                it.key
+                    .as_deref()
+                    .is_some_and(|k| k.starts_with("@integration"))
+            });
+            for (i, it) in m.items.iter().enumerate() {
+                if first == Some(i) {
+                    out.push(Vis::List(p));
+                }
+                let hidden = it
+                    .key
+                    .as_deref()
+                    .and_then(|k| k.strip_prefix(super::integrations::rows::PROFILE_KEY))
+                    .and_then(|id| self.extras.integrations.profile_kinds.get(id))
+                    .is_some_and(|k| *k != kind);
+                if !hidden {
+                    out.push(Vis::Item(p, i));
+                }
+            }
         } else {
             for i in 0..m.items.len() {
                 if at == Some(i) {
@@ -331,6 +359,10 @@ impl SettingsView {
         let vis = self.visible();
         // On the list, Up and Down move its selection until its ends and never leave it.
         if self.zone == Zone::List {
+            if self.page == Page::Integrations {
+                self.step_kind(delta, cx);
+                return;
+            }
             if let Some(pane) = self.list_pane() {
                 let last = pane.spec.items.len() as isize - 1;
                 let next = (pane.selected as isize + delta).clamp(0, last.max(0));
@@ -377,6 +409,15 @@ impl SettingsView {
         let Some((p, i)) = self.item_of(key) else {
             return false;
         };
+        // A product's line, key row or Radar row: the product is the one selected.
+        if let Some(id) = super::integrations::rows::profile_of_key(key) {
+            if let Some(kind) = self.extras.integrations.profile_kinds.get(id).copied() {
+                self.extras.integrations.kind = Some(kind);
+                self.extras.integrations.focus = Some(id.to_string());
+                self.build_pages(cx);
+            }
+        }
+        let (p, i) = self.item_of(key).unwrap_or((p, i));
         self.set_page(self.pages[p].page, window, cx);
         let tab = self.tab_of_item(p, i);
         self.remember_tab(self.pages[p].page, tab);

@@ -77,8 +77,14 @@ fn the_strip_switches_tabs_by_click_and_by_alt_arrows_and_the_list_sits_beside_t
     on_view(cx, window, |v, w, cx| v.set_page(Page::General, w, cx));
     assert!(!drawn(cx, window, "settings-tabs"));
     on_view(cx, window, |v, w, cx| v.set_page(Page::Profiles, w, cx));
-    assert!(drawn(cx, window, "settings-tabs"), "Profiles has General | Profiles");
-    assert!(drawn(cx, window, "settings-tab-keys"), "the keys are shown after the tabs");
+    assert!(
+        drawn(cx, window, "settings-tabs"),
+        "Profiles has General | Profiles"
+    );
+    assert!(
+        drawn(cx, window, "settings-tab-keys"),
+        "the keys are shown after the tabs"
+    );
     assert!(
         !drawn(cx, window, "settings-list-pane"),
         "the General tab has no list"
@@ -105,7 +111,8 @@ fn the_strip_switches_tabs_by_click_and_by_alt_arrows_and_the_list_sits_beside_t
     press(cx, window, "alt-right");
     assert_eq!(on_view(cx, window, |v, _, _| v.sub_tab()), SubTab::List);
     // The tab in front is remembered per page, for the next time Settings opens.
-    cx.update_window(window, |_, w, cx| settings::close(w, cx)).unwrap();
+    cx.update_window(window, |_, w, cx| settings::close(w, cx))
+        .unwrap();
     cx.update_window(window, |_, w, cx| {
         settings::open(Some(Page::Profiles), w, cx);
     })
@@ -115,9 +122,7 @@ fn the_strip_switches_tabs_by_click_and_by_alt_arrows_and_the_list_sits_beside_t
 }
 
 #[gpui_kit::test]
-fn tab_walks_sections_list_and_rows_on_a_list_tab_and_two_stops_elsewhere(
-    cx: &mut TestAppContext,
-) {
+fn tab_walks_sections_list_and_rows_on_a_list_tab_and_two_stops_elsewhere(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();
     let (window, _dir) = open(cx);
     on_view(cx, window, |v, w, cx| {
@@ -162,7 +167,10 @@ fn the_search_popup_lists_label_and_page_and_a_double_click_jumps_to_the_row(
     gitpoulpi_desktop::process_lock::exclusive();
     let (window, _dir) = open(cx);
     on_view(cx, window, |v, w, cx| v.set_query("minimap", w, cx));
-    assert!(drawn(cx, window, "settings-popup"), "the popup is under the box");
+    assert!(
+        drawn(cx, window, "settings-popup"),
+        "the popup is under the box"
+    );
     let popup = bounds(cx, window, "settings-popup");
     let search = bounds(cx, window, "settings-search");
     assert!(popup.top() >= search.top(), "anchored at the search box");
@@ -188,13 +196,15 @@ fn the_search_popup_lists_label_and_page_and_a_double_click_jumps_to_the_row(
 }
 
 #[gpui_kit::test]
-fn settings_covers_the_tab_bar_and_the_page_runs_from_below_the_title_bar(
-    cx: &mut TestAppContext,
-) {
+fn settings_covers_the_tab_bar_and_the_page_runs_from_below_the_title_bar(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();
     let (window, _dir) = open(cx);
-    assert!(!drawn(cx, window, "tab-radar"), "the tab bar is hidden while Settings is open");
-    cx.update_window(window, |_, w, cx| settings::close(w, cx)).unwrap();
+    assert!(
+        !drawn(cx, window, "tab-radar"),
+        "the tab bar is hidden while Settings is open"
+    );
+    cx.update_window(window, |_, w, cx| settings::close(w, cx))
+        .unwrap();
     assert!(drawn(cx, window, "tab-radar"), "and back when it closes");
 }
 
@@ -225,21 +235,34 @@ fn the_input_color_rows_write_desktop_toml_and_recolour_the_inputs_live(cx: &mut
     assert_eq!(input_bg(cx), (28, 34, 52));
     assert_ne!(before, (28, 34, 52));
     let file = std::fs::read_to_string(paths.desktop_file()).unwrap_or_default();
-    assert!(file.contains("input_color") && file.contains("blue"), "{file}");
+    assert!(
+        file.contains("input_color") && file.contains("blue"),
+        "{file}"
+    );
     assert!(!paths.tui_file().exists(), "tui.toml is never written");
     // Custom: a bad value is refused with the terminal's message, a good one applies.
     on_view(cx, window, |v, w, cx| {
         v.edit("desktop.ui.input_color", Edit::Index(5), w, cx)
     });
     on_view(cx, window, |v, w, cx| {
-        v.edit("desktop.ui.input_color_custom", Edit::Text("nope".into()), w, cx)
+        v.edit(
+            "desktop.ui.input_color_custom",
+            Edit::Text("nope".into()),
+            w,
+            cx,
+        )
     });
     assert!(
         on_view(cx, window, |v, _, _| v.message().is_some()),
         "not a #rrggbb"
     );
     on_view(cx, window, |v, w, cx| {
-        v.edit("desktop.ui.input_color_custom", Edit::Text("#102030".into()), w, cx)
+        v.edit(
+            "desktop.ui.input_color_custom",
+            Edit::Text("#102030".into()),
+            w,
+            cx,
+        )
     });
     assert_eq!(input_bg(cx), (0x10, 0x20, 0x30));
     // Back to the theme's own.
@@ -260,14 +283,20 @@ fn a_long_dropdown_has_a_search_line_that_narrows_it_and_enter_picks_the_first_m
     click(cx, window, "set-pick-0");
     let total = on_view(cx, window, |v, _, _| v.dropdown().map(|d| d.entries.len())).unwrap();
     assert!(total > 7, "{total} themes");
-    assert!(drawn(cx, window, "set-dd-search"), "the search line is drawn");
+    assert!(
+        drawn(cx, window, "set-dd-search"),
+        "the search line is drawn"
+    );
     press(cx, window, "d r");
     let (filter, shown, labels) = on_view(cx, window, |v, _, _| {
         let d = v.dropdown().unwrap();
         (
             d.filter.clone(),
             d.shown().len(),
-            d.shown().iter().map(|i| d.entries[*i].label.to_lowercase()).collect::<Vec<_>>(),
+            d.shown()
+                .iter()
+                .map(|i| d.entries[*i].label.to_lowercase())
+                .collect::<Vec<_>>(),
         )
     });
     assert_eq!(filter, "dr");
@@ -278,7 +307,10 @@ fn a_long_dropdown_has_a_search_line_that_narrows_it_and_enter_picks_the_first_m
     let wider = on_view(cx, window, |v, _, _| v.dropdown().unwrap().shown().len());
     assert!(wider >= shown);
     press(cx, window, "z z z z");
-    assert_eq!(on_view(cx, window, |v, _, _| v.dropdown().unwrap().shown().len()), 0);
+    assert_eq!(
+        on_view(cx, window, |v, _, _| v.dropdown().unwrap().shown().len()),
+        0
+    );
     for _ in 0..5 {
         press(cx, window, "backspace");
     }
@@ -335,10 +367,15 @@ fn the_ai_general_tab_has_the_terminals_rows_and_writes_config_toml(cx: &mut Tes
         })
         .expect("the row")
     };
-    on_view(cx, window, |v, w, cx| v.edit("ai.enabled", Edit::Toggle(true), w, cx));
+    on_view(cx, window, |v, w, cx| {
+        v.edit("ai.enabled", Edit::Toggle(true), w, cx)
+    });
     let key = key_of(
         cx,
-        Target::Ai(AiRowTarget::Instructions(AiScope::Global, AiSection::Global)),
+        Target::Ai(AiRowTarget::Instructions(
+            AiScope::Global,
+            AiSection::Global,
+        )),
     );
     on_view(cx, window, |v, w, cx| {
         v.edit(&key, Edit::Text("Be brief.".into()), w, cx)
@@ -346,4 +383,64 @@ fn the_ai_general_tab_has_the_terminals_rows_and_writes_config_toml(cx: &mut Tes
     let config = gitpoulpi_config::Config::load(&paths.config_file()).unwrap();
     assert!(config.ai.enabled);
     assert_eq!(config.ai.global_instructions, "Be brief.");
+}
+
+#[gpui_kit::test]
+fn the_integrations_page_lists_the_products_left_and_shows_the_selected_one_right(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_config::IntegrationKind;
+    use gitpoulpi_desktop::settings::{IntOp, Vis};
+    gitpoulpi_desktop::process_lock::exclusive();
+    let (window, _dir) = open(cx);
+    on_view(cx, window, |v, w, cx| v.set_page(Page::Integrations, w, cx));
+    // The generic rows on top, then the products' list and the selected product's view side by side.
+    let top = bounds(cx, window, "set-label-0");
+    let kinds = bounds(cx, window, "settings-kinds");
+    let head = bounds(cx, window, "settings-kind-header");
+    assert!(
+        kinds.top() > top.top(),
+        "the list is under the generic rows"
+    );
+    assert!(
+        kinds.right() <= head.left() + gpui_kit::px(1.0),
+        "list {kinds:?} left of the view {head:?}"
+    );
+    assert_eq!(
+        on_view(cx, window, |v, _, _| v.integration_kind()),
+        IntegrationKind::Github
+    );
+    // A click on a product selects it and the right-hand view follows.
+    click(cx, window, "set-kind-2");
+    let second = on_view(cx, window, |v, _, _| v.integration_kinds()[2]);
+    assert_eq!(on_view(cx, window, |v, _, _| v.integration_kind()), second);
+    // No profile yet: "No <product> profile yet." and a Connect button.
+    let labels = on_view(cx, window, |v, _, _| {
+        v.visible()
+            .iter()
+            .filter_map(|l| match l {
+                Vis::Item(p, i) => v.item(*p, *i).map(|it| it.row.label.clone()),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    });
+    assert!(
+        labels.contains(&gitpoulpi_i18n::msg::integrations::no_profile_yet(
+            second.label()
+        )),
+        "{labels:?}"
+    );
+    assert!(labels.contains(&gitpoulpi_i18n::msg::integrations::CONNECT.get().to_string()));
+    // The keyboard: Tab goes to the list, Down moves to the next product.
+    on_view(cx, window, |v, _, cx| v.leave_rows(cx));
+    press(cx, window, "tab");
+    assert_eq!(on_view(cx, window, |v, _, _| v.zone()), Zone::List);
+    press(cx, window, "down");
+    assert_eq!(
+        on_view(cx, window, |v, _, _| v.integration_kind()),
+        on_view(cx, window, |v, _, _| v.integration_kinds()[3])
+    );
+    // Add opens the connect form of the selected product.
+    on_view(cx, window, |v, w, cx| v.integration_op(IntOp::Add, w, cx));
+    assert!(cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx).is_some()));
 }

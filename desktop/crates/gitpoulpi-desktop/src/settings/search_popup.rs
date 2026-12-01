@@ -38,7 +38,11 @@ impl Hit {
     /// The right part of a result line: the page, tagged when only the description matched.
     pub fn tail(&self) -> String {
         if self.in_help {
-            format!("  \u{00B7}  {} {}", self.page_title, screen::DESCRIPTION_TAG.get())
+            format!(
+                "  \u{00B7}  {} {}",
+                self.page_title,
+                screen::DESCRIPTION_TAG.get()
+            )
         } else {
             format!("  \u{00B7}  {}", self.page_title)
         }
@@ -117,7 +121,8 @@ impl SettingsView {
         if words.is_empty() {
             return Vec::new();
         }
-        let english = |f: &dyn Fn() -> String| gitpoulpi_i18n::with_lang(gitpoulpi_i18n::Lang::En, f);
+        let english =
+            |f: &dyn Fn() -> String| gitpoulpi_i18n::with_lang(gitpoulpi_i18n::Lang::En, f);
         let mut scored: Vec<(u8, usize, Hit)> = Vec::new();
         for (order, entry) in self.search_entries().into_iter().enumerate() {
             let page_en = english(&|| entry.hit.page.title().to_string());

@@ -461,6 +461,67 @@ async fn creating_a_tracking_branch_is_undone_by_going_back_and_redone_by_recrea
     }
 }
 
+// --------------------------------- create and check out, one action
+
+#[tokio::test]
+async fn create_and_check_out_is_one_entry_undone_and_redone_at_once() {
+    for (name, backend) in backends() {
+        let mut rig = Rig::new(backend).await;
+        let tip = rig.rev("HEAD");
+        let before = rig.repo.git(&["symbolic-ref", "HEAD"]);
+
+        rig.ok(
+            OperationKind::BranchCreate,
+            json!({ "name": "topic", "at": tip, "checkout": true }),
+        )
+        .await;
+        assert_eq!(rig.repo.git(&["symbolic-ref", "HEAD"]), "refs/heads/topic");
+
+        // One Undo: back on the old branch and the new one is gone.
+        rig.undo().await;
+        assert_eq!(rig.repo.git(&["symbolic-ref", "HEAD"]), before, "{name}");
+        assert!(!rig.has_ref("refs/heads/topic"), "{name}");
+
+        // One Redo: created and checked out again.
+        rig.redo().await;
+        assert_eq!(rig.repo.git(&["symbolic-ref", "HEAD"]), "refs/heads/topic");
+        assert_eq!(rig.rev("topic"), tip, "{name}");
+
+        // A plain create (no checkout) still leaves HEAD alone.
+        rig.undo().await;
+        rig.ok(
+            OperationKind::BranchCreate,
+            json!({ "name": "plain", "at": tip }),
+        )
+        .await;
+        assert_eq!(rig.repo.git(&["symbolic-ref", "HEAD"]), before, "{name}");
+        rig.stop().await;
+    }
+}
+
+#[tokio::test]
+async fn undoing_create_and_check_out_is_refused_when_the_branch_got_commits() {
+    for (name, backend) in backends() {
+        let mut rig = Rig::new(backend).await;
+        let tip = rig.rev("HEAD");
+        rig.ok(
+            OperationKind::BranchCreate,
+            json!({ "name": "topic", "at": tip, "checkout": true }),
+        )
+        .await;
+        // A commit made outside moves the new branch.
+        rig.repo
+            .git(&["commit", "-q", "--allow-empty", "-m", "more"]);
+        let refusal = rig.refused(OperationKind::Undo).await;
+        assert!(
+            matches!(refusal, UndoRefusal::RefMoved { .. }),
+            "{name}: {refusal:?}"
+        );
+        assert!(rig.has_ref("refs/heads/topic"), "{name}");
+        rig.stop().await;
+    }
+}
+
 // --------------------------------------------------------------- tags
 
 #[tokio::test]
@@ -1034,6 +1095,32 @@ async fn fetch_ref_as_branch_on_the_checked_out_branch_moves_the_files_back() {
         );
         rig.redo().await;
         assert!(rig.repo.root().join("more.txt").exists(), "{name}");
+        rig.stop().await;
+    }
+}
+
+#[tokio::test]
+async fn fetching_a_pull_request_and_checking_it_out_is_one_undo() {
+    for (name, backend) in backends() {
+        let mut rig = Rig::on(backend, pr_repo()).await;
+        let before = rig.repo.git(&["symbolic-ref", "HEAD"]);
+        rig.ok(
+            OperationKind::FetchRefAsBranch,
+            json!({ "remote": "origin", "remote_ref": "refs/pull/7/head",
+                    "branch": "pr/7", "checkout": true }),
+        )
+        .await;
+        assert_eq!(rig.repo.git(&["symbolic-ref", "HEAD"]), "refs/heads/pr/7");
+        assert!(rig.repo.root().join("pr.txt").exists(), "{name}");
+
+        rig.undo().await;
+        assert_eq!(rig.repo.git(&["symbolic-ref", "HEAD"]), before, "{name}");
+        assert!(!rig.has_ref("refs/heads/pr/7"), "{name}");
+        assert!(!rig.repo.root().join("pr.txt").exists(), "{name}");
+
+        rig.redo().await;
+        assert_eq!(rig.repo.git(&["symbolic-ref", "HEAD"]), "refs/heads/pr/7");
+        assert!(rig.repo.root().join("pr.txt").exists(), "{name}");
         rig.stop().await;
     }
 }

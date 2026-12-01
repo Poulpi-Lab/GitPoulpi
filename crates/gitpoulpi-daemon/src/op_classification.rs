@@ -49,7 +49,7 @@ const GOLDEN: &[(OperationKind, &str, &str)] = &[
     (K::Discard, "", "INDEX|WORKTREE|CONFLICTS"),
     (K::DiscardHunk, "", "INDEX|WORKTREE|CONFLICTS"),
     (K::DiscardLine, "", "INDEX|WORKTREE|CONFLICTS"),
-    (K::BranchCreate, "J", "REFS|LOG"),
+    (K::BranchCreate, "J", "ALL"),
     (K::BranchCreateTracking, "J", "ALL"),
     (K::BranchDelete, "J", "REFS|LOG"),
     (K::BranchDeleteRemote, "N", "REFS|LOG"),

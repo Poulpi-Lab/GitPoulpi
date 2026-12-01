@@ -97,7 +97,7 @@ pub(super) fn after_state(
                 label: None,
             })
         }
-        OperationKind::BranchCreate => {
+        OperationKind::BranchCreate if !super::capture::checks_out(request) => {
             let name = arg_str(request, "name")?;
             let at: Oid = serde_json::from_value(request.args.get("at")?.clone()).ok()?;
             Some(After {
@@ -239,7 +239,8 @@ pub(super) fn after_state(
                 label: None,
             })
         }
-        OperationKind::BranchCreateTracking
+        OperationKind::BranchCreate
+        | OperationKind::BranchCreateTracking
         | OperationKind::BranchSetUpstream
         | OperationKind::BranchSetRemotes
         | OperationKind::SetRepoConfig

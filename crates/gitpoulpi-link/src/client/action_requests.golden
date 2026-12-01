@@ -71,8 +71,7 @@
   message: fetched every remote: 1 ref updated
   ok: true
 == CheckoutPullRequestHead { remote: "origin", remote_ref: "pull/7/head", branch: "pr-7" }
-  FetchRefAsBranch {"branch":"pr-7","remote":"origin","remote_ref":"pull/7/head"}
-  Checkout {"target":{"Branch":"pr-7"}}
+  FetchRefAsBranch {"branch":"pr-7","checkout":true,"remote":"origin","remote_ref":"pull/7/head"}
   ok: true
 == Pull(PullOptions { mode: FastForwardOnly, remote: Some("origin"), remote_branch: None })
   Pull {"opts":{"mode":"fast_forward_only","remote":"origin","remote_branch":null}}
@@ -135,8 +134,7 @@
   StashDrop {"commit":null,"id":1}
   ok: true
 == BranchCreate { name: "topic", at: Oid([3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]) }
-  BranchCreate {"at":"0303030303030303030303030303030303030303","name":"topic"}
-  Checkout {"target":{"Branch":"topic"}}
+  BranchCreate {"at":"0303030303030303030303030303030303030303","checkout":true,"name":"topic"}
   ok: true
 == BranchCreateTracking { local_name: "topic", upstream: "origin/topic" }
   BranchCreateTracking {"local_name":"topic","upstream":"origin/topic"}

@@ -67,6 +67,11 @@ fn blocked_word(request: &Request) -> Option<&'static str> {
         OperationKind::RewriteApply => "history rewrite",
         OperationKind::ComposeCommits => "commit composition",
         OperationKind::BranchCreateTracking => "branch checkout",
+        OperationKind::BranchCreate | OperationKind::FetchRefAsBranch
+            if crate::journal::checks_out(request) =>
+        {
+            "branch checkout"
+        }
         OperationKind::Undo => "undo",
         OperationKind::Redo => "redo",
         OperationKind::FlowRun => flow_word(request)?,

@@ -116,11 +116,26 @@ pub(super) async fn dispatch_network_plain(
             let remote: String = arg_or_err!(args, "remote", request.id);
             let remote_ref: String = arg_or_err!(args, "remote_ref", request.id);
             let branch: String = arg_or_err!(args, "branch", request.id);
-            to_json!(
-                backend
-                    .fetch_ref_as_branch(&repo, &remote, &remote_ref, &branch)
-                    .await
-            )
+            let checkout = args
+                .get("checkout")
+                .and_then(serde_json::Value::as_bool)
+                .unwrap_or(false);
+            // One action, one operation: fetch the pull request's head and
+            // check the branch out. A checkout the working tree refuses
+            // leaves the fetched branch, which the error says.
+            let fetched = backend
+                .fetch_ref_as_branch(&repo, &remote, &remote_ref, &branch)
+                .await;
+            let fetched = match fetched {
+                Ok(outcome) if checkout => backend
+                    .checkout(
+                        &repo,
+                        &gitpoulpi_core::domain::CheckoutTarget::Branch(branch.clone()),
+                    )
+                    .map(|()| outcome),
+                other => other,
+            };
+            to_json!(fetched)
         }
         OperationKind::Pull => {
             let opts: PullOptions = args

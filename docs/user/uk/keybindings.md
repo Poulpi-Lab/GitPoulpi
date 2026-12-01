@@ -496,9 +496,9 @@ kitty, WezTerm, Ghostty, foot, Alacritty 0.13 і новіші, а також zel
 | Навігація: фокус на Refs > Stashes | `Ctrl+N <badge>` |
 | Навігація: фокус на Refs > Tags | `Ctrl+N <badge>` |
 | Ліва панель: показати або сховати розділи... |  |
-| Refs: Maximize Section |  |
-| Refs: Hide All in Section |  |
-| Refs: Show All in Section |  |
+| Refs: розгорнути розділ |  |
+| Refs: приховати всі в розділі |  |
+| Refs: показати всі в розділі |  |
 | Ліва панель: типові розділи |  |
 | Ліва панель: використати ці розділи для всіх репозиторіїв |  |
 | Ліва панель: показати або сховати локальні гілки |  |
@@ -736,7 +736,7 @@ kitty, WezTerm, Ghostty, foot, Alacritty 0.13 і новіші, а також zel
 | Commit: копіювати email автора |  |
 | Commit: копіювати дату |  |
 | Commit: копіювати короткий SHA |  |
-| Commit: Go to Parent |  |
+| Commit: перейти до батьківського |  |
 | Commit: копіювати повний SHA |  |
 | Git: revert вибраного commit'у... | `Ctrl+G v` |
 | Git: змінити повідомлення commit'у... | `Ctrl+G e` |

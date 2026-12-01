@@ -184,6 +184,31 @@ impl WindowState {
                 }
             }
         }
+        // "Push and start a pull request": the form opens once the push ended
+        // well; a failed or canceled push keeps its own message and stops.
+        if let Some((ticket, pr)) = self.push_then_pr.take() {
+            use crate::daemon_link::StepOutcome;
+            let mut waiting = true;
+            let mut pushed = false;
+            for outcome in crate::daemon_link::take_for(ticket) {
+                match outcome {
+                    StepOutcome::Ok(_) => pushed = true,
+                    StepOutcome::NeedsUser(_) => {}
+                    StepOutcome::Failed { .. } | StepOutcome::Canceled => waiting = false,
+                }
+            }
+            if pushed {
+                let refs = self.refs_result.as_deref().unwrap_or(&[]);
+                self.last_message = Some(crate::pull_request::start_pull_request_drop_now(
+                    &pr,
+                    refs,
+                    &self.remote_ui.remotes,
+                    &mut self.pull_request_seed,
+                ));
+            } else if waiting {
+                self.push_then_pr = Some((ticket, pr));
+            }
+        }
         // Start a pull request asked for the form dialog (a matched
         // integration had a usable token); with no token the action
         // already opened a browser URL directly and never sets this.

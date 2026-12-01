@@ -1017,6 +1017,8 @@ rebase_interactive = { git = "{source} を {target} にインタラクティブ�
 push_to = { git = "{source} を {target} へ{$push}", local = "{source} を {target} へ{$push}" }
 rebase_target_onto = { git = "{target} を {source} に{$rebase}", local = "{target} を {source} に{$rebase}" }
 pull_into = { git = "{source} を {target} に{$pull}", local = "{source} を {target} に{$pull}" }
+start_pr = "Start a {$pr} to {target} from {source}..."
+push_start_pr = "{$Push} {source} and start a {$pr} to {target}..."
 merging = { git = "{source} を {target} に merge 中...", local = "{source} を {target} にマージ中..." }
 rebasing_source = { git = "{source} を {target} に rebase 中...", local = "{source} を {target} にリベース中..." }
 rebasing_target = { git = "{target} を {source} に rebase 中...", local = "{target} を {source} にリベース中..." }

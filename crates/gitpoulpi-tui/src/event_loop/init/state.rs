@@ -325,6 +325,9 @@ pub(in crate::event_loop) struct WindowState {
         Option<(Oid, Vec<gitpoulpi_core::domain::SplitPart>)>,
     pub(in crate::event_loop) pending_split_select: Option<(Oid, Instant, Option<Oid>)>,
     pub(in crate::event_loop) pull_request_seed: Option<PullRequestSeed>,
+    /// A drop's "Push and start a pull request" waiting for its push.
+    pub(in crate::event_loop) push_then_pr:
+        Option<(crate::daemon_link::Ticket, gitpoulpi_link::ref_drop::PrDrop)>,
     pub(in crate::event_loop) patch_seed: Option<crate::repo_dialogs::PatchSeed>,
     pub(in crate::event_loop) session: String,
     /// The session file as this window last saw it

@@ -1016,6 +1016,8 @@ rebase_interactive = { git = "将 {source} 交互式 {$rebase} 到 {target}…",
 push_to = { git = "将 {source} {$Push} 到 {target}", local = "将 {source} {$Push}到 {target}" }
 rebase_target_onto = { git = "将 {target} {$Rebase} 到 {source}", local = "将 {target} {$Rebase}到 {source}" }
 pull_into = { git = "将 {source} {$Pull} 到 {target}", local = "将 {source} {$Pull}到 {target}" }
+start_pr = "Start a {$pr} to {target} from {source}..."
+push_start_pr = "{$Push} {source} and start a {$pr} to {target}..."
 merging = { git = "正在将 {source} {$merge} 到 {target}…", local = "正在将 {source} 合并到 {target}…" }
 rebasing_source = { git = "正在将 {source} {$rebase} 到 {target}…", local = "正在将 {source} 变基到 {target}…" }
 rebasing_target = { git = "正在将 {target} {$rebase} 到 {source}…", local = "正在将 {target} 变基到 {source}…" }

@@ -15,7 +15,8 @@
 //! | dragged -> target | rows |
 //! |---|---|
 //! | local X -> local Y | Merge X into Y, Rebase X onto Y, Interactive rebase X onto Y, Fast-forward Y to X |
-//! | local X -> remote R | Push X to R's remote |
+//! | local X -> remote R | Push X to R's remote; Start a pull request into R from X (R on X's remote) |
+//! | remote A -> remote B (one remote) | Start a pull request into B from A |
 //! | remote R -> local Y | Merge R into Y, Rebase Y onto R, Fast-forward Y to R, Pull (when R is Y's upstream) |
 //! | tag T -> any ref | Move T here (or the same row marked "not a fast-forward") |
 //! | tag T -> local Y | also Merge T into Y, and (rarer, below a rule) Merge Y into T and move T |
@@ -46,15 +47,74 @@ pub(crate) enum DropPlan {
     Submit(Action, String),
     /// Open the interactive rebase popup.
     Rebase(Box<RebaseForm>),
+    /// Open the create pull / merge request form for this pair.
+    PullRequest(gitpoulpi_link::ref_drop::PrDrop),
+    /// Submit the push; open the form once it succeeded.
+    PushThenPullRequest(Action, String, gitpoulpi_link::ref_drop::PrDrop),
 }
 
 use gitpoulpi_app::ref_rules::find_ref;
 
 pub(crate) use gitpoulpi_app::ref_rules::tag_remotes;
 
+/// What the pull-request row of a drop needs besides the refs: the
+/// repository's remotes and the configured hosting profiles.
+pub(crate) struct DropHosting<'a> {
+    pub(crate) remotes: &'a [gitpoulpi_core::domain::Remote],
+    pub(crate) integrations: Vec<gitpoulpi_hosting::Integration>,
+}
+
+impl<'a> DropHosting<'a> {
+    /// Reads `config.toml`: call it when a drop menu opens, never per frame.
+    pub(crate) fn load(remotes: &'a [gitpoulpi_core::domain::Remote]) -> Self {
+        Self {
+            remotes,
+            integrations: crate::pull_request::load_integrations(),
+        }
+    }
+}
+
+/// The "Start a pull request" row of a drop, when the pair has one: grayed
+/// with the reason when the request cannot start.
+fn pull_request_row(
+    source: &str,
+    source_kind: RefRowKind,
+    target: &str,
+    target_kind: RefRowKind,
+    refs: &[Ref],
+    hosting: &DropHosting<'_>,
+) -> Option<context_menu::Entry<RefContextAction>> {
+    use context_menu::Entry;
+    let names: Vec<String> = hosting.remotes.iter().map(|r| r.name.clone()).collect();
+    let found = gitpoulpi_link::ref_drop::pull_request_drop(
+        source,
+        source_kind,
+        target,
+        target_kind,
+        refs,
+        &names,
+    )?;
+    let label = glyph_label("\u{21F1}", msg::start_pr(target, source));
+    Some(match found {
+        Err(reason) => Entry::disabled(label, &reason),
+        Ok(pr) => {
+            match crate::pull_request::drop_pull_request_reason(
+                &pr,
+                refs,
+                hosting.remotes,
+                &hosting.integrations,
+            ) {
+                Some(reason) => Entry::disabled(label, &reason),
+                None => Entry::action(label, RefContextAction::Drop(DropOp::PullRequest)),
+            }
+        }
+    })
+}
+
 /// The rows a drop of `source` on `target` offers. Empty when the pair
 /// is not a valid drop (`ref_drop_is_valid` is the gate the gesture
 /// itself uses; this repeats no rule but reads the same table).
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn drop_menu_entries(
     source: &str,
     source_kind: RefRowKind,
@@ -63,6 +123,7 @@ pub(crate) fn drop_menu_entries(
     refs: &[Ref],
     graph: Option<&CommitGraph>,
     merge_ff: gitpoulpi_core::domain::MergeFastForward,
+    hosting: &DropHosting<'_>,
 ) -> Vec<context_menu::Entry<RefContextAction>> {
     use context_menu::Entry;
     if !ref_drop_is_valid(source, source_kind, target, target_kind) {
@@ -148,10 +209,45 @@ pub(crate) fn drop_menu_entries(
                 menu_ref::fast_forward(target, source),
             )),
         ],
-        (RefRowKind::Local, RefRowKind::Remote) => vec![row(
-            glyph_label("\u{21E7}", msg::push_to(source, target)),
-            DropOp::Push,
-        )],
+        (RefRowKind::Local, RefRowKind::Remote) => {
+            let mut rows = vec![row(
+                glyph_label("\u{21E7}", msg::push_to(source, target)),
+                DropOp::Push,
+            )];
+            let mut requests: Vec<Entry<RefContextAction>> =
+                pull_request_row(source, source_kind, target, target_kind, refs, hosting)
+                    .into_iter()
+                    .collect();
+            let names: Vec<String> = hosting.remotes.iter().map(|r| r.name.clone()).collect();
+            if let Some(pr) =
+                gitpoulpi_link::ref_drop::push_pull_request_drop(source, target, refs, &names)
+            {
+                let label = glyph_label("\u{21E7}", msg::push_start_pr(source, target));
+                requests.push(
+                    match crate::pull_request::drop_pull_request_reason(
+                        &pr,
+                        refs,
+                        hosting.remotes,
+                        &hosting.integrations,
+                    ) {
+                        Some(reason) => Entry::disabled(label, &reason),
+                        None => row(label, DropOp::PushAndPullRequest),
+                    },
+                );
+            }
+            if !requests.is_empty() {
+                rows.push(Entry::Separator);
+                rows.extend(requests);
+            }
+            rows
+        }
+        // Two branches of one remote: the only thing to do is ask the host
+        // to merge one into the other.
+        (RefRowKind::Remote, RefRowKind::Remote) => {
+            pull_request_row(source, source_kind, target, target_kind, refs, hosting)
+                .into_iter()
+                .collect()
+        }
         (RefRowKind::Remote, RefRowKind::Local) => {
             let mut rows = vec![
                 merge_row(),
@@ -210,6 +306,10 @@ pub(crate) fn plan_drop(
         pull_mode,
     )? {
         Plan::Submit(action, said) => Ok(DropPlan::Submit(action, said)),
+        Plan::PullRequest(pr) => Ok(DropPlan::PullRequest(pr)),
+        Plan::PushThenPullRequest(action, said, pr) => {
+            Ok(DropPlan::PushThenPullRequest(action, said, pr))
+        }
         Plan::Rebase(r) => {
             let graph = graph.ok_or(msg::NO_HISTORY.get())?;
             rebase_form_onto(graph, &r.source, r.source_tip, r.target_tip, r.checkout).map(
@@ -240,6 +340,13 @@ pub(crate) fn rebase_form_onto(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn no_hosting() -> DropHosting<'static> {
+        DropHosting {
+            remotes: &[],
+            integrations: Vec::new(),
+        }
+    }
     use crate::test_support::*;
 
     fn remote_at(remote: &str, name: &str, target: Oid) -> Ref {
@@ -300,6 +407,7 @@ mod tests {
             &refs,
             Some(&graph),
             Default::default(),
+            &no_hosting(),
         );
         let text = entries_text(&entries);
         assert!(text.contains("Merge feature into main"), "{text}");
@@ -320,6 +428,107 @@ mod tests {
         format!("{entries:?}")
     }
 
+    fn hosted(url: &str) -> Vec<gitpoulpi_core::domain::Remote> {
+        vec![gitpoulpi_core::domain::Remote {
+            name: "origin".into(),
+            fetch_url: url.into(),
+            push_url: None,
+        }]
+    }
+
+    fn pr_rows(
+        source: &str,
+        source_kind: RefRowKind,
+        refs: &[Ref],
+        remotes: &[gitpoulpi_core::domain::Remote],
+    ) -> Vec<context_menu::Entry<RefContextAction>> {
+        drop_menu_entries(
+            source,
+            source_kind,
+            if source_kind == RefRowKind::Remote {
+                "origin/desktop"
+            } else {
+                "origin/main"
+            },
+            RefRowKind::Remote,
+            refs,
+            None,
+            Default::default(),
+            &DropHosting {
+                remotes,
+                integrations: Vec::new(),
+            },
+        )
+    }
+
+    #[test]
+    fn two_remote_branches_of_one_remote_offer_a_pull_request_row() {
+        let refs = vec![
+            remote_at("origin", "main", oid(1)),
+            remote_at("origin", "desktop", oid(2)),
+        ];
+        let rows = pr_rows(
+            "origin/main",
+            RefRowKind::Remote,
+            &refs,
+            &hosted("https://github.com/acme/app.git"),
+        );
+        assert_eq!(
+            labels(&rows),
+            vec!["\u{21F1} Start a pull request to origin/desktop from origin/main..."]
+        );
+        assert!(
+            matches!(
+                rows[0],
+                context_menu::Entry::Action {
+                    action: RefContextAction::Drop(DropOp::PullRequest),
+                    ..
+                }
+            ),
+            "{rows:?}"
+        );
+        // An unknown host: the row stays, grayed with the existing reason.
+        let rows = pr_rows(
+            "origin/main",
+            RefRowKind::Remote,
+            &refs,
+            &hosted("https://git.example.invalid/acme/app.git"),
+        );
+        assert!(!matches!(rows[0], context_menu::Entry::Action { .. }));
+        assert!(
+            entries_text(&rows).contains("remote host not recognized"),
+            "{rows:?}"
+        );
+    }
+
+    #[test]
+    fn a_local_branch_on_a_remote_branch_adds_the_request_after_the_push() {
+        let mut feature = local_branch_at("feature", oid(3));
+        let refs_unpushed = vec![feature.clone(), remote_at("origin", "main", oid(1))];
+        let remotes = hosted("https://github.com/acme/app.git");
+        let rows = pr_rows("feature", RefRowKind::Local, &refs_unpushed, &remotes);
+        let text = entries_text(&rows);
+        assert!(text.contains("Push feature to origin/main"), "{text}");
+        assert!(text.contains("push feature first"), "grayed: {text}");
+        feature.upstream = Some("origin/feature".into());
+        let refs = vec![feature, remote_at("origin", "main", oid(1))];
+        let rows = pr_rows("feature", RefRowKind::Local, &refs, &remotes);
+        assert!(
+            matches!(rows[1], context_menu::Entry::Separator),
+            "{rows:?}"
+        );
+        assert!(
+            matches!(
+                rows[2],
+                context_menu::Entry::Action {
+                    action: RefContextAction::Drop(DropOp::PullRequest),
+                    ..
+                }
+            ),
+            "{rows:?}"
+        );
+    }
+
     /// The Merge row says what the policy will make of a pair that could
     /// fast-forward (`feature` is ahead of `main`), and the explicit
     /// Fast-forward row stays beside it under every policy.
@@ -336,6 +545,7 @@ mod tests {
                 &refs,
                 Some(&graph),
                 policy,
+                &no_hosting(),
             ))
         };
         let merge_row = |policy: P| {
@@ -382,6 +592,7 @@ mod tests {
             &refs,
             Some(&graph),
             Default::default(),
+            &no_hosting(),
         );
         assert!(
             !labels(&entries).iter().any(|l| l.contains("Fast-forward")),
@@ -402,6 +613,7 @@ mod tests {
             &refs,
             Some(&graph),
             Default::default(),
+            &no_hosting(),
         );
         assert_eq!(labels(&push), vec!["\u{21E7} Push main to origin/main"]);
         assert!(drop_menu_entries(
@@ -412,6 +624,7 @@ mod tests {
             &refs,
             Some(&graph),
             Default::default(),
+            &no_hosting(),
         )
         .is_empty());
     }
@@ -427,6 +640,7 @@ mod tests {
             &refs,
             Some(&graph),
             Default::default(),
+            &no_hosting(),
         ));
         assert!(onto_main.iter().any(|l| l.contains("Pull origin/main")));
         assert!(onto_main.iter().any(|l| l.contains("Merge origin/main")));
@@ -438,6 +652,7 @@ mod tests {
             &refs,
             Some(&graph),
             Default::default(),
+            &no_hosting(),
         ));
         assert!(!onto_feature.iter().any(|l| l.contains("Pull")));
     }
@@ -646,6 +861,7 @@ mod tests {
             &refs,
             Some(&graph),
             Default::default(),
+            &no_hosting(),
         ))
     }
 
@@ -696,6 +912,7 @@ mod tests {
             &refs,
             Some(&graph),
             Default::default(),
+            &no_hosting(),
         );
         assert!(labels(&entries).is_empty(), "{}", entries_text(&entries));
         assert!(entries_text(&entries).contains("already there"));

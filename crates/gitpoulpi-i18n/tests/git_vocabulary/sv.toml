@@ -67,6 +67,8 @@ local_mode = [
   "keymap_ctx.dialog",
   "link.reword_done",
   "link.reword_done_replayed",
+  "menu_drop.push_start_pr",
+  "menu_drop.start_pr",
   "menu_ref.start_pr",
   "merge.banner_pick",
   "merge.banner_revert",

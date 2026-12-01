@@ -1016,6 +1016,8 @@ rebase_interactive = { git = "Interactief rebasen {source} op {target}...", loca
 push_to = "{$Push} {source} naar {target}"
 rebase_target_onto = "{$Rebase} {target} op {source}"
 pull_into = "{$Pull} {source} in {target}"
+start_pr = "Start a {$pr} to {target} from {source}..."
+push_start_pr = "{$Push} {source} and start a {$pr} to {target}..."
 merging = { git = "{source} mergen in {target}...", local = "{source} samenvoegen in {target}..." }
 rebasing_source = { git = "{source} rebasen op {target}...", local = "{source} rebasen op {target}..." }
 rebasing_target = { git = "{target} rebasen op {source}...", local = "{target} rebasen op {source}..." }

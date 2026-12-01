@@ -1016,6 +1016,8 @@ rebase_interactive = { git = "Rebase interattivo di {source} su {target}...", lo
 push_to = { git = "{$Push} di {source} verso {target}", local = "Invia {source} a {target}" }
 rebase_target_onto = { git = "{$Rebase} di {target} su {source}", local = "Ribasa {target} su {source}" }
 pull_into = { git = "{$Pull} di {source} in {target}", local = "Scarica {source} in {target}" }
+start_pr = "Start a {$pr} to {target} from {source}..."
+push_start_pr = "{$Push} {source} and start a {$pr} to {target}..."
 merging = { git = "merge di {source} in {target}...", local = "unione di {source} in {target}..." }
 rebasing_source = { git = "rebase di {source} su {target}...", local = "ribasamento di {source} su {target}..." }
 rebasing_target = { git = "rebase di {target} su {source}...", local = "ribasamento di {target} su {source}..." }

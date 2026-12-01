@@ -64,6 +64,7 @@ pub(super) fn handle(
                             worktrees: cx.worktrees_result.as_deref().unwrap_or(&[]),
                             worktree_seed: &mut *cx.worktree_seed,
                             pull_request_seed: &mut *cx.pull_request_seed,
+                            push_then_pr: &mut *cx.push_then_pr,
                             drop_source: cx.ref_drop_source.as_ref(),
                             submodules: &*cx.submodules_result,
                             repo_root: &cx.repo.root,
@@ -371,7 +372,12 @@ pub(super) fn handle(
             now.duration_since(t) < DOUBLE_CLICK_WINDOW && c == col && r == row
         });
         *cx.last_click = Some((now, col, row));
-        *cx.ref_drag = Some(RefDrag::armed_at(name.clone(), *kind, col, row));
+        let carried = crate::refs_sidebar::pill_ref_name(
+            cx.refs_result.as_deref().unwrap_or(&[]),
+            name,
+            *kind,
+        );
+        *cx.ref_drag = Some(RefDrag::armed_at(carried, *kind, col, row));
         if is_double_click {
             match kind {
                 RefRowKind::Local | RefRowKind::Tag => {

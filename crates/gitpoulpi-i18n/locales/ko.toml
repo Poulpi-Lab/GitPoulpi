@@ -11182,10 +11182,10 @@ ai_rules_button = "AI로 규칙 만들기..."
 # Settings > Integrations, the git over HTTPS row of a connected code host (integrations_page/git_https.rs).
 [git_https_settings]
 # context: checkbox row of a connected code-host profile; {host} is the host of the profile, e.g. gitlab.example.com; git over HTTPS means fetch, pull and push of an https:// remote
-row = "Use this account for git over HTTPS on {host}"
+row = "{host}의 git HTTPS에 이 계정 사용"
 # context: help under that checkbox; the credential helper is git's own sign-in (for example Git Credential Manager); a repository's own authentication setting is the Settings > Repository > Authentication page
-help = "Every repository with an https remote on this host signs in with this account's token instead of the system credential helper (for example Git Credential Manager). A repository's own authentication setting, if it has one, takes precedence. Off by default."
+help = "이 호스트에 https 리모트가 있는 모든 저장소는 시스템 자격 증명 도우미(예: Git Credential Manager) 대신 이 계정의 토큰으로 로그인합니다. 저장소 자체의 인증 설정이 있으면 그것이 우선합니다. 기본값은 꺼짐."
 # context: line under the checkbox when turning it on is refused because the profile's address is not https://
-refused_address = "This account's address is not an https:// one: its token is not used for git over plain http."
+refused_address = "이 계정의 주소가 https://가 아닙니다. 일반 http에서는 이 계정의 토큰을 git에 사용하지 않습니다."
 # context: line under the checkbox when turning it on is refused because another profile already has it on for the same host; {id} is that profile's id
-refused_taken = "The account \"{id}\" is already the git over HTTPS account of this host: turn it off first."
+refused_taken = "계정 \"{id}\"이(가) 이미 이 호스트의 git HTTPS 계정입니다. 먼저 그것을 끄세요."

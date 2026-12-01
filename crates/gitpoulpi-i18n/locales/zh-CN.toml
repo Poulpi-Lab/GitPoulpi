@@ -5531,7 +5531,7 @@ connecting = "正在连接到会话守护进程…"
 reconnecting = "正在重新连接到会话守护进程…"
 link_lost = "错误：与会话守护进程的连接已断开：{reason} - 按 r 重试"
 error_line = "错误：{error}"
-folder_left_in_place = "Folder {path} left in place: in use by another program"
+folder_left_in_place = "文件夹 {path} 已保留：正被其他程序占用"
 unsaved_changes = "{path} 有未保存的更改 - 请先保存或放弃"
 auto_fetching = { git = "正在自动 {$fetch} 所有远程…", local = "正在自动{$fetch}所有远程…" }
 ai_wrote_commit = { git = "AI 已撰写 {$commit} 消息 - 请检查后再 {$commit}", local = "AI 已撰写{$commit}消息 - 请检查后再{$commit}" }

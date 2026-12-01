@@ -506,9 +506,9 @@ toepassing zijn. Toetsen zijn de standaardwaarden.
 | Navigatie: Focus op Refs > Stashes | `Ctrl+N <badge>` |
 | Navigatie: Focus op Refs > Tags | `Ctrl+N <badge>` |
 | Linkerpaneel: Secties tonen of verbergen... |  |
-| Refs: Maximize Section |  |
-| Refs: Hide All in Section |  |
-| Refs: Show All in Section |  |
+| Refs: sectie maximaliseren |  |
+| Refs: alles in sectie verbergen |  |
+| Refs: alles in sectie tonen |  |
 | Linkerpaneel: Secties terugzetten naar standaard |  |
 | Linkerpaneel: Deze secties voor alle repositories gebruiken |  |
 | Linkerpaneel: Lokale branches tonen of verbergen |  |
@@ -746,7 +746,7 @@ toepassing zijn. Toetsen zijn de standaardwaarden.
 | Commit: E-mail van auteur kopiëren |  |
 | Commit: Datum kopiëren |  |
 | Commit: Korte SHA kopiëren |  |
-| Commit: Go to Parent |  |
+| Commit: naar bovenliggende commit gaan |  |
 | Commit: Volledige SHA kopiëren |  |
 | Git: Geselecteerde commit reverten... | `Ctrl+G v` |
 | Git: Commit-bericht bewerken... | `Ctrl+G e` |

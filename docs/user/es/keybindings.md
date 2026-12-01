@@ -506,9 +506,9 @@ motivo, cuando no se aplican. Las teclas son las de por defecto.
 | Navegación: Ir a Refs > Stashes | `Ctrl+N <badge>` |
 | Navegación: Ir a Refs > Tags | `Ctrl+N <badge>` |
 | Panel izquierdo: Mostrar u ocultar secciones... |  |
-| Refs: Maximize Section |  |
-| Refs: Hide All in Section |  |
-| Refs: Show All in Section |  |
+| Refs: Maximizar sección |  |
+| Refs: Ocultar todas de la sección |  |
+| Refs: Mostrar todas de la sección |  |
 | Panel izquierdo: Restablecer las secciones |  |
 | Panel izquierdo: Usar estas secciones en todos los repositorios |  |
 | Panel izquierdo: Mostrar u ocultar ramas locales |  |
@@ -746,7 +746,7 @@ motivo, cuando no se aplican. Las teclas son las de por defecto.
 | Commit: Copiar correo del autor |  |
 | Commit: Copiar fecha |  |
 | Commit: Copiar SHA corto |  |
-| Commit: Go to Parent |  |
+| Commit: Ir al padre |  |
 | Commit: Copiar SHA completo |  |
 | Git: Revertir el commit seleccionado... | `Ctrl+G v` |
 | Git: Editar mensaje del commit... | `Ctrl+G e` |

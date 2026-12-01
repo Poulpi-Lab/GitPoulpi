@@ -504,9 +504,9 @@ Tangenterna är standardvärdena.
 | Navigering: Fokusera Refs > Stashes | `Ctrl+N <badge>` |
 | Navigering: Fokusera Refs > Tags | `Ctrl+N <badge>` |
 | Sidopanel: Visa/dölj avsnitt... |  |
-| Refs: Maximize Section |  |
-| Refs: Hide All in Section |  |
-| Refs: Show All in Section |  |
+| Refs: Maximera sektionen |  |
+| Refs: Dölj alla i sektionen |  |
+| Refs: Visa alla i sektionen |  |
 | Sidopanel: Återställ avsnitten till standard |  |
 | Sidopanelen: Använd dessa avsnitt för alla repositories |  |
 | Sidopanel: Visa/dölj lokala grenar |  |
@@ -744,7 +744,7 @@ Tangenterna är standardvärdena.
 | Commit: Kopiera författarens e-post |  |
 | Commit: Kopiera datum |  |
 | Commit: Kopiera kort SHA |  |
-| Commit: Go to Parent |  |
+| Commit: Gå till föräldern |  |
 | Commit: Kopiera fullständig SHA |  |
 | Git: Revertera vald commit... | `Ctrl+G v` |
 | Git: Redigera commit-meddelande... | `Ctrl+G e` |

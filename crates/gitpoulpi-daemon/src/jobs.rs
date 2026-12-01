@@ -542,6 +542,7 @@ impl Registry {
             let response = Response {
                 request_id,
                 result: result.clone(),
+                warnings: Vec::new(),
             };
             let info = finish_entry(entry, result);
             drop(inner);

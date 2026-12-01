@@ -328,6 +328,7 @@ mod message_links;
 mod meta_picker;
 mod modes;
 mod multi_remote_badge;
+mod op_warnings;
 mod open_in_bar;
 #[cfg(test)]
 mod open_time_bench;

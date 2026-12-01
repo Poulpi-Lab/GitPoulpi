@@ -565,6 +565,7 @@ async fn a_stage_file_event_refreshes_status_without_log_or_lfs() {
             let reply = ServerMessage::Response(Response {
                 request_id: request.id,
                 result,
+                warnings: Vec::new(),
             });
             write_message(&mut stream, &reply).await.unwrap();
             if staged {
@@ -725,6 +726,7 @@ async fn a_stage_all_is_sent_at_once_while_a_slow_refresh_is_in_flight() {
                     let reply = ServerMessage::Response(Response {
                         request_id: request.id,
                         result,
+                        warnings: Vec::new(),
                     });
                     write_message(&mut *write, &reply).await.unwrap();
                     if staged {

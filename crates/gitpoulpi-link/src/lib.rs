@@ -137,6 +137,7 @@ pub mod message_links;
 pub mod meta_model;
 pub mod no_repository;
 pub mod oid_text;
+pub mod op_warnings;
 pub mod open_in;
 pub mod path_lookup;
 #[cfg(feature = "hosting")]

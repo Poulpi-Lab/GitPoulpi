@@ -5529,6 +5529,7 @@ connecting = "conectando con el daemon de la sesión..."
 reconnecting = "reconectando con el daemon de la sesión..."
 link_lost = "error: se perdió la conexión con el daemon de la sesión: {reason} - pulsa r para reintentar"
 error_line = "error: {error}"
+folder_left_in_place = "Folder {path} left in place: in use by another program"
 unsaved_changes = "cambios sin guardar en {path} - guárdalos o descártalos primero"
 auto_fetching = "auto-fetch de todos los remotos..."
 ai_wrote_commit = { git = "La IA escribió un mensaje de commit - revísalo y luego confirma", local = "La IA escribió un mensaje de confirmación - revísalo y luego confirma" }

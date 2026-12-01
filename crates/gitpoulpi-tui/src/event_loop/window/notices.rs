@@ -242,8 +242,13 @@ impl WindowState {
                 self.last_message = Some(message);
             }
         }
+        // What an operation completed without doing (a folder it could not
+        // remove): said after the operation's own message, or alone. The
+        // daemon logged it already (Activity Log).
+        let mut warned = crate::op_warnings::texts(&self.repo.root);
         while let Ok(msg) = self.link.action_message_rx.try_recv() {
             crate::activity_log::note_message(&msg, &self.repo.root);
+            let msg = crate::op_warnings::appended(msg, std::mem::take(&mut warned));
             // The split went through: the editor has nothing left to show.
             if let InputMode::SplitCommit(form) = &self.input_mode {
                 if form.is_applying() {
@@ -261,6 +266,9 @@ impl WindowState {
             } else {
                 msg
             });
+        }
+        if !warned.is_empty() {
+            self.last_message = Some(warned.join("; "));
         }
         // A push the remote refused because it moved on: a
         // dialog (pull first / force push with lease / cancel), hung

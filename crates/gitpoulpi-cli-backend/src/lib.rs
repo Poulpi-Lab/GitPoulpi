@@ -74,6 +74,7 @@ mod submodules;
 mod tags;
 mod tools;
 mod tree_kill;
+mod tree_warnings;
 mod worktree_list;
 #[cfg(feature = "worktree")]
 mod worktrees;
@@ -432,7 +433,7 @@ impl GitBackend for SystemGitBackend {
         commit::commit(repo, message, opts)
     }
     fn checkout(&self, repo: &RepoRef, target: &CheckoutTarget) -> Result<()> {
-        checkout::checkout(repo, target)
+        tree_warnings::watch(&repo.root, || checkout::checkout(repo, target))
     }
     fn discard(&self, repo: &RepoRef, paths: &[String]) -> Result<()> {
         discard::discard(repo, paths)
@@ -449,7 +450,9 @@ impl GitBackend for SystemGitBackend {
         local_name: &str,
         upstream: &str,
     ) -> Result<()> {
-        branch::branch_create_tracking(repo, local_name, upstream)
+        tree_warnings::watch(&repo.root, || {
+            branch::branch_create_tracking(repo, local_name, upstream)
+        })
     }
     fn branch_delete(&self, repo: &RepoRef, name: &str) -> Result<()> {
         branch::branch_delete(repo, name)
@@ -471,7 +474,7 @@ impl GitBackend for SystemGitBackend {
         branch: &str,
         target: Oid,
     ) -> Result<FastForwardOutcome> {
-        branch::fast_forward(repo, branch, target)
+        tree_warnings::watch(&repo.root, || branch::fast_forward(repo, branch, target))
     }
     fn worktree_add(
         &self,
@@ -576,25 +579,27 @@ impl GitBackend for SystemGitBackend {
         remote_ref::remote_ref_update(repo, remote, full_ref, new, expect).await
     }
     fn merge(&self, repo: &RepoRef, from: &Ref, opts: &MergeOptions) -> Result<MergeOutcome> {
-        history_ops::merge(repo, from, opts)
+        tree_warnings::watch(&repo.root, || history_ops::merge(repo, from, opts))
     }
     fn rebase(&self, repo: &RepoRef, onto: &Ref, opts: &RebaseOptions) -> Result<RebaseOutcome> {
-        history_ops::rebase(repo, onto, opts)
+        tree_warnings::watch(&repo.root, || history_ops::rebase(repo, onto, opts))
     }
     fn rebase_plan(&self, repo: &RepoRef, upstream: Option<Oid>) -> Result<RebasePlanDraft> {
         rebase_interactive::rebase_plan(repo, upstream)
     }
     fn rebase_interactive(&self, repo: &RepoRef, req: &InteractiveRebase) -> Result<RebaseOutcome> {
-        rebase_interactive::rebase_interactive(repo, req)
+        tree_warnings::watch(&repo.root, || {
+            rebase_interactive::rebase_interactive(repo, req)
+        })
     }
     fn rebase_state(&self, repo: &RepoRef) -> Result<Option<RebaseState>> {
         rebase_interactive::rebase_state(repo)
     }
     fn rebase_continue(&self, repo: &RepoRef) -> Result<RebaseOutcome> {
-        rebase_interactive::rebase_continue(repo)
+        tree_warnings::watch(&repo.root, || rebase_interactive::rebase_continue(repo))
     }
     fn rebase_skip(&self, repo: &RepoRef) -> Result<RebaseOutcome> {
-        rebase_interactive::rebase_skip(repo)
+        tree_warnings::watch(&repo.root, || rebase_interactive::rebase_skip(repo))
     }
     fn rebase_abort(&self, repo: &RepoRef) -> Result<()> {
         rebase_interactive::rebase_abort(repo)
@@ -605,13 +610,13 @@ impl GitBackend for SystemGitBackend {
         commits: &[Oid],
         opts: &CherryPickOptions,
     ) -> Result<CherryPickOutcome> {
-        history_ops::cherry_pick(repo, commits, opts)
+        tree_warnings::watch(&repo.root, || history_ops::cherry_pick(repo, commits, opts))
     }
     fn revert(&self, repo: &RepoRef, commit: Oid, mainline: Option<u32>) -> Result<RevertOutcome> {
-        history_ops::revert(repo, commit, mainline)
+        tree_warnings::watch(&repo.root, || history_ops::revert(repo, commit, mainline))
     }
     fn reset(&self, repo: &RepoRef, target: Oid, mode: ResetMode) -> Result<()> {
-        reset::reset(repo, target, mode)
+        tree_warnings::watch(&repo.root, || reset::reset(repo, target, mode))
     }
     fn reword(&self, repo: &RepoRef, commit: Oid, message: &str) -> Result<RewordOutcome> {
         reword::reword(repo, commit, message)
@@ -805,13 +810,13 @@ impl GitBackend for SystemGitBackend {
         network::fetch_refspec(repo, remote, refspec).await
     }
     async fn pull(&self, repo: &RepoRef, opts: &PullOptions) -> Result<PullOutcome> {
-        network::pull(repo, opts).await
+        tree_warnings::watch_async(&repo.root, network::pull(repo, opts)).await
     }
     async fn pull_fetch(&self, repo: &RepoRef, opts: &PullOptions) -> Result<()> {
         network::pull_fetch(repo, opts).await
     }
     async fn pull_integrate(&self, repo: &RepoRef, opts: &PullOptions) -> Result<PullOutcome> {
-        network::pull_integrate(repo, opts).await
+        tree_warnings::watch_async(&repo.root, network::pull_integrate(repo, opts)).await
     }
     async fn push(&self, repo: &RepoRef, remote: &str, opts: &PushOptions) -> Result<PushOutcome> {
         network::push(repo, remote, opts).await

@@ -13,6 +13,7 @@ pub mod privacy;
 pub mod repo_config;
 pub mod textconv;
 pub mod time;
+pub mod warnings;
 pub mod workflow;
 
 pub use backend::GitBackend;

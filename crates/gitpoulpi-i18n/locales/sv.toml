@@ -5536,6 +5536,7 @@ connecting = "ansluter till sessionens daemon..."
 reconnecting = "ansluter igen till sessionens daemon..."
 link_lost = "fel: förlorade anslutningen till sessionens daemon: {reason} - tryck r för att försöka igen"
 error_line = "fel: {error}"
+folder_left_in_place = "Folder {path} left in place: in use by another program"
 unsaved_changes = "osparade ändringar i {path} - spara eller förkasta dem först"
 auto_fetching = { git = "automatisk fetch av alla remotes...", local = "automatisk hämtning av alla remotes..." }
 ai_wrote_commit = { git = "AI skrev ett commitmeddelande - granska det och gör sedan commit", local = "AI skrev ett incheckningsmeddelande - granska det och gör sedan incheckning" }

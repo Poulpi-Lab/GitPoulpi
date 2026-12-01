@@ -563,6 +563,7 @@ async fn every_action_sends_the_requests_the_golden_file_records() {
             let reply = ServerMessage::Response(Response {
                 request_id: request.id,
                 result: Ok(answer(request.command)),
+                warnings: Vec::new(),
             });
             write_message(&mut server, &reply).await.unwrap();
         }

@@ -416,6 +416,9 @@ pub(crate) fn git(repo_root: &Path, args: &[&str]) -> Command {
     for key in CLEARED_ENV {
         cmd.env_remove(key);
     }
+    if updates_working_tree(args) {
+        cmd.env("LC_ALL", "C").env("LANGUAGE", "C");
+    }
     cmd
 }
 
@@ -434,6 +437,9 @@ pub(crate) fn git_async(repo_root: &Path, args: &[&str]) -> tokio::process::Comm
     cmd.current_dir(repo_root);
     for key in CLEARED_ENV {
         cmd.env_remove(key);
+    }
+    if updates_working_tree(args) {
+        cmd.env("LC_ALL", "C").env("LANGUAGE", "C");
     }
     cmd
 }
@@ -499,8 +505,44 @@ fn utf8_stdout(stdout: Vec<u8>) -> Result<String> {
         .map_err(|e| gitpoulpi_core::Error::Backend(format!("git output was not utf-8: {e}")))
 }
 
+/// Records the folders a working-tree update could not remove (git warns
+/// `unable to rmdir '<folder>'` and carries on, leaving the folder empty) so
+/// the daemon can report them with the operation's result.
+fn note_warnings(repo_root: &Path, output: &Output) {
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    if stderr.contains("unable to rmdir") {
+        for warning in gitpoulpi_core::warnings::parse_rmdir_warnings(&stderr) {
+            gitpoulpi_core::warnings::record(repo_root, warning);
+        }
+    }
+}
+
+/// Whether `git <subcommand>` updates the working tree, so can meet a folder
+/// it cannot remove. Its messages are forced to English: the warning is
+/// recognised by its words.
+fn updates_working_tree(args: &[&str]) -> bool {
+    matches!(
+        args.first().copied(),
+        Some(
+            "checkout"
+                | "switch"
+                | "reset"
+                | "merge"
+                | "pull"
+                | "stash"
+                | "cherry-pick"
+                | "revert"
+                | "rebase"
+                | "restore"
+                | "read-tree"
+                | "am"
+        )
+    )
+}
+
 /// `output` itself when git succeeded, else the [`failed`] error.
-fn checked(args: &[&str], output: Output) -> Result<Output> {
+fn checked(repo_root: &Path, args: &[&str], output: Output) -> Result<Output> {
+    note_warnings(repo_root, &output);
     if output.status.success() {
         Ok(output)
     } else {
@@ -514,7 +556,8 @@ fn checked(args: &[&str], output: Output) -> Result<Output> {
 
 /// The [`StatusOutput`] of a run whose failure is an expected outcome;
 /// only a missing `git-lfs` is still an `Err`.
-fn status_of(output: &Output) -> Result<StatusOutput> {
+fn status_of(repo_root: &Path, output: &Output) -> Result<StatusOutput> {
+    note_warnings(repo_root, output);
     let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
     if !output.status.success() {
         if let Some(e) = classify_lfs_failure(&stderr) {
@@ -622,7 +665,7 @@ fn run_piped_stdin(
 /// working-directory handling stay consistent.
 pub fn run(repo_root: &Path, args: &[&str]) -> Result<String> {
     let output = git(repo_root, args).output().map_err(spawn_failed)?;
-    utf8_stdout(checked(args, output)?.stdout)
+    utf8_stdout(checked(repo_root, args, output)?.stdout)
 }
 
 /// [`run`] with git's messages forced to English, for the one caller that
@@ -633,7 +676,7 @@ pub fn run_in_english(repo_root: &Path, args: &[&str]) -> Result<String> {
         .env("LANGUAGE", "C")
         .output()
         .map_err(spawn_failed)?;
-    utf8_stdout(checked(args, output)?.stdout)
+    utf8_stdout(checked(repo_root, args, output)?.stdout)
 }
 
 /// [`run`] for commands that may reach a remote (`submodule update` clones
@@ -664,7 +707,7 @@ pub fn run_network(repo_root: &Path, args: &[&str]) -> Result<String> {
         }
     }
     let output = cmd.output().map_err(spawn_failed)?;
-    utf8_stdout(checked(args, output)?.stdout)
+    utf8_stdout(checked(repo_root, args, output)?.stdout)
 }
 
 /// Like [`run`], but hands back stdout as raw bytes.
@@ -678,7 +721,7 @@ pub fn run_network(repo_root: &Path, args: &[&str]) -> Result<String> {
 /// `GIT_DIR` family apply here exactly as everywhere else.
 pub fn run_bytes(repo_root: &Path, args: &[&str]) -> Result<Vec<u8>> {
     let output = git(repo_root, args).output().map_err(spawn_failed)?;
-    Ok(checked(args, output)?.stdout)
+    Ok(checked(repo_root, args, output)?.stdout)
 }
 
 /// [`run_bytes`] for a query whose "nothing found" is exit status 1 (`git
@@ -688,7 +731,7 @@ pub fn run_lenient_bytes(repo_root: &Path, args: &[&str]) -> Result<Vec<u8>> {
     if output.status.code() == Some(1) {
         return Ok(output.stdout);
     }
-    Ok(checked(args, output)?.stdout)
+    Ok(checked(repo_root, args, output)?.stdout)
 }
 
 /// Runs `git <args>` in `repo_root`, writing `stdin` to the child process --
@@ -701,7 +744,7 @@ pub fn run_with_stdin(repo_root: &Path, args: &[&str], stdin: &str) -> Result<St
 /// [`run_with_stdin`] for input that is not text (a raw tag object).
 pub fn run_with_stdin_bytes(repo_root: &Path, args: &[&str], stdin: &[u8]) -> Result<String> {
     let (output, writer) = run_piped_stdin(git(repo_root, args), stdin.to_vec())?;
-    let output = checked(args, output)?;
+    let output = checked(repo_root, args, output)?;
     join_writer(writer)?;
     utf8_stdout(output.stdout)
 }
@@ -719,7 +762,7 @@ pub fn run_with_env_and_stdin(
 ) -> Result<String> {
     let cmd = with_env(git(repo_root, args), env);
     let (output, writer) = run_piped_stdin(cmd, stdin.as_bytes().to_vec())?;
-    let output = checked(args, output)?;
+    let output = checked(repo_root, args, output)?;
     join_writer(writer)?;
     utf8_stdout(output.stdout)
 }
@@ -737,7 +780,10 @@ pub struct StatusOutput {
 /// commands (merge, rebase, cherry-pick, revert) whose failure is an
 /// expected outcome (conflicts) that callers turn into a typed `*Outcome`.
 pub fn run_status(repo_root: &Path, args: &[&str]) -> Result<StatusOutput> {
-    status_of(&git(repo_root, args).output().map_err(spawn_failed)?)
+    status_of(
+        repo_root,
+        &git(repo_root, args).output().map_err(spawn_failed)?,
+    )
 }
 
 /// [`run_status`] with extra environment variables - interactive rebase
@@ -751,7 +797,7 @@ pub fn run_status_with_env(
     let output = with_env(git(repo_root, args), env)
         .output()
         .map_err(spawn_failed)?;
-    status_of(&output)
+    status_of(repo_root, &output)
 }
 
 /// Runs `git <args>` to its end and captures it, like `.output()`, but
@@ -775,7 +821,7 @@ async fn output_guarded(repo_root: &Path, args: &[&str]) -> Result<Output> {
 /// that must not block the daemon's executor while they hit the network.
 pub async fn run_async(repo_root: &Path, args: &[&str]) -> Result<String> {
     let output = output_guarded(repo_root, args).await?;
-    utf8_stdout(checked(args, output)?.stdout)
+    utf8_stdout(checked(repo_root, args, output)?.stdout)
 }
 
 /// Everything an invocation that may legitimately fail produced: exit
@@ -792,7 +838,7 @@ pub struct FullOutput {
 /// arrives *with* a failing exit status.
 pub async fn run_full_async(repo_root: &Path, args: &[&str]) -> Result<FullOutput> {
     let output = output_guarded(repo_root, args).await?;
-    let status = status_of(&output)?;
+    let status = status_of(repo_root, &output)?;
     Ok(FullOutput {
         success: status.success,
         stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
@@ -862,7 +908,7 @@ pub(crate) async fn run_full_async_with(
     let (child, mut guard) = crate::tree_kill::spawn_guarded(&mut cmd).map_err(spawn_failed)?;
     let output = child.wait_with_output().await.map_err(spawn_failed)?;
     guard.disarm();
-    let status = status_of(&output)?;
+    let status = status_of(repo_root, &output)?;
     Ok(FullOutput {
         success: status.success,
         stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
@@ -942,7 +988,7 @@ where
 /// (e.g. a `pull` stopping on conflicts) is an expected outcome.
 pub async fn run_status_async(repo_root: &Path, args: &[&str]) -> Result<StatusOutput> {
     let output = output_guarded(repo_root, args).await?;
-    status_of(&output)
+    status_of(repo_root, &output)
 }
 
 /// Runs `git <args>` and reports `(success, stdout)`, never turning a
@@ -963,7 +1009,7 @@ pub fn run_lenient(repo_root: &Path, args: &[&str]) -> Result<(bool, String)> {
 /// stdin is written from its own thread, see [`run_piped_stdin`].
 pub fn run_bytes_with_stdin(repo_root: &Path, args: &[&str], stdin: &[u8]) -> Result<Vec<u8>> {
     let (output, writer) = run_piped_stdin(git(repo_root, args), stdin.to_vec())?;
-    let output = checked(args, output)?;
+    let output = checked(repo_root, args, output)?;
     join_writer(writer)?;
     Ok(output.stdout)
 }

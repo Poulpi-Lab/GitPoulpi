@@ -77,6 +77,16 @@ pub struct DiffColors {
 
 impl Global for Skin {}
 
+/// The text inputs' resting colour set by `ui.input_color`; `None` follows the theme.
+pub struct InputColor(pub Option<Hsla>);
+impl Global for InputColor {}
+
+/// The [`InputColor`] a `ui.input_color` / `ui.input_color_custom` pair asks for.
+pub fn input_color_of(preset: &str, custom: &str) -> Option<Hsla> {
+    gitpoulpi_app::settings::input_color_rgb(preset, custom)
+        .map(|(r, g, b)| rgb((u32::from(r) << 16) | (u32::from(g) << 8) | u32::from(b)).into())
+}
+
 /// `ui.graph_color_theme`: `None` follows the theme's own lane palette.
 pub struct LaneTheme(pub Option<String>);
 impl Global for LaneTheme {}
@@ -166,7 +176,13 @@ pub fn apply(spec: &ThemeSpec, cx: &mut App) {
     crate::zoom::sync_theme(cx);
     syntax::set(&spec.syntax);
     let lane_choice = cx.try_global::<LaneTheme>().and_then(|l| l.0.clone());
-    let skin = skin::build(spec, fallback, lane_choice.as_deref());
+    let mut skin = skin::build(spec, fallback, lane_choice.as_deref());
+    // `ui.input_color` / `ui.input_color_custom`: the resting colour of text inputs, in the Skin and in
+    // the kit's input colour (kept over a theme change, a preview included).
+    if let Some(Some(over)) = cx.try_global::<InputColor>().map(|i| i.0) {
+        skin.input_bg = over;
+        gpui_kit::component::Theme::update(cx, |t| t.colors.input = over);
+    }
     cx.set_global(CurrentTheme(spec.slug.clone()));
     cx.set_global(skin);
 }

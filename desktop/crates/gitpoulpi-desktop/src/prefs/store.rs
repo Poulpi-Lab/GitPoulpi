@@ -198,6 +198,7 @@ impl PrefsStore {
         let store = Self::get(cx);
         let (lang, slug, lane) = (store.language(), store.theme_slug(), store.lane_theme());
         let (translate, english) = (store.ui().translate_git_terms, store.ui().git_terms_english);
+        let input = theme::input_color_of(&store.ui().input_color, &store.ui().input_color_custom);
         let config = store.keymap_config();
         // `git.lfs_enabled`: the global default of the toolbar's LFS button and the banners, as the terminal UI
         // installs it; a repository's own choice still wins (`lfs_ui::resolved_enabled`).
@@ -206,6 +207,7 @@ impl PrefsStore {
         gitpoulpi_i18n::set_translate_git_terms(translate);
         gitpoulpi_i18n::set_english_git_terms(english);
         cx.set_global(LaneTheme(lane));
+        cx.set_global(theme::InputColor(input));
         theme::apply(&theme::find_preset(&slug), cx);
         crate::commands::keys::install_keymap(&config)
     }
@@ -241,7 +243,9 @@ impl PrefsStore {
         let appearance = store.loaded.look != before_look
             || store.ui().language != before_ui.language
             || store.ui().translate_git_terms != before_ui.translate_git_terms
-            || store.ui().git_terms_english != before_ui.git_terms_english;
+            || store.ui().git_terms_english != before_ui.git_terms_english
+            || store.ui().input_color != before_ui.input_color
+            || store.ui().input_color_custom != before_ui.input_color_custom;
         let keys = store.desktop().keybindings != before_keys;
         // A sequence is a command with a slot of the keymap: the registry follows the file.
         let sequences = store.common().sequences != before_sequences;

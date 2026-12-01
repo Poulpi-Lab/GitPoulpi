@@ -78,7 +78,8 @@ fn setup(
 
 fn open(cx: &mut TestAppContext, window: AnyWindowHandle, page: Page) {
     cx.update_window(window, |_, w, cx| {
-        settings::open(Some(page), w, cx);
+        let view = settings::open(Some(page), w, cx);
+        view.update(cx, |v, cx| v.set_sub_tab(settings::SubTab::List, w, cx));
     })
     .unwrap();
     cx.run_until_parked();

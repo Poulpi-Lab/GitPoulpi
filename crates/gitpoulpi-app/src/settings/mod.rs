@@ -71,6 +71,28 @@ pub use rows::{
 /// terminal-palette fixes, then a custom value.
 pub const INPUT_PRESETS: &[&str] = &["theme", "gray", "blue", "slate", "dark", "custom"];
 
+/// The resting input colour `ui.input_color` / `ui.input_color_custom` ask for, `None` when the
+/// theme's own is kept (`theme`). A named preset is a dark colour; `custom` reads the strict `#rrggbb`;
+/// anything unreadable falls back to gray. The values are the terminal UI's.
+pub fn input_color_rgb(preset: &str, custom: &str) -> Option<(u8, u8, u8)> {
+    let named = |name: &str| match name.trim().to_ascii_lowercase().as_str() {
+        "gray" | "grey" => Some((42, 42, 46)),
+        "blue" => Some((28, 34, 52)),
+        "slate" => Some((34, 42, 50)),
+        "dark" => Some((20, 20, 24)),
+        _ => None,
+    };
+    if preset.trim().eq_ignore_ascii_case("theme") {
+        return None;
+    }
+    let picked = if preset.trim().eq_ignore_ascii_case("custom") {
+        crate::diff::Rgb::from_hex(custom).map(|crate::diff::Rgb(r, g, b)| (r, g, b))
+    } else {
+        named(preset)
+    };
+    Some(picked.or_else(|| named("gray")).unwrap_or((42, 42, 46)))
+}
+
 /// Whether this build has the row of the config key `key`: a row of a
 /// feature the build lacks is never listed (nor a palette or search hit).
 pub fn key_built(key: &str) -> bool {

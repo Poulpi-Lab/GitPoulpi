@@ -840,6 +840,14 @@ impl Render for Shell {
             Some(panel) => panel.into_any_element(),
             None => content,
         };
+        // As in the terminal UI, Settings covers everything below the window's own title bar: the tab
+        // bar, the menu bar and the banners are hidden while it is open.
+        let covered = crate::settings::current(cx).is_some();
+        let (menu_bar, chip, proposal_banner, top, left, bottom) = if covered {
+            (None, None, None, None, None, None)
+        } else {
+            (menu_bar, chip, proposal_banner, top, left, bottom)
+        };
         // The agent's chip sits over the bottom right of the window (the status line's row), as in the terminal UI.
         let body = div()
             .relative()

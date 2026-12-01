@@ -42,6 +42,10 @@ pub struct Facts {
     pub fingerprints: HashMap<String, String>,
     /// The key job running: the profile and what it says it does.
     pub ssh_job: Option<(String, String)>,
+    /// The product selected in the left-hand list (`None`: the first).
+    pub kind: Option<IntegrationKind>,
+    /// The product of each profile, by id (the view hides the lines of the other products).
+    pub profile_kinds: HashMap<String, IntegrationKind>,
 }
 
 /// The kinds this build offers, in the page's order.
@@ -103,14 +107,6 @@ fn profile_item(i: &Integration, facts: &Facts) -> Item {
     Item {
         row,
         key: Some(format!("{PROFILE_KEY}{}", i.id)),
-    }
-}
-
-fn add_item(group: &str) -> Item {
-    let row = Row::button(msg::ADD_PROFILE.get(), Action::Host(ADD));
-    Item {
-        row,
-        key: Some(format!("{ADD_KEY}{group}")),
     }
 }
 
@@ -223,38 +219,57 @@ pub fn mode_labels() -> Vec<String> {
 
 /// The rows of the Integrations page after its generic rows.
 pub fn items(config: &Config, facts: &Facts) -> Vec<Item> {
-    let kinds = kinds();
+    let kind = selected_kind(facts);
     let mut out = Vec::new();
-    for (group, head, category) in [
-        ("hosting", msg::HOSTING_HEAD, IntegrationCategory::Hosting),
-        (
-            "trackers",
-            msg::ISSUE_TRACKERS_HEAD,
-            IntegrationCategory::IssueTracker,
-        ),
-    ] {
-        if !kinds.iter().any(|k| k.category() == category) {
-            continue;
-        }
+    // Every profile has its line (the view shows the ones of the selected product); the Add button and
+    // the empty state are the selected product's, as in the terminal UI's right-hand view.
+    for i in &config.integrations {
+        out.push(profile_item(i, facts));
+    }
+    let mine = config
+        .integrations
+        .iter()
+        .filter(|i| i.kind == kind)
+        .count();
+    let add = |label: &str| Item {
+        row: Row::button(label, Action::Host(ADD)),
+        key: Some(format!("{ADD_KEY}{}", kind.label())),
+    };
+    out.push(add(msg::ADD_PROFILE.get()));
+    if mine == 0 {
         out.push(Item {
-            row: Row::heading(head.get()),
+            row: Row::plain(
+                &msg::no_profile_yet(kind.label()),
+                Control::Info(String::new()),
+                Target::None,
+            ),
             key: None,
         });
-        for i in config
-            .integrations
-            .iter()
-            .filter(|i| i.kind.category() == category)
-        {
-            out.push(profile_item(i, facts));
-        }
-        out.push(add_item(group));
+        out.push(Item {
+            row: Row::plain(
+                msg::CONNECT_HINT.get(),
+                Control::Info(String::new()),
+                Target::None,
+            ),
+            key: None,
+        });
+        out.push(Item {
+            row: Row::button(msg::CONNECT.get(), Action::Host(ADD)),
+            key: Some(format!("{ADD_KEY}{}", kind.label())),
+        });
     }
     let focus = facts
         .focus
         .as_deref()
         .and_then(|id| config.integrations.iter().find(|i| i.id == id))
-        .or_else(|| config.integrations.iter().find(|i| i.user.is_some()))
-        .or_else(|| config.integrations.first());
+        .filter(|i| i.kind == kind)
+        .or_else(|| {
+            config
+                .integrations
+                .iter()
+                .find(|i| i.kind == kind && i.user.is_some())
+        })
+        .or_else(|| config.integrations.iter().find(|i| i.kind == kind));
     if let Some(i) = focus {
         if i.kind.capabilities().ssh_keys {
             out.extend(super::ssh_keys::items(i, facts));
@@ -264,6 +279,30 @@ pub fn items(config: &Config, facts: &Facts) -> Vec<Item> {
         }
     }
     out
+}
+
+/// The product the right-hand view is about: the selected one, else the first.
+pub fn selected_kind(facts: &Facts) -> IntegrationKind {
+    facts
+        .kind
+        .filter(|k| kinds().contains(k))
+        .or_else(|| kinds().first().copied())
+        .unwrap_or(IntegrationKind::Github)
+}
+
+/// The product a `@integration-add:<label>` key names.
+pub fn kind_of_add_key(key: &str) -> Option<IntegrationKind> {
+    let label = key.strip_prefix(ADD_KEY)?;
+    kinds().into_iter().find(|k| k.label() == label)
+}
+
+/// The kind of profile `id`'s line.
+pub fn kind_of_profile(config: &Config, id: &str) -> Option<IntegrationKind> {
+    config
+        .integrations
+        .iter()
+        .find(|i| i.id == id)
+        .map(|i| i.kind)
 }
 
 /// The id of the profile a key names (`@integration:<id>`), or the profile of a Radar row.

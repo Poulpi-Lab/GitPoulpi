@@ -33,13 +33,23 @@ fn on_view<R>(
 }
 
 fn key_of(cx: &mut TestAppContext, window: AnyWindowHandle, target: Target) -> String {
-    on_view(cx, window, |v, _, _| {
+    let find = |v: &SettingsView| {
         v.visible().iter().find_map(|l| match l {
             Vis::Item(p, i) => v
                 .item(*p, *i)
                 .filter(|it| it.row.target == target)
                 .and_then(|it| it.key.clone()),
             _ => None,
+        })
+    };
+    // The row is on this tab or on the other one (the page has General and Rules).
+    on_view(cx, window, |v, w, cx| {
+        find(v).or_else(|| {
+            let was = v.sub_tab();
+            v.step_sub_tab(if was == settings::SubTab::List { -1 } else { 1 }, w, cx);
+            let found = find(v);
+            v.set_sub_tab(was, w, cx);
+            found
         })
     })
     .unwrap_or_else(|| panic!("no row for {target:?}"))
@@ -77,7 +87,8 @@ fn the_workflow_page_edits_a_draft_and_saves_it_where_asked(cx: &mut TestAppCont
     let state_path = gitpoulpi_link::repo_state_path::repo_state_path(repo.root());
 
     cx.update_window(window, |_, w, cx| {
-        settings::open(Some(Page::Workflow), w, cx);
+        let view = settings::open(Some(Page::Workflow), w, cx);
+        view.update(cx, |v, cx| v.set_sub_tab(settings::SubTab::List, w, cx));
     })
     .unwrap();
     cx.run_until_parked();

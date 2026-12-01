@@ -307,6 +307,13 @@ impl SettingsView {
             .and_then(|k| self.extras.selected.get(&k).copied())
             .unwrap_or(0);
         let result = match (item.row.target, edit) {
+            #[cfg(feature = "ai")]
+            (Target::Global("ai.default_profile"), Edit::Index(i)) => {
+                let id = gitpoulpi_app::settings::lists::ai_profiles::default_profile_for_choice(
+                    &config.ai, *i,
+                );
+                return Some(PrefsStore::set_setting(cx, "ai.default_profile", &id));
+            }
             (Target::Global("general.active_profile"), Edit::Index(i)) => {
                 let id = profiles::active_id_for_choice(&config.profiles, *i);
                 return Some(PrefsStore::set_setting(cx, "general.active_profile", &id));
@@ -334,14 +341,7 @@ impl SettingsView {
 
     /// Puts the keyboard cursor on the list line of the page.
     pub fn focus_list_line(&mut self, cx: &mut Context<Self>) {
-        if let Some(at) = self
-            .visible()
-            .iter()
-            .position(|v| matches!(v, super::view::Vis::List(_)))
-        {
-            self.selected = at;
-            cx.notify();
-        }
+        self.go_zone(super::view::Zone::List, cx);
     }
 
     /// Presses button `j` of the row that writes `key` (the keyboard and the tests).

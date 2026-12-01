@@ -69,6 +69,13 @@ pub fn plan(item: &Item, edit: &Edit) -> Result<Vec<Write>, String> {
             Some(o) => one(o.clone()),
             None => Err(screen::NONE.get().to_string()),
         },
+        // A custom input colour is a strict `#rrggbb`, as in the terminal UI.
+        (Control::Text(_), Edit::Text(text))
+            if shown == "ui.input_color_custom"
+                && gitpoulpi_app::diff::Rgb::from_hex(text.trim()).is_none() =>
+        {
+            Err(screen::not_hex_color(&shown, format!("{:?}", text.trim())))
+        }
         (Control::Combo { .. } | Control::Text(_) | Control::Area(_), Edit::Text(text)) => {
             one(text.trim().to_string())
         }

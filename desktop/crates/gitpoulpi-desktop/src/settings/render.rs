@@ -11,6 +11,9 @@ use gpui_kit::{
     WeakEntity, Window,
 };
 
+/// Below this body width (cells) a list page stacks its list above the rows.
+const NARROW_CELLS: usize = 72;
+
 use super::layout::{
     cells, cells_in, pick_only_cells, width_of, Geo, CELL, HELP_CAP, NUMBER_BAND, QUANTITY_NUMBER,
     SIDEBAR_CELLS,
@@ -137,7 +140,7 @@ impl SettingsView {
                 .top(zpx(22.0))
                 .left_0()
                 .min_w(width)
-                .max_h(zpx(22.0 * super::dropdown::VISIBLE_ROWS as f32))
+                .max_h(zpx(22.0 * (super::dropdown::VISIBLE_ROWS + 1) as f32))
                 .overflow_y_scroll()
                 .track_scroll(&self.dropdown_scroll)
                 .occlude()
@@ -147,8 +150,56 @@ impl SettingsView {
                 .on_mouse_down_out(move |_, _, cx| {
                     let _ = m_out.update(cx, |v, cx| v.dropdown_dismiss(cx));
                 });
-            for (i, entry) in d.entries.iter().enumerate() {
+            // A long (or editable) list opens with its search line: what is typed narrows the rows.
+            if d.searchable() {
+                let line = if d.filter.is_empty() {
+                    let hint = if d.custom {
+                        gitpoulpi_i18n::msg::combo::TYPE_TO_USE_OWN.get()
+                    } else {
+                        gitpoulpi_i18n::msg::combo::TYPE_TO_SEARCH.get()
+                    };
+                    (format!("\u{2315} {hint}"), skin.muted)
+                } else {
+                    (format!("\u{2315} {}\u{2588}", d.filter), skin.text)
+                };
+                list = list.child(
+                    div()
+                        .debug_selector(|| "set-dd-search".into())
+                        .h(zpx(22.0))
+                        .flex_none()
+                        .px(zpx(CELL))
+                        .flex()
+                        .items_center()
+                        .text_sm()
+                        .bg(skin.input_bg)
+                        .text_color(line.1)
+                        .child(SharedString::from(line.0)),
+                );
+            }
+            let mut rows: Vec<usize> = d.shown();
+            if d.custom_row().is_some() {
+                rows.push(d.custom_at());
+            }
+            if rows.is_empty() {
+                list = list.child(
+                    div()
+                        .h(zpx(22.0))
+                        .px(zpx(CELL))
+                        .flex()
+                        .items_center()
+                        .text_sm()
+                        .text_color(skin.muted)
+                        .child(gitpoulpi_i18n::msg::combo::NO_MATCH.get()),
+                );
+            }
+            // A long list selects on the first click and picks on the second.
+            let confirm = d.searchable() && d.entries.len() > 12;
+            for i in rows {
                 let me = me2.clone();
+                let label = match d.entries.get(i) {
+                    Some(e) => e.label.clone(),
+                    None => gitpoulpi_i18n::msg::combo::use_value(d.filter.trim()),
+                };
                 list = list.child(
                     div()
                         .id(("set-dd-entry", i))
@@ -168,17 +219,19 @@ impl SettingsView {
                         })
                         .when(i == d.highlight, |d| d.bg(skin.selection))
                         .hover(|d| d.bg(skin.hover))
-                        .child(SharedString::from(entry.label.clone()))
+                        .child(SharedString::from(label))
                         .on_mouse_move({
                             let me = me.clone();
                             move |_, _, cx| {
                                 let _ = me.update(cx, |v, cx| v.dropdown_highlight(i, cx));
                             }
                         })
-                        .on_click(move |_, window, cx| {
+                        .on_click(move |ev, window, cx| {
                             let _ = me.update(cx, |v, cx| {
                                 v.dropdown_highlight(i, cx);
-                                v.dropdown_commit(window, cx);
+                                if !confirm || ev.click_count() >= 2 {
+                                    v.dropdown_commit(window, cx);
+                                }
                             });
                         }),
                 );
@@ -663,10 +716,29 @@ impl Render for SettingsView {
             );
         }
 
-        // The geometry of the page: one value column from its widest label, in cells of the font.
+        // The geometry of the page: one value column from its widest label, in cells of the font. A list
+        // tab puts the list on the left (a third of the body, 26 to 36 cells) and the rows right of it;
+        // under 72 cells the list is stacked above the rows (the terminal's `list_page.rs`).
         let body_px =
             window.viewport_size().width.as_f32() - zpx(CELL).as_f32() * SIDEBAR_CELLS as f32;
-        let width = cells_in(body_px).saturating_sub(4);
+        let body_cells = cells_in(body_px);
+        let integrations = self.page() == Page::Integrations;
+        let integ_profiles = PrefsStore::get(cx).common().integrations.clone();
+        let list_tab = self.list_shown() && !integrations;
+        let narrow = body_cells < NARROW_CELLS;
+        let list_cells = if narrow {
+            body_cells
+        } else {
+            (body_cells / 3).clamp(26, 36)
+        };
+        let detail_cells = if list_tab && !narrow {
+            body_cells.saturating_sub(list_cells + 2)
+        } else if integrations {
+            body_cells.saturating_sub(31)
+        } else {
+            body_cells
+        };
+        let width = detail_cells.saturating_sub(4);
         let widest = vis
             .iter()
             .filter_map(|v| match v {
@@ -690,51 +762,101 @@ impl Render for SettingsView {
             .track_scroll(&self.scroll)
             .pb_3();
         let rows_have_keyboard = self.zone() == Zone::Rows;
+        let mut list_pane: Option<AnyElement> = None;
+        // The Integrations page: the products' list left, the selected product's view right.
+        let mut kinds_block: Option<AnyElement> = None;
+        let mut detail = v_flex().flex_1().min_w_0();
         for (ix, v) in vis.iter().enumerate() {
             let selected = ix == self.selected && rows_have_keyboard;
-            list = list.child(match v {
-                Vis::Tag(page) => div()
-                    .px(cells(1))
-                    .pt(zpx(12.0))
-                    .text_sm()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                    .text_color(skin.accent)
-                    .child(if page.is_repo_scoped() {
-                        screen::page_title_repo(page.title())
+            match v {
+                Vis::Item(p, i) => {
+                    if let Some(item) = self.item(*p, *i) {
+                        let line = self.item_line(ix, item, selected, &geo, &skin, &me);
+                        if kinds_block.is_some() {
+                            detail = detail.child(line);
+                        } else {
+                            list = list.child(line);
+                        }
+                    }
+                }
+                Vis::List(_) if integrations => {
+                    kinds_block = Some(self.kind_list(
+                        &integ_profiles,
+                        self.zone() == Zone::List,
+                        &skin,
+                        &me,
+                    ));
+                    detail = detail.child(self.kind_header(&skin));
+                }
+                Vis::List(_) => {
+                    let block = self.list_block(ix, self.zone() == Zone::List, &skin, &me);
+                    if list_tab {
+                        list_pane = Some(block);
                     } else {
-                        page_title(*page)
-                    })
-                    .into_any_element(),
-                Vis::Item(p, i) => match self.item(*p, *i) {
-                    Some(item) => self.item_line(ix, item, selected, &geo, &skin, &me),
-                    None => div().into_any_element(),
-                },
-                Vis::List(_) => self.list_block(ix, selected, &skin, &me),
-                Vis::Binding(b) => match self.bindings.get(*b) {
-                    Some(row) => self.binding_line(ix, *b, row, selected, &skin, &me),
-                    None => div().into_any_element(),
-                },
-            });
+                        list = list.child(block);
+                    }
+                }
+                Vis::Binding(b) => {
+                    if let Some(row) = self.bindings.get(*b) {
+                        list = list.child(self.binding_line(ix, *b, row, selected, &skin, &me));
+                    }
+                }
+            }
         }
-        if vis.is_empty() {
+
+        if let Some(kinds) = kinds_block {
             list = list.child(
-                div()
-                    .p_3()
-                    .text_sm()
-                    .text_color(skin.muted)
-                    .child(screen::SEARCH_NONE.get()),
+                h_flex()
+                    .debug_selector(|| "settings-integrations".into())
+                    .w_full()
+                    .items_start()
+                    .pt(zpx(14.0))
+                    .child(kinds)
+                    .child(div().flex_none().w(px(1.0)).self_stretch().bg(skin.border))
+                    .child(detail.pl(cells(1))),
             );
         }
 
         let message = self.message().cloned();
-        let body_title = if self.query().is_empty() {
-            if self.page().is_repo_scoped() {
-                screen::page_title_repo(self.page().title())
-            } else {
-                screen::page_title_global(self.page().title())
-            }
+        let body_title = if self.page().is_repo_scoped() {
+            screen::page_title_repo(self.page().title())
         } else {
-            String::new()
+            screen::page_title_global(self.page().title())
+        };
+        let strip = self
+            .page()
+            .has_sub_tabs()
+            .then(|| self.tab_strip(&skin, &me));
+        let content = match list_pane {
+            Some(pane) if narrow => v_flex()
+                .flex_1()
+                .min_h_0()
+                .child(
+                    div()
+                        .debug_selector(|| "settings-list-pane".into())
+                        .flex_none()
+                        .max_h(zpx(CELL * 2.5 * 8.0 + 90.0))
+                        .px(cells(1))
+                        .child(pane),
+                )
+                .child(list)
+                .into_any_element(),
+            Some(pane) => h_flex()
+                .flex_1()
+                .min_h_0()
+                .items_start()
+                .child(
+                    div()
+                        .debug_selector(|| "settings-list-pane".into())
+                        .w(cells(list_cells + 2))
+                        .flex_none()
+                        .h_full()
+                        .pl(cells(1))
+                        .child(pane),
+                )
+                .child(list)
+                .into_any_element(),
+            None => list.into_any_element(),
         };
         let results = self.auth_results().to_vec();
         let results_panel = (!results.is_empty() && self.page() == Page::RepoAuth).then(|| {
@@ -821,13 +943,24 @@ impl Render for SettingsView {
                             .bg(skin.side_bg)
                             .border_r_1()
                             .border_color(skin.border)
-                            .child(
+                            .child({
+                                let bounds = self.search_bounds.clone();
                                 div()
                                     .debug_selector(|| "settings-search".into())
+                                    .relative()
                                     .flex_none()
                                     .p_2()
-                                    .child(Input::new(&self.search).cleanable(true)),
-                            )
+                                    .child(Input::new(&self.search).cleanable(true))
+                                    .child(
+                                        gpui_kit::canvas(
+                                            move |b, _, _| bounds.set(b),
+                                            |_, _, _, _| {},
+                                        )
+                                        .absolute()
+                                        .size_full(),
+                                    )
+                                    .children(self.search_popup_view(&skin, &me))
+                            })
                             .child(
                                 div()
                                     .id("settings-sidebar")
@@ -856,7 +989,8 @@ impl Render for SettingsView {
                                     .text_color(skin.text)
                                     .child(SharedString::from(body_title)),
                             )
-                            .child(list),
+                            .children(strip)
+                            .child(content),
                     ),
             )
             .children(results_panel)

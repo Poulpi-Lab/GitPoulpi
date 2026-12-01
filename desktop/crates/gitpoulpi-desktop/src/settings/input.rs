@@ -20,6 +20,22 @@ pub fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -
     };
     // An open dropdown owns the keyboard: Up and Down move its highlight, Enter keeps it, Esc goes back.
     if view.read(cx).dropdown().is_some() && !event.keystroke.modifiers.modified() {
+        // A long list (or an editable one) has a search line: what is typed narrows it.
+        let searchable = view.read(cx).dropdown().is_some_and(|d| d.searchable());
+        if searchable {
+            if event.keystroke.key == "backspace" {
+                view.update(cx, |v, cx| v.dropdown_backspace(cx));
+                return true;
+            }
+            let typed = match event.keystroke.key.as_str() {
+                "space" => Some(" ".to_string()),
+                _ => event.keystroke.key_char.clone().filter(|c| !c.is_empty()),
+            };
+            if let Some(text) = typed.filter(|t| t.chars().all(|c| !c.is_control())) {
+                view.update(cx, |v, cx| v.dropdown_type(&text, cx));
+                return true;
+            }
+        }
         let step = match event.keystroke.key.as_str() {
             "up" => -1,
             "down" => 1,
@@ -66,9 +82,12 @@ pub fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -
     // Esc closes the panel (asking first about unsaved work); in the search field it first clears the
     // search, and the sub-views of a page keep their own Esc.
     if key == "escape" && !event.keystroke.modifiers.modified() {
-        let in_search = view.read(cx).search_focus(cx).is_focused(window);
-        if in_search && !view.read(cx).query().is_empty() {
-            view.update(cx, |v, cx| v.set_query("", window, cx));
+        // The search popup is modal: Esc closes it, and the box with it.
+        if view.read(cx).popup().is_some() {
+            view.update(cx, |v, cx| {
+                v.close_popup(window, cx);
+                v.focus_list(window, cx);
+            });
             return true;
         }
         let owned = !in_field && {
@@ -84,6 +103,19 @@ pub fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -
     if in_field {
         // From the search field, Down goes to the list.
         let in_search = view.read(cx).search_focus(cx).is_focused(window);
+        if in_search && view.read(cx).popup().is_some() {
+            let step = match key {
+                "down" => 1,
+                "up" => -1,
+                "tab" if event.keystroke.modifiers.shift => -1,
+                "tab" => 1,
+                "pagedown" => super::search_popup::VISIBLE_ROWS as isize,
+                "pageup" => -(super::search_popup::VISIBLE_ROWS as isize),
+                _ => return false,
+            };
+            view.update(cx, |v, cx| v.popup_move(step, cx));
+            return true;
+        }
         if in_search && key == "down" {
             view.update(cx, |v, cx| v.focus_list(window, cx));
             return true;
@@ -93,17 +125,37 @@ pub fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -
     if event.keystroke.modifiers.control || event.keystroke.modifiers.alt {
         return false;
     }
+    // The popup owns the keys while it is up, wherever the keyboard is.
+    if view.read(cx).popup().is_some() {
+        let step = match key {
+            "down" => 1,
+            "up" => -1,
+            "tab" if event.keystroke.modifiers.shift => -1,
+            "tab" => 1,
+            _ => 0,
+        };
+        if step != 0 {
+            view.update(cx, |v, cx| v.popup_move(step, cx));
+            return true;
+        }
+        if key == "enter" {
+            view.update(cx, |v, cx| v.popup_commit(window, cx));
+            return true;
+        }
+    }
     let zone = view.read(cx).zone();
+    let shift = event.keystroke.modifiers.shift;
     view.update(cx, |v, cx| {
         match key {
-            "tab" => v.toggle_zone(cx),
+            "tab" => v.cycle_zone(shift, cx),
             "q" => {
                 super::view::request_close(window, cx);
             }
             "up" | "k" if zone == Zone::Sections => v.step_section(-1, window, cx),
             "down" | "j" if zone == Zone::Sections => v.step_section(1, window, cx),
             "enter" | "space" | "right" | "l" if zone == Zone::Sections => v.enter_rows(cx),
-            "left" | "h" if zone == Zone::Rows => v.leave_rows(cx),
+            "right" | "l" if zone == Zone::List => v.enter_detail(cx),
+            "left" | "h" if zone != Zone::Sections => v.leave_rows(cx),
             "up" | "k" => v.step(-1, cx),
             "down" | "j" => v.step(1, cx),
             "pageup" => v.step(-8, cx),

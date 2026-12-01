@@ -131,11 +131,9 @@ fn the_settings_row_shows_and_hides_the_bar_at_once_and_writes_desktop_toml(
     assert!(!bar_shown(cx, window), "hidden by default");
 
     press(cx, window, "ctrl-,");
-    let view = cx
-        .update(|cx| settings::current(cx))
-        .expect("Settings is open");
     let set = |cx: &mut TestAppContext, index: usize| {
         cx.update_window(window, |_, w, cx| {
+            let view = settings::current(cx).expect("Settings is open");
             view.update(cx, |v, cx| {
                 v.set_page(Page::Appearance, w, cx);
                 v.edit("desktop.ui.menu_bar", Edit::Index(index), w, cx);
@@ -148,10 +146,18 @@ fn the_settings_row_shows_and_hides_the_bar_at_once_and_writes_desktop_toml(
     set(cx, 1);
     let text = std::fs::read_to_string(&file).unwrap_or_default();
     assert!(text.contains("menu_bar = \"always\""), "written: {text}");
+    // Settings covers the window below its title bar (the bar included): it shows once Settings closes.
+    cx.update_window(window, |_, w, cx| settings::close(w, cx))
+        .unwrap();
+    cx.run_until_parked();
     assert!(bar_shown(cx, window), "Always shows the bar at once");
+    press(cx, window, "ctrl-,");
 
     set(cx, 0);
     let text = std::fs::read_to_string(&file).unwrap_or_default();
     assert!(text.contains("menu_bar = \"auto\""), "written: {text}");
+    cx.update_window(window, |_, w, cx| settings::close(w, cx))
+        .unwrap();
+    cx.run_until_parked();
     assert!(!bar_shown(cx, window), "Auto hides it again");
 }

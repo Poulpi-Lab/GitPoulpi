@@ -35,6 +35,50 @@ pub struct Dropdown {
     pub highlight: usize,
     /// A theme preview is on screen (Esc puts the stored theme back).
     pub previewing: bool,
+    /// What was typed to narrow a long list (substring of a label, any case).
+    pub filter: String,
+    /// The row accepts a typed value that is not in the list (an editable combo).
+    pub custom: bool,
+}
+
+/// A list longer than this gets a search line (the terminal's combobox).
+pub const SEARCH_ABOVE: usize = 7;
+
+impl Dropdown {
+    /// Whether the list has a search line.
+    pub fn searchable(&self) -> bool {
+        self.custom || self.entries.len() > SEARCH_ABOVE
+    }
+
+    /// The entries the filter keeps, as indexes into `entries`.
+    pub fn shown(&self) -> Vec<usize> {
+        let q = self.filter.trim().to_lowercase();
+        self.entries
+            .iter()
+            .enumerate()
+            .filter(|(_, e)| q.is_empty() || e.label.to_lowercase().contains(&q))
+            .map(|(i, _)| i)
+            .collect()
+    }
+
+    /// The `Use "text"` row: offered when typed text is allowed, typed, and not already an entry.
+    pub fn custom_row(&self) -> Option<String> {
+        let q = self.filter.trim();
+        (self.custom
+            && !q.is_empty()
+            && !self.entries.iter().any(|e| {
+                e.label.eq_ignore_ascii_case(q)
+                    || e.value
+                        .as_deref()
+                        .is_some_and(|v| v.eq_ignore_ascii_case(q))
+            }))
+        .then(|| q.to_string())
+    }
+
+    /// The highlight value that stands for the `Use "text"` row.
+    pub fn custom_at(&self) -> usize {
+        self.entries.len()
+    }
 }
 
 /// The entries of `item`'s dropdown and the one in force; `None` for a row that is not a list.
@@ -116,12 +160,15 @@ impl SettingsView {
             return;
         }
         self.focus.focus(window, cx);
+        let custom = matches!(item.row.control, Control::Combo { custom: true, .. });
         self.dropdown = Some(Dropdown {
             key: key.to_string(),
             entries,
             current,
             highlight: current,
             previewing: false,
+            filter: String::new(),
+            custom,
         });
         cx.notify();
     }
@@ -136,9 +183,19 @@ impl SettingsView {
         let Some(d) = self.dropdown.as_mut() else {
             return;
         };
-        let last = d.entries.len() as isize - 1;
-        d.highlight = (d.highlight as isize + delta).clamp(0, last.max(0)) as usize;
-        self.dropdown_scroll.scroll_to_item(d.highlight);
+        // The highlight walks the rows the filter keeps, then the `Use "text"` row.
+        let mut rows = d.shown();
+        if d.custom_row().is_some() {
+            rows.push(d.custom_at());
+        }
+        if rows.is_empty() {
+            return;
+        }
+        let at = rows.iter().position(|r| *r == d.highlight).unwrap_or(0) as isize;
+        let to = (at + delta).clamp(0, rows.len() as isize - 1) as usize;
+        d.highlight = rows[to];
+        self.dropdown_scroll
+            .scroll_to_item(to + usize::from(d.searchable()));
         self.preview(cx);
         cx.notify();
     }
@@ -146,12 +203,44 @@ impl SettingsView {
     /// Puts the highlight on entry `at` (the pointer over it).
     pub fn dropdown_highlight(&mut self, at: usize, cx: &mut Context<Self>) {
         if let Some(d) = self.dropdown.as_mut() {
-            if at < d.entries.len() && d.highlight != at {
+            if at <= d.entries.len() && d.highlight != at {
                 d.highlight = at;
                 self.preview(cx);
                 cx.notify();
             }
         }
+    }
+
+    /// A character typed while a long list is open narrows it.
+    pub fn dropdown_type(&mut self, text: &str, cx: &mut Context<Self>) {
+        let Some(d) = self.dropdown.as_mut().filter(|d| d.searchable()) else {
+            return;
+        };
+        d.filter.push_str(text);
+        Self::refilter(d);
+        self.preview(cx);
+        cx.notify();
+    }
+
+    /// Backspace in the search line.
+    pub fn dropdown_backspace(&mut self, cx: &mut Context<Self>) {
+        let Some(d) = self.dropdown.as_mut().filter(|d| d.searchable()) else {
+            return;
+        };
+        d.filter.pop();
+        Self::refilter(d);
+        self.preview(cx);
+        cx.notify();
+    }
+
+    /// The highlight goes to the first row the filter keeps.
+    fn refilter(d: &mut Dropdown) {
+        d.highlight = d
+            .shown()
+            .first()
+            .copied()
+            .or_else(|| d.custom_row().map(|_| d.custom_at()))
+            .unwrap_or(d.highlight);
     }
 
     fn preview(&mut self, cx: &mut Context<Self>) {
@@ -179,7 +268,11 @@ impl SettingsView {
         let Some(d) = self.dropdown.take() else {
             return;
         };
-        if let Some(entry) = d.entries.get(d.highlight) {
+        if d.highlight == d.custom_at() {
+            if let Some(text) = d.custom_row() {
+                self.edit(&d.key, Edit::Text(text), window, cx);
+            }
+        } else if let Some(entry) = d.entries.get(d.highlight) {
             self.edit(&d.key, entry.edit.clone(), window, cx);
         }
         // A refused write leaves the stored theme in force.

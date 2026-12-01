@@ -211,24 +211,44 @@ fn settings_open_edit_and_write_where_the_model_says(cx: &mut TestAppContext) {
             .undo_enabled
     );
 
-    // ---- The search finds a row on any page and selects it.
+    // ---- The search opens a popup of results ("label . page") and Enter jumps to the row.
     on_view(cx, window, |v, w, cx| v.set_query("minimap", w, cx));
+    let hit = on_view(cx, window, |v, _, _| {
+        v.popup().and_then(|p| p.hits.first().cloned())
+    })
+    .expect("the popup lists the minimap row");
+    assert_eq!(hit.page, Page::DiffEditor);
+    assert!(hit.tail().contains(Page::DiffEditor.title()));
+    on_view(cx, window, |v, w, cx| v.popup_commit(w, cx));
     assert_eq!(
         on_view(cx, window, |v, _, _| v.selected_key()),
         Some("desktop.ui.minimap".to_string())
     );
-    assert!(on_view(cx, window, |v, _, _| v
-        .visible()
-        .iter()
-        .any(|l| matches!(l, Vis::Tag(Page::DiffEditor)))));
-    on_view(cx, window, |v, w, cx| v.set_query("", w, cx));
+    assert_eq!(on_view(cx, window, |v, _, _| v.page()), Page::DiffEditor);
+    assert!(on_view(cx, window, |v, _, _| v.popup().is_none()));
+    assert_eq!(on_view(cx, window, |v, _, _| v.query().to_string()), "");
 
-    // ---- The keys: Alt+Right goes to the next page, Down moves, Space flips a switch.
+    // ---- The keys: Alt+Right goes to the next sub-tab (nothing on a page without tabs), Down moves,
+    // Space flips a switch.
     on_view(cx, window, |v, w, cx| v.set_page(Page::General, w, cx));
     press(cx, window, "alt-right");
-    assert_eq!(on_view(cx, window, |v, _, _| v.page()), pages[1]);
-    press(cx, window, "alt-left");
     assert_eq!(on_view(cx, window, |v, _, _| v.page()), Page::General);
+    on_view(cx, window, |v, w, cx| v.set_page(Page::Profiles, w, cx));
+    assert_eq!(
+        on_view(cx, window, |v, _, _| v.sub_tab()),
+        settings::SubTab::General
+    );
+    press(cx, window, "alt-right");
+    assert_eq!(
+        on_view(cx, window, |v, _, _| v.sub_tab()),
+        settings::SubTab::List
+    );
+    press(cx, window, "alt-left");
+    assert_eq!(
+        on_view(cx, window, |v, _, _| v.sub_tab()),
+        settings::SubTab::General
+    );
+    on_view(cx, window, |v, w, cx| v.set_page(Page::General, w, cx));
     on_view(cx, window, |v, w, cx| {
         v.set_page(Page::DiffEditor, w, cx);
         v.select_key("desktop.ui.diff_word_wrap", w, cx);
@@ -249,9 +269,12 @@ fn settings_open_edit_and_write_where_the_model_says(cx: &mut TestAppContext) {
     assert!(on_view(cx, window, |v, w, cx| v
         .search_focus(cx)
         .is_focused(w)));
-    // Down leaves the search field and keeps the row.
+    // Esc closes the search popup, leaves the search field and keeps the row.
+    assert!(on_view(cx, window, |v, _, _| v.popup().is_some()));
     let at = on_view(cx, window, |v, _, _| v.selected_key());
-    press(cx, window, "down");
+    press(cx, window, "escape");
+    assert!(on_view(cx, window, |v, _, _| v.popup().is_none()));
+    assert!(dialog_open(cx, window));
     assert!(!on_view(cx, window, |v, w, cx| v
         .search_focus(cx)
         .is_focused(w)));
@@ -288,7 +311,10 @@ fn settings_open_edit_and_write_where_the_model_says(cx: &mut TestAppContext) {
     );
 
     // ---- Keybindings: a binding is edited through the shared conflict analysis, written to desktop.toml.
-    on_view(cx, window, |v, w, cx| v.set_page(Page::Keybindings, w, cx));
+    on_view(cx, window, |v, w, cx| {
+        v.set_page(Page::Keybindings, w, cx);
+        v.set_sub_tab(settings::SubTab::List, w, cx);
+    });
     let palette_row = on_view(cx, window, |v, _, _| {
         v.bindings().iter().position(|b| b.id == "global.palette")
     })

@@ -241,8 +241,16 @@ acendem; solte para obter um menu:
 
 - uma branch local **sobre outra branch local**: Merge, Rebase, Rebase interativo,
   Fast-forward;
-- uma branch local **sobre uma branch remota**: Push para esse remoto;
-- uma branch remota **sobre uma branch local**: Merge, Rebase, Fast-forward, Pull.
+- uma branch local **sobre uma branch remota**: Push para esse remoto e *Iniciar um pull request para <destino> a partir de <origem>*
+  quando o upstream da branch está no remoto do destino (esmaecida com o motivo quando a branch ainda não foi enviada);
+  e, por último, *Push de <origem> e iniciar um pull request para <destino>*: ela envia primeiro (definindo o upstream
+  quando não há nenhum, o mesmo push da linha Push) e abre o formulário depois que o push dá certo; um push que falha
+  para com o erro dele e não abre nada. Ela também é oferecida quando a branch já está em dia;
+- uma branch remota **sobre uma branch local**: Merge, Rebase, Fast-forward, Pull;
+- uma branch remota **sobre outra branch do mesmo remoto**: *Iniciar um pull request para <destino> a partir de <origem>*
+  (um merge request nos hosts que o chamam assim). A linha abre o mesmo formulário Criar do *Iniciar um pull request*
+  do menu da branch, com as duas branches preenchidas, e fica esmaecida com o motivo quando o host não é reconhecido ou
+  a build não tem suporte a hospedagem. Tudo isso funciona no painel Refs e nas pílulas de ref do grafo do Log.
 
 `Esc` cancela um arrastar. O equivalente no teclado é o comando da paleta
 *Refs: soltar a ref selecionada na branch em checkout...*.

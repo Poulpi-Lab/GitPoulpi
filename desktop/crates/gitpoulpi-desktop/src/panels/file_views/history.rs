@@ -516,9 +516,8 @@ impl Focusable for HistoryPanel {
 use super::history_paint::{message, row_h, RowEnv};
 
 impl Render for HistoryPanel {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
-        let dates = crate::prefs::PrefsStore::get(cx).dates().clone();
         let env = RowEnv {
             entries: Arc::new(self.model.entries.clone()),
             cursor: self.model.cursor,
@@ -526,8 +525,9 @@ impl Render for HistoryPanel {
             more: self.model.more,
             loading: self.model.loading(),
             skin: skin.clone(),
-            dates,
             avatars: super::avatars::Avatars::of(&self.log, cx),
+            width: self.column.get().size.width.as_f32() * f32::from(self.model.split_pct) / 100.0,
+            now: super::look::now_secs(),
             me: cx.weak_entity(),
         };
         let _ = env.more;
@@ -557,7 +557,6 @@ impl Render for HistoryPanel {
             .id("history")
             .size_full()
             .key_context(HISTORY_CONTEXT)
-            .child(self.header(&skin, cx))
             .child(
                 h_flex()
                     .id("history-body")
@@ -604,7 +603,15 @@ impl Render for HistoryPanel {
                             .on_key_down(
                                 cx.listener(|this, ev: &KeyDownEvent, _, cx| this.on_key(ev, cx)),
                             )
-                            .child(left),
+                            // The terminal UI's bordered list: the file in the border, the close cross.
+                            .border_1()
+                            .border_color(if self.focus.contains_focused(window, cx) {
+                                skin.border_focused
+                            } else {
+                                skin.border
+                            })
+                            .child(self.header(&skin, cx))
+                            .child(div().flex_1().min_h_0().w_full().child(left)),
                     )
                     .child(
                         div()

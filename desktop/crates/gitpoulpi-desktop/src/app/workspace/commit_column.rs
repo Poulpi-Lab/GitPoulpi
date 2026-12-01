@@ -104,6 +104,38 @@ impl Workspace {
         }
     }
 
+    /// The bar's `File | All` pick is remembered: a commit's file opened while the column is wanted and `File` is
+    /// the remembered list opens as that file's History, the way a click on `File` would, instead of the Log's
+    /// commits. Once per opened file: leaving the History for the graph (or a click on `All`) sets the mode to
+    /// `All`, so this does not fight the user (the terminal UI's `apply_remembered_list`).
+    pub(in crate::app) fn apply_remembered_list(
+        &mut self,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) {
+        let (commit, path) = match self.column_host(cx) {
+            Some(Host::Diff { commit, path } | Host::Insight { commit, path, .. }) => {
+                (commit, path)
+            }
+            _ => {
+                self.list_applied_to = None;
+                return;
+            }
+        };
+        let column = self.column.read(cx);
+        if column.mode() != Mode::File || !column.wanted(Self::window_width(window)) {
+            return;
+        }
+        let key = (path.clone(), commit);
+        if self.list_applied_to.as_ref() == Some(&key) {
+            return;
+        }
+        self.list_applied_to = Some(key);
+        cx.defer_in(window, move |this, window, cx| {
+            this.open_history(path, commit, Some(commit), window, cx)
+        });
+    }
+
     // -- painting ----------------------------------------------------------------------------------
 
     /// The open view with the `File | All` bar over it and the column beside it.

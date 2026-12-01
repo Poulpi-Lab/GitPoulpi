@@ -85,6 +85,7 @@ fn a_hidden_column_beside_a_commits_view_leaves_a_strip_that_brings_it_back(
 ) {
     let repo = repo();
     let (window, ws) = commit_ops_common::open_log(cx, &repo, 3);
+    commit_ops_common::remember_all(cx, &ws);
     let head = commit_ops_common::oid_of_head(&repo);
     commit_ops_common::select(cx, &ws, head);
     ws.update(cx, |ws, cx| {

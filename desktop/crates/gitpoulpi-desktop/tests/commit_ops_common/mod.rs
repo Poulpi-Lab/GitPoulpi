@@ -188,3 +188,12 @@ pub fn menu_labels(cx: &mut TestAppContext, ws: &Entity<Workspace>) -> Option<Ve
 pub fn oid_of_head(repo: &FixtureRepo) -> Oid {
     oid(repo, "HEAD")
 }
+
+/// The user chose `All` once: the column comes back with the Log's commits (the default is `File`).
+pub fn remember_all(cx: &mut TestAppContext, ws: &Entity<Workspace>) {
+    use gitpoulpi_desktop::panels::commit_column::{Mode, Pref};
+    ws.update(cx, |ws, cx| {
+        ws.column
+            .update(cx, |c, cx| c.set_pref(Pref::On, Some(Mode::All), cx))
+    });
+}

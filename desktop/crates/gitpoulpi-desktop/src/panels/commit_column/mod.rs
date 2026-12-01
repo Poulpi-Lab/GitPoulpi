@@ -176,6 +176,8 @@ impl CommitColumn {
             log,
             session: session.to_string(),
             pref: Pref::from_saved(saved.commit_column),
+            // The session's `commit_column_mode`, as the terminal UI reads it (`ColumnMode::from_saved`): 0 is
+            // `All` (gitpoulpi-session `PaneLayout::default`), 1 `File`.
             mode: if saved.commit_column_mode == 1 {
                 Mode::File
             } else {

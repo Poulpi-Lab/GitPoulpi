@@ -13,6 +13,7 @@ mod commit_column_window;
 mod commit_ops_window;
 mod gesture_column_strip_window;
 mod gesture_column_window;
+mod history_rows_window;
 mod history_window;
 mod log_audit_columns_window;
 mod log_audit_pillmenu_window;

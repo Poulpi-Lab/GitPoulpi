@@ -59,6 +59,7 @@ fn blame_with_column(
     repo: &FixtureRepo,
 ) -> (AnyWindowHandle, Entity<Workspace>) {
     let (window, ws) = open_log(cx, repo, 4);
+    remember_all(cx, &ws);
     select(cx, &ws, oid_of_head(repo));
     ws.update(cx, |ws, cx| {
         ws.right

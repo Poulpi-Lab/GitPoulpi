@@ -15,7 +15,11 @@ pub fn settle(cx: &mut TestAppContext, window: AnyWindowHandle) {
     }
 }
 
-fn bounds(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &str) -> gpui_kit::Bounds<Pixels> {
+pub fn bounds(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    sel: &str,
+) -> gpui_kit::Bounds<Pixels> {
     settle(cx, window);
     let mut v = VisualTestContext::from_window(window, cx);
     let sel: &'static str = Box::leak(sel.to_string().into_boxed_str());

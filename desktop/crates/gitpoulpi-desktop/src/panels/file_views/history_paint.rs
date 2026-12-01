@@ -4,24 +4,33 @@
 use crate::zoom::zpx;
 use std::sync::Arc;
 
-use gitpoulpi_core::domain::{short, FileHistoryEntry};
+use gitpoulpi_app::compare::relative_age;
+use gitpoulpi_core::domain::{short, FileChangeKind, FileHistoryEntry};
 use gitpoulpi_i18n::msg::history_view as hv;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, MouseButton,
-    ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _, WeakEntity,
+    div, px, relative, AnyElement, Context, FontWeight, Hsla, InteractiveElement as _, IntoElement,
+    MouseButton, ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _,
+    WeakEntity,
 };
 
 use super::history::HistoryPanel;
 use super::ViewEvent;
 use crate::theme::Skin;
 
-/// Height of one commit in the list: the summary line and the author line.
-pub(super) const ROW_H: f32 = 40.0;
+/// Height of one commit in the list: the summary line and the author line (the terminal UI's two lines).
+pub(super) const ROW_H: f32 = 52.0;
 pub(super) fn row_h() -> f32 {
     crate::zoom::scale(ROW_H)
 }
+
+/// The left gutter both lines share: the change badge on the first line, the avatar on the second.
+const GUTTER: f32 = 18.0;
+/// The room of the colored `+a -d` (or the word for a binary file), right-aligned.
+const STATS_W: f32 = 84.0;
+/// The stats appear from this list width up, the summary always staying (the terminal UI's 30 cells).
+const SHOW_STATS_AT: f32 = 260.0;
 
 /// One row of the list, as a snapshot the list closure owns.
 pub(super) struct RowEnv {
@@ -31,9 +40,21 @@ pub(super) struct RowEnv {
     pub(super) more: bool,
     pub(super) loading: bool,
     pub(super) skin: Skin,
-    pub(super) dates: gitpoulpi_app::dates::DateSettings,
     pub(super) avatars: Option<super::avatars::Avatars>,
+    /// The list's width in logical pixels (0 before the first layout).
+    pub(super) width: f32,
+    pub(super) now: i64,
     pub(super) me: WeakEntity<HistoryPanel>,
+}
+
+/// The change badge's letter and color, as git's own status letters.
+fn badge(change: &FileChangeKind, skin: &Skin) -> (&'static str, Hsla) {
+    match change {
+        FileChangeKind::Added => ("A", skin.success),
+        FileChangeKind::Modified => ("M", skin.warning),
+        FileChangeKind::Deleted => ("D", skin.danger),
+        FileChangeKind::Renamed { .. } => ("R", skin.info),
+    }
 }
 
 impl RowEnv {
@@ -62,44 +83,73 @@ impl RowEnv {
         };
         let selected = ix >= self.range.0 && ix <= self.range.1;
         let (click, menu) = (self.me.clone(), self.me.clone());
-        let stats = match (e.added, e.removed) {
-            (Some(a), Some(r)) => format!("+{a} -{r}"),
-            _ => hv::BINARY.get().to_string(),
-        };
-        let rename = match &e.change {
-            gitpoulpi_core::domain::FileChangeKind::Renamed { from } => {
-                format!("  \u{2190} {}", from.display())
-            }
-            _ => String::new(),
-        };
-        v_flex()
-            .id(("hrow", ix))
+        let (letter, color) = badge(&e.change, skin);
+        let show_stats = self.width <= 0.0 || self.width >= crate::zoom::scale(SHOW_STATS_AT);
+        let (selection, hover) = (skin.selection, skin.hover);
+        let cursor = ix == self.cursor;
+        let who = format!("{} <{}>", e.author_name, e.author_email);
+
+        // Line 1: the badge, the summary, the colored `+a -d`.
+        let mut first = h_flex()
             .w_full()
-            .h(px(row_h()))
-            .px(zpx(8.0))
-            .py(zpx(3.0))
-            .justify_center()
-            .border_l_2()
-            .border_color(if ix == self.cursor {
-                skin.accent
-            } else {
-                gpui_kit::transparent_black()
-            })
-            .when(selected, |d| d.bg(skin.selection))
-            .cursor_pointer()
+            .h(zpx(28.0))
+            .flex_none()
+            .overflow_hidden()
+            .items_center()
+            .gap(zpx(6.0))
             .child(
                 div()
-                    .truncate()
-                    .font_weight(if ix == self.cursor {
-                        FontWeight::SEMIBOLD
-                    } else {
-                        FontWeight::NORMAL
-                    })
-                    .child(format!("{}{rename}", e.summary)),
+                    .debug_selector(move || format!("history-badge-{ix}"))
+                    .w(zpx(GUTTER))
+                    .flex_none()
+                    .text_color(color)
+                    .font_weight(FontWeight::BOLD)
+                    .child(letter),
             )
             .child(
-                h_flex()
-                    .gap(zpx(6.0))
+                div()
+                    .debug_selector(move || format!("history-summary-{ix}"))
+                    .flex_1()
+                    .min_w_0()
+                    .truncate()
+                    .when(cursor, |d| d.font_weight(FontWeight::BOLD))
+                    .child(e.summary.clone()),
+            );
+        if show_stats {
+            let stats = div()
+                .debug_selector(move || format!("history-stats-{ix}"))
+                .w(zpx(STATS_W))
+                .flex_none()
+                .flex()
+                .justify_end()
+                .gap(zpx(4.0))
+                .text_xs();
+            first = first.child(match (e.added, e.removed) {
+                (Some(a), Some(d)) => stats
+                    .child(div().text_color(skin.success).child(format!("+{a}")))
+                    .child(div().text_color(skin.danger).child(format!("-{d}"))),
+                _ => stats.text_color(skin.muted).child(hv::BINARY.get()),
+            });
+        }
+
+        // Line 2 (muted): the avatar, the author, the age, `old -> new` on a rename, the short sha.
+        let sep = || div().flex_none().text_color(skin.muted).child("\u{b7}");
+        let mut second = h_flex()
+            .w_full()
+            .h(zpx(22.0))
+            .flex_none()
+            .overflow_hidden()
+            .items_center()
+            .gap(zpx(6.0))
+            .text_xs()
+            .text_color(skin.muted)
+            .child(crate::panels::log::tips::with_tip(
+                div()
+                    .id(("history-avatar-tip", ix))
+                    .debug_selector(move || format!("history-avatar-{ix}"))
+                    .w(zpx(GUTTER))
+                    .flex_none()
+                    .flex()
                     .items_center()
                     .children(self.avatars.as_ref().map(|a| {
                         a.draw(
@@ -110,22 +160,58 @@ impl RowEnv {
                             14.0,
                             skin,
                         )
-                    }))
-                    .child(
-                        div()
-                            .truncate()
-                            .min_w_0()
-                            .text_xs()
-                            .text_color(skin.muted)
-                            .child(format!(
-                                "{}  {}  {}  {}",
-                                short(e.commit),
-                                e.author_name,
-                                self.dates.format_short(e.timestamp),
-                                stats
-                            )),
-                    ),
-            )
+                    })),
+                who.clone(),
+            ))
+            .child(crate::panels::log::tips::with_tip(
+                div()
+                    .id(("history-author-tip", ix))
+                    .debug_selector(move || format!("history-author-{ix}"))
+                    .min_w_0()
+                    .truncate()
+                    .text_color(skin.text)
+                    .child(e.author_name.clone()),
+                who,
+            ))
+            .child(sep())
+            .child(
+                div()
+                    .debug_selector(move || format!("history-date-{ix}"))
+                    .flex_none()
+                    .child(relative_age(self.now, e.timestamp)),
+            );
+        if let FileChangeKind::Renamed { from } = &e.change {
+            second = second.child(sep()).child(
+                div()
+                    .debug_selector(move || format!("history-rename-{ix}"))
+                    .min_w_0()
+                    .max_w(relative(0.5))
+                    .truncate()
+                    .child(format!("{} \u{2192} {}", from.display(), e.path.display())),
+            );
+        }
+        second = second.child(sep()).child(
+            div()
+                .debug_selector(move || format!("history-sha-{ix}"))
+                .flex_none()
+                .child(short(e.commit)),
+        );
+
+        v_flex()
+            .id(("hrow", ix))
+            .debug_selector(move || format!("history-row-{ix}"))
+            .w_full()
+            .h(px(row_h()))
+            .flex_none()
+            .overflow_hidden()
+            .px(zpx(8.0))
+            .py(zpx(2.0))
+            .justify_center()
+            .when(selected, |d| d.bg(selection))
+            .when(!selected, |d| d.hover(move |d| d.bg(hover)))
+            .cursor_pointer()
+            .child(first)
+            .child(second)
             .on_click(move |ev, window, cx| {
                 let shift = ev.modifiers().shift;
                 let _ = click.update(cx, |p, cx| {

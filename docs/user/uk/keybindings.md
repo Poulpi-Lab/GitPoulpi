@@ -496,6 +496,9 @@ kitty, WezTerm, Ghostty, foot, Alacritty 0.13 і новіші, а також zel
 | Навігація: фокус на Refs > Stashes | `Ctrl+N <badge>` |
 | Навігація: фокус на Refs > Tags | `Ctrl+N <badge>` |
 | Ліва панель: показати або сховати розділи... |  |
+| Refs: Maximize Section |  |
+| Refs: Hide All in Section |  |
+| Refs: Show All in Section |  |
 | Ліва панель: типові розділи |  |
 | Ліва панель: використати ці розділи для всіх репозиторіїв |  |
 | Ліва панель: показати або сховати локальні гілки |  |

@@ -621,6 +621,7 @@ pub(super) fn handle(
     } else if matches!(resize_grab, Some(ResizeGrab::CommitMessage)) {
         *cx.dragging_commit_message = true;
     } else if let Some(ResizeGrab::SidebarSection(section)) = resize_grab {
+        commands::restore_sections(cx);
         *cx.dragging_sidebar_section = Some(section);
         *cx.focus = Focus::Refs;
         *cx.active_ref_section = section;

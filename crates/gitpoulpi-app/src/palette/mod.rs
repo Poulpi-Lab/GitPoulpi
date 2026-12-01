@@ -298,6 +298,14 @@ pub enum PaletteCommand {
     PaneScroll(crate::palette::vocab::hscroll::Dir),
     /// Opens the left pane's show/hide checklist of sections.
     SidebarSectionsMenu,
+    /// Maximizes the focused Refs section (the others fold to their header
+    /// line), or puts the sections back when one is already maximized.
+    RefsMaximizeSection,
+    /// Hides every ref of the focused LOCAL / REMOTE / TAGS section from the
+    /// graph (the per-ref eye, in bulk).
+    RefsHideAllInSection,
+    /// Shows every ref of the focused LOCAL / REMOTE / TAGS section again.
+    RefsShowAllInSection,
     /// Shows or hides one left-pane section (the last visible one stays).
     ToggleSidebarSection(SidebarSection),
     /// Shows every left-pane section again.

@@ -17,6 +17,9 @@ pub(in crate::event_loop) enum Resize {
 /// palette twin of dragging its bottom border), or with `Reset` gives every
 /// section its automatic height back. Saved at once.
 pub(in crate::event_loop) fn resize_sidebar_section(cx: &mut CommandCtx<'_>, how: Resize) {
+    // A maximized section hides the dragged heights: bring them back first,
+    // then the resize acts on them.
+    super::restore_sections(cx);
     match how {
         Resize::Reset => {
             cx.sidebar_heights.clear();

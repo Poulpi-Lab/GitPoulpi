@@ -279,6 +279,11 @@ pub(in crate::event_loop) struct WindowState {
     pub(in crate::event_loop) last_message: Option<String>,
     pub(in crate::event_loop) refs_filter: String,
     pub(in crate::event_loop) collapsed_ref_sections: std::collections::HashSet<String>,
+    /// "Maximize this section": the maximized section and the folds that were
+    /// parked while the others are folded to their header. A view mode, never
+    /// saved: the parked folds are what the per-repository state keeps.
+    pub(in crate::event_loop) maximized_ref_section:
+        Option<(SidebarSection, std::collections::HashSet<String>)>,
     pub(in crate::event_loop) hierarchical_refs: bool,
     pub(in crate::event_loop) collapsed_ref_folders: CollapsedFolders,
     /// While the refs name filter is active, `collapsed_ref_folders` is the

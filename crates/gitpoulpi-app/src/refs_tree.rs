@@ -830,6 +830,47 @@ pub fn toggle_hide_ref(
     None
 }
 
+/// Whether every ref of `names` (one section's refs, `kind` says which) is
+/// hidden from the graph: the one predicate the per-ref eye reads. `false` for
+/// a section with no refs (nothing to hide).
+pub fn all_hidden(hidden: &HashSet<String>, names: &[String], kind: RefRowKind) -> bool {
+    !names.is_empty()
+        && names
+            .iter()
+            .all(|n| hidden_in_graph(hidden, n, kind == RefRowKind::Remote))
+}
+
+/// Whether at least one ref of `names` is hidden from the graph.
+pub fn any_hidden(hidden: &HashSet<String>, names: &[String], kind: RefRowKind) -> bool {
+    names
+        .iter()
+        .any(|n| hidden_in_graph(hidden, n, kind == RefRowKind::Remote))
+}
+
+/// "Hide all" / "Show all" on one refs section: the same hidden set the
+/// per-ref eye writes (one entry per ref, a view setting, solo untouched).
+/// Showing a REMOTE section also drops the whole-remote flags, which would
+/// keep their branches hidden.
+pub fn set_all_hidden(
+    hidden: &mut HashSet<String>,
+    names: &[String],
+    kind: RefRowKind,
+    hide: bool,
+) {
+    if hide {
+        hidden.extend(names.iter().cloned());
+        return;
+    }
+    for n in names {
+        hidden.remove(n);
+    }
+    if kind == RefRowKind::Remote {
+        for remote in split_hidden(hidden).1 {
+            set_remote_hidden(hidden, &remote, false);
+        }
+    }
+}
+
 /// What "hide this folder" does on the REMOTE section's rows that are about a
 /// whole remote: its root row flips the remote's flag (`Done` carries the
 /// status line), a folder under a hidden remote is refused (`Done` with the
@@ -920,6 +961,39 @@ pub fn save_ref_visibility(
     }
     state.ref_visibility = map;
     state.save(&path)
+}
+
+#[cfg(test)]
+mod hide_all_tests {
+    use super::*;
+
+    fn names() -> Vec<String> {
+        vec!["origin/main".into(), "origin/dev".into()]
+    }
+
+    #[test]
+    fn hide_all_then_show_all_round_trips_and_reads_like_the_eye() {
+        let mut hidden = HashSet::new();
+        assert!(!any_hidden(&hidden, &names(), RefRowKind::Remote));
+        set_all_hidden(&mut hidden, &names(), RefRowKind::Remote, true);
+        assert!(all_hidden(&hidden, &names(), RefRowKind::Remote));
+        set_all_hidden(&mut hidden, &names(), RefRowKind::Remote, false);
+        assert!(hidden.is_empty());
+    }
+
+    #[test]
+    fn show_all_also_drops_a_whole_remote_flag() {
+        let mut hidden = HashSet::new();
+        toggle_remote_hidden(&mut hidden, "origin");
+        assert!(all_hidden(&hidden, &names(), RefRowKind::Remote));
+        set_all_hidden(&mut hidden, &names(), RefRowKind::Remote, false);
+        assert!(!any_hidden(&hidden, &names(), RefRowKind::Remote));
+    }
+
+    #[test]
+    fn an_empty_section_is_never_all_hidden() {
+        assert!(!all_hidden(&HashSet::new(), &[], RefRowKind::Tag));
+    }
 }
 
 #[cfg(test)]

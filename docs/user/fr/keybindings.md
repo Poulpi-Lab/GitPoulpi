@@ -503,6 +503,9 @@ quand elles ne s'appliquent pas. Les touches sont celles par défaut.
 | Navigation : Aller à Refs > Stashes | `Ctrl+N <badge>` |
 | Navigation : Aller à Refs > Tags | `Ctrl+N <badge>` |
 | Volet gauche : Afficher/masquer les sections... |  |
+| Refs : Maximiser la section |  |
+| Refs : Masquer tout dans la section |  |
+| Refs : Afficher tout dans la section |  |
 | Volet gauche : Réinitialiser les sections |  |
 | Volet gauche : Utiliser ces sections pour tous les dépôts |  |
 | Volet gauche : Afficher/masquer Locales |  |

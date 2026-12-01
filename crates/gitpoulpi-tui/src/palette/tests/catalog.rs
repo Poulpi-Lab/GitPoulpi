@@ -107,6 +107,9 @@ fn every_mouse_affordance_maps_to_a_palette_command() {
             RefContextAction::ResetSidebarSections => PaletteCommand::ResetSidebarSections,
             RefContextAction::Fold(op) => PaletteCommand::RefsFold(op),
             RefContextAction::OpenSectionsChecklist => PaletteCommand::SidebarSectionsMenu,
+            RefContextAction::ToggleMaximizeSection => PaletteCommand::RefsMaximizeSection,
+            RefContextAction::SetSectionRefsHidden(true) => PaletteCommand::RefsHideAllInSection,
+            RefContextAction::SetSectionRefsHidden(false) => PaletteCommand::RefsShowAllInSection,
             RefContextAction::UseSidebarSectionsForAll => PaletteCommand::UseSidebarSectionsForAll,
             RefContextAction::StartPullRequest => {
                 PaletteCommand::StartPullRequestFromSelectedBranch

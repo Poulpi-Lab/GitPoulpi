@@ -467,6 +467,9 @@ Windows 控制台自己会报告修饰键，不需要该协议。
 | 导航：聚焦引用 > Stashes | `Ctrl+N <badge>` |
 | 导航：聚焦引用 > Tags | `Ctrl+N <badge>` |
 | 左侧窗格：显示/隐藏分区… |  |
+| Refs: Maximize Section |  |
+| Refs: Hide All in Section |  |
+| Refs: Show All in Section |  |
 | 左侧窗格：将分区恢复为默认 |  |
 | 左侧窗格：将此分区设置用于所有仓库 |  |
 | 左侧窗格：显示/隐藏本地分支 |  |

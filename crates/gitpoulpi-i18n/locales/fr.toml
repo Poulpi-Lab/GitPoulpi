@@ -3098,6 +3098,9 @@ action_issue_body = "Description de ticket"
 title_hosting_base = "Prompt de base des réponses"
 
 [palette]
+refs_maximize_section = "Refs : Maximiser la section"
+refs_hide_all_in_section = "Refs : Masquer tout dans la section"
+refs_show_all_in_section = "Refs : Afficher tout dans la section"
 # context: palette row: cancel the running sequence
 sequence_cancel = "Séquence : Annuler"
 # context: palette row: continue the paused sequence
@@ -4529,6 +4532,17 @@ esc_cancel = "(Esc : annuler)"
 
 # Barre latérale des références.
 [sidebar]
+section_maximize = "Maximize this section"
+section_restore = "Restore sections"
+hide_all_local = "Hide all local branches"
+show_all_local = "Show all local branches"
+hide_all_remote = "Hide all remote branches"
+show_all_remote = "Show all remote branches"
+hide_all_tags = "Hide all {$tags}"
+show_all_tags = "Show all {$tags}"
+why_all_hidden = "all are already hidden"
+why_none_hidden = "none is hidden"
+section_no_refs = "This section has no refs to hide or show"
 # context: caption of the left pane's section checklist
 sections_menu_title = "Sections (clic pour basculer, clic ailleurs pour fermer)"
 # context: row of the left pane's section checklist: show every section again

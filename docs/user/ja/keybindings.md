@@ -467,6 +467,9 @@ Windows のコンソールは修飾キーを自分で報告するので、この
 | ナビゲーション: Refs > Stashesにフォーカス | `Ctrl+N <badge>` |
 | ナビゲーション: Refs > Tagsにフォーカス | `Ctrl+N <badge>` |
 | サイドバー: セクションの表示/非表示... |  |
+| Refs: Maximize Section |  |
+| Refs: Hide All in Section |  |
+| Refs: Show All in Section |  |
 | サイドバー: セクションを既定の状態に戻す |  |
 | サイドバー: このセクション設定をすべてのリポジトリに使う |  |
 | サイドバー: ローカルブランチの表示/非表示 |  |

@@ -506,6 +506,9 @@ motivo, cuando no se aplican. Las teclas son las de por defecto.
 | Navegación: Ir a Refs > Stashes | `Ctrl+N <badge>` |
 | Navegación: Ir a Refs > Tags | `Ctrl+N <badge>` |
 | Panel izquierdo: Mostrar u ocultar secciones... |  |
+| Refs: Maximize Section |  |
+| Refs: Hide All in Section |  |
+| Refs: Show All in Section |  |
 | Panel izquierdo: Restablecer las secciones |  |
 | Panel izquierdo: Usar estas secciones en todos los repositorios |  |
 | Panel izquierdo: Mostrar u ocultar ramas locales |  |

@@ -501,6 +501,9 @@ Klávesy jsou výchozí.
 | Navigace: Přejít na Refs > Stashes | `Ctrl+N <badge>` |
 | Navigace: Přejít na Refs > Tags | `Ctrl+N <badge>` |
 | Levý panel: Zobrazit/skrýt sekce... |  |
+| Refs: Maximize Section |  |
+| Refs: Hide All in Section |  |
+| Refs: Show All in Section |  |
 | Levý panel: Obnovit výchozí sekce |  |
 | Levý panel: Použít tyto sekce pro všechny repozitáře |  |
 | Levý panel: Zobrazit/skrýt lokální větve |  |

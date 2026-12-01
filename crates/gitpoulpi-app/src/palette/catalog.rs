@@ -88,6 +88,21 @@ pub const PALETTE_COMMANDS: &[PaletteEntry] = &[
         PaletteCommand::SidebarSectionsMenu,
     ),
     entry(
+        msg::palette::REFS_MAXIMIZE_SECTION,
+        "",
+        PaletteCommand::RefsMaximizeSection,
+    ),
+    entry(
+        msg::palette::REFS_HIDE_ALL_IN_SECTION,
+        "",
+        PaletteCommand::RefsHideAllInSection,
+    ),
+    entry(
+        msg::palette::REFS_SHOW_ALL_IN_SECTION,
+        "",
+        PaletteCommand::RefsShowAllInSection,
+    ),
+    entry(
         msg::palette::SIDEBAR_SECTIONS_RESET,
         "",
         PaletteCommand::ResetSidebarSections,

@@ -497,6 +497,9 @@ die Standardtasten.
 | Navigation: Refs > Stashes fokussieren | `Ctrl+N <badge>` |
 | Navigation: Refs > Tags fokussieren | `Ctrl+N <badge>` |
 | Seitenleiste: Abschnitte ein-/ausblenden... |  |
+| Refs: Maximize Section |  |
+| Refs: Hide All in Section |  |
+| Refs: Show All in Section |  |
 | Seitenleiste: Abschnitte auf Standard zurücksetzen |  |
 | Seitenleiste: Diese Abschnitte für alle Repositories verwenden |  |
 | Seitenleiste: Lokale Branches ein-/ausblenden |  |

@@ -902,6 +902,7 @@ pub(super) fn init(
         last_message,
         refs_filter: String::new(),
         collapsed_ref_sections,
+        maximized_ref_section: None,
         hierarchical_refs,
         last_saved_ref_folders: collapsed_ref_folders.clone(),
         ref_fold_overlay: Default::default(),

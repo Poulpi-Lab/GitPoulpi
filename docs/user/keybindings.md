@@ -502,6 +502,9 @@ Settings has rows of its own that are not listed here: one `Settings: Toggle <se
 | Navigation: Focus Refs > Stashes | `Ctrl+N <badge>` |
 | Navigation: Focus Refs > Tags | `Ctrl+N <badge>` |
 | Left pane: Show/Hide Sections... |  |
+| Refs: Maximize Section |  |
+| Refs: Hide All in Section |  |
+| Refs: Show All in Section |  |
 | Left pane: Reset Sections to Default |  |
 | Left pane: Apply These Sections to All Repositories |  |
 | Left pane: Show/Hide Local Branches |  |

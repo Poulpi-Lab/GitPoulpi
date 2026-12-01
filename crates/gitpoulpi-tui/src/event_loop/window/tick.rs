@@ -186,8 +186,14 @@ impl WindowState {
             crate::refs_tree::save_collapsed(&self.repo_root, real_ref_folders);
             self.last_saved_ref_folders = real_ref_folders.clone();
         }
+        // While a section is maximized the others are folded for the view
+        // only: the parked folds are what the repository remembers.
+        let saved_sections = match &self.maximized_ref_section {
+            Some((_, parked)) => parked,
+            None => &self.collapsed_ref_sections,
+        };
         let folds = crate::fold_state::Folds::capture(
-            &self.collapsed_ref_sections,
+            saved_sections,
             &self.collapsed_status_sections,
             self.hosting.folded_groups(),
         )

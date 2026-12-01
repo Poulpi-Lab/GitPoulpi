@@ -73,6 +73,7 @@ fn draw(refs: Vec<Ref>, width: u16) -> (Buffer, Vec<(Rect, HitTarget)>) {
                     hovered_target: &hovered,
                     hidden_from_graph: &hidden,
                     collapsed_ref_sections: &sections,
+                    maximized_section: None,
                     collapsed_ref_folders: &collapsed,
                     hovered_ref_row: &hovered_row,
                     hovered_ref_folder: &hovered_folder,

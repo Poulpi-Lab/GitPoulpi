@@ -4005,6 +4005,12 @@ action_issue_body = "Issue description"
 # context: title of the editor that opens on the base prompt of the AI replies on a host
 title_hosting_base = "Base prompt for replies"
 [palette]
+# context: palette: the focused Refs section takes the whole pane height, the others fold to their header (again: put the sections back)
+refs_maximize_section = "Refs: Maximize Section"
+# context: palette: hide every ref of the focused Local / Remote / Tags section from the graph
+refs_hide_all_in_section = "Refs: Hide All in Section"
+# context: palette: show every ref of the focused Local / Remote / Tags section in the graph again
+refs_show_all_in_section = "Refs: Show All in Section"
 # context: palette row: cancel the running sequence
 sequence_cancel = "Sequence: Cancel"
 # context: palette row: continue the paused sequence
@@ -5524,6 +5530,28 @@ esc_cancel = "(Esc to cancel)"
 
 # Refs sidebar: section headers (upper case), filter box, drag banner, solo/hidden title.
 [sidebar]
+# context: row of a Refs section's menu: the section takes the whole pane, the others fold to their header
+section_maximize = "Maximize this section"
+# context: row of a Refs section's menu while one is maximized: the previous heights come back
+section_restore = "Restore sections"
+# context: row of the LOCAL section's menu: hide them all from the graph
+hide_all_local = "Hide all local branches"
+# context: row of the LOCAL section's menu: show them all in the graph
+show_all_local = "Show all local branches"
+# context: row of the REMOTE section's menu: hide them all from the graph
+hide_all_remote = "Hide all remote branches"
+# context: row of the REMOTE section's menu: show them all in the graph
+show_all_remote = "Show all remote branches"
+# context: row of the TAGS section's menu: hide them all from the graph
+hide_all_tags = "Hide all {$tags}"
+# context: row of the TAGS section's menu: show them all in the graph
+show_all_tags = "Show all {$tags}"
+# context: reason on a grayed Hide all row
+why_all_hidden = "all are already hidden"
+# context: reason on a grayed Show all row
+why_none_hidden = "none is hidden"
+# context: status message: Hide all / Show all on a section that lists no refs
+section_no_refs = "This section has no refs to hide or show"
 # context: caption of the left pane's section checklist
 sections_menu_title = "Sections (click to toggle, click away to close)"
 # context: row of the left pane's section checklist: drop this repository's own choice, follow the global default

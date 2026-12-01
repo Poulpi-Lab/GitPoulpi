@@ -58,6 +58,7 @@ impl WindowState {
             collapsed_commit_folders: &mut self.collapsed_commit_folders,
             collapsed_ref_folders: &mut self.collapsed_ref_folders,
             collapsed_ref_sections: &mut self.collapsed_ref_sections,
+            maximized_ref_section: &mut self.maximized_ref_section,
             collapsed_status_folders: &mut self.collapsed_status_folders,
             collapsed_status_sections: &mut self.collapsed_status_sections,
             commit_amend: &mut self.commit_amend,

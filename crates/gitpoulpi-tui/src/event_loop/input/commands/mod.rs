@@ -42,7 +42,8 @@ pub(in crate::event_loop) use pane::*;
 pub(in crate::event_loop) use shared::*;
 #[allow(unused_imports)]
 pub(in crate::event_loop) use sidebar_sections::{
-    apply as apply_sidebar_sections_action, open_menu as open_sidebar_sections_menu, show_worktrees,
+    apply as apply_sidebar_sections_action, open_menu as open_sidebar_sections_menu,
+    restore_sections, show_worktrees,
 };
 
 /// What the loop does after a command ran.
@@ -171,7 +172,10 @@ pub(in crate::event_loop) fn run_command(cx: &mut CommandCtx<'_>, cmd: PaletteCo
         | PaletteCommand::SidebarSectionsMenu
         | PaletteCommand::ToggleSidebarSection(..)
         | PaletteCommand::ResetSidebarSections
-        | PaletteCommand::UseSidebarSectionsForAll => sidebar_sections::run(cx, cmd),
+        | PaletteCommand::UseSidebarSectionsForAll
+        | PaletteCommand::RefsMaximizeSection
+        | PaletteCommand::RefsHideAllInSection
+        | PaletteCommand::RefsShowAllInSection => sidebar_sections::run(cx, cmd),
         PaletteCommand::FileMenu(..)
         | PaletteCommand::FilesOpenMenu
         | PaletteCommand::FilesSelectAll

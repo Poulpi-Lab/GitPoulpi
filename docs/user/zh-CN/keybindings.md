@@ -467,9 +467,9 @@ Windows 控制台自己会报告修饰键，不需要该协议。
 | 导航：聚焦引用 > Stashes | `Ctrl+N <badge>` |
 | 导航：聚焦引用 > Tags | `Ctrl+N <badge>` |
 | 左侧窗格：显示/隐藏分区… |  |
-| Refs: Maximize Section |  |
-| Refs: Hide All in Section |  |
-| Refs: Show All in Section |  |
+| 引用：最大化分区 |  |
+| 引用：隐藏分区内全部项 |  |
+| 引用：显示分区内全部项 |  |
 | 左侧窗格：将分区恢复为默认 |  |
 | 左侧窗格：将此分区设置用于所有仓库 |  |
 | 左侧窗格：显示/隐藏本地分支 |  |
@@ -707,7 +707,7 @@ Windows 控制台自己会报告修饰键，不需要该协议。
 | Commit：复制作者邮箱 |  |
 | Commit：复制日期 |  |
 | Commit：复制短 SHA |  |
-| Commit: Go to Parent |  |
+| Commit：转到父 commit |  |
 | Commit：复制完整 SHA |  |
 | Git：Revert 所选 Commit… | `Ctrl+G v` |
 | Git：编辑 Commit 消息… | `Ctrl+G e` |
@@ -1872,7 +1872,7 @@ AI 按键仅在 AI 开启时有效（参见 [AI 辅助](ai.md)）。`Esc` 取消
 | `Ctrl+U` | 从光标处删除到行首（或删除选区） |
 | `Ctrl+K` | 从光标处删除到行尾（或删除选区） |
 | `Ctrl+C` / `Ctrl+X` | 复制 / 剪切选区（密码框中不可用） |
-| 粘贴（终端自带的粘贴） | 在光标处插入，并替换选区 |
+| `Ctrl+V` / `Shift+Insert`，或终端自带的粘贴 | 在光标处插入剪贴板内容，并替换选区（机密字段同样接受，且绝不会在别处显示） |
 
 在 commit 描述中，`Enter` 输入换行，`Ctrl+Enter` commit。不同终端发送 `Ctrl+Enter` 的方式并不相同，因此 `Alt+Enter` 和 `Ctrl+J` 也可以 commit。
 

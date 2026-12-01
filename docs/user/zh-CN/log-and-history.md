@@ -110,8 +110,9 @@ git 不为 tag 保存远程跟踪引用，所以 GitPoulpi 是根据你上一次
 你可以按住某个分支（在侧栏中，或 Log 里它的标签）并拖动。一个幽灵标签会跟随指针，有效目标会亮起；松开即可得到菜单：
 
 - 一个本地分支**拖到另一个本地分支上**：Merge、Rebase、交互式 rebase、Fast-forward；
-- 一个本地分支**拖到远程分支上**：Push 到该远程；
-- 一个远程分支**拖到本地分支上**：Merge、Rebase、Fast-forward、Pull。
+- 一个本地分支**拖到远程分支上**：Push 到该远程；当该分支的上游位于目标所在的远程时，还有*从 <source> 向 <target> 发起 pull request*（分支尚未 push 时置灰并给出原因）；最后一项是 *Push <source> 并向 <target> 发起 pull request*：它先 push（没有上游时会设置上游，与 Push 行相同的 push），push 成功后才打开表单；push 失败则带着错误停下，不打开任何东西。分支已是最新时也会提供它；
+- 一个远程分支**拖到本地分支上**：Merge、Rebase、Fast-forward、Pull；
+- 一个远程分支**拖到同一远程的另一个分支上**：*从 <source> 向 <target> 发起 pull request*（在称之为 merge request 的托管平台上则是 merge request）。该行会打开与分支菜单中*发起 pull request* 相同的创建表单，并填好两个分支；当主机无法识别或此构建不含托管支持时置灰并给出原因。这一切在 Refs 窗格和 Log 图中的引用标签上都可用。
 
 `Esc` 取消拖动。键盘上的等价操作是命令面板命令 *引用：将所选引用放到已检出分支上…*。
 

@@ -160,8 +160,9 @@ fn an_lfs_file_row_carries_an_lfs_tag_and_a_plain_row_does_not() {
     assert!(!row_text(true, None).contains("locked"));
 }
 
-/// A row scrolled sideways shows its name from the offset, and the hover
-/// button stays whole at the row's right end whatever the offset.
+/// A row wider than the list even with its name cut (a deep tree row) scrolls
+/// sideways, and the hover button stays whole at the row's right end whatever
+/// the offset.
 ///
 /// Falsified: pushing the button before `cut_spans` scrolls it out (red at
 /// the button), and ignoring `h_off` leaves the head (red at the text).
@@ -171,12 +172,12 @@ fn a_scrolled_row_keeps_its_hover_button_at_the_right_end() {
 
     let line = StatusPaneLine::File {
         path: PathBuf::from("0123456789abcdefghij.rs"),
-        depth: 0,
+        depth: 10,
         section: StatusSection::Unstaged,
         label: "0123456789abcdefghij.rs".to_string(),
         status: Some(gitpoulpi_core::domain::FileStatus::Modified),
     };
-    let list_area = Rect::new(0, 0, 30, 1);
+    let list_area = Rect::new(0, 0, 20, 1);
     let text = |hovered: bool, h_off: usize| -> String {
         let mut hits = Vec::new();
         let item = status_row_item(
@@ -191,23 +192,24 @@ fn a_scrolled_row_keeps_its_hover_button_at_the_right_end() {
             h_off,
             &mut hits,
         );
-        let mut terminal = Terminal::new(TestBackend::new(30, 1)).unwrap();
+        let mut terminal = Terminal::new(TestBackend::new(20, 1)).unwrap();
         terminal
             .draw(|frame| {
                 frame.render_clipped(List::new(vec![item]), list_area);
             })
             .unwrap();
         let buf = terminal.backend().buffer().clone();
-        (0..30).map(|x| buf[(x, 0)].symbol().to_string()).collect()
+        (0..20).map(|x| buf[(x, 0)].symbol().to_string()).collect()
     };
-    // The 2-cell marker is scrolled off by 4, with two cells of the name.
+    // The 20-cell indent and the 2-cell marker are scrolled off; the name,
+    // already cut to its 8-cell floor, starts the row.
     assert!(
-        text(false, 4).starts_with("23456789abcdefghij.rs"),
+        text(false, 22).starts_with("01\u{2026}ij.rs"),
         "{}",
-        text(false, 4)
+        text(false, 22)
     );
-    let hovered = text(true, 4);
-    assert!(hovered.starts_with("23456789abcdef"), "{hovered}");
+    let hovered = text(true, 22);
+    assert!(hovered.starts_with("01\u{2026}ij.rs"), "{hovered}");
     assert!(hovered.trim_end().ends_with("Stage file"), "{hovered}");
 }
 
@@ -260,4 +262,123 @@ fn a_collapsed_folder_row_ends_with_its_file_count() {
     assert!(narrow.contains('\u{2026}'), "{narrow:?}");
     // Scrolled sideways the row is the whole row again: its end carries the count.
     assert!(row_text(true, 12, 14, 5).ends_with("(12)"));
+}
+
+/// The text of one painted Status row, `width` cells wide.
+fn painted_row(line: &StatusPaneLine, width: u16, hovered: bool, lfs: LfsMark<'_>) -> String {
+    use ratatui::backend::TestBackend;
+    let mut hits = Vec::new();
+    let item = status_row_item(
+        line,
+        StatusSection::Unstaged,
+        hovered,
+        true,
+        Rect::new(0, 0, width, 1),
+        0,
+        lfs,
+        false,
+        0,
+        &mut hits,
+    );
+    let mut terminal = Terminal::new(TestBackend::new(width, 1)).unwrap();
+    terminal
+        .draw(|frame| {
+            frame.render_clipped(List::new(vec![item]), Rect::new(0, 0, width, 1));
+        })
+        .unwrap();
+    let buf = terminal.backend().buffer().clone();
+    (0..width)
+        .map(|x| buf[(x, 0)].symbol().to_string())
+        .collect()
+}
+
+fn path_line(path: &str) -> StatusPaneLine {
+    StatusPaneLine::File {
+        path: PathBuf::from(path),
+        depth: 0,
+        section: StatusSection::Unstaged,
+        label: path.to_string(),
+        status: Some(gitpoulpi_core::domain::FileStatus::Modified),
+    }
+}
+
+/// A Path-mode row that does not fit is cut in the middle of its directory:
+/// the file name stays, and the status glyph keeps its cell.
+///
+/// Falsified: cutting the label at its end (the old behaviour) loses
+/// `commit.rs`.
+#[test]
+fn a_path_row_that_does_not_fit_keeps_its_file_name() {
+    let path = "desktop/crates/gitpoulpi-desktop/src/app/widgets/commit.rs";
+    let row = painted_row(&path_line(path), 40, false, LfsMark::default());
+    assert!(row.contains(" desktop/crates/"), "{row:?}");
+    assert!(row.trim_end().ends_with("\u{2026}/commit.rs"), "{row:?}");
+    assert!(crate::cell_text::cells(row.trim_end()) <= 40);
+    // A path that fits is left alone.
+    let short = painted_row(&path_line("src/a.rs"), 40, false, LfsMark::default());
+    assert!(
+        short.contains("src/a.rs") && !short.contains('\u{2026}'),
+        "{short:?}"
+    );
+}
+
+/// The LFS tag keeps its place after the cut path.
+#[test]
+fn an_lfs_tag_stays_after_the_cut_path() {
+    let path = "assets/textures/characters/hero/body/diffuse_map.psd";
+    let mark = LfsMark {
+        is_lfs: true,
+        locked_by: None,
+    };
+    let row = painted_row(&path_line(path), 36, false, mark);
+    assert!(row.trim_end().ends_with("diffuse_map.psd LFS"), "{row:?}");
+    assert!(row.contains('\u{2026}'), "{row:?}");
+}
+
+/// A name longer than the row is cut in its own middle, extension kept; CJK
+/// names are cut on whole glyphs.
+#[test]
+fn a_name_longer_than_the_row_keeps_its_extension() {
+    let row = painted_row(
+        &path_line("very_long_name_that_cannot_possibly_fit_here.rs"),
+        24,
+        false,
+        LfsMark::default(),
+    );
+    assert!(
+        row.trim_end().ends_with(".rs") && row.contains('\u{2026}'),
+        "{row:?}"
+    );
+    let cjk = painted_row(
+        &path_line(
+            "\u{6587}\u{6863}/\u{8bf4}\u{660e}\u{6587}\u{4ef6}\u{8bf4}\u{660e}\u{6587}\u{4ef6}.md",
+        ),
+        16,
+        false,
+        LfsMark::default(),
+    );
+    assert!(cjk.trim_end().ends_with(".md"), "{cjk:?}");
+    assert!(cjk.contains('\u{2026}'), "{cjk:?}");
+}
+
+/// A hovered row leaves room for its button and still shows the file name.
+#[test]
+fn a_hovered_path_row_shows_its_file_name_before_the_button() {
+    let path = "desktop/crates/gitpoulpi-desktop/src/app/widgets/commit.rs";
+    let row = painted_row(&path_line(path), 50, true, LfsMark::default());
+    assert!(row.contains("commit.rs"), "{row:?}");
+    assert!(row.contains(StatusSection::Unstaged.row_label()), "{row:?}");
+}
+
+/// The sideways scroll's content width is the cut one: a long path never
+/// makes a bar in a Path-mode list.
+#[test]
+fn a_cut_path_row_needs_no_sideways_scroll() {
+    let lines = vec![path_line(
+        "desktop/crates/gitpoulpi-desktop/src/app/widgets/commit.rs",
+    )];
+    let state = ListState::default();
+    let lfs = crate::lfs_ui::LfsUi::default();
+    let w = status_content_width(&lines, &state, false, 5, &lfs, StatusSection::Unstaged, 30);
+    assert!(w <= 30, "{w}");
 }

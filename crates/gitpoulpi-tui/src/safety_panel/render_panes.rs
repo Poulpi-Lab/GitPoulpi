@@ -288,6 +288,7 @@ impl SafetyPanel {
             renamed_from: &|_| None,
             file_picked: &|_| false,
             folder_picked: &|_| false,
+            width: Some(inner.width as usize),
         }
         .items();
         let files = self.panes.files;

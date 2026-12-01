@@ -419,7 +419,7 @@ fn draw_central_in(frame: &mut Frame, ctx: &mut CentralDrawCtx<'_>) {
         // A conflicted file has no diff worth showing ("not possible"): a
         // card offers the merge editor instead, its button the same hit
         // target as the Diff bar's. Every rect comes from this walk.
-        let title = format!(" {} ", diff_state.path.display());
+        let title = format!(" {} ", title_path(&diff_state.path, log_area.width, 0));
         let close_hovered = hover(hovered_target).close_diff();
         let block = Block::default()
             .title(title)
@@ -633,7 +633,7 @@ fn draw_central_in(frame: &mut Frame, ctx: &mut CentralDrawCtx<'_>) {
         diff_content.set_forced(forced_lines);
         let title = match diff_state.source {
             DiffSource::Commit | DiffSource::Compare => match open_file {
-                Some(f) => format!(" {} ", f.path.display()),
+                Some(f) => format!(" {} ", title_path(&f.path, body.width, 0)),
                 None => format!(" {} ", gitpoulpi_i18n::msg::central::LOADING.get()),
             },
             // Which half this is decides whether the per-hunk button stages or unstages, so
@@ -642,13 +642,21 @@ fn draw_central_in(frame: &mut Frame, ctx: &mut CentralDrawCtx<'_>) {
             DiffSource::Unstaged => {
                 format!(
                     " {} ",
-                    gitpoulpi_i18n::msg::central::diff_unstaged(diff_state.path.display())
+                    gitpoulpi_i18n::msg::central::diff_unstaged(title_path(
+                        &diff_state.path,
+                        body.width,
+                        crate::cell_text::cells(&gitpoulpi_i18n::msg::central::diff_unstaged("")),
+                    ))
                 )
             }
             DiffSource::Staged => {
                 format!(
                     " {} ",
-                    gitpoulpi_i18n::msg::central::diff_staged(diff_state.path.display())
+                    gitpoulpi_i18n::msg::central::diff_staged(title_path(
+                        &diff_state.path,
+                        body.width,
+                        crate::cell_text::cells(&gitpoulpi_i18n::msg::central::diff_staged("")),
+                    ))
                 )
             }
         };
@@ -873,4 +881,12 @@ fn draw_central_in(frame: &mut Frame, ctx: &mut CentralDrawCtx<'_>) {
             }
         }
     }
+}
+
+/// A diff pane's path title, cut in the middle (file name kept) to what the
+/// border leaves: two corners, the padding spaces, the close cross and
+/// `other` cells of words around the path.
+fn title_path(path: &std::path::Path, width: u16, other: usize) -> String {
+    let room = (width as usize).saturating_sub(2 + 2 + 6 + other).max(8);
+    gitpoulpi_app::path_elide::middle(&path.to_string_lossy(), room)
 }

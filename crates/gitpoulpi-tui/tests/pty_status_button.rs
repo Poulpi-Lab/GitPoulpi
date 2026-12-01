@@ -116,7 +116,7 @@ fn a_modified_file_wears_a_pencil_and_hovering_a_long_name_shows_the_whole_butto
 fn stage_all_stays_reachable_in_a_very_narrow_wip_pane() {
     let repo = fixture();
     let config = tempfile::tempdir().unwrap();
-    let mut term = launch_at(repo.root(), "sb-narrow-bulk", config.path(), 60, "this_is");
+    let mut term = launch_at(repo.root(), "sb-narrow-bulk", config.path(), 60, ".txt");
     let screen = term.screen();
     let (_, row) = screen.find("Unstaged").expect("the Unstaged header");
     let cells: Vec<char> = screen.line(row).chars().collect();

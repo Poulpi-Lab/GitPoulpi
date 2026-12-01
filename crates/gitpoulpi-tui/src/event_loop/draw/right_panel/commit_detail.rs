@@ -836,6 +836,7 @@ pub(super) fn draw_commit_detail(frame: &mut Frame, ctx: &mut RightPanelDrawCtx<
             renamed_from: &|p| crate::file_panel::commit_file_renamed_from(shown_outcome, p),
             file_picked: &|p| file_sel.contains(FileList::Commit, p, false),
             folder_picked: &|p| file_sel.contains(FileList::Commit, p, true),
+            width: Some(layout.files_inner.width as usize),
         }
         .items()
     };
@@ -1111,7 +1112,7 @@ pub(super) fn draw_commit_detail(frame: &mut Frame, ctx: &mut RightPanelDrawCtx<
     *commit_file_state.offset_mut() = commit_file_render_state.offset();
     // The file row under the pointer lights across its whole width, like a
     // Refs row: the arrow and a hover highlight (not the placeholder lines).
-    if let Some((_, band)) = crate::refs_sidebar::hovered_inner_row(
+    if let Some((index, band)) = crate::refs_sidebar::hovered_inner_row(
         layout.files_inner,
         commit_file_render_state.offset(),
         if commit_paths.is_empty() {
@@ -1121,6 +1122,24 @@ pub(super) fn draw_commit_detail(frame: &mut Frame, ctx: &mut RightPanelDrawCtx<
         },
     ) {
         crate::refs_sidebar::paint_row_hover(frame.buffer_mut(), band);
+        // A name cut in the middle: its whole path in the tooltip.
+        if let Some(crate::status_pane::TreeRow::File {
+            depth,
+            label,
+            index,
+        }) = commit_file_rows.get(index)
+        {
+            let fixed = depth * 2 + 2;
+            if let Some(path) = commit_paths.get(*index) {
+                if fixed + crate::cell_text::cells(label) > band.width as usize {
+                    crate::path_tip::record(
+                        path.to_string_lossy().into_owned(),
+                        band.x + 2,
+                        band.y,
+                    );
+                }
+            }
+        }
     }
     // A scrollbar over the
     // list's own bottom-anchored bordered rect, rendering-only

@@ -314,6 +314,7 @@ mod language_picker;
 mod link_confirm;
 mod log_inline_ref;
 mod log_menu;
+mod path_tip;
 pub(crate) use gitpoulpi_app::log_multiselect;
 mod log_pills;
 mod log_table;

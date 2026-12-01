@@ -94,6 +94,148 @@ pub fn hex(c: &str) -> (u8, u8, u8) {
     ((v >> 16) as u8, (v >> 8) as u8, v as u8)
 }
 
+/// How long one spin of the About window's logo takes, in milliseconds.
+pub const SPIN_MS: u64 = 800;
+/// Tentacle waves during one spin.
+pub const WAVES: f32 = 2.0;
+/// The middle of the pair of eyes, as fractions of the sprite's width and height.
+pub const EYES: (f32, f32) = (8.0 / 16.0, 6.0 / 16.0);
+
+/// What a frame of the spin shows at `elapsed_ms` of a spin from colorway `from` to `to`: the colorway,
+/// the horizontal scale, whether the sprite is mirrored and the tentacles' sway (0 at rest).
+pub fn spin_frame(elapsed_ms: u64, from: usize, to: usize) -> (usize, f32, bool, f32) {
+    let t = (elapsed_ms as f32 / SPIN_MS as f32).clamp(0.0, 1.0);
+    let scale = (std::f32::consts::PI * t).cos().abs();
+    let wiggle = (t * WAVES).fract().max(f32::EPSILON);
+    if t < 0.5 {
+        (from, scale, false, wiggle)
+    } else {
+        (to, scale, true, wiggle)
+    }
+}
+
+/// First sprite row of the tentacle tips, which wiggle during the spin.
+const LEGS_FROM: usize = 12;
+
+/// How far (-1, 0 or +1 sprite columns) the tentacle under column `col` of sprite row `row` sways at
+/// `wiggle` (in turns; 0 = at rest).
+fn leg_shift(row: usize, col: usize, wiggle: f32) -> isize {
+    if row < LEGS_FROM || wiggle == 0.0 {
+        return 0;
+    }
+    let leg = (col / 4) as f32;
+    let phase = std::f32::consts::TAU * wiggle
+        + leg * std::f32::consts::FRAC_PI_2
+        + (row - LEGS_FROM) as f32 * 0.9;
+    phase.sin().round() as isize
+}
+
+/// The sprite grid with its pupils moved to `look` (a step of -1, 0 or +1 on each axis; (0, 0) is the
+/// sprite's own, bottom-right pupil).
+fn grid_looking(look: (i8, i8)) -> Vec<Vec<char>> {
+    let mut rows: Vec<Vec<char>> = grid().iter().map(|r| r.chars().collect()).collect();
+    if look == (0, 0) {
+        return rows;
+    }
+    let at = |rows: &[Vec<char>], r: usize, c: usize| rows.get(r).and_then(|l| l.get(c)).copied();
+    let pupils: Vec<(usize, usize)> = (1..rows.len())
+        .flat_map(|r| (1..rows[r].len()).map(move |c| (r, c)))
+        .filter(|&(r, c)| {
+            at(&rows, r, c) == Some('K')
+                && at(&rows, r - 1, c - 1) == Some('W')
+                && at(&rows, r - 1, c) == Some('W')
+                && at(&rows, r, c - 1) == Some('W')
+        })
+        .collect();
+    for (r, c) in pupils {
+        for (dr, dc) in [(0, 0), (0, 1), (1, 0), (1, 1)] {
+            rows[r - 1 + dr][c - 1 + dc] = 'W';
+        }
+        let dc = usize::from(look.0 >= 0);
+        let dr = usize::from(look.1 >= 0);
+        rows[r - 1 + dr][c - 1 + dc] = 'K';
+    }
+    rows
+}
+
+/// One frame of the logo as `size` x `size` RGBA pixels: the sprite in `way`, squashed horizontally to
+/// `scale` (1.0 = full width) about its center and optionally mirrored, its tentacle tips swayed by
+/// `wiggle`, the pupils looking towards `look`. Transparent where the sprite is empty. The terminal UI
+/// draws the same frame as half-blocks or through the pixel protocol.
+pub fn sprite_rgba(
+    way: &Way,
+    size: u32,
+    scale: f32,
+    mirrored: bool,
+    wiggle: f32,
+    look: (i8, i8),
+) -> Vec<u8> {
+    let pal = |ch: char| -> Option<(u8, u8, u8)> {
+        Some(match ch {
+            'O' | 'K' => hex(&way.ink),
+            'P' => hex(&way.body),
+            'L' => hex(&way.light),
+            'W' => (255, 255, 255),
+            'C' => hex(&way.cheek),
+            'T' => hex(&way.tips[0]),
+            'R' => hex(&way.tips[1]),
+            'S' => hex(&way.tips[2]),
+            'B' => hex(&way.tips[3]),
+            _ => return None,
+        })
+    };
+    let rows = grid_looking(look);
+    let mut out = vec![0u8; (size * size * 4) as usize];
+    let half = size as f32 / 2.0;
+    let scale = scale.max(0.0);
+    if scale <= 0.0 {
+        return out;
+    }
+    for y in 0..size {
+        let sprite_row = (y as usize * 16 / size as usize).min(rows.len() - 1);
+        let row = &rows[sprite_row];
+        for x in 0..size {
+            let u = (x as f32 + 0.5 - half) / (half * scale);
+            if u.abs() > 1.0 {
+                continue;
+            }
+            let mut col = (((u + 1.0) / 2.0) * 16.0) as usize;
+            col = col.min(15);
+            if mirrored {
+                col = 15 - col;
+            }
+            let src = col as isize - leg_shift(sprite_row, col, wiggle);
+            if !(0..16).contains(&src) {
+                continue;
+            }
+            if let Some((r, g, b)) = row.get(src as usize).copied().and_then(pal) {
+                let at = ((y * size + x) * 4) as usize;
+                out[at..at + 4].copy_from_slice(&[r, g, b, 255]);
+            }
+        }
+    }
+    out
+}
+
+/// Where a pointer at `pointer` (window pixels) makes the octopus look, seen from its eyes in a logo
+/// drawn at `(x, y, w, h)`: left of the eyes' column it looks left, right of it right, above their row
+/// up, below it down, straight ahead within `slack` pixels of them. `(0, 0)` for a logo with no size.
+pub fn look_toward(pointer: (f32, f32), logo: (f32, f32, f32, f32), slack: f32) -> (i8, i8) {
+    let (x, y, w, h) = logo;
+    if w <= 0.0 || h <= 0.0 {
+        return (0, 0);
+    }
+    let (ex, ey) = (x + w * EYES.0, y + h * EYES.1);
+    let step = |d: f32| {
+        if d.abs() <= slack {
+            0
+        } else {
+            d.signum() as i8
+        }
+    };
+    (step(pointer.0 - ex), step(pointer.1 - ey))
+}
+
 /// The build-time selection logic (`gitpoulpi-logo-build`, shared with
 /// `build.rs` and `xtask`), also exercised here.
 #[cfg(test)]

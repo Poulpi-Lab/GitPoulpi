@@ -8,6 +8,7 @@
 //! to end so the updater can swap the files, into a quit. The once-a-day background check is started by `main`, never by
 //! a test. Nothing here blocks the window: the actions start threads of their own.
 
+pub mod chip;
 pub mod model;
 pub mod notes;
 pub mod panel;

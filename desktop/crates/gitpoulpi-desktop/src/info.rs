@@ -1,13 +1,54 @@
-//! The About window: the version, what the build contains, the licence and the two addresses (a choice
-//! opens one in the browser). The facts are `gitpoulpi_app::about`'s, shared with the terminal UI; the
-//! Update panel is `updates::panel`.
+//! The About window, the terminal UI's (`crates/gitpoulpi-tui/src/about.rs`) in the same layout and with the
+//! same texts: the octopus at the left (the 16x16 sprite of the installation's colorway, drawn from the
+//! shared table, `gitpoulpi_link::logo_colors`), the lines of `gitpoulpi_app::about::rows` beside it (name,
+//! tagline, version, the license link, the build's features, the two addresses, the crates and licenses
+//! links, the trademark notice), a hint at the bottom and the close cross at the top right.
+//!
+//! Keys: Esc, Enter and `q` close; `s`, `d` and `i` open the source, the documentation and the license text
+//! in the browser; `l` lists the third-party crates (Up / Down / PageUp / PageDown / Home / End move, Enter
+//! opens the crate's page, Esc or `l` goes back); `t` reads the licenses and credits (the same keys scroll,
+//! Esc or `t` goes back); Space spins the logo onto the next colorway (saved), `c` opens the color list.
+//! Mouse: a click on the logo spins it, a right click on it opens the color list, a click on a link follows
+//! it, a click outside the window or on the cross closes it. The eyes follow the pointer.
 
-use gitpoulpi_app::about::{features_line, DOCS_URL, LICENSE, REPOSITORY_URL, VERSION};
+use crate::zoom::zpx;
+use std::cell::Cell;
+use std::rc::Rc;
+use std::time::{Duration, Instant};
+
+use gitpoulpi_app::about::{
+    crate_lines, features_line, key_target, rows, short_url, split_crate, Look, Target, DOCS_URL,
+    LICENSE_URL, REPOSITORY_URL,
+};
 use gitpoulpi_app::features::Feature;
-use gitpoulpi_i18n::msg;
-use gpui_kit::{App, Window};
+use gitpoulpi_i18n::msg::about as msg;
+use gitpoulpi_link::logo_colors as colors;
+use gpui_kit::base::actions::Cancel;
+use gpui_kit::component::{h_flex, v_flex, WindowExt as _};
+use gpui_kit::prelude::FluentBuilder as _;
+use gpui_kit::{
+    canvas, div, img, uniform_list, App, AppContext as _, Bounds, Context, Entity, FocusHandle,
+    Focusable, FontWeight, Global, Image, ImageFormat, InteractiveElement as _, IntoElement,
+    KeyDownEvent, MouseButton, MouseDownEvent, ParentElement as _, Pixels, Render, ScrollStrategy,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Task, UniformListScrollHandle,
+    WeakEntity, Window,
+};
 
-use crate::dialogs::{self, Choice, Spec};
+use crate::theme::Skin;
+
+/// The third-party crates this build uses directly: `name version url license` per line
+/// (`build_crates.rs`).
+const CRATES: &str = include_str!(concat!(env!("OUT_DIR"), "/third_party_crates.txt"));
+/// The notices of the desktop frontend (its fonts), which the shared notices do not carry.
+const DESKTOP_NOTICES: &str = include_str!("../../../THIRD-PARTY-NOTICES.md");
+
+/// Side of the logo, in logical pixels, and of the picture drawn for it.
+const LOGO: f32 = 128.0;
+const LOGO_PX: u32 = 128;
+/// Rows of the crate list and of the licenses text.
+const ROW_H: f32 = 20.0;
+const CRATES_ROWS: usize = 14;
+const LICENSES_ROWS: usize = 22;
 
 /// The names of the features this build contains, space separated (`-` for none).
 pub fn built_features() -> String {
@@ -15,44 +56,758 @@ pub fn built_features() -> String {
     features_line(&flags)
 }
 
-/// The lines of the About window.
-pub fn about_lines() -> Vec<String> {
-    vec![
-        msg::desktop::ABOUT_TAGLINE.get().to_string(),
-        msg::about::version(VERSION),
-        msg::about::features(built_features()),
-        msg::about::license(LICENSE),
-    ]
+/// The crate lines of the build.
+pub fn crates() -> Vec<&'static str> {
+    crate_lines(CRATES).collect()
 }
 
-/// The answers of the About window: the two addresses, then Close.
-pub fn about_choices() -> Vec<Choice> {
-    vec![
-        Choice::new(msg::about::repository(REPOSITORY_URL)),
-        Choice::new(msg::about::docs(DOCS_URL)),
-        Choice::new(msg::undo_safety::BTN_CLOSE.get()),
-    ]
+/// The licenses and credits text: the shared notices of every GitPoulpi program, then the desktop's own.
+pub fn notice_lines() -> Vec<&'static str> {
+    let mut out: Vec<&'static str> = gitpoulpi_core::licenses::THIRD_PARTY.lines().collect();
+    out.push("");
+    out.extend(DESKTOP_NOTICES.lines());
+    out
 }
 
-/// Opens the About window.
+/// What the window shows.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Mode {
+    Facts,
+    Crates,
+    Licenses,
+}
+
+struct Spin {
+    started: Instant,
+    from: usize,
+    to: usize,
+}
+
+struct OpenAbout(WeakEntity<AboutView>);
+impl Global for OpenAbout {}
+
+pub struct AboutView {
+    mode: Mode,
+    /// The colorway shown (index into `colors::ways()`).
+    way: usize,
+    spin: Option<Spin>,
+    /// The open color list: the highlighted row.
+    picker: Option<usize>,
+    /// Where the pupils look: a step on each axis.
+    look: (i8, i8),
+    logo: Rc<Cell<Bounds<Pixels>>>,
+    crates_sel: usize,
+    crates_scroll: UniformListScrollHandle,
+    lic_scroll: UniformListScrollHandle,
+    lic_top: usize,
+    focus: FocusHandle,
+    _anim: Option<Task<()>>,
+}
+
+impl AboutView {
+    fn new(mode: Mode, cx: &mut Context<Self>) -> Self {
+        let slug = crate::settings::installation_page::logo_color(cx);
+        Self {
+            mode,
+            way: colors::index_of(&slug),
+            spin: None,
+            picker: None,
+            look: (0, 0),
+            logo: Rc::new(Cell::new(Bounds::default())),
+            crates_sel: 0,
+            crates_scroll: UniformListScrollHandle::new(),
+            lic_scroll: UniformListScrollHandle::new(),
+            lic_top: 0,
+            focus: cx.focus_handle(),
+            _anim: None,
+        }
+    }
+
+    pub fn mode(&self) -> Mode {
+        self.mode
+    }
+
+    /// The colorway shown now.
+    pub fn way(&self) -> usize {
+        self.way
+    }
+
+    pub fn spinning(&self) -> bool {
+        self.spin.is_some()
+    }
+
+    /// The row of the open color list that is highlighted.
+    pub fn picker(&self) -> Option<usize> {
+        self.picker
+    }
+
+    pub fn crates_sel(&self) -> usize {
+        self.crates_sel
+    }
+
+    /// The first line of the licenses text on screen.
+    pub fn licenses_top(&self) -> usize {
+        self.lic_top
+    }
+
+    /// Where the pupils look.
+    pub fn looking(&self) -> (i8, i8) {
+        self.look
+    }
+
+    fn go(&mut self, mode: Mode, cx: &mut Context<Self>) {
+        self.mode = mode;
+        self.crates_sel = 0;
+        self.lic_top = 0;
+        cx.notify();
+    }
+
+    /// The crates link, the `l` key.
+    fn toggle_crates(&mut self, cx: &mut Context<Self>) {
+        let next = if self.mode == Mode::Crates {
+            Mode::Facts
+        } else {
+            Mode::Crates
+        };
+        self.go(next, cx);
+    }
+
+    /// The licenses link, the `t` key.
+    fn toggle_licenses(&mut self, cx: &mut Context<Self>) {
+        let next = if self.mode == Mode::Licenses {
+            Mode::Facts
+        } else {
+            Mode::Licenses
+        };
+        self.go(next, cx);
+    }
+
+    fn follow(&mut self, target: Target, cx: &mut Context<Self>) {
+        match target {
+            Target::Url(url) => open_link(url, cx),
+            Target::Crates => self.toggle_crates(cx),
+            Target::Licenses => self.toggle_licenses(cx),
+        }
+    }
+
+    /// Starts the spin towards the next colorway (no-op while one runs).
+    pub fn start_spin(&mut self, cx: &mut Context<Self>) {
+        if self.spin.is_some() {
+            return;
+        }
+        let from = self.way;
+        let to = (from + 1) % colors::ways().len();
+        self.spin = Some(Spin {
+            started: Instant::now(),
+            from,
+            to,
+        });
+        self.look = (0, 0);
+        self._anim = Some(cx.spawn(async move |this, cx| loop {
+            cx.background_executor()
+                .timer(Duration::from_millis(16))
+                .await;
+            if this.update(cx, |v, cx| v.tick(cx)).is_err() {
+                break;
+            }
+        }));
+        cx.notify();
+    }
+
+    /// A frame of the spin: lands (and saves) the colorway when it is over.
+    pub fn tick(&mut self, cx: &mut Context<Self>) {
+        let Some(spin) = &self.spin else { return };
+        if spin.started.elapsed() >= Duration::from_millis(colors::SPIN_MS) {
+            let to = spin.to;
+            self.spin = None;
+            self._anim = None;
+            self.way = to;
+            self.persist(cx);
+        }
+        cx.notify();
+    }
+
+    fn persist(&self, cx: &mut Context<Self>) {
+        let slug = colors::ways()[self.way].slug.clone();
+        let _ = crate::settings::installation_page::write_logo_color(cx, &slug);
+    }
+
+    /// Picks colorway `ix` outright and saves it.
+    pub fn choose(&mut self, ix: usize, cx: &mut Context<Self>) {
+        self.way = ix.min(colors::ways().len().saturating_sub(1));
+        self.spin = None;
+        self._anim = None;
+        self.picker = None;
+        self.persist(cx);
+        cx.notify();
+    }
+
+    /// The color list; a build with one colorway has nothing to list.
+    pub fn open_picker(&mut self, cx: &mut Context<Self>) {
+        if colors::ways().len() < 2 {
+            return;
+        }
+        self.picker = Some(self.way);
+        cx.notify();
+    }
+
+    fn crates_move(&mut self, delta: isize, cx: &mut Context<Self>) {
+        let last = crates().len().saturating_sub(1);
+        self.crates_sel = self.crates_sel.saturating_add_signed(delta).min(last);
+        self.crates_scroll
+            .scroll_to_item(self.crates_sel, ScrollStrategy::Nearest);
+        cx.notify();
+    }
+
+    fn open_crate(&mut self, ix: usize, cx: &mut Context<Self>) {
+        self.crates_sel = ix;
+        let list = crates();
+        if let Some(line) = list.get(ix) {
+            let url = split_crate(line).2;
+            if url != "-" {
+                open_link(url, cx);
+            }
+        }
+        cx.notify();
+    }
+
+    fn licenses_scroll(&mut self, delta: isize, cx: &mut Context<Self>) {
+        let last = notice_lines().len().saturating_sub(1);
+        self.lic_top = self.lic_top.saturating_add_signed(delta).min(last);
+        self.lic_scroll
+            .scroll_to_item(self.lic_top, ScrollStrategy::Top);
+        cx.notify();
+    }
+
+    fn key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let ks = &ev.keystroke;
+        if ks.modifiers.control || ks.modifiers.alt || ks.modifiers.platform {
+            return;
+        }
+        let key = ks.key.as_str();
+        if let Some(sel) = self.picker {
+            let last = colors::ways().len() - 1;
+            match key {
+                "up" | "k" => self.picker = Some(sel.saturating_sub(1)),
+                "down" | "j" => self.picker = Some((sel + 1).min(last)),
+                "home" => self.picker = Some(0),
+                "end" => self.picker = Some(last),
+                "enter" => self.choose(sel, cx),
+                "escape" => self.picker = None,
+                _ => {}
+            }
+            cx.stop_propagation();
+            cx.notify();
+            return;
+        }
+        match self.mode {
+            Mode::Licenses => match key {
+                "escape" | "t" => self.toggle_licenses(cx),
+                "up" | "k" => self.licenses_scroll(-1, cx),
+                "down" | "j" => self.licenses_scroll(1, cx),
+                "pageup" => self.licenses_scroll(-(LICENSES_ROWS as isize), cx),
+                "pagedown" | "space" => self.licenses_scroll(LICENSES_ROWS as isize, cx),
+                "home" => self.licenses_scroll(isize::MIN / 2, cx),
+                "end" => self.licenses_scroll(isize::MAX / 2, cx),
+                "q" => window.close_dialog(cx),
+                _ => {}
+            },
+            Mode::Crates => match key {
+                "escape" | "l" => self.toggle_crates(cx),
+                "up" | "k" => self.crates_move(-1, cx),
+                "down" | "j" => self.crates_move(1, cx),
+                "pageup" => self.crates_move(-(CRATES_ROWS as isize), cx),
+                "pagedown" => self.crates_move(CRATES_ROWS as isize, cx),
+                "home" => self.crates_move(isize::MIN / 2, cx),
+                "end" => self.crates_move(isize::MAX / 2, cx),
+                "enter" => self.open_crate(self.crates_sel, cx),
+                "q" => window.close_dialog(cx),
+                _ => {}
+            },
+            Mode::Facts => match key {
+                "escape" | "enter" | "q" => window.close_dialog(cx),
+                "space" => self.start_spin(cx),
+                "c" => self.open_picker(cx),
+                other => {
+                    let mut chars = other.chars();
+                    if let (Some(c), None) = (chars.next(), chars.next()) {
+                        if let Some(target) = key_target(c) {
+                            self.follow(target, cx);
+                        }
+                    }
+                }
+            },
+        }
+        cx.stop_propagation();
+    }
+
+    /// The picture of the logo now: the colorway, mid-spin the squashed, mirrored, swaying frame.
+    fn picture(&self) -> Arc<Image> {
+        let (way, scale, mirrored, wiggle, look) = match &self.spin {
+            Some(sp) => {
+                let ms = sp.started.elapsed().as_millis() as u64;
+                let (way, scale, mirrored, wiggle) = colors::spin_frame(ms, sp.from, sp.to);
+                (way, scale, mirrored, wiggle, (0, 0))
+            }
+            None => (self.way, 1.0, false, 0.0, self.look),
+        };
+        let rgba =
+            colors::sprite_rgba(&colors::ways()[way], LOGO_PX, scale, mirrored, wiggle, look);
+        Arc::new(Image::from_bytes(ImageFormat::Png, png_of(&rgba, LOGO_PX)))
+    }
+}
+
+use std::sync::Arc;
+
+/// Opens `url` in the browser the way the terminal UI's About does (`repo_menu::open_url`: the shared
+/// launcher, which honors `GITPOULPI_OPEN_LOG`); a failure is reported on the status line.
+fn open_link(url: &'static str, cx: &mut App) {
+    if let Err(why) = gitpoulpi_config::browser::open_url(url) {
+        crate::commands::status::set_error(
+            cx,
+            gitpoulpi_i18n::msg::help_page::open_docs_failed(
+                url,
+                gitpoulpi_i18n::msg::menu_repo::no_browser(why),
+            ),
+        );
+    }
+}
+
+/// `rgba` (`size` x `size`) as a PNG file.
+fn png_of(rgba: &[u8], size: u32) -> Vec<u8> {
+    let mut out = Vec::new();
+    {
+        let mut enc = png::Encoder::new(&mut out, size, size);
+        enc.set_color(png::ColorType::Rgba);
+        enc.set_depth(png::BitDepth::Eight);
+        if let Ok(mut w) = enc.write_header() {
+            let _ = w.write_image_data(rgba);
+        }
+    }
+    out
+}
+
+impl Focusable for AboutView {
+    fn focus_handle(&self, _: &App) -> FocusHandle {
+        self.focus.clone()
+    }
+}
+
+/// A link line: its `[k]` access key in bold, then the label underlined, both in the accent color.
+fn link_row(
+    ix: usize,
+    key: char,
+    text: &str,
+    target: Target,
+    skin: &Skin,
+    cx: &mut Context<AboutView>,
+) -> gpui_kit::AnyElement {
+    let label = text.get(4..).unwrap_or("").to_string();
+    h_flex()
+        .id(("about-link", ix))
+        .debug_selector(move || format!("about-link-{key}"))
+        .gap(zpx(6.0))
+        .cursor_pointer()
+        .text_color(skin.accent)
+        .child(
+            div()
+                .font_weight(FontWeight::BOLD)
+                .child(format!("[{key}]")),
+        )
+        .child(div().underline().child(label))
+        .on_click(cx.listener(move |this, _, _, cx| this.follow(target, cx)))
+        .into_any_element()
+}
+
+fn facts(view: &AboutView, skin: &Skin, cx: &mut Context<AboutView>) -> gpui_kit::AnyElement {
+    let lines = rows(&built_features(), crates().len());
+    let mut col = v_flex().flex_1().min_w_0().gap(zpx(2.0));
+    let _ = view;
+    for (ix, row) in lines.into_iter().enumerate() {
+        let el = match row.look {
+            Look::Title => div()
+                .text_color(skin.accent)
+                .font_weight(FontWeight::BOLD)
+                .child(row.text)
+                .into_any_element(),
+            Look::Plain if row.text.is_empty() => div().h(zpx(10.0)).into_any_element(),
+            Look::Plain => div().child(row.text).into_any_element(),
+            Look::Muted => div()
+                .text_xs()
+                .text_color(skin.muted)
+                .child(row.text)
+                .into_any_element(),
+            Look::Link(target, key) => link_row(ix, key, &row.text, target, skin, cx),
+        };
+        col = col.child(el);
+    }
+    col.into_any_element()
+}
+
+/// The title of the crate list or the licenses text: the way back to the facts.
+fn back_title(
+    id: &'static str,
+    text: String,
+    skin: &Skin,
+    cx: &mut Context<AboutView>,
+) -> impl IntoElement {
+    let hover = skin.hover;
+    div()
+        .id(id)
+        .debug_selector(move || id.to_string())
+        .cursor_pointer()
+        .text_color(skin.accent)
+        .font_weight(FontWeight::BOLD)
+        .rounded(zpx(3.0))
+        .hover(move |d| d.bg(hover))
+        .child(format!("\u{2039} {text}"))
+        .on_click(cx.listener(|this, _, _, cx| this.go(Mode::Facts, cx)))
+}
+
+fn crates_view(view: &AboutView, skin: &Skin, cx: &mut Context<AboutView>) -> gpui_kit::AnyElement {
+    let all: Vec<&'static str> = crates();
+    let split: Rc<Vec<(&str, &str, &str, &str)>> =
+        Rc::new(all.iter().copied().map(split_crate).collect());
+    let name_w = split.iter().map(|r| r.0.chars().count()).max().unwrap_or(0);
+    let version_w = split.iter().map(|r| r.1.chars().count()).max().unwrap_or(0);
+    let url_w = split
+        .iter()
+        .map(|r| short_url(r.2).chars().count())
+        .max()
+        .unwrap_or(0)
+        .min(46);
+    let (text, accent, selection, hover) = (skin.text, skin.accent, skin.selection, skin.hover);
+    let sel = view.crates_sel;
+    let me = cx.entity();
+    let list = uniform_list("about-crates", split.len(), {
+        let split = split.clone();
+        move |range, _window, _cx| {
+            range
+                .map(|ix| {
+                    let (name, version, url, license) = split[ix];
+                    let linked = url != "-";
+                    let me = me.clone();
+                    let head = format!("{name:<name_w$}  {version:<version_w$}  ");
+                    let short: String = short_url(url).chars().take(url_w).collect();
+                    h_flex()
+                        .id(("about-crate", ix))
+                        .debug_selector(move || format!("about-crate-{ix}"))
+                        .h(zpx(ROW_H))
+                        .px_1()
+                        .text_xs()
+                        .font_family(crate::fonts::MONO_FAMILY)
+                        .whitespace_nowrap()
+                        .text_color(text)
+                        .when(ix == sel, |d| d.bg(selection))
+                        .when(linked, |d| d.cursor_pointer())
+                        .hover(move |d| d.bg(hover))
+                        .child(head)
+                        .child(
+                            div()
+                                .w(zpx(url_w as f32 * 7.3))
+                                .flex_none()
+                                .overflow_hidden()
+                                .when(linked, |d| d.text_color(accent).underline())
+                                .child(if linked { short } else { String::new() }),
+                        )
+                        .child(div().pl_2().child(license.to_string()))
+                        .on_click(move |_, _, cx| {
+                            me.update(cx, |v, cx| v.open_crate(ix, cx));
+                        })
+                        .into_any_element()
+                })
+                .collect()
+        }
+    })
+    .h(zpx(ROW_H * CRATES_ROWS as f32))
+    .track_scroll(&view.crates_scroll);
+    v_flex()
+        .flex_1()
+        .min_w_0()
+        .gap(zpx(4.0))
+        .child(back_title(
+            "about-back",
+            msg::crates_title(all.len()),
+            skin,
+            cx,
+        ))
+        .child(
+            div()
+                .border_1()
+                .border_color(skin.border)
+                .rounded(zpx(3.0))
+                .child(list),
+        )
+        .into_any_element()
+}
+
+fn licenses_view(
+    view: &AboutView,
+    skin: &Skin,
+    cx: &mut Context<AboutView>,
+) -> gpui_kit::AnyElement {
+    let lines: Rc<Vec<&'static str>> = Rc::new(notice_lines());
+    let text = skin.text;
+    let list = uniform_list("about-licenses", lines.len(), {
+        let lines = lines.clone();
+        move |range, _window, _cx| {
+            range
+                .map(|ix| {
+                    div()
+                        .h(zpx(ROW_H))
+                        .px_1()
+                        .text_xs()
+                        .text_color(text)
+                        .font_family(crate::fonts::MONO_FAMILY)
+                        .whitespace_nowrap()
+                        .child(lines[ix].to_string())
+                        .into_any_element()
+                })
+                .collect()
+        }
+    })
+    .h(zpx(ROW_H * LICENSES_ROWS as f32))
+    .track_scroll(&view.lic_scroll);
+    v_flex()
+        .flex_1()
+        .min_w_0()
+        .gap(zpx(4.0))
+        .child(back_title(
+            "about-back",
+            msg::LICENSES_TITLE.get().to_string(),
+            skin,
+            cx,
+        ))
+        .child(
+            div()
+                .border_1()
+                .border_color(skin.border)
+                .rounded(zpx(3.0))
+                .child(list),
+        )
+        .into_any_element()
+}
+
+impl Render for AboutView {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let skin = cx.global::<Skin>().clone();
+        let me = cx.entity();
+        let logo_bounds = self.logo.clone();
+        let with_logo = self.mode != Mode::Licenses;
+        let picture = self.picture();
+        let body = match self.mode {
+            Mode::Facts => facts(self, &skin, cx),
+            Mode::Crates => crates_view(self, &skin, cx),
+            Mode::Licenses => licenses_view(self, &skin, cx),
+        };
+        let hint = match self.mode {
+            Mode::Facts => msg::CLOSE_HINT.get(),
+            Mode::Crates => msg::CRATES_HINT.get(),
+            Mode::Licenses => msg::LICENSES_HINT.get(),
+        };
+        let picker =
+            self.picker.map(|sel| {
+                let hover = skin.hover;
+                let ways = colors::ways();
+                v_flex()
+                    .id("about-picker")
+                    .debug_selector(|| "about-picker".into())
+                    .absolute()
+                    .left(zpx(0.0))
+                    .top(zpx(LOGO))
+                    .w(zpx(200.0))
+                    .max_h(zpx(300.0))
+                    .overflow_y_scroll()
+                    .py_1()
+                    .bg(skin.bg)
+                    .border_1()
+                    .border_color(skin.border)
+                    .rounded(zpx(4.0))
+                    .shadow_md()
+                    .children(ways.iter().enumerate().map(|(ix, w)| {
+                        h_flex()
+                            .id(("about-way", ix))
+                            .debug_selector(move || format!("about-way-{ix}"))
+                            .px_2()
+                            .h(zpx(24.0))
+                            .items_center()
+                            .gap(zpx(8.0))
+                            .cursor_pointer()
+                            .when(ix == sel, |d| d.bg(skin.selection))
+                            .hover(move |d| d.bg(hover))
+                            .child(
+                                div().w(zpx(10.0)).h(zpx(10.0)).rounded(zpx(5.0)).bg(
+                                    gpui_kit::rgb(
+                                        u32::from_str_radix(w.body.trim_start_matches('#'), 16)
+                                            .unwrap_or(0),
+                                    ),
+                                ),
+                            )
+                            .child(colors::name(&w.slug))
+                            .on_click(cx.listener(move |this, _, _, cx| this.choose(ix, cx)))
+                    }))
+            });
+        v_flex()
+            .id("about")
+            .key_context("GpAbout")
+            .track_focus(&self.focus)
+            .on_key_down(cx.listener(|this, ev, window, cx| this.key(ev, window, cx)))
+            // Esc (the kit's Cancel) closes the color list, then goes back to the facts, then closes.
+            .on_action(cx.listener(|this, _: &Cancel, window, cx| {
+                if this.picker.take().is_some() {
+                    cx.notify();
+                } else if this.mode != Mode::Facts {
+                    this.go(Mode::Facts, cx);
+                } else {
+                    window.close_dialog(cx);
+                }
+                cx.stop_propagation();
+            }))
+            .w_full()
+            .p_3()
+            .gap_2()
+            .child(
+                div()
+                    .pr(zpx(40.0))
+                    .text_base()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(msg::TITLE.get()),
+            )
+            .child(
+                h_flex()
+                    .gap_4()
+                    .items_start()
+                    .child(
+                        div()
+                            .relative()
+                            .flex_none()
+                            .when(with_logo, |d| d.w(zpx(LOGO + 8.0)).h(zpx(LOGO)))
+                            .when(!with_logo, |d| d.w(zpx(0.0)))
+                            .when(with_logo, |d| {
+                                d.child(
+                                    div()
+                                        .id("about-logo")
+                                        .debug_selector(|| "about-logo".into())
+                                        .size(zpx(LOGO))
+                                        .cursor_pointer()
+                                        .child(
+                                            canvas(
+                                                {
+                                                    let logo = logo_bounds.clone();
+                                                    move |b, _, _| logo.set(b)
+                                                },
+                                                {
+                                                    let me = me.clone();
+                                                    let logo = logo_bounds.clone();
+                                                    move |_, _, window, _| {
+                                                        let me = me.clone();
+                                                        let logo = logo.clone();
+                                                        // Window-level: the eyes follow the pointer anywhere.
+                                                        window.on_mouse_event(
+                                                            move |e: &gpui_kit::MouseMoveEvent,
+                                                                  phase,
+                                                                  _,
+                                                                  cx| {
+                                                                if !phase.bubble() {
+                                                                    return;
+                                                                }
+                                                                let b = logo.get();
+                                                                let look = colors::look_toward(
+                                                                    (
+                                                                        e.position.x.as_f32(),
+                                                                        e.position.y.as_f32(),
+                                                                    ),
+                                                                    (
+                                                                        b.origin.x.as_f32(),
+                                                                        b.origin.y.as_f32(),
+                                                                        b.size.width.as_f32(),
+                                                                        b.size.height.as_f32(),
+                                                                    ),
+                                                                    LOGO / 16.0,
+                                                                );
+                                                                me.update(cx, |v, cx| {
+                                                                    if v.look != look
+                                                                        && v.spin.is_none()
+                                                                        && v.picker.is_none()
+                                                                    {
+                                                                        v.look = look;
+                                                                        cx.notify();
+                                                                    }
+                                                                });
+                                                            },
+                                                        );
+                                                    }
+                                                },
+                                            )
+                                            .absolute()
+                                            .size_full(),
+                                        )
+                                        .child(img(picture).size(zpx(LOGO)))
+                                        .on_click(cx.listener(|this, _, _, cx| this.start_spin(cx)))
+                                        .on_mouse_down(
+                                            MouseButton::Right,
+                                            cx.listener(|this, _: &MouseDownEvent, _, cx| {
+                                                this.open_picker(cx)
+                                            }),
+                                        ),
+                                )
+                            })
+                            .children(picker),
+                    )
+                    .child(body),
+            )
+            .child(
+                div()
+                    .flex()
+                    .justify_end()
+                    .text_xs()
+                    .text_color(skin.muted)
+                    .child(SharedString::from(hint)),
+            )
+    }
+}
+
+/// Shows the window on `mode`; the open one is reused.
+fn open_on(mode: Mode, window: &mut Window, cx: &mut App) -> Entity<AboutView> {
+    if let Some(view) = current(cx).filter(|_| window.has_active_dialog(cx)) {
+        view.update(cx, |v, cx| v.go(mode, cx));
+        return view;
+    }
+    let view = cx.new(|cx| AboutView::new(mode, cx));
+    cx.set_global(OpenAbout(view.downgrade()));
+    window.open_dialog(cx, {
+        let view = view.clone();
+        move |dialog, _, _| {
+            let view = view.clone();
+            dialog
+                .close_button(true)
+                .overlay_closable(true)
+                .w(zpx(820.0))
+                .p_0()
+                .content(move |content, _, _| content.child(view.clone()))
+        }
+    });
+    let focus = view.read(cx).focus.clone();
+    window.defer(cx, move |window, cx| focus.focus(window, cx));
+    view
+}
+
+/// Opens the About window (the octopus of the title bar, `Help: About GitPoulpi`).
 pub fn open_about(window: &mut Window, cx: &mut App) {
-    let spec = Spec {
-        title: msg::about::TITLE.get().to_string(),
-        lines: about_lines(),
-        choices: about_choices(),
-        hint: msg::desktop::INFO_HINT.get().to_string(),
-        highlight_first: false,
-        yes_no_keys: false,
-    };
-    dialogs::open(
-        window,
-        cx,
-        spec,
-        |ix, cx| match ix {
-            0 => cx.open_url(REPOSITORY_URL),
-            1 => cx.open_url(DOCS_URL),
-            _ => {}
-        },
-        || {},
-    );
+    open_on(Mode::Facts, window, cx);
+}
+
+/// Opens the About window on the licenses and credits (`Help: Licenses and Credits`).
+pub fn open_licenses(window: &mut Window, cx: &mut App) {
+    open_on(Mode::Licenses, window, cx);
+}
+
+/// The open window, if any.
+pub fn current(cx: &App) -> Option<Entity<AboutView>> {
+    cx.try_global::<OpenAbout>().and_then(|o| o.0.upgrade())
+}
+
+/// The addresses the window opens, for the tests.
+pub fn addresses() -> [&'static str; 3] {
+    [REPOSITORY_URL, DOCS_URL, LICENSE_URL]
 }

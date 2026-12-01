@@ -51,7 +51,7 @@ pub fn run(op: ExtraOp, window: &mut Window, cx: &mut App) {
         }
         ExtraOp::ChangeProfile => crate::profile::change(window, cx),
         ExtraOp::Licenses => {
-            crate::licenses::open(window, cx);
+            crate::info::open_licenses(window, cx);
         }
         ExtraOp::TrustReview => crate::trust_review::review(window, cx),
         ExtraOp::OpenAgent => open_agent(cx),

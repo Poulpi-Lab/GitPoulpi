@@ -11,6 +11,7 @@ mod refs_ops_common;
 #[path = "../tabs_common/mod.rs"]
 mod tabs_common;
 
+mod about_title_window;
 mod chrome_window;
 mod folder_picker_window;
 mod gesture_layout_window;

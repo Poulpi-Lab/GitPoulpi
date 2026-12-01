@@ -24,6 +24,7 @@ pub mod bar;
 mod make;
 pub mod menu;
 pub mod model;
+mod notes;
 mod radar;
 mod workspaces;
 pub use workspaces::Chip;
@@ -113,6 +114,8 @@ pub struct Shell {
     pub(crate) workspaces: Option<(Entity<WorkspacesView>, Subscription)>,
     /// The Workspaces tab is open (kept in the session file).
     pub(crate) workspaces_open: bool,
+    /// The Release notes view, while its tab is open.
+    pub(crate) notes: Option<Entity<crate::updates::notes::NotesView>>,
     /// What the tab bar's workspace chip shows: the workspaces and the session's active one.
     pub(crate) ws_chip: workspaces::Chip,
     /// The workspace the open row menu is about.
@@ -179,6 +182,7 @@ impl Shell {
             radar_closed,
             workspaces: None,
             workspaces_open,
+            notes: None,
             ws_chip,
             ws_menu_target: None,
             home_backend,
@@ -479,6 +483,7 @@ impl Shell {
                     view.update(cx, |v, cx| v.set_active(false, cx));
                 }
             }
+            Which::Notes => {}
             Which::Repo(i) => {
                 if let Some(ws) = self.workspace_at(i) {
                     ws.update(cx, |w, cx| w.set_active(false, cx));
@@ -517,6 +522,16 @@ impl Shell {
                 if let Some((view, _)) = &self.workspaces {
                     view.update(cx, |v, cx| v.set_active(true, cx));
                     let focus = view.read(cx).focus_handle(cx);
+                    window.defer(cx, move |window, cx| focus.focus(window, cx));
+                }
+            }
+            Which::Notes => {
+                if cx.has_global::<WorkspaceHandle>() {
+                    cx.remove_global::<WorkspaceHandle>();
+                }
+                crate::menu::register(&self.home_menu, cx);
+                if let Some(view) = &self.notes {
+                    let focus = view.read(cx).focus();
                     window.defer(cx, move |window, cx| focus.focus(window, cx));
                 }
             }
@@ -775,6 +790,14 @@ impl Render for Shell {
             Which::Workspaces => (
                 match &self.workspaces {
                     Some((view, _)) => view.clone().into_any_element(),
+                    None => div().into_any_element(),
+                },
+                self.home_menu.clone(),
+                String::new(),
+            ),
+            Which::Notes => (
+                match &self.notes {
+                    Some(view) => view.clone().into_any_element(),
                     None => div().into_any_element(),
                 },
                 self.home_menu.clone(),

@@ -271,8 +271,15 @@ fn the_release_notes_window_opens_closes_and_acts_from_the_palette_and_the_keys(
     assert_eq!(notice(cx, &ws), msg::updates::WHY_NOTES_CLOSED.get());
 
     run(cx, window, "palette.updates_release_notes");
-    assert!(dialog_open(cx, window));
+    assert!(!dialog_open(cx, window), "a tab, not a dialog");
     assert!(notes::is_open());
+    let shell = cx
+        .update(|cx| gitpoulpi_desktop::app::tabs::shell_of(cx))
+        .expect("shell");
+    assert_eq!(
+        shell.read_with(cx, |s, _| s.active_tab()),
+        gitpoulpi_desktop::app::tabs::model::Which::Notes
+    );
     let view = cx.update(|cx| notes::current(cx)).expect("open");
     let text = view.read_with(cx, |v, _| v.text());
     assert!(
@@ -289,13 +296,20 @@ fn the_release_notes_window_opens_closes_and_acts_from_the_palette_and_the_keys(
         view.read_with(cx, |v, _| v.notice().map(str::to_string)),
         Some(msg::updates::msg_skipped("99.0.0"))
     );
-    // `o` goes on to the update panel.
-    press(cx, window, "o");
-    assert!(!notes::is_open());
+    // `p` goes on to the update panel (the tab stays).
+    press(cx, window, "p");
+    assert!(notes::is_open());
     assert!(dialog_open(cx, window));
     assert!(cx.update(|cx| panel::current(cx)).is_some());
     press(cx, window, "q");
     assert!(!dialog_open(cx, window));
+    // `Release Notes: Close Tab` closes it and the window is back on Home.
+    run(cx, window, "palette.updates_close_tab");
+    assert!(!notes::is_open());
+    assert_eq!(
+        shell.read_with(cx, |s, _| s.active_tab()),
+        gitpoulpi_desktop::app::tabs::model::Which::Home
+    );
     shared::set_test_facts(None);
 }
 

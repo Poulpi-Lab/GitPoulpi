@@ -21,6 +21,13 @@ use super::model::Which;
 use super::Shell;
 use crate::theme::Skin;
 
+/// A hover tooltip showing `text` (the terminal UI's `tooltip::hint_for` texts).
+fn tip(
+    text: &'static str,
+) -> impl Fn(&mut Window, &mut gpui_kit::App) -> gpui_kit::AnyView + 'static {
+    move |window, cx| gpui_kit::component::tooltip::Tooltip::new(text.to_string()).build(window, cx)
+}
+
 /// How far an arrow click or a wheel notch moves the row.
 const STEP: f32 = 140.0;
 
@@ -195,6 +202,7 @@ impl Shell {
             .cursor_pointer()
             .when(home_active, |d| d.bg(selection))
             .hover(move |d| d.bg(hover))
+            .tooltip(tip(msg::tooltip::REPO_MANAGEMENT.get()))
             .child(
                 Icon::new(AssetIcon::House)
                     .size(zpx(14.0))
@@ -222,6 +230,7 @@ impl Shell {
                 .when(!radar_active, |d| d.text_color(muted))
                 .when(vertical, |d| d.w_full())
                 .hover(move |d| d.bg(hover))
+                .tooltip(tip(msg::tooltip::RADAR_TAB.get()))
                 .child(
                     div()
                         .when(vertical, |d| d.flex_1().min_w_0().truncate())
@@ -231,6 +240,7 @@ impl Shell {
                     div()
                         .id("tab-radar-close")
                         .debug_selector(|| "tab-radar-close".into())
+                        .tooltip(tip(msg::tooltip::RADAR_CLOSE.get()))
                         .text_xs()
                         .opacity(if radar_active { 1.0 } else { 0.0 })
                         .group_hover(SharedString::from("tab-radar-g"), |d| d.opacity(1.0))
@@ -290,6 +300,55 @@ impl Shell {
                     cx.listener(|this, _, window, cx| this.close_workspaces(window, cx)),
                 )
         });
+        let notes_active = self.active == Which::Notes;
+        let notes = self.notes.is_some().then(|| {
+            h_flex()
+                .id("tab-notes")
+                .debug_selector(|| "tab-notes".into())
+                .flex_none()
+                .h(zpx(24.0))
+                .px(zpx(10.0))
+                .gap(zpx(6.0))
+                .items_center()
+                .rounded(zpx(3.0))
+                .text_sm()
+                .cursor_pointer()
+                .when(notes_active, |d| d.bg(selection).text_color(text))
+                .when(!notes_active, |d| d.text_color(muted))
+                .when(vertical, |d| d.w_full())
+                .hover(move |d| d.bg(hover))
+                .tooltip(|window, cx| {
+                    gpui_kit::component::tooltip::Tooltip::new(
+                        gitpoulpi_i18n::msg::updates::TAB_CLOSE_TIP
+                            .get()
+                            .to_string(),
+                    )
+                    .build(window, cx)
+                })
+                .child(
+                    div()
+                        .when(vertical, |d| d.flex_1().min_w_0().truncate())
+                        .child(msg::updates::TAB_TITLE.get()),
+                )
+                .child(
+                    div()
+                        .id("tab-notes-close")
+                        .debug_selector(|| "tab-notes-close".into())
+                        .text_xs()
+                        .text_color(accent)
+                        .hover(move |d| d.text_color(danger))
+                        .child("\u{00D7}")
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            cx.stop_propagation();
+                            this.close_notes(window, cx);
+                        })),
+                )
+                .on_click(cx.listener(|this, _, window, cx| this.open_notes(window, cx)))
+                .on_mouse_up(
+                    MouseButton::Middle,
+                    cx.listener(|this, _, window, cx| this.close_notes(window, cx)),
+                )
+        });
         // The chip: the workspace the window is in, or "No workspace"; it appears once a workspace exists.
         let chip = (self.workspaces_offered() && self.ws_chip.visible()).then(|| {
             let skin = cx.global::<Skin>().clone();
@@ -317,6 +376,7 @@ impl Shell {
                 .cursor_pointer()
                 .hover(move |d| d.bg(hover))
                 .max_w(zpx(180.0))
+                .tooltip(tip(msg::workspaces::CHIP_TOOLTIP.get()))
                 .child(div().text_color(dot).child("\u{25CF}"))
                 .child(div().min_w_0().truncate().child(label))
                 .on_click(cx.listener(|this, _, window, cx| {
@@ -359,6 +419,7 @@ impl Shell {
             .cursor_pointer()
             .hover(move |d| d.bg(hover))
             .child("\u{2026}")
+            .tooltip(tip(msg::tooltip::TAB_OVERFLOW.get()))
             .on_click(cx.listener(|this, _, window, cx| {
                 this.pick_tab(window, cx);
             }));
@@ -375,6 +436,11 @@ impl Shell {
                 .text_color(if on { text } else { muted })
                 .when(on, |d| d.cursor_pointer().hover(move |d| d.bg(hover)))
                 .child(glyph)
+                .tooltip(tip(if delta > 0.0 {
+                    msg::tooltip::TAB_SCROLL_LEFT.get()
+                } else {
+                    msg::tooltip::TAB_SCROLL_RIGHT.get()
+                }))
                 .when(on, |d| {
                     d.on_click(cx.listener(move |this, _, _, cx| {
                         this.bar.scroll_by(delta, vertical);
@@ -424,6 +490,7 @@ impl Shell {
                 .children(chip)
                 .children(radar)
                 .children(workspaces)
+                .children(notes)
                 .when(overflow, |d| {
                     d.child(arrow("tab-up", "\u{25B2}", before, STEP))
                 })
@@ -451,6 +518,7 @@ impl Shell {
                 .children(chip)
                 .children(radar)
                 .children(workspaces)
+                .children(notes)
                 .when(overflow, |d| {
                     d.child(arrow("tab-left", "\u{2039}", before, STEP))
                 })

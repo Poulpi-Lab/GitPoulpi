@@ -7,7 +7,6 @@ use crate::commit_ops_common;
 use std::path::Path;
 
 use commit_ops_common::*;
-use gitpoulpi_desktop::dialogs;
 use gitpoulpi_desktop::prefs::PrefsStore;
 use gitpoulpi_i18n::msg;
 use gpui_kit::{AppContext as _, TestAppContext};
@@ -23,29 +22,21 @@ fn open_in(cx: &mut TestAppContext, prefs: &Path) -> (Opened, gitpoulpi_testkit:
     (opened, repo)
 }
 
-fn question(cx: &mut TestAppContext) -> gitpoulpi_desktop::dialogs::Spec {
-    cx.update(|cx| dialogs::current(cx))
-        .expect("a question is open")
-        .read_with(cx, |q, _| q.spec().clone())
-}
-
 #[gpui_kit::test]
 fn ctrl_n_a_opens_about_and_its_close_answer_closes_it(cx: &mut TestAppContext) {
     let prefs = tempfile::tempdir().unwrap();
     let ((window, _ws), _repo) = open_in(cx, prefs.path());
     press(cx, window, "ctrl-n a");
     assert!(dialog_open(cx, window), "Ctrl+N a opens About");
-    let spec = question(cx);
-    assert_eq!(spec.title, msg::about::TITLE.get());
-    let text = spec.lines.join("\n");
-    assert!(
-        text.contains(&msg::about::version(env!("CARGO_PKG_VERSION"))),
-        "{text}"
+    let about = cx
+        .update(|cx| gitpoulpi_desktop::info::current(cx))
+        .expect("the About window");
+    assert_eq!(
+        about.read_with(cx, |v, _| v.mode()),
+        gitpoulpi_desktop::info::Mode::Facts
     );
-    assert!(text.contains(&msg::about::license("MIT")), "{text}");
-    // The last answer closes it; the two before open the addresses.
-    assert_eq!(spec.choices.len(), 3);
-    answer(cx, window, 2);
+    // The terminal UI's Esc closes it.
+    press(cx, window, "escape");
     assert!(!dialog_open(cx, window));
     // The palette row is the same window.
     run(cx, window, "nav_prefix.about");

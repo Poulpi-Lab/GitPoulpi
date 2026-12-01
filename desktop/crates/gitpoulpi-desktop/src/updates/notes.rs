@@ -1,26 +1,25 @@
-//! The Release notes window (`Help: Release Notes`, the panel's "Release notes" button): the release
-//! body of a newer version on top when one is known, then the changelog compiled into this build from the
-//! running version's section on. The terminal UI shows it as a tab of the Home window; here it is a
-//! dialog of its own, closed by its cross, Escape, `q` or `Release Notes: Close Tab`.
+//! The Release notes tab (`Help: Release Notes`, the version chip, the panel's "Release notes" button), the
+//! terminal UI's: the release body of a newer version on top when one is known, then the changelog compiled
+//! into this build from the running version's section on. A tab of the window after the Radar's, closed by
+//! its cross, a middle click, Escape, `q` or `Release Notes: Close Tab`.
 //!
-//! Buttons, each with a key and the palette command of the same name: Download, Update now, Restart to
-//! update, Revert, Skip this version, Check now, Update options (the panel). A button the state does not
-//! allow is dimmed; its key still answers with the reason.
+//! Buttons (the terminal UI's set, order and conditions), each with a key and the palette command of the
+//! same name: Download, Update now / Restart to update, Update options (`p`, the panel), Revert, Skip this
+//! version, Check now.
 
 use crate::zoom::zpx;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use gitpoulpi_i18n::msg::updates as msg;
 use gitpoulpi_link::updates::{self as shared, UpdatesCommand};
-use gpui_kit::component::{h_flex, text::TextView, v_flex, WindowExt as _};
+use gpui_kit::component::{h_flex, text::TextView, v_flex};
 use gpui_kit::{
-    div, App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global,
-    InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Render, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Task, WeakEntity, Window,
+    div, App, Context, Entity, FocusHandle, Focusable, InteractiveElement as _, IntoElement,
+    KeyDownEvent, ParentElement as _, Render, ScrollHandle, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Task, Window,
 };
 
 use crate::commands::status;
-use crate::panels::activity::widgets::chip;
 use crate::theme::Skin;
 
 /// `CHANGELOG.md` of the repository, compiled into the build.
@@ -36,9 +35,14 @@ pub fn is_open() -> bool {
     OPEN.load(Ordering::SeqCst)
 }
 
+/// The tab was closed: the palette's `Close Tab` row reads this at once, before the view is dropped.
+pub(crate) fn mark_closed() {
+    OPEN.store(false, Ordering::SeqCst);
+}
+
 /// Where the section for `running` starts in `changelog` (byte offset): its `## [x.y.z]` heading, else
 /// `## [Unreleased]`, else the top.
-pub fn section_start(changelog: &str, running: &str) -> usize {
+pub fn section_start(changelog: &str, running: &str, dev: bool) -> usize {
     let find = |needle: &str| -> Option<usize> {
         let mut at = 0;
         for line in changelog.split_inclusive('\n') {
@@ -55,7 +59,10 @@ pub fn section_start(changelog: &str, running: &str) -> usize {
         }
         None
     };
-    find(&running.to_ascii_lowercase())
+    // A development build starts at `Unreleased`, as the terminal UI's tab does.
+    (!dev)
+        .then(|| find(&running.to_ascii_lowercase()))
+        .flatten()
         .or_else(|| find("unreleased"))
         .unwrap_or(0)
 }
@@ -84,7 +91,7 @@ pub fn document(snap: &shared::Snapshot, changelog: &str, running: &str) -> Stri
         }
         out.push_str("\n\n---\n\n");
     }
-    out.push_str(&changelog[section_start(changelog, running)..]);
+    out.push_str(&changelog[section_start(changelog, running, dev_build())..]);
     out
 }
 
@@ -99,17 +106,11 @@ enum Button {
     Panel,
 }
 
-impl Button {
-    const ALL: [Button; 7] = [
-        Button::Download,
-        Button::UpdateNow,
-        Button::Restart,
-        Button::Revert,
-        Button::Skip,
-        Button::Check,
-        Button::Panel,
-    ];
+/// The tab asks to be closed (`q`, Esc).
+pub struct Close;
 
+impl Button {
+    /// The key of the button (the terminal UI's: `R` is shift-r).
     fn key(self) -> &'static str {
         match self {
             Button::Download => "d",
@@ -118,29 +119,7 @@ impl Button {
             Button::Revert => "v",
             Button::Skip => "s",
             Button::Check => "r",
-            Button::Panel => "o",
-        }
-    }
-
-    fn hint(self) -> &'static str {
-        match self {
-            Button::Restart => "R",
-            other => other.key(),
-        }
-    }
-
-    fn label(self, snap: &shared::Snapshot) -> String {
-        match self {
-            Button::Download => msg::BTN_DOWNLOAD.get().to_string(),
-            Button::UpdateNow => msg::BTN_UPDATE_NOW.get().to_string(),
-            Button::Restart => msg::BTN_RESTART.get().to_string(),
-            Button::Revert => match &snap.install.revert_to {
-                Some(previous) => msg::btn_revert(previous),
-                None => msg::btn_revert("..."),
-            },
-            Button::Skip => msg::BTN_SKIP.get().to_string(),
-            Button::Check => msg::BTN_CHECK.get().to_string(),
-            Button::Panel => msg::BTN_PANEL.get().to_string(),
+            Button::Panel => "p",
         }
     }
 
@@ -155,27 +134,92 @@ impl Button {
             Button::Panel => return None,
         })
     }
-
-    /// Why the button does nothing now (`None`: it works).
-    fn why(self, whys: &shared::Whys, known: bool) -> Option<&'static str> {
-        match self {
-            Button::Download | Button::Skip => (!known).then_some(msg::WHY_NO_UPDATE.get()),
-            Button::UpdateNow => whys.update_now,
-            Button::Restart => whys.restart,
-            Button::Revert => whys.revert,
-            Button::Check | Button::Panel => None,
-        }
-    }
 }
 
-struct OpenNotes(WeakEntity<NotesView>);
-impl Global for OpenNotes {}
+/// The buttons of the tab's second row, in the terminal UI's order and with its conditions.
+fn buttons(snapshot: &shared::Snapshot) -> Vec<(Button, String)> {
+    use gitpoulpi_update::plan::Procedure;
+    use shared::auto::Phase;
+    let off = snapshot.mode == gitpoulpi_config::UpdateMode::Off;
+    let mut out: Vec<(Button, String)> = Vec::new();
+    let known = snapshot.available.is_some() || snapshot.skipped.is_some();
+    let install = &snapshot.install;
+    if known && !off {
+        out.push((Button::Download, msg::BTN_DOWNLOAD.get().to_string()));
+    }
+    match &install.phase {
+        Phase::Ready(_) => out.push((Button::Restart, msg::BTN_RESTART.get().to_string())),
+        Phase::Idle | Phase::Failed(_)
+            if install.updatable && snapshot.available.is_some() && !off =>
+        {
+            out.push((Button::UpdateNow, msg::BTN_UPDATE_NOW.get().to_string()))
+        }
+        Phase::Idle | Phase::Failed(_)
+            if matches!(install.procedure, Procedure::Run { .. })
+                && snapshot.available.is_some()
+                && !off =>
+        {
+            out.push((Button::UpdateNow, msg::BTN_RUN_UPDATE.get().to_string()))
+        }
+        _ => {}
+    }
+    if known
+        && !off
+        && matches!(
+            install.procedure,
+            Procedure::Show { .. } | Procedure::Announce { .. }
+        )
+    {
+        out.push((Button::Panel, msg::BTN_PANEL.get().to_string()));
+    }
+    if let Some(previous) = &install.revert_to {
+        if !matches!(install.phase, Phase::Downloading(_) | Phase::Installing(_)) {
+            out.push((Button::Revert, msg::btn_revert(previous)));
+        }
+    }
+    if snapshot.available.is_some() && !off {
+        out.push((Button::Skip, msg::BTN_SKIP.get().to_string()));
+    }
+    if !off {
+        out.push((Button::Check, msg::BTN_CHECK.get().to_string()));
+    }
+    out
+}
+
+/// The heading and its look (`true`: accent, `None`: danger, else plain bold), the terminal UI's.
+fn heading(snapshot: &shared::Snapshot) -> (String, Option<bool>) {
+    use shared::auto::Phase;
+    match &snapshot.install.phase {
+        Phase::Downloading(version) => (
+            match shared::auto::progress() {
+                Some((done, Some(total))) if total > 0 => {
+                    msg::head_downloading(version, done * 100 / total)
+                }
+                _ => msg::head_downloading_unknown(version),
+            },
+            Some(true),
+        ),
+        Phase::Installing(version) => (msg::head_installing(version), Some(true)),
+        Phase::Ready(version) => (msg::head_ready(version), Some(true)),
+        Phase::Failed(reason) => (msg::head_failed(reason), None),
+        _ if snapshot.checking => (msg::HEAD_CHECKING.get().to_string(), Some(false)),
+        _ => match (&snapshot.available, &snapshot.skipped) {
+            (Some(r), _) => (msg::head_available(&r.version), Some(true)),
+            (None, Some(r)) => (msg::head_skipped(&r.version), Some(false)),
+            _ => (msg::head_current(shared::RUNNING), Some(false)),
+        },
+    }
+}
 
 pub struct NotesView {
     notice: Option<String>,
     focus: FocusHandle,
+    scroll: ScrollHandle,
+    placed: bool,
     _watch: Task<()>,
 }
+
+impl gpui_kit::EventEmitter<Close> for NotesView {}
 
 impl Drop for NotesView {
     fn drop(&mut self) {
@@ -184,7 +228,7 @@ impl Drop for NotesView {
 }
 
 impl NotesView {
-    fn new(cx: &mut Context<Self>) -> Self {
+    pub fn new(cx: &mut Context<Self>) -> Self {
         // Repaints while open (the download's percentage, the answer of a check): a look every moment,
         // never a wait on a process-wide wake-up.
         let watch = cx.spawn(async move |this, cx| loop {
@@ -197,11 +241,17 @@ impl NotesView {
         Self {
             notice: None,
             focus: cx.focus_handle(),
+            scroll: ScrollHandle::new(),
+            placed: false,
             _watch: watch,
         }
     }
 
-    /// What the window shows, as text.
+    pub fn focus(&self) -> FocusHandle {
+        self.focus.clone()
+    }
+
+    /// What the tab shows, as text.
     pub fn text(&self) -> String {
         document(&shared::snapshot(), CHANGELOG, shared::RUNNING)
     }
@@ -210,21 +260,34 @@ impl NotesView {
         self.notice.as_deref()
     }
 
+    /// How far the body is scrolled, in pixels.
+    pub fn scrolled(&self) -> f32 {
+        -self.scroll.offset().y.as_f32()
+    }
+
+    /// The buttons now on screen.
+    pub fn button_labels(&self) -> Vec<String> {
+        buttons(&shared::snapshot())
+            .into_iter()
+            .map(|b| b.1)
+            .collect()
+    }
+
+    fn scroll_by(&mut self, delta: f32, cx: &mut Context<Self>) {
+        let max = self.scroll.max_offset().y.as_f32();
+        let y = (self.scrolled() + delta).clamp(0.0, max);
+        self.scroll
+            .set_offset(gpui_kit::point(gpui_kit::px(0.0), gpui_kit::px(-y)));
+        cx.notify();
+    }
+
     /// Presses a button: the action's answer is the notice (and the status line).
     fn press(&mut self, button: Button, window: &mut Window, cx: &mut Context<Self>) {
         let Some(command) = button.command() else {
-            OPEN.store(false, Ordering::SeqCst);
-            window.close_dialog(cx);
-            window.defer(cx, super::panel::open);
+            super::panel::open(window, cx);
             return;
         };
-        let snap = shared::snapshot();
-        let known = snap.available.is_some() || snap.skipped.is_some();
-        let line = match button.why(&shared::whys(), known) {
-            Some(why) => Some(why.to_string()),
-            None => super::perform(command, cx),
-        };
-        if let Some(line) = line {
+        if let Some(line) = super::perform(command, cx) {
             self.notice = Some(line.clone());
             status::set(cx, line);
         }
@@ -236,17 +299,44 @@ impl NotesView {
         if ks.modifiers.control || ks.modifiers.alt || ks.modifiers.platform {
             return;
         }
-        let name = if ks.modifiers.shift {
+        let name = if ks.modifiers.shift && ks.key.len() == 1 {
             format!("shift-{}", ks.key)
         } else {
             ks.key.clone()
         };
-        if matches!(name.as_str(), "escape" | "q") {
-            OPEN.store(false, Ordering::SeqCst);
-            window.close_dialog(cx);
-        } else if let Some(button) = Button::ALL.into_iter().find(|b| b.key() == name) {
-            self.press(button, window, cx);
+        let page = (self.scroll.bounds().size.height.as_f32() - ROW).max(ROW);
+        match name.as_str() {
+            "escape" | "q" => cx.emit(Close),
+            "up" | "k" => self.scroll_by(-ROW, cx),
+            "down" | "j" => self.scroll_by(ROW, cx),
+            "pageup" => self.scroll_by(-page, cx),
+            "pagedown" | "space" => self.scroll_by(page, cx),
+            "home" | "g" => self.scroll_by(f32::MIN / 2.0, cx),
+            "end" | "shift-g" => self.scroll_by(f32::MAX / 2.0, cx),
+            other => {
+                let present = buttons(&shared::snapshot());
+                match [
+                    Button::Download,
+                    Button::UpdateNow,
+                    Button::Restart,
+                    Button::Revert,
+                    Button::Skip,
+                    Button::Check,
+                    Button::Panel,
+                ]
+                .into_iter()
+                .find(|b| b.key() == other)
+                {
+                    // A key answers like its button; one that is not on screen does nothing, as in the
+                    // terminal UI's tab.
+                    Some(button) if present.iter().any(|(b, _)| *b == button) => {
+                        self.press(button, window, cx)
+                    }
+                    _ => return,
+                }
+            }
         }
+        cx.stop_propagation();
     }
 }
 
@@ -256,108 +346,135 @@ impl Focusable for NotesView {
     }
 }
 
+/// Height of one text row, the unit of the keys' scrolling.
+const ROW: f32 = 20.0;
+
 impl Render for NotesView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
         let snap = shared::snapshot();
-        let whys = shared::whys();
-        let known = snap.available.is_some() || snap.skipped.is_some();
-        let (head, _) = super::model::status(&snap, shared::auto::progress());
+        let (head, look) = heading(&snap);
         let text = document(&snap, CHANGELOG, shared::RUNNING);
-        let buttons = Button::ALL.into_iter().map(|b| {
-            let enabled = b.why(&whys, known).is_none();
-            chip(
-                ("notes-act", b as usize),
-                b.label(&snap),
-                b.hint(),
-                enabled,
-                false,
-                &skin,
-            )
-            .on_click(cx.listener(move |this, _, window, cx| this.press(b, window, cx)))
-        });
+        // A newer release's notes come first; otherwise the running version's section.
+        if !self.placed {
+            self.placed = true;
+            if snap.available.is_none() && snap.skipped.is_none() {
+                let before = &CHANGELOG[..section_start(CHANGELOG, shared::RUNNING, dev_build())];
+                let rows = before.lines().count() as f32;
+                let y = rows * ROW;
+                self.scroll
+                    .set_offset(gpui_kit::point(gpui_kit::px(0.0), gpui_kit::px(-y)));
+            }
+        }
+        let off = snap.mode == gitpoulpi_config::UpdateMode::Off;
+        let row2: gpui_kit::AnyElement =
+            if off && snap.install.revert_to.is_none() {
+                div()
+                    .text_color(skin.muted)
+                    .child(msg::HEAD_OFF.get())
+                    .into_any_element()
+            } else {
+                let (bg, bg_hover, fg) = (skin.tb_bg, skin.tb_bg_hover, skin.tb_fg);
+                h_flex()
+                    .gap_2()
+                    .children(
+                        buttons(&snap)
+                            .into_iter()
+                            .enumerate()
+                            .map(|(ix, (b, label))| {
+                                div()
+                                    .id(("notes-act", ix))
+                                    .debug_selector(move || format!("notes-act-{ix}"))
+                                    .px_2()
+                                    .rounded(zpx(3.0))
+                                    .bg(bg)
+                                    .text_color(fg)
+                                    .cursor_pointer()
+                                    .hover(move |d| d.bg(bg_hover))
+                                    .child(label)
+                                    .on_click(cx.listener(move |this, _, window, cx| {
+                                        this.press(b, window, cx)
+                                    }))
+                            }),
+                    )
+                    .into_any_element()
+            };
+        let hint = if snap.install.updatable {
+            format!("{}  {}", msg::TAB_HINT.get(), msg::TAB_HINT_UPDATE.get())
+        } else {
+            msg::TAB_HINT.get().to_string()
+        };
+        let mut title = div()
+            .debug_selector(|| "notes-head".into())
+            .font_weight(gpui_kit::FontWeight::BOLD)
+            .child(SharedString::from(head));
+        title = match look {
+            Some(true) => title.text_color(skin.accent),
+            Some(false) => title.text_color(skin.text),
+            None => title.text_color(skin.danger),
+        };
         v_flex()
+            .id("release-notes")
             .key_context("GpNotes")
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, ev, window, cx| this.key(ev, window, cx)))
-            .w_full()
-            .p_3()
-            .gap_2()
-            .child(
-                div()
-                    .pr(zpx(32.0))
-                    .text_base()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                    .child(msg::TAB_TITLE.get()),
-            )
-            .child(
-                div()
-                    .text_sm()
-                    .text_color(skin.accent)
-                    .child(SharedString::from(head)),
-            )
-            .child(h_flex().gap_2().flex_wrap().children(buttons))
+            .size_full()
+            .px_3()
+            .pt_1()
+            .gap_1()
+            .child(title)
+            .child(row2)
+            .child(div().h(zpx(1.0)).w_full().bg(skin.border))
             .child(
                 div()
                     .id("notes-body")
-                    .h(zpx(360.0))
+                    .flex_1()
+                    .min_h_0()
                     .overflow_y_scroll()
-                    .border_t_1()
-                    .border_color(skin.border)
-                    .pt_2()
+                    .track_scroll(&self.scroll)
                     .child(TextView::markdown("release-notes", text).selectable(true)),
             )
             .child(
                 div()
-                    .min_h(zpx(18.0))
+                    .min_h(zpx(16.0))
                     .text_xs()
                     .text_color(skin.accent)
                     .child(SharedString::from(self.notice.clone().unwrap_or_default())),
             )
             .child(
                 div()
+                    .debug_selector(|| "notes-hint".into())
                     .text_xs()
                     .text_color(skin.muted)
-                    .child(msg::TAB_HINT.get()),
+                    .child(SharedString::from(hint)),
             )
     }
 }
 
-/// Shows the window; the open one is reused.
+fn dev_build() -> bool {
+    option_env!("GITPOULPI_GIT_HASH").is_some_and(|h| !h.is_empty())
+}
+
+/// Shows the tab (the window's Release notes); the open one is reused.
 pub fn open(window: &mut Window, cx: &mut App) {
-    if current(cx).is_some() {
+    let Some(shell) = crate::app::tabs::shell_of(cx) else {
         return;
-    }
-    let view = cx.new(NotesView::new);
-    cx.set_global(OpenNotes(view.downgrade()));
-    window.open_dialog(cx, {
-        let view = view.clone();
-        move |dialog, _, _| {
-            let view = view.clone();
-            dialog
-                .close_button(true)
-                .overlay_closable(true)
-                .w(zpx(760.0))
-                .p_0()
-                .content(move |content, _, _| content.child(view.clone()))
-        }
-    });
-    let focus = view.read(cx).focus.clone();
-    window.defer(cx, move |window, cx| focus.focus(window, cx));
+    };
+    shell.update(cx, |s, cx| s.open_notes(window, cx));
 }
 
-/// The open window, if any.
+/// The open tab's view, if any.
 pub fn current(cx: &App) -> Option<Entity<NotesView>> {
-    cx.try_global::<OpenNotes>().and_then(|o| o.0.upgrade())
+    crate::app::tabs::shell_of(cx)?.read(cx).notes().cloned()
 }
 
-/// `Release Notes: Close Tab`: closes the window; the reason when it is not open.
+/// `Release Notes: Close Tab`: closes the tab; the reason when it is not open.
 pub fn close(window: &mut Window, cx: &mut App) {
-    if current(cx).is_some() {
-        OPEN.store(false, Ordering::SeqCst);
-        window.close_dialog(cx);
-    } else {
-        status::set(cx, msg::WHY_NOTES_CLOSED.get());
+    match crate::app::tabs::shell_of(cx) {
+        Some(shell) if shell.read(cx).notes().is_some() => {
+            shell.update(cx, |s, cx| s.close_notes(window, cx))
+        }
+        _ => status::set(cx, msg::WHY_NOTES_CLOSED.get()),
     }
 }
 
@@ -370,8 +487,8 @@ mod tests {
 
     #[test]
     fn the_changelog_starts_at_the_running_version_else_unreleased_else_the_top() {
-        assert!(LOG[section_start(LOG, "1.2.0")..].starts_with("## [1.2.0]"));
-        assert!(LOG[section_start(LOG, "9.9.9")..].starts_with("## [Unreleased]"));
-        assert_eq!(section_start("no headings", "1.0.0"), 0);
+        assert!(LOG[section_start(LOG, "1.2.0", false)..].starts_with("## [1.2.0]"));
+        assert!(LOG[section_start(LOG, "9.9.9", false)..].starts_with("## [Unreleased]"));
+        assert_eq!(section_start("no headings", "1.0.0", false), 0);
     }
 }

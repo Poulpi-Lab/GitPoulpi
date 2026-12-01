@@ -2,6 +2,8 @@
 //! with `option_env!`), as the terminal UI's build script does: none for a release archive
 //! (`GITPOULPI_DIST`) or when the sources are not a checkout.
 
+mod build_crates;
+
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -14,6 +16,7 @@ fn run_git(args: &[&str]) -> Option<String> {
 }
 
 fn main() {
+    build_crates::run();
     println!("cargo:rerun-if-env-changed=GITPOULPI_DIST");
     if std::env::var_os("GITPOULPI_DIST").is_some() {
         return;

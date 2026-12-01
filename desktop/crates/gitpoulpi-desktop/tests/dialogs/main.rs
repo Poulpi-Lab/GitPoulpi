@@ -1,0 +1,36 @@
+//! Integration tests, group `dialogs`: one test binary for all the modules below (see desktop/README.md).
+
+// A helper that another one includes by `#[path]` is also a root module of the binary.
+#![allow(clippy::duplicate_mod)]
+#[path = "../commit_ops_common/mod.rs"]
+mod commit_ops_common;
+#[path = "../gesture_common/mod.rs"]
+mod gesture_common;
+#[path = "../hosting_common/mod.rs"]
+mod hosting_common;
+#[path = "../log_audit_common/mod.rs"]
+mod log_audit_common;
+#[path = "../refs_ops_common/mod.rs"]
+mod refs_ops_common;
+#[path = "../repo_ops_common/mod.rs"]
+mod repo_ops_common;
+#[path = "../tabs_common/mod.rs"]
+mod tabs_common;
+#[path = "../write_ai_common/mod.rs"]
+mod write_ai_common;
+
+mod clone_dialog_window;
+mod commands_window;
+mod create_forms_leftovers_window;
+mod create_forms_window;
+mod dialog_audit_window;
+mod dialog_parity_window;
+mod extra_ops_window;
+mod extra_window;
+mod flow_window;
+mod git_sync_window;
+mod operation_banner_window;
+mod placeholders_window;
+mod repo_ops_window;
+mod small_ops_window;
+mod stuck_window;

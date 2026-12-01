@@ -320,6 +320,23 @@ scripts/check-desktop.sh   # from the repository root: fmt, clippy -D warnings, 
 
 The first build compiles the UI toolkit and takes several minutes.
 
+The integration tests live in `crates/gitpoulpi-desktop/tests/` and are grouped into a few binaries, because
+every test binary links the whole toolkit (hundreds of MB, most of the link time): `ai`, `dialogs`, `diff`,
+`hosting`, `log`, `settings` and `shell`, each a `tests/<group>/main.rs` that declares its files as modules
+(`autotests = false` plus a `[[test]]` entry per binary in `Cargo.toml`; a new test file goes into a group
+and gets a `mod` line there). Two files keep their own binary because they change process-wide state:
+`crash_hook` (the panic hook) and `workspaces_window` (the config directory). The shared helper folders
+(`*_common/`) sit beside the groups and are included by `#[path]`; a helper that another one uses
+(`crate::refs_ops_common`) must be declared in the group's `main.rs` too.
+
+Run one test on its own:
+
+```sh
+cargo test -p gitpoulpi-desktop --test log -- --exact <module>::<test_name> --test-threads=1
+```
+
+`check-desktop.sh` reruns only the tests that failed, each alone, and counts them green when that passes.
+
 ## Fonts
 
 The UI and monospace fonts are compiled into the binary. Their licences are in

@@ -1,0 +1,37 @@
+//! Integration tests, group `shell`: one test binary for all the modules below (see desktop/README.md).
+
+// A helper that another one includes by `#[path]` is also a root module of the binary.
+#![allow(clippy::duplicate_mod)]
+#[path = "../commit_ops_common/mod.rs"]
+mod commit_ops_common;
+#[path = "../gesture_common/mod.rs"]
+mod gesture_common;
+#[path = "../refs_ops_common/mod.rs"]
+mod refs_ops_common;
+#[path = "../tabs_common/mod.rs"]
+mod tabs_common;
+
+mod chrome_window;
+mod folder_picker_window;
+mod gesture_layout_window;
+mod home_window;
+mod main_window;
+mod menu_bar_window;
+mod nav_window;
+mod panels_window;
+mod refs_auto_collapse_window;
+mod refs_branches_window;
+mod refs_layout_window;
+mod refs_menu_window;
+mod refs_pane_window;
+mod refs_tags_stashes_window;
+mod shell_parity_window;
+mod shell_window;
+mod split_window;
+mod tabs_gesture_window;
+mod tabs_window;
+mod view_all_window;
+mod view_parity_a_window;
+mod zoom_geometry_window;
+mod zoom_layout_window;
+mod zoom_window;

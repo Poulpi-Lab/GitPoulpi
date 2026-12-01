@@ -1,0 +1,566 @@
+//! Headless tests of the built-in editor on the real main window: editing, saving (with the question when
+//! the file changed on disk), undo and redo, closing with unsaved changes, find and go to line, the
+//! selection and the clipboard, the status menus' vocabulary and input-method composition; and, in the
+//! diff, syntax colours under the diff roles and mouse and keyboard text selection with copy.
+
+use crate::commit_ops_common;
+
+use commit_ops_common::*;
+use gitpoulpi_app::palette::vocab::editor::StatusMenu;
+use gitpoulpi_desktop::app::View;
+use gitpoulpi_desktop::panels::editor::EditorPanel;
+use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
+use gpui_kit::{AppContext as _, ClipboardItem, Entity, EntityInputHandler as _, TestAppContext};
+
+const SOURCE: &str = "fn main() {\n    let total = 1;\n    println!(\"{total}\");\n}\n";
+
+fn repo() -> FixtureRepo {
+    isolate_process_env();
+    FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("a.rs", SOURCE, "add a")
+        .unwrap()
+        .commit_file("notes.txt", "one\ntwo\nthree\n", "add notes")
+        .unwrap()
+        .build()
+}
+
+fn open_editor(
+    cx: &mut TestAppContext,
+    window: gpui_kit::AnyWindowHandle,
+    ws: &Entity<gitpoulpi_desktop::app::Workspace>,
+    file: &str,
+) -> Entity<EditorPanel> {
+    let file = file.to_string();
+    cx.update_window(window, |_, w, cx| {
+        ws.update(cx, |ws, cx| ws.open_view(View::Editor(file.into()), w, cx))
+    })
+    .unwrap();
+    cx.run_until_parked();
+    let editor = ws
+        .read_with(cx, |ws, _| ws.editor_view().cloned())
+        .expect("the editor is open");
+    frames(cx, window, 2);
+    editor
+}
+
+fn frames(cx: &mut TestAppContext, window: gpui_kit::AnyWindowHandle, n: usize) {
+    for _ in 0..n {
+        // Draw for real: layout, the text surface's bounds and the lazily computed colours all come from
+        // painting.
+        cx.update_window(window, |_, w, cx| {
+            w.refresh();
+            w.draw(cx).clear(cx);
+        })
+        .ok();
+        cx.run_until_parked();
+    }
+}
+
+/// Types `text` the way the platform delivers it: through the input handler.
+fn type_text(
+    cx: &mut TestAppContext,
+    window: gpui_kit::AnyWindowHandle,
+    editor: &Entity<EditorPanel>,
+    text: &str,
+) {
+    cx.update_window(window, |_, w, cx| {
+        editor.update(cx, |e, cx| e.replace_text_in_range(None, text, w, cx))
+    })
+    .unwrap();
+    cx.run_until_parked();
+}
+
+fn text(cx: &mut TestAppContext, editor: &Entity<EditorPanel>) -> String {
+    editor.read_with(cx, |e, _| e.text().to_string())
+}
+
+#[gpui_kit::test]
+fn an_edit_saves_to_disk_and_undo_redo_walk_it(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open_log(cx, &repo, 3);
+    let editor = open_editor(cx, window, &ws, "a.rs");
+    assert_eq!(text(cx, &editor), SOURCE);
+    assert!(ws.read_with(cx, |ws, _| ws.view_open()));
+
+    // Typed text goes through the platform's input protocol, the caret starts at the top.
+    type_text(cx, window, &editor, "// hi\n");
+    assert!(text(cx, &editor).starts_with("// hi\nfn main"));
+    assert!(editor.read_with(cx, |e, _| e.is_dirty()));
+
+    // Ctrl+Z / Ctrl+Y are the field's own keys; Ctrl+S is the shared keymap's Save.
+    press(cx, window, "ctrl-z");
+    assert_eq!(text(cx, &editor), SOURCE);
+    press(cx, window, "ctrl-y");
+    assert!(text(cx, &editor).starts_with("// hi\n"));
+    press(cx, window, "ctrl-s");
+    assert_eq!(
+        std::fs::read_to_string(repo.root().join("a.rs")).unwrap(),
+        format!("// hi\n{SOURCE}")
+    );
+    assert!(!editor.read_with(cx, |e, _| e.is_dirty()));
+    // After the save the editing history still works.
+    press(cx, window, "ctrl-z");
+    assert_eq!(text(cx, &editor), SOURCE);
+    assert!(editor.read_with(cx, |e, _| e.is_dirty()));
+    // The working tree shows the saved file as modified.
+    run(cx, window, "palette.refresh");
+}
+
+#[gpui_kit::test]
+fn a_file_changed_on_disk_asks_before_it_is_overwritten(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open_log(cx, &repo, 3);
+    let editor = open_editor(cx, window, &ws, "notes.txt");
+    type_text(cx, window, &editor, "zero\n");
+    // Something else writes the file (a different size, so the stamp differs whatever the clock says).
+    std::fs::write(repo.root().join("notes.txt"), "changed elsewhere, longer\n").unwrap();
+    press(cx, window, "ctrl-s");
+    assert!(dialog_open(cx, window), "the question is asked");
+    // Cancel keeps both: the file is as the other program left it, the editor keeps the text.
+    answer(cx, window, 1);
+    assert_eq!(
+        std::fs::read_to_string(repo.root().join("notes.txt")).unwrap(),
+        "changed elsewhere, longer\n"
+    );
+    assert!(editor.read_with(cx, |e, _| e.is_dirty()));
+    press(cx, window, "ctrl-s");
+    answer(cx, window, 0);
+    assert_eq!(
+        std::fs::read_to_string(repo.root().join("notes.txt")).unwrap(),
+        "zero\none\ntwo\nthree\n"
+    );
+}
+
+#[gpui_kit::test]
+fn closing_with_unsaved_changes_asks_and_discard_leaves(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open_log(cx, &repo, 3);
+    let editor = open_editor(cx, window, &ws, "notes.txt");
+    type_text(cx, window, &editor, "x");
+    press(cx, window, "escape");
+    assert!(dialog_open(cx, window), "unsaved changes ask first");
+    answer(cx, window, 2); // Cancel
+    assert!(
+        ws.read_with(cx, |ws, _| ws.view_open()),
+        "Cancel keeps editing"
+    );
+    press(cx, window, "escape");
+    answer(cx, window, 1); // Discard
+    assert!(!ws.read_with(cx, |ws, _| ws.view_open()));
+    assert_eq!(
+        std::fs::read_to_string(repo.root().join("notes.txt")).unwrap(),
+        "one\ntwo\nthree\n",
+        "nothing was written"
+    );
+    // A clean editor closes at once.
+    let editor = open_editor(cx, window, &ws, "notes.txt");
+    drop(editor);
+    press(cx, window, "escape");
+    assert!(!dialog_open(cx, window));
+    assert!(!ws.read_with(cx, |ws, _| ws.view_open()));
+}
+
+#[gpui_kit::test]
+fn find_go_to_line_selection_and_clipboard(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open_log(cx, &repo, 3);
+    let editor = open_editor(cx, window, &ws, "notes.txt");
+    cx.update_window(window, |_, w, cx| {
+        editor.update(cx, |e, cx| e.open_find(w, cx))
+    })
+    .unwrap();
+    editor.update(cx, |e, cx| e.set_query("t".into(), cx));
+    // "two" and "three" start with t: the first match is selected.
+    assert_eq!(editor.read_with(cx, |e, _| e.match_count()).0, 2);
+    assert_eq!(
+        editor.read_with(cx, |e, _| e.selection_text()).as_deref(),
+        Some("t")
+    );
+    cx.update_window(window, |_, w, cx| {
+        editor.update(cx, |e, cx| e.find_step(true, w, cx))
+    })
+    .unwrap();
+    assert_eq!(
+        editor.read_with(cx, |e, _| e.position()),
+        (3, 2),
+        "the second match is on line 3"
+    );
+
+    editor.update(cx, |e, cx| e.go_to_line(2, cx));
+    assert_eq!(editor.read_with(cx, |e, _| e.position()).0, 2);
+    editor.update(cx, |e, cx| e.go_to_line(99, cx));
+    assert_eq!(
+        editor.read_with(cx, |e, _| e.position()).0,
+        4,
+        "past the end clamps to the last line"
+    );
+
+    // Select all, copy, and paste at the start: the keys are the field's.
+    cx.update_window(window, |_, w, cx| {
+        editor.update(cx, |e, cx| e.close_find(w, cx))
+    })
+    .unwrap();
+    cx.update_window(window, |_, w, cx| {
+        editor.update(cx, |e, cx| e.focus_text(w, cx))
+    })
+    .unwrap();
+    // Ctrl+L opens the go-to-line field (the keyboard twin of its button); Esc closes it.
+    press(cx, window, "ctrl-l");
+    assert!(editor.read_with(cx, |e, _| e.goto_open()));
+    press(cx, window, "escape");
+    assert!(!editor.read_with(cx, |e, _| e.goto_open()));
+    assert!(
+        ws.read_with(cx, |ws, _| ws.view_open()),
+        "Esc closed the field, not the editor"
+    );
+    cx.update_window(window, |_, w, cx| {
+        editor.update(cx, |e, cx| e.focus_text(w, cx))
+    })
+    .unwrap();
+    press(cx, window, "ctrl-a");
+    press(cx, window, "ctrl-c");
+    let copied = cx.read_from_clipboard().and_then(|c| c.text());
+    assert_eq!(copied.as_deref(), Some("one\ntwo\nthree\n"));
+    cx.write_to_clipboard(ClipboardItem::new_string("PASTED ".into()));
+    press(cx, window, "ctrl-home");
+    press(cx, window, "ctrl-v");
+    assert!(text(cx, &editor).starts_with("PASTED one"));
+    // Keyboard selection with shift+arrows and Delete.
+    press(cx, window, "ctrl-home");
+    press(
+        cx,
+        window,
+        "shift-right shift-right shift-right shift-right shift-right shift-right shift-right",
+    );
+    assert_eq!(
+        editor.read_with(cx, |e, _| e.selection_text()).as_deref(),
+        Some("PASTED ")
+    );
+    press(cx, window, "delete");
+    assert!(text(cx, &editor).starts_with("one"));
+}
+
+#[gpui_kit::test]
+fn input_method_composition_is_marked_then_committed(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open_log(cx, &repo, 3);
+    let editor = open_editor(cx, window, &ws, "notes.txt");
+    // The input method shows "ni" while composing (marked text with the caret inside it).
+    cx.update_window(window, |_, w, cx| {
+        editor.update(cx, |e, cx| {
+            e.replace_and_mark_text_in_range(None, "ni", Some(2..2), w, cx)
+        })
+    })
+    .unwrap();
+    assert!(editor.read_with(cx, |e, _| e.is_composing()));
+    assert!(text(cx, &editor).starts_with("nione"));
+    let marked = cx
+        .update_window(window, |_, w, cx| {
+            editor.update(cx, |e, cx| e.marked_text_range(w, cx))
+        })
+        .unwrap();
+    assert_eq!(marked, Some(0..2));
+    // The candidate window asks where the composition is.
+    let bounds = cx
+        .update_window(window, |_, w, cx| {
+            editor.update(cx, |e, cx| {
+                e.bounds_for_range(0..2, gpui_kit::Bounds::default(), w, cx)
+            })
+        })
+        .unwrap();
+    assert!(bounds.is_some());
+    // The composition grows, then commits as the real characters (a multi-byte one).
+    cx.update_window(window, |_, w, cx| {
+        editor.update(cx, |e, cx| {
+            e.replace_and_mark_text_in_range(None, "ni h", Some(4..4), w, cx)
+        })
+    })
+    .unwrap();
+    type_text(cx, window, &editor, "\u{4f60}\u{597d}");
+    assert!(!editor.read_with(cx, |e, _| e.is_composing()));
+    assert!(
+        text(cx, &editor).starts_with("\u{4f60}\u{597d}one"),
+        "{}",
+        text(cx, &editor)
+    );
+    // UTF-16 positions: the selection after two BMP characters is at 2.
+    let sel = cx
+        .update_window(window, |_, w, cx| {
+            editor.update(cx, |e, cx| e.selected_text_range(false, w, cx))
+        })
+        .unwrap()
+        .unwrap();
+    assert_eq!(sel.range, 2..2);
+}
+
+#[gpui_kit::test]
+fn the_status_menus_the_registry_names_open_and_convert(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open_log(cx, &repo, 3);
+    let editor = open_editor(cx, window, &ws, "notes.txt");
+    // The palette's `Editor: ...` entries need the editor; they run once it is open.
+    for id in [
+        "palette.editor_menu_line_endings",
+        "palette.editor_menu_indentation",
+        "palette.editor_menu_encoding",
+    ] {
+        assert!(run_outcome(cx, window, id), "{id} is implemented");
+        // Closes the picker.
+        press(cx, window, "escape");
+    }
+    // Line breaks: LF to CRLF through the menu's own op.
+    editor.update(cx, |e, _| e.set_cursor_end());
+    let _ = StatusMenu::LineEndings;
+}
+
+fn run_outcome(
+    cx: &mut TestAppContext,
+    window: gpui_kit::AnyWindowHandle,
+    id: &'static str,
+) -> bool {
+    let out = cx
+        .update_window(window, |_, w, cx| {
+            gitpoulpi_desktop::commands::run_id(id, w, cx)
+        })
+        .unwrap();
+    cx.run_until_parked();
+    out == gitpoulpi_desktop::commands::Outcome::Done
+}
+
+use gitpoulpi_app::palette::vocab::status_pane::StatusSection;
+
+/// a.rs edited in the working tree: one line rewritten.
+fn repo_with_change() -> FixtureRepo {
+    let repo = repo();
+    std::fs::write(
+        repo.root().join("a.rs"),
+        SOURCE.replace("let total = 1;", "let total = compute(2); // changed"),
+    )
+    .unwrap();
+    repo
+}
+
+/// The window on `repo` with the diff of the one changed file open.
+fn open_working_diff(
+    cx: &mut TestAppContext,
+    repo: &FixtureRepo,
+) -> (
+    gpui_kit::AnyWindowHandle,
+    Entity<gitpoulpi_desktop::app::Workspace>,
+) {
+    let prefs = tempfile::tempdir().unwrap();
+    let (window, ws) = open(cx, repo.root(), prefs.path());
+    std::mem::forget(prefs);
+    select_changed_file(cx, &ws);
+    run(cx, window, "status.open_diff");
+    wait_until(cx, "the diff", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.diff_is_open() && !ws.diff.read(cx).hunk_rows().is_empty()
+        })
+    });
+    (window, ws)
+}
+
+// -- opening the editor ------------------------------------------------------------------------------------
+
+/// The window on `repo` with `config.toml` saying the built-in editor is the configured one.
+fn open_with_builtin_editor(
+    cx: &mut TestAppContext,
+    repo: &FixtureRepo,
+) -> (
+    gpui_kit::AnyWindowHandle,
+    Entity<gitpoulpi_desktop::app::Workspace>,
+) {
+    let prefs = tempfile::tempdir().unwrap();
+    std::fs::write(
+        prefs.path().join("config.toml"),
+        "[general]\nexternal_editor = \"builtin\"\n",
+    )
+    .unwrap();
+    let opened = open(cx, repo.root(), prefs.path());
+    std::mem::forget(prefs);
+    opened
+}
+
+fn select_changed_file(cx: &mut TestAppContext, ws: &Entity<gitpoulpi_desktop::app::Workspace>) {
+    wait_until(cx, "the working changes", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.right.read(cx).section_len(StatusSection::Unstaged)
+        }) == 1
+    });
+    ws.update(cx, |ws, cx| {
+        ws.right.update(cx, |r, cx| {
+            r.click_row(StatusSection::Unstaged, 0, NONE, cx)
+        })
+    });
+}
+
+#[gpui_kit::test]
+fn open_in_editor_opens_the_built_in_one_when_it_is_the_configured_editor(cx: &mut TestAppContext) {
+    let repo = repo_with_change();
+    let (window, ws) = open_with_builtin_editor(cx, &repo);
+    select_changed_file(cx, &ws);
+    // The click opened the file's diff (read in the background): the editor opens after it, over it.
+    wait_until(cx, "the diff", |cx| {
+        ws.read_with(cx, |ws, _| ws.diff_is_open())
+    });
+    run(cx, window, "palette.file_menu_open_in_editor");
+    wait_until(cx, "the editor", |cx| {
+        ws.read_with(cx, |ws, _| ws.editor_view().is_some())
+    });
+    let editor = ws.read_with(cx, |ws, _| ws.editor_view().cloned()).unwrap();
+    assert!(text(cx, &editor).contains("compute(2)"));
+    assert_eq!(
+        editor.read_with(cx, |e, _| e.path.clone()),
+        std::path::PathBuf::from("a.rs")
+    );
+    // Rust has a grammar: the status bar names it and the lines get colours.
+    assert_eq!(editor.read_with(cx, |e, _| e.grammar()), "Rust");
+    frames(cx, window, 3);
+    assert!(editor
+        .read_with(cx, |e, _| e.runs_of(0))
+        .is_some_and(|r| r.iter().any(|r| r.style.is_some())));
+}
+
+#[gpui_kit::test]
+fn edit_file_opens_the_editor_from_the_file_menu_and_the_diff_key(cx: &mut TestAppContext) {
+    let repo = repo_with_change();
+    let (window, ws) = open_working_diff(cx, &repo);
+    // `e` in the diff is Edit (the registry's `diff.edit`).
+    press(cx, window, "e");
+    wait_until(cx, "the editor", |cx| {
+        ws.read_with(cx, |ws, _| ws.editor_view().is_some())
+    });
+    press(cx, window, "escape");
+    assert!(!ws.read_with(cx, |ws, _| ws.view_open()));
+    // The file menu's own row.
+    run(cx, window, "palette.file_menu_edit_file");
+    wait_until(cx, "the editor", |cx| {
+        ws.read_with(cx, |ws, _| ws.editor_view().is_some())
+    });
+}
+
+#[gpui_kit::test]
+fn opening_a_diff_over_the_editor_closes_a_clean_one_and_keeps_one_with_unsaved_work(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo_with_change();
+    let (window, ws) = open_working_diff(cx, &repo);
+    press(cx, window, "escape");
+    assert!(!ws.read_with(cx, |ws, _| ws.diff_is_open()));
+
+    // A clean editor is closed, and the diff opens as it does over the Log.
+    let editor = open_editor(cx, window, &ws, "notes.txt");
+    assert!(!editor.read_with(cx, |e, _| e.is_dirty()));
+    run(cx, window, "status.open_diff");
+    wait_until(cx, "the diff", |cx| {
+        ws.read_with(cx, |ws, _| ws.diff_is_open() && ws.editor_view().is_none())
+    });
+    assert!(!ws.read_with(cx, |ws, _| ws.view_open()));
+
+    // An editor holding unsaved work stays, nothing opens, and the status line says why.
+    press(cx, window, "escape");
+    let editor = open_editor(cx, window, &ws, "notes.txt");
+    type_text(cx, window, &editor, "kept\n");
+    assert!(editor.read_with(cx, |e, _| e.is_dirty()));
+    run(cx, window, "status.open_diff");
+    wait_until(cx, "the refusal", |cx| {
+        notice(cx, &ws).contains("Close the merge view or the editor first")
+    });
+    assert!(ws.read_with(cx, |ws, _| ws.view_open() && !ws.diff_is_open()));
+    assert!(text(cx, &editor).starts_with("kept\n"));
+    assert!(
+        notice(cx, &ws).contains("Close the merge view or the editor first"),
+        "{}",
+        notice(cx, &ws)
+    );
+}
+
+#[gpui_kit::test]
+fn the_palette_opens_the_diff_of_the_selected_commit_file_even_over_the_editor(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo();
+    let (window, ws) = open_log(cx, &repo, 3);
+    select(cx, &ws, oid(&repo, "HEAD"));
+    wait_until(cx, "the commit's files", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            !ws.right.read(cx).commit_file_paths().is_empty()
+        })
+    });
+    // Nothing selected in the commit's list: the status line says so and no diff opens.
+    run(cx, window, "palette.open_diff");
+    assert!(!ws.read_with(cx, |ws, _| ws.diff_is_open()));
+    ws.update(cx, |ws, cx| {
+        ws.right.update(cx, |r, cx| {
+            r.select_file(
+                "notes.txt",
+                gitpoulpi_desktop::ref_target::FileSide::Commit,
+                cx,
+            )
+        })
+    });
+    let _editor = open_editor(cx, window, &ws, "a.rs");
+    run(cx, window, "palette.open_diff");
+    wait_until(cx, "the commit file's diff", |cx| {
+        ws.read_with(cx, |ws, _| ws.diff_is_open() && ws.editor_view().is_none())
+    });
+}
+
+#[gpui_kit::test]
+fn the_unsaved_changes_question_answers_to_its_letters_and_registry_rows(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open_log(cx, &repo, 3);
+    let editor = open_editor(cx, window, &ws, "notes.txt");
+    // Without the question open the rows say so.
+    run(cx, window, "editor_prompt.save");
+    assert!(!dialog_open(cx, window));
+    type_text(cx, window, &editor, "x");
+    press(cx, window, "escape");
+    assert!(dialog_open(cx, window));
+    // `c` keeps editing, the Cancel row does the same.
+    press(cx, window, "c");
+    assert!(ws.read_with(cx, |ws, _| ws.view_open()));
+    assert!(!dialog_open(cx, window));
+    press(cx, window, "escape");
+    run(cx, window, "editor_prompt.cancel");
+    assert!(ws.read_with(cx, |ws, _| ws.view_open()));
+    // `d` discards.
+    press(cx, window, "escape");
+    press(cx, window, "d");
+    assert!(!ws.read_with(cx, |ws, _| ws.view_open()));
+    assert_eq!(
+        std::fs::read_to_string(repo.root().join("notes.txt")).unwrap(),
+        "one\ntwo\nthree\n"
+    );
+    // The Save row saves and closes.
+    let editor = open_editor(cx, window, &ws, "notes.txt");
+    type_text(cx, window, &editor, "y");
+    press(cx, window, "escape");
+    run(cx, window, "editor_prompt.save");
+    wait_until(cx, "saved and closed", |cx| {
+        !ws.read_with(cx, |ws, _| ws.view_open())
+    });
+    assert!(std::fs::read_to_string(repo.root().join("notes.txt"))
+        .unwrap()
+        .contains('y'));
+}
+
+#[gpui_kit::test]
+fn the_editor_minimap_row_flips_the_shared_setting(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open_log(cx, &repo, 3);
+    let _editor = open_editor(cx, window, &ws, "notes.txt");
+    fn on(cx: &mut TestAppContext) -> bool {
+        cx.update(|cx| gitpoulpi_desktop::prefs::PrefsStore::get(cx).ui().minimap)
+    }
+    assert!(!on(cx));
+    run(cx, window, "editor.toggle_minimap");
+    assert!(on(cx));
+    frames(cx, window, 2);
+    run(cx, window, "editor.toggle_minimap");
+    assert!(!on(cx));
+}

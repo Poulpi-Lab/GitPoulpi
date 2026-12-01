@@ -231,8 +231,20 @@ aydınlanır; bir menü almak için bırakın:
 
 - bir yerel dalı **başka bir yerel dalın üstüne**: Merge, Rebase, Etkileşimli
   rebase, Fast-forward;
-- bir yerel dalı **bir uzak dalın üstüne**: O uzak depoya Push;
-- bir uzak dalı **bir yerel dalın üstüne**: Merge, Rebase, Fast-forward, Pull.
+- bir yerel dalı **bir uzak dalın üstüne**: O uzak depoya Push ve, dalın upstream'i
+  hedefin uzak deposundaysa, *<kaynak> dalından <hedef> dalına pull request başlat*
+  (dal henüz push edilmediyse nedeni belirtilerek gri); en sonda da *<kaynak> dalını
+  Push et ve <hedef> dalına pull request başlat*: önce push eder (upstream yoksa
+  ayarlar, Push satırıyla aynı push) ve push başarılı olunca formu açar; başarısız
+  bir push hatasıyla durur ve hiçbir şey açmaz. Dal zaten güncel olduğunda da
+  sunulur;
+- bir uzak dalı **bir yerel dalın üstüne**: Merge, Rebase, Fast-forward, Pull;
+- bir uzak dalı **aynı uzak deponun başka bir dalının üstüne**: *<kaynak> dalından
+  <hedef> dalına pull request başlat* (böyle adlandıran barındırıcılarda merge
+  request). Bu satır, dal menüsünün *Pull request başlat* satırıyla aynı Oluştur
+  formunu iki dal da doldurulmuş olarak açar; barındırıcı tanınmıyorsa veya derlemede
+  barındırma desteği yoksa nedeni belirtilerek gridir. Hepsi Refs panelinde ve Log
+  grafiğindeki ref hap'larında çalışır.
 
 `Esc` sürüklemeyi iptal eder. Klavye karşılığı *Refs: Seçili Ref'i Checkout
 Yapılmış Dala Bırak...* palet komutudur.

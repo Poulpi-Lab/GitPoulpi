@@ -2028,7 +2028,7 @@ panelů.
 | `Ctrl+U` | Smazat od kurzoru po začátek řádku (nebo výběr) |
 | `Ctrl+K` | Smazat od kurzoru po konec řádku (nebo výběr) |
 | `Ctrl+C` / `Ctrl+X` | Kopírovat / vyjmout výběr (ne v poli hesla) |
-| vložení (vlastní vložení terminálu) | Vložit na kurzor, nahradí výběr |
+| `Ctrl+V` / `Shift+Insert` nebo vlastní vložení terminálu | Vloží schránku na kurzor, nahradí výběr (vloží se i do tajného pole a nikde jinde se neukáže) |
 
 V popisu commitu `Enter` napíše nový řádek a `Ctrl+Enter` commituje. Ne všechny
 terminály posílají `Ctrl+Enter` stejně, takže commitují i `Alt+Enter` a

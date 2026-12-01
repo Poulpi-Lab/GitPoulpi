@@ -323,6 +323,19 @@ Globální klíč v Nastavení > SSH a přihlášení (*Cesta k privátnímu kl�
 *Vygenerovat pár klíčů*) platí pro každý repozitář bez vlastní volby. Soubor klíče
 nebo připnutí repozitáře má přednost.
 
+### Git přes HTTPS s tímto účtem
+
+Připojený profil se ve výchozím stavu používá jen pro API hostitele a git
+(fetch, pull a push `https://` remotu) se ptá vašeho systémového credential
+helperu (například Git Credential Manager). Zaškrtněte **Použít tento účet pro
+git přes HTTPS na <hostitel>** v Nastavení > Integrace (nebo spusťte
+`gitpoulpi hosting integrations git-https <id> --enabled on`) a každý repozitář
+s https remotem na tomto hostiteli se místo toho přihlásí tokenem profilu.
+Vlastní nastavení `repo-auth` repozitáře (Nastavení > Repozitář > Ověřování) má
+stále přednost a zaškrtnuté políčko může mít jen jeden profil na hostitele.
+Podrobnosti a pravidla odmítnutí:
+[reference konfigurace](config-reference.md#git_https-use-this-account-for-git-over-https).
+
 ## 6. Ochrana větví pro přepis historie
 
 Když přepisujete historii ([nástroj pro přepis](history-rewrite.md)), GitPoulpi se

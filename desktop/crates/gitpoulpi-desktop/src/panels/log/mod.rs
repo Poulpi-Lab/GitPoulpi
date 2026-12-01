@@ -11,6 +11,7 @@
 
 mod authors;
 pub mod avatar;
+mod cell_text;
 mod cols_ops;
 mod columns;
 pub mod compare;
@@ -365,6 +366,11 @@ impl LogPanel {
     }
 
     /// The column widths drawn for the pane as last measured.
+    /// The preferred widths (before the pane squeezes them), at 100 % zoom.
+    pub fn column_prefs(&self) -> crate::prefs::ColumnWidths {
+        self.columns.widths
+    }
+
     pub fn column_layout(&self) -> crate::prefs::ColumnLayout {
         self.columns.layout()
     }

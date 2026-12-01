@@ -185,7 +185,7 @@ impl CommitColumn {
         let Some(sized) = order::sized(col) else {
             return log_table::COLUMN_FIT_MESSAGE.get().to_string();
         };
-        let w = self.log.read(cx).natural_width(sized, window);
+        let w = self.log.read(cx).natural_width(sized, window, cx);
         self.widths.set(sized, w);
         self.manual = true;
         self.scroll_to_part();
@@ -196,7 +196,7 @@ impl CommitColumn {
     /// `+`: every shown part fitted to its content.
     pub fn fit_all(&mut self, window: &Window, cx: &mut Context<Self>) -> String {
         for col in self.order.shown_sized() {
-            let w = self.log.read(cx).natural_width(col, window);
+            let w = self.log.read(cx).natural_width(col, window, cx);
             self.widths.set(col, w);
         }
         self.manual = true;

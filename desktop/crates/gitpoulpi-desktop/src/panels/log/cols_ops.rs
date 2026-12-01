@@ -194,7 +194,7 @@ impl LogPanel {
             LogColumnCmd::Narrower => self.resize_column(col, -KEY_STEP, cx),
             LogColumnCmd::FitToContent => match order::sized(col) {
                 Some(sized) => {
-                    self.fit(sized, window);
+                    self.fit(sized, window, cx);
                     self.persist_columns(cx);
                     self.show_column(col);
                     cx.notify();
@@ -231,7 +231,7 @@ impl LogPanel {
         let title = order::title(col);
         match order::sized(col) {
             Some(sized) => {
-                self.fit(sized, window);
+                self.fit(sized, window, cx);
                 self.persist_columns(cx);
                 self.show_column(col);
                 cx.notify();

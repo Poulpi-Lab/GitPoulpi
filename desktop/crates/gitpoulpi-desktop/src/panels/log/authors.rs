@@ -195,7 +195,8 @@ impl LogPanel {
         let mut rows: Vec<(String, String, RunFn)> = Vec::new();
         let clear_me = me.clone();
         rows.push((
-            m::CLEAR.get().to_string(),
+            // A cross, then the label (the terminal UI's Clear row).
+            format!("\u{2715} {}", m::CLEAR.get()),
             String::new(),
             Rc::new(move |_, cx| {
                 let _ = clear_me.update(cx, |this, cx| {
@@ -205,21 +206,22 @@ impl LogPanel {
             }),
         ));
         for a in build_authors(&self.data.nodes, &self.authors) {
-            let mark = if self.authors.contains(&a.key) {
-                "*"
+            // The terminal UI's row: the tick of a chosen author, the name, the email after it.
+            let tick = if self.authors.contains(&a.key) {
+                "\u{2713}"
             } else {
-                ""
+                " "
             };
             let label = if a.email.is_empty() {
-                a.name.clone()
+                format!("{tick} {}", a.name)
             } else {
-                format!("{} <{}>", a.name, a.email)
+                format!("{tick} {}  {}", a.name, a.email)
             };
             let who = me.clone();
             let key = a.key.clone();
             rows.push((
                 label,
-                format!("{mark} {}", a.commits).trim().to_string(),
+                String::new(),
                 Rc::new(move |window, cx| {
                     let _ = who.update(cx, |this, cx| {
                         let text = this.toggle_author(&key, cx);
@@ -254,7 +256,7 @@ impl LogPanel {
             crate::commands::palette::filtered(rows, query)
         });
         let texts = picker::Texts {
-            title: Rc::new(|shown, total| format!("{} ({shown}/{total})", m::TITLE.get())),
+            title: Rc::new(|_, _| m::TITLE.get().to_string()),
             placeholder: m::PLACEHOLDER.get().into(),
             empty: m::EMPTY.get().into(),
         };
@@ -267,8 +269,11 @@ impl LogPanel {
     pub(super) fn funnel(&self, skin: &Skin, cx: &mut Context<Self>) -> impl IntoElement {
         let on = self.author_filter_on();
         let (accent, muted, hover) = (skin.accent, skin.muted, skin.hover);
-        div()
+        // The terminal UI's tooltip: what the funnel does, or the chosen authors one per line.
+        let tip = self.author_filter_tip();
+        let funnel = div()
             .id("author-funnel")
+            .debug_selector(|| "author-funnel".to_string())
             .ml_1()
             .px_1()
             .text_xs()
@@ -280,7 +285,20 @@ impl LogPanel {
             .on_click(cx.listener(|this, _, window, cx| {
                 cx.stop_propagation();
                 this.open_author_filter(window, cx);
-            }))
+            }));
+        super::tips::with_tip(funnel, tip)
+    }
+
+    /// The funnel's tooltip (the terminal UI's `tip_lines`): `Filter the Log by author` while no author is
+    /// chosen, else `Author filter (2):` and the chosen names, one per line.
+    pub fn author_filter_tip(&self) -> String {
+        let names = self.author_filter_names();
+        if names.is_empty() {
+            return m::TIP_OFF.get().to_string();
+        }
+        let mut lines = vec![m::tip_on(names.len())];
+        lines.extend(names.into_iter().map(|n| format!("  {n}")));
+        lines.join("\n")
     }
 }
 

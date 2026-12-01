@@ -157,23 +157,32 @@ fn a_column_can_be_hidden_and_shown_and_the_choice_is_kept(cx: &mut TestAppConte
     assert!(shown(cx, &ws).contains(&C::Message));
     run(cx, window, "palette.toggle_column_date");
     assert!(shown(cx, &ws).contains(&C::Date));
-    // The chooser lists every drawn column with its state and keeps itself open on a toggle.
+    // The chooser (a checklist popup over the Log) lists every column with its box and keeps itself open on a
+    // toggle; the keyboard walks it and Space toggles.
     run(cx, window, "palette.log_column_chooser");
-    let list = cx.update(|cx| picker::current(cx)).expect("the chooser");
-    let labels: Vec<String> = list.read_with(cx, |p, _| {
-        p.rows().iter().map(|r| r.label.to_string()).collect()
-    });
-    assert!(labels.iter().any(|l| l == "Author"), "{labels:?}");
-    cx.update_window(window, |_, w, cx| {
-        list.update(cx, |p, cx| p.set_query("author", w, cx));
-        list.update(cx, |p, cx| p.confirm(w, cx));
-    })
-    .unwrap();
-    cx.run_until_parked();
+    let labels = |cx: &mut TestAppContext| -> Vec<String> {
+        ws.read_with(cx, |ws, cx| {
+            ws.log
+                .read(cx)
+                .menu()
+                .map(|m| m.read(cx).labels())
+                .unwrap_or_default()
+        })
+    };
+    assert!(
+        labels(cx).iter().any(|l| l == "[x] Author"),
+        "{:?}",
+        labels(cx)
+    );
+    // The cursor starts on Ref; Down twice reaches Author (Message is grayed and skipped).
+    for _ in 0..2 {
+        press(cx, window, "down");
+    }
+    press(cx, window, "space");
     assert!(!shown(cx, &ws).contains(&C::Author));
     assert!(
-        cx.update(|cx| picker::current(cx)).is_some(),
-        "it came back"
+        labels(cx).iter().any(|l| l == "[ ] Author"),
+        "it stayed open"
     );
 }
 
@@ -216,7 +225,10 @@ fn shift_a_filters_the_log_by_author_dims_the_rest_and_keeps_the_choice(cx: &mut
     let labels: Vec<String> = list.read_with(cx, |p, _| {
         p.rows().iter().map(|r| r.label.to_string()).collect()
     });
-    assert_eq!(labels[0], msg::author_filter::CLEAR.get());
+    assert_eq!(
+        labels[0],
+        format!("\u{2715} {}", msg::author_filter::CLEAR.get())
+    );
     assert!(
         labels.iter().any(|l| l.contains("zed@example.org")),
         "{labels:?}"

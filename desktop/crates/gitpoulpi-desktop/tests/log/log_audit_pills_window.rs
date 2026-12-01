@@ -196,6 +196,11 @@ fn resting_on_a_cell_shows_the_terminal_uis_tooltip(cx: &mut TestAppContext) {
         ("log-sha-tip-0", ""),
         ("log-date-tip-0", ""),
         ("log-pill-0", "main"),
+        // The author funnel says what it does while no author is chosen.
+        (
+            "author-funnel",
+            gitpoulpi_i18n::msg::author_filter::TIP_OFF.get(),
+        ),
     ] {
         tips::forget_last();
         let at = bounds(&mut win, selector).center();
@@ -203,6 +208,31 @@ fn resting_on_a_cell_shows_the_terminal_uis_tooltip(cx: &mut TestAppContext) {
         let shown = tips::last_shown().unwrap_or_else(|| panic!("no tooltip on {selector}"));
         assert!(shown.contains(expect), "{selector}: {shown:?}");
     }
+    // One author chosen: the funnel's tooltip counts them, then names each on a line of its own.
+    win.ws.update(cx, |ws, cx| {
+        ws.log
+            .update(cx, |l, cx| l.toggle_author("testkit@gitpoulpi.local", cx))
+    });
+    redraw(cx, &mut win);
+    tips::forget_last();
+    let at = bounds(&mut win, "author-funnel").center();
+    // The pointer leaves and comes back: a tooltip is asked for when it rests on the cell again.
+    win.v.simulate_mouse_move(
+        gpui_kit::point(gpui_kit::px(2.0), gpui_kit::px(2.0)),
+        None,
+        NO_MODS,
+    );
+    redraw(cx, &mut win);
+    hover(cx, &mut win, at);
+    let shown = tips::last_shown().expect("a tooltip on the funnel");
+    assert!(
+        shown.starts_with(&gitpoulpi_i18n::msg::author_filter::tip_on(1)),
+        "{shown:?}"
+    );
+    assert!(
+        shown.lines().nth(1).is_some_and(|l| l.starts_with("  ")),
+        "{shown:?}"
+    );
     // The SHA tooltip is the full hash, not the seven characters of the cell.
     tips::forget_last();
     let at = bounds(&mut win, "log-sha-tip-0").center();

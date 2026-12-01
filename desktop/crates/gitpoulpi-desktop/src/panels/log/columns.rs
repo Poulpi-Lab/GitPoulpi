@@ -80,6 +80,8 @@ pub(super) struct ColumnState {
     pub hscroll: f32,
     /// The Date and SHA widths were fitted to their content once (the shared defaults are only a start).
     pub fitted_defaults: bool,
+    /// The columns chooser is open, and the column its fit row acts on.
+    pub chooser: Option<Option<LogColumn>>,
 }
 
 impl ColumnState {
@@ -95,6 +97,7 @@ impl ColumnState {
             scrolling: false,
             hscroll: 0.0,
             fitted_defaults: false,
+            chooser: None,
         };
         this.read_layout(cx);
         this
@@ -336,28 +339,31 @@ impl LogPanel {
         }
     }
 
-    /// The first time commits are on screen with the shared default widths (nothing chosen by hand), the
-    /// Date and SHA columns take the width their content needs, as the terminal UI's do: a date such as
-    /// `2026-09-10 21:42` and the short id are never cut. A chosen width is left alone, and the fit is
-    /// not saved (it is not a choice).
+    /// The first time commits are on screen, each of the Date and SHA columns still at the shared default
+    /// width (nothing chosen by hand for it) takes the width its content needs, as the terminal UI's do: a
+    /// date such as `2026-09-10 21:42` and the short id are never cut. A chosen width is left alone, and
+    /// the fit is not saved (it is not a choice).
     pub(super) fn fit_defaults(&mut self, window: &Window, cx: &App) {
         if self.columns.fitted_defaults || self.data.nodes.is_empty() {
             return;
         }
         self.columns.fitted_defaults = true;
-        if self.columns.widths != ColumnWidths::default() {
-            return;
-        }
+        // Per column, not all or nothing: a column still at the shared default width (nothing chosen by
+        // hand for it) takes its content, whatever else was chosen for the others.
+        let was = ColumnWidths::default();
         let (date, sha) = self.content_fit(window, cx);
-        let (was_date, was_sha) = (
-            self.columns.widths.get(Col::Date),
-            self.columns.widths.get(Col::Sha),
-        );
-        self.columns.widths.set(Col::Date, date.max(was_date));
-        self.columns.widths.set(Col::Sha, sha.max(was_sha));
+        if self.columns.widths.date_w == was.date_w {
+            self.columns.widths.set(Col::Date, date.max(was.date_w));
+        }
+        if self.columns.widths.sha_w == was.sha_w {
+            self.columns.widths.set(Col::Sha, sha.max(was.sha_w));
+        }
         // The Author column too: a name is not cut while the pane has room (the terminal UI's automatic
         // layout gives it its content), up to the column's limit. Only when nothing else has to give way
         // for it: a narrow pane keeps the shared default and squeezes as before.
+        if self.columns.widths.author_w != was.author_w {
+            return;
+        }
         let author = self.natural_width(Col::Author, window, cx);
         let mut wanted = self.columns.widths;
         wanted.set(Col::Author, author.max(wanted.get(Col::Author)));
@@ -682,6 +688,7 @@ mod tests {
             scrolling: false,
             hscroll: 0.0,
             fitted_defaults: true,
+            chooser: None,
         }
     }
 

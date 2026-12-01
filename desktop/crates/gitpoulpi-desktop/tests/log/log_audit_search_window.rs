@@ -104,3 +104,46 @@ fn enter_and_the_arrows_go_from_hit_to_hit_and_escape_leaves(cx: &mut TestAppCon
     press_key(cx, &mut win, "escape");
     assert!(hits(cx, &win).is_empty());
 }
+
+#[gpui_kit::test]
+fn the_find_bar_counts_like_the_terminal_ui_dims_and_never_filters_and_has_its_three_buttons(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_i18n::msg::find_bar;
+    let mut win = open_drawn(cx, repo(), 11);
+    let rows = win.ws.read_with(cx, |ws, cx| ws.log.read(cx).row_count());
+    commit_ops_common::run(cx, win.window, "global.find_in_log");
+    redraw(cx, &mut win);
+    let counter = |cx: &mut TestAppContext, win: &Win| {
+        win.ws
+            .read_with(cx, |ws, cx| ws.log.read(cx).search_counter())
+    };
+    assert_eq!(
+        counter(cx, &win),
+        find_bar::counter(0, 0),
+        "0 of 0 while empty"
+    );
+    assert!(on_screen(&mut win, "log-search-counter"));
+    win.v.simulate_input("topic1");
+    redraw(cx, &mut win);
+    assert_eq!(counter(cx, &win), find_bar::counter(1, 3));
+    // Never filters: every row is still there, the others are only dimmed.
+    assert_eq!(
+        win.ws.read_with(cx, |ws, cx| ws.log.read(cx).row_count()),
+        rows
+    );
+    let lit = hits(cx, &win);
+    // The buttons: next, next, previous.
+    let next = bounds(&mut win, "log-search-next").center();
+    click_at(cx, &mut win, next, NO_MODS);
+    assert_eq!(counter(cx, &win), find_bar::counter(2, 3));
+    assert_eq!(selected(cx, &win), lit[1]);
+    let prev = bounds(&mut win, "log-search-prev").center();
+    click_at(cx, &mut win, prev, NO_MODS);
+    assert_eq!(counter(cx, &win), find_bar::counter(1, 3));
+    // The cross closes the bar and lights nothing.
+    let close = bounds(&mut win, "log-search-close").center();
+    click_at(cx, &mut win, close, NO_MODS);
+    assert!(hits(cx, &win).is_empty());
+    assert!(!on_screen(&mut win, "log-search-counter"));
+}

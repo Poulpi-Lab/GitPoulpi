@@ -181,6 +181,7 @@ impl Shell {
             Which::Home => "home",
             Which::Radar => "radar",
             Which::Workspaces => "workspaces",
+            Which::Notes => "release-notes",
             Which::Repo(_) => ws.as_ref().map_or("log", |w| w.read(cx).agent_central()),
         };
         let selected = ws

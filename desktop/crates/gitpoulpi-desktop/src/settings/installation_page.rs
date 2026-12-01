@@ -304,6 +304,36 @@ impl SettingsView {
     }
 }
 
+/// The colourway slug this installation wears (the About window's octopus).
+pub fn logo_color(cx: &gpui_kit::App) -> String {
+    effective(PrefsStore::get(cx)).logo_color
+}
+
+/// Saves `slug` as this installation's colourway, as the terminal UI's About window does: in its own
+/// entry, and in `ui.logo_color` too when it is the primary (the key older builds read).
+pub fn write_logo_color(cx: &mut gpui_kit::App, slug: &str) -> Result<(), String> {
+    let store = PrefsStore::get(cx);
+    let identity = store.identity().clone();
+    let primary = effective(store).primary;
+    let seeded = store
+        .common()
+        .installation
+        .settings
+        .get(&identity.id)
+        .cloned()
+        .unwrap_or_default();
+    PrefsStore::write_config_file(cx, |path| {
+        installation::set_installation_in_file(path, |table| {
+            let entry = shared::seed_entry(table, &identity, &seeded);
+            shared::apply(entry, "logo_color", slug, slug);
+        })
+    })?;
+    if primary {
+        let _ = PrefsStore::set_setting(cx, "ui.logo_color", slug);
+    }
+    Ok(())
+}
+
 /// The `config` as the entry of this installation says (tests read it back).
 pub fn entry_of(config: &Config, id: &str) -> gitpoulpi_config::InstallationEntry {
     config

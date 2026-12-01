@@ -88,6 +88,10 @@ path = "tests/diff/main.rs"
 name = "hosting"
 path = "tests/hosting/main.rs"
 
+# Build script: the About window's third-party crate list (build_crates.rs).
+[build-dependencies]
+toml = "1.2"
+
 [[test]]
 name = "log"
 path = "tests/log/main.rs"

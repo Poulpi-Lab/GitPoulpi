@@ -11,35 +11,17 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, img, Anchor, Context, InteractiveElement as _, IntoElement, ParentElement as _,
+    div, img, Context, InteractiveElement as _, IntoElement, ParentElement as _,
     StatefulInteractiveElement as _, Styled as _,
 };
 
-use super::actions::{RunCommand, SetLaneTheme, SetLang, SetTheme};
+use super::actions::RunCommand;
 use super::workspace::Workspace;
 use crate::commands;
 use crate::commands::status::{self, Notice};
 use crate::prefs::PrefsStore;
-use crate::theme::{self, CurrentTheme, Skin};
-
-/// Themes offered in the settings menu, in this order (the palette lists every preset).
-const THEME_MENU: &[&str] = &[
-    "dark",
-    "light",
-    "dracula",
-    "catppuccin-mocha",
-    "catppuccin-latte",
-    "solarized-dark",
-    "solarized-light",
-    "nord",
-    "gruvbox-dark",
-    "tokyo-night",
-    "github-light",
-    "one-light",
-];
-
-/// How many graph colour palettes the menus list.
-const LANE_MENU_LEN: usize = 12;
+use crate::theme::Skin;
+use gitpoulpi_app::keymap::Action;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -67,24 +49,17 @@ pub(super) fn title_bar(
 ) -> impl IntoElement {
     let skin = cx.global::<Skin>();
     let (text, muted) = (skin.text, skin.muted);
-    let cur_theme = cx
-        .try_global::<CurrentTheme>()
-        .map(|c| c.0.clone())
-        .unwrap_or_default();
-    let cur_lang = gitpoulpi_i18n::current();
     let on_home = path.is_empty();
     TitleBar::new()
         .child(
             h_flex()
                 .items_center()
                 .gap(zpx(8.0))
-                // The logo (and the name) open About, as the octopus does in the terminal UI.
+                // The octopus alone opens About, as the terminal UI's does; the name beside it is plain text.
                 .child(
-                    h_flex()
+                    div()
                         .id("title-about")
                         .debug_selector(|| "title-about".into())
-                        .items_center()
-                        .gap(zpx(8.0))
                         .cursor_pointer()
                         .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
                             cx.stop_propagation()
@@ -96,33 +71,17 @@ pub(super) fn title_bar(
                             )
                             .build(window, cx)
                         })
-                        .child(img(logo.clone()).w(zpx(18.0)).h(zpx(18.0)))
-                        .child(
-                            div()
-                                .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                                .text_color(text)
-                                .child("GitPoulpi"),
-                        ),
+                        .child(img(logo.clone()).w(zpx(18.0)).h(zpx(18.0))),
                 )
-                // The version opens the release notes.
                 .child(
                     div()
-                        .id("title-version")
-                        .debug_selector(|| "title-version".into())
-                        .cursor_pointer()
-                        .text_color(muted)
-                        .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
-                            cx.stop_propagation()
-                        })
-                        .on_click(|_, window, cx| crate::updates::notes::open(window, cx))
-                        .tooltip(|window, cx| {
-                            gpui_kit::component::tooltip::Tooltip::new(
-                                msg::updates::PALETTE_RELEASE_NOTES.get().to_string(),
-                            )
-                            .build(window, cx)
-                        })
-                        .child(version_label()),
+                        .debug_selector(|| "title-name".into())
+                        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                        .text_color(text)
+                        .child("GitPoulpi"),
                 )
+                // The version chip: the update panel when a release is announced, else the Release notes.
+                .child(crate::updates::chip::element(cx))
                 // The terminal UI's header: `GitPoulpi v1.3.0 (abc1234) -- <path>`, then ` - Open in`.
                 .child(div().text_color(muted).child("--"))
                 .child(
@@ -174,7 +133,10 @@ pub(super) fn title_bar(
                             .small()
                             .icon(AssetIcon::Search)
                             .label(msg::tab_bar::SEARCH.get())
-                            .tooltip(msg::tooltip::GLOBAL_SEARCH.get())
+                            .tooltip(with_key(
+                                msg::tooltip::GLOBAL_SEARCH.get(),
+                                Action::GlobalWorkspaceSearch,
+                            ))
                             // The workspace search (`Ctrl+Alt+F`), as in the terminal UI; the command palette
                             // is `Ctrl+P`.
                             .on_click(|_, window, cx| {
@@ -186,78 +148,34 @@ pub(super) fn title_bar(
                     ),
                 )
                 .child(
-                    Button::new("gear")
-                        .ghost()
-                        .small()
-                        .icon(AssetIcon::Settings)
-                        .tooltip(msg::toolbar::SETTINGS_TIP.get())
-                        .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, window, cx| {
-                            let presets = theme::all_presets();
-                            let cur = cur_theme.clone();
-                            menu.submenu(
-                                msg::settings_ui::THEME.get(),
-                                window,
-                                cx,
-                                move |m, _, _| {
-                                    let mut m = m;
-                                    for slug in THEME_MENU {
-                                        if let Some(p) = presets.iter().find(|p| p.slug == *slug) {
-                                            m = m.menu_with_check(
-                                                p.name.clone(),
-                                                p.slug == cur,
-                                                Box::new(SetTheme(p.slug.clone().into())),
-                                            );
-                                        }
-                                    }
-                                    m
-                                },
-                            )
-                            .submenu(msg::settings::LANGUAGE.get(), window, cx, move |m, _, _| {
-                                let mut m = m;
-                                for l in gitpoulpi_i18n::SHIPPED.iter().copied() {
-                                    m = m.menu_with_check(
-                                        l.native_name(),
-                                        l == cur_lang,
-                                        Box::new(SetLang(l.native_name().into())),
-                                    );
-                                }
-                                m
-                            })
-                            .submenu(
-                                msg::footer_hint::GRAPH_COLORS.get(),
-                                window,
-                                cx,
-                                |m, _, _| {
-                                    let mut m = m.menu(
-                                        msg::settings_ui::THEME.get(),
-                                        Box::new(SetLaneTheme("theme".into())),
-                                    );
-                                    for p in gitpoulpi_config::theme::lane_palettes()
-                                        .into_iter()
-                                        .take(LANE_MENU_LEN)
-                                    {
-                                        m = m.menu(
-                                            p.label.clone(),
-                                            Box::new(SetLaneTheme(p.slug.clone().into())),
-                                        );
-                                    }
-                                    m
-                                },
-                            )
-                            .separator()
-                            .menu(
-                                msg::log_draw::COLUMN_MENU_FIT_ALL.get(),
-                                Box::new(RunCommand(
-                                    "palette.log_column_fit_all_to_content".into(),
-                                )),
-                            )
-                            .menu(
-                                msg::log_draw::COLUMN_MENU_RESET.get(),
-                                Box::new(RunCommand("palette.log_column_reset_width".into())),
-                            )
-                        }),
+                    // The gear opens Settings directly (`Ctrl+,`), the terminal UI's gear.
+                    div().debug_selector(|| "title-gear".into()).child(
+                        Button::new("gear")
+                            .ghost()
+                            .small()
+                            .icon(AssetIcon::Settings)
+                            .tooltip(with_key(
+                                msg::toolbar::SETTINGS_TIP.get(),
+                                Action::GlobalSettings,
+                            ))
+                            .on_click(|_, window, cx| {
+                                window.dispatch_action(
+                                    Box::new(RunCommand("global.settings".into())),
+                                    cx,
+                                )
+                            }),
+                    ),
                 ),
         )
+}
+
+/// A tooltip with the effective binding of its key twin appended (`" (Ctrl+,)"`), the terminal UI's
+/// `tooltip::hint_text`.
+pub(crate) fn with_key(base: &str, action: Action) -> String {
+    format!(
+        "{base}{}",
+        gitpoulpi_app::keymap::paren(&gitpoulpi_app::keymap::current(), action)
+    )
 }
 
 /// The tooltip of the title bar's "Open in" button: "Open in <default entry>...", the plain label with no
@@ -266,10 +184,11 @@ fn open_in_tip(cx: &gpui_kit::App) -> String {
     let ui = &PrefsStore::get(cx).common().ui;
     let entries = crate::commands::file_ops::tab_open_in_entries(ui);
     let default = crate::commands::file_ops::tab_default_index(ui, &entries);
-    match entries.get(default) {
+    let base = match entries.get(default) {
         Some(e) => msg::open_in_bar::tooltip(&e.label),
         None => msg::open_in_bar::BUTTON.get().to_string(),
-    }
+    };
+    with_key(&base, Action::TabOpenInPopup)
 }
 
 impl Workspace {
@@ -605,7 +524,7 @@ fn undo_menu_button() -> impl IntoElement {
         .dropdown_menu(|menu, _, _| {
             menu.menu(
                 msg::undo_safety::OVERFLOW_UNDO_MENU.get(),
-                Box::new(RunCommand("global.undo_history".into())),
+                Box::new(RunCommand("global.settings".into())),
             )
             .menu(
                 msg::undo_safety::REFLOG_MENU_ROW.get(),

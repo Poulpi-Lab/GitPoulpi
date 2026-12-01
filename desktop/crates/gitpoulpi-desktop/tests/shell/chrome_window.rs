@@ -134,10 +134,12 @@ fn the_logo_opens_about_the_version_the_release_notes_and_search_the_workspace_s
     let at = center(cx, window, "title-about");
     click(cx, window, at);
     assert!(dialog_open(cx, window), "the logo opens a dialog");
-    assert!(
-        question_title(cx).contains("About"),
-        "it is About: {:?}",
-        question_title(cx)
+    let about = cx
+        .update(|cx| gitpoulpi_desktop::info::current(cx))
+        .expect("it is the About window");
+    assert_eq!(
+        about.read_with(cx, |v, _| v.mode()),
+        gitpoulpi_desktop::info::Mode::Facts
     );
     press(cx, window, "escape");
     assert!(!dialog_open(cx, window));
@@ -145,16 +147,12 @@ fn the_logo_opens_about_the_version_the_release_notes_and_search_the_workspace_s
     let at = center(cx, window, "title-version");
     click(cx, window, at);
     assert!(
-        dialog_open(cx, window),
-        "the version opens the release notes"
+        !dialog_open(cx, window),
+        "the version opens the Release notes tab, not a dialog"
     );
-    assert!(
-        cx.update(|cx| gitpoulpi_desktop::dialogs::current(cx))
-            .is_none(),
-        "it is the notes panel, not the About question"
-    );
+    assert!(gitpoulpi_desktop::updates::notes::is_open());
     press(cx, window, "escape");
-    assert!(!dialog_open(cx, window));
+    assert!(!gitpoulpi_desktop::updates::notes::is_open());
 
     // Search is the workspace search, not the command palette (which has the palette's own hint).
     let at = center(cx, window, "title-search");

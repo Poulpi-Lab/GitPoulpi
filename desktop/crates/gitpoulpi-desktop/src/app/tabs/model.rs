@@ -5,20 +5,23 @@
 use gitpoulpi_i18n::msg;
 
 /// The tab on screen: the Home tab (the house, always first), the Radar tab (right after it, closable), the
-/// Workspaces tab (after the Radar, closable) or the repository tab at an index.
+/// Workspaces tab (after the Radar, closable), the Release notes tab (after those, closable) or the
+/// repository tab at an index.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Which {
     Home,
     Radar,
     /// The Workspaces tab (after the Radar, closable).
     Workspaces,
+    /// The Release notes tab (after the Radar and the Workspaces, closable, open only on demand).
+    Notes,
     Repo(usize),
 }
 
 impl Which {
     pub fn index(self) -> Option<usize> {
         match self {
-            Which::Home | Which::Radar | Which::Workspaces => None,
+            Which::Home | Which::Radar | Which::Workspaces | Which::Notes => None,
             Which::Repo(i) => Some(i),
         }
     }
@@ -78,8 +81,8 @@ pub fn cycle(current: Which, count: usize, delta: isize) -> Option<usize> {
         return None;
     }
     Some(match current {
-        Which::Home | Which::Radar | Which::Workspaces if delta >= 0 => 0,
-        Which::Home | Which::Radar | Which::Workspaces => count - 1,
+        Which::Home | Which::Radar | Which::Workspaces | Which::Notes if delta >= 0 => 0,
+        Which::Home | Which::Radar | Which::Workspaces | Which::Notes => count - 1,
         Which::Repo(i) => (i as isize + delta).rem_euclid(count as isize) as usize,
     })
 }

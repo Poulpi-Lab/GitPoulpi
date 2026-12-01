@@ -58,9 +58,110 @@ pub fn features_line(flags: &[(&str, bool)]) -> String {
     }
 }
 
+/// What a link line of the About window does.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Target {
+    /// Opens the address in the browser.
+    Url(&'static str),
+    /// Shows the third-party crate list.
+    Crates,
+    /// Shows the licenses and credits text.
+    Licenses,
+}
+
+/// How a line of the About window is drawn.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Look {
+    Title,
+    Plain,
+    /// Small print (the trademark notice).
+    Muted,
+    /// A link (a click follows it); the access key is shown at its start.
+    Link(Target, char),
+}
+
+/// One logical line of the About window's facts view, before any wrapping: a link line starts with its
+/// `[k] ` access key.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Row {
+    pub text: String,
+    pub look: Look,
+}
+
+impl Row {
+    fn new(text: impl Into<String>, look: Look) -> Self {
+        Self {
+            text: text.into(),
+            look,
+        }
+    }
+}
+
+/// The lines beside the logo, in the order the terminal UI shows them: the name, the tagline, a blank
+/// line, the version, the license link, the build's features, the two addresses, the crates and licenses
+/// links, a blank line and the small print. `features` is [`features_line`] of the build, `crates` the
+/// length of its third-party list.
+pub fn rows(features: &str, crates: usize) -> Vec<Row> {
+    use gitpoulpi_i18n::msg::about as msg;
+    vec![
+        Row::new("GitPoulpi", Look::Title),
+        Row::new(msg::TAGLINE.get(), Look::Plain),
+        Row::new("", Look::Plain),
+        Row::new(msg::version(VERSION), Look::Plain),
+        Row::new(
+            format!("[i] {}", msg::license(LICENSE)),
+            Look::Link(Target::Url(LICENSE_URL), 'i'),
+        ),
+        Row::new(msg::features(features), Look::Plain),
+        Row::new(
+            format!("[s] {}", msg::repository(REPOSITORY_URL)),
+            Look::Link(Target::Url(REPOSITORY_URL), 's'),
+        ),
+        Row::new(
+            format!("[d] {}", msg::docs(DOCS_URL)),
+            Look::Link(Target::Url(DOCS_URL), 'd'),
+        ),
+        Row::new(
+            format!("[l] {}", msg::crates(crates)),
+            Look::Link(Target::Crates, 'l'),
+        ),
+        Row::new(
+            format!("[t] {}", msg::LICENSES.get()),
+            Look::Link(Target::Licenses, 't'),
+        ),
+        Row::new("", Look::Plain),
+        Row::new(
+            format!("{} {}", msg::INSPIRATION.get(), msg::TRADEMARK.get()),
+            Look::Muted,
+        ),
+    ]
+}
+
+/// What the access key `key` does on the facts view, when it is one.
+pub fn key_target(key: char) -> Option<Target> {
+    rows("", 0).into_iter().find_map(|r| match r.look {
+        Look::Link(target, k) if k == key => Some(target),
+        _ => None,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_rows_follow_the_terminal_uis_order_and_the_keys_find_their_links() {
+        let rows = rows("a b", 3);
+        assert_eq!(rows[0].text, "GitPoulpi");
+        assert!(rows[3].text.contains(VERSION));
+        assert!(rows[5].text.contains("a b"));
+        assert_eq!(rows.last().map(|r| r.look), Some(Look::Muted));
+        assert_eq!(key_target('l'), Some(Target::Crates));
+        assert_eq!(key_target('t'), Some(Target::Licenses));
+        assert_eq!(key_target('s'), Some(Target::Url(REPOSITORY_URL)));
+        assert_eq!(key_target('i'), Some(Target::Url(LICENSE_URL)));
+        assert_eq!(key_target('x'), None);
+    }
 
     #[test]
     fn a_crate_line_splits_into_its_columns() {

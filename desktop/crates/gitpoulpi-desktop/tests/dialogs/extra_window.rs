@@ -7,7 +7,7 @@ use crate::commit_ops_common;
 use std::sync::{Mutex, MutexGuard};
 
 use commit_ops_common::*;
-use gitpoulpi_desktop::{dialogs, licenses, trust_review};
+use gitpoulpi_desktop::{dialogs, trust_review};
 use gitpoulpi_hosting::{TrustProblem, TrustSubject};
 use gitpoulpi_i18n::msg::{profile_bar as pb, trust_dialog as td};
 use gpui_kit::TestAppContext;
@@ -86,22 +86,31 @@ fn the_licenses_window_scrolls_and_closes_from_the_keyboard(cx: &mut TestAppCont
     run(cx, window, "palette.about_licenses");
     assert!(dialog_open(cx, window));
     let view = cx
-        .update(|cx| licenses::current(cx))
+        .update(|cx| gitpoulpi_desktop::info::current(cx))
         .expect("the window is open");
-    let (len, top) = view.read_with(cx, |v, _| (v.lines().len(), v.top()));
-    assert!(len > 1000 && top == 0, "{len} lines");
-    // The desktop's own notices come first, the shared ones last.
-    assert!(view.read_with(cx, |v, _| v
-        .lines()
+    assert_eq!(
+        view.read_with(cx, |v, _| v.mode()),
+        gitpoulpi_desktop::info::Mode::Licenses
+    );
+    let len = gitpoulpi_desktop::info::notice_lines().len();
+    assert!(len > 1000, "{len} lines");
+    // The shared notices first, the desktop's own after.
+    assert!(gitpoulpi_desktop::info::notice_lines()
         .iter()
-        .any(|l| l.contains("Adwaita Sans"))));
+        .any(|l| l.contains("Adwaita Sans")));
     press(cx, window, "pagedown");
-    assert_eq!(view.read_with(cx, |v, _| v.top()), 20);
+    assert_eq!(view.read_with(cx, |v, _| v.licenses_top()), 22);
     press(cx, window, "end");
-    assert_eq!(view.read_with(cx, |v, _| v.top()), len - 1);
+    assert_eq!(view.read_with(cx, |v, _| v.licenses_top()), len - 1);
     press(cx, window, "home");
-    assert_eq!(view.read_with(cx, |v, _| v.top()), 0);
+    assert_eq!(view.read_with(cx, |v, _| v.licenses_top()), 0);
+    // `t` goes back to the facts, `q` closes.
     press(cx, window, "t");
+    assert_eq!(
+        view.read_with(cx, |v, _| v.mode()),
+        gitpoulpi_desktop::info::Mode::Facts
+    );
+    press(cx, window, "q");
     assert!(!dialog_open(cx, window));
 }
 

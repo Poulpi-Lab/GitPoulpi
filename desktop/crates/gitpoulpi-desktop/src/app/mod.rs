@@ -4,6 +4,7 @@ mod actions;
 mod chrome;
 mod live;
 pub mod tabs;
+mod toolbar;
 mod workspace;
 
 use gitpoulpi_config::ConfigPaths;

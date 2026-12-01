@@ -1,0 +1,241 @@
+//! The toolbar against the terminal UI, driven by real clicks on the headless window: the Undo arrow opens the
+//! undo history, a dimmed button still says why it cannot run, the buttons that do not fit in a narrow window
+//! go behind a `...` menu (nothing vanishes), and the toolbar follows `ui.toolbar_position` and
+//! `ui.toolbar_align`.
+
+use crate::tabs_common::*;
+
+use gitpoulpi_i18n::msg;
+use gpui_kit::{
+    AnyWindowHandle, AppContext as _, Bounds, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent,
+    Pixels, Point, TestAppContext, VisualTestContext,
+};
+
+fn sim<E: gpui_kit::InputEvent>(cx: &mut TestAppContext, window: AnyWindowHandle, event: E) {
+    let mut v = VisualTestContext::from_window(window, cx);
+    v.simulate_event(event);
+    v.run_until_parked();
+}
+
+fn draw(cx: &mut TestAppContext, window: AnyWindowHandle) {
+    for _ in 0..4 {
+        cx.update_window(window, |_, w, cx| {
+            w.refresh();
+            w.draw(cx).clear(cx);
+        })
+        .ok();
+        cx.run_until_parked();
+    }
+}
+
+fn bounds(cx: &mut TestAppContext, window: AnyWindowHandle, id: &str) -> Option<Bounds<Pixels>> {
+    let id: &'static str = Box::leak(id.to_string().into_boxed_str());
+    VisualTestContext::from_window(window, cx).debug_bounds(id)
+}
+
+fn click_at(cx: &mut TestAppContext, window: AnyWindowHandle, at: Point<Pixels>) {
+    sim(
+        cx,
+        window,
+        MouseDownEvent {
+            position: at,
+            modifiers: Modifiers::default(),
+            button: MouseButton::Left,
+            click_count: 1,
+            first_mouse: false,
+        },
+    );
+    sim(
+        cx,
+        window,
+        MouseUpEvent {
+            position: at,
+            modifiers: Modifiers::default(),
+            button: MouseButton::Left,
+            click_count: 1,
+        },
+    );
+}
+
+fn click(cx: &mut TestAppContext, window: AnyWindowHandle, id: &str) {
+    draw(cx, window);
+    let at = bounds(cx, window, id)
+        .unwrap_or_else(|| panic!("{id} is drawn"))
+        .center();
+    click_at(cx, window, at);
+}
+
+fn resize(cx: &mut TestAppContext, window: AnyWindowHandle, w: f32, h: f32) {
+    let v = VisualTestContext::from_window(window, cx);
+    v.simulate_resize(gpui_kit::size(gpui_kit::px(w), gpui_kit::px(h)));
+    v.run_until_parked();
+    draw(cx, window);
+}
+
+const ALL: [&str; 9] = [
+    "tb-undo",
+    "tb-redo",
+    "tb-pull",
+    "tb-push",
+    "tb-branch",
+    "tb-tag",
+    "tb-stash",
+    "tb-pop",
+    "tb-search",
+];
+
+#[gpui_kit::test]
+fn the_undo_arrow_opens_the_undo_history_like_the_terminal_uis_arrow(cx: &mut TestAppContext) {
+    let repo = repo_with(2);
+    let w = open_on(cx, repo.root());
+    resize(cx, w.window, 1920.0, 1200.0);
+    assert!(cx
+        .update(|cx| gitpoulpi_desktop::panels::activity::open_safety_tab(cx))
+        .is_none());
+    click(cx, w.window, "tb-undo-arrow");
+    draw(cx, w.window);
+    let tab = cx.update(|cx| gitpoulpi_desktop::panels::activity::open_safety_tab(cx));
+    assert_eq!(
+        format!("{tab:?}"),
+        "Some(History)",
+        "the arrow opens the History tab of the undo panel, not a menu"
+    );
+}
+
+#[gpui_kit::test]
+fn a_dimmed_button_still_answers_with_the_reason(cx: &mut TestAppContext) {
+    let repo = repo_with(2);
+    let w = open_on(cx, repo.root());
+    resize(cx, w.window, 1920.0, 1200.0);
+    // Nothing was done in this session: Redo has nothing to redo and Pop has no stash.
+    click(cx, w.window, "tb-redo");
+    let said = notice(cx);
+    assert_eq!(said, msg::undo_ui::NOTHING_TO_REDO.get(), "Redo says why");
+    click(cx, w.window, "tb-pop");
+    let said = notice(cx);
+    assert!(!said.is_empty(), "Pop with no stash says so: {said:?}");
+}
+
+#[gpui_kit::test]
+fn what_does_not_fit_goes_behind_a_more_menu_and_nothing_vanishes(cx: &mut TestAppContext) {
+    let repo = repo_with(2);
+    let w = open_on(cx, repo.root());
+    resize(cx, w.window, 1920.0, 1200.0);
+    for id in ALL {
+        assert!(
+            bounds(cx, w.window, id).is_some(),
+            "{id} is on the wide bar"
+        );
+    }
+    assert!(
+        bounds(cx, w.window, "tb-more").is_none(),
+        "no `...` when all fit"
+    );
+
+    resize(cx, w.window, 640.0, 700.0);
+    let toolbar = bounds(cx, w.window, "toolbar").expect("the toolbar");
+    let more = bounds(cx, w.window, "tb-more").expect("a `...` when the buttons do not fit");
+    assert!(more.right() <= toolbar.right() + gpui_kit::px(1.0));
+    // The least important go first (Search, Tag); Pull and Push are kept the longest.
+    assert!(bounds(cx, w.window, "tb-pull").is_some());
+    assert!(bounds(cx, w.window, "tb-push").is_some());
+    assert!(
+        bounds(cx, w.window, "tb-search").is_none(),
+        "Search goes first"
+    );
+    for id in ALL {
+        if let Some(b) = bounds(cx, w.window, id) {
+            assert!(
+                b.right() <= toolbar.right() + gpui_kit::px(1.0),
+                "{id} stays inside the bar"
+            );
+        }
+    }
+    // Every hidden button is a row of the menu, and a row runs what its button runs: Search opens the
+    // Log's find bar.
+    click(cx, w.window, "tb-more");
+    draw(cx, w.window);
+    let ws = w.ws(cx, 0);
+    assert!(!ws.read_with(cx, |ws, cx| ws.log.read(cx).search_is_open()));
+    // Search is the last button of the bar, so its row is the last of the menu.
+    let mut last = 0;
+    while bounds(cx, w.window, &format!("ref-menu-row-{}", last + 1)).is_some() {
+        last += 1;
+    }
+    assert!(last >= 1, "the menu lists the hidden buttons");
+    let at = bounds(cx, w.window, &format!("ref-menu-row-{last}"))
+        .unwrap()
+        .center();
+    click_at(cx, w.window, at);
+    draw(cx, w.window);
+    assert!(
+        ws.read_with(cx, |ws, cx| ws.log.read(cx).search_is_open()),
+        "the hidden Search button's row opened the find bar"
+    );
+    // Back to wide: the bar is whole again.
+    resize(cx, w.window, 1920.0, 1200.0);
+    for id in ALL {
+        assert!(bounds(cx, w.window, id).is_some(), "{id} is back");
+    }
+}
+
+fn with_toolbar_setting(cx: &mut TestAppContext, line: &str) -> Win {
+    let repo = repo_with(2);
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("desktop.toml"), format!("[ui]\n{line}\n")).unwrap();
+    let w = open_on_in(cx, repo.root(), dir);
+    std::mem::forget(repo);
+    resize(cx, w.window, 1600.0, 900.0);
+    w
+}
+
+#[gpui_kit::test]
+fn the_toolbar_follows_its_position_and_alignment_settings(cx: &mut TestAppContext) {
+    // Bottom and start: the defaults (`ui.toolbar_position`, `ui.toolbar_align`).
+    let w = with_toolbar_setting(cx, "");
+    let bar = bounds(cx, w.window, "toolbar").unwrap();
+    let undo = bounds(cx, w.window, "tb-undo").unwrap();
+    assert!(
+        bar.origin.y > gpui_kit::px(600.0),
+        "the toolbar is under the panes"
+    );
+    assert!(
+        undo.origin.x - bar.origin.x < gpui_kit::px(40.0),
+        "packed at the start"
+    );
+
+    let w = with_toolbar_setting(cx, "toolbar_position = \"top\"");
+    let bar = bounds(cx, w.window, "toolbar").unwrap();
+    assert!(
+        bar.origin.y < gpui_kit::px(200.0),
+        "the toolbar is above the panes"
+    );
+
+    let w = with_toolbar_setting(cx, "toolbar_align = \"end\"");
+    let bar = bounds(cx, w.window, "toolbar").unwrap();
+    let search = bounds(cx, w.window, "tb-search").unwrap();
+    assert!(
+        bar.right() - search.right() < gpui_kit::px(40.0),
+        "packed at the end"
+    );
+
+    let w = with_toolbar_setting(cx, "toolbar_align = \"center\"");
+    let bar = bounds(cx, w.window, "toolbar").unwrap();
+    let undo = bounds(cx, w.window, "tb-undo").unwrap();
+    let search = bounds(cx, w.window, "tb-search").unwrap();
+    let left = undo.origin.x - bar.origin.x;
+    let right = bar.right() - search.right();
+    assert!((left - right).abs() < gpui_kit::px(40.0), "centered");
+
+    // A column beside the panes: the buttons stack.
+    let w = with_toolbar_setting(cx, "toolbar_position = \"left\"");
+    let bar = bounds(cx, w.window, "toolbar").unwrap();
+    let undo = bounds(cx, w.window, "tb-undo").unwrap();
+    let pull = bounds(cx, w.window, "tb-pull").unwrap();
+    assert!(bar.size.width < gpui_kit::px(260.0) && bar.size.height > gpui_kit::px(400.0));
+    assert!(pull.origin.y > undo.origin.y, "one button under the other");
+    assert!(
+        (pull.origin.x - undo.origin.x).abs() < gpui_kit::px(2.0),
+        "in one column"
+    );
+}

@@ -98,6 +98,8 @@ pub enum RefOp {
     DiffMenu(crate::panels::diff::menu::MenuOp),
     /// A row of the view bar's `...` menu: the hidden button's own click (`view_bar.rs`).
     BarButton(&'static str),
+    /// A row of a toolbar arrow's menu shown from the `...` menu: the `i`th of the rows last offered.
+    TransferRow(u8),
 }
 
 /// The op of a key action, if the desktop implements it as a ref op.

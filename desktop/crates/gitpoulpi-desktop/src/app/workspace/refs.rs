@@ -265,6 +265,11 @@ impl Workspace {
             RefOp::Repo(op) => self.run_repo_op(op, selected, window, cx),
             RefOp::DiffMenu(op) => self.run_diff_menu(op, window, cx),
             RefOp::BarButton(id) => self.bar_click(id, window, cx),
+            RefOp::TransferRow(i) => {
+                if let Some(act) = self.pending_transfer.get(i as usize).cloned() {
+                    self.run_transfer(act, window, cx);
+                }
+            }
             RefOp::DropOnCurrent => match (selected, snap.head()) {
                 (Some(source), Some((head, _))) => {
                     let at = self.menu_origin(cx);

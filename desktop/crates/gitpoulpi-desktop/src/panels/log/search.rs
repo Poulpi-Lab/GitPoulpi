@@ -224,6 +224,11 @@ impl LogPanel {
         }
     }
 
+    /// Whether the find bar is open.
+    pub fn search_is_open(&self) -> bool {
+        self.search.open
+    }
+
     pub fn open_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.search.open = true;
         self.search

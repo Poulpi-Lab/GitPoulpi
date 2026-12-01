@@ -3,10 +3,10 @@
 //! it resolves to exactly that action. Layer two (a real window): the chord pressed with the keyboard in
 //! the pane of its context runs the action through the dispatcher.
 
+use crate::commit_ops_common::{open_log, repo_with_side, run, wait_until};
 use gitpoulpi_app::features::offered;
 use gitpoulpi_app::keymap::chord::{Key, KeyChord};
 use gitpoulpi_app::keymap::{Action, Ctx, Keymap, STATIC_ACTIONS};
-use crate::commit_ops_common::{open_log, repo_with_side, run, wait_until};
 use gitpoulpi_app::palette::vocab::status_pane::StatusSection;
 use gitpoulpi_desktop::commands::exec::DispatchLog;
 use gitpoulpi_desktop::commands::keys::{begin_prefix, chord_of, resolve, Resolved};
@@ -76,8 +76,8 @@ pub fn offered_chords() -> Vec<(Action, Ctx, &'static str, KeyChord)> {
             continue;
         }
         for text in def.defaults {
-            let chord = KeyChord::parse(text)
-                .unwrap_or_else(|e| panic!("{}: {text}: {e}", def.static_id));
+            let chord =
+                KeyChord::parse(text).unwrap_or_else(|e| panic!("{}: {text}: {e}", def.static_id));
             out.push((def.action, def.ctx, def.static_id, chord));
         }
     }
@@ -167,19 +167,26 @@ fn every_default_chord_pressed_in_its_pane_runs_its_action(cx: &mut TestAppConte
         if pane == Ctx::Diff {
             // Open the file's diff for real (the recorder lets commands through for a moment).
             cx.update(|cx| cx.global_mut::<DispatchLog>().dry = false);
-        wait_until(cx, "the working changes", |cx| {
-            ws.read_with(cx, |ws, cx| {
-                ws.right.read(cx).section_len(StatusSection::Unstaged) == 1
-                    && ws.right.read(cx).shows_working_changes()
-            })
-        });
-        ws.update(cx, |ws, cx| {
-            ws.right.update(cx, |r, cx| {
-                r.click_row(StatusSection::Unstaged, 0, gpui_kit::Modifiers::default(), cx)
-            })
-        });
-        run(cx, window, "status.open_diff");
-        wait_until(cx, "the diff", |cx| ws.read_with(cx, |ws, _| ws.diff_is_open()));
+            wait_until(cx, "the working changes", |cx| {
+                ws.read_with(cx, |ws, cx| {
+                    ws.right.read(cx).section_len(StatusSection::Unstaged) == 1
+                        && ws.right.read(cx).shows_working_changes()
+                })
+            });
+            ws.update(cx, |ws, cx| {
+                ws.right.update(cx, |r, cx| {
+                    r.click_row(
+                        StatusSection::Unstaged,
+                        0,
+                        gpui_kit::Modifiers::default(),
+                        cx,
+                    )
+                })
+            });
+            run(cx, window, "status.open_diff");
+            wait_until(cx, "the diff", |cx| {
+                ws.read_with(cx, |ws, _| ws.diff_is_open())
+            });
             cx.update(|cx| cx.global_mut::<DispatchLog>().dry = true);
         }
         cx.update_window(window, |_, w, cx| {
@@ -212,7 +219,10 @@ fn every_default_chord_pressed_in_its_pane_runs_its_action(cx: &mut TestAppConte
                 continue;
             }
             // Alt+K is the palette's own key: the open palette takes it (a picker, not a pane).
-            if matches!(action, Action::GlobalQuit | Action::PaletteConfigureShortcut) {
+            if matches!(
+                action,
+                Action::GlobalQuit | Action::PaletteConfigureShortcut
+            ) {
                 continue;
             }
             checked += 1;

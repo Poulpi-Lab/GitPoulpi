@@ -141,6 +141,8 @@ pub fn click_at(cx: &mut TestAppContext, win: &mut Win, at: Point<Pixels>, mods:
 }
 
 pub fn right_click_at(cx: &mut TestAppContext, win: &mut Win, at: Point<Pixels>) {
+    // The pointer arrives first (what hover and hit tests read), as a hand does.
+    win.v.simulate_mouse_move(at, None, NO_MODS);
     win.v.simulate_mouse_down(at, MouseButton::Right, NO_MODS);
     win.v.simulate_mouse_up(at, MouseButton::Right, NO_MODS);
     redraw(cx, win);
@@ -166,10 +168,60 @@ pub fn menu_rows(cx: &mut TestAppContext, win: &Win) -> Option<Vec<String>> {
                 .map(|i| match &i.kind {
                     Kind::Rule => "-".to_string(),
                     Kind::Sub(_) => format!("{} >", i.label),
-                    Kind::Run(_) | Kind::Ref(..) => i.label.clone(),
+                    Kind::Run(_) | Kind::Ref(..) | Kind::Keep(_) | Kind::Call(_) => i.label.clone(),
                 })
                 .collect()
         })
+    })
+}
+
+/// The open menu as the terminal UI draws it, one string per screen row: a rule is `"-"`, a row its text
+/// (a submenu with ` ›` after it, a grayed one with its reason in parentheses), then two spaces and its key
+/// when it has one; the `‹ Back` row leads a drilled-in list.
+pub fn menu_lines(cx: &mut TestAppContext, win: &Win) -> Option<Vec<String>> {
+    use gitpoulpi_desktop::panels::log::menu::{shown_label, BACK_MARK, SUBMENU_MARK};
+    win.ws.read_with(cx, |ws, cx| {
+        ws.log.read(cx).menu().map(|m| {
+            let m = m.read(cx);
+            let mut out = Vec::new();
+            if m.depth() > 0 {
+                out.push(format!("{BACK_MARK} {}", gitpoulpi_i18n::msg::menu_ctx::BACK.get()));
+            }
+            for i in m.items() {
+                out.push(match &i.kind {
+                    Kind::Rule => "-".to_string(),
+                    Kind::Sub(_) => format!("{} {SUBMENU_MARK}", shown_label(i)),
+                    _ if i.shortcut.is_empty() => shown_label(i),
+                    _ => format!("{}  {}", shown_label(i), i.shortcut),
+                });
+            }
+            out
+        })
+    })
+}
+
+/// The open menu's title.
+pub fn menu_title(cx: &mut TestAppContext, win: &Win) -> Option<String> {
+    win.ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).menu().map(|m| m.read(cx).title()))
+}
+
+/// Which rows of the open menu are red (danger) and which are grayed, by their text.
+pub fn menu_flags(cx: &mut TestAppContext, win: &Win) -> (Vec<String>, Vec<String>) {
+    use gitpoulpi_desktop::panels::log::menu::shown_label;
+    win.ws.read_with(cx, |ws, cx| {
+        let Some(m) = ws.log.read(cx).menu() else {
+            return (Vec::new(), Vec::new());
+        };
+        let m = m.read(cx);
+        let red = m.items().iter().filter(|i| i.danger).map(|i| i.label.clone()).collect();
+        let gray = m
+            .items()
+            .iter()
+            .filter(|i| i.disabled.is_some())
+            .map(shown_label)
+            .collect();
+        (red, gray)
     })
 }
 

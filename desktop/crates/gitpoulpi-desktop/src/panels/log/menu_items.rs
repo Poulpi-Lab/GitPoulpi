@@ -28,6 +28,50 @@ pub enum Kind {
     Rule,
     /// One of a ref's own rows (a commit's per-ref submenus), run on that ref.
     Ref(Option<RefOp>, RefTarget),
+    /// A checklist row: runs and leaves the menu open (the columns chooser's boxes).
+    Keep(KeepFn),
+    /// A row of a popup of its own (the columns chooser's fit rows): closes the menu, then runs.
+    Call(KeepFn),
+}
+
+/// What a checklist row runs.
+#[derive(Clone)]
+pub struct KeepFn(pub std::rc::Rc<dyn Fn(&mut gpui_kit::Window, &mut gpui_kit::App)>);
+
+impl std::fmt::Debug for KeepFn {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("KeepFn")
+    }
+}
+
+impl Item {
+    /// A row that closes the menu and then runs `run`.
+    pub fn call(
+        label: impl Into<String>,
+        dim: bool,
+        run: impl Fn(&mut gpui_kit::Window, &mut gpui_kit::App) + 'static,
+    ) -> Item {
+        Item {
+            kind: Kind::Call(KeepFn(std::rc::Rc::new(run))),
+            ..Item::keep(label, dim, |_, _| {})
+        }
+    }
+
+    /// A checklist row (`label` carries its box) that runs `run` and leaves the menu open. A `dim` row is
+    /// listed grayed and cannot be picked, with no reason beside it.
+    pub fn keep(
+        label: impl Into<String>,
+        dim: bool,
+        run: impl Fn(&mut gpui_kit::Window, &mut gpui_kit::App) + 'static,
+    ) -> Item {
+        Item {
+            label: label.into(),
+            kind: Kind::Keep(KeepFn(std::rc::Rc::new(run))),
+            danger: false,
+            disabled: dim.then(String::new),
+            shortcut: String::new(),
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -55,6 +99,27 @@ pub struct MenuCtx {
     pub palette: PaletteContext,
 }
 
+/// A row's text with its leading glyph, the terminal UI's `glyph_label` (the glyph is code, the text a message).
+pub fn glyph(glyph: &str, text: impl std::fmt::Display) -> String {
+    format!("{glyph} {text}")
+}
+
+/// Whether the terminal UI draws the command's binding at the right of its commit-menu row (`Entry::with_key`):
+/// only these rows do, however many other commands have a chord.
+fn shows_key(command: PaletteCommand) -> bool {
+    use PaletteCommand as C;
+    matches!(
+        command,
+        C::CherryPickSelectedCommit
+            | C::RevertSelectedCommit
+            | C::EditSelectedCommitMessage
+            | C::AmendSelectedCommit(AmendScope::All)
+            | C::AiExplainSelectedCommit
+            | C::CopySelectedAsMermaid
+            | C::ResetToSelectedCommit(ResetMode::Mixed)
+    )
+}
+
 pub(super) fn row(label: impl Into<String>, command: PaletteCommand, ctx: &MenuCtx) -> Item {
     let command = Command::Palette(command);
     let disabled = if op_for(command).is_none() {
@@ -67,6 +132,7 @@ pub(super) fn row(label: impl Into<String>, command: PaletteCommand, ctx: &MenuC
         }
     };
     let shortcut = match command {
+        Command::Palette(c) if !shows_key(c) => String::new(),
         Command::Palette(c) => entry_of(c)
             .map(|e| entry_shortcut(&keymap::current(), e))
             .map(|s| s.replace(gitpoulpi_app::palette::BADGE_SUFFIX, ""))
@@ -118,15 +184,22 @@ pub(super) fn rule() -> Item {
 /// menu ends with (the terminal UI's `ref_rows`, without its Reveal row, which the Log is already on).
 pub fn ref_rows(items: Vec<crate::ref_menu::Item>, target: &RefTarget) -> Vec<Item> {
     use crate::ref_menu::Item as R;
-    let mut items = items;
-    if matches!(
-        items.first(),
-        Some(R::Action {
-            op: Some(RefOp::Reveal),
-            ..
+    // The Log's menus leave out the Reveal row (the Log is already there) and the stash's Show row (the
+    // terminal UI's Log menu of a stash is Pop, Apply, Drop), with the rule that followed them.
+    let mut items: Vec<R> = items
+        .into_iter()
+        .filter(|i| {
+            !matches!(
+                i,
+                R::Action {
+                    op: Some(RefOp::Reveal | RefOp::StashShow),
+                    ..
+                }
+            )
         })
-    ) {
-        items.drain(..2.min(items.len()));
+        .collect();
+    while matches!(items.first(), Some(R::Separator)) {
+        items.remove(0);
     }
     items
         .into_iter()
@@ -187,19 +260,22 @@ fn copy_label(field: CommitField) -> String {
     }
 }
 
-/// The rows for one commit (or for a multi-selection).
+/// The rows for one commit (or for a multi-selection): the terminal UI's `commit_menu_entries`, glyphs, keys and
+/// build-feature gates included.
 pub fn build(ctx: &MenuCtx) -> Vec<Item> {
+    use gitpoulpi_app::features::{HISTORY_REWRITE, MERMAID, WORKTREE};
     use PaletteCommand as C;
     let head = ctx.head.as_str();
     if ctx.selected > 1 {
-        return vec![
-            row(
-                m::cherry_pick_many(ctx.selected, head),
-                C::CherryPickSelectedCommit,
-                ctx,
-            ),
-            sub(
-                m::REWRITE_HISTORY.get(),
+        let mut many = vec![row(
+            glyph("\u{2295}", m::cherry_pick_many(ctx.selected, head)),
+            C::CherryPickSelectedCommit,
+            ctx,
+        )];
+        many[0].shortcut.clear();
+        if HISTORY_REWRITE {
+            many.push(sub(
+                glyph("\u{21BB}", m::REWRITE_HISTORY.get()),
                 vec![
                     row(
                         m::REWRITE_SELECTED.get(),
@@ -212,18 +288,33 @@ pub fn build(ctx: &MenuCtx) -> Vec<Item> {
                         ctx,
                     ),
                 ],
-            ),
-            row(msg::mermaid::MENU_COPY.get(), C::CopySelectedAsMermaid, ctx),
-        ];
+            ));
+        }
+        if MERMAID {
+            many.push(row(
+                glyph("\u{2398}", msg::mermaid::MENU_COPY.get()),
+                C::CopySelectedAsMermaid,
+                ctx,
+            ));
+        }
+        return many;
     }
     let merge = ctx.merge_commit;
     let merge_reason = m::MERGE_NO_PATCH.get();
     let split_reason = msg::split_ui::REFUSE_MERGE_COMMIT.get();
     let mut items = vec![
-        row(m::cherry_pick_onto(head), C::CherryPickSelectedCommit, ctx),
-        danger(row(m::REVERT.get(), C::RevertSelectedCommit, ctx)),
+        row(
+            glyph("\u{2295}", m::cherry_pick_onto(head)),
+            C::CherryPickSelectedCommit,
+            ctx,
+        ),
+        danger(row(
+            glyph("\u{21BA}", m::REVERT.get()),
+            C::RevertSelectedCommit,
+            ctx,
+        )),
         sub(
-            m::reset_to(head),
+            glyph("\u{2190}", m::reset_to(head)),
             vec![
                 row(
                     m::RESET_SOFT.get(),
@@ -242,53 +333,62 @@ pub fn build(ctx: &MenuCtx) -> Vec<Item> {
                 )),
             ],
         ),
-        row(m::EDIT_MESSAGE.get(), C::EditSelectedCommitMessage, ctx),
-        row(m::AMEND.get(), C::AmendSelectedCommit(AmendScope::All), ctx),
+        row(
+            glyph("\u{270E}", m::EDIT_MESSAGE.get()),
+            C::EditSelectedCommitMessage,
+            ctx,
+        ),
+        row(
+            glyph("\u{2710}", m::AMEND.get()),
+            C::AmendSelectedCommit(AmendScope::All),
+            ctx,
+        ),
         why(
-            row(m::SPLIT_COMMIT.get(), C::SplitSelectedCommit, ctx),
+            row(
+                glyph("\u{25D1}", m::SPLIT_COMMIT.get()),
+                C::SplitSelectedCommit,
+                ctx,
+            ),
             merge.then_some(split_reason),
         ),
         why(
             row(
-                m::REBASE_HERE.get(),
+                glyph("\u{25C8}", m::REBASE_HERE.get()),
                 C::InteractiveRebaseFromSelectedCommit,
                 ctx,
             ),
             merge.then_some(merge_reason),
         ),
-        sub(
-            m::REWRITE_HISTORY.get(),
-            vec![
-                row(
-                    m::REWRITE_FROM_HERE.get(),
-                    C::Rewrite(RewriteEntry::FromSelectedCommit),
-                    ctx,
-                ),
-                row(
-                    m::REWRITE_WORKBENCH.get(),
-                    C::Rewrite(RewriteEntry::Workbench),
-                    ctx,
-                ),
-            ],
-        ),
         rule(),
         row(
-            m::CREATE_BRANCH_HERE.get(),
+            glyph("\u{21B3}", m::CREATE_BRANCH_HERE.get()),
             C::CreateBranchAtSelectedCommit,
             ctx,
         ),
-        row(m::CREATE_TAG_HERE.get(), C::CreateTagAtSelectedCommit, ctx),
         row(
-            m::CREATE_ANNOTATED_TAG_HERE.get(),
+            glyph("\u{25C7}", m::CREATE_TAG_HERE.get()),
+            C::CreateTagAtSelectedCommit,
+            ctx,
+        ),
+        row(
+            glyph("\u{25C7}", m::CREATE_ANNOTATED_TAG_HERE.get()),
             C::CreateAnnotatedTagAtSelectedCommit,
             ctx,
         ),
-        row(m::CHECKOUT_COMMIT.get(), C::CheckoutSelectedCommit, ctx),
         row(
-            m::CREATE_WORKTREE_HERE.get(),
-            C::CreateWorktreeAtSelectedCommit,
+            glyph("\u{2713}", m::CHECKOUT_COMMIT.get()),
+            C::CheckoutSelectedCommit,
             ctx,
         ),
+    ];
+    if WORKTREE {
+        items.push(row(
+            glyph("\u{229E}", m::CREATE_WORKTREE_HERE.get()),
+            C::CreateWorktreeAtSelectedCommit,
+            ctx,
+        ));
+    }
+    items.extend([
         why(
             row(
                 m::PATCH_FROM_COMMIT.get(),
@@ -312,30 +412,71 @@ pub fn build(ctx: &MenuCtx) -> Vec<Item> {
             },
         ),
         rule(),
-        row(msg::undo_safety::LOST_MENU_ROW.get(), C::LostCommits, ctx),
-        row(m::COPY_COMMIT_LINK.get(), C::CopySelectedCommitLink, ctx),
+        row(
+            glyph("\u{21BA}", msg::undo_safety::LOST_MENU_ROW.get()),
+            C::LostCommits,
+            ctx,
+        ),
+        row(
+            glyph("\u{2398}", m::COPY_COMMIT_LINK.get()),
+            C::CopySelectedCommitLink,
+            ctx,
+        ),
         sub(
-            msg::menu_ref::COPY.get(),
+            glyph("\u{2398}", msg::menu_ref::COPY.get()),
             FIELDS
                 .iter()
                 .map(|f| row(copy_label(*f), C::CopyCommitField(*f), ctx))
-                .chain([
-                    rule(),
-                    row(msg::mermaid::MENU_COPY.get(), C::CopySelectedAsMermaid, ctx),
-                ])
+                .chain(MERMAID.then(rule))
+                .chain(MERMAID.then(|| {
+                    row(msg::mermaid::MENU_COPY.get(), C::CopySelectedAsMermaid, ctx)
+                }))
                 .collect(),
         ),
-    ];
+    ]);
+    if HISTORY_REWRITE {
+        // Right below Split commit and the rebase row, before the create-at-this-commit group.
+        let at = items
+            .iter()
+            .position(|i| matches!(i.kind, Kind::Rule))
+            .unwrap_or(items.len());
+        items.insert(
+            at,
+            sub(
+                glyph("\u{21BB}", m::REWRITE_HISTORY.get()),
+                vec![
+                    row(
+                        m::REWRITE_FROM_HERE.get(),
+                        C::Rewrite(RewriteEntry::FromSelectedCommit),
+                        ctx,
+                    ),
+                    row(
+                        m::REWRITE_WORKBENCH.get(),
+                        C::Rewrite(RewriteEntry::Workbench),
+                        ctx,
+                    ),
+                ],
+            ),
+        );
+    }
     if ctx.palette.ai_enabled {
         // After Edit commit message: both are about the commit's story.
         items.insert(
             4,
-            row(m::EXPLAIN_CHANGES_AI.get(), C::AiExplainSelectedCommit, ctx),
+            row(
+                glyph("\u{2726}", m::EXPLAIN_CHANGES_AI.get()),
+                C::AiExplainSelectedCommit,
+                ctx,
+            ),
         );
         items.insert(
             5,
             why(
-                row(m::SPLIT_COMMIT_AI.get(), C::AiSplitSelectedCommit, ctx),
+                row(
+                    glyph("\u{2726}", m::SPLIT_COMMIT_AI.get()),
+                    C::AiSplitSelectedCommit,
+                    ctx,
+                ),
                 merge.then_some(split_reason),
             ),
         );
@@ -355,10 +496,21 @@ pub fn build_wip(ctx: &MenuCtx) -> Vec<Item> {
         danger(row(m::DISCARD_ALL.get(), C::DiscardAllChanges, ctx)),
     ];
     if ctx.palette.ai_enabled {
-        items.insert(0, row(m::EXPLAIN_CHANGES_AI.get(), C::AiExplainWip, ctx));
+        items.insert(
+            0,
+            row(
+                glyph("\u{2726}", m::EXPLAIN_CHANGES_AI.get()),
+                C::AiExplainWip,
+                ctx,
+            ),
+        );
         items.insert(
             1,
-            row(m::COMPOSE_COMMITS_AI.get(), C::AiComposeCommits, ctx),
+            row(
+                glyph("\u{2726}", m::COMPOSE_COMMITS_AI.get()),
+                C::AiComposeCommits,
+                ctx,
+            ),
         );
     }
     items

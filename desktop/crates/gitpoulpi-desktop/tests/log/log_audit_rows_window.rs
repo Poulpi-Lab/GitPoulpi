@@ -98,26 +98,26 @@ fn a_double_click_on_a_commit_only_selects_it_like_the_terminal_ui(cx: &mut Test
 /// The terminal UI's commit menu, top to bottom (rules as "-"), for a commit with refs on it.
 fn terminal_rows(head: &str, refs: &[&str]) -> Vec<String> {
     let mut rows = vec![
-        m::cherry_pick_onto(head),
-        m::REVERT.get().to_string(),
-        format!("{} >", m::reset_to(head)),
-        m::EDIT_MESSAGE.get().to_string(),
-        m::AMEND.get().to_string(),
-        m::SPLIT_COMMIT.get().to_string(),
-        m::REBASE_HERE.get().to_string(),
-        format!("{} >", m::REWRITE_HISTORY.get()),
+        format!("\u{2295} {}", m::cherry_pick_onto(head)),
+        format!("\u{21BA} {}", m::REVERT.get()),
+        format!("\u{2190} {} >", m::reset_to(head)),
+        format!("\u{270E} {}", m::EDIT_MESSAGE.get()),
+        format!("\u{2710} {}", m::AMEND.get()),
+        format!("\u{25D1} {}", m::SPLIT_COMMIT.get()),
+        format!("\u{25C8} {}", m::REBASE_HERE.get()),
+        format!("\u{21BB} {} >", m::REWRITE_HISTORY.get()),
         "-".to_string(),
-        m::CREATE_BRANCH_HERE.get().to_string(),
-        m::CREATE_TAG_HERE.get().to_string(),
-        m::CREATE_ANNOTATED_TAG_HERE.get().to_string(),
-        m::CHECKOUT_COMMIT.get().to_string(),
-        m::CREATE_WORKTREE_HERE.get().to_string(),
+        format!("\u{21B3} {}", m::CREATE_BRANCH_HERE.get()),
+        format!("\u{25C7} {}", m::CREATE_TAG_HERE.get()),
+        format!("\u{25C7} {}", m::CREATE_ANNOTATED_TAG_HERE.get()),
+        format!("\u{2713} {}", m::CHECKOUT_COMMIT.get()),
+        format!("\u{229E} {}", m::CREATE_WORKTREE_HERE.get()),
         m::PATCH_FROM_COMMIT.get().to_string(),
         m::patch_to_head(head),
         "-".to_string(),
-        msg::undo_safety::LOST_MENU_ROW.get().to_string(),
-        m::COPY_COMMIT_LINK.get().to_string(),
-        format!("{} >", msg::menu_ref::COPY.get()),
+        format!("\u{21BA} {}", msg::undo_safety::LOST_MENU_ROW.get()),
+        format!("\u{2398} {}", m::COPY_COMMIT_LINK.get()),
+        format!("\u{2398} {} >", msg::menu_ref::COPY.get()),
     ];
     if !refs.is_empty() {
         rows.push("-".to_string());
@@ -142,7 +142,7 @@ fn right_clicking_a_commit_opens_the_terminal_uis_menu_and_a_row_runs(cx: &mut T
     assert_eq!(selected(cx, &win), 1, "the row under the pointer is picked");
 
     // Copy > Short SHA through real clicks.
-    let copy = menu_ix(&rows, msg::menu_ref::COPY.get());
+    let copy = menu_ix(&rows, &format!("\u{2398} {}", msg::menu_ref::COPY.get()));
     click_menu_row(cx, &mut win, copy);
     let sub = menu_rows(cx, &win).unwrap();
     let short = sub

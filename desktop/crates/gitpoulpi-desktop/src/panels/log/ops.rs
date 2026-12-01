@@ -376,10 +376,8 @@ impl LogPanel {
                 ..palette
             },
         };
-        let title = match self.node(commit) {
-            Some(n) => format!("{} {}", short(commit), n.summary),
-            None => short(commit),
-        };
+        // The terminal UI's caption: the short id, nothing else.
+        let title = short(commit);
         let mut items = build(&ctx);
         if marked.len() < 2 {
             items = super::menu_items::with_ref_submenus(items, self.ref_submenus(commit));
@@ -391,6 +389,30 @@ impl LogPanel {
         self.show_menu(title, items, at, back_to, window, cx);
     }
 
+    /// The columns chooser: a menu that stays open on its boxes and has a close cross.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn show_chooser(
+        &mut self,
+        title: String,
+        items: Vec<super::menu_items::Item>,
+        at: Point<Pixels>,
+        back_to: gpui_kit::FocusHandle,
+        target: Option<super::order::LogColumn>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.columns.chooser = Some(target);
+        let menu = cx.new(|cx| CommitMenu::new(title, items, at, back_to, window, cx).closable());
+        self._menu_sub = Some(cx.subscribe(&menu, |this, _, _: &super::menu::Closed, cx| {
+            this.menu = None;
+            this._menu_sub = None;
+            this.columns.chooser = None;
+            cx.notify();
+        }));
+        self.menu = Some(menu);
+        cx.notify();
+    }
+
     fn show_menu(
         &mut self,
         title: String,
@@ -400,6 +422,7 @@ impl LogPanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.columns.chooser = None;
         let menu = cx.new(|cx| CommitMenu::new(title, items, at, back_to, window, cx));
         self._menu_sub = Some(cx.subscribe(&menu, |this, _, _: &super::menu::Closed, cx| {
             this.menu = None;

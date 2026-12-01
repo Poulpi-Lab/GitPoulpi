@@ -5,7 +5,6 @@
 //! `desktop.toml` (`order.rs`), the widths per repository (`columns.rs`).
 
 use gitpoulpi_i18n::msg;
-use std::rc::Rc;
 
 use gitpoulpi_app::palette::vocab::commit_column::Side;
 use gitpoulpi_app::palette::vocab::log_table::LogColumnCmd;
@@ -15,7 +14,7 @@ use gpui_kit::{Context, Window};
 
 use super::order::{self, LogColumn};
 use super::LogPanel;
-use crate::commands::picker::{self, PickRow, Provider, RunFn};
+use super::menu_items::{rule, Item};
 use crate::prefs::PrefsStore;
 
 /// What one `[` / `]` changes a width by, in pixels.
@@ -242,108 +241,96 @@ impl LogPanel {
         }
     }
 
-    /// The rows of the chooser, in the terminal UI's order: a check row per column (Message listed but
-    /// fixed), a rule, the layout, the fit row of `target` (the column right-clicked or picked), fit all,
-    /// reset.
-    fn chooser_rows(
+    /// The rows of the chooser, in the terminal UI's order (`chooser_rows`): a check row per column
+    /// (Message listed but fixed, dimmed), a rule, the layout, the fit row of `target` (the column
+    /// right-clicked or picked), fit all, reset. The boxes keep it open, the other rows close it.
+    fn chooser_items(
         &self,
         me: gpui_kit::WeakEntity<LogPanel>,
         target: Option<LogColumn>,
-    ) -> Vec<PickRow> {
-        let row = |label: String, mark: String, rule_above: bool, run: RunFn| -> PickRow {
-            PickRow {
-                label: label.into(),
-                shortcut: mark.into(),
-                reason: None,
-                dim: false,
-                rule_above,
-                run,
-            }
-        };
+    ) -> Vec<Item> {
+        let mark = |on: bool| if on { "[x]" } else { "[ ]" };
         let mut rows = Vec::new();
         for col in order::ALL {
             let on = !self.columns.order.hidden.contains(&col);
             let title = order::title(col);
             let label = if order::hideable(col) {
-                title.to_string()
+                format!("{} {title}", mark(on))
             } else {
-                format!("{title} {}", log_draw::ALWAYS_SHOWN.get())
+                format!("{} {title} {}", mark(on), log_draw::ALWAYS_SHOWN.get())
             };
             let who = me.clone();
-            let mut r = row(
-                label,
-                if on { "[x]" } else { "[ ]" }.to_string(),
-                false,
-                Rc::new(move |window, cx| {
-                    let _ = who.update(cx, |this, cx| {
-                        let text = this.toggle_column(col, cx);
-                        this.say(text, cx);
-                        // The checkboxes keep the chooser open.
-                        this.open_column_chooser_for(target, window, cx);
-                    });
-                }),
-            );
-            r.dim = !order::hideable(col);
-            rows.push(r);
+            rows.push(Item::keep(label, !order::hideable(col), move |_, cx| {
+                let _ = who.update(cx, |this, cx| {
+                    let text = this.toggle_column(col, cx);
+                    this.say(text, cx);
+                    this.refresh_chooser(cx);
+                });
+            }));
         }
+        rows.push(rule());
         let who = me.clone();
-        rows.push(row(
-            log_draw::COLUMN_MENU_SCROLL.get().to_string(),
-            if self.columns.scrolling { "[x]" } else { "[ ]" }.to_string(),
-            true,
-            Rc::new(move |window, cx| {
+        rows.push(Item::keep(
+            format!(
+                "{} {}",
+                mark(self.columns.scrolling),
+                log_draw::COLUMN_MENU_SCROLL.get()
+            ),
+            false,
+            move |_, cx| {
                 let _ = who.update(cx, |this, cx| {
                     let text = this.toggle_columns_layout(cx);
                     this.say(text, cx);
-                    this.open_column_chooser_for(target, window, cx);
+                    this.refresh_chooser(cx);
                 });
-            }),
+            },
         ));
         if let Some(col) = target {
             let who = me.clone();
-            let mut r = row(
+            // Message has no width of its own to fit in the `fit` layout: shown dimmed, as the terminal UI's.
+            let dim = col == LogColumn::Message && !self.columns.scrolling;
+            rows.push(Item::call(
                 log_draw::column_menu_fit(order::title(col)),
-                String::new(),
-                false,
-                Rc::new(move |window, cx| {
+                dim,
+                move |window, cx| {
                     let _ = who.update(cx, |this, cx| {
                         let text = this.fit_column(col, window, cx);
                         this.say(text, cx);
                     });
-                }),
-            );
-            // Message (and Changes) have no width of their own to fit: dimmed, like the terminal UI's.
-            if order::sized(col).is_none() {
-                r.dim = true;
-                r.reason = (col == LogColumn::Message)
-                    .then(|| m::COLUMN_FIT_MESSAGE.get().to_string().into());
-            }
-            rows.push(r);
+                },
+            ));
         }
         let who = me.clone();
-        rows.push(row(
+        rows.push(Item::call(
             log_draw::COLUMN_MENU_FIT_ALL.get().to_string(),
-            String::new(),
             false,
-            Rc::new(move |window, cx| {
+            move |window, cx| {
                 let _ = who.update(cx, |this, cx| {
                     let text = this.column_cmd(LogColumnCmd::FitAllToContent, window, cx);
                     this.say(text, cx);
                 });
-            }),
+            },
         ));
-        rows.push(row(
+        rows.push(Item::call(
             log_draw::COLUMN_MENU_RESET.get().to_string(),
-            String::new(),
             false,
-            Rc::new(move |window, cx| {
+            move |window, cx| {
                 let _ = me.update(cx, |this, cx| {
                     let text = this.column_cmd(LogColumnCmd::ResetWidth, window, cx);
                     this.say(text, cx);
                 });
-            }),
+            },
         ));
         rows
+    }
+
+    /// Redraws the boxes of the open chooser after one was toggled.
+    fn refresh_chooser(&mut self, cx: &mut Context<Self>) {
+        let (Some(menu), Some(target)) = (self.menu().cloned(), self.columns.chooser) else {
+            return;
+        };
+        let items = self.chooser_items(cx.entity().downgrade(), target);
+        menu.update(cx, |m, cx| m.replace_items(items, cx));
     }
 
     /// Opens the columns chooser (the palette, the keys): its fit row acts on the picked column.
@@ -352,30 +339,30 @@ impl LogPanel {
         self.open_column_chooser_for(target, window, cx);
     }
 
-    /// Opens the columns chooser; `target` is the column its fit row acts on (the one right-clicked).
+    /// Opens the columns chooser, a checklist popup over the middle of the Log with the app's close cross
+    /// (the terminal UI's); `target` is the column its fit row acts on (the one right-clicked).
     pub fn open_column_chooser_for(
         &mut self,
         target: Option<LogColumn>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let me = cx.entity().downgrade();
-        let provider: Provider = Rc::new(move |query, cx| {
-            let rows = me
-                .upgrade()
-                .map(|panel| panel.read(cx).chooser_rows(me.clone(), target))
-                .unwrap_or_default();
-            crate::commands::palette::filtered(rows, query)
-        });
-        let title = log_draw::COLUMNS_TITLE.get();
-        // After the update that asked: the list reads this panel.
-        window.defer(cx, move |window, cx| {
-            picker::open(
-                window,
-                cx,
-                crate::commands::palette::simple_texts(title, title),
-                provider,
-            );
-        });
+        let items = self.chooser_items(cx.entity().downgrade(), target);
+        let area = self.scroll.0.borrow().base_handle.bounds();
+        let (w, h) = (crate::zoom::scale(340.0), crate::zoom::scale(26.0 * items.len() as f32 + 32.0));
+        let at = gpui_kit::point(
+            area.origin.x + (area.size.width - gpui_kit::px(w)) / 2.0,
+            area.origin.y + ((area.size.height - gpui_kit::px(h)) / 2.0).max(gpui_kit::px(0.0)),
+        );
+        let back_to = self.focus.clone();
+        self.show_chooser(
+            log_draw::COLUMNS_TITLE.get().to_string(),
+            items,
+            at,
+            back_to,
+            target,
+            window,
+            cx,
+        );
     }
 }

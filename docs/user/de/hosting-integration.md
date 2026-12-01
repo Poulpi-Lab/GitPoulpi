@@ -325,6 +325,19 @@ Der globale Schlüssel unter Einstellungen > SSH & Zugangsdaten (*Pfad des priva
 Schlüssels* oder *Schlüsselpaar erzeugen*) gilt für jedes Repository ohne eigene Wahl.
 Die Schlüsseldatei oder Festlegung eines Repositorys gewinnt dagegen.
 
+### Git über HTTPS mit diesem Konto
+
+Standardmäßig wird ein verbundenes Profil nur für die API des Hosts verwendet, und Git
+(Fetch, Pull, Push eines `https://`-Remotes) fragt Ihren System-Credential-Helper
+(zum Beispiel Git Credential Manager). Kreuzen Sie **Dieses Konto für git über HTTPS
+auf <Host> verwenden** unter Einstellungen > Integrationen an (oder führen Sie
+`gitpoulpi hosting integrations git-https <id> --enabled on` aus), und jedes Repository
+mit einem https-Remote auf diesem Host meldet sich stattdessen mit dem Token des Profils
+an. Die eigene Einstellung `repo-auth` eines Repositorys (Einstellungen >
+Repository-spezifische Einstellungen > SSH & Zugangsdaten) gewinnt weiterhin, und pro
+Host kann nur ein Profil das Kästchen angekreuzt haben. Einzelheiten und die Regeln
+für Ablehnungen: [Konfigurationsreferenz](config-reference.md#git_https-dieses-konto-für-git-über-https-verwenden).
+
 ## 6. Branch-Schutz, für ein Umschreiben des Verlaufs
 
 Wenn Sie den Verlauf umschreiben ([die Werkbank](history-rewrite.md)), fragt GitPoulpi den Host,

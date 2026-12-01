@@ -2026,7 +2026,7 @@ Feld die Tastatur hat, gewinnen diese Tasten gegen die Bereichs-Tastenkürzel.
 | `Ctrl+U` | Vom Cursor bis zum Zeilenanfang löschen (oder die Markierung) |
 | `Ctrl+K` | Vom Cursor bis zum Zeilenende löschen (oder die Markierung) |
 | `Ctrl+C` / `Ctrl+X` | Die Markierung kopieren / ausschneiden (nicht in einem Passwortfeld) |
-| Einfügen (das eigene Einfügen des Terminals) | Am Cursor einfügen und die Markierung ersetzen |
+| `Ctrl+V` / `Shift+Insert` oder das eigene Einfügen des Terminals | Die Zwischenablage am Cursor einfügen und die Markierung ersetzen (ein Geheimnisfeld nimmt sie auch an und zeigt sie nirgends sonst) |
 
 In der Commit-Beschreibung tippt `Enter` eine neue Zeile, und `Ctrl+Enter` committet. Nicht alle
 Terminals senden `Ctrl+Enter` gleich, daher committen auch `Alt+Enter` und `Ctrl+J`.

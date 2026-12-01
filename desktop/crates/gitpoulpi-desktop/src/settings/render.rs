@@ -489,11 +489,14 @@ impl SettingsView {
         }
         let muted_label =
             row.coming.is_some() || matches!(row.control, Control::Info(_) | Control::Swatches(_));
+        // A line a jump landed on while the keyboard is elsewhere: the label on the hover colour.
+        let flashing = self.flash == Some(ix) && !selected;
         let label = div()
             .debug_selector(move || format!("set-label-{ix}"))
             .flex_none()
             .text_sm()
             .text_color(if muted_label { skin.muted } else { skin.text })
+            .when(flashing, |d| d.bg(skin.hover).text_color(skin.text))
             .when(selected, |d| d.bg(skin.selection).text_color(skin.text))
             .child(SharedString::from(row.label.clone()));
         let self_labelled = matches!(&row.control, Control::Buttons(b)
@@ -906,6 +909,10 @@ impl Render for SettingsView {
         });
         v_flex()
             .debug_selector(|| "settings-root".into())
+            .on_mouse_down(
+                gpui_kit::MouseButton::Left,
+                cx.listener(|this, _, _, cx| this.clear_flash(cx)),
+            )
             .overflow_hidden()
             .key_context(CONTEXT)
             .track_focus(&gpui_kit::Focusable::focus_handle(self, cx))

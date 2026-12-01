@@ -96,6 +96,9 @@ pub struct SettingsView {
     /// When a click away last closed a dropdown (the click that closes it must not reopen it).
     pub(super) dropdown_closed_at: Option<std::time::Instant>,
     pub(super) selected: usize,
+    /// The line a search jump (or a palette jump) landed on, lit until the next key or click (the
+    /// terminal's `flash`; it shows on a line the keyboard is not on).
+    pub(super) flash: Option<usize>,
     pub(super) search: Entity<InputState>,
     pub(super) query: String,
     pub(super) inputs: HashMap<String, Entity<InputState>>,
@@ -151,6 +154,7 @@ impl SettingsView {
             dropdown_scroll: ScrollHandle::new(),
             dropdown_closed_at: None,
             selected: 0,
+            flash: None,
             search,
             query: String::new(),
             inputs: HashMap::new(),
@@ -209,6 +213,18 @@ impl SettingsView {
 
     pub fn page(&self) -> Page {
         self.page
+    }
+
+    /// The line a jump landed on and lit, until the next key or click.
+    pub fn flashing(&self) -> Option<usize> {
+        self.flash
+    }
+
+    /// Puts the flash out (a key or a click).
+    pub fn clear_flash(&mut self, cx: &mut Context<Self>) {
+        if self.flash.take().is_some() {
+            cx.notify();
+        }
     }
 
     pub fn query(&self) -> &str {
@@ -425,6 +441,7 @@ impl SettingsView {
         self.zone = Zone::Rows;
         if let Some(ix) = self.visible().iter().position(|v| *v == Vis::Item(p, i)) {
             self.selected = ix;
+            self.flash = Some(ix);
             self.scroll.scroll_to_item(ix);
         }
         cx.notify();
@@ -455,6 +472,7 @@ impl SettingsView {
             self.zone = Zone::Rows;
         }
         self.row_cursor = None;
+        self.flash = None;
         self.selected = self.first_selectable(0);
         self.scroll.scroll_to_item(0);
         self.message = None;

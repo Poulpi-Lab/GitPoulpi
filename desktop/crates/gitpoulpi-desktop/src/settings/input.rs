@@ -15,6 +15,8 @@ pub fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -
     let Some(view) = current(cx) else {
         return false;
     };
+    // Any key puts out the flash of a jump.
+    view.update(cx, |v, cx| v.clear_flash(cx));
     let Some(chord) = keys::chord_of(&event.keystroke) else {
         return false;
     };

@@ -620,10 +620,10 @@ log_columns_layout = "Раскладка колонок"
 # context: help text of the Log column layout row; "fit" and "scroll" are the two choices
 log_columns_layout_help = "Как Log раскладывает колонки. fit: каждая колонка умещается в панель, гибкая только Message. scroll: колонки сохраняют ширину, Message тоже, и таблица прокручивается вбок, если шире панели."
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
-menu_bar = "Menu bar"
-menu_bar_help = "Auto (default): the window's menu bar is hidden until you press Alt or F10. Always: it stays visible. Applies at once. Desktop window only."
-zoom = "Zoom (%)"
-zoom_help = "The window zoom in percent, 50 to 300 (default 100). Ctrl+Plus, Ctrl+Minus and Ctrl+0 change it too. Applies at once. Desktop window only."
+menu_bar = "Строка меню"
+menu_bar_help = "Авто (по умолчанию): строка меню окна скрыта, пока не нажать Alt или F10. Всегда: остаётся на виду. Применяется сразу. Только в окне приложения."
+zoom = "Масштаб (%)"
+zoom_help = "Масштаб окна в процентах, от 50 до 300 (по умолчанию 100). Его также меняют Ctrl+Плюс, Ctrl+Минус и Ctrl+0. Применяется сразу. Только в окне приложения."
 
 
 [settings_git]
@@ -792,9 +792,9 @@ geometry_never = "Никогда"
 layout_fit = "По размеру панели"
 layout_scroll = "Прокрутка вбок"
 # context: dropdown choice for the Menu bar setting: hidden until Alt or F10 is pressed
-menu_bar_auto = "Auto (Alt or F10)"
+menu_bar_auto = "Авто (Alt или F10)"
 # context: dropdown choice for the Menu bar setting: always visible
-menu_bar_always = "Always visible"
+menu_bar_always = "Всегда на виду"
 
 
 [reltime]
@@ -11081,10 +11081,10 @@ menu_file = "Файл"
 menu_edit = "Правка"
 # context: menu bar heading
 menu_view = "Вид"
-zoom_menu = "Zoom"
-zoom_in = "Zoom In"
-zoom_out = "Zoom Out"
-zoom_reset = "Reset Zoom"
+zoom_menu = "Масштаб"
+zoom_in = "Увеличить"
+zoom_out = "Уменьшить"
+zoom_reset = "Сбросить масштаб"
 # context: menu bar heading
 menu_repository = "Репозиторий"
 # context: menu bar heading

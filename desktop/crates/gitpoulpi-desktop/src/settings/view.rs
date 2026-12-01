@@ -784,8 +784,12 @@ impl SettingsView {
         else {
             return;
         };
-        if let Some(result) = self
-            .edit_own(&item, &edit, cx)
+        #[cfg(feature = "ai")]
+        let review = self.edit_ai_review(&item, &edit, cx);
+        #[cfg(not(feature = "ai"))]
+        let review: Option<Result<(), String>> = None;
+        if let Some(result) = review
+            .or_else(|| self.edit_own(&item, &edit, cx))
             .or_else(|| self.edit_repo(&item, &edit, cx))
             .or_else(|| self.edit_integration(&item, &edit, cx))
             .or_else(|| self.edit_host(&item, &edit, window, cx))

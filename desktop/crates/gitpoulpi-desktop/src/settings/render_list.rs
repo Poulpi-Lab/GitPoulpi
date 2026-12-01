@@ -244,8 +244,10 @@ impl SettingsView {
         let mut group = h_flex().gap_1();
         for (j, btn) in buttons.iter().enumerate() {
             let (me, key, enabled) = (me.clone(), key.to_string(), btn.enabled);
+            let selector = format!("set-btn-{ix}-{j}");
             group = group.child(
                 button(("set-btn", ix * 100 + j), btn.label.clone(), false, skin)
+                    .debug_selector(move || selector.clone())
                     .when(!enabled, |d| d.opacity(0.4).cursor_default())
                     .on_click(move |_, window, cx| {
                         if enabled {

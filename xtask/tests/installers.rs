@@ -881,6 +881,17 @@ fn the_chocolatey_nuspec_never_uses_raw_hosts_and_pins_the_icon_to_the_commit() 
 
 #[test]
 fn filling_the_templates_leaves_no_placeholder_and_pins_the_commit() {
+    // The script is POSIX sh: a Windows machine without one (no Git for
+    // Windows on the PATH) cannot run it; Linux CI does.
+    if std::process::Command::new("sh")
+        .arg("-c")
+        .arg("exit 0")
+        .output()
+        .is_err()
+    {
+        eprintln!("skipped: no `sh` on the PATH");
+        return;
+    }
     let dir = std::env::temp_dir().join(format!("gp-fill-{}", std::process::id()));
     let dist = dir.join("dist");
     std::fs::create_dir_all(&dist).unwrap();

@@ -80,7 +80,9 @@ fn buttons(st: &PreferencesState) -> Vec<Btn> {
         .expect("the buttons row")
 }
 
+// The rows follow the running OS (`Os::current`): the Linux file-manager rows.
 #[test]
+#[cfg(target_os = "linux")]
 fn rows_list_the_detected_file_managers_and_both_buttons_start_right() {
     let tmp = tempfile::tempdir().unwrap();
     let st = menu_state(tmp.path(), true, &["dolphin", "thunar"]);
@@ -92,7 +94,9 @@ fn rows_list_the_detected_file_managers_and_both_buttons_start_right() {
     assert_eq!((b[1].label.as_str(), b[1].enabled), ("Remove", false));
 }
 
+// The rows follow the running OS (`Os::current`): the Linux file-manager rows.
 #[test]
+#[cfg(target_os = "linux")]
 fn install_then_remove_through_the_buttons_and_remove_asks_first() {
     let tmp = tempfile::tempdir().unwrap();
     let mut st = menu_state(tmp.path(), true, &["dolphin", "thunar"]);
@@ -176,7 +180,9 @@ fn without_the_launcher_beside_the_exe_both_buttons_are_disabled_with_the_reason
     );
 }
 
+// The rows follow the running OS (`Os::current`): the Linux file-manager rows.
 #[test]
+#[cfg(target_os = "linux")]
 fn with_no_file_manager_found_install_is_disabled_and_the_row_says_so() {
     let tmp = tempfile::tempdir().unwrap();
     let st = menu_state(tmp.path(), true, &[]);

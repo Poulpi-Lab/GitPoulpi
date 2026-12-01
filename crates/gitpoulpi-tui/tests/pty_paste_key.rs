@@ -23,8 +23,16 @@ use xtask::pty::Terminal;
 const STEP: Duration = Duration::from_secs(30);
 const TOKEN: &str = "ghp_SECRETTOKEN123";
 
-/// `Ctrl+V` as the kitty keyboard protocol sends it (`CSI 118 ; 5 u`).
-const CTRL_V_KITTY: &str = "\x1b[118;5u";
+/// `Ctrl+V` as the kitty keyboard protocol sends it (`CSI 118 ; 5 u`). On
+/// Windows the console (ConPTY) has no such protocol: it drops the ESC and
+/// types the rest (`[118;5u`) as text, and the application never asks for it
+/// (the console API reports keys as records). A terminal there delivers
+/// `Ctrl+V` as the control character, so that is what the harness sends.
+const CTRL_V_KITTY: &str = if cfg!(windows) {
+    CTRL_V_LEGACY
+} else {
+    "\x1b[118;5u"
+};
 /// `Ctrl+V` as a legacy terminal sends it: the control character.
 const CTRL_V_LEGACY: &str = "\x16";
 /// `Shift+Insert` (`CSI 2 ; 2 ~`), the same in both encodings.
@@ -137,6 +145,10 @@ fn shift_insert_pastes_into_the_token_field() {
 /// A terminal that sends the key and a bracketed paste for one gesture
 /// pastes once.
 #[test]
+#[cfg_attr(
+    windows,
+    ignore = "ConPTY delivers no bracketed paste (it drops the ESC), so there is no second paste to dedupe"
+)]
 fn a_key_and_a_bracketed_paste_of_the_same_text_paste_once() {
     let repo = fixture();
     let (mut term, _config) = launch(&repo, "pty-paste-key-once", TOKEN);
@@ -228,13 +240,15 @@ fn a_multi_line_clipboard_into_the_summary_loses_its_line_break() {
 /// handling) takes the key and a bracketed paste, one line.
 #[test]
 fn the_activity_log_filter_takes_ctrl_v_and_a_bracketed_paste() {
-    for (session, keys) in [
-        ("pty-paste-key-activity-key", CTRL_V_KITTY.to_string()),
-        (
+    let mut cases = vec![("pty-paste-key-activity-key", CTRL_V_KITTY.to_string())];
+    // ConPTY delivers no bracketed paste (it drops the ESC).
+    if !cfg!(windows) {
+        cases.push((
             "pty-paste-key-activity-bracketed",
             "\x1b[200~zz-no-such-line\x1b[201~".to_string(),
-        ),
-    ] {
+        ));
+    }
+    for (session, keys) in cases {
         let repo = fixture();
         let (mut term, _config) = launch(&repo, session, "zz-no-such-line");
         term.send_keys("C-n").unwrap();

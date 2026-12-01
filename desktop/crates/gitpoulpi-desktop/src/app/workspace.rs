@@ -116,6 +116,8 @@ pub struct Workspace {
     /// The commit column beside a commit's file view (`commit_column.rs`).
     pub column: Entity<crate::panels::commit_column::CommitColumn>,
     center: Center,
+    /// The file and commit the remembered `File` list was last applied to (`commit_column.rs`).
+    list_applied_to: Option<(std::path::PathBuf, gitpoulpi_core::domain::Oid)>,
     show_left: bool,
     /// While a sub-mode (diff, merge, file view, ...) holds the centre, the Refs pane is collapsed for
     /// room: the Log's own state, which comes back (and is what is saved) when the Log returns.
@@ -335,6 +337,7 @@ impl Workspace {
             diff,
             column,
             center: Center::Log,
+            list_applied_to: None,
             show_left: layout.show_left,
             left_in_log: None,
             pressed_divider: None,
@@ -917,6 +920,7 @@ impl Render for Workspace {
                 .history_element()
                 .unwrap_or_else(|| self.log.clone().into_any_element()),
         };
+        self.apply_remembered_list(window, cx);
         let center = self.with_column(center, window, cx);
         let mut panes = h_resizable("gp-panes").with_state(&self.panes);
         // The side panes keep their slot when hidden (the group gives a hidden panel no room and keeps

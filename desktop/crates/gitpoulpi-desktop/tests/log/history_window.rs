@@ -29,7 +29,7 @@ fn wait_until(
 }
 
 /// `a.txt` is added, edited, renamed to `b.txt` and edited again: four commits touch it.
-fn history_repo() -> FixtureRepo {
+pub(crate) fn history_repo() -> FixtureRepo {
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()
@@ -45,7 +45,7 @@ fn history_repo() -> FixtureRepo {
     repo
 }
 
-fn open_history(
+pub(crate) fn open_history(
     cx: &mut TestAppContext,
     repo: &FixtureRepo,
 ) -> (AnyWindowHandle, Entity<Workspace>, Entity<HistoryPanel>) {
@@ -71,7 +71,7 @@ fn open_history(
     (window, ws, panel)
 }
 
-fn paint(cx: &mut TestAppContext, window: AnyWindowHandle) {
+pub(crate) fn paint(cx: &mut TestAppContext, window: AnyWindowHandle) {
     for _ in 0..3 {
         cx.update_window(window, |_, w, cx| {
             w.refresh();

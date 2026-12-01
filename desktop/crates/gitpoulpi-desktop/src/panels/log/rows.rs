@@ -145,11 +145,14 @@ impl RowsContext {
                     // Avatars in the commit circles: the nodes grow and the picture sits inside.
                     let big = in_graph;
                     let circle = graphic.avatar_circle().filter(|_| big);
+                    let author_tip = cells.tips.author.clone();
                     let avatar =
                         circle
                             .zip(cells.who.as_ref())
                             .map(|((cx, cy, d), (n, e, sha))| {
-                                div()
+                                // The author's name and address on hover, as the Author column's cell.
+                                let dot = div()
+                                    .id(("log-graph-avatar-tip", ix))
                                     .debug_selector(move || format!("log-avatar-graph-{ix}"))
                                     .absolute()
                                     .left(px(cx - d / 2.0))
@@ -165,7 +168,11 @@ impl RowsContext {
                                         d,
                                         skin,
                                         &self.pictures,
-                                    ))
+                                    ));
+                                match author_tip {
+                                    Some(tip) => with_tip(dot, tip).into_any_element(),
+                                    None => dot.into_any_element(),
+                                }
                             });
                     el.child(
                         gpui_kit::canvas(

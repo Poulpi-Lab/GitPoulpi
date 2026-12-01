@@ -235,3 +235,45 @@ fn off_fetches_nothing(cx: &mut TestAppContext) {
     assert!(canned.calls.lock().unwrap().is_empty());
     assert!(v.debug_bounds("log-avatar-picture-0").is_none());
 }
+
+/// Rests the pointer on `sel` long enough for its tooltip and says what the tooltip read.
+fn tip_on(
+    cx: &mut TestAppContext,
+    window: gpui_kit::AnyWindowHandle,
+    v: &mut VisualTestContext,
+    sel: &'static str,
+) -> Option<String> {
+    use gitpoulpi_desktop::panels::log::tips;
+    tips::forget_last();
+    let at = v
+        .debug_bounds(sel)
+        .unwrap_or_else(|| panic!("{sel}"))
+        .center();
+    v.simulate_mouse_move(at, None, gpui_kit::Modifiers::default());
+    for _ in 0..3 {
+        redraw(cx, window);
+        cx.executor().advance_clock(Duration::from_millis(900));
+    }
+    redraw(cx, window);
+    tips::last_shown()
+}
+
+#[gpui_kit::test]
+fn the_avatar_in_a_commit_circle_says_its_author_on_hover(cx: &mut TestAppContext) {
+    let (w, mut v) = open_with(cx, "graph", "initials");
+    let tip = tip_on(cx, w, &mut v, "log-avatar-graph-0").expect("a tooltip on the graph avatar");
+    assert!(
+        tip.contains(EMAIL) && tip.contains('<'),
+        "name and email: {tip:?}"
+    );
+}
+
+#[gpui_kit::test]
+fn the_avatar_in_the_author_column_says_its_author_on_hover(cx: &mut TestAppContext) {
+    let (w, mut v) = open_with(cx, "author", "initials");
+    let tip = tip_on(cx, w, &mut v, "log-avatar-author-0").expect("a tooltip on the author avatar");
+    assert!(
+        tip.contains(EMAIL) && tip.contains('<'),
+        "name and email: {tip:?}"
+    );
+}

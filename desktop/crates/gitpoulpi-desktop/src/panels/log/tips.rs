@@ -58,7 +58,7 @@ pub fn forget_last() {
 }
 
 /// Gives `el` the tooltip `text`.
-pub(super) fn with_tip<E: StatefulInteractiveElement>(el: E, text: String) -> E {
+pub(crate) fn with_tip<E: StatefulInteractiveElement>(el: E, text: String) -> E {
     el.tooltip(move |window, cx| {
         if let Ok(mut g) = LAST.lock() {
             *g = Some(text.clone());

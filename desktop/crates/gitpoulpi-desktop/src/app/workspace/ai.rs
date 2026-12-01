@@ -174,16 +174,26 @@ impl Workspace {
 
     /// Starts `request`; the answer is applied here when it comes.
     pub fn start_ai(&mut self, request: AiRequest, window: &mut Window, cx: &mut Context<Self>) {
-        let this = cx.entity().downgrade();
-        let backend = self.backend.clone();
-        let started = ai::start(request, &backend, window, cx, move |outcome, window, cx| {
-            let _ = this.update(cx, |ws, cx| ws.apply_ai(outcome, window, cx));
-        });
-        match started {
+        match self.try_start_ai(request, window, cx) {
             // A running request is named by the status line until its answer lands.
             Ok(line) => self.say(line, cx),
             Err(why) => self.say(why, cx),
         }
+    }
+
+    /// Starts `request` like [`Self::start_ai`] but hands the refusal (AI off, busy, no profile) back to a
+    /// caller that says it somewhere else than the status line.
+    pub fn try_start_ai(
+        &mut self,
+        request: AiRequest,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Result<String, String> {
+        let this = cx.entity().downgrade();
+        let backend = self.backend.clone();
+        ai::start(request, &backend, window, cx, move |outcome, window, cx| {
+            let _ = this.update(cx, |ws, cx| ws.apply_ai(outcome, window, cx));
+        })
     }
 
     /// Applies what a request answered, in this window.
@@ -198,6 +208,9 @@ impl Workspace {
                         });
                     }
                 }
+                if let AiRequest::PullRequest { .. } = request {
+                    crate::hosting::pull_ai::generated(Err("canceled".into()), window, cx);
+                }
                 return self.say(w::AI_CANCELED.get(), cx);
             }
             AiOutcome::Done(request, answer) => (request, answer),
@@ -205,6 +218,10 @@ impl Workspace {
         let answer = match answer {
             Ok(answer) => answer,
             Err(why) => {
+                if let AiRequest::PullRequest { .. } = request {
+                    crate::hosting::pull_ai::generated(Err(why), window, cx);
+                    return crate::commands::status::clear(cx);
+                }
                 if let AiRequest::WorktreeName { .. } = request {
                     super::worktree_form::ai_failed(&why, cx);
                     return crate::commands::status::clear(cx);
@@ -278,6 +295,11 @@ impl Workspace {
                 self.say(line, cx);
             }
             (_, AiAnswer::Split { source, plan }) => self.open_ai_split(*source, plan, window, cx),
+            // The Create pull request form's "Generate title and description".
+            (_, AiAnswer::PullRequest(text)) => {
+                crate::hosting::pull_ai::generated(Ok((text.title, text.description)), window, cx);
+                self.say(w::AI_WROTE_PR.get(), cx);
+            }
             // The Create worktree form's "Name with AI": the open form takes the names.
             (_, AiAnswer::WorktreeName(names)) => {
                 super::worktree_form::ai_named(names, window, cx);

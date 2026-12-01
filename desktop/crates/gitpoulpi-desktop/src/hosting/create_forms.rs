@@ -293,6 +293,8 @@ pub fn open_pull_form(
         cx,
     );
     forms::add_pull_write_ai(&form, &seed, &root, cx);
+    #[cfg(feature = "ai")]
+    super::pull_ai::attach(&form, &seed, cx);
 
     let all: Vec<Integration> = seed.tabs.iter().map(|t| t.integration.clone()).collect();
     let weak = form.downgrade();
@@ -405,6 +407,12 @@ pub fn open_pull_form(
     };
     ensure(seed.tab, cx);
 
+    // A branch not pushed yet leaves the source empty: the note says what to do (the form still opens).
+    if seed.source_branch.is_empty() && !seed.local_branch.is_empty() {
+        let note = msg::pull_request::push_first(&seed.local_branch);
+        form.update(cx, |f, cx| f.set_note(layout.from_branch, Some(note), cx));
+    }
+
     // Another provider: its own repositories, the choices of the other one are forgotten.
     form.update(cx, |f, _| {
         f.set_on_edit(Rc::new({
@@ -416,6 +424,15 @@ pub fn open_pull_form(
                 weak.clone(),
             );
             move |ix, window, cx| {
+                // A source typed or picked ends the "not pushed yet" note.
+                if ix == layout.from_branch {
+                    if let Some(form) = weak.upgrade() {
+                        if !form.read(cx).values(cx).text(ix).is_empty() {
+                            form.update(cx, |f, cx| f.set_note(ix, None, cx));
+                        }
+                    }
+                    return;
+                }
                 if Some(ix) != layout.tab {
                     return;
                 }

@@ -811,6 +811,11 @@ impl FormView {
         self.buttons.iter().map(|(l, _)| l.clone()).collect()
     }
 
+    /// The label of the extra button beside Cancel, when there is one (tests).
+    pub fn extra_label(&self) -> Option<String> {
+        self.extra.as_ref().map(|(l, _)| l.clone())
+    }
+
     /// The footer keys as one line (tests).
     pub fn hint_line(&self) -> String {
         hint_text(&self.hints)

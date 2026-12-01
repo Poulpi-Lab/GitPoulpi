@@ -4,6 +4,12 @@
 //! `operation_banner_window`). Fixture repositories and a temporary config directory; no network, no visible window.
 
 mod commit_ops_common;
+mod gesture_common;
+
+fn click(cx: &mut TestAppContext, window: gpui_kit::AnyWindowHandle, sel: &str) {
+    let at = gesture_common::centre(cx, window, sel);
+    gesture_common::click_at(cx, window, at, Modifiers::default());
+}
 
 use commit_ops_common::*;
 use gitpoulpi_core::domain::Oid;
@@ -184,33 +190,42 @@ fn reverting_a_merge_commit_asks_which_parent_stays_then_confirms(cx: &mut TestA
     let merge = oid_of_head(&repo);
     select(cx, &ws, merge);
     run(cx, window, "git_prefix.revert");
-    // The mainline question first, one row per parent, the first parent (the branch the merge was made on)
-    // is the first row.
-    let title = cx
+    // The terminal UI's dropdown: the form's combo, open at once, one row per parent, the first parent (the
+    // branch the merge was made on) first.
+    let form = cx
+        .update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
+        .expect("the mainline dropdown opened");
+    assert_eq!(
+        form.read_with(cx, |f, _| f.spec().title.clone()),
+        "Revert a merge commit"
+    );
+    let rows = form.read_with(cx, |f, cx| f.combo_rows(0, cx));
+    assert_eq!(rows.len(), 2, "{rows:?}");
+    assert!(rows[0].starts_with("Parent 1:") && rows[1].starts_with("Parent 2:"));
+    // Escape closes the list, then the dialog (a form combo's own rule), and reverts nothing.
+    press(cx, window, "escape");
+    press(cx, window, "escape");
+    assert!(!dialog_open(cx, window));
+    assert_eq!(oid_of_head(&repo), merge);
+    // Clicking the second parent goes on to the confirmation, which names it; Cancel there reverts nothing.
+    run(cx, window, "git_prefix.revert");
+    click(cx, window, "form-combo-0-1");
+    wait_until(cx, "the confirmation", |cx| {
+        cx.update(|cx| dialogs::current(cx)).is_some()
+    });
+    let asked = cx
         .update(|cx| dialogs::current(cx))
         .unwrap()
         .read_with(cx, |q, _| q.spec().title.clone());
-    assert_eq!(title, "Revert a merge commit");
-    let rows = cx
-        .update(|cx| dialogs::current(cx))
-        .unwrap()
-        .read_with(cx, |q, _| {
-            q.spec()
-                .choices
-                .iter()
-                .map(|c| c.label.clone())
-                .collect::<Vec<_>>()
-        });
-    assert_eq!(rows.len(), 2, "{rows:?}");
-    assert!(rows[0].starts_with("Parent 1:") && rows[1].starts_with("Parent 2:"));
-    answer(cx, window, 0);
-    // Then the usual confirmation; Cancel there reverts nothing.
-    wait_until(cx, "the confirmation", |cx| dialog_open(cx, window));
+    assert!(asked.contains('2'), "{asked}");
     answer(cx, window, 1);
     assert_eq!(oid_of_head(&repo), merge);
+    // The first parent stays: click its row, confirm.
     run(cx, window, "git_prefix.revert");
-    answer(cx, window, 0);
-    wait_until(cx, "the confirmation again", |cx| dialog_open(cx, window));
+    click(cx, window, "form-combo-0-0");
+    wait_until(cx, "the confirmation again", |cx| {
+        cx.update(|cx| dialogs::current(cx)).is_some()
+    });
     answer(cx, window, 0);
     wait_until(cx, "the revert commit", |_| {
         subjects(&repo)[0].starts_with("Revert")

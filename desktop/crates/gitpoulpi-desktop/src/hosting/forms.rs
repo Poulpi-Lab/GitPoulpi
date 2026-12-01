@@ -169,16 +169,22 @@ impl HostingUi {
         let inputs = self
             .inputs()
             .ok_or_else(|| msg::hosting_ui::WHY_NOT_LINKED.get().to_string())?;
-        let local_branch = inputs
-            .head_branch
-            .clone()
-            .ok_or_else(|| msg::hosting_ui::WHY_NO_HEAD_PR.get().to_string())?;
-        self.pull_seed_for(local_branch)
+        // The header's `+`, the key and the palette open the form for the checked-out branch whatever its
+        // state: a branch not pushed yet leaves the source empty and the form says so (the terminal UI's
+        // `create_pull_request_now`).
+        let local_branch = inputs.head_branch.clone().unwrap_or_default();
+        self.seed_for(local_branch, false)
     }
 
     /// The seed of the Create pull request form for `local_branch` (a branch chosen in the Refs pane, not
     /// the checked-out one), or why there is none.
     pub fn pull_seed_for(&self, local_branch: String) -> Result<PullSeed, String> {
+        self.seed_for(local_branch, true)
+    }
+
+    /// `pushed_only`: a branch with no upstream is refused ("push X first") instead of opening the form
+    /// with an empty source (the ref menu's "Start a pull request" is disabled with that reason).
+    fn seed_for(&self, local_branch: String, pushed_only: bool) -> Result<PullSeed, String> {
         let snap = self
             .linked_snapshot()
             .ok_or_else(|| msg::hosting_ui::WHY_NOT_LINKED.get().to_string())?;
@@ -186,9 +192,11 @@ impl HostingUi {
         // The shared seed rule: the branch as the remote spells it and the branch to merge into.
         let seed =
             gitpoulpi_link::pr_seed::build_seed(&local_branch, self.refs(), self.remotes(), &all)?;
-        let source_branch = seed
-            .source_branch
-            .ok_or_else(|| msg::pull_request::push_first(&local_branch))?;
+        let source_branch = match seed.source_branch {
+            Some(source) => source,
+            None if pushed_only => return Err(msg::pull_request::push_first(&local_branch)),
+            None => String::new(),
+        };
         let id = snap.profile_id.clone().unwrap_or_default();
         let integration = all
             .iter()

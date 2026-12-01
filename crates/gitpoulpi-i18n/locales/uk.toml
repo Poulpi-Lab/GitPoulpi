@@ -619,10 +619,10 @@ log_columns_layout = "Розкладка стовпців"
 # context: help text of the Log column layout row; "fit" and "scroll" are the two choices
 log_columns_layout_help = "Як Log розкладає свої стовпці. fit: кожен стовпець вміщується в панель, розтягується лише Повідомлення. scroll: стовпці зберігають свою ширину, Повідомлення теж, а таблиця прокручується вбік, коли вона ширша за панель."
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
-menu_bar = "Menu bar"
-menu_bar_help = "Auto (default): the window's menu bar is hidden until you press Alt or F10. Always: it stays visible. Applies at once. Desktop window only."
-zoom = "Zoom (%)"
-zoom_help = "The window zoom in percent, 50 to 300 (default 100). Ctrl+Plus, Ctrl+Minus and Ctrl+0 change it too. Applies at once. Desktop window only."
+menu_bar = "Рядок меню"
+menu_bar_help = "Авто (типово): рядок меню вікна прихований, доки не натиснути Alt або F10. Завжди: він завжди видимий. Діє одразу. Лише для вікна настільної версії."
+zoom = "Масштаб (%)"
+zoom_help = "Масштаб вікна у відсотках, від 50 до 300 (типово 100). Його також змінюють Ctrl+Плюс, Ctrl+Мінус і Ctrl+0. Діє одразу. Лише для вікна настільної версії."
 
 
 [settings_git]
@@ -791,9 +791,9 @@ geometry_never = "Ніколи"
 layout_fit = "Під панель"
 layout_scroll = "Прокрутка вбік"
 # context: dropdown choice for the Menu bar setting: hidden until Alt or F10 is pressed
-menu_bar_auto = "Auto (Alt or F10)"
+menu_bar_auto = "Авто (Alt або F10)"
 # context: dropdown choice for the Menu bar setting: always visible
-menu_bar_always = "Always visible"
+menu_bar_always = "Завжди видимий"
 
 
 [reltime]
@@ -10874,7 +10874,7 @@ finished = "{title}: готово"
 # context: status line while daemon jobs run
 jobs_running = { one = "Виконується {n} завдання", few = "Виконуються {n} завдання", many = "Виконується {n} завдань", other = "Виконується {n} завдань" }
 # context: status line when a command that only the terminal app has is run; {what} is the command's name
-terminal_only_what = "{what} - лише в терминальному застосунку"
+terminal_only_what = "{what} - лише в застосунку для термінала"
 # context: refusal when a command that acts on a repository is run while the Home tab is on screen
 open_a_repository_first = "Спершу відкрийте вкладку репозиторію: ця команда діє на репозиторій"
 # context: added to the question for closing a tab that has work running
@@ -10949,10 +10949,10 @@ menu_file = "Файл"
 menu_edit = "Редагування"
 # context: menu bar heading
 menu_view = "Вигляд"
-zoom_menu = "Zoom"
-zoom_in = "Zoom In"
-zoom_out = "Zoom Out"
-zoom_reset = "Reset Zoom"
+zoom_menu = "Масштаб"
+zoom_in = "Збільшити"
+zoom_out = "Зменшити"
+zoom_reset = "Скинути масштаб"
 # context: menu bar heading
 menu_repository = "Репозиторій"
 # context: menu bar heading

@@ -88,7 +88,12 @@ pub fn target_of(section: &Section, row: &Row) -> Option<RefTarget> {
 impl RefsPanel {
     /// The refs and stashes as the panel shows them.
     pub fn snapshot(&self) -> Snapshot {
-        Snapshot::new(self.refs.clone(), self.stashes.clone())
+        let snap = Snapshot::new(self.refs.clone(), self.stashes.clone());
+        if !self.refs.is_empty() {
+            snap.with_remotes(self.remotes.clone())
+        } else {
+            snap
+        }
     }
 
     /// The remotes as last read.
@@ -216,6 +221,7 @@ impl RefsPanel {
                 };
                 cx.emit(RefsEvent::PaneMenu {
                     menu: super::PaneMenu::Folder {
+                        path: path.clone(),
                         all_hidden: all(&self.hidden),
                         all_soloed: all(&self.solo),
                     },

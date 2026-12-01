@@ -4,7 +4,7 @@
 //! the reason.
 
 use gitpoulpi_config::OpenInEntry;
-use gitpoulpi_core::domain::{FileStatus, LfsRepoStatus, Submodule, SubmoduleState, Worktree};
+use gitpoulpi_core::domain::{FileStatus, LfsRepoStatus, Submodule, Worktree};
 use gitpoulpi_i18n::msg;
 
 use crate::commands::file_ops::FileOp;
@@ -33,121 +33,135 @@ fn sub(label: impl Into<String>, items: Vec<Item>) -> Item {
     }
 }
 
-/// The WORKTREES header's `+` menu.
-pub fn worktree_plus() -> Vec<Item> {
+/// The WORKTREES header's `+` menu. "From the selected commit" is grayed (with the reason) while the Log has
+/// no commit selected (the terminal UI's `worktree_plus_entries`).
+pub fn worktree_plus(commit_selected: bool) -> Vec<Item> {
     use msg::worktree_manage as m;
     vec![
         row("\u{229E}", m::PLUS_HEAD.get(), RepoOp::WorktreeFromHead),
-        row("\u{229E}", m::PLUS_COMMIT.get(), RepoOp::WorktreeAtCommit),
+        if commit_selected {
+            row("\u{229E}", m::PLUS_COMMIT.get(), RepoOp::WorktreeAtCommit)
+        } else {
+            Item::off(
+                glyph("\u{229E}", m::PLUS_COMMIT.get().to_string()),
+                m::SELECT_A_COMMIT.get().to_string(),
+            )
+        },
         row("\u{229E}", m::PLUS_CHOOSE.get(), RepoOp::WorktreeChoose),
     ]
 }
 
-/// The "Open in" entries of a worktree.
+/// The "Open in" entries of a worktree (their plain labels, like the terminal UI's submenu).
 pub fn open_in_rows(entries: &[OpenInEntry]) -> Vec<Item> {
     entries
         .iter()
         .take(u8::MAX as usize)
         .enumerate()
-        .map(|(i, e)| row("\u{25B8}", e.label.clone(), RepoOp::WorktreeOpenIn(i as u8)))
+        .map(|(i, e)| {
+            Item::act(
+                e.label.clone(),
+                RefOp::Repo(RepoOp::WorktreeOpenIn(i as u8)),
+            )
+        })
         .collect()
 }
 
-/// The menu of a worktree row. The main worktree is the repository itself: nothing to open or remove.
+/// The menu of a worktree row (the terminal UI's `worktree_menu_entries`): Open in a new tab, the Open in
+/// submenu, then Merge into... (a worktree on a branch) and Remove worktree... (never the main one).
 pub fn worktree_items(w: &Worktree, entries: &[OpenInEntry]) -> Vec<Item> {
     use msg::worktree_manage as m;
-    let mut rows = Vec::new();
-    if !w.is_main {
-        rows.push(row(
-            "\u{2197}",
-            m::MENU_OPEN_TAB.get(),
-            RepoOp::WorktreeOpen,
-        ));
-    }
+    let mut rows = vec![row(
+        "\u{2197}",
+        m::MENU_OPEN_TAB.get(),
+        RepoOp::WorktreeOpen,
+    )];
     rows.push(if entries.is_empty() {
         Item::off(
-            glyph(
-                "\u{25B8}",
-                msg::worktree_manage::MENU_OPEN_IN_NONE.get().to_string(),
-            ),
+            glyph("\u{25B6}", m::MENU_OPEN_IN_NONE.get().to_string()),
             m::MENU_OPEN_IN_NONE_WHY.get().to_string(),
         )
     } else {
         sub(
-            msg::worktree_manage::MENU_OPEN_IN.get(),
+            glyph("\u{25B6}", m::MENU_OPEN_IN.get().to_string()),
             open_in_rows(entries),
         )
     });
+    let mut more = Vec::new();
     if let Some(branch) = &w.branch {
-        rows.push(row(
-            "\u{21C6}",
+        more.push(row(
+            "\u{2933}",
             m::menu_merge(branch),
             RepoOp::WorktreeMergeInto,
         ));
     }
-    rows.push(Item::Separator);
-    rows.push(if w.is_main {
-        Item::off(
-            glyph("\u{2717}", m::MENU_REMOVE.get().to_string()),
-            m::MAIN_CANNOT_BE_REMOVED.get().to_string(),
-        )
-    } else {
-        danger("\u{2717}", m::MENU_REMOVE.get(), RepoOp::WorktreeRemove)
-    });
+    if !w.is_main {
+        more.push(danger(
+            "\u{2717}",
+            m::MENU_REMOVE.get(),
+            RepoOp::WorktreeRemove,
+        ));
+    }
+    if !more.is_empty() {
+        rows.push(Item::Separator);
+        rows.extend(more);
+    }
     rows
 }
 
-/// The menu of a submodule row: what the state allows.
-pub fn submodule_items(s: &Submodule) -> Vec<Item> {
+/// The menu of a submodule row (the terminal UI's rows): Update, Init, a rule, Open.
+pub fn submodule_items(_s: &Submodule) -> Vec<Item> {
     use msg::menu_ref as m;
-    let cloned = s.state != SubmoduleState::Uninitialized;
-    let mut rows = vec![row(
-        "\u{27F3}",
-        m::SUBMODULE_UPDATE.get(),
-        RepoOp::SubmoduleUpdate,
-    )];
-    rows.push(row(
-        "\u{25CB}",
-        m::SUBMODULE_INIT.get(),
-        RepoOp::SubmoduleInit,
-    ));
-    rows.push(if cloned {
-        row("\u{2197}", m::SUBMODULE_OPEN.get(), RepoOp::SubmoduleOpen)
-    } else {
-        Item::off(
-            glyph("\u{2197}", m::SUBMODULE_OPEN.get().to_string()),
-            msg::submodules_ui::not_cloned(&s.path),
-        )
-    });
-    rows
+    vec![
+        row(
+            "\u{21E9}",
+            m::SUBMODULE_UPDATE.get(),
+            RepoOp::SubmoduleUpdate,
+        ),
+        row("\u{2022}", m::SUBMODULE_INIT.get(), RepoOp::SubmoduleInit),
+        Item::Separator,
+        row("\u{2197}", m::SUBMODULE_OPEN.get(), RepoOp::SubmoduleOpen),
+    ]
 }
 
-/// The menu of a remote (its name in the REMOTE section).
-pub fn remote_items(name: &str, hidden: bool) -> Vec<Item> {
+/// The menu of a remote (its name in the REMOTE section), the terminal UI's `remote_menu_entries`: Set as
+/// default is not offered on the default remote.
+pub fn remote_items(name: &str, is_default: bool, hidden: bool) -> Vec<Item> {
     use msg::remotes as m;
-    vec![
+    let mut rows = vec![
         row("\u{27F2}", m::fetch_remote(name), RepoOp::RemoteFetch),
         Item::Separator,
         row("\u{2398}", m::COPY_NAME.get(), RepoOp::RemoteCopyName),
         row("\u{2398}", m::COPY_LINK.get(), RepoOp::RemoteCopyLink),
-        row("\u{2713}", m::SET_DEFAULT.get(), RepoOp::RemoteSetDefault),
-        if hidden {
-            row(
-                "\u{25C9}",
-                m::SHOW_REMOTE_IN_GRAPH.get(),
-                RepoOp::RemoteGraph { hide: false },
-            )
-        } else {
-            row(
-                "\u{25C9}",
-                m::HIDE_REMOTE_IN_GRAPH.get(),
-                RepoOp::RemoteGraph { hide: true },
-            )
-        },
         Item::Separator,
-        row("\u{270E}", m::edit_remote(name), RepoOp::RemoteEdit),
-        danger("\u{2717}", m::remove_remote(name), RepoOp::RemoteRemove),
-    ]
+    ];
+    if !is_default {
+        rows.push(row(
+            "\u{2713}",
+            m::SET_DEFAULT.get(),
+            RepoOp::RemoteSetDefault,
+        ));
+    }
+    rows.push(row("\u{270E}", m::edit_remote(name), RepoOp::RemoteEdit));
+    rows.push(Item::Separator);
+    rows.push(if hidden {
+        row(
+            "\u{2299}",
+            m::SHOW_REMOTE_IN_GRAPH.get(),
+            RepoOp::RemoteGraph { hide: false },
+        )
+    } else {
+        row(
+            "\u{2299}",
+            m::HIDE_REMOTE_IN_GRAPH.get(),
+            RepoOp::RemoteGraph { hide: true },
+        )
+    });
+    rows.push(danger(
+        "\u{2717}",
+        m::remove_remote(name),
+        RepoOp::RemoteRemove,
+    ));
+    rows
 }
 
 /// The LFS button's menu. `usable` is `Some(reason)` while git-lfs cannot run.

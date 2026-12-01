@@ -185,33 +185,6 @@ fn use_for_all_writes_the_default_and_the_last_section_stays(cx: &mut TestAppCon
 }
 
 #[gpui_kit::test]
-fn the_sections_form_ticks_what_is_shown_and_refuses_an_empty_pane(cx: &mut TestAppContext) {
-    let repo = repo();
-    let (window, ws) = open(cx, &repo);
-    let before = titles(cx, &ws).len();
-    run(cx, window, "palette.sidebar_sections_menu");
-    let f = form(cx);
-    let spec_len = f.read_with(cx, |f, _| f.spec().fields.len());
-    assert!(spec_len >= 3);
-    // Untick every section: refused.
-    for i in 0..spec_len {
-        cx.update_window(window, |_, _, cx| {
-            f.update(cx, |f, cx| f.set_check(i, false, cx))
-        })
-        .unwrap();
-    }
-    submit(cx, window);
-    assert!(form_error(cx).is_some(), "at least one stays");
-    // Tick one back and untick Tags: submitted.
-    cx.update_window(window, |_, _, cx| {
-        f.update(cx, |f, cx| f.set_check(0, true, cx))
-    })
-    .unwrap();
-    submit(cx, window);
-    assert!(titles(cx, &ws).len() < before);
-}
-
-#[gpui_kit::test]
 fn clear_filter_empties_the_filter_box(cx: &mut TestAppContext) {
     let repo = repo();
     let (window, ws) = open(cx, &repo);

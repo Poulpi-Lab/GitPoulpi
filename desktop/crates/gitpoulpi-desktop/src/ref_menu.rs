@@ -136,7 +136,7 @@ pub fn folder_items(all_hidden: bool, all_soloed: bool) -> Vec<Item> {
     };
     use msg::tree_fold as t;
     vec![
-        Item::act(glyph("\u{25C9}", hide.to_string()), RefOp::FolderHide),
+        Item::act(glyph("\u{2299}", hide.to_string()), RefOp::FolderHide),
         Item::act(glyph("\u{25C9}", solo.to_string()), RefOp::FolderSolo),
         Item::Separator,
         Item::act(
@@ -155,6 +155,55 @@ pub fn folder_items(all_hidden: bool, all_soloed: bool) -> Vec<Item> {
 /// The menu of a section's header or empty area (the terminal UI's `section_menu_entries`): fold every
 /// folder, a rule, then the way on to the show/hide checklist of sections.
 pub fn section_items() -> Vec<Item> {
+    section_items_impl()
+}
+
+/// The rows of the show/hide checklist of sections (the terminal UI's `sections_menu::entries`): every
+/// section with its box, a rule, "Use for all repositories" (not under the global scope) and "Reset to
+/// default". The only section still shown cannot be unchecked, so it is a row without an action.
+pub fn sections_items(
+    hidden: &std::collections::HashSet<gitpoulpi_app::palette::vocab::refs_sidebar::SidebarSection>,
+    available: &[gitpoulpi_app::palette::vocab::refs_sidebar::SidebarSection],
+    global: bool,
+) -> Vec<Item> {
+    use crate::commands::refs_pane_ops::RefsPaneOp;
+    use gitpoulpi_app::palette::vocab::refs_sidebar::SidebarSection;
+    use gitpoulpi_app::refs_sections::can_hide;
+    let mut rows: Vec<Item> = SidebarSection::ORDER
+        .iter()
+        .filter(|s| s.compiled_in())
+        .map(|&section| {
+            let checked = !hidden.contains(&section);
+            let label = format!(
+                "{} {}",
+                if checked { "\u{2611}" } else { "\u{2610}" },
+                section.display_title()
+            );
+            if checked && !can_hide(section, hidden, available) {
+                Item::off(
+                    format!("{label} {}", msg::log_draw::ALWAYS_SHOWN.get()),
+                    String::new(),
+                )
+            } else {
+                Item::act(label, RefOp::Sections(RefsPaneOp::ToggleSection(section)))
+            }
+        })
+        .collect();
+    rows.push(Item::Separator);
+    if !global {
+        rows.push(Item::act(
+            msg::sidebar::SECTIONS_USE_FOR_ALL.get().to_string(),
+            RefOp::Sections(RefsPaneOp::UseSectionsForAll),
+        ));
+    }
+    rows.push(Item::act(
+        msg::sidebar::SECTIONS_RESET.get().to_string(),
+        RefOp::Sections(RefsPaneOp::ResetSections),
+    ));
+    rows
+}
+
+fn section_items_impl() -> Vec<Item> {
     use msg::tree_fold as t;
     vec![
         Item::act(
@@ -180,6 +229,55 @@ fn copy_menu() -> Item {
             .map(|f| Item::act(f.row_label().to_string(), RefOp::Copy(f)))
             .collect(),
     }
+}
+
+/// The remotes of a local branch that has extra push targets or pull sources (`gitpoulpi-push-to` /
+/// `gitpoulpi-pull-from` entries): the terminal UI's `BranchGroup`.
+struct PushGroup {
+    /// The remotes a push goes to: the upstream first, then the extra targets.
+    push: Vec<String>,
+    extra_push: bool,
+    /// Every remote of the group, for the one-off "Pull from <remote> only" rows.
+    pull_one: Vec<String>,
+}
+
+fn push_group(snap: &Snapshot, branch: &str) -> Option<PushGroup> {
+    use gitpoulpi_core::domain::{RefKind, TargetRole};
+    snap.refs
+        .iter()
+        .find_map(|r| match (&r.kind, &r.multi_remote) {
+            (RefKind::LocalBranch { name }, Some(states)) if name == branch => {
+                let mut g = PushGroup {
+                    push: Vec::new(),
+                    extra_push: false,
+                    pull_one: Vec::new(),
+                };
+                for s in states.iter().filter(|s| !s.missing) {
+                    match s.role {
+                        TargetRole::Primary => g.push.push(s.remote.clone()),
+                        TargetRole::PushTo => {
+                            g.extra_push = true;
+                            g.push.push(s.remote.clone());
+                        }
+                        TargetRole::PullFrom => {}
+                    }
+                    g.pull_one.push(s.remote.clone());
+                }
+                Some(g)
+            }
+            _ => None,
+        })
+}
+
+/// Why "Start a pull request" cannot run for `branch`: never pushed, or a remote host nothing can address.
+fn pull_request_reason(snap: &Snapshot, branch: &str) -> Option<String> {
+    let remotes = snap.remotes.as_ref()?;
+    gitpoulpi_link::pr_seed::pull_request_reason(
+        branch,
+        &snap.refs,
+        remotes,
+        &gitpoulpi_link::pr_seed::load_integrations(),
+    )
 }
 
 /// Whether moving `moving` to `to` is a fast-forward, as far as the loaded Log can tell.
@@ -219,13 +317,6 @@ pub fn items_for(target: &RefTarget, snap: &Snapshot, facts: MenuFacts) -> Vec<I
     if let RefTarget::Stash(_) = target {
         return vec![
             reveal(),
-            Item::act(
-                glyph(
-                    "\u{25A4}",
-                    gitpoulpi_i18n::msg::autostash::SHOW_STASH.get().to_string(),
-                ),
-                RefOp::StashShow,
-            ),
             Item::Separator,
             Item::act(
                 glyph("\u{21A9}", m::STASH_POP.get().to_string()),
@@ -262,7 +353,7 @@ pub fn items_for(target: &RefTarget, snap: &Snapshot, facts: MenuFacts) -> Vec<I
     };
     let view = || {
         vec![
-            Item::act(glyph("\u{25C9}", hide.to_string()), RefOp::ToggleHide),
+            Item::act(glyph("\u{2299}", hide.to_string()), RefOp::ToggleHide),
             Item::act(glyph("\u{25C9}", solo.to_string()), RefOp::ToggleSolo)
                 .keyed(Action::RefsSolo),
         ]
@@ -350,13 +441,30 @@ pub fn items_for(target: &RefTarget, snap: &Snapshot, facts: MenuFacts) -> Vec<I
                     .keyed(Action::GitPull),
                 );
             }
+            // A branch with extra targets pushes to all of them, like the toolbar's Push button; "Push to <r>
+            // only" rows follow.
+            let group = push_group(snap, &name).filter(|g| g.extra_push);
             rows.push(
                 Item::act(
-                    glyph("\u{21E7}", m::push_branch(&name)),
+                    glyph(
+                        "\u{21E7}",
+                        match &group {
+                            Some(g) => msg::remotes::push_to_all(g.push.join(", ")),
+                            None => m::push_branch(&name),
+                        },
+                    ),
                     RefOp::Repo(RepoOp::BranchPush),
                 )
                 .keyed(Action::GitPush),
             );
+            if let Some(g) = &group {
+                for (i, remote) in g.push.iter().enumerate() {
+                    rows.push(Item::act(
+                        glyph("\u{21E7}", msg::remotes::push_to_only(remote)),
+                        RefOp::PushToTarget(i as u8),
+                    ));
+                }
+            }
             rows.push(Item::act(
                 glyph(
                     "\u{21E7}",
@@ -366,11 +474,22 @@ pub fn items_for(target: &RefTarget, snap: &Snapshot, facts: MenuFacts) -> Vec<I
                 ),
                 RefOp::PushToSelected,
             ));
+            if is_current {
+                if let Some(g) = push_group(snap, &name) {
+                    for (i, remote) in g.pull_one.iter().enumerate() {
+                        rows.push(Item::act(
+                            glyph("\u{21E9}", msg::remotes::pull_from_only(remote)),
+                            RefOp::PullFromTarget(i as u8),
+                        ));
+                    }
+                }
+            }
             if gitpoulpi_app::features::offered(Some(gitpoulpi_app::features::Feature::Hosting)) {
-                rows.push(Item::act(
-                    glyph("\u{21F1}", m::start_pr(&name)),
-                    RefOp::StartPullRequest,
-                ));
+                let label = glyph("\u{21F1}", m::start_pr(&name));
+                rows.push(match pull_request_reason(snap, &name) {
+                    None => Item::act(label, RefOp::StartPullRequest),
+                    Some(why) => Item::off(label, why),
+                });
             }
             rows.push(Item::act(
                 glyph("\u{27F2}", m::FETCH.get().to_string()),
@@ -471,14 +590,19 @@ pub fn items_for(target: &RefTarget, snap: &Snapshot, facts: MenuFacts) -> Vec<I
                     ));
                 }
                 Some(TagWhere::Differs) => {
-                    for remote in &place.differs_on {
+                    for (i, remote) in place
+                        .differs_on
+                        .iter()
+                        .enumerate()
+                        .take(usize::from(u8::MAX))
+                    {
                         rows.push(Item::act(
                             glyph("\u{2B07}", t::take_remote(&name, remote)),
-                            RefOp::TakeRemoteTag,
+                            RefOp::TakeRemoteTagAt(i as u8),
                         ));
                         rows.push(Item::danger(
                             glyph("\u{2B06}", t::force_push_tag(&name, remote)),
-                            RefOp::ForcePushTag,
+                            RefOp::ForcePushTagAt(i as u8),
                         ));
                     }
                 }

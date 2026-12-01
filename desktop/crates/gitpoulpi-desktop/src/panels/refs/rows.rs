@@ -67,48 +67,50 @@ impl RefsPanel {
             )
         );
         let bounds = view.bounds.clone();
-        let btn = |id: &'static str, icon: AssetIcon, active: bool, tint: Hsla| {
-            div()
-                .id((id, salt + ix))
+        // The gutter between the check mark and the name (the terminal UI's eye column): blank until the row is
+        // hovered, the hide-in-graph eye then; a hidden ref keeps the crossed eye; while Solo owns the column a
+        // filled ring for a soloed ref and an empty one for the rest. A click does what the mark says.
+        let soloing = refish && !view.solo.is_empty();
+        let gutter = {
+            let (me, section, row) = (me.clone(), section.clone(), row.clone());
+            let shown = soloing || hidden;
+            let cell = div()
+                .id(("ref-gutter", salt + ix))
+                .debug_selector(move || format!("ref-gutter-{}", salt + ix))
+                .w(zpx(14.0))
                 .flex_none()
-                .p(zpx(3.0))
-                .rounded(zpx(3.0))
-                .cursor_pointer()
-                .opacity(if active { 1.0 } else { 0.0 })
-                .group_hover("ref-row", |s| s.opacity(1.0))
-                .hover(move |d| d.bg(hover_bg))
-                .child(Icon::new(icon).size(zpx(12.0)).text_color(if active {
-                    tint
-                } else {
-                    muted
-                }))
-        };
-        let hide_btn = {
-            let (me, section, row) = (me.clone(), section.clone(), row.clone());
-            btn(
-                "ref-hide",
-                if hidden {
-                    AssetIcon::EyeOff
-                } else {
-                    AssetIcon::Eye
-                },
-                hidden,
-                muted,
-            )
-            .on_mouse_down(MouseButton::Left, move |_, _, cx| {
-                cx.stop_propagation();
-                let _ = me.update(cx, |this, cx| this.hide_row(&section, &row, cx));
-            })
-        };
-        let solo_btn = {
-            let (me, section, row) = (me.clone(), section.clone(), row.clone());
-            btn("ref-solo", AssetIcon::Star, soloed, accent).on_mouse_down(
-                MouseButton::Left,
-                move |_, _, cx| {
+                .flex()
+                .items_center()
+                .justify_center()
+                .text_xs()
+                .when(refish, |d| d.cursor_pointer());
+            if !refish {
+                cell
+            } else if soloing {
+                cell.text_color(if soloed { accent } else { muted })
+                    .child(if soloed { "\u{25CE}" } else { "\u{25CB}" })
+                    .on_mouse_down(MouseButton::Left, move |_, _, cx| {
+                        cx.stop_propagation();
+                        let _ = me.update(cx, |this, cx| this.solo_row(&section, &row, cx));
+                    })
+            } else {
+                cell.when(!shown, |d| {
+                    d.opacity(0.0).group_hover("ref-row", |s| s.opacity(1.0))
+                })
+                .child(
+                    Icon::new(if hidden {
+                        AssetIcon::EyeOff
+                    } else {
+                        AssetIcon::Eye
+                    })
+                    .size(zpx(12.0))
+                    .text_color(muted),
+                )
+                .on_mouse_down(MouseButton::Left, move |_, _, cx| {
                     cx.stop_propagation();
-                    let _ = me.update(cx, |this, cx| this.solo_row(&section, &row, cx));
-                },
-            )
+                    let _ = me.update(cx, |this, cx| this.hide_row(&section, &row, cx));
+                })
+            }
         };
         h_flex()
             .id(("ref-row", salt + ix))
@@ -150,6 +152,7 @@ impl RefsPanel {
                         ""
                     }),
             )
+            .child(gutter)
             .when(folder, |d| {
                 d.child(
                     Icon::new(if expanded {
@@ -199,9 +202,8 @@ impl RefsPanel {
                         .child(model::tag_glyph(w)),
                 )
             })
-            // The marker sits right after the tag's name, as in the terminal UI; the buttons go to the end.
+            // The marker sits right after the tag's name, as in the terminal UI.
             .child(div().flex_1())
-            .when(refish, |d| d.child(hide_btn).child(solo_btn))
             .when_some(tip, |d, tip| {
                 d.tooltip(move |window, cx| {
                     gpui_kit::component::tooltip::Tooltip::new(tip.clone()).build(window, cx)
@@ -317,6 +319,20 @@ impl RefsPanel {
         )
         .size_full()
         .track_scroll(&scroll);
+        // The terminal UI: a ref section that has folders opens its fold menu from the header or the empty
+        // space under its rows (which leads on to the checklist); without folders the checklist opens.
+        let has_folders = kind.ref_kind().is_some()
+            && section
+                .rows
+                .iter()
+                .any(|r| matches!(r.kind, RowKind::Folder { .. }));
+        let section_menu = if has_folders {
+            PaneMenu::Section {
+                title: kind.title().to_string(),
+            }
+        } else {
+            PaneMenu::Sections
+        };
         let header = h_flex()
             .id(("sec-head", si))
             .debug_selector(move || format!("sec-head-{si}"))
@@ -327,16 +343,16 @@ impl RefsPanel {
             .items_center()
             .cursor_pointer()
             .on_click(cx.listener(move |this, _, _, cx| this.toggle_section(kind, cx)))
-            .on_mouse_down(
-                MouseButton::Right,
-                cx.listener(|_, ev: &gpui_kit::MouseDownEvent, _, cx| {
+            .on_mouse_down(MouseButton::Right, {
+                let menu = section_menu.clone();
+                cx.listener(move |_, ev: &gpui_kit::MouseDownEvent, _, cx| {
                     cx.stop_propagation();
                     cx.emit(RefsEvent::PaneMenu {
-                        menu: PaneMenu::Section,
+                        menu: menu.clone(),
                         at: ev.position,
                     });
-                }),
-            )
+                })
+            })
             .child(
                 Icon::new(if open {
                     AssetIcon::ChevronDown
@@ -395,16 +411,19 @@ impl RefsPanel {
             let body = div()
                 .id(("sec-body", si))
                 .relative()
-                .on_mouse_down(
-                    MouseButton::Right,
-                    cx.listener(|_, ev: &gpui_kit::MouseDownEvent, _, cx| {
-                        cx.stop_propagation();
-                        cx.emit(RefsEvent::PaneMenu {
-                            menu: PaneMenu::Section,
-                            at: ev.position,
-                        });
-                    }),
-                )
+                .when(kind.ref_kind().is_some(), |d| {
+                    let menu = section_menu.clone();
+                    d.on_mouse_down(
+                        MouseButton::Right,
+                        cx.listener(move |_, ev: &gpui_kit::MouseDownEvent, _, cx| {
+                            cx.stop_propagation();
+                            cx.emit(RefsEvent::PaneMenu {
+                                menu: menu.clone(),
+                                at: ev.position,
+                            });
+                        }),
+                    )
+                })
                 .child(list)
                 .child(Scrollbar::vertical(&scroll));
             boxed = boxed.flex_none().child(body.h(px(body_h)));

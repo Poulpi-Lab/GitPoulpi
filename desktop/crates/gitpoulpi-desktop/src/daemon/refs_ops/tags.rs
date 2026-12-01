@@ -46,8 +46,13 @@ pub fn push_all_tags_plan(snap: &Snapshot) -> Plan {
 
 /// The remote a "tag that differs" action runs against: the default remote when the tag differs on it,
 /// else the first remote it differs on.
-fn differing_remote(snap: &Snapshot, name: &str) -> Option<String> {
+/// The remote a "take" or "force push" row names: the `at`th of the remotes that differ (the row of a menu
+/// that lists one pair per remote), else the default remote when it differs, else the first.
+fn differing_remote_at(snap: &Snapshot, name: &str, at: Option<usize>) -> Option<String> {
     let on = snap.tag_place(name).differs_on;
+    if let Some(at) = at {
+        return on.get(at).cloned();
+    }
     match default_remote(snap) {
         Some(d) if on.contains(&d) => Some(d),
         _ => on.into_iter().next(),
@@ -79,7 +84,12 @@ pub fn tag_fetch_plan(snap: &Snapshot, name: &str) -> Plan {
 
 /// "Use the remote's version": moves the local tag to what the remote has (from the mirror, no network).
 pub fn tag_take_remote_plan(snap: &Snapshot, name: &str) -> Plan {
-    match differing_remote(snap, name) {
+    tag_take_remote_plan_at(snap, name, None)
+}
+
+/// [`tag_take_remote_plan`] for the `at`th differing remote (the menu's row for it).
+pub fn tag_take_remote_plan_at(snap: &Snapshot, name: &str, at: Option<usize>) -> Plan {
+    match differing_remote_at(snap, name, at) {
         Some(remote) => Plan::submit(
             Action::TagTakeRemote {
                 remote,
@@ -93,7 +103,12 @@ pub fn tag_take_remote_plan(snap: &Snapshot, name: &str) -> Plan {
 
 /// "Force push the tag": replaces the remote's tag for everyone, so it asks first.
 pub fn tag_force_push_plan(snap: &Snapshot, name: &str) -> Plan {
-    match differing_remote(snap, name) {
+    tag_force_push_plan_at(snap, name, None)
+}
+
+/// [`tag_force_push_plan`] for the `at`th differing remote (the menu's row for it).
+pub fn tag_force_push_plan_at(snap: &Snapshot, name: &str, at: Option<usize>) -> Plan {
+    match differing_remote_at(snap, name, at) {
         Some(remote) => Plan::Confirm {
             title: msg::tag_where::confirm_force_push(name, &remote),
             lines: Vec::new(),

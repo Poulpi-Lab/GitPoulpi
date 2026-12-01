@@ -344,8 +344,11 @@ fn a_right_click_opens_the_menu_a_double_click_checks_out_and_a_drag_opens_the_d
     let (window, ws) = open(cx, &repo);
     frames(cx, window, 3);
     let none = gpui_kit::Modifiers::default();
-    let main_at = row_point(cx, window, &ws, local("main"));
-    let topic_at = row_point(cx, window, &ws, local("topic"));
+    // Over the names: the strip in front of a name is the hide gutter (its own click).
+    let over_name =
+        |p: gpui_kit::Point<gpui_kit::Pixels>| gpui_kit::Point::new(p.x + gpui_kit::px(60.0), p.y);
+    let main_at = over_name(row_point(cx, window, &ws, local("main")));
+    let topic_at = over_name(row_point(cx, window, &ws, local("topic")));
 
     // Right click on `topic`: its menu, with the same first rows as the keyboard's.
     sim(

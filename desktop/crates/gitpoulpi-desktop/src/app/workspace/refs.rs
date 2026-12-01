@@ -147,6 +147,27 @@ impl Workspace {
                 }
                 _ => say(self, msg::input::SELECT_REF_REFS.get(), cx),
             },
+            RefOp::Sections(op) => self.run_refs_pane_op(op, window, cx),
+            RefOp::TakeRemoteTagAt(i) | RefOp::ForcePushTagAt(i) => match selected {
+                Some(RefTarget::Tag(n)) => {
+                    let at = Some(usize::from(i));
+                    let plan = if matches!(op, RefOp::TakeRemoteTagAt(_)) {
+                        rules::tag_take_remote_plan_at(&snap, &n, at)
+                    } else {
+                        rules::tag_force_push_plan_at(&snap, &n, at)
+                    };
+                    self.carry_out(plan, window, cx)
+                }
+                _ => say(self, msg::input::SELECT_REF_REFS.get(), cx),
+            },
+            RefOp::PushToTarget(i) => match selected {
+                Some(RefTarget::Local(n)) => self.push_branch_to_target(&n, usize::from(i), cx),
+                _ => say(self, msg::input::SELECT_BRANCH_REFS.get(), cx),
+            },
+            RefOp::PullFromTarget(i) => match selected {
+                Some(RefTarget::Local(n)) => self.pull_from_target(&n, usize::from(i), window, cx),
+                _ => say(self, msg::input::SELECT_BRANCH_REFS.get(), cx),
+            },
             RefOp::MoveTagToCommit => match (selected, self.log.read(cx).selected_commit()) {
                 (Some(RefTarget::Tag(n)), Some(commit)) => {
                     let graph = self.log.read(cx).graph();
@@ -353,7 +374,10 @@ impl Workspace {
                     lines: vec![t::dlg_question(&name)],
                     choices: rows
                         .iter()
-                        .map(|r| Choice::destructive(rules::tag_scope_label(r)))
+                        .map(|r| {
+                            Choice::destructive(rules::tag_scope_label(r))
+                                .detail(rules::tag_scope_detail(r, &on))
+                        })
                         .collect(),
                     hint: t::DLG_HINT.get().to_string(),
                     // Nothing is chosen until a key or a click says so.

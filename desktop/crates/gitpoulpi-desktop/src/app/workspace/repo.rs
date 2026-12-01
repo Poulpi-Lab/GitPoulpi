@@ -51,7 +51,7 @@ impl Workspace {
             RepoOp::WorktreeMenu => {
                 let at = window.mouse_position();
                 self.show_items(
-                    repo_menu::worktree_plus(),
+                    repo_menu::worktree_plus(self.log.read(cx).selected_commit().is_some()),
                     RefTarget::Worktree(String::new()),
                     at,
                     window,
@@ -67,9 +67,6 @@ impl Workspace {
                 None => self.say(msg::worktree_manage::SELECT_A_COMMIT.get(), cx),
             },
             RepoOp::WorktreeOpen => match self.worktree_of(&target, cx) {
-                Some(w) if w.is_main => {
-                    self.say(msg::worktree_manage::MAIN_CANNOT_BE_REMOVED.get(), cx)
-                }
                 Some(w) => self.open_repo(&w.path, cx),
                 None => self.no_worktree(cx),
             },
@@ -162,7 +159,11 @@ impl Workspace {
                 Some(name) => {
                     let at = self.menu_origin(cx);
                     self.show_items(
-                        repo_menu::remote_items(&name, self.refs.read(cx).remote_is_hidden(&name)),
+                        repo_menu::remote_items(
+                            &name,
+                            self.refs.read(cx).is_default_remote(&name),
+                            self.refs.read(cx).remote_is_hidden(&name),
+                        ),
                         RefTarget::RemoteNode(name),
                         at,
                         window,
@@ -223,6 +224,7 @@ impl Workspace {
             }
             RefTarget::RemoteNode(name) => Some(repo_menu::remote_items(
                 name,
+                self.refs.read(cx).is_default_remote(name),
                 self.refs.read(cx).remote_is_hidden(name),
             )),
             _ => None,

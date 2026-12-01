@@ -31,6 +31,9 @@ pub struct Snapshot {
     pub graph: Option<gitpoulpi_core::domain::CommitGraph>,
     /// Whether a merge may fast-forward here (it words the Merge rows).
     pub merge_ff: gitpoulpi_core::domain::MergeFastForward,
+    /// The remotes as the Refs pane read them, `None` until known: what tells a branch that can open a pull
+    /// request from one that cannot (its menu row is grayed with the reason).
+    pub remotes: Option<Vec<gitpoulpi_core::domain::Remote>>,
 }
 
 /// What a command does once decided.
@@ -85,7 +88,14 @@ impl Snapshot {
             stashes,
             graph: None,
             merge_ff: Default::default(),
+            remotes: None,
         }
+    }
+
+    /// With the remotes, for the rows that depend on where a branch is pushed.
+    pub fn with_remotes(mut self, remotes: Vec<gitpoulpi_core::domain::Remote>) -> Self {
+        self.remotes = Some(remotes);
+        self
     }
 
     /// With the Log's history and the repository's fast-forward policy, for the rows that need them.
@@ -435,6 +445,16 @@ pub fn tag_scope_plan(_snap: &Snapshot, name: &str, scope: &TagScope, on: &[Stri
             },
             t::msg_deleted_both(name, remote),
         ),
+    }
+}
+
+/// What one answer of the tag delete question does, in words (shown under the choices).
+pub fn tag_scope_detail(scope: &TagScope, on: &[String]) -> String {
+    use msg::tag_where as t;
+    match scope {
+        TagScope::Local => t::detail_local(on.join(", ")),
+        TagScope::Remote(r) => t::detail_remote(r),
+        TagScope::Both(r) => t::detail_both(r),
     }
 }
 

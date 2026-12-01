@@ -25,6 +25,7 @@ mod panels_window;
 mod refs_auto_collapse_window;
 mod refs_branches_window;
 mod refs_layout_window;
+mod refs_menu_tui_parity_window;
 mod refs_menu_window;
 mod refs_pane_window;
 mod refs_tags_stashes_window;

@@ -12,7 +12,7 @@ use gitpoulpi_i18n::msg;
 use gpui_kit::component::h_flex;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    AnyElement, Context, Div, FontWeight, IntoElement as _, ParentElement as _, Stateful,
+    AnyElement, ClickEvent, Context, Div, FontWeight, IntoElement as _, ParentElement as _, Stateful,
     StatefulInteractiveElement as _, Styled as _, Window,
 };
 
@@ -21,7 +21,7 @@ use super::{Center, Workspace};
 use crate::commands::view_ops::{InsightOp, OpenKind, ViewOp};
 use crate::panels::commit_column::Mode;
 use crate::panels::diff::DiffPane;
-use crate::panels::editor::view::bar_button;
+use crate::panels::editor::view::bar_button_hovering;
 use crate::panels::file_views::insight::Mode as InsightMode;
 use crate::theme::Skin;
 use crate::zoom::zpx;
@@ -237,20 +237,11 @@ impl Workspace {
         }
     }
 
-    /// The bar over the column and the view: the one `with_column` puts over them.
-    pub(in crate::app) fn view_bar(
-        &mut self,
-        state: ColumnState,
-        remembered: Mode,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let skin = cx.global::<Skin>().clone();
-        let mut tab = self.open_tab(cx);
-        // The File History's right side is a Diff, File View or Blame of the selected commit: the same tabs
-        // choose which, and the Diff's controls are on the bar while it is the Diff.
-        let in_history = self.center == Center::FileHistory;
-        if in_history {
-            tab = self
+    /// The tab the bar is about: the open Diff, File View or Blame's, or in the File History the one the
+    /// right side shows.
+    fn bar_tab(&self, cx: &gpui_kit::App) -> Option<Tab> {
+        if self.center == Center::FileHistory {
+            return self
                 .views
                 .history
                 .as_ref()
@@ -260,6 +251,114 @@ impl Workspace {
                     ViewMode::Blame => Tab::Blame,
                 });
         }
+        self.open_tab(cx)
+    }
+
+    /// A click on a button of the bar, or on its row in the `...` menu: the one place each button's action is
+    /// (so a hidden button does exactly what its own click does).
+    pub(in crate::app) fn bar_click(
+        &mut self,
+        id: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match id {
+            "file-view" => self.view_tab(Tab::File, window, cx),
+            "diff-view" => self.view_tab(Tab::Diff, window, cx),
+            "blame" => self.view_tab(Tab::Blame, window, cx),
+            // The commands update the window themselves: they run once this click is done with it.
+            "column" => window.defer(cx, |window, cx| {
+                crate::commands::run(
+                    crate::commands::Command::Action(Action::GlobalCommitColumn),
+                    window,
+                    cx,
+                );
+            }),
+            "edit" => {
+                if self.bar_tab(cx) == Some(Tab::Diff) {
+                    window.defer(cx, |window, cx| {
+                        crate::commands::run(
+                            crate::commands::Command::Palette(
+                                PaletteCommand::EditInWorkingDirectory,
+                            ),
+                            window,
+                            cx,
+                        );
+                    });
+                } else {
+                    self.run_view_op(ViewOp::Insight(InsightOp::Edit), window, cx);
+                }
+            }
+            "prev-hunk" => self.diff.update(cx, |d, cx| d.step_hunk(false, cx)),
+            "next-hunk" => self.diff.update(cx, |d, cx| d.step_hunk(true, cx)),
+            "mode-inline" => {
+                if self.diff.read(cx).is_split() {
+                    self.diff.update(cx, |d, cx| d.toggle_layout(cx));
+                }
+            }
+            "mode-split" => {
+                if !self.diff.read(cx).is_split() {
+                    self.diff.update(cx, |d, cx| d.toggle_layout(cx));
+                }
+            }
+            "hunks" => self.diff.update(cx, |d, cx| d.toggle_hunks_only(cx)),
+            "ws" => self.diff.update(cx, |d, cx| d.toggle_whitespace(cx)),
+            "wrap" => self.diff.update(cx, |d, cx| d.toggle_wrap(cx)),
+            "map" => window.defer(cx, |window, cx| {
+                crate::commands::run(
+                    crate::commands::Command::Palette(PaletteCommand::ToggleMinimap),
+                    window,
+                    cx,
+                );
+            }),
+            "encoding" => window.defer(cx, |window, cx| {
+                crate::commands::run(
+                    crate::commands::Command::Palette(PaletteCommand::DiffChooseEncoding),
+                    window,
+                    cx,
+                );
+            }),
+            _ => {}
+        }
+    }
+
+    /// The `...` button was clicked: the buttons that did not fit, as a menu (the terminal UI's overflow
+    /// menu, titled "More"); a row runs what the hidden button's own click runs.
+    fn open_bar_overflow(
+        &mut self,
+        hidden: Vec<(&'static str, String)>,
+        at: gpui_kit::Point<gpui_kit::Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let items = hidden
+            .into_iter()
+            .map(|(id, label)| {
+                crate::ref_menu::Item::act(label, crate::commands::refs_ops::RefOp::BarButton(id))
+            })
+            .collect::<Vec<_>>();
+        let title = msg::button_bar::MORE.get().to_string();
+        self.show_menu(
+            move |cx| crate::ref_menu::RefMenu::new(items, at, cx).with_title(title),
+            crate::ref_target::RefTarget::Local(String::new()),
+            None,
+            window,
+            cx,
+        );
+    }
+
+    /// The bar over the column and the view: the one `with_column` puts over them. What does not fit goes
+    /// behind a `...` button, least important first (the terminal UI's `fit_bar` and priorities).
+    pub(in crate::app) fn view_bar(
+        &mut self,
+        state: ColumnState,
+        remembered: Mode,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let skin = cx.global::<Skin>().clone();
+        let tab = self.bar_tab(cx);
+        let in_history = self.center == Center::FileHistory;
         // The terminal UI lights no view tab in the File History (its bar lights the `File | All` selector
         // there): the tabs only choose what the right side shows.
         let lit = self.lit_bar_tab(cx).and_then(|name| match name {
@@ -279,8 +378,9 @@ impl Workspace {
             } else {
                 format!("{glyph} {label}")
             };
+            let rest = skin.button;
             let b = gpui_kit::InteractiveElement::debug_selector(
-                bar_button(id, &label, enabled, &skin),
+                bar_button_hovering(id, &label, enabled, &skin, skin.button_hover),
                 // The column selector keeps its own ids (`column-file`, `column-all`).
                 move || {
                     if id.starts_with("column-") {
@@ -295,11 +395,23 @@ impl Workspace {
             } else {
                 tipped(b, &tip, action)
             };
-            b.when(lit, |d| {
+            // The terminal UI's buttons are filled chips: the button colour at rest, lighter under the
+            // pointer, the accent when lit.
+            b.when(!lit && enabled, |d| {
+                d.bg(rest).text_color(skin.on_button)
+            })
+            .when(lit, |d| {
                 d.bg(skin.accent)
-                    .text_color(skin.on_dark)
+                    .text_color(skin.on_accent)
                     .font_weight(FontWeight::SEMIBOLD)
             })
+        };
+        let this = cx.entity().downgrade();
+        let click = move |id: &'static str, _: &mut Context<Self>| {
+            let this = this.clone();
+            move |_: &ClickEvent, window: &mut Window, cx: &mut gpui_kit::App| {
+                let _ = this.update(cx, |this, cx| this.bar_click(id, window, cx));
+            }
         };
         let seg = |id: &'static str, label: &str, mode: Mode, cx: &mut Context<Self>| {
             let lit = state == mode.state();
@@ -310,35 +422,61 @@ impl Workspace {
                     cx.listener(move |this, _, window, cx| this.column_select(mode, window, cx)),
                 )
         };
-        let tabs = h_flex()
-            .gap(zpx(2.0))
-            .child(
+
+        // Every button the bar can have, in the terminal UI's order, with its priority (0 is the last to go
+        // behind the `...`) and the row it is in the menu.
+        let mut entries: Vec<Entry> = Vec::new();
+        let mut push = |key: &'static str, priority: u8, menu: String, el: AnyElement| {
+            entries.push(Entry {
+                key,
+                priority,
+                menu,
+                el,
+                width: 0.0,
+            })
+        };
+        if tab.is_some() {
+            use msg::diff_view as d;
+            push(
+                "file-view",
+                10,
+                d::B_FILE_VIEW.get().into(),
                 button(
                     "file-view",
-                    msg::diff_view::B_FILE_VIEW.get().into(),
+                    d::B_FILE_VIEW.get().into(),
                     lit == Some(Tab::File),
                     true,
                 )
-                .on_click(cx.listener(|this, _, window, cx| this.view_tab(Tab::File, window, cx))),
-            )
-            .child(
+                .on_click(click("file-view", cx))
+                .into_any_element(),
+            );
+            push(
+                "diff-view",
+                11,
+                d::B_DIFF_VIEW.get().into(),
                 button(
                     "diff-view",
-                    msg::diff_view::B_DIFF_VIEW.get().into(),
+                    d::B_DIFF_VIEW.get().into(),
                     lit == Some(Tab::Diff),
                     has_diff,
                 )
-                .on_click(cx.listener(|this, _, window, cx| this.view_tab(Tab::Diff, window, cx))),
-            )
-            .child(
+                .on_click(click("diff-view", cx))
+                .into_any_element(),
+            );
+            push(
+                "blame",
+                8,
+                d::B_BLAME.get().into(),
                 button(
                     "blame",
-                    msg::diff_view::B_BLAME.get().into(),
+                    d::B_BLAME.get().into(),
                     lit == Some(Tab::Blame),
                     true,
                 )
-                .on_click(cx.listener(|this, _, window, cx| this.view_tab(Tab::Blame, window, cx))),
+                .on_click(click("blame", cx))
+                .into_any_element(),
             );
+        }
         let column = h_flex()
             .gap(zpx(2.0))
             .child(seg(
@@ -352,132 +490,244 @@ impl Workspace {
                 msg::diff_view::B_COLUMN_ALL.get(),
                 Mode::All,
                 cx,
-            ));
-        let mut bar = h_flex()
-            .flex_none()
-            .min_h(zpx(28.0))
-            .px(zpx(6.0))
-            .gap(zpx(8.0))
-            .items_center()
-            .flex_wrap()
-            .border_b_1()
-            .border_color(skin.border)
-            .when(tab.is_some(), |d| d.child(tabs))
-            .child(column);
+            ))
+            .into_any_element();
+        push(
+            "column",
+            0,
+            format!(
+                "{} \u{2502} {}",
+                msg::diff_view::B_COLUMN_FILE.get(),
+                msg::diff_view::B_COLUMN_ALL.get()
+            ),
+            column,
+        );
         if editable {
-            bar = bar.child(
-                button("edit", msg::diff_view::B_EDIT.get().into(), false, true).on_click(
-                    cx.listener(move |this, _, window, cx| {
-                        if tab == Some(Tab::Diff) {
-                            crate::commands::run(
-                                crate::commands::Command::Palette(
-                                    PaletteCommand::EditInWorkingDirectory,
-                                ),
-                                window,
-                                cx,
-                            );
-                        } else {
-                            this.run_view_op(ViewOp::Insight(InsightOp::Edit), window, cx);
-                        }
-                    }),
-                ),
+            push(
+                "edit",
+                8,
+                msg::diff_view::B_EDIT.get().into(),
+                button("edit", msg::diff_view::B_EDIT.get().into(), false, true)
+                    .on_click(click("edit", cx))
+                    .into_any_element(),
             );
         }
         if let Some(f) = facts {
-            let arrows = h_flex()
-                .gap(zpx(2.0))
-                .child(
-                    button("prev-hunk", "\u{2191}".into(), false, true).on_click(cx.listener(
-                        |this, _, _, cx| this.diff.update(cx, |d, cx| d.step_hunk(false, cx)),
-                    )),
+            use msg::diff_view as d;
+            let hunk = |id: &'static str, glyph: &str, word: &str, p: u8, cx: &mut Context<Self>| {
+                (
+                    id,
+                    p,
+                    format!("{glyph} {word}"),
+                    button(id, glyph.to_string(), false, true)
+                        .on_click(click(id, cx))
+                        .into_any_element(),
                 )
-                .child(
-                    button("next-hunk", "\u{2193}".into(), false, true).on_click(cx.listener(
-                        |this, _, _, cx| this.diff.update(cx, |d, cx| d.step_hunk(true, cx)),
-                    )),
-                );
-            let toggles = h_flex()
-                .gap(zpx(2.0))
-                .child(
-                    button(
-                        "mode-inline",
-                        msg::diff_view::B_INLINE.get().into(),
-                        !f.split,
-                        true,
-                    )
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        if this.diff.read(cx).is_split() {
-                            this.diff.update(cx, |d, cx| d.toggle_layout(cx));
-                        }
-                    })),
+            };
+            for (id, glyph, word, p) in [
+                (
+                    "prev-hunk",
+                    "\u{2191}",
+                    msg::button_bar::PREV_HUNK.get(),
+                    1,
+                ),
+                (
+                    "next-hunk",
+                    "\u{2193}",
+                    msg::button_bar::NEXT_HUNK.get(),
+                    2,
+                ),
+            ] {
+                let (id, p, menu, el) = hunk(id, glyph, word, p, cx);
+                push(id, p, menu, el);
+            }
+            let toggle = |id: &'static str, label: &str, lit: bool, p: u8, cx: &mut Context<Self>| {
+                let (glyph, _, _) = bar_facts(id);
+                (
+                    id,
+                    p,
+                    if glyph.is_empty() {
+                        label.to_string()
+                    } else {
+                        format!("{glyph} {label}")
+                    },
+                    button(id, label.to_string(), lit, true)
+                        .on_click(click(id, cx))
+                        .into_any_element(),
                 )
-                .child(
-                    button(
-                        "mode-split",
-                        msg::diff_view::B_SPLIT.get().into(),
-                        f.split,
-                        true,
-                    )
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        if !this.diff.read(cx).is_split() {
-                            this.diff.update(cx, |d, cx| d.toggle_layout(cx));
-                        }
-                    })),
-                )
-                .child(
-                    button("hunks", msg::diff_view::B_HUNKS.get().into(), f.hunks, true).on_click(
-                        cx.listener(|this, _, _, cx| {
-                            this.diff.update(cx, |d, cx| d.toggle_hunks_only(cx))
-                        }),
-                    ),
-                )
-                .child(
-                    button("ws", msg::diff_view::B_WS.get().into(), f.whitespace, true).on_click(
-                        cx.listener(|this, _, _, cx| {
-                            this.diff.update(cx, |d, cx| d.toggle_whitespace(cx))
-                        }),
-                    ),
-                )
-                .child(
-                    button("wrap", msg::diff_view::B_WRAP.get().into(), f.wrap, true).on_click(
-                        cx.listener(|this, _, _, cx| {
-                            this.diff.update(cx, |d, cx| d.toggle_wrap(cx))
-                        }),
-                    ),
-                )
-                .child(
-                    button("map", msg::diff_view::B_MAP.get().into(), f.map, true).on_click(
-                        |_, window, cx| {
-                            crate::commands::run(
-                                crate::commands::Command::Palette(PaletteCommand::ToggleMinimap),
-                                window,
-                                cx,
-                            );
-                        },
-                    ),
-                )
-                .child(
-                    button(
-                        "encoding",
-                        format!(
-                            "{} \u{25BE}",
-                            f.encoding
-                                .unwrap_or_else(|| msg::diff_view::B_ENCODING_AUTO.get())
-                        ),
-                        f.encoding.is_some(),
-                        true,
-                    )
-                    .on_click(|_, window, cx| {
-                        crate::commands::run(
-                            crate::commands::Command::Palette(PaletteCommand::DiffChooseEncoding),
-                            window,
-                            cx,
-                        );
-                    }),
-                );
-            bar = bar.child(arrows).child(toggles);
+            };
+            let encoding = format!(
+                "{} \u{25BE}",
+                f.encoding.unwrap_or_else(|| d::B_ENCODING_AUTO.get())
+            );
+            for (id, label, lit, p) in [
+                ("mode-inline", d::B_INLINE.get().to_string(), !f.split, 3),
+                ("mode-split", d::B_SPLIT.get().to_string(), f.split, 4),
+                ("hunks", d::B_HUNKS.get().to_string(), f.hunks, 5),
+                ("ws", d::B_WS.get().to_string(), f.whitespace, 7),
+                ("wrap", d::B_WRAP.get().to_string(), f.wrap, 6),
+                ("map", d::B_MAP.get().to_string(), f.map, 7),
+                ("encoding", encoding, f.encoding.is_some(), 7),
+            ] {
+                let (id, p, menu, el) = toggle(id, &label, lit, p, cx);
+                push(id, p, menu, el);
+            }
         }
-        bar.into_any_element()
+
+        // Which fit: measured at the width the bar was last painted at.
+        let size = zpx(12.0);
+        let font = window.text_style().font();
+        let measure = |text: &str, bold: bool| -> f32 {
+            let mut font = font.clone();
+            if bold {
+                font.weight = FontWeight::SEMIBOLD;
+            }
+            let run = gpui_kit::TextRun {
+                len: text.len(),
+                font,
+                color: gpui_kit::Hsla::default(),
+                background_color: None,
+                underline: None,
+                strikethrough: None,
+            };
+            window
+                .text_system()
+                .shape_line(text.to_string().into(), size, &[run], None)
+                .width
+                .as_f32()
+        };
+        let pad = 2.0 * zpx(8.0).as_f32();
+        let gap = zpx(4.0).as_f32();
+        for e in &mut entries {
+            e.width = if e.key == "column" {
+                let both = [msg::diff_view::B_COLUMN_FILE.get(), msg::diff_view::B_COLUMN_ALL.get()];
+                both.iter().map(|w| measure(w, true) + pad).sum::<f32>() + zpx(2.0).as_f32()
+            } else {
+                measure(&e.menu, true) + pad
+            };
+        }
+        let more_w = measure("\u{22EF}", true) + pad;
+        let avail = self.bar_width.get();
+        let widths: Vec<(f32, u8)> = entries.iter().map(|e| (e.width, e.priority)).collect();
+        let fit = if avail > 0.0 {
+            fit_bar(&widths, avail - 2.0 * zpx(6.0).as_f32(), gap, more_w)
+        } else {
+            Fit::all(widths.len())
+        };
+
+        let mut shown: Vec<AnyElement> = Vec::new();
+        let mut hidden: Vec<(&'static str, String)> = Vec::new();
+        for (e, keep) in entries.into_iter().zip(&fit.kept) {
+            if *keep {
+                shown.push(e.el);
+            } else {
+                hidden.push((e.key, e.menu));
+            }
+        }
+        let measured = self.bar_width.clone();
+        let me = cx.entity().downgrade();
+        let probe = gpui_kit::canvas(
+            move |b, _, cx| {
+                let w = b.size.width.as_f32();
+                if (measured.get() - w).abs() > 0.5 {
+                    measured.set(w);
+                    let me = me.clone();
+                    cx.defer(move |cx| {
+                        let _ = me.update(cx, |_, cx| cx.notify());
+                    });
+                }
+            },
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .size_full();
+        let more = (!hidden.is_empty()).then(|| {
+            let hidden_for_click = hidden.clone();
+            gpui_kit::InteractiveElement::debug_selector(
+                bar_button_hovering("bar-more", "\u{22EF}", true, &skin, skin.button_hover),
+                || "view-bar-more".to_string(),
+            )
+            .bg(skin.button)
+            .text_color(skin.on_button)
+            .on_click(cx.listener(move |this, _, window, cx| {
+                let at = window.mouse_position();
+                this.open_bar_overflow(hidden_for_click.clone(), at, window, cx)
+            }))
+        });
+        h_flex()
+            .relative()
+            .flex_none()
+            .min_h(zpx(28.0))
+            .px(zpx(6.0))
+            .gap(zpx(4.0))
+            .items_center()
+            .overflow_hidden()
+            .border_b_1()
+            .border_color(skin.border)
+            .child(probe)
+            .children(shown)
+            .children(more)
+            .into_any_element()
+    }
+}
+
+/// One button the bar can have.
+struct Entry {
+    key: &'static str,
+    priority: u8,
+    /// The row it is in the `...` menu.
+    menu: String,
+    el: AnyElement,
+    width: f32,
+}
+
+/// Which buttons are kept: `kept[i]` for the `i`th, in bar order.
+struct Fit {
+    kept: Vec<bool>,
+}
+
+impl Fit {
+    fn all(n: usize) -> Self {
+        Fit {
+            kept: vec![true; n],
+        }
+    }
+}
+
+/// The terminal UI's `fit_bar`: when the buttons do not all fit in `width`, the least important go behind a
+/// `...` (highest priority number first, the one further right among equals) until the kept ones, the gaps
+/// and the `...` fit. The kept buttons keep their order.
+fn fit_bar(items: &[(f32, u8)], width: f32, gap: f32, more: f32) -> Fit {
+    let extent = |kept: &[bool]| -> (f32, usize) {
+        let mut x = 0.0;
+        let mut n = 0;
+        for ((w, _), keep) in items.iter().zip(kept) {
+            if *keep {
+                if n > 0 {
+                    x += gap;
+                }
+                x += w;
+                n += 1;
+            }
+        }
+        (x, n)
+    };
+    let mut kept = vec![true; items.len()];
+    if extent(&kept).0 <= width {
+        return Fit { kept };
+    }
+    let mut order: Vec<usize> = (0..items.len()).collect();
+    order.sort_by(|&a, &b| items[b].1.cmp(&items[a].1).then_with(|| b.cmp(&a)));
+    for i in order {
+        kept[i] = false;
+        let (end, n) = extent(&kept);
+        let more_x = if n == 0 { 0.0 } else { end + gap };
+        if more_x + more <= width {
+            return Fit { kept };
+        }
+    }
+    Fit {
+        kept: vec![false; items.len()],
     }
 }
 

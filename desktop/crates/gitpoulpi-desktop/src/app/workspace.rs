@@ -149,6 +149,8 @@ pub struct Workspace {
     board: Option<(Entity<crate::panels::board::BoardView>, Subscription)>,
     /// The ref menu, while one is open.
     ref_menu: Option<ref_menu_host::OpenMenu>,
+    /// The width the view bar was last painted at: which buttons fit is decided from it (`view_bar.rs`).
+    bar_width: std::rc::Rc<std::cell::Cell<f32>>,
     /// What the worktree, remote, LFS and file commands remember (`workspace/repo.rs`).
     pub(super) repo: repo::RepoState,
     pub(super) summary: Option<Summary>,
@@ -398,6 +400,7 @@ impl Workspace {
             review: None,
             board: None,
             ref_menu: None,
+            bar_width: Default::default(),
             repo: Default::default(),
             summary: None,
             live: LiveState::default(),

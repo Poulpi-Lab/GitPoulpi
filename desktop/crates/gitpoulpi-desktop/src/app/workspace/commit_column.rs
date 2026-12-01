@@ -156,7 +156,7 @@ impl Workspace {
         let skin = cx.global::<Skin>().clone();
         let state = self.column_state(window, cx);
         let remembered = self.column.read(cx).mode();
-        let bar = self.view_bar(state, remembered, cx);
+        let bar = self.view_bar(state, remembered, window, cx);
         let body = if state == ColumnState::Graph {
             let width = self.column.read(cx).width();
             h_flex()

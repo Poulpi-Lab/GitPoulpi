@@ -45,6 +45,8 @@ pub(super) fn build(spec: &ThemeSpec, fallback: Hsla, lane_choice: Option<&str>)
         on_light,
         on_dark: c(spec.ui.on_button),
         on_button: c(spec.ui.on_button),
+        button: c(spec.ui.button),
+        button_hover: c(spec.ui.button_hover),
         on_accent: c(spec.ui.on_accent),
         disabled: c(spec.ui.disabled),
         ai: c(spec.status.ai),

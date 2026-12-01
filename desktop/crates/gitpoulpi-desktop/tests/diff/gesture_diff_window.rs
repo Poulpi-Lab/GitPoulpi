@@ -387,6 +387,59 @@ fn a_right_click_opens_the_terminal_uis_hunk_menu_and_its_rows_act(cx: &mut Test
 }
 
 #[gpui_kit::test]
+fn a_narrow_bar_folds_the_least_important_buttons_behind_a_more_menu_and_a_row_runs_the_button(
+    cx: &mut TestAppContext,
+) {
+    let repo = dirty();
+    let (window, ws, pane) = open_diff(cx, &repo);
+    let all = [
+        "file-view", "diff-view", "blame", "edit", "prev-hunk", "next-hunk", "mode-inline",
+        "mode-split", "hunks", "ws", "wrap", "map", "encoding",
+    ];
+    // Wide: everything is on the bar and there is no `...`.
+    for id in all {
+        assert!(drawn(cx, window, &format!("view-bar-{id}")), "{id} fits");
+    }
+    assert!(!drawn(cx, window, "view-bar-more"));
+    {
+        let mut v = VisualTestContext::from_window(window, cx);
+        v.simulate_resize(gpui_kit::size(gpui_kit::px(1100.0), gpui_kit::px(1200.0)));
+    }
+    settle(cx, window);
+    settle(cx, window);
+    assert!(drawn(cx, window, "view-bar-more"), "the `...` button");
+    // Diff View and File View go first, the hunk arrows last, as the terminal UI's priorities have it.
+    assert!(!drawn(cx, window, "view-bar-diff-view"));
+    assert!(drawn(cx, window, "view-bar-prev-hunk"));
+    assert!(drawn(cx, window, "column-file"), "the column selector is the last to fold");
+    let hidden: Vec<&str> = all
+        .into_iter()
+        .filter(|id| !drawn(cx, window, &format!("view-bar-{id}")))
+        .collect();
+    let p = centre(cx, window, "view-bar-more");
+    click_at(cx, window, p, NONE);
+    let (title, rows) = ws
+        .read_with(cx, |ws, cx| {
+            ws.ref_menu().map(|m| {
+                let m = m.read(cx);
+                (m.title().map(str::to_string), m.labels())
+            })
+        })
+        .expect("the menu opens");
+    assert_eq!(title.as_deref(), Some("More"));
+    assert_eq!(rows.len(), hidden.len(), "one row per hidden button: {rows:?} {hidden:?}");
+    assert_eq!(rows[0], "File View", "in bar order: {rows:?}");
+    // A row runs what the hidden button's own click runs: Hunks only goes back to the whole file.
+    if let Some(ix) = hidden.iter().position(|id| *id == "hunks") {
+        assert!(pane.read_with(cx, |p, _| p.hunks_only()));
+        ws.update(cx, |ws, cx| {
+            ws.ref_menu().unwrap().update(cx, |m, cx| m.activate(ix, cx))
+        });
+        assert!(!pane.read_with(cx, |p, _| p.hunks_only()), "the hidden Hunks toggle ran");
+    }
+}
+
+#[gpui_kit::test]
 fn escape_leaves_the_line_selection_first_and_only_then_the_view(cx: &mut TestAppContext) {
     let repo = dirty();
     let (window, ws, pane) = open_diff(cx, &repo);

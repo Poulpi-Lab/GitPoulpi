@@ -42,6 +42,9 @@ pub struct Skin {
     pub on_light: Hsla,
     pub on_dark: Hsla,
     pub on_button: Hsla,
+    /// A button at rest and under the pointer (`ui.button`, `ui.button_hover`).
+    pub button: Hsla,
+    pub button_hover: Hsla,
     /// The text on a filled accent (`ui.on_accent`) and a disabled control's text (`ui.disabled`).
     pub on_accent: Hsla,
     pub disabled: Hsla,

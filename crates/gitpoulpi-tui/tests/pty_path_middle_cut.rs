@@ -46,5 +46,13 @@ fn a_long_path_in_a_narrow_changed_files_list_keeps_its_file_name() {
         !line.contains(LONG),
         "the whole path cannot fit this pane: {line:?}"
     );
+    // The name is drawn in a different colour than the directories (muted),
+    // and not bold.
+    let (name_col, _) = screen.find("commit_row_view.rs").unwrap();
+    let (dir_col, _) = screen.find("desktop/").unwrap();
+    let name = screen.cell(name_col, row).unwrap();
+    let dir = screen.cell(dir_col, row).unwrap();
+    assert_ne!(name.fg, dir.fg, "the directory is muted, the name is not");
+    assert!(!name.bold && !dir.bold);
     let _ = term.stop();
 }

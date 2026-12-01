@@ -382,3 +382,74 @@ fn a_cut_path_row_needs_no_sideways_scroll() {
     let w = status_content_width(&lines, &state, false, 5, &lfs, StatusSection::Unstaged, 30);
     assert!(w <= 30, "{w}");
 }
+
+/// (cells in the text colour, cells in the muted colour, any bold cell) of a
+/// painted Status row; `selected` paints it with a highlight style the way
+/// the list does.
+fn contrast_cells(
+    line: &StatusPaneLine,
+    width: u16,
+    hovered: bool,
+    selected: bool,
+) -> (String, String, bool) {
+    use ratatui::backend::TestBackend;
+    use ratatui::style::{Modifier, Style};
+    let mut hits = Vec::new();
+    let item = status_row_item(
+        line,
+        StatusSection::Unstaged,
+        hovered,
+        true,
+        Rect::new(0, 0, width, 1),
+        0,
+        LfsMark::default(),
+        false,
+        0,
+        &mut hits,
+    );
+    let mut state = ListState::default();
+    if selected {
+        state.select(Some(0));
+    }
+    let mut terminal = Terminal::new(TestBackend::new(width, 1)).unwrap();
+    terminal
+        .draw(|frame| {
+            frame.render_stateful_widget(
+                List::new(vec![item]).highlight_style(Style::default().bg(th().ui.selection)),
+                Rect::new(0, 0, width, 1),
+                &mut state,
+            );
+        })
+        .unwrap();
+    let buf = terminal.backend().buffer().clone();
+    let in_fg = |fg| -> String {
+        (0..width)
+            .filter(|x| buf[(*x, 0)].fg == fg)
+            .map(|x| buf[(x, 0)].symbol().to_string())
+            .collect()
+    };
+    let bold = (0..width).any(|x| buf[(x, 0)].modifier.contains(Modifier::BOLD));
+    (in_fg(th().ui.text), in_fg(th().ui.muted), bold)
+}
+
+/// Path mode: the name keeps the text colour, the directories (and a cut mark
+/// in them) are muted, nothing is bold; selected and hovered rows keep the
+/// contrast. Falsified by a single text-coloured span in `name_spans` (red).
+#[test]
+fn a_status_row_mutes_its_directories_and_keeps_the_name() {
+    let long = "desktop/crates/gitpoulpi-desktop/src/app/widgets/commit.rs";
+    let line = path_line(long);
+    for (hovered, selected) in [(false, false), (false, true), (true, false)] {
+        let (name, dirs, bold) = contrast_cells(&line, 80, hovered, selected);
+        assert_eq!(name, "commit.rs", "{hovered} {selected}");
+        assert!(dirs.starts_with("desktop/") && dirs.ends_with("widgets/"));
+        assert!(!bold);
+    }
+    let (name, dirs, _) = contrast_cells(&line, 30, false, false);
+    assert_eq!(name, "commit.rs");
+    assert!(dirs.contains('\u{2026}'), "{dirs}");
+    let inside = path_line("a_very_long_file_name_that_overflows_everything.rs");
+    let (name, dirs, _) = contrast_cells(&inside, 20, false, false);
+    assert!(name.contains('\u{2026}') && name.ends_with(".rs"), "{name}");
+    assert_eq!(dirs, "");
+}

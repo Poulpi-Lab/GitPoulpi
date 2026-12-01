@@ -271,8 +271,6 @@ mod tests {
                 "Safety(PathTree)",
                 "Safety(ResetDialog)",
                 "Safety(ResetPanes)",
-                "ScrollCommitMessageDown",
-                "ScrollCommitMessageUp",
                 "TabDir(QuitCd)",
             ]
         );

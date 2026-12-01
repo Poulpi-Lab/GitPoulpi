@@ -130,6 +130,8 @@ pub struct RightPanel {
     commit_collapsed: HashSet<String>,
     /// The commit message block's own height in rows, `0` for automatic (`message.rs`).
     message_rows: u16,
+    /// The scroll of the message block (`message.rs`).
+    message_scroll: gpui_kit::ScrollHandle,
     selected: Option<usize>,
     scroll: UniformListScrollHandle,
     scroll_staged: UniformListScrollHandle,
@@ -221,6 +223,7 @@ impl RightPanel {
             collapsed: HashSet::new(),
             commit_collapsed: HashSet::new(),
             message_rows,
+            message_scroll: gpui_kit::ScrollHandle::new(),
             selected: None,
             scroll: UniformListScrollHandle::new(),
             scroll_staged: UniformListScrollHandle::new(),
@@ -255,7 +258,11 @@ impl RightPanel {
                 self.rebuild_rows(cx);
                 self.load_commit_context(cx);
             }
-            LogSelection::Commit(node) => self.load_commit(node.id, Mode::Commit(node, None), cx),
+            LogSelection::Commit(node) => {
+                self.message_scroll
+                    .set_offset(gpui_kit::point(gpui_kit::px(0.0), gpui_kit::px(0.0)));
+                self.load_commit(node.id, Mode::Commit(node, None), cx)
+            }
             LogSelection::Stash(st) => {
                 if let Some(c) = st.commit {
                     let stand_in = CommitNode {

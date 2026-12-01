@@ -29,6 +29,8 @@ pub enum NavOp {
     /// A row more or fewer for the commit message block.
     Message(i32),
     ResetMessage,
+    /// The message block scrolled by rows, negative up.
+    ScrollMessage(i32),
     /// A notch of a side pane's width, `true` for wider.
     Pane(SidePane, bool),
     /// Every size the user dragged or keyed back to its default.
@@ -66,6 +68,8 @@ pub fn for_palette(command: PaletteCommand) -> Option<NavOp> {
         C::GrowCommitMessage => NavOp::Message(1),
         C::ShrinkCommitMessage => NavOp::Message(-1),
         C::ResetCommitMessageSize => NavOp::ResetMessage,
+        C::ScrollCommitMessageDown => NavOp::ScrollMessage(3),
+        C::ScrollCommitMessageUp => NavOp::ScrollMessage(-3),
         C::ResetLayout => NavOp::ResetLayout,
         C::ResizePane(PaneResize::RefsWider) => NavOp::Pane(SidePane::Refs, true),
         C::ResizePane(PaneResize::RefsNarrower) => NavOp::Pane(SidePane::Refs, false),
@@ -109,6 +113,12 @@ pub fn run(op: NavOp, window: &mut Window, cx: &mut App) {
         NavOp::Message(delta) => with_workspace(window, cx, move |ws, _, cx| {
             let text = ws.resize_commit_message(delta, cx);
             ws.say(text, cx);
+        }),
+        NavOp::ScrollMessage(rows) => with_workspace(window, cx, move |ws, _, cx| {
+            let text = ws.right.update(cx, |r, cx| r.scroll_message(rows, cx));
+            if !text.is_empty() {
+                ws.say(text, cx);
+            }
         }),
         NavOp::ResetMessage => with_workspace(window, cx, |ws, _, cx| {
             let text = ws.right.update(cx, |r, cx| r.reset_message(cx));

@@ -91,6 +91,11 @@ impl RefsPanel {
         Snapshot::new(self.refs.clone(), self.stashes.clone())
     }
 
+    /// The remotes as last read.
+    pub fn remotes(&self) -> &[gitpoulpi_core::domain::Remote] {
+        &self.remotes
+    }
+
     /// The linked and main worktrees as the panel lists them.
     pub fn worktrees(&self) -> &[gitpoulpi_core::domain::Worktree] {
         &self.worktrees

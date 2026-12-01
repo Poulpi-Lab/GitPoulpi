@@ -25,7 +25,6 @@ use std::sync::Arc;
 
 pub use agent::Band;
 use gitpoulpi_core::domain::{FileDiff, LineOrigin};
-use gitpoulpi_i18n::msg;
 use gpui_kit::assets::IconName as AssetIcon;
 use gpui_kit::component::{h_flex, scroll::Scrollbar, spinner::Spinner, v_flex, Icon};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -473,7 +472,6 @@ impl Render for DiffPane {
                 )
             })
             .unwrap_or_default();
-        let n = self.files.len();
         let btn = |id: &'static str, icon: AssetIcon| {
             div()
                 .debug_selector(move || format!("diff-bar-{id}"))
@@ -490,7 +488,8 @@ impl Render for DiffPane {
 
         // Over the Diff proper the view carries its path and a close cross, as the terminal UI's border
         // title does; its controls are on the one bar over the commit column and the view
-        // (`app/workspace/view_bar.rs`). Inside the File History the pane keeps its own.
+        // (`app/workspace/view_bar.rs`). Inside the File History the pane has no header at all: the list's
+        // title names the file, as in the terminal UI.
         let slim = h_flex()
             .debug_selector(|| "diff-title".to_string())
             .flex_none()
@@ -635,196 +634,6 @@ impl Render for DiffPane {
             .border_1()
             .border_color(border)
             .rounded(zpx(3.0))
-            .when(self.embedded, |d| d.child(
-                h_flex()
-                    .flex_none()
-                    .min_h(zpx(30.0))
-                    .px(zpx(8.0))
-                    .gap(zpx(8.0))
-                    .items_center()
-                    .flex_wrap()
-                    .border_b_1()
-                    .border_color(border)
-                    .when(!self.embedded, |d| {
-                        d.child(
-                            btn("back", AssetIcon::ArrowLeft)
-                                .on_click(cx.listener(|_, _, _, cx| cx.emit(DiffPaneEvent::Close))),
-                        )
-                    })
-                    .child(
-                        div()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .truncate()
-                            .min_w_0()
-                            .child(path),
-                    )
-                    .child(
-                        div()
-                            .text_xs()
-                            .text_color(success)
-                            .child(format!("+{adds}")),
-                    )
-                    .child(div().text_xs().text_color(danger).child(format!("-{dels}")))
-                    .child(div().flex_1())
-                    .child(div().text_xs().text_color(muted).child(format!(
-                        "{} / {}",
-                        if n == 0 { 0 } else { self.selected + 1 },
-                        n
-                    )))
-                    .child(
-                        btn("prev", AssetIcon::ChevronLeft)
-                            .on_click(cx.listener(|this, _, _, cx| this.step(-1, cx))),
-                    )
-                    .child(
-                        btn("next", AssetIcon::ChevronRight)
-                            .on_click(cx.listener(|this, _, _, cx| this.step(1, cx))),
-                    )
-                    .child(
-                        btn("prev-hunk", AssetIcon::ArrowUp)
-                            .on_click(cx.listener(|this, _, _, cx| this.step_hunk(false, cx))),
-                    )
-                    .child(
-                        btn("next-hunk", AssetIcon::ArrowDown)
-                            .on_click(cx.listener(|this, _, _, cx| this.step_hunk(true, cx))),
-                    )
-                    .child(
-                        toggle("mode-inline", msg::diff_view::B_INLINE.get(), !self.opts.split)
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                if this.opts.split {
-                                    this.toggle_layout(cx)
-                                }
-                            })),
-                    )
-                    .child(
-                        toggle("mode-split", msg::diff_view::B_SPLIT.get(), self.opts.split)
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                if !this.opts.split {
-                                    this.toggle_layout(cx)
-                                }
-                            })),
-                    )
-                    .child(
-                        toggle("hunks", msg::diff_view::B_HUNKS.get(), self.hunks_only())
-                            .on_click(cx.listener(|this, _, _, cx| this.toggle_hunks_only(cx))),
-                    )
-                    .when(!self.embedded, |d| {
-                        // The file's other views: the File View, Blame and History (the same commands as
-                        // the palette's, which act on the open diff's file).
-                        let go = |id: &'static str, label: &'static str, command: &'static str| {
-                            toggle(id, label, false).on_click(move |_, window, cx| {
-                                crate::commands::run_id(command, window, cx);
-                            })
-                        };
-                        d.child(go(
-                            "file-view",
-                            msg::file_view::TITLE_CONTENT.get(),
-                            "palette.file_view",
-                        ))
-                        .child(go(
-                            "blame",
-                            msg::file_view::TITLE_BLAME.get(),
-                            "palette.blame",
-                        ))
-                        .child(go(
-                            "history",
-                            msg::file_view::TITLE_HISTORY.get(),
-                            "palette.history",
-                        ))
-                    })
-                    .child(
-                        toggle("ws", msg::diff_view::B_WS.get(), self.opts.show_whitespace)
-                            .on_click(cx.listener(|this, _, _, cx| this.toggle_whitespace(cx))),
-                    )
-                    .child(
-                        toggle("wrap", msg::diff_view::B_WRAP.get(), self.wrap)
-                            .on_click(cx.listener(|this, _, _, cx| this.toggle_wrap(cx))),
-                    )
-                    .child(
-                        toggle("map", msg::diff_view::B_MAP.get(), Self::minimap_on(cx))
-                            .on_click(|_, window, cx| {
-                                crate::commands::run(
-                                    crate::commands::Command::Palette(
-                                        gitpoulpi_app::palette::PaletteCommand::ToggleMinimap,
-                                    ),
-                                    window,
-                                    cx,
-                                );
-                            }),
-                    )
-                    .child(
-                        toggle_button(
-                            "encoding",
-                            format!(
-                                "{} \u{25BE}",
-                                self.encoding().map_or_else(
-                                    || msg::diff_view::B_ENCODING_AUTO.get(),
-                                    |c| c.name()
-                                )
-                            ),
-                            self.encoding().is_some(),
-                            accent,
-                            muted,
-                            hover,
-                        )
-                        .on_click(|_, window, cx| {
-                            crate::commands::run(
-                                crate::commands::Command::Palette(
-                                    gitpoulpi_app::palette::PaletteCommand::DiffChooseEncoding,
-                                ),
-                                window,
-                                cx,
-                            );
-                        }),
-                    )
-                    .when(!self.embedded && self.source.is_working(), |d| {
-                        d.child(toggle("edit", msg::diff_view::B_EDIT.get(), false).on_click(
-                            |_, window, cx| {
-                                crate::commands::run(
-                                    crate::commands::Command::Palette(
-                                        gitpoulpi_app::palette::PaletteCommand::FileMenu(
-                                            gitpoulpi_app::palette::vocab::status_pane::FileContextAction::EditFile,
-                                        ),
-                                    ),
-                                    window,
-                                    cx,
-                                );
-                            },
-                        ))
-                    })
-                    .when(
-                        self.source.is_working() && self.selection().is_some(),
-                        |d| {
-                            let staged = self.source == DiffSource::Staged;
-                            d.child(
-                                toggle(
-                                    "lines-stage",
-                                    if staged {
-                                        msg_actions::LINES_UNSTAGE.get()
-                                    } else {
-                                        msg_actions::LINES_STAGE.get()
-                                    },
-                                    true,
-                                )
-                                .on_click(
-                                    cx.listener(|this, _, _, cx| this.request_toggle_lines(cx)),
-                                ),
-                            )
-                            .when(!staged, |d| {
-                                d.child(
-                                    toggle(
-                                        "lines-discard",
-                                        msg_actions::LINES_DISCARD.get(),
-                                        false,
-                                    )
-                                    .text_color(danger)
-                                    .on_click(cx.listener(
-                                        |this, _, _, cx| this.request_lines(PartOp::Discard, cx),
-                                    )),
-                                )
-                            })
-                        },
-                    ),
-            ))
             .when(!self.embedded, |d| d.child(slim))
             .child(div().flex_1().min_h_0().p(zpx(4.0)).child(body))
     }

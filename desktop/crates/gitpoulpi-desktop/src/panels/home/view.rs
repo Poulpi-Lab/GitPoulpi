@@ -61,6 +61,25 @@ pub fn footer_hints() -> Vec<(String, String)> {
     hints
 }
 
+/// The footer's key hints while the search box has the keyboard, the terminal UI's: `type filter  Enter open
+/// best match  Esc clear / leave search`.
+pub fn search_footer_hints() -> Vec<(String, String)> {
+    vec![
+        (
+            msg::home::HINT_TYPE.get().to_string(),
+            msg::home::HINT_FILTER.get().to_string(),
+        ),
+        (
+            "Enter".to_string(),
+            msg::home::HINT_OPEN_BEST.get().to_string(),
+        ),
+        (
+            "Esc".to_string(),
+            msg::home::HINT_CLEAR_SEARCH.get().to_string(),
+        ),
+    ]
+}
+
 impl HomeView {
     fn button(
         &self,
@@ -139,6 +158,7 @@ impl HomeView {
             .child(
                 div()
                     .id("home-search")
+                    .debug_selector(|| "home-search".into())
                     .w_full()
                     .max_w(zpx(480.0))
                     .on_key_down(
@@ -527,9 +547,13 @@ impl HomeView {
 
     /// The footer's key hints, the terminal UI's: `Enter open  f favorite  x close/remove  . menu  / search
     /// Space fold  Esc back to tab  q quit` (an unbound action has no key to advertise).
-    fn hints_line(&self, skin: &Skin) -> AnyElement {
+    fn hints_line(&self, searching: bool, skin: &Skin) -> AnyElement {
         let (accent, muted) = (skin.accent, skin.muted);
-        let hints = footer_hints();
+        let hints = if searching {
+            search_footer_hints()
+        } else {
+            footer_hints()
+        };
         h_flex()
             .id("home-hints")
             .debug_selector(|| "home-hints".into())
@@ -541,6 +565,10 @@ impl HomeView {
             .text_xs()
             .children(hints.into_iter().map(|(key, what)| {
                 h_flex()
+                    .debug_selector({
+                        let key = key.clone();
+                        move || format!("home-hint-{key}")
+                    })
                     .gap(zpx(4.0))
                     .child(div().text_color(accent).child(key))
                     .child(div().text_color(muted).child(what))
@@ -607,7 +635,8 @@ impl HomeView {
 }
 
 impl Render for HomeView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let searching = self.search_focused(window, cx);
         let skin = cx.global::<Skin>().clone();
         let rows = self.model.rows();
         let selected = self.model.selected;
@@ -678,7 +707,7 @@ impl Render for HomeView {
                         .child(m),
                 )
             })
-            .child(self.hints_line(&skin))
+            .child(self.hints_line(searching, &skin))
             .child(self.status_line(&skin, cx))
     }
 }

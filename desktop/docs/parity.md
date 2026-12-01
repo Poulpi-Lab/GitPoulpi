@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**974 rows: 944 done, 30 terminal only, 0 to do.**
+**974 rows: 946 done, 28 terminal only, 0 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 375 | 360 | 15 | 0 |
-| palette command | 586 | 579 | 7 | 0 |
+| palette command | 586 | 581 | 5 | 0 |
 | family | 13 | 5 | 8 | 0 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -422,8 +422,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.reset_refs_section_sizes` | palette | Navigation: Reset Refs Section Sizes |  | done |
 | `palette.reset_layout` | palette | Navigation: Reset Layout |  | done |
 | `palette.reset_commit_message_size` | palette | Commit Details: Reset Message Size |  | done |
-| `palette.scroll_commit_message_down` | palette | Commit Details: Scroll Message Down |  | terminal only: The desktop shows the whole message in a resizable pane instead of scrolling it. |
-| `palette.scroll_commit_message_up` | palette | Commit Details: Scroll Message Up |  | terminal only: The desktop shows the whole message in a resizable pane instead of scrolling it. |
+| `palette.scroll_commit_message_down` | palette | Commit Details: Scroll Message Down |  | done |
+| `palette.scroll_commit_message_up` | palette | Commit Details: Scroll Message Up |  | done |
 | `palette.open_message_link` | palette | Commit Details: Open Link in Message... |  | done |
 | `palette.toggle_commit_file_sort` | palette | Files: Toggle Commit File Sort (A-Z / Z-A) |  | done |
 | `palette.checkout_selected_ref` | palette | Refs: Check Out Selected Ref |  | done |

@@ -8,7 +8,7 @@ use std::sync::Arc;
 use gitpoulpi_app::compare::relative_age;
 use gitpoulpi_app::palette::vocab::blame::BlameOp;
 use gitpoulpi_core::domain::short;
-use gitpoulpi_i18n::msg::{blame_view as bv, file_view as fv};
+use gitpoulpi_i18n::msg::blame_view as bv;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -23,7 +23,7 @@ use super::look::{code_text, heat_color, line_h, text_px};
 use super::ViewEvent;
 use crate::fonts;
 use crate::panels::diff::syntax::Syntax;
-use crate::panels::editor::view::{back_button, bar_button};
+use crate::panels::editor::view::bar_button;
 use crate::theme::Skin;
 
 /// What a row needs, a snapshot the list closure owns.
@@ -377,98 +377,22 @@ impl InsightPanel {
                 )
                 .into_any_element();
         }
-        let op =
-            |id: &'static str, label: String, on: bool, op: BlameOp, cx: &mut Context<Self>| {
-                bar_button(id, &label, on, skin).on_click(cx.listener(
-                    move |this, _, window, cx| {
-                        if on {
-                            this.run_blame(op, window, cx)
-                        }
-                    },
-                ))
-            };
-        let blame_ready = self.blame_shown();
-        h_flex()
-            .flex_none()
-            .min_h(zpx(30.0))
-            .px(zpx(8.0))
-            .gap(zpx(6.0))
-            .items_center()
-            .flex_wrap()
-            .border_b_1()
-            .border_color(skin.border)
-            .when(!self.embedded, |d| {
-                d.child(
-                    back_button("insight-close", skin)
-                        .on_click(cx.listener(|_, _, _, cx| cx.emit(ViewEvent::Close))),
-                )
-            })
-            .child(
-                div()
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .truncate()
-                    .min_w_0()
-                    .child(self.title()),
-            )
-            .child(div().flex_1())
-            .when(blame, |d| {
-                d.child(legend(skin))
-                    .child(op(
-                        "blame-prev",
-                        "\u{25b2}".into(),
-                        blame_ready,
-                        BlameOp::PrevHunk,
-                        cx,
-                    ))
-                    .child(op(
-                        "blame-next",
-                        "\u{25bc}".into(),
-                        blame_ready,
-                        BlameOp::NextHunk,
-                        cx,
-                    ))
-                    .child(op(
-                        "blame-narrow",
-                        "<".into(),
-                        blame_ready,
-                        BlameOp::Narrower,
-                        cx,
-                    ))
-                    .child(op(
-                        "blame-wide",
-                        ">".into(),
-                        blame_ready,
-                        BlameOp::Wider,
-                        cx,
-                    ))
-                    .child(op(
-                        "blame-info",
-                        msg::desktop::FILE_VIEWS_CARD.get().to_string(),
-                        blame_ready,
-                        BlameOp::ToggleCard,
-                        cx,
-                    ))
-                    .child(op(
-                        "blame-history",
-                        bv::ROW_HISTORY.get().to_string(),
-                        true,
-                        BlameOp::OpenHistory,
-                        cx,
-                    ))
-            })
-            .when(!blame, |d| {
-                d.child(
-                    bar_button("insight-history", fv::TITLE_HISTORY.get(), true, skin).on_click(
-                        cx.listener(|this, _, _, cx| {
-                            cx.emit(ViewEvent::OpenHistory {
-                                path: this.target.path.clone(),
-                                at: this.target.at,
-                            })
-                        }),
-                    ),
-                )
-            })
-            .into_any_element()
+        // Inside the File History the view has no header, as in the terminal UI: the list's title names the
+        // file, and a Blame keeps only its age ramp. The Blame's actions are its keys and its menu.
+        if blame {
+            h_flex()
+                .debug_selector(|| "insight-legend".to_string())
+                .flex_none()
+                .min_h(zpx(22.0))
+                .px(zpx(8.0))
+                .items_center()
+                .border_b_1()
+                .border_color(skin.border)
+                .child(legend(skin))
+                .into_any_element()
+        } else {
+            div().into_any_element()
+        }
     }
 
     /// The detail card of the cursor line's hunk, when it is pinned.

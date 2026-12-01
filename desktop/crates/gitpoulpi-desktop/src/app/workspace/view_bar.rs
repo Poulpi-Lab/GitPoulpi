@@ -5,6 +5,7 @@
 //! File View or Blame has the view tabs, the column selector and Edit (File View only). The views below it
 //! carry their path and a close cross, nothing else.
 
+use gitpoulpi_app::keymap::Action;
 use gitpoulpi_app::palette::vocab::commit_column::ColumnState;
 use gitpoulpi_app::palette::PaletteCommand;
 use gitpoulpi_i18n::msg;
@@ -24,6 +25,7 @@ use crate::panels::editor::view::bar_button;
 use crate::panels::file_views::insight::Mode as InsightMode;
 use crate::theme::Skin;
 use crate::zoom::zpx;
+use gitpoulpi_link::history_model::ViewMode;
 
 /// Which view tab is lit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,6 +45,87 @@ struct DiffFacts {
     map: bool,
     /// The encoding's name on its dropdown.
     encoding: Option<&'static str>,
+}
+
+/// The hover tooltip of a bar button: what it does and its effective key, as the terminal UI shows it.
+fn tipped(b: Stateful<Div>, what: &str, action: Option<Action>) -> Stateful<Div> {
+    let text = match action {
+        Some(a) => format!(
+            "{what}{}",
+            gitpoulpi_app::keymap::paren(&gitpoulpi_app::keymap::current(), a)
+        ),
+        None => what.to_string(),
+    };
+    gpui_kit::StatefulInteractiveElement::tooltip(b, move |window, cx| {
+        gpui_kit::component::tooltip::Tooltip::new(text.clone()).build(window, cx)
+    })
+}
+
+/// The TUI glyph prefix, tooltip and key action of a bar button, by its id.
+fn bar_facts(id: &str) -> (&'static str, String, Option<Action>) {
+    use gitpoulpi_i18n::msg::diff_view as d;
+    match id {
+        "file-view" => ("", d::T_FILE_VIEW.get().into(), None),
+        "diff-view" => ("", d::T_DIFF_VIEW.get().into(), None),
+        "blame" => ("", d::T_BLAME.get().into(), None),
+        "column-file" => (
+            "",
+            d::T_COLUMN_FILE.get().into(),
+            Some(Action::GlobalCommitColumn),
+        ),
+        "column-all" => (
+            "",
+            d::T_COLUMN_ALL.get().into(),
+            Some(Action::GlobalCommitColumn),
+        ),
+        "edit" => ("", d::T_EDIT.get().into(), Some(Action::DiffEdit)),
+        "prev-hunk" => (
+            "",
+            gitpoulpi_i18n::msg::button_bar::PREV_HUNK.get().into(),
+            Some(Action::DiffPrevHunk),
+        ),
+        "next-hunk" => (
+            "",
+            gitpoulpi_i18n::msg::button_bar::NEXT_HUNK.get().into(),
+            Some(Action::DiffNextHunk),
+        ),
+        "mode-inline" => (
+            "\u{25A5}",
+            d::T_LAYOUT.get().into(),
+            Some(Action::DiffToggleLayout),
+        ),
+        "mode-split" => (
+            "\u{25A6}",
+            d::T_LAYOUT.get().into(),
+            Some(Action::DiffToggleLayout),
+        ),
+        "hunks" => (
+            "\u{25A4}",
+            d::T_HUNKS_ONLY.get().into(),
+            Some(Action::DiffToggleHunksOnly),
+        ),
+        "ws" => (
+            "\u{00B6}",
+            d::T_WHITESPACE.get().into(),
+            Some(Action::DiffToggleWhitespace),
+        ),
+        "wrap" => (
+            "\u{21B5}",
+            d::T_WRAP.get().into(),
+            Some(Action::DiffToggleWrap),
+        ),
+        "map" => (
+            "\u{25A7}",
+            d::T_MINIMAP.get().into(),
+            Some(Action::DiffToggleMinimap),
+        ),
+        "encoding" => (
+            "",
+            d::T_ENCODING.get().into(),
+            Some(Action::DiffChooseEncoding),
+        ),
+        _ => ("", String::new(), None),
+    }
 }
 
 impl Workspace {
@@ -84,6 +167,19 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.center == Center::FileHistory {
+            // In the File History these choose what the right side shows of the selected commit, and stay
+            // in the History.
+            let mode = match to {
+                Tab::Diff => ViewMode::Diff,
+                Tab::File => ViewMode::File,
+                Tab::Blame => ViewMode::Blame,
+            };
+            if let Some(h) = self.views.history.clone() {
+                h.update(cx, |h, cx| h.set_mode(mode, cx));
+            }
+            return;
+        }
         match (self.open_tab(cx), to) {
             (Some(now), to) if now == to => {}
             (Some(Tab::Diff), Tab::File) => {
@@ -140,12 +236,32 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let skin = cx.global::<Skin>().clone();
-        let tab = self.open_tab(cx);
+        let mut tab = self.open_tab(cx);
+        // The File History's right side is a Diff, File View or Blame of the selected commit: the same tabs
+        // choose which, and the Diff's controls are on the bar while it is the Diff.
+        let in_history = self.center == Center::FileHistory;
+        if in_history {
+            tab = self
+                .views
+                .history
+                .as_ref()
+                .map(|h| match h.read(cx).mode() {
+                    ViewMode::Diff => Tab::Diff,
+                    ViewMode::File => Tab::File,
+                    ViewMode::Blame => Tab::Blame,
+                });
+        }
         let facts = (tab == Some(Tab::Diff)).then(|| self.diff_facts(cx));
-        let has_diff = tab == Some(Tab::Diff) || self.diff_under();
+        let has_diff = tab == Some(Tab::Diff) || self.diff_under() || in_history;
         // Edit: the working copy of the open diff's file, or of a File View (never of a Blame).
         let editable = matches!(tab, Some(Tab::Diff | Tab::File));
         let button = |id: &'static str, label: String, lit: bool, enabled: bool| -> Stateful<Div> {
+            let (glyph, tip, action) = bar_facts(id);
+            let label = if glyph.is_empty() {
+                label
+            } else {
+                format!("{glyph} {label}")
+            };
             let b = gpui_kit::InteractiveElement::debug_selector(
                 bar_button(id, &label, enabled, &skin),
                 // The column selector keeps its own ids (`column-file`, `column-all`).
@@ -157,6 +273,11 @@ impl Workspace {
                     }
                 },
             );
+            let b = if tip.is_empty() {
+                b
+            } else {
+                tipped(b, &tip, action)
+            };
             b.when(lit, |d| {
                 d.bg(skin.accent)
                     .text_color(skin.on_dark)
@@ -224,7 +345,6 @@ impl Workspace {
             .flex_wrap()
             .border_b_1()
             .border_color(skin.border)
-            // The File History has no tabs of its own here: only its column selector.
             .when(tab.is_some(), |d| d.child(tabs))
             .child(column);
         if editable {
@@ -341,5 +461,47 @@ impl Workspace {
             bar = bar.child(arrows).child(toggles);
         }
         bar.into_any_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_diff_buttons_carry_the_terminal_uis_glyphs() {
+        let glyphs: Vec<&str> = ["mode-inline", "mode-split", "hunks", "ws", "wrap", "map"]
+            .iter()
+            .map(|id| bar_facts(id).0)
+            .collect();
+        assert_eq!(
+            glyphs,
+            ["\u{25A5}", "\u{25A6}", "\u{25A4}", "\u{00B6}", "\u{21B5}", "\u{25A7}"]
+        );
+    }
+
+    #[test]
+    fn every_button_has_a_tooltip_and_the_keyed_ones_their_action() {
+        for id in [
+            "file-view",
+            "diff-view",
+            "blame",
+            "column-file",
+            "column-all",
+            "edit",
+            "prev-hunk",
+            "next-hunk",
+            "mode-inline",
+            "mode-split",
+            "hunks",
+            "ws",
+            "wrap",
+            "map",
+            "encoding",
+        ] {
+            assert!(!bar_facts(id).1.is_empty(), "{id} has a tooltip");
+        }
+        assert_eq!(bar_facts("wrap").2, Some(Action::DiffToggleWrap));
+        assert_eq!(bar_facts("blame").2, None);
     }
 }

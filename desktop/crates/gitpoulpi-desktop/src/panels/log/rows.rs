@@ -441,7 +441,11 @@ impl RowsContext {
                 node.author_email.clone(),
                 node.id.to_hex(),
             )),
-            date: self.dates.format_time(node.timestamp),
+            date: if self.in_column.is_some() {
+                short_column_date(&self.dates.format_short(node.timestamp))
+            } else {
+                self.dates.format_time(node.timestamp)
+            },
             sha: node.id.to_hex()[..7].to_string(),
             commit: Some(node.id),
             tips: super::tips::for_commit(node, &self.dates, self.stats.get(&node.id)),
@@ -534,5 +538,33 @@ impl RowsContext {
             commit: None,
             tips: Default::default(),
         }
+    }
+}
+
+/// The date as the commit column beside a diff shows it, as the terminal UI's does: `ui.date_format` with a
+/// leading year cut (`2026-09-10` -> `09-10`), whatever the pattern the user chose.
+fn short_column_date(full: &str) -> String {
+    let digits = full.chars().take_while(char::is_ascii_digit).count();
+    let year_first = digits == 4
+        && full
+            .chars()
+            .nth(4)
+            .is_some_and(|c| matches!(c, '-' | '/' | '.'));
+    if year_first {
+        full[5..].to_string()
+    } else {
+        full.to_string()
+    }
+}
+
+#[cfg(test)]
+mod short_date_tests {
+    use super::short_column_date;
+
+    #[test]
+    fn the_year_goes_and_other_patterns_stay() {
+        assert_eq!(short_column_date("2026-09-10"), "09-10");
+        assert_eq!(short_column_date("2026/09/10"), "09/10");
+        assert_eq!(short_column_date("10/09/2026"), "10/09/2026");
     }
 }

@@ -4,6 +4,7 @@
 //! closing. Fixture repositories and a temporary config directory; no visible window.
 
 mod commit_ops_common;
+mod gesture_common;
 
 use commit_ops_common::*;
 use gitpoulpi_core::domain::Oid;
@@ -297,4 +298,89 @@ fn the_splitter_the_focus_and_the_close_control_work_from_the_keyboard(cx: &mut 
     cx.run_until_parked();
     assert!(ws.read_with(cx, |ws, _| ws.history_view().is_none() && !ws.view_open()));
     let _ = Oid([0; 20]);
+}
+
+// -- leftovers: the File History's centre is the one bar, its panes have no headers ------------------------
+
+#[gpui_kit::test]
+fn the_file_history_has_the_one_bar_with_the_tabs_and_its_panes_have_no_headers(
+    cx: &mut TestAppContext,
+) {
+    use gesture_common::{centre, click_at, drawn, settle};
+    let repo = history_repo();
+    let (window, ws, panel) = open_history(cx, &repo);
+    settle(cx, window);
+    for sel in [
+        "view-bar-file-view",
+        "view-bar-diff-view",
+        "view-bar-blame",
+        "column-file",
+        "column-all",
+        "view-bar-edit",
+        "view-bar-mode-inline",
+        "view-bar-wrap",
+    ] {
+        assert!(
+            drawn(cx, window, sel),
+            "the bar has `{sel}` over the History"
+        );
+    }
+    // The view's own header is the title and the cross: no tabs, no actions, no second Diff bar.
+    assert!(drawn(cx, window, "history-title"));
+    assert!(drawn(cx, window, "history-close"));
+    for gone in [
+        "mode-diff",
+        "mode-file",
+        "mode-blame",
+        "mode-worktree",
+        "show-in-log",
+        "restore",
+        "diff-bar-mode-inline",
+        "diff-bar-prev-hunk",
+        "diff-title",
+    ] {
+        assert!(!drawn(cx, window, gone), "`{gone}` is not drawn");
+    }
+
+    // The tabs choose what the right side shows of the selected commit, and stay in the History.
+    let p = centre(cx, window, "view-bar-file-view");
+    click_at(cx, window, p, NONE);
+    wait_until(cx, "the file view", |cx| {
+        panel.read_with(cx, |p, _| p.mode() == ViewMode::File)
+    });
+    settle(cx, window);
+    assert!(ws.read_with(cx, |ws, _| ws.history_view().is_some()));
+    assert!(
+        !drawn(cx, window, "view-bar-mode-inline"),
+        "the Diff's controls go with the Diff"
+    );
+    assert!(
+        !drawn(cx, window, "insight-title"),
+        "no header over the File View"
+    );
+    let p = centre(cx, window, "view-bar-blame");
+    click_at(cx, window, p, NONE);
+    wait_until(cx, "the blame", |cx| {
+        panel.read_with(cx, |p, _| p.mode() == ViewMode::Blame)
+    });
+    settle(cx, window);
+    assert!(!drawn(cx, window, "insight-title"));
+    assert!(
+        !drawn(cx, window, "blame-prev"),
+        "no Blame actions in a header"
+    );
+    let p = centre(cx, window, "view-bar-diff-view");
+    click_at(cx, window, p, NONE);
+    wait_until(cx, "the diff", |cx| {
+        panel.read_with(cx, |p, _| p.mode() == ViewMode::Diff)
+    });
+    settle(cx, window);
+    assert!(drawn(cx, window, "view-bar-mode-inline"));
+
+    // The cross closes the History.
+    let p = centre(cx, window, "history-close");
+    click_at(cx, window, p, NONE);
+    wait_until(cx, "the History to close", |cx| {
+        ws.read_with(cx, |ws, _| ws.history_view().is_none())
+    });
 }

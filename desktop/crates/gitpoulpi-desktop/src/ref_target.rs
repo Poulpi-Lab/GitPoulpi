@@ -19,6 +19,8 @@ pub enum RefTarget {
     RemoteNode(String),
     /// A file of the working-changes lists or of a commit's file list.
     File(String, FileSide),
+    /// A row of the commit's changed files or a folder row of a file list, with everything its menu acts on.
+    Pane(crate::pane_menu::PaneTarget),
 }
 
 /// Where a file row of [`RefTarget::File`] is listed.
@@ -52,6 +54,7 @@ impl RefTarget {
             | RefTarget::RemoteNode(n)
             | RefTarget::File(n, _) => n.clone(),
             RefTarget::Stash(id) => crate::strings::stash_name(*id),
+            RefTarget::Pane(target) => crate::pane_menu::caption(target),
         }
     }
 

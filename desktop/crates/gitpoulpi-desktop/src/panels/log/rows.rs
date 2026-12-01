@@ -59,8 +59,6 @@ pub(super) struct RowsContext {
     pub pictures: Arc<super::pictures::Pictures>,
     /// The rows are the commit column's: their menu adds the column's rows.
     pub in_column: Option<gpui_kit::FocusHandle>,
-    /// The inline box naming a ref, drawn on its commit's row.
-    pub inline: Option<super::inline_name::InlineView>,
 }
 
 /// The cells of one row that differ by kind.
@@ -446,20 +444,6 @@ impl RowsContext {
             .when(!dim, |d| d.font_weight(FontWeight::BOLD))
             .when(dim, |d| d.text_color(skin.muted))
             .child(node.summary.clone());
-        // The inline naming box replaces the Ref cell of its commit's row, its complaint the Message cell.
-        let (ref_cell, message) = match self.inline.as_ref().filter(|i| i.commit == node.id) {
-            Some(view) => (
-                h_flex()
-                    .items_center()
-                    .pl(zpx(4.0))
-                    .child(super::inline_name::box_element(view, skin)),
-                match &view.error {
-                    Some(why) => super::inline_name::error_element(why.clone(), skin),
-                    None => message,
-                },
-            ),
-            None => (ref_cell, message),
-        };
         Cells {
             ref_cell,
             graphic: graphic.map(|g| (g, has_pill)),

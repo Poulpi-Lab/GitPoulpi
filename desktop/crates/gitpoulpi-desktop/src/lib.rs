@@ -57,6 +57,8 @@ pub mod info;
 pub mod launch;
 pub mod menu;
 pub mod meta;
+pub mod open_with;
+pub mod pane_menu;
 pub mod panels;
 pub mod parity;
 pub mod prefs;

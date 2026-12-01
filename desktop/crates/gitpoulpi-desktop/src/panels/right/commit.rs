@@ -6,6 +6,7 @@
 //! filter, sort) opens a file's diff on a click or Enter; Up / Down walk it.
 
 use crate::zoom::zpx;
+use gitpoulpi_app::palette::vocab::log_menu::CommitField;
 use gitpoulpi_app::palette::vocab::reword_ui::AmendScope;
 use gitpoulpi_app::palette::PaletteCommand;
 use gitpoulpi_core::domain::{CommitNode, FileStatus, Oid, RefKind};
@@ -24,17 +25,20 @@ use crate::commands::nav_badges::NavTarget;
 use crate::daemon::commit_ops::short;
 use crate::theme::Skin;
 
-/// Files added, modified and deleted among a commit's diffs.
-fn change_counts(files: &[gitpoulpi_core::domain::FileDiff]) -> (u64, u64, u64) {
-    let (mut added, mut modified, mut deleted) = (0u64, 0u64, 0u64);
+/// How many files of each kind a commit changed, in the order the counts row shows them: `(modified, added,
+/// deleted, renamed)` (the terminal UI's `change_counts`: a staged or conflicted file counts as modified, an
+/// untracked one as added).
+pub fn change_counts(files: &[gitpoulpi_core::domain::FileDiff]) -> (u64, u64, u64, u64) {
+    let mut c = (0, 0, 0, 0);
     for f in files {
         match f.status {
-            FileStatus::Added | FileStatus::Untracked => added += 1,
-            FileStatus::Deleted => deleted += 1,
-            _ => modified += 1,
+            FileStatus::Added | FileStatus::Untracked => c.1 += 1,
+            FileStatus::Deleted => c.2 += 1,
+            FileStatus::Renamed => c.3 += 1,
+            FileStatus::Modified | FileStatus::Staged | FileStatus::Conflicted => c.0 += 1,
         }
     }
-    (added, modified, deleted)
+    c
 }
 
 /// The text as a fenced block longer than any run of backticks inside it, so it shows verbatim and the
@@ -117,6 +121,7 @@ impl RightPanel {
         message: &str,
         family: SharedString,
         skin: &Skin,
+        cx: &mut Context<Self>,
     ) -> impl gpui_kit::IntoElement {
         let (summary, description) = split_message(message);
         let part = |id: &'static str, text: String, scope: AmendScope, bold: bool| {
@@ -124,6 +129,16 @@ impl RightPanel {
                 .debug_selector(move || id.to_string())
                 .id(id)
                 .on_click(amend_on_double(scope))
+                .on_mouse_down(
+                    gpui_kit::MouseButton::Right,
+                    cx.listener(move |_, ev: &gpui_kit::MouseDownEvent, _, cx| {
+                        cx.stop_propagation();
+                        cx.emit(RightEvent::AmendMenu {
+                            scope,
+                            at: ev.position,
+                        });
+                    }),
+                )
                 .when(bold, |d| d.font_weight(FontWeight::SEMIBOLD))
                 .child(
                     TextView::markdown(SharedString::from(format!("{id}-text")), fenced(&text))
@@ -219,6 +234,141 @@ impl RightPanel {
             .collect()
     }
 
+    /// The title of the files box: "Changed files (N)  Enter to browse", "All files" while the whole tree is
+    /// listed, and the longer hint while the pane has the keyboard.
+    pub fn files_title(&self) -> String {
+        let name = if self.tree_on_show().is_some() {
+            msg::commit_detail::ALL_FILES.get()
+        } else {
+            msg::commit_detail::CHANGED_FILES.get()
+        };
+        let n = self.shown_file_count();
+        if self.files_focused {
+            msg::commit_detail::files_title_focused(name, n)
+        } else {
+            msg::commit_detail::files_title(name, n)
+        }
+    }
+
+    /// `(modified, added, deleted, renamed)` among the files the commit changed.
+    pub fn shown_counts(&self) -> (u64, u64, u64, u64) {
+        change_counts(&self.files)
+    }
+
+    /// How many files the list stands for: the whole tree under View all files, else the files the commit
+    /// changed (the filter does not change it).
+    pub fn shown_file_count(&self) -> u64 {
+        match self.tree_on_show() {
+            Some(tree) => tree.len() as u64,
+            None => self.files.len() as u64,
+        }
+    }
+
+    /// The counts row: `N files` first while the whole tree is listed, then `✎ n modified`, `+ n added`,
+    /// `- n deleted`, `> n renamed` (only the kinds there are), or "no file changes".
+    fn counts_row(
+        &self,
+        modified: u64,
+        added: u64,
+        deleted: u64,
+        renamed: u64,
+        skin: &Skin,
+    ) -> gpui_kit::Div {
+        let row = h_flex()
+            .debug_selector(|| "detail-counts".to_string())
+            .gap(zpx(12.0))
+            .text_xs();
+        // Nothing to count while the diff is still being read.
+        let Some(Ok(())) = &self.files_loaded else {
+            return row;
+        };
+        let mut kinds: Vec<(String, gpui_kit::Hsla)> = Vec::new();
+        for (n, glyph, word, color) in [
+            (
+                modified,
+                "\u{270E}",
+                msg::commit_detail::modified(modified),
+                skin.warning,
+            ),
+            (added, "+", msg::commit_detail::added(added), skin.success),
+            (
+                deleted,
+                "-",
+                msg::commit_detail::deleted(deleted),
+                skin.danger,
+            ),
+            (
+                renamed,
+                ">",
+                msg::commit_detail::renamed(renamed),
+                skin.info,
+            ),
+        ] {
+            if n > 0 {
+                kinds.push((format!("{glyph} {word}"), color));
+            }
+        }
+        row.when_some(self.tree_on_show(), |d, tree| {
+            d.child(
+                div()
+                    .text_color(skin.muted)
+                    .child(msg::commit_detail::files(tree.len() as u64)),
+            )
+        })
+        .when(kinds.is_empty(), |d| {
+            d.child(
+                div()
+                    .text_color(skin.muted)
+                    .child(msg::commit_detail::NO_FILE_CHANGES.get()),
+            )
+        })
+        .children(
+            kinds
+                .into_iter()
+                .map(|(text, color)| div().text_color(color).child(text)),
+        )
+    }
+
+    /// The index of the changed file `path` in the commit's diffs, `None` for a file the commit left as it was
+    /// (View all files) or one that is not listed.
+    pub fn commit_file_index(&self, path: &str) -> Option<usize> {
+        self.rows
+            .iter()
+            .find(|r| !r.folder && r.path == path)
+            .map(|r| r.ix)
+            .filter(|ix| *ix < self.files.len())
+    }
+
+    /// The paths of every row of the files list in order, folders (Tree mode) included.
+    pub fn commit_row_paths(&self) -> Vec<String> {
+        self.rows.iter().map(|r| r.path.clone()).collect()
+    }
+
+    /// Opens the diff of the changed file `path` (the menu's "Open diff").
+    pub fn open_commit_file_of(&mut self, path: &str, cx: &mut Context<Self>) {
+        if let Some(ix) = self.commit_file_index(path) {
+            self.open_commit_file(ix, cx);
+        }
+    }
+
+    /// Every file the commit's list shows at or beneath `folder`, shown or folded away.
+    pub fn commit_files_under(&self, folder: &str) -> Vec<String> {
+        let below = format!("{folder}/");
+        let mut out: Vec<String> = self
+            .files
+            .iter()
+            .map(|f| f.path.to_string_lossy().replace('\\', "/"))
+            .collect();
+        if let Some(tree) = self.tree_on_show() {
+            out = tree
+                .iter()
+                .map(|p| p.to_string_lossy().replace('\\', "/"))
+                .collect();
+        }
+        out.retain(|p| p.starts_with(&below));
+        out
+    }
+
     /// What the files shown are the changes of: the commit, or the comparison's target.
     pub fn shown_target(&self) -> (Option<Oid>, Option<gitpoulpi_core::domain::DiffTarget>) {
         match &self.mode {
@@ -263,7 +413,7 @@ impl RightPanel {
         skin: &Skin,
         cx: &mut Context<Self>,
     ) -> gpui_kit::Div {
-        let (added, modified, deleted) = change_counts(&self.files);
+        let (modified, added, deleted, renamed) = change_counts(&self.files);
         let date = crate::prefs::PrefsStore::get(cx)
             .dates()
             .format_verbose(node.timestamp);
@@ -291,16 +441,47 @@ impl RightPanel {
                 .on_click(cx.listener(move |this, _, _, cx| this.jump_to_parent(0, cx)))
         });
         let family = cx.theme().font_family.clone();
+        // The author's picture (or the fallback badge) in front of the name, unless avatars are off.
+        let avatars = self
+            .log
+            .as_ref()
+            .and_then(|log| crate::panels::file_views::avatars::Avatars::of(log, cx));
+        let avatar = avatars.as_ref().map(|a| {
+            a.draw(
+                &node.author_name,
+                &node.author_email,
+                &node.id.to_hex(),
+                0,
+                18.0,
+                skin,
+            )
+        });
+        if let Some(a) = &avatars {
+            a.flush(cx);
+        }
         let details = boxed(skin, msg::commit_detail::TITLE.get().into(), None).child(
             v_flex()
                 .px(zpx(8.0))
                 .pb(zpx(8.0))
                 .gap(zpx(3.0))
                 .child(
+                    // The id line: a click copies the short id (the terminal UI's `CommitIdLine`).
                     h_flex()
                         .debug_selector(|| "detail-commit".to_string())
+                        .id("detail-commit")
                         .gap(zpx(6.0))
                         .items_center()
+                        .cursor_pointer()
+                        .hover(|d| d.bg(skin.hover))
+                        .on_click(|_, window, cx| {
+                            crate::commands::run(
+                                crate::commands::Command::Palette(PaletteCommand::CopyCommitField(
+                                    CommitField::ShortSha,
+                                )),
+                                window,
+                                cx,
+                            );
+                        })
                         .child(
                             div()
                                 .text_color(skin.muted)
@@ -308,7 +489,6 @@ impl RightPanel {
                         )
                         .child(
                             div()
-                                .cursor_text()
                                 .text_color(skin.accent)
                                 .font_family(mono.clone())
                                 .child(head),
@@ -319,14 +499,40 @@ impl RightPanel {
                         .debug_selector(|| "detail-author".to_string())
                         .id("detail-author")
                         .on_click(amend_on_double(AmendScope::Author))
+                        .on_mouse_down(
+                            gpui_kit::MouseButton::Right,
+                            cx.listener(|_, ev: &gpui_kit::MouseDownEvent, _, cx| {
+                                cx.stop_propagation();
+                                cx.emit(RightEvent::AmendMenu {
+                                    scope: AmendScope::Author,
+                                    at: ev.position,
+                                });
+                            }),
+                        )
                         .gap(zpx(6.0))
                         .items_center()
-                        .child(
+                        .children(avatar)
+                        .child({
+                            let email = node.author_email.clone();
+                            let name = if node.author_name.is_empty() {
+                                email.clone()
+                            } else {
+                                node.author_name.clone()
+                            };
+                            // The author's address is the name's tooltip, as in the terminal UI.
                             div()
+                                .id("detail-author-name")
+                                .debug_selector(|| "detail-author-name".to_string())
                                 .cursor_text()
                                 .font_weight(FontWeight::SEMIBOLD)
-                                .child(node.author_name.clone()),
-                        )
+                                .child(name)
+                                .when(!email.is_empty(), |d| {
+                                    d.tooltip(move |window, cx| {
+                                        gpui_kit::component::tooltip::Tooltip::new(email.clone())
+                                            .build(window, cx)
+                                    })
+                                })
+                        })
                         .child(div().flex_1())
                         .when(stash.is_none(), |d| {
                             d.child(
@@ -357,35 +563,12 @@ impl RightPanel {
                                 .child(date),
                         ),
                 )
-                .child(
-                    h_flex()
-                        .debug_selector(|| "detail-counts".to_string())
-                        .gap(zpx(12.0))
-                        .text_xs()
-                        .when(modified > 0, |d| {
-                            d.child(div().text_color(skin.warning).child(format!(
-                                "\u{270E} {}",
-                                msg::commit_detail::modified(modified)
-                            )))
-                        })
-                        .when(added > 0, |d| {
-                            d.child(
-                                div()
-                                    .text_color(skin.success)
-                                    .child(format!("+ {}", msg::commit_detail::added(added))),
-                            )
-                        })
-                        .when(deleted > 0, |d| {
-                            d.child(div().text_color(skin.danger).child(format!(
-                                "\u{2212} {}",
-                                msg::commit_detail::deleted(deleted)
-                            )))
-                        }),
-                )
+                .child(self.counts_row(modified, added, deleted, renamed, skin))
                 .child(v_flex().mt(zpx(6.0)).child(self.message_block(
                     &node.message,
                     family,
                     skin,
+                    cx,
                 ))),
         );
         self.changed_files(details, skin, cx)
@@ -398,50 +581,67 @@ impl RightPanel {
         skin: &Skin,
         cx: &mut Context<Self>,
     ) -> gpui_kit::Div {
-        let list = self.file_list(
-            self.rows.clone(),
-            &self.scroll,
-            "cfiles",
-            ListKind::Commit,
-            cx,
-            skin,
-        );
-        let files_box = boxed(
-            skin,
-            msg::commit_detail::files_title(
-                msg::commit_detail::CHANGED_FILES.get(),
-                self.rows.iter().filter(|r| !r.folder).count() as u64,
-            )
-            .into(),
-            None,
-        )
-        .flex_1()
-        .min_h_0()
-        .relative()
-        .children(self.badge_of(NavTarget::CommitFiles, skin, cx))
-        .child(self.controls(skin, cx))
-        .child(
-            h_flex()
-                .relative()
-                .children(self.badge_of(NavTarget::CommitFilter, skin, cx))
-                .flex_none()
+        // Nothing listed: say why (still reading, the read failed, the commit changed no file) instead of
+        // an empty box that reads like a commit that changed nothing.
+        let placeholder = match (
+            &self.files_loaded,
+            self.files.is_empty(),
+            self.rows.is_empty(),
+        ) {
+            (None, _, _) => Some(msg::commit_detail::LOADING.get().to_string()),
+            (Some(Err(why)), _, _) => Some(msg::commit_detail::diff_error(why)),
+            (Some(Ok(())), true, true) => {
+                Some(msg::commit_detail::NO_FILE_CHANGES_PAREN.get().to_string())
+            }
+            _ => None,
+        };
+        let list = match placeholder {
+            Some(text) => div()
+                .debug_selector(|| "cfiles-placeholder".to_string())
+                .flex_1()
                 .px(zpx(8.0))
-                .pb(zpx(4.0))
-                .gap(zpx(6.0))
-                .items_center()
-                .child(
-                    div()
-                        .text_xs()
-                        .text_color(skin.muted)
-                        .child(msg::commit_detail::FILTER_FILES.get()),
-                )
-                .child(
-                    div()
-                        .flex_1()
-                        .child(Input::new(&self.filter).small().cleanable(true)),
-                ),
-        )
-        .child(list);
+                .py(zpx(4.0))
+                .text_sm()
+                .text_color(skin.muted)
+                .child(text),
+            None => self.file_list(
+                self.rows.clone(),
+                &self.scroll,
+                "cfiles",
+                ListKind::Commit,
+                cx,
+                skin,
+            ),
+        };
+        let files_box = boxed(skin, self.files_title().into(), None)
+            .flex_1()
+            .min_h_0()
+            .relative()
+            .children(self.badge_of(NavTarget::CommitFiles, skin, cx))
+            .child(self.controls(skin, cx))
+            .child(
+                h_flex()
+                    .relative()
+                    .children(self.badge_of(NavTarget::CommitFilter, skin, cx))
+                    .flex_none()
+                    .px(zpx(8.0))
+                    .pb(zpx(4.0))
+                    .gap(zpx(6.0))
+                    .items_center()
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(skin.muted)
+                            .child(msg::commit_detail::FILTER_FILES.get()),
+                    )
+                    .child(
+                        div()
+                            .debug_selector(|| "detail-filter".to_string())
+                            .flex_1()
+                            .child(Input::new(&self.filter).small().cleanable(true)),
+                    ),
+            )
+            .child(list);
         v_flex()
             .size_full()
             .gap(zpx(8.0))

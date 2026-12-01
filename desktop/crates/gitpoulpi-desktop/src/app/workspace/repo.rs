@@ -181,6 +181,7 @@ impl Workspace {
                 self.branch_transfer(op, target, cx)
             }
             RepoOp::File(op) => self.run_file_op(op, target, window, cx),
+            RepoOp::Pane(op) => self.run_pane_op(op, target, window, cx),
             other => self.run_lfs_op(other, target, window, cx),
         }
     }

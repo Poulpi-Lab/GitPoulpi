@@ -8,7 +8,7 @@ use gitpoulpi_app::palette::vocab::ref_menu::RefField;
 use gitpoulpi_app::palette::PaletteCommand as C;
 use gitpoulpi_i18n::msg::{menu_log, menu_pill as m, menu_ref};
 
-use super::menu_items::{build, glyph, ref_rows, row, rule, sub, Item, Kind, MenuCtx};
+use super::menu_items::{build, ref_rows, row, rule, sub, Item, Kind, MenuCtx};
 use crate::commands::refs_ops::RefOp;
 use crate::commands::repo_ops::RepoOp;
 use crate::commands::Command;
@@ -31,7 +31,7 @@ fn take_cmd(rows: &mut Vec<Item>, want: C) -> Option<Item> {
 fn take_sub(rows: &mut Vec<Item>, label: &str) -> Option<Vec<Item>> {
     let at = rows
         .iter()
-        .position(|i| matches!(i.kind, Kind::Sub(_)) && i.label.contains(label))?;
+        .position(|i| matches!(i.kind, Kind::Sub(_)) && i.label.starts_with(label))?;
     match rows.remove(at).kind {
         Kind::Sub(items) => Some(items),
         _ => None,
@@ -96,7 +96,7 @@ pub fn build_pill(
     // Check out: the ref, and the commit itself.
     group_sub(
         &mut out,
-        glyph("\u{2713}", m::CHECKOUT.get()),
+        m::CHECKOUT.get().to_string(),
         vec![
             take_ref(&mut r, rr(RefOp::Checkout)),
             take_cmd(&mut c, C::CheckoutSelectedCommit),
@@ -115,7 +115,7 @@ pub fn build_pill(
     // Worktree from this ref / this commit.
     group_sub(
         &mut out,
-        glyph("\u{229E}", m::WORKTREE_FROM.get()),
+        m::WORKTREE_FROM.get().to_string(),
         vec![
             take_ref(&mut r, rr(RefOp::Repo(RepoOp::WorktreeFromRef))),
             take_cmd(&mut c, C::CreateWorktreeAtSelectedCommit),
@@ -123,7 +123,7 @@ pub fn build_pill(
     );
     // The commit's history rows.
     let reset = take_sub(&mut c, &menu_log::reset_to(head)).map(|items| {
-        let mut it = sub(glyph("\u{2190}", menu_log::reset_to(head)), items);
+        let mut it = sub(menu_log::reset_to(head), items);
         it.disabled = None;
         it
     });
@@ -161,16 +161,12 @@ pub fn build_pill(
     );
     // Rename / delete, and what else is specific to this kind of ref (a tag's push, annotate, delete).
     let rename = take_ref(&mut r, rr(RefOp::Rename));
-    // A tag's delete row is not the branch delete: it stays in the tag's own rows, after Annotate.
-    let delete = (!matches!(target, RefTarget::Tag(_)))
-        .then(|| take_ref(&mut r, rr(RefOp::DeleteSelected)))
-        .flatten();
+    let delete = take_ref(&mut r, rr(RefOp::DeleteSelected));
     let delete_remote = take_ref(&mut r, rr(RefOp::DeleteRemoteBranch));
     let delete_both = take_ref(&mut r, rr(RefOp::DeleteBranchAndRemote));
     let hide = take_ref(&mut r, rr(RefOp::ToggleHide));
     let solo = take_ref(&mut r, rr(RefOp::ToggleSolo));
     let copy_name = take_sub(&mut r, menu_ref::COPY.get());
-    let branch_link = take_ref(&mut r, rr(RefOp::CopyBranchLink));
     let mut edits = vec![rename, delete, delete_remote, delete_both];
     edits.extend(std::mem::take(&mut r).into_iter().map(Some));
     group(&mut out, edits);
@@ -183,18 +179,17 @@ pub fn build_pill(
         vec![
             Some(Item {
                 kind: Kind::Ref(Some(RefOp::Copy(RefField::Name)), target.clone()),
-                ..plain(glyph("\u{2398}", m::COPY_BRANCH_NAME.get()))
+                ..plain(m::COPY_BRANCH_NAME.get())
             }),
             Some(row(
-                glyph("\u{2398}", m::COPY_COMMIT_SHA.get()),
+                m::COPY_COMMIT_SHA.get(),
                 C::CopyCommitField(CommitField::LongSha),
                 ctx,
             )),
-            branch_link,
             take_cmd(&mut c, C::CopySelectedCommitLink),
             take_cmd(&mut c, C::CreatePatchAtSelectedCommit),
             take_cmd(&mut c, C::CreatePatchFromSelectedCommitToHead),
-            Some(sub(glyph("\u{2398}", m::COPY_MORE.get()), copies)),
+            Some(sub(m::COPY_MORE.get().to_string(), copies)),
         ],
     );
     group(&mut out, vec![hide, solo]);
@@ -224,9 +219,9 @@ pub fn build_pill(
 }
 
 /// A bare row to build on.
-fn plain(label: String) -> Item {
+fn plain(label: &str) -> Item {
     Item {
-        label,
+        label: label.to_string(),
         kind: Kind::Rule,
         danger: false,
         disabled: None,

@@ -47,6 +47,28 @@ impl RefMenu {
         }
     }
 
+    /// A caption over the rows (the terminal UI's menu title: a file's name, "N files").
+    pub fn with_title(mut self, title: String) -> Self {
+        self.title = Some(title);
+        self
+    }
+
+    /// The first level's rows are replaced, the cursor and the open submenus kept where they still are (the
+    /// terminal UI rebuilds an open menu in place when git's binary answer lands).
+    pub fn replace_items(&mut self, items: Vec<Item>, cx: &mut Context<Self>) {
+        let mut levels = vec![items];
+        for depth in 1..self.levels.len() {
+            let ix = self.selected.get(depth - 1).copied().unwrap_or(0);
+            match levels[depth - 1].get(ix) {
+                Some(Item::Submenu { items, .. }) => levels.push(items.clone()),
+                _ => break,
+            }
+        }
+        self.levels = levels;
+        self.selected.truncate(self.levels.len());
+        cx.notify();
+    }
+
     /// A drop menu: `title` names the pair, `rows` are the offers.
     pub fn for_drop(
         title: String,
@@ -139,6 +161,11 @@ impl RefMenu {
                 self.selected.push(first);
                 cx.notify();
             }
+            // A placeholder row (git has not answered yet) has no reason to give.
+            Item::Action {
+                disabled: Some(why),
+                ..
+            } if why.is_empty() => {}
             Item::Action {
                 disabled: Some(why),
                 ..
@@ -210,7 +237,7 @@ impl Render for RefMenu {
         let skin = cx.global::<Skin>().clone();
         let me = cx.entity().downgrade();
         let selected = self.selected();
-        let why = self.refusal(selected);
+        let why = self.refusal(selected).filter(|w| !w.is_empty());
         let rows = self.items().iter().enumerate().map(|(ix, item)| {
             let me = me.clone();
             match item {

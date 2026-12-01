@@ -13,6 +13,7 @@ mod tabs_common;
 
 mod about_title_window;
 mod chrome_window;
+mod commit_details_window;
 mod folder_picker_window;
 mod gesture_layout_window;
 mod home_window;

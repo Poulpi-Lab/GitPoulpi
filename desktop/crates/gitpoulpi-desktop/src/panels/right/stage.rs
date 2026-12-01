@@ -54,6 +54,15 @@ impl RightPanel {
             .collect()
     }
 
+    /// The paths of every row of `section` in order, the folder rows (Tree mode) included.
+    pub fn all_row_paths(&self, section: StatusSection) -> Vec<String> {
+        self.section_view(section)
+            .0
+            .into_iter()
+            .map(|r| r.path)
+            .collect()
+    }
+
     /// How many files `section` lists.
     pub fn section_len(&self, section: StatusSection) -> usize {
         section_paths(&self.status, section).len()

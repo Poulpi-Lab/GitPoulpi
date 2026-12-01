@@ -52,6 +52,8 @@ pub enum RepoOp {
     RemoteGraph {
         hide: bool,
     },
+    /// A row of the commit's changed files menu or of a folder row's menu (`pane_menu`).
+    Pane(crate::pane_menu::PaneOp),
     /// The selected remote's whole menu.
     RemoteActions,
     /// The branch's remotes form (its upstream).

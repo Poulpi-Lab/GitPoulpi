@@ -17,7 +17,7 @@ pub mod blame;
 pub mod history;
 mod history_paint;
 pub mod image;
-mod image_edit;
+pub mod image_edit;
 mod image_paint;
 pub mod insight;
 mod insight_paint;

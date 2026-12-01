@@ -48,6 +48,9 @@ pub enum FileOp {
     /// is the built-in one.
     EditFile,
     OpenInBuiltinEditor,
+    /// The applications for the file's type: the OS's list ("Open with"), or the image editors.
+    OpenWith,
+    EditImage,
     /// A conflicted file: the merge view, or one side taken whole.
     OpenMergeEditor,
     ResolveUsing(gitpoulpi_core::domain::ConflictSide),
@@ -83,6 +86,8 @@ pub fn for_file_action(action: FileContextAction) -> Option<FileOp> {
         A::OpenInDefault => FileOp::OpenInDefault,
         A::ShowInFolder => FileOp::ShowInFolder,
         A::CopyPath => FileOp::CopyPath,
+        A::OpenWith => FileOp::OpenWith,
+        A::EditImageIn => FileOp::EditImage,
         _ => return None,
     })
 }

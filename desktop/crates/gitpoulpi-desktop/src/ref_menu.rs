@@ -118,7 +118,7 @@ pub struct MenuFacts {
 }
 
 pub(crate) fn glyph(g: &str, text: String) -> String {
-    format!("{g} {text}")
+    format!("{g}  {text}")
 }
 
 /// The menu of a plain folder row (the terminal UI's `folder_menu_entries`): the bulk twin of a leaf's
@@ -136,7 +136,7 @@ pub fn folder_items(all_hidden: bool, all_soloed: bool) -> Vec<Item> {
     };
     use msg::tree_fold as t;
     vec![
-        Item::act(glyph("\u{2299}", hide.to_string()), RefOp::FolderHide),
+        Item::act(glyph("\u{25C9}", hide.to_string()), RefOp::FolderHide),
         Item::act(glyph("\u{25C9}", solo.to_string()), RefOp::FolderSolo),
         Item::Separator,
         Item::act(
@@ -262,7 +262,7 @@ pub fn items_for(target: &RefTarget, snap: &Snapshot, facts: MenuFacts) -> Vec<I
     };
     let view = || {
         vec![
-            Item::act(glyph("\u{2299}", hide.to_string()), RefOp::ToggleHide),
+            Item::act(glyph("\u{25C9}", hide.to_string()), RefOp::ToggleHide),
             Item::act(glyph("\u{25C9}", solo.to_string()), RefOp::ToggleSolo)
                 .keyed(Action::RefsSolo),
         ]

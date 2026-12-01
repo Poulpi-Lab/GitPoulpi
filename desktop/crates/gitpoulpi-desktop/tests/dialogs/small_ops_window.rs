@@ -162,6 +162,19 @@ fn create_file_asks_for_a_name_refuses_a_bad_one_and_opens_the_new_file(
     });
 }
 
+/// Runs row `ix` of the open menu (what a click on it does).
+fn pick(
+    cx: &mut gpui_kit::TestAppContext,
+    ws: &gpui_kit::Entity<gitpoulpi_desktop::app::Workspace>,
+    ix: usize,
+) {
+    let menu = ws
+        .read_with(cx, |ws, _| ws.ref_menu().cloned())
+        .expect("the folder menu is open");
+    menu.update(cx, |m, cx| m.activate(ix, cx));
+    cx.run_until_parked();
+}
+
 /// Two untracked files in `sub/`, shown as a tree whose cursor is on the `sub` folder row.
 fn folder_row(
     cx: &mut gpui_kit::TestAppContext,
@@ -210,15 +223,14 @@ fn the_folder_menu_stages_the_folder_as_one_undo_entry_and_discard_asks_first(
         })
     };
     run(cx, window, "palette.open_folder_menu");
-    assert_eq!(question_title(cx), "sub/");
-    // Discard (second row): asks, and No keeps the files.
-    answer(cx, window, 1);
+    // The terminal UI's folder menu opens (a menu, not a dialog).
+    pick(cx, &ws, 1); // Discard: asks, and No keeps the files.
     assert!(dialog_open(cx, window), "the confirmation");
     answer(cx, window, 1);
     assert!(repo.root().join("sub/one.txt").exists());
     // Stage folder (first row).
     run(cx, window, "palette.open_folder_menu");
-    answer(cx, window, 0);
+    pick(cx, &ws, 0);
     wait_until(cx, "both files staged", |cx| lens(cx) == (0, 2));
     // One action, one undo entry.
     undo(cx, window, &ws);
@@ -231,8 +243,8 @@ fn the_folder_menu_makes_a_file_in_the_folder_and_says_so_without_a_folder_row(
 ) {
     let (repo, (_, ws), window) = folder_row(cx);
     run(cx, window, "palette.open_folder_menu");
-    // Create a file in this folder (the last row of the Unstaged menu).
-    answer(cx, window, 5);
+    // Create a file in this folder.
+    pick(cx, &ws, 9);
     type_into(cx, window, 0, "three.txt");
     submit(cx, window);
     assert!(repo.root().join("sub/three.txt").is_file());

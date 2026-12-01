@@ -14,27 +14,6 @@ use crate::daemon::refs_ops::{self as rules, NewRef, Snapshot};
 use crate::form_dialog::{self, Field, FormSpec, FormView};
 
 impl Workspace {
-    /// The Log's inline box named a new branch: created and checked out (the dialog's default).
-    pub(crate) fn inline_create_branch(&mut self, name: String, at: Oid, cx: &mut Context<Self>) {
-        self.create_branch(name, at, true, true, cx);
-    }
-
-    /// The Log's inline box named a new tag (no message: an annotated tag asks its message in the dialog).
-    pub(crate) fn inline_create_tag(&mut self, name: String, at: Oid, cx: &mut Context<Self>) {
-        let sha = gitpoulpi_core::domain::short(at);
-        self.backend.create_tag(name.clone(), at, None);
-        self.say(msg::input::creating_tag_at(&name, &sha), cx);
-    }
-
-    /// The Log's inline box renamed a branch.
-    pub(crate) fn inline_rename(&mut self, old: String, new: String, cx: &mut Context<Self>) {
-        self.backend.submit(Action::BranchRename {
-            old_name: old.clone(),
-            new_name: new.clone(),
-        });
-        self.say(msg::input::renaming(&old, &new), cx);
-    }
-
     /// HEAD's commit: the checked-out branch's, else asked from the daemon (a detached HEAD).
     pub(super) fn with_head(
         &mut self,

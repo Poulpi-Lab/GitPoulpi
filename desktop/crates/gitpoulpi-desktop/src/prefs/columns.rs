@@ -3,8 +3,8 @@
 //! The preference is never rewritten by layout. [`resolve`] derives the widths actually drawn from it
 //! each time the pane's width is known, so a narrow window shows the same columns a wide one does and
 //! the user's choice comes back as soon as there is room again. The rule is that nothing vanishes:
-//! every column has a minimum, Author gives way first, then Graph, Ref, Date and SHA (the terminal UI's
-//! order: the Date and the SHA are the last to be cut), and Message always keeps a usable minimum.
+//! every column has a minimum, Ref and Graph give way first (proportionally), then Author, Date and
+//! SHA, and Message always keeps a usable minimum.
 
 use gitpoulpi_config::{DesktopColumn, DesktopColumnWidths};
 
@@ -202,9 +202,6 @@ fn shrink(widths: &mut [f32; 5], group: &[Col], deficit: f32) -> f32 {
     deficit - take
 }
 
-/// The order columns give up width in when the pane is too narrow (the terminal UI's growth order, reversed).
-pub const SHRINK_ORDER: [Col; 5] = [Col::Author, Col::Graph, Col::Ref, Col::Date, Col::Sha];
-
 /// Resolves `prefs` for a pane `available` pixels wide.
 pub fn resolve(prefs: &ColumnWidths, available: f32) -> ColumnLayout {
     resolve_shown(prefs, available, &Col::ALL)
@@ -252,12 +249,8 @@ pub fn resolve_shown(prefs: &ColumnWidths, available: f32, show: &[Col]) -> Colu
     let total: f32 = w.iter().sum();
     let mut deficit = total + MESSAGE_MIN - available;
     if deficit > 0.0 {
-        // The terminal UI's order, its growth order reversed (`for_area_width`: Sha, Date, Ref, Graph, Author
-        // are served in that order, Message keeps its reservation first): the last to grow is the first to
-        // give, one column at a time, so a Date and a SHA are cut only when nothing else can give.
-        for col in SHRINK_ORDER {
-            deficit = shrink(&mut w, &[col], deficit);
-        }
+        deficit = shrink(&mut w, &[Col::Ref, Col::Graph], deficit);
+        deficit = shrink(&mut w, &[Col::Author, Col::Date, Col::Sha], deficit);
     }
     let mut fixed: f32 = w.iter().sum();
     if deficit > 0.0 {
@@ -302,18 +295,13 @@ mod tests {
     }
 
     #[test]
-    fn narrow_pane_gives_author_then_graph_then_ref_and_message_keeps_its_minimum() {
+    fn narrow_pane_shrinks_ref_and_graph_first_and_message_keeps_its_minimum() {
         let prefs = ColumnWidths::default();
-        // 704 fixed + 160 message = 864 needed; 700 available leaves a 164 px deficit: Author gives its 58 px
-        // above the minimum, Graph the other 106, Ref and the Date and SHA are untouched.
+        // 704 fixed + 160 message = 864 needed; 700 available leaves a 164 px deficit.
         let l = resolve(&prefs, 700.0);
-        assert_eq!(l.author_w, Col::Author.min());
-        assert!(
-            (l.graph_w - (prefs.graph_w - 106.0)).abs() < 0.01,
-            "{}",
-            l.graph_w
-        );
-        assert_eq!(l.ref_w, prefs.ref_w);
+        assert!(l.ref_w < prefs.ref_w && l.graph_w < prefs.graph_w);
+        assert!(l.ref_w >= Col::Ref.min() && l.graph_w >= Col::Graph.min());
+        assert_eq!(l.author_w, prefs.author_w);
         assert_eq!(l.date_w, prefs.date_w);
         assert_eq!(l.sha_w, prefs.sha_w);
         assert!(l.message_w >= MESSAGE_MIN - 0.01, "message {}", l.message_w);
@@ -321,19 +309,17 @@ mod tests {
     }
 
     #[test]
-    fn the_columns_give_one_after_the_other_in_the_shrink_order() {
-        let prefs = ColumnWidths::default();
+    fn ref_and_graph_shrink_in_proportion_to_their_room() {
+        let prefs = ColumnWidths {
+            ref_w: 264.0,
+            graph_w: 148.0,
+            ..ColumnWidths::default()
+        };
+        // Rooms above the minimums: Ref 200, Graph 100.
         let total = prefs.ref_w + prefs.graph_w + prefs.author_w + prefs.date_w + prefs.sha_w;
-        // Short by 10 px: only Author gives.
-        let l = resolve(&prefs, total + MESSAGE_MIN - 10.0);
-        assert!((prefs.author_w - l.author_w - 10.0).abs() < 0.01);
-        assert_eq!((l.graph_w, l.ref_w), (prefs.graph_w, prefs.ref_w));
-        // Short by the Author's room and 20 px more: Graph gives the 20.
-        let room = prefs.author_w - Col::Author.min();
-        let l = resolve(&prefs, total + MESSAGE_MIN - room - 20.0);
-        assert_eq!(l.author_w, Col::Author.min());
-        assert!((prefs.graph_w - l.graph_w - 20.0).abs() < 0.01);
-        assert_eq!(l.ref_w, prefs.ref_w);
+        let l = resolve(&prefs, total + MESSAGE_MIN - 90.0);
+        assert!((prefs.ref_w - l.ref_w - 60.0).abs() < 0.01);
+        assert!((prefs.graph_w - l.graph_w - 30.0).abs() < 0.01);
     }
 
     #[test]
@@ -348,18 +334,14 @@ mod tests {
     }
 
     #[test]
-    fn date_and_sha_give_way_only_after_author_graph_and_ref_are_at_their_minimum() {
+    fn author_date_and_sha_give_way_only_after_ref_and_graph_are_at_their_minimum() {
         let l = resolve(&ColumnWidths::default(), 500.0);
-        assert_eq!(l.author_w, Col::Author.min());
-        assert_eq!(l.graph_w, Col::Graph.min());
         assert_eq!(l.ref_w, Col::Ref.min());
-        assert!(l.date_w < ColumnWidths::default().date_w);
+        assert_eq!(l.graph_w, Col::Graph.min());
+        assert!(l.author_w < ColumnWidths::default().author_w);
         // The minimums plus the Message minimum (540) do not fit in 500: Message is left with its floor or more.
         assert!(l.message_w >= MESSAGE_FLOOR - 0.01);
         assert!((sum(&l) - 500.0).abs() < 0.01);
-        // A pane that fits every minimum but Date's room keeps the SHA whole.
-        let wide = resolve(&ColumnWidths::default(), 620.0);
-        assert_eq!(wide.sha_w, ColumnWidths::default().sha_w);
     }
 
     #[test]

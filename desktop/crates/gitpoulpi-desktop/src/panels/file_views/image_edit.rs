@@ -39,7 +39,7 @@ pub fn editors(configured: Option<Vec<OpenInEntry>>) -> Vec<OpenInEntry> {
 }
 
 /// Writes `bytes` to a read-only copy in the temporary folder: `.../gitpoulpi-image-<pid>/<rev>/<name>`.
-fn materialise(bytes: &[u8], rev: &str, name: &str) -> std::io::Result<PathBuf> {
+pub fn materialise(bytes: &[u8], rev: &str, name: &str) -> std::io::Result<PathBuf> {
     let part = |t: &str, fallback: &str| {
         let clean: String = t
             .chars()
@@ -170,6 +170,45 @@ impl ImagePanel {
             || {},
         );
     }
+}
+
+/// The list of programs for `file` (`labels` are its rows, `entries` what runs); the pick runs on it and
+/// `say` is told how it went (`note` replaces the plain "opening ..." line, e.g. for a read-only copy).
+#[allow(clippy::too_many_arguments)]
+pub fn choose_and_run(
+    window: &mut Window,
+    cx: &mut gpui_kit::App,
+    title: String,
+    file: PathBuf,
+    labels: Vec<String>,
+    entries: Vec<OpenInEntry>,
+    root: PathBuf,
+    note: Option<String>,
+    say: impl Fn(&mut gpui_kit::App, String) + 'static,
+) {
+    let spec = Spec {
+        title,
+        lines: vec![file.to_string_lossy().into_owned()],
+        choices: labels.into_iter().map(Choice::new).collect(),
+        hint: String::new(),
+        highlight_first: true,
+        yes_no_keys: false,
+    };
+    dialogs::open(
+        window,
+        cx,
+        spec,
+        move |ix, cx| {
+            let said = match run(&entries, ix, &file, &root) {
+                Ok(label) => {
+                    note.unwrap_or_else(|| gitpoulpi_i18n::msg::open_in_run::opening(&label))
+                }
+                Err(why) => why,
+            };
+            say(cx, said);
+        },
+        || {},
+    );
 }
 
 /// Runs entry `ix` on `file`: the label on success.

@@ -88,10 +88,19 @@ impl RightPanel {
         let me = cx.entity().downgrade();
         let n = rows.len();
         let commit_list = matches!(kind, ListKind::Commit);
+        let me_empty = me.clone();
         div()
             .relative()
             .flex_1()
             .min_h_0()
+            .debug_selector(move || format!("{id}-area"))
+            // The rows stop their own right clicks: what reaches here is the empty area under them.
+            .on_mouse_down(gpui_kit::MouseButton::Right, move |ev, _, cx| {
+                let at = ev.position;
+                let _ = me_empty.update(cx, |_, cx| {
+                    cx.emit(super::RightEvent::FilesEmptyMenu { at })
+                });
+            })
             .child(
                 uniform_list(id, n, move |range, _w, _cx| {
                     range
@@ -156,28 +165,36 @@ impl RightPanel {
                                 .on_mouse_down(gpui_kit::MouseButton::Right, {
                                     let (me, path, folder) = (me_menu, r.path.clone(), r.folder);
                                     move |ev, _, cx| {
-                                        if folder {
-                                            return;
-                                        }
                                         cx.stop_propagation();
                                         let (path, at) = (path.clone(), ev.position);
                                         let _ = me.update(cx, |this, cx| {
-                                            this.file_row_menu(
-                                                path,
-                                                crate::ref_target::FileSide::Commit,
-                                                at,
-                                                cx,
-                                            )
+                                            if folder {
+                                                this.commit_folder_menu(path, at, cx)
+                                            } else {
+                                                this.file_row_menu(
+                                                    path,
+                                                    crate::ref_target::FileSide::Commit,
+                                                    at,
+                                                    cx,
+                                                )
+                                            }
                                         });
                                     }
                                 })
                                 .on_click(move |ev, _, cx| {
                                     let m = ev.modifiers();
-                                    if r.folder || m.shift || m.control || m.platform {
+                                    // The second click of a double click is ignored: the first one already
+                                    // acted, so a double click never flips back and forth.
+                                    if r.folder
+                                        || m.shift
+                                        || m.control
+                                        || m.platform
+                                        || ev.click_count() >= 2
+                                    {
                                         return;
                                     }
                                     let _ = me.update(cx, |this, cx| match kind {
-                                        ListKind::Commit => this.open_commit_file(r.ix, cx),
+                                        ListKind::Commit => this.click_commit_file(r.ix, cx),
                                     });
                                 })
                                 .into_any_element()
@@ -202,6 +219,7 @@ impl RightPanel {
             .child(
                 div()
                     .id("sort")
+                    .debug_selector(|| "files-sort".to_string())
                     .relative()
                     .children(self.badge_of(NavTarget::CommitSort, skin, cx))
                     .text_color(skin.muted)
@@ -221,6 +239,7 @@ impl RightPanel {
                             skin,
                         )
                         .id("m-path")
+                        .debug_selector(|| "m-path".to_string())
                         .relative()
                         .children(self.badge_of(NavTarget::CommitPathTree, skin, cx))
                         .on_click(cx.listener(|this, _, _, cx| {
@@ -230,11 +249,19 @@ impl RightPanel {
                     )
                     .child(
                         segment(
-                            format!("{} [m]", msg::commit_detail::MODE_TREE.get()),
+                            format!(
+                                "{}{}",
+                                msg::commit_detail::MODE_TREE.get(),
+                                gitpoulpi_app::keymap::bracket(
+                                    &gitpoulpi_app::keymap::current(),
+                                    gitpoulpi_app::keymap::Action::LogToggleFileMode
+                                )
+                            ),
                             self.tree,
                             skin,
                         )
                         .id("m-tree")
+                        .debug_selector(|| "m-tree".to_string())
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.tree = true;
                             this.rebuild_rows(cx);
@@ -255,16 +282,21 @@ impl RightPanel {
             .child(
                 h_flex()
                     .id("view-all")
+                    .debug_selector(|| "view-all".to_string())
                     .relative()
                     .children(self.badge_of(NavTarget::CommitViewAll, skin, cx))
                     .gap(zpx(4.0))
                     .text_color(skin.text)
                     .child(if self.view_all { "[x]" } else { "[ ]" })
                     .child(format!(
-                        "{} [a]",
+                        "{}{}",
                         msg::commit_detail::VIEW_ALL_FILES
                             .get()
-                            .trim_end_matches(char::is_whitespace)
+                            .trim_end_matches(char::is_whitespace),
+                        gitpoulpi_app::keymap::bracket(
+                            &gitpoulpi_app::keymap::current(),
+                            gitpoulpi_app::keymap::Action::LogViewAllFiles
+                        )
                     ))
                     .on_click(cx.listener(|this, _, _, cx| this.toggle_view_all(cx))),
             )

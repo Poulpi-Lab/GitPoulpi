@@ -16,7 +16,7 @@ use crate::ref_target::RefTarget;
 /// An open ref menu: what it acts on, where the keyboard goes back to, and its subscription.
 pub(in crate::app) struct OpenMenu {
     pub(super) view: Entity<RefMenu>,
-    target: RefTarget,
+    pub(super) target: RefTarget,
     /// For a drop menu, the ref that was dropped.
     source: Option<RefTarget>,
     back_to: Option<gpui_kit::FocusHandle>,

@@ -378,7 +378,7 @@ impl Workspace {
     }
 
     /// Restore asks first: it overwrites the file on disk (Undo puts it back).
-    fn ask_restore(
+    pub(in crate::app) fn ask_restore(
         &mut self,
         commit: Oid,
         path: PathBuf,
@@ -427,6 +427,11 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         for mut outcome in outcomes {
+            // Git's binary answer for a menu's "Treat as" row, and the bytes of an "Open with" copy.
+            match self.take_menu_reads(outcome, cx) {
+                Some(rest) => outcome = rest,
+                None => continue,
+            }
             // The diff in the centre asks for the file's text and its other encodings.
             match self.diff.update(cx, |d, cx| d.offer(outcome, cx)) {
                 Some(rest) => outcome = rest,

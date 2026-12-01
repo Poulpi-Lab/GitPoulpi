@@ -232,8 +232,18 @@ gültige Ziele leuchten auf; lassen Sie los, um ein Menü zu erhalten:
 
 - ein lokaler Branch **auf einen anderen lokalen Branch**: Merge, Rebase,
   Interaktiver Rebase, Fast-Forward;
-- ein lokaler Branch **auf einen Remote-Branch**: Push zu diesem Remote;
-- ein Remote-Branch **auf einen lokalen Branch**: Merge, Rebase, Fast-Forward, Pull.
+- ein lokaler Branch **auf einen Remote-Branch**: Push zu diesem Remote und *Pull Request an <Ziel> von <Quelle> starten...*,
+  wenn der Upstream des Branches auf dem Remote des Ziels liegt (abgedunkelt mit Begründung, solange der Branch noch
+  nicht gepusht ist); zuletzt *Push von <Quelle> und Pull Request an <Ziel> starten...*: Es pusht zuerst (setzt den
+  Upstream, falls keiner existiert, derselbe Push wie die Zeile Push) und öffnet das Formular, sobald der Push gelungen
+  ist; ein fehlgeschlagener Push endet mit seiner Fehlermeldung und öffnet nichts. Die Zeile wird auch angeboten, wenn
+  der Branch schon aktuell ist;
+- ein Remote-Branch **auf einen lokalen Branch**: Merge, Rebase, Fast-Forward, Pull;
+- ein Remote-Branch **auf einen anderen Branch desselben Remotes**: *Pull Request an <Ziel> von <Quelle> starten...*
+  (eine Merge Request bei Hosts, die sie so nennen). Die Zeile öffnet dasselbe Formular Erstellen wie *Pull Request
+  starten* im Branch-Menü, mit beiden Branches ausgefüllt, und ist mit Begründung abgedunkelt, wenn der Host nicht
+  erkannt wird oder der Build keine Hosting-Unterstützung hat. Alles funktioniert im Refs-Bereich und an den
+  Ref-Pillen im Log-Graph.
 
 `Esc` bricht das Ziehen ab. Das Tastatur-Gegenstück ist der Palettenbefehl
 *Refs: Ausgewählte Ref auf dem ausgecheckten Branch ablegen...*.

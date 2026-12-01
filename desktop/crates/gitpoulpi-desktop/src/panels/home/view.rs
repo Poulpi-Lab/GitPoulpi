@@ -33,6 +33,34 @@ pub fn short_path(path: &std::path::Path) -> String {
     }
 }
 
+/// The footer's key hints, the terminal UI's: `Enter open  f favorite  x close/remove  . menu  / search
+/// Space fold  Esc back to tab  q quit`; an unbound action has no key to advertise.
+pub fn footer_hints() -> Vec<(String, String)> {
+    let km = gitpoulpi_app::keymap::current();
+    let mut hints: Vec<(String, String)> = vec![(
+        "Enter".to_string(),
+        msg::dialog::HINT_OPEN.get().to_string(),
+    )];
+    for (action, what) in [
+        (Action::HomeFavorite, msg::home::HINT_FAVORITE.get()),
+        (Action::HomeCloseRepo, msg::home::HINT_CLOSE_REMOVE.get()),
+        (Action::GlobalContextMenu, msg::home::HINT_MENU.get()),
+        (Action::HomeSearch, msg::home::HINT_SEARCH.get()),
+    ] {
+        let shown = km.shown(action);
+        if !shown.is_empty() {
+            hints.push((shown.to_string(), what.to_string()));
+        }
+    }
+    hints.push(("Space".to_string(), msg::home::HINT_FOLD.get().to_string()));
+    hints.push(("Esc".to_string(), msg::home::HINT_BACK.get().to_string()));
+    let quit = km.shown(Action::GlobalQuit);
+    if !quit.is_empty() {
+        hints.push((quit.to_string(), msg::home::HINT_QUIT.get().to_string()));
+    }
+    hints
+}
+
 impl HomeView {
     fn button(
         &self,
@@ -46,6 +74,7 @@ impl HomeView {
         let (border, hover, muted) = (skin.border, skin.hover, skin.muted);
         h_flex()
             .id(id)
+            .debug_selector(move || id.to_string())
             .h(zpx(26.0))
             .px_2()
             .gap_2()
@@ -67,43 +96,51 @@ impl HomeView {
     fn toolbar(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
         let km = gitpoulpi_app::keymap::current();
         let key = |a: Action| km.shown(a).to_string();
+        // The terminal UI writes the key in the label: `Browse (b)`.
+        let keyed = |label: &str, a: Action| {
+            let k = key(a);
+            if k.is_empty() {
+                label.to_string()
+            } else {
+                format!("{label} ({k})")
+            }
+        };
         let browse = self.simple_button(
             "home-browse",
-            msg::home::BTN_BROWSE.get().to_string(),
-            key(Action::HomeBrowse),
+            keyed(msg::home::BTN_BROWSE.get(), Action::HomeBrowse),
+            String::new(),
             HomeEvent::Browse,
             skin,
             cx,
         );
         let clone = self.simple_button(
             "home-clone",
-            msg::home::BTN_CLONE.get().to_string(),
-            key(Action::HomeClone),
+            keyed(msg::home::BTN_CLONE.get(), Action::HomeClone),
+            String::new(),
             HomeEvent::Clone,
             skin,
             cx,
         );
         let init = self.simple_button(
             "home-init",
-            msg::home::BTN_INIT.get().to_string(),
-            key(Action::HomeInit),
+            keyed(msg::home::BTN_INIT.get(), Action::HomeInit),
+            String::new(),
             HomeEvent::Init,
             skin,
             cx,
         );
-        h_flex()
+        let search = h_flex()
+            .id("home-search-row")
+            .debug_selector(|| "home-search-row".into())
             .flex_none()
-            .gap_2()
-            .p_2()
+            .px_2()
+            .pb_2()
             .items_center()
-            .child(browse)
-            .child(clone)
-            .child(init)
             .child(
                 div()
                     .id("home-search")
-                    .flex_1()
-                    .min_w(zpx(120.0))
+                    .w_full()
+                    .max_w(zpx(480.0))
                     .on_key_down(
                         cx.listener(|this, ev: &gpui_kit::KeyDownEvent, window, cx| {
                             if ev.keystroke.key == "escape" {
@@ -119,23 +156,48 @@ impl HomeView {
                         }),
                     )
                     .child(Input::new(&self.input).cleanable(true)),
+            );
+        // The terminal UI's header: the page title, the buttons (Browse, Clone, Init, then Collapse all and
+        // Expand all at the far end), and the search on a line of its own.
+        v_flex()
+            .flex_none()
+            .child(
+                div()
+                    .id("home-title")
+                    .debug_selector(|| "home-title".into())
+                    .px_3()
+                    .pt_2()
+                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .child(msg::home::TITLE.get()),
             )
-            .child(self.button(
-                "home-collapse",
-                msg::home::COLLAPSE_ALL.get().to_string(),
-                &key(Action::HomeCollapseAll),
-                HomeOp::CollapseAll,
-                skin,
-                cx,
-            ))
-            .child(self.button(
-                "home-expand",
-                msg::home::EXPAND_ALL.get().to_string(),
-                &key(Action::HomeExpandAll),
-                HomeOp::ExpandAll,
-                skin,
-                cx,
-            ))
+            .child(
+                h_flex()
+                    .flex_none()
+                    .gap_2()
+                    .p_2()
+                    .items_center()
+                    .child(browse)
+                    .child(clone)
+                    .child(init)
+                    .child(div().flex_1())
+                    .child(self.button(
+                        "home-collapse",
+                        msg::home::COLLAPSE_ALL.get().to_string(),
+                        "",
+                        HomeOp::CollapseAll,
+                        skin,
+                        cx,
+                    ))
+                    .child(self.button(
+                        "home-expand",
+                        msg::home::EXPAND_ALL.get().to_string(),
+                        "",
+                        HomeOp::ExpandAll,
+                        skin,
+                        cx,
+                    )),
+            )
+            .child(search)
             .into_any_element()
     }
 
@@ -151,6 +213,7 @@ impl HomeView {
         let (border, hover, muted) = (skin.border, skin.hover, skin.muted);
         h_flex()
             .id(id)
+            .debug_selector(move || id.to_string())
             .h(zpx(26.0))
             .px_2()
             .gap_2()
@@ -265,29 +328,39 @@ impl HomeView {
                 .branch_label()
                 .unwrap_or_else(|| msg::home::UNBORN.get().to_string())
         };
-        let facts = known.facts.clone().unwrap_or_default();
-        let counts = {
-            let mut parts = Vec::new();
-            if facts.ahead > 0 {
-                parts.push(format!("\u{2191}{}", facts.ahead));
-            }
-            if facts.behind > 0 {
-                parts.push(format!("\u{2193}{}", facts.behind));
-            }
-            if facts.modified > 0 {
-                parts.push(format!("\u{270E}{}", facts.modified));
-            }
-            if facts.added > 0 {
-                parts.push(format!("+{}", facts.added));
-            }
-            parts.join(" ")
+        // `↑1 ↓2 ✎ 4 + 1`, the terminal UI's spelling and colours; `...` while the probe is out.
+        let success = skin.success;
+        let mut counts: Vec<AnyElement> = Vec::new();
+        let mut count = |text: String, color: gpui_kit::Hsla| {
+            counts.push(div().text_color(color).child(text).into_any_element());
         };
+        match &known.facts {
+            Some(f) => {
+                if f.ahead > 0 {
+                    count(format!("\u{2191}{}", f.ahead), accent);
+                }
+                if f.behind > 0 {
+                    count(format!("\u{2193}{}", f.behind), accent);
+                }
+                if f.modified > 0 {
+                    count(format!("\u{270E} {}", f.modified), warning);
+                }
+                if f.added > 0 {
+                    count(format!("+ {}", f.added), success);
+                }
+            }
+            None if known.available() => count("\u{2026}".to_string(), muted),
+            None => {}
+        }
         let favorite = known.favorite.is_some();
         let open = known.tab.is_some();
-        let hovered = self.hover == Some(ix);
+        // The terminal UI's rule: Close on an open row, Remove on Recent and All, and on a Favorite only
+        // when its folder is gone.
         let close_label = match section {
-            Section::Open => msg::home::ROW_CLOSE.get(),
-            _ => msg::home::ROW_REMOVE.get(),
+            Section::Open => Some(msg::home::ROW_CLOSE.get()),
+            Section::Recent | Section::All => Some(msg::home::ROW_REMOVE.get()),
+            Section::Favorites if !known.exists => Some(msg::home::ROW_REMOVE.get()),
+            Section::Favorites => None,
         };
         let open_label = if open {
             msg::home::ROW_SWITCH.get()
@@ -297,6 +370,7 @@ impl HomeView {
         let small = |id: (&'static str, usize), label: &str| {
             div()
                 .id(id)
+                .debug_selector(move || format!("{}-{}", id.0, id.1))
                 .px_2()
                 .h(zpx(20.0))
                 .flex()
@@ -347,33 +421,51 @@ impl HomeView {
             )
             .child(
                 div()
+                    .debug_selector(move || format!("home-name-{ix}"))
                     .w(zpx(180.0))
                     .truncate()
-                    .font_weight(gpui_kit::FontWeight::MEDIUM)
+                    .font_weight(if open {
+                        gpui_kit::FontWeight::BOLD
+                    } else {
+                        gpui_kit::FontWeight::NORMAL
+                    })
                     .text_color(if known.available() { text } else { danger })
                     .child(known.name.clone()),
             )
             .child(
-                h_flex()
-                    .w(zpx(200.0))
-                    .gap_2()
-                    .child(
-                        div()
-                            .truncate()
-                            .text_color(if known.available() { accent } else { danger })
-                            .child(branch),
-                    )
-                    .child(div().text_xs().text_color(muted).child(counts)),
-            )
-            .child(
                 div()
+                    .debug_selector(move || format!("home-owner-{ix}"))
                     .w(zpx(140.0))
                     .truncate()
                     .text_color(muted)
                     .child(known.owner_label()),
             )
             .child(
+                h_flex()
+                    .debug_selector(move || format!("home-branch-{ix}"))
+                    .w(zpx(180.0))
+                    .gap_1()
+                    .items_center()
+                    .text_color(if known.available() { accent } else { danger })
+                    .when(known.available(), |d| {
+                        d.child(
+                            gpui_kit::component::Icon::new(gpui_kit::assets::IconName::GitBranch)
+                                .size(zpx(12.0)),
+                        )
+                    })
+                    .child(div().truncate().child(branch)),
+            )
+            .child(
+                h_flex()
+                    .debug_selector(move || format!("home-changes-{ix}"))
+                    .w(zpx(140.0))
+                    .gap_2()
+                    .text_xs()
+                    .children(counts),
+            )
+            .child(
                 div()
+                    .debug_selector(move || format!("home-path-{ix}"))
                     .flex_1()
                     .min_w_0()
                     .truncate()
@@ -381,33 +473,37 @@ impl HomeView {
                     .text_color(muted)
                     .child(short_path(&known.path)),
             )
-            .when(selected || hovered, |d| {
-                d.child(small(("home-open", ix), open_label).on_click(cx.listener(
-                    move |this, _, _, cx| {
+            // Every row carries its buttons (Switch or Open, Close or Remove, and the menu), as in the terminal
+            // UI; a missing folder has no Open.
+            .child(if known.available() {
+                small(("home-open", ix), open_label)
+                    .on_click(cx.listener(move |this, _, _, cx| {
                         cx.stop_propagation();
                         this.model.selected = ix;
                         this.activate_row(row, cx);
                         let _ = &p_open;
-                    },
-                )))
-                .child(small(("home-close", ix), close_label).on_click(cx.listener(
-                    move |this, _, _, cx| {
-                        cx.stop_propagation();
-                        this.model.selected = ix;
-                        this.close_or_remove(row, cx);
-                        let _ = &p_close;
-                    },
-                )))
-                .child(small(("home-menu", ix), "\u{22EE}").on_click(cx.listener(
-                    move |_, ev: &gpui_kit::ClickEvent, _, cx| {
-                        cx.stop_propagation();
-                        cx.emit(HomeEvent::Menu {
-                            path: p_menu.clone(),
-                            at: ev.position(),
-                        });
-                    },
-                )))
+                    }))
+                    .into_any_element()
+            } else {
+                div().w(zpx(48.0)).into_any_element()
             })
+            .children(close_label.map(|label| {
+                small(("home-close", ix), label).on_click(cx.listener(move |this, _, _, cx| {
+                    cx.stop_propagation();
+                    this.model.selected = ix;
+                    this.close_or_remove(row, cx);
+                    let _ = &p_close;
+                }))
+            }))
+            .child(small(("home-menu", ix), "\u{22EE}").on_click(cx.listener(
+                move |_, ev: &gpui_kit::ClickEvent, _, cx| {
+                    cx.stop_propagation();
+                    cx.emit(HomeEvent::Menu {
+                        path: p_menu.clone(),
+                        at: ev.position(),
+                    });
+                },
+            )))
             .on_click(cx.listener(move |this, ev: &gpui_kit::ClickEvent, _, cx| {
                 this.model.selected = ix;
                 if ev.click_count() >= 2 {
@@ -426,6 +522,29 @@ impl HomeView {
                     cx.notify();
                 }),
             )
+            .into_any_element()
+    }
+
+    /// The footer's key hints, the terminal UI's: `Enter open  f favorite  x close/remove  . menu  / search
+    /// Space fold  Esc back to tab  q quit` (an unbound action has no key to advertise).
+    fn hints_line(&self, skin: &Skin) -> AnyElement {
+        let (accent, muted) = (skin.accent, skin.muted);
+        let hints = footer_hints();
+        h_flex()
+            .id("home-hints")
+            .debug_selector(|| "home-hints".into())
+            .flex_none()
+            .h(zpx(22.0))
+            .px(zpx(12.0))
+            .gap(zpx(14.0))
+            .items_center()
+            .text_xs()
+            .children(hints.into_iter().map(|(key, what)| {
+                h_flex()
+                    .gap(zpx(4.0))
+                    .child(div().text_color(accent).child(key))
+                    .child(div().text_color(muted).child(what))
+            }))
             .into_any_element()
     }
 
@@ -559,6 +678,7 @@ impl Render for HomeView {
                         .child(m),
                 )
             })
+            .child(self.hints_line(&skin))
             .child(self.status_line(&skin, cx))
     }
 }

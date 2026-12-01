@@ -118,8 +118,10 @@ impl Workspace {
         then: impl FnOnce(&mut Self, &mut Window, &mut Context<Self>) + 'static,
     ) {
         let (status, files) = (self.backend.lfs_status(), self.backend.lfs_files());
+        // `git.lfs_enabled` off for this repository: nothing LFS is shown (the toolbar button follows).
+        let enabled = gitpoulpi_link::lfs_ui::resolved_enabled(&self.backend.repo_root());
         cx.spawn_in(window, async move |this, cx| {
-            let status = status.await.ok();
+            let status = status.await.ok().filter(|_| enabled);
             let files = files.await.unwrap_or_default();
             let _ = this.update_in(cx, |this, window, cx| {
                 let locks = this

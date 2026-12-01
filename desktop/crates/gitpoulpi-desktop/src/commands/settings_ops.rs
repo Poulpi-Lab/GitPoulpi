@@ -145,7 +145,7 @@ pub fn run(op: SettingsOp, window: &mut Window, cx: &mut App) {
 }
 
 /// The shortcut form of the command highlighted in the palette; a command with no key of its own says so.
-fn configure_shortcut(window: &mut Window, cx: &mut App) {
+pub(crate) fn configure_shortcut(window: &mut Window, cx: &mut App) {
     let label = super::picker::current(cx)
         .filter(|p| p.read(cx).is_palette())
         .and_then(|p| p.read(cx).selected_label());

@@ -97,7 +97,16 @@ pub fn open_with_state(
 ) -> gpui_kit::Entity<picker::Picker> {
     let provider: Provider = Rc::new(move |query, _| rows(query, state.palette_context()));
     let picker = picker::open(window, cx, palette_texts(), provider);
-    picker.update(cx, |p, _| p.mark_palette());
+    picker.update(cx, |p, cx| {
+        p.mark_palette();
+        // "Command Palette (33/937)": the whole catalogue, whatever this window leaves out, as the terminal
+        // UI counts it.
+        p.set_total(
+            gitpoulpi_app::palette::PALETTE_COMMANDS.len()
+                + gitpoulpi_app::settings::palette_rows::listed_count(),
+            cx,
+        );
+    });
     picker
 }
 
@@ -237,6 +246,36 @@ mod tests {
             .expect("Quit is listed");
         assert_eq!(quit.shortcut.as_ref(), "q");
         assert!(!quit.dim);
+    }
+
+    /// The catalogue commands this window has no form of, pinned: each is a terminal idiom (the desktop's
+    /// panes scroll natively, its dialogs are moved and sized by the window manager, there is no shell to
+    /// change directory in). A new unlisted command must be justified here or given a desktop form.
+    #[test]
+    fn the_commands_without_a_desktop_form_are_the_documented_terminal_idioms() {
+        let mut ctx = WindowState::default().palette_context();
+        ctx.in_repository_management = false;
+        let mut names: Vec<String> = palette_matches("", ctx)
+            .into_iter()
+            .filter(|m| op_for(Command::Palette(m.entry.command)).is_none())
+            .map(|m| format!("{:?}", m.entry.command))
+            .collect();
+        names.sort();
+        assert_eq!(
+            names,
+            [
+                "PaneScroll(Left)",
+                "PaneScroll(Right)",
+                "Safety(ArrangeDialog)",
+                "Safety(NextPane)",
+                "Safety(PathTree)",
+                "Safety(ResetDialog)",
+                "Safety(ResetPanes)",
+                "ScrollCommitMessageDown",
+                "ScrollCommitMessageUp",
+                "TabDir(QuitCd)",
+            ]
+        );
     }
 
     #[test]

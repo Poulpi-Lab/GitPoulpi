@@ -43,6 +43,21 @@ const LANE_MENU_LEN: usize = 12;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+/// The short hash of a development build (`build.rs`; empty for a release build and without the checkout).
+const GIT_HASH: &str = match option_env!("GITPOULPI_GIT_HASH") {
+    Some(hash) => hash,
+    None => "",
+};
+
+/// The version chip's text: `v1.3.0`, and `v1.3.0 (abc1234)` for a development build (the terminal UI's).
+pub fn version_label() -> String {
+    if GIT_HASH.is_empty() {
+        format!("v{VERSION}")
+    } else {
+        format!("v{VERSION} ({GIT_HASH})")
+    }
+}
+
 /// The title bar: the logo, the app's name and version, the open tab's repository path with its "Open in"
 /// menu, the global search button and the settings menu. `path` is empty on the Home tab.
 pub(super) fn title_bar(
@@ -57,6 +72,7 @@ pub(super) fn title_bar(
         .map(|c| c.0.clone())
         .unwrap_or_default();
     let cur_lang = gitpoulpi_i18n::current();
+    let on_home = path.is_empty();
     TitleBar::new()
         .child(
             h_flex()
@@ -105,33 +121,42 @@ pub(super) fn title_bar(
                             )
                             .build(window, cx)
                         })
-                        .child(format!("v{VERSION}")),
+                        .child(version_label()),
                 )
-                .child(div().text_color(muted).child("-"))
+                // The terminal UI's header: `GitPoulpi v1.3.0 (abc1234) -- <path>`, then ` - Open in`.
+                .child(div().text_color(muted).child("--"))
                 .child(
                     div()
+                        .debug_selector(|| "title-path".into())
                         .text_color(text)
                         .max_w(zpx(560.0))
                         .truncate()
-                        .child(path),
+                        .child(if on_home {
+                            gitpoulpi_link::no_repository::NO_REPOSITORY.to_string()
+                        } else {
+                            path
+                        }),
                 )
-                .child(
-                    // The terminal UI's "Open in" combobox: the entries of `ui.open_in` (the default marked,
-                    // "Configure..." last) for the open tab's folder, the same list `Alt+O` opens.
-                    div().debug_selector(|| "title-open-in".into()).child(
-                        Button::new("open-in")
-                            .ghost()
-                            .small()
-                            .label(msg::open_in_bar::BUTTON.get())
-                            .tooltip(open_in_tip(cx))
-                            .on_click(|_, window, cx| {
-                                window.dispatch_action(
-                                    Box::new(RunCommand("palette.tab_open_in".into())),
-                                    cx,
-                                )
-                            }),
-                    ),
-                ),
+                .when(!on_home, |d| d.child(div().text_color(muted).child("-")))
+                .when(!on_home, |d| {
+                    d.child(
+                        // The terminal UI's "Open in" combobox: the entries of `ui.open_in` (the default marked,
+                        // "Configure..." last) for the open tab's folder, the same list `Alt+O` opens.
+                        div().debug_selector(|| "title-open-in".into()).child(
+                            Button::new("open-in")
+                                .ghost()
+                                .small()
+                                .label(format!("{} \u{25BE}", msg::open_in_bar::BUTTON.get()))
+                                .tooltip(open_in_tip(cx))
+                                .on_click(|_, window, cx| {
+                                    window.dispatch_action(
+                                        Box::new(RunCommand("palette.tab_open_in".into())),
+                                        cx,
+                                    )
+                                }),
+                        ),
+                    )
+                }),
         )
         .child(
             h_flex()
@@ -267,7 +292,7 @@ impl Workspace {
             .can_undo_redo(gitpoulpi_core::domain::Direction::Redo);
         // (id, icon, colour index, label, drop-down chevron, disabled)
         #[allow(clippy::type_complexity)]
-        let defs: [(&'static str, AssetIcon, usize, String, bool, bool); 11] = [
+        let mut defs: Vec<(&'static str, AssetIcon, usize, String, bool, bool)> = vec![
             (
                 "tb-undo",
                 AssetIcon::Undo2,
@@ -283,14 +308,6 @@ impl Workspace {
                 msg::toolbar::REDO.get().to_string(),
                 false,
                 !can_redo,
-            ),
-            (
-                "tb-fetch",
-                AssetIcon::RefreshCw,
-                1,
-                msg::menu_ref::FETCH.get().to_string(),
-                false,
-                false,
             ),
             (
                 "tb-pull",
@@ -349,6 +366,14 @@ impl Workspace {
                 false,
             ),
             (
+                "tb-flow",
+                AssetIcon::ArrowLeftRight,
+                3,
+                msg::flow::TOOLBAR.get().to_string(),
+                true,
+                false,
+            ),
+            (
                 "tb-search",
                 AssetIcon::Search,
                 7,
@@ -357,6 +382,18 @@ impl Workspace {
                 false,
             ),
         ];
+        // The terminal UI's bar: no Fetch button (it lives in Pull's menu), LFS only in a repository that
+        // initialized or uses it, Flow only while a workflow is configured.
+        let lfs_shown = self
+            .lfs_view()
+            .and_then(|v| v.status.as_ref())
+            .is_some_and(gitpoulpi_link::lfs_ui::shows_toolbar_button);
+        let flow_shown = self.flow_view().is_some_and(|v| v.configured());
+        defs.retain(|d| match d.0 {
+            "tb-lfs" => lfs_shown,
+            "tb-flow" => flow_shown,
+            _ => true,
+        });
         let mut row = h_flex()
             .flex_none()
             .h(zpx(34.0))
@@ -368,6 +405,7 @@ impl Workspace {
         for (id, icon, ci, label, chevron, disabled) in defs {
             let mut b = h_flex()
                 .id(id)
+                .debug_selector(move || id.to_string())
                 .h(zpx(24.0))
                 .px(zpx(8.0))
                 .gap(zpx(6.0))
@@ -382,7 +420,7 @@ impl Workspace {
                     icons[ci]
                 }))
                 .child(label)
-                .when(chevron && id != "tb-undo", |d| {
+                .when(chevron && !is_split(id), |d| {
                     d.child(
                         Icon::new(AssetIcon::ChevronDown)
                             .size(zpx(11.0))
@@ -396,16 +434,16 @@ impl Workspace {
                     commands::run_id(toolbar_command(id), window, cx);
                 });
             }
-            if id == "tb-undo" {
-                // The arrow beside Undo is a menu of its own: it opens the undo history and its siblings
-                // whether or not there is anything to undo right now.
-                row = row.child(
-                    h_flex()
-                        .gap(zpx(1.0))
-                        .items_center()
-                        .child(b)
-                        .child(undo_menu_button()),
-                );
+            if is_split(id) {
+                // The arrow beside Undo, Pull and Push is a menu of its own (a split button, as in the
+                // terminal UI): for Undo the undo history and its siblings, whether or not there is
+                // anything to undo right now; for Pull and Push the same choosers as their palette rows.
+                let chip = if id == "tb-undo" {
+                    undo_menu_button().into_any_element()
+                } else {
+                    split_arrow(id).into_any_element()
+                };
+                row = row.child(h_flex().gap(zpx(1.0)).items_center().child(b).child(chip));
             } else {
                 row = row.child(b);
             }
@@ -575,12 +613,38 @@ fn undo_menu_button() -> impl IntoElement {
         })
 }
 
+/// Undo, Pull and Push are split buttons: the button and a `▾` of its own.
+fn is_split(id: &str) -> bool {
+    matches!(id, "tb-undo" | "tb-pull" | "tb-push")
+}
+
+/// The `▾` chip of the Pull and Push buttons.
+fn split_arrow(id: &'static str) -> impl IntoElement {
+    let command = split_command(id);
+    div().debug_selector(move || format!("{id}-arrow")).child(
+        Button::new(id)
+            .ghost()
+            .xsmall()
+            .icon(AssetIcon::ChevronDown)
+            .on_click(move |_, window, cx| {
+                commands::run_id(command, window, cx);
+            }),
+    )
+}
+
+/// The command behind a split button's arrow.
+fn split_command(id: &str) -> &'static str {
+    match id {
+        "tb-pull" => "palette.choose_pull_button_action",
+        _ => "palette.push_to_remote",
+    }
+}
+
 /// The command (an id of the shared registry) a toolbar button stands for.
 fn toolbar_command(id: &str) -> &'static str {
     match id {
         "tb-undo" => "global.undo",
         "tb-redo" => "global.redo",
-        "tb-fetch" => "git_prefix.fetch_all",
         "tb-pull" => "git_prefix.pull",
         "tb-push" => "git_prefix.push",
         "tb-branch" => "git_prefix.new_branch",
@@ -588,6 +652,7 @@ fn toolbar_command(id: &str) -> &'static str {
         "tb-stash" => "git_prefix.stash_push",
         "tb-pop" => "git_prefix.stash_pop",
         "tb-lfs" => "git_prefix.lfs_menu",
+        "tb-flow" => "git_prefix.flow_menu",
         _ => "global.find_in_log",
     }
 }

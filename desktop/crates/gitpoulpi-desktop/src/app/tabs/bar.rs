@@ -208,6 +208,8 @@ impl Shell {
         let radar = self.radar_tab_visible().then(|| {
             h_flex()
                 .id("tab-radar")
+                .group(SharedString::from("tab-radar-g"))
+                .debug_selector(|| "tab-radar".into())
                 .flex_none()
                 .h(zpx(24.0))
                 .px(zpx(10.0))
@@ -228,7 +230,10 @@ impl Shell {
                 .child(
                     div()
                         .id("tab-radar-close")
+                        .debug_selector(|| "tab-radar-close".into())
                         .text_xs()
+                        .opacity(if radar_active { 1.0 } else { 0.0 })
+                        .group_hover(SharedString::from("tab-radar-g"), |d| d.opacity(1.0))
                         .text_color(if radar_active { accent } else { muted })
                         .hover(move |d| d.text_color(danger))
                         .child("\u{00D7}")
@@ -247,6 +252,7 @@ impl Shell {
         let workspaces = self.workspaces_tab_visible().then(|| {
             h_flex()
                 .id("tab-workspaces")
+                .group(SharedString::from("tab-workspaces-g"))
                 .flex_none()
                 .h(zpx(24.0))
                 .px(zpx(10.0))
@@ -268,6 +274,8 @@ impl Shell {
                     div()
                         .id("tab-workspaces-close")
                         .text_xs()
+                        .opacity(if ws_active { 1.0 } else { 0.0 })
+                        .group_hover(SharedString::from("tab-workspaces-g"), |d| d.opacity(1.0))
                         .text_color(if ws_active { accent } else { muted })
                         .hover(move |d| d.text_color(danger))
                         .child("\u{00D7}")
@@ -317,6 +325,7 @@ impl Shell {
         });
         let plus = div()
             .id("tab-new")
+            .debug_selector(|| "tab-new".into())
             .flex_none()
             .h(zpx(24.0))
             .px(zpx(8.0))
@@ -334,8 +343,12 @@ impl Shell {
                 .build(window, cx)
             })
             .on_click(cx.listener(|this, _, window, cx| this.new_tab(window, cx)));
+        let (before, after) = self.bar.hidden(vertical);
+        // The terminal UI draws the scroll arrows and the "..." (tab picker) only when the tabs overflow.
+        let overflow = before || after;
         let list = div()
             .id("tab-list")
+            .debug_selector(|| "tab-list".into())
             .flex_none()
             .h(zpx(24.0))
             .px(zpx(8.0))
@@ -349,10 +362,10 @@ impl Shell {
             .on_click(cx.listener(|this, _, window, cx| {
                 this.pick_tab(window, cx);
             }));
-        let (before, after) = self.bar.hidden(vertical);
         let arrow = |id: &'static str, glyph: &'static str, on: bool, delta: f32| {
             div()
                 .id(id)
+                .debug_selector(move || id.to_string())
                 .flex_none()
                 .h(zpx(24.0))
                 .px(zpx(6.0))
@@ -381,7 +394,7 @@ impl Shell {
         } else {
             h_flex()
                 .id("tabs-scroll")
-                .flex_1()
+                .flex_initial()
                 .min_w_0()
                 .gap(zpx(4.0))
                 .overflow_x_scroll()
@@ -411,10 +424,19 @@ impl Shell {
                 .children(chip)
                 .children(radar)
                 .children(workspaces)
-                .child(arrow("tab-up", "\u{25B2}", before, STEP))
+                .when(overflow, |d| {
+                    d.child(arrow("tab-up", "\u{25B2}", before, STEP))
+                })
                 .child(strip)
-                .child(arrow("tab-down", "\u{25BC}", after, -STEP))
-                .child(h_flex().gap(zpx(2.0)).child(plus).child(list))
+                .when(overflow, |d| {
+                    d.child(arrow("tab-down", "\u{25BC}", after, -STEP))
+                })
+                .child(
+                    h_flex()
+                        .gap(zpx(2.0))
+                        .when(overflow, |d| d.child(list))
+                        .child(plus),
+                )
                 .into_any_element()
         } else {
             h_flex()
@@ -429,11 +451,15 @@ impl Shell {
                 .children(chip)
                 .children(radar)
                 .children(workspaces)
-                .child(arrow("tab-left", "\u{2039}", before, STEP))
+                .when(overflow, |d| {
+                    d.child(arrow("tab-left", "\u{2039}", before, STEP))
+                })
                 .child(strip)
-                .child(arrow("tab-right", "\u{203A}", after, -STEP))
+                .when(overflow, |d| {
+                    d.child(arrow("tab-right", "\u{203A}", after, -STEP))
+                        .child(list)
+                })
                 .child(plus)
-                .child(list)
                 .into_any_element()
         }
     }

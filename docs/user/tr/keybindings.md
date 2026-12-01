@@ -501,9 +501,9 @@ Tuşlar varsayılanlardır.
 | Gezinme: Refs > Stash'lere Odaklan | `Ctrl+N <badge>` |
 | Gezinme: Refs > Tag'lere Odaklan | `Ctrl+N <badge>` |
 | Sol panel: Bölümleri Göster/Gizle... |  |
-| Refs: Bölümü Büyüt |  |
-| Refs: Bölümdekilerin Tümünü Gizle |  |
-| Refs: Bölümdekilerin Tümünü Göster |  |
+| Ref'ler: Bölümü Büyüt |  |
+| Ref'ler: Bölümdekilerin Tümünü Gizle |  |
+| Ref'ler: Bölümdekilerin Tümünü Göster |  |
 | Sol panel: Bölümleri Varsayılana Sıfırla |  |
 | Sol panel: Bu Bölümleri Tüm Depolar İçin Kullan |  |
 | Sol panel: Yerel Dallar Bölümünü Göster/Gizle |  |

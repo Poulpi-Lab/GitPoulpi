@@ -17,6 +17,7 @@ mod commit_details_window;
 mod folder_picker_window;
 mod gesture_layout_window;
 mod home_window;
+mod keyboard_coverage_window;
 mod main_window;
 mod menu_bar_window;
 mod nav_badges_window;

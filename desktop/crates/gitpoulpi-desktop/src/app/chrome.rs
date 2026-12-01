@@ -60,6 +60,28 @@ pub fn version_label() -> String {
 
 /// The title bar: the logo, the app's name and version, the open tab's repository path with its "Open in"
 /// menu, the global search button and the settings menu. `path` is empty on the Home tab.
+/// The About key's flag under the logo while the navigation prefix waits, when the key is one plain
+/// character (the terminal UI's rule).
+fn about_flag(cx: &gpui_kit::App) -> Option<gpui_kit::Div> {
+    if !crate::commands::keys::nav_pending(cx) {
+        return None;
+    }
+    let key =
+        gitpoulpi_app::keymap::current().shown_key(gitpoulpi_app::keymap::Action::NavOpenAbout);
+    let mut chars = key.chars();
+    let (c, None) = (chars.next()?, chars.next()) else {
+        return None;
+    };
+    let skin = cx.global::<Skin>().clone();
+    Some(
+        div()
+            .absolute()
+            .top(zpx(16.0))
+            .left(gpui_kit::px(0.))
+            .child(crate::commands::nav_badges::chip(c, &skin)),
+    )
+}
+
 pub(super) fn title_bar(
     path: String,
     logo: &std::sync::Arc<gpui_kit::Image>,
@@ -96,7 +118,14 @@ pub(super) fn title_bar(
                             )
                             .build(window, cx)
                         })
-                        .child(img(logo.clone()).w(zpx(18.0)).h(zpx(18.0)))
+                        .child(
+                            div()
+                                .relative()
+                                .child(img(logo.clone()).w(zpx(18.0)).h(zpx(18.0)))
+                                // The flag under the octopus while Ctrl+N waits: `Ctrl+N a` opens About
+                                // (a fixed, rebindable key, so not one of the focus badges).
+                                .children(about_flag(cx)),
+                        )
                         .child(
                             div()
                                 .font_weight(gpui_kit::FontWeight::SEMIBOLD)
@@ -509,7 +538,25 @@ impl Workspace {
         )
     }
 
-    pub(super) fn status_line(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    pub(super) fn status_line(&self, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
+        // A pending Ctrl+G / Ctrl+N takes the line over, as in the terminal UI's footer: every key that
+        // follows with its short name (the `<badge>` item included), wrapped over as many rows as it needs.
+        if let Some(hint) = crate::commands::keys::pending_hint(cx) {
+            let skin = cx.global::<Skin>();
+            return div()
+                .id("prefix-hint")
+                .debug_selector(|| "prefix-hint".into())
+                .flex_none()
+                .min_h(zpx(24.0))
+                .px(zpx(10.0))
+                .py(zpx(4.0))
+                .border_t_1()
+                .border_color(skin.border)
+                .text_xs()
+                .text_color(skin.text)
+                .child(hint)
+                .into_any_element();
+        }
         let skin = cx.global::<Skin>();
         let (muted, text, warning, success, border) = (
             skin.muted,
@@ -591,6 +638,7 @@ impl Workspace {
                         commands::run_id("nav_prefix.activity_log", window, cx);
                     }),
             )
+            .into_any_element()
     }
 }
 

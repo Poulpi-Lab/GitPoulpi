@@ -524,6 +524,7 @@ impl Render for RefsPanel {
             })
             .child(
                 v_flex()
+                    .relative()
                     .flex_none()
                     .border_1()
                     .border_color(skin.border)
@@ -537,7 +538,14 @@ impl Render for RefsPanel {
                             .text_color(skin.muted)
                             .child(msg::sidebar::FILTER_TITLE.get()),
                     )
-                    .child(Input::new(&self.filter).small().cleanable(true)),
+                    .child(Input::new(&self.filter).small().cleanable(true))
+                    .children(
+                        crate::commands::nav_badges::char_for(
+                            crate::commands::nav_badges::NavTarget::RefsFilter,
+                            cx,
+                        )
+                        .map(|c| crate::commands::nav_badges::chip(c, &skin)),
+                    ),
             )
             .child(
                 div()

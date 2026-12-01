@@ -46,6 +46,7 @@ pub mod new_file;
 pub mod operation_banner;
 pub mod palette;
 pub mod patch_names;
+pub mod prefix_hint;
 pub mod provider_caps;
 pub mod ref_rules;
 pub mod refs_sections;

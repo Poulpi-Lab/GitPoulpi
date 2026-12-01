@@ -383,6 +383,7 @@ impl RefsPanel {
                 )
             });
         let mut boxed = v_flex()
+            .relative()
             .flex_none()
             .w_full()
             .border_1()
@@ -407,6 +408,14 @@ impl RefsPanel {
                 .child(list)
                 .child(Scrollbar::vertical(&scroll));
             boxed = boxed.flex_none().child(body.h(px(body_h)));
+        }
+        // The flag a pending Ctrl+N hands this section.
+        if let Some(c) = crate::commands::nav_badges::char_for(
+            crate::commands::nav_badges::NavTarget::Refs(kind),
+            cx,
+        ) {
+            let skin = cx.global::<crate::theme::Skin>().clone();
+            boxed = boxed.child(crate::commands::nav_badges::chip(c, &skin));
         }
         boxed
     }

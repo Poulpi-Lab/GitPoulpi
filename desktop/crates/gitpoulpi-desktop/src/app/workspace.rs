@@ -40,6 +40,7 @@ pub use banner_strips::badge_text;
 pub use commit::{banner_text, BannerButton};
 pub use file_views::FileTarget;
 pub use nav::{SidePane, PANE_STEP};
+pub(in crate::app) use view_bar::{fit_bar, Fit};
 mod conflicts;
 mod file_menu;
 mod file_views;
@@ -155,6 +156,11 @@ pub struct Workspace {
     ref_menu: Option<ref_menu_host::OpenMenu>,
     /// The width the view bar was last painted at: which buttons fit is decided from it (`view_bar.rs`).
     bar_width: std::rc::Rc<std::cell::Cell<f32>>,
+    /// The room the toolbar was last painted in (its width in a row, its height in a column): which buttons
+    /// fit is decided from it (`toolbar.rs`).
+    pub(super) toolbar_room: std::rc::Rc<std::cell::Cell<f32>>,
+    /// The rows of the toolbar arrow menu the `...` menu last offered (`RefOp::TransferRow` picks one).
+    pub(super) pending_transfer: Vec<transfer_menu::Act>,
     /// What the worktree, remote, LFS and file commands remember (`workspace/repo.rs`).
     pub(super) repo: repo::RepoState,
     pub(super) summary: Option<Summary>,
@@ -406,6 +412,8 @@ impl Workspace {
             board: None,
             ref_menu: None,
             bar_width: Default::default(),
+            toolbar_room: Default::default(),
+            pending_transfer: Vec::new(),
             repo: Default::default(),
             summary: None,
             live: LiveState::default(),
@@ -1026,37 +1034,86 @@ impl Render for Workspace {
                     .size_range(px(LayoutPrefs::right_range().0)..px(LayoutPrefs::right_range().1))
                     .child(self.right.clone()),
             );
+        let edge = self.toolbar_edge(window, cx);
+        let toolbar = self.toolbar(window, cx);
+        let status_top = crate::prefs::PrefsStore::get(cx).ui().statusbar_position
+            == gitpoulpi_config::StatusbarPosition::Top;
+        let status = self.status_line(window, cx);
+        let (status_first, status_last) = if status_top {
+            (Some(status), None)
+        } else {
+            (None, Some(status))
+        };
+        let body = div()
+            .flex_1()
+            .min_h_0()
+            .relative()
+            .border_b_1()
+            .border_color(skin.border)
+            .child({
+                // The hidden side panes leave their restore strips at the window's edges.
+                let (left, right) = (self.refs_strip(cx), self.status_strip(cx));
+                if left.is_none() && right.is_none() {
+                    panes.into_any_element()
+                } else {
+                    div()
+                        .flex()
+                        .size_full()
+                        .children(left)
+                        .child(div().flex_1().min_w_0().h_full().child(panes))
+                        .children(right)
+                        .into_any_element()
+                }
+            })
+            .child(self.drag_watch(cx));
+        let (row_top, row_bottom, column) = match edge {
+            gitpoulpi_config::ToolbarPosition::Top => (Some(toolbar), None, None),
+            gitpoulpi_config::ToolbarPosition::Bottom => (None, Some(toolbar), None),
+            _ => (None, None, Some(toolbar)),
+        };
+        let middle = match column {
+            Some(column) if edge == gitpoulpi_config::ToolbarPosition::Left => div()
+                .flex()
+                .flex_1()
+                .min_h_0()
+                .child(column)
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .flex()
+                        .flex_col()
+                        .child(body),
+                )
+                .into_any_element(),
+            Some(column) => div()
+                .flex()
+                .flex_1()
+                .min_h_0()
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .flex()
+                        .flex_col()
+                        .child(body),
+                )
+                .child(column)
+                .into_any_element(),
+            None => body.into_any_element(),
+        };
         v_flex()
             .id("workspace")
             .size_full()
             .bg(skin.bg)
             .text_color(skin.text)
-            .child(
-                div()
-                    .flex_1()
-                    .min_h_0()
-                    .relative()
-                    .border_b_1()
-                    .border_color(skin.border)
-                    .child({
-                        // The hidden side panes leave their restore strips at the window's edges.
-                        let (left, right) = (self.refs_strip(cx), self.status_strip(cx));
-                        if left.is_none() && right.is_none() {
-                            panes.into_any_element()
-                        } else {
-                            div()
-                                .flex()
-                                .size_full()
-                                .children(left)
-                                .child(div().flex_1().min_w_0().h_full().child(panes))
-                                .children(right)
-                                .into_any_element()
-                        }
-                    })
-                    .child(self.drag_watch(cx)),
-            )
-            .child(self.toolbar(cx))
-            .child(self.status_line(window, cx))
+            .children(status_first)
+            .children(row_top)
+            .child(middle)
+            .children(row_bottom)
+            .children(status_last)
             .children(self.menu_overlay(cx))
     }
 }

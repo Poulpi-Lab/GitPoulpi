@@ -402,7 +402,11 @@ impl Shell {
                 )
                 .build(window, cx)
             })
-            .on_click(cx.listener(|this, _, window, cx| this.new_tab(window, cx)));
+            .on_click(cx.listener(|this, ev: &gpui_kit::ClickEvent, window, cx| {
+                // Under the `+`, as the terminal UI's menu hangs.
+                let at = ev.position();
+                this.open_new_menu(at, window, cx)
+            }));
         let (before, after) = self.bar.hidden(vertical);
         // The terminal UI draws the scroll arrows and the "..." (tab picker) only when the tabs overflow.
         let overflow = before || after;

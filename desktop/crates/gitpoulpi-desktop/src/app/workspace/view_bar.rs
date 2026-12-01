@@ -318,6 +318,28 @@ impl Workspace {
                     cx,
                 );
             }),
+            // A row of the toolbar's `...` menu.
+            "tb-undo" | "tb-undo-arrow" | "tb-redo" | "tb-pull" | "tb-pull-arrow" | "tb-push"
+            | "tb-push-arrow" | "tb-branch" | "tb-tag" | "tb-stash" | "tb-pop" | "tb-lfs"
+            | "tb-flow" | "tb-search" => {
+                let id: &'static str = match id {
+                    "tb-undo" => "tb-undo",
+                    "tb-undo-arrow" => "tb-undo-arrow",
+                    "tb-redo" => "tb-redo",
+                    "tb-pull" => "tb-pull",
+                    "tb-pull-arrow" => "tb-pull-arrow",
+                    "tb-push" => "tb-push",
+                    "tb-push-arrow" => "tb-push-arrow",
+                    "tb-branch" => "tb-branch",
+                    "tb-tag" => "tb-tag",
+                    "tb-stash" => "tb-stash",
+                    "tb-pop" => "tb-pop",
+                    "tb-lfs" => "tb-lfs",
+                    "tb-flow" => "tb-flow",
+                    _ => "tb-search",
+                };
+                self.toolbar_click(id, window, cx)
+            }
             _ => {}
         }
     }
@@ -678,12 +700,12 @@ struct Entry {
 }
 
 /// Which buttons are kept: `kept[i]` for the `i`th, in bar order.
-struct Fit {
-    kept: Vec<bool>,
+pub(in crate::app) struct Fit {
+    pub(in crate::app) kept: Vec<bool>,
 }
 
 impl Fit {
-    fn all(n: usize) -> Self {
+    pub(in crate::app) fn all(n: usize) -> Self {
         Fit {
             kept: vec![true; n],
         }
@@ -693,7 +715,7 @@ impl Fit {
 /// The terminal UI's `fit_bar`: when the buttons do not all fit in `width`, the least important go behind a
 /// `...` (highest priority number first, the one further right among equals) until the kept ones, the gaps
 /// and the `...` fit. The kept buttons keep their order.
-fn fit_bar(items: &[(f32, u8)], width: f32, gap: f32, more: f32) -> Fit {
+pub(in crate::app) fn fit_bar(items: &[(f32, u8)], width: f32, gap: f32, more: f32) -> Fit {
     let extent = |kept: &[bool]| -> (f32, usize) {
         let mut x = 0.0;
         let mut n = 0;

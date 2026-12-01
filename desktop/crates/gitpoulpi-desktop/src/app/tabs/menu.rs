@@ -90,10 +90,6 @@ pub struct MenuCtx {
     pub favorite: bool,
     /// The repository is in the recent list.
     pub recent: bool,
-    /// The Radar tab is closed and the build offers it: the tab menu leads to it (as the terminal UI's `+`).
-    pub radar_closed: bool,
-    /// The Workspaces tab is closed and the build offers it: the tab menu leads to it.
-    pub workspaces_closed: bool,
     /// A workspace is active: `Some(true)` when the repository is in it (the membership rows).
     pub workspace: Option<bool>,
 }
@@ -105,21 +101,6 @@ pub fn repo_menu_rows(ctx: MenuCtx, open_in: &[String]) -> Vec<MenuRow> {
     let mut rows = Vec::new();
     if ctx.from_tab_bar {
         rows.push(MenuRow::act(m::NEW_TAB.get(), A::NewTab).keyed(Action::GlobalNewTab));
-        if ctx.radar_closed {
-            rows.push(
-                MenuRow::act(gitpoulpi_i18n::msg::tab_bar::PLUS_RADAR.get(), A::OpenRadar)
-                    .keyed(Action::GlobalRadar),
-            );
-        }
-        if ctx.workspaces_closed {
-            rows.push(
-                MenuRow::act(
-                    gitpoulpi_i18n::msg::workspaces::PAGE_WORKSPACES.get(),
-                    A::OpenWorkspaces,
-                )
-                .keyed(Action::GlobalWorkspaces),
-            );
-        }
         rows.push(MenuRow::separator());
     } else {
         rows.push(MenuRow::act(
@@ -191,6 +172,32 @@ pub fn repo_menu_rows(ctx: MenuCtx, open_in: &[String]) -> Vec<MenuRow> {
     rows
 }
 
+/// The `+` menu of the tab bar (and `Tab: New...`): what a click on the `+` offers, as the terminal UI's
+/// `new_menu_entries`: New tab, then the Radar and Workspaces tabs while they are closed.
+pub fn new_menu_rows(radar_closed: bool, workspaces_closed: bool) -> Vec<MenuRow> {
+    use RepoMenuAction as A;
+    let mut rows = vec![
+        MenuRow::act(gitpoulpi_i18n::msg::tab_bar::PLUS_NEW_TAB.get(), A::NewTab)
+            .keyed(Action::GlobalNewTab),
+    ];
+    if radar_closed {
+        rows.push(
+            MenuRow::act(gitpoulpi_i18n::msg::tab_bar::PLUS_RADAR.get(), A::OpenRadar)
+                .keyed(Action::GlobalRadar),
+        );
+    }
+    if workspaces_closed {
+        rows.push(
+            MenuRow::act(
+                gitpoulpi_i18n::msg::workspaces::PAGE_WORKSPACES.get(),
+                A::OpenWorkspaces,
+            )
+            .keyed(Action::GlobalWorkspaces),
+        );
+    }
+    rows
+}
+
 /// What the menu tells its owner.
 pub enum PopEvent {
     /// Run the action on the menu's repository, and close.
@@ -208,6 +215,8 @@ pub struct PopMenu {
     selected: Vec<usize>,
     pub position: Point<Pixels>,
     focus: FocusHandle,
+    /// The line over the rows: the repository's name (the terminal UI's menu frame title).
+    title: Option<String>,
 }
 
 impl PopMenu {
@@ -224,7 +233,17 @@ impl PopMenu {
             selected: vec![first],
             position,
             focus: cx.focus_handle(),
+            title: None,
         }
+    }
+
+    pub fn with_title(mut self, title: impl Into<String>) -> Self {
+        self.title = Some(title.into());
+        self
+    }
+
+    pub fn title(&self) -> Option<&str> {
+        self.title.as_deref()
     }
 
     pub fn rows(&self) -> &[MenuRow] {
@@ -391,6 +410,18 @@ impl Render for PopMenu {
             .rounded(zpx(4.0))
             .shadow_md()
             .text_sm()
+            .when_some(self.title.clone(), |d, title| {
+                d.child(
+                    div()
+                        .id("pop-menu-title")
+                        .px_3()
+                        .pb(zpx(3.0))
+                        .text_xs()
+                        .text_color(skin.muted)
+                        .truncate()
+                        .child(SharedString::from(title)),
+                )
+            })
             .children(rows)
             .when_some(why, |d, why| {
                 d.child(
@@ -448,20 +479,30 @@ mod tests {
                 from_tab_bar: true,
                 tab: Some(0),
                 tab_count: 3,
-                workspaces_closed: true,
                 ..MenuCtx::default()
             },
             &["Terminal".into()],
         );
         let l = labels(&rows);
+        // New tab, a rule, the close group, a rule, the favorite, a rule, Copy path and Open in, a rule, the
+        // SSH and sparse rows: the terminal UI's tab menu, without the `+` menu's Radar and Workspaces rows.
         assert_eq!(l[0], m::NEW_TAB.get());
-        // New tab, then the Workspaces row (no Radar row while the Radar tab is open), then the close group.
-        assert_eq!(l[1], gitpoulpi_i18n::msg::workspaces::PAGE_WORKSPACES.get());
-        assert_eq!(l[2], m::CLOSE_TAB.get());
-        assert_eq!(l[3], m::CLOSE_OTHERS.get());
-        assert_eq!(l[4], m::CLOSE_RIGHT.get());
-        assert_eq!(l[5], m::ADD_FAVORITE.get());
-        assert_eq!(l[6], m::COPY_PATH.get());
+        assert_eq!(l[1], m::CLOSE_TAB.get());
+        assert_eq!(l[2], m::CLOSE_OTHERS.get());
+        assert_eq!(l[3], m::CLOSE_RIGHT.get());
+        assert_eq!(l[4], m::ADD_FAVORITE.get());
+        assert_eq!(l[5], m::COPY_PATH.get());
+        let rules: Vec<usize> = rows
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| r.separator)
+            .map(|(i, _)| i)
+            .collect();
+        assert_eq!(
+            rules,
+            [1, 5, 7, 10],
+            "the rules after New tab, the closes, the favorite, Open in"
+        );
         assert!(l.contains(&gitpoulpi_i18n::msg::open_in_bar::BUTTON.get()));
         // The last tab has nothing to its right; a lone tab has no others.
         let last = repo_menu_rows(
@@ -490,7 +531,7 @@ mod tests {
     }
 
     #[test]
-    fn the_workspaces_row_shows_only_while_the_tab_is_closed_and_membership_only_in_a_workspace() {
+    fn membership_rows_show_only_in_a_workspace_and_the_plus_menu_offers_closed_tabs() {
         let labels_of = |ctx: MenuCtx| {
             repo_menu_rows(
                 MenuCtx {
@@ -505,13 +546,6 @@ mod tests {
             .map(|r| r.label)
             .collect::<Vec<_>>()
         };
-        let ws = gitpoulpi_i18n::msg::workspaces::PAGE_WORKSPACES.get();
-        assert!(!labels_of(MenuCtx::default()).contains(&ws.to_string()));
-        assert!(labels_of(MenuCtx {
-            workspaces_closed: true,
-            ..MenuCtx::default()
-        })
-        .contains(&ws.to_string()));
         let add = gitpoulpi_i18n::msg::workspaces::MENU_ADD_TO
             .get()
             .to_string();
@@ -530,6 +564,9 @@ mod tests {
             ..MenuCtx::default()
         });
         assert!(inside.contains(&remove) && !inside.contains(&add));
+        // The `+` menu: New tab always, the Radar and Workspaces rows while those tabs are closed.
+        assert_eq!(labels(&new_menu_rows(false, false)).len(), 1);
+        assert_eq!(labels(&new_menu_rows(true, true)).len(), 3);
     }
 
     #[test]

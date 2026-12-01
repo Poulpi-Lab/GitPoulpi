@@ -51,7 +51,9 @@ impl Shell {
             .map(|e| e.label)
             .collect();
         let rows = repo_menu_rows(ctx, &open_in);
-        self.open_rows(path, rows, at, window, cx);
+        // The menu is titled with the repository's name, as the terminal UI's frame is.
+        let title = store::name_for(&path);
+        self.open_rows_titled(path, rows, Some(title), at, window, cx);
     }
 
     pub(super) fn open_rows(
@@ -62,8 +64,41 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.open_rows_titled(path, rows, None, at, window, cx);
+    }
+
+    /// The `+` of the tab bar (and `Tab: New...`): the small menu of what can be created, under `at`.
+    pub fn open_new_menu(
+        &mut self,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let rows = super::menu::new_menu_rows(
+            crate::panels::radar::offered() && self.radar_closed,
+            self.workspaces_offered() && !self.workspaces_open,
+        );
+        let title = msg::tab_bar::PLUS_MENU_TITLE.get().to_string();
+        self.open_rows_titled(PathBuf::new(), rows, Some(title), at, window, cx);
+    }
+
+    fn open_rows_titled(
+        &mut self,
+        path: PathBuf,
+        rows: Vec<super::menu::MenuRow>,
+        title: Option<String>,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let back_to = window.focused(cx);
-        let view = cx.new(|cx| PopMenu::new(path, rows, at, cx));
+        let view = cx.new(|cx| {
+            let menu = PopMenu::new(path, rows, at, cx);
+            match title {
+                Some(t) => menu.with_title(t),
+                None => menu,
+            }
+        });
         let sub = cx.subscribe_in(&view, window, |this, _, ev: &PopEvent, window, cx| {
             this.on_menu_event(ev, window, cx)
         });
@@ -90,8 +125,6 @@ impl Shell {
             tab_count: self.tabs.len(),
             favorite: favorites.contains(path),
             recent,
-            radar_closed: crate::panels::radar::offered() && self.radar_closed,
-            workspaces_closed: self.workspaces_offered() && !self.workspaces_open,
             workspace: self.membership_of(path),
         }
     }

@@ -24,6 +24,8 @@ pub enum TabOp {
     Home,
     /// A fresh Home with the search ready (`Alt+T`, the `+`).
     NewTab,
+    /// `Tab: New...`: the `+` menu (New tab, Radar, Workspaces).
+    NewMenu,
     /// The menu of the current tab (`Ctrl+T`).
     TabMenu,
     /// One row of the tab menu, on the current tab.
@@ -80,7 +82,8 @@ pub fn for_palette(command: PaletteCommand) -> Option<TabOp> {
     use PaletteCommand as C;
     Some(match command {
         C::OpenRepository => TabOp::Home,
-        C::NewTab | C::OpenNewMenu => TabOp::NewTab,
+        C::NewTab => TabOp::NewTab,
+        C::OpenNewMenu => TabOp::NewMenu,
         C::OpenTabMenu => TabOp::TabMenu,
         C::TabMenu(act) => TabOp::Menu(act),
         C::TabOpenIn => TabOp::OpenInPopup,
@@ -118,6 +121,10 @@ pub fn run(op: TabOp, window: &mut Window, cx: &mut App) {
     shell.update(cx, |s, cx| match op {
         TabOp::Home => s.activate(Which::Home, window, cx),
         TabOp::NewTab => s.new_tab(window, cx),
+        TabOp::NewMenu => {
+            let at = window.mouse_position();
+            s.open_new_menu(at, window, cx)
+        }
         TabOp::TabMenu => s.open_current_tab_menu(window, cx),
         TabOp::Menu(act) => match s.active_path().or_else(|| s.selected_home_path(cx)) {
             Some(path) => s.run_menu_action(act, path, window, cx),

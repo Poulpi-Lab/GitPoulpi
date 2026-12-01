@@ -188,7 +188,7 @@ impl Workspace {
         );
     }
 
-    pub(super) fn show_menu(
+    pub(in crate::app) fn show_menu(
         &mut self,
         build: impl FnOnce(&mut Context<RefMenu>) -> RefMenu,
         target: RefTarget,

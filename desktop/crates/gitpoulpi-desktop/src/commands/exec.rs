@@ -70,8 +70,24 @@ pub fn run_id(id: &str, window: &mut Window, cx: &mut App) -> Outcome {
     }
 }
 
+/// A recorder of the commands that reach [`run`], for the keyboard coverage tests: installed as a global,
+/// it notes every command and, when `dry`, answers `Done` without running it (so a test can press every
+/// default chord of the registry without opening a dialog or quitting).
+#[derive(Default)]
+pub struct DispatchLog {
+    pub seen: std::rc::Rc<std::cell::RefCell<Vec<Command>>>,
+    pub dry: bool,
+}
+impl gpui_kit::Global for DispatchLog {}
+
 /// Runs a command, or says why the desktop has none for it.
 pub fn run(command: Command, window: &mut Window, cx: &mut App) -> Outcome {
+    if let Some(log) = cx.try_global::<DispatchLog>() {
+        log.seen.borrow_mut().push(command);
+        if log.dry {
+            return Outcome::Done;
+        }
+    }
     match op_for(command) {
         Some(op) => {
             execute(op, window, cx);

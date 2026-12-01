@@ -267,6 +267,11 @@ impl RefsPanel {
         this
     }
 
+    /// How many stashes the repository has (the toolbar's Pop is dimmed at zero).
+    pub fn stash_count(&self) -> usize {
+        self.stashes.len()
+    }
+
     pub fn reload(&mut self, cx: &mut Context<Self>) {
         let refs = self.backend.refs();
         let stashes = self.backend.stashes();

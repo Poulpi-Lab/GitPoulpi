@@ -112,3 +112,89 @@ fn the_tab_bar_answers_clicks_the_cross_a_middle_click_a_drag_and_a_right_click(
     answer(cx, w.window, 0);
     assert_eq!(w.names(cx).len(), 2, "the answer closed the tab");
 }
+
+#[gpui_kit::test]
+fn the_plus_opens_the_new_menu_and_the_tab_menu_is_the_terminal_uis_with_its_title(
+    cx: &mut TestAppContext,
+) {
+    let a = repo_with(2);
+    let w = open_on(cx, a.root());
+    w.activate(cx, Which::Repo(0));
+    let radar_row = gitpoulpi_i18n::msg::tab_bar::PLUS_RADAR.get();
+    let ws_row = gitpoulpi_i18n::msg::workspaces::PAGE_WORKSPACES.get();
+    let new_row = gitpoulpi_i18n::msg::tab_bar::PLUS_NEW_TAB.get();
+
+    // A right click on the tab: titled with the repository's name, New tab and the close group, a rule
+    // between the groups, and no Radar or Workspaces row (those belong to the `+` menu).
+    let p = at(cx, &w, "tab-0");
+    event(cx, &w, down(p, MouseButton::Right));
+    let menu = w
+        .shell
+        .read_with(cx, |s, _| s.tab_menu().cloned())
+        .expect("the tab menu opened");
+    let (title, labels, rules) = menu.read_with(cx, |m, _| {
+        (
+            m.title().map(str::to_string),
+            m.labels(),
+            m.rows().iter().filter(|r| r.separator).count(),
+        )
+    });
+    assert_eq!(title.as_deref(), Some(w.names(cx)[0].as_str()));
+    assert_eq!(labels[0], new_row);
+    assert!(
+        !labels.iter().any(|l| l == radar_row || l == ws_row),
+        "{labels:?}"
+    );
+    assert!(rules >= 3, "the groups are told apart by rules");
+    press(cx, w.window, "escape");
+
+    // The `+` opens the small menu under it: New tab, and the Workspaces row while that tab is closed (the
+    // Radar tab is open, so no Radar row).
+    let p = at(cx, &w, "tab-new");
+    click(cx, &w, p, MouseButton::Left);
+    let menu = w
+        .shell
+        .read_with(cx, |s, _| s.tab_menu().cloned())
+        .expect("the `+` menu opened");
+    let (title, l) = menu.read_with(cx, |m, _| (m.title().map(str::to_string), m.labels()));
+    assert_eq!(
+        title.as_deref(),
+        Some(gitpoulpi_i18n::msg::tab_bar::PLUS_MENU_TITLE.get())
+    );
+    assert_eq!(l[0], new_row);
+    assert!(!l.iter().any(|x| x == radar_row), "{l:?}");
+    assert!(l.iter().any(|x| x == ws_row), "{l:?}");
+    press(cx, w.window, "escape");
+
+    // With the Radar tab closed its row is there and reopens it; the Workspaces row opens its tab and is
+    // gone while it is open.
+    w.run(cx, "palette.radar_close_tab");
+    let p = at(cx, &w, "tab-new");
+    click(cx, &w, p, MouseButton::Left);
+    let menu = w.shell.read_with(cx, |s, _| s.tab_menu().cloned()).unwrap();
+    let l = menu.read_with(cx, |m, _| m.labels());
+    let ix = l
+        .iter()
+        .position(|x| x == radar_row)
+        .unwrap_or_else(|| panic!("a Radar row in {l:?}"));
+    cx.update(|cx| menu.update(cx, |m, cx| m.activate(ix, cx)));
+    cx.run_until_parked();
+    assert_eq!(w.active(cx), Which::Radar);
+    let p = at(cx, &w, "tab-new");
+    click(cx, &w, p, MouseButton::Left);
+    let menu = w.shell.read_with(cx, |s, _| s.tab_menu().cloned()).unwrap();
+    let l = menu.read_with(cx, |m, _| m.labels());
+    let ix = l.iter().position(|x| x == ws_row).unwrap();
+    cx.update(|cx| menu.update(cx, |m, cx| m.activate(ix, cx)));
+    cx.run_until_parked();
+    assert_eq!(w.active(cx), Which::Workspaces);
+    let p = at(cx, &w, "tab-new");
+    click(cx, &w, p, MouseButton::Left);
+    let menu = w.shell.read_with(cx, |s, _| s.tab_menu().cloned()).unwrap();
+    let l = menu.read_with(cx, |m, _| m.labels());
+    assert!(!l.iter().any(|x| x == ws_row), "{l:?}");
+    // New tab: a fresh Home.
+    cx.update(|cx| menu.update(cx, |m, cx| m.activate(0, cx)));
+    cx.run_until_parked();
+    assert_eq!(w.active(cx), Which::Home);
+}

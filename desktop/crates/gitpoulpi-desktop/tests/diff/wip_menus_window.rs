@@ -113,7 +113,9 @@ fn right_click_path(
 }
 
 fn tree(cx: &mut TestAppContext, ws: &Entity<Workspace>, window: AnyWindowHandle) {
-    ws.update(cx, |ws, cx| ws.right.update(cx, |r, cx| r.toggle_tree(cx)));
+    ws.update(cx, |ws, cx| {
+        ws.right.update(cx, |r, cx| r.set_tree(true, cx))
+    });
     settle(cx, window);
 }
 

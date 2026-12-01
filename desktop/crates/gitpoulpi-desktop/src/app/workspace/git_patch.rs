@@ -253,6 +253,40 @@ impl Workspace {
         );
     }
 
+    /// "Delete files...": several files, asked once.
+    pub(in crate::app) fn ask_delete_files(
+        &mut self,
+        paths: Vec<PathBuf>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let spec = Spec {
+            title: msg::pane_menu::delete_many_prompt(paths.len() as u64),
+            lines: Vec::new(),
+            choices: vec![
+                Choice::destructive(msg::pane_menu::DELETE_FILES.get()),
+                Choice::new(msg::dialog::CANCEL.get()),
+            ],
+            hint: msg::footer::CONFIRM_HINT.get().trim().to_string(),
+            highlight_first: false,
+            yes_no_keys: true,
+        };
+        dialogs::open(
+            window,
+            cx,
+            spec,
+            move |ix, cx| {
+                if ix == 0 {
+                    with_workspace(cx, move |ws, _, cx| {
+                        ws.backend.submit(Action::DeleteFiles(paths));
+                        ws.say(msg::pane_menu::DELETE_FILES.get(), cx);
+                    });
+                }
+            },
+            || {},
+        );
+    }
+
     // -- merge a worktree's branch into another --------------------------------------------------------
 
     /// "Merge worktree branch into...": the other worktrees are listed, then Merge, or Merge and remove.

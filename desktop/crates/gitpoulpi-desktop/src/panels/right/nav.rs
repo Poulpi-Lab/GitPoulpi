@@ -53,8 +53,7 @@ impl RightPanel {
                 }
             }
             NavTarget::CommitPathTree => {
-                self.tree = !self.tree;
-                self.rebuild_rows(cx);
+                self.toggle_tree(cx);
             }
             NavTarget::CommitSort => {
                 self.sort_az = !self.sort_az;

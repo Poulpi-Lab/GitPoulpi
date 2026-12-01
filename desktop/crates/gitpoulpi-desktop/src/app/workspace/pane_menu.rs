@@ -52,7 +52,7 @@ impl Workspace {
                 .folder
                 .as_ref()
                 .is_some_and(|f| root.join(f).is_dir()),
-            PaneKind::Empty => true,
+            PaneKind::Empty | PaneKind::Selection => true,
         };
         // Only a single file reads the hint; `None` until git has answered.
         let binary = match target.kind {
@@ -188,6 +188,156 @@ impl Workspace {
             window,
             cx,
         );
+    }
+
+    /// The menu of a working-changes box outside any row: the bulk buttons' twins, Create file, the
+    /// repository folder, Expand all and Collapse all.
+    pub fn open_status_empty_menu(
+        &mut self,
+        list: PaneList,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.show_pane_menu(
+            PaneTarget {
+                list,
+                kind: PaneKind::Empty,
+                commit: None,
+                paths: Vec::new(),
+                folder: None,
+                file_index: None,
+            },
+            at,
+            window,
+            cx,
+        );
+    }
+
+    /// A right click on a row inside a multi-selection (two or more rows) of a working-changes list: the
+    /// menu of the selection. `false` when the click is not on one (the row's own menu opens instead).
+    pub fn open_selection_menu(
+        &mut self,
+        list: PaneList,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        use gitpoulpi_app::palette::vocab::status_pane::StatusSection;
+        let section = match list {
+            PaneList::Unstaged => StatusSection::Unstaged,
+            PaneList::Staged => StatusSection::Staged,
+            PaneList::Commit => return false,
+        };
+        let paths: Vec<String> = self
+            .right
+            .read(cx)
+            .selected_paths(section)
+            .iter()
+            .map(|p| p.to_string_lossy().into_owned())
+            .collect();
+        if paths.len() < 2 || !self.right.read(cx).selection_gathered() {
+            return false;
+        }
+        self.show_pane_menu(
+            PaneTarget {
+                list,
+                kind: PaneKind::Selection,
+                commit: None,
+                paths,
+                folder: None,
+                file_index: None,
+            },
+            at,
+            window,
+            cx,
+        );
+        true
+    }
+
+    /// Runs a row of the multi-selection's or the empty area's menu. `true` when `op` was one of them.
+    fn run_selection_op(
+        &mut self,
+        op: PaneOp,
+        t: &PaneTarget,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let root = self.backend.repo_root();
+        let stage = t.list == PaneList::Unstaged;
+        match op {
+            PaneOp::StageAll => self.right.update(cx, |r, cx| r.stage_all(cx)),
+            PaneOp::UnstageAll => self.right.update(cx, |r, cx| r.unstage_all(cx)),
+            PaneOp::DiscardAll => self.right.update(cx, |r, cx| r.discard_all(window, cx)),
+            PaneOp::Stage | PaneOp::Unstage if t.kind == PaneKind::Selection => {
+                let paths = t.paths.iter().map(PathBuf::from).collect();
+                self.right
+                    .update(cx, |r, cx| r.stage_paths(paths, stage, cx));
+            }
+            PaneOp::Discard if t.kind == PaneKind::Selection => {
+                let paths = t.paths.iter().map(PathBuf::from).collect();
+                self.right
+                    .update(cx, |r, cx| r.ask_discard(paths, window, cx));
+            }
+            PaneOp::IgnoreFiles | PaneOp::IgnoreExtensions => {
+                let scope = if op == PaneOp::IgnoreFiles {
+                    RuleScope::File
+                } else {
+                    RuleScope::Extension
+                };
+                let mut seen = std::collections::HashSet::new();
+                let mut said = None;
+                for path in &t.paths {
+                    let Some(pattern) = rules::ignore_pattern(path, scope) else {
+                        continue;
+                    };
+                    if !seen.insert(pattern.clone()) {
+                        continue;
+                    }
+                    if let Some(action) = rules::ignore_action(path, scope) {
+                        self.backend.submit(action);
+                        said = Some(msg::status_list::ignoring_in(&pattern, ".gitignore"));
+                    }
+                }
+                match said {
+                    Some(said) => self.say(said, cx),
+                    None => self.say(msg::status_list::NO_EXTENSION.get(), cx),
+                }
+            }
+            PaneOp::TreatBinary | PaneOp::TreatText => {
+                let treat = if op == PaneOp::TreatBinary {
+                    Treat::Binary
+                } else {
+                    Treat::Text
+                };
+                self.backend.submit(Action::TreatAs {
+                    paths: t.paths.iter().map(|p| p.replace('\\', "/")).collect(),
+                    scope: RuleScope::File,
+                    treat,
+                    file: None,
+                });
+            }
+            PaneOp::CopyPaths | PaneOp::CopyFullPaths => {
+                let lines: Vec<String> = t
+                    .paths
+                    .iter()
+                    .map(|p| {
+                        if op == PaneOp::CopyFullPaths {
+                            root.join(p).to_string_lossy().into_owned()
+                        } else {
+                            p.clone()
+                        }
+                    })
+                    .collect();
+                cx.write_to_clipboard(ClipboardItem::new_string(lines.join("\n")));
+                self.say(msg::pane_menu::copied_paths(lines.len() as u64), cx);
+            }
+            PaneOp::Delete if t.kind == PaneKind::Selection => {
+                self.ask_delete_files(t.paths.iter().map(PathBuf::from).collect(), window, cx)
+            }
+            _ => return false,
+        }
+        true
     }
 
     // -- git's binary answer ---------------------------------------------------------------------------
@@ -421,6 +571,9 @@ impl Workspace {
         let Some(RefTarget::Pane(t)) = target else {
             return self.say(msg::desktop::SELECT_FILE.get(), cx);
         };
+        if self.run_selection_op(op, &t, window, cx) {
+            return;
+        }
         let root = self.backend.repo_root();
         let first = t.first().to_string();
         let side = match t.list {
@@ -591,6 +744,16 @@ impl Workspace {
                 }
             }
             PaneOp::Fold(fold) => self.fold_pane(fold, &t, cx),
+            // Rows of the multi-selection's and the empty area's menus, handled by `run_selection_op`.
+            PaneOp::StageAll
+            | PaneOp::UnstageAll
+            | PaneOp::DiscardAll
+            | PaneOp::IgnoreFiles
+            | PaneOp::IgnoreExtensions
+            | PaneOp::TreatBinary
+            | PaneOp::TreatText
+            | PaneOp::CopyPaths
+            | PaneOp::CopyFullPaths => {}
         }
     }
 

@@ -27,22 +27,36 @@ Redo run git operations; the other toolbar buttons answer "not available yet". `
 
 ## Staging and committing
 
-Select the WIP row of the Log and the right pane lists the working changes: **Unstaged Files** (edited,
-new and conflicted files) and **Staged Files**, each with its count and its bulk buttons. Click selects
-(Ctrl+click toggles, Shift+click takes a range), a double click or Enter opens the file's diff, the hover
-button stages or unstages a row, and a row can be dragged onto the other list. The keyboard has all of
-it: Up / Down (Shift extends), Space, Ctrl+A, Esc, Ctrl+Space, `d`, `m` (Path or Tree), `z` and the
-`Ctrl+G s / u / a / x` chords. Stage and unstage never ask; discard always asks first (how many files, how
-many untracked) and Undo takes it back. Each action is one undo entry, a multi-selection included.
+Select the WIP row of the Log and the right pane is laid out as the terminal UI's third pane. Its header
+is the red discard button (it asks first), "N file changes on <branch>" and, with AI on, the sparkle that
+explains them. Under it: Path / Tree (Tree is the default; `m`), Collapse all or Expand all in Tree mode,
+View all files (`a`, the whole working tree with the changed files marked) and, in a repository with LFS
+files, LFS only. Then two boxes, **Unstaged Files** and **Staged Files**, each with a fold arrow, its count
+and its bulk button at the right of the header. A folder row (Tree) has its fold arrow and a trailing `/`;
+a folded one counts the files behind it. Each list folds on its own, and what is folded is remembered per
+repository, in the file the terminal UI keeps it in.
+
+A click selects the row and opens the file's diff (a click on the diff already showing goes back to the Log;
+the second click of a double click does nothing); Ctrl+click toggles and Shift+click takes a range. The
+hover button stages or unstages a row (a folder row: the whole folder), a row can be dragged onto the other
+box, and a click on a box's title folds it. Right click: a row has its menu, a row inside several selected
+rows opens the selection's menu, and the box outside any row opens Create file, the bulk buttons' twins,
+the repository folder and Expand all / Collapse all. The keyboard has all of it: Up / Down (they cross into
+the other list; Shift extends), Left / Right pick the list, Enter folds the list (a conflicted row opens the
+merge editor), Space gathers rows, Ctrl+A, Esc, Ctrl+Space, `d`, `z` and the `Ctrl+G s / u / a / x` chords.
+Stage and unstage never ask; discard always asks first (how many files, how many untracked) and Undo takes it
+back. Each action is one undo entry, a multi-selection included.
 
 In a working-tree diff the cursor row (Up / Down, `j` / `k`, or a click) picks the hunk: `Space` stages or
 unstages it, `x` discards it, `v` starts a line selection that `Enter` stages and `Shift+X` discards.
 The hunk header has the same buttons. The diff follows the index after each action.
 
-The commit form under the lists has the summary (with the 72-character counter), the description,
-Amend and Skip hooks, the identity the commit is made as, and the commit button, which says why it cannot
-commit yet. `Ctrl+Enter` in a field, `Ctrl+G Enter` and the button commit; the form clears only after the
-commit succeeded, and a refusal (a hook, nothing staged) keeps the text and shows the daemon's message.
+The commit form under the lists is a rule, "Amend previous commit" (with "Compose commits with AI" at its
+right end when AI is on), "Skip hooks", then a box with the summary row (`#` for an issue reference, the
+sparkle that drafts the message when AI is on, and the characters left of 72, amber from 10 left and red past
+the limit), the description, and the full-width commit button, which says why it cannot commit yet.
+`Ctrl+Enter` in a field, `Ctrl+G Enter` and the button commit; the form clears only after the commit
+succeeded, and a refusal (a hook, nothing staged) keeps the text and shows the daemon's message.
 A stage that would add files that look like secrets asks first (Stage anyway or Cancel).
 
 ## Commits in the Log

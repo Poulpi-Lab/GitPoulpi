@@ -25,6 +25,7 @@ mod agent_view_window;
 mod ai_drafts_window;
 mod ai_window;
 mod review_ai_window;
+mod wip_ai_window;
 mod worktree_ai_window;
 mod write_ai_forms_window;
 mod write_ai_review_window;

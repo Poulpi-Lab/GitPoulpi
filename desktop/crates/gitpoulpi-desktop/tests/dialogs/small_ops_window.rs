@@ -194,7 +194,7 @@ fn folder_row(
             ws.right.read(cx).section_len(StatusSection::Unstaged) == 2
         })
     });
-    run(cx, window, "palette.files_toggle_path_tree");
+    // The working changes open in Tree (the terminal UI's default), the folder has its row already.
     ws.update(cx, |ws, cx| {
         ws.right.update(cx, |r, cx| {
             r.click_row(StatusSection::Unstaged, 0, Default::default(), cx)

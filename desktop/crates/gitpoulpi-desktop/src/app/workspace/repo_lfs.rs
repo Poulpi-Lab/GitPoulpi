@@ -481,6 +481,40 @@ impl Workspace {
             })
             .flatten();
         self.right.update(cx, |r, cx| r.set_lfs_only(only, cx));
+        self.paint_lfs(cx);
+    }
+
+    /// What the working-changes lists paint of LFS: the tag on an LFS file, the lock holder, whether
+    /// "LFS only" is offered and the banner of a repository whose `git-lfs` cannot be used.
+    pub(in crate::app) fn paint_lfs(&mut self, cx: &mut Context<Self>) {
+        let (files, locks, banner) = match &self.repo.lfs {
+            Some(v) => (
+                v.files
+                    .iter()
+                    .map(|f| f.path.to_string_lossy().replace('\\', "/"))
+                    .collect::<HashSet<String>>(),
+                v.locks
+                    .iter()
+                    .map(|l| {
+                        let who = if l.ours {
+                            msg::status_list::LOCK_YOU.get().to_string()
+                        } else {
+                            l.owner
+                                .clone()
+                                .unwrap_or_else(|| msg::status_list::LOCK_SOMEONE.get().to_string())
+                        };
+                        (l.path.to_string_lossy().replace('\\', "/"), who)
+                    })
+                    .collect::<Vec<_>>(),
+                v.status
+                    .as_ref()
+                    .is_some_and(|s| s.uses_lfs && !matches!(s.binary, LfsBinary::Installed { .. }))
+                    .then(|| msg::lfs_ui::banner(LFS_INSTALL_URL)),
+            ),
+            None => (HashSet::new(), Vec::new(), None),
+        };
+        self.right
+            .update(cx, |r, cx| r.set_lfs(files, locks, banner, cx));
     }
 
     /// The side a file's row is on, for the menu's LFS rows.

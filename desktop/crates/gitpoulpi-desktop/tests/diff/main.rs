@@ -29,3 +29,4 @@ mod merge_window;
 mod repo_files_window;
 mod staging_window;
 mod wip_menus_window;
+mod wip_parity_window;

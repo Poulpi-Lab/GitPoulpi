@@ -16,7 +16,9 @@ use gitpoulpi_app::status_rows::{entry_is_conflicted, entry_status, section_path
 use gitpoulpi_core::domain::{StatusEntry, WorkingTree};
 use gitpoulpi_link::rename_pairs::RenamePairs;
 
-use super::files::{tree_rows, FileRow};
+use gitpoulpi_app::file_tree::{build_tree_rows_kept, FileListMode, TreeRow};
+
+use super::files::FileRow;
 
 /// How many files are conflicted.
 pub fn conflicts(tree: &WorkingTree) -> usize {
@@ -49,44 +51,89 @@ pub fn section_paths(tree: &WorkingTree, section: StatusSection) -> Vec<String> 
         .collect()
 }
 
-/// The rows of one section: flat (sorted by path) or in folders, filtered, with collapsed folders'
-/// contents left out.
+/// A folder's entry in the fold set for one list, the terminal UI's `fold_key`: each list folds on its own
+/// (`src/` open in Unstaged and closed in Staged), so the key carries the list as a first component no
+/// file can have (`<` and `>` are not allowed in a Windows file name).
+pub fn fold_key(section: StatusSection, folder: &str) -> String {
+    format!("{}/{folder}", fold_scope(section))
+}
+
+fn fold_scope(section: StatusSection) -> &'static str {
+    match section {
+        StatusSection::Unstaged => "<unstaged>",
+        StatusSection::Staged => "<staged>",
+    }
+}
+
+/// The rows of one section, the terminal UI's rows (`gitpoulpi_app::file_tree`): the files in the daemon's
+/// order (Path), or in folders (Tree; a folder before its sibling files when `folders_first`) with a folded
+/// folder's contents left out and counted on its row. `collapsed` holds [`fold_key`]s.
 pub fn section_rows(
     tree: &WorkingTree,
     section: StatusSection,
     folders: bool,
-    sort_az: bool,
     collapsed: &HashSet<String>,
+    folders_first: bool,
 ) -> Vec<FileRow> {
-    let mut rows: Vec<FileRow> = section_entries(tree, section)
-        .filter_map(|(ix, e)| {
-            let mut row = FileRow::file(
-                e.path.to_string_lossy().into_owned(),
-                entry_status(e, section)?,
-                0,
-                0,
-                ix,
-            );
-            row.renamed_from = e
-                .renamed_from
-                .as_ref()
-                .map(|p| p.to_string_lossy().into_owned());
-            Some(row)
-        })
+    let entries: Vec<(usize, &StatusEntry)> = section_entries(tree, section).collect();
+    let paths: Vec<PathBuf> = entries.iter().map(|(_, e)| e.path.clone()).collect();
+    let prefix = format!("{}/", fold_scope(section));
+    let folded: HashSet<PathBuf> = collapsed
+        .iter()
+        .filter_map(|k| k.strip_prefix(&prefix).map(PathBuf::from))
         .collect();
-    rows.sort_by(|a, b| a.path.cmp(&b.path));
-    if !sort_az {
-        rows.reverse();
-    }
-    if folders {
-        rows = tree_rows(rows);
-        rows.retain(|r| {
-            !collapsed
-                .iter()
-                .any(|c| r.path.len() > c.len() && r.path.starts_with(&format!("{c}/")))
-        });
-    }
-    rows
+    let mode = if folders {
+        FileListMode::Tree
+    } else {
+        FileListMode::Path
+    };
+    let slash = |p: &Path| p.to_string_lossy().replace('\\', "/");
+    build_tree_rows_kept(&paths, mode, &folded, "", folders_first, None)
+        .into_iter()
+        .filter_map(|row| match row {
+            TreeRow::Folder {
+                depth,
+                path,
+                label,
+                collapsed,
+                files,
+            } => Some(FileRow {
+                path: slash(&path),
+                status: gitpoulpi_core::domain::FileStatus::Modified,
+                adds: 0,
+                dels: 0,
+                depth,
+                folder: true,
+                renamed_from: None,
+                ix: usize::MAX,
+                unchanged: false,
+                collapsed,
+                hidden: files,
+                shown: Some(label),
+            }),
+            TreeRow::File {
+                depth,
+                label,
+                index,
+            } => {
+                let (ix, e) = entries[index];
+                let renamed_from = e
+                    .renamed_from
+                    .as_ref()
+                    .map(|p| p.to_string_lossy().into_owned());
+                // A moved file says where it came from, after its name.
+                let shown = match &renamed_from {
+                    Some(from) => format!("{label} <- {from}"),
+                    None => label,
+                };
+                let mut row = FileRow::file(slash(&e.path), entry_status(e, section)?, 0, 0, ix);
+                row.depth = depth;
+                row.renamed_from = renamed_from;
+                row.shown = Some(shown);
+                Some(row)
+            }
+        })
+        .collect()
 }
 
 fn file_list(section: StatusSection) -> FileList {
@@ -111,6 +158,9 @@ pub struct Selection {
     files: FileSelection,
     /// The row the keyboard is on.
     cursor: Option<(StatusSection, String)>,
+    /// The selection was built with Ctrl, Shift or Space (so the arrows leave it alone), not by a plain click
+    /// or an arrow (which select the row they land on).
+    gathered: bool,
 }
 
 /// A list as the selection sees it.
@@ -149,6 +199,7 @@ impl ListView<'_> {
 impl Selection {
     /// Esc: the selection goes, the cursor stays where it is.
     pub fn clear(&mut self) {
+        self.gathered = false;
         self.files.clear();
     }
 
@@ -177,6 +228,17 @@ impl Selection {
             .list()
             .and_then(section_of)
             .or(self.cursor.as_ref().map(|(s, _)| *s))
+    }
+
+    /// The index of the row the cursor is on, when it is in this list.
+    pub fn cursor_row(&self, list: &ListView) -> Option<usize> {
+        list.cursor_ix(&self.cursor)
+    }
+
+    /// The selection is several rows gathered with Ctrl, Shift or Space (what a right click acts on as one),
+    /// not the row a plain click or an arrow landed on.
+    pub fn is_gathered(&self) -> bool {
+        self.gathered && self.files.len() >= 2
     }
 
     pub fn cursor(&self) -> Option<&(StatusSection, String)> {
@@ -220,6 +282,7 @@ impl Selection {
         let (fl, rows) = (file_list(list.section), list.rows());
         self.files.reset_to(fl, Some(PathBuf::from(&row.path)));
         self.files.toggle(fl, &rows, ix, None);
+        self.gathered = false;
         self.put_cursor(list.section, row);
     }
 
@@ -228,8 +291,14 @@ impl Selection {
     pub fn toggle(&mut self, list: &ListView, ix: usize) {
         let Some(row) = list.rows.get(ix) else { return };
         let cursor = list.cursor_ix(&self.cursor);
+        // What a plain click or an arrow selected is the cursor row, not a gathered row: Space on it adds it,
+        // and the cursor row joins once a second one is added (the terminal UI's `FileSelection::toggle`).
+        if !self.gathered {
+            self.files.reset_to(file_list(list.section), None);
+        }
         self.files
             .toggle(file_list(list.section), &list.rows(), ix, cursor);
+        self.gathered = true;
         self.put_cursor(list.section, row);
     }
 
@@ -242,12 +311,14 @@ impl Selection {
         }
         self.files
             .extend_to(file_list(list.section), &list.rows(), ix, cursor);
+        self.gathered = true;
         self.put_cursor(list.section, row);
     }
 
     /// Ctrl+A.
     pub fn select_all(&mut self, list: &ListView) {
         self.files.select_all(file_list(list.section), &list.rows());
+        self.gathered = true;
         if self.cursor.as_ref().is_none_or(|(s, _)| *s != list.section) {
             if let Some(first) = list.rows.first() {
                 self.put_cursor(list.section, first);
@@ -268,7 +339,13 @@ impl Selection {
         if extend {
             self.extend_to(list, ix);
         } else {
-            self.click(list, ix);
+            // The cursor moves; a selection of several rows made with Space stays (the terminal UI's
+            // arrows), while a lone selected row follows the cursor.
+            if self.gathered && !self.files.is_empty() {
+                self.put_cursor(list.section, &list.rows[ix]);
+            } else {
+                self.click(list, ix);
+            }
         }
     }
 
@@ -370,7 +447,7 @@ mod tests {
         ];
         s[1].renamed_from = Some("old.txt".into());
         let s = tree(s);
-        let rows = section_rows(&s, StatusSection::Unstaged, false, true, &HashSet::new());
+        let rows = section_rows(&s, StatusSection::Unstaged, false, &HashSet::new(), true);
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].status, FileStatus::Renamed);
         assert_eq!(rows[0].label(), "new.txt <- old.txt");
@@ -380,20 +457,29 @@ mod tests {
     fn tree_mode_folds_and_a_collapsed_folder_hides_its_files() {
         let s = sample();
         let none = HashSet::new();
-        let rows = section_rows(&s, StatusSection::Unstaged, true, true, &none);
+        let rows = section_rows(&s, StatusSection::Unstaged, true, &none, true);
         assert!(rows.iter().any(|r| r.folder && r.path == "c"));
-        let folded: HashSet<String> = ["c".to_string()].into();
-        let rows = section_rows(&s, StatusSection::Unstaged, true, true, &folded);
+        let folded: HashSet<String> = [fold_key(StatusSection::Unstaged, "c")].into();
+        let rows = section_rows(&s, StatusSection::Unstaged, true, &folded, true);
         assert!(rows.iter().any(|r| r.path == "c"));
         assert!(!rows.iter().any(|r| r.path == "c/e.txt"));
-        let desc = section_rows(&s, StatusSection::Unstaged, false, false, &none);
-        assert_eq!(desc[0].path, "new.txt", "Z-A reverses");
+        // Folded away: "c" is one row that says how many files are behind it.
+        let folded_row = rows.iter().find(|r| r.path == "c").unwrap();
+        assert!(folded_row.collapsed && folded_row.hidden > 0);
+        // A folder is listed before its sibling files (`ui.tree_folders_first`), name order without it.
+        let first = section_rows(&s, StatusSection::Unstaged, true, &none, true);
+        assert!(first[0].folder, "a folder comes first");
+        let flat = section_rows(&s, StatusSection::Unstaged, false, &none, true);
+        assert!(
+            flat.iter().all(|r| !r.folder),
+            "Path mode has no folder rows"
+        );
     }
 
     #[test]
     fn click_ctrl_click_and_shift_click_select_like_the_log() {
         let s = sample();
-        let rows = section_rows(&s, StatusSection::Unstaged, false, true, &HashSet::new());
+        let rows = section_rows(&s, StatusSection::Unstaged, false, &HashSet::new(), true);
         let files = section_paths(&s, StatusSection::Unstaged);
         let list = view(StatusSection::Unstaged, &rows, &files);
         let mut sel = Selection::default();
@@ -433,9 +519,9 @@ mod tests {
     #[test]
     fn a_selection_belongs_to_one_section() {
         let s = sample();
-        let un_rows = section_rows(&s, StatusSection::Unstaged, false, true, &HashSet::new());
+        let un_rows = section_rows(&s, StatusSection::Unstaged, false, &HashSet::new(), true);
         let un_files = section_paths(&s, StatusSection::Unstaged);
-        let st_rows = section_rows(&s, StatusSection::Staged, false, true, &HashSet::new());
+        let st_rows = section_rows(&s, StatusSection::Staged, false, &HashSet::new(), true);
         let st_files = section_paths(&s, StatusSection::Staged);
         let mut sel = Selection::default();
         sel.click(&view(StatusSection::Unstaged, &un_rows, &un_files), 0);
@@ -461,7 +547,7 @@ mod tests {
     fn a_folder_row_selects_every_file_beneath_it() {
         let s = sample();
         let folded: HashSet<String> = ["c".to_string()].into();
-        let rows = section_rows(&s, StatusSection::Unstaged, true, true, &folded);
+        let rows = section_rows(&s, StatusSection::Unstaged, true, &folded, true);
         let files = section_paths(&s, StatusSection::Unstaged);
         let list = view(StatusSection::Unstaged, &rows, &files);
         let ix = rows.iter().position(|r| r.folder).unwrap();
@@ -479,7 +565,7 @@ mod tests {
     #[test]
     fn the_cursor_walks_and_extends() {
         let s = sample();
-        let rows = section_rows(&s, StatusSection::Unstaged, false, true, &HashSet::new());
+        let rows = section_rows(&s, StatusSection::Unstaged, false, &HashSet::new(), true);
         let files = section_paths(&s, StatusSection::Unstaged);
         let list = view(StatusSection::Unstaged, &rows, &files);
         let mut sel = Selection::default();
@@ -495,7 +581,7 @@ mod tests {
     #[test]
     fn what_vanished_leaves_the_selection() {
         let s = sample();
-        let rows = section_rows(&s, StatusSection::Unstaged, false, true, &HashSet::new());
+        let rows = section_rows(&s, StatusSection::Unstaged, false, &HashSet::new(), true);
         let files = section_paths(&s, StatusSection::Unstaged);
         let list = view(StatusSection::Unstaged, &rows, &files);
         let mut sel = Selection::default();

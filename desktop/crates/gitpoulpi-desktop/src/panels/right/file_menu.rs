@@ -100,6 +100,23 @@ impl RightPanel {
         at: Point<Pixels>,
         cx: &mut Context<Self>,
     ) {
+        // A click inside a multi-selection acts on all of it; on a row outside it, the selection starts
+        // over with that row.
+        if let Some(section) = section_of(side) {
+            let row_in = self.selection.is_gathered()
+                && self.selection.section() == Some(section)
+                && self
+                    .selected_paths(section)
+                    .iter()
+                    .any(|p| *p == std::path::Path::new(&path));
+            if row_in {
+                let list = match section {
+                    StatusSection::Unstaged => crate::pane_menu::PaneList::Unstaged,
+                    StatusSection::Staged => crate::pane_menu::PaneList::Staged,
+                };
+                return cx.emit(RightEvent::SelectionMenu { list, at });
+            }
+        }
         self.select_file(&path, side, cx);
         cx.emit(RightEvent::FileMenu { path, side, at });
     }
@@ -135,7 +152,14 @@ impl RightPanel {
         cx: &mut Context<Self>,
     ) {
         let (rows, files) = self.section_view(section);
+        let list = match section {
+            StatusSection::Unstaged => crate::pane_menu::PaneList::Unstaged,
+            StatusSection::Staged => crate::pane_menu::PaneList::Staged,
+        };
         if let Some(ix) = rows.iter().position(|r| r.folder && r.path == path) {
+            if self.selection.is_gathered() && self.selection.contains(section, &rows[ix]) {
+                return cx.emit(RightEvent::SelectionMenu { list, at });
+            }
             if !self.selection.contains(section, &rows[ix]) {
                 self.selection.click(
                     &ListView {

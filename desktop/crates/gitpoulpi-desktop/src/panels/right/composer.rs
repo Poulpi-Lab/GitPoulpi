@@ -13,7 +13,7 @@ use gitpoulpi_i18n::msg;
 use gpui_kit::component::{
     h_flex,
     input::{Input, Textarea},
-    v_flex, Sizable as _,
+    v_flex,
 };
 use gpui_kit::{
     div, Context, Focusable as _, FontWeight, InteractiveElement as _, ParentElement as _,
@@ -24,8 +24,52 @@ use super::RightPanel;
 use crate::commands::nav_badges::NavTarget;
 use crate::daemon::staging::{self, summary_remaining, SUMMARY_WARN_REMAINING};
 use crate::theme::Skin;
+use gpui_kit::prelude::FluentBuilder as _;
+
+/// The sparkle glyph of the AI buttons.
+const SPARK: &str = "\u{2726}";
+
+/// How the summary counter is painted: red past the limit, amber with few characters left, muted otherwise
+/// (the terminal UI's `render_summary_row`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CounterTone {
+    Muted,
+    Warning,
+    Danger,
+}
+
+pub fn counter_tone(remaining: i64) -> CounterTone {
+    if remaining < 0 {
+        CounterTone::Danger
+    } else if remaining <= SUMMARY_WARN_REMAINING {
+        CounterTone::Warning
+    } else {
+        CounterTone::Muted
+    }
+}
 
 impl RightPanel {
+    /// The tone the summary counter is painted in now.
+    pub fn counter_tone(&self) -> CounterTone {
+        counter_tone(summary_remaining(self.summary_len))
+    }
+
+    /// The words on the commit button now.
+    pub fn commit_label_text(&self, cx: &gpui_kit::App) -> String {
+        commit_form::commit_button_label(
+            self.amend,
+            self.section_len(StatusSection::Staged),
+            self.merging,
+            self.readiness(cx),
+        )
+        .to_string()
+    }
+
+    /// The number the counter shows: characters left of the 72 the summary may have.
+    pub fn counter_text(&self) -> String {
+        summary_remaining(self.summary_len).to_string()
+    }
+
     // ---- state -------------------------------------------------------------------------------------
 
     /// Whether a text field of the pane (summary, description, filter) has the keyboard.
@@ -162,12 +206,27 @@ impl RightPanel {
 
     /// `Path` or `Tree` for the lists (`m`).
     pub fn toggle_tree(&mut self, cx: &mut Context<Self>) {
-        self.tree = !self.tree;
-        self.rebuild_rows(cx);
+        self.set_tree(!self.is_tree(), cx);
+    }
+
+    /// Path (`false`) or Tree for what the pane shows: the working-changes lists have their own setting
+    /// (default Tree), the commit's changed files theirs (default Path).
+    pub fn set_tree(&mut self, tree: bool, cx: &mut Context<Self>) {
+        if matches!(self.mode, super::Mode::Wip) {
+            self.status_tree = tree;
+            cx.notify();
+        } else {
+            self.tree = tree;
+            self.rebuild_rows(cx);
+        }
     }
 
     pub fn is_tree(&self) -> bool {
-        self.tree
+        if matches!(self.mode, super::Mode::Wip) {
+            self.status_tree
+        } else {
+            self.tree
+        }
     }
 
     /// `c`: the keyboard goes to the summary.
@@ -355,166 +414,178 @@ impl RightPanel {
 
     // ---- the view ----------------------------------------------------------------------------------
 
-    /// The AI buttons of the form (draft the message, split into commits); absent while AI is off. They
-    /// run the same commands as the palette and the keys.
+    /// The "compose commits" button at the right end of the options row, and the sparkle that drafts the
+    /// message in the summary row; both absent while AI is off. They run the same commands as the palette
+    /// and the keys.
     #[cfg(feature = "ai")]
-    fn ai_row(&self, skin: &Skin, cx: &mut Context<Self>) -> Option<gpui_kit::Div> {
-        use gitpoulpi_app::palette::PaletteCommand as C;
-        if !crate::ai::enabled() {
-            return None;
-        }
-        let button = |id: &'static str, label: &'static str, command: C| {
-            div()
-                .debug_selector(move || format!("composer-{id}"))
-                .id(id)
-                .px_2()
-                .h(zpx(24.0))
-                .flex()
-                .items_center()
-                .rounded(zpx(3.0))
-                .border_1()
-                .border_color(skin.border)
-                .text_xs()
-                .cursor_pointer()
-                .hover(|d| d.bg(skin.hover))
-                .child(label)
-                .on_click(cx.listener(move |_, _, window, cx| {
-                    crate::commands::run(crate::commands::Command::Palette(command), window, cx);
-                }))
-        };
-        Some(
-            h_flex()
-                .gap(zpx(6.0))
-                .child(button(
-                    "ai-message",
-                    msg::desktop::AI_MESSAGE_BUTTON.get(),
-                    C::AiGenerateCommitMessage,
-                ))
-                .child(button(
-                    "ai-compose",
-                    msg::desktop::AI_COMPOSE_BUTTON.get(),
-                    C::AiComposeCommits,
-                )),
-        )
+    fn ai_on(&self) -> bool {
+        crate::ai::enabled()
     }
 
     #[cfg(not(feature = "ai"))]
-    fn ai_row(&self, _: &Skin, _: &mut Context<Self>) -> Option<gpui_kit::Div> {
-        None
+    fn ai_on(&self) -> bool {
+        false
     }
 
+    /// The summary row's buttons and counter: `#` (an issue reference), the sparkle (draft the message) and
+    /// the characters left (the terminal UI's `render_summary_row`).
+    fn summary_tail(&self, skin: &Skin, staged: usize, cx: &mut Context<Self>) -> gpui_kit::Div {
+        let remaining = summary_remaining(self.summary_len);
+        let counter_color = match counter_tone(remaining) {
+            CounterTone::Danger => skin.danger,
+            CounterTone::Warning => skin.warning,
+            CounterTone::Muted => skin.muted,
+        };
+        h_flex()
+            .flex_none()
+            .gap(zpx(6.0))
+            .items_center()
+            // The `#` button: types an issue reference into the message (Alt+R).
+            .child(
+                div()
+                    .debug_selector(|| "composer-issue-ref".to_string())
+                    .id("issue-ref")
+                    .px_1()
+                    .rounded(zpx(2.0))
+                    .text_xs()
+                    .text_color(skin.accent)
+                    .cursor_pointer()
+                    .hover(|d| d.bg(skin.hover))
+                    .child("#\u{25BE}")
+                    .on_click(cx.listener(|_, _, window, cx| {
+                        crate::commands::run(
+                            crate::commands::Command::Action(
+                                gitpoulpi_app::keymap::Action::ComposerInsertIssueRef,
+                            ),
+                            window,
+                            cx,
+                        );
+                    })),
+            )
+            .when(self.ai_on(), |d| {
+                d.child(
+                    div()
+                        .debug_selector(|| "composer-ai-message".to_string())
+                        .id("ai-message")
+                        .px_1()
+                        .rounded(zpx(2.0))
+                        .text_xs()
+                        .text_color(if staged > 0 { skin.ai } else { skin.muted })
+                        .cursor_pointer()
+                        .hover(|d| d.bg(skin.hover))
+                        .child(SPARK)
+                        .on_click(cx.listener(|_, _, window, cx| {
+                            crate::commands::run(
+                                crate::commands::Command::Palette(
+                                    gitpoulpi_app::palette::PaletteCommand::AiGenerateCommitMessage,
+                                ),
+                                window,
+                                cx,
+                            );
+                        })),
+                )
+            })
+            .child(
+                div()
+                    .debug_selector(|| "summary-counter".to_string())
+                    .id("summary-counter")
+                    .text_xs()
+                    .text_color(counter_color)
+                    .child(format!("{remaining}")),
+            )
+    }
+
+    /// The commit form, laid out as the terminal UI's composer: a rule, "[ ] Amend previous commit" (the AI
+    /// compose button at its right end), "[ ] Skip hooks", the box holding Summary (with `#`, the sparkle and
+    /// the counter) over Description, and the full-width commit button.
     pub(super) fn composer_view(&self, skin: &Skin, cx: &mut Context<Self>) -> gpui_kit::Div {
         let staged = self.section_len(StatusSection::Staged);
         let blocker = self.commit_blocker(cx);
         let ready = blocker.is_none() && self.commit_ticket.is_none();
         let label =
             commit_form::commit_button_label(self.amend, staged, self.merging, self.readiness(cx));
-        let remaining = summary_remaining(self.summary_len);
-        let counter_color = if remaining < 0 {
-            skin.danger
-        } else if remaining <= SUMMARY_WARN_REMAINING {
-            skin.warning
-        } else {
-            skin.muted
-        };
         let check = |id: &'static str, on: bool, text: &str| {
             h_flex()
                 .debug_selector(move || format!("composer-{id}"))
                 .id(id)
+                .min_w_0()
+                .overflow_hidden()
                 .gap(zpx(6.0))
                 .text_sm()
+                .text_color(if on { skin.warning } else { skin.muted })
                 .cursor_pointer()
-                .child(if on { "[x]" } else { "[ ]" })
-                .child(text.to_string())
+                .hover(|d| d.bg(skin.hover))
+                .child(div().flex_none().child(if on { "[x]" } else { "[ ]" }))
+                .child(div().min_w_0().truncate().child(text.to_string()))
         };
-        use gpui_kit::prelude::FluentBuilder as _;
+        let focused = self.composer_has_focus;
         v_flex()
             .flex_none()
-            .gap(zpx(6.0))
+            .gap(zpx(4.0))
+            .child(div().h(zpx(1.0)).w_full().bg(skin.muted))
             .child(
                 h_flex()
                     .justify_between()
                     .items_center()
                     .child(
-                        v_flex()
-                            .gap(zpx(2.0))
-                            .child(
-                                check("amend", self.amend, msg::composer::AMEND.get())
-                                    .on_click(cx.listener(|this, _, _, cx| this.toggle_amend(cx))),
-                            )
-                            .child(
-                                check("hooks", self.skip_hooks, msg::composer::SKIP_HOOKS.get())
-                                    .on_click(
-                                        cx.listener(|this, _, _, cx| this.toggle_skip_hooks(cx)),
-                                    ),
-                            ),
+                        check("amend", self.amend, msg::composer::AMEND.get())
+                            .on_click(cx.listener(|this, _, _, cx| this.toggle_amend(cx))),
                     )
-                    .child(
-                        h_flex()
-                            .gap(zpx(6.0))
-                            .items_center()
-                            // The `#` button: types an issue reference into the message (Alt+R).
-                            .child(
-                                div()
-                                    .debug_selector(|| "composer-issue-ref".to_string())
-                                    .id("issue-ref")
-                                    .px_1()
-                                    .rounded(zpx(2.0))
-                                    .text_xs()
-                                    .text_color(skin.accent)
-                                    .cursor_pointer()
-                                    .hover(|d| d.bg(skin.hover))
-                                    .child("#\u{25BE}")
-                                    .on_click(cx.listener(|_, _, window, cx| {
-                                        crate::commands::run(
-                                            crate::commands::Command::Action(
-                                                gitpoulpi_app::keymap::Action::ComposerInsertIssueRef,
-                                            ),
-                                            window,
-                                            cx,
-                                        );
-                                    })),
-                            )
-                            .child(
-                                div()
-                                    .id("summary-counter")
-                                    .text_xs()
-                                    .text_color(counter_color)
-                                    .child(format!("{remaining}")),
-                            ),
-                    ),
+                    .when(self.ai_on(), |d| {
+                        d.child(
+                            div()
+                                .debug_selector(|| "composer-ai-compose".to_string())
+                                .id("ai-compose")
+                                .flex_none()
+                                .px_1()
+                                .rounded(zpx(2.0))
+                                .text_xs()
+                                .text_color(skin.ai)
+                                .cursor_pointer()
+                                .hover(|d| d.bg(skin.hover))
+                                .child(format!("{SPARK} {}", msg::composer::COMPOSE_LONG.get()))
+                                .on_click(cx.listener(|_, _, window, cx| {
+                                    crate::commands::run(
+                                        crate::commands::Command::Palette(
+                                            gitpoulpi_app::palette::PaletteCommand::AiComposeCommits,
+                                        ),
+                                        window,
+                                        cx,
+                                    );
+                                })),
+                        )
+                    }),
+            )
+            .child(
+                check("hooks", self.skip_hooks, msg::composer::SKIP_HOOKS.get())
+                    .on_click(cx.listener(|this, _, _, cx| this.toggle_skip_hooks(cx))),
             )
             .child(
                 v_flex()
+                    .debug_selector(|| "composer-box".to_string())
                     .border_1()
-                    .border_color(skin.border)
+                    .border_color(if focused { skin.border_focused } else { skin.muted })
                     .rounded(zpx(3.0))
-                    .p(zpx(4.0))
-                    .gap(zpx(4.0))
                     .child(
-                        div()
-                            .relative()
+                        h_flex()
                             .debug_selector(|| "composer-summary".to_string())
-                            .child(Input::new(&self.summary).small())
+                            .relative()
+                            .items_center()
+                            .child(
+                                div().flex_1().min_w_0().child(
+                                    Input::new(&self.summary).appearance(false).bordered(false),
+                                ),
+                            )
+                            .child(self.summary_tail(skin, staged, cx))
                             .children(self.badge_of(NavTarget::ComposerSummary, skin, cx)),
                     )
+                    .child(div().h(zpx(1.0)).w_full().bg(skin.muted))
                     .child(
                         div()
                             .debug_selector(|| "composer-description".to_string())
-                            .child(Textarea::new(&self.description)),
+                            .child(Textarea::new(&self.description).appearance(false).bordered(false)),
                     ),
             )
-            .when_some(self.author.clone(), |d, author| {
-                d.child(
-                    div()
-                        .id("author")
-                        .text_xs()
-                        .text_color(skin.muted)
-                        .truncate()
-                        .child(author),
-                )
-            })
-            .children(self.ai_row(skin, cx))
             .child(
                 div()
                     .debug_selector(|| "composer-commit".to_string())
@@ -523,11 +594,10 @@ impl RightPanel {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .rounded(zpx(3.0))
                     .text_sm()
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .bg(if ready { skin.accent } else { skin.input_bg })
-                    .text_color(if ready { skin.on_button } else { skin.muted })
+                    .font_weight(FontWeight::BOLD)
+                    .bg(if ready { skin.local } else { skin.tb_disabled_bg })
+                    .text_color(if ready { skin.on_accent } else { skin.disabled })
                     .when(ready, |d| d.cursor_pointer())
                     .child(label)
                     .on_click(cx.listener(|this, _, window, cx| this.commit(window, cx))),

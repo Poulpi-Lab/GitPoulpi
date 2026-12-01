@@ -19,6 +19,13 @@ pub struct FileRow {
     pub ix: usize,
     /// "View all files": a file this commit did not change (no status, no counts).
     pub unchanged: bool,
+    /// Tree mode, a folder row: it is folded.
+    pub collapsed: bool,
+    /// A folded folder: how many files it hides (0 for an open one).
+    pub hidden: usize,
+    /// The text the row shows when it is not the path's own (a working-tree row: the file name in Tree
+    /// mode, the rename's old name after it).
+    pub shown: Option<String>,
 }
 
 impl FileRow {
@@ -33,6 +40,9 @@ impl FileRow {
             renamed_from: None,
             ix,
             unchanged: false,
+            collapsed: false,
+            hidden: 0,
+            shown: None,
         }
     }
 
@@ -46,6 +56,9 @@ impl FileRow {
 
     /// The label drawn: the last path segment in Tree mode, the whole path otherwise.
     pub fn label(&self) -> String {
+        if let Some(shown) = &self.shown {
+            return shown.clone();
+        }
         if self.folder || self.depth > 0 {
             let name = self
                 .path
@@ -81,14 +94,15 @@ pub fn count_lines(f: &FileDiff) -> (usize, usize) {
     (adds, dels)
 }
 
-/// Colour class of a status: 0 success, 1 warning, 2 danger, 3 info.
+/// A status's marker and colour class (0 the local-branch green, 1 warning, 2 danger, 3 the remote colour):
+/// the terminal UI's `status_marker` and `file_status_color`.
 pub fn status_glyph(s: FileStatus) -> (&'static str, u8) {
     match s {
-        FileStatus::Added | FileStatus::Untracked | FileStatus::Staged => ("+", 0),
-        FileStatus::Deleted => ("\u{2212}", 2),
-        FileStatus::Renamed => ("R", 3),
+        FileStatus::Added | FileStatus::Untracked => ("+", 0),
+        FileStatus::Modified | FileStatus::Staged => ("\u{270E}", 1),
+        FileStatus::Deleted => ("-", 2),
+        FileStatus::Renamed => (">", 3),
         FileStatus::Conflicted => ("!", 2),
-        FileStatus::Modified => ("\u{270E}", 1),
     }
 }
 
@@ -115,6 +129,9 @@ pub fn tree_rows(rows: Vec<FileRow>) -> Vec<FileRow> {
                     renamed_from: None,
                     ix: usize::MAX,
                     unchanged: false,
+                    collapsed: false,
+                    hidden: 0,
+                    shown: None,
                 });
             }
         }

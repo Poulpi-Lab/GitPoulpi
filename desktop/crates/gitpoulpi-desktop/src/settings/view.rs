@@ -846,7 +846,9 @@ impl SettingsView {
             return;
         };
         #[cfg(feature = "ai")]
-        let review = self.edit_ai_review(&item, &edit, cx);
+        let review = self
+            .edit_ai_review(&item, &edit, cx)
+            .or_else(|| self.edit_repo_review(&item, &edit, cx));
         #[cfg(not(feature = "ai"))]
         let review: Option<Result<(), String>> = None;
         if let Some(result) = review

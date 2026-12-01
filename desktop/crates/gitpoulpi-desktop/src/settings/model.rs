@@ -186,7 +186,7 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
         if page == Page::RepoAi {
             if let Some(rows) = super::ai_page::repo_rows(extras, common) {
                 repo_page = true;
-                items.extend(rows.into_iter().map(own_item));
+                items.extend(rows);
             }
         }
         if page == Page::Launcher {

@@ -660,12 +660,8 @@ fn action_built(action: gitpoulpi_config::AiAction) -> bool {
 }
 
 /// Repo-Specific Settings > AI for the repository of the active tab: one block per action, each row an
-/// override of the global page (empty inherits). The code review context rows of the terminal UI are
-/// not on this page yet.
-pub fn repo_rows(
-    extras: &Extras,
-    config: &gitpoulpi_config::Config,
-) -> Option<Vec<gitpoulpi_app::settings::Row>> {
+/// override of the global page (empty inherits), the code review context rows inside the code review's.
+pub fn repo_rows(extras: &Extras, config: &gitpoulpi_config::Config) -> Option<Vec<Item>> {
     use gitpoulpi_app::settings::ai::{repo_rows, RepoAiCtx, RepoAiPiece};
     let snap = extras.repo.as_ref()?;
     let pieces = repo_rows(
@@ -676,15 +672,17 @@ pub fn repo_rows(
         },
         action_built,
     );
-    Some(
-        pieces
-            .into_iter()
-            .filter_map(|p| match p {
-                RepoAiPiece::Row(row) => Some(*row),
-                RepoAiPiece::Slot(_) => None,
-            })
-            .collect(),
-    )
+    let mut out = Vec::new();
+    for piece in pieces {
+        match piece {
+            RepoAiPiece::Row(row) => out.push(super::model::own_item(*row)),
+            RepoAiPiece::Slot(gitpoulpi_config::AiAction::CodeReview) => out.extend(
+                super::ai_general::repo_review_items(&config.ai.review, &snap.prefs.ai_review),
+            ),
+            RepoAiPiece::Slot(_) => {}
+        }
+    }
+    Some(out)
 }
 
 /// The key `ai.sent_preview.<action>`, leaked once per action (a row key is a `&'static str`).

@@ -143,3 +143,75 @@ fn open_in_and_images_keep_restore_in_general_and_test_in_the_entries_tab(
     let (label, _) = last_row(cx, window);
     assert_eq!(label, images_t::TEST.get(), "Test with a sample image closes the Entries tab");
 }
+
+/// The save bar of the Workflow page, pressed by real clicks: it says "No changes" with Discard dimmed,
+/// then (a rule added) "Unsaved changes" with Discard lit; `Save to the shared file` writes the workflow
+/// file, `Discard changes` drops the draft.
+#[gpui_kit::test]
+fn the_workflow_save_bar_saves_to_the_shared_file_and_discards_by_click(cx: &mut TestAppContext) {
+    use gitpoulpi_app::settings::lists::ListOp;
+    use gitpoulpi_i18n::msg::settings_workflow as wf;
+    gitpoulpi_desktop::process_lock::exclusive();
+    let (window, paths, _dir) = open(cx);
+    let config = config(&paths);
+    go(cx, window, Page::Workflow);
+    let root = on_view(cx, window, |v, _, _| v.repo_snapshot().map(|s| s.root.clone()))
+        .expect("a repository is open");
+    let shared = gitpoulpi_session::workflow_path_for(&root, &config.session.per_repo_state_dir);
+    on_view(cx, window, |v, w, cx| v.set_sub_tab(SubTab::List, w, cx));
+
+    // The bar's row: its buttons in the terminal's order (the shared bar).
+    let bar = |cx: &mut TestAppContext| -> (usize, Vec<(String, bool)>, String) {
+        on_view(cx, window, |v, _, _| {
+            v.visible()
+                .iter()
+                .enumerate()
+                .find_map(|(n, l)| match l {
+                    Vis::Item(p, i) => v.item(*p, *i).and_then(|it| match &it.row.control {
+                        Control::Buttons(b)
+                            if b.iter().any(|b| b.label == wf::SAVE_SHARED.get()) =>
+                        {
+                            Some((
+                                n,
+                                b.iter().map(|b| (b.label.clone(), b.enabled)).collect(),
+                                it.row.label.clone(),
+                            ))
+                        }
+                        _ => None,
+                    }),
+                    _ => None,
+                })
+                .expect("the save bar")
+        })
+    };
+    let (_, buttons, said) = bar(cx);
+    assert_eq!(said, wf::NO_CHANGES.get());
+    assert_eq!(
+        buttons,
+        vec![
+            (wf::SAVE_SHARED.get().to_string(), true),
+            (wf::SAVE_MINE.get().to_string(), true),
+            (wf::DISCARD.get().to_string(), false),
+        ]
+    );
+
+    // A rule makes the draft dirty: Discard lights up; a click on it drops the draft.
+    on_view(cx, window, |v, w, cx| v.list_op(ListOp::Add(Some(0)), w, cx));
+    let (ix, buttons, said) = bar(cx);
+    assert_eq!(said, wf::UNSAVED.get());
+    assert!(buttons[2].1, "Discard is lit");
+    click(cx, window, &format!("set-btn-{ix}-2"));
+    let (_, buttons, said) = bar(cx);
+    assert_eq!(said, wf::NO_CHANGES.get(), "Discard dropped the draft");
+    assert!(!buttons[2].1);
+    assert!(!shared.exists());
+
+    // Save to the shared file writes the workflow file.
+    on_view(cx, window, |v, w, cx| v.list_op(ListOp::Add(Some(0)), w, cx));
+    let (ix, _, _) = bar(cx);
+    click(cx, window, &format!("set-btn-{ix}-0"));
+    assert!(
+        shared.exists(),
+        "the click on Save to the shared file wrote {shared:?}"
+    );
+}

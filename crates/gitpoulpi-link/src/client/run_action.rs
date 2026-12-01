@@ -543,28 +543,18 @@ async fn dispatch(
             remote,
             remote_ref,
             branch,
-        } => {
-            let fetched = conn
-                .call::<gitpoulpi_core::domain::FetchOutcome>(
-                    OperationKind::FetchRefAsBranch,
-                    serde_json::json!({
-                        "remote": remote,
-                        "remote_ref": remote_ref,
-                        "branch": branch,
-                    }),
-                )
-                .await;
-            match fetched {
-                Ok(_) => {
-                    conn.call::<()>(
-                        OperationKind::Checkout,
-                        serde_json::json!({ "target": CheckoutTarget::Branch(branch) }),
-                    )
-                    .await
-                }
-                Err(e) => Err(e),
-            }
-        }
+        } => conn
+            .call::<gitpoulpi_core::domain::FetchOutcome>(
+                OperationKind::FetchRefAsBranch,
+                serde_json::json!({
+                    "remote": remote,
+                    "remote_ref": remote_ref,
+                    "branch": branch,
+                    "checkout": true,
+                }),
+            )
+            .await
+            .map(|_| ()),
         Action::CheckoutThen { branch, then } => {
             let checked_out = conn
                 .call::<()>(
@@ -607,27 +597,11 @@ async fn dispatch(
         // checkout refused by the working tree is reported, saying the
         // branch itself was created.
         Action::BranchCreate { name, at } => {
-            let created = conn
-                .call::<()>(
-                    OperationKind::BranchCreate,
-                    serde_json::json!({ "name": name, "at": at }),
-                )
-                .await;
-            match created {
-                Ok(()) => conn
-                    .call::<()>(
-                        OperationKind::Checkout,
-                        serde_json::json!({ "target": CheckoutTarget::Branch(name.clone()) }),
-                    )
-                    .await
-                    .map_err(|e| {
-                        CoreError::Backend(l::branch_created_checkout_failed(
-                            &name,
-                            error_text::error_text(&e),
-                        ))
-                    }),
-                Err(e) => Err(e),
-            }
+            conn.call::<()>(
+                OperationKind::BranchCreate,
+                serde_json::json!({ "name": name, "at": at, "checkout": true }),
+            )
+            .await
         }
         Action::TagAnnotate { name, message } => {
             reported::<()>(

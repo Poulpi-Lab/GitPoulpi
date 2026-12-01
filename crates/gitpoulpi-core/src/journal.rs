@@ -1060,6 +1060,11 @@ impl Journal {
                 entry.kind,
                 OperationKind::Checkout | OperationKind::BranchCreateTracking
             )
+            // `BranchCreate` moves HEAD only when it also checked out.
+            || (matches!(
+                entry.kind,
+                OperationKind::BranchCreate | OperationKind::FetchRefAsBranch
+            ) && head_move.is_some())
             // A checkout made outside moves HEAD (and the files) the same way.
             || (entry.kind == OperationKind::Outside && head_move.is_some())
             // So does a workflow action (a start, a finish that ends on the parent).

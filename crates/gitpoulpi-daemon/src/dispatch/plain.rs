@@ -413,7 +413,24 @@ pub(super) fn dispatch_plain(backend: &dyn GitBackend, request: &Request) -> Dis
         OperationKind::BranchCreate => {
             let name: String = arg_or_err!(args, "name", request.id);
             let at: Oid = arg_or_err!(args, "at", request.id);
-            to_json!(backend.branch_create(&repo, &name, at))
+            let checkout = args
+                .get("checkout")
+                .and_then(serde_json::Value::as_bool)
+                .unwrap_or(false);
+            // One action, one operation: create and check out. A checkout
+            // the working tree refuses takes the creation back, so the
+            // repository is as it was and nothing half-done is journaled.
+            let created = backend.branch_create(&repo, &name, at).and_then(|()| {
+                if !checkout {
+                    return Ok(());
+                }
+                backend
+                    .checkout(&repo, &CheckoutTarget::Branch(name.clone()))
+                    .inspect_err(|_| {
+                        let _ = backend.branch_delete(&repo, &name);
+                    })
+            });
+            to_json!(created)
         }
         OperationKind::BranchCreateTracking => {
             let local_name: String = arg_or_err!(args, "local_name", request.id);

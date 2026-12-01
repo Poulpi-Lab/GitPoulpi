@@ -618,8 +618,8 @@ log_columns_layout = "열 배치"
 # context: help text of the Log column layout row; "fit" and "scroll" are the two choices
 log_columns_layout_help = "Log가 열을 배치하는 방식입니다. fit: 모든 열이 창에 맞춰지고 메시지만 늘어납니다. scroll: 열이 너비를 유지하며 메시지도 마찬가지이고, 표가 창보다 넓으면 옆으로 스크롤됩니다."
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
-menu_bar = "Menu bar"
-menu_bar_help = "Auto (default): the window's menu bar is hidden until you press Alt or F10. Always: it stays visible. Applies at once. Desktop window only."
+menu_bar = "메뉴 막대"
+menu_bar_help = "자동(기본값): 창의 메뉴 막대는 Alt 또는 F10을 누를 때까지 숨겨져 있습니다. 항상: 계속 표시됩니다. 즉시 적용됩니다. 데스크톱 창에서만 해당됩니다."
 
 
 [settings_git]
@@ -788,9 +788,9 @@ geometry_never = "안 함"
 layout_fit = "창에 맞춤"
 layout_scroll = "옆으로 스크롤"
 # context: dropdown choice for the Menu bar setting: hidden until Alt or F10 is pressed
-menu_bar_auto = "Auto (Alt or F10)"
+menu_bar_auto = "자동 (Alt 또는 F10)"
 # context: dropdown choice for the Menu bar setting: always visible
-menu_bar_always = "Always visible"
+menu_bar_always = "항상 표시"
 
 
 [reltime]
@@ -1016,8 +1016,8 @@ rebase_interactive = { git = "대화형 rebase {source} → {target} 위로...",
 push_to = "{$Push} {source} → {target}"
 rebase_target_onto = "{$Rebase} {target} → {source} 위로"
 pull_into = "{$Pull} {source} → {target}"
-start_pr = "Start a {$pr} to {target} from {source}..."
-push_start_pr = "{$Push} {source} and start a {$pr} to {target}..."
+start_pr = "{source}에서 {target}(으)로 {$pr} 시작..."
+push_start_pr = "{$Push} {source} 후 {target}(으)로 {$pr} 시작..."
 merging = { git = "{source}을(를) {target}에 merge 중...", local = "{source}을(를) {target}에 병합 중..." }
 rebasing_source = { git = "{source}을(를) {target} 위로 rebase 중...", local = "{source}을(를) {target} 위로 리베이스 중..." }
 rebasing_target = { git = "{target}을(를) {source} 위로 rebase 중...", local = "{target}을(를) {source} 위로 리베이스 중..." }
@@ -3095,10 +3095,10 @@ action_issue_body = "이슈 설명"
 title_hosting_base = "답글 기본 프롬프트"
 
 [palette]
-commit_go_to_parent = "Commit: Go to Parent"
-refs_maximize_section = "Refs: Maximize Section"
-refs_hide_all_in_section = "Refs: Hide All in Section"
-refs_show_all_in_section = "Refs: Show All in Section"
+commit_go_to_parent = { git = "Commit: 부모로 이동", local = "커밋: 부모로 이동" }
+refs_maximize_section = "Refs: 섹션 최대화"
+refs_hide_all_in_section = "Refs: 섹션의 모든 항목 숨기기"
+refs_show_all_in_section = "Refs: 섹션의 모든 항목 표시"
 # context: palette row: cancel the running sequence
 sequence_cancel = "시퀀스: 취소"
 # context: palette row: continue the paused sequence
@@ -4457,8 +4457,8 @@ tools_4 = "MCP|gitpoulpi mcp serve --stdio는 AI 에이전트에게 CLI 명령�
 tools_5 = "셸 래퍼|셸 래퍼 gp를 쓰면 GitPoulpi 종료 시 \"종료 후 cd\"가 셸을 활성 탭의 폴더에 둡니다."
 
 [tooltip]
-copy = "Copy"
-jump_to_commit_in_graph = "Jump to commit in graph"
+copy = "복사"
+jump_to_commit_in_graph = { git = "그래프에서 commit으로 이동", local = "그래프에서 커밋으로 이동" }
 # context: tooltip of the faded ghost ref pill in the Log (the ref the hovered commit belongs to)
 ghost_remote = "{remote} -> {name} (원격 브랜치)"
 ghost_local = "{name} (로컬 브랜치)"
@@ -4529,17 +4529,17 @@ all_keys = "{key}=모든 키"
 esc_cancel = "(Esc 취소)"
 
 [sidebar]
-section_maximize = "Maximize this section"
-section_restore = "Restore sections"
-hide_all_local = "Hide all local branches"
-show_all_local = "Show all local branches"
-hide_all_remote = "Hide all remote branches"
-show_all_remote = "Show all remote branches"
-hide_all_tags = "Hide all {$tags}"
-show_all_tags = "Show all {$tags}"
-why_all_hidden = "all are already hidden"
-why_none_hidden = "none is hidden"
-section_no_refs = "This section has no refs to hide or show"
+section_maximize = "이 섹션 최대화"
+section_restore = "섹션 복원"
+hide_all_local = "모든 로컬 브랜치 숨기기"
+show_all_local = "모든 로컬 브랜치 표시"
+hide_all_remote = "모든 리모트 브랜치 숨기기"
+show_all_remote = "모든 리모트 브랜치 표시"
+hide_all_tags = "모든 {$tags} 숨기기"
+show_all_tags = "모든 {$tags} 표시"
+why_all_hidden = "이미 모두 숨겨져 있습니다"
+why_none_hidden = "숨겨진 항목이 없습니다"
+section_no_refs = "이 섹션에는 숨기거나 표시할 ref가 없습니다"
 # context: caption of the left pane's section checklist
 sections_menu_title = "섹션 (클릭하면 전환, 바깥을 클릭하면 닫힘)"
 # context: row of the left pane's section checklist: show every section again
@@ -4702,7 +4702,7 @@ rule_file_picker_hint = "위/아래로 이동, Enter로 여기에 기록, Esc로
 confirm_title = "확인"
 
 [commit_detail]
-no_parent = "This commit has no parent"
+no_parent = { git = "이 commit에는 부모가 없습니다", local = "이 커밋에는 부모가 없습니다" }
 title = "{$Commit} 상세"
 link_lost = "데몬 연결이 끊어졌습니다"
 loading_title = "불러오는 중..."
@@ -5409,9 +5409,9 @@ upstream_cleared = "{branch}은(는) 아무것도 추적하지 않습니다"
 fast_forwarded = "{branch}을(를) {target}(으)로 fast-forward했습니다 ({from} -> {to})"
 already_contains = "{branch}에 이미 {target}이(가) 포함되어 있습니다"
 # context: status line after a double click on a remote branch whose local branch was behind; {branch} is the local branch, {target} the remote branch, {n} the commits it moved
-checked_out_fast_forwarded = { one = "checked out {branch} and fast-forwarded it to {target} ({n} commit)", other = "checked out {branch} and fast-forwarded it to {target} ({n} commits)" }
+checked_out_fast_forwarded = { one = "{branch}을(를) 체크아웃하고 {target}(으)로 fast-forward했습니다 ({$commit} {n}개)", other = "{branch}을(를) 체크아웃하고 {target}(으)로 fast-forward했습니다 ({$commit} {n}개)" }
 # context: status line after a double click on a remote branch whose local branch already contains it
-checked_out_up_to_date = "checked out {branch}, which already contains {target}"
+checked_out_up_to_date = "{branch}을(를) 체크아웃했습니다. 이미 {target}을(를) 포함하고 있습니다"
 worktree_added = "워크트리 {path}({branch})을(를) 추가했습니다"
 detached_head = "분리된 {$head}"
 patch_written = { one = "{$commit} {n}개를 {path}에 썼습니다", other = "{$commit} {n}개를 {path}에 썼습니다" }
@@ -5885,15 +5885,15 @@ no_default_remote_long = "기본 리모트가 없습니다 - {section} 섹션에
 already_on = "이미 {name}을(를) 추적하는 {local}에 있습니다"
 checking_out_tracks = "{local} 체크아웃 중 ({name} 추적)..."
 # context: status line; {local} is a local branch that is behind {name}, which is fast-forwarded to it after the checkout
-checking_out_fast_forward = "checking out {local} and fast-forwarding it to {name}..."
+checking_out_fast_forward = "{local}을(를) 체크아웃하고 {name}(으)로 fast-forward 중..."
 # context: title of the choice shown after checking out a branch that has diverged from its remote branch
-diverged_checkout_title = "{local} has diverged from {name}"
+diverged_checkout_title = "{local}이(가) {name}과(와) 갈라졌습니다"
 # context: status line under the choice: both have commits the other lacks
-diverged_checkout_message = "{local} and {name} each have commits the other lacks - merge or rebase?"
+diverged_checkout_message = "{local}과(와) {name}에 서로 없는 {$commit}이(가) 있습니다 - {$merge}할까요, {$rebase}할까요?"
 # context: row of the choice for a diverged branch: merge the remote branch into the checked-out one
-diverged_checkout_merge = "Merge {name} into {local}"
+diverged_checkout_merge = "{name}을(를) {local}에 {$Merge}"
 # context: row of the choice for a diverged branch: rebase the checked-out branch onto the remote one
-diverged_checkout_rebase = "Rebase {local} onto {name}"
+diverged_checkout_rebase = "{local}을(를) {name} 위로 {$Rebase}"
 offer_create = "{upstream}을(를) 추적하는 로컬 브랜치가 없습니다.\n{local}을(를) 만들어 추적하게 하고 체크아웃하시겠습니까?"
 name_taken_other = "{local}이(가) 이미 있으며 {name}이(가) 아니라 {other}을(를) 추적합니다 - 이름을 바꾸거나 직접 체크아웃하세요"
 name_taken_none = "{local}이(가) 이미 있으며 아무것도 추적하지 않습니다 - 직접 체크아웃하거나 먼저 이름을 바꾸세요"

@@ -143,13 +143,14 @@ pub(crate) fn status_row_item<'a>(
                     row_y,
                 );
             }
-            let mut spans = vec![
-                Span::styled(
-                    format!("{indent}{marker} "),
-                    Style::default().fg(marker_color),
-                ),
-                Span::styled(label, Style::default().fg(th().ui.text)),
-            ];
+            let mut spans = vec![Span::styled(
+                format!("{indent}{marker} "),
+                Style::default().fg(marker_color),
+            )];
+            spans.extend(crate::file_rows::name_spans(
+                label,
+                Style::default().fg(th().ui.text),
+            ));
             // A file stored with Git LFS says so, in plain ASCII (no
             // glyph to measure), dim and after the name so an aligned
             // list of names stays aligned.

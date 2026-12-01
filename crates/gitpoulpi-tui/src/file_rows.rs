@@ -54,6 +54,22 @@ pub(crate) fn fit_label(label: &str, fixed: usize, width: usize) -> String {
     gitpoulpi_app::path_elide::middle(label, width.saturating_sub(fixed).max(floor))
 }
 
+/// A file row's label as spans: the directory part (and a cut mark that
+/// falls in it) in the muted text colour, the file name, everything after the
+/// last `/`, in `style` as is, so the name stands out by contrast. A cut
+/// inside the name leaves no `/`, so the whole visible label is the name.
+/// Tree mode labels are bare names: all normal. Selection and hover only add a
+/// background, so the contrast holds on those rows.
+pub(crate) fn name_spans(label: String, style: Style) -> Vec<Span<'static>> {
+    match label.rfind('/') {
+        Some(i) => vec![
+            Span::styled(label[..=i].to_string(), style.fg(th().ui.muted)),
+            Span::styled(label[i + 1..].to_string(), style),
+        ],
+        None => vec![Span::styled(label, style)],
+    }
+}
+
 impl FileRows<'_> {
     pub(crate) fn items(&self) -> Vec<ListItem<'static>> {
         self.rows
@@ -110,14 +126,14 @@ impl FileRows<'_> {
                         ),
                         None => label.clone(),
                     };
-                    let label = format!("{label}{suffix}");
-                    let mut spans = vec![
-                        Span::styled(
-                            format!("{}{marker} ", "  ".repeat(*depth)),
-                            Style::default().fg(color),
-                        ),
-                        Span::styled(label, Style::default().fg(th().ui.text)),
-                    ];
+                    let mut spans = vec![Span::styled(
+                        format!("{}{marker} ", "  ".repeat(*depth)),
+                        Style::default().fg(color),
+                    )];
+                    spans.extend(name_spans(label, Style::default().fg(th().ui.text)));
+                    if !suffix.is_empty() {
+                        spans.push(Span::styled(suffix, Style::default().fg(th().ui.text)));
+                    }
                     // Tagged by whether the path is an LFS file in the
                     // *current* index: the file almost certainly was one when
                     // the commit was made, and asking per commit would cost a
@@ -191,13 +207,11 @@ mod tests {
                     let status = paths.get(*index).and_then(|p| status(p));
                     let marker = status.map(status_marker).unwrap_or(" ");
                     let color = status.map(file_status_color).unwrap_or(th().ui.muted);
-                    let mut spans = vec![
-                        Span::styled(
-                            format!("{}{marker} ", "  ".repeat(*depth)),
-                            Style::default().fg(color),
-                        ),
-                        Span::styled(label.clone(), Style::default().fg(th().ui.text)),
-                    ];
+                    let mut spans = vec![Span::styled(
+                        format!("{}{marker} ", "  ".repeat(*depth)),
+                        Style::default().fg(color),
+                    )];
+                    spans.extend(name_spans(label.clone(), Style::default().fg(th().ui.text)));
                     if paths.get(*index).is_some_and(|p| lfs(p)) {
                         spans.push(Span::styled(
                             " LFS",
@@ -306,5 +320,77 @@ mod tests {
             whole.contains(long) || !whole.contains('\u{2026}'),
             "{whole}"
         );
+    }
+
+    /// The text of row 0's cells drawn in `fg`.
+    fn cells_in(buf: &Buffer, fg: ratatui::style::Color) -> String {
+        (0..40u16)
+            .filter(|x| buf[(*x, 0)].fg == fg)
+            .map(|x| buf[(x, 0)].symbol().to_string())
+            .collect()
+    }
+
+    /// (normal-colour cells, muted cells, any bold cell) of one painted row.
+    fn contrast_row(
+        path: &str,
+        width: Option<usize>,
+        picked: bool,
+        renamed: bool,
+    ) -> (String, String, bool) {
+        let paths = vec![PathBuf::from(path)];
+        let rows = build_tree_rows(&paths, FileListMode::Path, &HashSet::new(), "");
+        let none = |_: &Path| false;
+        let pick = |_: &Path| picked;
+        let from = |_: &Path| renamed.then(|| PathBuf::from("old/gone.rs"));
+        let items = FileRows {
+            rows: &rows,
+            paths: &paths,
+            status_of: &|_| Some(FileStatus::Modified),
+            is_lfs: &none,
+            renamed_from: &from,
+            file_picked: &pick,
+            folder_picked: &none,
+            width,
+        }
+        .items();
+        let buf = paint(items);
+        let bold = (0..40u16).any(|x| buf[(x, 0)].modifier.contains(Modifier::BOLD));
+        (
+            cells_in(&buf, th().ui.text),
+            cells_in(&buf, th().ui.muted),
+            bold,
+        )
+    }
+
+    /// The file name keeps the text colour and weight, the directories and a
+    /// cut mark in them are muted: whole, cut in the directories, cut inside
+    /// the name, picked, renamed. Nothing is bold.
+    ///
+    /// Falsified: `name_spans` returning one span in the text colour (red).
+    #[test]
+    fn the_directories_are_muted_and_the_file_name_is_not() {
+        assert_ne!(th().ui.text, th().ui.muted);
+        let long = "desktop/crates/gitpoulpi-desktop/src/app/widgets/commit.rs";
+        let (name, dirs, bold) = contrast_row("src/app/commit.rs", None, false, false);
+        assert_eq!(name, "commit.rs");
+        assert_eq!(dirs, "src/app/");
+        assert!(!bold);
+        // Cut in the directories: the cut mark is in the muted part.
+        let (name, dirs, _) = contrast_row(long, Some(40), false, false);
+        assert_eq!(name, "commit.rs");
+        assert!(dirs.contains('\u{2026}') && dirs.ends_with('/'), "{dirs}");
+        // Cut inside the name: the whole visible name keeps the text colour.
+        let long_name = "a_very_long_file_name_that_overflows_everything.rs";
+        let (name, dirs, _) = contrast_row(long_name, Some(20), false, false);
+        assert!(name.contains('\u{2026}') && name.ends_with(".rs"), "{name}");
+        assert_eq!(dirs, "");
+        // A picked row keeps the contrast (the pick only adds a background).
+        let (name, dirs, bold) = contrast_row("src/app/commit.rs", None, true, false);
+        assert_eq!(name, "commit.rs");
+        assert!(dirs == "src/app/" && !bold);
+        // A rename: the new name is normal, its directory muted.
+        let (name, dirs, _) = contrast_row("src/new.rs", None, false, true);
+        assert!(name.starts_with("new.rs"), "{name}");
+        assert_eq!(dirs, "src/");
     }
 }

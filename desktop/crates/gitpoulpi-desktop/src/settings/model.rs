@@ -64,6 +64,8 @@ pub struct Extras {
     pub ai: super::ai_page::AiState,
     /// What the machine said about the shortcuts, aliases and the MCP token.
     pub host: super::host_page::HostFacts,
+    /// The chips of the Colors row (the theme in force), read from the skin by the view.
+    pub swatches: Vec<shared::Swatch>,
 }
 
 /// The key a row that is not a plain config key is known by: its target (and button), unique on a page.
@@ -91,9 +93,13 @@ pub fn own_item(row: Row) -> Item {
 }
 
 /// What the shared builders ask the desktop.
-struct DesktopFacts;
+struct DesktopFacts<'a>(&'a [shared::Swatch]);
 
-impl Facts for DesktopFacts {
+impl Facts for DesktopFacts<'_> {
+    fn theme_swatches(&self) -> Vec<shared::Swatch> {
+        self.0.to_vec()
+    }
+
     fn theme_options(&self) -> Vec<(String, String)> {
         let mut out = vec![(
             settings_ui::THEME_SYSTEM.get().to_string(),
@@ -140,7 +146,7 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
     let cx = PoolCtx {
         config: common,
         own: common,
-        facts: &DesktopFacts,
+        facts: &DesktopFacts(&extras.swatches),
     };
     let pool = shared::pool(&cx);
     let tables = pages::tables();
@@ -279,6 +285,7 @@ fn item_of(mut row: Row, store: &PrefsStore, host: &super::host_page::HostFacts)
             (Target::Action(Action::GenerateSshKey | Action::ForgetCredentials), _) => {
                 Some(own_item(row))
             }
+            (_, Control::Swatches(chips)) if !chips.is_empty() => Some(Item { row, key: None }),
             (Target::Action(_), _) | (_, Control::Swatches(_) | Control::Buttons(_)) => None,
             _ => Some(Item { row, key: None }),
         };

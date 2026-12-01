@@ -5,7 +5,7 @@ use gitpoulpi_app::keymap::{self, Ctx};
 use gitpoulpi_app::settings::Page;
 use gpui_kit::{App, KeystrokeEvent, Window};
 
-use super::view::current;
+use super::view::{current, Zone};
 use crate::commands::catalog::Command;
 use crate::commands::{exec, keys, op_for};
 
@@ -18,6 +18,28 @@ pub fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -
     let Some(chord) = keys::chord_of(&event.keystroke) else {
         return false;
     };
+    // An open dropdown owns the keyboard: Up and Down move its highlight, Enter keeps it, Esc goes back.
+    if view.read(cx).dropdown().is_some() && !event.keystroke.modifiers.modified() {
+        let step = match event.keystroke.key.as_str() {
+            "up" => -1,
+            "down" => 1,
+            "pageup" => -(super::dropdown::VISIBLE_ROWS as isize),
+            "pagedown" => super::dropdown::VISIBLE_ROWS as isize,
+            "home" => -10_000,
+            "end" => 10_000,
+            "enter" | "space" => {
+                view.update(cx, |v, cx| v.dropdown_commit(window, cx));
+                return true;
+            }
+            "escape" => {
+                view.update(cx, |v, cx| v.dropdown_cancel(cx));
+                return true;
+            }
+            _ => return true,
+        };
+        view.update(cx, |v, cx| v.dropdown_move(step, cx));
+        return true;
+    }
     let in_field = event.context_stack.iter().any(|c| c.contains("Input"));
     let command_chord = chord.mods.ctrl || chord.mods.alt;
     // The registry's keys of the Settings context: search, the previous and next page, the list
@@ -71,10 +93,19 @@ pub fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -
     if event.keystroke.modifiers.control || event.keystroke.modifiers.alt {
         return false;
     }
+    let zone = view.read(cx).zone();
     view.update(cx, |v, cx| {
         match key {
-            "up" => v.step(-1, cx),
-            "down" => v.step(1, cx),
+            "tab" => v.toggle_zone(cx),
+            "q" => {
+                super::view::request_close(window, cx);
+            }
+            "up" | "k" if zone == Zone::Sections => v.step_section(-1, window, cx),
+            "down" | "j" if zone == Zone::Sections => v.step_section(1, window, cx),
+            "enter" | "space" | "right" | "l" if zone == Zone::Sections => v.enter_rows(cx),
+            "left" | "h" if zone == Zone::Rows => v.leave_rows(cx),
+            "up" | "k" => v.step(-1, cx),
+            "down" | "j" => v.step(1, cx),
             "pageup" => v.step(-8, cx),
             "pagedown" => v.step(8, cx),
             "home" => v.step(-10_000, cx),

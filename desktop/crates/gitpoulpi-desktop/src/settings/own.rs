@@ -61,7 +61,7 @@ impl SettingsView {
 
     /// Builds the pages again from the files and the selections.
     pub(super) fn rebuild(&mut self, cx: &mut Context<Self>) {
-        self.pages = super::model::pages_with(PrefsStore::get(cx), &self.extras);
+        self.build_pages(cx);
         self.inputs_stale = true;
         let n = self.visible().len();
         self.selected = self.selected.min(n.saturating_sub(1));

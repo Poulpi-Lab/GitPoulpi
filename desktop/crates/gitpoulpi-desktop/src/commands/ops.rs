@@ -473,6 +473,9 @@ mod tests {
         let c = command_for_id("refs.scroll_left").expect("a terminal-only action");
         assert!(op_for(c).is_none());
         let text = super::super::exec::why_no_op(c);
-        assert!(text.contains("only in the terminal app"), "{text}");
+        assert!(
+            text.contains("only available in the terminal app"),
+            "{text}"
+        );
     }
 }

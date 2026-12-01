@@ -51,7 +51,7 @@ fn main() {
             gitpoulpi_desktop::panels::log::pictures::install_network(cx);
             // The once-a-day check (never in a test: it asks the network).
             gitpoulpi_link::updates::start_background_check();
-            if let Err(e) = app::open_launch_window(&launch, cx) {
+            if let Err(e) = app::start(&launch, cx) {
                 eprintln!("gitpoulpi-desktop: cannot open the window: {e}");
                 cx.quit();
             }

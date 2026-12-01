@@ -11,6 +11,10 @@ use gitpoulpi_hosting::Choice;
 use gpui_kit::{AnyWindowHandle, AppContext as _, Modifiers, TestAppContext};
 use hosting_common::*;
 
+fn head_oid(repo: &gitpoulpi_testkit::FixtureRepo) -> gitpoulpi_core::domain::Oid {
+    gitpoulpi_core::domain::Oid::from_hex(repo.git(&["rev-parse", "HEAD"]).trim()).unwrap()
+}
+
 fn click(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &str) {
     let at = gesture_common::centre(cx, window, sel);
     gesture_common::click_at(cx, window, at, Modifiers::default());
@@ -198,7 +202,12 @@ fn the_pull_request_form_has_the_repository_and_branch_lists_and_checks_them_in_
 ) {
     let repo = repo();
     let host = Host::new();
-    let (window, _ws) = open(cx, &repo, &host, true);
+    let (window, ws) = open(cx, &repo, &host, true);
+    // The Log has the branch tip loaded, so the form can name it.
+    let tip = head_oid(&repo);
+    wait_until(cx, "the tip in the Log", |cx| {
+        ws.read_with(cx, |ws, cx| ws.log.read(cx).subject_of(tip).is_some())
+    });
     run(cx, window, "palette.hosting_create_pull_request");
     // One provider: no tabs. From repo, branch, To repo, branch, Title, Description, Draft.
     let f = form(cx);
@@ -208,6 +217,8 @@ fn the_pull_request_form_has_the_repository_and_branch_lists_and_checks_them_in_
         (v.text(0), v.text(1), v.text(2), v.text(3)),
         ("g/p", "topic", "g/p", "main")
     );
+    // Title: the branch tip's subject, as the terminal UI prefills it.
+    assert_eq!(v.text(4), "topic work");
     // The repositories the host lists arrive in the lists, the branches are the remote's.
     wait_until(cx, "the repositories", |_| host.saw("projects") >= 1);
     cx.update_window(window, |_, w, cx| {
@@ -226,6 +237,7 @@ fn the_pull_request_form_has_the_repository_and_branch_lists_and_checks_them_in_
     );
     type_into(cx, window, 2, "g/p");
     // The checks run in the terminal UI's order, each with its reason.
+    type_into(cx, window, 4, "");
     submit(cx, window);
     assert_eq!(form_error(cx).as_deref(), Some("choose a title"));
     type_into(cx, window, 4, "Ship the topic");

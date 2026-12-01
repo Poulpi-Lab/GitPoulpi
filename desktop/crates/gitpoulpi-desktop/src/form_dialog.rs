@@ -339,6 +339,8 @@ pub struct FormView {
     body: Option<gpui_kit::AnyView>,
     /// Told which field changed, once the change is settled (the worktree form's names follow each other).
     on_edit: Option<EditRun>,
+    /// Escape in a combo's box closes the dialog at once (a popup whose list is its whole content).
+    esc_closes: bool,
     /// A line computed from the fields, under them.
     preview: Option<Preview>,
     /// A muted note under the `n`th field (an example, what an empty entry means).
@@ -567,6 +569,7 @@ impl FormView {
             hints: Vec::new(),
             body: None,
             on_edit: None,
+            esc_closes: false,
             preview: None,
             notes: Vec::new(),
             #[cfg(feature = "ai")]
@@ -580,6 +583,11 @@ impl FormView {
         if let Some(run) = self.on_edit.clone() {
             window.defer(cx, move |window, cx| run(ix, window, cx));
         }
+    }
+
+    /// Escape in a combo's box closes the dialog at once instead of closing the list first.
+    pub fn set_escape_closes(&mut self) {
+        self.esc_closes = true;
     }
 
     /// Sets what runs after a field of the form changed.
@@ -1280,7 +1288,7 @@ impl Render for FormView {
                 }
             }))
             .on_action(cx.listener(|this, _: &ComboEscape, window, cx| {
-                if !this.combo_key("escape", window, cx) {
+                if this.esc_closes || !this.combo_key("escape", window, cx) {
                     this.request_cancel(window, cx);
                 }
             }))

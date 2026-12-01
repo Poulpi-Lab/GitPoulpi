@@ -155,6 +155,15 @@ impl Workspace {
         })
     }
 
+    /// The view tab the bar draws lit: the open Diff, File View or Blame's, none in the File History (as in
+    /// the terminal UI, whose bar lights the column selector there).
+    pub fn lit_bar_tab(&self, cx: &gpui_kit::App) -> Option<&'static str> {
+        if self.center == Center::FileHistory {
+            return None;
+        }
+        self.lit_view_tab(cx)
+    }
+
     /// Whether a Diff stays under the File View or Blame, for the Diff View tab to go back to.
     pub(in crate::app) fn diff_under(&self) -> bool {
         self.center == Center::Insight && self.views.under == Some(Center::Diff)
@@ -251,6 +260,14 @@ impl Workspace {
                     ViewMode::Blame => Tab::Blame,
                 });
         }
+        // The terminal UI lights no view tab in the File History (its bar lights the `File | All` selector
+        // there): the tabs only choose what the right side shows.
+        let lit = self.lit_bar_tab(cx).and_then(|name| match name {
+            "diff" => Some(Tab::Diff),
+            "file" => Some(Tab::File),
+            "blame" => Some(Tab::Blame),
+            _ => None,
+        });
         let facts = (tab == Some(Tab::Diff)).then(|| self.diff_facts(cx));
         let has_diff = tab == Some(Tab::Diff) || self.diff_under() || in_history;
         // Edit: the working copy of the open diff's file, or of a File View (never of a Blame).
@@ -299,7 +316,7 @@ impl Workspace {
                 button(
                     "file-view",
                     msg::diff_view::B_FILE_VIEW.get().into(),
-                    tab == Some(Tab::File),
+                    lit == Some(Tab::File),
                     true,
                 )
                 .on_click(cx.listener(|this, _, window, cx| this.view_tab(Tab::File, window, cx))),
@@ -308,7 +325,7 @@ impl Workspace {
                 button(
                     "diff-view",
                     msg::diff_view::B_DIFF_VIEW.get().into(),
-                    tab == Some(Tab::Diff),
+                    lit == Some(Tab::Diff),
                     has_diff,
                 )
                 .on_click(cx.listener(|this, _, window, cx| this.view_tab(Tab::Diff, window, cx))),
@@ -317,7 +334,7 @@ impl Workspace {
                 button(
                     "blame",
                     msg::diff_view::B_BLAME.get().into(),
-                    tab == Some(Tab::Blame),
+                    lit == Some(Tab::Blame),
                     true,
                 )
                 .on_click(cx.listener(|this, _, window, cx| this.view_tab(Tab::Blame, window, cx))),

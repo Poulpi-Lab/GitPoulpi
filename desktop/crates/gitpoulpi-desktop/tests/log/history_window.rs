@@ -342,6 +342,9 @@ fn the_file_history_has_the_one_bar_with_the_tabs_and_its_panes_have_no_headers(
         assert!(!drawn(cx, window, gone), "`{gone}` is not drawn");
     }
 
+    // The terminal UI lights no view tab in the File History, whichever the right side shows.
+    let lit = |cx: &mut TestAppContext| ws.read_with(cx, |ws, cx| ws.lit_bar_tab(cx));
+    assert_eq!(lit(cx), None, "no tab lit over the Diff of the History");
     // The tabs choose what the right side shows of the selected commit, and stay in the History.
     let p = centre(cx, window, "view-bar-file-view");
     click_at(cx, window, p, NONE);
@@ -349,6 +352,11 @@ fn the_file_history_has_the_one_bar_with_the_tabs_and_its_panes_have_no_headers(
         panel.read_with(cx, |p, _| p.mode() == ViewMode::File)
     });
     settle(cx, window);
+    assert_eq!(
+        lit(cx),
+        None,
+        "no tab lit over the File View of the History"
+    );
     assert!(ws.read_with(cx, |ws, _| ws.history_view().is_some()));
     assert!(
         !drawn(cx, window, "view-bar-mode-inline"),
@@ -364,6 +372,7 @@ fn the_file_history_has_the_one_bar_with_the_tabs_and_its_panes_have_no_headers(
         panel.read_with(cx, |p, _| p.mode() == ViewMode::Blame)
     });
     settle(cx, window);
+    assert_eq!(lit(cx), None, "no tab lit over the Blame of the History");
     assert!(!drawn(cx, window, "insight-title"));
     assert!(
         !drawn(cx, window, "blame-prev"),

@@ -71,7 +71,7 @@ mod tests {
     fn the_status_line_names_the_command() {
         assert_eq!(
             terminal_only("Scroll Left"),
-            "Scroll Left - only in the terminal app"
+            "Scroll Left is only available in the terminal app"
         );
         assert!(not_in_build("AI: Explain").starts_with("AI: Explain - "));
     }

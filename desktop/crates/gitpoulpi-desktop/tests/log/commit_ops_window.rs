@@ -95,7 +95,7 @@ fn a_menu_row_that_cannot_run_stays_listed_with_its_reason_and_the_menu_closes_b
         .filter(|i| {
             i.disabled
                 .as_deref()
-                .is_some_and(|why| why.contains("only in the terminal app"))
+                .is_some_and(|why| why.contains("only available in the terminal app"))
         })
         .collect();
     assert!(placeholders.is_empty(), "{placeholders:?}");
@@ -202,8 +202,7 @@ fn reverting_a_merge_commit_asks_which_parent_stays_then_confirms(cx: &mut TestA
     let rows = form.read_with(cx, |f, cx| f.combo_rows(0, cx));
     assert_eq!(rows.len(), 2, "{rows:?}");
     assert!(rows[0].starts_with("Parent 1:") && rows[1].starts_with("Parent 2:"));
-    // Escape closes the list, then the dialog (a form combo's own rule), and reverts nothing.
-    press(cx, window, "escape");
+    // One Escape closes the dialog, as in the terminal UI's popup, and reverts nothing.
     press(cx, window, "escape");
     assert!(!dialog_open(cx, window));
     assert_eq!(oid_of_head(&repo), merge);

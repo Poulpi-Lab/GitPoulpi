@@ -199,6 +199,7 @@ pub(crate) use gitpoulpi_link::oid_text;
 mod palette;
 mod pane_menu;
 mod paste_burst;
+mod paste_key;
 mod pointer_map;
 mod popup_list;
 mod preferences;

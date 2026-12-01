@@ -608,6 +608,9 @@ impl Editor {
         if self.prompt {
             return;
         }
+        if self.menu_paste(text) {
+            return;
+        }
         if let Some(find) = self.find.as_mut() {
             let one_line: String = text.chars().filter(|c| !c.is_control()).collect();
             find.caret.insert(&mut find.query, &one_line);

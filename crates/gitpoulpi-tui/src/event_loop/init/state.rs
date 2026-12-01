@@ -116,6 +116,8 @@ pub(in crate::event_loop) struct WindowState {
     /// Events read ahead while telling a paste from typing (`paste_burst`),
     /// handled before the next read.
     pub(in crate::event_loop) queued_events: std::collections::VecDeque<crossterm::event::Event>,
+    /// The last paste made from a `Ctrl+V` key (`paste_key`).
+    pub(in crate::event_loop) key_paste: crate::paste_key::Recent,
     pub(in crate::event_loop) status_list_mode: FileListMode,
     pub(in crate::event_loop) commit_list_mode: FileListMode,
     pub(in crate::event_loop) collapsed_status_folders: HashSet<PathBuf>,

@@ -2036,7 +2036,7 @@ shortcuts.
 | `Ctrl+U` | Delete from the caret to the start of the line (or the selection) |
 | `Ctrl+K` | Delete from the caret to the end of the line (or the selection) |
 | `Ctrl+C` / `Ctrl+X` | Copy / cut the selection (not in a password field) |
-| paste (the terminal's own paste) | Insert at the caret, replacing the selection |
+| `Ctrl+V` / `Shift+Insert`, or the terminal's own paste | Insert the clipboard at the caret, replacing the selection (a secret field takes it too, and never shows it elsewhere) |
 
 In the commit description, `Enter` types a new line and `Ctrl+Enter` commits.
 Terminals do not all send `Ctrl+Enter` the same way, so `Alt+Enter` and

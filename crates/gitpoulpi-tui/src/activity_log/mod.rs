@@ -41,6 +41,7 @@ use ratatui::Frame;
 use gitpoulpi_core::domain::PushRejection;
 use gitpoulpi_core::Error as CoreError;
 
+pub(crate) use panel::paste;
 pub(crate) use panel::{
     clear_status_button, is_open, level_cmd_open as level_command, nav_press, nav_targets,
     open as open_panel, open_global as open_global_panel, paint_status_button, pointer_hand,

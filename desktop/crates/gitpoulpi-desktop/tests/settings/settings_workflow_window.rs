@@ -56,6 +56,7 @@ fn settle(cx: &mut TestAppContext, turns: usize) {
 
 #[gpui_kit::test]
 fn the_workflow_page_edits_a_draft_and_saves_it_where_asked(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()

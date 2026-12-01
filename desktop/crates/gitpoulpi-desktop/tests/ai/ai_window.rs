@@ -194,6 +194,7 @@ fn palette_has_ai(cx: &mut TestAppContext, window: AnyWindowHandle) -> bool {
 
 #[gpui_kit::test]
 fn with_ai_off_nothing_shows_and_nothing_runs(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     config("[ai]\nenabled = false\n");
     let fake = Fake::new("feat: x");
@@ -220,6 +221,7 @@ fn with_ai_off_nothing_shows_and_nothing_runs(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn a_commit_message_is_drafted_off_the_ui_thread_and_the_window_takes_it(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     config_on(&["commit_message"]);
     let fake = Fake::new("feat: add things\n\nA longer body.");
@@ -243,6 +245,7 @@ fn a_commit_message_is_drafted_off_the_ui_thread_and_the_window_takes_it(cx: &mu
 
 #[gpui_kit::test]
 fn what_is_sent_shows_the_real_prompt_and_cancel_sends_nothing(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     config_on(&[]);
     let fake = Fake::agent("fix: shown first");
@@ -296,6 +299,7 @@ fn wait_question(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn cancel_leaves_nothing_and_the_request_ends(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     config_on(&["commit_message"]);
     let fake = Fake::hanging();
@@ -323,6 +327,7 @@ fn cancel_leaves_nothing_and_the_request_ends(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn an_explanation_opens_in_a_popup_that_copies(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     config_on(&["explain_changes"]);
     let fake = Fake::new("It edits two files and adds one.");
@@ -343,6 +348,7 @@ fn an_explanation_opens_in_a_popup_that_copies(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn a_diff_over_the_limit_asks_and_send_truncated_cuts_it(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     config(
         "[ai]\nenabled = true\n[ai.sent_preview]\ncommit_message = false\n[ai.limits]\ndiff_bytes = 1000\n",
@@ -380,6 +386,7 @@ fn a_diff_over_the_limit_asks_and_send_truncated_cuts_it(cx: &mut TestAppContext
 
 #[gpui_kit::test]
 fn the_composer_creates_the_planned_commits_as_one_undo_entry(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     config_on(&["commit_composer"]);
     let plan = r#"[{"message":"feat: edit a","files":["a.txt"]},{"message":"feat: b and n","files":["b.txt","n.txt"]}]"#;
@@ -409,6 +416,7 @@ fn the_composer_creates_the_planned_commits_as_one_undo_entry(cx: &mut TestAppCo
 
 #[gpui_kit::test]
 fn a_dropped_commit_of_the_plan_stays_uncommitted(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     config_on(&["commit_composer"]);
     let plan = r#"[{"message":"feat: a","files":["a.txt"]},{"message":"feat: rest","files":["b.txt","n.txt"]}]"#;
@@ -437,6 +445,7 @@ fn a_dropped_commit_of_the_plan_stays_uncommitted(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn the_stash_form_takes_a_drafted_name_and_stashes_with_it(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     config_on(&["stash_message"]);
     let _fake = Fake::new("wip: half done");
@@ -488,6 +497,7 @@ fn conflicting_merge() -> FixtureRepo {
 
 #[gpui_kit::test]
 fn a_conflict_suggestion_lands_in_the_merge_output_as_one_undo_step(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     config_on(&["conflict_resolve"]);
     let fake = Fake::new("```\nfn two_both() {}\n```");

@@ -9,6 +9,7 @@ use tabs_common::*;
 
 #[gpui_kit::test]
 fn the_global_lfs_setting_is_installed_when_the_window_starts(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = repo_with(1);
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(

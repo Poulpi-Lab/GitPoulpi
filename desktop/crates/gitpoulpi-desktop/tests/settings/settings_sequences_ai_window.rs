@@ -95,6 +95,7 @@ fn config(paths: &ConfigPaths) -> Config {
 
 #[gpui_kit::test]
 fn the_ai_proposes_a_sequence_and_nothing_is_written_before_accept(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()

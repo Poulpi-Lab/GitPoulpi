@@ -356,10 +356,20 @@ impl LogPanel {
         self.columns.widths.set(Col::Date, date.max(was_date));
         self.columns.widths.set(Col::Sha, sha.max(was_sha));
         // The Author column too: a name is not cut while the pane has room (the terminal UI's automatic
-        // layout gives it its content), up to the column's limit.
+        // layout gives it its content), up to the column's limit. Only when nothing else has to give way
+        // for it: a narrow pane keeps the shared default and squeezes as before.
         let author = self.natural_width(Col::Author, window, cx);
-        let was = self.columns.widths.get(Col::Author);
-        self.columns.widths.set(Col::Author, author.max(was));
+        let mut wanted = self.columns.widths;
+        wanted.set(Col::Author, author.max(wanted.get(Col::Author)));
+        let f = live_factor();
+        let room = (self.columns.avail.get() / f - self.columns.changes_width() / f).max(0.0);
+        let drawn = resolve_shown(&wanted, room, &self.columns.order.shown_sized());
+        if (drawn.ref_w - wanted.ref_w).abs() < 0.5
+            && (drawn.graph_w - wanted.graph_w).abs() < 0.5
+            && (drawn.author_w - wanted.author_w).abs() < 0.5
+        {
+            self.columns.widths = wanted;
+        }
     }
 
     /// The width the Date and SHA columns need for the commits held, in 100 % pixels: the real dates as

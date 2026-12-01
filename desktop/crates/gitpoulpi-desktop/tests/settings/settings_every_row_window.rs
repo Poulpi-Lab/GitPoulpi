@@ -22,6 +22,7 @@ fn stored(paths: &ConfigPaths, key: &str) -> Option<serde_json::Value> {
 
 #[gpui_kit::test]
 fn every_switch_choice_and_number_row_changes_and_persists(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()

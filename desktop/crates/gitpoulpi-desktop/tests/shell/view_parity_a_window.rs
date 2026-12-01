@@ -407,12 +407,8 @@ fn the_drawn_date_and_sha_text_fits_inside_its_cells_without_an_ellipsis(cx: &mu
     let nodes = ws.read_with(cx, |ws, cx| ws.log.read(cx).node_texts(cx));
     assert!(!nodes.is_empty());
     let mut checked = 0;
-    for (ix, (date, sha, author)) in nodes.iter().enumerate() {
-        for (name, text) in [
-            ("log-date-tip", date),
-            ("log-sha-tip", sha),
-            ("log-author-tip", author),
-        ] {
+    for (ix, (date, sha, _)) in nodes.iter().enumerate() {
+        for (name, text) in [("log-date-tip", date), ("log-sha-tip", sha)] {
             let id: &'static str = Box::leak(format!("{name}-{ix}").into_boxed_str());
             let Some(cell) = VisualTestContext::from_window(window, cx).debug_bounds(id) else {
                 continue;
@@ -441,33 +437,7 @@ fn the_drawn_date_and_sha_text_fits_inside_its_cells_without_an_ellipsis(cx: &mu
                 })
                 .unwrap();
             // px_2 is half a rem per side.
-            // The Author cell may also hold the 16 px picture and its gap.
-            let avatar: &'static str =
-                Box::leak(format!("log-avatar-author-{ix}").into_boxed_str());
-            let has_picture = VisualTestContext::from_window(window, cx)
-                .debug_bounds(avatar)
-                .is_some();
-            let picture = if name == "log-author-tip" && has_picture {
-                22.0
-            } else {
-                0.0
-            };
-            let inner = cell.size.width.as_f32() - rem - picture;
-            if name == "log-author-tip" {
-                // The pane may squeeze Author when it is narrow (as the terminal UI's does); what the fit
-                // must guarantee is that the preferred width holds the name, and that the drawn cell
-                // does whenever the pane is not squeezing it.
-                let f = gitpoulpi_desktop::zoom::live_factor();
-                let pref = ws.read_with(cx, |ws, cx| ws.log.read(cx).column_prefs().author_w) * f;
-                assert!(
-                    pref - rem - picture >= shaped,
-                    "author `{text}` needs {shaped} but the fitted width {pref} holds less"
-                );
-                let drawn = ws.read_with(cx, |ws, cx| ws.log.read(cx).column_layout().author_w);
-                if drawn + 0.5 < pref {
-                    continue;
-                }
-            }
+            let inner = cell.size.width.as_f32() - rem;
             assert!(
                 inner >= shaped,
                 "{name} row {ix}: `{text}` needs {shaped} but the cell has {inner} inside its padding"

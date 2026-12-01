@@ -52,6 +52,7 @@ fn split(cx: &mut TestAppContext, ws: &Entity<Workspace>) -> bool {
 fn the_settings_files_are_read_at_start_and_an_outside_edit_is_applied_live(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()

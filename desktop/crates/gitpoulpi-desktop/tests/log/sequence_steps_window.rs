@@ -173,6 +173,7 @@ fn dirty() -> FixtureRepo {
 
 #[gpui_kit::test]
 fn the_steps_use_the_shared_executor_and_the_users_terminal(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = dirty();
     // The isolated config dir of the process: the AI settings are read from the ambient one.
     let prefs = std::path::PathBuf::from(std::env::var("GITPOULPI_CONFIG_DIR").unwrap());

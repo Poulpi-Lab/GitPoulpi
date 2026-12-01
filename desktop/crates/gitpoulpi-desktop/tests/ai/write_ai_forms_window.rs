@@ -43,6 +43,7 @@ fn draft_with(
 
 #[gpui_kit::test]
 fn with_ai_off_the_issue_form_has_no_panel(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     let fake = Fake::new("never asked");
     let repo = repo();
@@ -63,6 +64,7 @@ fn with_ai_off_the_issue_form_has_no_panel(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn the_issue_description_is_drafted_from_the_title_in_one_undo_step(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     let fake = Fake::new("Steps to reproduce:\n1. Open it.");
     let repo = repo();
@@ -112,6 +114,7 @@ fn the_issue_description_is_drafted_from_the_title_in_one_undo_step(cx: &mut Tes
 fn the_pull_request_description_is_drafted_from_the_branches_and_escape_keeps_the_form(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     let fake = Fake::new("Add the topic\n\nAdds the topic branch.");
     let repo = repo();

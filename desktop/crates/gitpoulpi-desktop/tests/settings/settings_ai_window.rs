@@ -84,6 +84,7 @@ fn settle(cx: &mut TestAppContext, turns: usize) {
 
 #[gpui_kit::test]
 fn the_ai_page_edits_profiles_keeps_keys_secret_and_tests_the_connection(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()

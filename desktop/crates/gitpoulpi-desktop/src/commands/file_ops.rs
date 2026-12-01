@@ -99,6 +99,8 @@ fn slot() -> &'static Mutex<Option<Spawner>> {
 pub fn set_spawner(
     f: impl Fn(&[String], Option<&Path>) -> Result<(), String> + Send + Sync + 'static,
 ) {
+    // The hook is process-wide: the test that installs it runs with no other window alive.
+    crate::process_lock::exclusive();
     *slot().lock().unwrap_or_else(|e| e.into_inner()) = Some(Box::new(f));
 }
 

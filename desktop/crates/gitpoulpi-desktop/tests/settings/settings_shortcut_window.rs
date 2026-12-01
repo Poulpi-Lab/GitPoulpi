@@ -23,6 +23,7 @@ fn press(cx: &mut TestAppContext, window: AnyWindowHandle, key: &'static str) {
 
 #[gpui_kit::test]
 fn alt_k_in_the_palette_sets_the_shortcut_of_the_highlighted_command(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()

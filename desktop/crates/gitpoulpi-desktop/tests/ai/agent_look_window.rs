@@ -109,6 +109,7 @@ fn show_diff(path: &str, root: &Path, target: DiffAt, line: Option<u32>) -> UiIn
 
 #[gpui_kit::test]
 fn a_diff_is_shown_at_a_line_inside_a_hunk_and_the_state_reports_it(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let (repo, _first, head) = repo_with_edit();
     let _w = ready(cx, repo.root(), 3);
     let out = ask(
@@ -130,6 +131,7 @@ fn a_diff_is_shown_at_a_line_inside_a_hunk_and_the_state_reports_it(cx: &mut Tes
 
 #[gpui_kit::test]
 fn a_line_outside_every_hunk_widens_to_the_whole_file_once(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let (repo, _first, head) = repo_with_edit();
     let _w = ready(cx, repo.root(), 3);
     let out = ask(
@@ -169,6 +171,7 @@ fn a_line_outside_every_hunk_widens_to_the_whole_file_once(cx: &mut TestAppConte
 fn the_layout_and_band_of_a_diff_are_this_views_and_a_file_the_commit_did_not_touch_is_not_found(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let (repo, _first, head) = repo_with_edit();
     let _w = ready(cx, repo.root(), 3);
     let out = ask(
@@ -206,6 +209,7 @@ fn the_layout_and_band_of_a_diff_are_this_views_and_a_file_the_commit_did_not_to
 
 #[gpui_kit::test]
 fn a_highlight_tints_the_open_diff_and_without_a_text_view_it_is_refused(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let (repo, _first, head) = repo_with_edit();
     let _w = ready(cx, repo.root(), 3);
     let range = |a, b| LineRange {
@@ -265,6 +269,7 @@ fn a_highlight_tints_the_open_diff_and_without_a_text_view_it_is_refused(cx: &mu
 fn a_file_is_shown_at_a_line_with_a_tint_and_a_line_past_the_end_is_a_partial(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let (repo, _first, head) = repo_with_edit();
     let _w = ready(cx, repo.root(), 3);
     let file = |line, highlight, column| UiIntent::ShowFile {
@@ -339,6 +344,7 @@ fn a_file_is_shown_at_a_line_with_a_tint_and_a_line_past_the_end_is_a_partial(
 
 #[gpui_kit::test]
 fn blame_and_history_open_with_the_view_reported(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let (repo, first, head) = repo_with_edit();
     let _w = ready(cx, repo.root(), 3);
     let out = ask(
@@ -382,6 +388,7 @@ fn blame_and_history_open_with_the_view_reported(cx: &mut TestAppContext) {
 fn the_working_changes_are_shown_by_file_and_a_diff_of_them_opens_at_a_line(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let (repo, _first, _head) = repo_with_edit();
     let w = ready(cx, repo.root(), 3);
     std::fs::write(repo.root().join("src.txt"), text(60, Some(45))).unwrap();
@@ -442,6 +449,7 @@ fn the_working_changes_are_shown_by_file_and_a_diff_of_them_opens_at_a_line(
 fn the_find_bar_opens_with_the_query_and_a_pull_request_without_a_host_is_refused(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let (repo, _first, head) = repo_with_edit();
     let w = ready(cx, repo.root(), 3);
     let out = ask(
@@ -477,6 +485,7 @@ fn the_find_bar_opens_with_the_query_and_a_pull_request_without_a_host_is_refuse
 fn a_conflict_opens_the_merge_view_and_a_file_that_is_not_conflicted_is_not_found(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     isolate_process_env();
     let base = "a\nb\nc\nd\ne\nf\ng\n";
     let variant = |tag: &str| {

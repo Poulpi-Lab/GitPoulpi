@@ -63,6 +63,7 @@ fn is_open(cx: &mut TestAppContext, _window: AnyWindowHandle) -> bool {
 
 #[gpui_kit::test]
 fn closing_settings_asks_before_dropping_a_workflow_draft(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()

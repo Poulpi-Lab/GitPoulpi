@@ -31,6 +31,7 @@ pub const APP_ID: &str = "gitpoulpi-desktop";
 /// folder (`desktop.toml`, `config.toml`; `None` keeps the settings in memory). Call once, before the
 /// first window.
 pub fn init(cx: &mut App, paths: Option<ConfigPaths>, overrides: &Overrides) -> anyhow::Result<()> {
+    crate::process_lock::shared();
     gpui_kit::init(cx);
     fonts::register(cx)?;
     cx.set_global(PrefsStore::open(paths, overrides.clone()));

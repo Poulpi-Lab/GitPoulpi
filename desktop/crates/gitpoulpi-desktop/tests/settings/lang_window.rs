@@ -10,6 +10,7 @@ use gitpoulpi_i18n::{msg, Lang};
 
 #[gpui_kit::test]
 fn a_desktop_only_string_shows_in_french(cx: &mut gpui_kit::TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let prefs = tempfile::tempdir().unwrap();
     let repo = repo_with_side();
     let (window, _ws) = open(cx, repo.root(), prefs.path());

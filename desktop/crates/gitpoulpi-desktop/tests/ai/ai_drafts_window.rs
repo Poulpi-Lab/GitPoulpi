@@ -103,6 +103,7 @@ fn split_messages(cx: &mut TestAppContext, ws: &Entity<Workspace>) -> Vec<String
 fn the_ai_split_loads_its_plan_into_the_editor_and_changes_nothing_by_itself(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     let agent =
         Agent::new(r#"[{"message":"add a","pieces":["F1"]},{"message":"add b","pieces":["F2"]}]"#);
@@ -153,6 +154,7 @@ fn the_ai_split_loads_its_plan_into_the_editor_and_changes_nothing_by_itself(
 
 #[gpui_kit::test]
 fn the_ai_split_off_does_nothing(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     let agent = Agent::new("[]");
     isolate_process_env();
@@ -197,6 +199,7 @@ fn open_form_text(cx: &mut TestAppContext, window: AnyWindowHandle, text: &str, 
 fn the_rules_ai_asks_what_is_sent_then_fills_the_recipe_without_previewing(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     let agent = Agent::new(
         r#"{"rules":[{"label":"Drop it","kind":{"type":"remove_paths","globs":["a.txt"]}}]}"#,
@@ -250,6 +253,7 @@ fn the_rules_ai_asks_what_is_sent_then_fills_the_recipe_without_previewing(
 
 #[gpui_kit::test]
 fn the_rules_ai_is_refused_while_ai_is_off(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     isolate_process_env();
     let dir = std::env::var("GITPOULPI_CONFIG_DIR").unwrap();
@@ -290,6 +294,7 @@ fn open_script_form(cx: &mut TestAppContext, window: AnyWindowHandle, text: &str
 fn the_script_ai_asks_what_is_sent_then_writes_the_script_without_testing_or_previewing(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     let agent = Agent::new(
         "```lua\nfunction rewrite_commit(c, ctx)\n  return { message = c.message .. \"!\" }\nend\n```",

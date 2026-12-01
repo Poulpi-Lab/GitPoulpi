@@ -165,6 +165,7 @@ fn message(cx: &mut TestAppContext, window: AnyWindowHandle) -> String {
 fn the_palette_installs_and_removes_the_folder_menu_removes_legacy_launchers_and_forgets_gone_installations(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()

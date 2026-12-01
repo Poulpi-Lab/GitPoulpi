@@ -25,6 +25,7 @@ fn chip(cx: &mut TestAppContext, w: &Win) -> Option<String> {
 fn the_window_registers_as_a_viewer_and_a_second_start_with_a_folder_joins_it(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let (a, b) = (repo_with(2), repo_with(2));
     let w = open_session(cx, a.root());
     wait_registered(cx, a.root());
@@ -74,6 +75,7 @@ fn the_window_registers_as_a_viewer_and_a_second_start_with_a_folder_joins_it(
 
 #[gpui_kit::test]
 fn reuse_window_off_starts_a_window_of_its_own(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let a = repo_with(2);
     let w = open_session(cx, a.root());
     wait_registered(cx, a.root());
@@ -88,6 +90,7 @@ fn reuse_window_off_starts_a_window_of_its_own(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn an_automatic_show_moves_the_view_and_back_returns_to_where_it_was(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let (a, b) = (repo_with(3), repo_with(2));
     let w = open_session(cx, a.root());
     let ws_a = w.ws(cx, 0);
@@ -118,6 +121,7 @@ fn an_automatic_show_moves_the_view_and_back_returns_to_where_it_was(cx: &mut Te
 
 #[gpui_kit::test]
 fn a_commit_the_log_has_not_loaded_is_paged_in_and_selected(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let a = repo_with(4);
     let w = open_session(cx, a.root());
     let ws = w.ws(cx, 0);
@@ -148,6 +152,7 @@ fn a_commit_the_log_has_not_loaded_is_paged_in_and_selected(cx: &mut TestAppCont
 fn in_ask_mode_the_view_waits_behind_the_chip_until_the_user_shows_or_dismisses_it(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let (a, b) = (repo_with(2), repo_with(2));
     let w = open_session(cx, a.root());
     w.open_path(cx, b.root());
@@ -202,6 +207,7 @@ fn in_ask_mode_the_view_waits_behind_the_chip_until_the_user_shows_or_dismisses_
 fn a_proposal_for_a_commit_the_log_lacks_is_not_found_and_everything_is_refused_when_the_user_turned_control_off(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let a = repo_with(2);
     let w = open_session(cx, a.root());
     wait_registered(cx, a.root());
@@ -242,6 +248,7 @@ fn a_proposal_for_a_commit_the_log_lacks_is_not_found_and_everything_is_refused_
 
 #[gpui_kit::test]
 fn a_notify_is_a_toast_and_the_state_names_the_tabs(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let a = repo_with(2);
     let _w = open_session(cx, a.root());
     wait_registered(cx, a.root());
@@ -288,6 +295,7 @@ fn show_commit(
 fn show_commit_files_lists_the_whole_tree_and_focus_puts_the_keyboard_in_the_pane(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     use gitpoulpi_ipc::ui::PaneId;
     let a = repo_with(4);
     let w = open_session(cx, a.root());
@@ -352,6 +360,7 @@ fn show_commit_files_lists_the_whole_tree_and_focus_puts_the_keyboard_in_the_pan
 fn a_show_palette_intent_opens_the_palette_and_a_back_intent_closes_it_without_a_panic(
     cx: &mut TestAppContext,
 ) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let a = repo_with(2);
     let w = open_session(cx, a.root());
     let ws_a = w.ws(cx, 0);
@@ -384,6 +393,7 @@ fn a_show_palette_intent_opens_the_palette_and_a_back_intent_closes_it_without_a
 
 #[gpui_kit::test]
 fn a_back_intent_returns_to_the_tab_the_user_was_on(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let (a, b) = (repo_with(2), repo_with(2));
     let w = open_session(cx, a.root());
     let ws_a = w.ws(cx, 0);

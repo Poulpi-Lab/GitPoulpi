@@ -96,6 +96,7 @@ fn staged(repo: &FixtureRepo) -> bool {
 
 #[gpui_kit::test]
 fn a_sequence_runs_its_steps_pauses_continues_and_cancels(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = dirty();
     let prefs = tempfile::tempdir().unwrap();
     std::fs::write(prefs.path().join("config.toml"), CONFIG).unwrap();

@@ -454,13 +454,13 @@ fn a_submodule_updates_initializes_and_opens(cx: &mut TestAppContext) {
         })
     });
     let sub = RefTarget::Submodule("vendor/lib".into());
-    // Not cloned: its menu offers Update and Initialize, Open is dimmed with the reason.
+    // Not cloned: its menu is the terminal UI's (Update, Init, Open all live; Open says why when run).
     open_menu(cx, window, &ws, sub.clone());
     let menu = ws.read_with(cx, |ws, _| ws.ref_menu().cloned()).unwrap();
     let labels = menu.read_with(cx, |m, _| m.labels());
     assert!(labels.iter().any(|l| l.contains("Update")), "{labels:?}");
     let open_row = labels.iter().position(|l| l.contains("Open")).unwrap();
-    assert!(menu.read_with(cx, |m, _| m.refusal(open_row)).is_some());
+    assert!(menu.read_with(cx, |m, _| m.refusal(open_row)).is_none());
     press(cx, window, "escape");
     // Open of an uncloned submodule says so and changes nothing.
     run_repo(cx, window, &ws, RepoOp::SubmoduleOpen, Some(sub.clone()));
@@ -617,9 +617,13 @@ fn a_remote_has_a_menu_with_the_rows_in_the_terminal_uis_order(cx: &mut TestAppC
     assert!(at("Fetch origin") < at("Copy remote name"));
     assert!(at("Copy remote name") < at("Edit origin"));
     assert!(at("Edit origin") < at("Remove origin"));
-    // The link, the default and the graph rows are there and live.
+    // The link and the graph rows are there and live; origin is the default remote, so it is not offered.
+    assert!(
+        !labels.iter().any(|l| l.contains("default remote")),
+        "{labels:?}"
+    );
     let menu = ws.read_with(cx, |ws, _| ws.ref_menu().cloned()).unwrap();
-    for needle in ["Copy link", "default remote", "Hide remote"] {
+    for needle in ["Copy link", "Hide remote"] {
         assert!(
             menu.read_with(cx, |m, _| m.refusal(at(needle))).is_none(),
             "{needle}"

@@ -256,6 +256,17 @@ impl FileInsight {
         Ok(())
     }
 
+    /// A paste into the "Go to line" prompt: its digits.
+    pub(crate) fn blame_paste(&mut self, text: &str) {
+        if let Some(buf) = self.blame.as_mut().and_then(|v| v.goto.as_mut()) {
+            for c in text.chars().filter(char::is_ascii_digit) {
+                if buf.len() < 9 {
+                    buf.push(c);
+                }
+            }
+        }
+    }
+
     /// Keys of the Blame view. The text selection's Esc, closing, the row
     /// moves and Enter (the Log jump) stay with the generic handler.
     pub(crate) fn blame_key(&mut self, km: &Keymap, key: &KeyEvent, viewport: usize) -> KeyOutcome {

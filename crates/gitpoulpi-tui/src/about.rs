@@ -322,6 +322,15 @@ pub(crate) fn is_open() -> bool {
     OPEN.load(Ordering::Relaxed)
 }
 
+/// Pasted text goes to the colour picker's search line.
+pub(crate) fn paste(text: &str) {
+    with(|s| {
+        if let Some(combo) = s.picker.as_mut() {
+            combo.paste(text);
+        }
+    });
+}
+
 /// Whether a click at the point does something: the pointing hand. The cross,
 /// a link, the logo (it spins) and a row of the crate list.
 pub(crate) fn pointer_hand(col: u16, row: u16) -> bool {

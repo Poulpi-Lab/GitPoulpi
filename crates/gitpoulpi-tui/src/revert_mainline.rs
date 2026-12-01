@@ -79,6 +79,15 @@ pub(crate) fn open(graph: &CommitGraph, commit: Oid, parents: &[Oid]) {
     }
 }
 
+/// Pasted text goes to the search line.
+pub(crate) fn paste(text: &str) {
+    if let Ok(mut p) = POPUP.lock() {
+        if let Some(open) = p.as_mut() {
+            open.combo.paste(text);
+        }
+    }
+}
+
 pub(crate) fn is_open() -> bool {
     POPUP
         .lock()

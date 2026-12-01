@@ -8,6 +8,32 @@ impl RadarUi {
         self.filter_focused
     }
 
+    /// A paste: into the open combobox's search line, else into the text
+    /// filter when it has the keyboard (one line).
+    pub(crate) fn typed_paste(&mut self, text: &str) {
+        if self.api_review.is_some() || self.api_item.is_some() {
+            return;
+        }
+        if self.any_combo_open() {
+            for combo in [
+                &mut self.scope_combo,
+                &mut self.view_combo,
+                &mut self.who_combo,
+                &mut self.profile_combo,
+                &mut self.snooze_combo,
+            ] {
+                combo.paste(text);
+            }
+            return;
+        }
+        if self.filter_focused {
+            let clean: String = text.chars().filter(|c| !c.is_control()).collect();
+            self.edit.caret_mut(()).insert(&mut self.query, &clean);
+            self.selected = 0;
+            self.relayout();
+        }
+    }
+
     pub(crate) fn animating(&self) -> bool {
         self.in_flight || self.api_busy() || self.item_busy() || self.acting.is_some()
     }

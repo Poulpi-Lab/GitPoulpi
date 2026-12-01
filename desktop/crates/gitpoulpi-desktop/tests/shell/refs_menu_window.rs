@@ -255,14 +255,24 @@ fn the_commit_menu_creates_a_branch_here_and_checks_out_through_the_shared_autos
         ws.log.update(cx, |l, cx| l.select_oid(topic_oid, cx))
     });
     run(cx, window, "palette.focus_log");
+    // The name is typed in a box in the Log's Ref column, on the commit's row (the terminal UI's inline box);
+    // Enter creates the branch there and checks it out, as the terminal UI's action does.
     run(cx, window, "palette.create_branch_at_selected_commit");
-    type_into(cx, window, 0, "from-topic");
-    form(cx).update(cx, |f, cx| f.set_check(1, false, cx));
-    submit(cx, window);
+    assert!(
+        ws.read_with(cx, |ws, cx| ws.log.read(cx).inline_open())
+            .is_some(),
+        "the inline box opened"
+    );
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.simulate_input("from-topic");
+    press(cx, window, "enter");
     wait_until(cx, "the branch at the commit", |_| {
         has_branch(&repo, "from-topic")
             && repo.git(&["rev-parse", "from-topic"]) == repo.git(&["rev-parse", "topic"])
     });
+    // Created, then checked out: two journal entries, the checkout is undone first.
+    undo(cx, window, &ws);
+    wait_until(cx, "back on main", |_| head(&repo) == "main");
     undo(cx, window, &ws);
     wait_until(cx, "the branch undone", |_| {
         !has_branch(&repo, "from-topic")

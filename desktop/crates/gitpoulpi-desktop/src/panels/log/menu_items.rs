@@ -36,7 +36,10 @@ pub enum Kind {
 
 /// What a checklist row runs.
 #[derive(Clone)]
-pub struct KeepFn(pub std::rc::Rc<dyn Fn(&mut gpui_kit::Window, &mut gpui_kit::App)>);
+pub struct KeepFn(pub RowRun);
+
+/// What a checklist row runs.
+pub type RowRun = std::rc::Rc<dyn Fn(&mut gpui_kit::Window, &mut gpui_kit::App)>;
 
 impl std::fmt::Debug for KeepFn {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -551,19 +554,22 @@ mod tests {
     fn a_commit_gets_the_terminal_uis_rows_in_its_order() {
         let items = build(&ctx(1));
         let got = labels(&items);
-        assert_eq!(got[0], m::cherry_pick_onto("main"));
-        assert_eq!(got[1], m::REVERT.get());
-        assert_eq!(got[2], m::reset_to("main"));
+        assert_eq!(got[0], glyph("\u{2295}", m::cherry_pick_onto("main")));
+        assert_eq!(got[1], glyph("\u{21BA}", m::REVERT.get()));
+        assert_eq!(got[2], glyph("\u{2190}", m::reset_to("main")));
         let create = got
             .iter()
-            .position(|l| l == m::CREATE_BRANCH_HERE.get())
+            .position(|l| *l == glyph("\u{21B3}", m::CREATE_BRANCH_HERE.get()))
             .unwrap();
         let checkout = got
             .iter()
-            .position(|l| l == m::CHECKOUT_COMMIT.get())
+            .position(|l| *l == glyph("\u{2713}", m::CHECKOUT_COMMIT.get()))
             .unwrap();
         assert!(create < checkout, "{got:?}");
-        assert_eq!(got.last().unwrap(), msg::menu_ref::COPY.get());
+        assert_eq!(
+            got.last().unwrap(),
+            &glyph("\u{2398}", msg::menu_ref::COPY.get())
+        );
         assert!(items.iter().any(|i| matches!(i.kind, Kind::Rule)));
     }
 
@@ -582,8 +588,8 @@ mod tests {
     fn several_selected_commits_offer_only_the_multi_commit_rows() {
         let items = build(&ctx(3));
         let got = labels(&items);
-        assert_eq!(got[0], m::cherry_pick_many(3, "main"));
-        assert!(!got.contains(&m::REVERT.get().to_string()));
+        assert_eq!(got[0], glyph("\u{2295}", m::cherry_pick_many(3, "main")));
+        assert!(!got.contains(&glyph("\u{21BA}", m::REVERT.get())));
         assert_eq!(got.len(), 3);
     }
 

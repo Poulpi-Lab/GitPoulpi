@@ -545,10 +545,18 @@ pub enum Action {
     /// Move the local branch `branch` forward to `target`, only if that
     /// is a fast-forward (`GitBackend::fast_forward`). `target_label` is
     /// what the status line calls the target (`main`, `origin/main`).
+    ///
+    /// With `checkout` the branch is checked out first, in the same journal
+    /// entry (one Undo goes back to the previous HEAD and the old tip):
+    /// what a double click on a remote branch whose local branch is behind
+    /// does. `commits` is how many commits it moves (the status line says
+    /// so); it is only read with `checkout`.
     FastForward {
         branch: String,
         target: Oid,
         target_label: String,
+        checkout: bool,
+        commits: u32,
     },
     /// Add a linked worktree (`GitBackend::worktree_add`). Opening it as
     /// a tab is the render loop's business, once the refresh lists it.

@@ -1060,10 +1060,12 @@ impl Journal {
                 entry.kind,
                 OperationKind::Checkout | OperationKind::BranchCreateTracking
             )
-            // `BranchCreate` moves HEAD only when it also checked out.
+            // These move HEAD only when they also checked out.
             || (matches!(
                 entry.kind,
-                OperationKind::BranchCreate | OperationKind::FetchRefAsBranch
+                OperationKind::BranchCreate
+                    | OperationKind::FetchRefAsBranch
+                    | OperationKind::FastForward
             ) && head_move.is_some())
             // A checkout made outside moves HEAD (and the files) the same way.
             || (entry.kind == OperationKind::Outside && head_move.is_some())
@@ -1094,6 +1096,12 @@ impl Journal {
             }
             if !early_creates.is_empty() {
                 steps.push(Step::UpdateRefs(early_creates));
+            }
+            // A branch moved while it is still the checked-out one (a check
+            // out and fast-forward): its files go back first, then HEAD
+            // leaves it.
+            for (branch, from, to) in std::mem::take(&mut keeps) {
+                steps.push(Step::MoveHeadKeep { branch, from, to });
             }
             steps.extend(checkout_step.take());
             if !updates.is_empty() {

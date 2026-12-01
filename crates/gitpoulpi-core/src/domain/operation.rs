@@ -54,6 +54,9 @@ pub enum OperationKind {
     Resolve,
     /// Two commits -> their best common ancestor (see `GitBackend::merge_base`).
     MergeBase,
+    /// Two commits -> `(ahead, behind)` of the first against the second (see
+    /// `GitBackend::ahead_behind`). A read.
+    AheadBehind,
     /// Would merging HEAD into its base branch conflict, and on which files
     /// (see `conflict_prevention`); the daemon picks the base, debounces and
     /// caches. A read.
@@ -702,6 +705,7 @@ impl OperationKind {
             | K::Submodules
             | K::Resolve
             | K::MergeBase
+            | K::AheadBehind
             | K::PredictConflicts
             | K::ReadBlob
             | K::ReadBlobBytes
@@ -927,7 +931,7 @@ impl OperationKind {
 
 impl OperationKind {
     /// Every variant, for tests and tools that must visit each one.
-    pub const ALL: [OperationKind; 192] = [
+    pub const ALL: [OperationKind; 193] = [
         OperationKind::Discover,
         OperationKind::Init,
         OperationKind::Status,
@@ -947,6 +951,7 @@ impl OperationKind {
         OperationKind::SubmoduleUpdate,
         OperationKind::Resolve,
         OperationKind::MergeBase,
+        OperationKind::AheadBehind,
         OperationKind::PredictConflicts,
         OperationKind::ReadBlob,
         OperationKind::ReadBlobBytes,

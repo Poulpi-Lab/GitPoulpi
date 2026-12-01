@@ -179,6 +179,7 @@ pub fn family(kind: OperationKind) -> Family {
         | K::Submodules
         | K::Resolve
         | K::MergeBase
+        | K::AheadBehind
         | K::PredictConflicts
         | K::ReadBlob
         | K::ReadBlobBytes
@@ -567,6 +568,7 @@ fn parse(kind: OperationKind, body: &str) -> Option<String> {
         | K::Submodules
         | K::Resolve
         | K::MergeBase
+        | K::AheadBehind
         | K::PredictConflicts
         | K::ReadBlob
         | K::ReadBlobBytes

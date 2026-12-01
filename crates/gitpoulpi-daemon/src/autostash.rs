@@ -58,6 +58,7 @@ fn blocked_word(request: &Request) -> Option<&'static str> {
         OperationKind::Rebase | OperationKind::RebaseInteractive => "rebase",
         OperationKind::Pull => "pull",
         OperationKind::PullAllBranches => "pull all branches",
+        OperationKind::FastForward if crate::journal::checks_out(request) => "branch checkout",
         OperationKind::FastForward => "fast-forward",
         OperationKind::CherryPick => "cherry-pick",
         OperationKind::Revert => "revert",
@@ -324,6 +325,9 @@ fn operation_word(request: &Request) -> Option<&'static str> {
             ))
             .then_some("checkout")
         }
+        // A branch checked out and then fast-forwarded: the same rules and
+        // the same dialog as any checkout.
+        OperationKind::FastForward if crate::journal::checks_out(request) => Some("checkout"),
         OperationKind::Merge => Some("merge"),
         OperationKind::Rebase => Some("rebase"),
         OperationKind::Pull => Some("pull"),

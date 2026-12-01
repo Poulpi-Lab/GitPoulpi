@@ -418,6 +418,8 @@ pub fn plan_drop(
                 branch: target.to_string(),
                 target: src.target,
                 target_label: source.to_string(),
+                checkout: false,
+                commits: 0,
             },
             gitpoulpi_i18n::msg::menu_ref::fast_forwarding(target, source),
         )),

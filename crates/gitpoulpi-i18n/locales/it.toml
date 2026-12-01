@@ -5409,6 +5409,10 @@ upstream_set = "{branch} ora segue {upstream}"
 upstream_cleared = "{branch} non segue nulla"
 fast_forwarded = { git = "fast-forward di {branch} a {target} ({from} -> {to})", local = "avanzamento rapido di {branch} a {target} ({from} -> {to})" }
 already_contains = "{branch} contiene già {target}"
+# context: status line after a double click on a remote branch whose local branch was behind; {branch} is the local branch, {target} the remote branch, {n} the commits it moved
+checked_out_fast_forwarded = { one = "checked out {branch} and fast-forwarded it to {target} ({n} commit)", other = "checked out {branch} and fast-forwarded it to {target} ({n} commits)" }
+# context: status line after a double click on a remote branch whose local branch already contains it
+checked_out_up_to_date = "checked out {branch}, which already contains {target}"
 worktree_added = { git = "aggiunto il worktree {path} ({branch})", local = "aggiunto l'albero di lavoro {path} ({branch})" }
 detached_head = "{$head} scollegato"
 patch_written = { one = "scritto {n} commit in {path}", other = "scritti {n} commit in {path}" }
@@ -5881,6 +5885,16 @@ gone = "{name} non esiste più - aggiorna{hint}"
 no_default_remote_long = "nessun remoto predefinito - clicca con il pulsante destro su un remoto nella sezione {section} e scegli {action} (o il comando della palette «{command}»)"
 already_on = "già su {local}, che traccia {name}"
 checking_out_tracks = "checkout di {local} (traccia {name})..."
+# context: status line; {local} is a local branch that is behind {name}, which is fast-forwarded to it after the checkout
+checking_out_fast_forward = "checking out {local} and fast-forwarding it to {name}..."
+# context: title of the choice shown after checking out a branch that has diverged from its remote branch
+diverged_checkout_title = "{local} has diverged from {name}"
+# context: status line under the choice: both have commits the other lacks
+diverged_checkout_message = "{local} and {name} each have commits the other lacks - merge or rebase?"
+# context: row of the choice for a diverged branch: merge the remote branch into the checked-out one
+diverged_checkout_merge = "Merge {name} into {local}"
+# context: row of the choice for a diverged branch: rebase the checked-out branch onto the remote one
+diverged_checkout_rebase = "Rebase {local} onto {name}"
 offer_create = "Nessun branch locale traccia {upstream}.\nCreare {local} che lo traccia e fare il checkout?"
 name_taken_other = "{local} esiste già e traccia {other}, non {name} - rinominalo o fai il checkout direttamente"
 name_taken_none = "{local} esiste già e non traccia nulla - fai il checkout direttamente o rinominalo prima"

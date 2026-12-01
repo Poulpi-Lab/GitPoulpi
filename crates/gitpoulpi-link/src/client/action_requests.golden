@@ -356,9 +356,13 @@
   RemoteGroupRun {"branch":"","expect_run_id":null,"mode":"push","prefer_rebase":true,"resume":"continue","retry":true,"tags":false,"targets":[]}
   message: pushed to 1 remote
   ok: true
-== FastForward { branch: "topic", target: Oid([9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9]), target_label: "origin/topic" }
+== FastForward { branch: "topic", target: Oid([9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9]), target_label: "origin/topic", checkout: false, commits: 0 }
   FastForward {"branch":"topic","target":"0909090909090909090909090909090909090909"}
   message: topic already contains origin/topic
+  ok: true
+== FastForward { branch: "topic", target: Oid([9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9]), target_label: "origin/topic", checkout: true, commits: 3 }
+  FastForward {"branch":"topic","checkout":true,"target":"0909090909090909090909090909090909090909"}
+  message: checked out topic, which already contains origin/topic
   ok: true
 == WorktreeAdd { path: "../wt", opts: WorktreeAddOptions { start: Branch("topic"), new_branch: Some("new") } }
   WorktreeAdd {"opts":{"new_branch":"new","start":{"Branch":"topic"}},"path":"../wt"}

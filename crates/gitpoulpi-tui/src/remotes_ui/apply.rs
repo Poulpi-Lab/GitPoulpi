@@ -350,6 +350,12 @@ pub(crate) fn apply_remote_ui_action(action: RemoteUiAction, ctx: RemoteUiCtx<'_
             remote,
             remote_branch,
         } => Some(ui.pull_one(&remote, &remote_branch, link)),
+        RemoteUiAction::DivergedMerge { local, upstream } => {
+            Some(diverged_answer(false, &local, &upstream, refs, link))
+        }
+        RemoteUiAction::DivergedRebase { local, upstream } => {
+            Some(diverged_answer(true, &local, &upstream, refs, link))
+        }
         RemoteUiAction::PullThenPush { remote, branch } => {
             link.submit_as(
                 ui.dialog_ticket.take(),
@@ -478,4 +484,29 @@ pub(crate) fn submit_remote_form(
         }
     }
     submit.summary
+}
+
+/// The diverged-checkout choice's merge or rebase: the remote branch is
+/// already here (no fetch), and `local` is the checked-out branch.
+fn diverged_answer(
+    rebase: bool,
+    local: &str,
+    upstream: &str,
+    refs: &[Ref],
+    link: &DaemonLink,
+) -> String {
+    use gitpoulpi_i18n::msg::menu_drop as drop_msg;
+    let Some(target) = refs.iter().find(|r| {
+        matches!(&r.kind, gitpoulpi_core::domain::RefKind::RemoteBranch { remote, name }
+            if format!("{remote}/{name}") == upstream)
+    }) else {
+        return crate::git_actions::gone(upstream);
+    };
+    if rebase {
+        link.submit_action(Action::Rebase(target.clone()));
+        drop_msg::rebasing_target(local, upstream)
+    } else {
+        link.submit_action(Action::Merge(target.clone()));
+        drop_msg::merging(upstream, local)
+    }
 }

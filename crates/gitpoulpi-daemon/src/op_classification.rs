@@ -27,6 +27,7 @@ const GOLDEN: &[(OperationKind, &str, &str)] = &[
     (K::SubmoduleUpdate, "", "ALL"),
     (K::Resolve, "R", "ALL"),
     (K::MergeBase, "R", "ALL"),
+    (K::AheadBehind, "R", "ALL"),
     (K::PredictConflicts, "R", "ALL"),
     (K::ReadBlob, "R", "ALL"),
     (K::ReadBlobBytes, "R", "ALL"),

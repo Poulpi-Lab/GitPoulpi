@@ -269,6 +269,25 @@ impl RemoteUi {
         line
     }
 
+    /// `local` is checked out and has diverged from `upstream` (a double
+    /// click on the remote branch): merge, rebase or cancel. Returns the
+    /// status line.
+    pub(crate) fn open_diverged_checkout(
+        &mut self,
+        local: &str,
+        upstream: &str,
+        col: u16,
+        row: u16,
+    ) -> String {
+        self.menu = Some(ContextMenu::new(
+            gitpoulpi_i18n::msg::git_actions::diverged_checkout_title(local, upstream),
+            diverged_checkout_entries(local, upstream),
+            col,
+            row,
+        ));
+        gitpoulpi_i18n::msg::git_actions::diverged_checkout_message(local, upstream)
+    }
+
     /// Holds `ticket` for the dialog being opened (a ticket the previous
     /// dialog still held is canceled).
     pub(super) fn hold_ticket(&mut self, ticket: Option<crate::daemon_link::Ticket>) {

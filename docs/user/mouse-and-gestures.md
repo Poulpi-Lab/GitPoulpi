@@ -179,6 +179,17 @@ check box to use it.
   check it out. **Double-click** a worktree or a submodule to open it in a
   tab. The **+** on the WORKTREES header creates a worktree; right-click a
   worktree for Open in a new tab, Open in, Merge and Remove ([Worktrees](worktrees.md)).
+- **Double-click a remote branch** (or press `Enter` on it) whose local branch
+  exists: you land on the commit you double-clicked. When the local branch is
+  only behind it, it is checked out (same rules and auto-stash dialog as any
+  checkout) and fast-forwarded to the remote branch in one step, from the
+  remote-tracking ref you already have (no fetch): `Checked out feature and
+  fast-forwarded it to origin/feature (2 commits)`. One `Ctrl+Z` takes both
+  back. When you are already on the local branch, it is only fast-forwarded.
+  When the two have diverged, the branch is checked out and a menu asks
+  *Merge origin/feature into feature*, *Rebase feature onto origin/feature* or
+  Cancel; nothing is reset silently. Up to date or ahead: a plain checkout.
+  With no local branch, you are offered to create one that tracks it.
 - **Hover** a row to show the icon at its left. **Click** it to hide the ref
   in the Log, or to show it again. While **Solo** is on, the same place solos
   the ref. On a folder row, the icon acts on every ref in the folder.
@@ -226,7 +237,9 @@ See [Hosting and issue trackers](hosting-integration.md).
   full date, the full hash.
 - **Hover a `+N` badge** for the other refs on the commit. Move into the popup
   to click a ref there. Double-click a ref in the popup to check it out.
-- **Double-click a ref pill** to check it out.
+- **Double-click a ref pill** to check it out. On a remote branch's pill it
+  does what the double-click in the Refs sidebar does (checks out and
+  fast-forwards the local branch that tracks it).
 - **Right-click a commit** for the commit menu. It has one submenu for each ref
   on the commit.
 - **Right-click a ref pill** for one menu with the ref's actions and the

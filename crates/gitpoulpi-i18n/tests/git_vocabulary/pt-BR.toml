@@ -2,6 +2,8 @@ git_mode = [
 ]
 
 local_mode = [
+  "git_actions.diverged_checkout_merge",
+  "git_actions.diverged_checkout_message",
   "help_keys.diff_view_replaces_22_keys",
   "help_keys.diff_view_replaces_2_keys",
   "help_text.git_actions_then_10",

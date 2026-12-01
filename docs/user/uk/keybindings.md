@@ -736,6 +736,7 @@ kitty, WezTerm, Ghostty, foot, Alacritty 0.13 і новіші, а також zel
 | Commit: копіювати email автора |  |
 | Commit: копіювати дату |  |
 | Commit: копіювати короткий SHA |  |
+| Commit: Go to Parent |  |
 | Commit: копіювати повний SHA |  |
 | Git: revert вибраного commit'у... | `Ctrl+G v` |
 | Git: змінити повідомлення commit'у... | `Ctrl+G e` |

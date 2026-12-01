@@ -3098,6 +3098,7 @@ action_issue_body = "Description de ticket"
 title_hosting_base = "Prompt de base des réponses"
 
 [palette]
+commit_go_to_parent = { git = "Commit : Aller au parent", local = "Validation : Aller au parent" }
 refs_maximize_section = "Refs : Maximiser la section"
 refs_hide_all_in_section = "Refs : Masquer tout dans la section"
 refs_show_all_in_section = "Refs : Afficher tout dans la section"
@@ -4460,6 +4461,8 @@ tools_5 = "Wrapper shell|Avec le wrapper shell gp, « Quitter & cd ici » lais
 
 # Fenêtre principale (I5a).
 [tooltip]
+copy = "Copy"
+jump_to_commit_in_graph = "Jump to commit in graph"
 # context: tooltip of the faded ghost ref pill in the Log (the ref the hovered commit belongs to)
 ghost_remote = "{remote} -> {name} (Branche distante)"
 ghost_local = "{name} (Branche locale)"
@@ -4706,6 +4709,7 @@ rule_file_picker_hint = "Up/Down pour se déplacer, Enter pour écrire ici, Esc 
 confirm_title = "Confirmation"
 
 [commit_detail]
+no_parent = "This commit has no parent"
 title = { git = "Détails du {$commit}", local = "Détails de la {$commit}" }
 link_lost = "Connexion au démon perdue"
 loading_title = "Chargement..."

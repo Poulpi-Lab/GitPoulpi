@@ -3087,6 +3087,7 @@ action_issue_body = "Описание задачи"
 title_hosting_base = "Базовый промпт для ответов"
 
 [palette]
+commit_go_to_parent = "Commit: Go to Parent"
 refs_maximize_section = "Refs: Maximize Section"
 refs_hide_all_in_section = "Refs: Hide All in Section"
 refs_show_all_in_section = "Refs: Show All in Section"
@@ -4449,6 +4450,8 @@ tools_4 = "MCP|gitpoulpi mcp serve --stdio даёт ИИ-агентам по и�
 tools_5 = "Обёртка оболочки|С обёрткой оболочки gp «Выйти и cd сюда» оставляет вашу оболочку в папке активной вкладки при выходе из GitPoulpi."
 
 [tooltip]
+copy = "Copy"
+jump_to_commit_in_graph = "Jump to commit in graph"
 # context: tooltip of the faded ghost ref pill in the Log (the ref the hovered commit belongs to)
 ghost_remote = "{remote} -> {name} (Удалённая ветка)"
 ghost_local = "{name} (Локальная ветка)"
@@ -4692,6 +4695,7 @@ rule_file_picker_hint = "Вверх/Вниз - перемещение, Enter - �
 confirm_title = "Подтверждение"
 
 [commit_detail]
+no_parent = "This commit has no parent"
 title = { git = "Сведения о commit'е", local = "Сведения о коммите" }
 link_lost = "Соединение с демоном потеряно"
 loading_title = "Загрузка..."

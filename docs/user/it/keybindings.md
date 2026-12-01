@@ -746,6 +746,7 @@ applicano. I tasti sono quelli predefiniti.
 | Commit: Copia l'e-mail dell'autore |  |
 | Commit: Copia la data |  |
 | Commit: Copia lo SHA breve |  |
+| Commit: Go to Parent |  |
 | Commit: Copia lo SHA completo |  |
 | Git: Revert del commit selezionato... | `Ctrl+G v` |
 | Git: Modifica il messaggio del commit... | `Ctrl+G e` |

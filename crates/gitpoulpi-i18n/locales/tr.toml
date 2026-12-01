@@ -3095,6 +3095,7 @@ action_issue_body = "Issue açıklaması"
 title_hosting_base = "Yanıtlar için temel istem"
 
 [palette]
+commit_go_to_parent = "Commit: Go to Parent"
 refs_maximize_section = "Refs: Maximize Section"
 refs_hide_all_in_section = "Refs: Hide All in Section"
 refs_show_all_in_section = "Refs: Show All in Section"
@@ -4456,6 +4457,8 @@ tools_4 = "MCP|gitpoulpi mcp serve --stdio YZ ajanlarına CLI komutu başına bi
 tools_5 = "Kabuk sarmalayıcısı|gp kabuk sarmalayıcısıyla \"Çık ve cd yap\" düğmesi, GitPoulpi kapanınca kabuğunuzu etkin sekmenin klasöründe bırakır."
 
 [tooltip]
+copy = "Copy"
+jump_to_commit_in_graph = "Jump to commit in graph"
 # context: tooltip of the faded ghost ref pill in the Log (the ref the hovered commit belongs to)
 ghost_remote = "{remote} -> {name} (Uzak dal)"
 ghost_local = "{name} (Yerel dal)"
@@ -4699,6 +4702,7 @@ rule_file_picker_hint = "Yukarı/Aşağı: gezin, Enter: buraya yaz, Esc: iptal"
 confirm_title = "Onayla"
 
 [commit_detail]
+no_parent = "This commit has no parent"
 title = "Commit ayrıntıları"
 link_lost = "Daemon bağlantısı koptu"
 loading_title = "Yükleniyor..."

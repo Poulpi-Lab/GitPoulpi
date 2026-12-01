@@ -3093,6 +3093,7 @@ action_issue_body = "Opis zgłoszenia"
 title_hosting_base = "Prompt bazowy dla odpowiedzi"
 
 [palette]
+commit_go_to_parent = "Commit: Go to Parent"
 refs_maximize_section = "Refs: Maximize Section"
 refs_hide_all_in_section = "Refs: Hide All in Section"
 refs_show_all_in_section = "Refs: Show All in Section"
@@ -4454,6 +4455,8 @@ tools_4 = "MCP|gitpoulpi mcp serve --stdio daje agentom AI jedno narzędzie na p
 tools_5 = "Nakładka powłoki|Z nakładką powłoki gp „Zakończ i cd tutaj” zostawia powłokę w folderze aktywnej karty po zamknięciu GitPoulpi."
 
 [tooltip]
+copy = "Copy"
+jump_to_commit_in_graph = "Jump to commit in graph"
 # context: tooltip of the faded ghost ref pill in the Log (the ref the hovered commit belongs to)
 ghost_remote = "{remote} -> {name} (Gałąź zdalna)"
 ghost_local = "{name} (Gałąź lokalna)"
@@ -4697,6 +4700,7 @@ rule_file_picker_hint = "Up/Down: ruch, Enter: zapisz tutaj, Esc: anuluj"
 confirm_title = "Potwierdź"
 
 [commit_detail]
+no_parent = "This commit has no parent"
 title = { git = "Szczegóły commita", local = "Szczegóły zatwierdzenia" }
 link_lost = "Utracono połączenie z demonem"
 loading_title = "Wczytywanie..."

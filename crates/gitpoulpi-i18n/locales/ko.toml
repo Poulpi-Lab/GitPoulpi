@@ -3093,6 +3093,7 @@ action_issue_body = "이슈 설명"
 title_hosting_base = "답글 기본 프롬프트"
 
 [palette]
+commit_go_to_parent = "Commit: Go to Parent"
 refs_maximize_section = "Refs: Maximize Section"
 refs_hide_all_in_section = "Refs: Hide All in Section"
 refs_show_all_in_section = "Refs: Show All in Section"
@@ -4454,6 +4455,8 @@ tools_4 = "MCP|gitpoulpi mcp serve --stdio는 AI 에이전트에게 CLI 명령�
 tools_5 = "셸 래퍼|셸 래퍼 gp를 쓰면 GitPoulpi 종료 시 \"종료 후 cd\"가 셸을 활성 탭의 폴더에 둡니다."
 
 [tooltip]
+copy = "Copy"
+jump_to_commit_in_graph = "Jump to commit in graph"
 # context: tooltip of the faded ghost ref pill in the Log (the ref the hovered commit belongs to)
 ghost_remote = "{remote} -> {name} (원격 브랜치)"
 ghost_local = "{name} (로컬 브랜치)"
@@ -4697,6 +4700,7 @@ rule_file_picker_hint = "위/아래로 이동, Enter로 여기에 기록, Esc로
 confirm_title = "확인"
 
 [commit_detail]
+no_parent = "This commit has no parent"
 title = "{$Commit} 상세"
 link_lost = "데몬 연결이 끊어졌습니다"
 loading_title = "불러오는 중..."

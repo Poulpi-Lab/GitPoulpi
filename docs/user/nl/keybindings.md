@@ -746,6 +746,7 @@ toepassing zijn. Toetsen zijn de standaardwaarden.
 | Commit: E-mail van auteur kopiëren |  |
 | Commit: Datum kopiëren |  |
 | Commit: Korte SHA kopiëren |  |
+| Commit: Go to Parent |  |
 | Commit: Volledige SHA kopiëren |  |
 | Git: Geselecteerde commit reverten... | `Ctrl+G v` |
 | Git: Commit-bericht bewerken... | `Ctrl+G e` |

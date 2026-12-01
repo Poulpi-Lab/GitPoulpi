@@ -707,6 +707,7 @@ Windows のコンソールは修飾キーを自分で報告するので、この
 | Commit: 作成者のメールアドレスをコピー |  |
 | Commit: 日付をコピー |  |
 | Commit: 短い SHA をコピー |  |
+| Commit: Go to Parent |  |
 | Commit: 完全な SHA をコピー |  |
 | Git: 選択中のCommitをリバート... | `Ctrl+G v` |
 | Git: Commitメッセージを編集... | `Ctrl+G e` |

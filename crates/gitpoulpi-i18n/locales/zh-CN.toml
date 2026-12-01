@@ -3094,6 +3094,7 @@ action_issue_body = "议题描述"
 title_hosting_base = "回复的基础提示词"
 
 [palette]
+commit_go_to_parent = "Commit: Go to Parent"
 refs_maximize_section = "Refs: Maximize Section"
 refs_hide_all_in_section = "Refs: Hide All in Section"
 refs_show_all_in_section = "Refs: Show All in Section"
@@ -4456,6 +4457,8 @@ tools_4 = "MCP|gitpoulpi mcp serve --stdio 为 AI 代理提供每个 CLI 命令�
 tools_5 = "Shell 包装器|使用 shell 包装器 gp 时，GitPoulpi 退出后“退出并 cd 到此”会让你的 shell 停在当前标签页的文件夹。"
 
 [tooltip]
+copy = "Copy"
+jump_to_commit_in_graph = "Jump to commit in graph"
 # context: tooltip of the faded ghost ref pill in the Log (the ref the hovered commit belongs to)
 ghost_remote = "{remote} -> {name} (远程分支)"
 ghost_local = "{name} (本地分支)"
@@ -4700,6 +4703,7 @@ rule_file_picker_hint = "Up/Down 移动，Enter 写入此处，Esc 取消"
 confirm_title = "确认"
 
 [commit_detail]
+no_parent = "This commit has no parent"
 title = { git = "{$Commit} 详情", local = "{$Commit}详情" }
 link_lost = "与守护进程的连接已断开"
 loading_title = "加载中…"

@@ -3096,6 +3096,7 @@ action_issue_body = "Issue-Beschreibung"
 title_hosting_base = "Basis-Prompt für Antworten"
 
 [palette]
+commit_go_to_parent = "Commit: Go to Parent"
 refs_maximize_section = "Refs: Maximize Section"
 refs_hide_all_in_section = "Refs: Hide All in Section"
 refs_show_all_in_section = "Refs: Show All in Section"
@@ -4457,6 +4458,8 @@ tools_4 = "MCP|gitpoulpi mcp serve --stdio gibt KI-Agenten ein Werkzeug pro CLI-
 tools_5 = "Shell-Wrapper|Mit dem Shell-Wrapper gp lässt „Beenden & cd hierher“ Ihre Shell beim Beenden von GitPoulpi im Ordner des aktiven Tabs."
 
 [tooltip]
+copy = "Copy"
+jump_to_commit_in_graph = "Jump to commit in graph"
 # context: tooltip of the faded ghost ref pill in the Log (the ref the hovered commit belongs to)
 ghost_remote = "{remote} -> {name} (Remote-Branch)"
 ghost_local = "{name} (Lokaler Branch)"
@@ -4700,6 +4703,7 @@ rule_file_picker_hint = "Auf/Ab zum Bewegen, Enter zum Hineinschreiben, Esc zum 
 confirm_title = "Bestätigen"
 
 [commit_detail]
+no_parent = "This commit has no parent"
 title = "Commit-Details"
 link_lost = "Verbindung zum Daemon verloren"
 loading_title = "Wird geladen..."

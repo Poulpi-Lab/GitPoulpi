@@ -3097,6 +3097,7 @@ action_issue_body = "Ärendebeskrivning"
 title_hosting_base = "Grundprompt för svar"
 
 [palette]
+commit_go_to_parent = "Commit: Go to Parent"
 refs_maximize_section = "Refs: Maximize Section"
 refs_hide_all_in_section = "Refs: Hide All in Section"
 refs_show_all_in_section = "Refs: Show All in Section"
@@ -4458,6 +4459,8 @@ tools_4 = "MCP|gitpoulpi mcp serve --stdio ger AI-agenter ett verktyg per CLI-ko
 tools_5 = "Skalomslag|Med skalomslaget gp lämnar ”Avsluta, cd hit” ditt skal i den aktiva flikens mapp när GitPoulpi avslutas."
 
 [tooltip]
+copy = "Copy"
+jump_to_commit_in_graph = "Jump to commit in graph"
 # context: tooltip of the faded ghost ref pill in the Log (the ref the hovered commit belongs to)
 ghost_remote = "{remote} -> {name} (remote-gren)"
 ghost_local = "{name} (lokal gren)"
@@ -4701,6 +4704,7 @@ rule_file_picker_hint = "Upp/Ned för att flytta, Enter för att skriva hit, Esc
 confirm_title = "Bekräfta"
 
 [commit_detail]
+no_parent = "This commit has no parent"
 title = { git = "Commit-detaljer", local = "Incheckningsdetaljer" }
 link_lost = "Anslutningen till daemon förlorades"
 loading_title = "Laddar..."

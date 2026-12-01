@@ -734,6 +734,7 @@ Windows 콘솔은 수정 키를 직접 보고하므로 프로토콜이 필요하
 | Commit: 작성자 이메일 복사 |  |
 | Commit: 날짜 복사 |  |
 | Commit: 짧은 SHA 복사 |  |
+| Commit: Go to Parent |  |
 | Commit: 전체 SHA 복사 |  |
 | Git: 선택한 Commit 되돌리기... | `Ctrl+G v` |
 | Git: Commit 메시지 편집... | `Ctrl+G e` |

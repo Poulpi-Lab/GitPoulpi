@@ -740,6 +740,7 @@ As teclas são as padrão.
 | Commit: copiar e-mail do autor |  |
 | Commit: copiar data |  |
 | Commit: copiar SHA curto |  |
+| Commit: Go to Parent |  |
 | Commit: copiar SHA completo |  |
 | Git: reverter o commit selecionado... | `Ctrl+G v` |
 | Git: editar mensagem do commit... | `Ctrl+G e` |

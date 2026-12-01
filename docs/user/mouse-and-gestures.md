@@ -560,7 +560,10 @@ The same kind of component gives the same pointer everywhere in the app: the but
   it. A selection follows its text when you scroll. The commit message is also
   editable (double-click amends it), and the whole block lights lightly.
 - **In the commit details**, the info lines are controls: click `commit: <id>`
-  to copy the short id, double-click the author or the date line to amend it
+  to copy the short id (tooltip *Copy*; palette: *Commit: Copy Short SHA*), click
+  `parent: <id>` to select that parent in the Log, scrolling to it (tooltip
+  *Jump to commit in graph*; palette: *Commit: Go to Parent*, which says so when
+  the commit is a root), double-click the author or the date line to amend it
   (the hand and a light mark them). The stats line only informs and keeps the
   arrow.
 

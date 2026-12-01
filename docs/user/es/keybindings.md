@@ -746,6 +746,7 @@ motivo, cuando no se aplican. Las teclas son las de por defecto.
 | Commit: Copiar correo del autor |  |
 | Commit: Copiar fecha |  |
 | Commit: Copiar SHA corto |  |
+| Commit: Go to Parent |  |
 | Commit: Copiar SHA completo |  |
 | Git: Revertir el commit seleccionado... | `Ctrl+G v` |
 | Git: Editar mensaje del commit... | `Ctrl+G e` |

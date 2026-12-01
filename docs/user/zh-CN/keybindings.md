@@ -707,6 +707,7 @@ Windows 控制台自己会报告修饰键，不需要该协议。
 | Commit：复制作者邮箱 |  |
 | Commit：复制日期 |  |
 | Commit：复制短 SHA |  |
+| Commit: Go to Parent |  |
 | Commit：复制完整 SHA |  |
 | Git：Revert 所选 Commit… | `Ctrl+G v` |
 | Git：编辑 Commit 消息… | `Ctrl+G e` |

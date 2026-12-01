@@ -741,6 +741,7 @@ Tuşlar varsayılanlardır.
 | Commit: Yazar E-postasını Kopyala |  |
 | Commit: Tarihi Kopyala |  |
 | Commit: Kısa SHA'yı Kopyala |  |
+| Commit: Go to Parent |  |
 | Commit: Tam SHA'yı Kopyala |  |
 | Git: Seçili Commit'i Revert Et... | `Ctrl+G v` |
 | Git: Commit Mesajını Düzenle... | `Ctrl+G e` |

@@ -446,6 +446,8 @@ pub enum PaletteCommand {
     /// One command per field, so each is findable by typing the field's
     /// own name into the palette.
     CopyCommitField(CommitField),
+    /// Selects the selected commit's first parent in the Log (scrolling to it).
+    GoToParentCommit,
     /// Put the selected ref's name, fully-qualified name or target SHA on
     /// the system clipboard.
     CopyRefField(RefField),

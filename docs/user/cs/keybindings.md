@@ -741,6 +741,7 @@ Klávesy jsou výchozí.
 | Commit: Kopírovat e-mail autora |  |
 | Commit: Kopírovat datum |  |
 | Commit: Kopírovat krátké SHA |  |
+| Commit: Go to Parent |  |
 | Commit: Kopírovat úplné SHA |  |
 | Git: Revert vybraného commitu... | `Ctrl+G v` |
 | Git: Upravit zprávu commitu... | `Ctrl+G e` |

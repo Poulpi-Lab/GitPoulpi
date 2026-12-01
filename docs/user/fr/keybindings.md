@@ -743,6 +743,7 @@ quand elles ne s'appliquent pas. Les touches sont celles par défaut.
 | Commit : Copier l'e-mail de l'auteur |  |
 | Commit : Copier la date |  |
 | Commit : Copier le SHA court |  |
+| Commit : Aller au parent |  |
 | Commit : Copier le SHA complet |  |
 | Git : Revert du commit sélectionné... | `Ctrl+G v` |
 | Git : Modifier le message du commit... | `Ctrl+G e` |

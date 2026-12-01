@@ -748,6 +748,7 @@ fn base_reason(command: PaletteCommand, ctx: PaletteContext) -> Option<&'static 
         | C::CreateWorktreeAtSelectedCommit
         | C::CreatePatchAtSelectedCommit
         | C::CreatePatchFromSelectedCommitToHead
+        | C::GoToParentCommit
         | C::CopyCommitField(_) => (!ctx.selected_commit)
             .then_some(msg::palette::WHY_SELECT_A_COMMIT_IN_THE_LOG_FIRST_THE_WIP_ROW_ISN.get()),
 

@@ -4005,6 +4005,8 @@ action_issue_body = "Issue description"
 # context: title of the editor that opens on the base prompt of the AI replies on a host
 title_hosting_base = "Base prompt for replies"
 [palette]
+# context: palette: select the selected commit's first parent in the Log
+commit_go_to_parent = "Commit: Go to Parent"
 # context: palette: the focused Refs section takes the whole pane height, the others fold to their header (again: put the sections back)
 refs_maximize_section = "Refs: Maximize Section"
 # context: palette: hide every ref of the focused Local / Remote / Tags section from the graph
@@ -5439,6 +5441,10 @@ tools_5 = "Shell wrapper|With the gp shell wrapper, \"Quit & cd here\" leaves yo
 # Main window. Hover tooltips of the working-changes panel, tab bar and
 # window buttons. {$commit} etc. follow the git-terms setting.
 [tooltip]
+# context: tooltip of the commit id in the commit details: a click copies it
+copy = "Copy"
+# context: tooltip of the parent id in the commit details: a click selects that commit in the Log
+jump_to_commit_in_graph = "Jump to commit in graph"
 # context: tooltip of the faded ghost ref pill in the Log (the ref the hovered commit belongs to)
 ghost_remote = "{remote} -> {name} (Remote Branch)"
 ghost_local = "{name} (Local Branch)"
@@ -5744,6 +5750,8 @@ confirm_title = "Confirm"
 
 # Right panel: commit details.
 [commit_detail]
+# context: status message: Go to Parent on a root commit
+no_parent = "This commit has no parent"
 title = "Commit details"
 link_lost = "Daemon connection lost"
 loading_title = "Loading..."

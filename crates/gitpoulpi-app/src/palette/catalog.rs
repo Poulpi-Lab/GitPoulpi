@@ -1353,6 +1353,11 @@ pub const PALETTE_COMMANDS: &[PaletteEntry] = &[
         PaletteCommand::CopyCommitField(CommitField::ShortSha),
     ),
     entry(
+        msg::palette::COMMIT_GO_TO_PARENT,
+        "",
+        PaletteCommand::GoToParentCommit,
+    ),
+    entry(
         msg::palette::COMMIT_COPY_FULL_SHA,
         "",
         PaletteCommand::CopyCommitField(CommitField::LongSha),

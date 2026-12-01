@@ -748,6 +748,7 @@ stage_file = "z"
 | Commit: копировать email автора |  |
 | Commit: копировать дату |  |
 | Commit: копировать короткий SHA |  |
+| Commit: Go to Parent |  |
 | Commit: копировать полный SHA |  |
 | Git: revert выбранного commit'а... | `Ctrl+G v` |
 | Git: изменить сообщение commit'а... | `Ctrl+G e` |

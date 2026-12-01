@@ -744,6 +744,7 @@ Tangenterna är standardvärdena.
 | Commit: Kopiera författarens e-post |  |
 | Commit: Kopiera datum |  |
 | Commit: Kopiera kort SHA |  |
+| Commit: Go to Parent |  |
 | Commit: Kopiera fullständig SHA |  |
 | Git: Revertera vald commit... | `Ctrl+G v` |
 | Git: Redigera commit-meddelande... | `Ctrl+G e` |

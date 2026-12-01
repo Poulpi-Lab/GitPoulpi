@@ -3095,6 +3095,7 @@ action_issue_body = "Issuebeschrijving"
 title_hosting_base = "Basisprompt voor antwoorden"
 
 [palette]
+commit_go_to_parent = "Commit: Go to Parent"
 refs_maximize_section = "Refs: Maximize Section"
 refs_hide_all_in_section = "Refs: Hide All in Section"
 refs_show_all_in_section = "Refs: Show All in Section"
@@ -4456,6 +4457,8 @@ tools_4 = "MCP|gitpoulpi mcp serve --stdio geeft AI-agents één tool per CLI-op
 tools_5 = "Shell-wrapper|Met de shell-wrapper gp laat \"Afsluiten & cd hier\" je shell achter in de map van het actieve tabblad wanneer GitPoulpi afsluit."
 
 [tooltip]
+copy = "Copy"
+jump_to_commit_in_graph = "Jump to commit in graph"
 # context: tooltip of the faded ghost ref pill in the Log (the ref the hovered commit belongs to)
 ghost_remote = "{remote} -> {name} (Remote branch)"
 ghost_local = "{name} (Lokale branch)"
@@ -4699,6 +4702,7 @@ rule_file_picker_hint = "Omhoog/omlaag om te bewegen, Enter om hier te schrijven
 confirm_title = "Bevestigen"
 
 [commit_detail]
+no_parent = "This commit has no parent"
 title = { git = "Commit-details", local = "Commitdetails" }
 link_lost = "Verbinding met daemon verbroken"
 loading_title = "Laden..."

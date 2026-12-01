@@ -740,6 +740,7 @@ zastosowania. Klawisze są domyślne.
 | Commit: Kopiuj e-mail autora |  |
 | Commit: Kopiuj datę |  |
 | Commit: Kopiuj krótki SHA |  |
+| Commit: Go to Parent |  |
 | Commit: Kopiuj pełny SHA |  |
 | Git: Revert zaznaczonego commita... | `Ctrl+G v` |
 | Git: Edytuj opis commita... | `Ctrl+G e` |

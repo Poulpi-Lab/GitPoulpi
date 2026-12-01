@@ -757,6 +757,9 @@ pub(super) fn third_pane_controls(
             // selects, as before).
             HitTarget::CommitDetailPart(scope) => detail_part_click(cx, scope, g.col, g.row),
             HitTarget::CommitAuthorName => detail_part_click(cx, AmendScope::Author, g.col, g.row),
+            HitTarget::CommitParentLink => {
+                commands::run_command(cx, PaletteCommand::GoToParentCommit);
+            }
             HitTarget::CommitIdLine => {
                 commands::run_command(
                     cx,

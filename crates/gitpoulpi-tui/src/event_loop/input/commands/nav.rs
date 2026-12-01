@@ -181,3 +181,27 @@ pub(super) fn run(cx: &mut CommandCtx<'_>, cmd: PaletteCommand) -> bool {
     }
     true
 }
+
+/// "Go to Parent" (and a click on the commit details' `parent: <id>`): selects
+/// the selected commit's first parent in the Log, paging the Log in as far as
+/// it takes (`ref_reveal`, the "Show in Log" machinery).
+pub(in crate::event_loop) fn go_to_parent(cx: &mut CommandCtx<'_>) {
+    let Some(commit) =
+        crate::log_table::selected_log_commit(&*cx.log_result, &*cx.log_state, &*cx.log_order)
+    else {
+        return;
+    };
+    let parent = cx
+        .log_result
+        .as_ref()
+        .ok()
+        .and_then(|g| g.nodes.iter().find(|n| n.id == commit))
+        .and_then(|n| n.parents.first().copied());
+    match parent {
+        Some(parent) => {
+            cx.reveal.request_commit_select(parent);
+            *cx.last_message = None;
+        }
+        None => *cx.last_message = Some(msg::commit_detail::NO_PARENT.get().into()),
+    }
+}

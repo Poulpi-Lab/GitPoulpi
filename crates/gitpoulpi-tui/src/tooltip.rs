@@ -113,6 +113,8 @@ pub(crate) fn hint_for(target: &crate::chrome::HitTarget) -> Option<&'static str
         H::SkipHooksCheckbox => Some(msg::tooltip::SKIP_HOOKS.get()),
         H::ComposerIssueRef => Some(msg::tooltip::INSERT_ISSUE_REF.get()),
         H::CommitReference(_) => Some(msg::tooltip::COMMIT_REFERENCE.get()),
+        H::CommitIdLine => Some(msg::tooltip::COPY.get()),
+        H::CommitParentLink => Some(msg::tooltip::JUMP_TO_COMMIT_IN_GRAPH.get()),
         H::Toolbar(b) => toolbar_hint(*b),
         H::ToolbarDropdown(ToolbarButton::Pull) => Some(msg::toolbar::PULL_MENU_TIP.get()),
         H::ToolbarDropdown(ToolbarButton::Push) => Some(msg::toolbar::PUSH_MENU_TIP.get()),

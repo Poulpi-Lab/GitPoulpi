@@ -2035,7 +2035,7 @@ les raccourcis du volet.
 | `Ctrl+U` | Supprimer du curseur au début de la ligne (ou la sélection) |
 | `Ctrl+K` | Supprimer du curseur à la fin de la ligne (ou la sélection) |
 | `Ctrl+C` / `Ctrl+X` | Copier / couper la sélection (pas dans un champ de mot de passe) |
-| coller (le collage propre au terminal) | Insérer au niveau du curseur, en remplaçant la sélection |
+| `Ctrl+V` / `Shift+Insert`, ou le collage propre au terminal | Insérer le presse-papiers au niveau du curseur, en remplaçant la sélection (un champ secret l'accepte aussi, et ne l'affiche jamais ailleurs) |
 
 Dans la description du commit, `Enter` tape une nouvelle ligne et `Ctrl+Enter` commite.
 Les terminaux n'envoient pas tous `Ctrl+Enter` de la même façon, donc `Alt+Enter` et

@@ -322,6 +322,19 @@ La clé globale de Paramètres > SSH et identifiants (*Chemin de la clé privée
 *Générer une paire de clés*) s'applique à chaque dépôt sans choix propre. Le
 fichier de clé ou l'épingle d'un dépôt l'emporte.
 
+### Git sur HTTPS avec ce compte
+
+Par défaut, un profil connecté ne sert qu'à l'API de l'hôte, et git (fetch, pull,
+push d'un distant `https://`) interroge l'assistant d'identifiants de votre
+système (par exemple Git Credential Manager). Cochez **Utiliser ce compte pour
+git sur HTTPS vers <hôte>** dans Paramètres > Intégrations (ou lancez
+`gitpoulpi hosting integrations git-https <id> --enabled on`) et chaque dépôt
+dont un distant https se trouve sur cet hôte s'authentifie avec le jeton du
+profil. Le réglage `repo-auth` propre à un dépôt (Paramètres > Propre au dépôt :
+SSH et identifiants) l'emporte toujours, et un seul profil par hôte peut avoir
+la case cochée. Détails et règles de refus :
+[référence de configuration](config-reference.md#git_https-utiliser-ce-compte-pour-git-sur-https).
+
 ## 6. Protection des branches, pour une réécriture d'historique
 
 Quand vous réécrivez l'historique ([l'atelier](history-rewrite.md)), GitPoulpi

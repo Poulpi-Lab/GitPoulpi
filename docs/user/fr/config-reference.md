@@ -391,6 +391,39 @@ dossier, relatif à chaque dépôt ou absolu, et il n'y a pas de jeton. Sa table
 `doing`, `done`), `done_status` (par défaut `done`), `reference_prefix` (`LOC` affiche `LOC-12`) et
 `me` (ce que « assigné à moi » désigne). Voir [Tickets locaux et Obsidian](local-issues.md).
 
+### `git_https` (utiliser ce compte pour git sur HTTPS)
+
+Clé facultative d'un profil d'hébergeur de code, `false` (et absente) par défaut :
+
+```toml
+[[integrations]]
+id = "gitlab"
+kind = "gitlab_self_managed"
+url = "https://gitlab.example.com"
+git_https = true   # fetch, pull et push des distants https:// sur gitlab.example.com s'authentifient avec ce jeton
+```
+
+Activée, chaque dépôt dont un distant `https://` se trouve sur l'hôte du profil
+utilise le jeton du profil pour git, à la place de l'assistant d'identifiants du
+système (plus de fenêtre Git Credential Manager). Priorité, de la plus haute à la
+plus basse : le réglage HTTPS `repo-auth` propre au dépôt, puis ce réglage par
+défaut, puis les assistants du système. `gitpoulpi repo-auth show` nomme la
+source effective (`https_source` : `repository`, `integration_default` ou
+`system`, et `https_source_text`, par exemple `integration default: gitlab`). Les
+mêmes refus qu'avec un `repo-auth set --https integration:<id>` explicite
+s'appliquent : le jeton n'est envoyé qu'à l'hôte du profil, uniquement en
+`https`, et un profil désactivé, non approuvé ou sans jeton refuse le transfert
+au lieu de se rabattre sur les identifiants de la machine. Un dépôt dont les
+distants sont en ssh, sur un autre hôte ou en `http` simple n'est pas concerné.
+Un seul profil par hôte peut l'avoir activée : l'activer pour un second est
+refusé (un fichier modifié à la main qui en compte deux est lu comme le premier
+dans l'ordre du fichier, et `repo-auth show` avertit). Réglez-la avec
+`gitpoulpi hosting integrations git-https <id> --enabled on|off` ou dans
+Paramètres > Intégrations (la case à cocher d'un profil connecté). Un dépôt qui a
+aussi des distants sur un autre hôte devrait garder un réglage `repo-auth`
+explicite : avec le réglage par défaut, cet autre hôte ne reçoit aucun
+identifiant de ce profil et aucune invite.
+
 ### `[integrations.radar]` (listes à l'échelle du compte)
 
 Table facultative d'un profil d'hébergeur de code (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket Data Center, Gerrit ; pas Bitbucket Cloud). Absente,

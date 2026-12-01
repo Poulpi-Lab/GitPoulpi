@@ -298,13 +298,15 @@ impl Workspace {
                 .into_any_element();
         }
         let skin = cx.global::<Skin>();
-        let (muted, text, warning, success, border) = (
+        let (muted, text, warning, success, border, danger) = (
             skin.muted,
             skin.text,
             skin.warning,
             skin.success,
             skin.border,
+            skin.danger,
         );
+        let unread = self.backend.host().unread_errors();
         let summary = self.summary.as_ref();
         let dirty = summary.map(|s| !s.status.is_empty()).unwrap_or(false);
         let commits = match summary {
@@ -380,9 +382,15 @@ impl Workspace {
                     .id("status-activity")
                     .flex_none()
                     .debug_selector(|| "status-activity".into())
-                    .text_color(text)
+                    // The errors not looked at yet turn the button red and count (the terminal UI's badge).
+                    .text_color(if unread > 0 { danger } else { text })
+                    .when(unread > 0, |d| d.font_weight(gpui_kit::FontWeight::BOLD))
                     .cursor_pointer()
-                    .child(msg::activity_log::BUTTON.get())
+                    .child(if unread > 0 {
+                        msg::activity_log::button_unread(unread as u64)
+                    } else {
+                        msg::activity_log::BUTTON.get().to_string()
+                    })
                     .on_click(|_, window, cx| {
                         commands::run_id("nav_prefix.activity_log", window, cx);
                     }),

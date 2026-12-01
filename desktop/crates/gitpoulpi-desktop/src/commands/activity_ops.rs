@@ -229,7 +229,7 @@ pub fn run(op: ActivityOp, window: &mut Window, cx: &mut App) {
 
 /// Copies the diagnostics block. Reading the log files and asking git for its version wait on I/O, so the
 /// text is made on the background executor and the clipboard is written when it is ready.
-fn copy_diagnostics(backend: &crate::daemon::Shared, window: &mut Window, cx: &mut App) {
+pub(crate) fn copy_diagnostics(backend: &crate::daemon::Shared, window: &mut Window, cx: &mut App) {
     let size = window.viewport_size();
     let facts = Some((
         size.width.as_f32(),
@@ -237,17 +237,8 @@ fn copy_diagnostics(backend: &crate::daemon::Shared, window: &mut Window, cx: &m
         window.scale_factor(),
     ));
     let latest = backend.host().last_error();
-    // The least important level the open log shows; Info when it is closed.
-    let level = activity_log::current(cx)
-        .map(|v| {
-            let levels = v.read(cx).levels;
-            Level::ALL
-                .into_iter()
-                .rev()
-                .find(|l| levels.shows(*l))
-                .unwrap_or(Level::Error)
-        })
-        .unwrap_or(Level::Info);
+    // The level the open log is set to (the Level box); Info when it is closed.
+    let level = activity_log::current(cx).map_or(Level::Info, |v| v.read(cx).view_level);
     window
         .spawn(cx, async move |cx| {
             let text = cx
@@ -345,15 +336,30 @@ fn undo_key() -> String {
 }
 
 fn run_level(cmd: LevelCmd, window: &mut Window, cx: &mut App) {
-    let tab = match cmd {
-        LevelCmd::AppTab | LevelCmd::ClearLog => LogTab::App,
-        _ => LogTab::Git,
-    };
+    // The terminal UI's `level_cmd_open`: the Git operations tab for the Scope box, the tab switch and the
+    // sideways scroll, the Application tab for everything else.
+    let on_git = matches!(
+        cmd,
+        LevelCmd::Scope | LevelCmd::GitTab | LevelCmd::ScrollLeft | LevelCmd::ScrollRight
+    );
+    let keeps = matches!(
+        cmd,
+        LevelCmd::ScrollLeft
+            | LevelCmd::ScrollRight
+            | LevelCmd::ShowOperation
+            | LevelCmd::NextProblem
+            | LevelCmd::PrevProblem
+    );
+    let was_open = activity_log::current(cx).is_some();
+    let tab = if on_git { LogTab::Git } else { LogTab::App };
     let Some(view) = activity_log::current(cx)
         .or_else(|| activity::open_activity(tab, Scope::ThisRepo, window, cx))
     else {
         return;
     };
+    if !on_git && !(keeps && was_open) {
+        view.update(cx, |v, cx| v.set_tab(LogTab::App, cx));
+    }
     view.update(cx, |v, cx| match cmd {
         LevelCmd::Toggle(level) => v.toggle_level(level, cx),
         LevelCmd::All => v.set_levels(Levels::all(), cx),
@@ -365,7 +371,7 @@ fn run_level(cmd: LevelCmd, window: &mut Window, cx: &mut App) {
         LevelCmd::ShowOperation => v.show_operation(cx),
         LevelCmd::NextProblem => v.step_problem(true, cx),
         LevelCmd::PrevProblem => v.step_problem(false, cx),
-        LevelCmd::Scope => v.cycle_scope(cx),
+        LevelCmd::Scope => v.open_scope_list(cx),
         LevelCmd::GitTab => v.set_tab(LogTab::Git, cx),
         LevelCmd::AppTab => v.set_tab(LogTab::App, cx),
         LevelCmd::ScrollLeft => v.scroll_by(-64.0, cx),

@@ -59,12 +59,16 @@ impl Agent {
 }
 
 fn wait_dialog(cx: &mut TestAppContext) {
-    wait_until(cx, "a dialog", |cx| {
-        cx.update(|cx| dialogs::current(cx).is_some())
-    });
+    wait_until(cx, "a dialog", |cx| cx.update(|cx| dialogs::any_open(cx)));
 }
 
 fn dialog_text(cx: &mut TestAppContext) -> String {
+    if let Some(sent) = cx.update(|cx| gitpoulpi_desktop::ai::sent_view::current(cx)) {
+        return sent.read_with(cx, |v, _| {
+            let lines: Vec<String> = v.lines().into_iter().map(|(t, _)| t).collect();
+            format!("{}\n{}", v.title(), lines.join("\n"))
+        });
+    }
     cx.update(|cx| dialogs::current(cx))
         .unwrap()
         .read_with(cx, |v, _| {

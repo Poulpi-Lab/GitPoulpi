@@ -941,6 +941,11 @@ impl FolderPicker {
     // -- tests -----------------------------------------------------------------------------------------------
 
     /// The folder shown.
+    /// What the picker asks: its title and the confirming button.
+    pub fn spec(&self) -> &Spec {
+        &self.spec
+    }
+
     pub fn dir(&self) -> &Path {
         &self.dir
     }

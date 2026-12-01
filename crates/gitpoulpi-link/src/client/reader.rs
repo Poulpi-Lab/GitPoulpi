@@ -134,7 +134,11 @@ pub(super) async fn read_loop(
             Some(ServerMessage::Event(Event::ShuttingDown { reason, .. }))
                 if reason == gitpoulpi_ipc::ShutdownArgs::UPDATE =>
             {
-                quit_for_update()
+                if super::host::close_for_update() {
+                    say_closing_for_update();
+                } else {
+                    quit_for_update()
+                }
             }
             // The daemon is about to exit (a `gitpoulpi daemon stop`/`restart` run
             // from elsewhere). Takes the same stopped-link path as a dropped
@@ -222,8 +226,13 @@ pub(super) async fn read_loop(
 /// terminal over next on Unix.
 fn quit_for_update() -> ! {
     super::host::before_exit();
-    eprintln!("gitpoulpi: closing for an update"); // i18n-english
+    say_closing_for_update();
     std::process::exit(0)
+}
+
+/// The one line every frontend says when an update closes it.
+fn say_closing_for_update() {
+    eprintln!("gitpoulpi: closing for an update"); // i18n-english
 }
 
 /// Stores the daemon's journal report and, when it differs from the held one

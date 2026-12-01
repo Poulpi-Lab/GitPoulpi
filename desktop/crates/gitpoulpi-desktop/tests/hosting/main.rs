@@ -20,6 +20,7 @@ mod tabs_common;
 mod activity_diagnostics_window;
 mod activity_forget_window;
 mod activity_jobs_palette_window;
+mod activity_parity_window;
 mod activity_window;
 mod activity_window_panels;
 mod avatars_window;

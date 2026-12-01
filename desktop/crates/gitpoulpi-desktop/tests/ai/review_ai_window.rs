@@ -353,7 +353,7 @@ fn the_what_is_sent_question_comes_first_and_cancel_sends_nothing(
     key(cx, window, "s");
     hosting::submit(cx, window);
     wait_until(cx, "the question", |cx| {
-        cx.update(|cx| gitpoulpi_desktop::dialogs::current(cx).is_some())
+        cx.update(|cx| gitpoulpi_desktop::dialogs::any_open(cx))
     });
     // Cancel (the third answer): nothing is sent, nothing is drafted.
     answer_question(cx, window, 2);
@@ -366,7 +366,7 @@ fn the_what_is_sent_question_comes_first_and_cancel_sends_nothing(
     key(cx, window, "s");
     hosting::submit(cx, window);
     wait_until(cx, "the question", |cx| {
-        cx.update(|cx| gitpoulpi_desktop::dialogs::current(cx).is_some())
+        cx.update(|cx| gitpoulpi_desktop::dialogs::any_open(cx))
     });
     answer_question(cx, window, 0);
     wait_until(cx, "the draft", |cx| {

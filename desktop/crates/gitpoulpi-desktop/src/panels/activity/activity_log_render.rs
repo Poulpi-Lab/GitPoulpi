@@ -1,8 +1,13 @@
-//! Painting the Activity Log and taking its keys.
+//! Painting the Activity Log and taking its keys, in the terminal UI's order (`activity_log::panel_paint`):
+//! the title, the tabs, the Scope box, the toolbar of the tab (Git operations: Copy diagnostics; Application:
+//! the Level box and the filter, the level toggles with their counts, the buttons), the list, the notice row
+//! and the hint row. The keys are the terminal UI's (`panel::on_key`), so the hint line is true.
 
 use crate::zoom::zpx;
 use gitpoulpi_i18n::msg::activity_log as m;
 use gitpoulpi_log::Level;
+use gpui_kit::base::actions::{Cancel, Confirm};
+use gpui_kit::component::input::Input;
 use gpui_kit::component::{h_flex, v_flex, WindowExt as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -11,13 +16,28 @@ use gpui_kit::{
     StatefulInteractiveElement as _, Styled as _, Window,
 };
 
-use super::activity_log::{current, ActivityView, OpenLog};
-use super::log_model::{level_name, Levels, LogTab, Scope};
+use super::activity_log::{current, ActivityView, OpenLog, Popup};
+use super::log_model::{entry_details, entry_header_parts, level_name, Levels, LogTab, Scope};
 use super::widgets::{chip, tab_chip};
 use crate::theme::Skin;
 
-/// How far one Left / Right press scrolls the lines sideways.
+/// How far one Left / Right press scrolls the lines sideways (the terminal UI scrolls 8 columns).
 const HSTEP: f32 = 64.0;
+
+/// The height of every row: the list is uniform, and the Copy and remedy buttons need their 26 pixels.
+const ROW_H: f32 = 26.0;
+
+/// What one row of the list shows.
+enum Row {
+    /// A Git operations entry's header (its index).
+    Header(usize),
+    /// A detail line of an open entry, muted when `true`.
+    Detail(String, bool),
+    /// An open entry's Copy button and its remedies.
+    Buttons(usize),
+    /// A line of the Application tab: its text, level and the record it belongs to.
+    Line(String, Level, usize),
+}
 
 impl Focusable for ActivityView {
     fn focus_handle(&self, _: &App) -> gpui_kit::FocusHandle {
@@ -26,10 +46,87 @@ impl Focusable for ActivityView {
 }
 
 impl ActivityView {
-    /// A key typed in the panel.
+    fn rows(&self) -> Vec<Row> {
+        let sc = self.scoping();
+        let mut rows = Vec::new();
+        match self.tab {
+            LogTab::Git => {
+                for (i, e) in self.git.iter().enumerate() {
+                    rows.push(Row::Header(i));
+                    if !self.expanded.contains(&e.id) {
+                        continue;
+                    }
+                    for (text, muted) in entry_details(e) {
+                        rows.push(Row::Detail(text, muted));
+                    }
+                    rows.push(Row::Buttons(i));
+                }
+            }
+            LogTab::App => {
+                for (i, r) in self.app.iter().enumerate() {
+                    rows.push(Row::Line(super::log_model::record_line(r, &sc), r.level, i));
+                    for more in r.message.lines().skip(1) {
+                        rows.push(Row::Line(format!("    {more}"), r.level, i));
+                    }
+                }
+            }
+        }
+        rows
+    }
+
+    /// Escape: closes the open list; leaves the filter box; else closes the window.
+    pub fn escape(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.popup.take().is_some() {
+            cx.notify();
+            return;
+        }
+        if self.filter.read(cx).focus_handle(cx).is_focused(window) {
+            return self.focus_list(window, cx);
+        }
+        window.close_dialog(cx);
+    }
+
+    /// Enter: picks the open list's row, else opens an entry's details (Git operations) or shows the
+    /// operation of the selected line (Application).
+    pub fn enter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some((_, _, at)) = self.popup.as_ref() {
+            let at = *at;
+            return self.pick(at, cx);
+        }
+        if self.filter.read(cx).focus_handle(cx).is_focused(window) {
+            return self.focus_list(window, cx);
+        }
+        match self.tab {
+            LogTab::Git => self.toggle_entry(self.selected, cx),
+            LogTab::App => self.show_operation(cx),
+        }
+    }
+
+    /// A key typed in the panel (the filter box takes its own while it has the focus).
     pub fn key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let ks = &ev.keystroke;
         if ks.modifiers.alt || ks.modifiers.platform {
+            return;
+        }
+        // A box's list, open, owns the keyboard.
+        if self.popup.is_some() {
+            match ks.key.as_str() {
+                "up" => self.move_popup(-1, cx),
+                "down" => self.move_popup(1, cx),
+                "pageup" => self.move_popup(-8, cx),
+                "pagedown" => self.move_popup(8, cx),
+                "home" => self.move_popup(isize::MIN / 2, cx),
+                "end" => self.move_popup(isize::MAX / 2, cx),
+                "enter" => {
+                    let at = self.popup.as_ref().map_or(0, |(_, _, at)| *at);
+                    self.pick(at, cx);
+                }
+                "escape" => {
+                    self.popup = None;
+                    cx.notify();
+                }
+                _ => {}
+            }
             return;
         }
         if ks.modifiers.control {
@@ -38,24 +135,77 @@ impl ActivityView {
             }
             return;
         }
+        // The filter box has the focus: Escape, Enter and Tab leave it.
+        if self.filter.read(cx).focus_handle(cx).is_focused(window) {
+            if matches!(ks.key.as_str(), "escape" | "enter" | "tab") {
+                self.focus_list(window, cx);
+            }
+            return;
+        }
         match ks.key.as_str() {
-            "up" => self.move_selection(-1, cx),
-            "down" => self.move_selection(1, cx),
-            "pageup" => self.move_selection(-8, cx),
-            "pagedown" => self.move_selection(8, cx),
-            "home" => self.select(0, cx),
-            "end" => self.select(usize::MAX, cx),
-            "left" => self.scroll_by(-HSTEP, cx),
-            "right" => self.scroll_by(HSTEP, cx),
-            "escape" => window.close_dialog(cx),
+            "left" => return self.scroll_by(-HSTEP, cx),
+            "right" => return self.scroll_by(HSTEP, cx),
+            "escape" | "q" => return window.close_dialog(cx),
             "tab" => {
                 let next = match self.tab {
                     LogTab::Git => LogTab::App,
                     LogTab::App => LogTab::Git,
                 };
-                self.set_tab(next, cx);
+                return self.set_tab(next, cx);
             }
+            "d" => {
+                let backend = self.backend.clone();
+                return crate::commands::activity_ops::copy_diagnostics(&backend, window, cx);
+            }
+            "g" if self.tab != LogTab::Git => return self.set_tab(LogTab::Git, cx),
+            "p" if self.tab != LogTab::App => return self.set_tab(LogTab::App, cx),
+            "s" => return self.open_scope_list(cx),
+            _ => {}
+        }
+        match self.tab {
+            LogTab::Git => self.git_key(ks.key.as_str(), window, cx),
+            LogTab::App => self.app_key(ks.key.as_str(), window, cx),
+        }
+    }
+
+    fn git_key(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) {
+        match key {
+            "up" | "k" => self.move_selection(-1, cx),
+            "down" | "j" => self.move_selection(1, cx),
+            "pageup" => self.move_selection(-5, cx),
+            "pagedown" => self.move_selection(5, cx),
+            "home" => {
+                self.hscroll = 0.0;
+                self.select(0, cx)
+            }
+            "end" => self.select(usize::MAX, cx),
+            "enter" | "space" => self.toggle_entry(self.selected, cx),
+            "c" => self.copy_entry(self.selected, cx),
+            "r" => self.run_remedy(self.selected, 0, window, cx),
+            "o" => self.run_remedy(self.selected, 1, window, cx),
+            _ => {}
+        }
+    }
+
+    fn app_key(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) {
+        match key {
+            "up" | "k" => self.move_selection(-1, cx),
+            "down" | "j" => self.move_selection(1, cx),
+            "pageup" => self.move_selection(-8, cx),
+            "pagedown" => self.move_selection(8, cx),
+            "home" => {
+                self.hscroll = 0.0;
+                self.select(0, cx)
+            }
+            "end" => self.select(usize::MAX, cx),
             "enter" => self.show_operation(cx),
+            "]" => self.step_problem(true, cx),
+            "[" => self.step_problem(false, cx),
+            "l" => self.open_level_list(cx),
+            "/" => self.focus_filter(window, cx),
+            "c" => self.copy_all(cx),
+            "o" => self.open_folder(cx),
+            "x" => self.ask_clear(cx),
             "1" => self.toggle_level(Level::Error, cx),
             "2" => self.toggle_level(Level::Warn, cx),
             "3" => self.toggle_level(Level::Info, cx),
@@ -63,47 +213,170 @@ impl ActivityView {
             "5" => self.toggle_level(Level::Trace, cx),
             "a" => self.set_levels(Levels::all(), cx),
             "n" => self.set_levels(Levels::none(), cx),
-            "c" => self.copy_selected(cx),
-            "o" => self.open_folder(cx),
-            "s" => self.cycle_scope(cx),
-            "g" => self.set_tab(LogTab::Git, cx),
-            "r" => self.read_app(cx),
-            "x" if self.tab == LogTab::App => self.ask_clear(cx),
-            "]" => self.step_problem(true, cx),
-            "[" => self.step_problem(false, cx),
             _ => {}
         }
     }
 
-    fn render_line(&self, ix: usize, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
-        let level = self.level_of(ix);
-        let color = match level {
-            Level::Error => skin.danger,
-            Level::Warn => skin.warning,
-            Level::Info => skin.text,
-            Level::Debug | Level::Trace => skin.muted,
-        };
-        let text = self.line(ix);
+    /// A click on a line of the Application tab: selects it, and when it names a failure opens that
+    /// operation's entry.
+    pub fn click_app(&mut self, ix: usize, cx: &mut Context<Self>) {
+        self.select(ix, cx);
+        if self.app.get(ix).is_some_and(|r| r.level <= Level::Warn) {
+            self.show_operation(cx);
+        }
+    }
+
+    fn render_row(&self, ix: usize, row: &Row, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+        let sc = self.scoping();
+        match row {
+            Row::Header(i) => {
+                let i = *i;
+                let e = &self.git[i];
+                let open = self.expanded.contains(&e.id);
+                let (clock, title, rest) = entry_header_parts(e, &sc);
+                let dot = match e.level {
+                    Level::Error => skin.danger,
+                    Level::Warn => skin.warning,
+                    _ => skin.success,
+                };
+                h_flex()
+                    .id(("activity-line", ix))
+                    .debug_selector(move || format!("activity-header-{i}"))
+                    .h(zpx(ROW_H))
+                    .px_3()
+                    .items_center()
+                    .overflow_hidden()
+                    .text_sm()
+                    .when(self.selected == i, |d| d.bg(skin.selection))
+                    .cursor_pointer()
+                    .hover(|d| d.bg(skin.hover))
+                    .child(
+                        h_flex()
+                            .flex_none()
+                            .whitespace_nowrap()
+                            .ml(px(-self.hscroll))
+                            .child(div().text_color(skin.muted).child(format!(
+                                "{} {clock}  ",
+                                if open { "\u{25BE}" } else { "\u{25B8}" }
+                            )))
+                            .child(div().text_color(dot).child("\u{25CF} "))
+                            .child(
+                                div()
+                                    .font_weight(gpui_kit::FontWeight::BOLD)
+                                    .child(SharedString::from(title)),
+                            )
+                            .child(div().text_color(skin.muted).child(SharedString::from(rest))),
+                    )
+                    .on_click(cx.listener(move |this, _, _, cx| this.toggle_entry(i, cx)))
+                    .into_any_element()
+            }
+            Row::Detail(text, muted) => div()
+                .h(zpx(ROW_H))
+                .pl(zpx(40.0))
+                .pr_3()
+                .overflow_hidden()
+                .text_sm()
+                .text_color(if *muted { skin.muted } else { skin.text })
+                .child(
+                    div()
+                        .flex_none()
+                        .whitespace_nowrap()
+                        .ml(px(-self.hscroll))
+                        .child(SharedString::from(text.clone())),
+                )
+                .into_any_element(),
+            Row::Buttons(i) => {
+                let i = *i;
+                let remedies = self.git[i].remedies();
+                h_flex()
+                    .h(zpx(ROW_H))
+                    .pl(zpx(40.0))
+                    .gap_2()
+                    .items_center()
+                    .child(
+                        chip(("activity-copy", i), m::COPY.get(), "", true, false, skin)
+                            .debug_selector(move || format!("activity-copy-{i}"))
+                            .on_click(cx.listener(move |this, _, _, cx| this.copy_entry(i, cx))),
+                    )
+                    .children(remedies.into_iter().enumerate().map(|(nth, r)| {
+                        chip(
+                            ("activity-remedy", i * 8 + nth),
+                            r.label(),
+                            "",
+                            true,
+                            false,
+                            skin,
+                        )
+                        .debug_selector(move || format!("activity-remedy-{i}-{nth}"))
+                        .on_click(cx.listener(
+                            move |this, _, window, cx| this.run_remedy(i, nth, window, cx),
+                        ))
+                    }))
+                    .into_any_element()
+            }
+            Row::Line(text, level, record) => {
+                let record = *record;
+                let color = match level {
+                    Level::Error => skin.danger,
+                    Level::Warn => skin.warning,
+                    Level::Info => skin.text,
+                    Level::Debug | Level::Trace => skin.muted,
+                };
+                h_flex()
+                    .id(("activity-line", ix))
+                    .h(zpx(ROW_H))
+                    .px_3()
+                    .items_center()
+                    .overflow_hidden()
+                    .font_family(crate::fonts::MONO_FAMILY)
+                    .text_sm()
+                    .text_color(color)
+                    .when(self.selected == record, |d| d.bg(skin.selection))
+                    .cursor_pointer()
+                    .hover(|d| d.bg(skin.hover))
+                    .child(
+                        div()
+                            .flex_none()
+                            .whitespace_nowrap()
+                            .ml(px(-self.hscroll))
+                            .child(SharedString::from(text.clone())),
+                    )
+                    .on_click(cx.listener(move |this, _, _, cx| this.click_app(record, cx)))
+                    .into_any_element()
+            }
+        }
+    }
+
+    /// The box showing `text` that opens its list on a click.
+    fn combo(
+        &self,
+        id: &'static str,
+        text: String,
+        width: f32,
+        which: Popup,
+        skin: &Skin,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::Stateful<gpui_kit::Div> {
         h_flex()
-            .id(("activity-line", ix))
-            .h(zpx(22.0))
-            .px_3()
+            .id(id)
+            .debug_selector(move || id.to_string())
+            .w(zpx(width))
+            .h(zpx(26.0))
+            .px_2()
             .items_center()
-            .overflow_hidden()
+            .justify_between()
+            .rounded(zpx(3.0))
+            .border_1()
+            .border_color(skin.border)
             .text_sm()
-            .text_color(color)
-            .when(self.selected == ix, |d| d.bg(skin.selection))
             .cursor_pointer()
             .hover(|d| d.bg(skin.hover))
-            .child(
-                div()
-                    .flex_none()
-                    .whitespace_nowrap()
-                    .ml(px(-self.hscroll))
-                    .child(SharedString::from(text)),
-            )
-            .on_click(cx.listener(move |this, _, _, cx| this.select(ix, cx)))
-            .into_any_element()
+            .child(div().truncate().child(SharedString::from(text)))
+            .child(div().text_color(skin.muted).child("\u{25BE}"))
+            .on_click(cx.listener(move |this, _, _, cx| match which {
+                Popup::Scope => this.open_scope_list(cx),
+                Popup::Level => this.open_level_list(cx),
+            }))
     }
 }
 
@@ -119,6 +392,7 @@ impl Render for ActivityView {
                     self.tab == LogTab::Git,
                     &skin,
                 )
+                .debug_selector(|| "log-tab-git".into())
                 .on_click(cx.listener(|this, _, _, cx| this.set_tab(LogTab::Git, cx))),
             )
             .child(
@@ -128,54 +402,173 @@ impl Render for ActivityView {
                     self.tab == LogTab::App,
                     &skin,
                 )
+                .debug_selector(|| "log-tab-app".into())
                 .on_click(cx.listener(|this, _, _, cx| this.set_tab(LogTab::App, cx))),
             );
-        let name = self
-            .backend
-            .repo_root()
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        let scope_text = match self.scope {
-            Scope::ThisRepo => m::scope_this(name),
-            Scope::All => m::SCOPE_ALL.get().to_string(),
-        };
-        let levels = h_flex()
-            .gap_1()
+        let scope_row = h_flex()
+            .px_3()
+            .gap_2()
             .items_center()
             .child(
                 div()
                     .text_sm()
                     .text_color(skin.muted)
-                    .child(m::SHOW_LABEL.get()),
+                    .child(m::SCOPE_LABEL.get()),
             )
-            .children(Level::ALL.into_iter().enumerate().map(|(i, level)| {
-                let on = self.levels.shows(level);
-                chip(
-                    ("log-level", i),
-                    format!(
-                        "{} {}",
-                        if on { "\u{2611}" } else { "\u{2610}" },
-                        level_name(level)
-                    ),
-                    &(i + 1).to_string(),
-                    true,
-                    false,
-                    &skin,
+            .child(self.combo(
+                "log-scope",
+                self.scope_text(),
+                320.0,
+                Popup::Scope,
+                &skin,
+                cx,
+            ));
+        let counts = self.counts();
+        let toolbar: AnyElement = match self.tab {
+            LogTab::Git => h_flex()
+                .px_3()
+                .gap_2()
+                .child(
+                    chip(
+                        "log-diagnostics",
+                        m::COPY_DIAGNOSTICS.get(),
+                        "",
+                        true,
+                        false,
+                        &skin,
+                    )
+                    .debug_selector(|| "log-diagnostics".into())
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        let backend = this.backend.clone();
+                        crate::commands::activity_ops::copy_diagnostics(&backend, window, cx);
+                    })),
                 )
-                .on_click(cx.listener(move |this, _, _, cx| this.toggle_level(level, cx)))
-            }))
-            .child(
-                chip("log-all", m::SHOW_ALL.get(), "a", true, false, &skin)
-                    .on_click(cx.listener(|this, _, _, cx| this.set_levels(Levels::all(), cx))),
-            )
-            .child(
-                chip("log-none", m::SHOW_NONE.get(), "n", true, false, &skin)
-                    .on_click(cx.listener(|this, _, _, cx| this.set_levels(Levels::none(), cx))),
-            );
-        let count = self.len();
+                .into_any_element(),
+            LogTab::App => {
+                let toggles = h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(
+                        div()
+                            .text_sm()
+                            .text_color(skin.muted)
+                            .child(m::SHOW_LABEL.get()),
+                    )
+                    .children(Level::ALL.into_iter().enumerate().map(|(i, level)| {
+                        let enabled = level <= self.view_level;
+                        let on = enabled && self.levels.shows(level);
+                        let text = if enabled {
+                            format!(
+                                "{} {} {}",
+                                if on { "\u{2611}" } else { "\u{2610}" },
+                                level_name(level),
+                                counts[level as usize]
+                            )
+                        } else {
+                            format!("\u{2610} {}", level_name(level))
+                        };
+                        chip(("log-level", i), text, "", enabled, false, &skin)
+                            .debug_selector(move || format!("log-level-{i}"))
+                            .on_click(
+                                cx.listener(move |this, _, _, cx| this.toggle_level(level, cx)),
+                            )
+                    }))
+                    .child(
+                        chip("log-all", m::SHOW_ALL.get(), "", true, false, &skin)
+                            .debug_selector(|| "log-all".into())
+                            .on_click(
+                                cx.listener(|this, _, _, cx| this.set_levels(Levels::all(), cx)),
+                            ),
+                    )
+                    .child(
+                        chip("log-none", m::SHOW_NONE.get(), "", true, false, &skin)
+                            .debug_selector(|| "log-none".into())
+                            .on_click(
+                                cx.listener(|this, _, _, cx| this.set_levels(Levels::none(), cx)),
+                            ),
+                    );
+                v_flex()
+                    .gap_1()
+                    .child(
+                        h_flex()
+                            .px_3()
+                            .gap_2()
+                            .items_center()
+                            .child(
+                                div()
+                                    .text_sm()
+                                    .text_color(skin.muted)
+                                    .child(m::LEVEL_LABEL.get()),
+                            )
+                            .child(self.combo(
+                                "log-level-box",
+                                level_name(self.view_level).to_string(),
+                                140.0,
+                                Popup::Level,
+                                &skin,
+                                cx,
+                            ))
+                            .child(
+                                div()
+                                    .text_sm()
+                                    .text_color(skin.muted)
+                                    .child(m::FILTER_LABEL.get()),
+                            )
+                            .child(
+                                div()
+                                    .debug_selector(|| "log-filter".into())
+                                    .w(zpx(240.0))
+                                    .child(Input::new(&self.filter).cleanable(true)),
+                            ),
+                    )
+                    .child(h_flex().px_3().child(toggles))
+                    .child(
+                        h_flex()
+                            .px_3()
+                            .gap_2()
+                            .child(
+                                chip("log-copy-all", m::COPY_ALL.get(), "", true, false, &skin)
+                                    .debug_selector(|| "log-copy-all".into())
+                                    .on_click(cx.listener(|this, _, _, cx| this.copy_all(cx))),
+                            )
+                            .child(
+                                chip("log-folder", m::OPEN_FOLDER.get(), "", true, false, &skin)
+                                    .debug_selector(|| "log-folder".into())
+                                    .on_click(cx.listener(|this, _, _, cx| this.open_folder(cx))),
+                            )
+                            .child(
+                                chip(
+                                    "log-diagnostics",
+                                    m::COPY_DIAGNOSTICS.get(),
+                                    "",
+                                    true,
+                                    false,
+                                    &skin,
+                                )
+                                .debug_selector(|| "log-diagnostics".into())
+                                .on_click(cx.listener(
+                                    |this, _, window, cx| {
+                                        let backend = this.backend.clone();
+                                        crate::commands::activity_ops::copy_diagnostics(
+                                            &backend, window, cx,
+                                        );
+                                    },
+                                )),
+                            )
+                            .child(
+                                chip("log-clear", m::CLEAR_LOG.get(), "", true, false, &skin)
+                                    .debug_selector(|| "log-clear".into())
+                                    .on_click(cx.listener(|this, _, _, cx| this.ask_clear(cx))),
+                            ),
+                    )
+                    .into_any_element()
+            }
+        };
+        let rows = self.rows();
+        let count = rows.len();
         let list: AnyElement = if count == 0 {
             div()
+                .debug_selector(|| "activity-empty".into())
                 .flex_1()
                 .p_3()
                 .text_sm()
@@ -186,13 +579,14 @@ impl Render for ActivityView {
                 })
                 .into_any_element()
         } else {
+            let rows = std::rc::Rc::new(rows);
             uniform_list(
                 "activity-list",
                 count,
-                cx.processor(|this, range: std::ops::Range<usize>, _window, cx| {
+                cx.processor(move |this, range: std::ops::Range<usize>, _window, cx| {
                     let skin = cx.global::<Skin>().clone();
                     range
-                        .map(|ix| this.render_line(ix, &skin, cx))
+                        .map(|ix| this.render_row(ix, &rows[ix], &skin, cx))
                         .collect::<Vec<_>>()
                 }),
             )
@@ -201,19 +595,75 @@ impl Render for ActivityView {
             .min_h_0()
             .into_any_element()
         };
-        let detail = self.detail_lines();
+        // The notice row: what the last action said, else (Application) how the toggles work.
+        let notice = self
+            .note
+            .clone()
+            .or_else(|| (self.tab == LogTab::App).then(|| m::HINT_LEVELS.get().to_string()));
         let hint = match self.tab {
             LogTab::Git => m::HINT_GIT.get(),
             LogTab::App => m::HINT_APPLICATION.get(),
         };
+        let popup = self.popup.clone().map(|(which, options, at)| {
+            let top = match which {
+                Popup::Scope => 96.0,
+                Popup::Level => 128.0,
+            };
+            v_flex()
+                .id("log-popup")
+                .debug_selector(|| "log-popup".into())
+                .absolute()
+                .top(zpx(top))
+                .left(match which {
+                    Popup::Scope => zpx(68.0),
+                    Popup::Level => zpx(68.0),
+                })
+                .w(zpx(340.0))
+                .max_h(zpx(260.0))
+                .overflow_y_scroll()
+                .rounded(zpx(3.0))
+                .border_1()
+                .border_color(skin.border_focused)
+                .bg(skin.bg)
+                .children(options.into_iter().enumerate().map(|(ix, (label, _))| {
+                    div()
+                        .id(("log-popup-row", ix))
+                        .debug_selector(move || format!("log-popup-row-{ix}"))
+                        .h(zpx(24.0))
+                        .px_2()
+                        .flex()
+                        .items_center()
+                        .text_sm()
+                        .cursor_pointer()
+                        .when(ix == at, |d| d.bg(skin.selection))
+                        .hover(|d| d.bg(skin.hover))
+                        .child(SharedString::from(label))
+                        .on_click(cx.listener(move |this, _, _, cx| this.pick(ix, cx)))
+                }))
+        });
         v_flex()
             .key_context("GpActivity")
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, ev, window, cx| this.key(ev, window, cx)))
+            // Tab is taken by the framework's focus walk before the keys reach the panel: here it
+            // switches the tab, like the terminal UI's.
+            .capture_key_down(cx.listener(|this, ev: &KeyDownEvent, window, cx| {
+                if ev.keystroke.key == "tab" {
+                    this.key(ev, window, cx);
+                    cx.stop_propagation();
+                }
+            }))
+            // The dialog binds Enter to its own "confirm": here it is the terminal UI's Enter.
+            .on_action(cx.listener(|this, _: &Confirm, window, cx| this.enter(window, cx)))
+            // Esc (the kit's Cancel) closes an open list, then leaves the filter, then closes the window.
+            .on_action(cx.listener(|this, _: &Cancel, window, cx| this.escape(window, cx)))
+            .relative()
             .w_full()
-            .h(zpx(560.0))
+            .h(zpx(600.0))
+            .gap_1()
             .child(
                 div()
+                    .debug_selector(|| "log-title".into())
                     .px_3()
                     .pt_2()
                     .pr(zpx(40.0))
@@ -221,29 +671,12 @@ impl Render for ActivityView {
                     .text_color(skin.muted)
                     .child(m::TITLE.get()),
             )
-            .child(
-                h_flex()
-                    .px_2()
-                    .py_1()
-                    .gap_3()
-                    .items_center()
-                    .flex_wrap()
-                    .child(tabs)
-                    .child(
-                        chip(
-                            "log-scope",
-                            format!("{} {scope_text}", m::SCOPE_LABEL.get()),
-                            "s",
-                            true,
-                            false,
-                            &skin,
-                        )
-                        .on_click(cx.listener(|this, _, _, cx| this.cycle_scope(cx))),
-                    )
-                    .child(levels),
-            )
+            .child(h_flex().px_2().child(tabs))
+            .child(scope_row)
+            .child(toolbar)
             .child(
                 v_flex()
+                    .debug_selector(|| "activity-list".into())
                     .flex_1()
                     .min_h_0()
                     .border_t_1()
@@ -252,93 +685,58 @@ impl Render for ActivityView {
                     .child(list),
             )
             .child(
-                v_flex()
+                div()
+                    .debug_selector(|| "log-notice".into())
                     .px_3()
-                    .py_1()
-                    .h(zpx(86.0))
+                    .h(zpx(20.0))
                     .overflow_hidden()
                     .text_xs()
-                    .text_color(skin.muted)
-                    .children(
-                        detail
-                            .into_iter()
-                            .take(6)
-                            .map(|l| div().child(SharedString::from(l))),
-                    )
-                    .when_some(self.note.clone(), |d, text| {
-                        d.child(div().text_color(skin.text).child(SharedString::from(text)))
-                    }),
-            )
-            .child(
-                h_flex()
-                    .px_2()
-                    .py_2()
-                    .gap_2()
-                    .flex_wrap()
-                    .child(
-                        chip("log-copy", m::COPY.get(), "c", count > 0, false, &skin)
-                            .on_click(cx.listener(|this, _, _, cx| this.copy_selected(cx))),
-                    )
-                    .child(
-                        chip(
-                            "log-copy-all",
-                            m::COPY_ALL.get(),
-                            "",
-                            count > 0,
-                            false,
-                            &skin,
-                        )
-                        .on_click(cx.listener(|this, _, _, cx| this.copy_all(cx))),
-                    )
-                    .child(
-                        chip("log-folder", m::OPEN_FOLDER.get(), "o", true, false, &skin)
-                            .on_click(cx.listener(|this, _, _, cx| this.open_folder(cx))),
-                    )
-                    .when(self.tab == LogTab::App, |d| {
-                        d.child(
-                            chip("log-clear", m::CLEAR_LOG.get(), "x", true, true, &skin)
-                                .on_click(cx.listener(|this, _, _, cx| this.ask_clear(cx))),
-                        )
-                    })
-                    .child(div().flex_1())
-                    .child(
-                        chip("log-close", msg_close(), "", true, false, &skin)
-                            .on_click(|_, window, cx| window.close_dialog(cx)),
-                    ),
+                    .text_color(skin.accent)
+                    .child(SharedString::from(notice.unwrap_or_default())),
             )
             .child(
                 div()
+                    .debug_selector(|| "log-hint".into())
                     .px_3()
                     .pb_2()
                     .text_xs()
                     .text_color(skin.muted)
                     .child(hint),
             )
+            .children(popup)
     }
 }
 
-fn msg_close() -> &'static str {
-    gitpoulpi_i18n::msg::undo_safety::BTN_CLOSE.get()
-}
-
-/// Shows the Activity Log on `tab` in a dialog; the open one is reused.
+/// Shows the Activity Log on `tab` in a dialog; the open one is reused. `scope` `ThisRepo` means "where it
+/// was opened from": the repository in front, or every repository from Home (the last explicit choice for
+/// that entry point wins).
 pub fn open(
     tab: LogTab,
     scope: Scope,
     window: &mut Window,
     cx: &mut App,
 ) -> Option<Entity<ActivityView>> {
-    if let Some(existing) = current(cx) {
+    let home = crate::app::tabs::shell_of(cx)
+        .is_some_and(|s| s.read(cx).active_tab() == crate::app::tabs::Which::Home);
+    let scope = match scope {
+        Scope::ThisRepo => remembered(cx, home)
+            .filter(|r| !(home && *r == Scope::ThisRepo))
+            .unwrap_or(if home { Scope::All } else { Scope::ThisRepo }),
+        other => other,
+    };
+    if let Some(existing) = current(cx).filter(|_| window.has_active_dialog(cx)) {
         existing.update(cx, |v, cx| {
             v.set_tab(tab, cx);
             if v.scope != scope {
-                v.cycle_scope(cx);
+                v.scope = scope;
+                v.refilter();
+                cx.notify();
             }
         });
         return Some(existing);
     }
     let backend = crate::app::workspace_of(cx)?.read(cx).backend().clone();
-    let view = cx.new(|cx| ActivityView::new(backend, tab, scope, window, cx));
+    let view = cx.new(|cx| ActivityView::new(backend, tab, scope, home, window, cx));
     cx.set_global(OpenLog(view.downgrade()));
     window.open_dialog(cx, {
         let view = view.clone();
@@ -358,4 +756,22 @@ pub fn open(
         handle.focus(window, cx);
     });
     Some(view)
+}
+
+/// The last explicit scope choice for an entry point (`[repository tab, Home]`), for the session.
+#[derive(Default)]
+struct Remembered([Option<Scope>; 2]);
+impl gpui_kit::Global for Remembered {}
+
+fn remembered(cx: &App, home: bool) -> Option<Scope> {
+    cx.try_global::<Remembered>()
+        .and_then(|r| r.0[usize::from(home)].clone())
+}
+
+/// An explicit choice in the Scope box: what this entry point opens on next time.
+pub(super) fn remember(cx: &mut App, home: bool, scope: Scope) {
+    if !cx.has_global::<Remembered>() {
+        cx.set_global(Remembered::default());
+    }
+    cx.global_mut::<Remembered>().0[usize::from(home)] = Some(scope);
 }

@@ -211,6 +211,16 @@ impl DesktopHost {
         self.notifier.bump();
     }
 
+    /// Errors of the feed the Activity Log has not shown yet (the status line's badge).
+    pub fn unread_errors(&self) -> usize {
+        self.lock().feed.unread_errors()
+    }
+
+    /// The Activity Log was opened: its errors are looked at.
+    pub fn mark_feed_read(&self) {
+        self.lock().feed.mark_all_read();
+    }
+
     /// The newest failed operation, for "copy / open the last error".
     pub fn last_error(&self) -> Option<FeedEntry> {
         self.lock().feed.last_error()
@@ -267,6 +277,12 @@ impl LinkHost for DesktopHost {
     }
 
     fn before_exit(&self, _link: &LinkContext) {}
+
+    fn close_for_update(&self, _link: &LinkContext) -> bool {
+        // The window closes itself on its next tick, like any quit.
+        crate::updates::request_close_for_update();
+        true
+    }
 
     fn raise_window(&self, _link: &LinkContext) -> Result<String, String> {
         // The window raises itself on its next tick (it runs on the window's thread, not this one).
@@ -384,7 +400,19 @@ impl LinkHost for DesktopHost {
                 ];
                 super::activity::set_error_present(true);
                 let kind = gitpoulpi_link::friendly::kind_of(error);
+                let text = match error.detail() {
+                    Some(d) => format!("{}\n{error}", d.stderr),
+                    None => error.to_string(),
+                };
+                let (summary, hint) = match gitpoulpi_link::friendly::wording(kind, &text) {
+                    Some((summary, hint)) => (Some(summary), Some(hint)),
+                    // A typed refusal has its own sentence.
+                    None if error.typed().is_some() => (Some(error_text(error)), None),
+                    None => (None, None),
+                };
                 let failure = super::activity::Failure {
+                    summary,
+                    hint,
                     kind,
                     retry: action.clone(),
                     auth: gitpoulpi_link::friendly::auth_context(

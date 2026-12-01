@@ -68,6 +68,21 @@ pub fn init(cx: &mut App) {
     configure(cx);
 }
 
+/// The updater stopped this session (`gitpoulpi daemon stop --all --for-update`): the window ends at the next
+/// [`tick`], through the same quit as the menu's (windows closed in order), and the process says the terminal
+/// UI's one line on stderr (`gitpoulpi_link` does).
+static CLOSE_FOR_UPDATE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Asks the window to close for an update (called from the link's thread).
+pub fn request_close_for_update() {
+    CLOSE_FOR_UPDATE.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// Whether a close for an update is waiting, taken once.
+pub fn take_close_for_update() -> bool {
+    CLOSE_FOR_UPDATE.swap(false, std::sync::atomic::Ordering::SeqCst)
+}
+
 /// What the machine left for the window: a line for the status line (and the open panel), and the quit an
 /// update asked for. Taken by the settings watcher's periodic look (`PrefsStore::check`), so a finished check
 /// or download answers within a moment without a watcher of its own on a process-wide wake-up.
@@ -76,7 +91,7 @@ pub fn tick(cx: &mut App) {
         panel::note(&line, cx);
         status::set(cx, line);
     }
-    if shared::auto::take_quit_request() {
+    if shared::auto::take_quit_request() || take_close_for_update() {
         cx.quit();
     }
 }

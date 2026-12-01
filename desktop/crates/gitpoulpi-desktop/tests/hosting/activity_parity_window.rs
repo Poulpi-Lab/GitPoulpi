@@ -1,0 +1,300 @@
+//! Real-gesture tests of the Activity Log and the jobs panel against the terminal UI's layout, keys and
+//! texts (`activity_log::panel`, `jobs_ui::panel`): the order of the rows, the controls of each tab, the
+//! Scope and Level boxes, the filter, the level toggles with their counts, the expandable entries with
+//! their Copy and remedy buttons, the notice and hint rows, and the jobs panel's rows, bars, reasons, keys
+//! and double click. Fixture repositories and a temporary config directory; nothing opens a socket.
+
+use crate::activity_common;
+use crate::commit_ops_common::press;
+use crate::gesture_common::{bounds, centre, click_at, double_click_at, drawn};
+use crate::refs_ops_common::*;
+
+use activity_common::*;
+use gitpoulpi_core::domain::OperationKind;
+use gitpoulpi_desktop::panels::activity::jobs;
+use gitpoulpi_desktop::panels::activity::log_model::{LogTab, Scope};
+use gitpoulpi_i18n::msg;
+use gitpoulpi_ipc::JobState;
+use gitpoulpi_link::Action;
+use gitpoulpi_log::Level;
+use gpui_kit::{Modifiers, TestAppContext};
+
+fn y(cx: &mut TestAppContext, window: gpui_kit::AnyWindowHandle, sel: &str) -> f32 {
+    f32::from(bounds(cx, window, sel).origin.y)
+}
+
+fn top_to_bottom(cx: &mut TestAppContext, window: gpui_kit::AnyWindowHandle, sels: &[&str]) {
+    let ys: Vec<f32> = sels.iter().map(|s| y(cx, window, s)).collect();
+    assert!(
+        ys.windows(2).all(|w| w[0] < w[1]),
+        "{sels:?} in order: {ys:?}"
+    );
+}
+
+#[gpui_kit::test]
+fn the_jobs_panel_is_laid_out_like_the_terminal_ui_and_its_keys_work(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    feed_job(
+        cx,
+        &ws,
+        job(1, OperationKind::Push, JobState::Running, "/work/tool"),
+    );
+    let mut sent = job(2, OperationKind::Push, JobState::Running, "/work/sent");
+    sent.not_cancellable = Some(gitpoulpi_core::NotCancellableReason::Sent);
+    sent.progress = Some(42);
+    feed_job(cx, &ws, sent);
+    feed_job(
+        cx,
+        &ws,
+        job(3, OperationKind::Pull, JobState::Done, "/work/tool"),
+    );
+    run(cx, window, "nav_prefix.jobs");
+    let view = cx.update(|cx| jobs::current(cx)).expect("the jobs panel");
+    // The order: title, the Cancel all button, the rows, the notice row, the hint row; no Close button.
+    top_to_bottom(
+        cx,
+        window,
+        &[
+            "jobs-title",
+            "jobs-cancel-all",
+            "job-1",
+            "job-2",
+            "job-3",
+            "jobs-notice",
+            "jobs-hint",
+        ],
+    );
+    assert!(
+        !drawn(cx, window, "jobs-close"),
+        "the terminal UI has no Close button"
+    );
+    // The reason sits under a job that cannot be stopped, in its own row.
+    assert!(drawn(cx, window, "job-reason-2"));
+    assert!(!drawn(cx, window, "job-reason-1"));
+    top_to_bottom(cx, window, &["job-2", "job-reason-2", "job-3"]);
+    // A finished job has no Cancel button; the others do.
+    assert!(drawn(cx, window, "job-cancel-1") && drawn(cx, window, "job-cancel-2"));
+    assert!(!drawn(cx, window, "job-cancel-3"));
+    // The bar is the terminal UI's `bar()`.
+    assert_eq!(
+        jobs::bar(Some(42)),
+        "\u{2588}\u{2588}\u{2588}\u{2588}\u{2591}\u{2591}\u{2591}\u{2591}  42%"
+    );
+    assert_eq!(jobs::bar(None).len(), 13);
+    // The first job is selected before any key.
+    assert_eq!(view.read_with(cx, |v, _| v.selected()), Some(1));
+    // Ctrl+J / Down move the selection; `c` cancels the selected one (a refusal says why in the notice).
+    press(cx, window, "down");
+    assert_eq!(view.read_with(cx, |v, _| v.selected()), Some(2));
+    press(cx, window, "c");
+    assert_eq!(
+        view.read_with(cx, |v, _| v.note.clone()),
+        Some(msg::jobs::not_cancellable(msg::jobs::WHY_SENT.get()))
+    );
+    // A click on a disabled Cancel says why too.
+    view.update(cx, |v, _| v.note = None);
+    let at = centre(cx, window, "job-cancel-2");
+    click_at(cx, window, at, Modifiers::default());
+    assert_eq!(
+        view.read_with(cx, |v, _| v.note.clone()),
+        Some(msg::jobs::not_cancellable(msg::jobs::WHY_SENT.get()))
+    );
+    // A click on a row selects it; a double click closes the panel (a job of another repository is shown
+    // there, a job of none only closes it).
+    let at = centre(cx, window, "job-3");
+    click_at(cx, window, at, Modifiers::default());
+    assert_eq!(view.read_with(cx, |v, _| v.selected()), Some(3));
+    double_click_at(cx, window, at);
+    assert!(cx.update(|cx| jobs::current(cx)).is_none() || !drawn(cx, window, "jobs-title"));
+    // `q` closes, like Escape.
+    run(cx, window, "nav_prefix.jobs");
+    assert!(drawn(cx, window, "jobs-title"));
+    press(cx, window, "q");
+    assert!(!drawn(cx, window, "jobs-title"));
+}
+
+#[gpui_kit::test]
+fn the_activity_log_is_laid_out_like_the_terminal_ui_on_both_tabs(cx: &mut TestAppContext) {
+    let repo = repo();
+    let dir = tempfile::tempdir().unwrap();
+    let logger = gitpoulpi_log::init(gitpoulpi_log::Options {
+        dir: Some(dir.path().to_path_buf()),
+        level: Level::Trace,
+        retention_days: 3,
+        max_file_bytes: 1 << 20,
+        process: "desktop",
+    });
+    // The first logger of the process wins and the temporary folder must outlive the test binary's run.
+    std::mem::forget(dir);
+    logger.set_level(Level::Trace);
+    let (window, ws) = open(cx, &repo);
+    let at = head_oid(&repo);
+    ws.read_with(cx, |ws, _| {
+        ws.backend().submit(Action::BranchCreate {
+            name: "main".into(),
+            at,
+        })
+    });
+    wait_until(cx, "the failure", |cx| {
+        ws.read_with(cx, |ws, _| ws.backend().host().unread_errors() > 0)
+    });
+    // The status line's Activity button counts the errors not looked at.
+    run(cx, window, "nav_prefix.activity_log");
+    let view = activity_view(cx);
+    cx.run_until_parked();
+    assert_eq!(
+        ws.read_with(cx, |ws, _| ws.backend().host().unread_errors()),
+        0
+    );
+
+    // Git operations tab: title, tabs, Scope row, the Copy diagnostics button, the list, notice, hint.
+    top_to_bottom(
+        cx,
+        window,
+        &[
+            "log-title",
+            "log-tab-git",
+            "log-scope",
+            "log-diagnostics",
+            "activity-header-0",
+            "log-notice",
+            "log-hint",
+        ],
+    );
+    assert!(
+        !drawn(cx, window, "log-filter"),
+        "the filter belongs to the Application tab"
+    );
+    assert!(!drawn(cx, window, "log-clear"));
+    assert_eq!(
+        view.read_with(cx, |v, _| v.scope_text()),
+        msg::activity_log::scope_this(
+            repo.root()
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .into_owned()
+        )
+    );
+    // A click on the header opens its details with the Copy button (and the failure's remedies).
+    let at = view
+        .read_with(cx, |v, _| {
+            v.git.iter().position(|e| e.level == Level::Error)
+        })
+        .expect("the failure is listed");
+    let (header_sel, copy_sel) = (
+        format!("activity-header-{at}"),
+        format!("activity-copy-{at}"),
+    );
+    let header = centre(cx, window, &header_sel);
+    click_at(cx, window, header, Modifiers::default());
+    assert_eq!(view.read_with(cx, |v, _| v.expanded.len()), 1);
+    // The buttons close the details; a long error pushes them below the fold, so scroll to them.
+    view.update(cx, |v, cx| v.reveal_buttons(at, cx));
+    assert!(drawn(cx, window, &copy_sel));
+    let copy = centre(cx, window, &copy_sel);
+    click_at(cx, window, copy, Modifiers::default());
+    let copied = cx
+        .read_from_clipboard()
+        .and_then(|c| c.text())
+        .unwrap_or_default();
+    assert!(copied.contains("ERROR"), "{copied}");
+    // Back to the header (a long error leaves only one of the two on screen).
+    view.update(cx, |v, cx| v.select(at, cx));
+    // A second click on the header closes them; Enter and Space do the same.
+    click_at(cx, window, header, Modifiers::default());
+    assert_eq!(view.read_with(cx, |v, _| v.expanded.len()), 0);
+    press(cx, window, "enter");
+    assert_eq!(view.read_with(cx, |v, _| v.expanded.len()), 1);
+    press(cx, window, "space");
+    assert_eq!(view.read_with(cx, |v, _| v.expanded.len()), 0);
+
+    // The Scope box opens a list on a click (never cycles); a row picks.
+    let scope = centre(cx, window, "log-scope");
+    click_at(cx, window, scope, Modifiers::default());
+    assert!(drawn(cx, window, "log-popup"));
+    assert_eq!(view.read_with(cx, |v, _| v.scope.clone()), Scope::ThisRepo);
+    let all = centre(cx, window, "log-popup-row-1");
+    click_at(cx, window, all, Modifiers::default());
+    assert_eq!(view.read_with(cx, |v, _| v.scope.clone()), Scope::All);
+    assert!(!drawn(cx, window, "log-popup"));
+    // `s` opens it from the keyboard; Escape closes it without a change and keeps the window.
+    press(cx, window, "s");
+    assert!(drawn(cx, window, "log-popup"));
+    press(cx, window, "escape");
+    assert!(!drawn(cx, window, "log-popup"));
+    assert!(drawn(cx, window, "log-title"));
+
+    // Application tab: Level box and filter, the toggles, the buttons, the list, the hint rows.
+    logger.emit(Level::Warn, "test", "a line the log tab must show");
+    logger.emit(Level::Debug, "test", "a debug line");
+    logger.flush();
+    // `p` is the terminal UI's letter for the Application tab (`g` goes back to Git operations).
+    press(cx, window, "p");
+    assert_eq!(view.read_with(cx, |v, _| v.tab), LogTab::App);
+    wait_until(cx, "the lines", |cx| {
+        view.read_with(cx, |v, _| {
+            (0..v.len()).any(|i| v.line(i).contains("a debug line"))
+        })
+    });
+    top_to_bottom(
+        cx,
+        window,
+        &[
+            "log-title",
+            "log-tab-app",
+            "log-scope",
+            "log-level-box",
+            "log-level-0",
+            "log-copy-all",
+            "activity-list",
+            "log-notice",
+            "log-hint",
+        ],
+    );
+    assert!(drawn(cx, window, "log-filter") && drawn(cx, window, "log-folder"));
+    assert!(drawn(cx, window, "log-diagnostics") && drawn(cx, window, "log-clear"));
+    // The notice row explains the toggles' keys until something else is said.
+    assert_eq!(view.read_with(cx, |v, _| v.note.clone()), None);
+    // The counts sit in the toggles.
+    let counts = view.read_with(cx, |v, _| v.counts());
+    assert!(counts[Level::Warn as usize] >= 1 && counts[Level::Debug as usize] >= 1);
+    // Unticking Debug hides its lines (`4`); a level above the Level box only explains itself.
+    press(cx, window, "4");
+    assert!(view.read_with(cx, |v, _| !v.levels.shows(Level::Debug)));
+    assert!(view.read_with(cx, |v, _| !(0..v.len())
+        .any(|i| v.line(i).contains("a debug line"))));
+    press(cx, window, "a");
+    assert!(view.read_with(cx, |v, _| v.levels.shows(Level::Debug)));
+    // The Level box opens its list with `l`; picking Info grays Debug and Trace.
+    press(cx, window, "l");
+    assert!(drawn(cx, window, "log-popup"));
+    view.update(cx, |v, cx| v.pick(2, cx));
+    assert_eq!(view.read_with(cx, |v, _| v.view_level), Level::Info);
+    press(cx, window, "4");
+    assert_eq!(
+        view.read_with(cx, |v, _| v.note.clone()),
+        Some(msg::activity_log::why_level_off(
+            msg::activity_log::LEVEL_INFO.get()
+        ))
+    );
+    // `/` types in the filter; Escape leaves it (the window stays); the list follows the text.
+    press(cx, window, "/");
+    cx.simulate_input(window, "must show");
+    cx.run_until_parked();
+    assert_eq!(
+        view.read_with(cx, |v, _| v.filter_cache.clone()),
+        "must show"
+    );
+    assert!(view.read_with(cx, |v, _| !v.is_empty()
+        && (0..v.len()).all(|i| v.line(i).contains("must show"))));
+    press(cx, window, "escape");
+    assert!(
+        drawn(cx, window, "log-title"),
+        "Escape in the filter only leaves the filter"
+    );
+    // `q` closes.
+    press(cx, window, "q");
+    assert!(!drawn(cx, window, "log-title"));
+}

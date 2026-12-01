@@ -59,7 +59,8 @@ use crate::prefs::PrefsStore;
 use crate::theme::Skin;
 use bar::BarState;
 use menu::PopMenu;
-use model::{CloseKind, Which};
+use model::CloseKind;
+pub use model::Which;
 use store::SessionStore;
 
 /// Weak handle to the window's shell.

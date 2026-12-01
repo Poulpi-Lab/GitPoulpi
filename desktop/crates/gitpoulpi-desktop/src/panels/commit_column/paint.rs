@@ -20,22 +20,28 @@ use crate::panels::log::order;
 use crate::theme::Skin;
 
 impl CommitColumn {
-    /// Moves the Log's selection (the column's keys are the Log's: Up and Down pick a commit).
+    /// Moves the Log's selection (the column's keys are the Log's: Up and Down pick a commit). The
+    /// column lists commits only, so a step skips the working changes and the stashes.
     fn step(&mut self, delta: isize, cx: &mut Context<Self>) {
         self.log.update(cx, |l, cx| {
-            let ix = l.selected_row().saturating_add_signed(delta);
-            l.select(ix, cx);
+            let rows = l.commit_rows();
+            if rows.is_empty() {
+                return;
+            }
+            let at = l.selected_row();
+            let pos = rows.iter().position(|r| *r >= at).unwrap_or(rows.len() - 1);
+            let pos = pos.saturating_add_signed(delta).min(rows.len() - 1);
+            l.select(rows[pos], cx);
         });
     }
 
     fn jump(&mut self, last: bool, cx: &mut Context<Self>) {
         self.log.update(cx, |l, cx| {
-            let ix = if last {
-                l.row_count().saturating_sub(1)
-            } else {
-                0
-            };
-            l.select(ix, cx);
+            let rows = l.commit_rows();
+            let ix = if last { rows.last() } else { rows.first() };
+            if let Some(ix) = ix.copied() {
+                l.select(ix, cx);
+            }
         });
     }
 
@@ -195,15 +201,22 @@ impl Render for CommitColumn {
                 }
             });
         }
-        let (rows_total, selected) = {
+        // The list is the commits: no row for the working changes nor for the stashes.
+        let (commit_rows, selected) = {
             let log = self.log.read(cx);
-            (log.row_count(), log.selected_row())
+            let rows = log.commit_rows();
+            let at = log.selected_row();
+            let pos = rows.iter().position(|r| *r == at);
+            (rows, pos)
         };
+        let rows_total = commit_rows.len();
         // The list follows the selection when it moved (a key, a click in the Log), not on every frame.
-        if self.followed.get() != Some(selected) {
-            self.followed.set(Some(selected));
-            self.scroll
-                .scroll_to_item(selected, ScrollStrategy::Nearest);
+        if let Some(selected) = selected {
+            if self.followed.get() != Some(selected) {
+                self.followed.set(Some(selected));
+                self.scroll
+                    .scroll_to_item(selected, ScrollStrategy::Nearest);
+            }
         }
         let (layout, whole) = self.layout();
         let content = whole.map(|w| (w, self.hscroll));
@@ -218,7 +231,21 @@ impl Render for CommitColumn {
         let list = uniform_list(
             "commit-column-rows",
             rows_total,
-            move |range, window, cx| rows(range, window, cx),
+            move |range, window, cx| {
+                let (Some(first), Some(last)) = (
+                    commit_rows.get(range.start).copied(),
+                    commit_rows.get(range.end.saturating_sub(1)).copied(),
+                ) else {
+                    return Vec::new();
+                };
+                // The Log's rows of that span, less any stash row between two commits.
+                let drawn = rows(first..last + 1, window, cx);
+                (first..=last)
+                    .zip(drawn)
+                    .filter(|(ix, _)| commit_rows.binary_search(ix).is_ok())
+                    .map(|(_, row)| row)
+                    .collect()
+            },
         )
         .size_full()
         .track_scroll(&self.scroll);

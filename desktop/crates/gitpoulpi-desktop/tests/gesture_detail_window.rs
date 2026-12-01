@@ -80,7 +80,7 @@ fn a_double_click_on_the_author_the_date_or_the_message_opens_amend_a_single_cli
 #[test]
 fn the_message_style_takes_the_fences_own_box_off() {
     use gpui_kit::{px, transparent_black};
-    let style = gitpoulpi_desktop::panels::right::message_style();
+    let style = gitpoulpi_desktop::panels::right::message_style("Inter".into());
     let block = &style.code_block;
     let zero = Some(px(0.0).into());
     let b = &block.border_widths;

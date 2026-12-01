@@ -683,7 +683,7 @@ impl InsightPanel {
                 fv::WIP.get().to_string()
             }
         } else {
-            short(self.target.at)
+            self.target.at.to_hex()[..8].to_string()
         };
         format!("{what} - {} @ {rev}", self.target.path.display())
     }

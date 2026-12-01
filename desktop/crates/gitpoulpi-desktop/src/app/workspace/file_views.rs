@@ -85,6 +85,15 @@ impl Workspace {
         if self.diff_is_open() {
             let path = self.diff.read(cx).current_path()?;
             let source = self.diff.read(cx).source();
+            // A commit's diff is blamed and viewed at that commit, whatever the Log has selected now.
+            if let (DiffSource::Commit, Some(at)) = (source, self.diff.read(cx).single_commit()) {
+                return Some(FileTarget {
+                    path,
+                    at,
+                    worktree: false,
+                    staged: false,
+                });
+            }
             let side = match source {
                 DiffSource::Commit => FileSide::Commit,
                 DiffSource::Staged => FileSide::Staged,

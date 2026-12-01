@@ -29,6 +29,8 @@ mod board;
 mod branch_remotes;
 mod commit;
 mod commit_column;
+mod strips;
+mod view_bar;
 pub use agent::CommitStep;
 pub use commit::BannerButton;
 pub use file_views::FileTarget;
@@ -938,7 +940,16 @@ impl Render for Workspace {
                     .relative()
                     .border_b_1()
                     .border_color(skin.border)
-                    .child(panes)
+                    .child(match self.refs_strip(cx) {
+                        // The hidden Refs pane leaves its restore strip at the left edge.
+                        Some(strip) => div()
+                            .flex()
+                            .size_full()
+                            .child(strip)
+                            .child(div().flex_1().min_w_0().h_full().child(panes))
+                            .into_any_element(),
+                        None => panes.into_any_element(),
+                    })
                     .child(self.drag_watch(cx)),
             )
             .children(crate::commands::keys::pending_hint(cx).map(|hint| {

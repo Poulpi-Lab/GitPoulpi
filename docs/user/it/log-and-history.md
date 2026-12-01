@@ -234,8 +234,22 @@ bersagli validi si illuminano; rilascia per ottenere un menu:
 
 - un branch locale **su un altro branch locale**: Merge, Rebase, Rebase
   interattivo, Fast-forward;
-- un branch locale **su un branch remoto**: Push verso quel remoto;
-- un branch remoto **su un branch locale**: Merge, Rebase, Fast-forward, Pull.
+- un branch locale **su un branch remoto**: Push verso quel remoto, e
+  *Avvia una pull request verso <destinazione> da <origine>...* quando l'upstream
+  del branch è sul remoto della destinazione (in grigio con il motivo quando il
+  branch non è ancora stato pushato); poi, per ultima, *Push di <origine> e avvia
+  una pull request verso <destinazione>...*: prima fa il push (impostando l'upstream
+  se non c'è, lo stesso push della riga Push) e apre il modulo a push riuscito; un
+  push fallito si ferma con il suo errore e non apre nulla. È proposta anche quando
+  il branch è già aggiornato;
+- un branch remoto **su un branch locale**: Merge, Rebase, Fast-forward, Pull;
+- un branch remoto **su un altro branch dello stesso remoto**: *Avvia una pull
+  request verso <destinazione> da <origine>...* (una merge request sugli host che
+  la chiamano così). La riga apre lo stesso modulo di creazione di *Avvia una pull
+  request* del menu del branch, con entrambi i branch compilati, ed è in grigio con
+  il motivo quando l'host non è riconosciuto o la build non ha il supporto agli
+  hosting. Tutto questo funziona dal pannello Refs e dalle etichette dei ref nel
+  grafo del Log.
 
 `Esc` annulla un trascinamento. L'equivalente da tastiera è il comando della
 palette *Refs: Rilascia il ref selezionato sul branch attivo...*.

@@ -23,6 +23,7 @@ use super::files::{status_glyph, FileRow};
 use super::stage::DraggedFiles;
 use super::widgets::boxed;
 use super::RightPanel;
+use crate::commands::nav_badges::NavTarget;
 use crate::theme::Skin;
 
 const LIST_ROW_H: f32 = 24.0;
@@ -319,6 +320,8 @@ impl RightPanel {
             Some(actions.into_any_element()),
         )
         .flex_none()
+        .relative()
+        .children(self.badge_of(NavTarget::StatusSection(section), skin, cx))
         .debug_selector(move || box_id.to_string())
         .can_drop(move |d, _, _| {
             d.downcast_ref::<Arc<DraggedFiles>>()

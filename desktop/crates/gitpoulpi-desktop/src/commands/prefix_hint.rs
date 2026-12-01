@@ -4,5 +4,6 @@
 //! the Ctrl+N row names the `<badge>` that focuses a sub-pane, then the keys, then `Esc` to cancel.
 
 pub use gitpoulpi_app::prefix_hint::{
-    assign_navigation_badges, nav_help_item, nav_hint_items as nav_items, prefix_hint,
+    assign_navigation_badges, nav_help_item, nav_hint_items as nav_items, nav_hint_rows,
+    prefix_hint, prefix_hint_rows, wrap_hint, MAX_HINT_ROWS,
 };

@@ -20,6 +20,7 @@ use gpui_kit::{
 use super::file_views::FileTarget;
 use super::Center;
 use super::Workspace;
+use crate::commands::nav_badges::NavTarget;
 use crate::panels::commit_column::{ColumnEvent, Mode, Pref, MIN_VIEW, MIN_WIDTH};
 use crate::panels::file_views::insight::Mode as InsightMode;
 use crate::panels::file_views::insight::Target;
@@ -169,9 +170,25 @@ impl Workspace {
                         .max_w(relative(0.6))
                         .flex_none()
                         .h_full()
-                        .child(self.column.clone()),
+                        .relative()
+                        .child(self.column.clone())
+                        .children(
+                            crate::commands::nav_badges::char_for(NavTarget::CommitColumn, cx)
+                                .map(|c| crate::commands::nav_badges::chip(c, &skin)),
+                        ),
                 )
-                .child(div().flex_1().min_w(zpx(MIN_VIEW)).h_full().child(view))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w(zpx(MIN_VIEW))
+                        .h_full()
+                        .relative()
+                        .child(view)
+                        .children(
+                            crate::commands::nav_badges::char_for(NavTarget::Log, cx)
+                                .map(|c| crate::commands::nav_badges::chip(c, &skin)),
+                        ),
+                )
                 .into_any_element()
         } else if of_a_commit && Self::window_width(window) >= zoom::scale(MIN_WIDTH + MIN_VIEW) {
             // Hidden, and it would fit: a strip brings it back by mouse (Alt+C and the palette's Toggle

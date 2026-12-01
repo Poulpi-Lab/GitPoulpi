@@ -29,6 +29,8 @@ pub enum FileOp {
     TreatExtensionBinary,
     TreatExtensionText,
     StashFile,
+    /// Rewrite the file's encoding, line endings or indentation on disk (the `Convert` submenu).
+    Convert(gitpoulpi_core::textconv::ConvertOp),
     /// Create patch from this file's working changes.
     CreatePatch,
     /// The file's change in the configured diff tool (`git difftool` without one).

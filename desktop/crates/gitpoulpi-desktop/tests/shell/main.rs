@@ -18,6 +18,7 @@ mod gesture_layout_window;
 mod home_window;
 mod main_window;
 mod menu_bar_window;
+mod nav_badges_window;
 mod nav_window;
 mod panels_window;
 mod refs_auto_collapse_window;

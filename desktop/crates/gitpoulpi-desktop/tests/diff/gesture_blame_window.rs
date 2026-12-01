@@ -219,6 +219,25 @@ fn the_keys_walk_the_lines_and_enter_goes_to_the_commit(cx: &mut TestAppContext)
 }
 
 #[gpui_kit::test]
+fn the_blame_title_names_the_enter_key_and_the_heat_legend_follows_it(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, _ws, panel) = open_blame(cx, &repo);
+    let text = panel.read_with(cx, |p, _| p.header_title());
+    assert!(
+        text.starts_with("Blame - f.txt @ ") && text.ends_with("  Enter: go to commit"),
+        "{text:?}"
+    );
+    // Drawn: the title sits in the header bar.
+    let title = bounds(cx, window, "insight-title-text");
+    assert!(title.size.width > gpui_kit::px(100.0), "{title:?}");
+    let bar = bounds(cx, window, "insight-title");
+    assert!(
+        title.right() <= bar.right() && title.origin.y >= bar.origin.y,
+        "{title:?} in {bar:?}"
+    );
+}
+
+#[gpui_kit::test]
 fn a_narrow_annotation_column_keeps_its_text_inside_it(cx: &mut TestAppContext) {
     let repo = repo();
     let prefs = tempfile::tempdir().unwrap();

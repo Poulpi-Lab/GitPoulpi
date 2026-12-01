@@ -18,6 +18,7 @@ mod composer;
 mod file_menu;
 mod files;
 mod message;
+mod nav;
 mod stage;
 mod status;
 mod view_all;

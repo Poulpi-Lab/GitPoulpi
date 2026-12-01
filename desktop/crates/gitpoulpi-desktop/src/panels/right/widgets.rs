@@ -13,6 +13,7 @@ use gpui_kit::{
 
 use super::files::{status_glyph, FileRow};
 use super::{Mode, RightPanel};
+use crate::commands::nav_badges::NavTarget;
 use crate::strings;
 use crate::theme::Skin;
 
@@ -201,6 +202,8 @@ impl RightPanel {
             .child(
                 div()
                     .id("sort")
+                    .relative()
+                    .children(self.badge_of(NavTarget::CommitSort, skin, cx))
                     .text_color(skin.muted)
                     .child(strings::sort_label(self.sort_az))
                     .on_click(cx.listener(|this, _, _, cx| {
@@ -218,6 +221,8 @@ impl RightPanel {
                             skin,
                         )
                         .id("m-path")
+                        .relative()
+                        .children(self.badge_of(NavTarget::CommitPathTree, skin, cx))
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.tree = false;
                             this.rebuild_rows(cx);
@@ -250,6 +255,8 @@ impl RightPanel {
             .child(
                 h_flex()
                     .id("view-all")
+                    .relative()
+                    .children(self.badge_of(NavTarget::CommitViewAll, skin, cx))
                     .gap(zpx(4.0))
                     .text_color(skin.text)
                     .child(if self.view_all { "[x]" } else { "[ ]" })

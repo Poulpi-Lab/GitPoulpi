@@ -324,6 +324,20 @@ enabled = true                      # false: ignored for host matching
 
 `local_markdown`（Markdown ノートのフォルダーを Issue の取得元にするもの）では、`url` はフォルダー（各リポジトリからの相対パスまたは絶対パス）で、トークンはありません。省略可能な `[integrations.local]` テーブルで、`statuses`（ボードの列の順序。既定は `todo`、`doing`、`done`）、`done_status`（既定は `done`）、`reference_prefix`（`LOC` なら `LOC-12` と表示）、`me`（「自分に割り当て」が指す人）を設定します。[ローカル Issue と Obsidian](local-issues.md)を参照してください。
 
+### `git_https`（このアカウントを git over HTTPS に使う）
+
+コードホストのプロファイルの省略可能なキーで、既定は `false`（省略）です。
+
+```toml
+[[integrations]]
+id = "gitlab"
+kind = "gitlab_self_managed"
+url = "https://gitlab.example.com"
+git_https = true   # fetch, pull and push of https:// remotes on gitlab.example.com sign in with this token
+```
+
+オンにすると、プロファイルのホストに `https://` リモートを持つすべてのリポジトリが、システムの認証情報ヘルパーの代わりに、プロファイルのトークンを git に使います（Git Credential Manager のウィンドウは出ません）。優先順位は高い順に、リポジトリ自身の `repo-auth` の HTTPS 設定、次にこの既定、最後にシステムのヘルパーです。`gitpoulpi repo-auth show` は実際に使われる取得元を示します（`https_source`：`repository`、`integration_default`、`system`。`https_source_text` はたとえば `integration default: gitlab`）。明示的な `repo-auth set --https integration:<id>` と同じ拒否が適用されます。トークンはプロファイル自身のホストにだけ、`https` でだけ送られ、無効なプロファイル、信頼されていないプロファイル、トークンのないプロファイルは、マシンの認証情報にフォールバックせずに転送を拒否します。リモートが ssh のリポジトリ、別のホストのリポジトリ、平文の `http` のリポジトリには影響しません。オンにできるのはホストごとに 1 つのプロファイルだけで、2 つ目をオンにすると拒否されます（手で編集したファイルに 2 つある場合は、ファイル内で先のほうとして読み込まれ、`repo-auth show` が警告します）。設定は `gitpoulpi hosting integrations git-https <id> --enabled on|off`、または設定 > 連携（接続済みプロファイルのチェックボックス）で行います。別のホストにもリモートを持つリポジトリは、明示的な `repo-auth` 設定を残してください。既定のままでは、その別のホストにはこのプロファイルの認証情報が渡されず、プロンプトも出ません。
+
 ### `[integrations.radar]`（アカウント全体の一覧）
 
 コードホストのプロファイル（GitHub、GitLab、Gitea、Forgejo、Azure DevOps、Bitbucket Data Center、Gerrit。Bitbucket Cloud を除く）の

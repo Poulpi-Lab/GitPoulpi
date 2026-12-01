@@ -712,9 +712,14 @@ impl Workspace {
 
     /// Whether the centre shows something other than the Log (a diff, the merge editor, a file view,
     /// the blame, a file's history, a review, the rewrite workbench): the views that want the width.
-    /// The issue conversation and the board keep the Refs pane, as they are lists beside the Log.
+    /// The issue conversation and the board keep the Refs pane, as they are lists beside the Log; so do the
+    /// history views (the interactive rebase, the split editor, the rewrite workbench), which the terminal UI
+    /// paints over the Log's column only.
     fn center_takes_the_width(&self) -> bool {
-        !matches!(self.center, Center::Log | Center::Item | Center::Board)
+        !matches!(
+            self.center,
+            Center::Log | Center::Item | Center::Board | Center::Rewrite
+        )
     }
 
     /// The Refs pane follows the centre as the terminal UI's does: the first frame in a sub-mode

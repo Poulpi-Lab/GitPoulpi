@@ -20,10 +20,22 @@ fn the_title_row_the_toolbar_row_the_panes_the_output_and_the_hint_row_stack_in_
     let panes = bounds(cx, window, "merge-panes");
     let output = bounds(cx, window, "merge-output");
     let hints = bounds(cx, window, "merge-hints");
-    assert!(title.bottom() <= toolbar.top() + px(1.0), "{title:?} {toolbar:?}");
-    assert!(toolbar.bottom() <= panes.top() + px(1.0), "{toolbar:?} {panes:?}");
-    assert!(panes.bottom() <= output.top() + px(8.0), "{panes:?} {output:?}");
-    assert!(output.bottom() <= hints.top() + px(1.0), "{output:?} {hints:?}");
+    assert!(
+        title.bottom() <= toolbar.top() + px(1.0),
+        "{title:?} {toolbar:?}"
+    );
+    assert!(
+        toolbar.bottom() <= panes.top() + px(1.0),
+        "{toolbar:?} {panes:?}"
+    );
+    assert!(
+        panes.bottom() <= output.top() + px(8.0),
+        "{panes:?} {output:?}"
+    );
+    assert!(
+        output.bottom() <= hints.top() + px(1.0),
+        "{output:?} {hints:?}"
+    );
 
     // The toolbar, left to right: the walker, Take all, Reset, Base, Full file; then the right group with
     // the close cross last.
@@ -60,13 +72,14 @@ fn the_title_row_the_toolbar_row_the_panes_the_output_and_the_hint_row_stack_in_
     // The Output's title says the line ending and the encoding, then what is left.
     let t = panel.read_with(cx, |p, _| p.output_title());
     assert!(t.contains("LF") && t.contains("UTF-8"), "{t}");
-    assert!(t.contains(&gitpoulpi_i18n::msg::merge_view::tally_left(2)), "{t}");
+    assert!(
+        t.contains(&gitpoulpi_i18n::msg::merge_view::tally_left(2)),
+        "{t}"
+    );
 }
 
 #[gpui_kit::test]
-fn the_arrow_walks_the_conflicts_and_the_cross_closes_the_view(
-    cx: &mut TestAppContext,
-) {
+fn the_arrow_walks_the_conflicts_and_the_cross_closes_the_view(cx: &mut TestAppContext) {
     let repo = conflicting_merge();
     let (window, ws, panel) = open_by_click(cx, &repo);
     let before = panel.read_with(cx, |p, _| p.model().current());

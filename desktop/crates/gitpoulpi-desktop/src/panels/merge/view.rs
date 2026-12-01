@@ -132,15 +132,16 @@ impl MergePanel {
         if !desc.is_empty() {
             title.push_str(&format!(" \u{2500}\u{2500} {desc}"));
         }
-        let arrow = |id: &'static str, glyph: &'static str, cmd: MergeCmd, cx: &mut Context<Self>| {
-            bar_button(id, glyph, n > 1, skin)
-                .debug_selector(move || format!("merge-{id}"))
-                .on_click(cx.listener(move |this, _, window, cx| {
-                    if n > 1 {
-                        this.run_cmd(cmd, window, cx)
-                    }
-                }))
-        };
+        let arrow =
+            |id: &'static str, glyph: &'static str, cmd: MergeCmd, cx: &mut Context<Self>| {
+                bar_button(id, glyph, n > 1, skin)
+                    .debug_selector(move || format!("merge-{id}"))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        if n > 1 {
+                            this.run_cmd(cmd, window, cx)
+                        }
+                    }))
+            };
         h_flex()
             .id("merge-title-row")
             .debug_selector(|| "merge-title-row".to_string())
@@ -264,15 +265,17 @@ impl MergePanel {
                     } else if !disabled {
                         b = b.bg(rest).text_color(fg);
                     }
-                    b.on_click(cx.listener(move |this, ev: &gpui_kit::ClickEvent, window, cx| {
-                        if disabled {
-                            return;
-                        }
-                        match act {
-                            Act::Cmd(cmd) => this.run_cmd(cmd, window, cx),
-                            Act::More => this.open_more_menu(ev.position(), window, cx),
-                        }
-                    }))
+                    b.on_click(
+                        cx.listener(move |this, ev: &gpui_kit::ClickEvent, window, cx| {
+                            if disabled {
+                                return;
+                            }
+                            match act {
+                                Act::Cmd(cmd) => this.run_cmd(cmd, window, cx),
+                                Act::More => this.open_more_menu(ev.position(), window, cx),
+                            }
+                        }),
+                    )
                     .into_any_element()
                 }
             }

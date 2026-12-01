@@ -12,7 +12,7 @@ use std::hash::{Hash, Hasher};
 
 use crate::zoom::zpx;
 use gitpoulpi_core::domain::conflict_prevention::{ConflictPrediction, PredictionStatus};
-use gitpoulpi_core::domain::{OperationKind, Oid, Ref, RefKind};
+use gitpoulpi_core::domain::{Oid, OperationKind, Ref, RefKind};
 use gitpoulpi_i18n::msg::conflict_prevention as t;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::{

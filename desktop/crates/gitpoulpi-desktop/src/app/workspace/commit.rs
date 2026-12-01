@@ -154,14 +154,15 @@ impl Workspace {
                     let (graph, refs) = self.log.read(cx).history_facts();
                     // Newest first, as the rows are drawn.
                     let newest_first: Vec<_> = commits.into_iter().rev().collect();
-                    crate::history::rebase::start_cherry_pick(
-                        window,
+                    if let Some(view) = crate::history::rebase::start_cherry_pick(
                         cx,
                         self.backend.clone(),
                         &graph,
                         &refs,
                         &newest_first,
-                    );
+                    ) {
+                        self.show_rebase(view, window, cx);
+                    }
                 } else {
                     self.log.update(cx, |l, cx| l.cherry_pick(cx))
                 }

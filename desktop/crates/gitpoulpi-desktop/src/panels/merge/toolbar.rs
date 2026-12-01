@@ -72,7 +72,13 @@ const GAP: usize = 1;
 /// Display cells of `s` (wide characters take two).
 fn cells(s: &str) -> usize {
     s.chars()
-        .map(|c| if (c as u32) >= 0x1100 && is_wide(c) { 2 } else { 1 })
+        .map(|c| {
+            if (c as u32) >= 0x1100 && is_wide(c) {
+                2
+            } else {
+                1
+            }
+        })
         .sum()
 }
 
@@ -95,8 +101,18 @@ fn btn(id: &'static str, label: &str, cmd: MergeCmd, kind: Kind) -> Item {
 /// `...` menu from level 2 on.
 pub fn at(level: u8, input: &Input) -> Plan {
     let mut left = vec![
-        btn("prev-conflict", "\u{25B2}", MergeCmd::PrevConflict, Kind::Normal),
-        btn("next-conflict", "\u{25BC}", MergeCmd::NextConflict, Kind::Normal),
+        btn(
+            "prev-conflict",
+            "\u{25B2}",
+            MergeCmd::PrevConflict,
+            Kind::Normal,
+        ),
+        btn(
+            "next-conflict",
+            "\u{25BC}",
+            MergeCmd::NextConflict,
+            Kind::Normal,
+        ),
         Item::Text(format!(
             " {} ",
             if level >= 3 {
@@ -128,7 +144,12 @@ pub fn at(level: u8, input: &Input) -> Plan {
             MergeCmd::TakeAllB,
             Kind::Normal,
         ));
-        left.push(btn("reset", tr::RESET_ALL.get(), MergeCmd::Reset, Kind::Normal));
+        left.push(btn(
+            "reset",
+            tr::RESET_ALL.get(),
+            MergeCmd::Reset,
+            Kind::Normal,
+        ));
         left.push(Item::Separator);
         left.push(btn(
             "base",
@@ -255,7 +276,10 @@ mod tests {
         );
         assert_eq!(ids(&wide.right), ["save", "save-resolve", "close"]);
         let narrow = for_width(60, &input(true));
-        assert_eq!(ids(&narrow.left), ["prev-conflict", "next-conflict", "more"]);
+        assert_eq!(
+            ids(&narrow.left),
+            ["prev-conflict", "next-conflict", "more"]
+        );
         assert_eq!(ids(&narrow.right), ["save-resolve", "close"]);
         assert!(!for_width(400, &input(false))
             .left

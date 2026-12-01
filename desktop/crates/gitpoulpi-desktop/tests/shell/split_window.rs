@@ -141,19 +141,19 @@ fn the_rebase_popup_leaves_for_the_split_editor_and_comes_back(cx: &mut TestAppC
         window,
         "palette.interactive_rebase_from_selected_commit",
     );
-    assert!(dialog_open(cx, window));
+    assert!(rebase_open(cx, window));
     // Rows are "other", "both files": `t` on the second one opens the split editor.
     press(cx, window, "down");
     press(cx, window, "t");
-    assert!(!dialog_open(cx, window), "the popup closed");
+    assert!(!rebase_open(cx, window), "the view closed");
     wait_until(cx, "the split editor", |cx| {
         ws.read_with(cx, |ws, _| ws.split_view().cloned())
             .is_some_and(|v| v.read_with(cx, |v, _| !v.is_loading()))
     });
     // Leaving the editor returns to the popup on the same range.
     press(cx, window, "escape");
-    assert!(!ws.read_with(cx, |ws, _| ws.history_open()));
-    assert!(dialog_open(cx, window), "the popup is back");
+    assert!(ws.read_with(cx, |ws, _| ws.split_view().is_none()));
+    assert!(rebase_open(cx, window), "the view is back");
     let rows = cx
         .update(|cx| rebase::current(cx))
         .expect("the popup")

@@ -93,7 +93,10 @@ fn the_strip_sits_on_the_logs_column_above_its_titles_not_across_the_window(
     let head = bounds(cx, window, "log-head-0");
     // Over the Log's column: right of the Refs pane, left of the details pane, above the column titles.
     assert!(strip.origin.x > gpui_kit::px(100.0), "{strip:?}");
-    assert!(strip.bottom() <= head.top() + gpui_kit::px(1.0), "{strip:?} {head:?}");
+    assert!(
+        strip.bottom() <= head.top() + gpui_kit::px(1.0),
+        "{strip:?} {head:?}"
+    );
     assert!(strip.origin.x <= head.origin.x, "{strip:?} {head:?}");
     // The Log keeps all its width: the strip does not reach the details pane.
     let win = cx
@@ -126,7 +129,7 @@ fn a_rebase_stopped_on_an_edit_has_its_own_words_and_no_resolve_and_skip_does_no
         window,
         "palette.interactive_rebase_from_selected_commit",
     );
-    assert!(dialog_open(cx, window));
+    assert!(rebase_open(cx, window));
     press(cx, window, "down");
     press(cx, window, "e");
     press(cx, window, "ctrl-s");
@@ -148,15 +151,23 @@ fn a_rebase_stopped_on_an_edit_has_its_own_words_and_no_resolve_and_skip_does_no
     );
     // Its words, without a conflict tail.
     let text = ws
-        .read_with(cx, |ws, _| ws.operation().map(|s| gitpoulpi_desktop::app::banner_text(s, 0)))
+        .read_with(cx, |ws, _| {
+            ws.operation()
+                .map(|s| gitpoulpi_desktop::app::banner_text(s, 0))
+        })
         .unwrap();
     assert!(text.contains("2/3") || text.contains("2/"), "{text}");
-    assert!(!text.contains(msg::merge::BANNER_ALL_RESOLVED.get()), "no tail: {text}");
+    assert!(
+        !text.contains(msg::merge::BANNER_ALL_RESOLVED.get()),
+        "no tail: {text}"
+    );
     // Skip does not ask: it runs at once.
     let p = centre(cx, window, "op-skip");
     click_at(cx, window, p, NONE);
     assert!(!dialog_open(cx, window), "Skip does not ask");
-    wait_until(cx, "the rebase finished", |_| !git_dir.join("rebase-merge").exists());
+    wait_until(cx, "the rebase finished", |_| {
+        !git_dir.join("rebase-merge").exists()
+    });
 }
 
 #[gpui_kit::test]
@@ -184,9 +195,15 @@ fn two_strips_fill_the_top_and_bottom_rows_in_the_terminal_uis_order_and_a_third
     let bottom = bounds(cx, window, "stuck-autostash");
     let head = bounds(cx, window, "log-head-0");
     assert!(top.bottom() <= head.top() + gpui_kit::px(1.0));
-    assert!(bottom.top() >= head.bottom(), "the second strip is under the Log's rows");
+    assert!(
+        bottom.top() >= head.bottom(),
+        "the second strip is under the Log's rows"
+    );
     assert_eq!(bottom.origin.x, top.origin.x);
-    assert!(!drawn(cx, window, "stuck-lock"), "a third strip has no room");
+    assert!(
+        !drawn(cx, window, "stuck-lock"),
+        "a third strip has no room"
+    );
 }
 
 #[gpui_kit::test]
@@ -195,7 +212,10 @@ fn the_conflict_badge_shows_for_this_head_only_and_its_button_opens_the_popup(
 ) {
     let repo = linear();
     let (window, ws) = open_log(cx, &repo, 4);
-    assert!(!drawn(cx, window, "conflict-badge"), "nothing predicted yet");
+    assert!(
+        !drawn(cx, window, "conflict-badge"),
+        "nothing predicted yet"
+    );
     let head = oid(&repo, "HEAD");
     let prediction = |head: Oid| ConflictPrediction {
         status: PredictionStatus::Conflicts,
@@ -205,15 +225,14 @@ fn the_conflict_badge_shows_for_this_head_only_and_its_button_opens_the_popup(
         ..Default::default()
     };
     // An answer for another commit is not shown.
-    ws.update(cx, |ws, cx| ws.adopt_prediction(prediction(Oid([9; 20])), cx));
+    ws.update(cx, |ws, cx| {
+        ws.adopt_prediction(prediction(Oid([9; 20])), cx)
+    });
     assert!(!drawn(cx, window, "conflict-badge"));
     ws.update(cx, |ws, cx| ws.adopt_prediction(prediction(head), cx));
     assert!(drawn(cx, window, "conflict-badge"));
     let text = msg::conflict_prevention::badge(2, "origin/main");
-    assert_eq!(
-        gitpoulpi_desktop::app::badge_text(&prediction(head)),
-        text
-    );
+    assert_eq!(gitpoulpi_desktop::app::badge_text(&prediction(head)), text);
     // The button is the palette's `Conflicts: Show predicted conflicts`.
     let p = centre(cx, window, "conflict-badge-show");
     click_at(cx, window, p, NONE);

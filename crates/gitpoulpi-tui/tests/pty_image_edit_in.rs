@@ -78,9 +78,6 @@ impl Work {
 fn launch(repo: &Path, session: &str, work: &Work) -> (Terminal, tempfile::TempDir) {
     common::launch(repo)
         .session(session)
-        // These open a file's content from the "View all files" list, the File
-        // View; the default File list would open the History diff instead.
-        .commit_list_all()
         .config(work.config())
         .size(160, 45)
         .no_exit_pause()

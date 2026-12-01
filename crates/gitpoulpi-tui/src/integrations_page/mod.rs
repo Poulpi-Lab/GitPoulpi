@@ -139,6 +139,8 @@ pub(crate) enum Item {
     RadarMode,
     /// A Redmine profile's "Text format of the server" row (Textile or Markdown).
     RedmineMarkup,
+    /// "Use this account for git over HTTPS on <host>" (git_https.rs).
+    GitHttps,
 }
 
 impl Item {
@@ -340,6 +342,8 @@ pub(crate) struct IntegrationsPage {
     /// The Namespaces field's text, and the profile (by id) it belongs to.
     radar_ns: String,
     radar_ns_for: String,
+    /// Why the git over HTTPS row refused to turn on (shown under the row).
+    git_https_error: Option<String>,
     /// The Namespaces area's scrollbar as last painted (off-screen rows, like
     /// the editor's rects) and its thumb grab.
     ns_bar: Option<crate::scrollbar::Track>,
@@ -384,6 +388,7 @@ impl Default for IntegrationsPage {
             ssh: SshUi::default(),
             radar_ns: String::new(),
             radar_ns_for: String::new(),
+            git_https_error: None,
             ns_bar: None,
             ns_drag: crate::scrollbar::BarDrag::default(),
             radar_combo: radar::new_combo(),
@@ -551,6 +556,9 @@ impl IntegrationsPage {
                 if cfg.integrations[i].kind.family() == ApiFamily::Redmine {
                     items.push(Item::RedmineMarkup);
                 }
+                if Self::has_git_https(&cfg.integrations[i]) {
+                    items.push(Item::GitHttps);
+                }
                 items.extend(self.ssh_items(&cfg.integrations[i]));
                 items.extend(self.radar_items(&cfg.integrations[i]));
                 items
@@ -601,6 +609,7 @@ impl IntegrationsPage {
         self.account.clear();
         self.token.clear();
         self.error = None;
+        self.git_https_error = None;
         self.ssh.mode = SshMode::Default;
         self.ssh.error = None;
         self.mode = Mode::Browse;
@@ -773,6 +782,7 @@ fn has_key(e: &Integration) -> bool {
 use render::{kv, label, muted, put};
 use render_forms::put_wrapped;
 
+mod git_https;
 mod input;
 mod jobs;
 mod radar;

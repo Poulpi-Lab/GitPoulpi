@@ -50,12 +50,29 @@ pub(crate) fn apply_for(
     // Whatever was set for the previous transfer is gone, also when this one
     // is refused below.
     backend.set_network_auth(repo, None);
-    let Some(profile) = crate::repo_auth::stored_profile(&repo.root)? else {
+    let Some(resolved) = resolve_for(backend, repo, session)? else {
         return Ok(None);
     };
-    let resolved = crate::repo_auth::resolve(&repo.root, &profile, session)?;
     backend.set_network_auth(repo, Some(resolved.auth));
     Ok(resolved.grant)
+}
+
+/// What the repository's transfers authenticate with: its stored profile,
+/// with the HTTPS part filled from the default of an integration on the
+/// remote's host when the profile names none. Precedence: an explicit
+/// repository HTTPS setting, then the integration default, then the machine's
+/// helpers (`None`).
+pub(crate) fn resolve_for(
+    backend: &dyn gitpoulpi_core::GitBackend,
+    repo: &gitpoulpi_core::domain::RepoRef,
+    session: &str,
+) -> gitpoulpi_core::Result<Option<crate::repo_auth::Resolved>> {
+    let stored = crate::repo_auth::stored_profile(&repo.root)?;
+    let (profile, _) = crate::repo_auth::effective(backend, repo, stored);
+    let Some(profile) = profile else {
+        return Ok(None);
+    };
+    crate::repo_auth::resolve(&repo.root, &profile, session).map(Some)
 }
 
 /// The key file `ssh.private_key_path` (else `ssh.public_key_path`, which ssh

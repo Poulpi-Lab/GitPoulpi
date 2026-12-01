@@ -11189,3 +11189,14 @@ ai_no_result = "Нет ответа ИИ для копирования"
 ai_review_sent_button = "Проверить отправляемое..."
 # context: label of the workbench's button that drafts rewrite rules with the AI; the AI star is drawn before it by the code
 ai_rules_button = "Создать правила с ИИ..."
+
+# Settings > Integrations, the git over HTTPS row of a connected code host (integrations_page/git_https.rs).
+[git_https_settings]
+# context: checkbox row of a connected code-host profile; {host} is the host of the profile, e.g. gitlab.example.com; git over HTTPS means fetch, pull and push of an https:// remote
+row = "Use this account for git over HTTPS on {host}"
+# context: help under that checkbox; the credential helper is git's own sign-in (for example Git Credential Manager); a repository's own authentication setting is the Settings > Repository > Authentication page
+help = "Every repository with an https remote on this host signs in with this account's token instead of the system credential helper (for example Git Credential Manager). A repository's own authentication setting, if it has one, takes precedence. Off by default."
+# context: line under the checkbox when turning it on is refused because the profile's address is not https://
+refused_address = "This account's address is not an https:// one: its token is not used for git over plain http."
+# context: line under the checkbox when turning it on is refused because another profile already has it on for the same host; {id} is that profile's id
+refused_taken = "The account \"{id}\" is already the git over HTTPS account of this host: turn it off first."

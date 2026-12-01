@@ -158,6 +158,7 @@ async fn show(session: &mut Session) -> Result<Emitted, String> {
         Some(summary) => human.push(format!("profile: {summary}")),
         None => human.push("profile: none (the machine's own identity)".to_string()),
     }
+    human.push(format!("https: {}", view.https_source_text));
     for r in &view.remotes {
         human.push(format!("  {}: {} ({})", r.remote, r.identity, r.url));
     }

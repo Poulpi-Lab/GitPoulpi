@@ -388,6 +388,38 @@ default `todo`, `doing`, `done`), `done_status` (default `done`),
 `reference_prefix` (`LOC` shows `LOC-12`) and `me` (who "assigned to me" means).
 See [Local issues and Obsidian](local-issues.md).
 
+### `git_https` (use this account for git over HTTPS)
+
+Optional key of a code-host profile, `false` (and omitted) by default:
+
+```toml
+[[integrations]]
+id = "gitlab"
+kind = "gitlab_self_managed"
+url = "https://gitlab.example.com"
+git_https = true   # fetch, pull and push of https:// remotes on gitlab.example.com sign in with this token
+```
+
+On, every repository with an `https://` remote on the profile's host uses the
+profile's token for git instead of the system credential helper (no Git
+Credential Manager window). Precedence, highest first: the repository's own
+`repo-auth` HTTPS setting, then this default, then the system helpers.
+`gitpoulpi repo-auth show` names the effective source (`https_source`:
+`repository`, `integration_default` or `system`, and `https_source_text`, for
+example `integration default: gitlab`). The same refusals as an explicit
+`repo-auth set --https integration:<id>` hold: the token is sent only to the
+profile's own host, only over `https`, and a profile that is disabled, not
+trusted or without a token refuses the transfer instead of falling back to the
+machine's credentials. A repository whose remotes are ssh, on another host or on
+plain `http` is not affected. Only one profile per host can have it on: turning
+it on for a second one is refused (a hand-edited file with two is read as the
+first in file order, and `repo-auth show` warns). Set it with
+`gitpoulpi hosting integrations git-https <id> --enabled on|off` or in
+Settings > Integrations (the checkbox of a connected profile). A repository that
+also has remotes on another host should keep an explicit `repo-auth` setting:
+under the default, that other host gets no credential from this profile and no
+prompt.
+
 ### `[integrations.radar]` (account-wide lists)
 
 Optional table of a code-host profile (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket Data Center, Gerrit; not Bitbucket Cloud). Absent

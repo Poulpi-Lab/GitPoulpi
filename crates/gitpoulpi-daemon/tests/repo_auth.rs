@@ -429,6 +429,7 @@ async fn an_integrations_key_is_resolved_at_each_transfer() {
             local: None,
             radar: None,
             markup: Default::default(),
+            git_https: false,
         };
         gitpoulpi_config::set_list_in_file(
             &config_dir().join("config.toml"),

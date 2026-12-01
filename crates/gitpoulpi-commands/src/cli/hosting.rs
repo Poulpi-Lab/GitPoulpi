@@ -981,6 +981,21 @@ pub enum IntegrationsAction {
         #[arg(long, value_enum)]
         allow_insecure_http: Option<OnOff>,
     },
+    /// Shows or changes whether a code-host profile's token is the default
+    /// for git over HTTPS on its host (`git_https`, off by default): every
+    /// repository with an https remote on that host then uses this account
+    /// for fetch, pull and push instead of the system credential helper,
+    /// unless the repository has its own `repo-auth` HTTPS setting (that
+    /// wins). Refused for an issue tracker, a profile whose address is not
+    /// `https://`, and a host another profile already has it on. With no
+    /// option it only prints the current setting.
+    GitHttps {
+        /// The profile.
+        id: String,
+        /// Turn it on or off.
+        #[arg(long, value_enum)]
+        enabled: Option<OnOff>,
+    },
     /// Shows or changes a profile's Radar settings (`[integrations.radar]`):
     /// which account-wide lists `hosting radar` and the Radar fetch, the
     /// namespaces to search and what a review of a request that is not

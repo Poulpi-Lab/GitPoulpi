@@ -618,10 +618,10 @@ log_columns_layout = "Układ kolumn"
 # context: help text of the Log column layout row; "fit" and "scroll" are the two choices
 log_columns_layout_help = "Jak Log układa swoje kolumny. fit: każda kolumna mieści się w panelu i tylko Opis się rozciąga. scroll: kolumny zachowują swoje szerokości, Opis też, a tabela przewija się w poziomie, gdy jest szersza niż panel."
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
-menu_bar = "Menu bar"
-menu_bar_help = "Auto (default): the window's menu bar is hidden until you press Alt or F10. Always: it stays visible. Applies at once. Desktop window only."
-zoom = "Zoom (%)"
-zoom_help = "The window zoom in percent, 50 to 300 (default 100). Ctrl+Plus, Ctrl+Minus and Ctrl+0 change it too. Applies at once. Desktop window only."
+menu_bar = "Pasek menu"
+menu_bar_help = "Auto (domyślnie): pasek menu okna jest ukryty, dopóki nie naciśniesz Alt lub F10. Zawsze: pozostaje widoczny. Działa od razu. Tylko w aplikacji desktopowej."
+zoom = "Powiększenie (%)"
+zoom_help = "Powiększenie okna w procentach, od 50 do 300 (domyślnie 100). Zmieniają je też Ctrl+Plus, Ctrl+Minus i Ctrl+0. Działa od razu. Tylko w aplikacji desktopowej."
 
 
 [settings_git]
@@ -790,9 +790,9 @@ geometry_never = "Nigdy"
 layout_fit = "Dopasuj do panelu"
 layout_scroll = "Przewijaj w poziomie"
 # context: dropdown choice for the Menu bar setting: hidden until Alt or F10 is pressed
-menu_bar_auto = "Auto (Alt or F10)"
+menu_bar_auto = "Auto (Alt lub F10)"
 # context: dropdown choice for the Menu bar setting: always visible
-menu_bar_always = "Always visible"
+menu_bar_always = "Zawsze widoczny"
 
 
 [reltime]
@@ -10934,10 +10934,10 @@ menu_file = "Plik"
 menu_edit = "Edycja"
 # context: menu bar heading
 menu_view = "Widok"
-zoom_menu = "Zoom"
-zoom_in = "Zoom In"
-zoom_out = "Zoom Out"
-zoom_reset = "Reset Zoom"
+zoom_menu = "Powiększenie"
+zoom_in = "Powiększ"
+zoom_out = "Pomniejsz"
+zoom_reset = "Resetuj powiększenie"
 # context: menu bar heading
 menu_repository = "Repozytorium"
 # context: menu bar heading

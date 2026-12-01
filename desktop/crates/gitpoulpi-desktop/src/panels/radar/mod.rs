@@ -21,6 +21,7 @@ pub mod columns;
 pub mod combo;
 pub mod geo;
 mod host_call;
+mod review_ask;
 pub mod labels;
 pub mod menu;
 pub mod prepare;
@@ -116,6 +117,8 @@ pub struct RadarView {
     pub col_pick: Option<columns::Col>,
     /// A separator being dragged: its column, where the pointer was (pixels) and how wide the column was.
     pub col_drag: Option<(columns::Col, f32, usize)>,
+    /// The question "how do you want to review this request?", while it is open.
+    asking: Option<review_ask::Asking>,
     /// The open combobox (one of the four lists of the header, or the snooze durations of a row).
     pub combo: Option<combo::Combo>,
     combo_closed_at: Option<std::time::Instant>,
@@ -176,6 +179,7 @@ impl RadarView {
             follow: true,
             col_pick: None,
             col_drag: None,
+            asking: None,
             combo: None,
             combo_closed_at: None,
             input_focused: false,
@@ -312,6 +316,16 @@ impl RadarView {
             Out::CloneThen(url, then) => cx.emit(RadarEvent::CloneThen(url, *then)),
             Out::OpenUrl(url) => self.open_url(&url, cx),
             Out::Review(target) => self.open_review(*target, window, cx),
+            Out::AskReview(ask) => {
+                self.combo = None;
+                self.menu = None;
+                self.asking = Some(review_ask::Asking::new(*ask));
+                self.focus.focus(window, cx);
+            }
+            Out::ReviewInBrowser(url) => {
+                self.open_url(&url, cx);
+                self.say(msg::radar::msg_review_in_browser(&url), cx);
+            }
             Out::Conversation(target) => self.open_item(*target, window, cx),
             Out::Integrations(profile) => {
                 crate::settings::open_integrations(profile.as_deref(), false, window, cx);

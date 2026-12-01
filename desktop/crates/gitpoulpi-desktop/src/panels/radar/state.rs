@@ -720,6 +720,14 @@ impl RadarModel {
         line
     }
 
+    /// The name Settings gives profile `id` (the id itself when no answer carries it).
+    pub fn profile_label(&self, id: &str) -> String {
+        self.account_answers
+            .iter()
+            .find(|a| a.id == id)
+            .map_or_else(|| id.to_string(), |a| a.label.clone())
+    }
+
     /// What `act` is for the row under the selection: the action's text the status line uses.
     pub fn describe(item: &Item) -> String {
         match item.kind {

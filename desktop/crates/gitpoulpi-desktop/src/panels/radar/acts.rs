@@ -45,10 +45,58 @@ pub struct HostAsk {
     pub call: HostCall,
 }
 
+/// "How do you want to review this request?": the question a Review asks for a request of an account-wide
+/// row, unless the profile's `review_mode` already answered it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReviewAsk {
+    /// The request as the dialog names it (`!58 Round invoice totals`).
+    pub caption: String,
+    /// `owner/name`.
+    pub project: String,
+    /// The profile the choice can be remembered for.
+    pub profile: String,
+    pub profile_id: String,
+    /// A clone of the repository is known (offers "Open the local clone", else "Clone it, then review").
+    pub cloned: bool,
+    pub item: Box<Item>,
+}
+
+/// The way a review goes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReviewWay {
+    Local,
+    Clone,
+    Api,
+}
+
+/// What a Review does for a request, once the profile's mode and the known clone are in (the terminal's `way`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Way {
+    Ask,
+    Local,
+    Clone,
+    Api,
+}
+
+/// `mode` is the profile's `review_mode`; `cloned` says a clone is known.
+pub fn way(mode: gitpoulpi_config::RemoteReviewMode, cloned: bool) -> Way {
+    use gitpoulpi_config::RemoteReviewMode as M;
+    match (mode, cloned) {
+        (M::Ask, _) => Way::Ask,
+        (M::Api, _) => Way::Api,
+        (M::Clone, true) => Way::Local,
+        (M::Clone, false) => Way::Clone,
+    }
+}
+
 /// What the view does after an action.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Out {
     None,
+    /// The review choice.
+    AskReview(Box<ReviewAsk>),
+    /// The request's page, as a review for a host with no in-app review.
+    ReviewInBrowser(String),
     Say(String),
     /// Switch to the repository's tab (open it when it is not one).
     OpenRepo(PathBuf),
@@ -263,8 +311,7 @@ impl RadarModel {
                 self.say(msg::radar::msg_unsnoozed(Self::describe(&item)))
             }
             Act::Conversation => self.conversation(&item),
-            Act::Review | Act::ReviewApi => self.review(&item),
-            Act::CloneReview => self.clone_review(&item),
+            Act::Review | Act::ReviewApi | Act::CloneReview => self.review(&item, act),
             Act::Merge | Act::CloseItem | Act::Ready => self.host_act(&item, act),
             Act::EditAssignees | Act::EditReviewers | Act::EditLabels | Act::SetMilestone => {
                 self.meta_act(&item, act)
@@ -290,10 +337,100 @@ impl RadarModel {
     }
 
     /// What the in-app review opens on: the request of the row, on the profile and project it came from.
-    fn review(&mut self, item: &Item) -> Out {
+    /// Review, Review Through the API, Clone and Review: the terminal's rules (`radar/review_flow.rs`).
+    fn review(&mut self, item: &Item, act: Act) -> Out {
         if item.kind != ItemKind::Pr {
-            return self.say(msg::hosting_ui::WHY_NO_REVIEW.get().to_string());
+            return self.say(msg::radar::MSG_NOT_PR.get().to_string());
         }
+        // No in-app review for the host (Azure DevOps, Bitbucket): the request's page, and a line that says why.
+        if !item.review {
+            if item.url.is_empty() {
+                return self.say(msg::radar::MSG_NO_PAGE.get().to_string());
+            }
+            return Out::ReviewInBrowser(item.url.clone());
+        }
+        // A request of a repository of the scope: its own window reviews it.
+        if item.integration.is_empty() {
+            return match act {
+                Act::Review => self.start_review(item, ReviewWay::Local),
+                _ => self.say(msg::radar::MSG_REVIEW_HERE.get().to_string()),
+            };
+        }
+        let cloned = item.repo.is_some();
+        match act {
+            Act::ReviewApi => self.start_review(item, ReviewWay::Api),
+            Act::CloneReview if cloned => {
+                self.message = None;
+                self.start_review(item, ReviewWay::Local)
+            }
+            Act::CloneReview => self.start_review(item, ReviewWay::Clone),
+            _ => match way(self.review_mode_of(&item.integration), cloned) {
+                Way::Local => self.start_review(item, ReviewWay::Local),
+                Way::Clone => self.start_review(item, ReviewWay::Clone),
+                Way::Api => self.start_review(item, ReviewWay::Api),
+                Way::Ask => Out::AskReview(Box::new(ReviewAsk {
+                    caption: Self::describe(item),
+                    project: item.project.clone(),
+                    profile: self.profile_label(&item.integration),
+                    profile_id: item.integration.clone(),
+                    cloned,
+                    item: Box::new(item.clone()),
+                })),
+            },
+        }
+    }
+
+    /// The profile's `review_mode` (`ask` when the file cannot say).
+    fn review_mode_of(&self, id: &str) -> gitpoulpi_config::RemoteReviewMode {
+        self.dir
+            .as_deref()
+            .and_then(|dir| gitpoulpi_link::radar::account_fs::integration_in(dir, id))
+            .map(|i| i.radar_options().review_mode)
+            .unwrap_or_default()
+    }
+
+    /// The way chosen, for `item`.
+    pub fn start_review(&mut self, item: &Item, way: ReviewWay) -> Out {
+        match way {
+            ReviewWay::Local => self.open_repo_then(
+                item,
+                Pending::Review {
+                    number: item.number,
+                    repo: None,
+                    link: (!item.integration.is_empty())
+                        .then(|| (item.integration.clone(), item.host_project.clone())),
+                },
+            ),
+            ReviewWay::Api => self.review_api(item),
+            ReviewWay::Clone if item.clone_url.is_empty() => {
+                self.say(msg::radar::msg_no_clone_url(&item.project))
+            }
+            ReviewWay::Clone => Out::CloneThen(
+                item.clone_url.clone(),
+                Box::new(Pending::Review {
+                    number: item.number,
+                    repo: None,
+                    link: None,
+                }),
+            ),
+        }
+    }
+
+    /// Writes the profile's `review_mode` for a clone or API pick (the "Remember" checkbox).
+    pub fn remember_review_way(&mut self, id: &str, way: ReviewWay) -> Result<(), String> {
+        let mode = match way {
+            ReviewWay::Api => gitpoulpi_config::RemoteReviewMode::Api,
+            _ => gitpoulpi_config::RemoteReviewMode::Clone,
+        };
+        let dir = self
+            .dir
+            .as_deref()
+            .ok_or_else(|| msg::radar::WHY_NO_CONFIG.get().to_string())?;
+        gitpoulpi_link::radar::account_fs::set_review_mode(dir, id, mode)
+    }
+
+    /// The review through the host's API: the in-app review of the row's request, no clone needed.
+    fn review_api(&mut self, item: &Item) -> Out {
         let Some((integration, all, project)) = self.host_of(item) else {
             return self.say(msg::radar::MSG_CLONE_FIRST.get().to_string());
         };
@@ -441,28 +578,6 @@ impl RadarModel {
             repo_root: item.repo.clone(),
             bases: Default::default(),
         }))
-    }
-
-    /// "Clone and Review": a cloned row is reviewed at once, else the Clone dialog opens and the review
-    /// follows in the new repository's tab.
-    fn clone_review(&mut self, item: &Item) -> Out {
-        if item.kind != ItemKind::Pr {
-            return self.say(msg::hosting_ui::WHY_NO_REVIEW.get().to_string());
-        }
-        if item.repo.is_some() {
-            return self.review(item);
-        }
-        if let Some(why) = why_not(item, Act::CloneRepo) {
-            return self.say(why);
-        }
-        Out::CloneThen(
-            item.clone_url.clone(),
-            Box::new(Pending::Review {
-                number: item.number,
-                repo: None,
-                link: None,
-            }),
-        )
     }
 
     fn open_repo_then(&mut self, item: &Item, then: Pending) -> Out {

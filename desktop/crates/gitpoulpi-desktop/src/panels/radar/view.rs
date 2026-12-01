@@ -1106,6 +1106,12 @@ impl RadarView {
             return false;
         }
         let key = ks.key.as_str();
+        // The question is modal.
+        if self.asking.is_some() {
+            let typed = ks.key_char.as_deref();
+            self.ask_key(key, typed, ks.modifiers.shift, window, cx);
+            return true;
+        }
         // A combobox popup is modal.
         if self.combo.is_some() {
             let typed = ks.key_char.as_deref();
@@ -1358,6 +1364,7 @@ impl Render for RadarView {
             None => (format!(" {}", msg::radar::HINT.get()), skin.muted),
         };
         let overlay = self.menu_overlay(&skin, cx);
+        let ask = self.ask_overlay(&skin, cx);
         v_flex()
             .id("radar")
             .debug_selector(|| "radar".into())
@@ -1413,6 +1420,7 @@ impl Render for RadarView {
                 ),
             )
             .children(overlay)
+            .children(ask)
             .into_any_element()
     }
 }

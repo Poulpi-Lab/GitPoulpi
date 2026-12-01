@@ -583,6 +583,15 @@ fn the_review_opens_in_the_radar_not_in_the_browser_and_the_palette_closes_it(
     features::install_radar_enabled_local(true);
     let f = fixture(cx);
     let view = open_radar(cx, &f);
+    // A request of an account-wide row goes the way its profile's `review_mode` says (the terminal's rule):
+    // `api` reads it through the host in the Radar tab.
+    mark_account_rows(cx, &view);
+    gitpoulpi_link::radar::account_fs::set_review_mode(
+        &f.dir,
+        "corp",
+        gitpoulpi_config::RemoteReviewMode::Api,
+    )
+    .unwrap();
     select(cx, &view, "alpha !1");
     let before = f.opened.lock().unwrap().len();
     press(cx, f.w.window, "e");
@@ -701,6 +710,15 @@ fn the_columns_are_sized_by_palette_and_keys_and_kept_in_radar_toml(cx: &mut Tes
     press(cx, f.w.window, "escape");
     assert_eq!(view.read_with(cx, |v, _| v.col_pick), None);
     assert_eq!(f.w.active(cx), Which::Radar);
+}
+
+/// Makes every row an account-wide one (its request goes by the profile's review mode).
+fn mark_account_rows(cx: &mut TestAppContext, view: &Entity<RadarView>) {
+    view.update(cx, |v, _| {
+        for it in v.model.board.items.iter_mut() {
+            it.integration = "corp".into();
+        }
+    });
 }
 
 // ---- the layout and the gestures, against the terminal UI's ---------------------------------------------
@@ -975,4 +993,52 @@ fn the_filter_line_takes_the_keyboard_on_slash_and_gives_it_back_on_escape(
     assert_eq!(view.read_with(cx, |v, _| v.model.selected), 1);
     press(cx, w, "k");
     assert_eq!(view.read_with(cx, |v, _| v.model.selected), 0);
+}
+
+#[gpui_kit::test]
+fn a_review_of_an_account_row_asks_how_and_a_scope_row_opens_its_own_repository(
+    cx: &mut TestAppContext,
+) {
+    features::install_radar_enabled_local(true);
+    let f = fixture(cx);
+    let view = open_radar(cx, &f);
+    let w = f.w.window;
+    resize(cx, &f, 1920.0, 1200.0);
+    // A request of the scope's own repository: `e` opens that repository (its window reviews it).
+    select(cx, &view, "alpha !1");
+    press(cx, w, "e");
+    wait_until(cx, "the repository tab", |cx| {
+        matches!(f.w.active(cx), Which::Repo(_))
+    });
+    f.w.run(cx, "global.radar");
+    assert_eq!(f.w.active(cx), Which::Radar);
+    // An account-wide row with the default `ask` mode: the question, with the local clone and the API.
+    mark_account_rows(cx, &view);
+    select(cx, &view, "alpha !1");
+    press(cx, w, "e");
+    g::settle(cx, w);
+    assert!(g::drawn(cx, w, "radar-ask"), "the question is on screen");
+    let rows = view.read_with(cx, |v, _| v.asking_ways());
+    assert_eq!(rows, ["l", "a"], "a clone is known: local, then the API");
+    // Esc cancels; the same key asks again; the Remember checkbox is clicked, then the API row.
+    press(cx, w, "escape");
+    assert!(!g::drawn(cx, w, "radar-ask"));
+    press(cx, w, "e");
+    click(cx, w, "radar-ask-remember");
+    click(cx, w, "radar-ask-row-1");
+    cx.run_until_parked();
+    assert!(!g::drawn(cx, w, "radar-ask"), "a pick closes it");
+    assert!(
+        view.read_with(cx, |v, _| v.review().is_some()),
+        "the API review is hosted in the Radar"
+    );
+    let mode = gitpoulpi_link::radar::account_fs::integration_in(&f.dir, "corp")
+        .unwrap()
+        .radar_options()
+        .review_mode;
+    assert_eq!(
+        mode,
+        gitpoulpi_config::RemoteReviewMode::Api,
+        "remembered for the profile"
+    );
 }

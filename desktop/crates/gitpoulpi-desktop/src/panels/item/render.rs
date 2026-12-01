@@ -14,7 +14,7 @@ use gpui_kit::{
 
 use super::cards::{clean, when};
 use super::{
-    Browser, Close, Code, CopyLink, Delete, Diagram, Down, Edit, Events, ItemEvent, ItemView,
+    Browser, Close, Code, CopyLink, Delete, Diagram, Down, Edit, Events, ItemView,
     Links, NewComment, NextUnread, Older, Phase, Quote, Refresh, Reply, Up, CONTEXT,
 };
 use crate::theme::Skin;
@@ -51,131 +51,255 @@ pub(crate) fn button(
         .child(SharedString::from(label))
 }
 
+/// "Posting as ..." for `id`: who a post would be made as, always shown (the terminal's `identity_line`).
+pub(crate) fn identity_line(id: &gitpoulpi_hosting::conversation::PostingIdentity) -> String {
+    use gitpoulpi_hosting::conversation::{IdentityKind, TokenSource};
+    use msg::item_view as m;
+    let name = clean(&id.display);
+    match id.kind {
+        IdentityKind::LocalAuthor => return m::writing_as_local(name),
+        IdentityKind::AppBot if id.login.is_none() => {
+            return m::POSTING_APP_BOT_UNKNOWN.get().to_string();
+        }
+        IdentityKind::AppBot => return m::posting_as_app_bot(name),
+        IdentityKind::ProjectOrGroupBot if !name.is_empty() => {
+            return m::posting_as_project_bot(name);
+        }
+        _ => {}
+    }
+    if name.is_empty() {
+        return m::POSTING_UNKNOWN.get().to_string();
+    }
+    match id.source {
+        TokenSource::RepoTokenCommand => m::posting_as_command(name),
+        TokenSource::Profile { .. } => m::posting_as_profile(name),
+    }
+}
+
+/// A button of the bar: the terminal's ` Label ` on the button fill, grayed when it cannot run.
+fn bar_button(
+    id: &'static str,
+    label: String,
+    enabled: bool,
+    skin: &Skin,
+) -> gpui_kit::Stateful<gpui_kit::Div> {
+    let (bg, hover, fg, muted) = (skin.button, skin.button_hover, skin.on_button, skin.muted);
+    div()
+        .id(id)
+        .debug_selector(move || id.to_string())
+        .flex_none()
+        .px(zpx(7.5))
+        .h(zpx(24.0))
+        .flex()
+        .items_center()
+        .bg(bg)
+        .when(!enabled, move |d| d.text_color(muted))
+        .when(enabled, move |d| {
+            d.text_color(fg).cursor_pointer().hover(move |d| d.bg(hover))
+        })
+        .child(SharedString::from(label))
+}
+
 impl ItemView {
+    /// The head, as the terminal's: the title line with its close cross, the info line (state chip, who
+    /// opened it and when, the labels, the comment count), the bar (Back, Refresh, Browser, Show events) and
+    /// the "Posting as" row.
     fn bar(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
-        let title = format!("{} {}", self.target.reference, self.target.title);
-        let is_request = self.request.is_some();
-        h_flex()
+        use msg::item_view as m;
+        let title = format!("{}  {}", clean(&self.target.reference), clean(&self.target.title));
+        let (muted, text) = (skin.muted, skin.text);
+        let title_line = h_flex()
             .flex_none()
-            .h(zpx(34.0))
-            .px(zpx(8.0))
-            .gap(zpx(6.0))
+            .h(zpx(28.0))
+            .px(zpx(15.0))
             .items_center()
-            .border_b_1()
-            .border_color(skin.border)
-            .child(
-                button(
-                    "item-back",
-                    msg::item_view::BTN_BACK.get().to_string(),
-                    skin,
-                )
-                .on_click(cx.listener(|this, _, _, cx| this.leave(cx))),
-            )
             .child(
                 div()
+                    .id("item-title")
+                    .debug_selector(|| "item-title".into())
                     .flex_1()
                     .min_w_0()
                     .truncate()
-                    .text_sm()
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(skin.text)
-                    .child(SharedString::from(title)),
-            )
-            .when(is_request, |d| {
-                let number = self.target.key.number;
-                d.child(
-                    button(
-                        "item-checkout",
-                        msg::hosting_ui::CHECKOUT_SOURCE.get().to_string(),
-                        skin,
-                    )
-                    .on_click(cx.listener(move |_, _, _, cx| cx.emit(ItemEvent::Checkout(number)))),
-                )
-            })
-            .when(!self.meta_fields().is_empty(), |d| {
-                d.child(
-                    button(
-                        "item-meta",
-                        msg::desktop::ITEM_EDIT_METADATA.get().to_string(),
-                        skin,
-                    )
-                    .on_click(cx.listener(|this, _, window, cx| this.meta_menu(window, cx))),
-                )
-            })
-            .child(
-                button(
-                    "item-refresh",
-                    msg::item_view::BTN_REFRESH.get().to_string(),
-                    skin,
-                )
-                .on_click(cx.listener(|this, _, _, cx| this.refresh(cx))),
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(text)
+                    .child(SharedString::from(title.trim().to_string())),
             )
             .child(
-                button(
-                    "item-browser",
-                    msg::item_view::BTN_BROWSER.get().to_string(),
-                    skin,
-                )
-                .on_click(cx.listener(|this, _, _, cx| this.open_browser(cx))),
-            )
-            .child(
-                button(
-                    "item-events",
-                    format!(
-                        "{} {}",
-                        if self.show_events {
-                            "\u{2611}"
-                        } else {
-                            "\u{2610}"
-                        },
-                        msg::item_view::SHOW_EVENTS.get()
-                    ),
-                    skin,
-                )
-                .on_click(cx.listener(|this, _, _, cx| this.toggle_events(cx))),
-            )
-            // The close cross: the same as Back and Esc.
-            .child(
-                button("item-close", "\u{2715}".to_string(), skin)
+                div()
+                    .id("item-close")
+                    .debug_selector(|| "item-close".into())
+                    .flex_none()
+                    .px(zpx(6.0))
+                    .text_color(muted)
+                    .cursor_pointer()
+                    .hover(move |d| d.text_color(text))
+                    .child("\u{2715}")
                     .on_click(cx.listener(|this, _, _, cx| this.leave(cx))),
+            );
+        // The info line.
+        let info = match self.page.as_ref().map(|p| &p.header) {
+            Some(h) => {
+                let (word, color) = if h.open {
+                    (msg::hosting_ui::STATE_OPEN.get().to_string(), skin.local)
+                } else if h.state_label == "merged" {
+                    (msg::hosting_ui::STATE_MERGED.get().to_string(), skin.stash)
+                } else if h.state_label == "closed" {
+                    (msg::hosting_ui::STATE_CLOSED.get().to_string(), skin.danger)
+                } else {
+                    (clean(&h.state_label), muted)
+                };
+                let comments = self
+                    .page
+                    .as_ref()
+                    .map(|p| {
+                        p.entries
+                            .iter()
+                            .filter(|e| matches!(e, TimelineEntry::Comment(_)))
+                            .count()
+                    })
+                    .unwrap_or(0) as u64;
+                let mut line = m::opened_by(clean(&h.author.display), when(&h.created_at));
+                if !h.labels.is_empty() {
+                    line.push_str("   ");
+                    line.push_str(&clean(&h.labels.join("  ")));
+                }
+                line.push_str("   ");
+                line.push_str(&m::comments_n(comments));
+                h_flex()
+                    .gap(zpx(15.0))
+                    .items_center()
+                    .child(
+                        div()
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(color)
+                            .child(SharedString::from(format!("\u{25CF} {word}"))),
+                    )
+                    .child(div().text_color(text).child(SharedString::from(line)))
+                    .into_any_element()
+            }
+            None => div().into_any_element(),
+        };
+        let info_line = h_flex()
+            .id("item-info")
+            .debug_selector(|| "item-info".into())
+            .flex_none()
+            .h(zpx(24.0))
+            .px(zpx(15.0))
+            .items_center()
+            .child(info)
+            .when(self.loading_older, move |d| {
+                d.child(div().flex_1()).child(
+                    div()
+                        .text_color(skin.accent)
+                        .child(SharedString::from(format!("\u{2026} {}", m::REFRESHING.get()))),
+                )
+            });
+        // The bar: Back (grayed: no link was followed), Refresh, Browser, and the Show events checkbox
+        // when the provider has events.
+        let events = self.caps.as_ref().is_some_and(|c| c.events);
+        let bar = h_flex()
+            .flex_none()
+            .h(zpx(26.0))
+            .px(zpx(15.0))
+            .gap(zpx(7.5))
+            .items_center()
+            .child(bar_button("item-back", format!(" {} ", m::BTN_BACK.get()), false, skin))
+            .child(
+                bar_button("item-refresh", format!(" {} ", m::BTN_REFRESH.get()), true, skin)
+                    .on_click(cx.listener(|this, _, _, cx| this.refresh(cx))),
             )
+            .child(
+                bar_button("item-browser", format!(" {} ", m::BTN_BROWSER.get()), true, skin)
+                    .on_click(cx.listener(|this, _, _, cx| this.open_browser(cx))),
+            )
+            .when(events, |d| {
+                d.child(
+                    div()
+                        .id("item-events")
+                        .debug_selector(|| "item-events".into())
+                        .flex_none()
+                        .ml(zpx(7.5))
+                        .text_color(text)
+                        .cursor_pointer()
+                        .child(SharedString::from(format!(
+                            "{} {}",
+                            if self.show_events { "[x]" } else { "[ ]" },
+                            m::SHOW_EVENTS.get()
+                        )))
+                        .on_click(cx.listener(|this, _, _, cx| this.toggle_events(cx))),
+                )
+            });
+        // The posting identity (or the read-only note).
+        let who = match (self.caps.as_ref(), self.identity.as_ref()) {
+            (Some(c), _) if !c.comment => m::READ_ONLY_NOTE.get().to_string(),
+            (_, Some(id)) => identity_line(id),
+            _ => String::new(),
+        };
+        let identity = div()
+            .id("item-identity")
+            .debug_selector(|| "item-identity".into())
+            .flex_none()
+            .h(zpx(22.0))
+            .px(zpx(15.0))
+            .flex()
+            .items_center()
+            .text_color(muted)
+            .child(SharedString::from(who));
+        v_flex()
+            .flex_none()
+            .child(title_line)
+            .child(info_line)
+            .child(bar)
+            .child(identity)
             .into_any_element()
     }
 
+    /// The last row: what just happened, else the keys of the view (the terminal's order and words).
+    fn footer(&self, skin: &Skin) -> AnyElement {
+        use msg::item_view as m;
+        let row = h_flex()
+            .id("item-footer")
+            .debug_selector(|| "item-footer".into())
+            .flex_none()
+            .h(zpx(22.0))
+            .px(zpx(15.0))
+            .items_center()
+            .overflow_hidden()
+            .whitespace_nowrap();
+        if let Some(message) = &self.message {
+            return row
+                .text_color(skin.warning)
+                .child(SharedString::from(clean(message)))
+                .into_any_element();
+        }
+        let pairs = [
+            ("\u{2191}\u{2193}".to_string(), m::HINT_MOVE.get()),
+            ("r".to_string(), m::HINT_REPLY.get()),
+            ("c".to_string(), m::HINT_COMMENT.get()),
+            ("l".to_string(), m::HINT_LINKS.get()),
+            ("n".to_string(), m::HINT_UNREAD.get()),
+            ("o".to_string(), m::HINT_BROWSER.get()),
+            ("Alt+Left".to_string(), m::HINT_BACK.get()),
+            ("Esc".to_string(), m::HINT_CLOSE.get()),
+        ];
+        let (accent, muted) = (skin.accent, skin.muted);
+        let mut row = row;
+        for (i, (key, what)) in pairs.into_iter().enumerate() {
+            let sep = if i == 0 { "" } else { " \u{00b7} " };
+            row = row
+                .child(div().text_color(muted).child(sep))
+                .child(div().text_color(accent).child(SharedString::from(format!("{key} "))))
+                .child(div().text_color(muted).child(what));
+        }
+        row.into_any_element()
+    }
+
     fn header(&self, h: &ItemHeader, skin: &Skin) -> AnyElement {
-        let by = msg::item_view::opened_by(clean(&h.author.display), when(&h.created_at));
         v_flex()
             .gap(zpx(4.0))
             .p(zpx(10.0))
             .border_b_1()
             .border_color(skin.border)
-            .child(
-                h_flex()
-                    .gap(zpx(8.0))
-                    .items_center()
-                    .child(
-                        div()
-                            .text_color(if h.open { skin.local } else { skin.muted })
-                            .text_sm()
-                            .child(SharedString::from(clean(&h.state_label))),
-                    )
-                    .child(
-                        div()
-                            .text_color(skin.text)
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .child(SharedString::from(format!(
-                                "{} {}",
-                                h.reference,
-                                clean(&h.title)
-                            ))),
-                    ),
-            )
-            .child(
-                div()
-                    .text_xs()
-                    .text_color(skin.muted)
-                    .child(SharedString::from(by)),
-            )
             .when_some(self.request.as_ref(), |d, pr| {
                 d.child(
                     div()
@@ -187,14 +311,6 @@ impl ItemView {
                             pr.target_branch,
                             checks_word(pr.checks).unwrap_or("")
                         ))),
-                )
-            })
-            .when(!h.labels.is_empty(), |d| {
-                d.child(
-                    div()
-                        .text_xs()
-                        .text_color(skin.accent)
-                        .child(SharedString::from(clean(&h.labels.join(", ")))),
                 )
             })
             .child(div().pt(zpx(4.0)).child(if h.body.text.trim().is_empty() {
@@ -546,5 +662,6 @@ impl Render for ItemView {
                     .child(body),
             )
             .children(composer)
+            .child(self.footer(&skin))
     }
 }

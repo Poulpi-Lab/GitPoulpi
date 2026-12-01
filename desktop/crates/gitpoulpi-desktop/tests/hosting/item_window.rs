@@ -393,3 +393,44 @@ fn a_view_and_a_conversation_never_hide_each_other(cx: &mut TestAppContext) {
     .unwrap();
     assert!(ws.read_with(cx, |ws, _| ws.item_is_open() && !ws.view_open()));
 }
+
+#[gpui_kit::test]
+fn the_head_and_the_footer_are_laid_out_like_the_terminals_and_their_buttons_work(
+    cx: &mut TestAppContext,
+) {
+    use crate::gesture_common as g;
+    let host = Host::new();
+    let (window, ws, _repo) = open_issue(cx, &host);
+    // Top to bottom: the title line, the info line, the bar, the "Posting as" row ... the key hints.
+    let y = |cx: &mut TestAppContext, sel: &str| f32::from(g::bounds(cx, window, sel).origin.y);
+    let (title, info, back, identity, footer) = (
+        y(cx, "item-title"),
+        y(cx, "item-info"),
+        y(cx, "item-back"),
+        y(cx, "item-identity"),
+        y(cx, "item-footer"),
+    );
+    assert!(title < info && info < back && back < identity && identity < footer);
+    // The bar: Back, Refresh, Browser, left to right on one line.
+    let x = |cx: &mut TestAppContext, sel: &str| f32::from(g::bounds(cx, window, sel).origin.x);
+    let (b, r, o) = (
+        x(cx, "item-back"),
+        x(cx, "item-refresh"),
+        x(cx, "item-browser"),
+    );
+    assert!(b < r && r < o);
+    assert_eq!(y(cx, "item-refresh"), back);
+    // Back is grayed while no link was followed: a click does nothing and the view stays.
+    let at = g::centre(cx, window, "item-back");
+    g::click_at(cx, window, at, Default::default());
+    assert!(ws.read_with(cx, |ws, _| ws.item_is_open()));
+    // Refresh asks the host again.
+    let before = host.saw("timeline 10 newest");
+    let at = g::centre(cx, window, "item-refresh");
+    g::click_at(cx, window, at, Default::default());
+    wait_until(cx, "the refresh", |_| host.saw("timeline 10 newest") > before);
+    // The close cross closes the view.
+    let at = g::centre(cx, window, "item-close");
+    g::click_at(cx, window, at, Default::default());
+    assert!(!ws.read_with(cx, |ws, _| ws.item_is_open()));
+}

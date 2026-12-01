@@ -106,6 +106,48 @@ impl DiffPane {
         cx.notify();
     }
 
+    /// Where a menu for row `row` opens when the keyboard asked: under that row's start.
+    pub fn row_origin(&self, row: usize) -> gpui_kit::Point<gpui_kit::Pixels> {
+        let b = self.body_bounds.get();
+        let top = self.list.logical_scroll_top().item_ix;
+        let y = row.saturating_sub(top) as f32 * super::line_h() + super::line_h();
+        gpui_kit::point(b.origin.x + zpx(24.0), b.origin.y + gpui_kit::px(y))
+    }
+
+    /// How many rows a page key moves: the rows the body shows.
+    pub(super) fn page_rows(&self) -> isize {
+        let h = self.body_bounds.get().size.height.as_f32();
+        ((h / super::line_h()) as isize).max(1)
+    }
+
+    /// The pointer is on row `row` (or off every row, `None`): the buttons follow it.
+    pub fn hover_row(&mut self, row: Option<usize>, cx: &mut Context<Self>) {
+        if self.hovered != row {
+            self.hovered = row;
+            cx.notify();
+        }
+    }
+
+    /// The row the pointer is on, if any.
+    pub fn hovered_row(&self) -> Option<usize> {
+        self.hovered
+    }
+
+    /// The header row whose hunk shows its buttons: the hovered row's hunk, else the cursor's (the terminal
+    /// UI's `visible_window`). None on a commit's diff, with another encoding, or off every hunk.
+    pub fn buttons_header(&self) -> Option<usize> {
+        if !self.source.is_working() || self.encoding.is_some() {
+            return None;
+        }
+        let of = |row: usize| hunk_at(&self.rows.meta, row);
+        let hunk = self.hovered.and_then(of).or_else(|| of(self.cursor))?;
+        self.rows
+            .hunk_starts
+            .iter()
+            .copied()
+            .find(|&s| self.rows.meta.get(s).is_some_and(|m| m.hunk == Some(hunk)))
+    }
+
     /// Up / Down (or `k` / `j`).
     pub fn move_cursor(&mut self, delta: isize, extend: bool, cx: &mut Context<Self>) {
         self.set_cursor(self.cursor.saturating_add_signed(delta), extend, cx);
@@ -118,9 +160,41 @@ impl DiffPane {
                 cx.emit(DiffPaneEvent::Say(msg::SELECTION_CLEARED.get().to_string()));
                 None
             }
-            None => Some(self.cursor),
+            None => {
+                // The terminal UI's hint: which keys stage and discard what is selected.
+                let km = gitpoulpi_app::keymap::current();
+                let key = |a| match km.shown(a) {
+                    k if k.is_empty() => msg::UNBOUND.get().to_string(),
+                    k => k,
+                };
+                let said = msg::selecting_lines(
+                    key(gitpoulpi_app::keymap::Action::DiffStageLines),
+                    key(gitpoulpi_app::keymap::Action::DiffDiscardLines),
+                );
+                cx.emit(DiffPaneEvent::Say(said));
+                Some(self.cursor)
+            }
         };
         cx.notify();
+    }
+
+    /// Esc (`q` too, without the text selection step): the nearest thing to cancel goes first, the mouse text
+    /// selection, then the `v` line selection, and only then the view closes, as the terminal UI's does.
+    pub fn leave(&mut self, esc: bool, cx: &mut Context<Self>) {
+        let inputs = gitpoulpi_i18n::msg::input::TEXT_SELECTION_CLEARED.get();
+        if esc && self.text_sel.is_some() {
+            self.text_sel = None;
+            cx.emit(DiffPaneEvent::Say(inputs.to_string()));
+            cx.notify();
+        } else if self.anchor.is_some() {
+            self.anchor = None;
+            cx.emit(DiffPaneEvent::Say(
+                gitpoulpi_i18n::msg::input::LINE_SELECTION_CLEARED.get().to_string(),
+            ));
+            cx.notify();
+        } else {
+            cx.emit(DiffPaneEvent::Close);
+        }
     }
 
     /// The first hunk header of the file, where a fresh file puts the cursor.
@@ -130,8 +204,13 @@ impl DiffPane {
 
     /// The whole hunk under the cursor.
     pub fn request_hunk(&mut self, op: PartOp, cx: &mut Context<Self>) {
+        self.request_hunk_at(self.cursor, op, cx);
+    }
+
+    /// The whole hunk row `row` is in (a hunk button names its own hunk; the cursor stays where it is).
+    pub fn request_hunk_at(&mut self, row: usize, op: PartOp, cx: &mut Context<Self>) {
         let meta = &self.rows.meta;
-        let Some(hunk) = hunk_at(meta, self.cursor) else {
+        let Some(hunk) = hunk_at(meta, row) else {
             return self.say(msg::NO_HUNK.get(), cx);
         };
         self.send(hunk, None, op, false, cx);
@@ -139,14 +218,26 @@ impl DiffPane {
 
     /// The selected lines (or the one under the cursor when no selection is open).
     pub fn request_lines(&mut self, op: PartOp, cx: &mut Context<Self>) {
-        let (from, to) = self.selection().unwrap_or((self.cursor, self.cursor));
+        let range = self.selection().unwrap_or((self.cursor, self.cursor));
+        self.request_lines_in(range, op, cx);
+    }
+
+    /// The changed lines of rows `(from, to)` (a hovered row's own buttons name their row).
+    pub fn request_lines_in(
+        &mut self,
+        (from, to): (usize, usize),
+        op: PartOp,
+        cx: &mut Context<Self>,
+    ) {
+        // The selection is consumed either way: leaving it on screen invites a second application
+        // against a diff that has already moved.
+        self.anchor = None;
         let Some((hunk, lines, spilled)) = selected_lines(&self.rows.meta, from, to) else {
-            return self.say(msg::NO_HUNK.get(), cx);
+            return self.say(msg::NOTHING_SELECTED.get(), cx);
         };
         if lines.is_empty() {
             return self.say(msg::SELECTION_NO_LINES.get(), cx);
         }
-        self.anchor = None;
         self.send(hunk, Some(lines), op, spilled, cx);
     }
 
@@ -193,6 +284,20 @@ impl DiffPane {
         let Some(path) = self.current_path().filter(|_| allowed) else {
             return;
         };
+        // The status line says what was asked, as the terminal UI's does (a discard says it in its
+        // confirmation instead).
+        if !discard {
+            let staging = op == PartOp::Stage;
+            let shown = path.display().to_string();
+            let spill = if spilled { msg::SPILL.get() } else { "" };
+            let said = match (&lines, staging) {
+                (None, true) => msg::staging_hunk(hunk.0, &shown),
+                (None, false) => msg::unstaging_hunk(hunk.0, &shown),
+                (Some(l), true) => msg::staging_lines(l.len() as u64, hunk.0, spill),
+                (Some(l), false) => msg::unstaging_lines(l.len() as u64, hunk.0, spill),
+            };
+            self.say(&said, cx);
+        }
         cx.emit(DiffPaneEvent::Part(PartRequest {
             path,
             hunk,

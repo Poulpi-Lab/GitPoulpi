@@ -94,6 +94,8 @@ pub enum RefOp {
     DropOnCurrent,
     /// A worktree, submodule, remote, LFS or file command a ref menu row carries (`repo_ops.rs`).
     Repo(super::repo_ops::RepoOp),
+    /// A row of the diff's hunk menu (`panels/diff/menu.rs`).
+    DiffMenu(crate::panels::diff::menu::MenuOp),
 }
 
 /// The op of a key action, if the desktop implements it as a ref op.

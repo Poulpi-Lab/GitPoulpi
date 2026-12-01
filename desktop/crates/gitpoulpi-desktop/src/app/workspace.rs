@@ -30,6 +30,7 @@ mod board;
 mod branch_remotes;
 mod commit;
 mod commit_column;
+mod diff_menu;
 mod strips;
 pub(in crate::app) mod transfer_menu;
 mod view_bar;
@@ -357,6 +358,7 @@ impl Workspace {
                     DiffPaneEvent::Close => this.close_diff(window, cx),
                     DiffPaneEvent::Part(req) => this.on_part(req.clone(), window, cx),
                     DiffPaneEvent::Say(text) => this.say(text.clone(), cx),
+                    DiffPaneEvent::Menu { row, at } => this.open_diff_menu(*row, *at, window, cx),
                     DiffPaneEvent::Read(request) => {
                         let request = request.clone();
                         this.backend.with_link(|l| l.request_file_insight(request));

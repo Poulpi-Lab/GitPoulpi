@@ -70,10 +70,12 @@ fn drag(
 
 /// Runs row `ix` of the open menu with the keyboard (the menu is taller than the window: the lower rows
 /// are scrolled out of reach of a click): Down once per selectable row before it, then Enter.
-fn run_menu_row(cx: &mut TestAppContext, win: &mut Win, _rows: &[String], ix: usize) {
-    // A real click on the row (the keyboard would step over the rows that are grayed out, as the terminal UI's
-    // menu does).
-    click_menu_row(cx, win, ix);
+fn run_menu_row(cx: &mut TestAppContext, win: &mut Win, rows: &[String], ix: usize) {
+    let downs = rows[..ix].iter().filter(|r| r.as_str() != "-").count();
+    for _ in 0..downs {
+        press_key(cx, win, "down");
+    }
+    press_key(cx, win, "enter");
 }
 
 fn drop_labels(cx: &mut TestAppContext, win: &Win) -> Vec<String> {

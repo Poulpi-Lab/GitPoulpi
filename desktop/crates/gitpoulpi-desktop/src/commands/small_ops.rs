@@ -60,7 +60,18 @@ pub fn run(op: SmallOp, window: &mut Window, cx: &mut App) {
         },
         SmallOp::CycleFocus { back } => ws.cycle_focus(back, window, cx),
         SmallOp::OpenFolderMenu => match ws.right.read(cx).cursor_folder() {
-            Some((path, section)) => ws.open_folder_menu(path, section, window, cx),
+            Some((path, section)) => {
+                let at = ws.menu_origin(cx);
+                let list = match section {
+                    gitpoulpi_app::palette::vocab::status_pane::StatusSection::Unstaged => {
+                        crate::pane_menu::PaneList::Unstaged
+                    }
+                    gitpoulpi_app::palette::vocab::status_pane::StatusSection::Staged => {
+                        crate::pane_menu::PaneList::Staged
+                    }
+                };
+                ws.open_folder_menu(path, list, at, window, cx)
+            }
             None => ws.say(gitpoulpi_i18n::msg::input::SELECT_FOLDER_ROW.get(), cx),
         },
         SmallOp::CreateFile => {

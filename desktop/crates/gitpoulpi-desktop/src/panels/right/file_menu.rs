@@ -131,6 +131,7 @@ impl RightPanel {
         &mut self,
         path: String,
         section: StatusSection,
+        at: Point<Pixels>,
         cx: &mut Context<Self>,
     ) {
         let (rows, files) = self.section_view(section);
@@ -146,8 +147,27 @@ impl RightPanel {
                 );
             }
         }
-        cx.emit(RightEvent::FolderMenu { path, section });
+        let list = match section {
+            StatusSection::Unstaged => crate::pane_menu::PaneList::Unstaged,
+            StatusSection::Staged => crate::pane_menu::PaneList::Staged,
+        };
+        cx.emit(RightEvent::FolderMenu { path, list, at });
         cx.notify();
+    }
+
+    /// A right click on a folder row of the commit's files: the folder's menu (the row is not selected, it
+    /// has no diff to open).
+    pub(super) fn commit_folder_menu(
+        &mut self,
+        path: String,
+        at: Point<Pixels>,
+        cx: &mut Context<Self>,
+    ) {
+        cx.emit(RightEvent::FolderMenu {
+            path,
+            list: crate::pane_menu::PaneList::Commit,
+            at,
+        });
     }
 
     /// `Some(files)`: the working-changes lists keep only those files ("LFS only"); `None`: all of them.

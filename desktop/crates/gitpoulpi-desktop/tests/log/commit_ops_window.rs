@@ -32,32 +32,12 @@ fn the_menu_key_opens_the_commit_menu_with_the_terminal_uis_rows_and_the_keyboar
 
     press(cx, window, "shift-f10");
     let labels = menu_labels(cx, &ws).expect("Shift+F10 opened the menu");
-    assert_eq!(
-        labels[0],
-        format!("\u{2295} {}", msg::menu_log::cherry_pick_onto(&head))
-    );
-    assert_eq!(
-        labels[1],
-        format!("\u{21BA} {}", msg::menu_log::REVERT.get())
-    );
-    assert_eq!(
-        labels[2],
-        format!("\u{2190} {}", msg::menu_log::reset_to(&head))
-    );
+    assert_eq!(labels[0], msg::menu_log::cherry_pick_onto(&head));
+    assert_eq!(labels[1], msg::menu_log::REVERT.get());
+    assert_eq!(labels[2], msg::menu_log::reset_to(&head));
     let at = |l: &str| labels.iter().position(|x| x == l).unwrap();
-    assert!(
-        at(&format!(
-            "\u{21B3} {}",
-            msg::menu_log::CREATE_BRANCH_HERE.get()
-        )) < at(&format!(
-            "\u{2713} {}",
-            msg::menu_log::CHECKOUT_COMMIT.get()
-        ))
-    );
-    assert_eq!(
-        labels.last().unwrap(),
-        &format!("\u{2398} {}", msg::menu_ref::COPY.get())
-    );
+    assert!(at(msg::menu_log::CREATE_BRANCH_HERE.get()) < at(msg::menu_log::CHECKOUT_COMMIT.get()));
+    assert_eq!(labels.last().unwrap(), msg::menu_ref::COPY.get());
 
     let focused = {
         let menu = ws.read_with(cx, |ws, cx| ws.log.read(cx).menu().unwrap().clone());
@@ -72,10 +52,7 @@ fn the_menu_key_opens_the_commit_menu_with_the_terminal_uis_rows_and_the_keyboar
     assert!(menu_labels(cx, &ws).is_none(), "Esc closed the menu");
     press(cx, window, ".");
     assert!(menu_labels(cx, &ws).is_some(), "the dot opens it too");
-    let steps = at(&format!(
-        "\u{2713} {}",
-        msg::menu_log::CHECKOUT_COMMIT.get()
-    ));
+    let steps = at(msg::menu_log::CHECKOUT_COMMIT.get());
     // Rows are listed without their rules: Down walks them in order, so the index is the step count.
     for _ in 0..steps {
         press(cx, window, "down");
@@ -110,16 +87,8 @@ fn a_menu_row_that_cannot_run_stays_listed_with_its_reason_and_the_menu_closes_b
     });
     assert_eq!(current, 0);
     let row = |label: &str| rows.iter().find(|i| i.label == label).cloned().unwrap();
-    assert!(
-        row(&format!("\u{270E} {}", msg::menu_log::EDIT_MESSAGE.get()))
-            .disabled
-            .is_none()
-    );
-    assert!(
-        row(&format!("\u{25D1} {}", msg::menu_log::SPLIT_COMMIT.get()))
-            .disabled
-            .is_none()
-    );
+    assert!(row(msg::menu_log::EDIT_MESSAGE.get()).disabled.is_none());
+    assert!(row(msg::menu_log::SPLIT_COMMIT.get()).disabled.is_none());
     // Patches and the link to the commit run now: no row of the commit menu is a placeholder.
     let placeholders: Vec<_> = rows
         .iter()

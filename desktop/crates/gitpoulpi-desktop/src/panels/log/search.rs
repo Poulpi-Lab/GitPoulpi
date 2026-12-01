@@ -14,8 +14,7 @@ use gpui_kit::component::{
 };
 use gpui_kit::{
     div, AppContext as _, Context, Entity, Focusable as _, InteractiveElement as _, IntoElement,
-    MouseButton, ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Subscription, Window,
+    MouseButton, ParentElement as _, SharedString, Styled as _, Subscription, Window,
 };
 
 use super::LogPanel;
@@ -235,32 +234,21 @@ impl LogPanel {
         cx.notify();
     }
 
-    /// The counter of the find bar, as the terminal UI words it: `3 of 16`, `0 of 0` when nothing matches.
-    pub fn search_counter(&self) -> String {
-        let s = &self.search;
-        if s.matches.is_empty() {
-            msg::find_bar::counter(0, 0)
-        } else {
-            msg::find_bar::counter(s.match_ix + 1, s.matches.len())
-        }
-    }
-
     pub(super) fn search_bar(&self, skin: &Skin, cx: &mut Context<Self>) -> impl IntoElement {
         let s = &self.search;
-        // The terminal UI's counter: `3 of 16`, `0 of 0` when nothing matches (also while the field is empty).
-        let counter: SharedString = self.search_counter().into();
-        // The terminal UI's three buttons, after the counter: previous, next, close.
-        let button = |id: &'static str, glyph: &'static str| {
-            div()
-                .id(id)
-                .debug_selector(move || id.to_string())
-                .px(zpx(8.0))
-                .rounded(zpx(3.0))
-                .cursor_pointer()
-                .bg(skin.selection)
-                .text_color(skin.accent)
-                .hover(|d| d.opacity(0.8))
-                .child(glyph)
+        let counter: SharedString = if s.query.is_empty() {
+            "".into()
+        } else {
+            format!(
+                "{} / {}",
+                if s.matches.is_empty() {
+                    0
+                } else {
+                    s.match_ix + 1
+                },
+                s.matches.len()
+            )
+            .into()
         };
         h_flex()
             .flex_none()
@@ -280,25 +268,13 @@ impl LogPanel {
                     .w(zpx(340.0))
                     .child(Input::new(&s.input).small().cleanable(true)),
             )
-            .child(
-                div()
-                    .debug_selector(|| "log-search-counter".to_string())
-                    .text_xs()
-                    .text_color(skin.muted)
-                    .child(counter),
-            )
+            .child(div().text_xs().text_color(skin.muted).child(counter))
             .child(div().flex_1())
             .child(
-                button("log-search-prev", "\u{2191}")
-                    .on_click(cx.listener(|this, _, _, cx| this.step_match(-1, cx))),
-            )
-            .child(
-                button("log-search-next", "\u{2193}")
-                    .on_click(cx.listener(|this, _, _, cx| this.step_match(1, cx))),
-            )
-            .child(
-                button("log-search-close", "\u{2715}")
-                    .on_click(cx.listener(|this, _, window, cx| this.toggle_search(window, cx))),
+                div()
+                    .text_xs()
+                    .text_color(skin.muted)
+                    .child(msg::footer::search_hint("\u{2193}", "\u{2191}")),
             )
             .on_mouse_down(
                 MouseButton::Left,

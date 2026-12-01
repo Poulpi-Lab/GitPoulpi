@@ -12,6 +12,7 @@ mod refs_ops_common;
 mod repo_ops_common;
 
 mod blame_window;
+mod commit_pane_menu_window;
 mod diff_text_window;
 mod diff_toggles_window;
 mod editor_window;
@@ -27,3 +28,4 @@ mod image_window;
 mod merge_window;
 mod repo_files_window;
 mod staging_window;
+mod wip_menus_window;

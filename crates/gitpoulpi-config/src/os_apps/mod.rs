@@ -201,6 +201,88 @@ pub fn merge_after(entries: &[OpenInEntry], apps: &[OsApp]) -> Vec<OpenInEntry> 
     out
 }
 
+/// What lookups of an application list are keyed on: the extension, else the whole (lower-case) file name
+/// (`Makefile`).
+pub fn lookup_key(name: &str) -> String {
+    let ext = extension_of(name);
+    if ext.is_empty() {
+        name.rsplit(['/', '\\'])
+            .next()
+            .unwrap_or(name)
+            .to_lowercase()
+    } else {
+        ext
+    }
+}
+
+/// Extensions that are text for sure; the "Open with" row does not wait for the OS to say so (a source file's
+/// menu must not flash it).
+pub fn looks_textual(name: &str) -> bool {
+    const TEXT: &[&str] = &[
+        "txt",
+        "md",
+        "markdown",
+        "rst",
+        "rs",
+        "toml",
+        "json",
+        "yaml",
+        "yml",
+        "xml",
+        "html",
+        "htm",
+        "css",
+        "scss",
+        "js",
+        "mjs",
+        "cjs",
+        "ts",
+        "tsx",
+        "jsx",
+        "py",
+        "rb",
+        "go",
+        "java",
+        "kt",
+        "c",
+        "h",
+        "cc",
+        "cpp",
+        "hpp",
+        "cs",
+        "sh",
+        "bash",
+        "zsh",
+        "ps1",
+        "bat",
+        "cmd",
+        "sql",
+        "ini",
+        "cfg",
+        "conf",
+        "lock",
+        "log",
+        "csv",
+        "tsv",
+        "gitignore",
+        "svg",
+        "lua",
+        "php",
+        "swift",
+        "vue",
+        "svelte",
+        "tex",
+        "diff",
+        "patch",
+    ];
+    let key = lookup_key(name);
+    TEXT.contains(&key.as_str())
+        || matches!(
+            key.as_str(),
+            "makefile" | "dockerfile" | "license" | "readme"
+        )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

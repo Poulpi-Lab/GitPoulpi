@@ -217,15 +217,23 @@ pub struct FileMenuInput<'a> {
     pub lfs: Vec<RepoOp>,
     /// "code", "notepad++", ... for the `Open in <editor>` row; `None` words it without a name.
     pub editor_name: Option<String>,
-    /// Whether git diffs the file as binary (`None`: not known, treated as text).
+    /// Whether git diffs the file as binary (`None`: git has not answered yet, the Treat and Convert rows are
+    /// grayed-out placeholders until it does).
     pub binary: Option<bool>,
 }
 
-/// The `Convert >` submenu (Encoding, Line endings, Indentation), the terminal UI's `convert_submenu`.
+/// The `Convert >` submenu of a file (Encoding, Line endings, Indentation), the terminal UI's `convert_submenu`.
 fn convert_submenu() -> Item {
+    convert_submenu_with(|op| RepoOp::File(FileOp::Convert(op)))
+}
+
+/// The `Convert >` submenu whose rows run `wrap(op)`.
+pub(crate) fn convert_submenu_with(
+    wrap: impl Fn(gitpoulpi_core::textconv::ConvertOp) -> RepoOp,
+) -> Item {
     use gitpoulpi_core::textconv::{ConvertOp, Eol};
     use msg::pane_menu as pm;
-    let op = |label: String, op: ConvertOp| file_row("\u{25A4}", label, FileOp::Convert(op));
+    let op = |label: String, op: ConvertOp| row("\u{25A4}", label, wrap(op));
     let encodings = gitpoulpi_core::textconv::ALL
         .iter()
         .map(|c| op(c.name().to_string(), ConvertOp::Encoding(*c)))
@@ -307,34 +315,46 @@ pub fn file_items(input: &FileMenuInput<'_>) -> Vec<Item> {
             }
             rows.push(sub(m::FM_IGNORE.get(), ignore));
         }
-        // A text file offers Binary, a binary one Text, each for this file or for its extension.
-        let binary = input.binary.unwrap_or(false);
-        let (title, file, by_ext) = if binary {
-            (
-                m::FM_TREAT_TEXT.get(),
-                FileOp::TreatFileText,
-                FileOp::TreatExtensionText,
-            )
-        } else {
-            (
-                m::FM_TREAT_BINARY.get(),
-                FileOp::TreatFileBinary,
-                FileOp::TreatExtensionBinary,
-            )
-        };
-        let mut items = vec![file_row("\u{25A4}", m::fm_treat_name(&name), file)];
-        if let Some(ext) = &ext {
-            items.push(file_row("\u{25A4}", m::fm_ignore_ext(ext), by_ext));
+        // A text file offers Binary, a binary one Text, each for this file or for its extension; until git has
+        // answered the row is a placeholder (attributes decide, not content), and Convert keeps its place so a
+        // click aimed at the rows below cannot land on another one when the answer arrives.
+        match input.binary {
+            None => rows.push(Item::off(
+                glyph("\u{25A4}", m::FM_TREAT_PENDING.get().to_string()),
+                String::new(),
+            )),
+            Some(binary) => {
+                let (title, file, by_ext) = if binary {
+                    (
+                        m::FM_TREAT_TEXT.get(),
+                        FileOp::TreatFileText,
+                        FileOp::TreatExtensionText,
+                    )
+                } else {
+                    (
+                        m::FM_TREAT_BINARY.get(),
+                        FileOp::TreatFileBinary,
+                        FileOp::TreatExtensionBinary,
+                    )
+                };
+                let mut items = vec![file_row("\u{25A4}", m::fm_treat_name(&name), file)];
+                if let Some(ext) = &ext {
+                    items.push(file_row("\u{25A4}", m::fm_ignore_ext(ext), by_ext));
+                }
+                rows.push(sub(title, items));
+            }
         }
-        rows.push(sub(title, items));
         if on_disk {
-            rows.push(if binary {
-                Item::off(
+            rows.push(match input.binary {
+                Some(false) => convert_submenu(),
+                Some(true) => Item::off(
                     glyph("\u{25A4}", pm::CONVERT.get().to_string()),
                     pm::BINARY_FILE.get().to_string(),
-                )
-            } else {
-                convert_submenu()
+                ),
+                None => Item::off(
+                    glyph("\u{25A4}", pm::CONVERT.get().to_string()),
+                    String::new(),
+                ),
             });
         }
         if !input.lfs.is_empty() {
@@ -394,6 +414,17 @@ pub fn file_items(input: &FileMenuInput<'_>) -> Vec<Item> {
             A::OpenInDefault.label(),
             FileOp::OpenInDefault,
         ));
+        // The apps for the file's type: the image editors for a picture, else the OS's list.
+        if let Some(open) = crate::open_with::row_for(std::path::Path::new(path)) {
+            rows.push(file_row(
+                "\u{2197}",
+                open.label(),
+                match open {
+                    crate::open_with::Row::EditImage => FileOp::EditImage,
+                    crate::open_with::Row::OpenWith => FileOp::OpenWith,
+                },
+            ));
+        }
         rows.push(file_row(
             "\u{1F4C1}",
             A::ShowInFolder.label(),

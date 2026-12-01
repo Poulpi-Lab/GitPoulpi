@@ -36,11 +36,9 @@ impl RightPanel {
         out
     }
 
-    /// Folds or unfolds the commit's folders. Only Tree mode has folders.
+    /// Folds or unfolds the commit's folders. Only Tree mode has folders. "Below" is the folder of the file
+    /// under the cursor.
     pub fn commit_fold(&mut self, fold: TreeFold, cx: &mut Context<Self>) {
-        if !self.tree || !matches!(self.mode, Mode::Commit(..) | Mode::Compare(..)) {
-            return;
-        }
         let root = self
             .selected
             .and_then(|ix| self.files.get(ix))
@@ -48,6 +46,14 @@ impl RightPanel {
                 let p = f.path.to_string_lossy().into_owned();
                 p.rsplit_once('/').map(|(dir, _)| dir.to_string())
             });
+        self.commit_fold_at(fold, root, cx);
+    }
+
+    /// [`Self::commit_fold`] with the folder "below" names (a folder row's menu).
+    pub fn commit_fold_at(&mut self, fold: TreeFold, root: Option<String>, cx: &mut Context<Self>) {
+        if !self.tree || !matches!(self.mode, Mode::Commit(..) | Mode::Compare(..)) {
+            return;
+        }
         let under = |p: &str, root: &str| p == root || p.starts_with(&format!("{root}/"));
         match fold {
             TreeFold::ExpandAll => self.commit_collapsed.clear(),

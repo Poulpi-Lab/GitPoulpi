@@ -97,6 +97,11 @@ fn a_commits_file_opens_with_the_remembered_list_all_by_default_then_file_once_c
     })
     .unwrap();
     paint(cx, window);
+    // The diff is still showing f.txt: a click on it would back out of it (the terminal UI's rule).
+    if ws.read_with(cx, |ws, _| ws.diff_is_open()) {
+        let row = centre(cx, window, "cfiles-row-0");
+        click_at(cx, window, row, NONE);
+    }
     open_f(cx, window, &ws, &repo);
     wait_until(cx, "the history again", |cx| {
         ws.read_with(cx, |ws, _| ws.history_view().is_some())

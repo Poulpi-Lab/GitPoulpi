@@ -40,15 +40,12 @@ fn hidden_and_added_columns_survive_a_restart(cx: &mut TestAppContext) {
     // Right-click the Author header: hide Author, show Changes, through the chooser's rows.
     let author = bounds(&mut win, "log-head-3").center();
     right_click_at(cx, &mut win, author);
-    let rows = chooser_labels(&mut win, cx);
-    for label in ["[x] Author", "[ ] Changes"] {
-        // The chooser stays open and redraws its boxes: look the row up again after each click.
-        let rows = chooser_labels(&mut win, cx);
+    let rows = chooser_labels(cx);
+    for label in ["Author", "Changes"] {
         let ix = rows.iter().position(|l| l == label).unwrap();
-        let at = bounds(&mut win, &format!("log-menu-row-{ix}")).center();
+        let at = bounds(&mut win, &format!("pick-row-{ix}")).center();
         click_at(cx, &mut win, at, NO_MODS);
     }
-    let _ = rows;
     let before = shown(cx, &win);
     assert!(!before.contains(&C::Author) && before.contains(&C::Changes));
     // A second window on the same settings directory (a restart reads them again).
@@ -56,18 +53,12 @@ fn hidden_and_added_columns_survive_a_restart(cx: &mut TestAppContext) {
     assert_eq!(shown(cx, &again), before, "what is shown is what was left");
 }
 
-/// The labels of the open chooser's items (a rule is one of them, empty).
-fn chooser_labels(win: &mut Win, cx: &mut TestAppContext) -> Vec<String> {
-    win.ws.read_with(cx, |ws, cx| {
-        ws.log
-            .read(cx)
-            .menu()
-            .expect("the column chooser is open")
-            .read(cx)
-            .items()
-            .iter()
-            .map(|i| i.label.clone())
-            .collect()
+fn chooser_labels(cx: &mut TestAppContext) -> Vec<String> {
+    let picker = cx
+        .update(|cx| gitpoulpi_desktop::commands::picker::current(cx))
+        .expect("the column chooser is open");
+    picker.read_with(cx, |p, _| {
+        p.rows().iter().map(|r| r.label.to_string()).collect()
     })
 }
 

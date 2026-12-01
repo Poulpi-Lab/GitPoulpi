@@ -238,36 +238,29 @@ fn right_click_head(
     win.v
         .simulate_mouse_up(at, MouseButton::Right, Default::default());
     redraw(cx, win);
-    chooser(cx, win)
+    chooser(cx)
 }
 
-fn chooser(cx: &mut TestAppContext, win: &Win) -> (Vec<String>, Vec<usize>) {
-    win.ws.read_with(cx, |ws, cx| {
-        let menu = ws
-            .log
-            .read(cx)
-            .menu()
-            .expect("the column chooser is open")
-            .read(cx);
-        let mut labels = Vec::new();
-        let mut rules = Vec::new();
-        for item in menu.items() {
-            match item.kind {
-                gitpoulpi_desktop::panels::log::menu_items::Kind::Rule => rules.push(labels.len()),
-                _ => labels.push(item.label.clone()),
-            }
-        }
+fn chooser(cx: &mut TestAppContext) -> (Vec<String>, Vec<usize>) {
+    let picker = cx
+        .update(|cx| gitpoulpi_desktop::commands::picker::current(cx))
+        .expect("the column chooser is open");
+    picker.read_with(cx, |p, _| {
+        let labels = p.rows().iter().map(|r| r.label.to_string()).collect();
+        let rules = p
+            .rows()
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| r.rule_above)
+            .map(|(i, _)| i)
+            .collect();
         (labels, rules)
     })
 }
 
-/// Clicks the `ix`th row of the open chooser (rules not counted).
 fn click_pick_row(cx: &mut TestAppContext, win: &mut Win, ix: usize) {
-    let (_, rules) = chooser(cx, win);
-    let at_ix = ix + rules.iter().filter(|r| **r <= ix).count();
-    let sel: &'static str = Box::leak(format!("log-menu-row-{at_ix}").into_boxed_str());
+    let sel: &'static str = Box::leak(format!("pick-row-{ix}").into_boxed_str());
     let at = bounds(win, sel).center();
-    win.v.simulate_mouse_move(at, None, Default::default());
     win.v.simulate_click(at, Default::default());
     redraw(cx, win);
 }
@@ -282,14 +275,14 @@ fn the_column_menu_has_the_terminal_uis_rows_with_a_separator_after_the_toggles(
     let (labels, rules) = right_click_head(cx, &mut win, 3);
     let always = m::ALWAYS_SHOWN.get();
     let expected: Vec<String> = [
-        "[x] Ref".to_string(),
-        "[x] Graph".to_string(),
-        format!("[x] Message {always}"),
-        "[x] Author".to_string(),
-        "[x] Date".to_string(),
-        "[ ] Changes".to_string(),
-        "[x] SHA".to_string(),
-        format!("[ ] {}", m::COLUMN_MENU_SCROLL.get()),
+        "Ref".to_string(),
+        "Graph".to_string(),
+        format!("Message {always}"),
+        "Author".to_string(),
+        "Date".to_string(),
+        "Changes".to_string(),
+        "SHA".to_string(),
+        m::COLUMN_MENU_SCROLL.get().to_string(),
         m::column_menu_fit("Author"),
         m::COLUMN_MENU_FIT_ALL.get().to_string(),
         m::COLUMN_MENU_RESET.get().to_string(),
@@ -298,7 +291,7 @@ fn the_column_menu_has_the_terminal_uis_rows_with_a_separator_after_the_toggles(
     assert_eq!(labels, expected);
     // The rule sits between the last column toggle and the first action, and nowhere else.
     assert_eq!(rules, [7]);
-    assert!(win.v.debug_bounds("log-menu-row-8").is_some());
+    assert!(win.v.debug_bounds("pick-row-7").is_some());
 }
 
 #[gpui_kit::test]
@@ -308,7 +301,7 @@ fn the_changes_column_is_shown_from_the_menu_with_the_files_and_lines_of_each_co
     let mut win = open_drawn(cx);
     assert!(!shown(cx, &win).contains(&C::Changes), "hidden by default");
     let (labels, _) = right_click_head(cx, &mut win, 3);
-    let ix = labels.iter().position(|l| l == "[ ] Changes").unwrap();
+    let ix = labels.iter().position(|l| l == "Changes").unwrap();
     click_pick_row(cx, &mut win, ix);
     // The chooser stays open on a toggle and the column appears, right of Date.
     assert_eq!(
@@ -348,8 +341,8 @@ fn the_changes_column_is_shown_from_the_menu_with_the_files_and_lines_of_each_co
     });
     assert!(shown_cell, "a Changes cell is on screen");
     // Hiding it again from the same menu.
-    let (labels, _) = chooser(cx, &win);
-    let ix = labels.iter().position(|l| l == "[x] Changes").unwrap();
+    let (labels, _) = chooser(cx);
+    let ix = labels.iter().position(|l| l == "Changes").unwrap();
     click_pick_row(cx, &mut win, ix);
     assert!(!shown(cx, &win).contains(&C::Changes));
 }

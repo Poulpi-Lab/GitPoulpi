@@ -1,23 +1,19 @@
-//! The context menu of the Log (commit, WIP, stash, ref pill, column chooser): a popup at the pointer
-//! (right-click) or at the selected row (the menu key, Shift+F10, `.`), the terminal UI's `context_menu`.
-//! Submenus drill in: Enter or Right opens one and a `‹ Back` row leads the list; Left, Backspace or Esc
-//! goes back, Esc at the top closes. The title is what the menu is about (`a1b2c3d`, `a1b2c3d › Reset`).
-//! A row that cannot run is listed grayed with its reason in its label (`Split commit... (reason)`), is
-//! never selected and a click on it does nothing. A row has its glyph in its label, its key at the right.
-//! Rows are commands run through the one dispatcher.
+//! The commit context menu: a popup at the pointer (right-click) or at the selected row (the menu key,
+//! Shift+F10, `.`). Submenus drill in, as in the terminal UI: Enter or Right opens one, Left or Esc goes
+//! back, Esc at the top closes. Rows are commands run through the one dispatcher; a row that cannot run
+//! stays listed with its reason. The close control, a click away and Esc all close it.
 
 use crate::zoom::zpx;
-use gitpoulpi_i18n::msg;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     actions, anchored, deferred, div, point, Anchor, App, Context, EventEmitter, FocusHandle,
     Focusable, InteractiveElement as _, IntoElement, KeyBinding, MouseButton, ParentElement as _,
-    Pixels, Point, Render, StatefulInteractiveElement as _, Styled as _, Window,
+    Pixels, Point, Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
 use super::menu_items::{is_row, Item, Kind};
-use crate::commands;
+use crate::commands::{self, status};
 use crate::theme::Skin;
 
 actions!(
@@ -25,26 +21,18 @@ actions!(
     [MenuUp, MenuDown, MenuFirst, MenuLast, MenuRun, MenuBack, MenuInto]
 );
 
-/// The mark at the end of a row that opens a submenu, and the one on the row that leaves it.
-pub const SUBMENU_MARK: &str = "\u{203A}";
-pub const BACK_MARK: &str = "\u{2039}";
-
 /// Binds the menu's keys. They are bound in the menu's own context, which sits inside the Log's: the
 /// deeper context wins, so the Log's arrows and Esc do not act while the menu is open.
 pub fn init(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("up", MenuUp, Some(CONTEXT)),
-        KeyBinding::new("k", MenuUp, Some(CONTEXT)),
         KeyBinding::new("down", MenuDown, Some(CONTEXT)),
-        KeyBinding::new("j", MenuDown, Some(CONTEXT)),
         KeyBinding::new("home", MenuFirst, Some(CONTEXT)),
         KeyBinding::new("end", MenuLast, Some(CONTEXT)),
         KeyBinding::new("enter", MenuRun, Some(CONTEXT)),
         KeyBinding::new("space", MenuRun, Some(CONTEXT)),
         KeyBinding::new("right", MenuInto, Some(CONTEXT)),
-        KeyBinding::new("l", MenuInto, Some(CONTEXT)),
         KeyBinding::new("left", MenuBack, Some(CONTEXT)),
-        KeyBinding::new("h", MenuBack, Some(CONTEXT)),
         KeyBinding::new("backspace", MenuBack, Some(CONTEXT)),
         KeyBinding::new("escape", MenuBack, Some(CONTEXT)),
     ]);
@@ -62,14 +50,11 @@ pub struct CommitMenu {
     root: Vec<Item>,
     /// The drill-in path: an index into each level's list, outermost first.
     path: Vec<usize>,
-    /// The row under the keyboard, counting the `Back` row when there is one.
     cursor: usize,
     at: Point<Pixels>,
     focus: FocusHandle,
     /// Where the keyboard goes back to when the menu closes.
     back_to: FocusHandle,
-    /// The frame carries a close cross (the columns chooser: a checklist that stays open).
-    closable: bool,
 }
 
 impl EventEmitter<Closed> for CommitMenu {}
@@ -91,29 +76,9 @@ impl CommitMenu {
             at,
             focus: cx.focus_handle(),
             back_to,
-            closable: false,
         };
         this.focus.focus(window, cx);
-        // Again once the press that opened the menu has bubbled up: a container that tracks its own focus
-        // takes it on that press, and the keys must reach the menu.
-        let focus = this.focus.clone();
-        window.defer(cx, move |window, cx| focus.focus(window, cx));
         this
-    }
-
-    /// Gives the frame the app's close cross.
-    pub fn closable(mut self) -> Self {
-        self.closable = true;
-        self
-    }
-
-    /// Swaps the rows keeping the cursor where it is: a checklist redraws its boxes after a click without
-    /// closing.
-    pub fn replace_items(&mut self, items: Vec<Item>, cx: &mut Context<Self>) {
-        self.root = items;
-        self.path.clear();
-        self.cursor = self.cursor.min(self.items().len().saturating_sub(1));
-        cx.notify();
     }
 
     /// The rows of the level on show.
@@ -137,9 +102,9 @@ impl CommitMenu {
             .collect()
     }
 
-    /// The row under the cursor (`None` on the `Back` row).
+    /// The row under the cursor.
     pub fn current(&self) -> Option<&Item> {
-        self.items().get(self.cursor.checked_sub(self.back_rows())?)
+        self.items().get(self.cursor)
     }
 
     /// How deep the drill-in is (0 at the top).
@@ -147,32 +112,9 @@ impl CommitMenu {
         self.path.len()
     }
 
-    /// The title as drawn: what the menu is about, then the submenus opened, `a1b2c3d › Reset`.
-    pub fn title(&self) -> String {
-        self.header()
-    }
-
-    /// Whether the `Back` row leads the list.
-    fn back_rows(&self) -> usize {
-        usize::from(!self.path.is_empty())
-    }
-
-    /// Whether the keyboard and the mouse may land on display row `d` (the `Back` row counts).
-    fn selectable_at(&self, d: usize) -> bool {
-        match d.checked_sub(self.back_rows()) {
-            None => true,
-            Some(ix) => self.items().get(ix).is_some_and(selectable),
-        }
-    }
-
-    fn display_rows(&self) -> Vec<usize> {
-        (0..self.items().len() + self.back_rows())
-            .filter(|d| self.selectable_at(*d))
-            .collect()
-    }
-
     fn step(&mut self, delta: isize, cx: &mut Context<Self>) {
-        let rows = self.display_rows();
+        let items = self.items();
+        let rows: Vec<usize> = (0..items.len()).filter(|&i| is_row(&items[i])).collect();
         if rows.is_empty() {
             return;
         }
@@ -183,48 +125,40 @@ impl CommitMenu {
     }
 
     fn jump(&mut self, last: bool, cx: &mut Context<Self>) {
-        let rows = self.display_rows();
+        let items = self.items();
+        let rows: Vec<usize> = (0..items.len()).filter(|&i| is_row(&items[i])).collect();
         if let Some(&ix) = if last { rows.last() } else { rows.first() } {
             self.cursor = ix;
             cx.notify();
         }
     }
 
-    /// Enter / click on row `ix` of the level on show (the `Back` row is not counted): a submenu opens,
-    /// a command runs, a grayed row does nothing.
+    /// Enter / click on a row: a submenu opens, a command runs, a disabled row says why.
     pub fn activate_at(&mut self, ix: usize, window: &mut Window, cx: &mut Context<Self>) {
         let Some(item) = self.items().get(ix).cloned() else {
             return;
         };
-        if item.disabled.is_some() {
+        self.cursor = ix;
+        if let Some(reason) = &item.disabled {
+            status::set(cx, format!("{} - {}", item.label, reason.to_lowercase()));
+            cx.notify();
             return;
         }
-        self.cursor = ix + self.back_rows();
         match item.kind {
             Kind::Rule => {}
             Kind::Ref(op, target) => {
                 self.close(window, cx);
                 if let Some(op) = op {
                     window.defer(cx, move |window, cx| {
-                        let Some(ws) = crate::app::workspace_of(cx) else {
-                            return;
-                        };
-                        // A rename from a pill is typed in a box over the pill, in the Log.
-                        if let (crate::commands::refs_ops::RefOp::Rename, Some(name)) =
-                            (op, local_name(&target))
-                        {
-                            let log = ws.read(cx).log.clone();
-                            if log.update(cx, |l, cx| l.start_inline_rename(&name, window, cx)) {
-                                return;
-                            }
+                        if let Some(ws) = crate::app::workspace_of(cx) {
+                            ws.update(cx, |ws, cx| ws.run_ref_op(op, Some(target), window, cx));
                         }
-                        ws.update(cx, |ws, cx| ws.run_ref_op(op, Some(target), window, cx));
                     });
                 }
             }
             Kind::Sub(inner) => {
                 self.path.push(ix);
-                self.cursor = first_row(&inner) + 1;
+                self.cursor = first_row(&inner);
                 cx.notify();
             }
             Kind::Run(command) => {
@@ -233,29 +167,18 @@ impl CommitMenu {
                     commands::run(command, window, cx);
                 });
             }
-            Kind::Call(run) => {
-                self.close(window, cx);
-                window.defer(cx, move |window, cx| (run.0)(window, cx));
-            }
-            // A checklist row: runs and leaves the menu open (its owner redraws the boxes).
-            Kind::Keep(run) => {
-                window.defer(cx, move |window, cx| (run.0)(window, cx));
-            }
         }
     }
 
     pub fn activate(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        match self.cursor.checked_sub(self.back_rows()) {
-            Some(ix) => self.activate_at(ix, window, cx),
-            None => self.back(window, cx),
-        }
+        self.activate_at(self.cursor, window, cx);
     }
 
     /// Left / Esc: one level back, or close at the top.
     pub fn back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         match self.path.pop() {
             Some(ix) => {
-                self.cursor = ix + self.back_rows();
+                self.cursor = ix;
                 cx.notify();
             }
             None => self.close(window, cx),
@@ -271,13 +194,12 @@ impl CommitMenu {
     /// `escape`). `true` when the key was the menu's.
     pub fn press(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) -> bool {
         match key {
-            "down" | "j" => self.step(1, cx),
-            "up" | "k" => self.step(-1, cx),
+            "down" => self.step(1, cx),
+            "up" => self.step(-1, cx),
             "home" => self.jump(false, cx),
             "end" => self.jump(true, cx),
             "enter" | "space" => self.activate(window, cx),
-            "right" | "l" => {
-                // Right only ever opens: on an action row it would fire the action.
+            "right" => {
                 if self
                     .current()
                     .is_some_and(|i| matches!(i.kind, Kind::Sub(_)))
@@ -285,7 +207,7 @@ impl CommitMenu {
                     self.activate(window, cx);
                 }
             }
-            "left" | "h" | "backspace" | "escape" => self.back(window, cx),
+            "left" | "backspace" | "escape" => self.back(window, cx),
             _ => return false,
         }
         true
@@ -296,7 +218,7 @@ impl CommitMenu {
         let mut list: &[Item] = &self.root;
         for &ix in &self.path {
             if let Some(item) = list.get(ix) {
-                label = format!("{label} {SUBMENU_MARK} {}", item.label);
+                label = item.label.clone();
                 if let Kind::Sub(inner) = &item.kind {
                     list = inner;
                 }
@@ -306,30 +228,8 @@ impl CommitMenu {
     }
 }
 
-/// The name of a local branch target.
-fn local_name(target: &crate::ref_target::RefTarget) -> Option<String> {
-    match target {
-        crate::ref_target::RefTarget::Local(n) => Some(n.clone()),
-        _ => None,
-    }
-}
-
-/// A row the keyboard and the mouse can land on: not a rule, not grayed.
-fn selectable(item: &Item) -> bool {
-    is_row(item) && item.disabled.is_none()
-}
-
-/// The first selectable row of `items` (0 when there is none).
 fn first_row(items: &[Item]) -> usize {
-    items.iter().position(selectable).unwrap_or(0)
-}
-
-/// A label as drawn: a grayed row says why in parentheses (a checklist's dimmed row has no reason to say).
-pub fn shown_label(item: &Item) -> String {
-    match item.disabled.as_deref() {
-        Some(why) if !why.is_empty() => format!("{} ({why})", item.label),
-        _ => item.label.clone(),
-    }
+    items.iter().position(is_row).unwrap_or(0)
 }
 
 impl Focusable for CommitMenu {
@@ -342,23 +242,12 @@ impl Render for CommitMenu {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
         let cursor = self.cursor;
-        let off = self.back_rows();
-        let back_row = (off == 1).then(|| {
-            h_flex()
-                .debug_selector(|| "log-menu-back".to_string())
-                .id("gp-log-menu-back")
-                .px(zpx(10.0))
-                .h(zpx(26.0))
-                .gap_2()
-                .items_center()
-                .text_color(skin.text)
-                .when(cursor == 0, |d| d.bg(skin.selection))
-                .cursor_pointer()
-                .hover(|d| d.bg(skin.hover))
-                .child(format!("{BACK_MARK} {}", msg::menu_ctx::BACK.get()))
-                .on_click(cx.listener(|this, _, window, cx| this.back(window, cx)))
-                .into_any_element()
-        });
+        let deep = self.depth() > 0;
+        let footer: SharedString = self
+            .current()
+            .and_then(|i| i.disabled.clone())
+            .unwrap_or_default()
+            .into();
         let rows = self
             .items()
             .iter()
@@ -366,10 +255,9 @@ impl Render for CommitMenu {
             .map(|(ix, item)| {
                 if !is_row(item) {
                     return div()
-                        .debug_selector(move || format!("log-menu-rule-{ix}"))
                         .h(zpx(1.0))
                         .my(zpx(3.0))
-                        .bg(skin.accent)
+                        .bg(skin.border)
                         .into_any_element();
                 }
                 let disabled = item.disabled.is_some();
@@ -390,18 +278,18 @@ impl Render for CommitMenu {
                     } else {
                         skin.text
                     })
-                    .when(cursor == ix + off && !disabled, |d| d.bg(skin.selection))
+                    .when(cursor == ix, |d| d.bg(skin.selection))
                     .when(!disabled, |d| {
                         d.cursor_pointer().hover(|d| d.bg(skin.hover))
                     })
-                    .child(div().flex_1().truncate().child(shown_label(item)))
+                    .child(div().flex_1().truncate().child(item.label.clone()))
                     .child(
                         div()
                             .flex_none()
                             .text_xs()
                             .text_color(skin.muted)
                             .child(if sub {
-                                SUBMENU_MARK.to_string()
+                                ">".to_string()
                             } else {
                                 item.shortcut.clone()
                             }),
@@ -412,7 +300,7 @@ impl Render for CommitMenu {
                     .into_any_element()
             })
             .collect::<Vec<_>>();
-        let closable = self.closable;
+
         deferred(
             anchored()
                 .position(point(self.at.x, self.at.y))
@@ -445,11 +333,11 @@ impl Render for CommitMenu {
                             this.press("escape", w, cx);
                         }))
                         .occlude()
-                        .w(zpx(340.0))
+                        .w(zpx(320.0))
                         .bg(skin.bg)
                         .text_sm()
                         .border_1()
-                        .border_color(skin.accent)
+                        .border_color(skin.border)
                         .rounded(zpx(4.0))
                         .shadow_md()
                         .on_mouse_down_out(
@@ -458,38 +346,59 @@ impl Render for CommitMenu {
                         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                         .child(
                             h_flex()
-                                .debug_selector(|| "log-menu-title".to_string())
-                                .h(zpx(24.0))
+                                .h(zpx(26.0))
                                 .px(zpx(10.0))
                                 .gap_2()
                                 .items_center()
-                                .text_color(skin.accent)
+                                .border_b_1()
+                                .border_color(skin.border)
+                                .text_color(skin.muted)
+                                .child(
+                                    div()
+                                        .id("gp-log-menu-back")
+                                        .when(deep, |d| d.cursor_pointer().child("<"))
+                                        .on_click(cx.listener(|this, _, window, cx| {
+                                            if this.depth() > 0 {
+                                                this.back(window, cx);
+                                            }
+                                        })),
+                                )
                                 .child(div().flex_1().truncate().child(self.header()))
-                                .when(closable, |d| {
-                                    d.child(
-                                        div()
-                                            .id("gp-log-menu-close")
-                                            .debug_selector(|| "log-menu-close".to_string())
-                                            .px(zpx(6.0))
-                                            .rounded(zpx(3.0))
-                                            .cursor_pointer()
-                                            .hover(|d| d.bg(skin.hover))
-                                            .child("\u{2715}")
-                                            .on_click(cx.listener(|this, _, window, cx| {
-                                                this.close(window, cx)
-                                            })),
-                                    )
-                                }),
+                                .child(
+                                    div()
+                                        .id("gp-log-menu-close")
+                                        .px(zpx(6.0))
+                                        .rounded(zpx(3.0))
+                                        .cursor_pointer()
+                                        .hover(|d| d.bg(skin.hover))
+                                        .child("\u{00D7}")
+                                        .on_click(cx.listener(|this, _, window, cx| {
+                                            this.close(window, cx)
+                                        })),
+                                ),
                         )
                         .child(
                             v_flex()
                                 .id("gp-log-menu-rows")
-                                .max_h(zpx(560.0))
+                                .max_h(zpx(480.0))
                                 .overflow_y_scroll()
-                                .pb(zpx(4.0))
-                                .children(back_row)
+                                .py(zpx(4.0))
                                 .children(rows),
-                        ),
+                        )
+                        .when(!footer.is_empty(), |d| {
+                            d.child(
+                                div()
+                                    .px(zpx(10.0))
+                                    .h(zpx(22.0))
+                                    .flex()
+                                    .items_center()
+                                    .border_t_1()
+                                    .border_color(skin.border)
+                                    .text_xs()
+                                    .text_color(skin.muted)
+                                    .child(footer),
+                            )
+                        }),
                 ),
         )
         .with_priority(10)

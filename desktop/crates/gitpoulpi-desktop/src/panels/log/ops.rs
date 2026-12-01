@@ -376,8 +376,10 @@ impl LogPanel {
                 ..palette
             },
         };
-        // The terminal UI's caption: the short id, nothing else.
-        let title = short(commit);
+        let title = match self.node(commit) {
+            Some(n) => format!("{} {}", short(commit), n.summary),
+            None => short(commit),
+        };
         let mut items = build(&ctx);
         if marked.len() < 2 {
             items = super::menu_items::with_ref_submenus(items, self.ref_submenus(commit));
@@ -389,28 +391,68 @@ impl LogPanel {
         self.show_menu(title, items, at, back_to, window, cx);
     }
 
-    /// The columns chooser: a menu that stays open on its boxes and has a close cross.
-    #[allow(clippy::too_many_arguments)]
-    pub(super) fn show_chooser(
+    /// The menu of a part of the commit details (a right click on the summary, the description or the author):
+    /// the amend row of that property, `Edit commit message...` for the message parts, and `Amend...` (the
+    /// terminal UI's `detail_part_menu_entries`).
+    pub fn open_amend_menu(
         &mut self,
-        title: String,
-        items: Vec<super::menu_items::Item>,
+        scope: gitpoulpi_app::palette::vocab::reword_ui::AmendScope,
         at: Point<Pixels>,
-        back_to: gpui_kit::FocusHandle,
-        target: Option<super::order::LogColumn>,
+        palette: PaletteContext,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.columns.chooser = Some(target);
-        let menu = cx.new(|cx| CommitMenu::new(title, items, at, back_to, window, cx).closable());
-        self._menu_sub = Some(cx.subscribe(&menu, |this, _, _: &super::menu::Closed, cx| {
-            this.menu = None;
-            this._menu_sub = None;
-            this.columns.chooser = None;
-            cx.notify();
-        }));
-        self.menu = Some(menu);
-        cx.notify();
+        use gitpoulpi_app::palette::vocab::reword_ui::AmendScope as S;
+        use gitpoulpi_app::palette::PaletteCommand as C;
+        use gitpoulpi_i18n::msg::menu_log as m;
+        let Some(commit) = self.selected_commit() else {
+            return;
+        };
+        let ctx = MenuCtx {
+            head: self
+                .data
+                .head_branch
+                .clone()
+                .unwrap_or_else(|| "HEAD".to_string()),
+            detached: self.data.head_branch.is_none(),
+            selected: 1,
+            merge_commit: self.node(commit).is_some_and(|n| n.parents.len() > 1),
+            palette: PaletteContext {
+                selected_commit: true,
+                ..palette
+            },
+        };
+        use super::menu_items::row;
+        let mut items = Vec::new();
+        match scope {
+            S::Summary => items.push(row(
+                m::AMEND_SUMMARY.get(),
+                C::AmendSelectedCommit(S::Summary),
+                &ctx,
+            )),
+            S::Description => items.push(row(
+                m::AMEND_DESCRIPTION.get(),
+                C::AmendSelectedCommit(S::Description),
+                &ctx,
+            )),
+            S::Author => items.push(row(
+                m::AMEND_AUTHOR.get(),
+                C::AmendSelectedCommit(S::Author),
+                &ctx,
+            )),
+            S::All | S::Message | S::Date => {}
+        }
+        if matches!(scope, S::Summary | S::Description) {
+            items.push(row(
+                m::EDIT_MESSAGE.get(),
+                C::EditSelectedCommitMessage,
+                &ctx,
+            ));
+        }
+        items.push(row(m::AMEND.get(), C::AmendSelectedCommit(S::All), &ctx));
+        let title = short(commit);
+        let back_to = self.focus.clone();
+        self.show_menu(title, items, at, back_to, window, cx);
     }
 
     fn show_menu(
@@ -422,7 +464,6 @@ impl LogPanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.columns.chooser = None;
         let menu = cx.new(|cx| CommitMenu::new(title, items, at, back_to, window, cx));
         self._menu_sub = Some(cx.subscribe(&menu, |this, _, _: &super::menu::Closed, cx| {
             this.menu = None;

@@ -29,21 +29,45 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let status = self.right.read(cx).status_of(&path, side);
+        // A commit's changed file has the terminal UI's own list of rows (`pane_menu`).
+        if side == FileSide::Commit && self.open_commit_file_menu(path.clone(), at, window, cx) {
+            return;
+        }
+        let items = self.file_rows_for(&path, side, cx);
+        // The Treat and Convert rows wait for git's binary answer about this file: ask once.
+        let (root, rel) = (self.backend.repo_root(), std::path::PathBuf::from(&path));
+        self.backend
+            .with_link(|l| gitpoulpi_link::binary_hint::ask_pending(l, &root, &rel));
+        let title = crate::pane_menu::cut(&path);
+        self.show_menu(
+            move |cx| crate::ref_menu::RefMenu::new(items, at, cx).with_title(title),
+            RefTarget::File(path, side),
+            None,
+            window,
+            cx,
+        );
+    }
+
+    /// The rows of a file's menu with git's binary answer as it stands (`None` until it arrives).
+    pub(in crate::app) fn file_rows_for(
+        &self,
+        path: &str,
+        side: FileSide,
+        cx: &gpui_kit::App,
+    ) -> Vec<crate::ref_menu::Item> {
+        let status = self.right.read(cx).status_of(path, side);
         let input = FileMenuInput {
-            path: &path,
+            path,
             side,
             status,
-            lfs: self.lfs_rows_for(&path, side),
+            lfs: self.lfs_rows_for(path, side),
             editor_name: file_ops::editor_name(&file_ops::External::current(cx)),
-            // Git's own sniff of the file on disk (a NUL byte), the answer the terminal UI's row waits for.
-            binary: Some(gitpoulpi_link::binary_hint::sniff(
+            binary: gitpoulpi_link::binary_hint::git_answer(
                 &self.backend.repo_root(),
-                std::path::Path::new(&path),
-            )),
+                std::path::Path::new(path),
+            ),
         };
-        let items = repo_menu::file_items(&input);
-        self.show_items(items, RefTarget::File(path, side), at, window, cx);
+        repo_menu::file_items(&input)
     }
 
     /// The file a file command acts on: the menu's, else the selected one.
@@ -84,6 +108,18 @@ impl Workspace {
                     r.select_file(&path, side, cx);
                     staging::run_status(r, status_op, window, cx)
                 });
+            }
+            FileOp::OpenWith | FileOp::EditImage => {
+                let which = if op == FileOp::EditImage {
+                    crate::open_with::Row::EditImage
+                } else {
+                    crate::open_with::Row::OpenWith
+                };
+                // A commit's file is read at that commit; any other is the working copy.
+                let commit = (side == FileSide::Commit)
+                    .then(|| self.right.read(cx).shown_target().0)
+                    .flatten();
+                self.open_apps_of(which, &path, commit, window, cx)
             }
             FileOp::CreatePatch => self.patch_of_file(path, window, cx),
             FileOp::ExternalDiff => {

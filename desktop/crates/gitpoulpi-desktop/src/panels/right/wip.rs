@@ -223,9 +223,9 @@ impl RightPanel {
                                     move |ev, _, cx| {
                                         if folder {
                                             cx.stop_propagation();
-                                            let path = menu_path.clone();
+                                            let (path, at) = (menu_path.clone(), ev.position);
                                             let _ = me_menu.update(cx, |this, cx| {
-                                                this.folder_row_menu(path, section, cx)
+                                                this.folder_row_menu(path, section, at, cx)
                                             });
                                             return;
                                         }

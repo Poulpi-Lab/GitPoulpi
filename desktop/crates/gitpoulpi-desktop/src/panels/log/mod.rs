@@ -79,8 +79,6 @@ actions!(
     ]
 );
 
-mod inline_name;
-pub use inline_name::InlineKind;
 mod ref_popup;
 pub use ref_popup::{RefPopup, POPUP_ROW_BASE};
 
@@ -153,8 +151,6 @@ pub struct LogPanel {
     /// The open commit menu.
     menu: Option<Entity<menu::CommitMenu>>,
     _menu_sub: Option<Subscription>,
-    /// The inline box naming a branch or tag in the Ref column (`inline_name`).
-    inline: Option<inline_name::InlineName>,
     scroll: UniformListScrollHandle,
     columns: ColumnState,
     /// The Changes column's numbers.
@@ -245,7 +241,6 @@ impl LogPanel {
             ref_popup_closed: None,
             menu: None,
             _menu_sub: None,
-            inline: None,
             scroll: UniformListScrollHandle::new(),
             columns,
             stats: stats::Stats::default(),
@@ -493,9 +488,6 @@ impl Render for LogPanel {
                 if this.cancel_header_drag(cx) {
                     return;
                 }
-                if this.cancel_inline(window, cx) {
-                    return;
-                }
                 if this.search.open {
                     this.toggle_search(window, cx);
                 } else if !this.marks.is_empty() {
@@ -571,7 +563,6 @@ impl LogPanel {
             avatars: avatar::placement(crate::prefs::PrefsStore::get(cx).ui()),
             avatar_fallback: crate::prefs::PrefsStore::get(cx).ui().avatar_fallback,
             pictures: self.sync_pictures(cx),
-            inline: self.inline_view(),
             in_column,
         }
     }

@@ -55,6 +55,9 @@ pub enum RightEvent {
         files: Arc<Vec<FileDiff>>,
         ix: usize,
         source: DiffSource,
+        /// A click: on the file already showing it goes back out to the Log (the terminal UI's
+        /// `file_row_click`), instead of opening it again.
+        toggle: bool,
     },
     /// A conflicted file was opened (Enter, double click): the merge view takes it.
     MergeFile(std::path::PathBuf),
@@ -74,10 +77,20 @@ pub enum RightEvent {
         side: crate::ref_target::FileSide,
         at: gpui_kit::Point<gpui_kit::Pixels>,
     },
-    /// A right click (or the menu key) on a folder row of the working-changes lists.
+    /// A right click (or the menu key) on a folder row of a file list (Tree mode).
     FolderMenu {
         path: String,
-        section: gitpoulpi_app::palette::vocab::status_pane::StatusSection,
+        list: crate::pane_menu::PaneList,
+        at: gpui_kit::Point<gpui_kit::Pixels>,
+    },
+    /// A right click on the summary, the description or the author of the commit details.
+    AmendMenu {
+        scope: gitpoulpi_app::palette::vocab::reword_ui::AmendScope,
+        at: gpui_kit::Point<gpui_kit::Pixels>,
+    },
+    /// A right click on the empty area of the commit's file list.
+    FilesEmptyMenu {
+        at: gpui_kit::Point<gpui_kit::Pixels>,
     },
 }
 
@@ -94,6 +107,9 @@ pub struct RightPanel {
     backend: Shared,
     mode: Mode,
     files: Arc<Vec<FileDiff>>,
+    /// The commit's (or comparison's) diff: `None` while it is read, `Some(Err)` when it failed (the list
+    /// says so instead of looking like a commit that changed nothing).
+    files_loaded: Option<Result<(), String>>,
     rows: Vec<FileRow>,
     status: WorkingTree,
     /// The working tree as the daemon sent it; `status` is this minus what "LFS only" hides.
@@ -138,6 +154,10 @@ pub struct RightPanel {
     scroll_staged: UniformListScrollHandle,
     revision: u64,
     focus: FocusHandle,
+    /// The Log, whose pictures the author's avatar in the details comes from.
+    log: Option<Entity<crate::panels::log::LogPanel>>,
+    /// The pane has the keyboard (painted last): the changed files' title shows the longer hint.
+    files_focused: bool,
     _task: Option<Task<()>>,
     _subs: Vec<Subscription>,
 }
@@ -198,6 +218,7 @@ impl RightPanel {
             backend,
             mode: Mode::Empty,
             files: Arc::default(),
+            files_loaded: None,
             rows: Vec::new(),
             status: WorkingTree::default(),
             raw_status: WorkingTree::default(),
@@ -230,9 +251,16 @@ impl RightPanel {
             scroll_staged: UniformListScrollHandle::new(),
             revision: 0,
             focus: cx.focus_handle(),
+            files_focused: false,
+            log: None,
             _task: None,
             _subs: subs,
         }
+    }
+
+    /// Tells the pane which Log's pictures to draw authors with.
+    pub fn set_log(&mut self, log: Entity<crate::panels::log::LogPanel>) {
+        self.log = Some(log);
     }
 
     pub fn set_branch(&mut self, branch: Option<String>) {
@@ -333,14 +361,16 @@ impl RightPanel {
         self.revision += 1;
         let rev = self.revision;
         self.files = Arc::default();
+        self.files_loaded = None;
         self.rows.clear();
         self._task = Some(cx.spawn(async move |this, cx| {
-            let files = fut.await.unwrap_or_default();
+            let answer = fut.await;
             let _ = this.update(cx, |this, cx| {
                 if this.revision != rev {
                     return;
                 }
-                this.files = Arc::new(files);
+                this.files_loaded = Some(answer.as_ref().map(|_| ()).map_err(Clone::clone));
+                this.files = Arc::new(answer.unwrap_or_default());
                 this.rebuild_rows(cx);
             });
         }));
@@ -421,8 +451,25 @@ impl RightPanel {
             files: self.files.clone(),
             ix,
             source: DiffSource::Commit,
+            toggle: false,
         });
         cx.notify();
+    }
+
+    /// A click on a changed file's row: opens its diff, or closes it when it is the one showing.
+    pub(super) fn click_commit_file(&mut self, ix: usize, cx: &mut Context<Self>) {
+        if ix < self.files.len() {
+            self.selected = Some(ix);
+            cx.emit(RightEvent::Open {
+                files: self.files.clone(),
+                ix,
+                source: DiffSource::Commit,
+                toggle: true,
+            });
+            cx.notify();
+        } else {
+            self.open_commit_file(ix, cx);
+        }
     }
 
     /// Opens the diff of a working-tree file: the unstaged half or the staged one.
@@ -460,6 +507,7 @@ impl RightPanel {
                     files: Arc::new(files),
                     ix,
                     source,
+                    toggle: false,
                 })
             });
         })
@@ -476,6 +524,7 @@ impl Focusable for RightPanel {
 impl Render for RightPanel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
+        self.files_focused = self.focus.contains_focused(window, cx);
         let body = match &self.mode {
             Mode::Empty => div().into_any_element(),
             Mode::Wip => self.wip_view(window, &skin, cx).into_any_element(),

@@ -52,6 +52,7 @@ mod issue_refs;
 mod issue_watch;
 mod nav;
 mod nav_badges;
+mod pane_menu;
 mod ref_forms;
 mod ref_menu_host;
 mod refs;
@@ -137,6 +138,8 @@ pub struct Workspace {
     pub(super) index_lock: Option<gitpoulpi_core::domain::IndexLock>,
     /// The auto-stash the daemon has not put back, from the repository's state file.
     pub(super) pending_stash: Option<gitpoulpi_session::PendingAutoStash>,
+    /// An "Open with" / "Edit image in" waiting for the bytes of a commit's version (`pane_menu.rs`).
+    pub(super) pending_copy: Option<pane_menu::PendingCopy>,
     /// The conversation of an issue or a request, while one is open.
     item: Option<(Entity<crate::panels::item::ItemView>, Subscription)>,
     /// The review of a request, while one is open.
@@ -198,6 +201,7 @@ impl Workspace {
         let refs = cx.new(|cx| RefsPanel::new(backend.clone(), window, cx));
         let log = cx.new(|cx| LogPanel::new(backend.clone(), window, cx));
         let right = cx.new(|cx| RightPanel::new(backend.clone(), window, cx));
+        right.update(cx, |r, _| r.set_log(log.clone()));
         let diff = cx.new(|cx| DiffPane::new(window, cx));
         let column = cx.new(|cx| {
             crate::panels::commit_column::CommitColumn::new(log.clone(), backend.session(), cx)
@@ -262,7 +266,24 @@ impl Workspace {
                 &right,
                 window,
                 |this, _, ev: &RightEvent, window, cx| match ev {
-                    RightEvent::Open { files, ix, source } => {
+                    RightEvent::Open {
+                        files,
+                        ix,
+                        source,
+                        toggle,
+                    } => {
+                        // A click on the file already showing goes back out to the Log.
+                        if *toggle
+                            && this.diff_is_open()
+                            && this.diff.read(cx).source() == *source
+                            && this
+                                .diff
+                                .read(cx)
+                                .current_path()
+                                .is_some_and(|p| files.get(*ix).is_some_and(|f| f.path == p))
+                        {
+                            return this.close_diff(window, cx);
+                        }
                         if !this.make_room_for_diff(window, cx) {
                             return;
                         }
@@ -305,8 +326,17 @@ impl Workspace {
                     RightEvent::FileMenu { path, side, at } => {
                         this.open_file_menu(path.clone(), *side, *at, window, cx)
                     }
-                    RightEvent::FolderMenu { path, section } => {
-                        this.open_folder_menu(path.clone(), *section, window, cx)
+                    RightEvent::FolderMenu { path, list, at } => {
+                        this.open_folder_menu(path.clone(), *list, *at, window, cx)
+                    }
+                    RightEvent::AmendMenu { scope, at } => {
+                        let palette = this.command_state(window, cx).palette_context();
+                        this.log.update(cx, |l, cx| {
+                            l.open_amend_menu(*scope, *at, palette, window, cx)
+                        });
+                    }
+                    RightEvent::FilesEmptyMenu { at } => {
+                        this.open_files_empty_menu(*at, window, cx)
                     }
                 },
             ),
@@ -351,6 +381,7 @@ impl Workspace {
             operation: None,
             index_lock: None,
             pending_stash: None,
+            pending_copy: None,
             item: None,
             review: None,
             board: None,

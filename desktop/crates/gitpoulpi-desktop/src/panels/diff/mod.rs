@@ -280,6 +280,8 @@ impl DiffPane {
             ..self.opts
         };
         let (file, full) = self.resolve_source(orig, cx);
+        // The cursor and the selection are row numbers of that layout: a new layout starts them over.
+        self.anchor = None;
         self.text_sel = None;
         self.loading = true;
         self._task = Some(cx.spawn(async move |this, cx| {
@@ -369,20 +371,40 @@ impl DiffPane {
 
     /// `n` / `p`: the next or previous hunk header at the top of the pane.
     pub fn step_hunk(&mut self, forward: bool, cx: &mut Context<Self>) {
+        // The terminal UI's `jump_to_hunk`: measured from the cursor while it is on screen, else from the top
+        // of the view; the cursor lands on the header (so the next Space stages that hunk) and the view
+        // scrolls to it; at the ends it says so.
         let top = self.list.logical_scroll_top().item_ix;
+        let visible = top..top + self.page_rows() as usize;
+        let from = if visible.contains(&self.cursor) {
+            self.cursor
+        } else {
+            top
+        };
         let starts = &self.rows.hunk_starts;
         let target = if forward {
-            starts.iter().copied().find(|s| *s > top)
+            starts.iter().copied().find(|s| *s > from)
         } else {
-            starts.iter().copied().rev().find(|s| *s < top)
+            starts.iter().copied().rev().find(|s| *s < from)
         };
-        if let Some(ix) = target {
-            self.list.scroll_to(ListOffset {
-                item_ix: ix,
-                offset_in_item: zpx(0.0),
-            });
-            cx.notify();
+        match target {
+            Some(ix) => {
+                self.cursor = ix;
+                self.list.scroll_to(ListOffset {
+                    item_ix: ix,
+                    offset_in_item: zpx(0.0),
+                });
+            }
+            None => {
+                let why = if forward {
+                    gitpoulpi_i18n::msg::diff_view::NO_FURTHER_HUNK.get()
+                } else {
+                    gitpoulpi_i18n::msg::diff_view::FIRST_HUNK.get()
+                };
+                cx.emit(DiffPaneEvent::Say(why.to_string()));
+            }
         }
+        cx.notify();
     }
 
     /// The pieces of half `half` of row `row` as painted with the current theme: `(text, colour, the

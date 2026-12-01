@@ -12,8 +12,8 @@ use gitpoulpi_i18n::msg;
 use gpui_kit::component::h_flex;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    AnyElement, ClickEvent, Context, Div, FontWeight, IntoElement as _, ParentElement as _, Stateful,
-    StatefulInteractiveElement as _, Styled as _, Window,
+    AnyElement, ClickEvent, Context, Div, FontWeight, IntoElement as _, ParentElement as _,
+    Stateful, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
 use super::file_views::FileTarget;
@@ -397,14 +397,12 @@ impl Workspace {
             };
             // The terminal UI's buttons are filled chips: the button colour at rest, lighter under the
             // pointer, the accent when lit.
-            b.when(!lit && enabled, |d| {
-                d.bg(rest).text_color(skin.on_button)
-            })
-            .when(lit, |d| {
-                d.bg(skin.accent)
-                    .text_color(skin.on_accent)
-                    .font_weight(FontWeight::SEMIBOLD)
-            })
+            b.when(!lit && enabled, |d| d.bg(rest).text_color(skin.on_button))
+                .when(lit, |d| {
+                    d.bg(skin.accent)
+                        .text_color(skin.on_accent)
+                        .font_weight(FontWeight::SEMIBOLD)
+                })
         };
         let this = cx.entity().downgrade();
         let click = move |id: &'static str, _: &mut Context<Self>| {
@@ -517,48 +515,40 @@ impl Workspace {
         }
         if let Some(f) = facts {
             use msg::diff_view as d;
-            let hunk = |id: &'static str, glyph: &str, word: &str, p: u8, cx: &mut Context<Self>| {
-                (
-                    id,
-                    p,
-                    format!("{glyph} {word}"),
-                    button(id, glyph.to_string(), false, true)
-                        .on_click(click(id, cx))
-                        .into_any_element(),
-                )
-            };
+            let hunk =
+                |id: &'static str, glyph: &str, word: &str, p: u8, cx: &mut Context<Self>| {
+                    (
+                        id,
+                        p,
+                        format!("{glyph} {word}"),
+                        button(id, glyph.to_string(), false, true)
+                            .on_click(click(id, cx))
+                            .into_any_element(),
+                    )
+                };
             for (id, glyph, word, p) in [
-                (
-                    "prev-hunk",
-                    "\u{2191}",
-                    msg::button_bar::PREV_HUNK.get(),
-                    1,
-                ),
-                (
-                    "next-hunk",
-                    "\u{2193}",
-                    msg::button_bar::NEXT_HUNK.get(),
-                    2,
-                ),
+                ("prev-hunk", "\u{2191}", msg::button_bar::PREV_HUNK.get(), 1),
+                ("next-hunk", "\u{2193}", msg::button_bar::NEXT_HUNK.get(), 2),
             ] {
                 let (id, p, menu, el) = hunk(id, glyph, word, p, cx);
                 push(id, p, menu, el);
             }
-            let toggle = |id: &'static str, label: &str, lit: bool, p: u8, cx: &mut Context<Self>| {
-                let (glyph, _, _) = bar_facts(id);
-                (
-                    id,
-                    p,
-                    if glyph.is_empty() {
-                        label.to_string()
-                    } else {
-                        format!("{glyph} {label}")
-                    },
-                    button(id, label.to_string(), lit, true)
-                        .on_click(click(id, cx))
-                        .into_any_element(),
-                )
-            };
+            let toggle =
+                |id: &'static str, label: &str, lit: bool, p: u8, cx: &mut Context<Self>| {
+                    let (glyph, _, _) = bar_facts(id);
+                    (
+                        id,
+                        p,
+                        if glyph.is_empty() {
+                            label.to_string()
+                        } else {
+                            format!("{glyph} {label}")
+                        },
+                        button(id, label.to_string(), lit, true)
+                            .on_click(click(id, cx))
+                            .into_any_element(),
+                    )
+                };
             let encoding = format!(
                 "{} \u{25BE}",
                 f.encoding.unwrap_or_else(|| d::B_ENCODING_AUTO.get())
@@ -603,7 +593,10 @@ impl Workspace {
         let gap = zpx(4.0).as_f32();
         for e in &mut entries {
             e.width = if e.key == "column" {
-                let both = [msg::diff_view::B_COLUMN_FILE.get(), msg::diff_view::B_COLUMN_ALL.get()];
+                let both = [
+                    msg::diff_view::B_COLUMN_FILE.get(),
+                    msg::diff_view::B_COLUMN_ALL.get(),
+                ];
                 both.iter().map(|w| measure(w, true) + pad).sum::<f32>() + zpx(2.0).as_f32()
             } else {
                 measure(&e.menu, true) + pad

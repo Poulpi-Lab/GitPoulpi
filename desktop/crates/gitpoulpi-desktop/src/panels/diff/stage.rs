@@ -189,7 +189,9 @@ impl DiffPane {
         } else if self.anchor.is_some() {
             self.anchor = None;
             cx.emit(DiffPaneEvent::Say(
-                gitpoulpi_i18n::msg::input::LINE_SELECTION_CLEARED.get().to_string(),
+                gitpoulpi_i18n::msg::input::LINE_SELECTION_CLEARED
+                    .get()
+                    .to_string(),
             ));
             cx.notify();
         } else {

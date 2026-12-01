@@ -316,8 +316,7 @@ impl Paint {
             .on_mouse_down(gpui_kit::MouseButton::Right, move |ev, _, cx| {
                 let at = ev.position;
                 let _ = menu.update(cx, |d, cx| d.ask_menu(ix, at, cx));
-            })
-;
+            });
         let changed = self
             .rows
             .meta
@@ -346,7 +345,9 @@ impl Paint {
                     .cursor_pointer()
                     .hover(move |d| d.bg(hover_bg).text_color(on).font_weight(FontWeight::BOLD))
                     .child(label)
-                    .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                    .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
+                        cx.stop_propagation()
+                    })
                     .on_click(move |_, _, cx| {
                         cx.stop_propagation();
                         let _ = me.update(cx, |d, cx| {
@@ -358,7 +359,11 @@ impl Paint {
                         });
                     })
             };
-            let discard_id = if on_header { "hunk-discard" } else { "line-discard" };
+            let discard_id = if on_header {
+                "hunk-discard"
+            } else {
+                "line-discard"
+            };
             let stage_id = match (on_header, staged) {
                 (true, true) => "hunk-unstage",
                 (true, false) => "hunk-stage",
@@ -409,7 +414,11 @@ impl Paint {
                         stage_id,
                         stage_label,
                         skin.accent,
-                        if staged { PartOp::Unstage } else { PartOp::Stage },
+                        if staged {
+                            PartOp::Unstage
+                        } else {
+                            PartOp::Stage
+                        },
                     )),
             );
         }

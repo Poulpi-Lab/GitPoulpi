@@ -618,10 +618,10 @@ log_columns_layout = "Disposição das colunas"
 # context: help text of the Log column layout row; "fit" and "scroll" are the two choices
 log_columns_layout_help = "Como o Log dispõe as suas colunas. fit: cada coluna cabe no painel e só Mensagem se adapta. scroll: as colunas mantêm a largura, Mensagem também, e a tabela desloca-se lateralmente quando é mais larga do que o painel."
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
-menu_bar = "Menu bar"
-menu_bar_help = "Auto (default): the window's menu bar is hidden until you press Alt or F10. Always: it stays visible. Applies at once. Desktop window only."
+menu_bar = "Barra de menus"
+menu_bar_help = "Auto (predefinição): a barra de menus da janela fica oculta até premir Alt ou F10. Sempre: fica sempre visível. Aplica-se de imediato. Apenas na janela de ambiente de trabalho."
 zoom = "Zoom (%)"
-zoom_help = "The window zoom in percent, 50 to 300 (default 100). Ctrl+Plus, Ctrl+Minus and Ctrl+0 change it too. Applies at once. Desktop window only."
+zoom_help = "O zoom da janela em percentagem, de 50 a 300 (predefinição 100). Ctrl+Mais, Ctrl+Menos e Ctrl+0 também o alteram. Aplica-se de imediato. Apenas na janela de ambiente de trabalho."
 
 
 [settings_git]
@@ -792,7 +792,7 @@ layout_scroll = "Deslocamento lateral"
 # context: dropdown choice for the Menu bar setting: hidden until Alt or F10 is pressed
 menu_bar_auto = "Auto (Alt or F10)"
 # context: dropdown choice for the Menu bar setting: always visible
-menu_bar_always = "Always visible"
+menu_bar_always = "Sempre visível"
 
 
 [reltime]
@@ -11070,9 +11070,9 @@ menu_edit = "Editar"
 # context: menu bar heading
 menu_view = "Ver"
 zoom_menu = "Zoom"
-zoom_in = "Zoom In"
-zoom_out = "Zoom Out"
-zoom_reset = "Reset Zoom"
+zoom_in = "Ampliar"
+zoom_out = "Reduzir"
+zoom_reset = "Repor zoom"
 # context: menu bar heading
 menu_repository = "Repositório"
 # context: menu bar heading

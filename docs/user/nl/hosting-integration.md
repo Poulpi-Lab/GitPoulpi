@@ -322,6 +322,18 @@ De globale sleutel op Instellingen > SSH & inloggegevens (*Pad van privésleutel
 *Sleutelpaar genereren*) geldt voor elke repository zonder eigen keuze.
 Het sleutelbestand of de pin van een repository wint ervan.
 
+### Git via HTTPS met dit account
+
+Standaard wordt een verbonden profiel alleen voor de API van de host gebruikt, en vraagt git
+(fetch, pull en push van een `https://`-remote) je credential helper van het systeem
+(bijvoorbeeld Git Credential Manager). Vink **Dit account gebruiken voor git via HTTPS
+op <host>** aan in Instellingen > Integraties (of voer `gitpoulpi hosting integrations
+git-https <id> --enabled on` uit) en elke repository met een https-remote op die host
+meldt zich in plaats daarvan aan met het token van het profiel. De eigen `repo-auth`-instelling
+van een repository (Instellingen > Repository > Authenticatie) wint nog steeds, en
+slechts één profiel per host kan het vakje aangevinkt hebben. Details en de
+weigeringsregels: [configuratienaslag](config-reference.md#git_https-dit-account-gebruiken-voor-git-via-https).
+
 ## 6. Branchbescherming, voor het herschrijven van de geschiedenis
 
 Als je de geschiedenis herschrijft ([de werkbank](history-rewrite.md)), vraagt GitPoulpi de host

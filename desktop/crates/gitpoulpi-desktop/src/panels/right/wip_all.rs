@@ -54,10 +54,9 @@ impl RightPanel {
         if self.head_tree.as_ref().is_some_and(|(at, _)| *at == head) {
             return;
         }
-        let fut = self.backend.call_typed::<Vec<PathBuf>>(
-            OperationKind::ListTree,
-            serde_json::json!({ "at": head }),
-        );
+        let fut = self
+            .backend
+            .call_typed::<Vec<PathBuf>>(OperationKind::ListTree, serde_json::json!({ "at": head }));
         cx.spawn(async move |this, cx| {
             let tree = fut.await;
             let _ = this.update(cx, |this, cx| {
@@ -175,7 +174,11 @@ impl RightPanel {
     }
 
     /// The bordered whole-tree list that replaces the two boxes.
-    pub(super) fn wip_all_box(&self, skin: &Skin, cx: &mut Context<Self>) -> gpui_kit::Stateful<gpui_kit::Div> {
+    pub(super) fn wip_all_box(
+        &self,
+        skin: &Skin,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::Stateful<gpui_kit::Div> {
         let rows = self.all_rows();
         let title = if self.head_tree.is_none() && self.head.is_some() {
             msg::file_panel::ALL_FILES_LOADING.get().trim().to_string()
@@ -217,10 +220,11 @@ impl RightPanel {
                         .when(cursor == Some(i), |d| d.bg(selection))
                         .hover(|d| d.bg(hover))
                         .child(if r.folder {
-                            div()
-                                .flex_none()
-                                .text_color(muted)
-                                .child(if r.collapsed { "\u{25B8}" } else { "\u{25BE}" })
+                            div().flex_none().text_color(muted).child(if r.collapsed {
+                                "\u{25B8}"
+                            } else {
+                                "\u{25BE}"
+                            })
                         } else {
                             div()
                                 .w(zpx(14.0))

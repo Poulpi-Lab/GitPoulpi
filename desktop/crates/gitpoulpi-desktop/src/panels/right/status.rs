@@ -470,7 +470,10 @@ mod tests {
         let first = section_rows(&s, StatusSection::Unstaged, true, &none, true);
         assert!(first[0].folder, "a folder comes first");
         let flat = section_rows(&s, StatusSection::Unstaged, false, &none, true);
-        assert!(flat.iter().all(|r| !r.folder), "Path mode has no folder rows");
+        assert!(
+            flat.iter().all(|r| !r.folder),
+            "Path mode has no folder rows"
+        );
     }
 
     #[test]

@@ -179,6 +179,7 @@ impl RightPanel {
         if !self.collapsed.remove(&key) {
             self.collapsed.insert(key);
         }
+        self.persist_folds();
     }
 
     /// A click on a list's title: the list folds to its title or opens again.
@@ -186,6 +187,7 @@ impl RightPanel {
         if !self.collapsed_sections.remove(&section) {
             self.collapsed_sections.insert(section);
         }
+        self.persist_folds();
         cx.notify();
     }
 
@@ -256,11 +258,7 @@ impl RightPanel {
     }
 
     /// Left / Right (`h` / `l`): the keyboard moves to the Unstaged / Staged list.
-    pub fn go_section(
-        &mut self,
-        section: StatusSection,
-        cx: &mut Context<Self>,
-    ) {
+    pub fn go_section(&mut self, section: StatusSection, cx: &mut Context<Self>) {
         let (rows, files) = self.section_view(section);
         self.selection.land(&ListView {
             section,
@@ -370,6 +368,7 @@ impl RightPanel {
                 }
             }
         }
+        self.persist_folds();
         cx.notify();
     }
 

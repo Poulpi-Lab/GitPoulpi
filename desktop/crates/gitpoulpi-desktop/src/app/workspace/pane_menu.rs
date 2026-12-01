@@ -271,11 +271,13 @@ impl Workspace {
             PaneOp::DiscardAll => self.right.update(cx, |r, cx| r.discard_all(window, cx)),
             PaneOp::Stage | PaneOp::Unstage if t.kind == PaneKind::Selection => {
                 let paths = t.paths.iter().map(PathBuf::from).collect();
-                self.right.update(cx, |r, cx| r.stage_paths(paths, stage, cx));
+                self.right
+                    .update(cx, |r, cx| r.stage_paths(paths, stage, cx));
             }
             PaneOp::Discard if t.kind == PaneKind::Selection => {
                 let paths = t.paths.iter().map(PathBuf::from).collect();
-                self.right.update(cx, |r, cx| r.ask_discard(paths, window, cx));
+                self.right
+                    .update(cx, |r, cx| r.ask_discard(paths, window, cx));
             }
             PaneOp::IgnoreFiles | PaneOp::IgnoreExtensions => {
                 let scope = if op == PaneOp::IgnoreFiles {

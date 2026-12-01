@@ -508,9 +508,7 @@ impl Workspace {
                     .collect::<Vec<_>>(),
                 v.status
                     .as_ref()
-                    .is_some_and(|s| {
-                        s.uses_lfs && !matches!(s.binary, LfsBinary::Installed { .. })
-                    })
+                    .is_some_and(|s| s.uses_lfs && !matches!(s.binary, LfsBinary::Installed { .. }))
                     .then(|| msg::lfs_ui::banner(LFS_INSTALL_URL)),
             ),
             None => (HashSet::new(), Vec::new(), None),

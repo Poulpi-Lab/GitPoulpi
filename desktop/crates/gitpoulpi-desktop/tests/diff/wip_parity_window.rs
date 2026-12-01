@@ -84,7 +84,14 @@ fn sel_of(cx: &mut TestAppContext, ws: &Entity<Workspace>, s: StatusSection, pat
     format!("wip-row-{id}-{ix}")
 }
 
-fn click_row(cx: &mut TestAppContext, window: AnyWindowHandle, ws: &Entity<Workspace>, s: StatusSection, path: &str, m: Modifiers) {
+fn click_row(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    ws: &Entity<Workspace>,
+    s: StatusSection,
+    path: &str,
+    m: Modifiers,
+) {
     settle(cx, window);
     let sel = sel_of(cx, ws, s, path);
     let p = centre(cx, window, &sel);
@@ -119,8 +126,14 @@ fn the_header_has_the_discard_button_before_its_title_and_the_button_asks_first(
         bounds(cx, window, "discard-all"),
         bounds(cx, window, "wip-title"),
     );
-    assert!(btn.right() <= title.left(), "the discard button is left of the title");
-    assert!((btn.center().y - title.center().y).abs() < gpui_kit::px(4.0), "one row");
+    assert!(
+        btn.right() <= title.left(),
+        "the discard button is left of the title"
+    );
+    assert!(
+        (btn.center().y - title.center().y).abs() < gpui_kit::px(4.0),
+        "one row"
+    );
     // The Unstaged box has no discard button of its own: its header carries "Stage all changes" only.
     let boxed = bounds(cx, window, "wip-box-unstaged");
     assert!(
@@ -144,20 +157,35 @@ fn the_row_under_the_header_is_path_tree_collapse_all_and_view_all_with_tree_the
 ) {
     let repo = project();
     let (window, ws) = open_project(cx, &repo);
-    assert!(right(cx, &ws, |r| r.is_tree()), "the working changes open in Tree (status_list_mode)");
-    let xs: Vec<f32> = ["m-path", "m-tree", "collapse-all", "view-all"]
+    assert!(
+        right(cx, &ws, |r| r.is_tree()),
+        "the working changes open in Tree (status_list_mode)"
+    );
+    // In reading order: left to right, and a row that is too narrow wraps instead of pushing a control out.
+    let at: Vec<(f32, f32)> = ["m-path", "m-tree", "collapse-all", "view-all"]
         .iter()
-        .map(|s| f32::from(bounds(cx, window, s).left()))
+        .map(|s| {
+            let b = bounds(cx, window, s);
+            (f32::from(b.top()).round(), f32::from(b.left()))
+        })
         .collect();
-    assert!(xs.windows(2).all(|w| w[0] < w[1]), "left to right: {xs:?}");
-    assert!(!drawn(cx, window, "files-sort"), "the working changes have no sort toggle");
-    assert!(!drawn(cx, window, "lfs-only"), "no LFS files, no LFS only box");
+    assert!(at.windows(2).all(|w| w[0] < w[1]), "reading order: {at:?}");
+    assert!(
+        !drawn(cx, window, "files-sort"),
+        "the working changes have no sort toggle"
+    );
+    assert!(
+        !drawn(cx, window, "lfs-only"),
+        "no LFS files, no LFS only box"
+    );
     // Path mode: flat, and Collapse all goes away (it is a Tree control).
     let p = centre(cx, window, "m-path");
     click_at(cx, window, p, NONE);
     assert!(!right(cx, &ws, |r| r.is_tree()));
     assert!(!drawn(cx, window, "collapse-all"));
-    assert!(rows(cx, &ws, U).iter().all(|p| !["docs", "src"].contains(&p.as_str())));
+    assert!(rows(cx, &ws, U)
+        .iter()
+        .all(|p| !["docs", "src"].contains(&p.as_str())));
     let p = centre(cx, window, "m-tree");
     click_at(cx, window, p, NONE);
     assert!(right(cx, &ws, |r| r.is_tree()));
@@ -170,26 +198,46 @@ fn the_boxes_are_titled_with_a_fold_arrow_and_count_and_carry_their_bulk_button_
 ) {
     let repo = project();
     let (window, ws) = open_project(cx, &repo);
-    assert_eq!(right(cx, &ws, |r| r.section_title_text(U)), "\u{25BE} Unstaged Files (4)");
-    assert_eq!(right(cx, &ws, |r| r.section_title_text(S)), "\u{25BE} Staged Files (1)");
-    for (title, bulk) in [("wip-box-unstaged-title", "stage-all"), ("wip-box-staged-title", "unstage-all")] {
+    assert_eq!(
+        right(cx, &ws, |r| r.section_title_text(U)),
+        "\u{25BE} Unstaged Files (4)"
+    );
+    assert_eq!(
+        right(cx, &ws, |r| r.section_title_text(S)),
+        "\u{25BE} Staged Files (1)"
+    );
+    for (title, bulk) in [
+        ("wip-box-unstaged-title", "stage-all"),
+        ("wip-box-staged-title", "unstage-all"),
+    ] {
         let (t, b) = (bounds(cx, window, title), bounds(cx, window, bulk));
         assert!(t.right() < b.left(), "{bulk} is right of {title}");
         let boxed = bounds(cx, window, title.trim_end_matches("-title"));
-        assert!(boxed.right() - b.right() < gpui_kit::px(16.0), "{bulk} sits at the box's right end");
+        assert!(
+            boxed.right() - b.right() < gpui_kit::px(16.0),
+            "{bulk} sits at the box's right end"
+        );
     }
     // A click on the title folds the box to its header, again opens it.
     let p = centre(cx, window, "wip-box-unstaged-title");
     click_at(cx, window, p, NONE);
     assert!(right(cx, &ws, |r| r.section_collapsed(U)));
-    assert_eq!(right(cx, &ws, |r| r.section_title_text(U)), "\u{25B8} Unstaged Files (4)");
-    assert!(!drawn(cx, window, "ufiles-area"), "a folded box shows no rows");
+    assert_eq!(
+        right(cx, &ws, |r| r.section_title_text(U)),
+        "\u{25B8} Unstaged Files (4)"
+    );
+    assert!(
+        !drawn(cx, window, "ufiles-area"),
+        "a folded box shows no rows"
+    );
     click_at(cx, window, p, NONE);
     assert!(!right(cx, &ws, |r| r.section_collapsed(U)));
     // "Stage all changes" does not fold the box (its click stays on the button).
     let p = centre(cx, window, "stage-all");
     click_at(cx, window, p, NONE);
-    wait_until(cx, "all staged", |cx| right(cx, &ws, |r| r.section_len(U)) == 0);
+    wait_until(cx, "all staged", |cx| {
+        right(cx, &ws, |r| r.section_len(U)) == 0
+    });
     assert!(!right(cx, &ws, |r| r.section_collapsed(U)));
 }
 
@@ -204,18 +252,37 @@ fn tree_rows_are_folders_with_a_fold_arrow_files_below_and_a_folded_folder_count
     // A folder before its sibling files (`ui.tree_folders_first`), the files under it indented.
     assert_eq!(
         rows(cx, &ws, U),
-        ["docs", "docs/design.md", "src", "src/planet.rs", "src/table.rs", "README.md"]
+        [
+            "docs",
+            "docs/design.md",
+            "src",
+            "src/planet.rs",
+            "src/table.rs",
+            "README.md"
+        ]
     );
-    assert!(drawn(cx, window, "wip-fold-ufiles-0"), "a folder row has its fold arrow");
-    assert!(!drawn(cx, window, "wip-fold-ufiles-1"), "a file row has none");
+    assert!(
+        drawn(cx, window, "wip-fold-ufiles-0"),
+        "a folder row has its fold arrow"
+    );
+    assert!(
+        !drawn(cx, window, "wip-fold-ufiles-1"),
+        "a file row has none"
+    );
     let (folder, file) = (
         bounds(cx, window, "wip-row-ufiles-2"),
         bounds(cx, window, "wip-row-ufiles-3"),
     );
-    assert!(file.size.height == folder.size.height, "rows have one height");
+    assert!(
+        file.size.height == folder.size.height,
+        "rows have one height"
+    );
     // Click on the folder folds it (and shows how many files hide behind it).
     click_row(cx, window, &ws, U, "src", NONE);
-    assert_eq!(rows(cx, &ws, U), ["docs", "docs/design.md", "src", "README.md"]);
+    assert_eq!(
+        rows(cx, &ws, U),
+        ["docs", "docs/design.md", "src", "README.md"]
+    );
     assert_eq!(right(cx, &ws, |r| r.row_hidden(U, "src")), Some(2));
     // Each list folds on its own: `src` stays open in Staged.
     assert!(rows(cx, &ws, S).contains(&"src/notes.rs".to_string()));
@@ -240,18 +307,27 @@ fn a_click_opens_the_diff_a_second_click_on_it_goes_back_and_a_double_click_does
     let repo = project();
     let (window, ws) = open_project(cx, &repo);
     click_row(cx, window, &ws, U, "README.md", NONE);
-    wait_until(cx, "the diff", |cx| ws.read_with(cx, |ws, _| ws.diff_is_open()));
+    wait_until(cx, "the diff", |cx| {
+        ws.read_with(cx, |ws, _| ws.diff_is_open())
+    });
     // The same row again closes it (the terminal UI's `file_row_click`).
     settle(cx, window);
     click_row(cx, window, &ws, U, "README.md", NONE);
-    wait_until(cx, "back to the Log", |cx| ws.read_with(cx, |ws, _| !ws.diff_is_open()));
+    wait_until(cx, "back to the Log", |cx| {
+        ws.read_with(cx, |ws, _| !ws.diff_is_open())
+    });
     // A double click: the first click opens, the second does nothing (it is not a toggle back).
     settle(cx, window);
     let sel = sel_of(cx, &ws, U, "README.md");
     let p = centre(cx, window, &sel);
     double_click_at(cx, window, p);
-    wait_until(cx, "the diff", |cx| ws.read_with(cx, |ws, _| ws.diff_is_open()));
-    assert!(ws.read_with(cx, |ws, _| ws.diff_is_open()), "the double click left the diff open");
+    wait_until(cx, "the diff", |cx| {
+        ws.read_with(cx, |ws, _| ws.diff_is_open())
+    });
+    assert!(
+        ws.read_with(cx, |ws, _| ws.diff_is_open()),
+        "the double click left the diff open"
+    );
     // Nothing was staged by it.
     assert_eq!(right(cx, &ws, |r| r.section_len(S)), 1);
 }
@@ -265,9 +341,12 @@ fn the_hover_button_of_a_folder_stages_the_whole_folder(cx: &mut TestAppContext)
     let p = centre(cx, window, &format!("wip-row-button-ufiles-{ix}"));
     click_at(cx, window, p, NONE);
     wait_until(cx, "docs staged", |_| {
-        repo.git(&["diff", "--cached", "--name-only"]).contains("docs/design.md")
+        repo.git(&["diff", "--cached", "--name-only"])
+            .contains("docs/design.md")
     });
-    assert!(!repo.git(&["diff", "--cached", "--name-only"]).contains("src/planet.rs"));
+    assert!(!repo
+        .git(&["diff", "--cached", "--name-only"])
+        .contains("src/planet.rs"));
 }
 
 // -- keys --------------------------------------------------------------------------------------------------
@@ -307,7 +386,11 @@ fn the_arrow_keys_cross_from_one_list_into_the_other_and_left_right_pick_the_lis
     for _ in 0..3 {
         press(cx, window, "down");
     }
-    assert_eq!(cursor(cx, &ws).unwrap().0, U, "still on the last Unstaged row");
+    assert_eq!(
+        cursor(cx, &ws).unwrap().0,
+        U,
+        "still on the last Unstaged row"
+    );
     press(cx, window, "down");
     assert_eq!(
         cursor(cx, &ws).unwrap(),
@@ -436,7 +519,9 @@ fn the_form_is_the_options_the_box_with_the_summary_row_and_the_full_width_commi
         bounds(cx, window, "composer-issue-ref"),
     );
     assert!(
-        b.contains(&row.center()) && row.contains(&counter.center()) && row.contains(&hash.center())
+        b.contains(&row.center())
+            && row.contains(&counter.center())
+            && row.contains(&hash.center())
     );
     assert!(
         hash.right() <= counter.left(),
@@ -487,7 +572,9 @@ fn the_commit_button_says_what_is_missing_then_how_many_files_and_ctrl_enter_com
 ) {
     let repo = project();
     let (window, ws) = open_project(cx, &repo);
-    let label = |cx: &mut TestAppContext| ws.read_with(cx, |ws, cx| ws.right.read(cx).commit_label_text(cx));
+    let label = |cx: &mut TestAppContext| {
+        ws.read_with(cx, |ws, cx| ws.right.read(cx).commit_label_text(cx))
+    };
     assert_eq!(label(cx), "Enter a commit summary");
     let p = centre(cx, window, "composer-summary");
     click_at(cx, window, p, NONE);
@@ -498,5 +585,185 @@ fn the_commit_button_says_what_is_missing_then_how_many_files_and_ctrl_enter_com
     press(cx, window, "ctrl-enter");
     wait_until(cx, "the commit", |_| {
         repo.git(&["log", "-1", "--format=%s"]).trim() == "feat: notes"
+    });
+}
+
+// -- View all files, LFS, layout -------------------------------------------------------------------------------
+
+#[gpui_kit::test]
+fn view_all_files_replaces_the_two_boxes_with_the_whole_tree_and_a_click_opens_a_row(
+    cx: &mut TestAppContext,
+) {
+    let repo = project();
+    let (window, ws) = open_project(cx, &repo);
+    let p = centre(cx, window, "view-all");
+    click_at(cx, window, p, NONE);
+    assert!(drawn(cx, window, "wip-all-box"));
+    assert!(
+        !drawn(cx, window, "wip-box-unstaged"),
+        "the boxes give way to the whole tree"
+    );
+    wait_until(cx, "HEAD's tree", |cx| {
+        right(cx, &ws, |r| r.all_list_paths()).contains(&"src/table.rs".to_string())
+    });
+    let all = right(cx, &ws, |r| r.all_list_paths());
+    assert!(
+        all.contains(&"src/notes.rs".to_string()),
+        "a staged new file is listed too: {all:?}"
+    );
+    // A click on a changed file opens its diff.
+    let ix = all.iter().position(|p| p == "README.md").unwrap();
+    let p = centre(cx, window, &format!("wip-all-row-{ix}"));
+    click_at(cx, window, p, NONE);
+    wait_until(cx, "the diff", |cx| {
+        ws.read_with(cx, |ws, _| ws.diff_is_open())
+    });
+    // Unchecking brings the boxes back.
+    let p = centre(cx, window, "view-all");
+    click_at(cx, window, p, NONE);
+    assert!(drawn(cx, window, "wip-box-unstaged"));
+}
+
+#[gpui_kit::test]
+fn a_repository_with_lfs_files_offers_lfs_only_tags_the_files_and_warns_when_git_lfs_is_missing(
+    cx: &mut TestAppContext,
+) {
+    let repo = project();
+    let (window, ws) = open_project(cx, &repo);
+    assert!(!drawn(cx, window, "lfs-only") && !drawn(cx, window, "lfs-banner"));
+    ws.update(cx, |ws, cx| {
+        ws.right.update(cx, |r, cx| {
+            r.set_lfs(
+                ["docs/design.md".to_string()].into(),
+                vec![("docs/design.md".to_string(), "you".to_string())],
+                Some("Git LFS is not installed".to_string()),
+                cx,
+            )
+        })
+    });
+    settle(cx, window);
+    let (view_all, lfs) = (
+        bounds(cx, window, "view-all"),
+        bounds(cx, window, "lfs-only"),
+    );
+    assert!(
+        view_all.right() <= lfs.left() || view_all.bottom() <= lfs.top(),
+        "LFS only follows View all files"
+    );
+    assert!(drawn(cx, window, "lfs-banner"));
+    let design = rows(cx, &ws, U)
+        .iter()
+        .position(|p| p == "docs/design.md")
+        .unwrap();
+    assert!(
+        drawn(cx, window, &format!("wip-lfs-ufiles-{design}")),
+        "the LFS tag on the file's row"
+    );
+    assert!(
+        !drawn(cx, window, "wip-lfs-ufiles-0"),
+        "a folder row has none"
+    );
+}
+
+#[gpui_kit::test]
+fn nothing_leaves_the_pane_at_a_wide_and_a_narrow_window(cx: &mut TestAppContext) {
+    let repo = project();
+    let (window, _ws) = open_project(cx, &repo);
+    for (w, h) in [(1920.0, 1200.0), (1100.0, 700.0)] {
+        let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+        v.simulate_resize(gpui_kit::size(gpui_kit::px(w), gpui_kit::px(h)));
+        v.run_until_parked();
+        settle(cx, window);
+        let edge = bounds(cx, window, "wip-box-unstaged").right();
+        for sel in [
+            "composer-box",
+            "composer-commit",
+            "wip-controls",
+            "view-all",
+            "composer-amend",
+            "stage-all",
+        ] {
+            let b = bounds(cx, window, sel);
+            assert!(
+                b.right() <= edge + gpui_kit::px(2.0),
+                "{sel} stays inside the pane at {w}x{h}"
+            );
+            assert!(
+                b.bottom() <= gpui_kit::px(h),
+                "{sel} stays on screen at {w}x{h}"
+            );
+        }
+        // The rows are never taller than their height: the boxes keep their rows (no overlap of boxes).
+        let (u, s) = (
+            bounds(cx, window, "wip-box-unstaged"),
+            bounds(cx, window, "wip-box-staged"),
+        );
+        assert!(
+            u.bottom() <= s.top() + gpui_kit::px(1.0),
+            "the boxes do not overlap at {w}x{h}"
+        );
+        let c = bounds(cx, window, "composer-box");
+        assert!(
+            s.bottom() <= c.top() + gpui_kit::px(1.0),
+            "the form is below the boxes at {w}x{h}"
+        );
+    }
+}
+
+#[gpui_kit::test]
+fn the_folds_are_written_to_the_repository_state_beside_the_terminal_uis(cx: &mut TestAppContext) {
+    let repo = project();
+    let (window, ws) = open_project(cx, &repo);
+    click_row(cx, window, &ws, U, "src", NONE);
+    let p = centre(cx, window, "wip-box-staged-title");
+    click_at(cx, window, p, NONE);
+    let path = gitpoulpi_link::repo_state_path::repo_state_path(repo.root());
+    wait_until(cx, "the state file", |_| {
+        let folds = gitpoulpi_session::RepoState::load(&path)
+            .unwrap_or_default()
+            .folds;
+        folds.status_folders == ["<unstaged>/src"] && folds.status_sections == ["staged"]
+    });
+}
+
+#[gpui_kit::test]
+fn staging_a_secret_with_the_hover_button_asks_first_cancel_stages_nothing_stage_anyway_does(
+    cx: &mut TestAppContext,
+) {
+    let repo = project();
+    std::fs::write(repo.root().join(".env"), "TOKEN=abc\n").unwrap();
+    let prefs = tempfile::tempdir().unwrap();
+    let (window, ws) = open(cx, repo.root(), prefs.path());
+    std::mem::forget(prefs);
+    wait_until(cx, "the working changes", |cx| {
+        right(cx, &ws, |r| {
+            r.section_len(U) == 5 && r.shows_working_changes()
+        })
+    });
+    settle(cx, window);
+    let button = |cx: &mut TestAppContext| {
+        let ix = rows(cx, &ws, U).iter().position(|p| p == ".env").unwrap();
+        format!("wip-row-button-ufiles-{ix}")
+    };
+    let b = button(cx);
+    let p = centre(cx, window, &b);
+    click_at(cx, window, p, NONE);
+    wait_until(cx, "the question", |cx| dialog_open(cx, window));
+    answer(cx, window, 1);
+    settle(cx, window);
+    assert!(
+        !repo
+            .git(&["diff", "--cached", "--name-only"])
+            .contains(".env"),
+        "Cancel stages nothing"
+    );
+    let b = button(cx);
+    let p = centre(cx, window, &b);
+    click_at(cx, window, p, NONE);
+    wait_until(cx, "the question again", |cx| dialog_open(cx, window));
+    answer(cx, window, 0);
+    wait_until(cx, ".env staged", |_| {
+        repo.git(&["diff", "--cached", "--name-only"])
+            .contains(".env")
     });
 }

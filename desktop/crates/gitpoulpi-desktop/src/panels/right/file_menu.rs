@@ -105,7 +105,10 @@ impl RightPanel {
         if let Some(section) = section_of(side) {
             let row_in = self.selection.is_gathered()
                 && self.selection.section() == Some(section)
-                && self.selected_paths(section).iter().any(|p| *p == std::path::Path::new(&path));
+                && self
+                    .selected_paths(section)
+                    .iter()
+                    .any(|p| *p == std::path::Path::new(&path));
             if row_in {
                 let list = match section {
                     StatusSection::Unstaged => crate::pane_menu::PaneList::Unstaged,

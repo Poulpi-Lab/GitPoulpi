@@ -199,12 +199,8 @@ impl RightPanel {
                             let folder_path = r.path.clone();
                             let button_label = if r.folder {
                                 match section {
-                                    StatusSection::Unstaged => {
-                                        msg::status_pane::STAGE_FOLDER.get()
-                                    }
-                                    StatusSection::Staged => {
-                                        msg::status_pane::UNSTAGE_FOLDER.get()
-                                    }
+                                    StatusSection::Unstaged => msg::status_pane::STAGE_FOLDER.get(),
+                                    StatusSection::Staged => msg::status_pane::UNSTAGE_FOLDER.get(),
                                 }
                             } else {
                                 section.row_label()
@@ -268,6 +264,7 @@ impl RightPanel {
                                 .when(v.lfs, |d| {
                                     d.child(
                                         div()
+                                            .debug_selector(move || format!("wip-lfs-{id}-{i}"))
                                             .flex_none()
                                             .text_xs()
                                             .font_weight(FontWeight::BOLD)
@@ -530,7 +527,11 @@ impl RightPanel {
 
     /// The AI "Explain working changes" sparkle at the header's right end; absent while AI is off.
     #[cfg(feature = "ai")]
-    fn explain_button(&self, skin: &Skin, cx: &mut Context<Self>) -> Option<gpui_kit::Stateful<gpui_kit::Div>> {
+    fn explain_button(
+        &self,
+        skin: &Skin,
+        cx: &mut Context<Self>,
+    ) -> Option<gpui_kit::Stateful<gpui_kit::Div>> {
         use gitpoulpi_app::palette::PaletteCommand as C;
         if !crate::ai::enabled() {
             return None;
@@ -557,7 +558,11 @@ impl RightPanel {
     }
 
     #[cfg(not(feature = "ai"))]
-    fn explain_button(&self, _: &Skin, _: &mut Context<Self>) -> Option<gpui_kit::Stateful<gpui_kit::Div>> {
+    fn explain_button(
+        &self,
+        _: &Skin,
+        _: &mut Context<Self>,
+    ) -> Option<gpui_kit::Stateful<gpui_kit::Div>> {
         None
     }
 

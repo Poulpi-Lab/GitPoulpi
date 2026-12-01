@@ -299,11 +299,16 @@ impl RightPanel {
     pub(super) fn wip_controls(&self, skin: &Skin, cx: &mut Context<Self>) -> impl IntoElement {
         use gitpoulpi_app::keymap::{bracket, current, Action};
         let km = current();
+        // A narrow pane wraps the row instead of pushing a control out of it (the terminal UI folds what does
+        // not fit behind a `...`).
         h_flex()
+            .debug_selector(|| "wip-controls".to_string())
             .flex_none()
-            .h(zpx(28.0))
+            .flex_wrap()
+            .min_h(zpx(28.0))
             .px(zpx(8.0))
-            .gap(zpx(14.0))
+            .gap_x(zpx(12.0))
+            .gap_y(zpx(2.0))
             .items_center()
             .text_xs()
             .child(
@@ -377,7 +382,11 @@ impl RightPanel {
                         .text_color(skin.muted)
                         .cursor_pointer()
                         .hover(|d| d.bg(skin.hover))
-                        .child(if self.lfs_only.is_some() { "[x]" } else { "[ ]" })
+                        .child(if self.lfs_only.is_some() {
+                            "[x]"
+                        } else {
+                            "[ ]"
+                        })
                         .child(format!(
                             "{}{}",
                             msg::commit_detail::LFS_ONLY

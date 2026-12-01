@@ -17,6 +17,7 @@ mod compare;
 mod composer;
 mod file_menu;
 mod files;
+mod folds;
 mod message;
 mod nav;
 mod stage;
@@ -249,6 +250,7 @@ impl RightPanel {
         ];
         let message_rows =
             gitpoulpi_link::session_store::layout(backend.session()).commit_message_rows;
+        let (folded, folded_sections) = folds::load(&backend.repo_root());
         Self {
             backend,
             mode: Mode::Empty,
@@ -278,8 +280,8 @@ impl RightPanel {
             run_ticket: None,
             proposal: None,
             selection: Selection::default(),
-            collapsed: HashSet::new(),
-            collapsed_sections: HashSet::new(),
+            collapsed: folded,
+            collapsed_sections: folded_sections,
             folders_first: Self::folders_first_setting(cx),
             lfs_files: HashSet::new(),
             lfs_locks: Vec::new(),

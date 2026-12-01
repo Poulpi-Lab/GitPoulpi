@@ -229,8 +229,19 @@ Een zwevend label volgt de aanwijzer en geldige doelen lichten op; laat los voor
 
 - een lokale branch **op een andere lokale branch**: Merge, Rebase, Interactief rebasen,
   Fast-forward;
-- een lokale branch **op een remote branch**: Push naar die remote;
-- een remote branch **op een lokale branch**: Merge, Rebase, Fast-forward, Pull.
+- een lokale branch **op een remote branch**: Push naar die remote, en *Een pull request starten
+  naar <doel> vanaf <bron>...* wanneer de upstream van de branch op de remote van het doel staat
+  (grijs met de reden als de branch nog niet is gepusht); en als laatste *<bron> pushen en een
+  pull request starten naar <doel>...*: die pusht eerst (en stelt de upstream in als die er niet is,
+  dezelfde push als de rij Push) en opent het formulier zodra de push is gelukt; een mislukte push
+  stopt met zijn fout en opent niets. Ze wordt ook aangeboden als de branch al up-to-date is;
+- een remote branch **op een lokale branch**: Merge, Rebase, Fast-forward, Pull;
+- een remote branch **op een andere branch van dezelfde remote**: *Een pull request starten naar
+  <doel> vanaf <bron>...* (een merge request op hosts die het zo noemen). De rij opent hetzelfde
+  formulier Aanmaken als *Een pull request starten* in het menu van de branch, met beide branches
+  ingevuld, en is grijs met de reden als de host niet wordt herkend of de build geen
+  ondersteuning voor hosting heeft. Dit alles werkt vanuit het paneel Refs en vanaf de ref-pillen
+  in de Log-grafiek.
 
 `Esc` annuleert een sleepactie. Het toetsenbordequivalent is de opdracht *Refs:
 Geselecteerde ref droppen op uitgecheckte branch...* van het palet.

@@ -618,8 +618,8 @@ log_columns_layout = "Kolomindeling"
 # context: help text of the Log column layout row; "fit" and "scroll" are the two choices
 log_columns_layout_help = "Hoe de Log zijn kolommen indeelt. fit: elke kolom past in het paneel en alleen Bericht rekt mee. scroll: kolommen behouden hun breedte, Bericht ook, en de tabel scrollt zijwaarts als hij breder is dan het paneel."
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
-menu_bar = "Menu bar"
-menu_bar_help = "Auto (default): the window's menu bar is hidden until you press Alt or F10. Always: it stays visible. Applies at once. Desktop window only."
+menu_bar = "Menubalk"
+menu_bar_help = "Auto (standaard): de menubalk van het venster blijft verborgen tot je Alt of F10 indrukt. Altijd: hij blijft zichtbaar. Geldt direct. Alleen in het desktopvenster."
 
 
 [settings_git]
@@ -788,9 +788,9 @@ geometry_never = "Nooit"
 layout_fit = "Aan paneel passen"
 layout_scroll = "Zijwaarts scrollen"
 # context: dropdown choice for the Menu bar setting: hidden until Alt or F10 is pressed
-menu_bar_auto = "Auto (Alt or F10)"
+menu_bar_auto = "Auto (Alt of F10)"
 # context: dropdown choice for the Menu bar setting: always visible
-menu_bar_always = "Always visible"
+menu_bar_always = "Altijd zichtbaar"
 
 
 [reltime]
@@ -1016,8 +1016,8 @@ rebase_interactive = { git = "Interactief rebasen {source} op {target}...", loca
 push_to = "{$Push} {source} naar {target}"
 rebase_target_onto = "{$Rebase} {target} op {source}"
 pull_into = "{$Pull} {source} in {target}"
-start_pr = "Start a {$pr} to {target} from {source}..."
-push_start_pr = "{$Push} {source} and start a {$pr} to {target}..."
+start_pr = "Een {$pr} starten naar {target} vanaf {source}..."
+push_start_pr = "{$Push} {source} en een {$pr} starten naar {target}..."
 merging = { git = "{source} mergen in {target}...", local = "{source} samenvoegen in {target}..." }
 rebasing_source = { git = "{source} rebasen op {target}...", local = "{source} rebasen op {target}..." }
 rebasing_target = { git = "{target} rebasen op {source}...", local = "{target} rebasen op {source}..." }
@@ -3097,10 +3097,10 @@ action_issue_body = "Issuebeschrijving"
 title_hosting_base = "Basisprompt voor antwoorden"
 
 [palette]
-commit_go_to_parent = "Commit: Go to Parent"
-refs_maximize_section = "Refs: Maximize Section"
-refs_hide_all_in_section = "Refs: Hide All in Section"
-refs_show_all_in_section = "Refs: Show All in Section"
+commit_go_to_parent = "Commit: naar bovenliggende commit gaan"
+refs_maximize_section = "Refs: sectie maximaliseren"
+refs_hide_all_in_section = "Refs: alles in sectie verbergen"
+refs_show_all_in_section = "Refs: alles in sectie tonen"
 # context: palette row: cancel the running sequence
 sequence_cancel = "Reeks: Annuleren"
 # context: palette row: continue the paused sequence
@@ -4459,8 +4459,8 @@ tools_4 = "MCP|gitpoulpi mcp serve --stdio geeft AI-agents één tool per CLI-op
 tools_5 = "Shell-wrapper|Met de shell-wrapper gp laat \"Afsluiten & cd hier\" je shell achter in de map van het actieve tabblad wanneer GitPoulpi afsluit."
 
 [tooltip]
-copy = "Copy"
-jump_to_commit_in_graph = "Jump to commit in graph"
+copy = "Kopiëren"
+jump_to_commit_in_graph = "Naar commit in de grafiek springen"
 # context: tooltip of the faded ghost ref pill in the Log (the ref the hovered commit belongs to)
 ghost_remote = "{remote} -> {name} (Remote branch)"
 ghost_local = "{name} (Lokale branch)"
@@ -4531,17 +4531,17 @@ all_keys = "{key}=alle toetsen"
 esc_cancel = "(Esc om te annuleren)"
 
 [sidebar]
-section_maximize = "Maximize this section"
-section_restore = "Restore sections"
-hide_all_local = "Hide all local branches"
-show_all_local = "Show all local branches"
-hide_all_remote = "Hide all remote branches"
-show_all_remote = "Show all remote branches"
-hide_all_tags = "Hide all {$tags}"
-show_all_tags = "Show all {$tags}"
-why_all_hidden = "all are already hidden"
-why_none_hidden = "none is hidden"
-section_no_refs = "This section has no refs to hide or show"
+section_maximize = "Deze sectie maximaliseren"
+section_restore = "Secties herstellen"
+hide_all_local = "Alle lokale branches verbergen"
+show_all_local = "Alle lokale branches tonen"
+hide_all_remote = "Alle remote branches verbergen"
+show_all_remote = "Alle remote branches tonen"
+hide_all_tags = "Alle {$tags} verbergen"
+show_all_tags = "Alle {$tags} tonen"
+why_all_hidden = "alles is al verborgen"
+why_none_hidden = "niets is verborgen"
+section_no_refs = "Deze sectie heeft geen refs om te verbergen of te tonen"
 # context: caption of the left pane's section checklist
 sections_menu_title = "Secties (klik om te wisselen, klik ernaast om te sluiten)"
 # context: row of the left pane's section checklist: show every section again
@@ -4704,7 +4704,7 @@ rule_file_picker_hint = "Omhoog/omlaag om te bewegen, Enter om hier te schrijven
 confirm_title = "Bevestigen"
 
 [commit_detail]
-no_parent = "This commit has no parent"
+no_parent = "Deze commit heeft geen bovenliggende commit"
 title = { git = "Commit-details", local = "Commitdetails" }
 link_lost = "Verbinding met daemon verbroken"
 loading_title = "Laden..."

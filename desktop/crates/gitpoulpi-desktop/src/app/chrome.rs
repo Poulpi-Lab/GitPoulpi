@@ -331,42 +331,55 @@ impl Workspace {
             .text_xs()
             .text_color(muted)
             .child(
-                Icon::new(AssetIcon::GitBranch)
-                    .size(zpx(12.0))
-                    .text_color(text),
+                // The left part gives way (clipped, never wrapped) so that `Activity` keeps the right end
+                // at any width, as the terminal UI's footer does.
+                h_flex()
+                    .id("status-left")
+                    .flex_1()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .gap(zpx(8.0))
+                    .items_center()
+                    .child(
+                        Icon::new(AssetIcon::GitBranch)
+                            .size(zpx(12.0))
+                            .text_color(text),
+                    )
+                    .child(div().text_color(text).child(branch))
+                    .child("\u{2022}")
+                    .child(div().child(commits))
+                    .child("\u{2022}")
+                    .child(
+                        div()
+                            .text_color(if dirty { warning } else { success })
+                            .child(if dirty {
+                                msg::footer::DIRTY.get().trim().to_string()
+                            } else {
+                                msg::footer::CLEAN.get().trim().to_string()
+                            }),
+                    )
+                    .child("\u{2022}")
+                    .child(div().child(msg::footer::session(self.backend.session())))
+                    .child("\u{2022}")
+                    .children(self.jobs_indicator(cx))
+                    .children(self.activity_text(cx).map(|(text, error)| {
+                        div()
+                            .text_color(if error { warning } else { text_color })
+                            .child(text)
+                    }))
+                    .child(hint(msg::footer::HINT_HELP.get().to_string()))
+                    .child(hint(msg::footer::hint_git("Ctrl+G")))
+                    .child(hint(msg::footer::hint_nav("Ctrl+N")))
+                    .child(hint(msg::footer::hint_commands("Ctrl+P")))
+                    .child(hint(msg::footer::hint_menu("Shift+F10/.")))
+                    .child(hint(msg::footer::HINT_QUIT.get().to_string())),
             )
-            .child(div().text_color(text).child(branch))
-            .child("\u{2022}")
-            .child(div().child(commits))
-            .child("\u{2022}")
-            .child(
-                div()
-                    .text_color(if dirty { warning } else { success })
-                    .child(if dirty {
-                        msg::footer::DIRTY.get().trim().to_string()
-                    } else {
-                        msg::footer::CLEAN.get().trim().to_string()
-                    }),
-            )
-            .child("\u{2022}")
-            .child(div().child(msg::footer::session(self.backend.session())))
-            .child("\u{2022}")
-            .children(self.jobs_indicator(cx))
-            .children(self.activity_text(cx).map(|(text, error)| {
-                div()
-                    .text_color(if error { warning } else { text_color })
-                    .child(text)
-            }))
-            .child(hint(msg::footer::HINT_HELP.get().to_string()))
-            .child(hint(msg::footer::hint_git("Ctrl+G")))
-            .child(hint(msg::footer::hint_nav("Ctrl+N")))
-            .child(hint(msg::footer::hint_commands("Ctrl+P")))
-            .child(hint(msg::footer::hint_menu("Shift+F10/.")))
-            .child(hint(msg::footer::HINT_QUIT.get().to_string()))
-            .child(div().flex_1())
             .child(
                 div()
                     .id("status-activity")
+                    .flex_none()
+                    .debug_selector(|| "status-activity".into())
                     .text_color(text)
                     .cursor_pointer()
                     .child(msg::activity_log::BUTTON.get())

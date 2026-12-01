@@ -37,6 +37,7 @@ mod split_window;
 mod tabs_gesture_window;
 mod tabs_window;
 mod toolbar_window;
+mod undo_entries_window;
 mod view_all_window;
 mod view_parity_a_window;
 mod zoom_geometry_window;

@@ -239,3 +239,28 @@ fn the_toolbar_follows_its_position_and_alignment_settings(cx: &mut TestAppConte
         "in one column"
     );
 }
+
+#[gpui_kit::test]
+fn the_status_line_keeps_activity_at_the_right_end_at_any_width(cx: &mut TestAppContext) {
+    use gpui_kit::component::WindowExt as _;
+    let repo = repo_with(2);
+    let w = open_on(cx, repo.root());
+    for width in [1920.0_f32, 900.0, 640.0] {
+        resize(cx, w.window, width, 700.0);
+        let activity = bounds(cx, w.window, "status-activity").expect("Activity is drawn");
+        assert!(
+            activity.right() <= gpui_kit::px(width) + gpui_kit::px(1.0),
+            "Activity is inside the window at {width}"
+        );
+        assert!(
+            gpui_kit::px(width) - activity.right() < gpui_kit::px(40.0),
+            "Activity sits at the right end at {width}"
+        );
+    }
+    // A click on it opens the Activity Log.
+    click(cx, w.window, "status-activity");
+    let open = cx
+        .update_window(w.window, |_, win, cx| win.has_active_dialog(cx))
+        .unwrap();
+    assert!(open, "the Activity Log is open");
+}

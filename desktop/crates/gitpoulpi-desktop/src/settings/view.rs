@@ -201,6 +201,19 @@ impl SettingsView {
 
     // ---- What is listed ---------------------------------------------------------------------
 
+    /// Every row of `page` as the desktop builds it, in order (both tabs of a tabbed page, the list's
+    /// detail last): what the audit tests compare with the shared row model.
+    pub fn page_rows(&self, page: Page) -> Vec<&Item> {
+        self.page_ix(page)
+            .map(|p| self.pages[p].items.iter().collect())
+            .unwrap_or_default()
+    }
+
+    /// What the repository pages read about the repository of the active tab.
+    pub fn repo_snapshot(&self) -> Option<&super::repo_pages::RepoSnapshot> {
+        self.extras.repo.as_ref()
+    }
+
     /// The pages of the sidebar.
     pub fn pages(&self) -> Vec<Page> {
         self.pages.iter().map(|p| p.page).collect()

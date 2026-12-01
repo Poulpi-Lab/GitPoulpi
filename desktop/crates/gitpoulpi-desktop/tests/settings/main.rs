@@ -20,6 +20,7 @@ mod link;
 mod meta_window;
 mod settings_ai_window;
 mod settings_close_guard_window;
+mod settings_audit_window;
 mod settings_every_row_window;
 mod settings_host_launcher_window;
 mod settings_host_window;

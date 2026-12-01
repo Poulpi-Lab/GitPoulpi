@@ -195,14 +195,20 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
         if page == Page::AgentsMcp {
             let text = &extras.host.mcp_fingerprint;
             if !text.is_empty() {
-                items.push(own_item(
+                let fingerprint = own_item(
                     Row::plain(
                         gitpoulpi_i18n::msg::mcp_security::FINGERPRINT.get(),
                         Control::Info(text.clone()),
                         Target::None,
                     )
                     .with_help(gitpoulpi_i18n::msg::mcp_security::FINGERPRINT_HELP.get()),
-                ));
+                );
+                // It sits under the key path, as the terminal UI puts it.
+                let at = items
+                    .iter()
+                    .position(|i| i.key.as_deref() == Some("mcp.tls_key"))
+                    .map_or(items.len(), |i| i + 1);
+                items.insert(at, fingerprint);
             }
         }
         if page == Page::ConflictGlobal {

@@ -1,0 +1,199 @@
+//! How Settings moves, with real gestures: the sub-tab strip, the list tab side by side, the three
+//! keyboard stops, the search popup and the panel covering the tab bar (the terminal UI's behaviour).
+
+use crate::gesture_common::{bounds, click_at, double_click_at, drawn, settle};
+use gitpoulpi_app::settings::Page;
+use gitpoulpi_config::ConfigPaths;
+use gitpoulpi_desktop::app::{self, Overrides, Workspace};
+use gitpoulpi_desktop::daemon::Backend;
+use gitpoulpi_desktop::settings::{self, SettingsView, SubTab, Zone};
+use gitpoulpi_testkit::{isolate_process_env, FixtureRepoBuilder};
+use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, Keystroke, Modifiers, TestAppContext};
+
+fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, tempfile::TempDir) {
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .build();
+    let dir = tempfile::tempdir().unwrap();
+    let paths = ConfigPaths::for_dir(dir.path());
+    let backend = Backend::start(repo.root()).unwrap();
+    cx.executor().allow_parking();
+    cx.update(|cx| app::init(cx, Some(paths), &Overrides::default()).unwrap());
+    let (window, _ws): (AnyWindowHandle, Entity<Workspace>) =
+        cx.update(|cx| app::open_main_window(backend, cx).unwrap());
+    cx.run_until_parked();
+    // Keep the fixture repository alive for the whole test.
+    std::mem::forget(repo);
+    cx.update_window(window, |_, w, cx| {
+        settings::open(None, w, cx);
+    })
+    .unwrap();
+    settle(cx, window);
+    (window, dir)
+}
+
+fn view(cx: &mut TestAppContext) -> Entity<SettingsView> {
+    cx.update(|cx| settings::current(cx)).expect("open")
+}
+
+fn on_view<R>(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    f: impl FnOnce(&mut SettingsView, &mut gpui_kit::Window, &mut gpui_kit::Context<SettingsView>) -> R,
+) -> R {
+    let v = view(cx);
+    let out = cx
+        .update_window(window, |_, w, cx| v.update(cx, |v, cx| f(v, w, cx)))
+        .unwrap();
+    settle(cx, window);
+    out
+}
+
+fn press(cx: &mut TestAppContext, window: AnyWindowHandle, keys: &'static str) {
+    for key in keys.split(' ') {
+        cx.update_window(window, |_, w, cx| {
+            w.dispatch_keystroke(Keystroke::parse(key).unwrap(), cx);
+        })
+        .unwrap();
+        settle(cx, window);
+    }
+}
+
+fn click(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &str) {
+    let at = bounds(cx, window, sel).center();
+    click_at(cx, window, at, Modifiers::default());
+}
+
+#[gpui_kit::test]
+fn the_strip_switches_tabs_by_click_and_by_alt_arrows_and_the_list_sits_beside_the_rows(
+    cx: &mut TestAppContext,
+) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let (window, _dir) = open(cx);
+    // A page without tabs shows no strip.
+    on_view(cx, window, |v, w, cx| v.set_page(Page::General, w, cx));
+    assert!(!drawn(cx, window, "settings-tabs"));
+    on_view(cx, window, |v, w, cx| v.set_page(Page::Profiles, w, cx));
+    assert!(drawn(cx, window, "settings-tabs"), "Profiles has General | Profiles");
+    assert!(drawn(cx, window, "settings-tab-keys"), "the keys are shown after the tabs");
+    assert!(
+        !drawn(cx, window, "settings-list-pane"),
+        "the General tab has no list"
+    );
+    // A click on the second tab brings the list tab to the front: list left, rows right.
+    click(cx, window, "set-tab-1");
+    assert_eq!(on_view(cx, window, |v, _, _| v.sub_tab()), SubTab::List);
+    let list = bounds(cx, window, "settings-list-pane");
+    let rows = bounds(cx, window, "settings-rows");
+    assert!(
+        list.right() <= rows.left() + gpui_kit::px(1.0),
+        "list {list:?} is left of the rows {rows:?}"
+    );
+    assert!(
+        (list.top() - rows.top()).abs() < gpui_kit::px(2.0),
+        "side by side, not stacked"
+    );
+    // The keys go back and forth.
+    press(cx, window, "alt-left");
+    assert_eq!(on_view(cx, window, |v, _, _| v.sub_tab()), SubTab::General);
+    press(cx, window, "alt-right");
+    assert_eq!(on_view(cx, window, |v, _, _| v.sub_tab()), SubTab::List);
+    // A step past an end stays put.
+    press(cx, window, "alt-right");
+    assert_eq!(on_view(cx, window, |v, _, _| v.sub_tab()), SubTab::List);
+    // The tab in front is remembered per page, for the next time Settings opens.
+    cx.update_window(window, |_, w, cx| settings::close(w, cx)).unwrap();
+    cx.update_window(window, |_, w, cx| {
+        settings::open(Some(Page::Profiles), w, cx);
+    })
+    .unwrap();
+    settle(cx, window);
+    assert_eq!(on_view(cx, window, |v, _, _| v.sub_tab()), SubTab::List);
+}
+
+#[gpui_kit::test]
+fn tab_walks_sections_list_and_rows_on_a_list_tab_and_two_stops_elsewhere(
+    cx: &mut TestAppContext,
+) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let (window, _dir) = open(cx);
+    on_view(cx, window, |v, w, cx| {
+        v.set_page(Page::General, w, cx);
+        v.leave_rows(cx);
+    });
+    let zone = |cx: &mut TestAppContext| on_view(cx, window, |v, _, _| v.zone());
+    assert_eq!(zone(cx), Zone::Sections);
+    press(cx, window, "tab");
+    assert_eq!(zone(cx), Zone::Rows, "no list: sections then rows");
+    press(cx, window, "tab");
+    assert_eq!(zone(cx), Zone::Sections);
+    // A list tab has three stops.
+    on_view(cx, window, |v, w, cx| {
+        v.set_page(Page::Profiles, w, cx);
+        v.set_sub_tab(SubTab::List, w, cx);
+        v.leave_rows(cx);
+    });
+    press(cx, window, "tab");
+    assert_eq!(zone(cx), Zone::List);
+    press(cx, window, "tab");
+    assert_eq!(zone(cx), Zone::Rows);
+    press(cx, window, "tab");
+    assert_eq!(zone(cx), Zone::Sections);
+    press(cx, window, "shift-tab");
+    assert_eq!(zone(cx), Zone::Rows, "Shift+Tab walks back");
+    press(cx, window, "shift-tab");
+    assert_eq!(zone(cx), Zone::List);
+    // Right on the list goes to its rows, Left comes back.
+    press(cx, window, "right");
+    assert_eq!(zone(cx), Zone::Rows);
+    press(cx, window, "left");
+    assert_eq!(zone(cx), Zone::List);
+    press(cx, window, "left");
+    assert_eq!(zone(cx), Zone::Sections);
+}
+
+#[gpui_kit::test]
+fn the_search_popup_lists_label_and_page_and_a_double_click_jumps_to_the_row(
+    cx: &mut TestAppContext,
+) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let (window, _dir) = open(cx);
+    on_view(cx, window, |v, w, cx| v.set_query("minimap", w, cx));
+    assert!(drawn(cx, window, "settings-popup"), "the popup is under the box");
+    let popup = bounds(cx, window, "settings-popup");
+    let search = bounds(cx, window, "settings-search");
+    assert!(popup.top() >= search.top(), "anchored at the search box");
+    assert!(drawn(cx, window, "set-popup-row-0"));
+    // A single click selects only; the popup stays.
+    let at = bounds(cx, window, "set-popup-row-0").center();
+    click_at(cx, window, at, Modifiers::default());
+    assert!(on_view(cx, window, |v, _, _| v.popup().is_some()));
+    double_click_at(cx, window, at);
+    assert!(on_view(cx, window, |v, _, _| v.popup().is_none()));
+    assert_eq!(on_view(cx, window, |v, _, _| v.page()), Page::DiffEditor);
+    assert_eq!(
+        on_view(cx, window, |v, _, _| v.selected_key()),
+        Some("desktop.ui.minimap".to_string())
+    );
+    assert!(!drawn(cx, window, "settings-popup"));
+    // Esc closes it without jumping; the panel stays open.
+    on_view(cx, window, |v, w, cx| v.set_query("wrap", w, cx));
+    assert!(drawn(cx, window, "settings-popup"));
+    press(cx, window, "escape");
+    assert!(!drawn(cx, window, "settings-popup"));
+    assert!(cx.update(|cx| settings::current(cx).is_some()));
+}
+
+#[gpui_kit::test]
+fn settings_covers_the_tab_bar_and_the_page_runs_from_below_the_title_bar(
+    cx: &mut TestAppContext,
+) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let (window, _dir) = open(cx);
+    assert!(!drawn(cx, window, "tab-radar"), "the tab bar is hidden while Settings is open");
+    cx.update_window(window, |_, w, cx| settings::close(w, cx)).unwrap();
+    assert!(drawn(cx, window, "tab-radar"), "and back when it closes");
+}

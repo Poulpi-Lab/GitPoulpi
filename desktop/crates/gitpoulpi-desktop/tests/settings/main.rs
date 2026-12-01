@@ -4,6 +4,8 @@
 #![allow(clippy::duplicate_mod)]
 #[path = "../commit_ops_common/mod.rs"]
 mod commit_ops_common;
+#[path = "../gesture_common/mod.rs"]
+mod gesture_common;
 #[path = "../hosting_common/mod.rs"]
 mod hosting_common;
 #[path = "../refs_ops_common/mod.rs"]
@@ -24,6 +26,7 @@ mod settings_host_window;
 mod settings_integrations_ssh_window;
 mod settings_integrations_window;
 mod settings_lists_window;
+mod settings_nav_window;
 mod settings_reload_window;
 mod settings_repo_ai_window;
 mod settings_repo_auth_keys_window;

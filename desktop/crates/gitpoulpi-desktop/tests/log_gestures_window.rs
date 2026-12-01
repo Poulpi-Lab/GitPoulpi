@@ -45,6 +45,8 @@ fn open_drawn(cx: &mut TestAppContext) -> Win {
     });
     run(cx, window, "palette.focus_log");
     let v = VisualTestContext::from_window(window, cx);
+    // A real screen's width: the default test window is so narrow that the columns sit at their minimums.
+    v.simulate_resize(gpui_kit::size(px(1920.0), px(1200.0)));
     let mut win = Win {
         window,
         ws,

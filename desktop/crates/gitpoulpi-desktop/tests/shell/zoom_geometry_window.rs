@@ -275,16 +275,8 @@ fn diff_gestures_at(cx: &mut TestAppContext, percent: u32) {
     let p = left_of(cx, window, &format!("drow-{first}"), 4.0);
     click_at(cx, window, p, NONE);
     assert_eq!(pane.read_with(cx, |p, _| p.cursor_row()), first);
-    let p = left_of(cx, window, &format!("drow-{last}"), 4.0);
-    click_at(
-        cx,
-        window,
-        p,
-        Modifiers {
-            shift: true,
-            ..NONE
-        },
-    );
+    let to = left_of(cx, window, &format!("drow-{last}"), 4.0);
+    drag(cx, window, p, to);
     assert_eq!(
         pane.read_with(cx, |p, _| p.selection()),
         Some((first, last))

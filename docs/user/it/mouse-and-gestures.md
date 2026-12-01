@@ -182,6 +182,18 @@ pulsante o una casella di controllo per usarli.
   aprirlo in una scheda. Il **+** sull'intestazione WORKTREES crea un worktree; clic
   destro su un worktree per Apri in una nuova scheda, Apri in, Merge e Rimuovi
   ([Worktrees](worktrees.md)).
+- **Doppio clic su un branch remoto** (o `Invio` su di esso) il cui branch locale
+  esiste: arrivi sul commit su cui hai fatto doppio clic. Quando il branch locale è
+  soltanto indietro rispetto a esso, ne viene fatto il checkout (stesse regole e
+  stessa finestra di auto-stash di qualunque checkout) e viene portato in
+  fast-forward sul branch remoto in un solo passaggio, dal ref di tracciamento
+  remoto che hai già (nessun fetch): `checkout di feature e fast-forward a
+  origin/feature (2 commit)`. Un solo `Ctrl+Z` annulla entrambi. Quando sei già
+  sul branch locale, ne viene fatto solo il fast-forward. Quando i due sono
+  divergenti, si fa il checkout del branch e un menu chiede *Merge origin/feature
+  in feature*, *Rebase feature su origin/feature* o Annulla; nulla viene
+  reimpostato in silenzio. Aggiornato o avanti: un semplice checkout. Senza un
+  branch locale ti viene offerto di crearne uno che lo traccia.
 - **Passa il mouse** su una riga per mostrare l'icona alla sua sinistra. **Cliccala**
   per nascondere il ref nel Log, o per mostrarlo di nuovo. Mentre **Solo** è
   attivo, lo stesso punto mette il ref in solo. Su una riga di cartella, l'icona
@@ -232,7 +244,9 @@ Vedi [Hosting e issue tracker](hosting-integration.md).
   l'e-mail, la data completa, l'hash completo.
 - **Passa il mouse su un badge `+N`** per gli altri ref del commit. Entra nel popup
   per cliccare un ref. Doppio clic su un ref nel popup per farne il checkout.
-- **Doppio clic su una pillola di ref** per farne il checkout.
+- **Doppio clic su una pillola di ref** per farne il checkout. Sulla pillola di un branch remoto
+  fa ciò che fa il doppio clic nella barra laterale Refs (checkout e fast-forward del branch
+  locale che lo traccia).
 - **Clic destro su un commit** per il menu del commit. Ha un sottomenu per ogni ref
   del commit.
 - **Clic destro su una pillola di ref** per un unico menu con le azioni del ref e
@@ -249,8 +263,7 @@ Vedi [Hosting e issue tracker](hosting-integration.md).
 
 Le **cartelle** (branch e tag chiamati `a/b/c`, i file del pannello destro nella vista ad albero) si espandono e si
 comprimono tutte insieme: **clic destro sull'intestazione o sulla parte vuota di una sezione** che ha delle
-cartelle per **Espandi tutto** / **Comprimi tutto** (e **Mostra/nascondi sezioni...**, che porta alla lista di
-controllo qui sotto), e **clic destro su una riga di cartella** per **Espandi tutte le sottocartelle** / **Comprimi
+cartelle per **Espandi tutto** / **Comprimi tutto** (nel menu della sezione descritto qui sotto), e **clic destro su una riga di cartella** per **Espandi tutte le sottocartelle** / **Comprimi
 tutte le sottocartelle** (la cartella e tutto ciò che sta sotto). Tasti, nel pannello Refs, negli elenchi Non in
 stage e In stage e nei file modificati di un commit: `=` espande tutto, `-` comprime tutto, `*` (o `Shift+Right`)
 espande la cartella sotto il cursore e tutto ciò che sta sotto, `_` (o `Shift+Left`) la comprime. Palette:
@@ -261,8 +274,32 @@ commit), ogni cartella che contiene una corrispondenza viene mostrata aperta qua
 tue compressioni non vengono né cambiate né salvate: cancella il filtro e tornano. Una compressione fatta durante il
 filtro agisce su ciò che è mostrato e viene dimenticata insieme al filtro.
 
-**Clic destro sull'intestazione di una sezione** (una sezione senza cartelle, o la parte vuota del pannello sinistro) per una
-lista di controllo delle sue sezioni: Locali, Remoti, Worktree, Stash, Tag, Pull request, Issue e
+**Clic destro sull'intestazione di una sezione** (o sullo spazio vuoto sotto le righe di una
+sezione Refs) per il suo menu, a gruppi: **Espandi tutto** / **Comprimi tutto** (solo quando
+ha cartelle), **Ingrandisci questa sezione**, **Nascondi tutti i ...** / **Mostra tutti i ...**
+(solo Locali, Remoti e Tag) e **Mostra/nascondi sezioni...**, che porta alla lista di
+controllo qui sotto.
+
+- **Ingrandisci questa sezione** dà alla sezione tutta l'altezza del pannello e riduce ogni
+  altra sezione alla sua riga di intestazione; la stessa riga diventa **Ripristina le sezioni**
+  e riporta il layout precedente, come fa `Esc` nel pannello. È una modalità di vista: nulla di
+  essa viene ricordato (un riavvio, o un cambio di scheda, mostra il layout abituale, e le
+  altezze che hai trascinato e le compressioni che hai scelto non vengono mai toccate).
+  Trascinare il bordo inferiore di una sezione o `Ctrl+N +` / `Ctrl+N -` (ingrandisce / riduce
+  la sezione attiva di una riga) ripristina prima il layout, poi ridimensiona come prima.
+  Palette: *Refs: Ingrandisci la sezione* (agisce sulla sezione che ha la tastiera; di nuovo,
+  ripristina).
+- **Nascondi tutti i branch locali** / **Nascondi tutti i branch remoti** / **Nascondi tutti i
+  tag** tolgono ogni ref della sezione dal grafo del Log, lo stesso stato di ref nascosto
+  dell'occhio su una riga di ref (un'impostazione di vista, conservata per repository, mai
+  annullata da `Ctrl+Z`; i ref in solo vengono lasciati stare, come fa l'occhio). **Mostra tutti
+  i ...** è l'inverso (e toglie anche un intero remoto nascosto dalla sua riga di remoto). La
+  riga che non ha nulla da fare è in grigio con il suo motivo: *sono già tutti nascosti*,
+  *nessuno è nascosto*. Palette: *Refs: Nascondi tutto nella sezione* e *Refs: Mostra tutto
+  nella sezione*, sulla sezione che ha la tastiera.
+
+La **lista di controllo** (da **Mostra/nascondi sezioni...**, o dal comando della palette
+*Barra laterale: Mostra o nascondi le sezioni...*) contiene le sue sezioni: Locali, Remoti, Worktree, Stash, Tag, Pull request, Issue e
 Sottomoduli. Un clic spunta o toglie la spunta a una sezione; il menu resta aperto. Una sezione nascosta
 non viene disegnata e la tastiera la salta. L'ultima sezione visibile non può essere tolta. La scelta è per repository e si conserva tra un riavvio e l'altro; un repository senza scelta propria segue il valore predefinito (il `ui.sidebar_sections_hidden` globale). *Usa per tutti i repository* rende la scelta attuale il valore predefinito, e *Ripristina predefinite* scarta la scelta propria di questo repository (palette: *Barra laterale: Usa queste sezioni per tutti i repository*). Palette:
 *Barra laterale: Mostra o nascondi le sezioni...*, un comando *Mostra o nascondi* per ogni sezione,
@@ -510,7 +547,7 @@ Lo stesso tipo di componente dà lo stesso puntatore in tutta l'app: i pulsanti 
 - **La mano che indica** è sui controlli: pulsanti, caselle di controllo e interruttori, caselle combinate (in Impostazioni, nei pannelli delle issue e delle pull request, nel Radar, nelle finestre di dialogo), schede e le loro croci, i pulsanti `+`, link e riferimenti (`#12`, `!45`), intestazioni di gruppo e di cartella con la loro freccia di espansione, pillole dei ref, barre di scorrimento e i pulsanti Attività, job e versione della barra di stato. Una casella di controllo o un pulsante dentro una riga mantiene la mano.
 - **La freccia** è sulle righe. Una riga si illumina per intero quando il puntatore è su di essa (la stessa luce in ogni elenco) e non è di per sé un controllo: le righe dei pannelli Refs, Worktree, Stash e Sottomoduli, il Log e la colonna dei commit (solo una pillola di ref prende la mano), i margini di un diff, i file modificati, gli elementi delle pull request, delle issue e del Radar, e le righe degli elenchi nelle finestre di dialogo e nei pannelli (clone, selettore di cartelle, Workspace, le schede della bacheca, il pannello Job, i selettori di assegnatario, etichetta e milestone, passaggi del rebase, file e commit della revisione, scelte dei menu e delle caselle combinate).
 - **Il cursore di testo (I-beam)** è sulle caselle di input, su tutta la casella: le caselle di ricerca (ricerca globale, Impostazioni, palette dei comandi, Home), i filtri (Refs, file, Radar, Log delle attività, ricerca del pannello delle issue), le righe di testo, numero e area di Impostazioni (anche mentre le modifichi), i campi delle finestre di dialogo, le caselle dei commenti di revisione, il compositore di commit, il testo dell'editor di file e il risultato modificabile dell'editor di merge (i suoi pannelli di sola lettura mantengono la freccia, perché un trascinamento lì non seleziona nulla). Una regola copre anche il testo di sola lettura: dovunque un trascinamento del mouse possa selezionare del testo, il puntatore è l'I-beam. Sono il codice di un diff (la vista Diff, Inline e Split, e il pannello diff della revisione), la Vista file e il codice del Blame. I loro numeri di riga, segni e intestazioni degli hunk mantengono la freccia, e un pulsante su una riga mantiene la mano. Lo stesso vale per la conversazione di una issue o di una richiesta (anche la Panoramica della revisione e il suo blocco della bozza), il messaggio dei dettagli del commit, le Note di rilascio, il Log delle attività (entrambe le schede), il popup di aiuto, l'anteprima Markdown dell'editor dei commenti e i commenti, le note in sospeso e i suggerimenti dentro il diff della revisione: un trascinamento seleziona il testo (un semplice clic mantiene il suo significato: un link si apre, un pulsante agisce, una voce del Log delle attività o una discussione si apre o si chiude), `Ctrl+C` lo copia, `Esc` o un clic lo scarta. Una selezione segue il suo testo quando scorri. Anche il messaggio del commit è modificabile (il doppio clic lo corregge), e l'intero blocco si illumina leggermente.
-- **Nei dettagli del commit** le righe di informazione sono controlli: clicca `commit: <id>` per copiare l'id breve, doppio clic sulla riga dell'autore o della data per correggerla (la mano e un lieve segno le indicano). La riga delle statistiche informa soltanto e mantiene la freccia.
+- **Nei dettagli del commit** le righe di informazione sono controlli: clicca `commit: <id>` per copiare l'id breve (tooltip *Copia*; palette: *Commit: Copia lo SHA breve*), clicca `parent: <id>` per selezionare quel genitore nel Log, scorrendo fino a esso (tooltip *Vai al commit nel grafo*; palette: *Commit: Vai al genitore*, che lo dice quando il commit è una radice), doppio clic sulla riga dell'autore o della data per correggerla (la mano e un lieve segno le indicano). La riga delle statistiche informa soltanto e mantiene la freccia.
 
 I puntatori di ridimensionamento restano sui divisori e sui bordi di colonna, e la mano aperta compare solo mentre trasporti un ref.
 

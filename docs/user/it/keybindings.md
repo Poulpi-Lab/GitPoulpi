@@ -2049,7 +2049,7 @@ tastiera, questi tasti hanno la precedenza sulle scorciatoie dei pannelli.
 | `Ctrl+U` | Cancella dal cursore all'inizio della riga (o la selezione) |
 | `Ctrl+K` | Cancella dal cursore alla fine della riga (o la selezione) |
 | `Ctrl+C` / `Ctrl+X` | Copiano / tagliano la selezione (non in un campo password) |
-| incolla (l'incolla del terminale stesso) | Inserisce al cursore, sostituendo la selezione |
+| `Ctrl+V` / `Shift+Insert`, o l'incolla del terminale stesso | Inserisce gli appunti al cursore, sostituendo la selezione (anche un campo segreto lo accetta, e non lo mostra mai altrove) |
 
 Nella descrizione del commit, `Enter` inserisce un a capo e `Ctrl+Enter` fa il
 commit. Non tutti i terminali inviano `Ctrl+Enter` allo stesso modo, quindi

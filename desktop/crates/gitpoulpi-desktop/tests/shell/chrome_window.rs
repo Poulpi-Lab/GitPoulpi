@@ -364,3 +364,45 @@ fn ctrl_n_flags_the_panes_and_a_badge_key_focuses_its_pane(cx: &mut TestAppConte
     assert!(cx.update(|cx| pending_hint(cx)).is_none());
     assert!(cx.update(|cx| char_for(NavTarget::Log, cx)).is_none());
 }
+
+#[gpui_kit::test]
+fn the_menu_key_in_the_refs_opens_the_same_menu_as_a_right_click_on_the_row(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_desktop::commands::nav_badges::{char_for, NavTarget};
+    let repo = repo();
+    let (window, ws) = open_waiting(cx, &repo, "main");
+    draw(cx, window);
+    // The keyboard goes to the Refs through the Local section's badge.
+    press(cx, window, "ctrl-n");
+    draw(cx, window);
+    let badge = cx
+        .update(|cx| {
+            char_for(
+                NavTarget::Refs(gitpoulpi_desktop::panels::refs::SectionKind::Local),
+                cx,
+            )
+        })
+        .expect("the Local section has a flag");
+    let key: &'static str = Box::leak(badge.to_string().into_boxed_str());
+    press(cx, window, key);
+    select(cx, &ws, local("topic"));
+    draw(cx, window);
+
+    press(cx, window, "shift-f10");
+    let menu = ws
+        .read_with(cx, |ws, _| ws.ref_menu().cloned())
+        .expect("Shift+F10 opened the ref menu");
+    let by_key = menu.read_with(cx, |m, _| m.labels());
+    press(cx, window, "escape");
+    assert!(ws.read_with(cx, |ws, _| ws.ref_menu().is_none()));
+
+    let at = row_point(cx, window, &ws, local("topic"));
+    right_click(cx, window, at);
+    let menu = ws
+        .read_with(cx, |ws, _| ws.ref_menu().cloned())
+        .expect("the right click opened the ref menu");
+    let by_click = menu.read_with(cx, |m, _| m.labels());
+    assert!(!by_key.is_empty());
+    assert_eq!(by_key, by_click, "the key and the click give one menu");
+}

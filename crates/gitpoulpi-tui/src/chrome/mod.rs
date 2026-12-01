@@ -277,8 +277,10 @@ pub(crate) fn navigation_key_action_mods(
     }
 }
 
+#[cfg(test)]
+pub(crate) use gitpoulpi_app::prefix_hint::navigation_badge_char;
 pub(crate) use gitpoulpi_app::prefix_hint::{
-    assign_navigation_badges, nav_help_item, nav_hint_items, navigation_badge_char, prefix_hint,
+    assign_navigation_badges, nav_help_item, nav_hint_items, prefix_hint,
 };
 
 /// The cap on a pending vim-style count (`4j`, `10k`, ...) - generous

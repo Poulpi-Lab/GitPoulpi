@@ -91,7 +91,11 @@ impl ReviewView {
             let sep = if i == 0 { "" } else { " \u{00b7} " };
             row = row
                 .child(div().text_color(muted).child(sep))
-                .child(div().text_color(accent).child(SharedString::from(format!("{key} "))))
+                .child(
+                    div()
+                        .text_color(accent)
+                        .child(SharedString::from(format!("{key} "))),
+                )
                 .child(div().text_color(muted).child(SharedString::from(what)));
         }
         row.into_any_element()

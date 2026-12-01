@@ -185,10 +185,7 @@ impl super::RadarView {
                     return;
                 };
                 if remember && way != ReviewWay::Local {
-                    if let Err(why) = self
-                        .model
-                        .remember_review_way(&asking.ask.profile_id, way)
-                    {
+                    if let Err(why) = self.model.remember_review_way(&asking.ask.profile_id, way) {
                         self.asking = Some(asking);
                         self.say(msg::radar::msg_remember_failed(why), cx);
                         return;
@@ -212,7 +209,8 @@ impl super::RadarView {
             skin.hover,
             skin.border,
         );
-        let (bg, btn, on_btn, btn_hover) = (skin.side_bg, skin.button, skin.on_button, skin.button_hover);
+        let (bg, btn, on_btn, btn_hover) =
+            (skin.side_bg, skin.button, skin.on_button, skin.button_hover);
         let mut rows = gpui_kit::component::v_flex().gap(zpx(2.0));
         for (i, way) in asking.options.iter().enumerate() {
             let focused = asking.focus == Slot::Row(i);
@@ -322,21 +320,12 @@ impl super::RadarView {
                     .truncate()
                     .child(SharedString::from(asking.ask.caption.clone())),
             )
-            .child(
-                div()
-                    .text_color(muted)
-                    .truncate()
-                    .child(SharedString::from(msg::radar::choice_project(
-                        &asking.ask.project,
-                    ))),
-            )
+            .child(div().text_color(muted).truncate().child(SharedString::from(
+                msg::radar::choice_project(&asking.ask.project),
+            )))
             .child(rows)
             .child(buttons)
-            .child(
-                div()
-                    .text_color(muted)
-                    .child(msg::radar::CHOICE_HINT.get()),
-            );
+            .child(div().text_color(muted).child(msg::radar::CHOICE_HINT.get()));
         // A click on the dimmed area outside the card closes it and goes no further.
         Some(
             deferred(
@@ -356,9 +345,13 @@ impl super::RadarView {
                             this.ask_decided(Decision::Cancel, window, cx);
                         }),
                     )
-                    .child(div().on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
-                        cx.stop_propagation();
-                    }).child(card)),
+                    .child(
+                        div()
+                            .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
+                                cx.stop_propagation();
+                            })
+                            .child(card),
+                    ),
             )
             .with_priority(5)
             .into_any_element(),

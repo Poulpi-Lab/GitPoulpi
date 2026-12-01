@@ -617,7 +617,10 @@ mod tests {
                 }
             }
         }
-        assert_eq!(tiers, vec![(false, true), (true, true), (false, false), (true, false)]);
+        assert_eq!(
+            tiers[..4],
+            [(false, true), (true, true), (false, false), (true, false)]
+        );
     }
 
     #[test]

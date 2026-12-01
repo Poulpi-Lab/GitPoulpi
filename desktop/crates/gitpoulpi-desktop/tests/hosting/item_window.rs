@@ -428,7 +428,9 @@ fn the_head_and_the_footer_are_laid_out_like_the_terminals_and_their_buttons_wor
     let before = host.saw("timeline 10 newest");
     let at = g::centre(cx, window, "item-refresh");
     g::click_at(cx, window, at, Default::default());
-    wait_until(cx, "the refresh", |_| host.saw("timeline 10 newest") > before);
+    wait_until(cx, "the refresh", |_| {
+        host.saw("timeline 10 newest") > before
+    });
     // The close cross closes the view.
     let at = g::centre(cx, window, "item-close");
     g::click_at(cx, window, at, Default::default());

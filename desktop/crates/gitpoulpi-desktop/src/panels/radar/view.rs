@@ -15,9 +15,9 @@ use gitpoulpi_link::radar::model::{iso_to_unix, Heading, Item, ItemKind, Row};
 use gpui_kit::component::{input::Input, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    anchored, deferred, div, Anchor, AnyElement, Context, Div, InteractiveElement as _,
-    Focusable as _, IntoElement, KeyDownEvent, MouseButton, ParentElement as _, Pixels, Render, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Window,
+    anchored, deferred, div, Anchor, AnyElement, Context, Div, Focusable as _,
+    InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, ParentElement as _, Pixels,
+    Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
 use super::columns::{Col, CELL_PX};
@@ -63,6 +63,7 @@ fn at(x: f32, w: f32) -> Div {
 
 impl RadarView {
     /// What a click on a column title picks (the keyboard's `C`).
+    #[allow(clippy::too_many_arguments)]
     fn title_button(
         &self,
         id: &'static str,
@@ -91,10 +92,7 @@ impl RadarView {
     fn title_line(&self, width: f32, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
         let back = format!(" {} ", msg::radar::BTN_BACK.get());
         let refresh = format!(" {} ", msg::radar::BTN_REFRESH.get());
-        let (back_w, refresh_w) = (
-            display_width(&back) as f32,
-            display_width(&refresh) as f32,
-        );
+        let (back_w, refresh_w) = (display_width(&back) as f32, display_width(&refresh) as f32);
         let mut row = line().child(
             at(1.0, (width - 2.0).max(0.0))
                 .font_weight(gpui_kit::FontWeight::BOLD)
@@ -365,7 +363,11 @@ impl RadarView {
         let focused = self.input_focused;
         let (muted, accent, hover) = (skin.muted, skin.accent, skin.hover);
         let mut row = line()
-            .child(at(1.0, 2.0).text_color(if focused { accent } else { muted }).child("/ "))
+            .child(
+                at(1.0, 2.0)
+                    .text_color(if focused { accent } else { muted })
+                    .child("/ "),
+            )
             .child(
                 at(3.0, fw)
                     .id("radar-filter")
@@ -386,9 +388,11 @@ impl RadarView {
                             cx.stop_propagation();
                         }
                     }))
-                    .child(div().size_full().child(
-                        Input::new(&self.input).appearance(false).bordered(false),
-                    )),
+                    .child(
+                        div()
+                            .size_full()
+                            .child(Input::new(&self.input).appearance(false).bordered(false)),
+                    ),
             );
         let mut bx = 3.0 + fw + 2.0;
         for (id, text, cmd) in boxes {
@@ -403,7 +407,9 @@ impl RadarView {
                     .cursor_pointer()
                     .hover(move |d| d.bg(hover))
                     .child(SharedString::from(text))
-                    .on_click(cx.listener(move |this, _, window, cx| this.command(cmd, window, cx))),
+                    .on_click(
+                        cx.listener(move |this, _, window, cx| this.command(cmd, window, cx)),
+                    ),
             );
             bx += w + 2.0;
         }
@@ -430,22 +436,22 @@ impl RadarView {
             if let Some(col) = col {
                 return row.child(
                     el.id(("radar-col", col as usize))
-                    .debug_selector(move || format!("radar-col-{}", col as usize))
-                    .cursor_pointer()
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.col_pick = Some(col);
-                        let text = msg::radar::column_picked(
-                            col.name(),
-                            this.model.width_of(col) as u64,
-                        );
-                        this.say(text, cx);
-                    }))
-                    .on_mouse_down(
-                        MouseButton::Right,
-                        cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
-                            this.open_header_menu(Some(col), ev.position, cx);
-                        }),
-                    ),
+                        .debug_selector(move || format!("radar-col-{}", col as usize))
+                        .cursor_pointer()
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.col_pick = Some(col);
+                            let text = msg::radar::column_picked(
+                                col.name(),
+                                this.model.width_of(col) as u64,
+                            );
+                            this.say(text, cx);
+                        }))
+                        .on_mouse_down(
+                            MouseButton::Right,
+                            cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
+                                this.open_header_menu(Some(col), ev.position, cx);
+                            }),
+                        ),
                 );
             }
             row.child(el)
@@ -458,7 +464,13 @@ impl RadarView {
             Some(Col::Repo),
         );
         if let Some((x, w)) = g.branch {
-            row = put(row, x as f32, w, msg::radar::COLUMN_BRANCHES.get(), Some(Col::Branches));
+            row = put(
+                row,
+                x as f32,
+                w,
+                msg::radar::COLUMN_BRANCHES.get(),
+                Some(Col::Branches),
+            );
         }
         if let Some(x) = g.label_x {
             row = put(row, x as f32, g.num_w, "#", Some(Col::Num));
@@ -471,17 +483,30 @@ impl RadarView {
             None,
         );
         if let Some((x, w)) = g.author {
-            row = put(row, x as f32, w, msg::radar::COLUMN_AUTHOR.get(), Some(Col::Author));
+            row = put(
+                row,
+                x as f32,
+                w,
+                msg::radar::COLUMN_AUTHOR.get(),
+                Some(Col::Author),
+            );
         }
         if let Some((x, w)) = g.age {
-            row = put(row, x as f32, w, msg::radar::COLUMN_AGE.get(), Some(Col::Age));
+            row = put(
+                row,
+                x as f32,
+                w,
+                msg::radar::COLUMN_AGE.get(),
+                Some(Col::Age),
+            );
         }
         if let Some((x, w, _)) = g.actions {
             row = put(row, x as f32, w, msg::radar::COLUMN_ACTIONS.get(), None);
         }
         // The boundaries that can be dragged: after the repository, the branches and the number, before
         // the author and the age.
-        let mut edges: Vec<(Col, f32)> = vec![(Col::Repo, (g.repo_x as usize + g.chip_w) as f32 + 0.5)];
+        let mut edges: Vec<(Col, f32)> =
+            vec![(Col::Repo, (g.repo_x as usize + g.chip_w) as f32 + 0.5)];
         if let Some((x, w)) = g.branch {
             edges.push((Col::Branches, (x as usize + w) as f32 + 0.5));
         }
@@ -512,7 +537,12 @@ impl RadarView {
                     .on_mouse_down(
                         MouseButton::Left,
                         cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
-                            this.divider_press(col, f32::from(ev.position.x), ev.click_count >= 2, cx);
+                            this.divider_press(
+                                col,
+                                f32::from(ev.position.x),
+                                ev.click_count >= 2,
+                                cx,
+                            );
                             cx.stop_propagation();
                         }),
                     ),
@@ -541,11 +571,12 @@ impl RadarView {
             .cursor_pointer()
             .when(selected, |d| d.bg(sel))
             .hover(move |d| d.bg(hover))
-            .child(at(0.0, 3.0).justify_center().text_color(accent).child(if folded {
-                "\u{25B8}"
-            } else {
-                "\u{25BE}"
-            }))
+            .child(
+                at(0.0, 3.0)
+                    .justify_center()
+                    .text_color(accent)
+                    .child(if folded { "\u{25B8}" } else { "\u{25BE}" }),
+            )
             .child(
                 at(3.0, title_w + 1.0)
                     .font_weight(gpui_kit::FontWeight::BOLD)
@@ -596,7 +627,9 @@ impl RadarView {
             .debug_selector(move || format!("radar-act-{ix}-{slot_ix}"))
             .justify_center()
             .when(gray, move |d| d.text_color(muted).bg(bg))
-            .when(!gray, move |d| d.bg(bg).text_color(fg).hover(move |d| d.bg(hover)))
+            .when(!gray, move |d| {
+                d.bg(bg).text_color(fg).hover(move |d| d.bg(hover))
+            })
             .cursor_pointer()
             .whitespace_nowrap()
             .tooltip(move |window, cx| {
@@ -698,7 +731,12 @@ impl RadarView {
                         this.act(Act::Pin, window, cx);
                     })),
             )
-            .child(at(3.0, 1.0).justify_center().text_color(icon_color).child(icon))
+            .child(
+                at(3.0, 1.0)
+                    .justify_center()
+                    .text_color(icon_color)
+                    .child(icon),
+            )
             .child(self.cut_cell(
                 ("radar-repo", ix),
                 g.repo_x as f32,
@@ -762,7 +800,8 @@ impl RadarView {
         }
         // The title, and the labels after it when there is room.
         let shown = display_width(&title).min(g.title_w);
-        let cut_title = display_width(&title) > g.title_w || (g.branch.is_none() && !branches.is_empty());
+        let cut_title =
+            display_width(&title) > g.title_w || (g.branch.is_none() && !branches.is_empty());
         let full_title = if branches.is_empty() {
             title.clone()
         } else {
@@ -984,13 +1023,15 @@ impl RadarView {
                 .truncate()
                 .child(SharedString::from(msg::radar::offer(o.label))),
         )
-        .on_click(cx.listener(move |this, ev: &gpui_kit::ClickEvent, window, cx| {
-            this.model.selected = ix;
-            if ev.click_count() >= 2 {
-                this.activate(window, cx);
-            }
-            cx.notify();
-        }))
+        .on_click(
+            cx.listener(move |this, ev: &gpui_kit::ClickEvent, window, cx| {
+                this.model.selected = ix;
+                if ev.click_count() >= 2 {
+                    this.activate(window, cx);
+                }
+                cx.notify();
+            }),
+        )
         .into_any_element()
     }
 
@@ -1294,7 +1335,9 @@ impl Render for RadarView {
         let width = (f32::from(size.width) / cell_px).floor().max(1.0);
         self.cells_wide = width;
         let row_px = scale(ROW_H);
-        self.list_rows = (((f32::from(size.height) / row_px) - CHROME_ROWS).floor().max(1.0)) as usize;
+        self.list_rows = (((f32::from(size.height) / row_px) - CHROME_ROWS)
+            .floor()
+            .max(1.0)) as usize;
         self.input_focused = self.input.read(cx).focus_handle(cx).is_focused(window);
 
         // The columns' widths measured over every item, so they do not jump while scrolling.
@@ -1356,7 +1399,9 @@ impl Render for RadarView {
             .map(|t| t.elapsed())
             .filter(|e| self.model.in_flight && *e >= std::time::Duration::from_millis(150));
         let status = match slow {
-            Some(elapsed) => msg::radar::status_loading(gitpoulpi_link::activity::spinner_frame(elapsed)),
+            Some(elapsed) => {
+                msg::radar::status_loading(gitpoulpi_link::activity::spinner_frame(elapsed))
+            }
             None => self.model.status_line(),
         };
         let (footer, footer_color) = match self.model.message.clone() {

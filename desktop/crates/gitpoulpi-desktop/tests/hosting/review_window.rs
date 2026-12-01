@@ -728,12 +728,23 @@ fn the_footer_lists_the_keys_of_the_page_in_the_terminals_order(cx: &mut gpui_ki
     let (window, ws) = open_review(cx, &host, &repo);
     let v = view(cx, &ws);
     let keys = |cx: &mut gpui_kit::TestAppContext| -> Vec<String> {
-        view(cx, &ws).read_with(cx, |v, _| v.footer_pairs().into_iter().map(|(k, _)| k).collect())
+        view(cx, &ws).read_with(cx, |v, _| {
+            v.footer_pairs().into_iter().map(|(k, _)| k).collect()
+        })
     };
     // The Files page: move, line comment, reply, resolve, viewed, finish, the pages, Esc.
     assert_eq!(
         keys(cx),
-        ["\u{2191}\u{2193}", "c", "r", "x", "v", "f", "Alt+1-3", msg::KEY_ESC.get()]
+        [
+            "\u{2191}\u{2193}",
+            "c",
+            "r",
+            "x",
+            "v",
+            "f",
+            "Alt+1-3",
+            msg::KEY_ESC.get()
+        ]
     );
     let words: Vec<String> = v.read_with(cx, |v, _| {
         v.footer_pairs().into_iter().map(|(_, w)| w).collect()
@@ -744,7 +755,15 @@ fn the_footer_lists_the_keys_of_the_page_in_the_terminals_order(cx: &mut gpui_ki
     v.update(cx, |v, cx| v.set_tab(Tab::Overview, cx));
     assert_eq!(
         keys(cx),
-        ["\u{2191}\u{2193}", "r", "c", "f", "o", "Alt+1-3", msg::KEY_ESC.get()]
+        [
+            "\u{2191}\u{2193}",
+            "r",
+            "c",
+            "f",
+            "o",
+            "Alt+1-3",
+            msg::KEY_ESC.get()
+        ]
     );
     let words: Vec<String> = v.read_with(cx, |v, _| {
         v.footer_pairs().into_iter().map(|(_, w)| w).collect()

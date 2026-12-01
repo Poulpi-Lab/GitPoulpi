@@ -21,10 +21,10 @@ pub mod columns;
 pub mod combo;
 pub mod geo;
 mod host_call;
-mod review_ask;
 pub mod labels;
 pub mod menu;
 pub mod prepare;
+mod review_ask;
 pub mod scope;
 pub mod state;
 mod view;
@@ -475,7 +475,15 @@ impl RadarView {
                         && item.review
                         && features::REVIEW
                 });
-                self.act(if review_far { Act::Review } else { Act::OpenRepo }, window, cx);
+                self.act(
+                    if review_far {
+                        Act::Review
+                    } else {
+                        Act::OpenRepo
+                    },
+                    window,
+                    cx,
+                );
             }
             Row::Note(_) => self.act(Act::Link, window, cx),
             Row::Hint(_) => self.act(Act::TurnOn, window, cx),
@@ -803,7 +811,13 @@ impl RadarView {
     }
 
     /// A press on a separator: a double click fits the column to its content, else a drag begins.
-    pub fn divider_press(&mut self, col: columns::Col, x: f32, double: bool, cx: &mut Context<Self>) {
+    pub fn divider_press(
+        &mut self,
+        col: columns::Col,
+        x: f32,
+        double: bool,
+        cx: &mut Context<Self>,
+    ) {
         if double {
             self.col_drag = None;
             let shown = self.model.fit_one(col);

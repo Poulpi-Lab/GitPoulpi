@@ -150,4 +150,3 @@ impl RadarModel {
         shown
     }
 }
-

@@ -14,8 +14,8 @@ use gpui_kit::{
 
 use super::cards::{clean, when};
 use super::{
-    Browser, Close, Code, CopyLink, Delete, Diagram, Down, Edit, Events, ItemView,
-    Links, NewComment, NextUnread, Older, Phase, Quote, Refresh, Reply, Up, CONTEXT,
+    Browser, Close, Code, CopyLink, Delete, Diagram, Down, Edit, Events, ItemView, Links,
+    NewComment, NextUnread, Older, Phase, Quote, Refresh, Reply, Up, CONTEXT,
 };
 use crate::theme::Skin;
 
@@ -95,7 +95,9 @@ fn bar_button(
         .bg(bg)
         .when(!enabled, move |d| d.text_color(muted))
         .when(enabled, move |d| {
-            d.text_color(fg).cursor_pointer().hover(move |d| d.bg(hover))
+            d.text_color(fg)
+                .cursor_pointer()
+                .hover(move |d| d.bg(hover))
         })
         .child(SharedString::from(label))
 }
@@ -106,7 +108,11 @@ impl ItemView {
     /// the "Posting as" row.
     fn bar(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
         use msg::item_view as m;
-        let title = format!("{}  {}", clean(&self.target.reference), clean(&self.target.title));
+        let title = format!(
+            "{}  {}",
+            clean(&self.target.reference),
+            clean(&self.target.title)
+        );
         let (muted, text) = (skin.muted, skin.text);
         let title_line = h_flex()
             .flex_none()
@@ -188,11 +194,15 @@ impl ItemView {
             .items_center()
             .child(info)
             .when(self.loading_older, move |d| {
-                d.child(div().flex_1()).child(
-                    div()
-                        .text_color(skin.accent)
-                        .child(SharedString::from(format!("\u{2026} {}", m::REFRESHING.get()))),
-                )
+                d.child(div().flex_1())
+                    .child(
+                        div()
+                            .text_color(skin.accent)
+                            .child(SharedString::from(format!(
+                                "\u{2026} {}",
+                                m::REFRESHING.get()
+                            ))),
+                    )
             });
         // The bar: Back (grayed: no link was followed), Refresh, Browser, and the Show events checkbox
         // when the provider has events.
@@ -203,14 +213,29 @@ impl ItemView {
             .px(zpx(15.0))
             .gap(zpx(7.5))
             .items_center()
-            .child(bar_button("item-back", format!(" {} ", m::BTN_BACK.get()), false, skin))
+            .child(bar_button(
+                "item-back",
+                format!(" {} ", m::BTN_BACK.get()),
+                false,
+                skin,
+            ))
             .child(
-                bar_button("item-refresh", format!(" {} ", m::BTN_REFRESH.get()), true, skin)
-                    .on_click(cx.listener(|this, _, _, cx| this.refresh(cx))),
+                bar_button(
+                    "item-refresh",
+                    format!(" {} ", m::BTN_REFRESH.get()),
+                    true,
+                    skin,
+                )
+                .on_click(cx.listener(|this, _, _, cx| this.refresh(cx))),
             )
             .child(
-                bar_button("item-browser", format!(" {} ", m::BTN_BROWSER.get()), true, skin)
-                    .on_click(cx.listener(|this, _, _, cx| this.open_browser(cx))),
+                bar_button(
+                    "item-browser",
+                    format!(" {} ", m::BTN_BROWSER.get()),
+                    true,
+                    skin,
+                )
+                .on_click(cx.listener(|this, _, _, cx| this.open_browser(cx))),
             )
             .when(events, |d| {
                 d.child(
@@ -288,7 +313,11 @@ impl ItemView {
             let sep = if i == 0 { "" } else { " \u{00b7} " };
             row = row
                 .child(div().text_color(muted).child(sep))
-                .child(div().text_color(accent).child(SharedString::from(format!("{key} "))))
+                .child(
+                    div()
+                        .text_color(accent)
+                        .child(SharedString::from(format!("{key} "))),
+                )
                 .child(div().text_color(muted).child(what));
         }
         row.into_any_element()

@@ -829,8 +829,14 @@ fn a_row_has_the_terminals_columns_in_its_order_and_a_narrow_window_drops_them_i
     resize(cx, &f, 400.0, 900.0);
     assert!(!g::drawn(cx, w, &format!("radar-author-{ix}")), "no author");
     assert!(!g::drawn(cx, w, &format!("radar-age-{ix}")), "no age");
-    assert!(g::drawn(cx, w, &format!("radar-title-{ix}")), "the title stays");
-    assert!(g::drawn(cx, w, &format!("radar-menu-btn-{ix}")), "the menu stays");
+    assert!(
+        g::drawn(cx, w, &format!("radar-title-{ix}")),
+        "the title stays"
+    );
+    assert!(
+        g::drawn(cx, w, &format!("radar-menu-btn-{ix}")),
+        "the menu stays"
+    );
     assert!(g::bounds(cx, w, &format!("radar-menu-btn-{ix}")).right() <= px(400.5));
     // The four comboboxes never vanish.
     for s in ["radar-scope", "radar-view", "radar-who", "radar-profile"] {
@@ -849,9 +855,15 @@ fn a_combobox_opens_under_its_field_picks_by_click_and_closes_by_a_click_away(
     resize(cx, &f, 1920.0, 1200.0);
     let field = g::bounds(cx, w, "radar-view");
     g::click_at(cx, w, field.center(), Default::default());
-    assert!(view.read_with(cx, |v, _| v.combo.is_some()), "the click opens it");
+    assert!(
+        view.read_with(cx, |v, _| v.combo.is_some()),
+        "the click opens it"
+    );
     let list = g::bounds(cx, w, "radar-combo-list");
-    assert_eq!(list.origin.x, field.origin.x, "hangs from the field's left edge");
+    assert_eq!(
+        list.origin.x, field.origin.x,
+        "hangs from the field's left edge"
+    );
     assert!(list.origin.y >= field.bottom() - px(1.0), "under the field");
     // A click on the field again closes it and does not reopen it.
     g::click_at(cx, w, field.center(), Default::default());
@@ -861,7 +873,10 @@ fn a_combobox_opens_under_its_field_picks_by_click_and_closes_by_a_click_away(
     let n = View::ALL.iter().position(|v| *v == View::Issues).unwrap();
     let row = g::centre(cx, w, &format!("radar-combo-row-{n}"));
     g::click_at(cx, w, row, Default::default());
-    assert!(view.read_with(cx, |v, _| v.combo.is_none()), "a pick closes it");
+    assert!(
+        view.read_with(cx, |v, _| v.combo.is_none()),
+        "a pick closes it"
+    );
     let mut shown = items(cx, &view);
     shown.sort();
     assert_eq!(shown, ["alpha #9", "beta #9"]);
@@ -904,7 +919,9 @@ fn the_star_menu_button_and_title_buttons_do_what_their_keys_do(cx: &mut TestApp
     // The menu button opens the row's menu; a grayed row names its reason in its label and is consumed.
     let ix = row_of(cx, &view, "alpha !2");
     click(cx, w, &format!("radar-menu-btn-{ix}"));
-    let menu = view.read_with(cx, |v, _| v.menu.clone()).expect("the row's menu");
+    let menu = view
+        .read_with(cx, |v, _| v.menu.clone())
+        .expect("the row's menu");
     assert!(
         menu.labels().iter().any(|l| l.contains(" (")),
         "a grayed host row with its reason: {:?}",

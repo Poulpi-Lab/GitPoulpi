@@ -324,6 +324,22 @@ enabled = true                      # false: ignored for host matching
 
 对于 `local_markdown`（以一个 Markdown 笔记文件夹作为议题来源），`url` 是该文件夹，相对于每个仓库或为绝对路径，且没有令牌。它可选的 `[integrations.local]` 表设置 `statuses`（看板的列顺序，默认 `todo`、`doing`、`done`）、`done_status`（默认 `done`）、`reference_prefix`（`LOC` 会显示为 `LOC-12`）和 `me`（“指派给我”指的是谁）。见[本地议题与 Obsidian](local-issues.md)。
 
+### `git_https`（用此账户进行 git over HTTPS）
+
+代码托管平台配置的可选键，默认为 `false`（并省略）：
+
+```toml
+[[integrations]]
+id = "gitlab"
+kind = "gitlab_self_managed"
+url = "https://gitlab.example.com"
+git_https = true   # gitlab.example.com 上 https:// 远程的 fetch、pull 和 push 都用此令牌登录
+```
+
+开启后，在该配置主机上带有 `https://` 远程的每个仓库，都会用该配置的令牌进行 git 操作，而不是系统凭据助手（不会弹出 Git Credential Manager 窗口）。优先级从高到低：仓库自己的 `repo-auth` HTTPS 设置，然后是这个默认值，最后是系统助手。`gitpoulpi repo-auth show` 会指出实际生效的来源（`https_source`：`repository`、`integration_default` 或 `system`，以及 `https_source_text`，例如 `integration default: gitlab`）。与显式的 `repo-auth set --https integration:<id>` 相同的拒绝规则同样适用：令牌只发送给该配置自己的主机，且只通过 `https`；已禁用、未受信任或没有令牌的配置会拒绝该传输，而不是回退到本机的凭据。远程使用 ssh、位于另一个主机或使用纯 `http` 的仓库不受影响。每个主机只能有一个配置开启它：为第二个配置开启会被拒绝（手动编辑的文件里若有两个，则按文件顺序取第一个，`repo-auth show` 会给出警告）。可用 `gitpoulpi hosting integrations git-https <id> --enabled on|off` 设置，或在设置 > 集成中设置（已连接配置的复选框）。如果某个仓库还有位于另一个主机的远程，应为它保留显式的 `repo-auth` 设置：在这个默认值下，那个另一个主机不会从此配置得到任何凭据，也没有提示。
+
+文件：`tui.toml`。
+
 ### `[integrations.radar]`（账户范围的列表）
 
 代码托管平台配置的可选表（GitHub、GitLab、Gitea、Forgejo、Azure DevOps、Bitbucket Data Center、Gerrit；不含 Bitbucket Cloud）。省略表示所有键都关闭。

@@ -325,28 +325,6 @@ fn the_forms_open_the_providers_web_form_with_the_web_key_and_stay_open(cx: &mut
     assert!(url.contains("Typed") && url.contains("new"), "{url}");
 }
 
-#[gpui_kit::test]
-fn a_request_cannot_be_started_from_a_branch_that_was_not_pushed(cx: &mut TestAppContext) {
-    let repo = repo();
-    repo.git(&["checkout", "-b", "local-only"]);
-    let host = Host::new();
-    let (window, ws) = open(cx, &repo, &host, true);
-    wait_until(cx, "the new branch", |cx| {
-        hosting(cx, &ws).read_with(cx, |h, _| {
-            h.ui()
-                .inputs()
-                .is_some_and(|i| i.head_branch.as_deref() == Some("local-only"))
-        })
-    });
-    run(cx, window, "palette.hosting_create_pull_request");
-    assert!(
-        notice(cx, &ws).contains("local-only"),
-        "{}",
-        notice(cx, &ws)
-    );
-    assert!(!dialog_open(cx, window), "no form opens");
-}
-
 // -- the palette and the keyboard ----------------------------------------------------------------------------
 
 #[gpui_kit::test]

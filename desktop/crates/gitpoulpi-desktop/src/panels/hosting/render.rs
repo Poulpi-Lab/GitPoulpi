@@ -408,6 +408,7 @@ impl HostingSections {
                 d.child(
                     div()
                         .id(("hosting-plus", list as usize))
+                        .debug_selector(move || format!("hosting-plus-{}", list as usize))
                         .flex_none()
                         .p(zpx(3.0))
                         .rounded(zpx(3.0))

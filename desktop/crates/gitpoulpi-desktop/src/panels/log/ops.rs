@@ -14,6 +14,7 @@ use super::menu_items::{build, MenuCtx};
 use super::{LogEvent, LogPanel};
 use crate::daemon::commit_ops::{self as ops, short};
 use crate::dialogs::{self, Choice, Spec};
+use crate::form_dialog::{self, ComboOption, Field, FormSpec};
 use gitpoulpi_app::log_multiselect::RowKey as MarkKey;
 
 /// A one-line echo of what was copied, so the confirmation is verifiable.
@@ -121,42 +122,56 @@ impl LogPanel {
             .map(|n| n.parents.clone())
             .unwrap_or_default();
         let me = cx.entity().downgrade();
-        let handle = window.window_handle();
         if parents.len() < 2 {
             return self.ask_revert(commit, None, window, cx);
         }
-        let choices = parents
+        // The terminal UI's dropdown: one row per parent, the first (the branch the merge was made on) is
+        // the chosen one and the list is open; a pick goes on to the confirmation.
+        let options: Vec<ComboOption> = parents
             .iter()
             .enumerate()
             .map(|(i, p)| {
                 let summary = self.node(*p).map_or("", |n| n.summary.as_str());
-                Choice::new(msg::revert_mainline::parent(i + 1, short(*p), summary))
+                ComboOption::new(
+                    msg::revert_mainline::parent(i + 1, short(*p), summary),
+                    (i + 1).to_string(),
+                )
             })
             .collect();
-        dialogs::open(
+        let form = form_dialog::open(
             window,
             cx,
-            Spec {
+            FormSpec {
                 title: msg::revert_mainline::TITLE.get().to_string(),
-                lines: vec![msg::revert_mainline::QUESTION.get().to_string()],
-                choices,
-                hint: String::new(),
-                highlight_first: true,
-                yes_no_keys: false,
+                intro: vec![msg::revert_mainline::QUESTION.get().to_string()],
+                fields: vec![Field::combo("", "", options, "1", false)],
+                submit: msg::menu_log::REVERT
+                    .get()
+                    .trim_end_matches("...")
+                    .to_string(),
+                cancel: msg::dialog::CANCEL.get().to_string(),
             },
-            move |ix, cx| {
-                // The answer runs inside the window's own update: the next question opens after it.
-                let me = me.clone();
-                cx.defer(move |cx| {
-                    let _ = handle.update(cx, |_, window, cx| {
-                        let _ = me.update(cx, |this, cx| {
-                            this.ask_revert(commit, Some(ix as u32 + 1), window, cx)
-                        });
-                    });
+            |_| Ok(()),
+            move |values, window, cx| {
+                let parent = values.text(0).parse::<u32>().unwrap_or(1);
+                let _ = me.update(cx, |this, cx| {
+                    this.ask_revert(commit, Some(parent), window, cx)
                 });
             },
-            || {},
         );
+        form.update(cx, |f, cx| {
+            // A row picked is the answer: no second button to press.
+            f.set_on_edit(std::rc::Rc::new({
+                let weak = form.downgrade();
+                move |_, window, cx| {
+                    if let Some(form) = weak.upgrade() {
+                        form.update(cx, |f, cx| f.submit(window, cx));
+                    }
+                }
+            }));
+            f.open_combo(0, cx);
+            f.focus_field(0, window, cx);
+        });
     }
 
     fn ask_revert(

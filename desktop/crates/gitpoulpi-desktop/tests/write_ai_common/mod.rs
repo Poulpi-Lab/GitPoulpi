@@ -59,6 +59,7 @@ impl Fake {
 
 /// Writes the isolated config directory's `config.toml`: AI `enabled`, and the fake behind the client
 /// seam. "What is sent" is switched off for hosting replies: the tests that look at it say so.
+#[allow(dead_code)]
 pub fn configure(enabled: bool, fake: &Arc<Fake>) {
     ai::set_test_client(None);
     let dir = std::env::var("GITPOULPI_CONFIG_DIR").unwrap();

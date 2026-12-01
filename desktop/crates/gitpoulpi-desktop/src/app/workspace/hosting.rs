@@ -192,12 +192,13 @@ impl Workspace {
                 crate::settings::open_integrations(profile.as_deref(), false, window, cx);
             }
             Effect::PushForReview { remote, branch } => {
+                let line = msg::hosting_ui::sending_for_review(&branch);
                 self.backend.submit(Action::PushForReview {
                     remote,
                     branch,
                     topic: None,
                 });
-                self.say(msg::hosting_ui::MENU_PUSH_REVIEW.get().to_string(), cx);
+                self.say(line, cx);
             }
         }
     }

@@ -9,6 +9,7 @@
 //! | `menus`   | the rows of the context menus of a pull request, an issue and the Reconnect row |
 //! | `carry`   | what the Radar carries to a repository's tab: what it waits for, the reveal of a row |
 //! | `local`   | the local Markdown issue source: close, reopen, Obsidian, the Base |
+//! | `pull_ai` | the Create pull request form's "Generate title and description" button |
 //! | `push_review` | "Push for review": the branches a Gerrit change can target |
 //! | `create_forms` | opening those forms: the dropdowns, tabs, branch lists, pickers and the web and AI helpers |
 //! | `forms`   | the New issue and Create pull request forms and what submits them |
@@ -26,6 +27,8 @@ pub mod forms;
 pub mod local;
 pub mod menus;
 pub mod meta;
+#[cfg(feature = "ai")]
+pub mod pull_ai;
 pub mod push_review;
 pub mod refs;
 pub mod state;

@@ -135,6 +135,7 @@ impl ItemView {
     /// Paints the conversation inside another view's page: the "Posting as"
     /// line, the timeline and the docked composer, the popups last. The
     /// frame, the header and the footer are the host view's.
+    #[cfg(feature = "review")]
     pub(crate) fn render_embedded(&mut self, area: Rect, buf: &mut Buffer) {
         self.hits.clear();
         self.frame = area;

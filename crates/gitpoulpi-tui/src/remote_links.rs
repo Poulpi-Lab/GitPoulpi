@@ -42,7 +42,7 @@ pub(crate) fn copy_remote_link(
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "gitea"))]
 mod tests {
     use super::*;
     use gitpoulpi_hosting::Integration;

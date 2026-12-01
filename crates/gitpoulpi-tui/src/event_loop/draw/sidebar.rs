@@ -1292,6 +1292,7 @@ mod tests {
     /// The one row rule: a Refs row and a Worktrees row light the same way
     /// under the pointer (the whole row, `ui.hover`), the rows beside them
     /// do not, and the arrow is the pointer over both.
+    #[cfg(feature = "worktree")]
     #[test]
     fn a_refs_row_and_a_worktrees_row_light_identically_under_the_pointer() {
         use gitpoulpi_core::domain::Worktree;

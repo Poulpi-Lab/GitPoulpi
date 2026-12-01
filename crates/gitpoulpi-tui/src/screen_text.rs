@@ -342,7 +342,7 @@ impl ScreenText {
 
     /// A press is held or a selection is up: events outside the area still
     /// belong to it.
-    #[cfg_attr(not(feature = "review"), allow(dead_code))]
+    #[cfg_attr(not(all(feature = "hosting", feature = "review")), allow(dead_code))]
     pub(crate) fn selecting(&self) -> bool {
         self.press.is_some() || self.sel.is_some()
     }

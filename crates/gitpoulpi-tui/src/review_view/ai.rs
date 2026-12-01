@@ -44,7 +44,7 @@ pub(super) struct Suggest {
     /// AI is on (Settings > AI): nothing of this shows otherwise.
     enabled: bool,
     session: String,
-    #[cfg(test)]
+    #[cfg(all(test, feature = "ai"))]
     pub(super) fake: Option<FakeModel>,
     pub(super) run: Option<Run>,
     /// The suggestions and the review text.
@@ -65,7 +65,7 @@ impl Suggest {
         Self {
             enabled: enabled && crate::build_features::AI,
             session,
-            #[cfg(test)]
+            #[cfg(all(test, feature = "ai"))]
             fake: None,
             run: None,
             draft: Draft::default(),

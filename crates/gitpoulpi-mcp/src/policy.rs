@@ -418,6 +418,7 @@ mod tests {
 
     /// The conversation tools: reading is allowed with mutations off, posting
     /// and editing are plain mutations, deleting a comment is destructive.
+    #[cfg(feature = "full")]
     #[test]
     fn the_conversation_tools_are_classified_by_what_they_do() {
         for name in [
@@ -711,6 +712,7 @@ mod tests {
         assert!(allowed(&spec("ui_show_file"), &McpConfig::default()).is_ok());
     }
 
+    #[cfg(feature = "full")]
     #[test]
     fn propose_tools_are_their_own_gated_class() {
         let names = [

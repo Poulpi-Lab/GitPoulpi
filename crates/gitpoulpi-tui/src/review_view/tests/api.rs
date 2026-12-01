@@ -229,6 +229,7 @@ fn the_encoding_is_refused_without_a_clone() {
     );
 }
 
+#[cfg(feature = "ai")]
 #[test]
 fn the_ai_draft_reads_the_hosts_files_and_is_kept_in_remote_reviews() {
     let mut r = open_api_in(tempfile::tempdir().unwrap(), GITHUB_CAPS, true);

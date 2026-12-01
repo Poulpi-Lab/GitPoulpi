@@ -592,7 +592,13 @@ mod ui {
         ] {
             assert!(names.contains(&expected), "{expected} not in {names:?}");
         }
-        assert_eq!(ui.len(), 27, "{names:?}");
+        // `ui_propose_rewrite` exists only with the history-rewrite feature.
+        let want = if cfg!(feature = "history-rewrite") {
+            27
+        } else {
+            26
+        };
+        assert_eq!(ui.len(), want, "{names:?}");
         for tool in ui {
             let a = &tool["annotations"];
             if tool["name"].as_str().unwrap().starts_with("ui_propose_")

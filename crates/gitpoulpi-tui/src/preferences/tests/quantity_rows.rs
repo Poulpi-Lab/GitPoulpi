@@ -176,6 +176,7 @@ fn the_image_size_limit_is_mib_or_gib() {
     assert_eq!(shown(&st), "1 GiB");
 }
 
+#[cfg(feature = "history-rewrite")]
 #[test]
 fn the_script_timeout_is_milliseconds_or_seconds() {
     let dir = tempfile::tempdir().unwrap();
@@ -204,6 +205,7 @@ fn the_script_timeout_is_milliseconds_or_seconds() {
     assert!(stored(dir.path()).contains("script_timeout_ms = 30000"));
 }
 
+#[cfg(feature = "history-rewrite")]
 #[test]
 fn the_script_total_timeout_is_seconds_minutes_or_hours() {
     let dir = tempfile::tempdir().unwrap();

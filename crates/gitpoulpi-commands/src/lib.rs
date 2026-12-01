@@ -31,7 +31,7 @@ compile_error!(
 mod ai_cmd;
 #[cfg(all(feature = "ai", feature = "hosting"))]
 pub(crate) mod ai_conversation;
-#[cfg(feature = "ai")]
+#[cfg(all(feature = "ai", feature = "hosting"))]
 pub(crate) mod ai_repo;
 #[cfg(feature = "ai")]
 pub(crate) mod ai_review_ctx;

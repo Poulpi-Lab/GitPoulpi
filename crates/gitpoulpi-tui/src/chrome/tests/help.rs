@@ -19,10 +19,8 @@ fn help_text_follows_the_pr_terminology_setting() {
 fn empty_filter_keeps_every_section() {
     let km = keymap::Keymap::defaults();
     let text = filter_help_text_with(&km, "");
-    let titles = HELP_TEXT
-        .iter()
-        .filter(|e| matches!(e, HelpEntry::Sec(_)))
-        .count();
+    // A section whose rows all belong to a feature this build lacks is gone.
+    let titles = section_count();
     let blank_separated = text.split("\n\n").count();
     assert_eq!(titles, blank_separated);
     assert!(text.starts_with("Global\n"));

@@ -238,8 +238,16 @@ cíle se rozsvítí; po uvolnění se zobrazí nabídka:
 
 - lokální větev **na jinou lokální větev**: Merge, Rebase, Interaktivní
   rebase, Fast-forward;
-- lokální větev **na vzdálenou větev**: Push do tohoto remote;
-- vzdálená větev **na lokální větev**: Merge, Rebase, Fast-forward, Pull.
+- lokální větev **na vzdálenou větev**: Push do tohoto remote a *Založit pull request do <cíl> z <zdroj>*,
+  když je upstream větve na remote cíle (zašedlé s důvodem, když větev ještě není odeslaná); a jako poslední
+  *Push <zdroj> a založit pull request do <cíl>*: nejdřív provede push (nastaví upstream, když žádný není, stejný push
+  jako řádek Push) a po úspěšném pushi otevře formulář; neúspěšný push skončí svou chybou a nic neotevře. Nabízí se
+  i tehdy, když je větev už aktuální;
+- vzdálená větev **na lokální větev**: Merge, Rebase, Fast-forward, Pull;
+- vzdálená větev **na jinou větev téhož remote**: *Založit pull request do <cíl> z <zdroj>* (merge request na
+  hostitelích, kteří mu tak říkají). Řádek otevře stejný formulář Vytvořit jako *Založit pull request* v nabídce větve,
+  s oběma větvemi už vyplněnými, a je zašedlý s důvodem, když hostitel není rozpoznán nebo sestavení nemá podporu
+  hostingu. Vše funguje z panelu Refs i z ref pilulek v grafu Logu.
 
 `Esc` přetažení zruší. Klávesovým ekvivalentem je příkaz z palety
 *Refs: Pustit vybraný ref na přepnutou větev...*.

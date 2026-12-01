@@ -501,9 +501,9 @@ Klávesy jsou výchozí.
 | Navigace: Přejít na Refs > Stashes | `Ctrl+N <badge>` |
 | Navigace: Přejít na Refs > Tags | `Ctrl+N <badge>` |
 | Levý panel: Zobrazit/skrýt sekce... |  |
-| Refs: Maximize Section |  |
-| Refs: Hide All in Section |  |
-| Refs: Show All in Section |  |
+| Refs: Maximalizovat sekci |  |
+| Refs: Skrýt vše v sekci |  |
+| Refs: Zobrazit vše v sekci |  |
 | Levý panel: Obnovit výchozí sekce |  |
 | Levý panel: Použít tyto sekce pro všechny repozitáře |  |
 | Levý panel: Zobrazit/skrýt lokální větve |  |
@@ -741,7 +741,7 @@ Klávesy jsou výchozí.
 | Commit: Kopírovat e-mail autora |  |
 | Commit: Kopírovat datum |  |
 | Commit: Kopírovat krátké SHA |  |
-| Commit: Go to Parent |  |
+| Commit: Přejít na rodiče |  |
 | Commit: Kopírovat úplné SHA |  |
 | Git: Revert vybraného commitu... | `Ctrl+G v` |
 | Git: Upravit zprávu commitu... | `Ctrl+G e` |

@@ -79,6 +79,7 @@ pub(super) fn run(cx: &mut CommandCtx<'_>, cmd: PaletteCommand, sel_ref: &Option
                         worktrees: cx.worktrees_result.as_deref().unwrap_or(&[]),
                         worktree_seed: &mut *cx.worktree_seed,
                         pull_request_seed: &mut *cx.pull_request_seed,
+                        push_then_pr: &mut *cx.push_then_pr,
                         drop_source: cx.ref_drop_source.as_ref(),
                         submodules: &*cx.submodules_result,
                         repo_root: &cx.repo.root,
@@ -165,6 +166,7 @@ pub(super) fn run(cx: &mut CommandCtx<'_>, cmd: PaletteCommand, sel_ref: &Option
                         refs,
                         cx.log_result.as_ref().ok(),
                         cx.commit_settings.merge_ff,
+                        &crate::ref_drop::DropHosting::load(&cx.remote_ui.remotes),
                     );
                     if entries.is_empty() {
                         *cx.last_message = Some(msg::input::nothing_to_do(&n, &head.name));
@@ -233,6 +235,7 @@ pub(super) fn run(cx: &mut CommandCtx<'_>, cmd: PaletteCommand, sel_ref: &Option
                         cx.refs_result.as_deref().unwrap_or(&[]),
                         cx.log_result.as_ref().ok(),
                         cx.commit_settings.merge_ff,
+                        &crate::ref_drop::DropHosting::load(&cx.remote_ui.remotes),
                     );
                     if entries.is_empty() {
                         *cx.last_message = Some(msg::input::nothing_to_do(&source, &target));

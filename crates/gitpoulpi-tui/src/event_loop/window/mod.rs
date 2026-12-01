@@ -185,6 +185,7 @@ impl WindowState {
             pending_worktree_tab: &mut self.pending_worktree_tab,
             preferences: &mut self.preferences,
             pull_request_seed: &mut self.pull_request_seed,
+            push_then_pr: &mut self.push_then_pr,
             quit_how: &mut self.quit_how,
             ref_connector: &mut self.ref_connector,
             ref_drag: &mut self.ref_drag,

@@ -147,6 +147,8 @@ pub(in crate::event_loop) struct CommandCtx<'a> {
     pub(in crate::event_loop) pending_worktree_tab: &'a mut Option<PathBuf>,
     pub(in crate::event_loop) preferences: &'a mut Option<PreferencesState>,
     pub(in crate::event_loop) pull_request_seed: &'a mut Option<PullRequestSeed>,
+    pub(in crate::event_loop) push_then_pr:
+        &'a mut Option<(crate::daemon_link::Ticket, gitpoulpi_link::ref_drop::PrDrop)>,
     pub(in crate::event_loop) quit_how: &'a mut Option<&'static str>,
     pub(in crate::event_loop) ref_connector: &'a mut bool,
     pub(in crate::event_loop) ref_drag: &'a mut Option<RefDrag>,

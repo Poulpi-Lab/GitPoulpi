@@ -1018,6 +1018,8 @@ rebase_interactive = { git = "Интерактивный rebase {source} на {t
 push_to = "{$Push} {source} в {target}"
 rebase_target_onto = { git = "{$Rebase} {target} на {source}", local = "Перебазировать {target} на {source}" }
 pull_into = "{$Pull} {source} в {target}"
+start_pr = "Start a {$pr} to {target} from {source}..."
+push_start_pr = "{$Push} {source} and start a {$pr} to {target}..."
 merging = { git = "merge {source} в {target}...", local = "слияние {source} в {target}..." }
 rebasing_source = { git = "rebase {source} на {target}...", local = "перебазирование {source} на {target}..." }
 rebasing_target = { git = "rebase {target} на {source}...", local = "перебазирование {target} на {source}..." }

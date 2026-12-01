@@ -1016,6 +1016,8 @@ rebase_interactive = { git = "대화형 rebase {source} → {target} 위로...",
 push_to = "{$Push} {source} → {target}"
 rebase_target_onto = "{$Rebase} {target} → {source} 위로"
 pull_into = "{$Pull} {source} → {target}"
+start_pr = "Start a {$pr} to {target} from {source}..."
+push_start_pr = "{$Push} {source} and start a {$pr} to {target}..."
 merging = { git = "{source}을(를) {target}에 merge 중...", local = "{source}을(를) {target}에 병합 중..." }
 rebasing_source = { git = "{source}을(를) {target} 위로 rebase 중...", local = "{source}을(를) {target} 위로 리베이스 중..." }
 rebasing_target = { git = "{target}을(를) {source} 위로 rebase 중...", local = "{target}을(를) {source} 위로 리베이스 중..." }

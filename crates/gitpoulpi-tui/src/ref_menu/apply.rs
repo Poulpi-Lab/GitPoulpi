@@ -42,6 +42,10 @@ pub(crate) struct RefActionCtx<'a> {
     /// `None` when the action instead opened a browser URL directly, or
     /// reported why it could not.
     pub(crate) pull_request_seed: &'a mut Option<PullRequestSeed>,
+    /// "Push and start a pull request": the push's ticket and the pair; the
+    /// window opens the form when the push succeeded.
+    pub(crate) push_then_pr:
+        &'a mut Option<(crate::daemon_link::Ticket, gitpoulpi_link::ref_drop::PrDrop)>,
     /// The ref carried onto the menu's target, for `Drop` rows: its name
     /// and kind. `None` for every menu that is not a drop menu.
     pub(crate) drop_source: Option<&'a (String, RefRowKind)>,
@@ -83,6 +87,7 @@ pub(crate) fn apply_ref_context_action(
         worktrees,
         worktree_seed,
         pull_request_seed,
+        push_then_pr,
         drop_source,
         submodules,
         repo_root,
@@ -470,6 +475,18 @@ pub(crate) fn apply_ref_context_action(
                     *last_message = Some(said);
                 }
                 Ok(DropPlan::Rebase(form)) => *input_mode = InputMode::InteractiveRebase(form),
+                Ok(DropPlan::PushThenPullRequest(action, said, pr)) => {
+                    *push_then_pr = Some((link.submit_tracked(action), pr));
+                    *last_message = Some(said);
+                }
+                Ok(DropPlan::PullRequest(pr)) => {
+                    *last_message = Some(start_pull_request_drop_now(
+                        &pr,
+                        refs,
+                        &remote_ui.remotes,
+                        pull_request_seed,
+                    ));
+                }
                 Err(why) => *last_message = Some(why),
             }
         }

@@ -1402,6 +1402,7 @@ pub(super) fn handle(cx: &mut CommandCtx<'_>, env: &KeyEnv<'_>, key: KeyEvent) -
                                 worktrees: cx.worktrees_result.as_deref().unwrap_or(&[]),
                                 worktree_seed: &mut *cx.worktree_seed,
                                 pull_request_seed: &mut *cx.pull_request_seed,
+                                push_then_pr: &mut *cx.push_then_pr,
                                 drop_source: cx.ref_drop_source.as_ref(),
                                 submodules: &*cx.submodules_result,
                                 repo_root: &cx.repo.root,

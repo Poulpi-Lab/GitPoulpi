@@ -12,7 +12,7 @@ use crate::Action;
 use gitpoulpi_app::refs_tree::RefRowKind;
 use gitpoulpi_config::{PullButtonMode, PushBehavior};
 use gitpoulpi_core::domain::{CommitGraph, Oid, PullMode, PullOptions, PushOptions, Ref, RefKind};
-use gitpoulpi_i18n::msg::{menu_drop as msg, remotes};
+use gitpoulpi_i18n::msg::{menu_drop as msg, pull_request as pr_msg, remotes};
 
 /// The checked-out branch (or any local branch): its name and its upstream
 /// (`origin/main`).
@@ -187,6 +187,101 @@ pub enum DropOp {
     /// Merge the target branch into the tag's commit, detached, then move
     /// the tag onto the merge commit.
     MergeBranchIntoTag,
+    /// Start a pull / merge request into the target's branch from the
+    /// dragged one ([`pull_request_drop`]).
+    PullRequest,
+    /// Push the dragged local branch to the target's remote, then start the
+    /// request ([`push_pull_request_drop`]).
+    PushAndPullRequest,
+}
+
+/// A pull / merge request a drop can start: both branches as the remote
+/// spells them (`main`, not `origin/main`), on one remote.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PrDrop {
+    pub remote: String,
+    /// The branch the changes come from.
+    pub source_branch: String,
+    /// The branch they go into.
+    pub target_branch: String,
+    /// The dragged local branch, `None` when a remote-tracking branch was
+    /// dragged.
+    pub local_branch: Option<String>,
+}
+
+/// The request "Push and start a pull request" opens once the push ended:
+/// the dragged local branch pushed to the remote of the remote-tracking
+/// target, into that target. `None` when the target is not a remote-tracking
+/// branch of a known remote, is `HEAD`, or is the branch itself.
+pub fn push_pull_request_drop(
+    source: &str,
+    target: &str,
+    refs: &[Ref],
+    remotes: &[String],
+) -> Option<PrDrop> {
+    local_branch(refs, source)?;
+    let (remote, target_branch) = gitpoulpi_core::domain::split_remote_ref(target, remotes)?;
+    if target_branch == "HEAD" || target_branch == source {
+        return None;
+    }
+    Some(PrDrop {
+        remote,
+        source_branch: source.to_string(),
+        target_branch: target_branch.to_string(),
+        local_branch: Some(source.to_string()),
+    })
+}
+
+/// Whether dropping `source` on `target` can start a pull / merge request,
+/// and if so whether it can run now.
+///
+/// - remote-tracking `R/a` on remote-tracking `R/b` of the same remote:
+///   a request from `a` into `b`;
+/// - local `X` on remote-tracking `R/b`: from `X`'s upstream branch on `R`
+///   into `b`; `Err` (the "push first" sentence) when `X` has no upstream.
+///
+/// `None` for every other pair: another remote (a request across remotes
+/// needs the form), the same branch, or a `HEAD` pointer. The host and the
+/// token are not looked at here; that is the frontend's cheap check.
+pub fn pull_request_drop(
+    source: &str,
+    source_kind: RefRowKind,
+    target: &str,
+    target_kind: RefRowKind,
+    refs: &[Ref],
+    remotes: &[String],
+) -> Option<Result<PrDrop, String>> {
+    if target_kind != RefRowKind::Remote {
+        return None;
+    }
+    let (target_remote, target_branch) = gitpoulpi_core::domain::split_remote_ref(target, remotes)?;
+    let (remote, source_branch, local_branch) = match source_kind {
+        RefRowKind::Remote => {
+            let (remote, branch) = gitpoulpi_core::domain::split_remote_ref(source, remotes)?;
+            (remote, branch.to_string(), None)
+        }
+        RefRowKind::Local => {
+            let Some(upstream) = local_branch(refs, source)?.upstream else {
+                return Some(Err(pr_msg::push_first(source)));
+            };
+            let (remote, branch) = gitpoulpi_core::domain::split_remote_ref(&upstream, remotes)?;
+            (remote, branch.to_string(), Some(source.to_string()))
+        }
+        _ => return None,
+    };
+    if remote != target_remote
+        || source_branch == target_branch
+        || source_branch == "HEAD"
+        || target_branch == "HEAD"
+    {
+        return None;
+    }
+    Some(Ok(PrDrop {
+        remote,
+        source_branch,
+        target_branch: target_branch.to_string(),
+        local_branch,
+    }))
 }
 
 /// The inputs of the interactive-rebase form a drop opens: the frontend
@@ -212,6 +307,11 @@ pub enum DropPlan {
     Submit(Action, String),
     /// Open the interactive rebase form for these commits.
     Rebase(RebaseDrop),
+    /// Open the create pull / merge request form for this pair.
+    PullRequest(PrDrop),
+    /// Submit this push; when it succeeded, open the form for the pair. A
+    /// failed push stops there with its own error.
+    PushThenPullRequest(Action, String, PrDrop),
 }
 
 /// `then`, preceded by checking `branch` out unless it already is.
@@ -321,6 +421,24 @@ pub fn plan_drop(
             },
             gitpoulpi_i18n::msg::menu_ref::fast_forwarding(target, source),
         )),
+        (DropOp::PullRequest, _, RefRowKind::Remote) => {
+            pull_request_drop(source, source_kind, target, target_kind, refs, remotes)
+                .ok_or_else(|| msg::cannot_drop(source, target))?
+                .map(DropPlan::PullRequest)
+        }
+        (DropOp::PushAndPullRequest, RefRowKind::Local, RefRowKind::Remote) => {
+            let pr = push_pull_request_drop(source, target, refs, remotes)
+                .ok_or_else(|| msg::cannot_drop(source, target))?;
+            let branch = HeadBranch {
+                name: source.to_string(),
+                upstream: src.upstream.clone(),
+            };
+            Ok(DropPlan::PushThenPullRequest(
+                push_action(&pr.remote, &branch, false),
+                gitpoulpi_i18n::msg::menu_ref::pushing(source, &pr.remote),
+                pr,
+            ))
+        }
         (DropOp::Push, RefRowKind::Local, RefRowKind::Remote) => {
             let (remote, _) = gitpoulpi_core::domain::split_remote_ref(target, remotes)
                 .ok_or_else(|| msg::not_on_remote(target))?;
@@ -444,5 +562,165 @@ mod tests {
             push_plan(PushBehavior::Direct, Some(&new_branch), None, false),
             PushPlan::Refuse(_)
         ));
+    }
+
+    fn remote_branch(remote: &str, name: &str, n: u8) -> Ref {
+        Ref {
+            kind: RefKind::RemoteBranch {
+                remote: remote.into(),
+                name: name.into(),
+            },
+            target: Oid([n; 20]),
+            visibility: RefVisibility::Shown,
+            is_head: false,
+            upstream: None,
+            tag_sync: None,
+            multi_remote: None,
+        }
+    }
+
+    fn pr(
+        source: &str,
+        source_kind: RefRowKind,
+        target: &str,
+        refs: &[Ref],
+    ) -> Option<Result<PrDrop, String>> {
+        let remotes = ["origin".to_string(), "fork".to_string()];
+        pull_request_drop(
+            source,
+            source_kind,
+            target,
+            RefRowKind::Remote,
+            refs,
+            &remotes,
+        )
+    }
+
+    #[test]
+    fn a_remote_branch_on_another_branch_of_its_remote_starts_a_request() {
+        let refs = vec![
+            remote_branch("origin", "main", 1),
+            remote_branch("origin", "desktop", 2),
+            remote_branch("fork", "main", 3),
+            remote_branch("origin", "HEAD", 1),
+        ];
+        let Some(Ok(found)) = pr("origin/main", RefRowKind::Remote, "origin/desktop", &refs) else {
+            panic!("same remote, two branches: a request");
+        };
+        assert_eq!(found.remote, "origin");
+        assert_eq!(found.source_branch, "main");
+        assert_eq!(found.target_branch, "desktop");
+        assert_eq!(found.local_branch, None);
+        // Another remote, the same branch, a HEAD pointer: nothing.
+        assert!(pr("origin/main", RefRowKind::Remote, "fork/main", &refs).is_none());
+        assert!(pr("origin/main", RefRowKind::Remote, "origin/main", &refs).is_none());
+        assert!(pr("origin/main", RefRowKind::Remote, "origin/HEAD", &refs).is_none());
+        // A tag or a local target is not a request target.
+        assert!(pull_request_drop(
+            "origin/main",
+            RefRowKind::Remote,
+            "desktop",
+            RefRowKind::Local,
+            &refs,
+            &["origin".to_string()]
+        )
+        .is_none());
+    }
+
+    #[test]
+    fn a_local_branch_needs_its_upstream_on_the_targets_remote() {
+        let mut feat = branch("feat", 5, false);
+        let refs_unpushed = vec![feat.clone(), remote_branch("origin", "main", 1)];
+        let Some(Err(why)) = pr("feat", RefRowKind::Local, "origin/main", &refs_unpushed) else {
+            panic!("no upstream: offered but refused with the reason");
+        };
+        assert!(why.contains("feat"), "{why}");
+
+        feat.upstream = Some("origin/feat".into());
+        let refs = vec![feat.clone(), remote_branch("origin", "main", 1)];
+        let Some(Ok(found)) = pr("feat", RefRowKind::Local, "origin/main", &refs) else {
+            panic!("pushed: a request");
+        };
+        assert_eq!(found.source_branch, "feat");
+        assert_eq!(found.target_branch, "main");
+        assert_eq!(found.local_branch.as_deref(), Some("feat"));
+        // Dropped on its own upstream (the same remote branch): nothing.
+        assert!(pr("feat", RefRowKind::Local, "origin/feat", &refs).is_none());
+        // Its upstream is on another remote: nothing offered.
+        assert!(pr("feat", RefRowKind::Local, "fork/main", &refs).is_none());
+        // Local on local has no request here.
+        assert!(pull_request_drop(
+            "feat",
+            RefRowKind::Local,
+            "main",
+            RefRowKind::Local,
+            &refs,
+            &["origin".to_string()]
+        )
+        .is_none());
+    }
+
+    #[test]
+    fn the_request_drop_plans_to_the_form_and_refuses_other_pairs() {
+        let refs = vec![
+            remote_branch("origin", "main", 1),
+            remote_branch("origin", "desktop", 2),
+        ];
+        let remotes = ["origin".to_string()];
+        let planned = plan_drop(
+            DropOp::PullRequest,
+            "origin/main",
+            RefRowKind::Remote,
+            "origin/desktop",
+            RefRowKind::Remote,
+            &refs,
+            None,
+            &remotes,
+            PullButtonMode::Merge,
+        );
+        assert!(matches!(planned, Ok(DropPlan::PullRequest(p)) if p.target_branch == "desktop"));
+        assert!(plan_drop(
+            DropOp::PullRequest,
+            "origin/main",
+            RefRowKind::Remote,
+            "origin/main",
+            RefRowKind::Remote,
+            &refs,
+            None,
+            &remotes,
+            PullButtonMode::Merge,
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn push_and_request_pushes_to_the_targets_remote_then_names_the_pair() {
+        let refs = vec![
+            branch("feature/x", 5, false),
+            remote_branch("origin", "main", 1),
+        ];
+        let remotes = ["origin".to_string()];
+        let planned = plan_drop(
+            DropOp::PushAndPullRequest,
+            "feature/x",
+            RefRowKind::Local,
+            "origin/main",
+            RefRowKind::Remote,
+            &refs,
+            None,
+            &remotes,
+            PullButtonMode::Merge,
+        );
+        let Ok(DropPlan::PushThenPullRequest(Action::Push { remote, opts }, _, pr)) = planned
+        else {
+            panic!("{planned:?}");
+        };
+        assert_eq!(remote, "origin");
+        assert!(opts.set_upstream, "no upstream yet: the push sets it");
+        assert_eq!(pr.source_branch, "feature/x");
+        assert_eq!(pr.target_branch, "main");
+        // The branch itself as the target, or a vanished source: refused.
+        assert!(push_pull_request_drop("main", "origin/main", &refs, &remotes).is_none());
+        assert!(push_pull_request_drop("gone", "origin/main", &refs, &remotes).is_none());
     }
 }

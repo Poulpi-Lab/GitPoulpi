@@ -953,6 +953,7 @@ pub(super) fn init(
         // is available -- with no token it opens a browser URL directly and never
         // touches this.
         pull_request_seed: None,
+        push_then_pr: None,
         // Create patch: the same shape as `worktree_seed` -- a menu row / palette
         // command asks for the Create patch dialog through `patch_seed`, which
         // `repo_dialogs` opens.

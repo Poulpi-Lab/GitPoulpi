@@ -77,6 +77,30 @@ pub(crate) fn start_pull_request_now(
         .to_string()
 }
 
+pub(crate) fn drop_pull_request_reason(
+    _drop: &gitpoulpi_link::ref_drop::PrDrop,
+    _refs: &[Ref],
+    _remotes: &[Remote],
+    _integrations: &[Integration],
+) -> Option<String> {
+    Some(
+        gitpoulpi_i18n::msg::hosting_ui::WHY_NOT_BUILT
+            .get()
+            .to_string(),
+    )
+}
+
+pub(crate) fn start_pull_request_drop_now(
+    _drop: &gitpoulpi_link::ref_drop::PrDrop,
+    _refs: &[Ref],
+    _remotes: &[Remote],
+    _seed: &mut Option<PullRequestSeed>,
+) -> String {
+    gitpoulpi_i18n::msg::hosting_ui::WHY_NOT_BUILT
+        .get()
+        .to_string()
+}
+
 pub(crate) fn create_pull_request_now(
     _refs: &[Ref],
     _remotes: &[Remote],

@@ -1376,6 +1376,10 @@ push_to = "{$Push} {source} to {target}"
 # context: drag-and-drop menu row: the dropped remote ref is replayed under the local branch
 rebase_target_onto = "{$Rebase} {target} onto {source}"
 pull_into = "{$Pull} {source} into {target}"
+# context: drag-and-drop menu row: start a pull or merge request into the ref {target} it was dropped on, from the dragged ref {source}
+start_pr = "Start a {$pr} to {target} from {source}..."
+# context: drag-and-drop menu row: push the dragged local branch {source}, then start a pull or merge request into the remote branch {target} it was dropped on
+push_start_pr = "{$Push} {source} and start a {$pr} to {target}..."
 # context: status message while a merge runs
 merging = { git = "merging {source} into {target}...", local = "merging {source} into {target}..." }
 rebasing_source = { git = "rebasing {source} onto {target}...", local = "rebasing {source} onto {target}..." }

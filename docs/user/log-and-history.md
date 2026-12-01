@@ -243,8 +243,16 @@ up; release to get a menu:
 
 - a local branch **onto another local branch**: Merge, Rebase, Interactive
   rebase, Fast-forward;
-- a local branch **onto a remote branch**: Push to that remote;
-- a remote branch **onto a local branch**: Merge, Rebase, Fast-forward, Pull.
+- a local branch **onto a remote branch**: Push to that remote, and *Start a pull request to <target> from <source>*
+  when the branch's upstream is on the target's remote (grayed with the reason when the branch is not pushed yet);
+  and, last, *Push <source> and start a pull request to <target>*: it pushes first (setting the upstream when there
+  is none, the same push as the Push row) and opens the form once the push succeeded; a failed push stops with its
+  error and opens nothing. It is also offered when the branch is already up to date;
+- a remote branch **onto a local branch**: Merge, Rebase, Fast-forward, Pull;
+- a remote branch **onto another branch of the same remote**: *Start a pull request to <target> from <source>*
+  (a merge request on hosts that call it so). The row opens the same Create form as the branch menu's *Start a pull
+  request*, with both branches filled in, and is grayed with the reason when the host is not recognized or the build
+  has no hosting support. All of it works from the Refs pane and from the ref pills in the Log graph.
 
 `Esc` cancels a drag. The keyboard equivalent is the palette command
 *Refs: Drop Selected Ref on Checked-Out Branch...*.

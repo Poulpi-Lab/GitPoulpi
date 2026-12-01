@@ -36,9 +36,9 @@ impl RightPanel {
             section_rows(
                 &self.status,
                 section,
-                self.tree,
-                self.sort_az,
+                self.status_tree,
                 &self.collapsed,
+                self.folders_first,
             ),
             section_paths(&self.status, section),
         )
@@ -104,9 +104,19 @@ impl RightPanel {
         !self.selected_paths(section).is_empty()
     }
 
+    /// The row the keyboard is on: its list and path.
+    pub fn cursor_target(&self) -> Option<(StatusSection, String)> {
+        self.selection.cursor().cloned()
+    }
+
     /// The list the keyboard is in (the selection's or the cursor's).
     pub fn cursor_section(&self) -> Option<StatusSection> {
         self.selection.section()
+    }
+
+    /// Several rows were gathered with Ctrl, Shift or Space.
+    pub fn selection_gathered(&self) -> bool {
+        self.selection.is_gathered()
     }
 
     /// The rows of the selection's section are walked by the keyboard.
@@ -116,13 +126,27 @@ impl RightPanel {
 
     // ---- selection ---------------------------------------------------------------------------------
 
-    /// A click on row `ix` of `section`: Ctrl toggles, Shift takes the range, a plain click starts over.
-    /// A folder row also folds or unfolds on a plain click.
+    /// A click on row `ix` of `section`: Ctrl toggles, Shift (or Alt) takes the range, a plain click starts
+    /// over. A plain click on a folder row folds or unfolds it; on a file it opens the diff, and a click on
+    /// the diff already showing goes back to the Log (`toggle`). The second click of a double click does
+    /// nothing: the first one acted already.
     pub fn click_row(
         &mut self,
         section: StatusSection,
         ix: usize,
         mods: Modifiers,
+        cx: &mut Context<Self>,
+    ) {
+        self.click_row_as(section, ix, mods, false, cx)
+    }
+
+    /// [`Self::click_row`] knowing whether the click is the second of a double click.
+    pub fn click_row_as(
+        &mut self,
+        section: StatusSection,
+        ix: usize,
+        mods: Modifiers,
+        double: bool,
         cx: &mut Context<Self>,
     ) {
         let (rows, files) = self.section_view(section);
@@ -131,36 +155,118 @@ impl RightPanel {
             rows: &rows,
             files: &files,
         };
-        if mods.shift {
+        if mods.shift || mods.alt {
             self.selection.extend_to(&list, ix);
         } else if mods.control || mods.platform {
             self.selection.toggle(&list, ix);
         } else {
             self.selection.click(&list, ix);
-            match rows.get(ix) {
-                Some(row) if row.folder => {
-                    if !self.collapsed.remove(&row.path) {
-                        self.collapsed.insert(row.path.clone());
-                    }
+            if !double {
+                match rows.get(ix) {
+                    Some(row) if row.folder => self.toggle_folder(section, &row.path.clone()),
+                    // A conflicted row opens the merge editor, its diff has nothing to show.
+                    Some(_) => self.open_cursor_file(true, cx),
+                    None => {}
                 }
-                // A plain click on a file selects it and opens its diff, like the terminal UI.
-                Some(_) => self.open_selected_diff(cx),
-                None => {}
             }
         }
         cx.notify();
     }
 
-    /// Up / Down (Shift extends) in the list the cursor is in (Unstaged when there is none).
+    /// Folds or unfolds the folder `path` of `section`.
+    pub(super) fn toggle_folder(&mut self, section: StatusSection, path: &str) {
+        let key = super::status::fold_key(section, path);
+        if !self.collapsed.remove(&key) {
+            self.collapsed.insert(key);
+        }
+    }
+
+    /// A click on a list's title: the list folds to its title or opens again.
+    pub fn toggle_section(&mut self, section: StatusSection, cx: &mut Context<Self>) {
+        if !self.collapsed_sections.remove(&section) {
+            self.collapsed_sections.insert(section);
+        }
+        cx.notify();
+    }
+
+    /// Whether `section` is folded to its title.
+    pub fn section_collapsed(&self, section: StatusSection) -> bool {
+        self.collapsed_sections.contains(&section)
+    }
+
+    /// The list the keyboard is in, Unstaged when there is none.
+    pub(super) fn active_section(&self) -> StatusSection {
+        self.selection.section().unwrap_or(StatusSection::Unstaged)
+    }
+
+    /// Up / Down (Shift extends) in the list the cursor is in (Unstaged when there is none). Stepping off
+    /// the end of a list lands on the neighbouring one (the terminal UI's `move_status_selection`); a
+    /// folded or empty list is skipped.
     pub fn move_cursor(&mut self, delta: isize, extend: bool, cx: &mut Context<Self>) {
-        let section = self.selection.section().unwrap_or(StatusSection::Unstaged);
+        let section = self.active_section();
         let (rows, files) = self.section_view(section);
         let list = ListView {
             section,
             rows: &rows,
             files: &files,
         };
-        self.selection.step(&list, delta, extend);
+        let at = self.selection.cursor_row(&list);
+        let edge = match (at, delta.signum()) {
+            (Some(0), -1) => true,
+            (Some(i), 1) => i + 1 >= rows.len(),
+            _ => false,
+        };
+        let usable = |s: StatusSection| {
+            !self.collapsed_sections.contains(&s) && !self.section_view(s).0.is_empty()
+        };
+        let other = match section {
+            StatusSection::Unstaged => StatusSection::Staged,
+            StatusSection::Staged => StatusSection::Unstaged,
+        };
+        let neighbour = match (section, delta.signum()) {
+            (StatusSection::Unstaged, 1) | (StatusSection::Staged, -1) => Some(other),
+            _ => None,
+        };
+        if let (true, false, Some(n)) = (edge, extend, neighbour.filter(|n| usable(*n))) {
+            let (rows, files) = self.section_view(n);
+            let ix = if delta > 0 { 0 } else { rows.len() - 1 };
+            self.selection.click(
+                &ListView {
+                    section: n,
+                    rows: &rows,
+                    files: &files,
+                },
+                ix,
+            );
+        } else if usable(section) || at.is_some() {
+            self.selection.step(&list, delta, extend);
+        } else if usable(other) {
+            let (rows, files) = self.section_view(other);
+            let ix = if delta > 0 { 0 } else { rows.len() - 1 };
+            self.selection.click(
+                &ListView {
+                    section: other,
+                    rows: &rows,
+                    files: &files,
+                },
+                ix,
+            );
+        }
+        cx.notify();
+    }
+
+    /// Left / Right (`h` / `l`): the keyboard moves to the Unstaged / Staged list.
+    pub fn go_section(
+        &mut self,
+        section: StatusSection,
+        cx: &mut Context<Self>,
+    ) {
+        let (rows, files) = self.section_view(section);
+        self.selection.land(&ListView {
+            section,
+            rows: &rows,
+            files: &files,
+        });
         cx.notify();
     }
 
@@ -222,16 +328,16 @@ impl RightPanel {
 
     // ---- folders -----------------------------------------------------------------------------------
 
-    /// Every folder of both lists in Tree mode, whatever is folded.
+    /// The fold key of every folder of both lists in Tree mode, whatever is folded.
     fn all_folders(&self) -> Vec<String> {
         let none = std::collections::HashSet::new();
         [StatusSection::Unstaged, StatusSection::Staged]
             .into_iter()
             .flat_map(|section| {
-                section_rows(&self.status, section, true, true, &none)
+                section_rows(&self.status, section, true, &none, self.folders_first)
                     .into_iter()
                     .filter(|r| r.folder)
-                    .map(|r| r.path)
+                    .map(move |r| super::status::fold_key(section, &r.path))
             })
             .collect()
     }
@@ -239,18 +345,19 @@ impl RightPanel {
     /// Folds or unfolds folders (`=`, `-`, `*`, `_`): all of them, or the cursor's folder and the ones
     /// below it. Only Tree mode has folders.
     pub fn fold(&mut self, fold: TreeFold, cx: &mut Context<Self>) {
-        if !self.tree {
+        if !self.status_tree {
             return;
         }
+        let all = self.all_folders();
         let below = self
             .selection
             .cursor()
-            .map(|(_, p)| p.clone())
-            .filter(|p| self.all_folders().contains(p));
+            .map(|(s, p)| super::status::fold_key(*s, p))
+            .filter(|k| all.contains(k));
         let under = |p: &str, root: &str| p == root || p.starts_with(&format!("{root}/"));
         match fold {
             TreeFold::ExpandAll => self.collapsed.clear(),
-            TreeFold::CollapseAll => self.collapsed = self.all_folders().into_iter().collect(),
+            TreeFold::CollapseAll => self.collapsed = all.into_iter().collect(),
             TreeFold::ExpandBelow => {
                 if let Some(root) = below {
                     self.collapsed.retain(|p| !under(p, &root));
@@ -258,9 +365,8 @@ impl RightPanel {
             }
             TreeFold::CollapseBelow => {
                 if let Some(root) = below {
-                    let folders = self.all_folders();
                     self.collapsed
-                        .extend(folders.into_iter().filter(|p| under(p, &root)));
+                        .extend(all.into_iter().filter(|p| under(p, &root)));
                 }
             }
         }
@@ -298,6 +404,17 @@ impl RightPanel {
             self.backend.submit(action);
             cx.notify();
         }
+    }
+
+    /// A folder row's hover button: stages or unstages the whole folder as one action.
+    pub fn stage_folder(&mut self, folder: &str, stage: bool, cx: &mut Context<Self>) {
+        let folder = PathBuf::from(folder);
+        self.backend.submit(if stage {
+            Action::StageFolder(folder)
+        } else {
+            Action::UnstageFolder(folder)
+        });
+        cx.notify();
     }
 
     /// "Stage Selected File" (the selection, or the cursor row).
@@ -443,7 +560,7 @@ impl RightPanel {
 
     // ---- opening a diff ----------------------------------------------------------------------------
 
-    /// Enter, `d` and a double click: the cursor row's diff in the centre.
+    /// `d`: the cursor row's diff in the centre (a folder row has none).
     pub fn open_selected_diff(&mut self, cx: &mut Context<Self>) {
         // Showing a commit or a comparison: the file selected in its list (`Diff: Open Diff for Selected File`).
         if matches!(self.mode, Mode::Commit(..) | Mode::Compare(..)) {
@@ -452,10 +569,32 @@ impl RightPanel {
             }
             return;
         }
+        if self.cursor_folder().is_some() || self.selection.cursor().is_none() {
+            return self.say(msg::input::SELECT_FILE_STATUS.get(), cx);
+        }
+        self.open_cursor_file(false, cx);
+    }
+
+    /// Opens the cursor file's diff; `toggle`: a click on the one already showing closes it.
+    fn open_cursor_file(&mut self, toggle: bool, cx: &mut Context<Self>) {
         let Some((section, path)) = self.selection.cursor().cloned() else {
             return self.say(msg::input::SELECT_FILE_STATUS_OR_COMMIT.get(), cx);
         };
-        self.open_working(path, section == StatusSection::Staged, cx);
+        self.open_working(path, section == StatusSection::Staged, toggle, cx);
+    }
+
+    /// Enter on a list: a conflicted row opens the merge editor, any other row folds or unfolds the list
+    /// (the terminal UI's rule).
+    pub fn enter_list(&mut self, cx: &mut Context<Self>) {
+        let section = self.active_section();
+        if section == StatusSection::Unstaged {
+            if let Some((_, path)) = self.selection.cursor().cloned() {
+                if self.is_conflicted(&path) {
+                    return self.open_working(path, false, false, cx);
+                }
+            }
+        }
+        self.toggle_section(section, cx);
     }
 
     // ---- keyboard ----------------------------------------------------------------------------------
@@ -480,12 +619,12 @@ impl RightPanel {
         let ks = &ev.keystroke;
         let m = &ks.modifiers;
         let handled = match (ks.key.as_str(), m.control || m.platform, m.alt) {
-            ("up", false, false) => {
-                self.move_cursor(-1, m.shift, cx);
+            ("up", false, _) | ("k", false, false) => {
+                self.move_cursor(-1, m.shift || m.alt, cx);
                 true
             }
-            ("down", false, false) => {
-                self.move_cursor(1, m.shift, cx);
+            ("down", false, _) | ("j", false, false) => {
+                self.move_cursor(1, m.shift || m.alt, cx);
                 true
             }
             ("space", false, false) => {
@@ -493,7 +632,15 @@ impl RightPanel {
                 true
             }
             ("enter", false, false) => {
-                self.open_selected_diff(cx);
+                self.enter_list(cx);
+                true
+            }
+            ("left", false, false) | ("h", false, false) if !m.shift => {
+                self.go_section(StatusSection::Unstaged, cx);
+                true
+            }
+            ("right", false, false) | ("l", false, false) if !m.shift => {
+                self.go_section(StatusSection::Staged, cx);
                 true
             }
             ("a", true, false) => {

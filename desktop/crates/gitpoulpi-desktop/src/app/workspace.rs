@@ -338,6 +338,14 @@ impl Workspace {
                     RightEvent::FilesEmptyMenu { at } => {
                         this.open_files_empty_menu(*at, window, cx)
                     }
+                    RightEvent::SelectionMenu { list, at } => {
+                        if !this.open_selection_menu(*list, *at, window, cx) {
+                            // Not (any more) a multi-selection: nothing to show.
+                        }
+                    }
+                    RightEvent::StatusEmptyMenu { list, at } => {
+                        this.open_status_empty_menu(*list, *at, window, cx)
+                    }
                 },
             ),
             cx.subscribe_in(
@@ -465,8 +473,10 @@ impl Workspace {
             LogEvent::Loaded(s) => {
                 let status = s.status.clone();
                 let branch = s.branch.clone();
+                let head = gitpoulpi_app::ref_rules::head_oid(&self.snapshot(cx).refs);
                 self.right.update(cx, |r, cx| {
                     r.set_branch(branch);
+                    r.set_head(head, cx);
                     r.update_status(&status, cx);
                 });
                 self.live.refreshes += 1;

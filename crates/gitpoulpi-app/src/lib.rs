@@ -28,6 +28,7 @@ pub mod dir_picker;
 pub mod editor_prefs;
 pub mod features;
 pub mod file_selection;
+pub mod file_tree;
 pub mod flow;
 pub mod graph;
 pub mod group_plan;

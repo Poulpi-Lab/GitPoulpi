@@ -36,6 +36,8 @@ pub enum PaneKind {
     Folder,
     /// Outside any row.
     Empty,
+    /// Two or more selected rows (Ctrl or Shift click).
+    Selection,
 }
 
 /// Everything an action of the menu acts on, resolved when the menu opened (the lists move on under an open
@@ -106,6 +108,17 @@ pub enum PaneOp {
     CreateFile,
     OpenRepoFolder,
     Fold(TreeFold),
+    /// The working-changes lists' empty-area rows: the bulk buttons' twins.
+    StageAll,
+    UnstageAll,
+    DiscardAll,
+    /// A multi-selection's rows.
+    IgnoreFiles,
+    IgnoreExtensions,
+    TreatBinary,
+    TreatText,
+    CopyPaths,
+    CopyFullPaths,
 }
 
 /// What the entries are built from.
@@ -135,6 +148,7 @@ pub fn caption(target: &PaneTarget) -> String {
         PaneKind::Folder => cut(&format!("{}/", target.folder.as_deref().unwrap_or(""))),
         PaneKind::File => cut(target.first()),
         PaneKind::Empty => msg::status_list::WORKING_CHANGES.get().to_string(),
+        PaneKind::Selection => pm::title_files(target.paths.len() as u64),
     }
 }
 
@@ -211,6 +225,31 @@ pub fn pane_items(input: &PaneMenuInput<'_>) -> Vec<Item> {
     use PaneOp as A;
     let t = input.target;
     match (t.kind, t.list) {
+        // The working-changes lists' own empty area (`status_empty_entries`): the bulk buttons' twins and
+        // the folder-level rows.
+        (PaneKind::Empty, list @ (PaneList::Unstaged | PaneList::Staged)) => {
+            let mut out = Vec::new();
+            if list == PaneList::Staged {
+                out.push(row("\u{2212}", sp::UNSTAGE_ALL.get(), A::UnstageAll));
+            } else {
+                out.push(row("+", sp::EMPTY_CREATE_FILE.get(), A::CreateFile));
+                out.push(row("+", sp::STAGE_ALL.get(), A::StageAll));
+                out.push(danger(
+                    "\u{2717}",
+                    msg::menu_log::DISCARD_ALL.get(),
+                    A::DiscardAll,
+                ));
+            }
+            out.push(Item::Separator);
+            out.push(row("\u{1F4C1}", pm::OPEN_REPO.get(), A::OpenRepoFolder));
+            out.push(Item::Separator);
+            out.extend(fold_rows(
+                &[TreeFold::ExpandAll, TreeFold::CollapseAll],
+                FoldCtx::Status,
+            ));
+            out
+        }
+        (PaneKind::Selection, list) => selection_items(input, list),
         (PaneKind::Empty, _) => {
             let mut out = vec![
                 row("+", sp::EMPTY_CREATE_FILE.get(), A::CreateFile),
@@ -294,6 +333,46 @@ pub fn pane_items(input: &PaneMenuInput<'_>) -> Vec<Item> {
         }
         (PaneKind::File, _) => file_items(input),
     }
+}
+
+/// The menu of a multi-selection (`selection_entries`): what is common to every selected file.
+fn selection_items(input: &PaneMenuInput<'_>, list: PaneList) -> Vec<Item> {
+    use PaneOp as A;
+    let mut out = Vec::new();
+    match list {
+        PaneList::Unstaged => {
+            out.push(row("+", sp::FA_STAGE.get(), A::Stage));
+            out.push(danger("\u{2717}", sp::FA_DISCARD.get(), A::Discard));
+        }
+        PaneList::Staged => out.push(row("\u{2212}", sp::FA_UNSTAGE.get(), A::Unstage)),
+        PaneList::Commit => {}
+    }
+    if list != PaneList::Staged {
+        out.push(sub(
+            sp::FM_IGNORE.get(),
+            vec![
+                row("\u{2298}", pm::IGNORE_THESE.get(), A::IgnoreFiles),
+                row("\u{2298}", pm::IGNORE_EXTENSIONS.get(), A::IgnoreExtensions),
+            ],
+        ));
+    }
+    out.push(row("\u{25A4}", sp::FM_TREAT_BINARY.get(), A::TreatBinary));
+    out.push(row("\u{25A4}", sp::FM_TREAT_TEXT.get(), A::TreatText));
+    out.push(convert_row(input));
+    out.push(Item::Separator);
+    out.push(row("\u{2398}", pm::COPY_PATHS.get(), A::CopyPaths));
+    out.push(row("\u{2398}", pm::COPY_FULL_PATHS.get(), A::CopyFullPaths));
+    if list == PaneList::Commit {
+        out.push(row("\u{2398}", sp::FA_CREATE_PATCH.get(), A::CreatePatch));
+    }
+    if list != PaneList::Staged {
+        out.push(Item::Separator);
+        if list == PaneList::Commit {
+            out.push(row("\u{21BA}", pm::RESTORE_MANY.get(), A::Restore));
+        }
+        out.push(danger("\u{2717}", pm::DELETE_FILES.get(), A::Delete));
+    }
+    out
 }
 
 /// A commit's file row.

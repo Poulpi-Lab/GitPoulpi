@@ -1,17 +1,19 @@
-//! The right pane for the WIP row: the working changes (Unstaged / Staged Files) over the commit form.
+//! The right pane for the WIP row, laid out as the terminal UI's third pane in working-changes mode: the
+//! header (the red discard button, "N file changes on <branch>", the AI sparkle), the Path / Tree row, the
+//! two boxes "Unstaged Files (N)" and "Staged Files (N)" with their bulk button at the right of the box's
+//! header, then the commit form.
 //!
-//! Each list is a section box with its title, count and bulk buttons. A row stands for one file (or a
-//! folder in Tree mode): click selects (Ctrl toggles, Shift takes a range), a double click opens the
-//! diff, the hover button stages or unstages it, and a row can be dragged onto the other box. The
-//! keyboard does all of it too (see `stage`).
+//! A row stands for one file or, in Tree mode, a folder with its fold arrow: click selects (Ctrl toggles,
+//! Shift takes a range) and opens the diff, the hover button stages or unstages it, and a row can be
+//! dragged onto the other box. A click on a box's title folds the box. The keyboard does all of it too
+//! (see `stage`).
 
 use crate::zoom::zpx;
 use std::sync::Arc;
 
 use gitpoulpi_app::palette::vocab::status_pane::StatusSection;
 use gitpoulpi_i18n::msg;
-use gpui_kit::assets::IconName as AssetIcon;
-use gpui_kit::component::{h_flex, scroll::Scrollbar, v_flex, Icon};
+use gpui_kit::component::{h_flex, scroll::Scrollbar, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, px, uniform_list, AppContext as _, Context, FontWeight, Hsla, InteractiveElement as _,
@@ -21,12 +23,16 @@ use gpui_kit::{
 
 use super::files::{status_glyph, FileRow};
 use super::stage::DraggedFiles;
-use super::widgets::boxed;
 use super::RightPanel;
 use crate::commands::nav_badges::NavTarget;
 use crate::theme::Skin;
 
 const LIST_ROW_H: f32 = 24.0;
+/// The fold arrows (`fold_mark.rs`): a closed group points right, an open one down.
+const COLLAPSED: &str = "\u{25B8}";
+const EXPANDED: &str = "\u{25BE}";
+/// The discard button's glyph (the ballot cross every delete or discard entry uses).
+const DISCARD_GLYPH: &str = "\u{2717}";
 
 /// What follows the pointer while files are dragged.
 struct DragGhost(SharedString);
@@ -55,11 +61,33 @@ struct RowView {
     cursor: bool,
     /// What a drag that starts on this row carries: the selection when the row is in it, else the row.
     drag: Arc<DraggedFiles>,
+    /// The file is stored with Git LFS, and who locked it.
+    lfs: bool,
+    locked_by: Option<String>,
 }
 
 impl RightPanel {
+    /// The text of a box's title: its fold arrow, the name and the file count.
+    pub fn section_title_text(&self, section: StatusSection) -> String {
+        self.section_title(section, self.section_len(section))
+    }
+
+    /// A folded folder row's hidden file count (`None`: no such folder row).
+    pub fn row_hidden(&self, section: StatusSection, path: &str) -> Option<usize> {
+        self.section_view(section)
+            .0
+            .into_iter()
+            .find(|r| r.folder && r.path == path)
+            .map(|r| r.hidden)
+    }
+
     fn section_title(&self, section: StatusSection, n: usize) -> String {
-        format!("{} ({n})", section.title())
+        let chevron = if self.collapsed_sections.contains(&section) {
+            COLLAPSED
+        } else {
+            EXPANDED
+        };
+        format!("{chevron} {} ({n})", section.title())
     }
 
     fn row_views(
@@ -68,6 +96,7 @@ impl RightPanel {
         rows: Vec<FileRow>,
         files: &[String],
     ) -> Vec<RowView> {
+        let active = self.files_focused && self.active_section() == section;
         rows.into_iter()
             .map(|row| {
                 let selected = self.selection.contains(section, &row);
@@ -87,13 +116,24 @@ impl RightPanel {
                 } else {
                     vec![row.path.clone()]
                 };
+                let lfs = !row.folder && self.lfs_files.contains(&row.path);
+                let locked_by = (!row.folder)
+                    .then(|| {
+                        self.lfs_locks
+                            .iter()
+                            .find(|(p, _)| *p == row.path)
+                            .map(|(_, who)| who.clone())
+                    })
+                    .flatten();
                 RowView {
                     selected,
-                    cursor: self.selection.is_cursor(section, &row),
+                    cursor: active && self.selection.is_cursor(section, &row),
                     drag: Arc::new(DraggedFiles {
                         from: section,
                         paths,
                     }),
+                    lfs,
+                    locked_by,
                     row,
                 }
             })
@@ -109,11 +149,11 @@ impl RightPanel {
         cx: &mut Context<Self>,
         skin: &Skin,
     ) -> gpui_kit::Div {
-        let (success, warning, danger, info, muted, text, selection, hover, accent) = (
-            skin.success,
+        let (local, remote, warning, danger, muted, text, selection, hover, accent) = (
+            skin.local,
+            skin.remote,
             skin.warning,
             skin.danger,
-            skin.info,
             skin.muted,
             skin.text,
             skin.selection,
@@ -127,10 +167,23 @@ impl RightPanel {
             StatusSection::Unstaged => "ufiles",
             StatusSection::Staged => "sfiles",
         };
+        let me_empty = me.clone();
+        let list_id = match section {
+            StatusSection::Unstaged => crate::pane_menu::PaneList::Unstaged,
+            StatusSection::Staged => crate::pane_menu::PaneList::Staged,
+        };
         div()
             .relative()
             .flex_1()
             .min_h_0()
+            .debug_selector(move || format!("{id}-area"))
+            // The rows stop their own right clicks: what reaches here is the empty area under them.
+            .on_mouse_down(gpui_kit::MouseButton::Right, move |ev, _, cx| {
+                let at = ev.position;
+                let _ = me_empty.update(cx, |_, cx| {
+                    cx.emit(super::RightEvent::StatusEmptyMenu { list: list_id, at })
+                });
+            })
             .child(
                 uniform_list(id, n, move |range, _w, _cx| {
                     range
@@ -138,12 +191,25 @@ impl RightPanel {
                             let v = views[i].clone();
                             let r = v.row.clone();
                             let (glyph, class) = status_glyph(r.status);
-                            let color: Hsla = [success, warning, danger, info][class as usize];
+                            let color: Hsla = [local, warning, danger, remote][class as usize];
                             let (me_click, me_button, me_menu) =
                                 (me.clone(), me.clone(), me.clone());
                             let menu_path = r.path.clone();
                             let (focus, paths) = (focus.clone(), v.drag.paths.clone());
-                            let button_label = section.row_label();
+                            let folder_path = r.path.clone();
+                            let button_label = if r.folder {
+                                match section {
+                                    StatusSection::Unstaged => {
+                                        msg::status_pane::STAGE_FOLDER.get()
+                                    }
+                                    StatusSection::Staged => {
+                                        msg::status_pane::UNSTAGE_FOLDER.get()
+                                    }
+                                }
+                            } else {
+                                section.row_label()
+                            };
+                            let is_folder = r.folder;
                             h_flex()
                                 .debug_selector(move || format!("wip-row-{id}-{i}"))
                                 .id((id, i))
@@ -156,19 +222,20 @@ impl RightPanel {
                                 .items_center()
                                 .cursor_pointer()
                                 .when(v.selected, |d| d.bg(selection))
-                                .when(v.cursor, |d| d.border_l_2().border_color(accent))
+                                .when(v.cursor, |d| d.bg(selection).font_weight(FontWeight::BOLD))
                                 .hover(|d| d.bg(hover))
                                 .child(if r.folder {
-                                    Icon::new(AssetIcon::FolderOpen)
-                                        .size(zpx(14.0))
-                                        .text_color(warning)
+                                    div()
+                                        .flex_none()
+                                        .debug_selector(move || format!("wip-fold-{id}-{i}"))
+                                        .text_color(muted)
+                                        .child(if r.collapsed { COLLAPSED } else { EXPANDED })
                                         .into_any_element()
                                 } else {
                                     div()
                                         .w(zpx(14.0))
                                         .flex_none()
                                         .text_color(color)
-                                        .font_weight(FontWeight::BOLD)
                                         .child(glyph)
                                         .into_any_element()
                                 })
@@ -178,9 +245,45 @@ impl RightPanel {
                                         .min_w_0()
                                         .truncate()
                                         .text_sm()
-                                        .text_color(if r.folder { muted } else { text })
-                                        .child(r.label()),
+                                        .when(r.folder, |d| {
+                                            d.font_weight(FontWeight::BOLD).text_color(muted)
+                                        })
+                                        .when(!r.folder, |d| d.text_color(text))
+                                        .child(if r.folder {
+                                            format!("{}/", r.label())
+                                        } else {
+                                            r.label()
+                                        }),
                                 )
+                                // A folded folder says how many files are behind it.
+                                .when(r.folder && r.hidden > 0, |d| {
+                                    d.child(
+                                        div()
+                                            .flex_none()
+                                            .text_sm()
+                                            .text_color(muted)
+                                            .child(format!("({})", r.hidden)),
+                                    )
+                                })
+                                .when(v.lfs, |d| {
+                                    d.child(
+                                        div()
+                                            .flex_none()
+                                            .text_xs()
+                                            .font_weight(FontWeight::BOLD)
+                                            .text_color(accent)
+                                            .child("LFS"),
+                                    )
+                                })
+                                .when_some(v.locked_by.clone(), |d, who| {
+                                    d.child(
+                                        div()
+                                            .flex_none()
+                                            .text_xs()
+                                            .text_color(warning)
+                                            .child(msg::status_list::locked_by(&who)),
+                                    )
+                                })
                                 .child(
                                     div()
                                         .debug_selector(move || format!("wip-row-button-{id}-{i}"))
@@ -192,18 +295,28 @@ impl RightPanel {
                                         .rounded(zpx(2.0))
                                         .text_xs()
                                         .text_color(accent)
+                                        .bg(hover)
                                         .cursor_pointer()
-                                        .hover(|d| d.bg(hover))
                                         .child(button_label)
                                         .on_click(move |_, _, cx| {
                                             cx.stop_propagation();
-                                            let paths = paths.iter().map(Into::into).collect();
+                                            let paths: Vec<std::path::PathBuf> =
+                                                paths.iter().map(Into::into).collect();
+                                            let folder = folder_path.clone();
                                             let _ = me_button.update(cx, |this, cx| {
-                                                this.stage_paths(
-                                                    paths,
-                                                    section == StatusSection::Unstaged,
-                                                    cx,
-                                                )
+                                                if is_folder {
+                                                    this.stage_folder(
+                                                        &folder,
+                                                        section == StatusSection::Unstaged,
+                                                        cx,
+                                                    )
+                                                } else {
+                                                    this.stage_paths(
+                                                        paths,
+                                                        section == StatusSection::Unstaged,
+                                                        cx,
+                                                    )
+                                                }
                                             });
                                         }),
                                 )
@@ -221,16 +334,14 @@ impl RightPanel {
                                 .on_mouse_down(gpui_kit::MouseButton::Right, {
                                     let folder = r.folder;
                                     move |ev, _, cx| {
+                                        cx.stop_propagation();
+                                        let (path, at) = (menu_path.clone(), ev.position);
                                         if folder {
-                                            cx.stop_propagation();
-                                            let (path, at) = (menu_path.clone(), ev.position);
                                             let _ = me_menu.update(cx, |this, cx| {
                                                 this.folder_row_menu(path, section, at, cx)
                                             });
                                             return;
                                         }
-                                        cx.stop_propagation();
-                                        let (path, at) = (menu_path.clone(), ev.position);
                                         let side = match section {
                                             StatusSection::Unstaged => {
                                                 crate::ref_target::FileSide::Unstaged
@@ -247,9 +358,10 @@ impl RightPanel {
                                 .on_click(move |ev, window, cx| {
                                     focus.focus(window, cx);
                                     let mods = ev.modifiers();
+                                    let double = ev.click_count() >= 2;
                                     let ix = i;
                                     let _ = me_click.update(cx, |this, cx| {
-                                        this.click_row(section, ix, mods, cx);
+                                        this.click_row_as(section, ix, mods, double, cx);
                                     });
                                 })
                                 .into_any_element()
@@ -262,7 +374,8 @@ impl RightPanel {
             .child(Scrollbar::vertical(scroll))
     }
 
-    /// One section box: title with count, bulk buttons, the list, and the drop target of the other list.
+    /// One section box: title with its fold arrow and count, the bulk button at the right of the header, the
+    /// list, and the drop target of the other list.
     fn section_box(
         &self,
         section: StatusSection,
@@ -272,80 +385,104 @@ impl RightPanel {
     ) -> gpui_kit::Div {
         let (rows, files) = self.section_view(section);
         let count = files.len();
-        let height = px(
-            rows.len().clamp(1, 8) as f32 * crate::zoom::scale(LIST_ROW_H)
-                + crate::zoom::scale(4.0),
-        );
+        let folded = self.collapsed_sections.contains(&section);
+        let natural = if folded {
+            0.0
+        } else {
+            rows.len() as f32 * crate::zoom::scale(LIST_ROW_H) + crate::zoom::scale(4.0)
+        };
+        let active = self.files_focused && self.active_section() == section;
         let views = self.row_views(section, rows, &files);
-        let button = |id: &'static str, label: &str, color: Hsla| {
-            div()
-                .id(id)
-                .px_1()
-                .rounded(zpx(2.0))
-                .text_xs()
-                .text_color(color)
-                .font_weight(FontWeight::SEMIBOLD)
-                .cursor_pointer()
-                .hover(|d| d.bg(skin.hover))
-                .child(label.to_string())
-        };
-        let actions = match section {
-            StatusSection::Unstaged => h_flex()
-                .gap_2()
-                .child(
-                    button("stage-all", section.bulk_label(), skin.accent)
-                        .on_click(cx.listener(|this, _, _, cx| this.stage_all(cx))),
-                )
-                .child(
-                    button(
-                        "discard-all",
-                        msg::status_list::DISCARD_ALL.get(),
-                        skin.danger,
-                    )
-                    .on_click(cx.listener(|this, _, window, cx| this.discard_all(window, cx))),
-                ),
-            StatusSection::Staged => h_flex().gap_2().child(
-                button("unstage-all", section.bulk_label(), skin.accent)
-                    .on_click(cx.listener(|this, _, _, cx| this.unstage_all(cx))),
-            ),
-        };
+        let title_color = if active { skin.accent } else { skin.muted };
+        let bulk = match section {
+            StatusSection::Unstaged => div()
+                .id("stage-all")
+                .debug_selector(|| "stage-all".to_string())
+                .on_click(cx.listener(|this, _, _, cx| {
+                    cx.stop_propagation();
+                    this.stage_all(cx)
+                })),
+            StatusSection::Staged => div()
+                .id("unstage-all")
+                .debug_selector(|| "unstage-all".to_string())
+                .on_click(cx.listener(|this, _, _, cx| {
+                    cx.stop_propagation();
+                    this.unstage_all(cx)
+                })),
+        }
+        .px_1()
+        .rounded(zpx(2.0))
+        .text_xs()
+        .text_color(skin.accent)
+        .cursor_pointer()
+        .hover(|d| d.bg(skin.hover))
+        .child(section.bulk_label());
         let accent = skin.accent;
         let box_id: &'static str = match section {
             StatusSection::Unstaged => "wip-box-unstaged",
             StatusSection::Staged => "wip-box-staged",
         };
-        boxed(
-            skin,
-            self.section_title(section, count).into(),
-            Some(actions.into_any_element()),
-        )
-        .flex_none()
-        .relative()
-        .children(self.badge_of(NavTarget::StatusSection(section), skin, cx))
-        .debug_selector(move || box_id.to_string())
-        .can_drop(move |d, _, _| {
-            d.downcast_ref::<Arc<DraggedFiles>>()
-                .is_some_and(|d| d.from != section)
-        })
-        .drag_over::<Arc<DraggedFiles>>(move |s, _, _, _| s.border_color(accent))
-        .on_drop(
-            cx.listener(move |this, d: &Arc<DraggedFiles>, _, cx| this.drop_files(section, d, cx)),
-        )
-        .child(
-            div()
-                .h(height)
-                .flex()
-                .flex_col()
-                .child(self.status_list(section, views, scroll, cx, skin)),
-        )
+        let head = h_flex()
+            .id((box_id, 1usize))
+            .flex_none()
+            .h(zpx(26.0))
+            .px(zpx(8.0))
+            .items_center()
+            .cursor_pointer()
+            .child(
+                div()
+                    .debug_selector(move || format!("{box_id}-title"))
+                    .text_sm()
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(title_color)
+                    .child(self.section_title(section, count)),
+            )
+            .child(div().flex_1())
+            .child(bulk)
+            .on_click(cx.listener(move |this, _, _, cx| this.toggle_section(section, cx)))
+            .on_mouse_down(gpui_kit::MouseButton::Right, {
+                let me = cx.entity().downgrade();
+                let list = match section {
+                    StatusSection::Unstaged => crate::pane_menu::PaneList::Unstaged,
+                    StatusSection::Staged => crate::pane_menu::PaneList::Staged,
+                };
+                move |ev, _, cx| {
+                    cx.stop_propagation();
+                    let at = ev.position;
+                    let _ = me.update(cx, |_, cx| {
+                        cx.emit(super::RightEvent::StatusEmptyMenu { list, at })
+                    });
+                }
+            });
+        v_flex()
+            .w_full()
+            .border_1()
+            .border_color(if active { skin.accent } else { skin.border })
+            .rounded(zpx(3.0))
+            .child(head)
+            // Natural height, shrinking proportionally when the pane is short (the terminal UI's rule),
+            // never below its title.
+            .flex_shrink(1.0)
+            .min_h(zpx(30.0))
+            .h(px(natural + crate::zoom::scale(26.0) + 2.0))
+            .relative()
+            .children(self.badge_of(NavTarget::StatusSection(section), skin, cx))
+            .debug_selector(move || box_id.to_string())
+            .can_drop(move |d, _, _| {
+                d.downcast_ref::<Arc<DraggedFiles>>()
+                    .is_some_and(|d| d.from != section)
+            })
+            .drag_over::<Arc<DraggedFiles>>(move |s, _, _, _| s.border_color(accent))
+            .on_drop(cx.listener(move |this, d: &Arc<DraggedFiles>, _, cx| {
+                this.drop_files(section, d, cx)
+            }))
+            .when(!folded, |d| {
+                d.child(self.status_list(section, views, scroll, cx, skin))
+            })
     }
 
-    pub(super) fn wip_view(
-        &self,
-        _window: &mut Window,
-        skin: &Skin,
-        cx: &mut Context<Self>,
-    ) -> gpui_kit::Div {
+    /// The header: the discard button at the left, "N file changes on <branch>", the AI sparkle at the right.
+    fn wip_header(&self, skin: &Skin, cx: &mut Context<Self>) -> gpui_kit::Div {
         let conflicts = self.conflict_count();
         let n = self.status.files.len() as u64;
         let title = if conflicts > 0 {
@@ -355,30 +492,114 @@ impl RightPanel {
         }
         .trim()
         .to_string();
+        let tip = |what: &'static str| {
+            move |window: &mut Window, cx: &mut gpui_kit::App| {
+                gpui_kit::component::tooltip::Tooltip::new(what.to_string()).build(window, cx)
+            }
+        };
+        h_flex()
+            .flex_none()
+            .h(zpx(26.0))
+            .gap(zpx(8.0))
+            .items_center()
+            .child(
+                div()
+                    .id("discard-all")
+                    .debug_selector(|| "discard-all".to_string())
+                    .px(zpx(6.0))
+                    .rounded(zpx(2.0))
+                    .bg(skin.tb_bg)
+                    .text_color(skin.danger)
+                    .text_xs()
+                    .cursor_pointer()
+                    .tooltip(tip(msg::status_list::DISCARD_ALL.get()))
+                    .child(DISCARD_GLYPH)
+                    .on_click(cx.listener(|this, _, window, cx| this.discard_all(window, cx))),
+            )
+            .child(
+                div()
+                    .debug_selector(|| "wip-title".to_string())
+                    .flex_1()
+                    .min_w_0()
+                    .truncate()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(title),
+            )
+            .children(self.explain_button(skin, cx))
+    }
+
+    /// The AI "Explain working changes" sparkle at the header's right end; absent while AI is off.
+    #[cfg(feature = "ai")]
+    fn explain_button(&self, skin: &Skin, cx: &mut Context<Self>) -> Option<gpui_kit::Stateful<gpui_kit::Div>> {
+        use gitpoulpi_app::palette::PaletteCommand as C;
+        if !crate::ai::enabled() {
+            return None;
+        }
+        Some(
+            div()
+                .id("explain-wip")
+                .debug_selector(|| "explain-wip".to_string())
+                .px(zpx(6.0))
+                .rounded(zpx(2.0))
+                .bg(skin.tb_bg)
+                .text_color(skin.info)
+                .text_xs()
+                .cursor_pointer()
+                .child(crate::ai::SPARK)
+                .on_click(cx.listener(|_, _, window, cx| {
+                    crate::commands::run(
+                        crate::commands::Command::Palette(C::AiExplainWip),
+                        window,
+                        cx,
+                    );
+                })),
+        )
+    }
+
+    #[cfg(not(feature = "ai"))]
+    fn explain_button(&self, _: &Skin, _: &mut Context<Self>) -> Option<gpui_kit::Stateful<gpui_kit::Div>> {
+        None
+    }
+
+    pub(super) fn wip_view(
+        &self,
+        _window: &mut Window,
+        skin: &Skin,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::Div {
+        let boxes = if self.view_all {
+            v_flex()
+                .flex_1()
+                .min_h_0()
+                .child(self.wip_all_box(skin, cx))
+                .into_any_element()
+        } else {
+            v_flex()
+                .flex_1()
+                .min_h_0()
+                .gap(zpx(4.0))
+                .child(self.section_box(StatusSection::Unstaged, &self.scroll, cx, skin))
+                .child(self.section_box(StatusSection::Staged, &self.scroll_staged, cx, skin))
+                .into_any_element()
+        };
         v_flex()
             .size_full()
-            .gap(zpx(8.0))
-            .child(
-                h_flex()
+            .gap(zpx(4.0))
+            .child(self.wip_header(skin, cx))
+            .child(self.wip_controls(skin, cx))
+            .children(self.lfs_banner.clone().map(|text| {
+                div()
+                    .id("lfs-banner")
+                    .debug_selector(|| "lfs-banner".to_string())
                     .flex_none()
-                    .h(zpx(26.0))
-                    .gap(zpx(8.0))
-                    .items_center()
-                    .child(
-                        div()
-                            .px(zpx(6.0))
-                            .rounded(zpx(2.0))
-                            .bg(skin.danger)
-                            .text_color(skin.on_dark)
-                            .text_xs()
-                            .child("\u{2715}"),
-                    )
-                    .child(div().font_weight(FontWeight::SEMIBOLD).child(title)),
-            )
-            .child(self.controls(skin, cx))
-            .child(self.section_box(StatusSection::Unstaged, &self.scroll, cx, skin))
-            .child(self.section_box(StatusSection::Staged, &self.scroll_staged, cx, skin))
-            .child(div().flex_1())
+                    .px(zpx(8.0))
+                    .text_xs()
+                    .text_color(skin.warning)
+                    .cursor_pointer()
+                    .child(text)
+                    .on_click(|_, _, cx| cx.open_url(gitpoulpi_core::domain::LFS_INSTALL_URL))
+            }))
+            .child(boxes)
             .child(self.composer_view(skin, cx))
     }
 }

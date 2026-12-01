@@ -24,11 +24,13 @@ mod status;
 mod view_all;
 mod widgets;
 mod wip;
+mod wip_all;
 
 use crate::zoom::zpx;
 use std::collections::HashSet;
 use std::sync::Arc;
 
+use gitpoulpi_app::palette::vocab::status_pane::StatusSection;
 use gitpoulpi_core::domain::{CommitNode, FileDiff, Oid, StatusEntry, WorkingTree};
 use gitpoulpi_i18n::msg;
 use gitpoulpi_link::commit_settings::CommitSettings;
@@ -39,6 +41,7 @@ use gpui_kit::{
     Task, UniformListScrollHandle, Window,
 };
 
+pub use composer::{counter_tone, CounterTone};
 pub use stage::DraggedFiles;
 
 use super::diff::DiffSource;
@@ -92,6 +95,16 @@ pub enum RightEvent {
     FilesEmptyMenu {
         at: gpui_kit::Point<gpui_kit::Pixels>,
     },
+    /// A right click on a row inside a multi-selection of a working-changes list.
+    SelectionMenu {
+        list: crate::pane_menu::PaneList,
+        at: gpui_kit::Point<gpui_kit::Pixels>,
+    },
+    /// A right click on a working-changes box outside any row (its header included).
+    StatusEmptyMenu {
+        list: crate::pane_menu::PaneList,
+        at: gpui_kit::Point<gpui_kit::Pixels>,
+    },
 }
 
 enum Mode {
@@ -117,7 +130,10 @@ pub struct RightPanel {
     /// "LFS only": the files (repository-relative, `/`) the working-changes lists keep.
     lfs_only: Option<std::collections::HashSet<String>>,
     branch: String,
+    /// Path or Tree for the commit's changed files (the terminal UI's `commit_list_mode`, default Path).
     tree: bool,
+    /// Path or Tree for the working-changes lists (`status_list_mode`, default Tree).
+    status_tree: bool,
     sort_az: bool,
     view_all: bool,
     /// "View all files": the whole tree of the commit on show, with the commit it was listed at.
@@ -141,8 +157,25 @@ pub struct RightPanel {
     /// An agent's proposal filled the form in: it hears the message the user commits (`composer.rs`).
     proposal: Option<crate::agent_view::proposal::Mark>,
     selection: Selection,
-    /// Folders folded in Tree mode.
+    /// Folders folded in the working-changes lists, as `status::fold_key`s (each list folds on its own).
     collapsed: HashSet<String>,
+    /// The lists folded to their title (a click on a list's title).
+    collapsed_sections: HashSet<StatusSection>,
+    /// `ui.tree_folders_first`: a folder is listed before its sibling files.
+    folders_first: bool,
+    /// The files stored with Git LFS, and who holds the lock on a locked one (`LfsUi::is_lfs` / `lock_on`).
+    lfs_files: HashSet<String>,
+    lfs_locks: Vec<(String, String)>,
+    /// "LFS only" is offered: the repository has LFS files.
+    lfs_has_files: bool,
+    /// "Git LFS is not installed" for a repository that uses it (the terminal UI's banner strip).
+    lfs_banner: Option<String>,
+    /// The commit the working tree is on, and the tree of it (the WIP "View all files" list).
+    head: Option<Oid>,
+    head_tree: Option<(Oid, Vec<std::path::PathBuf>)>,
+    /// The cursor of the WIP "View all files" list and its scroll.
+    all_cursor: Option<usize>,
+    scroll_all: UniformListScrollHandle,
     /// Folders folded in the commit's changed files (`cfold.rs`).
     commit_collapsed: HashSet<String>,
     /// The commit message block's own height in rows, `0` for automatic (`message.rs`).
@@ -158,6 +191,8 @@ pub struct RightPanel {
     log: Option<Entity<crate::panels::log::LogPanel>>,
     /// The pane has the keyboard (painted last): the changed files' title shows the longer hint.
     files_focused: bool,
+    /// The summary or the description has the keyboard: the form's box takes the focused border.
+    composer_has_focus: bool,
     _task: Option<Task<()>>,
     _subs: Vec<Subscription>,
 }
@@ -171,7 +206,7 @@ impl RightPanel {
             cx.new(|cx| InputState::new(window, cx).placeholder(msg::composer::SUMMARY.get()));
         let description = cx.new(|cx| {
             TextareaState::new(window, cx)
-                .auto_grow(3, 5)
+                .auto_grow(3, 3)
                 .placeholder(msg::composer::DESCRIPTION.get())
         });
         let subs = vec![
@@ -225,6 +260,7 @@ impl RightPanel {
             lfs_only: None,
             branch: String::new(),
             tree: false,
+            status_tree: true,
             sort_az: true,
             view_all: false,
             tree_paths: None,
@@ -243,6 +279,16 @@ impl RightPanel {
             proposal: None,
             selection: Selection::default(),
             collapsed: HashSet::new(),
+            collapsed_sections: HashSet::new(),
+            folders_first: Self::folders_first_setting(cx),
+            lfs_files: HashSet::new(),
+            lfs_locks: Vec::new(),
+            lfs_has_files: false,
+            lfs_banner: None,
+            head: None,
+            head_tree: None,
+            all_cursor: None,
+            scroll_all: UniformListScrollHandle::new(),
             commit_collapsed: HashSet::new(),
             message_rows,
             message_scroll: gpui_kit::ScrollHandle::new(),
@@ -252,10 +298,17 @@ impl RightPanel {
             revision: 0,
             focus: cx.focus_handle(),
             files_focused: false,
+            composer_has_focus: false,
             log: None,
             _task: None,
             _subs: subs,
         }
+    }
+
+    /// `ui.tree_folders_first` (default on, `schema/ui.rs`).
+    fn folders_first_setting(cx: &App) -> bool {
+        cx.try_global::<crate::prefs::PrefsStore>()
+            .is_none_or(|p| p.ui().tree_folders_first)
     }
 
     /// Tells the pane which Log's pictures to draw authors with.
@@ -265,6 +318,22 @@ impl RightPanel {
 
     pub fn set_branch(&mut self, branch: Option<String>) {
         self.branch = branch.unwrap_or_default();
+    }
+
+    /// What the repository's LFS state paints on the lists: the files stored with LFS, who holds a lock,
+    /// whether the repository has LFS files ("LFS only" is offered) and the "not installed" banner.
+    pub fn set_lfs(
+        &mut self,
+        files: HashSet<String>,
+        locks: Vec<(String, String)>,
+        banner: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
+        self.lfs_has_files = !files.is_empty();
+        self.lfs_files = files;
+        self.lfs_locks = locks;
+        self.lfs_banner = banner;
+        cx.notify();
     }
 
     /// Whether the working changes are what the pane shows.
@@ -317,6 +386,7 @@ impl RightPanel {
 
     /// The settings files changed: dates and the other displayed settings are read again.
     pub fn settings_changed(&mut self, cx: &mut Context<Self>) {
+        self.folders_first = Self::folders_first_setting(cx);
         cx.notify();
     }
 
@@ -473,7 +543,7 @@ impl RightPanel {
     }
 
     /// Opens the diff of a working-tree file: the unstaged half or the staged one.
-    fn open_working(&mut self, path: String, staged: bool, cx: &mut Context<Self>) {
+    fn open_working(&mut self, path: String, staged: bool, toggle: bool, cx: &mut Context<Self>) {
         // A conflicted file opens in the merge view, not in a diff.
         if self.is_conflicted(&path) {
             cx.emit(RightEvent::MergeFile(path.into()));
@@ -507,7 +577,7 @@ impl RightPanel {
                     files: Arc::new(files),
                     ix,
                     source,
-                    toggle: false,
+                    toggle,
                 })
             });
         })
@@ -524,7 +594,8 @@ impl Focusable for RightPanel {
 impl Render for RightPanel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
-        self.files_focused = self.focus.contains_focused(window, cx);
+        self.composer_has_focus = self.composer_focused(window, cx);
+        self.files_focused = self.focus.contains_focused(window, cx) && !self.composer_has_focus;
         let body = match &self.mode {
             Mode::Empty => div().into_any_element(),
             Mode::Wip => self.wip_view(window, &skin, cx).into_any_element(),

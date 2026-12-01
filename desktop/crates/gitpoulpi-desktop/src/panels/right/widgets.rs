@@ -12,7 +12,7 @@ use gpui_kit::{
 };
 
 use super::files::{status_glyph, FileRow};
-use super::{Mode, RightPanel};
+use super::RightPanel;
 use crate::commands::nav_badges::NavTarget;
 use crate::strings;
 use crate::theme::Skin;
@@ -75,10 +75,10 @@ impl RightPanel {
         skin: &Skin,
     ) -> gpui_kit::Div {
         let (success, warning, danger, info, muted, text, selection, hover) = (
-            skin.success,
+            skin.local,
             skin.warning,
             skin.danger,
-            skin.info,
+            skin.remote,
             skin.muted,
             skin.text,
             skin.selection,
@@ -268,16 +268,6 @@ impl RightPanel {
                         })),
                     ),
             )
-            .when(matches!(self.mode, Mode::Wip), |d| {
-                d.child(
-                    div()
-                        .id("collapse-all")
-                        .text_color(skin.accent)
-                        .cursor_pointer()
-                        .child(msg::button_bar::COLLAPSE_ALL.get())
-                        .on_click(cx.listener(|this, _, _, cx| this.toggle_fold_all(cx))),
-                )
-            })
             .child(div().flex_1())
             .child(
                 h_flex()
@@ -300,5 +290,109 @@ impl RightPanel {
                     ))
                     .on_click(cx.listener(|this, _, _, cx| this.toggle_view_all(cx))),
             )
+    }
+}
+
+impl RightPanel {
+    /// The working-changes row, the terminal UI's `status_toolbar_row`: Path / Tree, then Collapse all (or
+    /// Expand all) in Tree mode, View all files, and LFS only when the repository has LFS files. No sort.
+    pub(super) fn wip_controls(&self, skin: &Skin, cx: &mut Context<Self>) -> impl IntoElement {
+        use gitpoulpi_app::keymap::{bracket, current, Action};
+        let km = current();
+        h_flex()
+            .flex_none()
+            .h(zpx(28.0))
+            .px(zpx(8.0))
+            .gap(zpx(14.0))
+            .items_center()
+            .text_xs()
+            .child(
+                h_flex()
+                    .gap(zpx(0.0))
+                    .child(
+                        segment(
+                            msg::commit_detail::MODE_PATH.get().to_string(),
+                            !self.status_tree,
+                            skin,
+                        )
+                        .id("m-path")
+                        .debug_selector(|| "m-path".to_string())
+                        .on_click(cx.listener(|this, _, _, cx| this.set_tree(false, cx))),
+                    )
+                    .child(
+                        segment(
+                            format!(
+                                "{}{}",
+                                msg::commit_detail::MODE_TREE.get(),
+                                bracket(&km, Action::StatusToggleFileMode)
+                            ),
+                            self.status_tree,
+                            skin,
+                        )
+                        .id("m-tree")
+                        .debug_selector(|| "m-tree".to_string())
+                        .on_click(cx.listener(|this, _, _, cx| this.set_tree(true, cx))),
+                    ),
+            )
+            .when(self.status_tree, |d| {
+                d.child(
+                    div()
+                        .id("collapse-all")
+                        .debug_selector(|| "collapse-all".to_string())
+                        .text_color(skin.accent)
+                        .cursor_pointer()
+                        .hover(|d| d.bg(skin.hover))
+                        .child(if self.collapsed.is_empty() {
+                            msg::button_bar::COLLAPSE_ALL.get()
+                        } else {
+                            msg::button_bar::EXPAND_ALL.get()
+                        })
+                        .on_click(cx.listener(|this, _, _, cx| this.toggle_fold_all(cx))),
+                )
+            })
+            .child(
+                h_flex()
+                    .id("view-all")
+                    .debug_selector(|| "view-all".to_string())
+                    .gap(zpx(4.0))
+                    .text_color(skin.muted)
+                    .cursor_pointer()
+                    .hover(|d| d.bg(skin.hover))
+                    .child(if self.view_all { "[x]" } else { "[ ]" })
+                    .child(format!(
+                        "{}{}",
+                        msg::commit_detail::VIEW_ALL_FILES
+                            .get()
+                            .trim_end_matches(char::is_whitespace),
+                        bracket(&km, Action::StatusViewAllFiles)
+                    ))
+                    .on_click(cx.listener(|this, _, _, cx| this.toggle_view_all(cx))),
+            )
+            .when(self.lfs_has_files, |d| {
+                d.child(
+                    h_flex()
+                        .id("lfs-only")
+                        .debug_selector(|| "lfs-only".to_string())
+                        .gap(zpx(4.0))
+                        .text_color(skin.muted)
+                        .cursor_pointer()
+                        .hover(|d| d.bg(skin.hover))
+                        .child(if self.lfs_only.is_some() { "[x]" } else { "[ ]" })
+                        .child(format!(
+                            "{}{}",
+                            msg::commit_detail::LFS_ONLY
+                                .get()
+                                .trim_end_matches(char::is_whitespace),
+                            bracket(&km, Action::StatusLfsOnly)
+                        ))
+                        .on_click(|_, window, cx| {
+                            crate::commands::run(
+                                crate::commands::Command::Action(Action::StatusLfsOnly),
+                                window,
+                                cx,
+                            );
+                        }),
+                )
+            })
     }
 }

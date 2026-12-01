@@ -36,6 +36,14 @@ impl RightPanel {
 
     /// `a`: the whole tree, or the changed files again.
     pub fn toggle_view_all(&mut self, cx: &mut Context<Self>) {
+        // The working changes: the whole working tree replaces the two lists (`wip_all`).
+        if matches!(self.mode, Mode::Wip) {
+            self.view_all = !self.view_all;
+            if self.view_all {
+                self.load_head_tree(cx);
+            }
+            return cx.notify();
+        }
         let Mode::Commit(node, _) = &self.mode else {
             return self.say(msg::desktop::VIEW_ALL_NEEDS_A_COMMIT.get(), cx);
         };

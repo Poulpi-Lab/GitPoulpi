@@ -777,7 +777,7 @@ fn the_keyboard_walks_selects_stages_and_opens_the_diff(cx: &mut TestAppContext)
     // Enter opens that row's diff.
     run(cx, window, "palette.focus_status");
     press(cx, window, "down");
-    press(cx, window, "enter");
+    press(cx, window, "d");
     wait_until(cx, "the diff of the cursor row", |cx| {
         ws.read_with(cx, |ws, _| ws.diff_is_open())
     });
@@ -820,6 +820,10 @@ fn tree_mode_folds_and_unfolds_the_folders(cx: &mut TestAppContext) {
         })
     };
     assert_eq!(shown(cx), vec!["src/x.txt", "top.txt"]);
+    // The working changes open in Tree (the terminal UI's `status_list_mode`); the key flips to Path and back.
+    assert!(ws.read_with(cx, |ws, cx| ws.right.read(cx).is_tree()));
+    run(cx, window, "status.toggle_file_mode");
+    assert!(!ws.read_with(cx, |ws, cx| ws.right.read(cx).is_tree()));
     run(cx, window, "status.toggle_file_mode");
     assert!(ws.read_with(cx, |ws, cx| ws.right.read(cx).is_tree()));
     run(cx, window, "status.collapse_all_folders");

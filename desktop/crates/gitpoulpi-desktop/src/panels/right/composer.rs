@@ -21,6 +21,7 @@ use gpui_kit::{
 };
 
 use super::RightPanel;
+use crate::commands::nav_badges::NavTarget;
 use crate::daemon::staging::{self, summary_remaining, SUMMARY_WARN_REMAINING};
 use crate::theme::Skin;
 
@@ -492,8 +493,10 @@ impl RightPanel {
                     .gap(zpx(4.0))
                     .child(
                         div()
+                            .relative()
                             .debug_selector(|| "composer-summary".to_string())
-                            .child(Input::new(&self.summary).small()),
+                            .child(Input::new(&self.summary).small())
+                            .children(self.badge_of(NavTarget::ComposerSummary, skin, cx)),
                     )
                     .child(
                         div()

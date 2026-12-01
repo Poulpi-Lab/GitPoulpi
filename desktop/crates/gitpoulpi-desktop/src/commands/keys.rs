@@ -130,6 +130,22 @@ pub fn pending_hint(cx: &App) -> Option<String> {
     ))
 }
 
+/// The pending hint as the terminal UI's footer rows: wrapped to `cols` columns, at most four, a `Ctrl+N` line
+/// that left keys out closing with `?=all keys`. `None` while no prefix waits.
+pub fn pending_hint_rows(cols: usize, cx: &App) -> Option<Vec<String>> {
+    let ctx = cx.try_global::<PendingPrefix>().and_then(|p| p.0)?;
+    #[cfg(feature = "ai")]
+    let ai_on = crate::ai::enabled();
+    #[cfg(not(feature = "ai"))]
+    let ai_on = false;
+    Some(super::prefix_hint::prefix_hint_rows(
+        &keymap::current(),
+        ctx,
+        ai_on,
+        cols,
+    ))
+}
+
 fn take_prefix(cx: &mut App) -> Option<Ctx> {
     let pending = cx.try_global::<PendingPrefix>().and_then(|p| p.0)?;
     cx.set_global(PendingPrefix(None));

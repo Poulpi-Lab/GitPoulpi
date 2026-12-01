@@ -147,3 +147,71 @@ pub fn assign_navigation_badges<T: Copy>(targets: &[T]) -> Vec<(char, T)> {
         .map(|(i, t)| (navigation_badge_char(i), *t))
         .collect()
 }
+
+/// The most rows the pending-prefix hint may take before the last one is clipped.
+pub const MAX_HINT_ROWS: usize = 4;
+
+fn display_width(s: &str) -> usize {
+    unicode_width::UnicodeWidthStr::width(s)
+}
+
+/// `text` word-wrapped to `width` columns, so no key hint is cut off at the right edge: it carries on the
+/// next row instead.
+pub fn wrap_hint(text: &str, width: usize) -> Vec<String> {
+    let mut rows: Vec<String> = Vec::new();
+    for word in text.split_whitespace() {
+        match rows.last_mut() {
+            Some(row) if display_width(row) + 1 + display_width(word) <= width => {
+                row.push(' ');
+                row.push_str(word);
+            }
+            _ => rows.push(word.to_string()),
+        }
+    }
+    rows
+}
+
+/// The rows of the `Ctrl+G` / `Ctrl+N` hint wrapped to `width` columns, at most [`MAX_HINT_ROWS`]: the
+/// terminal UI's footer rows. `Ctrl+N` drops its least useful items for a closing `?=all keys` instead of
+/// being cut mid-word.
+pub fn prefix_hint_rows(
+    km: &keymap::Keymap,
+    ctx: keymap::Ctx,
+    ai_on: bool,
+    width: usize,
+) -> Vec<String> {
+    let width = width.max(1);
+    if ctx == keymap::Ctx::NavPrefix {
+        return nav_hint_rows(km, width);
+    }
+    let mut rows = wrap_hint(&prefix_hint(km, ctx, ai_on), width);
+    rows.truncate(MAX_HINT_ROWS);
+    rows
+}
+
+/// The `Ctrl+N` hint in at most [`MAX_HINT_ROWS`] rows of `width`: every bound action while they fit, else
+/// the first ones (the most useful come first) and a closing `?=all keys` where the help key lists the rest.
+pub fn nav_hint_rows(km: &keymap::Keymap, width: usize) -> Vec<String> {
+    use gitpoulpi_i18n::msg::footer_hint as h;
+    let items = nav_hint_items(km);
+    let lead = h::lead(km.shown(keymap::Action::GlobalNavPrefix));
+    let build = |n: usize| {
+        let truncated = n < items.len();
+        let mut parts: Vec<String> = items[..n].to_vec();
+        let help = nav_help_item(km, truncated);
+        if !help.is_empty() {
+            parts.push(help);
+        }
+        parts.push(h::ESC_CANCEL.get().to_string());
+        wrap_hint(&format!("{lead}{}", parts.join("  ")), width)
+    };
+    for n in (0..=items.len()).rev() {
+        let rows = build(n);
+        if rows.len() <= MAX_HINT_ROWS {
+            return rows;
+        }
+    }
+    let mut rows = build(0);
+    rows.truncate(MAX_HINT_ROWS);
+    rows
+}

@@ -204,6 +204,16 @@ impl Selection {
         self.cursor = Some((section, row.path.clone()));
     }
 
+    /// A badge or Tab brings the keyboard to a list: the cursor lands on its first row (no selection)
+    /// unless it is already in that list.
+    pub fn land(&mut self, list: &ListView) {
+        if list.cursor_ix(&self.cursor).is_none() {
+            if let Some(first) = list.rows.first() {
+                self.put_cursor(list.section, first);
+            }
+        }
+    }
+
     /// A plain click: this row alone.
     pub fn click(&mut self, list: &ListView, ix: usize) {
         let Some(row) = list.rows.get(ix) else { return };

@@ -11,6 +11,8 @@ use gpui_kit::{
     div, px, App, Global, InteractiveElement as _, IntoElement, ParentElement as _, Styled as _,
 };
 
+use gitpoulpi_app::palette::vocab::status_pane::StatusSection;
+
 use crate::panels::refs::SectionKind;
 use crate::theme::Skin;
 use crate::zoom::zpx;
@@ -24,8 +26,22 @@ pub enum NavTarget {
     Refs(SectionKind),
     /// The Log (or the view that replaced it).
     Log,
-    /// The right pane (the working changes or the commit's details).
-    Status,
+    /// The commit column left of the Diff / File View / Blame: the arrows then pick a commit.
+    CommitColumn,
+    /// One of the working changes' lists (Unstaged / Staged Files).
+    StatusSection(StatusSection),
+    /// The commit form's Summary field.
+    ComposerSummary,
+    /// The commit's changed files list (the keyboard goes to it).
+    CommitFiles,
+    /// The Path / Tree toggle of the commit's files (an action badge: the key flips it).
+    CommitPathTree,
+    /// The sort toggle of the commit's files (an action badge).
+    CommitSort,
+    /// The View all files checkbox (an action badge).
+    CommitViewAll,
+    /// The commit's Filter files field.
+    CommitFilter,
 }
 
 #[derive(Default)]

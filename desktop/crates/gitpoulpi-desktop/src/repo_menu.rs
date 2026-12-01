@@ -217,12 +217,54 @@ pub struct FileMenuInput<'a> {
     pub lfs: Vec<RepoOp>,
     /// "code", "notepad++", ... for the `Open in <editor>` row; `None` words it without a name.
     pub editor_name: Option<String>,
+    /// Whether git diffs the file as binary (`None`: not known, treated as text).
+    pub binary: Option<bool>,
 }
 
-/// The menu of a file, in the terminal UI's order. A working-tree file has Stage or Unstage, Discard
-/// (tracked, unstaged), Ignore, Treat as, LFS and Stash; a commit's file has the viewing rows only.
+/// The `Convert >` submenu (Encoding, Line endings, Indentation), the terminal UI's `convert_submenu`.
+fn convert_submenu() -> Item {
+    use gitpoulpi_core::textconv::{ConvertOp, Eol};
+    use msg::pane_menu as pm;
+    let op = |label: String, op: ConvertOp| file_row("\u{25A4}", label, FileOp::Convert(op));
+    let encodings = gitpoulpi_core::textconv::ALL
+        .iter()
+        .map(|c| op(c.name().to_string(), ConvertOp::Encoding(*c)))
+        .collect();
+    let eols = [Eol::Lf, Eol::Crlf, Eol::Cr]
+        .into_iter()
+        .map(|e| op(e.code().unwrap_or("").to_string(), ConvertOp::Eol(e)))
+        .collect();
+    let mut indent = Vec::new();
+    for size in [1usize, 2, 3, 4, 5, 6, 7, 8] {
+        indent.push(op(
+            pm::indent_spaces(size as u64),
+            ConvertOp::Indent { tabs: false, size },
+        ));
+    }
+    for size in [2usize, 3, 4, 8] {
+        indent.push(op(
+            pm::indent_tabs(size as u64),
+            ConvertOp::Indent { tabs: true, size },
+        ));
+    }
+    sub(
+        pm::CONVERT.get(),
+        vec![
+            sub(pm::CONVERT_ENCODING.get(), encodings),
+            sub(pm::CONVERT_EOL.get(), eols),
+            sub(pm::CONVERT_INDENT.get(), indent),
+        ],
+    )
+}
+
+/// The menu of a file, in the terminal UI's order and with its rows (`status_pane::file_context_entries`):
+/// Stage or Unstage (with the key), Discard, Ignore, Treat as, Convert, LFS and Stash, the History and Blame,
+/// the external diff and the apps, Copy path and Create patch, Edit and Delete. An untracked file drops
+/// Discard and the history rows; the Staged list drops Discard and Ignore. A commit's file has the viewing
+/// rows only.
 pub fn file_items(input: &FileMenuInput<'_>) -> Vec<Item> {
     use gitpoulpi_app::palette::vocab::status_pane::FileContextAction as A;
+    use msg::pane_menu as pm;
     use msg::status_pane as m;
     let path = input.path;
     let name = rules::name_of(path);
@@ -238,8 +280,10 @@ pub fn file_items(input: &FileMenuInput<'_>) -> Vec<Item> {
     if working {
         rows.push(if staged {
             file_row("\u{2212}", A::Unstage.label(), FileOp::Unstage)
+                .keyed(gitpoulpi_app::keymap::Action::GitUnstageFile)
         } else {
             file_row("+", A::Stage.label(), FileOp::Stage)
+                .keyed(gitpoulpi_app::keymap::Action::GitStageFile)
         });
         if !staged && !untracked {
             rows.push(danger(
@@ -261,32 +305,37 @@ pub fn file_items(input: &FileMenuInput<'_>) -> Vec<Item> {
                     FileOp::IgnoreExtension,
                 ));
             }
-            if let Some(folder) = rules::folder_of(path) {
-                ignore.push(file_row(
-                    "\u{2298}",
-                    m::fo_ignore_named(&folder),
-                    FileOp::IgnoreFolder,
-                ));
-            }
             rows.push(sub(m::FM_IGNORE.get(), ignore));
         }
-        for (title, file, by_ext) in [
-            (
-                m::FM_TREAT_BINARY.get(),
-                FileOp::TreatFileBinary,
-                FileOp::TreatExtensionBinary,
-            ),
+        // A text file offers Binary, a binary one Text, each for this file or for its extension.
+        let binary = input.binary.unwrap_or(false);
+        let (title, file, by_ext) = if binary {
             (
                 m::FM_TREAT_TEXT.get(),
                 FileOp::TreatFileText,
                 FileOp::TreatExtensionText,
-            ),
-        ] {
-            let mut items = vec![file_row("\u{25A4}", m::fm_treat_name(&name), file)];
-            if let Some(ext) = &ext {
-                items.push(file_row("\u{25A4}", m::fm_ignore_ext(ext), by_ext));
-            }
-            rows.push(sub(title, items));
+            )
+        } else {
+            (
+                m::FM_TREAT_BINARY.get(),
+                FileOp::TreatFileBinary,
+                FileOp::TreatExtensionBinary,
+            )
+        };
+        let mut items = vec![file_row("\u{25A4}", m::fm_treat_name(&name), file)];
+        if let Some(ext) = &ext {
+            items.push(file_row("\u{25A4}", m::fm_ignore_ext(ext), by_ext));
+        }
+        rows.push(sub(title, items));
+        if on_disk {
+            rows.push(if binary {
+                Item::off(
+                    glyph("\u{25A4}", pm::CONVERT.get().to_string()),
+                    pm::BINARY_FILE.get().to_string(),
+                )
+            } else {
+                convert_submenu()
+            });
         }
         if !input.lfs.is_empty() {
             let items = input
@@ -321,6 +370,16 @@ pub fn file_items(input: &FileMenuInput<'_>) -> Vec<Item> {
         rows.push(file_row("\u{2630}", A::FileBlame.label(), FileOp::Blame));
         rows.push(Item::Separator);
     }
+    if working {
+        rows.push(if untracked {
+            Item::off(
+                glyph("\u{2194}", A::ExternalDiff.label().to_string()),
+                m::FM_UNTRACKED.get().to_string(),
+            )
+        } else {
+            file_row("\u{2194}", A::ExternalDiff.label(), FileOp::ExternalDiff)
+        });
+    }
     if on_disk {
         rows.push(file_row(
             "\u{270E}",
@@ -340,12 +399,26 @@ pub fn file_items(input: &FileMenuInput<'_>) -> Vec<Item> {
             A::ShowInFolder.label(),
             FileOp::ShowInFolder,
         ));
-        rows.push(Item::Separator);
     }
+    rows.push(Item::Separator);
     rows.push(file_row("\u{2398}", A::CopyPath.label(), FileOp::CopyPath));
+    if working {
+        rows.push(file_row(
+            "\u{2398}",
+            A::CreatePatch.label(),
+            FileOp::CreatePatch,
+        ));
+    }
     if on_disk {
         rows.push(Item::Separator);
         rows.push(file_row("\u{270E}", A::EditFile.label(), FileOp::EditFile));
+        if working {
+            rows.push(danger(
+                "\u{2717}",
+                A::DeleteFile.label(),
+                RepoOp::File(FileOp::DeleteFile),
+            ));
+        }
     }
     rows
 }
@@ -381,6 +454,7 @@ fn conflicted_items() -> Vec<Item> {
         file_row("\u{29D6}", A::FileHistory.label(), FileOp::History),
         file_row("\u{2630}", A::FileBlame.label(), FileOp::Blame),
         Item::Separator,
+        file_row("\u{2194}", A::ExternalDiff.label(), FileOp::ExternalDiff),
         file_row("\u{2398}", A::CopyPath.label(), FileOp::CopyPath),
     ]
 }

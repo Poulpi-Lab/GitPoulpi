@@ -139,7 +139,15 @@ fn a_file_menu_lists_the_terminal_uis_rows_and_dims_what_has_no_operation(cx: &m
             .unwrap_or_else(|| panic!("{needle} in {labels:?}"))
     };
     assert!(at("Stage") < at("Discard") && at("Discard") < at("Ignore"));
-    assert!(at("Ignore") < at("Treat as binary") && at("Treat as text") < at("Stash"));
+    // The terminal UI's order: Treat as (text file: Binary only), Convert, then Stash.
+    assert!(at("Ignore") < at("Treat as binary") && at("Treat as binary") < at("Convert"));
+    assert!(at("Convert") < at("Stash") && at("Stash") < at("File History"));
+    assert!(
+        !labels.iter().any(|l| l.contains("Treat as text")),
+        "{labels:?}"
+    );
+    assert!(at("Open in") < at("Copy file path") && at("Copy file path") < at("Create patch"));
+    assert!(at("Create patch") < at("Edit file") && at("Edit file") < at("Delete file"));
     assert!(at("File History") < at("Open in") && at("Open in") < at("Copy file path"));
     // Blame is listed and runs.
     let menu = ws.read_with(cx, |ws, _| ws.ref_menu().cloned()).unwrap();
@@ -167,6 +175,68 @@ fn a_file_menu_lists_the_terminal_uis_rows_and_dims_what_has_no_operation(cx: &m
             .any(|l| l.contains("Discard") || l.contains("History")),
         "{labels:?}"
     );
+}
+
+#[gpui_kit::test]
+fn the_unstaged_file_menu_shows_the_stage_key_and_a_convert_row_rewrites_the_file(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_core::textconv::{ConvertOp, Eol};
+    use gitpoulpi_desktop::ref_menu::Item;
+    let repo = dirty_repo();
+    let (window, ws) = open(cx, &repo);
+    wait_listed(cx, &ws, "a.txt");
+    cx.update_window(window, |_, w, cx| {
+        ws.update(cx, |ws, cx| {
+            ws.open_file_menu(
+                "a.txt".into(),
+                FileSide::Unstaged,
+                gpui_kit::Point::new(gpui_kit::px(40.0), gpui_kit::px(40.0)),
+                w,
+                cx,
+            )
+        })
+    })
+    .unwrap();
+    cx.run_until_parked();
+    let menu = ws.read_with(cx, |ws, _| ws.ref_menu().cloned()).unwrap();
+    let items = menu.read_with(cx, |m, _| m.items().to_vec());
+    // Stage leads with the key the terminal UI shows next to it.
+    match &items[0] {
+        Item::Action { label, key, .. } => {
+            assert!(label.ends_with("Stage"), "{label:?}");
+            assert_eq!(
+                key.as_deref(),
+                Some("Ctrl+G s"),
+                "the Stage row names its key"
+            );
+        }
+        other => panic!("{other:?}"),
+    }
+    // Convert is a submenu of Encoding, Line endings and Indentation, as in the terminal UI.
+    let convert = items
+        .iter()
+        .find(|i| i.label().ends_with("Convert"))
+        .expect("a Convert row");
+    match convert {
+        Item::Submenu { items, .. } => {
+            let names: Vec<&str> = items.iter().map(Item::label).collect();
+            assert_eq!(names, ["Encoding", "Line endings", "Indentation"]);
+        }
+        other => panic!("{other:?}"),
+    }
+    // Running it rewrites the file on disk, one undo entry.
+    file_op(
+        cx,
+        window,
+        &ws,
+        FileOp::Convert(ConvertOp::Eol(Eol::Crlf)),
+        "a.txt",
+        FileSide::Unstaged,
+    );
+    wait_until(cx, "the file converted", |_| {
+        std::fs::read_to_string(repo.root().join("a.txt")).unwrap() == "changed\r\n"
+    });
 }
 
 // -- ignore, treat as, stash ----------------------------------------------------------------------------

@@ -525,6 +525,7 @@ fn a_narrow_window_shows_the_sides_as_tabs_and_the_menu_of_a_conflicted_file_lea
         status: Some(FileStatus::Conflicted),
         lfs: Vec::new(),
         editor_name: None,
+        binary: None,
     })
     .iter()
     .map(|i| i.label().to_string())

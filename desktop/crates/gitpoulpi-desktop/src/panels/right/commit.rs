@@ -20,6 +20,7 @@ use gpui_kit::{
 
 use super::widgets::{boxed, ListKind};
 use super::{Mode, RightEvent, RightPanel};
+use crate::commands::nav_badges::NavTarget;
 use crate::daemon::commit_ops::short;
 use crate::theme::Skin;
 
@@ -177,7 +178,7 @@ impl RightPanel {
     }
 
     /// Moves the cursor to the next or previous file row (folders are skipped).
-    fn step_file(&mut self, delta: isize, cx: &mut Context<Self>) -> bool {
+    pub(super) fn step_file(&mut self, delta: isize, cx: &mut Context<Self>) -> bool {
         let files: Vec<usize> = self
             .rows
             .iter()
@@ -416,9 +417,13 @@ impl RightPanel {
         )
         .flex_1()
         .min_h_0()
+        .relative()
+        .children(self.badge_of(NavTarget::CommitFiles, skin, cx))
         .child(self.controls(skin, cx))
         .child(
             h_flex()
+                .relative()
+                .children(self.badge_of(NavTarget::CommitFilter, skin, cx))
                 .flex_none()
                 .px(zpx(8.0))
                 .pb(zpx(4.0))

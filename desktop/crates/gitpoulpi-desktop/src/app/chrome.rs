@@ -457,10 +457,16 @@ impl Workspace {
         )
     }
 
-    pub(super) fn status_line(&self, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
+    pub(super) fn status_line(
+        &self,
+        window: &gpui_kit::Window,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::AnyElement {
         // A pending Ctrl+G / Ctrl+N takes the line over, as in the terminal UI's footer: every key that
         // follows with its short name (the `<badge>` item included), wrapped over as many rows as it needs.
-        if let Some(hint) = crate::commands::keys::pending_hint(cx) {
+        let cols = (f32::from(window.viewport_size().width) - crate::zoom::scale(20.0))
+            / crate::zoom::scale(6.5);
+        if let Some(rows) = crate::commands::keys::pending_hint_rows(cols.max(20.0) as usize, cx) {
             let skin = cx.global::<Skin>();
             return div()
                 .id("prefix-hint")
@@ -473,7 +479,7 @@ impl Workspace {
                 .border_color(skin.border)
                 .text_xs()
                 .text_color(skin.text)
-                .child(hint)
+                .children(rows.into_iter().map(|row| div().child(row)))
                 .into_any_element();
         }
         let skin = cx.global::<Skin>();

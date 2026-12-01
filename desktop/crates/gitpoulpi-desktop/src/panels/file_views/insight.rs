@@ -671,6 +671,20 @@ impl InsightPanel {
     }
 
     /// The file's title: `File View - path @ rev`.
+    /// The header's text: the title, and for a Blame the key that goes to the commit, as the terminal UI's
+    /// border title does (`file_panel::goto_commit`).
+    pub fn header_title(&self) -> String {
+        if self.mode == Mode::Blame {
+            format!(
+                "{}{}",
+                self.title(),
+                gitpoulpi_i18n::msg::file_panel::GOTO_COMMIT.get()
+            )
+        } else {
+            self.title()
+        }
+    }
+
     pub(super) fn title(&self) -> String {
         let what = match self.mode {
             Mode::File => fv::TITLE_CONTENT.get(),

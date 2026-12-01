@@ -95,6 +95,11 @@ impl RightPanel {
         !self.selected_paths(section).is_empty()
     }
 
+    /// The list the keyboard is in (the selection's or the cursor's).
+    pub fn cursor_section(&self) -> Option<StatusSection> {
+        self.selection.section()
+    }
+
     /// The rows of the selection's section are walked by the keyboard.
     pub fn selection_len(&self) -> usize {
         self.selection.len()

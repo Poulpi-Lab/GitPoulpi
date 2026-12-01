@@ -5,6 +5,7 @@ use crate::zoom::zpx;
 use std::time::Duration;
 
 use gitpoulpi_app::keymap::Ctx;
+use gitpoulpi_app::palette::vocab::commit_column::ColumnState;
 use gitpoulpi_app::palette::vocab::status_pane::StatusSection;
 use gpui_kit::component::{
     resizable::{h_resizable, resizable_panel, ResizablePanelEvent, ResizableState},
@@ -923,12 +924,15 @@ impl Render for Workspace {
                 .unwrap_or_else(|| self.log.clone().into_any_element()),
         };
         self.apply_remembered_list(window, cx);
-        let center = self.with_column(center, window, cx);
-        // The badges a pending Ctrl+N hands the panes: the panes below read theirs while they paint.
-        let nav_targets = self.nav_targets(cx);
+        // The badges a pending Ctrl+N hands the panes: the panes read theirs while they paint, so they are
+        // published first.
+        let nav_targets = self.nav_targets(window, cx);
         crate::commands::nav_badges::publish(&nav_targets, cx);
-        let log_badge = crate::commands::nav_badges::char_for(NavTarget::Log, cx);
-        let status_badge = crate::commands::nav_badges::char_for(NavTarget::Status, cx);
+        let center = self.with_column(center, window, cx);
+        // Beside the commit column the view's own flag sits on the view (`with_column`).
+        let log_badge = (self.column_state(window, cx) != ColumnState::Graph)
+            .then(|| crate::commands::nav_badges::char_for(NavTarget::Log, cx))
+            .flatten();
         let mut panes = h_resizable("gp-panes").with_state(&self.panes);
         // The side panes keep their slot when hidden (the group gives a hidden panel no room and keeps
         // its size), so the centre does not inherit a neighbour's width when one is collapsed.
@@ -957,15 +961,7 @@ impl Render for Workspace {
                     .size(px(layout.right_width))
                     .fixed()
                     .size_range(px(LayoutPrefs::right_range().0)..px(LayoutPrefs::right_range().1))
-                    .child(
-                        div()
-                            .relative()
-                            .size_full()
-                            .child(self.right.clone())
-                            .children(
-                                status_badge.map(|c| crate::commands::nav_badges::chip(c, &skin)),
-                            ),
-                    ),
+                    .child(self.right.clone()),
             );
         v_flex()
             .id("workspace")
@@ -1000,7 +996,7 @@ impl Render for Workspace {
                     .child(self.drag_watch(cx)),
             )
             .child(self.toolbar(cx))
-            .child(self.status_line(cx))
+            .child(self.status_line(window, cx))
             .children(self.menu_overlay(cx))
     }
 }

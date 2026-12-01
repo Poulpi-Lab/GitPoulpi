@@ -36,6 +36,11 @@ impl Workspace {
             status,
             lfs: self.lfs_rows_for(&path, side),
             editor_name: file_ops::editor_name(&file_ops::External::current(cx)),
+            // Git's own sniff of the file on disk (a NUL byte), the answer the terminal UI's row waits for.
+            binary: Some(gitpoulpi_link::binary_hint::sniff(
+                &self.backend.repo_root(),
+                std::path::Path::new(&path),
+            )),
         };
         let items = repo_menu::file_items(&input);
         self.show_items(items, RefTarget::File(path, side), at, window, cx);
@@ -154,6 +159,12 @@ impl Workspace {
                     msg::status_list::treating_text(&path, &pattern, ".gitattributes")
                 };
                 self.say(said, cx);
+            }
+            FileOp::Convert(op) => {
+                self.backend.submit(Action::ConvertFiles {
+                    paths: vec![path.replace('\\', "/")],
+                    op,
+                });
             }
             FileOp::StashFile => {
                 self.backend.submit(Action::StashFile(path.clone().into()));

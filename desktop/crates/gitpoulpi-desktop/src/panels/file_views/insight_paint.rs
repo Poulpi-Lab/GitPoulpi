@@ -356,7 +356,9 @@ impl InsightPanel {
                         .font_weight(FontWeight::SEMIBOLD)
                         .truncate()
                         .min_w_0()
-                        .child(self.title()),
+                        .debug_selector(|| "insight-title-text".to_string())
+                        // The terminal UI's title: Blame names its Enter key (`file_panel::goto_commit`).
+                        .child(self.header_title()),
                 )
                 .when(blame, |d| d.child(legend(skin)))
                 .child(div().flex_1())

@@ -2,7 +2,7 @@
 
 use crate::zoom::zpx;
 use gitpoulpi_app::settings::{Control, Page};
-use gitpoulpi_i18n::msg::{keys_page, settings_screen as screen};
+use gitpoulpi_i18n::msg::settings_screen as screen;
 use gpui_kit::component::{checkbox::Checkbox, h_flex, input::Input, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -20,7 +20,6 @@ use super::layout::{
 };
 
 use super::edit::Edit;
-use super::keys_page::KeyRow;
 use super::model::Item;
 use super::view::{SettingsView, Vis, Zone, CONTEXT};
 use crate::prefs::PrefsStore;
@@ -541,89 +540,6 @@ impl SettingsView {
         .on_click(select)
         .into_any_element()
     }
-
-    fn binding_line(
-        &self,
-        ix: usize,
-        b: usize,
-        row: &KeyRow,
-        selected: bool,
-        skin: &Skin,
-        me: &WeakEntity<Self>,
-    ) -> AnyElement {
-        let keys = if row.keys.is_empty() {
-            keys_page::UNBOUND.get().to_string()
-        } else {
-            row.keys.clone()
-        };
-        let (m1, m2, m3) = (me.clone(), me.clone(), me.clone());
-        h_flex()
-            .id(("set-bind", ix))
-            .w_full()
-            .h(zpx(28.0))
-            .px_3()
-            .gap_3()
-            .items_center()
-            .text_sm()
-            .text_color(skin.text)
-            .when(selected, |d| d.bg(skin.selection))
-            .hover(|d| d.bg(skin.hover))
-            .child(
-                div()
-                    .flex_1()
-                    .truncate()
-                    .child(SharedString::from(row.label.clone())),
-            )
-            .child(
-                div()
-                    .flex_none()
-                    .text_xs()
-                    .text_color(skin.muted)
-                    .child(SharedString::from(row.id.clone())),
-            )
-            .child(
-                div()
-                    .flex_none()
-                    .w(zpx(170.0))
-                    .truncate()
-                    .text_right()
-                    .when(row.modified, |d| d.text_color(skin.accent))
-                    .child(SharedString::from(keys)),
-            )
-            .when(selected, |d| {
-                d.child(
-                    button(
-                        ("set-rebind", b),
-                        keys_page::HINT_REBIND.get().to_string(),
-                        false,
-                        skin,
-                    )
-                    .on_click(move |_, window, cx| {
-                        let _ = m1.update(cx, |v, cx| super::keys_page::rebind(v, b, window, cx));
-                    }),
-                )
-                .child(
-                    button(
-                        ("set-reset", b),
-                        keys_page::RESET_BUTTON.get().to_string(),
-                        false,
-                        skin,
-                    )
-                    .on_click(move |_, window, cx| {
-                        let _ = m2.update(cx, |v, cx| super::keys_page::reset(v, b, window, cx));
-                    }),
-                )
-            })
-            .on_click(move |ev, window, cx| {
-                let _ = m3.update(cx, |v, cx| {
-                    v.select(ix, cx);
-                    if ev.click_count() >= 2 {
-                        super::keys_page::rebind(v, b, window, cx);
-                    }
-                });
-            })
-            .into_any_element()
-    }
 }
 
 fn muted(text: String, skin: &Skin) -> AnyElement {
@@ -769,6 +685,11 @@ impl Render for SettingsView {
         // The Integrations page: the products' list left, the selected product's view right.
         let mut kinds_block: Option<AnyElement> = None;
         let mut detail = v_flex().flex_1().min_w_0();
+        let keys_tab = self.page() == Page::Keybindings && self.sub_tab() == super::view::SubTab::List;
+        let mut last_ctx = None;
+        if keys_tab {
+            list = list.child(self.keys_header(&skin, &me));
+        }
         for (ix, v) in vis.iter().enumerate() {
             let selected = ix == self.selected && rows_have_keyboard;
             match v {
@@ -814,7 +735,20 @@ impl Render for SettingsView {
                 }
                 Vis::Binding(b) => {
                     if let Some(row) = self.bindings.get(*b) {
-                        list = list.child(self.binding_line(ix, *b, row, selected, &skin, &me));
+                        // The shortcuts are grouped under their context, as the terminal groups them.
+                        if last_ctx != Some(row.ctx) {
+                            last_ctx = Some(row.ctx);
+                            list = list.child(
+                                div()
+                                    .px(cells(1))
+                                    .pt(zpx(8.0))
+                                    .text_sm()
+                                    .font_weight(gpui_kit::FontWeight::BOLD)
+                                    .text_color(skin.accent)
+                                    .child(row.ctx.title().get()),
+                            );
+                        }
+                        list = list.child(self.keys_row_line(ix, *b, row, selected, &skin, &me));
                     }
                 }
             }
@@ -871,6 +805,12 @@ impl Render for SettingsView {
                         .child(pane),
                 )
                 .child(list)
+                .into_any_element(),
+            None if keys_tab => v_flex()
+                .flex_1()
+                .min_h_0()
+                .child(list)
+                .child(self.keys_details(&skin))
                 .into_any_element(),
             None => list.into_any_element(),
         };

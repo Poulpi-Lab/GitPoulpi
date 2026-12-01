@@ -96,6 +96,8 @@ pub struct SettingsView {
     /// When a click away last closed a dropdown (the click that closes it must not reopen it).
     pub(super) dropdown_closed_at: Option<std::time::Instant>,
     pub(super) selected: usize,
+    /// The Keybindings page's filters, search and clashes.
+    pub(super) keys: super::keys_ui::KeysUi,
     /// The line a search jump (or a palette jump) landed on, lit until the next key or click (the
     /// terminal's `flash`; it shows on a line the keyboard is not on).
     pub(super) flash: Option<usize>,
@@ -125,6 +127,23 @@ impl SettingsView {
                 _ => {}
             },
         )];
+        let keys_search = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder(gitpoulpi_i18n::msg::keys_page::SEARCH_PLACEHOLDER.get())
+        });
+        let mut subs = subs;
+        subs.push(cx.subscribe_in(
+            &keys_search,
+            window,
+            |this: &mut SettingsView, input, ev: &InputEvent, window, cx| match ev {
+                InputEvent::Change => {
+                    let text = input.read(cx).value().to_string();
+                    this.set_keys_query(&text, cx);
+                }
+                InputEvent::PressEnter { .. } => this.focus.focus(window, cx),
+                _ => {}
+            },
+        ));
         let extras = Extras {
             repo: super::active_root(cx).map(|root| super::repo_pages::RepoSnapshot::read(&root)),
             swatches: swatches_of(cx),
@@ -154,6 +173,16 @@ impl SettingsView {
             dropdown_scroll: ScrollHandle::new(),
             dropdown_closed_at: None,
             selected: 0,
+            keys: super::keys_ui::KeysUi {
+                context: None,
+                show: gitpoulpi_app::settings::keybindings::Show::All,
+                conflicts_of: None,
+                open: None,
+                notice: None,
+                query: String::new(),
+                conflicts: Vec::new(),
+                search: keys_search,
+            },
             flash: None,
             search,
             query: String::new(),
@@ -286,7 +315,7 @@ impl SettingsView {
             let end = at.unwrap_or(m.items.len());
             out.extend((0..end).map(|i| Vis::Item(p, i)));
         } else if tabbed && self.page == Page::Keybindings {
-            out.extend((0..self.bindings.len()).map(Vis::Binding));
+            out.extend(self.keys_visible().into_iter().map(Vis::Binding));
         } else if tabbed {
             out.push(Vis::List(p));
             out.extend((at.unwrap_or(0)..m.items.len()).map(|i| Vis::Item(p, i)));
@@ -341,7 +370,7 @@ impl SettingsView {
         })
     }
 
-    fn selectable(&self, v: &Vis) -> bool {
+    pub(super) fn selectable(&self, v: &Vis) -> bool {
         match v {
             Vis::Item(p, i) => self.item(*p, *i).is_some_and(Item::selectable),
             Vis::Binding(_) => true,
@@ -708,6 +737,7 @@ impl SettingsView {
         self.host_prepare(cx);
         self.build_pages(cx);
         self.bindings = keys_page::rows();
+        self.keys_refresh();
         if self.page_ix(self.page).is_none() {
             self.page = self.pages.first().map_or(Page::General, |p| p.page);
         }

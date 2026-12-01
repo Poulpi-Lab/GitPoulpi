@@ -96,6 +96,7 @@ pub fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -
             let v = view.read(cx);
             (!v.auth_results().is_empty() && v.page() == Page::RepoAuth)
                 || (v.in_steps() && v.page() == Page::Sequences)
+                || (v.keys_conflicts_shown() && v.page() == Page::Keybindings)
         };
         if !owned {
             super::view::request_close(window, cx);
@@ -175,6 +176,9 @@ pub fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -
                 v.close_auth_results(cx)
             }
             "escape" if v.in_steps() && v.page() == Page::Sequences => v.close_steps(cx),
+            "escape" if v.page() == Page::Keybindings && v.keys_leave_conflicts(cx) => {}
+            // The Keybindings page's own keys: add, remove, unbind, reset, reset all, search, conflicts.
+            _ if zone == Zone::Rows && v.keys_key(key, shift, window, cx) => {}
             _ => return false,
         }
         true

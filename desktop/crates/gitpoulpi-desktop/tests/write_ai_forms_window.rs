@@ -19,7 +19,11 @@ fn panel(cx: &mut TestAppContext) -> Entity<gitpoulpi_desktop::ai::write::WriteA
 }
 
 fn description(cx: &mut TestAppContext) -> String {
-    form(cx).read_with(cx, |f, cx| f.values(cx).texts[1].clone())
+    description_at(cx, 1)
+}
+
+fn description_at(cx: &mut TestAppContext, ix: usize) -> String {
+    form(cx).read_with(cx, |f, cx| f.values(cx).texts[ix].clone())
 }
 
 fn draft_with(
@@ -115,9 +119,10 @@ fn the_pull_request_description_is_drafted_from_the_branches_and_escape_keeps_th
     let host = Host::new();
     let (window, _ws) = open(cx, &repo, &host, true);
     run(cx, window, "palette.hosting_create_pull_request");
-    type_into(cx, window, 0, "Ship the topic");
+    // From repo, branch, To repo, branch, then the title and the description.
+    type_into(cx, window, 4, "Ship the topic");
     // The target is read from the form as it is now.
-    type_into(cx, window, 2, "main");
+    type_into(cx, window, 3, "main");
     let f = form(cx);
     cx.update_window(window, |_, w, cx| {
         f.update(cx, |f, cx| f.toggle_write_ai(w, cx))
@@ -130,7 +135,7 @@ fn the_pull_request_description_is_drafted_from_the_branches_and_escape_keeps_th
         if let Some(n) = p.read_with(cx, |p, _| p.note().map(str::to_string)) {
             let _ = n;
         }
-        description(cx) == "Adds the topic branch."
+        description_at(cx, 5) == "Adds the topic branch."
     });
     let user = fake.calls()[0].1.clone();
     assert!(

@@ -1,6 +1,7 @@
 //! Headless tests of the patch commands, the links to a branch or a commit on its remote, Delete file and
 //! "Merge worktree branch into..." on the real main window.
 
+mod gesture_common;
 mod refs_ops_common;
 
 use gitpoulpi_desktop::commands::refs_ops::RefOp;
@@ -192,10 +193,8 @@ fn notice_text(
     notice(cx, ws)
 }
 
-#[gpui_kit::test]
-fn a_worktrees_branch_is_merged_into_another_worktree_and_the_worktree_removed(
-    cx: &mut TestAppContext,
-) {
+/// A repository with a linked worktree `merge-wt` on the branch `wtb`, one commit ahead of `main`.
+fn with_worktree() -> (gitpoulpi_testkit::FixtureRepo, std::path::PathBuf) {
     let repo = repo();
     let folder = repo.root().parent().unwrap().join("merge-wt");
     repo.git(&[
@@ -226,20 +225,105 @@ fn a_worktrees_branch_is_merged_into_another_worktree_and_the_worktree_removed(
         "-m",
         "in the worktree",
     ]);
-    let (window, ws) = open(cx, &repo);
+    (repo, folder)
+}
+
+fn wait_form(cx: &mut TestAppContext) {
+    wait_until(cx, "a form", |cx| {
+        cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
+            .is_some()
+    });
+}
+
+fn click(cx: &mut TestAppContext, window: gpui_kit::AnyWindowHandle, sel: &str) {
+    let at = gesture_common::centre(cx, window, sel);
+    gesture_common::click_at(cx, window, at, gpui_kit::Modifiers::default());
+}
+
+fn wait_worktree(
+    cx: &mut TestAppContext,
+    ws: &gpui_kit::Entity<gitpoulpi_desktop::app::Workspace>,
+) {
     wait_until(cx, "the worktree", |cx| {
         ws.read_with(cx, |ws, cx| ws.refs.read(cx).worktrees().len() >= 2)
     });
+}
+
+#[gpui_kit::test]
+fn the_standalone_merge_picks_a_local_branch_says_where_it_runs_and_keeps_the_worktree(
+    cx: &mut TestAppContext,
+) {
+    let (repo, folder) = with_worktree();
+    let (window, ws) = open(cx, &repo);
+    wait_worktree(cx, &ws);
     select(
         cx,
         &ws,
         RefTarget::Worktree(folder.to_string_lossy().into_owned()),
     );
     run(cx, window, "palette.worktree_merge_selected");
-    assert!(dialog_open(cx, window), "the target is asked");
-    answer(cx, window, 0);
-    wait_until(cx, "the second question", |cx| dialog_open(cx, window));
-    answer(cx, window, 1); // Merge and remove
+    wait_form(cx);
+    let f = form(cx);
+    assert_eq!(
+        f.read_with(cx, |f, _| f.spec().title.clone()),
+        "Merge wtb into another branch"
+    );
+    // The main worktree's branch is proposed, every other local branch is listed, and the note says where
+    // the merge runs.
+    assert_eq!(
+        f.read_with(cx, |f, cx| f.values(cx).texts[0].clone()),
+        "main"
+    );
+    assert!(f.read_with(cx, |f, _| f
+        .notes()
+        .iter()
+        .any(|n| n.starts_with("main is checked out in"))));
+    // Standalone: Merge only (no "Merge and remove").
+    assert!(f.read_with(cx, |f, _| f.button_labels().is_empty()));
+    // A branch that no worktree has checked out is refused with the terminal UI's reason.
+    type_into(cx, window, 0, "topic");
+    assert!(f.read_with(cx, |f, _| f
+        .notes()
+        .iter()
+        .any(|n| n.contains("topic is not checked out in any worktree"))));
+    submit(cx, window);
+    assert!(form_error(cx).is_some_and(|e| e.contains("check it out first")));
+    assert!(!repo.root().join("w.txt").exists(), "nothing merged");
+    type_into(cx, window, 0, "main");
+    click(cx, window, "form-submit");
+    wait_until(cx, "merged", |_| repo.root().join("w.txt").exists());
+    assert!(folder.exists(), "the worktree stays");
+}
+
+#[gpui_kit::test]
+fn a_worktree_removal_can_merge_first_with_merge_into_then_remove(cx: &mut TestAppContext) {
+    let (repo, folder) = with_worktree();
+    let (window, ws) = open(cx, &repo);
+    wait_worktree(cx, &ws);
+    run_op(
+        cx,
+        window,
+        &ws,
+        gitpoulpi_desktop::commands::refs_ops::RefOp::Repo(
+            gitpoulpi_desktop::commands::repo_ops::RepoOp::WorktreeRemove,
+        ),
+        Some(RefTarget::Worktree(folder.to_string_lossy().into_owned())),
+    );
+    wait_form(cx);
+    assert_eq!(
+        form(cx).read_with(cx, |f, _| f.button_labels()),
+        ["Merge into... then remove"]
+    );
+    click(cx, window, "form-button-0");
+    wait_until(cx, "the merge form", |cx| {
+        let open = cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx));
+        open.is_some_and(|f| f.read_with(cx, |f, _| f.spec().title.starts_with("Merge wtb")))
+    });
+    assert_eq!(
+        form(cx).read_with(cx, |f, _| f.button_labels()),
+        ["Merge and remove"]
+    );
+    click(cx, window, "form-button-0");
     wait_until(cx, "merged", |_| repo.root().join("w.txt").exists());
     wait_until(cx, "the worktree removed", |_| !folder.exists());
 }

@@ -296,31 +296,6 @@ fn an_issue_menu_copies_opens_and_offers_a_branch_named_after_the_issue(cx: &mut
 // -- the create forms -------------------------------------------------------------------------------------------
 
 #[gpui_kit::test]
-fn the_new_issue_form_asks_for_a_title_and_creates_the_issue_on_the_host(cx: &mut TestAppContext) {
-    let repo = repo();
-    let host = Host::new();
-    let (window, ws) = open(cx, &repo, &host, true);
-    run(cx, window, "palette.hosting_create_issue");
-    type_into(cx, window, 0, "");
-    submit(cx, window);
-    assert!(form_error(cx).is_some(), "an empty title is refused");
-    assert_eq!(host.saw("create_issue"), 0);
-    type_into(cx, window, 0, "A new problem");
-    type_into(cx, window, 1, "It does not work");
-    type_into(cx, window, 2, "bug, ui");
-    submit(cx, window);
-    wait_until(cx, "the issue created", |_| host.saw("create_issue") == 1);
-    assert_eq!(
-        host.calls()
-            .iter()
-            .find(|c| c.starts_with("create_issue"))
-            .unwrap(),
-        "create_issue g/p \"A new problem\" \"It does not work\" [\"bug\", \"ui\"]"
-    );
-    wait_until(cx, "the status line", |cx| notice(cx, &ws).contains("#12"));
-}
-
-#[gpui_kit::test]
 fn the_forms_open_the_providers_web_form_with_the_web_key_and_stay_open(cx: &mut TestAppContext) {
     let repo = repo();
     let host = Host::new();
@@ -344,37 +319,10 @@ fn the_forms_open_the_providers_web_form_with_the_web_key_and_stay_open(cx: &mut
     let url = gitpoulpi_desktop::hosting::forms::issue_web_url(
         &seed,
         &form(cx).read_with(cx, |f, cx| f.values(cx)),
+        &Default::default(),
     )
     .unwrap();
     assert!(url.contains("Typed") && url.contains("new"), "{url}");
-}
-
-#[gpui_kit::test]
-fn the_create_pull_request_form_checks_the_branches_and_creates_the_request(
-    cx: &mut TestAppContext,
-) {
-    let repo = repo();
-    let host = Host::new();
-    let (window, _ws) = open(cx, &repo, &host, true);
-    run(cx, window, "palette.hosting_create_pull_request");
-    type_into(cx, window, 0, "Ship the topic");
-    type_into(cx, window, 2, "topic");
-    submit(cx, window);
-    assert!(
-        form_error(cx).is_some(),
-        "the same branch on both sides is refused"
-    );
-    type_into(cx, window, 2, "main");
-    form(cx).update(cx, |f, cx| f.set_check(3, true, cx));
-    submit(cx, window);
-    wait_until(cx, "the request created", |_| host.saw("create_pr") == 1);
-    assert_eq!(
-        host.calls()
-            .iter()
-            .find(|c| c.starts_with("create_pr"))
-            .unwrap(),
-        "create_pr g/p topic->main \"Ship the topic\" draft=true"
-    );
 }
 
 #[gpui_kit::test]

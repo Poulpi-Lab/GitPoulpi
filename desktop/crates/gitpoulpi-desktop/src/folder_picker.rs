@@ -53,6 +53,27 @@ const SPLIT_STEP: f32 = 16.0;
 thread_local! {
     /// The left column's width the next picker opens with (the last one a drag or the keys left).
     static SPLIT: Cell<Option<f32>> = const { Cell::new(None) };
+    /// The session file the width is saved in (the terminal UI keeps it as `picker_split_permille`).
+    static SESSION: std::cell::RefCell<Option<crate::app::tabs::store::SessionStore>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Tells the pickers which session file keeps their splitter width (a share of the pane row, so another
+/// window width scales it).
+pub fn install_session(store: crate::app::tabs::store::SessionStore) {
+    SESSION.with(|s| *s.borrow_mut() = Some(store));
+}
+
+fn saved_permille() -> Option<u16> {
+    SESSION.with(|s| s.borrow().as_ref().and_then(|s| s.picker_split_permille()))
+}
+
+fn save_permille(permille: u16) {
+    SESSION.with(|s| {
+        if let Some(s) = s.borrow().as_ref() {
+            s.set_picker_split_permille(permille);
+        }
+    });
 }
 
 gpui_kit::actions!(
@@ -174,6 +195,8 @@ pub struct FolderPicker {
     asked: HashSet<PathBuf>,
     /// The left column's width once a drag or the keys set it.
     splitter: Option<f32>,
+    /// The share of the pane row (per mille) the session file remembers, before a drag sets a width.
+    restored: Option<u16>,
     dragging: bool,
     panes: Rc<Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
     /// The path field was typed in since the last navigation: its dropdown shows.
@@ -289,6 +312,7 @@ impl FolderPicker {
             cache: HashMap::new(),
             asked: HashSet::new(),
             splitter: SPLIT.with(Cell::get),
+            restored: saved_permille(),
             dragging: false,
             panes: Rc::new(Cell::new(gpui_kit::Bounds::default())),
             typing: false,
@@ -410,20 +434,35 @@ impl FolderPicker {
 
     /// The left column's width now.
     fn left_width(&self) -> f32 {
-        self.splitter.unwrap_or(LEFT_W)
+        let total = self.panes.get().size.width.as_f32();
+        self.splitter
+            .or_else(|| {
+                let share = self.restored?;
+                (total > 0.0).then(|| self.clamp_left(total * f32::from(share) / 1000.0, total))
+            })
+            .unwrap_or(LEFT_W)
     }
 
-    /// Moves the splitter so the left column is `want` wide, kept inside the limits.
-    fn set_left_width(&mut self, want: f32, cx: &mut Context<Self>) {
-        let total = self.panes.get().size.width.as_f32();
+    fn clamp_left(&self, want: f32, total: f32) -> f32 {
         let max = if total > 0.0 {
             (total - CONTENT_MIN).max(LEFT_MIN)
         } else {
             f32::MAX
         };
-        let width = want.clamp(LEFT_MIN, max);
+        want.clamp(LEFT_MIN, max)
+    }
+
+    /// Moves the splitter so the left column is `want` wide, kept inside the limits.
+    fn set_left_width(&mut self, want: f32, cx: &mut Context<Self>) {
+        let total = self.panes.get().size.width.as_f32();
+        let width = self.clamp_left(want, total);
         self.splitter = Some(width);
         SPLIT.with(|s| s.set(Some(width)));
+        if total > 0.0 {
+            let share = (width * 1000.0 / total).round().max(1.0) as u16;
+            self.restored = Some(share);
+            save_permille(share);
+        }
         cx.notify();
     }
 
@@ -1456,7 +1495,9 @@ impl Render for FolderPicker {
                                     if ev.click_count >= 2 {
                                         // A second press: back to the default width.
                                         this.splitter = None;
+                                        this.restored = None;
                                         SPLIT.with(|s| s.set(None));
+                                        save_permille(0);
                                     } else {
                                         this.dragging = true;
                                     }

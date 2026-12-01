@@ -10,6 +10,7 @@
 //! | `carry`   | what the Radar carries to a repository's tab: what it waits for, the reveal of a row |
 //! | `local`   | the local Markdown issue source: close, reopen, Obsidian, the Base |
 //! | `push_review` | "Push for review": the branches a Gerrit change can target |
+//! | `create_forms` | opening those forms: the dropdowns, tabs, branch lists, pickers and the web and AI helpers |
 //! | `forms`   | the New issue and Create pull request forms and what submits them |
 //! | `wake`    | the process-wide notifier the hosting workers poke when an answer is ready |
 //! | `testing` | a hook that lets tests put a fake host and fake profiles in place of the real ones |
@@ -20,6 +21,7 @@
 pub mod act;
 pub mod board;
 pub mod carry;
+pub mod create_forms;
 pub mod forms;
 pub mod local;
 pub mod menus;

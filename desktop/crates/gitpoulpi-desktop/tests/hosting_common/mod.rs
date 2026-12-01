@@ -61,6 +61,10 @@ pub struct Host {
     pub refuse_state: bool,
     /// While set, a change of state waits (a move in flight).
     pub hold_state: Arc<std::sync::atomic::AtomicBool>,
+    /// The types and lists the New issue form of Jira, Trello and the like offers.
+    pub options: gitpoulpi_hosting::IssueCreateOptions,
+    /// The board's columns are labels (GitLab, GitHub): "Set Column Labels" applies.
+    pub label_board: bool,
 }
 
 impl Host {
@@ -105,6 +109,8 @@ impl Host {
             },
             refuse_state: false,
             hold_state: Arc::default(),
+            options: Default::default(),
+            label_board: false,
         }
     }
 
@@ -185,6 +191,10 @@ impl HostingClient for Client {
             "create_pr {} {}->{} {:?} draft={}",
             req.project, req.source_branch, req.target_branch, req.title, req.draft
         ));
+        self.note(format!(
+            "pr_extra from={:?} assignees={:?} reviewers={:?} labels={:?} milestone={:?}",
+            req.source_project, req.assignees, req.reviewers, req.labels, req.milestone
+        ));
         Ok(CreatedPullRequest {
             number: 7,
             web_url: "https://gitlab.example.com/g/p/-/merge_requests/7".into(),
@@ -229,10 +239,28 @@ impl HostingClient for Client {
             .cloned()
             .collect())
     }
+    fn board_source(&self) -> gitpoulpi_hosting::board::BoardSource {
+        if self.host.label_board {
+            gitpoulpi_hosting::board::BoardSource::Labels
+        } else {
+            gitpoulpi_hosting::board::BoardSource::OpenClosed
+        }
+    }
+    async fn issue_create_options(
+        &self,
+        project: &str,
+    ) -> gitpoulpi_hosting::Result<gitpoulpi_hosting::IssueCreateOptions> {
+        self.note(format!("issue_options {project}"));
+        Ok(self.host.options.clone())
+    }
     async fn create_issue(&self, req: &NewIssue) -> gitpoulpi_hosting::Result<CreatedIssue> {
         self.note(format!(
             "create_issue {} {:?} {:?} {:?}",
             req.project, req.title, req.body, req.labels
+        ));
+        self.note(format!(
+            "issue_extra assignees={:?} milestone={:?} type={:?} list={:?}",
+            req.assignees, req.milestone, req.issue_type, req.list_id
         ));
         Ok(CreatedIssue {
             number: 12,
@@ -532,7 +560,7 @@ pub fn open_with(
             if linked {
                 sections.len() == 2 && sections.iter().all(|s| !s.contains("(0)"))
             } else {
-                sections.len() == 2
+                !sections.is_empty()
             }
         })
     });

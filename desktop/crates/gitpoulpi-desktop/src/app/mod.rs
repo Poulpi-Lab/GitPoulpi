@@ -117,6 +117,7 @@ fn open_shell(
 ) -> anyhow::Result<(gpui_kit::AnyWindowHandle, gpui_kit::Entity<Shell>)> {
     let store =
         tabs::store::SessionStore::new(PrefsStore::get(cx).paths().cloned(), session.clone());
+    crate::folder_picker::install_session(store.clone());
     let opened = gpui_kit::open_window(window_options(cx), cx, move |window, cx| {
         window.set_window_title("GitPoulpi");
         cx.new(|cx| {

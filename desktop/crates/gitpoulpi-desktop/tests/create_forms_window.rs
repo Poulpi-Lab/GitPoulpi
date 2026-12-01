@@ -1,0 +1,335 @@
+//! The New issue and Create pull request forms against the terminal UI's: the provider's dropdown (Type,
+//! List, Status), the provider tabs, the repository and branch lists, the pickers of assignees, reviewers,
+//! labels and the milestone, and what reaches the host. Real gestures: typing into the focused field, clicks
+//! at the drawn chips, rows and buttons, on the real main window over a fake host.
+
+mod gesture_common;
+mod hosting_common;
+
+use gitpoulpi_config::{Integration, IntegrationKind};
+use gitpoulpi_hosting::Choice;
+use gpui_kit::{AnyWindowHandle, AppContext as _, Modifiers, TestAppContext};
+use hosting_common::*;
+
+fn click(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &str) {
+    let at = gesture_common::centre(cx, window, sel);
+    gesture_common::click_at(cx, window, at, Modifiers::default());
+}
+
+fn chips(cx: &mut TestAppContext) -> Vec<String> {
+    form(cx).read_with(cx, |f, _| f.chip_labels())
+}
+
+fn notes(cx: &mut TestAppContext) -> Vec<String> {
+    form(cx).read_with(cx, |f, _| f.notes())
+}
+
+/// Opens the picker behind chip `chip`, ticks the rows `rows` with clicks and applies.
+fn pick(cx: &mut TestAppContext, window: AnyWindowHandle, chip: usize, rows: &[usize]) {
+    click(cx, window, &format!("form-chip-{chip}"));
+    let picker = cx
+        .update(|cx| gitpoulpi_desktop::meta::view::current(cx))
+        .expect("the picker opened over the form");
+    wait_until(cx, "the candidates", |cx| {
+        picker.read_with(cx, |p, _| !p.labels().is_empty())
+    });
+    for row in rows {
+        click(cx, window, &format!("meta-row-{row}"));
+    }
+    click(cx, window, "meta-apply");
+    assert!(
+        cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
+            .is_some(),
+        "the form is still there after the picker"
+    );
+}
+
+fn github() -> Integration {
+    Integration::new("hub", IntegrationKind::Github, "https://github.com")
+}
+
+fn jira() -> Integration {
+    Integration::new(
+        "corp",
+        IntegrationKind::JiraCloud,
+        "https://x.atlassian.net",
+    )
+}
+
+/// Points only the ISSUES list at `g/p` (a provider with no pull requests).
+fn link_issues(repo: &gitpoulpi_testkit::FixtureRepo) {
+    let path = gitpoulpi_link::repo_state_path::repo_state_path(repo.root());
+    let state = gitpoulpi_session::RepoState {
+        issues_source: Some(gitpoulpi_session::IssuesSource {
+            integration: "corp".into(),
+            project: "g/p".into(),
+            filter: None,
+        }),
+        ..Default::default()
+    };
+    state.save(&path).unwrap();
+}
+
+// -- New issue ---------------------------------------------------------------------------------------------------
+
+#[gpui_kit::test]
+fn the_new_issue_form_of_gitlab_picks_assignees_labels_and_milestone_from_the_project(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo();
+    let host = Host::new();
+    let (window, ws) = open(cx, &repo, &host, true);
+    run(cx, window, "palette.hosting_create_issue");
+    assert_eq!(
+        form(cx).read_with(cx, |f, _| f.spec().title.clone()),
+        "New issue"
+    );
+    // GitLab has pickers instead of a typed labels line, and no dropdown.
+    assert_eq!(
+        chips(cx),
+        ["Edit assignees", "Edit labels", "Set milestone"]
+    );
+    assert_eq!(form(cx).read_with(cx, |f, _| f.spec().fields.len()), 2);
+    type_into(cx, window, 0, "");
+    submit(cx, window);
+    assert!(form_error(cx).is_some(), "an empty title is refused");
+    assert_eq!(host.saw("create_issue"), 0);
+    type_into(cx, window, 0, "A new problem");
+    type_into(cx, window, 1, "It does not work");
+    pick(cx, window, 1, &[0, 1]); // bug, docs
+    pick(cx, window, 2, &[1]); // row 0 is "no milestone": v1
+    pick(cx, window, 0, &[0]); // kai
+    let shown = notes(cx).join(" ");
+    assert!(
+        shown.contains("kai") && shown.contains("bug, docs") && shown.contains("v1"),
+        "what the pickers chose is shown under the description: {shown}"
+    );
+    // Reopening a picker starts on what was chosen: untick docs.
+    pick(cx, window, 1, &[1]);
+    submit(cx, window);
+    wait_until(cx, "the issue created", |_| host.saw("create_issue") == 1);
+    let calls = host.calls();
+    assert_eq!(
+        calls
+            .iter()
+            .find(|c| c.starts_with("create_issue"))
+            .unwrap(),
+        "create_issue g/p \"A new problem\" \"It does not work\" [\"bug\"]"
+    );
+    assert_eq!(
+        calls.iter().find(|c| c.starts_with("issue_extra")).unwrap(),
+        "issue_extra assignees=[\"kai\"] milestone=Some(1) type=None list=None"
+    );
+    wait_until(cx, "the status line", |cx| notice(cx, &ws).contains("#12"));
+}
+
+#[gpui_kit::test]
+fn the_new_issue_form_of_jira_has_a_type_dropdown_from_the_host_and_a_labels_line(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo();
+    link_issues(&repo);
+    let mut host = Host::new();
+    host.options.types = vec![
+        Choice {
+            id: "10001".into(),
+            label: "Bug".into(),
+        },
+        Choice {
+            id: "10002".into(),
+            label: "Task".into(),
+        },
+    ];
+    host.options.default_type = Some("10002".into());
+    let (window, _ws) = open_with(cx, &repo, &host, false, vec![jira()]);
+    run(cx, window, "palette.hosting_create_issue");
+    wait_until(cx, "the host asked for the types", |_| {
+        host.saw("issue_options g/p") == 1
+    });
+    // Title, Type, Description, Labels; no pickers (Jira has none).
+    assert!(chips(cx).is_empty());
+    assert_eq!(form(cx).read_with(cx, |f, _| f.spec().fields.len()), 4);
+    wait_until(cx, "the default type", |cx| {
+        form(cx).read_with(cx, |f, cx| f.values(cx).texts[1] == "10002")
+    });
+    // Typing in the dropdown filters it and a row picks: the host's id is what is sent.
+    let f = form(cx);
+    cx.update_window(window, |_, w, cx| {
+        f.update(cx, |f, cx| f.focus_field(1, w, cx))
+    })
+    .unwrap();
+    key(cx, window, "ctrl-a");
+    cx.simulate_input(window, "Bu");
+    cx.run_until_parked();
+    assert_eq!(form(cx).read_with(cx, |f, cx| f.combo_rows(1, cx)), ["Bug"]);
+    press_key(cx, window, "down");
+    press_key(cx, window, "enter");
+    assert_eq!(
+        form(cx).read_with(cx, |f, cx| f.values(cx).texts[1].clone()),
+        "10001"
+    );
+    type_into(cx, window, 0, "Crash");
+    type_into(cx, window, 3, "ui, crash");
+    submit(cx, window);
+    wait_until(cx, "the issue created", |_| host.saw("create_issue") == 1);
+    let calls = host.calls();
+    assert_eq!(
+        calls
+            .iter()
+            .find(|c| c.starts_with("create_issue"))
+            .unwrap(),
+        "create_issue g/p \"Crash\" \"\" [\"ui\", \"crash\"]"
+    );
+    assert_eq!(
+        calls.iter().find(|c| c.starts_with("issue_extra")).unwrap(),
+        "issue_extra assignees=[] milestone=None type=Some(\"10001\") list=None"
+    );
+}
+
+fn press_key(cx: &mut TestAppContext, window: AnyWindowHandle, keys: &'static str) {
+    key(cx, window, keys);
+}
+
+// -- Create pull request -----------------------------------------------------------------------------------------
+
+#[gpui_kit::test]
+fn the_pull_request_form_has_the_repository_and_branch_lists_and_checks_them_in_order(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo();
+    let host = Host::new();
+    let (window, _ws) = open(cx, &repo, &host, true);
+    run(cx, window, "palette.hosting_create_pull_request");
+    // One provider: no tabs. From repo, branch, To repo, branch, Title, Description, Draft.
+    let f = form(cx);
+    assert_eq!(f.read_with(cx, |f, _| f.spec().fields.len()), 7);
+    let v = f.read_with(cx, |f, cx| f.values(cx));
+    assert_eq!(
+        (v.text(0), v.text(1), v.text(2), v.text(3)),
+        ("g/p", "topic", "g/p", "main")
+    );
+    // The repositories the host lists arrive in the lists, the branches are the remote's.
+    wait_until(cx, "the repositories", |_| host.saw("projects") >= 1);
+    cx.update_window(window, |_, w, cx| {
+        f.update(cx, |f, cx| f.focus_field(2, w, cx))
+    })
+    .unwrap();
+    key(cx, window, "ctrl-a");
+    cx.simulate_input(window, "g/");
+    cx.run_until_parked();
+    wait_until(cx, "the repository rows", |cx| {
+        form(cx).read_with(cx, |f, cx| f.combo_rows(2, cx)).len() == 2
+    });
+    assert_eq!(
+        form(cx).read_with(cx, |f, cx| f.combo_rows(2, cx)),
+        ["g/p", "g/q"]
+    );
+    type_into(cx, window, 2, "g/p");
+    // The checks run in the terminal UI's order, each with its reason.
+    submit(cx, window);
+    assert_eq!(form_error(cx).as_deref(), Some("choose a title"));
+    type_into(cx, window, 4, "Ship the topic");
+    type_into(cx, window, 3, "topic");
+    submit(cx, window);
+    assert_eq!(
+        form_error(cx).as_deref(),
+        Some("the branches are the same: nothing to merge")
+    );
+    type_into(cx, window, 1, "");
+    submit(cx, window);
+    assert_eq!(
+        form_error(cx).as_deref(),
+        Some("choose the branch to merge from")
+    );
+    type_into(cx, window, 2, "");
+    submit(cx, window);
+    assert_eq!(
+        form_error(cx).as_deref(),
+        Some("choose the repository to merge into")
+    );
+    assert_eq!(host.saw("create_pr"), 0);
+}
+
+#[gpui_kit::test]
+fn a_pull_request_from_another_repository_carries_the_draft_box_and_the_pickers(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo();
+    let host = Host::new();
+    let (window, ws) = open(cx, &repo, &host, true);
+    run(cx, window, "palette.hosting_create_pull_request");
+    assert_eq!(
+        chips(cx),
+        [
+            "Edit assignees",
+            "Edit reviewers",
+            "Edit labels",
+            "Set milestone"
+        ]
+    );
+    type_into(cx, window, 4, "Ship the topic");
+    type_into(cx, window, 0, "g/q"); // a fork: the source lives elsewhere
+    type_into(cx, window, 3, "main");
+    pick(cx, window, 1, &[1]); // lee
+    pick(cx, window, 2, &[0]); // bug
+    form(cx).update(cx, |f, cx| f.set_check(6, true, cx));
+    submit(cx, window);
+    wait_until(cx, "the request created", |_| host.saw("create_pr") == 1);
+    let calls = host.calls();
+    assert_eq!(
+        calls.iter().find(|c| c.starts_with("create_pr")).unwrap(),
+        "create_pr g/p topic->main \"Ship the topic\" draft=true"
+    );
+    assert_eq!(
+        calls.iter().find(|c| c.starts_with("pr_extra")).unwrap(),
+        "pr_extra from=Some(\"g/q\") assignees=[] reviewers=[\"lee\"] labels=[\"bug\"] milestone=None"
+    );
+    wait_until(cx, "the status line", |cx| notice(cx, &ws).contains("#7"));
+}
+
+#[gpui_kit::test]
+fn with_two_providers_the_form_has_tabs_and_switching_one_forgets_the_other_ones_choices(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo();
+    let host = Host::new();
+    let (window, _ws) = open_with(cx, &repo, &host, true, vec![profile(), github()]);
+    run(cx, window, "palette.hosting_create_pull_request");
+    let f = form(cx);
+    // The provider choice comes first, on the tab of the repository's own provider.
+    assert_eq!(f.read_with(cx, |f, _| f.spec().fields.len()), 8);
+    assert_eq!(f.read_with(cx, |f, cx| f.values(cx).choice(0)), 0);
+    pick(cx, window, 0, &[0]);
+    assert!(notes(cx).join(" ").contains("kai"));
+    // The other tab: its own repositories (none chosen yet) and no pickers' memory.
+    click(cx, window, "form-choice-0-1");
+    wait_until(cx, "the other tab", |cx| {
+        form(cx).read_with(cx, |f, cx| f.values(cx).choice(0) == 1)
+    });
+    let v = form(cx).read_with(cx, |f, cx| f.values(cx));
+    assert_eq!(
+        (v.text(1), v.text(3)),
+        ("", ""),
+        "no repository on another tab"
+    );
+    assert!(
+        !notes(cx).join(" ").contains("kai"),
+        "the choices of the other provider are forgotten"
+    );
+    // Back to the first: the repository of the remote returns.
+    click(cx, window, "form-choice-0-0");
+    wait_until(cx, "the first tab", |cx| {
+        form(cx).read_with(cx, |f, cx| f.values(cx).texts[1] == "g/p")
+    });
+    // Nothing of the first visit's picker travels to the request.
+    type_into(cx, window, 3, "g/p");
+    type_into(cx, window, 2, "topic");
+    type_into(cx, window, 4, "main");
+    type_into(cx, window, 5, "A title");
+    submit(cx, window);
+    wait_until(cx, "the request created", |_| host.saw("create_pr") == 1);
+    assert!(host
+        .calls()
+        .iter()
+        .any(|c| c.starts_with("pr_extra") && c.contains("assignees=[]")));
+}

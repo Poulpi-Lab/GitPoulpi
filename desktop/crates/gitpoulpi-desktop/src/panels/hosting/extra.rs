@@ -7,7 +7,6 @@ use std::rc::Rc;
 use gitpoulpi_app::palette::vocab::hosting_command::HostingCommand;
 use gitpoulpi_hosting::IssueState;
 use gitpoulpi_i18n::msg;
-use gitpoulpi_link::hosting_rows::provider_name;
 use gpui_kit::{App, Context, Window};
 
 use super::HostingSections;
@@ -228,30 +227,23 @@ impl HostingSections {
         cx: &mut Context<Self>,
     ) {
         let me = cx.entity().downgrade();
-        let (web_seed, provider) = (seed.clone(), provider_name(seed.integration.kind));
-        let form = form_dialog::open(
+        let (factory, root) = (self.ui.factory(), self.ui.repo_root().to_path_buf());
+        forms::open_issue_form_with(
             window,
             cx,
-            forms::issue_spec(&seed),
-            forms::issue_check,
-            move |values, _, cx| {
-                let mut request = forms::issue_request(&seed, &values);
-                if let Some(label) = at.label.clone() {
-                    request.labels.push(label);
-                }
-                let (seed, status) = (seed.clone(), at.column.clone());
-                let on_created = on_created.clone();
+            seed.clone(),
+            factory,
+            root,
+            forms::IssueStart {
+                column: at.column.clone(),
+                label: at.label.clone(),
+            },
+            move |request, status, cx| {
+                let (seed, on_created) = (seed.clone(), on_created.clone());
                 let _ = me.update(cx, |this, cx| {
                     this.submit_issue_in(seed, request, status, on_created, cx)
                 });
             },
         );
-        forms::add_web_tool(
-            &form,
-            provider.to_string(),
-            move |v| forms::issue_web_url(&web_seed, v),
-            cx,
-        );
-        forms::add_issue_write_ai(&form, self.ui.repo_root(), cx);
     }
 }

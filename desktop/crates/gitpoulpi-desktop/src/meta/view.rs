@@ -82,6 +82,8 @@ pub struct MetaView {
     /// A local Markdown folder takes values nobody used yet: the typed text is offered as a row.
     free_entry: bool,
     free: Option<usize>,
+    /// The picker of a create form: Apply hands the choice back instead of sending it to the host.
+    collect: bool,
     load_rx: Option<mpsc::Receiver<Loaded>>,
     send_rx: Option<(mpsc::Receiver<Result<(), String>>, Applied)>,
     message: Option<String>,
@@ -125,6 +127,7 @@ impl MetaView {
             cursor: 0,
             free_entry,
             free: None,
+            collect: false,
             load_rx,
             send_rx: None,
             message: None,
@@ -399,6 +402,10 @@ impl MetaView {
         }
         let applied = self.applied();
         self.message = None;
+        if self.collect {
+            cx.emit(Collected(applied));
+            return;
+        }
         let rx = start_edit(self.factory.clone(), self.target.clone(), applied.clone());
         self.send_rx = Some((rx, applied));
         cx.notify();
@@ -407,6 +414,10 @@ impl MetaView {
 
 /// What runs once the host took the edit: the status line text, then the lists asked again.
 type OnSaved = Box<dyn FnOnce(String, &mut Window, &mut App)>;
+
+/// The picker of a create form was applied: what it chose (nothing has been sent to the host).
+pub struct Collected(pub Applied);
+impl gpui_kit::EventEmitter<Collected> for MetaView {}
 
 /// The edit landed: the host's answer text; the dialog closes.
 pub struct Closed(pub String);
@@ -455,5 +466,38 @@ pub fn open(
         let handle = focus.read(cx).filter.read(cx).focus_handle(cx);
         handle.focus(window, cx);
     });
+    view
+}
+
+/// Opens the picker for `field` of a form that has no item yet (the New issue and Create pull request
+/// forms): the rows ticked at first are `initial`, and Apply hands the choice to `on_picked` instead of
+/// sending it. `target.number` is 0.
+pub fn open_collect(
+    window: &mut Window,
+    cx: &mut App,
+    factory: Arc<dyn ClientFactory>,
+    target: MetaTarget,
+    field: MetaField,
+    initial: Vec<String>,
+    on_picked: impl FnOnce(Applied, &mut Window, &mut App) + 'static,
+) -> Entity<MetaView> {
+    type Picked = Box<dyn FnOnce(Applied, &mut Window, &mut App)>;
+    let on_picked: Rc<std::cell::RefCell<Option<Picked>>> =
+        Rc::new(std::cell::RefCell::new(Some(Box::new(on_picked))));
+    let view = open(window, cx, factory, target, field, |_, _, _| {});
+    view.update(cx, |v, _| {
+        v.collect = true;
+        v.touched = !initial.is_empty();
+        v.checked = initial;
+    });
+    window
+        .subscribe(&view, cx, move |_, ev: &Collected, window, cx| {
+            window.close_dialog(cx);
+            let applied = ev.0.clone();
+            if let Some(done) = on_picked.borrow_mut().take() {
+                window.defer(cx, move |window, cx| done(applied, window, cx));
+            }
+        })
+        .detach();
     view
 }

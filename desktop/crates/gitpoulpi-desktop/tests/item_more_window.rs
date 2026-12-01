@@ -310,10 +310,19 @@ fn the_descriptions_of_the_create_forms_take_several_lines(cx: &mut TestAppConte
     let host = Host::new();
     let (window, _ws) = open(cx, &repo, &host, true);
     run(cx, window, "palette.hosting_create_pull_request");
-    type_into(cx, window, 0, "Ship the topic");
-    type_into(cx, window, 1, "What it does:\n- one\n- two");
+    // The title and the description follow the four repository and branch lists.
+    type_into(cx, window, 4, "Ship the topic");
+    type_into(cx, window, 5, "What it does:\n- one\n- two");
+    type_into(cx, window, 3, "main");
     submit(cx, window);
     wait_until(cx, "the request", |_| host.saw("create_pr") == 1);
+    assert!(
+        host.calls()
+            .iter()
+            .any(|c| c.starts_with("create_pr") && c.contains("topic->main")),
+        "{:?}",
+        host.calls()
+    );
     run(cx, window, "palette.hosting_create_issue");
     // Enter in the title submits; in the description it is a line break, so the text stays whole.
     type_into(cx, window, 0, "Broken");

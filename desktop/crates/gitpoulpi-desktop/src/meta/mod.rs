@@ -181,7 +181,9 @@ async fn load(factory: &dyn ClientFactory, target: &MetaTarget, field: MetaField
         }
     };
     let items = candidates(&*client, &target.project, field).await;
+    // A form that has no item yet (number 0) has no current values either.
     let current = match &items {
+        Ok(_) if target.number == 0 => None,
         Ok(_) => client
             .item_meta(&target.project, target.number, target.kind)
             .await

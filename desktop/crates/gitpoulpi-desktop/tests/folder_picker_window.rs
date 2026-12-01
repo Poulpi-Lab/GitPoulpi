@@ -330,3 +330,60 @@ fn typing_a_path_lists_the_folders_that_continue_it(cx: &mut TestAppContext) {
         format!("{}/alpha/", t.path().display())
     );
 }
+
+/// The share of the pane row the session file `home` keeps for the picker's splitter.
+fn saved_split(w: &Win) -> u16 {
+    fn find(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+        for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                find(&p, out);
+            } else if p.file_name().is_some_and(|n| n == "home.toml") {
+                out.push(p);
+            }
+        }
+    }
+    let mut files = Vec::new();
+    find(&w.prefs, &mut files);
+    files
+        .iter()
+        .filter_map(|f| gitpoulpi_session::GlobalSession::load(f).ok())
+        .map(|s| s.layout.picker_split_permille)
+        .max()
+        .unwrap_or(0)
+}
+
+#[gpui_kit::test]
+fn the_splitter_width_is_saved_in_the_session_file_and_comes_back_in_the_next_picker(
+    cx: &mut TestAppContext,
+) {
+    let (w, _o) = home(cx);
+    let t = tree();
+    let p = browse(cx, &w, t.path());
+    assert_eq!(saved_split(&w), 0, "nothing is saved before a drag");
+    let from = bounds(cx, w.window, "picker-splitter").center();
+    drag(
+        cx,
+        w.window,
+        from,
+        gpui_kit::Point::new(from.x + gpui_kit::px(80.0), from.y),
+    );
+    let dragged = p.read_with(cx, |p, _| p.left_column_width());
+    let saved = saved_split(&w);
+    assert!(saved > 0, "the drag was written to the session file");
+    // The keys save too.
+    press(cx, w.window, "alt-left");
+    assert!(saved_split(&w) < saved);
+    press(cx, w.window, "alt-right");
+    assert_eq!(saved_split(&w), saved);
+    press(cx, w.window, "escape");
+    // The next picker (a new process reads the same file) opens on that width.
+    let p = browse(cx, &w, t.path());
+    settle(cx, w.window);
+    let reopened = p.read_with(cx, |p, _| p.left_column_width());
+    assert!((reopened - dragged).abs() < 2.0, "{reopened} vs {dragged}");
+    // A double click on the splitter is the default again, and so is the file.
+    let at = bounds(cx, w.window, "picker-splitter").center();
+    double_click_at(cx, w.window, at);
+    assert_eq!(saved_split(&w), 0);
+}

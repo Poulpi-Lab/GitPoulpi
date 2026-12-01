@@ -129,6 +129,21 @@ fn cherry_picking_several_commits_applies_them_oldest_first_as_one_undo_entry(
     click_row(cx, &ws, window, oid(&repo, "side~1"), CTRL);
     assert_eq!(ws.read_with(cx, |ws, cx| ws.log.read(cx).marked_count()), 2);
     run(cx, window, "git_prefix.cherry_pick");
+    // Several commits open the interactive view, newest first, like the terminal UI's "Cherry pick N commits".
+    assert!(dialog_open(cx, window), "the cherry-pick view opens");
+    let popup = cx
+        .update(|cx| gitpoulpi_desktop::history::rebase::current(cx))
+        .expect("the view");
+    let rows = popup.read_with(cx, |v, _| {
+        v.rows().into_iter().map(|r| r.summary).collect::<Vec<_>>()
+    });
+    assert_eq!(rows, ["side two", "side one"]);
+    assert_eq!(
+        subjects(&repo)[0],
+        "add b",
+        "nothing is applied before Start"
+    );
+    press(cx, window, "ctrl-s");
     wait_until(cx, "both applied", |_| {
         subjects(&repo)[..2] == ["side two", "side one"]
     });
@@ -136,6 +151,73 @@ fn cherry_picking_several_commits_applies_them_oldest_first_as_one_undo_entry(
     wait_until(cx, "one undo took both back", |_| {
         oid_of_head(&repo) == before
     });
+}
+
+#[gpui_kit::test]
+fn the_cherry_pick_view_can_drop_a_commit_and_cancel_applies_nothing(cx: &mut TestAppContext) {
+    let repo = repo_with_side();
+    let (window, ws) = open_log(cx, &repo, 5);
+    let before = oid_of_head(&repo);
+    click_row(cx, &ws, window, oid(&repo, "side"), NONE);
+    click_row(cx, &ws, window, oid(&repo, "side~1"), CTRL);
+    run(cx, window, "git_prefix.cherry_pick");
+    assert!(dialog_open(cx, window));
+    // Escape cancels: nothing was applied.
+    press(cx, window, "escape");
+    assert!(!dialog_open(cx, window));
+    assert_eq!(oid_of_head(&repo), before);
+    // Again: drop the newest row ("d") and Start: only the older commit lands.
+    run(cx, window, "git_prefix.cherry_pick");
+    press(cx, window, "d");
+    press(cx, window, "ctrl-s");
+    wait_until(cx, "the kept commit applied", |_| {
+        subjects(&repo)[0] == "side one"
+    });
+    assert!(!subjects(&repo).contains(&"side two".to_string()));
+}
+
+#[gpui_kit::test]
+fn reverting_a_merge_commit_asks_which_parent_stays_then_confirms(cx: &mut TestAppContext) {
+    let repo = repo_with_side();
+    repo.git(&["merge", "--no-ff", "-q", "-m", "merge side", "side"]);
+    let (window, ws) = open_log(cx, &repo, 6);
+    let merge = oid_of_head(&repo);
+    select(cx, &ws, merge);
+    run(cx, window, "git_prefix.revert");
+    // The mainline question first, one row per parent, the first parent (the branch the merge was made on)
+    // is the first row.
+    let title = cx
+        .update(|cx| dialogs::current(cx))
+        .unwrap()
+        .read_with(cx, |q, _| q.spec().title.clone());
+    assert_eq!(title, "Revert a merge commit");
+    let rows = cx
+        .update(|cx| dialogs::current(cx))
+        .unwrap()
+        .read_with(cx, |q, _| {
+            q.spec()
+                .choices
+                .iter()
+                .map(|c| c.label.clone())
+                .collect::<Vec<_>>()
+        });
+    assert_eq!(rows.len(), 2, "{rows:?}");
+    assert!(rows[0].starts_with("Parent 1:") && rows[1].starts_with("Parent 2:"));
+    answer(cx, window, 0);
+    // Then the usual confirmation; Cancel there reverts nothing.
+    wait_until(cx, "the confirmation", |cx| dialog_open(cx, window));
+    answer(cx, window, 1);
+    assert_eq!(oid_of_head(&repo), merge);
+    run(cx, window, "git_prefix.revert");
+    answer(cx, window, 0);
+    wait_until(cx, "the confirmation again", |cx| dialog_open(cx, window));
+    answer(cx, window, 0);
+    wait_until(cx, "the revert commit", |_| {
+        subjects(&repo)[0].starts_with("Revert")
+    });
+    // Parent 1 stays: the side commits are undone, main's own history is untouched.
+    assert!(!repo.root().join("s1.txt").exists());
+    assert!(repo.root().join("b.txt").exists());
 }
 
 #[gpui_kit::test]

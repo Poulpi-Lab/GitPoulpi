@@ -48,6 +48,7 @@ impl Render for MetaView {
                         };
                         h_flex()
                             .id(("meta-row", ix))
+                            .debug_selector(move || format!("meta-row-{ix}"))
                             .h(zpx(26.0))
                             .px_3()
                             .gap_2()
@@ -97,6 +98,7 @@ impl Render for MetaView {
         let button = |id: &'static str, label: String, primary: bool| {
             div()
                 .id(id)
+                .debug_selector(move || id.to_string())
                 .px_3()
                 .h(zpx(28.0))
                 .flex()

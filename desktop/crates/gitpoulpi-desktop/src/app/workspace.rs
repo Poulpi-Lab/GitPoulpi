@@ -26,6 +26,7 @@ pub mod agent_propose;
 #[cfg(feature = "ai")]
 mod ai;
 mod autostash;
+mod banner_strips;
 mod board;
 mod branch_remotes;
 mod commit;
@@ -35,7 +36,8 @@ mod strips;
 pub(in crate::app) mod transfer_menu;
 mod view_bar;
 pub use agent::CommitStep;
-pub use commit::BannerButton;
+pub use banner_strips::badge_text;
+pub use commit::{banner_text, BannerButton};
 pub use file_views::FileTarget;
 pub use nav::{SidePane, PANE_STEP};
 mod conflicts;
@@ -139,6 +141,8 @@ pub struct Workspace {
     pub(super) index_lock: Option<gitpoulpi_core::domain::IndexLock>,
     /// The auto-stash the daemon has not put back, from the repository's state file.
     pub(super) pending_stash: Option<gitpoulpi_session::PendingAutoStash>,
+    /// The proactive conflict badge's answer (`banner_strips.rs`).
+    pub(super) badge: banner_strips::ConflictBadge,
     /// An "Open with" / "Edit image in" waiting for the bytes of a commit's version (`pane_menu.rs`).
     pub(super) pending_copy: Option<pane_menu::PendingCopy>,
     /// The conversation of an issue or a request, while one is open.
@@ -395,6 +399,7 @@ impl Workspace {
             operation: None,
             index_lock: None,
             pending_stash: None,
+            badge: Default::default(),
             pending_copy: None,
             item: None,
             review: None,
@@ -707,9 +712,14 @@ impl Workspace {
 
     /// Whether the centre shows something other than the Log (a diff, the merge editor, a file view,
     /// the blame, a file's history, a review, the rewrite workbench): the views that want the width.
-    /// The issue conversation and the board keep the Refs pane, as they are lists beside the Log.
+    /// The issue conversation and the board keep the Refs pane, as they are lists beside the Log; so do the
+    /// history views (the interactive rebase, the split editor, the rewrite workbench), which the terminal UI
+    /// paints over the Log's column only.
     fn center_takes_the_width(&self) -> bool {
-        !matches!(self.center, Center::Log | Center::Item | Center::Board)
+        !matches!(
+            self.center,
+            Center::Log | Center::Item | Center::Board | Center::Rewrite
+        )
     }
 
     /// The Refs pane follows the centre as the terminal UI's does: the first frame in a sub-mode
@@ -977,6 +987,11 @@ impl Render for Workspace {
         let nav_targets = self.nav_targets(window, cx);
         crate::commands::nav_badges::publish(&nav_targets, cx);
         let center = self.with_column(center, window, cx);
+        let center = if matches!(self.center, Center::Log) {
+            self.with_log_strips(center, cx)
+        } else {
+            center
+        };
         // Beside the commit column the view's own flag sits on the view (`with_column`).
         let log_badge = (self.column_state(window, cx) != ColumnState::Graph)
             .then(|| crate::commands::nav_badges::char_for(NavTarget::Log, cx))
@@ -1016,9 +1031,6 @@ impl Render for Workspace {
             .size_full()
             .bg(skin.bg)
             .text_color(skin.text)
-            .children(self.operation_banner(cx))
-            .children(self.sequence_strip(cx))
-            .children(self.stuck_banners(cx))
             .child(
                 div()
                     .flex_1()

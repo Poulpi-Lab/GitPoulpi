@@ -136,7 +136,7 @@ fn cherry_picking_several_commits_applies_them_oldest_first_as_one_undo_entry(
     assert_eq!(ws.read_with(cx, |ws, cx| ws.log.read(cx).marked_count()), 2);
     run(cx, window, "git_prefix.cherry_pick");
     // Several commits open the interactive view, newest first, like the terminal UI's "Cherry pick N commits".
-    assert!(dialog_open(cx, window), "the cherry-pick view opens");
+    assert!(rebase_open(cx, window), "the cherry-pick view opens");
     let popup = cx
         .update(|cx| gitpoulpi_desktop::history::rebase::current(cx))
         .expect("the view");
@@ -167,7 +167,7 @@ fn the_cherry_pick_view_can_drop_a_commit_and_cancel_applies_nothing(cx: &mut Te
     click_row(cx, &ws, window, oid(&repo, "side"), NONE);
     click_row(cx, &ws, window, oid(&repo, "side~1"), CTRL);
     run(cx, window, "git_prefix.cherry_pick");
-    assert!(dialog_open(cx, window));
+    assert!(rebase_open(cx, window));
     // Escape cancels: nothing was applied.
     press(cx, window, "escape");
     assert!(!dialog_open(cx, window));

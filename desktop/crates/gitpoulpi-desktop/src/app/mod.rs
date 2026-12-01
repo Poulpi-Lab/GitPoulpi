@@ -16,7 +16,9 @@ pub use actions::{set_lane_theme, set_language, set_theme};
 pub use chrome::version_label;
 pub use tabs::{Launch, Shell};
 pub use workspace::views::View;
-pub use workspace::{BannerButton, SidePane, TabMarks, TabNote, Workspace, PANE_STEP};
+pub use workspace::{
+    badge_text, banner_text, BannerButton, SidePane, TabMarks, TabNote, Workspace, PANE_STEP,
+};
 
 use crate::commands;
 use crate::daemon::Shared;

@@ -22,7 +22,7 @@ fn variant(tag: &str) -> String {
         .replace("fn six()", &format!("fn six_{tag}()"))
 }
 
-fn conflicting_merge() -> FixtureRepo {
+pub(crate) fn conflicting_merge() -> FixtureRepo {
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()
@@ -40,7 +40,7 @@ fn conflicting_merge() -> FixtureRepo {
     repo
 }
 
-fn paint(cx: &mut TestAppContext, window: AnyWindowHandle) {
+pub(crate) fn paint(cx: &mut TestAppContext, window: AnyWindowHandle) {
     for _ in 0..3 {
         cx.update_window(window, |_, w, cx| {
             w.refresh();
@@ -52,7 +52,7 @@ fn paint(cx: &mut TestAppContext, window: AnyWindowHandle) {
 }
 
 /// The merge view opened by a click on the banner's Resolve button.
-fn open_by_click(
+pub(crate) fn open_by_click(
     cx: &mut TestAppContext,
     repo: &FixtureRepo,
 ) -> (AnyWindowHandle, Entity<Workspace>, Entity<MergePanel>) {
@@ -197,12 +197,16 @@ fn the_keys_pick_walk_and_save_and_the_banner_continues_or_aborts(cx: &mut TestA
     );
 }
 
+/// The strips are the Log's (the terminal UI paints them over the Log only): with the merge view open there
+/// is none, and the palette's Abort still asks and takes the merge back.
 #[gpui_kit::test]
-fn the_banners_abort_button_works_while_the_view_is_open(cx: &mut TestAppContext) {
+fn the_banner_belongs_to_the_log_so_the_open_view_aborts_through_the_palette(
+    cx: &mut TestAppContext,
+) {
     let repo = conflicting_merge();
     let (window, ws, _panel) = open_by_click(cx, &repo);
-    let p = centre(cx, window, "op-abort");
-    click_at(cx, window, p, NONE);
+    assert!(!drawn(cx, window, "op-abort"), "no banner over the editor");
+    run(cx, window, "palette.abort_operation");
     assert!(dialog_open(cx, window), "Abort asks first");
     answer(cx, window, 0);
     wait_until(cx, "the merge aborted", |cx| {

@@ -197,3 +197,10 @@ pub fn remember_all(cx: &mut TestAppContext, ws: &Entity<Workspace>) {
             .update(cx, |c, cx| c.set_pref(Pref::On, Some(Mode::All), cx))
     });
 }
+
+/// Whether the interactive rebase / cherry-pick view is open (it takes the Log's column, as the terminal
+/// UI's does, so it is not a dialog).
+pub fn rebase_open(cx: &mut TestAppContext, _window: AnyWindowHandle) -> bool {
+    cx.update(|cx| gitpoulpi_desktop::history::rebase::current(cx))
+        .is_some()
+}

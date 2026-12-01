@@ -53,7 +53,7 @@ fn open_popup(
         opened.0,
         "palette.interactive_rebase_from_selected_commit",
     );
-    assert!(dialog_open(cx, opened.0), "the popup is open");
+    assert!(rebase_open(cx, opened.0), "the popup is open");
     opened
 }
 
@@ -69,7 +69,7 @@ fn the_popup_lists_the_commits_after_the_selected_one_newest_first(cx: &mut Test
     // Esc closes it without changing anything.
     let before = oid_of_head(&repo);
     press(cx, window, "escape");
-    assert!(!dialog_open(cx, window));
+    assert!(!rebase_open(cx, window));
     assert_eq!(oid_of_head(&repo), before);
 }
 
@@ -89,7 +89,7 @@ fn squash_by_key_folds_into_the_older_row_and_start_is_one_undo_entry(cx: &mut T
         ]
     );
     press(cx, window, "ctrl-s");
-    assert!(!dialog_open(cx, window), "Start closes the popup");
+    assert!(!rebase_open(cx, window), "Start closes the popup");
     // The rebase has several steps: the last one writes the combined message.
     wait_until(cx, "the rebase", |_| {
         subjects(&repo).len() == 3 && repo.git(&["log", "-1", "--format=%B"]).contains("three")
@@ -205,7 +205,7 @@ fn reword_opens_the_message_editor_and_the_new_message_is_applied(cx: &mut TestA
     // Ctrl+S takes the text into the row (not Start).
     press(cx, window, "ctrl-s");
     assert!(!view(cx).read_with(cx, |v, _| v.is_editing_message()));
-    assert!(dialog_open(cx, window), "Start was not sent");
+    assert!(rebase_open(cx, window), "Start was not sent");
     press(cx, window, "ctrl-s");
     wait_until(cx, "the reworded commit", |_| {
         subjects(&repo)[0] == "three reworded"
@@ -230,7 +230,7 @@ fn a_commit_that_is_not_on_the_branch_and_the_head_itself_refuse_with_a_reason(
         window,
         "palette.interactive_rebase_from_selected_commit",
     );
-    assert!(!dialog_open(cx, window));
+    assert!(!rebase_open(cx, window));
     let said = notice(cx, &ws);
     assert!(said.contains("not an ancestor"), "{said}");
     // HEAD itself: nothing after it, so Start has nothing to rebase.
@@ -240,9 +240,9 @@ fn a_commit_that_is_not_on_the_branch_and_the_head_itself_refuse_with_a_reason(
         window,
         "palette.interactive_rebase_from_selected_commit",
     );
-    assert!(dialog_open(cx, window));
+    assert!(rebase_open(cx, window));
     press(cx, window, "ctrl-s");
-    assert!(dialog_open(cx, window), "an empty plan is not started");
+    assert!(rebase_open(cx, window), "an empty plan is not started");
     let why = view(cx).read_with(cx, |v, _| v.error().map(str::to_string));
     assert_eq!(
         why.as_deref(),

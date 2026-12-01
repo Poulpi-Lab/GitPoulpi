@@ -287,6 +287,7 @@ impl Workspace {
         if !prompts.is_empty() {
             self.ask_sensitive(prompts, cx);
         }
+        self.tick_conflict_badge(cx);
         cx.notify();
     }
 

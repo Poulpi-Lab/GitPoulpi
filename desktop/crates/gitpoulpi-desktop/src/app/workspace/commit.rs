@@ -5,22 +5,16 @@
 //! The daemon's operation state arrives with every refresh; the banner and the status line are a
 //! function of it and of the conflicted files, as in the terminal UI's `operation_banner.rs`.
 
-use crate::zoom::zpx;
 use gitpoulpi_core::domain::OperationState;
 use gitpoulpi_i18n::msg;
 use gitpoulpi_i18n::msg::merge as tr;
-use gpui_kit::component::h_flex;
-use gpui_kit::prelude::FluentBuilder as _;
-use gpui_kit::{
-    div, App, Context, Focusable as _, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window,
-};
+use gpui_kit::{App, Context, Focusable as _, Window};
 
+use super::banner_strips::{Strip, StripAct, StripBtn};
 use super::Workspace;
 use crate::commands::commit_ops::CommitOp;
 use crate::daemon::commit_ops::{abort_action, short, skip_action};
 use crate::dialogs::{self, Choice, Spec};
-use crate::theme::Skin;
 
 /// The banner's buttons, in the order they are drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -60,66 +54,70 @@ fn rebase_text(state: &gitpoulpi_core::domain::RebaseState) -> String {
     }
 }
 
-/// The banner's words: the operation and what is left to resolve (the shared wording; a rebase has its own
-/// strip text).
+/// The banner's words: the operation and what is left to resolve (the shared wording). A rebase and a
+/// `git am` have their own strips, with their own text (no conflict tail), as in the terminal UI.
 pub fn banner_text(state: &OperationState, conflicts: usize) -> String {
     use gitpoulpi_app::operation_banner as shared;
-    if shared::applies(state) {
-        return shared::banner_text(state, conflicts);
-    }
-    if let OperationState::Am { step, total } = state {
-        return msg::stuck_states::am_banner(*step, *total);
-    }
-    let head = match state {
+    match state {
         OperationState::Rebase(rebase) => rebase_text(rebase),
-        _ => String::new(),
-    };
-    let tail = if conflicts == 0 {
-        tr::BANNER_ALL_RESOLVED.get().to_string()
-    } else {
-        tr::banner_files(conflicts as u64)
-    };
-    format!("{head} \u{b7} {tail}")
+        OperationState::Am { .. } => gitpoulpi_app::stuck_banner::am_text(state),
+        _ => shared::banner_text(state, conflicts),
+    }
 }
 
-/// The buttons that make sense now: the shared list (Resolve while files are conflicted, Continue once none
-/// is, Skip for a cherry-pick or revert, always Abort), with Skip for a rebase as well.
+/// The buttons that make sense now, as the terminal UI's strips list them: a merge, cherry-pick or revert
+/// has the shared list (Resolve while files are conflicted, Commit or Continue once none is, Skip for a
+/// pick or revert, Abort); a rebase has Resolve (only while it stopped on a conflict), Continue, Skip,
+/// Abort; a `git am` has the stuck-state strip's set.
 pub fn banner_buttons(state: &OperationState, conflicts: usize) -> Vec<(BannerButton, String)> {
     use gitpoulpi_app::operation_banner::{self as shared, OperationBannerButton as B};
-    if matches!(state, OperationState::Am { .. }) {
-        let mut out = vec![
-            (
-                BannerButton::Continue,
-                tr::BANNER_CONTINUE.get().to_string(),
-            ),
-            (BannerButton::Skip, tr::BANNER_SKIP.get().to_string()),
-            (BannerButton::Abort, tr::BANNER_ABORT.get().to_string()),
-        ];
-        if conflicts > 0 {
-            out.insert(
-                0,
-                (BannerButton::Resolve, tr::BANNER_RESOLVE.get().to_string()),
-            );
+    use gitpoulpi_app::stuck_banner::{am_buttons, StuckBannerButton as S};
+    match state {
+        OperationState::Am { .. } => am_buttons(conflicts)
+            .into_iter()
+            .map(|(b, label)| {
+                let button = match b {
+                    S::AmResolve => BannerButton::Resolve,
+                    S::AmContinue => BannerButton::Continue,
+                    S::AmSkip => BannerButton::Skip,
+                    S::AmAbort | S::RemoveLock => BannerButton::Abort,
+                };
+                (button, label.to_string())
+            })
+            .collect(),
+        OperationState::Rebase(rebase) => {
+            let mut out = vec![
+                (
+                    BannerButton::Continue,
+                    tr::BANNER_CONTINUE.get().to_string(),
+                ),
+                (
+                    BannerButton::Skip,
+                    msg::rebase_banner::SKIP.get().to_string(),
+                ),
+                (BannerButton::Abort, tr::BANNER_ABORT.get().to_string()),
+            ];
+            if rebase.conflicted {
+                out.insert(
+                    0,
+                    (BannerButton::Resolve, tr::BANNER_RESOLVE.get().to_string()),
+                );
+            }
+            out
         }
-        return out;
+        _ => shared::buttons(state, conflicts)
+            .into_iter()
+            .map(|(button, label)| {
+                let button = match button {
+                    B::Resolve => BannerButton::Resolve,
+                    B::Commit => BannerButton::Continue,
+                    B::Skip => BannerButton::Skip,
+                    B::Abort => BannerButton::Abort,
+                };
+                (button, label)
+            })
+            .collect(),
     }
-    let mut out: Vec<(BannerButton, String)> = shared::buttons(state, conflicts)
-        .into_iter()
-        .map(|(button, label)| {
-            let button = match button {
-                B::Resolve => BannerButton::Resolve,
-                B::Commit => BannerButton::Continue,
-                B::Skip => BannerButton::Skip,
-                B::Abort => BannerButton::Abort,
-            };
-            (button, label)
-        })
-        .collect();
-    if matches!(state, OperationState::Rebase(_)) {
-        let at = out.len().saturating_sub(1);
-        out.insert(at, (BannerButton::Skip, tr::BANNER_SKIP.get().to_string()));
-    }
-    out
 }
 
 impl Workspace {
@@ -156,14 +154,15 @@ impl Workspace {
                     let (graph, refs) = self.log.read(cx).history_facts();
                     // Newest first, as the rows are drawn.
                     let newest_first: Vec<_> = commits.into_iter().rev().collect();
-                    crate::history::rebase::start_cherry_pick(
-                        window,
+                    if let Some(view) = crate::history::rebase::start_cherry_pick(
                         cx,
                         self.backend.clone(),
                         &graph,
                         &refs,
                         &newest_first,
-                    );
+                    ) {
+                        self.show_rebase(view, window, cx);
+                    }
                 } else {
                     self.log.update(cx, |l, cx| l.cherry_pick(cx))
                 }
@@ -266,7 +265,11 @@ impl Workspace {
             (OperationState::Rebase(_), true) => msg::input::ABORT_REBASE_CONFIRM.get(),
             (OperationState::CherryPick { .. }, false) => tr::SKIP_CONFIRM_PICK.get(),
             (OperationState::Revert { .. }, false) => tr::SKIP_CONFIRM_REVERT.get(),
-            (OperationState::Rebase(_), false) => msg::rebase_banner::SKIP.get(),
+            // A rebase's Skip does not ask (the terminal UI's strip does not either).
+            (OperationState::Rebase(_), false) => {
+                self.backend.submit(gitpoulpi_link::Action::RebaseSkip);
+                return self.say(msg::input::SKIPPING.get(), cx);
+            }
             (_, false) => return self.say(tr::REASON_NOT_SKIPPABLE.get(), cx),
         };
         let rebase = matches!(state, OperationState::Rebase(_));
@@ -338,63 +341,29 @@ impl Workspace {
         }
     }
 
-    /// The strip above the panes while an operation is stopped.
-    pub(in crate::app) fn operation_banner(
-        &self,
-        cx: &mut Context<Self>,
-    ) -> Option<gpui_kit::AnyElement> {
+    /// The strip over the Log while an operation is stopped.
+    pub(in crate::app) fn operation_strip(&self, cx: &mut Context<Self>) -> Option<Strip> {
         let state = self.operation.as_ref().filter(|s| has_banner(s))?;
         let conflicts = self.right.read(cx).conflict_count();
-        let skin = cx.global::<Skin>().clone();
-        let buttons = banner_buttons(state, conflicts);
-        Some(
-            h_flex()
-                .id("operation-banner")
-                .flex_none()
-                .h(zpx(30.0))
-                .px(zpx(10.0))
-                .gap(zpx(8.0))
-                .items_center()
-                .border_b_1()
-                .border_color(skin.border)
-                .text_sm()
-                .text_color(skin.warning)
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .truncate()
-                        .child(banner_text(state, conflicts)),
-                )
-                .children(buttons.into_iter().map(|(button, label)| {
-                    let abort = button == BannerButton::Abort;
-                    let id = match button {
-                        BannerButton::Resolve => "op-resolve",
-                        BannerButton::Continue => "op-continue",
-                        BannerButton::Skip => "op-skip",
-                        BannerButton::Abort => "op-abort",
-                    };
-                    div()
-                        .debug_selector(move || id.to_string())
-                        .id(id)
-                        .flex_none()
-                        .px(zpx(10.0))
-                        .h(zpx(22.0))
-                        .flex()
-                        .items_center()
-                        .rounded(zpx(3.0))
-                        .cursor_pointer()
-                        .bg(if abort { skin.danger } else { skin.accent })
-                        .text_color(skin.on_button)
-                        .text_xs()
-                        .when(abort, |d| d.font_weight(gpui_kit::FontWeight::SEMIBOLD))
-                        .child(label)
-                        .on_click(cx.listener(move |this, _, window, cx| {
-                            this.banner_click(button, window, cx)
-                        }))
-                }))
-                .into_any_element(),
-        )
+        let buttons = banner_buttons(state, conflicts)
+            .into_iter()
+            .map(|(button, label)| StripBtn {
+                id: match button {
+                    BannerButton::Resolve => "op-resolve",
+                    BannerButton::Continue => "op-continue",
+                    BannerButton::Skip => "op-skip",
+                    BannerButton::Abort => "op-abort",
+                },
+                label,
+                danger: button == BannerButton::Abort,
+                act: StripAct::Banner(button),
+            })
+            .collect();
+        Some(Strip {
+            id: "operation-banner",
+            text: banner_text(state, conflicts),
+            buttons,
+        })
     }
 }
 

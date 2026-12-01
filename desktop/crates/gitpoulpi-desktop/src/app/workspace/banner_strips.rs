@@ -1,0 +1,249 @@
+//! The banner strips over the Log, as the terminal UI draws them: one row on the Log's top border row, a
+//! second one on its bottom border row (a third has no room and is not drawn). In the terminal UI's order:
+//! the operation (merge, cherry-pick, revert, rebase or `git am`), the running sequence, the pending
+//! auto-stash, the stale index lock, then the proactive conflict badge. Every strip is one painter: the
+//! theme's banner fill, the warning-coloured words that give way to an ellipsis, and the buttons on the
+//! right (the destructive one in the banner's danger fill, a hover in the button hover fill).
+//!
+//! The badge asks the daemon (`PredictConflicts`, debounced) once per key: a hash of every branch's target
+//! (a commit, a fetch, a checkout). It is shown only while the answer's HEAD is the HEAD now.
+
+use std::hash::{Hash, Hasher};
+
+use crate::zoom::zpx;
+use gitpoulpi_core::domain::conflict_prevention::{ConflictPrediction, PredictionStatus};
+use gitpoulpi_core::domain::{Oid, OperationKind, Ref, RefKind};
+use gitpoulpi_i18n::msg::conflict_prevention as t;
+use gpui_kit::component::{h_flex, v_flex};
+use gpui_kit::{
+    div, AnyElement, Context, InteractiveElement as _, IntoElement as _, ParentElement as _,
+    StatefulInteractiveElement as _, Styled as _, Window,
+};
+
+use super::commit::BannerButton;
+use super::Workspace;
+use crate::commands::git_ops::StuckOp;
+use crate::theme::Skin;
+
+/// What the daemon waits for before it merges: the repository must be quiet.
+const DEBOUNCE_MS: u64 = 2000;
+
+/// How many strips the Log's two border rows have room for.
+const SLOTS: usize = 2;
+
+/// What a strip button does.
+#[derive(Clone, Copy)]
+pub(in crate::app) enum StripAct {
+    Banner(BannerButton),
+    Stuck(StuckOp),
+    Badge,
+}
+
+pub(in crate::app) struct StripBtn {
+    pub id: &'static str,
+    pub label: String,
+    pub danger: bool,
+    pub act: StripAct,
+}
+
+pub(in crate::app) struct Strip {
+    pub id: &'static str,
+    pub text: String,
+    pub buttons: Vec<StripBtn>,
+}
+
+/// The proactive badge's state: the last answer and the key it was asked for.
+#[derive(Default)]
+pub(in crate::app) struct ConflictBadge {
+    known: Option<(u64, ConflictPrediction)>,
+    asked: Option<u64>,
+    failed: Option<u64>,
+}
+
+/// Hash of what a prediction depends on: every branch's target (a tag is nobody's base).
+pub(in crate::app) fn key_of(refs: &[Ref]) -> u64 {
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    for r in refs {
+        match &r.kind {
+            RefKind::LocalBranch { name } => (0u8, name, r.is_head).hash(&mut hasher),
+            RefKind::RemoteBranch { remote, name } => (1u8, remote, name).hash(&mut hasher),
+            RefKind::Tag { .. } => continue,
+        }
+        r.target.hash(&mut hasher);
+    }
+    hasher.finish()
+}
+
+impl ConflictBadge {
+    /// The prediction to show: conflicts, for the HEAD that is checked out now.
+    pub(in crate::app) fn shown(&self, head: Option<Oid>) -> Option<&ConflictPrediction> {
+        let (_, p) = self.known.as_ref()?;
+        let head = head?;
+        (p.status == PredictionStatus::Conflicts && p.head.as_deref() == Some(&head.to_hex()))
+            .then_some(p)
+    }
+
+    /// Whether an answer for `key` is known, in flight or failed (nothing to ask).
+    fn settled(&self, key: u64) -> bool {
+        matches!(&self.known, Some((k, _)) if *k == key)
+            || self.asked == Some(key)
+            || self.failed == Some(key)
+    }
+}
+
+/// "Conflicts with origin/main in 2 files".
+pub fn badge_text(p: &ConflictPrediction) -> String {
+    t::badge(p.files.len() as u64, p.base_ref.as_deref().unwrap_or("?"))
+}
+
+impl Workspace {
+    /// Asks the daemon for a prediction when the branches moved (once per key; the daemon supersedes an older
+    /// request). Nothing to ask about on a detached or unborn HEAD: the old answer is dropped.
+    pub(in crate::app) fn tick_conflict_badge(&mut self, cx: &mut Context<Self>) {
+        let refs = self.refs.read(cx).snapshot().refs;
+        if gitpoulpi_app::ref_rules::head_oid(&refs).is_none() {
+            self.badge = ConflictBadge::default();
+            return;
+        }
+        let key = key_of(&refs);
+        if self.badge.settled(key) {
+            return;
+        }
+        self.badge.asked = Some(key);
+        let asked = self.backend.call_typed::<ConflictPrediction>(
+            OperationKind::PredictConflicts,
+            serde_json::json!({ "debounce_ms": DEBOUNCE_MS }),
+        );
+        cx.spawn(async move |this, cx| {
+            let answer = asked.await;
+            let _ = this.update(cx, |ws, cx| {
+                ws.badge.asked = None;
+                match answer {
+                    // Another window asked: the next refresh asks again.
+                    Ok(p) if p.status == PredictionStatus::Superseded => {}
+                    Ok(p) => ws.badge.known = Some((key, p)),
+                    Err(_) => ws.badge.failed = Some(key),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Hands the badge an answer for the branches as they are now (what the daemon's reply does).
+    pub fn adopt_prediction(&mut self, p: ConflictPrediction, cx: &mut Context<Self>) {
+        let key = key_of(&self.refs.read(cx).snapshot().refs);
+        self.badge.known = Some((key, p));
+        cx.notify();
+    }
+
+    fn badge_strip(&self, cx: &mut Context<Self>) -> Option<Strip> {
+        let head = gitpoulpi_app::ref_rules::head_oid(&self.refs.read(cx).snapshot().refs);
+        let p = self.badge.shown(head)?;
+        Some(Strip {
+            id: "conflict-badge",
+            text: badge_text(p),
+            buttons: vec![StripBtn {
+                id: "conflict-badge-show",
+                label: t::BADGE_BUTTON.get().to_string(),
+                danger: false,
+                act: StripAct::Badge,
+            }],
+        })
+    }
+
+    /// A click on a strip button.
+    fn strip_click(&mut self, act: StripAct, window: &mut Window, cx: &mut Context<Self>) {
+        match act {
+            StripAct::Banner(b) => self.banner_click(b, window, cx),
+            StripAct::Stuck(op) => self.run_stuck_op(op, window, cx),
+            StripAct::Badge => self.show_predicted_conflicts(cx),
+        }
+    }
+
+    /// The Log wrapped in its strips: the first on the top row, the second on the bottom row.
+    pub(in crate::app) fn with_log_strips(
+        &self,
+        log: AnyElement,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let mut strips: Vec<AnyElement> = Vec::new();
+        if let Some(s) = self.operation_strip(cx) {
+            strips.push(self.paint_strip(s, cx));
+        }
+        strips.extend(self.sequence_strip(cx));
+        for s in self.stuck_strips(cx) {
+            strips.push(self.paint_strip(s, cx));
+        }
+        if let Some(s) = self.badge_strip(cx) {
+            strips.push(self.paint_strip(s, cx));
+        }
+        if strips.is_empty() {
+            return log;
+        }
+        strips.truncate(SLOTS);
+        let mut strips = strips.into_iter();
+        let top = strips.next();
+        let bottom = strips.next();
+        v_flex()
+            .size_full()
+            .children(top)
+            .child(div().flex_1().min_h_0().child(log))
+            .children(bottom)
+            .into_any_element()
+    }
+
+    fn paint_strip(&self, strip: Strip, cx: &mut Context<Self>) -> AnyElement {
+        let skin = cx.global::<Skin>().clone();
+        let (fill, hover) = (skin.banner_bg, skin.button_hover);
+        let strip_id = strip.id;
+        h_flex()
+            .id(strip.id)
+            .debug_selector(move || strip_id.to_string())
+            .flex_none()
+            .h(zpx(28.0))
+            .px(zpx(10.0))
+            .gap(zpx(8.0))
+            .items_center()
+            .bg(fill)
+            .text_sm()
+            .text_color(skin.warning)
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .text_ellipsis()
+                    .whitespace_nowrap()
+                    .child(strip.text),
+            )
+            .children(strip.buttons.into_iter().map(|b| {
+                let act = b.act;
+                let id = b.id;
+                let rest = if b.danger {
+                    skin.banner_danger_bg
+                } else {
+                    skin.button
+                };
+                div()
+                    .debug_selector(move || id.to_string())
+                    .id(id)
+                    .flex_none()
+                    .px(zpx(10.0))
+                    .h(zpx(22.0))
+                    .flex()
+                    .items_center()
+                    .rounded(zpx(3.0))
+                    .cursor_pointer()
+                    .bg(rest)
+                    .text_color(skin.on_button)
+                    .text_xs()
+                    .hover(move |d| d.bg(hover))
+                    .child(b.label)
+                    .on_click(
+                        cx.listener(move |this, _, window, cx| this.strip_click(act, window, cx)),
+                    )
+            }))
+            .into_any_element()
+    }
+}

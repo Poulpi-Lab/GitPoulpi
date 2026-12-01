@@ -25,6 +25,7 @@ mod gesture_merge_window;
 mod gesture_status_window;
 mod git_patch_window;
 mod image_window;
+mod merge_layout_window;
 mod merge_window;
 mod repo_files_window;
 mod staging_window;

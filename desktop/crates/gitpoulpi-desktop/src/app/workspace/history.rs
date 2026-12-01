@@ -15,6 +15,8 @@ use crate::history::{rebase, reword};
 #[derive(Default)]
 pub struct HistoryViews {
     pub split: Option<Entity<SplitView>>,
+    /// The interactive rebase / cherry-pick view (the terminal UI's takes the Log's column).
+    pub rebase: Option<Entity<rebase::RebaseView>>,
     #[cfg(feature = "history-rewrite")]
     pub rewrite: Option<Entity<crate::history::rewrite::RewriteView>>,
     under: Option<Center>,
@@ -36,7 +38,11 @@ impl Workspace {
                     return;
                 };
                 let (graph, refs) = self.log.read(cx).history_facts();
-                rebase::start_from(window, cx, self.backend.clone(), &graph, &refs, commit);
+                if let Some(view) =
+                    rebase::start_from(cx, self.backend.clone(), &graph, &refs, commit)
+                {
+                    self.show_rebase(view, window, cx);
+                }
             }
             HistoryOp::RebaseContinue => self.continue_rebase(cx),
             HistoryOp::SplitCommit => {
@@ -128,6 +134,36 @@ impl Workspace {
         self.say(said, cx);
     }
 
+    /// Puts the interactive rebase view in the Log's column, as the terminal UI does (a full view, not a
+    /// popup); it leaves again on Start, Cancel or "split...".
+    pub(super) fn show_rebase(
+        &mut self,
+        view: Entity<rebase::RebaseView>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.hist.subs.clear();
+        self.hist.subs.push(cx.subscribe_in(
+            &view,
+            window,
+            |this, _, ev: &rebase::RebaseEvent, window, cx| match ev {
+                rebase::RebaseEvent::Close => this.close_history(window, cx),
+            },
+        ));
+        self.hist.split = None;
+        #[cfg(feature = "history-rewrite")]
+        {
+            self.hist.rewrite = None;
+        }
+        self.hist.rebase = Some(view);
+        self.enter_history(window, cx);
+    }
+
+    /// The interactive rebase view, while it is open.
+    pub fn rebase_view(&self) -> Option<&Entity<rebase::RebaseView>> {
+        self.hist.rebase.as_ref()
+    }
+
     pub(super) fn show_split(
         &mut self,
         view: Entity<SplitView>,
@@ -144,6 +180,7 @@ impl Workspace {
         {
             self.hist.rewrite = None;
         }
+        self.hist.rebase = None;
         self.hist.split = Some(view);
         self.enter_history(window, cx);
     }
@@ -155,7 +192,11 @@ impl Workspace {
                 self.close_history(window, cx);
                 if let Some(upstream) = back_to {
                     let (graph, refs) = self.log.read(cx).history_facts();
-                    rebase::start_from(window, cx, self.backend.clone(), &graph, &refs, upstream);
+                    if let Some(view) =
+                        rebase::start_from(cx, self.backend.clone(), &graph, &refs, upstream)
+                    {
+                        self.show_rebase(view, window, cx);
+                    }
                 }
             }
             SplitEvent::Say(text) => self.say(text.clone(), cx),
@@ -181,6 +222,9 @@ impl Workspace {
         if let Some(view) = &self.hist.split {
             view.read(cx).focus_handle(cx).focus(window, cx);
         }
+        if let Some(view) = &self.hist.rebase {
+            view.read(cx).focus_handle(cx).focus(window, cx);
+        }
         #[cfg(feature = "history-rewrite")]
         if let Some(view) = &self.hist.rewrite {
             view.read(cx).focus_handle(cx).focus(window, cx);
@@ -191,6 +235,7 @@ impl Workspace {
     /// Closes the split editor or the workbench and goes back to what they replaced.
     pub fn close_history(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.hist.split = None;
+        self.hist.rebase = None;
         #[cfg(feature = "history-rewrite")]
         {
             self.hist.rewrite = None;
@@ -218,6 +263,9 @@ impl Workspace {
         use gpui_kit::IntoElement as _;
         if let Some(split) = &self.hist.split {
             return Some(split.clone().into_any_element());
+        }
+        if let Some(rebase) = &self.hist.rebase {
+            return Some(rebase.clone().into_any_element());
         }
         #[cfg(feature = "history-rewrite")]
         if let Some(rewrite) = &self.hist.rewrite {
@@ -304,6 +352,7 @@ impl Workspace {
             },
         ));
         self.hist.split = None;
+        self.hist.rebase = None;
         self.hist.rewrite = Some(view.clone());
         self.give_rewrite_host(&view, cx);
         self.enter_history(window, cx);

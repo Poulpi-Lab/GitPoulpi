@@ -454,10 +454,19 @@ impl Render for RewordView {
                     .gap_2()
                     .when(self.deeper_available(), |d| {
                         d.child(
-                            button("reword-deeper", t::MODIFY_DEEPER.get().to_string(), false)
-                                .on_click(move |_, window, cx| {
-                                    let _ = m_deeper.update(cx, |t, cx| t.deeper(window, cx));
-                                }),
+                            button(
+                                "reword-deeper",
+                                format!(
+                                    "{} {}",
+                                    t::MODIFY_DEEPER.get(),
+                                    gitpoulpi_app::keymap::current()
+                                        .shown(gitpoulpi_app::keymap::Action::RewordDeeper)
+                                ),
+                                false,
+                            )
+                            .on_click(move |_, window, cx| {
+                                let _ = m_deeper.update(cx, |t, cx| t.deeper(window, cx));
+                            }),
                         )
                     })
                     .child(div().flex_1())

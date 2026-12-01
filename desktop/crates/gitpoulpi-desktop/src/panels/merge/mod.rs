@@ -15,12 +15,14 @@
 mod ai;
 pub mod cards;
 mod commands;
+mod hints;
 mod keys;
 pub mod labels;
 mod menu;
 mod propose;
 mod rows;
 mod save;
+mod toolbar;
 mod view;
 
 use crate::zoom::zpx;

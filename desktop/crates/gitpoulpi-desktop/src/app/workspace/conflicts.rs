@@ -15,8 +15,8 @@ use crate::app::actions::with_workspace;
 use crate::commands::status;
 use crate::dialogs::{self, Choice, Spec};
 
-/// The most files the dialog lists before saying how many more there are.
-const MAX_FILES: usize = 12;
+/// The most file rows the dialog lists at once (the terminal UI's popup shows ten).
+const MAX_FILES: usize = 10;
 
 /// The branch called `name` (`main`, or `origin/main` for a remote-tracking one), as a ref.
 fn find_ref<'a>(refs: &'a [Ref], name: &str) -> Option<&'a Ref> {
@@ -75,10 +75,15 @@ impl Workspace {
     ) {
         let base = p.base_ref.clone().unwrap_or_default();
         let mut lines = vec![t::popup_intro(&base)];
-        lines.extend(p.files.iter().take(MAX_FILES).map(|f| format!("  {f}")));
-        if p.files.len() > MAX_FILES {
-            lines.push(format!("  ... {}", p.files.len() - MAX_FILES));
-        }
+        // The terminal UI's list: ten rows, the last one says more follow (the dialog does not scroll).
+        let shown = p.files.len().min(MAX_FILES);
+        lines.extend(p.files.iter().take(shown).enumerate().map(|(i, f)| {
+            if i + 1 == shown && p.files.len() > shown {
+                format!("{f}  ...")
+            } else {
+                f.clone()
+            }
+        }));
         let spec = Spec {
             title: t::POPUP_TITLE.get().to_string(),
             lines,

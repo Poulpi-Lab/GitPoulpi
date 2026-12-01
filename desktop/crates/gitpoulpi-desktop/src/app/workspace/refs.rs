@@ -302,13 +302,11 @@ impl Workspace {
             Plan::Say(text) => self.say(text, cx),
             Plan::InteractiveRebase(drop) => {
                 let (graph, _) = self.log.read(cx).history_facts();
-                crate::history::rebase::start_dropped(
-                    window,
-                    cx,
-                    self.backend.clone(),
-                    &graph,
-                    &drop,
-                );
+                if let Some(view) =
+                    crate::history::rebase::start_dropped(cx, self.backend.clone(), &graph, &drop)
+                {
+                    self.show_rebase(view, window, cx);
+                }
             }
             Plan::Submit { action, said } => {
                 self.backend.submit(action);

@@ -70,6 +70,7 @@ daemon = '`gitpoulpi server ...` é um alias visível - o dono chama este grupo 
 "daemon status" = "Se o daemon desta sessão está escutando e, em caso afirmativo, sua porta, PID, tempo de atividade, backend e versão do build"
 "daemon stop" = "Pede ao daemon desta sessão que encerre normalmente, recorrendo a matar o PID registrado só se ele não responder a tempo e só se for um daemon independente (nunca um embutido em um TUI em execução)"
 "daemon stop --all" = "Para o daemon de todas as sessões para as quais `session list` informa um arquivo de porta, não apenas desta"
+"daemon stop --for_update" = "Stop for an update: every frontend attached to the daemon (the terminal UI, MCP servers, the desktop window) closes cleanly before its files are replaced. For an external updater, such as a package manager's scheduled task, combined with `--all`"
 discard = "Descarta as alterações *não preparadas* de um arquivo na árvore de trabalho: um hunk (`--hunk`), algumas de suas linhas (`--hunk --lines`) ou - com `--file` sozinho - toda alteração não commitada do arquivo, inclusive as preparadas (um arquivo não rastreado é excluído). Hunks e linhas são numerados como `gitpoulpi diff --json` numera o diff não preparado. Tudo o que é descartado fica guardado em um snapshot de segurança, então `gitpoulpi undo` o traz de volta (inclusive arquivos não rastreados). Sem confirmação: esta é a superfície de scripts"
 "discard --lines" = "Índices de linhas separados por vírgula dentro de `--hunk`"
 "fetch --all" = "Faz fetch de todos os remotos configurados"

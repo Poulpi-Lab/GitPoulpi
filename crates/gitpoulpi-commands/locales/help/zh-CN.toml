@@ -70,6 +70,7 @@ daemon = '`gitpoulpi server ...` 是一个可见的别名 - 所有者把这个�
 "daemon status" = "本会话的守护进程是否在监听，若在监听则给出其端口、PID、运行时间、后端和构建版本"
 "daemon stop" = "请求本会话的守护进程正常关闭；仅当它未在规定时间内应答、且它是独立守护进程（绝不是内嵌在运行中 TUI 里的）时，才退而终止其记录的 PID"
 "daemon stop --all" = "停止 `session list` 报告了端口文件的每个会话的守护进程，而不仅仅是本会话的"
+"daemon stop --for_update" = "Stop for an update: every frontend attached to the daemon (the terminal UI, MCP servers, the desktop window) closes cleanly before its files are replaced. For an external updater, such as a package manager's scheduled task, combined with `--all`"
 discard = "丢弃文件在工作区中的*未暂存*更改：一个 hunk（`--hunk`）、其中的若干行（`--hunk --lines`），或者 - 只用 `--file` 时 - 该文件的所有未提交更改，包括已暂存的（未跟踪文件会被删除）。hunk 和行的编号与 `gitpoulpi diff --json` 对未暂存 diff 的编号一致。被丢弃的所有内容都会保存在安全快照中，因此 `gitpoulpi undo` 可以找回（包括未跟踪文件）。无需确认：这是脚本接口"
 "discard --lines" = "`--hunk` 内以逗号分隔的行索引"
 "fetch --all" = "fetch 所有已配置的远程"

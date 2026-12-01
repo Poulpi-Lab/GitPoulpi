@@ -70,6 +70,7 @@ daemon = "`gitpoulpi server ...` är ett synligt alias - ägaren kallar den här
 "daemon status" = "Om den här sessionens daemon lyssnar, och i så fall dess port, PID, drifttid, backend och build-version"
 "daemon stop" = "Ber den här sessionens daemon att stänga ner sig ordnat, och dödar sitt sparade PID bara om den inte svarar i tid och bara om den är en fristående daemon (aldrig en inbäddad i ett körande TUI)"
 "daemon stop --all" = "Stoppa varje sessions daemon som `session list` rapporterar en portfil för, inte bara den här"
+"daemon stop --for_update" = "Stop for an update: every frontend attached to the daemon (the terminal UI, MCP servers, the desktop window) closes cleanly before its files are replaced. For an external updater, such as a package manager's scheduled task, combined with `--all`"
 discard = "Förkastar en fils *unstaged* ändringar i arbetskatalogen: en hunk (`--hunk`), några av dess rader (`--hunk --lines`), eller - med enbart `--file` - varje ocommittad ändring i filen, även stagade (en ospårad fil raderas). Hunkar och rader numreras som `gitpoulpi diff --json` numrerar den unstaged diffen. Allt som förkastas sparas i en säkerhetskopia, så `gitpoulpi undo` hämtar tillbaka det (även ospårade filer). Inte bekräftat: det här är skriptgränssnittet"
 "discard --lines" = "Kommaseparerade radindex inom `--hunk`"
 "fetch --all" = "Hämta från varje konfigurerad remote"

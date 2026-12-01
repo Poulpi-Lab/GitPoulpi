@@ -70,6 +70,7 @@ daemon = '`gitpoulpi server ...` - видимый псевдоним: владе
 "daemon status" = "Слушает ли демон этого сеанса и, если да, его порт, PID, время работы, бэкенд и версия сборки"
 "daemon stop" = "Просит демон этого сеанса корректно завершиться; завершает записанный PID принудительно, только если он не ответил вовремя и только если это автономный демон (никогда не встроенный в работающий TUI)"
 "daemon stop --all" = "Остановить демоны всех сеансов, для которых `session list` показывает файл порта, а не только этого"
+"daemon stop --for_update" = "Stop for an update: every frontend attached to the daemon (the terminal UI, MCP servers, the desktop window) closes cleanly before its files are replaced. For an external updater, such as a package manager's scheduled task, combined with `--all`"
 discard = "Отбрасывает *неиндексированные* изменения файла в рабочем дереве: один hunk (`--hunk`), часть его строк (`--hunk --lines`) или - с одним `--file` - все незафиксированные изменения файла, включая проиндексированные (неотслеживаемый файл удаляется). Hunk'и и строки нумеруются так, как `gitpoulpi diff --json` нумерует неиндексированный diff. Всё отброшенное сохраняется в страховочном снимке, так что `gitpoulpi undo` вернёт это (включая неотслеживаемые файлы). Без подтверждения: это интерфейс для скриптов"
 "discard --lines" = "Индексы строк через запятую внутри `--hunk`"
 "fetch --all" = "Выполнить fetch для всех настроенных remote"

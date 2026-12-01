@@ -70,6 +70,7 @@ daemon = '`gitpoulpi server ...` is een zichtbare alias - de eigenaar noemt deze
 "daemon status" = "Of de daemon van deze sessie luistert en zo ja zijn poort, PID, uptime, backend en buildversie"
 "daemon stop" = "Vraagt de daemon van deze sessie netjes af te sluiten, en valt alleen terug op het doden van zijn vastgelegde PID als hij niet op tijd antwoordt en alleen als het een zelfstandige daemon is (nooit een die in een draaiende TUI is ingebed)"
 "daemon stop --all" = "Stop de daemon van elke sessie waarvoor `session list` een poortbestand meldt, niet alleen deze"
+"daemon stop --for_update" = "Stop for an update: every frontend attached to the daemon (the terminal UI, MCP servers, the desktop window) closes cleanly before its files are replaced. For an external updater, such as a package manager's scheduled task, combined with `--all`"
 discard = "Verwerp de *unstaged* wijzigingen van een bestand in de werkmap: één hunk (`--hunk`), enkele regels ervan (`--hunk --lines`), of - met alleen `--file` - elke niet-gecommitte wijziging aan het bestand, ook gestagede (een niet-gevolgd bestand wordt verwijderd). Hunks en regels worden genummerd zoals `gitpoulpi diff --json` de unstaged diff nummert. Alles wat wordt verworpen blijft bewaard in een veiligheidssnapshot, zodat `gitpoulpi undo` het terugbrengt (niet-gevolgde bestanden inbegrepen). Niet bevestigd: dit is de scripting-interface"
 "discard --lines" = "Door komma's gescheiden regelindices binnen `--hunk`"
 "fetch --all" = "Haal elke ingestelde remote op"

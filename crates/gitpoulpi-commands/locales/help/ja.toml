@@ -70,6 +70,7 @@ daemon = '`gitpoulpi server ...` は表示されるエイリアスです - オ�
 "daemon status" = "このセッションのデーモンが待ち受けているか。待ち受けている場合は、そのポート、PID、稼働時間、バックエンド、ビルドバージョン"
 "daemon stop" = "このセッションのデーモンに正常な終了を依頼します。時間内に応答がなく、かつ単独のデーモン（実行中の TUI に組み込まれたものは対象外）の場合のみ、記録された PID を強制終了する方法にフォールバックします"
 "daemon stop --all" = "このセッションだけでなく、`session list` がポートファイルを報告するすべてのセッションのデーモンを停止します"
+"daemon stop --for_update" = "Stop for an update: every frontend attached to the daemon (the terminal UI, MCP servers, the desktop window) closes cleanly before its files are replaced. For an external updater, such as a package manager's scheduled task, combined with `--all`"
 discard = "作業ツリーのファイルの*未ステージ*の変更を破棄します：1 つのハンク（`--hunk`）、その一部の行（`--hunk --lines`）、または `--file` のみを指定した場合は、そのファイルのコミットされていないすべての変更（ステージ済みも含む。未追跡ファイルは削除）を破棄します。ハンクと行の番号は、`gitpoulpi diff --json` が未ステージの差分に付ける番号です。破棄したものはすべて安全のためのスナップショットに保存されるため、`gitpoulpi undo` で戻せます（未追跡ファイルも含む）。確認はありません：これはスクリプト用のインターフェースです"
 "discard --lines" = "`--hunk` 内の行インデックス（カンマ区切り）"
 "fetch --all" = "設定済みのすべてのリモートをフェッチします"

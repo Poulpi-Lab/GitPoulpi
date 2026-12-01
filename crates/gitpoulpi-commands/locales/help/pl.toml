@@ -70,6 +70,7 @@ daemon = '`gitpoulpi server ...` to widoczny alias - właściciel nazywa tę gru
 "daemon status" = "Czy demon tej sesji nasłuchuje, a jeśli tak, jego port, PID, czas działania, backend i wersja builda"
 "daemon stop" = "Prosi demona tej sesji o łagodne zamknięcie; tylko jeśli nie odpowie na czas i jest samodzielnym demonem (nigdy wbudowanym w działające TUI), ucieka się do zabicia jego zapisanego PID"
 "daemon stop --all" = "Zatrzymuje demona każdej sesji, dla której `session list` zgłasza plik portu, nie tylko tej"
+"daemon stop --for_update" = "Stop for an update: every frontend attached to the daemon (the terminal UI, MCP servers, the desktop window) closes cleanly before its files are replaced. For an external updater, such as a package manager's scheduled task, combined with `--all`"
 discard = "Odrzuca zmiany pliku *spoza poczekalni* w drzewie roboczym: jeden hunk (`--hunk`), niektóre jego linie (`--hunk --lines`) albo - z samym `--file` - każdą niezatwierdzoną zmianę pliku, także tę w poczekalni (nieśledzony plik jest usuwany). Hunki i linie są numerowane tak, jak numeruje je `gitpoulpi diff --json` dla diffa spoza poczekalni. Wszystko, co odrzuca, trafia do migawki bezpieczeństwa, więc `gitpoulpi undo` to przywraca (także nieśledzone pliki). Bez potwierdzenia: to interfejs skryptowy"
 "discard --lines" = "Indeksy linii w `--hunk`, oddzielone przecinkami"
 "fetch --all" = "Fetch każdego skonfigurowanego zdalnego"

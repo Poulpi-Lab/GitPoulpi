@@ -70,6 +70,7 @@ daemon = "`gitpoulpi server ...` ist ein sichtbarer Alias - der Eigentümer nenn
 "daemon status" = "Ob der Daemon dieser Sitzung lauscht, und falls ja Port, PID, Laufzeit, Backend und Build-Version"
 "daemon stop" = "Bittet den Daemon dieser Sitzung, sich geordnet zu beenden; nur wenn er nicht rechtzeitig antwortet und nur wenn er ein eigenständiger Daemon ist (nie einer, der in einer laufenden TUI eingebettet ist), wird seine gespeicherte PID beendet"
 "daemon stop --all" = "Beendet den Daemon jeder Sitzung, für die `session list` eine Port-Datei meldet, nicht nur diese"
+"daemon stop --for_update" = "Stop for an update: every frontend attached to the daemon (the terminal UI, MCP servers, the desktop window) closes cleanly before its files are replaced. For an external updater, such as a package manager's scheduled task, combined with `--all`"
 discard = "Verwirft die *ungestageten* Änderungen einer Datei im Arbeitsverzeichnis: einen Hunk (`--hunk`), einige seiner Zeilen (`--hunk --lines`) oder - mit `--file` allein - jede nicht committete Änderung der Datei, auch gestagete (eine nicht verfolgte Datei wird gelöscht). Hunks und Zeilen werden so nummeriert, wie `gitpoulpi diff --json` den ungestageten Diff nummeriert. Alles Verworfene wird in einem Sicherheits-Snapshot aufbewahrt, sodass `gitpoulpi undo` es zurückholt (auch nicht verfolgte Dateien). Nicht bestätigt: das ist die Skripting-Oberfläche"
 "discard --lines" = "Kommagetrennte Zeilenindizes innerhalb von `--hunk`"
 "fetch --all" = "Holt von jedem konfigurierten Remote"

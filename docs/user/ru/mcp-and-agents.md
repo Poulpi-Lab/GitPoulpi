@@ -576,6 +576,7 @@ Not exposed as tools:
 | `gitpoulpi sequence remove` | removes a sequence from the user's config; the user's macros are theirs to manage |
 | `gitpoulpi sequence trust` | trusting the sequences a repository commits (they run commands on the user's machine) is a person's decision; an agent can only run sequences a person trusted |
 | `gitpoulpi sequence untrust` | withdrawing the trust of a repository's sequences is a person's decision, like granting it |
+| `gitpoulpi hosting integrations git-https` | выбор, токен какой учётной записи git использует по HTTPS, остаётся за пользователем; агент мог бы переключить репозитории на токен с большими правами (инструменты `hosting_integrations_list` и `repo_auth_show` сообщают об этом) |
 <!-- mcp-tools:end -->
 
 ### Действия рабочих процессов ветвления: сначала план, потом выполнение

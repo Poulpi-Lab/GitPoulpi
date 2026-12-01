@@ -618,10 +618,10 @@ log_columns_layout = "열 배치"
 # context: help text of the Log column layout row; "fit" and "scroll" are the two choices
 log_columns_layout_help = "Log가 열을 배치하는 방식입니다. fit: 모든 열이 창에 맞춰지고 메시지만 늘어납니다. scroll: 열이 너비를 유지하며 메시지도 마찬가지이고, 표가 창보다 넓으면 옆으로 스크롤됩니다."
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
-menu_bar = "Menu bar"
-menu_bar_help = "Auto (default): the window's menu bar is hidden until you press Alt or F10. Always: it stays visible. Applies at once. Desktop window only."
-zoom = "Zoom (%)"
-zoom_help = "The window zoom in percent, 50 to 300 (default 100). Ctrl+Plus, Ctrl+Minus and Ctrl+0 change it too. Applies at once. Desktop window only."
+menu_bar = "메뉴 표시줄"
+menu_bar_help = "자동(기본값): 창의 메뉴 표시줄을 Alt 또는 F10을 누를 때까지 숨깁니다. 항상 표시: 계속 보입니다. 즉시 적용됩니다. 데스크톱 창에서만 사용할 수 있습니다."
+zoom = "확대/축소 (%)"
+zoom_help = "창의 확대/축소 비율(%)이며 50에서 300까지입니다(기본값 100). Ctrl+Plus, Ctrl+Minus, Ctrl+0으로도 바꿀 수 있습니다. 즉시 적용됩니다. 데스크톱 창에서만 사용할 수 있습니다."
 
 
 [settings_git]
@@ -790,9 +790,9 @@ geometry_never = "안 함"
 layout_fit = "창에 맞춤"
 layout_scroll = "옆으로 스크롤"
 # context: dropdown choice for the Menu bar setting: hidden until Alt or F10 is pressed
-menu_bar_auto = "Auto (Alt or F10)"
+menu_bar_auto = "자동 (Alt 또는 F10)"
 # context: dropdown choice for the Menu bar setting: always visible
-menu_bar_always = "Always visible"
+menu_bar_always = "항상 표시"
 
 
 [reltime]
@@ -11070,10 +11070,10 @@ menu_file = "파일"
 menu_edit = "편집"
 # context: menu bar heading
 menu_view = "보기"
-zoom_menu = "Zoom"
-zoom_in = "Zoom In"
-zoom_out = "Zoom Out"
-zoom_reset = "Reset Zoom"
+zoom_menu = "확대/축소"
+zoom_in = "확대"
+zoom_out = "축소"
+zoom_reset = "확대/축소 초기화"
 # context: menu bar heading
 menu_repository = "저장소"
 # context: menu bar heading

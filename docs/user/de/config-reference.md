@@ -392,6 +392,39 @@ Standard `todo`, `doing`, `done`), `done_status` (Standard `done`),
 `reference_prefix` (`LOC` zeigt `LOC-12`) und `me` (wer „Mir zugewiesen“ ist).
 Siehe [Lokale Issues und Obsidian](local-issues.md).
 
+### `git_https` (dieses Konto für Git über HTTPS verwenden)
+
+Optionaler Schlüssel eines Code-Host-Profils, standardmäßig `false` (und weggelassen):
+
+```toml
+[[integrations]]
+id = "gitlab"
+kind = "gitlab_self_managed"
+url = "https://gitlab.example.com"
+git_https = true   # Fetch, Pull und Push von https://-Remotes auf gitlab.example.com melden sich mit diesem Token an
+```
+
+Eingeschaltet verwendet jedes Repository mit einem `https://`-Remote auf dem Host
+des Profils für Git das Token des Profils statt des System-Credential-Helpers (kein
+Fenster des Git Credential Managers). Vorrang, höchster zuerst: die eigene
+HTTPS-Einstellung `repo-auth` des Repositorys, dann dieser Standard, dann die
+System-Helper. `gitpoulpi repo-auth show` nennt die wirksame Quelle (`https_source`:
+`repository`, `integration_default` oder `system`, und `https_source_text`, zum
+Beispiel `integration default: gitlab`). Es gelten dieselben Ablehnungen wie bei einem
+ausdrücklichen `repo-auth set --https integration:<id>`: Das Token geht nur an den
+eigenen Host des Profils und nur über `https`, und ein Profil, das deaktiviert, nicht
+vertrauenswürdig oder ohne Token ist, lehnt die Übertragung ab, statt auf die
+Zugangsdaten des Rechners auszuweichen. Ein Repository, dessen Remotes SSH, auf einem
+anderen Host oder über einfaches `http` sind, ist nicht betroffen. Pro Host kann nur ein
+Profil es eingeschaltet haben: Es für ein zweites einzuschalten wird abgelehnt (eine von
+Hand bearbeitete Datei mit zwei wird als das erste in Dateireihenfolge gelesen, und
+`repo-auth show` warnt). Setzen Sie es mit
+`gitpoulpi hosting integrations git-https <id> --enabled on|off` oder in
+Einstellungen > Integrationen (das Kontrollkästchen eines verbundenen Profils). Ein
+Repository, das auch Remotes auf einem anderen Host hat, sollte eine ausdrückliche
+Einstellung `repo-auth` behalten: Unter dem Standard bekommt dieser andere Host kein
+Zugangsdatum von diesem Profil und keine Abfrage.
+
 ### `[integrations.radar]` (kontoweite Listen)
 
 Optionale Tabelle eines Code-Host-Profils (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket Data Center, Gerrit; nicht Bitbucket Cloud). Fehlt sie,

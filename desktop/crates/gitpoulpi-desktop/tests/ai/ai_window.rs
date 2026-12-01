@@ -243,8 +243,25 @@ fn a_commit_message_is_drafted_off_the_ui_thread_and_the_window_takes_it(cx: &mu
     assert!(!ai::running());
 }
 
+fn sent_view(cx: &mut TestAppContext) -> Entity<ai::sent_view::SentView> {
+    cx.update(|cx| ai::sent_view::current(cx))
+        .expect("What is sent is open")
+}
+
+fn shown_in_pane(cx: &mut TestAppContext) -> String {
+    sent_view(cx).read_with(cx, |v, _| {
+        v.lines()
+            .into_iter()
+            .map(|(t, _)| t)
+            .collect::<Vec<_>>()
+            .join("\n")
+    })
+}
+
 #[gpui_kit::test]
 fn what_is_sent_shows_the_real_prompt_and_cancel_sends_nothing(cx: &mut TestAppContext) {
+    use crate::gesture_common::{bounds, centre, click_at, drawn};
+    use gpui_kit::Modifiers;
     gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     config_on(&[]);
@@ -253,21 +270,83 @@ fn what_is_sent_shows_the_real_prompt_and_cancel_sends_nothing(cx: &mut TestAppC
     let repo = dirty();
     let (window, ws) = open_log(cx, &repo, 3);
 
-    // Cancel (the third answer): nothing leaves, nothing is applied.
+    // The terminal UI's layout: title with the spark, intro, summary, a COLLAPSED pane head, the box, the
+    // buttons (Send with the spark), the hint. The focus starts on Send.
     run(cx, window, "palette.ai_generate_commit_message");
-    wait_question(cx);
-    answer(cx, window, 2);
+    wait_sent(cx);
+    let (title, focus, open) =
+        sent_view(cx).read_with(cx, |v, _| (v.title(), v.focus(), v.pane_open()));
+    assert!(title.starts_with("\u{2726} "), "{title}");
+    assert_eq!(focus, ai::sent_view::Focus::Send);
+    assert!(!open, "the pane is collapsed until it is opened");
+    for sel in [
+        "sent-title",
+        "sent-intro",
+        "sent-summary",
+        "sent-pane-head",
+        "sent-dont",
+        "sent-send",
+        "sent-cancel",
+        "sent-hint",
+    ] {
+        assert!(drawn(cx, window, sel), "{sel} drawn");
+    }
+    assert!(!drawn(cx, window, "sent-body"), "collapsed: no body");
+    let order = [
+        "sent-title",
+        "sent-intro",
+        "sent-summary",
+        "sent-pane-head",
+        "sent-dont",
+        "sent-send",
+        "sent-hint",
+    ];
+    let ys: Vec<f32> = order
+        .iter()
+        .map(|s| f32::from(bounds(cx, window, s).origin.y))
+        .collect();
+    assert!(
+        ys.windows(2).all(|w| w[0] < w[1]),
+        "top to bottom in the terminal order: {ys:?}"
+    );
+    let (send_x, cancel_x) = (
+        f32::from(centre(cx, window, "sent-send").x),
+        f32::from(centre(cx, window, "sent-cancel").x),
+    );
+    assert!(send_x < cancel_x, "Send, then Cancel");
+
+    // Alt+W opens the pane (a real chord); a click on the head folds it again.
+    press(cx, window, "alt-w");
+    assert!(sent_view(cx).read_with(cx, |v, _| v.pane_open()));
+    assert!(drawn(cx, window, "sent-body"));
+    let at = centre(cx, window, "sent-pane-head");
+    click_at(cx, window, at, Modifiers::default());
+    assert!(!sent_view(cx).read_with(cx, |v, _| v.pane_open()));
+    press(cx, window, "alt-w");
+    let shown = shown_in_pane(cx);
+    assert!(shown.contains("b changed"), "the diff is on screen");
+
+    // Escape cancels: nothing leaves.
+    press(cx, window, "escape");
+    wait_idle(cx);
+    assert!(fake.calls().is_empty(), "Escape sends nothing");
+
+    // Cancel by a click on the button.
+    run(cx, window, "palette.ai_generate_commit_message");
+    wait_sent(cx);
+    let at = centre(cx, window, "sent-cancel");
+    click_at(cx, window, at, Modifiers::default());
     wait_idle(cx);
     assert!(fake.calls().is_empty(), "Cancel sends nothing");
     assert_eq!(summary(cx, &ws), "");
     assert!(notice(cx, &ws).contains("canceled"), "{}", notice(cx, &ws));
 
-    // Send: the dialog showed the very text the client then received, and the diff is in it.
+    // Send by Enter on the focused Send: the dialog showed the very text the client then received.
     run(cx, window, "palette.ai_generate_commit_message");
-    wait_question(cx);
-    let shown = lines_of_open_dialog(cx).join("\n");
-    assert!(shown.contains("b changed"), "the diff is on screen");
-    answer(cx, window, 0);
+    wait_sent(cx);
+    press(cx, window, "alt-w");
+    let shown = shown_in_pane(cx);
+    press(cx, window, "enter");
     wait_until(cx, "the drafted message", |cx| {
         summary(cx, &ws) == "fix: shown first"
     });
@@ -275,15 +354,25 @@ fn what_is_sent_shows_the_real_prompt_and_cancel_sends_nothing(cx: &mut TestAppC
     for line in system
         .lines()
         .chain(user.lines())
-        .filter(|l| !l.trim().is_empty())
+        // The agent's single input joins system and request with `---`; the pane shows them under headings.
+        .filter(|l| !l.trim().is_empty() && l.trim() != "---")
     {
         assert!(shown.contains(line.trim_end()), "not shown: {line}");
     }
 
-    // "Don't show again" writes the setting and still sends.
+    // "Don't show again": Left moves from Send to the box (Tab is taken by the dialog framework's own focus
+    // walk before it reaches the view); Space ticks it; the box only counts on a Send.
     run(cx, window, "palette.ai_generate_commit_message");
-    wait_question(cx);
-    answer(cx, window, 1);
+    wait_sent(cx);
+    press(cx, window, "left");
+    assert_eq!(
+        sent_view(cx).read_with(cx, |v, _| v.focus()),
+        ai::sent_view::Focus::Dont
+    );
+    press(cx, window, "space");
+    assert!(sent_view(cx).read_with(cx, |v, _| v.dont_show()));
+    let at = centre(cx, window, "sent-send");
+    click_at(cx, window, at, Modifiers::default());
     wait_idle(cx);
     assert_eq!(fake.calls().len(), 2);
     let file = std::env::var("GITPOULPI_CONFIG_DIR").unwrap();
@@ -291,10 +380,22 @@ fn what_is_sent_shows_the_real_prompt_and_cancel_sends_nothing(cx: &mut TestAppC
     assert!(text.contains("commit_message = false"), "{text}");
 }
 
-fn wait_question(cx: &mut TestAppContext) {
-    wait_until(cx, "a question", |cx| {
-        cx.update(|cx| dialogs::current(cx).is_some())
+fn wait_sent(cx: &mut TestAppContext) {
+    wait_until(cx, "What is sent", |cx| {
+        cx.update(|cx| ai::sent_view::current(cx).is_some())
     });
+}
+
+/// A question other than `old` (a closing dialog stays reachable until its exit transition ends).
+fn wait_new_question(cx: &mut TestAppContext, old: Option<gpui_kit::EntityId>) {
+    wait_until(cx, "a new question", |cx| {
+        cx.update(|cx| dialogs::current(cx)).map(|v| v.entity_id()) != old
+    });
+    cx.run_until_parked();
+}
+
+fn wait_question(cx: &mut TestAppContext) {
+    wait_until(cx, "a question", |cx| cx.update(|cx| dialogs::any_open(cx)));
 }
 
 #[gpui_kit::test]
@@ -365,21 +466,59 @@ fn a_diff_over_the_limit_asks_and_send_truncated_cuts_it(cx: &mut TestAppContext
     wait_question(cx);
     let shown = lines_of_open_dialog(cx).join("\n");
     assert!(shown.contains("ai.limits.diff_bytes"), "{shown}");
-    answer(cx, window, 3);
+    // The terminal UI's box: lettered buttons, the focus on "Open setting", no hint row.
+    let view = cx.update(|cx| dialogs::current(cx)).unwrap();
+    let (labels, focused, hint, lines) = view.read_with(cx, |v, _| {
+        let s = v.spec();
+        (
+            s.choices
+                .iter()
+                .map(|c| c.label.clone())
+                .collect::<Vec<_>>(),
+            v.highlighted(),
+            s.hint.clone(),
+            s.lines.clone(),
+        )
+    });
+    assert_eq!(
+        labels,
+        [
+            "Send all (A)",
+            "Send truncated (T)",
+            "Open setting (O)",
+            "Cancel (C)"
+        ]
+    );
+    assert_eq!(focused, Some(2));
+    assert!(hint.is_empty());
+    assert_eq!(
+        lines.len(),
+        5,
+        "intro, blank, one cut, blank, outro: {lines:?}"
+    );
+    assert!(lines[1].is_empty() && lines[3].is_empty() && lines[2].starts_with("- "));
+    crate::gesture_common::settle(cx, window);
+    let old = cx.update(|cx| dialogs::current(cx)).map(|v| v.entity_id());
+    press(cx, window, "c");
     wait_idle(cx);
+
     assert!(fake.calls().is_empty());
 
     // Send truncated: the end of the diff is left out.
     run(cx, window, "palette.ai_generate_commit_message");
-    wait_question(cx);
-    answer(cx, window, 1);
+    wait_new_question(cx, old);
+    let old = cx.update(|cx| dialogs::current(cx)).map(|v| v.entity_id());
+    crate::gesture_common::settle(cx, window);
+    press(cx, window, "t");
     wait_until(cx, "the answer", |cx| summary(cx, &ws) == "chore: big");
+
     assert!(!fake.calls()[0].1.contains("LASTLINE"));
 
     // Send all: everything goes.
     run(cx, window, "palette.ai_generate_commit_message");
-    wait_question(cx);
-    answer(cx, window, 0);
+    wait_new_question(cx, old);
+    crate::gesture_common::settle(cx, window);
+    press(cx, window, "a");
     wait_idle(cx);
     assert!(fake.calls()[1].1.contains("LASTLINE"));
 }

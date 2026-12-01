@@ -11,7 +11,7 @@ use activity_common::*;
 use gitpoulpi_core::domain::{
     GroupAction, GroupMode, Oid, OperationKind, RemoteGroupRunRequest, RunTarget, TargetStatus,
 };
-use gitpoulpi_desktop::panels::activity::log_model::{Levels, LogTab};
+use gitpoulpi_desktop::panels::activity::log_model::LogTab;
 use gitpoulpi_desktop::panels::activity::{group, jobs};
 use gitpoulpi_i18n::msg;
 use gitpoulpi_ipc::JobState;
@@ -99,7 +99,18 @@ fn the_git_tab_lists_what_the_link_reported_filters_by_level_and_copies_an_entry
     let view = activity_view(cx);
     assert_eq!(view.read_with(cx, |v, _| v.tab), LogTab::Git);
     // Newest first: the failure heads the list, with the daemon's words and the operation as details.
-    let first = view.read_with(cx, |v, _| (v.level_of(0), v.line(0), v.detail_lines()));
+    let at = view.read_with(cx, |v, _| {
+        v.git.iter().position(|e| e.level == Level::Error)
+    });
+    let at = at.expect("the failure is listed");
+    view.update(cx, |v, cx| v.toggle_entry(at, cx));
+    let first = view.read_with(cx, |v, _| {
+        (
+            v.level_of(at),
+            v.line(at),
+            gitpoulpi_desktop::panels::activity::log_model::entry_details(&v.git[at]),
+        )
+    });
     assert_eq!(first.0, Level::Error);
     assert!(
         first
@@ -108,23 +119,14 @@ fn the_git_tab_lists_what_the_link_reported_filters_by_level_and_copies_an_entry
             || !first.1.is_empty()
     );
     assert!(first.2.len() >= 2, "details: {:?}", first.2);
-    // Levels: hiding Error removes the failure, showing it again brings it back.
-    let total = view.read_with(cx, |v, _| v.len());
-    view.update(cx, |v, cx| v.toggle_level(Level::Error, cx));
-    assert!(view.read_with(cx, |v, _| v.len()) < total);
-    assert!(view.read_with(cx, |v, _| (0..v.len())
-        .all(|i| v.level_of(i) != Level::Error)));
-    view.update(cx, |v, cx| v.toggle_level(Level::Error, cx));
-    assert_eq!(view.read_with(cx, |v, _| v.len()), total);
-    // Debug is quiet by default and shows when asked.
-    view.update(cx, |v, cx| v.set_levels(Levels::all(), cx));
-    assert!(view.read_with(cx, |v, _| v.len()) >= total);
-    view.update(cx, |v, cx| v.set_levels(Levels::none(), cx));
-    assert_eq!(view.read_with(cx, |v, _| v.len()), 0);
-    view.update(cx, |v, cx| v.set_levels(Levels::default(), cx));
+    // The Git tab lists every level of the scope (the level boxes belong to the Application tab).
+    assert!(
+        view.read_with(cx, |v, _| v.expanded.len() == 1),
+        "the header opened its details"
+    );
     // Copy puts the selected entry on the clipboard.
     view.update(cx, |v, cx| {
-        v.select(0, cx);
+        v.select(at, cx);
         v.copy_selected(cx)
     });
     let copied = cx
@@ -177,18 +179,25 @@ fn the_last_error_commands_copy_and_open_the_failure_and_say_when_there_is_none(
         view.read_with(cx, |v, _| v.level_of(v.selected)),
         Level::Error
     );
-    // Level commands act on the open log.
+    // Level commands act on the open log, on its Application tab (the terminal UI's `level_cmd_open`).
     run(cx, window, "palette.activity_level_toggle_error");
-    assert!(view.read_with(cx, |v, _| (0..v.len())
-        .all(|i| v.level_of(i) != Level::Error)));
-    run(cx, window, "palette.activity_level_all");
-    run(cx, window, "palette.activity_level_app_tab");
     assert_eq!(view.read_with(cx, |v, _| v.tab), LogTab::App);
+    assert!(view.read_with(cx, |v, _| !v.levels.shows(Level::Error)));
+    run(cx, window, "palette.activity_level_all");
+    assert!(view.read_with(cx, |v, _| v.levels.shows(Level::Error)));
     run(cx, window, "palette.activity_level_git_tab");
     assert_eq!(view.read_with(cx, |v, _| v.tab), LogTab::Git);
+    // The Scope command opens the box's list (it never cycles); picking "All repositories" applies it.
     run(cx, window, "palette.activity_level_scope");
+    let rows = view
+        .read_with(cx, |v, _| v.popup.clone())
+        .expect("the Scope list is open")
+        .1;
+    assert_eq!(rows[0].1, "this");
+    assert_eq!(rows[1].0, msg::activity_log::SCOPE_ALL.get());
+    view.update(cx, |v, cx| v.pick(1, cx));
     assert_eq!(
-        view.read_with(cx, |v, _| v.scope),
+        view.read_with(cx, |v, _| v.scope.clone()),
         gitpoulpi_desktop::panels::activity::log_model::Scope::All
     );
 }
@@ -204,6 +213,9 @@ fn the_application_tab_reads_the_log_files_and_clearing_asks_first(cx: &mut Test
         max_file_bytes: 1 << 20,
         process: "desktop",
     });
+    // The first logger of the process wins and the temporary folder must outlive the test binary's run.
+    std::mem::forget(dir);
+    logger.set_level(Level::Trace);
     let (window, _ws) = open(cx, &repo);
     logger.emit(Level::Warn, "test", "a line the log tab must show");
     logger.emit(Level::Debug, "test", "a debug line");
@@ -215,11 +227,12 @@ fn the_application_tab_reads_the_log_files_and_clearing_asks_first(cx: &mut Test
             (0..v.len()).any(|i| v.line(i).contains("a line the log tab must show"))
         })
     });
-    // The Debug line is hidden until the level is shown.
-    assert!(view.read_with(cx, |v, _| !(0..v.len())
+    // The window opens on the recording level (Trace here) with every box ticked: the Debug line shows until
+    // its box is unticked.
+    assert!(view.read_with(cx, |v, _| (0..v.len())
         .any(|i| v.line(i).contains("a debug line"))));
     run(cx, window, "palette.activity_level_toggle_debug");
-    assert!(view.read_with(cx, |v, _| (0..v.len())
+    assert!(view.read_with(cx, |v, _| !(0..v.len())
         .any(|i| v.line(i).contains("a debug line"))));
     assert!(
         view.read_with(cx, |v, _| v.dir.is_some()),
@@ -229,11 +242,12 @@ fn the_application_tab_reads_the_log_files_and_clearing_asks_first(cx: &mut Test
     run(cx, window, "palette.activity_level_clear_log");
     assert!(dialog_open(cx, window));
     assert_eq!(question_title(cx), msg::activity_log::CLEAR_TITLE.get());
-    answer(cx, window, 1);
+    // The terminal UI's order: Cancel (focused) first, then Clear.
+    answer(cx, window, 0);
     assert!(view.read_with(cx, |v, _| (0..v.len())
         .any(|i| v.line(i).contains("a line the log tab must show"))));
     run(cx, window, "palette.activity_level_clear_log");
-    answer(cx, window, 0);
+    answer(cx, window, 1);
     wait_until(cx, "the log cleared", |cx| {
         view.read_with(cx, |v, _| {
             !(0..v.len()).any(|i| v.line(i).contains("a line the log tab must show"))

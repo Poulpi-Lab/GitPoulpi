@@ -961,6 +961,15 @@ fn locate_asks_with_the_folder_picker(cx: &mut TestAppContext) {
     .unwrap();
     cx.run_until_parked();
     let p = picker_now(cx);
+    // The terminal UI's picker: titled "Locate <name>", confirmed with "Select".
+    let (title, confirm) = p.read_with(cx, |p, _| {
+        (p.spec().title.clone(), p.spec().confirm.clone())
+    });
+    assert_eq!(title, gitpoulpi_i18n::msg::workspaces::locate_title("gone"));
+    assert_eq!(
+        confirm,
+        gitpoulpi_i18n::msg::folder_picker::CONFIRM_SELECT.get()
+    );
     cx.update_window(w.window, |_, win, cx| {
         p.update(cx, |p, cx| p.go(moved.root().to_path_buf(), win, cx))
     })

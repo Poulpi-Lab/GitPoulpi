@@ -18,8 +18,8 @@ use tokio::sync::oneshot;
 use super::gates::{Question, SentAnswer};
 use crate::dialogs::{self, Choice, Spec};
 
-/// The most lines of the prompt the dialog lists; the rest is counted.
-const MAX_LINES: usize = 1500;
+/// Cuts listed before "and N more" (the terminal UI's `LISTED`).
+const LISTED: usize = 6;
 
 /// Opens the dialog for `question`.
 pub fn ask(question: Question, window: &mut Window, cx: &mut App) {
@@ -35,57 +35,8 @@ pub fn ask(question: Question, window: &mut Window, cx: &mut App) {
     }
 }
 
-/// The lines "What is sent" shows: what was cleaned, then the system text and the message.
-pub fn sent_lines(sent: &Prepared) -> Vec<String> {
-    use msg::ai_privacy as m;
-    let mut lines = vec![m::INTRO.get().to_string()];
-    if sent.redactions.is_empty() && sent.excluded_files.is_empty() {
-        lines.push(m::NOTHING_REMOVED.get().to_string());
-    }
-    if !sent.redactions.is_empty() {
-        lines.push(m::redactions_heading(sent.redactions.len() as u64));
-        for r in &sent.redactions {
-            lines.push(format!("  {}", m::redaction_row(&r.rule, &r.preview)));
-        }
-    }
-    if !sent.excluded_files.is_empty() {
-        lines.push(m::excluded_heading(sent.excluded_files.len() as u64));
-        for f in &sent.excluded_files {
-            lines.push(format!("  {f}"));
-        }
-    }
-    let mut body = Vec::new();
-    body.push("---".to_string());
-    body.extend(sent.system.lines().map(str::to_string));
-    if let Some(context) = &sent.context {
-        body.push("---".to_string());
-        body.push(m::CTX_PANE.get().to_string());
-        body.extend(context.text.lines().map(str::to_string));
-    }
-    body.push("---".to_string());
-    body.extend(sent.user_text().lines().map(visible));
-    if body.len() > MAX_LINES {
-        let more = body.len() - MAX_LINES;
-        body.truncate(MAX_LINES);
-        body.push(format!("... ({more} more lines)"));
-    }
-    lines.extend(body);
-    lines
-}
-
-/// A control character is shown as `\x1b`: the text under review must not be able to hide itself.
-fn visible(line: &str) -> String {
-    line.chars()
-        .map(|c| match c {
-            '\t' => "    ".to_string(),
-            c if c.is_control() => format!("\\x{:02x}", c as u32),
-            c => c.to_string(),
-        })
-        .collect()
-}
-
 /// Remembers `[ai.sent_preview] <action> = false` in `config.toml`.
-fn remember_off(action: AiAction) {
+pub(super) fn remember_off(action: AiAction) {
     if let Some(path) = gitpoulpi_config::ConfigPaths::discover().map(|p| p.config_file()) {
         let _ = gitpoulpi_config::set_in_file(
             &path,
@@ -112,34 +63,14 @@ fn ask_sent(
     window: &mut Window,
     cx: &mut App,
 ) {
-    use msg::ai_privacy as m;
-    let reply: Reply<SentAnswer> = Rc::new(RefCell::new(Some(reply)));
-    let (on_answer, on_dismiss) = (reply.clone(), reply);
-    dialogs::open(
+    super::sent_view::open(
+        action,
+        via.to_string(),
+        label.to_string(),
+        sent,
+        reply,
         window,
         cx,
-        Spec {
-            title: m::title(via),
-            lines: sent_lines(sent),
-            choices: vec![
-                Choice::new(m::SEND.get()),
-                Choice::new(m::dont_show(label)),
-                Choice::new(m::CANCEL.get()),
-            ],
-            hint: m::HINT.get().to_string(),
-            highlight_first: false,
-            yes_no_keys: false,
-        },
-        move |ix, _| match ix {
-            0 => answer(&on_answer, SentAnswer::Send),
-            1 => {
-                remember_off(action);
-                answer(&on_answer, SentAnswer::SendAndHide)
-            }
-            _ => answer(&on_answer, SentAnswer::Cancel),
-        },
-        // Dropping the sender is a Cancel to the worker.
-        move || drop(on_dismiss.borrow_mut().take()),
     );
 }
 
@@ -179,27 +110,57 @@ fn ask_limit(cuts: &[Cut], reply: oneshot::Sender<LimitAnswer>, window: &mut Win
         .first()
         .map(|c| c.setting)
         .unwrap_or("ai.limits.diff_bytes");
-    let mut lines = vec![m::TRUNCATE_INTRO.get().to_string()];
-    lines.extend(cuts.iter().map(|c| format!("- {}", cut_line(c))));
+    // intro, a blank line, one "- " row per cut (six at most), a blank line, the outro.
+    let mut lines = vec![m::TRUNCATE_INTRO.get().to_string(), String::new()];
+    lines.extend(
+        cuts.iter()
+            .take(LISTED)
+            .map(|c| format!("- {}", cut_line(c))),
+    );
+    if cuts.len() > LISTED {
+        lines.push(format!(
+            "- {}",
+            msg::conflict_guard::more((cuts.len() - LISTED) as u64)
+        ));
+    }
+    lines.push(String::new());
     lines.push(m::TRUNCATE_OUTRO.get().to_string());
+    let key = |k: gitpoulpi_i18n::M| {
+        k.get()
+            .chars()
+            .next()
+            .unwrap_or(' ')
+            .to_lowercase()
+            .next()
+            .unwrap_or(' ')
+    };
+    let (k_all, k_trunc, k_open, k_cancel) = (
+        key(m::KEY_SEND_ALL),
+        key(m::KEY_SEND_TRUNCATED),
+        key(m::KEY_OPEN),
+        key(m::KEY_CANCEL),
+    );
+    let labelled = |label: &str, k: char| format!("{label} ({})", k.to_uppercase());
     let reply: Reply<LimitAnswer> = Rc::new(RefCell::new(Some(reply)));
     let (on_answer, on_dismiss) = (reply.clone(), reply);
-    dialogs::open(
+    // Focus lands on "Open setting": sending data out is never one Enter away.
+    dialogs::open_buttons(
         window,
         cx,
         Spec {
             title: m::TRUNCATE_TITLE.get().to_string(),
             lines,
             choices: vec![
-                Choice::new(m::SEND_ALL.get()),
-                Choice::new(m::SEND_TRUNCATED.get()),
-                Choice::new(m::OPEN_SETTING.get()),
-                Choice::new(msg::dialog::CANCEL.get()),
+                Choice::new(labelled(m::SEND_ALL.get(), k_all)).key(k_all),
+                Choice::new(labelled(m::SEND_TRUNCATED.get(), k_trunc)).key(k_trunc),
+                Choice::new(labelled(m::OPEN_SETTING.get(), k_open)).key(k_open),
+                Choice::new(labelled(msg::dialog::CANCEL.get(), k_cancel)).key(k_cancel),
             ],
-            hint: msg::ai_privacy::HINT.get().to_string(),
+            hint: String::new(),
             highlight_first: false,
             yes_no_keys: false,
         },
+        2,
         move |ix, cx| match ix {
             0 => answer(&on_answer, LimitAnswer::SendAll),
             1 => answer(&on_answer, LimitAnswer::SendTruncated),

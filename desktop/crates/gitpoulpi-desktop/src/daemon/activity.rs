@@ -185,11 +185,18 @@ pub struct FeedEntry {
     pub duration_ms: Option<u64>,
     /// What failed, to offer the action's remedy (`None`: not a failed action of this window).
     pub failure: Option<Failure>,
+    /// Looked at: the Activity Log was opened since it arrived (the status line's badge counts the
+    /// errors that were not).
+    pub read: bool,
 }
 
 /// The failed action of an entry and how it was read, for [`FeedEntry::remedies`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct Failure {
+    /// The friendly one-line reason and the suggested next step, when the failure was recognized
+    /// (`gitpoulpi_link::friendly::wording`).
+    pub summary: Option<String>,
+    pub hint: Option<String>,
     pub kind: gitpoulpi_core::FailureKind,
     pub retry: gitpoulpi_link::Action,
     pub auth: gitpoulpi_link::friendly::AuthContext,
@@ -257,7 +264,21 @@ impl Feed {
             repo,
             duration_ms,
             failure: None,
+            read: level != Level::Error,
         });
+    }
+
+    /// The errors not looked at yet: the status line's badge.
+    pub fn unread_errors(&self) -> usize {
+        self.entries
+            .iter()
+            .filter(|e| e.level == Level::Error && !e.read)
+            .count()
+    }
+
+    /// The Activity Log was opened: everything is looked at.
+    pub fn mark_all_read(&mut self) {
+        self.entries.iter_mut().for_each(|e| e.read = true);
     }
 
     /// Says what the newest entry's failure was, so it can offer a remedy.

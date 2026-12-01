@@ -89,9 +89,7 @@ fn repo() -> FixtureRepo {
 }
 
 fn wait_dialog(cx: &mut TestAppContext) {
-    wait_until(cx, "a dialog", |cx| {
-        cx.update(|cx| dialogs::current(cx).is_some())
-    });
+    wait_until(cx, "a dialog", |cx| cx.update(|cx| dialogs::any_open(cx)));
 }
 
 fn split_messages(cx: &mut TestAppContext, ws: &Entity<Workspace>) -> Vec<String> {

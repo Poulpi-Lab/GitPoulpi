@@ -127,6 +127,13 @@ pub trait LinkHost: Send + Sync {
     }
     /// The process ends for an update: hand the terminal (or window) back.
     fn before_exit(&self, link: &LinkContext);
+    /// The updater stopped this session (`Shutdown {reason: "update"}`). A frontend that closes its own
+    /// windows cleanly does it here and answers `true`: the link then only says why on stderr and keeps
+    /// running until the process ends. The default `false` ends the process at once after
+    /// [`LinkHost::before_exit`] (the terminal UI).
+    fn close_for_update(&self, _link: &LinkContext) -> bool {
+        false
+    }
     /// A launcher click asks this window to come to the front. Runs programs;
     /// the client calls it off its reader task. The answer says how, or why not.
     fn raise_window(&self, link: &LinkContext) -> Result<String, String>;
@@ -209,6 +216,11 @@ pub(super) fn before_exit() {
     if let Some((host, link)) = current() {
         host.before_exit(&link);
     }
+}
+
+/// Whether the host closes itself for an update (see [`LinkHost::close_for_update`]).
+pub(super) fn close_for_update() -> bool {
+    current().is_some_and(|(host, link)| host.close_for_update(&link))
 }
 
 pub(super) fn raise_window() -> Result<String, String> {

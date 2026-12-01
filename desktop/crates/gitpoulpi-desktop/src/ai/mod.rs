@@ -29,6 +29,7 @@ pub mod instructions;
 pub mod questions;
 pub mod request;
 pub mod run;
+pub mod sent_view;
 pub mod state;
 pub mod write;
 

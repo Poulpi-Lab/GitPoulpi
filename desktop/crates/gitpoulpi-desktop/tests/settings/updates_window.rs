@@ -366,3 +366,32 @@ fn a_download_is_a_job_the_jobs_list_shows_and_cancels(cx: &mut TestAppContext) 
         "the machine's line reaches the status line"
     );
 }
+
+/// The updater stops the session (`gitpoulpi daemon stop --all --for-update`, `Shutdown {reason: "update"}`):
+/// the window closes itself like the terminal UI does, through the app's own quit, and says the same line
+/// on stderr (the shared link prints it). Nothing closes while nothing was asked.
+#[gpui_kit::test]
+fn an_update_shutdown_of_the_daemon_closes_the_window_cleanly(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let _lock = guard();
+    let prefs = tempfile::tempdir().unwrap();
+    let repo = repo_with_side();
+    let (_window, ws) = open(cx, repo.root(), prefs.path());
+    let backend = ws.read_with(cx, |ws, _| ws.backend().clone());
+    // A tick with nothing asked quits nothing.
+    assert!(
+        !updates::take_close_for_update(),
+        "nothing asked, nothing closes"
+    );
+    // The request is on the wire at once; the answer is not needed.
+    drop(backend.call_typed::<serde_json::Value>(
+        gitpoulpi_core::domain::OperationKind::Shutdown,
+        serde_json::to_value(gitpoulpi_ipc::ShutdownArgs::update()).unwrap(),
+    ));
+    wait_until(
+        cx,
+        "the daemon's update shutdown reached the window",
+        // The link's hook asked the window to close; the next tick carries it out through the app's quit.
+        |_| updates::take_close_for_update(),
+    );
+}

@@ -373,7 +373,12 @@ impl WorkspacesView {
         crate::folder_picker::open(
             window,
             cx,
-            crate::folder_picker::Spec::open_repository(),
+            // The terminal UI's picker: "Locate <name>", confirmed with "Select".
+            crate::folder_picker::Spec::select_folder(m::locate_title(
+                old.file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| old.display().to_string()),
+            )),
             &start,
             move |chosen, _, cx| match crate::daemon::find_root(&chosen) {
                 Some(root) => {

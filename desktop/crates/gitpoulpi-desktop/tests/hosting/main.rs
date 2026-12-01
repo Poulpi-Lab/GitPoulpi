@@ -6,6 +6,8 @@
 mod activity_common;
 #[path = "../commit_ops_common/mod.rs"]
 mod commit_ops_common;
+#[path = "../gesture_common/mod.rs"]
+mod gesture_common;
 #[path = "../hosting_common/mod.rs"]
 mod hosting_common;
 #[path = "../refs_ops_common/mod.rs"]
@@ -18,6 +20,7 @@ mod tabs_common;
 mod activity_diagnostics_window;
 mod activity_forget_window;
 mod activity_jobs_palette_window;
+mod activity_parity_window;
 mod activity_window;
 mod activity_window_panels;
 mod avatars_window;

@@ -93,6 +93,9 @@ pub struct ChoiceView {
     on_answer: Option<Answered>,
     on_dismiss: Option<Dismissed>,
     focus: FocusHandle,
+    /// A row of lettered buttons (the terminal UI's `Confirm` box): no numbers, Left / Right / Tab move
+    /// the focus, a letter answers.
+    buttons: bool,
 }
 
 impl Drop for ChoiceView {
@@ -133,6 +136,22 @@ impl ChoiceView {
         cx.notify();
     }
 
+    /// Tab: the next button, wrapping round.
+    fn wrap(&mut self, delta: isize, cx: &mut Context<Self>) {
+        let n = self.spec.choices.len();
+        if n == 0 {
+            return;
+        }
+        let at = self.highlighted.unwrap_or(0) as isize;
+        self.highlighted = Some((at + delta).rem_euclid(n as isize) as usize);
+        cx.notify();
+    }
+
+    /// The focused answer (the buttons dialog starts on one).
+    pub fn highlighted(&self) -> Option<usize> {
+        self.highlighted
+    }
+
     fn key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let ks = &ev.keystroke;
         if ks.modifiers.control || ks.modifiers.alt || ks.modifiers.platform {
@@ -142,6 +161,9 @@ impl ChoiceView {
         match ks.key.as_str() {
             "up" => self.step(-1, cx),
             "down" => self.step(1, cx),
+            "left" if self.buttons => self.step(-1, cx),
+            "right" if self.buttons => self.step(1, cx),
+            "tab" if self.buttons => self.wrap(if ks.modifiers.shift { -1 } else { 1 }, cx),
             "y" if self.spec.yes_no_keys => self.answer(0, window, cx),
             "n" if self.spec.yes_no_keys => self.answer(last, window, cx),
             k => {
@@ -156,6 +178,9 @@ impl ChoiceView {
                         self.highlighted = Some(ix);
                         return self.answer(ix, window, cx);
                     }
+                }
+                if self.buttons {
+                    return;
                 }
                 if let Some(d) = k.parse::<usize>().ok().filter(|d| *d >= 1) {
                     if d <= self.spec.choices.len() {
@@ -214,7 +239,11 @@ impl Render for ChoiceView {
                 .cursor_pointer()
                 .hover(|d| d.bg(skin.hover))
                 .when(highlighted == Some(ix), |d| d.bg(skin.selection))
-                .child(format!("{}. {}", ix + 1, c.label))
+                .child(if self.buttons {
+                    c.label.clone()
+                } else {
+                    format!("{}. {}", ix + 1, c.label)
+                })
                 .on_click(move |_, window, cx| {
                     let _ = me.update(cx, |this, cx| this.answer(ix, window, cx));
                 })
@@ -247,23 +276,25 @@ impl Render for ChoiceView {
                     .overflow_y_scroll()
                     .gap_1()
                     .text_sm()
-                    .children(
-                        self.spec
-                            .lines
-                            .iter()
-                            .map(|l| div().child(SharedString::from(l.clone()))),
-                    ),
+                    .children(self.spec.lines.iter().map(|l| {
+                        // A blank line keeps its height (the gap between paragraphs).
+                        div()
+                            .when(l.is_empty(), |d| d.min_h(zpx(16.0)))
+                            .child(SharedString::from(l.clone()))
+                    })),
             )
             .child(h_flex().gap_2().flex_wrap().children(buttons))
             .when_some(detail, |d, text| {
                 d.child(div().text_xs().text_color(skin.muted).child(text))
             })
-            .child(
-                div()
-                    .text_xs()
-                    .text_color(skin.muted)
-                    .child(self.spec.hint.clone()),
-            )
+            .when(!self.spec.hint.is_empty(), |d| {
+                d.child(
+                    div()
+                        .text_xs()
+                        .text_color(skin.muted)
+                        .child(self.spec.hint.clone()),
+                )
+            })
     }
 }
 
@@ -277,12 +308,39 @@ pub fn open(
     on_dismiss: impl FnOnce() + 'static,
 ) {
     let highlighted = (spec.highlight_first && !spec.choices.is_empty()).then_some(0);
+    open_with(window, cx, spec, highlighted, false, on_answer, on_dismiss)
+}
+
+/// Opens a box of lettered buttons like the terminal UI's `Confirm`: the labels are shown as they are (they
+/// carry their letter), Left / Right / Tab move the focus, Enter presses the focused button, a letter
+/// answers, and the focus starts on `focused`.
+pub fn open_buttons(
+    window: &mut Window,
+    cx: &mut App,
+    spec: Spec,
+    focused: usize,
+    on_answer: impl FnOnce(usize, &mut App) + 'static,
+    on_dismiss: impl FnOnce() + 'static,
+) {
+    open_with(window, cx, spec, Some(focused), true, on_answer, on_dismiss)
+}
+
+fn open_with(
+    window: &mut Window,
+    cx: &mut App,
+    spec: Spec,
+    highlighted: Option<usize>,
+    buttons: bool,
+    on_answer: impl FnOnce(usize, &mut App) + 'static,
+    on_dismiss: impl FnOnce() + 'static,
+) {
     let view = cx.new(|cx| ChoiceView {
         spec,
         highlighted,
         on_answer: Some(Box::new(on_answer)),
         on_dismiss: Some(Box::new(on_dismiss)),
         focus: cx.focus_handle(),
+        buttons,
     });
     cx.set_global(Open(view.downgrade()));
     let held = view.clone();
@@ -305,8 +363,23 @@ pub fn current(cx: &App) -> Option<Entity<ChoiceView>> {
     cx.try_global::<Open>().and_then(|o| o.0.upgrade())
 }
 
-/// Answers the open question with choice `ix` (what a click on it does); `false` when none is open.
+/// Whether a question is open: a choice dialog, or the AI's "What is sent" (its own view).
+pub fn any_open(cx: &App) -> bool {
+    #[cfg(feature = "ai")]
+    if crate::ai::sent_view::current(cx).is_some() {
+        return true;
+    }
+    current(cx).is_some()
+}
+
+/// Answers the open question with choice `ix` (what a click on it does); `false` when none is open. For
+/// "What is sent" the answers are 0 Send, 1 Send with "Don't show again" ticked, 2 Cancel.
 pub fn answer_open(ix: usize, window: &mut Window, cx: &mut App) -> bool {
+    #[cfg(feature = "ai")]
+    if let Some(view) = crate::ai::sent_view::current(cx) {
+        view.update(cx, |v, cx| v.answer_index(ix, window, cx));
+        return true;
+    }
     match current(cx) {
         Some(view) => {
             view.update(cx, |v, cx| v.answer(ix, window, cx));

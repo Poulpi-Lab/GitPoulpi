@@ -468,12 +468,12 @@ fn what_is_sent_shows_the_prompt_and_cancel_sends_nothing(cx: &mut TestAppContex
     })
     .unwrap();
     wait_until(cx, "the question", |cx| {
-        cx.update(|cx| dialogs::current(cx)).is_some()
+        cx.update(|cx| dialogs::any_open(cx))
     });
-    let lines = cx
-        .update(|cx| dialogs::current(cx))
+    let lines: Vec<String> = cx
+        .update(|cx| gitpoulpi_desktop::ai::sent_view::current(cx))
         .unwrap()
-        .read_with(cx, |v, _| v.spec().lines.clone());
+        .read_with(cx, |v, _| v.lines().into_iter().map(|(t, _)| t).collect());
     assert!(
         lines.iter().any(|l| l.contains("thank them")),
         "the real prompt is shown: {lines:?}"
@@ -491,7 +491,7 @@ fn what_is_sent_shows_the_prompt_and_cancel_sends_nothing(cx: &mut TestAppContex
     cx.update_window(window, |_, w, cx| p.update(cx, |p, cx| p.start(w, cx)))
         .unwrap();
     wait_until(cx, "the question", |cx| {
-        cx.update(|cx| dialogs::current(cx)).is_some()
+        cx.update(|cx| dialogs::any_open(cx))
     });
     cx.update_window(window, |_, w, cx| dialogs::answer_open(0, w, cx))
         .unwrap();

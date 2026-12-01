@@ -11059,10 +11059,10 @@ ai_rules_button = "用 AI 创建规则…"
 # Settings > Integrations, the git over HTTPS row of a connected code host (integrations_page/git_https.rs).
 [git_https_settings]
 # context: checkbox row of a connected code-host profile; {host} is the host of the profile, e.g. gitlab.example.com; git over HTTPS means fetch, pull and push of an https:// remote
-row = "Use this account for git over HTTPS on {host}"
+row = "在 {host} 上将此账户用于 git over HTTPS"
 # context: help under that checkbox; the credential helper is git's own sign-in (for example Git Credential Manager); a repository's own authentication setting is the Settings > Repository > Authentication page
-help = "Every repository with an https remote on this host signs in with this account's token instead of the system credential helper (for example Git Credential Manager). A repository's own authentication setting, if it has one, takes precedence. Off by default."
+help = "此主机上所有使用 https 远程的仓库，都将用此账户的令牌登录，而不是系统凭据助手（例如 Git Credential Manager）。如果仓库有自己的认证设置，则以仓库的设置为准。默认关闭。"
 # context: line under the checkbox when turning it on is refused because the profile's address is not https://
-refused_address = "This account's address is not an https:// one: its token is not used for git over plain http."
+refused_address = "此账户的地址不是 https:// 地址：其令牌不会用于明文 http 的 git 操作。"
 # context: line under the checkbox when turning it on is refused because another profile already has it on for the same host; {id} is that profile's id
-refused_taken = "The account \"{id}\" is already the git over HTTPS account of this host: turn it off first."
+refused_taken = "账户“{id}”已是此主机的 git over HTTPS 账户：请先将其关闭。"

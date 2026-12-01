@@ -35,6 +35,13 @@ pub fn current(cx: &App) -> Option<Entity<SettingsView>> {
     cx.try_global::<Open>().map(|o| o.view.clone())
 }
 
+/// Which half of the screen has the keyboard: the section list or the settings (the terminal's Tab).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Zone {
+    Sections,
+    Rows,
+}
+
 /// What a line of the list is.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Vis {
@@ -55,6 +62,13 @@ pub struct SettingsView {
     pub(super) host: super::host_page::HostJobs,
     pub(super) bindings: Vec<KeyRow>,
     pub(super) page: Page,
+    /// Which half has the keyboard.
+    pub(super) zone: Zone,
+    /// The open dropdown of a choice row.
+    pub(super) dropdown: Option<super::dropdown::Dropdown>,
+    pub(super) dropdown_scroll: ScrollHandle,
+    /// When a click away last closed a dropdown (the click that closes it must not reopen it).
+    pub(super) dropdown_closed_at: Option<std::time::Instant>,
     pub(super) selected: usize,
     pub(super) search: Entity<InputState>,
     pub(super) query: String,
@@ -84,6 +98,7 @@ impl SettingsView {
         )];
         let extras = Extras {
             repo: super::active_root(cx).map(|root| super::repo_pages::RepoSnapshot::read(&root)),
+            swatches: swatches_of(cx),
             ..Extras::default()
         };
         let pages = model::pages_with(PrefsStore::get(cx), &extras);
@@ -97,6 +112,10 @@ impl SettingsView {
             host: super::host_page::HostJobs::default(),
             bindings: Vec::new(),
             page: first,
+            zone: Zone::Rows,
+            dropdown: None,
+            dropdown_scroll: ScrollHandle::new(),
+            dropdown_closed_at: None,
             selected: 0,
             search,
             query: String::new(),
@@ -119,6 +138,12 @@ impl SettingsView {
         this.host_follow(cx);
         this.selected = this.first_selectable(0);
         this
+    }
+
+    /// Builds the pages again from the files, with the colours of the theme in force.
+    pub(super) fn build_pages(&mut self, cx: &App) {
+        self.extras.swatches = swatches_of(cx);
+        self.pages = model::pages_with(PrefsStore::get(cx), &self.extras);
     }
 
     // ---- What is listed ---------------------------------------------------------------------
@@ -288,6 +313,12 @@ impl SettingsView {
         cx.notify();
     }
 
+    /// A click on a row: the keyboard moves to the settings and the row is selected.
+    pub fn select_row(&mut self, ix: usize, cx: &mut Context<Self>) {
+        self.zone = Zone::Rows;
+        self.select(ix, cx);
+    }
+
     pub fn select(&mut self, ix: usize, cx: &mut Context<Self>) {
         if self.visible().get(ix).is_some_and(|v| self.selectable(v)) {
             self.selected = ix;
@@ -333,6 +364,60 @@ impl SettingsView {
         };
         let to = at.saturating_add_signed(delta).min(self.pages.len() - 1);
         self.set_page(self.pages[to].page, window, cx);
+    }
+
+    /// The section the person picked in the section list (a click, or Up/Down there): the keyboard stays
+    /// on the list, as in the terminal UI.
+    pub fn choose_page(&mut self, page: Page, window: &mut Window, cx: &mut Context<Self>) {
+        self.set_page(page, window, cx);
+        self.zone = Zone::Sections;
+        cx.notify();
+    }
+
+    /// Which half has the keyboard.
+    pub fn zone(&self) -> Zone {
+        self.zone
+    }
+
+    /// Tab: the keyboard moves to the other half.
+    pub fn toggle_zone(&mut self, cx: &mut Context<Self>) {
+        self.zone = match self.zone {
+            Zone::Sections => Zone::Rows,
+            Zone::Rows => Zone::Sections,
+        };
+        if self.zone == Zone::Rows && !self.selectable_at_cursor() {
+            self.selected = self.first_selectable(0);
+        }
+        cx.notify();
+    }
+
+    /// The keyboard goes to the settings (Enter, Space or Right on the section list).
+    pub fn enter_rows(&mut self, cx: &mut Context<Self>) {
+        self.zone = Zone::Rows;
+        self.selected = self.first_selectable(0);
+        self.scroll.scroll_to_item(0);
+        cx.notify();
+    }
+
+    /// The keyboard goes back to the section list.
+    pub fn leave_rows(&mut self, cx: &mut Context<Self>) {
+        self.zone = Zone::Sections;
+        cx.notify();
+    }
+
+    fn selectable_at_cursor(&self) -> bool {
+        self.visible()
+            .get(self.selected)
+            .is_some_and(|v| self.selectable(v))
+    }
+
+    /// Up and Down on the section list: the previous or next section, the keyboard staying there.
+    pub fn step_section(&mut self, delta: isize, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(at) = self.page_ix(self.page) else {
+            return;
+        };
+        let to = at.saturating_add_signed(delta).min(self.pages.len() - 1);
+        self.choose_page(self.pages[to].page, window, cx);
     }
 
     fn clear_query(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -385,7 +470,7 @@ impl SettingsView {
     /// Builds the pages again from the files, and the inputs' texts.
     pub fn reload(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.host_prepare(cx);
-        self.pages = model::pages_with(PrefsStore::get(cx), &self.extras);
+        self.build_pages(cx);
         self.bindings = keys_page::rows();
         if self.page_ix(self.page).is_none() {
             self.page = self.pages.first().map_or(Page::General, |p| p.page);
@@ -549,7 +634,7 @@ impl SettingsView {
                 match &item.row.control {
                     Control::Toggle(on) => self.edit(&key, Edit::Toggle(!on), window, cx),
                     Control::Choice { .. } | Control::Combo { .. } | Control::Quantity { .. } => {
-                        self.open_picker(&key, window, cx)
+                        self.open_dropdown(&key, window, cx)
                     }
                     _ => {
                         if let Some(input) = self.inputs.get(&key) {
@@ -565,17 +650,6 @@ impl SettingsView {
         }
     }
 
-    /// The row's own list of choices as a picker (a long one, or a value that may be typed).
-    pub fn open_picker(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) {
-        let Some((p, i)) = self.item_of(key) else {
-            return;
-        };
-        let Some(item) = self.item(p, i).cloned() else {
-            return;
-        };
-        super::pick::open(&item, window, cx);
-    }
-
     /// Resets the selected shortcut, or all of them (Keybindings page).
     pub fn reset_selected_binding(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(Vis::Binding(b)) = self.selected() {
@@ -588,6 +662,33 @@ impl SettingsView {
         self.message = Some(notice);
         cx.notify();
     }
+}
+
+/// The chips of the Colors row: the theme's background, text, muted, accent, selection, danger, the diff's
+/// added and removed backgrounds, then the first lane colours (the terminal UI's strip).
+fn swatches_of(cx: &App) -> Vec<gitpoulpi_app::settings::Swatch> {
+    use crate::theme::{rgb_of, Skin};
+    let Some(skin) = cx.try_global::<Skin>() else {
+        return Vec::new();
+    };
+    let mut chips = vec![
+        skin.bg,
+        skin.text,
+        skin.muted,
+        skin.accent,
+        skin.selection,
+        skin.danger,
+        skin.diff.add_bg,
+        skin.diff.del_bg,
+    ];
+    chips.extend(skin.lanes.iter().take(6).copied());
+    chips
+        .into_iter()
+        .map(|c| {
+            let (r, g, b) = rgb_of(c);
+            gitpoulpi_app::settings::Swatch::Rgb(r, g, b)
+        })
+        .collect()
 }
 
 /// A row whose value is a secret: it has no text input, so what it says ("stored") can never be taken

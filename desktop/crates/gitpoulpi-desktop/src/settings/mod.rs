@@ -22,16 +22,17 @@ pub mod ai_page;
 pub mod apply;
 pub mod capture;
 pub mod close_guard;
+mod dropdown;
 pub mod edit;
 pub mod host_page;
 mod input;
 pub mod installation_page;
 pub mod integrations;
 pub mod keys_page;
+mod layout;
 pub mod lists;
 pub mod model;
 mod own;
-mod pick;
 mod render;
 mod render_list;
 pub mod repo_auth_page;
@@ -87,4 +88,4 @@ pub fn active_root(cx: &gpui_kit::App) -> Option<std::path::PathBuf> {
     let ws = crate::app::workspace_of(cx)?;
     Some(ws.read(cx).backend().repo_root())
 }
-pub use view::{close, current, open, request_close, SettingsView, Vis, CONTEXT};
+pub use view::{close, current, open, request_close, SettingsView, Vis, Zone, CONTEXT};

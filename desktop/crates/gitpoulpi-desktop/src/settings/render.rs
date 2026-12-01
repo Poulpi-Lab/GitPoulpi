@@ -6,14 +6,21 @@ use gitpoulpi_i18n::msg::{keys_page, settings_screen as screen};
 use gpui_kit::component::{checkbox::Checkbox, h_flex, input::Input, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _,
-    Render, SharedString, StatefulInteractiveElement as _, Styled as _, WeakEntity, Window,
+    deferred, div, px, AnyElement, App, Context, InteractiveElement as _, IntoElement,
+    ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
+    WeakEntity, Window,
+};
+
+use super::layout::{
+    cells, cells_in, pick_only_cells, width_of, Geo, CELL, HELP_CAP, NUMBER_BAND, QUANTITY_NUMBER,
+    SIDEBAR_CELLS,
 };
 
 use super::edit::Edit;
 use super::keys_page::KeyRow;
 use super::model::Item;
-use super::view::{SettingsView, Vis, CONTEXT};
+use super::view::{SettingsView, Vis, Zone, CONTEXT};
+use crate::prefs::PrefsStore;
 use crate::theme::Skin;
 
 /// A small bordered button.
@@ -40,18 +47,180 @@ pub(super) fn button(
         .child(label)
 }
 
+/// A value band: the input background, the accent ink, the text clipped to the band.
+fn band(width: gpui_kit::Pixels, skin: &Skin) -> gpui_kit::Div {
+    div()
+        .w(width)
+        .flex_none()
+        .h(zpx(22.0))
+        .px(zpx(CELL))
+        .flex()
+        .items_center()
+        .bg(skin.input_bg)
+        .text_color(skin.accent)
+        .text_sm()
+}
+
+/// The colour a swatch stands for.
+fn swatch_color(s: &gitpoulpi_app::settings::Swatch) -> gpui_kit::Hsla {
+    use gitpoulpi_app::settings::Swatch;
+    const ANSI: [(u8, u8, u8); 16] = [
+        (0, 0, 0),
+        (205, 49, 49),
+        (13, 188, 121),
+        (229, 229, 16),
+        (36, 114, 200),
+        (188, 63, 188),
+        (17, 168, 205),
+        (229, 229, 229),
+        (102, 102, 102),
+        (241, 76, 76),
+        (35, 209, 139),
+        (245, 245, 67),
+        (59, 142, 234),
+        (214, 112, 214),
+        (41, 184, 219),
+        (255, 255, 255),
+    ];
+    let (r, g, b) = match s {
+        Swatch::Rgb(r, g, b) => (*r, *g, *b),
+        Swatch::Ansi(i) | Swatch::Indexed(i) => ANSI[usize::from(*i).min(15)],
+        Swatch::Reset => (0, 0, 0),
+    };
+    let rgba = gpui_kit::rgb((u32::from(r) << 16) | (u32::from(g) << 8) | u32::from(b));
+    rgba.into()
+}
+
 impl SettingsView {
-    fn control(&self, ix: usize, item: &Item, skin: &Skin, me: &WeakEntity<Self>) -> AnyElement {
+    /// A dropdown band `value v` with its list under it while it is open.
+    fn dropdown_band(
+        &self,
+        ix: usize,
+        key: &str,
+        text: String,
+        cells_wide: usize,
+        skin: &Skin,
+        me: &WeakEntity<Self>,
+    ) -> AnyElement {
+        let open = self.dropdown().is_some_and(|d| d.key == key);
+        let width = cells(cells_wide);
+        let (m_click, m_out) = (me.clone(), me.clone());
+        let k = key.to_string();
+        let mut shell = div()
+            .id(("set-pick", ix))
+            .debug_selector(move || format!("set-pick-{ix}"))
+            .relative()
+            .w(width)
+            .flex_none()
+            .cursor_pointer()
+            .child(
+                band(width, skin)
+                    .justify_between()
+                    .child(div().truncate().child(SharedString::from(text)))
+                    .child(div().flex_none().child("\u{25BE}")),
+            )
+            .on_click(move |_, window, cx| {
+                let k = k.clone();
+                let _ = m_click.update(cx, |v, cx| {
+                    if v.dropdown_just_closed() {
+                        return;
+                    }
+                    v.open_dropdown(&k, window, cx);
+                });
+            });
+        if let (true, Some(d)) = (open, self.dropdown()) {
+            let me2 = me.clone();
+            let mut list = v_flex()
+                .id("set-dropdown")
+                .debug_selector(|| "set-dropdown".into())
+                .absolute()
+                .top(zpx(22.0))
+                .left_0()
+                .min_w(width)
+                .max_h(zpx(22.0 * super::dropdown::VISIBLE_ROWS as f32))
+                .overflow_y_scroll()
+                .track_scroll(&self.dropdown_scroll)
+                .occlude()
+                .bg(skin.bg)
+                .border_1()
+                .border_color(skin.accent)
+                .on_mouse_down_out(move |_, _, cx| {
+                    let _ = m_out.update(cx, |v, cx| v.dropdown_dismiss(cx));
+                });
+            for (i, entry) in d.entries.iter().enumerate() {
+                let me = me2.clone();
+                list = list.child(
+                    div()
+                        .id(("set-dd-entry", i))
+                        .debug_selector(move || format!("set-dd-entry-{i}"))
+                        .h(zpx(22.0))
+                        .flex_none()
+                        .px(zpx(CELL))
+                        .flex()
+                        .items_center()
+                        .text_sm()
+                        .whitespace_nowrap()
+                        .cursor_pointer()
+                        .text_color(if i == d.current {
+                            skin.accent
+                        } else {
+                            skin.text
+                        })
+                        .when(i == d.highlight, |d| d.bg(skin.selection))
+                        .hover(|d| d.bg(skin.hover))
+                        .child(SharedString::from(entry.label.clone()))
+                        .on_mouse_move({
+                            let me = me.clone();
+                            move |_, _, cx| {
+                                let _ = me.update(cx, |v, cx| v.dropdown_highlight(i, cx));
+                            }
+                        })
+                        .on_click(move |_, window, cx| {
+                            let _ = me.update(cx, |v, cx| {
+                                v.dropdown_highlight(i, cx);
+                                v.dropdown_commit(window, cx);
+                            });
+                        }),
+                );
+            }
+            shell = shell.child(deferred(list));
+        }
+        shell.into_any_element()
+    }
+
+    fn control(
+        &self,
+        ix: usize,
+        item: &Item,
+        geo: &Geo,
+        skin: &Skin,
+        me: &WeakEntity<Self>,
+    ) -> AnyElement {
         let Some(key) = item.key.clone() else {
             return match &item.row.control {
                 Control::Info(text) => muted(text.clone(), skin),
+                Control::Swatches(chips) => {
+                    let mut group = h_flex()
+                        .debug_selector(|| "set-swatches".into())
+                        .gap(cells(1));
+                    for c in chips {
+                        group = group.child(div().w(cells(2)).h(zpx(16.0)).bg(swatch_color(c)));
+                    }
+                    group.into_any_element()
+                }
                 _ => div().into_any_element(),
             };
         };
         let row = &item.row;
         if row.coming.is_some() {
-            return muted(row.value_text(|t| t.to_string()), skin);
+            return div()
+                .text_sm()
+                .italic()
+                .text_color(skin.muted)
+                .child(SharedString::from(row.value_text(|t| t.to_string())))
+                .into_any_element();
         }
+        let room = geo.room();
         match &row.control {
             Control::Toggle(on) => {
                 let (me, key, on) = (me.clone(), key, *on);
@@ -63,45 +232,41 @@ impl SettingsView {
                     })
                     .into_any_element()
             }
-            Control::Choice { options, index } if options.len() <= 4 => {
-                let mut group = h_flex().gap_1();
-                for (j, raw) in options.iter().enumerate() {
-                    let (me, key) = (me.clone(), key.clone());
-                    group = group.child(
-                        button(
-                            ("set-seg", ix * 100 + j),
-                            row.option_label(raw),
-                            j == *index,
-                            skin,
-                        )
-                        .on_click(move |_, window, cx| {
-                            let key = key.clone();
-                            let _ = me.update(cx, |v, cx| v.edit(&key, Edit::Index(j), window, cx));
-                        }),
-                    );
-                }
-                group.into_any_element()
+            Control::Choice { options, .. } => {
+                let labels: Vec<String> = options.iter().map(|o| row.option_label(o)).collect();
+                let text = row.value_text(|t| t.to_string());
+                let cells_wide = pick_only_cells(&labels, &text).min(room);
+                self.dropdown_band(ix, &key, text, cells_wide, skin, me)
             }
-            Control::Choice { .. } | Control::Combo { .. } => {
-                let (me, key) = (me.clone(), key.clone());
-                let shown = row.value_text(|t| t.to_string());
-                let typed = self
-                    .inputs
-                    .get(&key)
-                    .filter(|_| matches!(row.control, Control::Combo { custom: true, .. }));
-                h_flex()
-                    .gap_1()
-                    .when_some(typed, |d, input| {
-                        d.child(div().w(zpx(180.0)).child(Input::new(input)))
-                    })
-                    .child(
-                        button(("set-pick", ix), format!("{shown} \u{25BE}"), false, skin)
-                            .on_click(move |_, window, cx| {
-                                let key = key.clone();
-                                let _ = me.update(cx, |v, cx| v.open_picker(&key, window, cx));
-                            }),
-                    )
-                    .into_any_element()
+            Control::Combo {
+                options, custom, ..
+            } => {
+                let text = row.value_text(|t| t.to_string());
+                let typed = self.inputs.get(&key).filter(|_| *custom);
+                match typed {
+                    Some(input) => {
+                        let arrow = 4;
+                        h_flex()
+                            .child(
+                                div()
+                                    .w(cells(room.saturating_sub(arrow)))
+                                    .h(zpx(22.0))
+                                    .bg(skin.input_bg)
+                                    .child(Input::new(input).appearance(false).bordered(false)),
+                            )
+                            .child(self.dropdown_band(ix, &key, String::new(), arrow, skin, me))
+                            .into_any_element()
+                    }
+                    None => {
+                        let labels: Vec<String> = options.iter().map(|(l, _)| l.clone()).collect();
+                        let cells_wide = if *custom {
+                            room
+                        } else {
+                            pick_only_cells(&labels, &text).min(room)
+                        };
+                        self.dropdown_band(ix, &key, text, cells_wide, skin, me)
+                    }
+                }
             }
             Control::Area(text) if super::workflow_page::hook_target(item).is_some() => {
                 let (me, key) = (me.clone(), key.clone());
@@ -144,34 +309,43 @@ impl SettingsView {
                 let Some(input) = self.inputs.get(&key) else {
                     return muted(row.value_text(|t| t.to_string()), skin);
                 };
-                let width = if matches!(row.control, Control::Number { .. }) {
-                    110.0
+                let wide = if matches!(row.control, Control::Number { .. }) {
+                    NUMBER_BAND.min(room)
                 } else {
-                    280.0
+                    room
                 };
                 div()
-                    .w(px(width))
-                    .child(Input::new(input))
+                    .w(cells(wide))
+                    .h(zpx(22.0))
+                    .bg(skin.input_bg)
+                    .child(Input::new(input).appearance(false).bordered(false))
                     .into_any_element()
             }
             Control::Quantity { unit, units, .. } => {
-                let (me, key) = (me.clone(), key.clone());
                 let label = units
                     .get(*unit)
                     .map(|u| u.label.clone())
                     .unwrap_or_default();
+                let labels: Vec<String> = units.iter().map(|u| u.label.clone()).collect();
                 h_flex()
                     .gap_1()
                     .when_some(self.inputs.get(&key), |d, input| {
-                        d.child(div().w(zpx(80.0)).child(Input::new(input)))
+                        d.child(
+                            div()
+                                .w(cells(QUANTITY_NUMBER))
+                                .h(zpx(22.0))
+                                .bg(skin.input_bg)
+                                .child(Input::new(input).appearance(false).bordered(false)),
+                        )
                     })
-                    .child(
-                        button(("set-unit", ix), format!("{label} \u{25BE}"), false, skin)
-                            .on_click(move |_, window, cx| {
-                                let key = key.clone();
-                                let _ = me.update(cx, |v, cx| v.open_picker(&key, window, cx));
-                            }),
-                    )
+                    .child(self.dropdown_band(
+                        ix,
+                        &key,
+                        label.clone(),
+                        pick_only_cells(&labels, &label).min(room),
+                        skin,
+                        me,
+                    ))
                     .into_any_element()
             }
             Control::Info(text) => muted(text.clone(), skin),
@@ -181,37 +355,60 @@ impl SettingsView {
         }
     }
 
+    /// One row, laid out as the terminal UI lays it out (`layout.rs`).
     fn item_line(
         &self,
         ix: usize,
         item: &Item,
         selected: bool,
+        geo: &Geo,
         skin: &Skin,
         me: &WeakEntity<Self>,
     ) -> AnyElement {
         let row = &item.row;
         if matches!(row.control, Control::Heading) {
-            return div()
-                .px_3()
+            // A blank line, then the title in the accent, a rule to the right edge.
+            return h_flex()
+                .px(cells(1))
                 .pt(zpx(14.0))
                 .pb_1()
-                .text_sm()
-                .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                .text_color(skin.accent)
-                .child(SharedString::from(row.label.clone()))
+                .gap(cells(1))
+                .items_center()
+                .child(
+                    div()
+                        .flex_none()
+                        .text_sm()
+                        .font_weight(gpui_kit::FontWeight::BOLD)
+                        .text_color(skin.accent)
+                        .child(SharedString::from(row.label.clone())),
+                )
+                .child(div().flex_1().h(px(1.0)).bg(skin.border))
                 .into_any_element();
         }
         let select = {
             let me = me.clone();
             move |_: &gpui_kit::ClickEvent, _: &mut Window, cx: &mut App| {
-                let _ = me.update(cx, |v, cx| v.select(ix, cx));
+                let _ = me.update(cx, |v, cx| v.select_row(ix, cx));
             }
         };
-        let mut notes = v_flex().gap_0p5();
+        // A sentence: an info row with no value takes the whole width and wraps.
+        if matches!(&row.control, Control::Info(t) if t.is_empty()) && row.coming.is_none() {
+            return div()
+                .id(("set-row", ix))
+                .px(cells(1))
+                .py_1()
+                .text_sm()
+                .text_color(skin.muted)
+                .max_w(cells(geo.width.min(HELP_CAP) + 2))
+                .child(SharedString::from(row.label.clone()))
+                .on_click(select)
+                .into_any_element();
+        }
+        let mut notes = v_flex().gap_0p5().max_w(cells(geo.help_width()));
         if let Some(help) = &row.help {
             notes = notes.child(
                 div()
-                    .text_xs()
+                    .text_sm()
                     .text_color(skin.muted)
                     .child(SharedString::from(help.clone())),
             );
@@ -219,51 +416,74 @@ impl SettingsView {
         if let Some(warn) = &row.warning {
             notes = notes.child(
                 div()
-                    .text_xs()
+                    .text_sm()
                     .text_color(if row.danger {
                         skin.danger
                     } else {
                         skin.warning
                     })
-                    .child(SharedString::from(warn.clone())),
+                    .child(SharedString::from(format!("\u{26A0} {warn}"))),
             );
         }
-        if !row.live {
+        if !row.live && row.coming.is_none() {
             notes = notes.child(
                 div()
-                    .text_xs()
+                    .text_sm()
+                    .italic()
                     .text_color(skin.muted)
                     .child(screen::NOT_WIRED.get()),
             );
         }
-        h_flex()
+        let muted_label =
+            row.coming.is_some() || matches!(row.control, Control::Info(_) | Control::Swatches(_));
+        let label = div()
+            .debug_selector(move || format!("set-label-{ix}"))
+            .flex_none()
+            .text_sm()
+            .text_color(if muted_label { skin.muted } else { skin.text })
+            .when(selected, |d| d.bg(skin.selection).text_color(skin.text))
+            .child(SharedString::from(row.label.clone()));
+        let self_labelled = matches!(&row.control, Control::Buttons(b)
+            if row.label.is_empty() || (b.len() == 1 && b[0].label == row.label));
+        let control = div()
+            .debug_selector(move || format!("set-value-{ix}"))
+            .child(self.control(ix, item, geo, skin, me));
+        let body = v_flex()
+            .flex_1()
+            .min_w_0()
+            .gap_0p5()
+            .child(control)
+            .child(notes);
+        let line = h_flex()
             .id(("set-row", ix))
+            .debug_selector(move || format!("set-row-{ix}"))
             .w_full()
-            .px_3()
-            .py_1()
-            .gap_3()
+            .px(cells(1))
+            .py(zpx(3.0))
             .items_start()
             .text_sm()
             .text_color(skin.text)
-            .when(selected, |d| d.bg(skin.selection))
-            .hover(|d| d.bg(skin.hover))
-            .child(
-                v_flex()
-                    .w(zpx(330.0))
-                    .flex_none()
-                    .gap_0p5()
-                    .child(div().child(SharedString::from(row.label.clone())))
-                    .child(notes),
-            )
-            .child(
-                div()
-                    .flex_1()
-                    .flex()
-                    .justify_end()
-                    .child(self.control(ix, item, skin, me)),
-            )
-            .on_click(select)
-            .into_any_element()
+            .hover(|d| d.bg(skin.hover));
+        if geo.stacked {
+            return line
+                .flex_col()
+                .items_start()
+                .child(label)
+                .child(div().pl(cells(2)).w_full().child(body))
+                .on_click(select)
+                .into_any_element();
+        }
+        line.child(
+            div()
+                .w(cells(geo.value_col))
+                .pr(cells(2))
+                .flex_none()
+                .child(label)
+                .when(self_labelled, |d| d.invisible()),
+        )
+        .child(body)
+        .on_click(select)
+        .into_any_element()
     }
 
     fn binding_line(
@@ -365,35 +585,51 @@ impl Render for SettingsView {
         let me = cx.entity().downgrade();
         let vis = self.visible();
 
-        // The section menu is a plain list as in the terminal UI: group headers, then one row per
-        // page, the selected one highlighted (no frames around the items).
+        // The section menu is a plain list as in the terminal UI: the profile in force, the "Settings"
+        // group, then (blank line) the repository's group, one row per page, the selected one lit on
+        // its own (the keyboard's half by the selection colour, the other by the hover one).
+        let profile_name = PrefsStore::get(cx)
+            .common()
+            .active_profile()
+            .map(|p| p.name.clone())
+            .unwrap_or_else(|| screen::DEFAULT_PROFILE.get().to_string());
         let mut sidebar = v_flex().debug_selector(|| "settings-pages".into()).pb_2();
-        sidebar = sidebar.child(
-            div()
-                .debug_selector(|| "settings-group-global".into())
-                .child(group_header(screen::PREFERENCES.get(), &skin, false)),
-        );
+        sidebar = sidebar
+            .child(
+                v_flex()
+                    .debug_selector(|| "settings-profile".into())
+                    .child(group_header(screen::CURRENT_PROFILE.get(), &skin, false))
+                    .child(
+                        div()
+                            .px_5()
+                            .text_sm()
+                            .truncate()
+                            .text_color(skin.text)
+                            .child(SharedString::from(profile_name)),
+                    ),
+            )
+            .child(
+                div()
+                    .debug_selector(|| "settings-group-global".into())
+                    .mt(zpx(14.0))
+                    .child(group_header(screen::PREFERENCES.get(), &skin, false)),
+            );
         let mut in_repo_group = false;
         for (n, page) in self.pages().into_iter().enumerate() {
             // The repository's pages sit under their own header (as in the terminal UI): the global AI
             // page and the repository's one carry the same title.
             if page.is_repo_scoped() && !in_repo_group {
                 in_repo_group = true;
-                // A separator and room set the two groups apart; the repository's name sits under
-                // its header, as in the terminal UI.
                 let label = self.repo_label().map(|l| screen::repo_line(l).to_string());
                 sidebar = sidebar.child(
                     v_flex()
                         .debug_selector(|| "settings-group-repo".into())
-                        .mt_3()
-                        .border_t_1()
-                        .border_color(skin.border)
+                        .mt(zpx(14.0))
                         .child(group_header(screen::REPO_SPECIFIC.get(), &skin, true))
                         .children(label.map(|l| {
                             div()
                                 .px_5()
-                                .pb_1()
-                                .text_xs()
+                                .text_sm()
                                 .truncate()
                                 .text_color(skin.text)
                                 .child(SharedString::from(l))
@@ -401,13 +637,14 @@ impl Render for SettingsView {
                 );
             }
             let me = me.clone();
-            let on = self.query().is_empty() && page == self.page();
+            let on = page == self.page();
+            let keyboard_here = self.zone() == Zone::Sections;
             sidebar = sidebar.child(
                 div()
                     .id(("set-page", n))
                     .debug_selector(move || format!("settings-page-{n}"))
                     .w_full()
-                    .h(zpx(26.0))
+                    .h(zpx(22.0))
                     .pl_6()
                     .pr_3()
                     .flex()
@@ -416,30 +653,48 @@ impl Render for SettingsView {
                     .text_sm()
                     .cursor_pointer()
                     .text_color(if on { skin.text } else { skin.muted })
-                    .when(on, |d| d.bg(skin.selection))
+                    .when(on && keyboard_here, |d| d.bg(skin.selection))
+                    .when(on && !keyboard_here, |d| d.bg(skin.hover))
                     .hover(|d| d.bg(skin.hover).text_color(skin.text))
                     .child(page_title(page))
                     .on_click(move |_, window, cx| {
-                        let _ = me.update(cx, |v, cx| v.set_page(page, window, cx));
+                        let _ = me.update(cx, |v, cx| v.choose_page(page, window, cx));
                     }),
             );
         }
+
+        // The geometry of the page: one value column from its widest label, in cells of the font.
+        let body_px =
+            window.viewport_size().width.as_f32() - zpx(CELL).as_f32() * SIDEBAR_CELLS as f32;
+        let width = cells_in(body_px).saturating_sub(4);
+        let widest = vis
+            .iter()
+            .filter_map(|v| match v {
+                Vis::Item(p, i) => self.item(*p, *i),
+                _ => None,
+            })
+            .filter(|item| is_labelled(item))
+            .map(|item| width_of(&item.row.label))
+            .max()
+            .unwrap_or(0);
+        let geo = Geo::new(widest, width);
 
         let mut list = v_flex()
             .id("settings-rows")
             .debug_selector(|| "settings-rows".into())
             .flex_1()
             .min_w_0()
-            .h_full()
+            .w_full()
             .min_h_0()
             .overflow_y_scroll()
             .track_scroll(&self.scroll)
             .pb_3();
+        let rows_have_keyboard = self.zone() == Zone::Rows;
         for (ix, v) in vis.iter().enumerate() {
-            let selected = ix == self.selected;
+            let selected = ix == self.selected && rows_have_keyboard;
             list = list.child(match v {
                 Vis::Tag(page) => div()
-                    .px_3()
+                    .px(cells(1))
                     .pt(zpx(12.0))
                     .text_sm()
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
@@ -451,7 +706,7 @@ impl Render for SettingsView {
                     })
                     .into_any_element(),
                 Vis::Item(p, i) => match self.item(*p, *i) {
-                    Some(item) => self.item_line(ix, item, selected, &skin, &me),
+                    Some(item) => self.item_line(ix, item, selected, &geo, &skin, &me),
                     None => div().into_any_element(),
                 },
                 Vis::List(_) => self.list_block(ix, selected, &skin, &me),
@@ -472,6 +727,15 @@ impl Render for SettingsView {
         }
 
         let message = self.message().cloned();
+        let body_title = if self.query().is_empty() {
+            if self.page().is_repo_scoped() {
+                screen::page_title_repo(self.page().title())
+            } else {
+                screen::page_title_global(self.page().title())
+            }
+        } else {
+            String::new()
+        };
         let results = self.auth_results().to_vec();
         let results_panel = (!results.is_empty() && self.page() == Page::RepoAuth).then(|| {
             let me = me.clone();
@@ -527,7 +791,7 @@ impl Render for SettingsView {
                             .flex_1()
                             .text_base()
                             .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                            .child(screen::PREFERENCES.get()),
+                            .child(screen::TITLE.get()),
                     )
                     .child(
                         div()
@@ -574,10 +838,29 @@ impl Render for SettingsView {
                                     .child(sidebar),
                             ),
                     )
-                    .child(list),
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .min_w_0()
+                            .min_h_0()
+                            .h_full()
+                            .child(
+                                div()
+                                    .debug_selector(|| "settings-title".into())
+                                    .flex_none()
+                                    .px(cells(1))
+                                    .h(zpx(22.0))
+                                    .flex()
+                                    .items_center()
+                                    .text_sm()
+                                    .text_color(skin.text)
+                                    .child(SharedString::from(body_title)),
+                            )
+                            .child(list),
+                    ),
             )
             .children(results_panel)
-            .child(
+            .children(message.is_some().then(|| {
                 div()
                     .debug_selector(|| "settings-hint".into())
                     .h(zpx(26.0))
@@ -592,26 +875,34 @@ impl Render for SettingsView {
                         _ => skin.muted,
                     })
                     .child(SharedString::from(
-                        message
-                            .map(|m| m.text)
-                            .unwrap_or_else(|| screen::SEARCH_HINT.get().to_string()),
-                    )),
-            )
+                        message.map(|m| m.text).unwrap_or_default(),
+                    ))
+            }))
     }
 }
 
 /// A group header of the section menu (muted, bold, as the terminal UI draws it).
-fn group_header(text: &str, skin: &Skin, repo: bool) -> gpui_kit::Div {
+fn group_header(text: &str, skin: &Skin, _repo: bool) -> gpui_kit::Div {
     div()
         .px_3()
-        .pt(zpx(10.0))
-        .pb_1()
-        .text_xs()
+        .text_sm()
         .font_weight(gpui_kit::FontWeight::BOLD)
-        .text_color(if repo { skin.accent } else { skin.text })
+        .text_color(skin.muted)
         .child(SharedString::from(text.to_string()))
 }
 
 fn page_title(page: Page) -> String {
     page.title().to_string()
+}
+
+/// Whether a row has the label and control shape (the others draw their own lines).
+fn is_labelled(item: &Item) -> bool {
+    let row = &item.row;
+    let self_labelled = matches!(&row.control, Control::Buttons(b)
+        if row.label.is_empty() || (b.len() == 1 && b[0].label == row.label));
+    !matches!(
+        row.control,
+        Control::Heading | Control::Chips(_) | Control::Area(_)
+    ) && !(matches!(&row.control, Control::Info(t) if t.is_empty()) && row.coming.is_none())
+        && !self_labelled
 }

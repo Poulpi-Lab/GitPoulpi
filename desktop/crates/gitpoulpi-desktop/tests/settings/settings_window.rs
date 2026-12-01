@@ -391,7 +391,8 @@ fn the_settings_panel_takes_the_main_area_and_its_lists_stay_inside_it(cx: &mut 
     let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
     let root = v.debug_bounds("settings-root").unwrap();
     let rows = v.debug_bounds("settings-rows").unwrap();
-    let hint = v.debug_bounds("settings-hint").unwrap();
+    // The terminal UI has no hint line under the rows: the page runs to the panel's bottom.
+    let hint = root;
     // The panel is the window's main area: wide and tall, not a 640 px dialog.
     assert!(
         root.size.height > gpui_kit::px(640.0) && root.size.width > gpui_kit::px(1100.0),
@@ -403,7 +404,7 @@ fn the_settings_panel_takes_the_main_area_and_its_lists_stay_inside_it(cx: &mut 
         "the page starts above the panel: {rows:?} in {root:?}"
     );
     assert!(
-        rows.bottom() <= hint.top() + gpui_kit::px(0.5),
+        rows.bottom() <= hint.bottom() + gpui_kit::px(0.5),
         "the page runs into the hint line: {rows:?} over {hint:?}"
     );
     // The left list scrolls inside its column instead of running over the hint line.
@@ -509,4 +510,100 @@ fn the_two_groups_have_their_own_headers_and_the_repo_pages_sit_under_the_repo_o
             );
         }
     }
+}
+
+/// Value column right after the labels (not at the right edge), same x for every row, the dropdown opens
+/// on a click, Esc goes back, Tab moves the keyboard between the section list and the rows.
+#[gpui_kit::test]
+fn rows_have_one_value_column_and_a_dropdown_like_the_terminal(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let (window, _dir, _repo) = open_drawn(cx);
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    on_view(cx, window, |v, w, cx| v.set_page(Page::Appearance, w, cx));
+    for _ in 0..3 {
+        v.update(|w, cx| {
+            w.refresh();
+            w.draw(cx).clear(cx);
+        });
+    }
+    let root = v.debug_bounds("settings-root").unwrap();
+    let mut xs = Vec::new();
+    for ix in 0..40 {
+        if let Some(b) = v.debug_bounds(Box::leak(format!("set-value-{ix}").into_boxed_str())) {
+            xs.push(b.left());
+            assert!(
+                b.left() < root.left() + gpui_kit::px(700.0),
+                "the value sits at the right edge: {b:?}"
+            );
+        }
+    }
+    assert!(xs.len() > 3, "rows drawn: {}", xs.len());
+    assert!(
+        xs.windows(2).all(|w| w[0] == w[1]),
+        "one value column: {xs:?}"
+    );
+    assert!(v.debug_bounds("settings-title").is_some());
+    let pick = (0..40)
+        .find_map(|ix| v.debug_bounds(Box::leak(format!("set-pick-{ix}").into_boxed_str())))
+        .expect("a dropdown band");
+    v.simulate_click(pick.center(), gpui_kit::Modifiers::none());
+    assert!(on_view(cx, window, |v, _, _| v.dropdown().is_some()));
+    press(cx, window, "escape");
+    assert!(!on_view(cx, window, |v, _, _| v.dropdown().is_some()));
+    assert!(
+        dialog_open(cx, window),
+        "Esc closed the dropdown, not the panel"
+    );
+    press(cx, window, "tab");
+    assert_eq!(
+        on_view(cx, window, |v, _, _| v.zone()),
+        settings::Zone::Sections
+    );
+    press(cx, window, "tab");
+    assert_eq!(
+        on_view(cx, window, |v, _, _| v.zone()),
+        settings::Zone::Rows
+    );
+}
+
+/// The Theme dropdown previews: Down applies the theme to the window, Esc restores it, Enter keeps it.
+#[gpui_kit::test]
+fn the_theme_dropdown_previews_while_moving_and_esc_restores(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let (window, _dir, _repo) = open_drawn(cx);
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    on_view(cx, window, |v, w, cx| v.set_page(Page::Appearance, w, cx));
+    for _ in 0..3 {
+        v.update(|w, cx| {
+            w.refresh();
+            w.draw(cx).clear(cx);
+        });
+    }
+    let active = |cx: &mut TestAppContext| {
+        cx.update(|cx| {
+            cx.global::<gitpoulpi_desktop::theme::CurrentTheme>()
+                .0
+                .clone()
+        })
+    };
+    let original = active(cx);
+    let pick = v
+        .debug_bounds("set-pick-0")
+        .expect("the Theme band is the first row");
+    v.simulate_click(pick.center(), gpui_kit::Modifiers::none());
+    assert!(on_view(cx, window, |v, _, _| v.dropdown().is_some()));
+    // "System" and the first preset are both the default theme: step past it.
+    press(cx, window, "down down");
+    let moved = active(cx);
+    assert_ne!(moved, original, "Down previews the next theme at once");
+    press(cx, window, "escape");
+    assert_eq!(active(cx), original, "Esc puts the previous theme back");
+    let pick = v.debug_bounds("set-pick-0").unwrap();
+    v.simulate_click(pick.center(), gpui_kit::Modifiers::none());
+    press(cx, window, "down down");
+    let again = active(cx);
+    press(cx, window, "enter");
+    assert!(!on_view(cx, window, |v, _, _| v.dropdown().is_some()));
+    assert_eq!(active(cx), again, "Enter keeps the previewed theme");
+    assert_ne!(active(cx), original);
 }

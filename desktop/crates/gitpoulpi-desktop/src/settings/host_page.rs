@@ -963,7 +963,7 @@ impl SettingsView {
     fn refresh_host_pages(&mut self, cx: &mut Context<Self>) {
         self.extras.host = self.host_facts(cx);
         self.inputs_stale = true;
-        self.pages = super::model::pages_with(PrefsStore::get(cx), &self.extras);
+        self.build_pages(cx);
         cx.notify();
     }
 

@@ -2051,7 +2051,7 @@ campo tiene el teclado, estas teclas prevalecen sobre los atajos de los paneles.
 | `Ctrl+U` | Borrar desde el cursor hasta el principio de la línea (o la selección) |
 | `Ctrl+K` | Borrar desde el cursor hasta el final de la línea (o la selección) |
 | `Ctrl+C` / `Ctrl+X` | Copiar / cortar la selección (no en un campo de contraseña) |
-| pegar (el pegado propio de el terminal) | Insertar en el cursor, reemplazando la selección |
+| `Ctrl+V` / `Shift+Insert`, o el pegado propio del terminal | Inserta el portapapeles en el cursor, reemplazando la selección (un campo secreto también lo acepta y nunca lo muestra en otro sitio) |
 
 En la descripción del commit, `Enter` escribe una línea nueva y `Ctrl+Enter`
 hace el commit. No todas los terminales envían `Ctrl+Enter` de la misma manera,

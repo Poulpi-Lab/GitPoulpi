@@ -72,6 +72,8 @@ pub struct Launch {
     /// Seeds the session so the commit column is off (see
     /// [`Launch::no_commit_column`]).
     no_commit_column: bool,
+    /// Seeds the session so the commit column starts on its `All` list.
+    commit_list_all: bool,
 }
 
 /// Launches the TUI with `repo` as its working directory.
@@ -97,6 +99,7 @@ pub fn launch(repo: impl AsRef<Path>) -> Launch {
         detached: false,
         binary: None,
         no_commit_column: false,
+        commit_list_all: false,
     }
 }
 
@@ -113,6 +116,14 @@ impl Launch {
     /// columns) are not about the column.
     pub fn no_commit_column(mut self) -> Self {
         self.no_commit_column = true;
+        self
+    }
+
+    /// Seeds the session so the commit column starts on its `All` list (the
+    /// default is `File`): the tests about the graph in the column are not
+    /// about which list a fresh session opens.
+    pub fn commit_list_all(mut self) -> Self {
+        self.commit_list_all = true;
         self
     }
 
@@ -282,6 +293,15 @@ impl Launch {
     }
 
     fn run(self, config: &Path) -> Terminal {
+        if self.commit_list_all && !self.no_commit_column {
+            let dir = config.join("sessions");
+            std::fs::create_dir_all(&dir).expect("sessions dir");
+            let file = dir.join(format!("{}.toml", self.session));
+            if !file.exists() {
+                std::fs::write(&file, "[layout]\ncommit_column_mode = 2\n")
+                    .expect("seed the session");
+            }
+        }
         if self.no_commit_column {
             let dir = config.join("sessions");
             std::fs::create_dir_all(&dir).expect("sessions dir");

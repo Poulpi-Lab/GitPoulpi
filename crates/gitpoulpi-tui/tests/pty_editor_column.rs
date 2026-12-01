@@ -19,6 +19,7 @@ const TITLE: &str = " Commits ";
 
 fn launch(repo: &Path, session: &str) -> (Terminal, tempfile::TempDir) {
     common::launch(repo)
+        .commit_list_all()
         .session(session)
         .size(180, 40)
         .no_exit_pause()

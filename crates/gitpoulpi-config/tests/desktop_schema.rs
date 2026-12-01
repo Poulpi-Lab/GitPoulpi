@@ -448,14 +448,14 @@ fn the_commit_column_keys_round_trip_clamp_and_refuse() {
     let paths = ConfigPaths::for_dir(dir.path());
     let d = DesktopConfig::default();
     assert_eq!(d.ui.commit_column, CommitColumnPref::Auto);
-    assert_eq!(d.ui.commit_column_mode, CommitColumnMode::All);
+    assert_eq!(d.ui.commit_column_mode, CommitColumnMode::File);
     assert!(d.ui.commit_column_widths_px.is_empty());
 
     DesktopConfig::set_in_file(&paths, "ui.commit_column", "off").unwrap();
-    DesktopConfig::set_in_file(&paths, "ui.commit_column_mode", "file").unwrap();
+    DesktopConfig::set_in_file(&paths, "ui.commit_column_mode", "all").unwrap();
     let c = DesktopConfig::load(&paths).unwrap();
     assert_eq!(c.ui.commit_column, CommitColumnPref::Off);
-    assert_eq!(c.ui.commit_column_mode, CommitColumnMode::File);
+    assert_eq!(c.ui.commit_column_mode, CommitColumnMode::All);
     assert!(DesktopConfig::set_in_file(&paths, "ui.commit_column", "sometimes").is_err());
 
     let c = DesktopConfig::from_toml_str(

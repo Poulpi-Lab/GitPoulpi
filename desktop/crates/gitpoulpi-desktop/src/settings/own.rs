@@ -334,14 +334,7 @@ impl SettingsView {
 
     /// Puts the keyboard cursor on the list line of the page.
     pub fn focus_list_line(&mut self, cx: &mut Context<Self>) {
-        if let Some(at) = self
-            .visible()
-            .iter()
-            .position(|v| matches!(v, super::view::Vis::List(_)))
-        {
-            self.selected = at;
-            cx.notify();
-        }
+        self.go_zone(super::view::Zone::List, cx);
     }
 
     /// Presses button `j` of the row that writes `key` (the keyboard and the tests).

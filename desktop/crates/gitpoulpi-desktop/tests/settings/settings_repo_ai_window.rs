@@ -139,7 +139,8 @@ fn the_repo_ai_page_writes_overrides_to_the_repository_state(cx: &mut TestAppCon
     }
     std::env::set_var("TERMINAL", &term);
     cx.update_window(window, |_, w, cx| {
-        settings::open(Some(Page::Ai), w, cx);
+        let view = settings::open(Some(Page::Ai), w, cx);
+        view.update(cx, |v, cx| v.set_sub_tab(settings::SubTab::List, w, cx));
     })
     .unwrap();
     cx.run_until_parked();

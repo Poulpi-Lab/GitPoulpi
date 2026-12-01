@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use gitpoulpi_app::settings::{search, Control, Page, Target};
+use gitpoulpi_app::settings::{Control, Page, Target};
 use gitpoulpi_i18n::msg::settings_screen as screen;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::{
@@ -13,6 +13,7 @@ use gpui_kit::{
 
 use super::apply;
 use super::edit::Edit;
+use super::lists::ListKind;
 use super::keys_page::{self, KeyRow};
 use super::model::{self, Extras, Item, PageModel};
 use crate::commands::status::Notice;
@@ -35,23 +36,39 @@ pub fn current(cx: &App) -> Option<Entity<SettingsView>> {
     cx.try_global::<Open>().map(|o| o.view.clone())
 }
 
-/// Which half of the screen has the keyboard: the section list or the settings (the terminal's Tab).
+/// Which part of the screen has the keyboard: the section list, the list of a list page, or the
+/// settings (the terminal's Tab walks the three; a page without a list has two stops).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Zone {
     Sections,
+    List,
     Rows,
 }
+
+/// Which half of a page with sub-tabs is in front: the page's own settings (the default) or the list
+/// (with the selected item's rows) / the keybindings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SubTab {
+    #[default]
+    General,
+    List,
+}
+
+/// The pages whose list tab was in front, kept for the process like the terminal's `LAST_TABS`:
+/// reopening Settings lands where the person was.
+#[derive(Default)]
+struct LastTabs(Vec<Page>);
+impl Global for LastTabs {}
 
 /// What a line of the list is.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Vis {
-    /// A page tag over search results.
-    Tag(Page),
     /// A row of the shared model: (page index, item index).
     Item(usize, usize),
     /// A shortcut of the Keybindings page: index into the binding rows.
     Binding(usize),
-    /// The list of a list page (page index): one stop for the keyboard, Up and Down move inside it.
+    /// The list of a list page (page index): the list's one stop for the keyboard (Up and Down move
+    /// inside it).
     List(usize),
 }
 
@@ -62,8 +79,17 @@ pub struct SettingsView {
     pub(super) host: super::host_page::HostJobs,
     pub(super) bindings: Vec<KeyRow>,
     pub(super) page: Page,
-    /// Which half has the keyboard.
+    /// Which part has the keyboard.
     pub(super) zone: Zone,
+    /// The pages whose list tab is in front.
+    pub(super) list_tabs: Vec<Page>,
+    /// The row the keyboard was on when it moved to the list.
+    pub(super) row_cursor: Option<usize>,
+    /// The search popup: its results and the selected one (open while it is `Some`).
+    pub(super) popup: Option<super::search_popup::Popup>,
+    pub(super) popup_scroll: ScrollHandle,
+    /// Where the search box was drawn (a click on it does not close the popup).
+    pub(super) search_bounds: std::rc::Rc<std::cell::Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
     /// The open dropdown of a choice row.
     pub(super) dropdown: Option<super::dropdown::Dropdown>,
     pub(super) dropdown_scroll: ScrollHandle,
@@ -113,6 +139,14 @@ impl SettingsView {
             bindings: Vec::new(),
             page: first,
             zone: Zone::Rows,
+            list_tabs: cx
+                .try_global::<LastTabs>()
+                .map(|t| t.0.clone())
+                .unwrap_or_default(),
+            row_cursor: None,
+            popup: None,
+            popup_scroll: ScrollHandle::new(),
+            search_bounds: Default::default(),
             dropdown: None,
             dropdown_scroll: ScrollHandle::new(),
             dropdown_closed_at: None,
@@ -174,55 +208,55 @@ impl SettingsView {
         self.pages.iter().position(|p| p.page == page)
     }
 
-    /// The lines of the list: the current page, or what the search finds on every page.
+    /// The tab of `page` (the list tab for a page without tabs).
+    pub fn sub_tab_of(&self, page: Page) -> SubTab {
+        if !page.has_sub_tabs() {
+            SubTab::List
+        } else if self.list_tabs.contains(&page) {
+            SubTab::List
+        } else {
+            SubTab::General
+        }
+    }
+
+    /// The tab of the page in front.
+    pub fn sub_tab(&self) -> SubTab {
+        self.sub_tab_of(self.page)
+    }
+
+    /// Whether the list of a list page is on screen (its tab is in front).
+    pub fn list_shown(&self) -> bool {
+        ListKind::of(self.page).is_some() && self.sub_tab() == SubTab::List
+    }
+
+    /// The lines of the list: the current page's rows of the tab in front.
     pub fn visible(&self) -> Vec<Vis> {
-        let words = search::query_words(&self.query);
-        if words.is_empty() {
-            let Some(p) = self.page_ix(self.page) else {
-                return Vec::new();
-            };
-            let at = self.pages[p].list.as_ref().map(|(_, at)| *at);
-            let mut out: Vec<Vis> = Vec::new();
-            for i in 0..self.pages[p].items.len() {
+        let Some(p) = self.page_ix(self.page) else {
+            return Vec::new();
+        };
+        let m = &self.pages[p];
+        let at = m.list.as_ref().map(|(_, at)| *at);
+        let mut out: Vec<Vis> = Vec::new();
+        let tabbed = self.page.has_sub_tabs();
+        let tab = self.sub_tab();
+        if tabbed && tab == SubTab::General {
+            let end = at.unwrap_or(m.items.len());
+            out.extend((0..end).map(|i| Vis::Item(p, i)));
+        } else if tabbed && self.page == Page::Keybindings {
+            out.extend((0..self.bindings.len()).map(Vis::Binding));
+        } else if tabbed {
+            out.push(Vis::List(p));
+            out.extend((at.unwrap_or(0)..m.items.len()).map(|i| Vis::Item(p, i)));
+        } else {
+            for i in 0..m.items.len() {
                 if at == Some(i) {
                     out.push(Vis::List(p));
                 }
                 out.push(Vis::Item(p, i));
             }
-            if at == Some(self.pages[p].items.len()) {
+            if at == Some(m.items.len()) {
                 out.push(Vis::List(p));
             }
-            if self.page == Page::Keybindings {
-                out.extend((0..self.bindings.len()).map(Vis::Binding));
-            }
-            return out;
-        }
-        let mut hits: Vec<(u8, Vis)> = Vec::new();
-        for (p, m) in self.pages.iter().enumerate() {
-            for (i, item) in m.items.iter().enumerate() {
-                if let Some(t) = model::matches(&words, m.page, item) {
-                    hits.push((t, Vis::Item(p, i)));
-                }
-            }
-        }
-        hits.extend(
-            (0..self.bindings.len())
-                .filter(|b| keys_page::matches(&words, &self.bindings[*b]))
-                .map(|b| (3, Vis::Binding(b))),
-        );
-        hits.sort_by_key(|(t, _)| *t);
-        let mut out = Vec::new();
-        let mut last_page: Option<Page> = None;
-        for (_, v) in hits {
-            let page = match &v {
-                Vis::Item(p, _) => self.pages[*p].page,
-                _ => Page::Keybindings,
-            };
-            if last_page != Some(page) {
-                out.push(Vis::Tag(page));
-                last_page = Some(page);
-            }
-            out.push(v);
         }
         out
     }
@@ -243,9 +277,10 @@ impl SettingsView {
 
     fn selectable(&self, v: &Vis) -> bool {
         match v {
-            Vis::Tag(_) => false,
             Vis::Item(p, i) => self.item(*p, *i).is_some_and(Item::selectable),
-            Vis::Binding(_) | Vis::List(_) => true,
+            Vis::Binding(_) => true,
+            // The list is a stop of its own (the keyboard's second one), never a row.
+            Vis::List(_) => self.zone == Zone::List,
         }
     }
 
@@ -285,15 +320,16 @@ impl SettingsView {
     /// The keyboard cursor `delta` selectable lines on.
     pub fn step(&mut self, delta: isize, cx: &mut Context<Self>) {
         let vis = self.visible();
-        // Inside a list, Up and Down move its selection until its ends.
-        if let (Some(Vis::List(_)), 1 | -1) = (vis.get(self.selected), delta) {
+        // On the list, Up and Down move its selection until its ends and never leave it.
+        if self.zone == Zone::List {
             if let Some(pane) = self.list_pane() {
-                let next = pane.selected as isize + delta;
-                if (0..pane.spec.items.len() as isize).contains(&next) {
+                let last = pane.spec.items.len() as isize - 1;
+                let next = (pane.selected as isize + delta).clamp(0, last.max(0));
+                if next != pane.selected as isize {
                     self.select_list_item(next as usize, cx);
-                    return;
                 }
             }
+            return;
         }
         let mut at = self.selected as isize;
         let dir = delta.signum();
@@ -326,13 +362,17 @@ impl SettingsView {
         }
     }
 
-    /// Selects the row that writes `key` on whatever page it is, and shows that page.
+    /// Selects the row that writes `key` on whatever page it is, and shows that page on the tab the row
+    /// lives on.
     pub fn select_key(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) -> bool {
         let Some((p, i)) = self.item_of(key) else {
             return false;
         };
-        self.clear_query(window, cx);
         self.set_page(self.pages[p].page, window, cx);
+        let tab = self.tab_of_item(p, i);
+        self.remember_tab(self.pages[p].page, tab);
+        self.persist_tabs(cx);
+        self.zone = Zone::Rows;
         if let Some(ix) = self.visible().iter().position(|v| *v == Vis::Item(p, i)) {
             self.selected = ix;
             self.scroll.scroll_to_item(ix);
@@ -341,16 +381,30 @@ impl SettingsView {
         true
     }
 
-    // ---- Pages and search -------------------------------------------------------------------
+    /// The tab an item of page `p` lives on.
+    pub(super) fn tab_of_item(&self, p: usize, i: usize) -> SubTab {
+        let m = &self.pages[p];
+        match m.list {
+            Some((_, at)) if m.page.has_sub_tabs() && i >= at => SubTab::List,
+            _ => SubTab::General,
+        }
+    }
+
+    // ---- Pages, tabs and the keyboard's stops ------------------------------------------------
 
     pub fn set_page(&mut self, page: Page, window: &mut Window, cx: &mut Context<Self>) {
         if self.page_ix(page).is_none() {
             return;
         }
         self.clear_query(window, cx);
+        self.popup = None;
         self.page = page;
         // Choosing a page moves the keyboard to its rows.
         self.focus.focus(window, cx);
+        if self.zone == Zone::List && !self.list_shown() {
+            self.zone = Zone::Rows;
+        }
+        self.row_cursor = None;
         self.selected = self.first_selectable(0);
         self.scroll.scroll_to_item(0);
         self.message = None;
@@ -374,41 +428,142 @@ impl SettingsView {
         cx.notify();
     }
 
-    /// Which half has the keyboard.
-    pub fn zone(&self) -> Zone {
-        self.zone
+    /// Keeps the tabs in front for the next time Settings opens.
+    pub(super) fn persist_tabs(&self, cx: &mut App) {
+        cx.set_global(LastTabs(self.list_tabs.clone()));
     }
 
-    /// Tab: the keyboard moves to the other half.
-    pub fn toggle_zone(&mut self, cx: &mut Context<Self>) {
-        self.zone = match self.zone {
-            Zone::Sections => Zone::Rows,
-            Zone::Rows => Zone::Sections,
-        };
-        if self.zone == Zone::Rows && !self.selectable_at_cursor() {
-            self.selected = self.first_selectable(0);
+    /// Records `tab` for `page` for the process, without touching the cursor.
+    pub(super) fn remember_tab(&mut self, page: Page, tab: SubTab) {
+        self.list_tabs.retain(|p| *p != page);
+        if tab == SubTab::List && page.has_sub_tabs() {
+            self.list_tabs.push(page);
         }
-        cx.notify();
     }
 
-    /// The keyboard goes to the settings (Enter, Space or Right on the section list).
-    pub fn enter_rows(&mut self, cx: &mut Context<Self>) {
-        self.zone = Zone::Rows;
+    /// Brings `tab` of the page to the front: the cursor goes to its first row, the list gets the
+    /// keyboard when it is shown and the keyboard was not on the section list.
+    pub fn set_sub_tab(&mut self, tab: SubTab, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.page.has_sub_tabs() {
+            return;
+        }
+        self.dropdown_cancel(cx);
+        self.remember_tab(self.page, tab);
+        self.persist_tabs(cx);
+        self.row_cursor = None;
+        if self.zone != Zone::Sections {
+            self.zone = if self.list_shown() {
+                Zone::List
+            } else {
+                Zone::Rows
+            };
+            self.focus.focus(window, cx);
+        }
         self.selected = self.first_selectable(0);
         self.scroll.scroll_to_item(0);
         cx.notify();
     }
 
-    /// The keyboard goes back to the section list.
-    pub fn leave_rows(&mut self, cx: &mut Context<Self>) {
-        self.zone = Zone::Sections;
+    /// The other tab, by key (`Alt+Right` / `Alt+Left`: with two tabs a step past an end stays put).
+    pub fn step_sub_tab(&mut self, delta: isize, window: &mut Window, cx: &mut Context<Self>) {
+        let next = match (self.sub_tab(), delta.signum()) {
+            (SubTab::General, 1) => SubTab::List,
+            (SubTab::List, -1) => SubTab::General,
+            (current, _) => current,
+        };
+        if next != self.sub_tab() {
+            self.set_sub_tab(next, window, cx);
+        }
+    }
+
+    /// Which part has the keyboard.
+    pub fn zone(&self) -> Zone {
+        self.zone
+    }
+
+    /// Tab (`back`: Shift+Tab): the keyboard moves to the next stop, sections, list (when the page shows
+    /// one) and settings.
+    pub fn cycle_zone(&mut self, back: bool, cx: &mut Context<Self>) {
+        let to = match (self.zone, self.list_shown(), back) {
+            (Zone::Sections, true, false) => Zone::List,
+            (Zone::Sections, true, true) => Zone::Rows,
+            (Zone::List, _, false) => Zone::Rows,
+            (Zone::List, _, true) => Zone::Sections,
+            (Zone::Rows, true, false) => Zone::Sections,
+            (Zone::Rows, true, true) => Zone::List,
+            (Zone::Sections, false, _) => Zone::Rows,
+            (Zone::Rows, false, _) => Zone::Sections,
+        };
+        self.go_zone(to, cx);
+    }
+
+    /// Tab: the keyboard moves to the next stop.
+    pub fn toggle_zone(&mut self, cx: &mut Context<Self>) {
+        self.cycle_zone(false, cx);
+    }
+
+    /// The keyboard moves to `to`; the settings remember the row it was on.
+    pub(super) fn go_zone(&mut self, to: Zone, cx: &mut Context<Self>) {
+        if self.zone == Zone::Rows && to != Zone::Rows {
+            self.row_cursor = Some(self.selected);
+        }
+        self.zone = to;
+        match to {
+            Zone::List => {
+                if let Some(at) = self
+                    .visible()
+                    .iter()
+                    .position(|v| matches!(v, Vis::List(_)))
+                {
+                    self.selected = at;
+                }
+            }
+            Zone::Rows => {
+                let back = self.row_cursor.take().filter(|ix| {
+                    self.visible()
+                        .get(*ix)
+                        .is_some_and(|v| self.selectable(v) && !matches!(v, Vis::List(_)))
+                });
+                self.selected = back.unwrap_or_else(|| self.first_selectable(0));
+                self.scroll.scroll_to_item(self.selected);
+            }
+            Zone::Sections => {}
+        }
         cx.notify();
     }
 
-    fn selectable_at_cursor(&self) -> bool {
-        self.visible()
-            .get(self.selected)
-            .is_some_and(|v| self.selectable(v))
+    /// The keyboard goes to the settings, or the list when the page has one (Enter, Space or Right on the
+    /// section list).
+    pub fn enter_rows(&mut self, cx: &mut Context<Self>) {
+        self.row_cursor = None;
+        let to = if self.list_shown() {
+            Zone::List
+        } else {
+            Zone::Rows
+        };
+        self.go_zone(to, cx);
+        if to == Zone::Rows {
+            self.selected = self.first_selectable(0);
+            self.scroll.scroll_to_item(0);
+        }
+    }
+
+    /// The keyboard goes to the first row beside the list (Right or Enter on the list).
+    pub fn enter_detail(&mut self, cx: &mut Context<Self>) {
+        self.row_cursor = None;
+        self.go_zone(Zone::Rows, cx);
+        self.selected = self.first_selectable(0);
+        cx.notify();
+    }
+
+    /// Left: from the settings back to the list (or the section list when the page has none); from the
+    /// list to the section list.
+    pub fn leave_rows(&mut self, cx: &mut Context<Self>) {
+        let to = match (self.zone, self.list_shown()) {
+            (Zone::Rows, true) => Zone::List,
+            _ => Zone::Sections,
+        };
+        self.go_zone(to, cx);
     }
 
     /// Up and Down on the section list: the previous or next section, the keyboard staying there.
@@ -420,7 +575,7 @@ impl SettingsView {
         self.choose_page(self.pages[to].page, window, cx);
     }
 
-    fn clear_query(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn clear_query(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if !self.query.is_empty() {
             self.search
                 .update(cx, |i, cx| i.set_value(String::new(), window, cx));
@@ -433,10 +588,11 @@ impl SettingsView {
         self.search.read(cx).focus_handle(cx)
     }
 
-    /// Puts the keyboard in the search field.
+    /// Puts the keyboard in the search field and opens the popup.
     pub fn focus_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let handle = self.search.read(cx).focus_handle(cx);
         handle.focus(window, cx);
+        self.open_popup(cx);
     }
 
     /// Types `text` into the search field (tests, and the palette's "search settings").
@@ -448,21 +604,20 @@ impl SettingsView {
 
     fn query_changed(&mut self, cx: &mut Context<Self>) {
         self.query = self.search.read(cx).value().to_string();
-        self.selected = self.first_selectable(0);
-        self.scroll.scroll_to_item(0);
+        self.open_popup(cx);
+        self.refresh_popup();
         cx.notify();
     }
 
-    /// The keyboard goes from the search field to the list.
+    /// The keyboard goes from the search field to the settings.
     pub fn focus_list(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.focus.focus(window, cx);
         cx.notify();
     }
 
+    /// Enter in the search field: the selected result is where it jumps.
     fn leave_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.focus.focus(window, cx);
-        self.selected = self.first_selectable(0);
-        cx.notify();
+        self.popup_commit(window, cx);
     }
 
     // ---- Reading what is stored -------------------------------------------------------------
@@ -645,7 +800,7 @@ impl SettingsView {
                 }
             }
             Some(Vis::Binding(b)) => keys_page::rebind(self, b, window, cx),
-            Some(Vis::List(_)) => self.step(1, cx),
+            Some(Vis::List(_)) => self.enter_detail(cx),
             _ => {}
         }
     }

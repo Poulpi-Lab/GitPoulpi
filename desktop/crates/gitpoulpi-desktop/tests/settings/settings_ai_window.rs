@@ -118,7 +118,8 @@ fn the_ai_page_edits_profiles_keeps_keys_secret_and_tests_the_connection(cx: &mu
     cx.run_until_parked();
 
     cx.update_window(window, |_, w, cx| {
-        settings::open(Some(Page::Ai), w, cx);
+        let view = settings::open(Some(Page::Ai), w, cx);
+        view.update(cx, |v, cx| v.set_sub_tab(settings::SubTab::List, w, cx));
     })
     .unwrap();
     cx.run_until_parked();

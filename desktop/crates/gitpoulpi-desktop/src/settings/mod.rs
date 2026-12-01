@@ -35,9 +35,11 @@ pub mod model;
 mod own;
 mod render;
 mod render_list;
+mod render_nav;
 pub mod repo_auth_page;
 mod repo_edit;
 pub mod repo_pages;
+pub mod search_popup;
 #[cfg(feature = "ai")]
 mod sequences_ai;
 pub mod sequences_page;
@@ -88,4 +90,4 @@ pub fn active_root(cx: &gpui_kit::App) -> Option<std::path::PathBuf> {
     let ws = crate::app::workspace_of(cx)?;
     Some(ws.read(cx).backend().repo_root())
 }
-pub use view::{close, current, open, request_close, SettingsView, Vis, Zone, CONTEXT};
+pub use view::{close, current, open, request_close, SettingsView, SubTab, Vis, Zone, CONTEXT};

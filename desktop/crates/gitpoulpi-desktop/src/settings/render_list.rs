@@ -2,7 +2,7 @@
 //! reorders), and the button and chip rows of the detail.
 
 use crate::zoom::zpx;
-use gitpoulpi_app::settings::lists::Mark;
+use gitpoulpi_app::settings::lists::{AddKind, Mark};
 use gitpoulpi_app::settings::Btn;
 use gitpoulpi_i18n::msg::list_editor as t;
 use gpui_kit::component::{h_flex, v_flex};
@@ -169,19 +169,26 @@ impl SettingsView {
         v_flex()
             .id(("set-list", ix))
             .w_full()
-            .px_3()
-            .py_2()
+            .h_full()
+            .min_h_0()
+            .pr_2()
+            .pb_2()
             .gap_1()
             .child(
                 div()
                     .text_sm()
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                    .text_color(skin.accent)
+                    .text_color(skin.text)
                     .child(SharedString::from(spec.title.clone())),
             )
             .child(
                 div()
+                    .id(("set-list-box", ix))
+                    .debug_selector(|| "set-list-box".into())
                     .w_full()
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_y_scroll()
                     .p_1()
                     .rounded(zpx(3.0))
                     .border_1()
@@ -190,8 +197,17 @@ impl SettingsView {
             )
             .child(
                 h_flex()
+                    .flex_none()
                     .gap_1()
-                    .child(cmd("set-list-add", t::ADD.get().to_string(), ListCmd::Add))
+                    .flex_wrap()
+                    .child(cmd(
+                        "set-list-add",
+                        match spec.add {
+                            AddKind::Plain => t::ADD.get().to_string(),
+                            AddKind::Menu(_) => format!("{} \u{25BE}", t::ADD.get()),
+                        },
+                        ListCmd::Add,
+                    ))
                     .when(spec.duplicate, |d| {
                         d.child(cmd(
                             "set-list-dup",

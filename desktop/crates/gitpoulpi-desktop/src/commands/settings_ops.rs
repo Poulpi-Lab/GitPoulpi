@@ -23,8 +23,8 @@ pub enum SettingsOp {
     Page(Page),
     /// The search field of Settings (`Ctrl+F`, `/`).
     Search,
-    /// The previous or next page.
-    StepPage(isize),
+    /// The previous or next sub-tab of the page in front (Alt+Left / Alt+Right).
+    StepTab(isize),
     /// "Reset all keybindings", after the question.
     ResetKeybindings,
     /// A generated `Settings: ...` palette row.
@@ -53,8 +53,8 @@ pub fn for_action(action: Action) -> Option<SettingsOp> {
     Some(match action {
         Action::GlobalSettings | Action::NavOpenSettings => SettingsOp::Open,
         Action::PreferencesSearch => SettingsOp::Search,
-        Action::PreferencesPrevTab => SettingsOp::StepPage(-1),
-        Action::PreferencesNextTab => SettingsOp::StepPage(1),
+        Action::PreferencesPrevTab => SettingsOp::StepTab(-1),
+        Action::PreferencesNextTab => SettingsOp::StepTab(1),
         Action::PaletteConfigureShortcut => SettingsOp::ConfigureShortcut,
         Action::IntegrationsAdd => SettingsOp::Integration(IntOp::Add),
         Action::IntegrationsEdit => SettingsOp::Integration(IntOp::Edit),
@@ -111,9 +111,9 @@ pub fn run(op: SettingsOp, window: &mut Window, cx: &mut App) {
                 view.update(cx, |v, cx| v.focus_search(window, cx));
             });
         }
-        SettingsOp::StepPage(delta) => {
+        SettingsOp::StepTab(delta) => {
             let view = settings::open(None, window, cx);
-            view.update(cx, |v, cx| v.step_page(delta, window, cx));
+            view.update(cx, |v, cx| v.step_sub_tab(delta, window, cx));
         }
         SettingsOp::ResetKeybindings => settings::keys_page::ask_reset_all(window, cx),
         SettingsOp::Setting(op) => run_setting(op, window, cx),
@@ -237,7 +237,7 @@ mod tests {
         assert_eq!(for_action(Action::GlobalSettings), Some(SettingsOp::Open));
         assert_eq!(
             for_action(Action::PreferencesNextTab),
-            Some(SettingsOp::StepPage(1))
+            Some(SettingsOp::StepTab(1))
         );
         assert_eq!(
             for_palette(PaletteCommand::SearchSettings),

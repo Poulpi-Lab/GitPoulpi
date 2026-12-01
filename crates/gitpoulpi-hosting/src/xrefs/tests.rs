@@ -273,6 +273,7 @@ fn gitlab() {
     none(&ctx, &["~/dir and ~~struck~~ and ~a", "C#1", "x%d y%s"]);
 }
 
+#[cfg(feature = "gitea")]
 #[test]
 fn gitea_and_forgejo() {
     let base = "https://codeberg.org";
@@ -295,6 +296,7 @@ fn gitea_and_forgejo() {
     );
 }
 
+#[cfg(feature = "azure-devops")]
 #[test]
 fn azure_devops() {
     let base = "https://dev.azure.com/org";
@@ -427,6 +429,7 @@ fn jira_key_inside_a_github_comment() {
     }
 }
 
+#[cfg(feature = "jira")]
 #[test]
 fn jira_issue_url_opens_in_app() {
     let mut ctx = host(ApiFamily::Github, GH, "me/thing");

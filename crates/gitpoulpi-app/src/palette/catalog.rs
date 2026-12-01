@@ -3889,7 +3889,8 @@ pub const PALETTE_COMMANDS: &[PaletteEntry] = &[
         gitpoulpi_i18n::msg::sequence_ai::PALETTE_CREATE,
         "",
         PaletteCommand::SequenceCreateAi,
-    ),
+    )
+    .requires(crate::features::Feature::Ai),
     hint_entry(
         msg::palette::APP_SEARCH_SETTINGS,
         msg::palette::SHORTCUT_SLASH_IN_SETTINGS,

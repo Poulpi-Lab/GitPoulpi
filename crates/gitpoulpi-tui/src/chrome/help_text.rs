@@ -703,6 +703,12 @@ fn paragraphs() -> Vec<Para> {
     out
 }
 
+/// How many sections the help shows in this build (a test's yardstick).
+#[cfg(test)]
+pub(crate) fn section_count() -> usize {
+    paragraphs().len()
+}
+
 /// The parts of a literal key column that this build offers: the
 /// `{ctx.action}` placeholders of actions it lacks (`a / {b}` where `b` is
 /// not built) are left out. Empty = the whole row is dropped.

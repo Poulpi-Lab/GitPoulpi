@@ -83,6 +83,7 @@ pub(crate) enum Outcome {
 }
 
 mod view;
+#[cfg(feature = "hosting")]
 pub(crate) use view::open_script;
 
 #[derive(Default)]

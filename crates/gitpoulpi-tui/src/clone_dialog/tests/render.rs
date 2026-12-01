@@ -76,6 +76,7 @@ fn it_renders_at_two_widths_and_the_mouse_reaches_every_control() {
 
 /// The selected source row is shown by its highlight alone: no arrow glyph
 /// before it, and the label starts at the list's own left edge.
+#[cfg(feature = "hosting")]
 #[test]
 fn the_selected_source_row_has_no_arrow_marker() {
     let mut dialog = CloneDialog::new(Some(&abs("clones")));

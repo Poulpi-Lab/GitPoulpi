@@ -26,7 +26,7 @@
 
 pub(crate) mod ai;
 mod ai_context;
-#[cfg(test)]
+#[cfg(all(test, feature = "ai"))]
 mod ai_tests;
 #[cfg_attr(not(feature = "ai"), path = "ai_worker_stub.rs")]
 mod ai_worker;

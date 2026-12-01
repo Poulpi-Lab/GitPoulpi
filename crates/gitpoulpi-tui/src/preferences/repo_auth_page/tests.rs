@@ -637,6 +637,8 @@ fn closing_settings_with_unsaved_choices_asks_first() {
     assert!(st.close_ask.is_some());
 }
 
+// The snapshots show the whole settings sidebar, which follows the build.
+#[cfg(feature = "full")]
 #[test]
 fn the_page_draws_at_narrow_and_wide_widths() {
     use ratatui::backend::TestBackend;

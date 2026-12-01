@@ -1,3 +1,4 @@
+#[cfg(feature = "full")]
 use super::*;
 
 /// The "Every palette command" list of `docs/user/keybindings.md` and of
@@ -6,6 +7,7 @@ use super::*;
 /// the command names in the guide's language. `UPDATE_KEYMAP_DOCS=1 cargo
 /// test -p gitpoulpi-tui docs` rewrites them all (the header row stays as the
 /// guide has it, see `crate::docs_tables`).
+#[cfg(feature = "full")]
 fn docs_table(lang: gitpoulpi_i18n::Lang, header: Option<&str>) -> String {
     let km = crate::keymap::Keymap::defaults();
     let mut out = header
@@ -29,6 +31,8 @@ fn docs_table(lang: gitpoulpi_i18n::Lang, header: Option<&str>) -> String {
     out
 }
 
+// The lists describe the full build: a reduced build has other shortcuts.
+#[cfg(feature = "full")]
 #[test]
 fn docs_palette_list_is_current() {
     crate::docs_tables::assert_current(

@@ -428,6 +428,7 @@ mod tests {
         format!("{entries:?}")
     }
 
+    #[cfg(feature = "github")]
     fn hosted(url: &str) -> Vec<gitpoulpi_core::domain::Remote> {
         vec![gitpoulpi_core::domain::Remote {
             name: "origin".into(),
@@ -436,6 +437,7 @@ mod tests {
         }]
     }
 
+    #[cfg(feature = "github")]
     fn pr_rows(
         source: &str,
         source_kind: RefRowKind,
@@ -461,6 +463,8 @@ mod tests {
         )
     }
 
+    // Needs a recognized host, so a build with GitHub.
+    #[cfg(feature = "github")]
     #[test]
     fn two_remote_branches_of_one_remote_offer_a_pull_request_row() {
         let refs = vec![
@@ -501,6 +505,8 @@ mod tests {
         );
     }
 
+    // Needs a recognized host, so a build with GitHub.
+    #[cfg(feature = "github")]
     #[test]
     fn a_local_branch_on_a_remote_branch_adds_the_request_after_the_push() {
         let mut feature = local_branch_at("feature", oid(3));

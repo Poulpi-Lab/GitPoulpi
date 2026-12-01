@@ -274,7 +274,6 @@ impl Paint {
                 .is_some_and(|m| m.numbers[b.side].is_some_and(|n| (b.from..=b.to).contains(&n)))
         });
         let skin = &self.skin;
-        let me = self.me.clone();
         let (down, drag, up, hover, menu) = (
             self.me.clone(),
             self.me.clone(),
@@ -301,15 +300,13 @@ impl Paint {
                 div().flex_1().min_w_0().child(inner)
             })
             .on_mouse_down(gpui_kit::MouseButton::Left, move |ev, _, cx| {
-                if !header {
-                    let (pos, shift) = (ev.position, ev.modifiers.shift);
-                    let _ = down.update(cx, |d, cx| d.press_text(ix, pos, shift, cx));
-                }
+                let (pos, double) = (ev.position, ev.click_count >= 2);
+                let _ = down.update(cx, |d, cx| d.press_row(ix, pos, double, cx));
             })
             .on_mouse_move(move |ev, _, cx| {
                 if ev.dragging() {
                     let pos = ev.position;
-                    let _ = drag.update(cx, |d, cx| d.drag_text(ix, pos, cx));
+                    let _ = drag.update(cx, |d, cx| d.drag_row(ix, pos, cx));
                 }
                 let _ = hover.update(cx, |d, cx| d.hover_row(Some(ix), cx));
             })
@@ -320,10 +317,7 @@ impl Paint {
                 let at = ev.position;
                 let _ = menu.update(cx, |d, cx| d.ask_menu(ix, at, cx));
             })
-            .on_click(move |ev, _, cx| {
-                let shift = ev.modifiers().shift;
-                let _ = me.update(cx, |d, cx| d.set_cursor(ix, shift, cx));
-            });
+;
         let changed = self
             .rows
             .meta

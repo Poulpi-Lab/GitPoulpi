@@ -425,6 +425,9 @@ impl Workspace {
 
         // Every button the bar can have, in the terminal UI's order, with its priority (0 is the last to go
         // behind the `...`) and the row it is in the menu.
+        // The File View's and Blame's bar has its own order of loss (the terminal UI's `file_bar_priority`).
+        let file_bar = tab != Some(Tab::Diff);
+        let rank = |diff: u8, file: u8| if file_bar { file } else { diff };
         let mut entries: Vec<Entry> = Vec::new();
         let mut push = |key: &'static str, priority: u8, menu: String, el: AnyElement| {
             entries.push(Entry {
@@ -439,7 +442,7 @@ impl Workspace {
             use msg::diff_view as d;
             push(
                 "file-view",
-                10,
+                rank(10, 1),
                 d::B_FILE_VIEW.get().into(),
                 button(
                     "file-view",
@@ -452,7 +455,7 @@ impl Workspace {
             );
             push(
                 "diff-view",
-                11,
+                rank(11, 4),
                 d::B_DIFF_VIEW.get().into(),
                 button(
                     "diff-view",
@@ -465,7 +468,7 @@ impl Workspace {
             );
             push(
                 "blame",
-                8,
+                rank(8, 2),
                 d::B_BLAME.get().into(),
                 button(
                     "blame",
@@ -494,7 +497,7 @@ impl Workspace {
             .into_any_element();
         push(
             "column",
-            0,
+            rank(0, 3),
             format!(
                 "{} \u{2502} {}",
                 msg::diff_view::B_COLUMN_FILE.get(),
@@ -505,7 +508,7 @@ impl Workspace {
         if editable {
             push(
                 "edit",
-                8,
+                rank(8, 2),
                 msg::diff_view::B_EDIT.get().into(),
                 button("edit", msg::diff_view::B_EDIT.get().into(), false, true)
                     .on_click(click("edit", cx))

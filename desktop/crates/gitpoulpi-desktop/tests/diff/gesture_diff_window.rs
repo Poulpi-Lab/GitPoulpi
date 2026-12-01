@@ -209,36 +209,51 @@ fn the_hunk_buttons_stage_a_hunk_and_a_click_on_the_row_then_lines_stage_alone(
 }
 
 #[gpui_kit::test]
-fn clicking_a_changed_line_then_shift_clicking_selects_and_the_bar_stages_the_lines(
+fn a_click_lands_the_cursor_and_drops_the_selection_a_drag_sweeps_lines_and_enter_stages_them(
     cx: &mut TestAppContext,
 ) {
     let repo = dirty();
-    let (window, _ws, pane) = open_diff(cx, &repo);
+    let (window, ws, pane) = open_diff(cx, &repo);
     let changed = pane.read_with(cx, |p, _| p.changed_rows());
     assert!(changed.len() >= 2);
     let (first, last) = (changed[0], changed[1]);
-    let p = left_of(cx, window, &format!("drow-{first}"), 4.0);
-    click_at(cx, window, p, NONE);
+    // A plain click only lands the cursor: no selection is left behind.
+    let from = left_of(cx, window, &format!("drow-{first}"), 4.0);
+    click_at(cx, window, from, NONE);
     assert_eq!(pane.read_with(cx, |p, _| p.cursor_row()), first);
-    let p = left_of(cx, window, &format!("drow-{last}"), 4.0);
-    click_at(
-        cx,
-        window,
-        p,
-        Modifiers {
-            shift: true,
-            ..NONE
-        },
-    );
-    assert_eq!(
-        pane.read_with(cx, |p, _| p.selection()),
-        Some((first, last))
-    );
+    assert_eq!(pane.read_with(cx, |p, _| p.selection()), None);
+    // Shift changes nothing (the terminal UI's diff has no shift-click).
+    let to = left_of(cx, window, &format!("drow-{last}"), 4.0);
+    click_at(cx, window, to, Modifiers { shift: true, ..NONE });
+    assert_eq!(pane.read_with(cx, |p, _| p.selection()), None);
+    assert_eq!(pane.read_with(cx, |p, _| p.cursor_row()), last);
+    // A drag from one row to another selects the lines between.
+    drag(cx, window, from, to);
+    assert_eq!(pane.read_with(cx, |p, _| p.selection()), Some((first, last)));
+    // A click on a row drops it again.
+    click_at(cx, window, from, NONE);
+    assert_eq!(pane.read_with(cx, |p, _| p.selection()), None);
+    drag(cx, window, from, to);
     // Enter stages the selected lines (the terminal UI's key; there is no button for it on the bar).
     focus(cx, window, &pane);
     commit_ops_common::press(cx, window, "enter");
     wait_until(cx, "the lines staged", |_| staged(&repo).contains("TWO"));
+    assert!(notice(cx, &ws).starts_with("staging 2 lines of hunk"), "{}", notice(cx, &ws));
     let _ = CTRL;
+}
+
+#[gpui_kit::test]
+fn a_double_click_selects_the_word_under_the_pointer(cx: &mut TestAppContext) {
+    let repo = dirty();
+    let (window, _ws, pane) = open_diff(cx, &repo);
+    let changed = pane.read_with(cx, |p, _| p.changed_rows());
+    // `+FIFTEEN xxxx...`: the first word.
+    let row = *changed.last().unwrap();
+    let at = pane
+        .read_with(cx, |p, _| p.text_point(row, 2, 0))
+        .expect("the row is drawn");
+    double_click_at(cx, window, at);
+    assert_eq!(pane.read_with(cx, |p, _| p.selected_text()).as_deref(), Some("FIFTEEN"));
 }
 
 #[gpui_kit::test]

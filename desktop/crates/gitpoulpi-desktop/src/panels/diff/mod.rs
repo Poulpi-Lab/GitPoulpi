@@ -138,6 +138,8 @@ pub struct DiffPane {
     /// The mouse text selection (`select.rs`) and whether the button is down.
     text_sel: Option<TextSel>,
     selecting: bool,
+    /// The row a press went down on, while the button is held: a drag from it selects lines.
+    line_drag: Option<usize>,
     /// Where the body was painted, the monospace cell width and the widest content, for mapping the
     /// pointer to a text column.
     body_bounds: Rc<Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
@@ -189,6 +191,7 @@ impl DiffPane {
             hovered: None,
             text_sel: None,
             selecting: false,
+            line_drag: None,
             body_bounds: Rc::default(),
             cell_w: Rc::new(Cell::new(7.0)),
             content_w: Rc::default(),

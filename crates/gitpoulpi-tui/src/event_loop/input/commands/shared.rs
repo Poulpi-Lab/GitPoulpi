@@ -997,6 +997,18 @@ pub(in crate::event_loop) fn release_diff_keys(cx: &mut CommandCtx<'_>) {
     if let Some(s) = cx.diff_view_state.as_mut() {
         s.lists_have_keys = true;
     }
+    park_history_list(cx);
+}
+
+/// The File History's list (the column's File list) takes `j`/`k` while it is
+/// the History's focused half, so any other pane getting the keyboard parks
+/// the History on its diff half; the column's own focus puts it back.
+fn park_history_list(cx: &mut CommandCtx<'_>) {
+    if super::history::is_open(cx) {
+        if let Some(h) = cx.history.as_mut() {
+            h.pane = crate::history_view::Pane::Diff;
+        }
+    }
 }
 
 /// The diff's own badge: the diff takes the navigation keys back.
@@ -1004,6 +1016,7 @@ pub(in crate::event_loop) fn claim_diff_keys(cx: &mut CommandCtx<'_>) {
     if let Some(s) = cx.diff_view_state.as_mut() {
         s.lists_have_keys = false;
     }
+    park_history_list(cx);
 }
 
 /// Moves a main-window pane divider one notch (the palette's widen / narrow

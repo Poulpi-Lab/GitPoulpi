@@ -668,6 +668,27 @@ mod tests {
         );
     }
 
+    /// The File History's diff (the column's File list) is the commit against
+    /// its parent: its row counts as showing, so a click on it closes the view
+    /// instead of reopening a plain diff.
+    #[test]
+    fn the_file_history_diff_counts_as_the_commits_own_diff() {
+        use gitpoulpi_core::domain::DiffTarget;
+        let commit = oid(9);
+        let paths = [PathBuf::from("a.rs"), PathBuf::from("b.rs")];
+        let history = DiffViewState::for_compare(
+            crate::history_view::HISTORY_KEY,
+            DiffTarget::CommitVsParent(commit),
+            0,
+            PathBuf::from("b.rs"),
+        );
+        let open = |c: Oid| {
+            commit_open_path_index(Some(&history), None, CentralView::Diff, Some(c), &paths)
+        };
+        assert_eq!(open(commit), Some(1));
+        assert_eq!(open(oid(10)), None);
+    }
+
     /// The working-changes halves share the commit list's rule.
     #[test]
     fn a_single_click_on_a_working_tree_file_opens_then_closes_its_diff() {

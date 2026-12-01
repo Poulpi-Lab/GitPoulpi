@@ -44,7 +44,9 @@ fn launch(repo: &Path, config_toml: &str, session: &str) -> (Terminal, tempfile:
     let term = common::launch(repo)
         .session(session)
         .config_dir(config.path())
-        .size(300, 50)
+        // Wide enough for a Split half to hold the whole long line beside the
+        // commit column (the file's History opens there by default).
+        .size(360, 50)
         .no_exit_pause()
         .spawn();
     term.wait_for("the commit detail of HEAD", STARTUP, |s| {

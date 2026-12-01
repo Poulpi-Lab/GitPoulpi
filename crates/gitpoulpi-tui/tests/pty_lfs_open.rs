@@ -202,6 +202,9 @@ fn a_commit_card_opens_a_copy_of_the_stored_object_not_the_pointer() {
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     assert!(desktop.launches().is_empty());
+    // The commit column opens on the file's History (the File list), whose list
+    // has the keyboard and owns `o` (open the file): Tab gives it to the diff.
+    term.send_keys("Tab").unwrap();
     term.send_keys("o").unwrap();
     let line = desktop.launched();
     let copy = path_of(&line, "--zeta");

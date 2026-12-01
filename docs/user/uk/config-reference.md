@@ -391,6 +391,38 @@ pull requests, issues у ньому немає). Bitbucket Cloud трекера 
 `reference_prefix` (`LOC` показує `LOC-12`) і `me` (що означає «призначені мені»).
 Див. [Локальні issues і Obsidian](local-issues.md).
 
+### `git_https` (використовувати цей обліковий запис для git через HTTPS)
+
+Необов'язковий ключ профілю code-host, типово `false` (і відсутній):
+
+```toml
+[[integrations]]
+id = "gitlab"
+kind = "gitlab_self_managed"
+url = "https://gitlab.example.com"
+git_https = true   # fetch, pull і push remote з https:// на gitlab.example.com входять із цим токеном
+```
+
+Коли ввімкнено, кожен репозиторій з remote `https://` на хості профілю використовує
+токен профілю для git замість системного помічника облікових даних (без вікна Git
+Credential Manager). Пріоритет, від найвищого: власне налаштування HTTPS у `repo-auth`
+репозиторію, потім цей типовий вибір, потім системні помічники.
+`gitpoulpi repo-auth show` називає чинне джерело (`https_source`:
+`repository`, `integration_default` або `system`, і `https_source_text`, наприклад
+`integration default: gitlab`). Діють ті самі відмови, що й для явного
+`repo-auth set --https integration:<id>`: токен надсилається лише на власний хост
+профілю, лише через `https`, а профіль, який вимкнено, якому не довіряють або в якого
+немає токена, відмовляє в передачі замість переходу на облікові дані машини.
+Репозиторій, чиї remote є ssh, на іншому хості чи на звичайному `http`, це не зачіпає.
+Лише один профіль на хост може мати його ввімкненим: увімкнення для другого відхиляється
+(вручну відредагований файл із двома читається як перший за порядком у файлі, а
+`repo-auth show` попереджає). Задайте його через
+`gitpoulpi hosting integrations git-https <id> --enabled on|off` або в
+Налаштування > Інтеграції (прапорець підключеного профілю). Репозиторій, який
+має ще й remote на іншому хості, має зберігати явне налаштування `repo-auth`:
+за типового вибору той інший хост не отримує від цього профілю жодних облікових даних і
+жодного запиту.
+
 ### `[integrations.radar]` (списки на рівні облікового запису)
 
 Необов'язкова таблиця профілю code-host (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket Data Center, Gerrit; не Bitbucket Cloud). Відсутня

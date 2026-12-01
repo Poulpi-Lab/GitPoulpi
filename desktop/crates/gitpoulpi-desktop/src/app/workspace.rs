@@ -50,6 +50,7 @@ mod hosting;
 mod issue_refs;
 mod issue_watch;
 mod nav;
+mod nav_badges;
 mod ref_forms;
 mod ref_menu_host;
 mod refs;
@@ -65,6 +66,7 @@ mod worktree_remove;
 
 use super::live::LiveState;
 use crate::commands::context::WindowState;
+use crate::commands::nav_badges::NavTarget;
 use crate::commands::status;
 use crate::daemon::Shared;
 use crate::menu::MenuBar;
@@ -922,6 +924,11 @@ impl Render for Workspace {
         };
         self.apply_remembered_list(window, cx);
         let center = self.with_column(center, window, cx);
+        // The badges a pending Ctrl+N hands the panes: the panes below read theirs while they paint.
+        let nav_targets = self.nav_targets(cx);
+        crate::commands::nav_badges::publish(&nav_targets, cx);
+        let log_badge = crate::commands::nav_badges::char_for(NavTarget::Log, cx);
+        let status_badge = crate::commands::nav_badges::char_for(NavTarget::Status, cx);
         let mut panes = h_resizable("gp-panes").with_state(&self.panes);
         // The side panes keep their slot when hidden (the group gives a hidden panel no room and keeps
         // its size), so the centre does not inherit a neighbour's width when one is collapsed.
@@ -934,14 +941,31 @@ impl Render for Workspace {
                     .size_range(px(LayoutPrefs::left_range().0)..px(LayoutPrefs::left_range().1))
                     .child(self.refs.clone()),
             )
-            .child(resizable_panel().child(div().size_full().p(zpx(4.0)).child(center)))
+            .child(
+                resizable_panel().child(
+                    div()
+                        .relative()
+                        .size_full()
+                        .p(zpx(4.0))
+                        .child(center)
+                        .children(log_badge.map(|c| crate::commands::nav_badges::chip(c, &skin))),
+                ),
+            )
             .child(
                 resizable_panel()
                     .visible(self.show_right)
                     .size(px(layout.right_width))
                     .fixed()
                     .size_range(px(LayoutPrefs::right_range().0)..px(LayoutPrefs::right_range().1))
-                    .child(self.right.clone()),
+                    .child(
+                        div()
+                            .relative()
+                            .size_full()
+                            .child(self.right.clone())
+                            .children(
+                                status_badge.map(|c| crate::commands::nav_badges::chip(c, &skin)),
+                            ),
+                    ),
             );
         v_flex()
             .id("workspace")
@@ -975,19 +999,6 @@ impl Render for Workspace {
                     })
                     .child(self.drag_watch(cx)),
             )
-            .children(crate::commands::keys::pending_hint(cx).map(|hint| {
-                // The pending Ctrl+G / Ctrl+N chord: what each key does, wrapped over as many rows as it needs.
-                div()
-                    .id("prefix-hint")
-                    .debug_selector(|| "prefix-hint".into())
-                    .flex_none()
-                    .px(zpx(10.0))
-                    .py(zpx(4.0))
-                    .text_xs()
-                    .text_color(skin.text)
-                    .bg(skin.selection)
-                    .child(hint)
-            }))
             .child(self.toolbar(cx))
             .child(self.status_line(cx))
             .children(self.menu_overlay(cx))

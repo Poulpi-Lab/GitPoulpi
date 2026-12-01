@@ -262,3 +262,145 @@ fn the_open_in_button_lists_the_entries_with_the_default_marked_and_configure_op
         .map(|v| v.read_with(cx, |v, _| v.page()));
     assert_eq!(page, Some(gitpoulpi_app::settings::Page::OpenIn));
 }
+
+#[gpui_kit::test]
+fn the_prefix_hint_is_the_status_lines_row_and_names_the_badge_key(cx: &mut TestAppContext) {
+    use gitpoulpi_app::keymap::{self, Ctx};
+    let repo = repo();
+    let (window, _ws) = open(cx, &repo);
+    draw(cx, window);
+    press(cx, window, "ctrl-n");
+    draw(cx, window);
+    let hint = cx.update(|cx| pending_hint(cx)).expect("Ctrl+N waits");
+    // The terminal UI's own row, from the shared function: the badge item sits after the collapse keys.
+    assert_eq!(
+        hint,
+        gitpoulpi_app::prefix_hint::prefix_hint(&keymap::current(), Ctx::NavPrefix, false)
+    );
+    assert!(
+        hint.contains(&format!(
+            "<badge>={}",
+            gitpoulpi_i18n::msg::footer_hint::FOCUS_SUBPANE.get()
+        )),
+        "{hint}"
+    );
+    // It replaces the status line: the bottom row of the window, no strip above the toolbar.
+    let bounds = VisualTestContext::from_window(window, cx)
+        .debug_bounds("prefix-hint")
+        .expect("the hint is drawn");
+    let viewport = cx
+        .update_window(window, |_, w, _| w.viewport_size())
+        .unwrap();
+    assert!(
+        (f32::from(viewport.height - (bounds.origin.y + bounds.size.height))).abs() < 4.0,
+        "{bounds:?} in {viewport:?}"
+    );
+    press(cx, window, "escape");
+}
+
+#[gpui_kit::test]
+fn ctrl_n_flags_the_panes_and_a_badge_key_focuses_its_pane(cx: &mut TestAppContext) {
+    use gitpoulpi_app::keymap::Ctx;
+    use gitpoulpi_desktop::commands::context::window_state;
+    use gitpoulpi_desktop::commands::nav_badges::{char_for, NavTarget};
+    let repo = repo();
+    let (window, _ws) = open(cx, &repo);
+    draw(cx, window);
+    let pane = |cx: &mut TestAppContext| {
+        cx.update_window(window, |_, w, cx| window_state(w, cx).pane)
+            .unwrap()
+    };
+    // No flags until the prefix waits.
+    assert!(cx.update(|cx| char_for(NavTarget::Log, cx)).is_none());
+    press(cx, window, "ctrl-n");
+    draw(cx, window);
+    let log = cx
+        .update(|cx| char_for(NavTarget::Log, cx))
+        .expect("the Log has a flag");
+    let filter = cx
+        .update(|cx| char_for(NavTarget::RefsFilter, cx))
+        .expect("the Refs filter has one");
+    assert_eq!(filter, '1', "badges start at 1, as in the terminal UI");
+    // Each flag is on screen, the Log's right of the Refs'.
+    let at = |cx: &mut TestAppContext, c: char| {
+        let id: &'static str = Box::leak(format!("nav-badge-{c}").into_boxed_str());
+        VisualTestContext::from_window(window, cx)
+            .debug_bounds(id)
+            .unwrap_or_else(|| panic!("flag {c} is drawn"))
+    };
+    assert!(at(cx, log).origin.x > at(cx, filter).origin.x);
+    // The flag under the octopus: `Ctrl+N a` opens About.
+    let about = at(cx, 'a');
+    let logo = VisualTestContext::from_window(window, cx)
+        .debug_bounds("title-about")
+        .expect("the logo is drawn");
+    assert!(about.origin.y > logo.origin.y, "{about:?} under {logo:?}");
+    // A section's badge lands in the Refs, and the flags go.
+    let local = cx
+        .update(|cx| {
+            char_for(
+                NavTarget::Refs(gitpoulpi_desktop::panels::refs::SectionKind::Local),
+                cx,
+            )
+        })
+        .expect("the Local section has a flag");
+    let key: &'static str = Box::leak(local.to_string().into_boxed_str());
+    press(cx, window, key);
+    assert_eq!(pane(cx), Ctx::Refs, "a section's badge focuses the Refs");
+    draw(cx, window);
+    assert!(cx.update(|cx| char_for(NavTarget::Log, cx)).is_none());
+    // The Log's badge brings the keyboard back to the Log.
+    press(cx, window, "ctrl-n");
+    draw(cx, window);
+    let key: &'static str = Box::leak(log.to_string().into_boxed_str());
+    press(cx, window, key);
+    assert_eq!(pane(cx), Ctx::Log, "the Log's badge focuses the Log");
+    // Esc cancels: no hint, no flags.
+    press(cx, window, "ctrl-n");
+    press(cx, window, "escape");
+    draw(cx, window);
+    assert!(cx.update(|cx| pending_hint(cx)).is_none());
+    assert!(cx.update(|cx| char_for(NavTarget::Log, cx)).is_none());
+}
+
+#[gpui_kit::test]
+fn the_menu_key_in_the_refs_opens_the_same_menu_as_a_right_click_on_the_row(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_desktop::commands::nav_badges::{char_for, NavTarget};
+    let repo = repo();
+    let (window, ws) = open_waiting(cx, &repo, "main");
+    draw(cx, window);
+    // The keyboard goes to the Refs through the Local section's badge.
+    press(cx, window, "ctrl-n");
+    draw(cx, window);
+    let badge = cx
+        .update(|cx| {
+            char_for(
+                NavTarget::Refs(gitpoulpi_desktop::panels::refs::SectionKind::Local),
+                cx,
+            )
+        })
+        .expect("the Local section has a flag");
+    let key: &'static str = Box::leak(badge.to_string().into_boxed_str());
+    press(cx, window, key);
+    select(cx, &ws, local("topic"));
+    draw(cx, window);
+
+    press(cx, window, "shift-f10");
+    let menu = ws
+        .read_with(cx, |ws, _| ws.ref_menu().cloned())
+        .expect("Shift+F10 opened the ref menu");
+    let by_key = menu.read_with(cx, |m, _| m.labels());
+    press(cx, window, "escape");
+    assert!(ws.read_with(cx, |ws, _| ws.ref_menu().is_none()));
+
+    let at = row_point(cx, window, &ws, local("topic"));
+    right_click(cx, window, at);
+    let menu = ws
+        .read_with(cx, |ws, _| ws.ref_menu().cloned())
+        .expect("the right click opened the ref menu");
+    let by_click = menu.read_with(cx, |m, _| m.labels());
+    assert!(!by_key.is_empty());
+    assert_eq!(by_key, by_click, "the key and the click give one menu");
+}

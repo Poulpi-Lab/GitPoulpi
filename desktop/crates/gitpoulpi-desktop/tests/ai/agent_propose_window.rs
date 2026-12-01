@@ -473,6 +473,69 @@ fn an_ask_mode_proposal_waits_on_the_chip_and_dismissing_it_rejects_it(cx: &mut 
     assert!(!has_branch(&repo, "agent/chip"));
 }
 
+#[gpui_kit::test]
+fn the_chip_sits_at_the_bottom_right_of_the_status_line_and_a_click_accepts_it(
+    cx: &mut TestAppContext,
+) {
+    use gpui_kit::{Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, VisualTestContext};
+    gitpoulpi_desktop::process_lock::exclusive();
+    let repo = repo_with(3);
+    let w = ready(cx, repo.root(), 3);
+    let out = propose(
+        cx,
+        repo.root(),
+        "p-chip-click",
+        Proposal::Branch {
+            name: "agent/click".into(),
+            start_point: head_oid(&repo),
+        },
+        origin(UiControl::Ask),
+    );
+    assert!(matches!(out, UiOutcome::Deferred { .. }), "{out:?}");
+    frames(cx, &w);
+    let chip = VisualTestContext::from_window(w.window, cx)
+        .debug_bounds("agent-chip")
+        .expect("the chip is drawn");
+    let viewport = cx
+        .update_window(w.window, |_, win, _| win.viewport_size())
+        .unwrap();
+    // The terminal UI's chip: right aligned on the status line's row, one row tall, over the content (no
+    // full-width banner at the top, no buttons).
+    assert!(
+        (f32::from(chip.origin.x + chip.size.width) - f32::from(viewport.width)).abs() < 2.0,
+        "{chip:?} in {viewport:?}"
+    );
+    assert!(
+        f32::from(viewport.height - (chip.origin.y + chip.size.height)) < 40.0,
+        "{chip:?} in {viewport:?}"
+    );
+    assert!(f32::from(chip.size.height) <= 26.0, "one row: {chip:?}");
+    assert!(
+        f32::from(chip.size.width) < f32::from(viewport.width) * 0.9,
+        "a chip, not a banner: {chip:?}"
+    );
+    let mut v = VisualTestContext::from_window(w.window, cx);
+    let at = chip.center();
+    v.simulate_event(MouseDownEvent {
+        position: at,
+        modifiers: Modifiers::default(),
+        button: MouseButton::Left,
+        click_count: 1,
+        first_mouse: false,
+    });
+    v.simulate_event(MouseUpEvent {
+        position: at,
+        modifiers: Modifiers::default(),
+        button: MouseButton::Left,
+        click_count: 1,
+    });
+    cx.run_until_parked();
+    assert!(
+        w.shell.read_with(cx, |s, _| s.agent_chip_text()).is_none(),
+        "the click accepted it"
+    );
+}
+
 // ---- the split editor -----------------------------------------------------------------------------------
 
 /// initial, "both files" (adds a.txt and b.txt), "other" (HEAD).

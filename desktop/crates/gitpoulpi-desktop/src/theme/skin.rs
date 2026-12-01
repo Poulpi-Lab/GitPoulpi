@@ -45,6 +45,8 @@ pub(super) fn build(spec: &ThemeSpec, fallback: Hsla, lane_choice: Option<&str>)
         on_light,
         on_dark: c(spec.ui.on_button),
         on_button: c(spec.ui.on_button),
+        marker: c(spec.chrome.marker),
+        on_bright: c(spec.chrome.on_bright),
         header_fg: c(spec.ui.header_fg),
         input_bg: c(spec.ui.input_rest),
         tb_bg: c(spec.chrome.toolbar_bg),

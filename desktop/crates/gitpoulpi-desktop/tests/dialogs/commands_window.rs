@@ -102,7 +102,11 @@ fn the_prefix_chord_reaches_the_command_and_says_it_is_the_terminals(cx: &mut Te
     let dir = tempfile::tempdir().unwrap();
     let (window, _ws) = open(cx, repo.root(), dir.path());
     press(cx, window, "ctrl-n");
-    assert!(status_text(cx).is_some(), "the prefix key shows a hint");
+    assert!(
+        cx.update(|cx| gitpoulpi_desktop::commands::keys::pending_hint(cx))
+            .is_some(),
+        "the prefix key shows a hint"
+    );
     press(cx, window, "m");
     let text = status_text(cx).expect("a message");
     assert!(

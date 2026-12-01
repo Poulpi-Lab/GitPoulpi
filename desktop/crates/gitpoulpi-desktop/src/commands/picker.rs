@@ -70,6 +70,11 @@ pub struct PickRow {
 /// Rows for a query (already trimmed of nothing: the raw text of the field).
 pub type Provider = Rc<dyn Fn(&str, &App) -> Vec<PickRow>>;
 
+/// The share of the window the command palette takes: the terminal UI's `centered_rect(62, 72)`.
+pub const PALETTE_WIDTH_PERCENT: f32 = 0.62;
+/// See [`PALETTE_WIDTH_PERCENT`].
+pub const PALETTE_HEIGHT_PERCENT: f32 = 0.72;
+
 /// How many rows a page key jumps.
 const PAGE: usize = 10;
 
@@ -239,7 +244,7 @@ impl Picker {
 }
 
 impl Render for Picker {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
         let rows = self.rows.clone();
         let selected = self.selected;
@@ -250,8 +255,7 @@ impl Render for Picker {
             .iter()
             .map(|r| r.shortcut.chars().count())
             .max()
-            .unwrap_or(0)
-            .min(24) as f32
+            .unwrap_or(0) as f32
             * 7.0;
         let palette = self.palette;
         let list = uniform_list("picker-rows", rows.len(), {
@@ -281,7 +285,9 @@ impl Render for Picker {
                             .text_color(text)
                             .debug_selector(move || format!("pick-row-{ix}"))
                             .when(row.rule_above, |d| d.border_t_1().border_color(skin.border))
-                            .when(ix == selected, |d| d.bg(skin.selection))
+                            .when(ix == selected, |d| {
+                                d.bg(skin.selection).font_weight(gpui_kit::FontWeight::BOLD)
+                            })
                             .hover(|d| d.bg(skin.hover))
                             // An unavailable row reads as inert, as in the terminal UI.
                             .when(row.dim, |d| d.opacity(0.55))
@@ -352,7 +358,13 @@ impl Render for Picker {
         };
         v_flex()
             .key_context(CONTEXT)
+            .id("picker-popup")
+            .debug_selector(|| "picker-popup".into())
             .w_full()
+            // The command palette is tall, as in the terminal UI (`centered_rect(62, 72)`).
+            .when(palette, |d| {
+                d.h(window.viewport_size().height * PALETTE_HEIGHT_PERCENT)
+            })
             .child(
                 div()
                     .px_3()
@@ -369,7 +381,11 @@ impl Render for Picker {
                     .border_color(skin.border)
                     .child(Input::new(&self.input).cleanable(true)),
             )
-            .child(div().h(zpx(360.0)).flex().child(body))
+            .child(if palette {
+                div().flex_1().min_h_0().flex().child(body)
+            } else {
+                div().h(zpx(360.0)).flex().child(body)
+            })
             .child(
                 div()
                     .h(zpx(24.0))
@@ -397,12 +413,17 @@ pub fn open(window: &mut Window, cx: &mut App, texts: Texts, provider: Provider)
         .detach();
     window.open_dialog(cx, {
         let picker = picker.clone();
-        move |dialog, _, _| {
+        move |dialog, window, cx| {
             let picker = picker.clone();
+            let dialog = dialog.close_button(true).overlay_closable(true);
+            let dialog = if picker.read(cx).is_palette() {
+                dialog
+                    .centered()
+                    .w(window.viewport_size().width * PALETTE_WIDTH_PERCENT)
+            } else {
+                dialog.w(zpx(680.0))
+            };
             dialog
-                .close_button(true)
-                .overlay_closable(true)
-                .w(zpx(680.0))
                 .p_0()
                 .content(move |content, _, _| content.child(picker.clone()))
         }

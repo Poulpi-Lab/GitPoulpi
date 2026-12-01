@@ -840,7 +840,14 @@ impl Render for Shell {
             Some(panel) => panel.into_any_element(),
             None => content,
         };
-        let body = div().flex_1().min_h_0().min_w_0().child(content);
+        // The agent's chip sits over the bottom right of the window (the status line's row), as in the terminal UI.
+        let body = div()
+            .relative()
+            .flex_1()
+            .min_h_0()
+            .min_w_0()
+            .child(content)
+            .children(chip);
         v_flex()
             .id("workspace")
             .size_full()
@@ -849,7 +856,6 @@ impl Render for Shell {
             .on_modifiers_changed(cx.listener(|_, _, _, cx| cx.notify()))
             .child(title)
             .children(menu_bar)
-            .children(chip)
             .children(proposal_banner)
             .children(top.map(|b| {
                 div()

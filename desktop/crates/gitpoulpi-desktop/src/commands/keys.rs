@@ -110,12 +110,9 @@ impl Global for PendingPrefix {}
 /// Starts a two-key chord in `ctx` (`Ctx::GitPrefix` or `Ctx::NavPrefix`).
 pub fn begin_prefix(ctx: Ctx, cx: &mut App) {
     cx.set_global(PendingPrefix(Some(ctx)));
-    let km = keymap::current();
-    let text = match ctx {
-        Ctx::GitPrefix => gitpoulpi_i18n::msg::footer::hint_git(km.shown(Action::GlobalGitPrefix)),
-        _ => gitpoulpi_i18n::msg::footer::hint_nav(km.shown(Action::GlobalNavPrefix)),
-    };
-    status::set(cx, text);
+    // The hint is the status line's own while the prefix waits (`pending_hint`): drop whatever it said.
+    status::clear(cx);
+    cx.refresh_windows();
 }
 
 /// The hint strip of the pending prefix chord: the terminal UI's own list, every key of the mode with what
@@ -136,7 +133,16 @@ pub fn pending_hint(cx: &App) -> Option<String> {
 fn take_prefix(cx: &mut App) -> Option<Ctx> {
     let pending = cx.try_global::<PendingPrefix>().and_then(|p| p.0)?;
     cx.set_global(PendingPrefix(None));
+    // The hint and the badges go with the prefix.
+    cx.refresh_windows();
     Some(pending)
+}
+
+/// Whether the navigation prefix (`Ctrl+N`) waits for its second key: the panes wear their badges.
+pub fn nav_pending(cx: &App) -> bool {
+    cx.try_global::<PendingPrefix>()
+        .and_then(|p| p.0)
+        .is_some_and(|c| c == Ctx::NavPrefix)
 }
 
 /// What a keystroke resolves to.
@@ -209,6 +215,17 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
     if let Some(step) = crate::zoom::step_of(&event.keystroke) {
         cx.stop_propagation();
         crate::zoom::run(step, cx);
+        return;
+    }
+    if event
+        .context_stack
+        .iter()
+        .any(|c| c.contains(crate::help::CONTEXT))
+    {
+        // The help overlay: the terminal UI's keys (tabs, scroll, the filter's Esc, the help key).
+        if crate::help::on_keystroke(event, window, cx) {
+            cx.stop_propagation();
+        }
         return;
     }
     if event
@@ -336,6 +353,17 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         }
         if let Some(action) = keymap::current().action_for(prefix, chord) {
             exec::run(Command::Action(action), window, cx);
+            return;
+        }
+        // Not a key of the mode: a badge the panes wore focuses its pane.
+        if prefix == Ctx::NavPrefix {
+            if let Key::Char(c) = chord.key {
+                if let Some(target) = super::nav_badges::target_of(c, cx) {
+                    if let Some(ws) = crate::app::workspace_of(cx) {
+                        ws.update(cx, |ws, cx| ws.focus_nav_target(target, window, cx));
+                    }
+                }
+            }
         }
         return;
     }

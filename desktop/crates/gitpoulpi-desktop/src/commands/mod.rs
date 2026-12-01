@@ -57,6 +57,7 @@ pub mod launch_ops;
 pub mod log_ops;
 pub mod merge_ops;
 pub mod message_links;
+pub mod nav_badges;
 pub mod nav_ops;
 pub mod new_file;
 pub mod ops;

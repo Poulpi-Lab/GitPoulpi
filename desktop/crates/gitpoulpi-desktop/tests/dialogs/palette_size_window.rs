@@ -1,0 +1,118 @@
+//! The command palette is the terminal UI's: as tall (72% of the window, 62% wide), counting the same
+//! commands, showing the same shortcut and setting-value columns.
+
+use std::path::Path;
+
+use gitpoulpi_app::palette::{entry_shortcut, PALETTE_COMMANDS};
+use gitpoulpi_desktop::app::{self, Overrides};
+use gitpoulpi_desktop::commands::picker;
+use gitpoulpi_desktop::daemon::Backend;
+use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
+use gpui_kit::AppContext as _;
+use gpui_kit::{AnyWindowHandle, Keystroke, TestAppContext, VisualTestContext};
+
+fn open(cx: &mut TestAppContext, repo: &Path, dir: &Path) -> AnyWindowHandle {
+    let backend = Backend::start(repo).unwrap();
+    cx.executor().allow_parking();
+    cx.update(|cx| {
+        app::init(
+            cx,
+            Some(gitpoulpi_config::ConfigPaths::for_dir(dir)),
+            &Overrides::default(),
+        )
+        .unwrap()
+    });
+    let (window, _) = cx.update(|cx| app::open_main_window(backend, cx).unwrap());
+    cx.run_until_parked();
+    window
+}
+
+fn press(cx: &mut TestAppContext, window: AnyWindowHandle, key: &'static str) {
+    cx.update_window(window, |_, w, cx| {
+        w.dispatch_keystroke(Keystroke::parse(key).unwrap(), cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+}
+
+fn draw(cx: &mut TestAppContext, window: AnyWindowHandle) {
+    for _ in 0..3 {
+        cx.update_window(window, |_, w, cx| {
+            w.refresh();
+            w.draw(cx).clear(cx);
+        })
+        .ok();
+        cx.run_until_parked();
+    }
+}
+
+fn setup(cx: &mut TestAppContext) -> (AnyWindowHandle, tempfile::TempDir, FixtureRepo) {
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .build();
+    let dir = tempfile::tempdir().unwrap();
+    let window = open(cx, repo.root(), dir.path());
+    (window, dir, repo)
+}
+
+#[gpui_kit::test]
+fn the_palette_takes_the_terminal_uis_share_of_the_window(cx: &mut TestAppContext) {
+    let (window, _dir, _repo) = setup(cx);
+    press(cx, window, "ctrl-p");
+    draw(cx, window);
+    let popup = VisualTestContext::from_window(window, cx)
+        .debug_bounds("picker-popup")
+        .expect("the palette is drawn");
+    let viewport = cx
+        .update_window(window, |_, w, _| w.viewport_size())
+        .unwrap();
+    let w = f32::from(popup.size.width) / f32::from(viewport.width);
+    let h = f32::from(popup.size.height) / f32::from(viewport.height);
+    assert!((w - 0.62).abs() < 0.02, "width ratio {w}");
+    assert!((h - 0.72).abs() < 0.02, "height ratio {h}");
+    // Centred, as the terminal UI's `centered_rect`.
+    let left = f32::from(popup.origin.x);
+    let right = f32::from(viewport.width) - f32::from(popup.origin.x + popup.size.width);
+    assert!((left - right).abs() < 4.0, "centred: {left} / {right}");
+}
+
+#[gpui_kit::test]
+fn the_count_is_the_whole_catalogue_of_a_full_build(cx: &mut TestAppContext) {
+    let (window, _dir, _repo) = setup(cx);
+    press(cx, window, "ctrl-p");
+    let title = cx.update(|cx| picker::current(cx).unwrap().read(cx).title_text());
+    let total = PALETTE_COMMANDS.len() + gitpoulpi_app::settings::palette_rows::listed_count();
+    assert!(title.ends_with(&format!("/{total})")), "{title}");
+    // The same formula as the terminal UI's title: nothing is left out of the count.
+    assert!(total > 900, "{total}");
+}
+
+#[gpui_kit::test]
+fn the_shortcut_column_is_the_catalogues_text_values_and_badge_included(cx: &mut TestAppContext) {
+    let (window, _dir, _repo) = setup(cx);
+    press(cx, window, "ctrl-p");
+    let rows = cx.update(|cx| picker::current(cx).unwrap().read(cx).rows().to_vec());
+    let km = gitpoulpi_app::keymap::current();
+    let shown: Vec<String> = rows.iter().map(|r| r.shortcut.to_string()).collect();
+    assert!(
+        shown.iter().any(|s| s.ends_with(" <badge>")),
+        "a Ctrl+N <badge> row keeps its placeholder"
+    );
+    assert!(
+        shown.iter().any(|s| s == "[x]" || s == "[ ]"),
+        "a toggle setting shows its box"
+    );
+    // The same text the terminal UI paints, row for row (the desktop's own Zoom rows aside).
+    for entry in PALETTE_COMMANDS.iter().take(40) {
+        let want = entry_shortcut(&km, entry);
+        if let Some(row) = rows
+            .iter()
+            .find(|r| r.label == entry.display_label().as_ref())
+        {
+            assert_eq!(row.shortcut.as_ref(), want, "{}", row.label);
+        }
+    }
+}

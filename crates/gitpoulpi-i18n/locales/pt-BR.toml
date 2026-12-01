@@ -11319,10 +11319,10 @@ ai_rules_button = "Criar regras com IA..."
 # Settings > Integrations, the git over HTTPS row of a connected code host (integrations_page/git_https.rs).
 [git_https_settings]
 # context: checkbox row of a connected code-host profile; {host} is the host of the profile, e.g. gitlab.example.com; git over HTTPS means fetch, pull and push of an https:// remote
-row = "Use this account for git over HTTPS on {host}"
+row = "Usar esta conta para git por HTTPS em {host}"
 # context: help under that checkbox; the credential helper is git's own sign-in (for example Git Credential Manager); a repository's own authentication setting is the Settings > Repository > Authentication page
-help = "Every repository with an https remote on this host signs in with this account's token instead of the system credential helper (for example Git Credential Manager). A repository's own authentication setting, if it has one, takes precedence. Off by default."
+help = "Todo repositório com um remoto https neste host se autentica com o token desta conta, em vez do auxiliar de credenciais do sistema (por exemplo, o Git Credential Manager). A configuração de autenticação do próprio repositório, se houver, tem prioridade. Desativado por padrão."
 # context: line under the checkbox when turning it on is refused because the profile's address is not https://
-refused_address = "This account's address is not an https:// one: its token is not used for git over plain http."
+refused_address = "O endereço desta conta não é um endereço https://: o token dela não é usado para git por http simples."
 # context: line under the checkbox when turning it on is refused because another profile already has it on for the same host; {id} is that profile's id
-refused_taken = "The account \"{id}\" is already the git over HTTPS account of this host: turn it off first."
+refused_taken = "A conta \"{id}\" já é a conta de git por HTTPS deste host: desative-a primeiro."

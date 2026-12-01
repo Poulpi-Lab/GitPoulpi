@@ -53,6 +53,8 @@ pub(super) fn build(spec: &ThemeSpec, fallback: Hsla, lane_choice: Option<&str>)
         marker: c(spec.chrome.marker),
         on_bright: c(spec.chrome.on_bright),
         header_fg: c(spec.ui.header_fg),
+        banner_bg: c(spec.chrome.banner_bg),
+        banner_danger_bg: c(spec.chrome.banner_danger_bg),
         input_bg: c(spec.ui.input_rest),
         tb_bg: c(spec.chrome.toolbar_bg),
         tb_bg_hover: c(spec.chrome.toolbar_bg_hover),

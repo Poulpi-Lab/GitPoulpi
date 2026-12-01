@@ -21,7 +21,7 @@ use super::cards::Card;
 use super::rows::{side_color, slot, snapshot, TopPaint};
 use super::{labels, Drag, MergePanel, Strip, MIN_PANE_PX, OUT_PCT_RANGE};
 use crate::panels::editor::surface;
-use crate::panels::editor::view::{back_button, bar_button};
+use crate::panels::editor::view::{bar_button, bar_button_hovering};
 use crate::theme::Skin;
 
 const SIDES_CONTEXT: &str = "GpMergeSides";
@@ -36,7 +36,75 @@ impl MergePanel {
             ConflictSide::Theirs => ("B", &l.incoming),
             ConflictSide::Base => ("O", &l.base),
         };
-        format!("{letter} \u{b7} {}", labels::side(label, side))
+        let approx = if self.aligned.degraded[slot(side)] {
+            format!(" ({})", tr::APPROXIMATE.get())
+        } else {
+            String::new()
+        };
+        format!("{letter} \u{b7} {}{approx}", labels::side(label, side))
+    }
+
+    /// The Output's title: the file, its line ending and encoding, a BOM, what was edited and what is left,
+    /// and whether it is modified (the terminal UI's wording).
+    pub fn output_title(&self) -> String {
+        let m = &self.model;
+        let mut t = tr::output_title(self.path.display());
+        t.push_str(match m.eol() {
+            gitpoulpi_core::domain::Eol::Lf => " \u{b7} LF",
+            gitpoulpi_core::domain::Eol::Crlf => " \u{b7} CRLF",
+        });
+        t.push_str(&format!(
+            " \u{b7} {}",
+            m.merge().encoding.as_deref().unwrap_or("UTF-8")
+        ));
+        if m.merge().bom {
+            t.push_str(" \u{b7} BOM");
+        }
+        let (unpicked, _, edited) = m.tally();
+        if edited > 0 {
+            t.push_str(&format!(" \u{b7} {}", mv::tally_edited(edited as u64)));
+        }
+        if unpicked > 0 {
+            t.push_str(&format!(" \u{b7} {}", mv::tally_left(unpicked as u64)));
+        }
+        if m.is_dirty() {
+            t.push_str(&format!(" \u{25cf} {}", mv::TALLY_MODIFIED.get()));
+        }
+        t
+    }
+
+    /// The key-hint row under the editor: the saving note, else the editor's own note, else the keys that
+    /// fit (the terminal UI's last row).
+    fn hint_row(&self, skin: &Skin, window: &Window) -> AnyElement {
+        let cols = (self.bounds.get().size.width.as_f32() / surface::cell_width(window)) as usize;
+        let text = match (self.saving.is_some(), self.note.as_ref()) {
+            (true, _) => tr::msg_saving(self.path.display()),
+            (false, Some(note)) => note.clone(),
+            _ if self.bounds.get().size.width.as_f32() <= 0.0 => String::new(),
+            _ => super::hints::fit_hints(
+                cols.saturating_sub(2),
+                self.focus_pane == MergePane::Output,
+            ),
+        };
+        div()
+            .id("merge-hints")
+            .debug_selector(|| "merge-hints".to_string())
+            .flex_none()
+            .h(zpx(20.0))
+            .px(zpx(8.0))
+            .flex()
+            .items_center()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_xs()
+            .bg(skin.side_bg)
+            .text_color(if self.saving.is_some() || self.note.is_some() {
+                skin.warning
+            } else {
+                skin.muted
+            })
+            .child(text)
+            .into_any_element()
     }
 
     /// The sides shown: A and B (and Base) side by side, or the one tab at a narrow width.
@@ -55,60 +123,45 @@ impl MergePanel {
         self.focus_pane.side().unwrap_or(ConflictSide::Ours)
     }
 
-    fn header(&self, skin: &Skin, cx: &mut Context<Self>) -> impl IntoElement {
+    /// The title row, as the terminal UI's: the file and what is going on (`Merge: path ── merging x into
+    /// main`) on the left, the file's place among the conflicted files and the two arrows on the right.
+    fn title_row(&self, skin: &Skin, cx: &mut Context<Self>) -> impl IntoElement {
         let (k, n) = self.file_pos;
-        let cmd =
-            |id: &'static str, label: String, on: bool, cmd: MergeCmd, cx: &mut Context<Self>| {
-                bar_button(id, &label, on, skin)
-                    .debug_selector(move || format!("merge-{id}"))
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        if on {
-                            this.run_cmd(cmd, window, cx)
-                        }
-                    }))
-            };
-        let toggle =
-            |id: &'static str, label: &str, on: bool, command: MergeCmd, cx: &mut Context<Self>| {
-                bar_button(id, label, true, skin)
-                    .debug_selector(move || format!("merge-{id}"))
-                    .when(on, |d| d.bg(skin.hover).text_color(skin.accent))
-                    .on_click(
-                        cx.listener(move |this, _, window, cx| this.run_cmd(command, window, cx)),
-                    )
-            };
-        let text = self.card.is_none();
-        let narrow = self.narrow();
-        let dirty = self.model.is_dirty();
-        let busy = self.saving.is_some();
+        let mut title = tr::title(self.path.display());
+        let desc = labels::description(&self.merge.labels.description);
+        if !desc.is_empty() {
+            title.push_str(&format!(" \u{2500}\u{2500} {desc}"));
+        }
+        let arrow = |id: &'static str, glyph: &'static str, cmd: MergeCmd, cx: &mut Context<Self>| {
+            bar_button(id, glyph, n > 1, skin)
+                .debug_selector(move || format!("merge-{id}"))
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    if n > 1 {
+                        this.run_cmd(cmd, window, cx)
+                    }
+                }))
+        };
         h_flex()
+            .id("merge-title-row")
+            .debug_selector(|| "merge-title-row".to_string())
             .flex_none()
-            .min_h(zpx(30.0))
+            .h(zpx(24.0))
             .px(zpx(8.0))
             .gap(zpx(6.0))
             .items_center()
-            .flex_wrap()
-            .border_b_1()
-            .border_color(skin.border)
-            .child(
-                back_button("merge-close", skin)
-                    .debug_selector(|| "merge-close".to_string())
-                    .on_click(
-                        cx.listener(|this, _, window, cx| {
-                            this.run_cmd(MergeCmd::Close, window, cx)
-                        }),
-                    ),
-            )
             .child(
                 div()
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(FontWeight::BOLD)
                     .truncate()
                     .min_w_0()
-                    .child(tr::title(self.path.display())),
+                    .flex_1()
+                    .child(title),
             )
             .when_some(self.proposed_by(), |d, client| {
                 d.child(
                     div()
                         .id("merge-proposed")
+                        .flex_none()
                         .text_xs()
                         .text_color(skin.accent)
                         .child(format!(
@@ -120,112 +173,138 @@ impl MergePanel {
             })
             .child(
                 div()
-                    .text_xs()
-                    .text_color(skin.muted)
-                    .truncate()
-                    .child(labels::description(&self.merge.labels.description)),
-            )
-            .child(cmd(
-                "prev-file",
-                "\u{2039}".into(),
-                n > 1,
-                MergeCmd::PrevFile,
-                cx,
-            ))
-            .child(
-                div()
+                    .flex_none()
                     .text_xs()
                     .text_color(skin.muted)
                     .child(tr::file_of(k, n)),
             )
-            .child(cmd(
-                "next-file",
-                "\u{203a}".into(),
-                n > 1,
-                MergeCmd::NextFile,
-                cx,
-            ))
-            .when(text, |d| {
-                d.child(div().flex_1())
-                    .child(cmd(
-                        "prev-conflict",
-                        "\u{25b2}".into(),
-                        true,
-                        MergeCmd::PrevConflict,
-                        cx,
-                    ))
-                    .child(div().text_xs().child(self.model.counter_label()))
-                    .child(cmd(
-                        "next-conflict",
-                        "\u{25bc}".into(),
-                        true,
-                        MergeCmd::NextConflict,
-                        cx,
-                    ))
-                    .when(!narrow, |d| {
-                        d.child(
-                            div()
-                                .text_xs()
-                                .text_color(skin.muted)
-                                .child(tr::TAKE_ALL.get()),
-                        )
-                        .child(cmd("all-a", "A".into(), true, MergeCmd::TakeAllA, cx))
-                        .child(cmd("all-b", "B".into(), true, MergeCmd::TakeAllB, cx))
-                        .child(cmd(
-                            "reset",
-                            tr::RESET_ALL.get().into(),
-                            true,
-                            MergeCmd::Reset,
-                            cx,
-                        ))
-                        .child(toggle(
-                            "base",
-                            tr::BASE.get(),
-                            self.show_base,
-                            MergeCmd::ToggleBase,
-                            cx,
-                        ))
-                        .child(toggle(
-                            "full",
-                            tr::FULL_FILE.get(),
-                            self.full_file,
-                            MergeCmd::ToggleFullFile,
-                            cx,
-                        ))
+            .child(arrow("prev-file", "\u{2039}", MergeCmd::PrevFile, cx))
+            .child(arrow("next-file", "\u{203a}", MergeCmd::NextFile, cx))
+    }
+
+    /// The toolbar row, planned by the room in cells as the terminal UI's is (`toolbar.rs`).
+    fn toolbar_row(
+        &self,
+        skin: &Skin,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        use super::toolbar::{self, Act, Item, Kind};
+        let no_conflicts = self.model.conflict_count() == 0;
+        let dirty_busy = self.saving.is_some();
+        let cols = (self.bounds.get().size.width.as_f32() / surface::cell_width(window)) as usize;
+        let c = self.model.counter();
+        let input = toolbar::Input {
+            counter_long: self.model.counter_label(),
+            counter_short: if self.model.is_outside() {
+                tr::EDITED_OUTSIDE.get().to_string()
+            } else {
+                format!("{}/{}", c.current, c.total)
+            },
+            base_on: self.show_base,
+            full_file: self.full_file,
+            ai: self.ai_on(),
+        };
+        let plan = if self.bounds.get().size.width.as_f32() <= 0.0 {
+            toolbar::for_width(usize::MAX / 2, &input)
+        } else {
+            toolbar::for_width(cols, &input)
+        };
+        let paint = |item: Item, cx: &mut Context<Self>| -> AnyElement {
+            match item {
+                Item::Text(t) => div()
+                    .flex_none()
+                    .text_xs()
+                    .whitespace_nowrap()
+                    .when(!t.trim().is_empty(), |d| {
+                        d.font_weight(FontWeight::BOLD).text_color(skin.text)
                     })
-                    .when(narrow, |d| {
-                        // Take all, Reset, Base and Full file move behind `...` at a narrow width.
-                        d.child(
-                            bar_button("more", "\u{2026}", true, skin)
-                                .debug_selector(|| "merge-more".to_string())
-                                .on_click(cx.listener(
-                                    |this, ev: &gpui_kit::ClickEvent, window, cx| {
-                                        this.open_more_menu(ev.position(), window, cx)
-                                    },
-                                )),
-                        )
+                    .when(t.trim().is_empty() || t.ends_with(':'), |d| {
+                        d.text_color(skin.muted)
                     })
-                    .when(!narrow, |d| {
-                        d.child(cmd(
-                            "save",
-                            tr::SAVE.get().into(),
-                            dirty && !busy,
-                            MergeCmd::Save,
-                            cx,
-                        ))
-                    })
-                    .child(
-                        cmd(
-                            "save-resolve",
-                            tr::SAVE_RESOLVE.get().into(),
-                            !busy,
-                            MergeCmd::SaveResolve,
-                            cx,
-                        )
-                        .bg(skin.accent)
-                        .text_color(skin.on_button),
-                    )
-            })
+                    .child(t.trim().to_string())
+                    .into_any_element(),
+                Item::Separator => div()
+                    .flex_none()
+                    .text_xs()
+                    .text_color(skin.muted)
+                    .child("\u{2502}")
+                    .into_any_element(),
+                Item::Button {
+                    id,
+                    label,
+                    act,
+                    kind,
+                } => {
+                    let disabled = (kind == Kind::Ai && no_conflicts)
+                        || (no_conflicts
+                            && matches!(
+                                act,
+                                Act::Cmd(
+                                    MergeCmd::PrevConflict
+                                        | MergeCmd::NextConflict
+                                        | MergeCmd::TakeAllA
+                                        | MergeCmd::TakeAllB
+                                        | MergeCmd::Reset
+                                )
+                            ))
+                        || (dirty_busy && matches!(act, Act::Cmd(MergeCmd::SaveResolve)));
+                    let (rest, hover, fg) = match kind {
+                        Kind::Primary => (skin.accent, skin.accent, skin.on_accent),
+                        Kind::Plain => (skin.bg, skin.button_hover, skin.muted),
+                        Kind::Toggled => (skin.button_hover, skin.button_hover, skin.on_button),
+                        Kind::Ai => (skin.button, skin.button_hover, skin.ai),
+                        Kind::Normal => (skin.button, skin.button_hover, skin.on_button),
+                    };
+                    let mut b = bar_button_hovering(id, &label, !disabled, skin, hover)
+                        .flex_none()
+                        .debug_selector(move || format!("merge-{id}"));
+                    if kind == Kind::Plain {
+                        b = b.bg(skin.bg);
+                    } else if !disabled {
+                        b = b.bg(rest).text_color(fg);
+                    }
+                    b.on_click(cx.listener(move |this, ev: &gpui_kit::ClickEvent, window, cx| {
+                        if disabled {
+                            return;
+                        }
+                        match act {
+                            Act::Cmd(cmd) => this.run_cmd(cmd, window, cx),
+                            Act::More => this.open_more_menu(ev.position(), window, cx),
+                        }
+                    }))
+                    .into_any_element()
+                }
+            }
+        };
+        let left: Vec<AnyElement> = plan.left.into_iter().map(|i| paint(i, cx)).collect();
+        let right: Vec<AnyElement> = plan.right.into_iter().map(|i| paint(i, cx)).collect();
+        h_flex()
+            .id("merge-toolbar")
+            .debug_selector(|| "merge-toolbar".to_string())
+            .flex_none()
+            .h(zpx(28.0))
+            .px(zpx(8.0))
+            .gap(zpx(6.0))
+            .items_center()
+            .overflow_hidden()
+            .border_b_1()
+            .border_color(skin.border)
+            .children(left)
+            .child(div().flex_1())
+            .children(right)
+    }
+
+    /// Whether the AI button shows: the AI is on.
+    fn ai_on(&self) -> bool {
+        #[cfg(feature = "ai")]
+        {
+            crate::ai::enabled()
+        }
+        #[cfg(not(feature = "ai"))]
+        {
+            false
+        }
     }
 
     fn strip_bar(&self, skin: &Skin, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -406,6 +485,7 @@ impl MergePanel {
         let marks = self.conflict_marks(skin, cx);
         v_flex()
             .id("merge-panes")
+            .debug_selector(|| "merge-panes".to_string())
             .relative()
             .size_full()
             .key_context(SIDES_CONTEXT)
@@ -499,23 +579,22 @@ impl MergePanel {
                     .text_color(skin.muted)
                     .child(
                         div()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(skin.text)
-                            .child(tr::output_title(self.path.display())),
+                            .truncate()
+                            .min_w_0()
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(if self.focus_pane == MergePane::Output {
+                                skin.accent
+                            } else {
+                                skin.muted
+                            })
+                            .child(self.output_title()),
                     )
-                    .when(self.model.is_dirty(), |d| {
-                        d.child(
-                            div()
-                                .text_color(skin.warning)
-                                .child(mv::TALLY_MODIFIED.get()),
-                        )
-                    })
-                    .child(div().flex_1())
-                    .child(div().child(self.note.clone().unwrap_or_default())),
+                    .child(div().flex_1()),
             )
             .child(
                 div()
                     .id("merge-output")
+                    .debug_selector(|| "merge-output".to_string())
                     .flex_1()
                     .min_h_0()
                     .key_context(OUTPUT_CONTEXT)
@@ -699,9 +778,11 @@ impl Render for MergePanel {
                 .absolute()
                 .size_full(),
             )
-            .child(self.header(&skin, cx))
+            .child(self.title_row(&skin, cx))
+            .child(self.toolbar_row(&skin, window, cx))
             .children(self.strip_bar(&skin, cx))
             .child(body)
+            .children(self.card.is_none().then(|| self.hint_row(&skin, window)))
             .children(self.menu.clone())
     }
 }

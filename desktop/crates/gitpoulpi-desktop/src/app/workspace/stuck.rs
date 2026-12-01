@@ -5,26 +5,20 @@
 //! The lock comes with every refresh; the auto-stash record lives in the repository's state file, written
 //! by the daemon, and is read again on every refresh and on its change event.
 
-use crate::zoom::zpx;
 use gitpoulpi_app::autostash_banner::{self, AutoStashBannerButton};
 use gitpoulpi_app::stuck_banner;
 use gitpoulpi_core::domain::IndexLock;
 use gitpoulpi_i18n::msg;
 use gitpoulpi_link::Action;
 use gitpoulpi_session::{PendingAutoStash, PendingAutoStashState, RepoState};
-use gpui_kit::component::h_flex;
-use gpui_kit::prelude::FluentBuilder as _;
-use gpui_kit::{
-    div, AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _,
-    StatefulInteractiveElement as _, Styled as _, Window,
-};
+use gpui_kit::{Context, Window};
 
+use super::banner_strips::{Strip, StripAct, StripBtn};
 use super::Workspace;
 use crate::app::actions::with_workspace;
 use crate::commands::git_ops::StuckOp;
 use crate::dialogs::{self, Choice, Spec};
 use crate::ref_target::RefTarget;
-use crate::theme::Skin;
 
 /// The pending auto-stash record of the repository at `root`, if any.
 pub fn load_pending(root: &std::path::Path) -> Option<PendingAutoStash> {
@@ -88,32 +82,39 @@ impl Workspace {
             .collect()
     }
 
-    /// The strips above the panes: the stale lock, the pending auto-stash.
-    pub(in crate::app) fn stuck_banners(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let skin = cx.global::<Skin>().clone();
+    /// The strips over the Log, in the terminal UI's order: the pending auto-stash, then the stale lock.
+    pub(in crate::app) fn stuck_strips(&self, cx: &mut Context<Self>) -> Vec<Strip> {
         let mut out = Vec::new();
-        if let Some(lock) = self.index_lock.as_ref().filter(|l| l.stale) {
-            let text = stuck_banner::lock_text(lock);
-            let buttons = stuck_banner::lock_buttons()
-                .into_iter()
-                .map(|(b, label)| Button {
-                    id: "lock-remove",
-                    label: label.to_string(),
-                    danger: b.is_danger(),
-                    op: StuckOp::IndexLockRemove,
-                })
-                .collect();
-            out.push(strip("stuck-lock", text, buttons, &skin, cx));
-        }
         if let Some(pending) = self.pending_stash.as_ref() {
-            let buttons = self.pending_buttons(cx);
-            out.push(strip(
-                "stuck-autostash",
-                autostash_banner::banner_text(pending),
-                buttons,
-                &skin,
-                cx,
-            ));
+            out.push(Strip {
+                id: "stuck-autostash",
+                text: autostash_banner::banner_text(pending),
+                buttons: self
+                    .pending_buttons(cx)
+                    .into_iter()
+                    .map(|b| StripBtn {
+                        id: b.id,
+                        label: b.label,
+                        danger: b.danger,
+                        act: StripAct::Stuck(b.op),
+                    })
+                    .collect(),
+            });
+        }
+        if let Some(lock) = self.index_lock.as_ref().filter(|l| l.stale) {
+            out.push(Strip {
+                id: "stuck-lock",
+                text: stuck_banner::lock_text(lock),
+                buttons: stuck_banner::lock_buttons()
+                    .into_iter()
+                    .map(|(b, label)| StripBtn {
+                        id: "lock-remove",
+                        label: label.to_string(),
+                        danger: b.is_danger(),
+                        act: StripAct::Stuck(StuckOp::IndexLockRemove),
+                    })
+                    .collect(),
+            });
         }
         out
     }
@@ -247,46 +248,4 @@ impl Workspace {
             || {},
         );
     }
-}
-
-/// A strip like the operation banner's: the words, then the buttons.
-fn strip(
-    id: &'static str,
-    text: String,
-    buttons: Vec<Button>,
-    skin: &Skin,
-    cx: &mut Context<Workspace>,
-) -> AnyElement {
-    h_flex()
-        .id(id)
-        .flex_none()
-        .min_h(zpx(30.0))
-        .px(zpx(10.0))
-        .gap(zpx(8.0))
-        .items_center()
-        .flex_wrap()
-        .border_b_1()
-        .border_color(skin.border)
-        .text_sm()
-        .text_color(skin.warning)
-        .child(div().flex_1().min_w_0().child(text))
-        .children(buttons.into_iter().map(|b| {
-            let op = b.op;
-            div()
-                .id(b.id)
-                .flex_none()
-                .px(zpx(10.0))
-                .h(zpx(22.0))
-                .flex()
-                .items_center()
-                .rounded(zpx(3.0))
-                .cursor_pointer()
-                .bg(if b.danger { skin.danger } else { skin.accent })
-                .text_color(skin.on_button)
-                .text_xs()
-                .when(b.danger, |d| d.font_weight(gpui_kit::FontWeight::SEMIBOLD))
-                .child(b.label)
-                .on_click(cx.listener(move |this, _, window, cx| this.run_stuck_op(op, window, cx)))
-        }))
-        .into_any_element()
 }

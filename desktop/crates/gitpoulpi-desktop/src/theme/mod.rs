@@ -54,6 +54,9 @@ pub struct Skin {
     pub marker: Hsla,
     pub on_bright: Hsla,
     pub header_fg: Hsla,
+    /// The banner strips' fill and their destructive button's fill (`chrome.banner_bg`, `chrome.banner_danger_bg`).
+    pub banner_bg: Hsla,
+    pub banner_danger_bg: Hsla,
     pub input_bg: Hsla,
     pub tb_bg: Hsla,
     pub tb_bg_hover: Hsla,

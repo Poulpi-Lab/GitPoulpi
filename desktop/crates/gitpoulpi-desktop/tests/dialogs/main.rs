@@ -19,6 +19,7 @@ mod tabs_common;
 #[path = "../write_ai_common/mod.rs"]
 mod write_ai_common;
 
+mod banner_strips_window;
 mod clone_dialog_window;
 mod commands_window;
 mod create_forms_leftovers_window;

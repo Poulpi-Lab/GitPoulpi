@@ -535,10 +535,6 @@ impl Workspace {
             )
             .child("\u{2022}")
             .child(div().child(msg::footer::session(self.backend.session())))
-            .when_some(self.operation_status(cx), |d, text| {
-                d.child("\u{2022}")
-                    .child(div().text_color(warning).child(text))
-            })
             .child("\u{2022}")
             .children(self.jobs_indicator(cx))
             .children(self.activity_text(cx).map(|(text, error)| {

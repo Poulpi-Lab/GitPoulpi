@@ -772,6 +772,7 @@ fn a_script_folder_entry_is_replaced_never_deleted_by_the_handover() {
 }
 
 /// An alias machine under `root`, as `ctx` writes (never the real home).
+#[cfg(unix)]
 fn alias_machine(root: &Path) -> crate::preferences::launcher_alias::Machine {
     use gitpoulpi_config::desktop::path as user_path;
     struct Nothing;

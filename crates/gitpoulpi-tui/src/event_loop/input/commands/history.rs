@@ -260,6 +260,32 @@ pub(in crate::event_loop) fn on_key(
     if pane == Pane::Diff {
         return false;
     }
+    // The diff half shows a picture or a binary file the system can open: `o`
+    // is "open in the default program" there, as in any diff (the list's own
+    // `o`, the File View, stays on `Alt+2` and its bar button).
+    if cx
+        .history
+        .as_ref()
+        .is_some_and(|h| h.mode == ViewMode::Diff)
+        && *cx.central_view == CentralView::Diff
+        && km.is(keymap::Action::ImageEditDefault, &key)
+    {
+        if crate::image_view::split::active() {
+            *cx.last_message = Some(crate::image_view::edit_in::run_default(
+                &crate::image_view::edit_in::Target::Pane,
+                cx.repo_root,
+            ));
+            return true;
+        }
+        if let Some(subject) = crate::open_with::view::shown() {
+            *cx.last_message = Some(crate::open_with::popup::run_default(
+                &subject,
+                cx.repo_root,
+                cx.link,
+            ));
+            return true;
+        }
+    }
     // The keymap is lenient about extra modifiers: `Alt+C` would be the
     // row's plain `c` (compare with the working tree), and it is the
     // column's key. Chords of the list are plain or Shift.

@@ -55,7 +55,7 @@ pub fn build(extras: &Extras, config: &gitpoulpi_config::Config) -> Built {
         enter_key_name: "Enter",
     });
     Built {
-        general: Vec::new(),
+        general: general_rows(config),
         pane: ListPane {
             kind: ListKind::Ai,
             spec: shared::list_spec(ai),
@@ -348,6 +348,21 @@ impl SettingsView {
                     *next,
                 );
                 self.edit_repo_override(action, cx, move |o| o.profile = id)
+            }
+            (AiRowTarget::ActionProfile(AiScope::Global, action), Edit::Index(next)) => {
+                let id = gitpoulpi_app::settings::lists::ai_profiles::action_profile_for_choice(
+                    &PrefsStore::get(cx).common().ai,
+                    *next,
+                );
+                PrefsStore::set_setting(cx, &format!("ai.actions.{}.profile", action.key()), &id)
+            }
+            (AiRowTarget::Instructions(AiScope::Global, section), Edit::Text(text)) => {
+                let key = match section {
+                    AiSection::Global => "ai.global_instructions".to_string(),
+                    AiSection::Action(action) => format!("ai.actions.{}.instructions", action.key()),
+                    AiSection::HostingBase => "ai.hosting_reply.base_prompt".to_string(),
+                };
+                PrefsStore::set_setting(cx, &key, text)
             }
             (AiRowTarget::Instructions(AiScope::Repo, section), Edit::Text(text)) => {
                 let text = text.clone();
@@ -666,4 +681,233 @@ pub fn repo_rows(
             })
             .collect(),
     )
+}
+
+/// The key `ai.sent_preview.<action>`, leaked once per action (a row key is a `&'static str`).
+fn preview_key(action: gitpoulpi_config::AiAction) -> &'static str {
+    use std::sync::OnceLock;
+    static KEYS: OnceLock<Vec<(gitpoulpi_config::AiAction, &'static str)>> = OnceLock::new();
+    KEYS.get_or_init(|| {
+        gitpoulpi_config::AiAction::ALL
+            .iter()
+            .map(|a| {
+                let key: &'static str =
+                    Box::leak(format!("ai.sent_preview.{}", a.key()).into_boxed_str());
+                (*a, key)
+            })
+            .collect()
+    })
+    .iter()
+    .find(|(a, _)| *a == action)
+    .map_or("", |(_, k)| k)
+}
+
+/// The General tab of the AI page, the terminal UI's `ai_general_fields`: Enable AI, the default profile,
+/// the global instructions, one block per action (profile, instructions), the Privacy and Limits rows and
+/// the writing help on a host. (The code review context rows and the archive of old presets are not here.)
+pub fn general_rows(config: &gitpoulpi_config::Config) -> Vec<gitpoulpi_app::settings::Row> {
+    use gitpoulpi_app::settings::ai::{AiScope, AiSection};
+    use gitpoulpi_app::settings::{Control, Row, Target};
+    use gitpoulpi_config::AiAction;
+    use gitpoulpi_i18n::msg::{ai_hosting_reply as hr_t, ai_limits as lim_t, ai_privacy as priv_t};
+    let ai = &config.ai;
+    let mut rows = vec![Row::global(
+        t::ENABLE_AI.get(),
+        "ai.enabled",
+        Control::Toggle(ai.enabled),
+    )
+    .with_help(t::ENABLE_AI_HELP.get())];
+    let names: Vec<String> = ai.profiles.iter().map(shared::profile_option).collect();
+    let default_name = ai
+        .profile(&ai.default_profile)
+        .or_else(|| ai.profiles.first())
+        .map(|p| p.display_name().to_string())
+        .unwrap_or_else(|| t::NO_PROFILE.get().to_string());
+    if !ai.profiles.is_empty() {
+        let index = ai
+            .profiles
+            .iter()
+            .position(|p| p.id == ai.default_profile)
+            .unwrap_or(0);
+        rows.push(
+            Row::global(
+                t::DEFAULT_PROFILE.get(),
+                "ai.default_profile",
+                Control::Choice {
+                    options: names.clone(),
+                    index,
+                },
+            )
+            .with_help(t::DEFAULT_PROFILE_HELP.get()),
+        );
+    }
+    let global = AiSection::Global;
+    rows.push(Row::heading(global.title()));
+    rows.push(
+        Row::plain(
+            t::CUSTOM_INSTRUCTIONS.get(),
+            Control::Area(ai.global_instructions.clone()),
+            Target::Ai(AiRowTarget::Instructions(AiScope::Global, global)),
+        )
+        .with_help(t::GLOBAL_HELP.get()),
+    );
+    for action in AiAction::ALL {
+        if !action_built(action) {
+            continue;
+        }
+        let section = AiSection::Action(action);
+        let settings = ai.actions.get(action);
+        rows.push(Row::heading(section.title()));
+        let mut options = vec![t::default_option(&default_name)];
+        options.extend(names.iter().cloned());
+        let index = ai
+            .profiles
+            .iter()
+            .position(|p| !settings.profile.is_empty() && p.id == settings.profile)
+            .map(|i| i + 1)
+            .unwrap_or(0);
+        rows.push(
+            Row::plain(
+                t::PROFILE.get(),
+                Control::Choice { options, index },
+                Target::Ai(AiRowTarget::ActionProfile(AiScope::Global, action)),
+            )
+            .with_help(gitpoulpi_app::settings::ai::AiSection::profile_help(
+                action, false,
+            )),
+        );
+        rows.push(
+            Row::plain(
+                t::CUSTOM_INSTRUCTIONS.get(),
+                Control::Area(settings.instructions.clone()),
+                Target::Ai(AiRowTarget::Instructions(AiScope::Global, section)),
+            )
+            .with_help(t::ACTION_INSTRUCTIONS_HELP.get()),
+        );
+        if action == AiAction::HostingReply {
+            let h = &ai.hosting_reply;
+            rows.push(
+                Row::plain(
+                    hr_t::BASE_PROMPT_LABEL.get(),
+                    Control::Area(h.base_prompt.clone()),
+                    Target::Ai(AiRowTarget::Instructions(
+                        AiScope::Global,
+                        AiSection::HostingBase,
+                    )),
+                )
+                .with_help(hr_t::BASE_PROMPT_HELP.get()),
+            );
+            rows.push(Row::heading(hr_t::REPO_HEADING.get()));
+            rows.push(
+                Row::global(
+                    hr_t::READ_REPOSITORY_LABEL.get(),
+                    "ai.hosting_reply.read_repository",
+                    Control::Toggle(h.read_repository),
+                )
+                .with_help(hr_t::READ_REPOSITORY_HELP.get()),
+            );
+            rows.push(
+                Row::global(
+                    hr_t::REUSE_SESSION_LABEL.get(),
+                    "ai.hosting_reply.reuse_agent_session",
+                    Control::Toggle(h.reuse_agent_session),
+                )
+                .with_help(hr_t::REUSE_SESSION_HELP.get()),
+            );
+            rows.push(
+                Row::global(
+                    hr_t::CONTEXT_TTL_LABEL.get(),
+                    "ai.hosting_reply.context_ttl_minutes",
+                    Control::Number {
+                        value: i64::from(h.context_ttl_minutes_clamped()),
+                        min: 1,
+                        max: i64::from(gitpoulpi_config::MAX_CONTEXT_TTL_MINUTES),
+                    },
+                )
+                .with_help(hr_t::CONTEXT_TTL_HELP.get()),
+            );
+        }
+    }
+    // Privacy.
+    rows.push(Row::heading(priv_t::SETTINGS_HEADING.get()));
+    let mut redact = Row::global(
+        priv_t::REDACT_LABEL.get(),
+        "ai.privacy.redact_secrets",
+        Control::Toggle(ai.privacy.redact_secrets),
+    )
+    .with_help(priv_t::REDACT_HELP.get());
+    if !ai.privacy.redact_secrets {
+        redact = redact.with_danger(priv_t::REDACT_WARNING.get());
+    }
+    rows.push(redact);
+    let mut exclude = Row::global(
+        priv_t::EXCLUDE_LABEL.get(),
+        "ai.privacy.exclude_sensitive_files",
+        Control::Toggle(ai.privacy.exclude_sensitive_files),
+    )
+    .with_help(priv_t::EXCLUDE_HELP.get());
+    if !ai.privacy.exclude_sensitive_files {
+        exclude = exclude.with_danger(priv_t::EXCLUDE_WARNING.get());
+    }
+    rows.push(exclude);
+    rows.push(Row::heading(priv_t::SENT_HEADING.get()));
+    let mut first = true;
+    for action in AiAction::ALL {
+        if matches!(
+            action,
+            AiAction::RewriteScript | AiAction::RewriteRules | AiAction::WorktreeName
+        ) || !action_built(action)
+        {
+            continue;
+        }
+        let mut row = Row::global(
+            shared::action_label(action),
+            preview_key(action),
+            Control::Toggle(ai.sent_preview.shows(action)),
+        );
+        if first {
+            row = row.with_help(priv_t::SENT_HELP.get());
+            first = false;
+        }
+        rows.push(row);
+    }
+    // Limits.
+    use gitpoulpi_config::{
+        AiLimits, MAX_CONFLICT_BYTES, MAX_HOSTING_REPLY_HITS, MAX_HOSTING_REPLY_TERMS,
+        MAX_LIMIT_BYTES, MIN_CONFLICT_BYTES, MIN_HOSTING_REPLY_HITS, MIN_HOSTING_REPLY_TERMS,
+        MIN_LIMIT_BYTES,
+    };
+    let l = &ai.limits;
+    let limits = [
+        (lim_t::CONFLICT_LABEL.get(), lim_t::CONFLICT_HELP.get(), l.conflict_bytes_clamped(), MIN_CONFLICT_BYTES, MAX_CONFLICT_BYTES),
+        (lim_t::DIFF_LABEL.get(), lim_t::DIFF_HELP.get(), l.diff_bytes_clamped(), MIN_LIMIT_BYTES, MAX_LIMIT_BYTES),
+        (lim_t::REVIEW_FILE_LABEL.get(), lim_t::REVIEW_FILE_HELP.get(), l.review_file_bytes_clamped(), MIN_LIMIT_BYTES, MAX_LIMIT_BYTES),
+        (lim_t::REVIEW_TEXT_LABEL.get(), lim_t::REVIEW_TEXT_HELP.get(), l.review_text_bytes_clamped(), MIN_LIMIT_BYTES, MAX_LIMIT_BYTES),
+        (lim_t::REVIEW_THREADS_LABEL.get(), lim_t::REVIEW_THREADS_HELP.get(), l.review_threads_bytes_clamped(), MIN_LIMIT_BYTES, MAX_LIMIT_BYTES),
+        (lim_t::REVIEW_CONTEXT_FILE_LABEL.get(), lim_t::REVIEW_CONTEXT_FILE_HELP.get(), l.review_context_file_bytes_clamped(), MIN_LIMIT_BYTES, MAX_LIMIT_BYTES),
+        (lim_t::REVIEW_CONTEXT_LABEL.get(), lim_t::REVIEW_CONTEXT_HELP.get(), l.review_context_bytes_clamped(), MIN_LIMIT_BYTES, MAX_LIMIT_BYTES),
+        (lim_t::HOSTING_REPLY_CONTEXT_LABEL.get(), lim_t::HOSTING_REPLY_CONTEXT_HELP.get(), l.hosting_reply_context_bytes_clamped(), MIN_LIMIT_BYTES, MAX_LIMIT_BYTES),
+        (lim_t::HOSTING_REPLY_FILE_LABEL.get(), lim_t::HOSTING_REPLY_FILE_HELP.get(), l.hosting_reply_file_bytes_clamped(), MIN_LIMIT_BYTES, MAX_LIMIT_BYTES),
+        (lim_t::HOSTING_REPLY_MAP_LABEL.get(), lim_t::HOSTING_REPLY_MAP_HELP.get(), l.hosting_reply_map_bytes_clamped(), MIN_LIMIT_BYTES, MAX_LIMIT_BYTES),
+        (lim_t::HOSTING_REPLY_HITS_LABEL.get(), lim_t::HOSTING_REPLY_HITS_HELP.get(), l.hosting_reply_hits_per_term_clamped(), MIN_HOSTING_REPLY_HITS, MAX_HOSTING_REPLY_HITS),
+        (lim_t::HOSTING_REPLY_TERMS_LABEL.get(), lim_t::HOSTING_REPLY_TERMS_HELP.get(), l.hosting_reply_terms_clamped(), MIN_HOSTING_REPLY_TERMS, MAX_HOSTING_REPLY_TERMS),
+    ];
+    rows.push(Row::heading(lim_t::SETTINGS_HEADING.get()));
+    for ((label, help, value, min, max), key) in limits.into_iter().zip(AiLimits::KEYS) {
+        let mut row = Row::global(
+            label,
+            key,
+            Control::Number {
+                value: value as i64,
+                min: min as i64,
+                max: max as i64,
+            },
+        )
+        .with_help(help);
+        if value > 400_000 {
+            row = row.with_danger(lim_t::CONFLICT_WARNING.get());
+        }
+        rows.push(row);
+    }
+    rows
 }

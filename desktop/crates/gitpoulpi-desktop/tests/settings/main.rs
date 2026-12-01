@@ -38,3 +38,4 @@ mod settings_shortcut_window;
 mod settings_window;
 mod settings_workflow_window;
 mod updates_window;
+mod zz_dump;

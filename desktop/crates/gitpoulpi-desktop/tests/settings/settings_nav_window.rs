@@ -294,3 +294,56 @@ fn a_long_dropdown_has_a_search_line_that_narrows_it_and_enter_picks_the_first_m
     let name = cx.update(|_| gitpoulpi_desktop::theme::find_preset(&slug).name);
     assert_eq!(name, want, "Enter picked the first match");
 }
+
+#[gpui_kit::test]
+fn the_ai_general_tab_has_the_terminals_rows_and_writes_config_toml(cx: &mut TestAppContext) {
+    use gitpoulpi_app::settings::ai::{AiRowTarget, AiScope, AiSection};
+    use gitpoulpi_app::settings::Target;
+    use gitpoulpi_desktop::settings::edit::Edit;
+    use gitpoulpi_desktop::settings::Vis;
+    gitpoulpi_desktop::process_lock::exclusive();
+    let (window, dir) = open(cx);
+    let paths = ConfigPaths::for_dir(dir.path());
+    on_view(cx, window, |v, w, cx| v.set_page(Page::Ai, w, cx));
+    assert_eq!(on_view(cx, window, |v, _, _| v.sub_tab()), SubTab::General);
+    let labels = on_view(cx, window, |v, _, _| {
+        v.visible()
+            .iter()
+            .filter_map(|l| match l {
+                Vis::Item(p, i) => v.item(*p, *i).map(|it| it.row.label.clone()),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    });
+    for want in [
+        gitpoulpi_i18n::msg::ai_page::ENABLE_AI.get(),
+        gitpoulpi_i18n::msg::ai_privacy::REDACT_LABEL.get(),
+        gitpoulpi_i18n::msg::ai_limits::DIFF_LABEL.get(),
+        gitpoulpi_i18n::msg::ai_page::CUSTOM_INSTRUCTIONS.get(),
+    ] {
+        assert!(labels.iter().any(|l| l == want), "{want:?} in {labels:?}");
+    }
+    let key_of = |cx: &mut TestAppContext, target: Target| {
+        on_view(cx, window, |v, _, _| {
+            v.visible().iter().find_map(|l| match l {
+                Vis::Item(p, i) => v
+                    .item(*p, *i)
+                    .filter(|it| it.row.target == target)
+                    .and_then(|it| it.key.clone()),
+                _ => None,
+            })
+        })
+        .expect("the row")
+    };
+    on_view(cx, window, |v, w, cx| v.edit("ai.enabled", Edit::Toggle(true), w, cx));
+    let key = key_of(
+        cx,
+        Target::Ai(AiRowTarget::Instructions(AiScope::Global, AiSection::Global)),
+    );
+    on_view(cx, window, |v, w, cx| {
+        v.edit(&key, Edit::Text("Be brief.".into()), w, cx)
+    });
+    let config = gitpoulpi_config::Config::load(&paths.config_file()).unwrap();
+    assert!(config.ai.enabled);
+    assert_eq!(config.ai.global_instructions, "Be brief.");
+}

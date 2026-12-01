@@ -162,6 +162,15 @@ impl SettingsView {
             _subs: subs,
             input_subs: Vec::new(),
         };
+        // The Keyboard & mouse page's General tab holds only terminal rows, none on a desktop window:
+        // the page opens on its Keybindings tab.
+        if this
+            .pages
+            .iter()
+            .any(|p| p.page == Page::Keybindings && p.items.is_empty())
+        {
+            this.remember_tab(Page::Keybindings, SubTab::List);
+        }
         this.ask_daemon(cx);
         this.ask_workflow_branches(cx);
         this.ask_repo_auth(cx);

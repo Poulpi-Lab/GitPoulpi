@@ -24,7 +24,17 @@ pub(crate) fn bar_button(
     on: bool,
     skin: &Skin,
 ) -> Stateful<Div> {
-    let hover = skin.hover;
+    bar_button_hovering(id, label, on, skin, skin.hover)
+}
+
+/// [`bar_button`] with its own colour under the pointer.
+pub(crate) fn bar_button_hovering(
+    id: impl Into<gpui_kit::ElementId>,
+    label: &str,
+    on: bool,
+    skin: &Skin,
+    hover: gpui_kit::Hsla,
+) -> Stateful<Div> {
     div()
         .id(id)
         .px(zpx(8.0))

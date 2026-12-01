@@ -191,6 +191,16 @@ impl Workspace {
     /// of the selected row; in the Log, the ref menu when a ref pill of the selected commit was picked
     /// (a click on it), else the commit menu. This is the one place the key is dispatched.
     fn open_context_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // The Diff has the keyboard: the hunk menu of its cursor row.
+        if self.center == super::Center::Diff
+            && self
+                .diff
+                .read(cx)
+                .focus_handle(cx)
+                .contains_focused(window, cx)
+        {
+            return self.open_diff_menu_at_cursor(window, cx);
+        }
         if self
             .refs
             .read(cx)

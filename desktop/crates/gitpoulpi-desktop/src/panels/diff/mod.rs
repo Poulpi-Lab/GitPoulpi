@@ -9,6 +9,7 @@
 
 mod agent;
 mod gap;
+pub mod menu;
 mod minimap;
 mod paint;
 pub mod review;
@@ -24,7 +25,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 pub use agent::Band;
-use gitpoulpi_core::domain::{FileDiff, LineOrigin};
+use gitpoulpi_core::domain::FileDiff;
 use gpui_kit::assets::IconName as AssetIcon;
 use gpui_kit::component::{h_flex, scroll::Scrollbar, spinner::Spinner, v_flex, Icon};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -39,38 +40,47 @@ use rows::{Opts, Rows};
 pub use select::{CopyWhat, TextSel};
 pub use stage::{DiffSource, PartRequest};
 
-use crate::daemon::staging::PartOp;
 use crate::theme::Skin;
-use gitpoulpi_i18n::msg::diff_actions as msg_actions;
 
 actions!(
     gp_diff,
     [
         CloseDiff,
-        NextDiffFile,
-        PrevDiffFile,
         CursorUp,
         CursorDown,
+        PageUp,
+        PageDown,
+        CursorTop,
+        CursorBottom,
+        ScrollLeft,
+        ScrollRight,
         ExtendUp,
         ExtendDown
     ]
 );
 
-/// Key context of the pane. Only Escape (the palette's close key) and `[` / `]` (previous and next file,
-/// which the terminal UI's diff has no command for) are bound here. The registry's diff keys (`n`, `p`,
-/// `m`, `w`, `s`, `q`) are resolved by the shared keymap and run through `commands::run`.
+/// Key context of the pane. Escape (the palette's close key) and the terminal UI's own movement keys are bound
+/// here: the cursor row (arrows, `j` / `k`, page keys, Home / End) and the sideways scroll (`h` / `l`, Left /
+/// Right). The registry's diff keys (`n`, `p`, `m`, `w`, `s`, `q`) are resolved by the shared keymap and run
+/// through `commands::run`.
 const CONTEXT: &str = "GpDiffPane";
 
 pub fn init(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("escape", CloseDiff, Some(CONTEXT)),
-        KeyBinding::new("]", NextDiffFile, Some(CONTEXT)),
-        KeyBinding::new("[", PrevDiffFile, Some(CONTEXT)),
         // The cursor row (the hunk and lines a stage acts on); `j` / `k` are the terminal UI's spelling.
         KeyBinding::new("up", CursorUp, Some(CONTEXT)),
         KeyBinding::new("k", CursorUp, Some(CONTEXT)),
         KeyBinding::new("down", CursorDown, Some(CONTEXT)),
         KeyBinding::new("j", CursorDown, Some(CONTEXT)),
+        KeyBinding::new("pageup", PageUp, Some(CONTEXT)),
+        KeyBinding::new("pagedown", PageDown, Some(CONTEXT)),
+        KeyBinding::new("home", CursorTop, Some(CONTEXT)),
+        KeyBinding::new("end", CursorBottom, Some(CONTEXT)),
+        KeyBinding::new("left", ScrollLeft, Some(CONTEXT)),
+        KeyBinding::new("h", ScrollLeft, Some(CONTEXT)),
+        KeyBinding::new("right", ScrollRight, Some(CONTEXT)),
+        KeyBinding::new("l", ScrollRight, Some(CONTEXT)),
         KeyBinding::new("shift-up", ExtendUp, Some(CONTEXT)),
         KeyBinding::new("shift-down", ExtendDown, Some(CONTEXT)),
     ]);
@@ -82,6 +92,11 @@ pub enum DiffPaneEvent {
     Part(PartRequest),
     /// A line for the status line (why a request did nothing).
     Say(String),
+    /// The hunk menu of `row` was asked for (right click) at `at`: the window shows it.
+    Menu {
+        row: usize,
+        at: gpui_kit::Point<gpui_kit::Pixels>,
+    },
     /// A read the pane needs (the file's whole text, or its two sides for another encoding): the window
     /// sends it to the link and hands the answer back to [`DiffPane::offer`].
     Read(gitpoulpi_link::FileInsightRequest),
@@ -118,9 +133,13 @@ pub struct DiffPane {
     anchor: Option<usize>,
     /// Set by a refresh after a stage: the cursor row to restore once the rows are rebuilt.
     keep_cursor: Option<usize>,
+    /// The row the pointer is on: its hunk shows the hunk's buttons, a changed row its own (`paint.rs`).
+    hovered: Option<usize>,
     /// The mouse text selection (`select.rs`) and whether the button is down.
     text_sel: Option<TextSel>,
     selecting: bool,
+    /// The row a press went down on, while the button is held: a drag from it selects lines.
+    line_drag: Option<usize>,
     /// Where the body was painted, the monospace cell width and the widest content, for mapping the
     /// pointer to a text column.
     body_bounds: Rc<Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
@@ -169,8 +188,10 @@ impl DiffPane {
             cursor: 0,
             anchor: None,
             keep_cursor: None,
+            hovered: None,
             text_sel: None,
             selecting: false,
+            line_drag: None,
             body_bounds: Rc::default(),
             cell_w: Rc::new(Cell::new(7.0)),
             content_w: Rc::default(),
@@ -259,6 +280,8 @@ impl DiffPane {
             ..self.opts
         };
         let (file, full) = self.resolve_source(orig, cx);
+        // The cursor and the selection are row numbers of that layout: a new layout starts them over.
+        self.anchor = None;
         self.text_sel = None;
         self.loading = true;
         self._task = Some(cx.spawn(async move |this, cx| {
@@ -348,20 +371,40 @@ impl DiffPane {
 
     /// `n` / `p`: the next or previous hunk header at the top of the pane.
     pub fn step_hunk(&mut self, forward: bool, cx: &mut Context<Self>) {
+        // The terminal UI's `jump_to_hunk`: measured from the cursor while it is on screen, else from the top
+        // of the view; the cursor lands on the header (so the next Space stages that hunk) and the view
+        // scrolls to it; at the ends it says so.
         let top = self.list.logical_scroll_top().item_ix;
+        let visible = top..top + self.page_rows() as usize;
+        let from = if visible.contains(&self.cursor) {
+            self.cursor
+        } else {
+            top
+        };
         let starts = &self.rows.hunk_starts;
         let target = if forward {
-            starts.iter().copied().find(|s| *s > top)
+            starts.iter().copied().find(|s| *s > from)
         } else {
-            starts.iter().copied().rev().find(|s| *s < top)
+            starts.iter().copied().rev().find(|s| *s < from)
         };
-        if let Some(ix) = target {
-            self.list.scroll_to(ListOffset {
-                item_ix: ix,
-                offset_in_item: zpx(0.0),
-            });
-            cx.notify();
+        match target {
+            Some(ix) => {
+                self.cursor = ix;
+                self.list.scroll_to(ListOffset {
+                    item_ix: ix,
+                    offset_in_item: zpx(0.0),
+                });
+            }
+            None => {
+                let why = if forward {
+                    gitpoulpi_i18n::msg::diff_view::NO_FURTHER_HUNK.get()
+                } else {
+                    gitpoulpi_i18n::msg::diff_view::FIRST_HUNK.get()
+                };
+                cx.emit(DiffPaneEvent::Say(why.to_string()));
+            }
         }
+        cx.notify();
     }
 
     /// The pieces of half `half` of row `row` as painted with the current theme: `(text, colour, the
@@ -390,6 +433,21 @@ impl DiffPane {
             .collect()
     }
 
+    /// The border title the terminal UI draws over the diff: the path, and for a working-tree half which half
+    /// it is (that decides whether a hunk button stages or unstages).
+    pub fn title(&self) -> String {
+        let path = self
+            .files
+            .get(self.selected)
+            .map(|f| f.path.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        match self.source {
+            DiffSource::Commit => path,
+            DiffSource::Unstaged => gitpoulpi_i18n::msg::central::diff_unstaged(&path),
+            DiffSource::Staged => gitpoulpi_i18n::msg::central::diff_staged(&path),
+        }
+    }
+
     pub fn is_split(&self) -> bool {
         self.opts.split
     }
@@ -412,31 +470,6 @@ impl DiffPane {
     }
 }
 
-/// A text toggle of the bar: lit when `on`.
-fn toggle_button(
-    id: &'static str,
-    label: impl Into<gpui_kit::SharedString>,
-    on: bool,
-    accent: gpui_kit::Hsla,
-    muted: gpui_kit::Hsla,
-    hover: gpui_kit::Hsla,
-) -> gpui_kit::Stateful<gpui_kit::Div> {
-    div()
-        .debug_selector(move || format!("diff-bar-{id}"))
-        .id(id)
-        .px(zpx(8.0))
-        .h(zpx(20.0))
-        .flex()
-        .items_center()
-        .text_xs()
-        .rounded(zpx(3.0))
-        .cursor_pointer()
-        .text_color(if on { accent } else { muted })
-        .when(on, |d| d.bg(hover))
-        .hover(move |d| d.bg(hover))
-        .child(label.into())
-}
-
 impl Focusable for DiffPane {
     fn focus_handle(&self, _: &App) -> FocusHandle {
         self.focus.clone()
@@ -446,32 +479,8 @@ impl Focusable for DiffPane {
 impl Render for DiffPane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
-        let (border, text, muted, accent, success, danger, hover) = (
-            skin.border,
-            skin.text,
-            skin.muted,
-            skin.accent,
-            skin.success,
-            skin.danger,
-            skin.hover,
-        );
-        let file = self.files.get(self.selected);
-        let (path, adds, dels) = file
-            .map(|f| {
-                let count = |o: LineOrigin| {
-                    f.hunks
-                        .iter()
-                        .flat_map(|h| &h.lines)
-                        .filter(|l| l.origin == o)
-                        .count()
-                };
-                (
-                    f.path.to_string_lossy().into_owned(),
-                    count(LineOrigin::Add),
-                    count(LineOrigin::Delete),
-                )
-            })
-            .unwrap_or_default();
+        let (border, text, hover) = (skin.border, skin.text, skin.hover);
+        let title = self.title();
         let btn = |id: &'static str, icon: AssetIcon| {
             div()
                 .debug_selector(move || format!("diff-bar-{id}"))
@@ -482,10 +491,6 @@ impl Render for DiffPane {
                 .hover(move |d| d.bg(hover))
                 .child(Icon::new(icon).size(zpx(14.0)).text_color(text))
         };
-        let toggle = |id: &'static str, label: &'static str, on: bool| {
-            toggle_button(id, label, on, accent, muted, hover)
-        };
-
         // Over the Diff proper the view carries its path and a close cross, as the terminal UI's border
         // title does; its controls are on the one bar over the commit column and the view
         // (`app/workspace/view_bar.rs`). Inside the File History the pane has no header at all: the list's
@@ -504,43 +509,9 @@ impl Render for DiffPane {
                     .font_weight(FontWeight::SEMIBOLD)
                     .truncate()
                     .min_w_0()
-                    .child(path.clone()),
+                    .child(title),
             )
-            .child(
-                div()
-                    .text_xs()
-                    .text_color(success)
-                    .child(format!("+{adds}")),
-            )
-            .child(div().text_xs().text_color(danger).child(format!("-{dels}")))
             .child(div().flex_1())
-            .when(
-                self.source.is_working() && self.selection().is_some(),
-                |d| {
-                    let staged = self.source == DiffSource::Staged;
-                    d.child(
-                        toggle(
-                            "lines-stage",
-                            if staged {
-                                msg_actions::LINES_UNSTAGE.get()
-                            } else {
-                                msg_actions::LINES_STAGE.get()
-                            },
-                            true,
-                        )
-                        .on_click(cx.listener(|this, _, _, cx| this.request_toggle_lines(cx))),
-                    )
-                    .when(!staged, |d| {
-                        d.child(
-                            toggle("lines-discard", msg_actions::LINES_DISCARD.get(), false)
-                                .text_color(danger)
-                                .on_click(cx.listener(|this, _, _, cx| {
-                                    this.request_lines(PartOp::Discard, cx)
-                                })),
-                        )
-                    })
-                },
-            )
             .child(
                 btn("close", AssetIcon::Close)
                     .on_click(cx.listener(|_, _, _, cx| cx.emit(DiffPaneEvent::Close))),
@@ -557,6 +528,9 @@ impl Render for DiffPane {
             selection: self.selection(),
             text_sel: self.text_sel,
             source: self.source,
+            hovered: self.hovered,
+            buttons_header: self.buttons_header(),
+            right_pad: 0.0,
             skin: skin.clone(),
             me: cx.entity().downgrade(),
         };
@@ -568,6 +542,15 @@ impl Render for DiffPane {
         } else {
             12.0 * cw + paint.text_w
         };
+        // The row is as wide as its lines when they scroll sideways: the buttons keep to the right edge of the
+        // part in view.
+        let view_w = self.body_bounds.get().size.width.as_f32();
+        let mut paint = paint;
+        paint.right_pad = if self.wrap {
+            0.0
+        } else {
+            (content_w.max(view_w) - (self.scrolled_x() + view_w)).max(0.0)
+        };
         let body: AnyElement = if self.loading {
             v_flex()
                 .size_full()
@@ -576,6 +559,7 @@ impl Render for DiffPane {
                 .child(Spinner::new())
                 .into_any_element()
         } else {
+            let leave = cx.entity().downgrade();
             let items = list(self.list.clone(), move |ix, _w, cx| {
                 let row = paint.row(ix);
                 if paint.syntax_wants_repaint() {
@@ -600,7 +584,13 @@ impl Render for DiffPane {
             self.cell_w.set(cw);
             self.content_w.set(content_w);
             let text = div()
+                .id("diff-body")
                 .relative()
+                .on_hover(move |over, _, cx| {
+                    if !*over {
+                        let _ = leave.update(cx, |d, cx| d.hover_row(None, cx));
+                    }
+                })
                 .h_full()
                 .flex_1()
                 .min_w_0()
@@ -624,9 +614,27 @@ impl Render for DiffPane {
             .size_full()
             .key_context(CONTEXT)
             .track_focus(&self.focus)
-            .on_action(cx.listener(|_, _: &CloseDiff, _, cx| cx.emit(DiffPaneEvent::Close)))
-            .on_action(cx.listener(|this, _: &NextDiffFile, _, cx| this.step(1, cx)))
-            .on_action(cx.listener(|this, _: &PrevDiffFile, _, cx| this.step(-1, cx)))
+            .on_action(cx.listener(|this, _: &CloseDiff, _, cx| this.leave(true, cx)))
+            .on_action(cx.listener(|this, _: &PageUp, _, cx| {
+                let page = this.page_rows();
+                this.move_cursor(-page, false, cx)
+            }))
+            .on_action(cx.listener(|this, _: &PageDown, _, cx| {
+                let page = this.page_rows();
+                this.move_cursor(page, false, cx)
+            }))
+            .on_action(cx.listener(|this, _: &CursorTop, _, cx| this.set_cursor(0, false, cx)))
+            .on_action(
+                cx.listener(|this, _: &CursorBottom, _, cx| this.set_cursor(usize::MAX, false, cx)),
+            )
+            .on_action(cx.listener(|this, _: &ScrollLeft, _, cx| {
+                let step = 4.0 * this.cell_w.get();
+                this.scroll_x(-step, cx)
+            }))
+            .on_action(cx.listener(|this, _: &ScrollRight, _, cx| {
+                let step = 4.0 * this.cell_w.get();
+                this.scroll_x(step, cx)
+            }))
             .on_action(cx.listener(|this, _: &CursorUp, _, cx| this.move_cursor(-1, false, cx)))
             .on_action(cx.listener(|this, _: &CursorDown, _, cx| this.move_cursor(1, false, cx)))
             .on_action(cx.listener(|this, _: &ExtendUp, _, cx| this.move_cursor(-1, true, cx)))

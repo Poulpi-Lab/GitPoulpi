@@ -79,14 +79,26 @@ fn open_diff(
 }
 
 fn bar(cx: &mut TestAppContext, window: AnyWindowHandle, id: &str) {
-    // The view controls are on the one bar over the column and the view; the line buttons are the title row's.
-    let sel = if id.starts_with("lines-") {
-        format!("diff-bar-{id}")
-    } else {
-        format!("view-bar-{id}")
-    };
-    let p = centre(cx, window, &sel);
+    // The view controls are on the one bar over the column and the view.
+    let p = centre(cx, window, &format!("view-bar-{id}"));
     click_at(cx, window, p, NONE);
+}
+
+fn focus(cx: &mut TestAppContext, window: AnyWindowHandle, pane: &Entity<DiffPane>) {
+    use gpui_kit::AppContext as _;
+    use gpui_kit::Focusable as _;
+    let pane = pane.clone();
+    cx.update_window(window, move |_, w, cx| {
+        let handle = pane.read(cx).focus_handle(cx);
+        handle.focus(w, cx);
+    })
+    .unwrap();
+}
+
+fn hover(cx: &mut TestAppContext, window: AnyWindowHandle, at: gpui_kit::Point<gpui_kit::Pixels>) {
+    let mut v = VisualTestContext::from_window(window, cx);
+    v.simulate_mouse_move(at, None, NONE);
+    v.run_until_parked();
 }
 
 #[gpui_kit::test]
@@ -173,8 +185,16 @@ fn the_hunk_arrows_scroll_to_the_next_and_previous_hunk(cx: &mut TestAppContext)
     bar(cx, window, "next-hunk");
     let t1 = top(cx);
     assert!(t1 > t0, "next hunk scrolled down: {t0} -> {t1}");
+    // The cursor lands on the header (the next Space stages that hunk), measured from the cursor.
+    let headers = pane.read_with(cx, |p, _| p.hunk_rows());
+    assert_eq!(pane.read_with(cx, |p, _| p.cursor_row()), headers[1]);
+    bar(cx, window, "next-hunk");
+    assert_eq!(notice(cx, &_ws), "no further hunk in this file");
     bar(cx, window, "prev-hunk");
     assert!(top(cx) < t1, "previous hunk scrolled back");
+    assert_eq!(pane.read_with(cx, |p, _| p.cursor_row()), headers[0]);
+    bar(cx, window, "prev-hunk");
+    assert_eq!(notice(cx, &_ws), "already at the first hunk");
 }
 
 #[gpui_kit::test]
@@ -185,7 +205,9 @@ fn the_hunk_buttons_stage_a_hunk_and_a_click_on_the_row_then_lines_stage_alone(
     let (window, _ws, pane) = open_diff(cx, &repo);
     let headers = pane.read_with(cx, |p, _| p.hunk_rows());
     assert_eq!(headers.len(), 2, "two hunks");
-    // The second hunk's own Stage button.
+    // The buttons follow the pointer: the second hunk's own Stage button shows once the pointer is on it.
+    let on = left_of(cx, window, &format!("drow-{}", headers[1]), 4.0);
+    hover(cx, window, on);
     let p = centre(cx, window, &format!("hunk-stage-{}", headers[1]));
     click_at(cx, window, p, NONE);
     wait_until(cx, "the second hunk staged", |_| {
@@ -195,34 +217,102 @@ fn the_hunk_buttons_stage_a_hunk_and_a_click_on_the_row_then_lines_stage_alone(
 }
 
 #[gpui_kit::test]
-fn clicking_a_changed_line_then_shift_clicking_selects_and_the_bar_stages_the_lines(
+fn a_click_lands_the_cursor_and_drops_the_selection_a_drag_sweeps_lines_and_enter_stages_them(
     cx: &mut TestAppContext,
 ) {
     let repo = dirty();
-    let (window, _ws, pane) = open_diff(cx, &repo);
+    let (window, ws, pane) = open_diff(cx, &repo);
     let changed = pane.read_with(cx, |p, _| p.changed_rows());
     assert!(changed.len() >= 2);
     let (first, last) = (changed[0], changed[1]);
-    let p = left_of(cx, window, &format!("drow-{first}"), 4.0);
-    click_at(cx, window, p, NONE);
+    // A plain click only lands the cursor: no selection is left behind.
+    let from = left_of(cx, window, &format!("drow-{first}"), 4.0);
+    click_at(cx, window, from, NONE);
     assert_eq!(pane.read_with(cx, |p, _| p.cursor_row()), first);
-    let p = left_of(cx, window, &format!("drow-{last}"), 4.0);
+    assert_eq!(pane.read_with(cx, |p, _| p.selection()), None);
+    // Shift changes nothing (the terminal UI's diff has no shift-click).
+    let to = left_of(cx, window, &format!("drow-{last}"), 4.0);
     click_at(
         cx,
         window,
-        p,
+        to,
         Modifiers {
             shift: true,
             ..NONE
         },
     );
+    assert_eq!(pane.read_with(cx, |p, _| p.selection()), None);
+    assert_eq!(pane.read_with(cx, |p, _| p.cursor_row()), last);
+    // A drag from one row to another selects the lines between.
+    drag(cx, window, from, to);
     assert_eq!(
         pane.read_with(cx, |p, _| p.selection()),
         Some((first, last))
     );
-    bar(cx, window, "lines-stage");
+    // A click on a row drops it again.
+    click_at(cx, window, from, NONE);
+    assert_eq!(pane.read_with(cx, |p, _| p.selection()), None);
+    drag(cx, window, from, to);
+    // Enter stages the selected lines (the terminal UI's key; there is no button for it on the bar).
+    focus(cx, window, &pane);
+    commit_ops_common::press(cx, window, "enter");
     wait_until(cx, "the lines staged", |_| staged(&repo).contains("TWO"));
+    assert!(
+        notice(cx, &ws).starts_with("staging 2 lines of hunk"),
+        "{}",
+        notice(cx, &ws)
+    );
     let _ = CTRL;
+}
+
+#[gpui_kit::test]
+fn the_discard_button_and_the_menu_row_ask_first_and_a_refusal_changes_nothing(
+    cx: &mut TestAppContext,
+) {
+    let repo = dirty();
+    let (window, ws, pane) = open_diff(cx, &repo);
+    let before = repo.git(&["diff"]);
+    let header = pane.read_with(cx, |p, _| p.hunk_rows())[0];
+    let p = centre(cx, window, &format!("hunk-discard-{header}"));
+    click_at(cx, window, p, NONE);
+    assert!(
+        commit_ops_common::dialog_open(cx, window),
+        "Discard hunk asks first"
+    );
+    commit_ops_common::answer(cx, window, 1);
+    assert_eq!(repo.git(&["diff"]), before, "Cancel changes nothing");
+    // The same question from the row's own button, which names its lines.
+    let changed = pane.read_with(cx, |p, _| p.changed_rows());
+    let on = left_of(cx, window, &format!("drow-{}", changed[1]), 4.0);
+    hover(cx, window, on);
+    let p = centre(cx, window, &format!("line-discard-{}", changed[1]));
+    click_at(cx, window, p, NONE);
+    assert!(
+        commit_ops_common::dialog_open(cx, window),
+        "Discard asks first"
+    );
+    commit_ops_common::answer(cx, window, 0);
+    wait_until(cx, "the line discarded", |_| {
+        !repo.git(&["diff"]).contains("+TWO")
+    });
+    let _ = ws;
+}
+
+#[gpui_kit::test]
+fn a_double_click_selects_the_word_under_the_pointer(cx: &mut TestAppContext) {
+    let repo = dirty();
+    let (window, _ws, pane) = open_diff(cx, &repo);
+    let changed = pane.read_with(cx, |p, _| p.changed_rows());
+    // `+FIFTEEN xxxx...`: the first word.
+    let row = *changed.last().unwrap();
+    let at = pane
+        .read_with(cx, |p, _| p.text_point(row, 2, 0))
+        .expect("the row is drawn");
+    double_click_at(cx, window, at);
+    assert_eq!(
+        pane.read_with(cx, |p, _| p.selected_text()).as_deref(),
+        Some("FIFTEEN")
+    );
 }
 
 #[gpui_kit::test]
@@ -271,4 +361,266 @@ fn the_mouse_wheel_scrolls_the_diff_and_shift_wheel_scrolls_long_lines_sideways(
         "a horizontal wheel scrolled the lines sideways"
     );
     let _ = (MouseButton::Left, notice);
+}
+
+fn buttons_on(cx: &mut TestAppContext, window: AnyWindowHandle, row: usize, kind: &str) -> bool {
+    drawn(cx, window, &format!("{kind}-stage-{row}"))
+        || drawn(cx, window, &format!("{kind}-unstage-{row}"))
+}
+
+#[gpui_kit::test]
+fn the_buttons_show_on_the_hunk_of_the_pointer_else_the_cursor_discard_first_and_a_changed_row_has_its_own(
+    cx: &mut TestAppContext,
+) {
+    let repo = dirty();
+    let (window, _ws, pane) = open_diff(cx, &repo);
+    let headers = pane.read_with(cx, |p, _| p.hunk_rows());
+    // The title names the half, as the terminal UI's border title does, with no counts.
+    assert_eq!(
+        pane.read_with(cx, |p, _| p.title()),
+        gitpoulpi_i18n::msg::central::diff_unstaged("a.txt")
+    );
+    // Nothing hovered: the cursor's hunk (the first) has its buttons, the second has none.
+    assert!(
+        buttons_on(cx, window, headers[0], "hunk"),
+        "the cursor's hunk"
+    );
+    assert!(
+        !buttons_on(cx, window, headers[1], "hunk"),
+        "not the other hunk"
+    );
+    // Discard first (left), the everyday Stage at the right edge.
+    let discard = bounds(cx, window, &format!("hunk-discard-{}", headers[0]));
+    let stage = bounds(cx, window, &format!("hunk-stage-{}", headers[0]));
+    assert!(
+        discard.right() <= stage.left() + gpui_kit::px(1.0),
+        "Discard before Stage"
+    );
+    // The pointer on the second hunk moves the buttons there.
+    let on = left_of(cx, window, &format!("drow-{}", headers[1]), 4.0);
+    hover(cx, window, on);
+    assert!(buttons_on(cx, window, headers[1], "hunk"));
+    assert!(!buttons_on(cx, window, headers[0], "hunk"));
+    // A changed row under the pointer has its own `+ Stage` / `Discard`, and a click stages that line only.
+    let changed = pane.read_with(cx, |p, _| p.changed_rows());
+    let add_row = *changed.last().unwrap();
+    let on = left_of(cx, window, &format!("drow-{add_row}"), 4.0);
+    hover(cx, window, on);
+    assert!(drawn(cx, window, &format!("line-stage-{add_row}")));
+    assert!(drawn(cx, window, &format!("line-discard-{add_row}")));
+    let other = left_of(cx, window, &format!("drow-{}", headers[0]), 4.0);
+    hover(cx, window, other);
+    assert!(
+        !drawn(cx, window, &format!("line-stage-{add_row}")),
+        "gone with the pointer"
+    );
+    hover(cx, window, on);
+    let p = centre(cx, window, &format!("line-stage-{add_row}"));
+    click_at(cx, window, p, NONE);
+    wait_until(cx, "the line staged", |_| {
+        staged(&repo).contains("+FIFTEEN")
+    });
+    assert!(
+        !staged(&repo).contains("-fifteen"),
+        "only the added line: {}",
+        staged(&repo)
+    );
+}
+
+#[gpui_kit::test]
+fn a_right_click_opens_the_terminal_uis_hunk_menu_and_its_rows_act(cx: &mut TestAppContext) {
+    let repo = dirty();
+    let (window, ws, pane) = open_diff(cx, &repo);
+    let changed = pane.read_with(cx, |p, _| p.changed_rows());
+    let row = *changed.last().unwrap();
+    let at = left_of(cx, window, &format!("drow-{row}"), 40.0);
+    right_click_at(cx, window, at);
+    let labels = |cx: &mut TestAppContext| {
+        ws.read_with(cx, |ws, cx| {
+            ws.ref_menu().map(|m| {
+                let m = m.read(cx);
+                (
+                    m.title().map(str::to_string),
+                    m.items()
+                        .iter()
+                        .map(|i| match i {
+                            gitpoulpi_desktop::ref_menu::Item::Separator => "---".to_string(),
+                            other => other.label().to_string(),
+                        })
+                        .collect::<Vec<_>>(),
+                )
+            })
+        })
+    };
+    let (title, rows) = labels(cx).expect("the menu opens");
+    assert!(title.unwrap().starts_with("hunk "));
+    assert_eq!(
+        rows,
+        [
+            "Stage hunk",
+            "Discard hunk",
+            "---",
+            "Stage this line",
+            "Discard this line",
+            "---",
+            "File History",
+            "File Blame",
+            "Copy file path",
+            "---",
+            "Copy line",
+            "Copy hunk"
+        ]
+    );
+    // Stage this line: only the row's own change.
+    ws.update(cx, |ws, cx| {
+        ws.ref_menu().unwrap().update(cx, |m, cx| m.activate(3, cx))
+    });
+    wait_until(cx, "the line staged", |_| {
+        staged(&repo).contains("+FIFTEEN")
+    });
+    assert!(!staged(&repo).contains("-fifteen"));
+}
+
+#[gpui_kit::test]
+fn a_narrow_bar_folds_the_least_important_buttons_behind_a_more_menu_and_a_row_runs_the_button(
+    cx: &mut TestAppContext,
+) {
+    let repo = dirty();
+    let (window, ws, pane) = open_diff(cx, &repo);
+    let all = [
+        "file-view",
+        "diff-view",
+        "blame",
+        "edit",
+        "prev-hunk",
+        "next-hunk",
+        "mode-inline",
+        "mode-split",
+        "hunks",
+        "ws",
+        "wrap",
+        "map",
+        "encoding",
+    ];
+    // Wide: everything is on the bar and there is no `...`.
+    for id in all {
+        assert!(drawn(cx, window, &format!("view-bar-{id}")), "{id} fits");
+    }
+    assert!(!drawn(cx, window, "view-bar-more"));
+    {
+        let v = VisualTestContext::from_window(window, cx);
+        v.simulate_resize(gpui_kit::size(gpui_kit::px(1100.0), gpui_kit::px(1200.0)));
+    }
+    settle(cx, window);
+    settle(cx, window);
+    assert!(drawn(cx, window, "view-bar-more"), "the `...` button");
+    // Diff View and File View go first, the hunk arrows last, as the terminal UI's priorities have it.
+    assert!(!drawn(cx, window, "view-bar-diff-view"));
+    assert!(drawn(cx, window, "view-bar-prev-hunk"));
+    assert!(
+        drawn(cx, window, "column-file"),
+        "the column selector is the last to fold"
+    );
+    let hidden: Vec<&str> = all
+        .into_iter()
+        .filter(|id| !drawn(cx, window, &format!("view-bar-{id}")))
+        .collect();
+    let p = centre(cx, window, "view-bar-more");
+    click_at(cx, window, p, NONE);
+    let (title, rows) = ws
+        .read_with(cx, |ws, cx| {
+            ws.ref_menu().map(|m| {
+                let m = m.read(cx);
+                (m.title().map(str::to_string), m.labels())
+            })
+        })
+        .expect("the menu opens");
+    assert_eq!(title.as_deref(), Some("More"));
+    assert_eq!(
+        rows.len(),
+        hidden.len(),
+        "one row per hidden button: {rows:?} {hidden:?}"
+    );
+    assert_eq!(rows[0], "File View", "in bar order: {rows:?}");
+    // A row runs what the hidden button's own click runs: Hunks only goes back to the whole file.
+    if let Some(ix) = hidden.iter().position(|id| *id == "hunks") {
+        assert!(pane.read_with(cx, |p, _| p.hunks_only()));
+        ws.update(cx, |ws, cx| {
+            ws.ref_menu()
+                .unwrap()
+                .update(cx, |m, cx| m.activate(ix, cx))
+        });
+        assert!(
+            !pane.read_with(cx, |p, _| p.hunks_only()),
+            "the hidden Hunks toggle ran"
+        );
+    }
+}
+
+#[gpui_kit::test]
+fn escape_leaves_the_line_selection_first_and_only_then_the_view(cx: &mut TestAppContext) {
+    let repo = dirty();
+    let (window, ws, pane) = open_diff(cx, &repo);
+    let changed = pane.read_with(cx, |p, _| p.changed_rows());
+    focus(cx, window, &pane);
+    pane.update(cx, |p, cx| p.set_cursor(changed[0], false, cx));
+    commit_ops_common::press(cx, window, "v");
+    assert!(pane.read_with(cx, |p, _| p.selection().is_some()));
+    assert!(
+        notice(cx, &ws).starts_with("selecting lines"),
+        "{}",
+        notice(cx, &ws)
+    );
+    commit_ops_common::press(cx, window, "escape");
+    assert!(
+        pane.read_with(cx, |p, _| p.selection().is_none()),
+        "the selection went first"
+    );
+    assert!(
+        ws.read_with(cx, |ws, _| ws.diff_is_open()),
+        "the view stays"
+    );
+    assert_eq!(
+        notice(cx, &ws),
+        gitpoulpi_i18n::msg::input::LINE_SELECTION_CLEARED.get()
+    );
+    commit_ops_common::press(cx, window, "escape");
+    assert!(
+        !ws.read_with(cx, |ws, _| ws.diff_is_open()),
+        "the second Escape closes"
+    );
+}
+
+#[gpui_kit::test]
+fn the_terminal_uis_movement_keys_move_the_cursor_and_scroll_sideways(cx: &mut TestAppContext) {
+    let repo = dirty();
+    let (window, _ws, pane) = open_diff(cx, &repo);
+    bar(cx, window, "hunks");
+    wait_until(cx, "the whole file", |cx| {
+        pane.read_with(cx, |p, _| p.row_count()) > 16
+    });
+    settle(cx, window);
+    focus(cx, window, &pane);
+    let cursor = |cx: &mut TestAppContext| pane.read_with(cx, |p, _| p.cursor_row());
+    let start = cursor(cx);
+    commit_ops_common::press(cx, window, "j");
+    assert_eq!(cursor(cx), start + 1);
+    commit_ops_common::press(cx, window, "k");
+    assert_eq!(cursor(cx), start);
+    commit_ops_common::press(cx, window, "pagedown");
+    assert!(cursor(cx) > start + 1, "a page down moves by a page");
+    commit_ops_common::press(cx, window, "end");
+    assert_eq!(cursor(cx), pane.read_with(cx, |p, _| p.row_count()) - 1);
+    commit_ops_common::press(cx, window, "home");
+    assert_eq!(cursor(cx), 0);
+    // h / l and Left / Right scroll the lines sideways (4 cells a press).
+    let x0 = pane.read_with(cx, |p, _| p.scrolled_x());
+    commit_ops_common::press(cx, window, "l");
+    let x1 = pane.read_with(cx, |p, _| p.scrolled_x());
+    assert!(x1 > x0, "l scrolls right");
+    commit_ops_common::press(cx, window, "right");
+    assert!(pane.read_with(cx, |p, _| p.scrolled_x()) > x1);
+    commit_ops_common::press(cx, window, "h");
+    commit_ops_common::press(cx, window, "left");
+    assert!(pane.read_with(cx, |p, _| p.scrolled_x()) <= x1);
 }

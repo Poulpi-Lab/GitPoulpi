@@ -192,6 +192,12 @@ pub(super) struct Paint {
     pub(super) text_sel: Option<super::select::TextSel>,
     /// What the diff can do with a hunk: its header carries the buttons.
     pub(super) source: DiffSource,
+    /// The row the pointer is on, and the header row whose hunk shows its buttons (`buttons_header`).
+    pub(super) hovered: Option<usize>,
+    pub(super) buttons_header: Option<usize>,
+    /// How far the buttons sit from the row's right edge, so they stay at the right edge of what is in view
+    /// when the lines are scrolled sideways.
+    pub(super) right_pad: f32,
     pub(super) skin: Skin,
     pub(super) me: gpui_kit::WeakEntity<DiffPane>,
 }
@@ -268,8 +274,13 @@ impl Paint {
                 .is_some_and(|m| m.numbers[b.side].is_some_and(|n| (b.from..=b.to).contains(&n)))
         });
         let skin = &self.skin;
-        let me = self.me.clone();
-        let (down, drag, up) = (self.me.clone(), self.me.clone(), self.me.clone());
+        let (down, drag, up, hover, menu) = (
+            self.me.clone(),
+            self.me.clone(),
+            self.me.clone(),
+            self.me.clone(),
+            self.me.clone(),
+        );
         let mut row = h_flex()
             .debug_selector(move || format!("drow-{ix}"))
             .id(("drow", ix))
@@ -289,28 +300,40 @@ impl Paint {
                 div().flex_1().min_w_0().child(inner)
             })
             .on_mouse_down(gpui_kit::MouseButton::Left, move |ev, _, cx| {
-                if !header {
-                    let (pos, shift) = (ev.position, ev.modifiers.shift);
-                    let _ = down.update(cx, |d, cx| d.press_text(ix, pos, shift, cx));
-                }
+                let (pos, double) = (ev.position, ev.click_count >= 2);
+                let _ = down.update(cx, |d, cx| d.press_row(ix, pos, double, cx));
             })
             .on_mouse_move(move |ev, _, cx| {
                 if ev.dragging() {
                     let pos = ev.position;
-                    let _ = drag.update(cx, |d, cx| d.drag_text(ix, pos, cx));
+                    let _ = drag.update(cx, |d, cx| d.drag_row(ix, pos, cx));
                 }
+                let _ = hover.update(cx, |d, cx| d.hover_row(Some(ix), cx));
             })
             .on_mouse_up(gpui_kit::MouseButton::Left, move |_, _, cx| {
                 let _ = up.update(cx, |d, cx| d.release_text(cx));
             })
-            .on_click(move |ev, _, cx| {
-                let shift = ev.modifiers().shift;
-                let _ = me.update(cx, |d, cx| d.set_cursor(ix, shift, cx));
+            .on_mouse_down(gpui_kit::MouseButton::Right, move |ev, _, cx| {
+                let at = ev.position;
+                let _ = menu.update(cx, |d, cx| d.ask_menu(ix, at, cx));
             });
-        if header && self.source.is_working() {
-            let staged = self.source == DiffSource::Staged;
-            let button = |id: &'static str, label: &'static str, color: Hsla, op: PartOp| {
+        let changed = self
+            .rows
+            .meta
+            .get(ix)
+            .is_some_and(|m| !m.header && m.lines.iter().any(Option::is_some));
+        let hovering = self.hovered == Some(ix);
+        let staged = self.source == DiffSource::Staged;
+        // The terminal UI's two kinds of button, in its order (Discard first, the everyday Stage at the right
+        // edge): the hunk header's own, on the hunk the pointer or the cursor is in, and a changed row's, on
+        // the row under the pointer.
+        let on_header = header && self.buttons_header == Some(ix);
+        let on_row = changed && hovering && self.buttons_header.is_some();
+        if on_header || on_row {
+            let button = |id: &'static str, label: String, color: Hsla, op: PartOp| {
                 let me = self.me.clone();
+                let hover_bg = color;
+                let on = skin.on_accent;
                 div()
                     .debug_selector(move || format!("{id}-{ix}"))
                     .id((id, ix))
@@ -318,44 +341,85 @@ impl Paint {
                     .px_2()
                     .text_xs()
                     .text_color(color)
+                    .bg(skin.hover)
                     .cursor_pointer()
-                    .hover(|d| d.bg(skin.hover))
+                    .hover(move |d| d.bg(hover_bg).text_color(on).font_weight(FontWeight::BOLD))
                     .child(label)
+                    .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
+                        cx.stop_propagation()
+                    })
                     .on_click(move |_, _, cx| {
                         cx.stop_propagation();
                         let _ = me.update(cx, |d, cx| {
-                            d.set_cursor(ix, false, cx);
-                            d.request_hunk(op, cx);
+                            if on_header {
+                                d.request_hunk_at(ix, op, cx);
+                            } else {
+                                d.request_lines_in((ix, ix), op, cx);
+                            }
                         });
                     })
             };
-            row = row.child(
-                h_flex()
-                    .flex_none()
-                    .gap_1()
-                    .child(if staged {
-                        button(
-                            "hunk-unstage",
-                            msg_actions::HUNK_UNSTAGE.get(),
-                            skin.accent,
-                            PartOp::Unstage,
+            let discard_id = if on_header {
+                "hunk-discard"
+            } else {
+                "line-discard"
+            };
+            let stage_id = match (on_header, staged) {
+                (true, true) => "hunk-unstage",
+                (true, false) => "hunk-stage",
+                (false, true) => "line-unstage",
+                (false, false) => "line-stage",
+            };
+            let (discard_label, stage_label) = if on_header {
+                (
+                    msg_actions::HUNK_DISCARD.get().to_string(),
+                    if staged {
+                        msg_actions::HUNK_UNSTAGE.get()
+                    } else {
+                        msg_actions::HUNK_STAGE.get()
+                    }
+                    .to_string(),
+                )
+            } else {
+                (
+                    format!(
+                        "\u{2717} {}",
+                        gitpoulpi_i18n::msg::diff_view::LINE_DISCARD.get()
+                    ),
+                    if staged {
+                        format!(
+                            "\u{2212} {}",
+                            gitpoulpi_i18n::msg::status_pane::FA_UNSTAGE.get()
                         )
                     } else {
-                        button(
-                            "hunk-stage",
-                            msg_actions::HUNK_STAGE.get(),
-                            skin.accent,
-                            PartOp::Stage,
-                        )
-                    })
+                        format!("+ {}", gitpoulpi_i18n::msg::status_pane::FA_STAGE.get())
+                    },
+                )
+            };
+            row = row.relative().child(
+                h_flex()
+                    .absolute()
+                    .top_0()
+                    .right(px(self.right_pad))
+                    .gap_1()
                     .when(!staged, |d| {
                         d.child(button(
-                            "hunk-discard",
-                            msg_actions::HUNK_DISCARD.get(),
+                            discard_id,
+                            discard_label,
                             skin.danger,
                             PartOp::Discard,
                         ))
-                    }),
+                    })
+                    .child(button(
+                        stage_id,
+                        stage_label,
+                        skin.accent,
+                        if staged {
+                            PartOp::Unstage
+                        } else {
+                            PartOp::Stage
+                        },
+                    )),
             );
         }
         row.into_any_element()

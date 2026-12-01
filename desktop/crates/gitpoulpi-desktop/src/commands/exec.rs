@@ -183,6 +183,13 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
             ws.refs.update(cx, |r, cx| r.toggle_selected_section(cx))
         }),
         Op::DiffClose => with_workspace(window, cx, |ws, window, cx| ws.close_diff(window, cx)),
+        Op::DiffCloseKey => with_workspace(window, cx, |ws, window, cx| {
+            if ws.diff_is_open() {
+                ws.diff.update(cx, |d, cx| d.leave(false, cx));
+            } else {
+                ws.close_diff(window, cx);
+            }
+        }),
         Op::DiffLayout(mode) => with_workspace(window, cx, move |ws, _, cx| {
             // An open image diff takes the layout itself.
             if ws.set_image_layout(mode.map(|m| m == DiffViewMode::Split), cx) {

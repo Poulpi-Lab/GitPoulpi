@@ -30,6 +30,7 @@ mod board;
 mod branch_remotes;
 mod commit;
 mod commit_column;
+mod diff_menu;
 mod strips;
 pub(in crate::app) mod transfer_menu;
 mod view_bar;
@@ -148,6 +149,8 @@ pub struct Workspace {
     board: Option<(Entity<crate::panels::board::BoardView>, Subscription)>,
     /// The ref menu, while one is open.
     ref_menu: Option<ref_menu_host::OpenMenu>,
+    /// The width the view bar was last painted at: which buttons fit is decided from it (`view_bar.rs`).
+    bar_width: std::rc::Rc<std::cell::Cell<f32>>,
     /// What the worktree, remote, LFS and file commands remember (`workspace/repo.rs`).
     pub(super) repo: repo::RepoState,
     pub(super) summary: Option<Summary>,
@@ -357,6 +360,7 @@ impl Workspace {
                     DiffPaneEvent::Close => this.close_diff(window, cx),
                     DiffPaneEvent::Part(req) => this.on_part(req.clone(), window, cx),
                     DiffPaneEvent::Say(text) => this.say(text.clone(), cx),
+                    DiffPaneEvent::Menu { row, at } => this.open_diff_menu(*row, *at, window, cx),
                     DiffPaneEvent::Read(request) => {
                         let request = request.clone();
                         this.backend.with_link(|l| l.request_file_insight(request));
@@ -396,6 +400,7 @@ impl Workspace {
             review: None,
             board: None,
             ref_menu: None,
+            bar_width: Default::default(),
             repo: Default::default(),
             summary: None,
             live: LiveState::default(),

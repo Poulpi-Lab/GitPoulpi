@@ -203,34 +203,64 @@ impl DiffPane {
         ))
     }
 
-    /// A press in the code text of row `row`: starts a selection (or extends the open one with shift).
-    pub(super) fn press_text(
+    /// A press on row `row`, as the terminal UI takes it: a plain click lands the cursor and drops any open
+    /// line selection (a drag sweeps a new one, so a mis-click cannot leave a one-line selection behind), the
+    /// same press starts a text selection, and a double click selects the word under the pointer at once.
+    pub(super) fn press_row(
         &mut self,
         row: usize,
         pos: Point<Pixels>,
-        shift: bool,
+        double: bool,
         cx: &mut Context<Self>,
     ) {
-        let (col, half) = self.text_cell(row, pos);
-        match (self.text_sel, shift) {
-            (Some(mut sel), true) if sel.half == half => {
-                sel.head = (row, col);
-                self.text_sel = Some(sel);
-            }
-            _ => {
+        self.cursor = row.min(self.rows.lines.len().saturating_sub(1));
+        self.anchor = None;
+        self.line_drag = Some(row);
+        self.text_sel = None;
+        self.selecting = false;
+        let on_code = self.rows.meta.get(row).is_some_and(|m| !m.header);
+        if on_code {
+            let (col, half) = self.text_cell(row, pos);
+            if double {
+                if let Some((from, to)) = self.word_at(row, half, col) {
+                    self.text_sel = Some(TextSel {
+                        anchor: (row, from),
+                        head: (row, to),
+                        half,
+                    });
+                }
+            } else {
                 self.text_sel = Some(TextSel {
                     anchor: (row, col),
                     head: (row, col),
                     half,
-                })
+                });
+                self.selecting = true;
             }
         }
-        self.selecting = true;
         cx.notify();
     }
 
-    /// The pointer moved over row `row` with the button down.
-    pub(super) fn drag_text(&mut self, row: usize, pos: Point<Pixels>, cx: &mut Context<Self>) {
+    /// The word (or run of blanks, or of punctuation) under column `col` of the code text of a row's half:
+    /// the double-click rule, with the three classes the text fields use. `None` past the end of the line.
+    fn word_at(&self, row: usize, half: u8, col: usize) -> Option<(usize, usize)> {
+        let text = self.rows.code_text(row, half)?;
+        let chars: Vec<char> = text.chars().collect();
+        let class = gitpoulpi_app::text::caret::char_class(*chars.get(col)?);
+        let same = |c: &char| gitpoulpi_app::text::caret::char_class(*c) == class;
+        let start = col - chars[..col].iter().rev().take_while(|c| same(c)).count();
+        let end = col + chars[col..].iter().take_while(|c| same(c)).count();
+        Some((start, end))
+    }
+
+    /// The pointer moved over row `row` with the button down: the line selection grows from the row the press
+    /// was on, and the text selection follows the pointer.
+    pub(super) fn drag_row(&mut self, row: usize, pos: Point<Pixels>, cx: &mut Context<Self>) {
+        if let Some(from) = self.line_drag.filter(|from| *from != row) {
+            self.anchor = Some(from);
+            self.cursor = row;
+            cx.notify();
+        }
         if !self.selecting {
             return;
         }
@@ -242,6 +272,7 @@ impl DiffPane {
     }
 
     pub(super) fn release_text(&mut self, cx: &mut Context<Self>) {
+        self.line_drag = None;
         self.selecting = false;
         if self.text_sel.is_some_and(|s| s.is_empty()) {
             self.text_sel = None;

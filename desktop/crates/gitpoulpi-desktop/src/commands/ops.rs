@@ -57,6 +57,8 @@ pub enum Op {
     RefsToggleSection,
     /// Close the file diff and go back to the Log.
     DiffClose,
+    /// `q` in the Diff: leaves the line selection first, then closes (the terminal UI's ladder).
+    DiffCloseKey,
     /// The layout of the file diff: `None` toggles, `Some` sets it.
     DiffLayout(Option<DiffViewMode>),
     DiffToggleWrap,
@@ -206,7 +208,7 @@ pub fn op_for_action(action: Action) -> Option<Op> {
         A::RefsExpandBelow => Op::RefsFold(TreeFold::ExpandBelow),
         A::RefsCollapseBelow => Op::RefsFold(TreeFold::CollapseBelow),
         A::RefsCollapseAll => Op::RefsFold(TreeFold::CollapseAll),
-        A::DiffClose => Op::DiffClose,
+        A::DiffClose => Op::DiffCloseKey,
         A::DiffNextHunk => Op::DiffStepHunk { forward: true },
         A::DiffPrevHunk => Op::DiffStepHunk { forward: false },
         A::DiffToggleLayout => Op::DiffLayout(None),

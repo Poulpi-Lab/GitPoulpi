@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use gitpoulpi_app::settings::integrations as shared;
 use gitpoulpi_app::settings::{Action, Btn, Control, Row, Target};
 use gitpoulpi_config::{
-    ApiFamily, Config, Integration, IntegrationCategory, IntegrationKind, RemoteReviewMode,
+    ApiFamily, Config, Integration, IntegrationCategory, IntegrationKind, RemoteReviewMode, SshMode,
 };
 use gitpoulpi_i18n::msg::{integrations as msg, radar_settings as radar};
 
@@ -28,6 +28,15 @@ pub const ADD_KEY: &str = "@integration-add:";
 pub const SSH_KEY: &str = "@ssh:";
 /// The key prefix of a Radar row, then the profile's id and the field.
 pub const RADAR_KEY: &str = "@radar:";
+/// The key prefix of a block's heading (drawn as the terminal draws it: accent, bold, no rule).
+pub const HEAD_KEY: &str = "@int-head:";
+/// The keys of the SSH block's pieces of a profile without a key, then the profile's id.
+pub const SSH_JOB_KEY: &str = "@ssh-job:";
+pub const SSH_TITLE_KEY: &str = "@ssh-title:";
+pub const SSH_PATH_KEY: &str = "@ssh-path:";
+pub const SSH_UPLOAD_KEY: &str = "@ssh-upload:";
+pub const SSH_GO_KEY: &str = "@ssh-go:";
+pub const SSH_USE_KEY: &str = "@ssh-use:";
 
 /// What the page knows besides the configuration.
 #[derive(Debug, Clone, Default)]
@@ -46,6 +55,14 @@ pub struct Facts {
     pub kind: Option<IntegrationKind>,
     /// The product of each profile, by id (the view hides the lines of the other products).
     pub profile_kinds: HashMap<String, IntegrationKind>,
+    /// The radio of the SSH key block of a profile without a key (default: the default key).
+    pub ssh_mode: HashMap<String, SshMode>,
+    /// The typed title of the key to generate, by profile id.
+    pub ssh_title: HashMap<String, String>,
+    /// The typed path of the private key to use, by profile id.
+    pub ssh_path: HashMap<String, String>,
+    /// Whether the generated public key is added to the host (default: yes), by profile id.
+    pub ssh_upload: HashMap<String, bool>,
 }
 
 /// The kinds this build offers, in the page's order.
@@ -88,13 +105,13 @@ fn describe(i: &Integration, facts: &Facts) -> String {
 }
 
 fn profile_item(i: &Integration, facts: &Facts) -> Item {
-    let mut buttons = vec![
-        Btn::new(msg::EDIT.get(), Action::Host(EDIT)),
-        Btn::new(
+    let mut buttons = vec![Btn::new(msg::EDIT.get(), Action::Host(EDIT))];
+    if !i.kind.capabilities().local_folder {
+        buttons.push(Btn::new(
             gitpoulpi_i18n::msg::desktop::INTEGRATION_CHECK.get(),
             Action::Host(CHECK),
-        ),
-    ];
+        ));
+    }
     if i.user.is_some() && !i.kind.capabilities().local_folder {
         buttons.push(Btn::new(msg::DISCONNECT.get(), Action::Host(DISCONNECT)));
     }
@@ -120,12 +137,8 @@ fn radar_item(id: &str, field: &str, row: Row) -> Item {
 /// The Radar block of `i`.
 fn radar_items(i: &Integration) -> Vec<Item> {
     let mut items = vec![Item {
-        row: Row::heading(&format!(
-            "{} - {}",
-            radar::HEADING.get(),
-            shared::profile_label(i)
-        )),
-        key: None,
+        row: Row::heading(radar::HEADING.get()),
+        key: Some(format!("{HEAD_KEY}radar:{}", i.id)),
     }];
     if !has_lists(i.kind) {
         items.push(Item {
@@ -217,26 +230,19 @@ pub fn mode_labels() -> Vec<String> {
         .collect()
 }
 
-/// The rows of the Integrations page after its generic rows.
+/// The rows of the Integrations page after its generic rows: the strip (one chip per profile of the
+/// product and `+ Add profile`), then the view of the profile in focus (its account card, its SSH key and
+/// its Radar) or the empty state, as the terminal UI's right-hand view.
 pub fn items(config: &Config, facts: &Facts) -> Vec<Item> {
     let kind = selected_kind(facts);
     let mut out = Vec::new();
-    // Every profile has its line (the view shows the ones of the selected product); the Add button and
-    // the empty state are the selected product's, as in the terminal UI's right-hand view.
-    for i in &config.integrations {
-        out.push(profile_item(i, facts));
-    }
-    let mine = config
-        .integrations
-        .iter()
-        .filter(|i| i.kind == kind)
-        .count();
-    let add = |label: &str| Item {
-        row: Row::button(label, Action::Host(ADD)),
-        key: Some(format!("{ADD_KEY}{}", kind.label())),
-    };
-    out.push(add(msg::ADD_PROFILE.get()));
-    if mine == 0 {
+    let add_key = format!("{ADD_KEY}{}", kind.label());
+    out.push(Item {
+        row: Row::button(msg::ADD_PROFILE.get(), Action::Host(ADD)),
+        key: Some(add_key.clone()),
+    });
+    let focus = focus_profile(config, facts, kind);
+    let Some(i) = focus else {
         out.push(Item {
             row: Row::plain(
                 &msg::no_profile_yet(kind.label()),
@@ -255,30 +261,43 @@ pub fn items(config: &Config, facts: &Facts) -> Vec<Item> {
         });
         out.push(Item {
             row: Row::button(msg::CONNECT.get(), Action::Host(ADD)),
-            key: Some(format!("{ADD_KEY}{}", kind.label())),
+            key: Some(add_key),
         });
+        return out;
+    };
+    out.push(profile_item(i, facts));
+    if i.kind.capabilities().ssh_keys {
+        out.extend(super::ssh_keys::items(i, facts));
     }
-    let focus = facts
-        .focus
-        .as_deref()
-        .and_then(|id| config.integrations.iter().find(|i| i.id == id))
-        .filter(|i| i.kind == kind)
-        .or_else(|| {
-            config
-                .integrations
-                .iter()
-                .find(|i| i.kind == kind && i.user.is_some())
-        })
-        .or_else(|| config.integrations.iter().find(|i| i.kind == kind));
-    if let Some(i) = focus {
-        if i.kind.capabilities().ssh_keys {
-            out.extend(super::ssh_keys::items(i, facts));
-        }
-        if i.user.is_some() {
-            out.extend(radar_items(i));
-        }
+    if i.user.is_some() {
+        out.extend(radar_items(i));
     }
     out
+}
+
+/// The profile the right-hand view shows: the one in focus (a click on its chip), else the first
+/// connected one of the product, else its first.
+pub fn focus_profile<'a>(
+    config: &'a Config,
+    facts: &Facts,
+    kind: IntegrationKind,
+) -> Option<&'a Integration> {
+    focus_in(&config.integrations, facts, kind)
+}
+
+/// [`focus_profile`] over a list of profiles.
+pub fn focus_in<'a>(
+    profiles: &'a [Integration],
+    facts: &Facts,
+    kind: IntegrationKind,
+) -> Option<&'a Integration> {
+    facts
+        .focus
+        .as_deref()
+        .and_then(|id| profiles.iter().find(|i| i.id == id))
+        .filter(|i| i.kind == kind)
+        .or_else(|| profiles.iter().find(|i| i.kind == kind && i.user.is_some()))
+        .or_else(|| profiles.iter().find(|i| i.kind == kind))
 }
 
 /// The product the right-hand view is about: the selected one, else the first.
@@ -305,12 +324,27 @@ pub fn kind_of_profile(config: &Config, id: &str) -> Option<IntegrationKind> {
         .map(|i| i.kind)
 }
 
+/// The id of the profile a key of the SSH key block names (`@ssh:<id>`, `@ssh-go:<id>`...).
+pub fn ssh_profile_of_key(key: &str) -> Option<&str> {
+    [
+        SSH_KEY,
+        SSH_JOB_KEY,
+        SSH_TITLE_KEY,
+        SSH_PATH_KEY,
+        SSH_UPLOAD_KEY,
+        SSH_GO_KEY,
+        SSH_USE_KEY,
+    ]
+    .iter()
+    .find_map(|p| key.strip_prefix(p))
+}
+
 /// The id of the profile a key names (`@integration:<id>`), or the profile of a Radar row.
 pub fn profile_of_key(key: &str) -> Option<&str> {
     if let Some(id) = key.strip_prefix(PROFILE_KEY) {
         return Some(id);
     }
-    if let Some(id) = key.strip_prefix(SSH_KEY) {
+    if let Some(id) = ssh_profile_of_key(key) {
         return Some(id);
     }
     key.strip_prefix(RADAR_KEY)

@@ -154,6 +154,11 @@ pub fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -
             "up" | "k" if zone == Zone::Sections => v.step_section(-1, window, cx),
             "down" | "j" if zone == Zone::Sections => v.step_section(1, window, cx),
             "enter" | "space" | "right" | "l" if zone == Zone::Sections => v.enter_rows(cx),
+            // On the strip of profile chips Left and Right walk the chips.
+            "left" | "h" | "right" | "l"
+                if zone == Zone::Rows
+                    && v.on_strip()
+                    && v.step_profile(if matches!(key, "left" | "h") { -1 } else { 1 }, cx) => {}
             "right" | "l" if zone == Zone::List => v.enter_detail(cx),
             "left" | "h" if zone != Zone::Sections => v.leave_rows(cx),
             "up" | "k" => v.step(-1, cx),

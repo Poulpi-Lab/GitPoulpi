@@ -7,24 +7,31 @@
 
 use std::path::PathBuf;
 
-use gitpoulpi_app::settings::{Action, Btn, Row};
+use gitpoulpi_app::settings::{Action, Btn, Control, Row, Target};
 use gitpoulpi_config::{Integration, SshMode};
 use gitpoulpi_i18n::msg::{integrations as msg, integrations_ssh as io_msg};
 use gitpoulpi_link::integrations_ssh::{self as ssh_io, GenerateRequest, SshOutcome};
 use gpui_kit::{App, Context, Global, Window};
 
 use super::check;
-use super::rows::{Facts, SSH_KEY};
+use super::rows::{
+    Facts, HEAD_KEY, SSH_GO_KEY, SSH_JOB_KEY, SSH_KEY, SSH_PATH_KEY, SSH_TITLE_KEY, SSH_UPLOAD_KEY,
+    SSH_USE_KEY,
+};
 use crate::commands::status::Notice;
 use crate::dialogs::{self, Choice, Spec};
-use crate::form_dialog::{self, Field, FormSpec};
+use crate::form_dialog;
 use crate::prefs::PrefsStore;
 use crate::settings::model::Item;
 use crate::settings::view::SettingsView;
 
 /// The button names (`Action::Host`).
-pub const GENERATE: &str = "ssh_key.generate";
-pub const CUSTOM: &str = "ssh_key.custom";
+pub const MODE_DEFAULT: &str = "ssh_key.mode_default";
+pub const MODE_GENERATE: &str = "ssh_key.mode_generate";
+pub const MODE_CUSTOM: &str = "ssh_key.mode_custom";
+pub const GO: &str = "ssh_key.go";
+pub const USE: &str = "ssh_key.use";
+pub const BROWSE: &str = "ssh_key.browse";
 pub const REMOVE: &str = "ssh_key.remove";
 pub const DELETE: &str = "ssh_key.delete";
 
@@ -46,66 +53,108 @@ fn ssh_dir(cx: &App) -> Result<PathBuf, String> {
     }
 }
 
-/// The rows of the SSH section of `i`: what key it uses and the buttons that change it.
+/// The rows of the SSH section of `i`, as the terminal UI's: the heading, the running job, then the
+/// attached key's lines and its Remove / Delete buttons, or the choice (default key, generate one, use
+/// a file) with the fields of the picked way.
 pub fn items(i: &Integration, facts: &Facts) -> Vec<Item> {
     let key = |row: Row| Item {
         row,
         key: Some(format!("{SSH_KEY}{}", i.id)),
     };
-    let heading = Item {
-        row: Row::heading(&format!(
-            "{} - {}",
-            msg::SSH_HEADING.get(),
-            gitpoulpi_app::settings::integrations::profile_label(i)
-        )),
-        key: None,
+    let own = |prefix: &str, row: Row| Item {
+        row,
+        key: Some(format!("{prefix}{}", i.id)),
     };
+    let host = i.host().unwrap_or_else(|| i.id.clone());
     let busy = facts.ssh_job.as_ref().filter(|(id, _)| *id == i.id);
-    let mut buttons = Vec::new();
-    let mut note = msg::SSH_DEFAULT_NOTE.get().to_string();
-    match i.ssh.as_ref().filter(|s| s.mode != SshMode::Default) {
-        None => {
-            buttons.push(Btn::new(msg::GENERATE_KEY.get(), Action::Host(GENERATE)));
-            buttons.push(Btn::new(msg::USE_THIS_KEY.get(), Action::Host(CUSTOM)));
-        }
-        Some(ssh) => {
-            let host = i.host().unwrap_or_else(|| i.id.clone());
-            let mut parts = vec![match ssh.mode {
-                SshMode::Generated => msg::SSH_GENERATED_KEY.get(),
-                _ => msg::SSH_CUSTOM_KEY.get(),
-            }
-            .to_string()];
-            if let Some(title) = &ssh.title {
-                parts.push(title.clone());
-            }
-            if let Some(path) = &ssh.private_key_path {
-                parts.push(format!("{}: {path}", msg::KEY_PRIVATE.get()));
-            }
-            if let Some(path) = &ssh.public_key_path {
-                parts.push(format!("{}: {path}", msg::KEY_PUBLIC.get()));
-            }
-            if let Some(print) = facts.fingerprints.get(&i.id) {
-                parts.push(print.clone());
-            }
-            parts.push(match &ssh.remote_key_id {
-                Some(id) => msg::key_added_to(&host, id),
-                None => msg::key_not_added(&host),
-            });
-            note = parts.join(" | ");
-            buttons.push(Btn::new(msg::SSH_REMOVE.get(), Action::Host(REMOVE)));
-            buttons.push(Btn::new(msg::DELETE.get(), Action::Host(DELETE)));
-        }
-    }
-    if busy.is_some() {
-        for b in &mut buttons {
-            b.enabled = false;
-        }
-    }
-    let mut row = Row::buttons(msg::SSH_HEADING.get(), buttons).with_help(&note);
+    let mut out = vec![Item {
+        row: Row::heading(msg::SSH_HEADING.get()),
+        key: Some(format!("{HEAD_KEY}ssh:{}", i.id)),
+    }];
     if let Some((_, what)) = busy {
-        row = row.with_help(what.as_str());
+        out.push(own(
+            SSH_JOB_KEY,
+            Row::plain(
+                &format!("{what}\u{2026}"),
+                Control::Info(String::new()),
+                Target::None,
+            ),
+        ));
     }
-    vec![heading, key(row)]
+    let has_key = i
+        .ssh
+        .as_ref()
+        .is_some_and(|s| s.mode != SshMode::Default && s.private_key_path.is_some());
+    if has_key {
+        let mut buttons = vec![
+            Btn::new(msg::SSH_REMOVE.get(), Action::Host(REMOVE)),
+            Btn::new(msg::DELETE.get(), Action::Host(DELETE)),
+        ];
+        if busy.is_some() {
+            for b in &mut buttons {
+                b.enabled = false;
+            }
+        }
+        out.push(key(Row::buttons("", buttons)));
+        return out;
+    }
+    out.push(key(Row::buttons(
+        "",
+        vec![
+            Btn::new(msg::RADIO_DEFAULT.get(), Action::Host(MODE_DEFAULT)),
+            Btn::new(msg::RADIO_GENERATE.get(), Action::Host(MODE_GENERATE)),
+            Btn::new(msg::RADIO_CUSTOM.get(), Action::Host(MODE_CUSTOM)),
+        ],
+    )));
+    match facts.ssh_mode.get(&i.id).copied().unwrap_or(SshMode::Default) {
+        SshMode::Default => out.push(Item {
+            row: Row::plain(
+                msg::SSH_DEFAULT_NOTE.get(),
+                Control::Info(String::new()),
+                Target::None,
+            ),
+            key: None,
+        }),
+        SshMode::Generated => {
+            out.push(own(
+                SSH_TITLE_KEY,
+                Row::plain(
+                    msg::KEY_TITLE.get(),
+                    Control::Text(facts.ssh_title.get(&i.id).cloned().unwrap_or_default()),
+                    Target::None,
+                )
+                .with_placeholder(&gitpoulpi_hosting::ssh_key::profile_key_title(&host)),
+            ));
+            out.push(own(
+                SSH_UPLOAD_KEY,
+                Row::plain(
+                    &msg::add_public_key(&host),
+                    Control::Toggle(facts.ssh_upload.get(&i.id).copied().unwrap_or(true)),
+                    Target::None,
+                ),
+            ));
+            let mut go = Btn::new(msg::GENERATE_KEY.get(), Action::Host(GO));
+            go.enabled = busy.is_none();
+            out.push(own(SSH_GO_KEY, Row::buttons("", vec![go])));
+        }
+        SshMode::Custom => {
+            let path = facts.ssh_path.get(&i.id).cloned().unwrap_or_default();
+            out.push(own(
+                SSH_PATH_KEY,
+                Row::plain(
+                    msg::PRIVATE_KEY_FILE.get(),
+                    Control::Text(path.clone()),
+                    Target::None,
+                )
+                .with_placeholder("~/.ssh/id_work"),
+            ));
+            let browse = Btn::new(msg::BROWSE.get(), Action::Host(BROWSE));
+            let mut use_it = Btn::new(msg::USE_THIS_KEY.get(), Action::Host(USE));
+            use_it.enabled = !path.trim().is_empty();
+            out.push(own(SSH_USE_KEY, Row::buttons("", vec![browse, use_it])));
+        }
+    }
+    out
 }
 
 impl SettingsView {
@@ -130,48 +179,50 @@ impl SettingsView {
             return;
         }
         self.extras.integrations.focus = Some(profile.id.clone());
+        let f = &mut self.extras.integrations;
         match name {
-            GENERATE => self.ask_generate(profile, window, cx),
-            CUSTOM => self.ask_custom(profile, window, cx),
+            MODE_DEFAULT => {
+                f.ssh_mode.insert(profile.id.clone(), SshMode::Default);
+            }
+            MODE_GENERATE => {
+                f.ssh_mode.insert(profile.id.clone(), SshMode::Generated);
+            }
+            MODE_CUSTOM => {
+                f.ssh_mode.insert(profile.id.clone(), SshMode::Custom);
+            }
+            GO => {
+                let title = f.ssh_title.get(&profile.id).cloned().unwrap_or_default();
+                let upload = f.ssh_upload.get(&profile.id).copied().unwrap_or(true);
+                self.start_generate(profile, title, upload, cx);
+            }
+            USE => {
+                let path = f.ssh_path.get(&profile.id).cloned().unwrap_or_default();
+                if path.trim().is_empty() {
+                    self.say(Notice::error(io_msg::CHOOSE_KEY_PATH.get()), cx);
+                } else {
+                    let id = profile.id.clone();
+                    self.use_custom_key(id, path.trim().to_string(), cx);
+                }
+            }
+            BROWSE => {
+                let id = profile.id.clone();
+                let start = f.ssh_path.get(&id).cloned().unwrap_or_default();
+                let me = cx.entity().downgrade();
+                form_dialog::choose_path_from(&start, false, window, cx, move |path, _w, cx| {
+                    let _ = me.update(cx, |v, cx| {
+                        v.extras
+                            .integrations
+                            .ssh_path
+                            .insert(id.clone(), path.display().to_string());
+                        v.rebuild(cx);
+                    });
+                });
+            }
             REMOVE => self.start_remove(profile, false, cx),
             DELETE => self.ask_delete(profile, window, cx),
             _ => {}
         }
         self.rebuild(cx);
-    }
-
-    /// "Generate key": the title (the provider shows it) and whether to add the public half there.
-    fn ask_generate(&mut self, profile: Integration, window: &mut Window, cx: &mut Context<Self>) {
-        let host = profile.host().unwrap_or_else(|| profile.id.clone());
-        let spec = FormSpec {
-            title: msg::GENERATE_KEY.get().to_string(),
-            intro: Vec::new(),
-            fields: vec![
-                Field::text(
-                    msg::KEY_TITLE.get(),
-                    gitpoulpi_hosting::ssh_key::profile_key_title(&host),
-                    "",
-                ),
-                Field::check(msg::add_public_key(&host), true),
-            ],
-            submit: msg::GENERATE_KEY.get().to_string(),
-            cancel: gitpoulpi_i18n::msg::dialog::CANCEL.get().to_string(),
-        };
-        let me = cx.entity().downgrade();
-        form_dialog::open(
-            window,
-            cx,
-            spec,
-            |_| Ok(()),
-            move |v, _, cx| {
-                let title = v.text(0).trim().to_string();
-                let upload = v.check(1);
-                let profile = profile.clone();
-                let _ = me.update(cx, |this, cx| {
-                    this.start_generate(profile, title, upload, cx)
-                });
-            },
-        );
     }
 
     fn start_generate(
@@ -204,39 +255,6 @@ impl SettingsView {
             msg::JOB_GENERATING.get().to_string(),
             move || ssh_io::generate(&env.tokens, env.transport, req),
             cx,
-        );
-    }
-
-    /// "Use an existing key": the path of its private file (`~/` is the home folder).
-    fn ask_custom(&mut self, profile: Integration, window: &mut Window, cx: &mut Context<Self>) {
-        let spec = FormSpec {
-            title: msg::USE_THIS_KEY.get().to_string(),
-            intro: Vec::new(),
-            fields: vec![Field::text(
-                msg::PRIVATE_KEY_FILE.get(),
-                "~/.ssh/id_ed25519",
-                "",
-            )],
-            submit: msg::USE_THIS_KEY.get().to_string(),
-            cancel: gitpoulpi_i18n::msg::dialog::CANCEL.get().to_string(),
-        };
-        let me = cx.entity().downgrade();
-        form_dialog::open(
-            window,
-            cx,
-            spec,
-            |v| {
-                if v.text(0).trim().is_empty() {
-                    Err(io_msg::CHOOSE_KEY_PATH.get().to_string())
-                } else {
-                    Ok(())
-                }
-            },
-            move |v, _, cx| {
-                let path = v.text(0).trim().to_string();
-                let id = profile.id.clone();
-                let _ = me.update(cx, |this, cx| this.use_custom_key(id, path, cx));
-            },
         );
     }
 

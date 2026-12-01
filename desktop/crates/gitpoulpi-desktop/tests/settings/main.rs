@@ -25,6 +25,7 @@ mod settings_host_launcher_window;
 mod settings_host_window;
 mod settings_integrations_ssh_window;
 mod settings_leftovers_ai_window;
+mod settings_leftovers_integrations_window;
 mod settings_integrations_window;
 mod settings_lists_window;
 mod settings_nav_window;

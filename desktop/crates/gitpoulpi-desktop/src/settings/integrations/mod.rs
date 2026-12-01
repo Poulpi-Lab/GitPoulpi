@@ -11,3 +11,4 @@ pub mod ssh_keys;
 pub use actions::IntOp;
 pub use check::{install, Env};
 pub use rows::Facts;
+mod render;

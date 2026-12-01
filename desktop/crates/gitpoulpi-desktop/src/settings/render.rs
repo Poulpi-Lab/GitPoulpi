@@ -96,7 +96,7 @@ fn swatch_color(s: &gitpoulpi_app::settings::Swatch) -> gpui_kit::Hsla {
 
 impl SettingsView {
     /// A dropdown band `value v` with its list under it while it is open.
-    fn dropdown_band(
+    pub(super) fn dropdown_band(
         &self,
         ix: usize,
         key: &str,
@@ -771,7 +771,20 @@ impl Render for SettingsView {
             match v {
                 Vis::Item(p, i) => {
                     if let Some(item) = self.item(*p, *i) {
-                        let line = self.item_line(ix, item, selected, &geo, &skin, &me);
+                        let line = integrations
+                            .then(|| {
+                                self.integration_line(
+                                    ix,
+                                    item,
+                                    selected,
+                                    &geo,
+                                    &skin,
+                                    &me,
+                                    &integ_profiles,
+                                )
+                            })
+                            .flatten()
+                            .unwrap_or_else(|| self.item_line(ix, item, selected, &geo, &skin, &me));
                         if kinds_block.is_some() {
                             detail = detail.child(line);
                         } else {

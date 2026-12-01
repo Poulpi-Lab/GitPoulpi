@@ -321,6 +321,18 @@ Klucz globalny z Ustawienia > SSH i poświadczenia (*Ścieżka klucza
 prywatnego* lub *Generuj parę kluczy*) obowiązuje każde repozytorium bez
 własnego wyboru. Plik klucza lub przypięcie repozytorium wygrywa z nim.
 
+### Git przez HTTPS z tym kontem
+
+Domyślnie połączony profil służy tylko do API hosta, a git (fetch, pull, push
+zdalnego `https://`) pyta systemowego menedżera poświadczeń (na przykład Git
+Credential Manager). Zaznacz **Użyj tego konta dla gita przez HTTPS na <host>** w
+Ustawienia > Integracje (albo uruchom `gitpoulpi hosting integrations git-https
+<id> --enabled on`), a każde repozytorium ze zdalnym adresem https na tym hoście
+loguje się zamiast tego tokenem profilu. Własne ustawienie `repo-auth`
+repozytorium (Ustawienia > Repozytorium > Uwierzytelnianie) nadal wygrywa, a pole
+może być zaznaczone tylko dla jednego profilu na host. Szczegóły i reguły
+odmowy: [opis konfiguracji](config-reference.md#git_https-użyj-tego-konta-dla-gita-przez-https).
+
 ## 6. Ochrona gałęzi przy przepisywaniu historii
 
 Gdy przepisujesz historię ([warsztat](history-rewrite.md)), GitPoulpi pyta hosta, które gałęzie chroni, aby

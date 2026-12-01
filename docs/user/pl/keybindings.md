@@ -2034,7 +2034,7 @@ przed skrótami paneli.
 | `Ctrl+U` | Usuwa od kursora do początku linii (albo zaznaczenie) |
 | `Ctrl+K` | Usuwa od kursora do końca linii (albo zaznaczenie) |
 | `Ctrl+C` / `Ctrl+X` | Kopiuje / wycina zaznaczenie (nie w polu hasła) |
-| wklejenie (własne wklejanie terminala) | Wstawia w miejscu kursora, zastępując zaznaczenie |
+| `Ctrl+V` / `Shift+Insert` albo własne wklejanie terminala | Wstawia schowek w miejscu kursora, zastępując zaznaczenie (pole z sekretem też go przyjmuje i nigdzie indziej go nie pokazuje) |
 
 W opisie szczegółowym commita `Enter` wpisuje nową linię, a `Ctrl+Enter` robi
 commit. Nie wszystkie terminale wysyłają `Ctrl+Enter` tak samo, więc commit

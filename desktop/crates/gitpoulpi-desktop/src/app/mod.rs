@@ -111,6 +111,21 @@ pub fn open_launch_window(
     })
 }
 
+/// What `main` runs at startup: opens the main window, once. A start never opens a second window in a
+/// process that already has one (the window comes forward instead): the application has exactly one
+/// window-opening path ([`open_launch_window`]) and this is its only guarded caller.
+pub fn start(
+    launch: &Launch,
+    cx: &mut App,
+) -> anyhow::Result<(gpui_kit::AnyWindowHandle, gpui_kit::Entity<Shell>)> {
+    if let (Some(shell), Some(window)) = (tabs::shell_of(cx), cx.windows().first().copied()) {
+        let _ = window.update(cx, |_, window, _| window.activate_window());
+        cx.activate(true);
+        return Ok((window, shell));
+    }
+    open_launch_window(launch, cx)
+}
+
 fn open_shell(
     cx: &mut App,
     session: String,

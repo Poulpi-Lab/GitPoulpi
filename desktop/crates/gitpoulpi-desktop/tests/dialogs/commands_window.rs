@@ -86,7 +86,10 @@ fn a_terminal_only_command_answers_in_the_status_line(cx: &mut TestAppContext) {
         .unwrap();
     assert_eq!(outcome, Outcome::Declined);
     let text = status_text(cx).expect("a message");
-    assert!(text.contains("only in the terminal app"), "{text}");
+    assert!(
+        text.contains("only available in the terminal app"),
+        "{text}"
+    );
     assert!(!text.contains("not available yet"), "{text}");
     // An unknown id never panics either.
     cx.update_window(window, |_, w, cx| commands::run_id("no.such_id", w, cx))
@@ -102,7 +105,10 @@ fn the_prefix_chord_reaches_the_command_and_says_it_is_the_terminals(cx: &mut Te
     assert!(status_text(cx).is_some(), "the prefix key shows a hint");
     press(cx, window, "m");
     let text = status_text(cx).expect("a message");
-    assert!(text.contains("only in the terminal app"), "{text}");
+    assert!(
+        text.contains("only available in the terminal app"),
+        "{text}"
+    );
 }
 
 #[gpui_kit::test]

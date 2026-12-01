@@ -164,7 +164,7 @@ fn every_row_of_a_ref_menu_runs_and_a_dimmed_one_has_a_real_reason() {
                 assert!(op.is_some(), "{target:?}: `{label}` runs nothing");
                 if let Some(why) = disabled {
                     assert!(!why.is_empty(), "{target:?}: `{label}` has no reason");
-                    assert!(!why.contains("only in the terminal app"), "{why}");
+                    assert!(!why.contains("only available in the terminal app"), "{why}");
                 }
             }
         }

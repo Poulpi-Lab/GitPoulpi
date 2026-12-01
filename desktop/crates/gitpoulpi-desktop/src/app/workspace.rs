@@ -201,6 +201,14 @@ impl Workspace {
         let menu_bar = cx.new(MenuBar::new);
         crate::menu::register(&menu_bar, cx);
         let hosting = refs.read(cx).hosting().clone();
+        {
+            let log = log.downgrade();
+            hosting.update(cx, |h, _| {
+                h.set_subject_source(std::rc::Rc::new(move |oid, cx| {
+                    log.upgrade().and_then(|l| l.read(cx).subject_of(oid))
+                }))
+            });
+        }
         let subs = vec![
             cx.subscribe_in(
                 &hosting,

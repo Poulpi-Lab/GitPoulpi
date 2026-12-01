@@ -32,6 +32,11 @@ impl LogPanel {
         cx.emit(LogEvent::Say(text.into()));
     }
 
+    /// The subject of a commit the Log has loaded.
+    pub fn subject_of(&self, oid: Oid) -> Option<String> {
+        self.node(oid).map(|n| n.summary.clone())
+    }
+
     fn node(&self, oid: Oid) -> Option<&CommitNode> {
         self.data.nodes.iter().find(|n| n.id == oid)
     }
@@ -160,6 +165,8 @@ impl LogPanel {
             },
         );
         form.update(cx, |f, cx| {
+            // The terminal UI's popup: one Escape closes it.
+            f.set_escape_closes();
             // A row picked is the answer: no second button to press.
             f.set_on_edit(std::rc::Rc::new({
                 let weak = form.downgrade();

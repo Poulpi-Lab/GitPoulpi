@@ -296,6 +296,22 @@ impl HostingSections {
             Ok(seed) => seed,
             Err(why) => return self.say(why, cx),
         };
+        // The terminal UI's Title: the branch tip's subject, else the branch name (a merge-request finish
+        // names its own).
+        let prefill = prefill.or_else(|| {
+            let tip = self
+                .ui
+                .refs()
+                .iter()
+                .find(|r| {
+                    matches!(&r.kind, gitpoulpi_core::domain::RefKind::LocalBranch { name }
+                        if *name == seed.local_branch)
+                })
+                .and_then(|r| self.subject_of.as_ref().and_then(|f| f(r.target, cx)))
+                .filter(|s| !s.is_empty());
+            let title = tip.unwrap_or_else(|| seed.local_branch.clone());
+            Some((String::new(), title))
+        });
         let me = cx.entity().downgrade();
         let (factory, root) = (self.ui.factory(), self.ui.repo_root().to_path_buf());
         forms::open_pull_form_with(

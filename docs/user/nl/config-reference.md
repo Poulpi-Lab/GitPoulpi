@@ -390,6 +390,38 @@ standaard `todo`, `doing`, `done`), `done_status` (standaard `done`),
 `reference_prefix` (`LOC` toont `LOC-12`) en `me` (wie "aan mij toegewezen" betekent).
 Zie [Lokale issues en Obsidian](local-issues.md).
 
+### `git_https` (dit account gebruiken voor git via HTTPS)
+
+Optionele sleutel van een code-hostprofiel, standaard `false` (en weggelaten):
+
+```toml
+[[integrations]]
+id = "gitlab"
+kind = "gitlab_self_managed"
+url = "https://gitlab.example.com"
+git_https = true   # fetch, pull en push van https://-remotes op gitlab.example.com melden zich aan met dit token
+```
+
+Aan: elke repository met een `https://`-remote op de host van het profiel gebruikt het token van het
+profiel voor git in plaats van de credential helper van het systeem (geen venster van Git
+Credential Manager). Voorrang, de hoogste eerst: de eigen HTTPS-instelling van `repo-auth` van de
+repository, dan deze standaard, dan de helpers van het systeem.
+`gitpoulpi repo-auth show` noemt de effectieve bron (`https_source`:
+`repository`, `integration_default` of `system`, en `https_source_text`, bijvoorbeeld
+`integration default: gitlab`). Dezelfde weigeringen als bij een expliciete
+`repo-auth set --https integration:<id>` gelden: het token wordt alleen naar de eigen host van het
+profiel gestuurd, alleen via `https`, en een profiel dat is uitgeschakeld, niet vertrouwd of zonder
+token weigert de overdracht in plaats van terug te vallen op de inloggegevens van de
+machine. Een repository waarvan de remotes ssh zijn, op een andere host staan of op gewone
+`http` zitten, wordt er niet door geraakt. Slechts één profiel per host kan het aan hebben: het
+voor een tweede aanzetten wordt geweigerd (een met de hand bewerkt bestand met twee wordt gelezen als
+de eerste in bestandsvolgorde, en `repo-auth show` waarschuwt). Zet het aan met
+`gitpoulpi hosting integrations git-https <id> --enabled on|off` of in
+Instellingen > Integraties (het selectievakje van een verbonden profiel). Een repository die
+ook remotes op een andere host heeft, moet een expliciete `repo-auth`-instelling houden:
+onder de standaard krijgt die andere host geen inloggegevens van dit profiel en geen
+prompt.
+
 ### `[integrations.radar]` (accountbrede lijsten)
 
 Optionele tabel van een codehostprofiel (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket Data Center, Gerrit; niet Bitbucket Cloud). Afwezig

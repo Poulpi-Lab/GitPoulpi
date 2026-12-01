@@ -151,6 +151,16 @@ het te gebruiken.
   om hem uit te checken. **Dubbelklik** op een worktree of een submodule om hem in een
   tabblad te openen. De **+** op de kop WORKTREES maakt een worktree; klik met rechts op een
   worktree voor Openen in een nieuw tabblad, Openen in, Merge en Verwijderen ([Worktrees](worktrees.md)).
+- **Dubbelklik op een remote branch** (of druk op `Enter` erop) waarvan de lokale branch
+  bestaat: je komt op de commit waarop je dubbelklikte. Loopt de lokale branch er alleen
+  op achter, dan wordt hij uitgecheckt (dezelfde regels en hetzelfde auto-stash-dialoogvenster
+  als bij elke checkout) en in één stap met fast-forward naar de remote branch gebracht, vanaf
+  de remote-trackingref die je al hebt (geen fetch): `feature uitgecheckt en met fast-forward
+  naar origin/feature gebracht (2 commits)`. Eén `Ctrl+Z` maakt beide ongedaan. Sta je al op de
+  lokale branch, dan krijgt hij alleen de fast-forward. Zijn de twee uiteengelopen, dan wordt de
+  branch uitgecheckt en vraagt een menu *origin/feature in feature mergen*, *feature rebasen op
+  origin/feature* of Annuleren; er wordt niets stilletjes gereset. Gelijk of voor: een gewone
+  checkout. Zonder lokale branch krijg je aangeboden er een te maken die hem volgt.
 - **Wijs** een rij **aan** om het pictogram links ervan te tonen. **Klik** erop om de ref in de
   Log te verbergen, of weer te tonen. Staat **Solo** aan, dan soloot dezelfde plek de ref.
   Op een maprij werkt het pictogram op elke ref in de map.
@@ -199,7 +209,9 @@ Zie [Hosting en issuetrackers](hosting-integration.md).
   de volledige datum, de volledige hash.
 - **Wijs een badge `+N` aan** voor de andere refs op de commit. Ga in de pop-up om daar op
   een ref te klikken. Dubbelklik op een ref in de pop-up om hem uit te checken.
-- **Dubbelklik op een refpil** om hem uit te checken.
+- **Dubbelklik op een refpil** om hem uit te checken. Op de pil van een remote branch doet het
+  wat de dubbelklik in de zijbalk Refs doet (checkt de lokale branch die hem volgt uit en brengt
+  hem met fast-forward bij).
 - **Klik met rechts op een commit** voor het commit-menu. Het heeft één submenu voor elke
   ref op de commit.
 - **Klik met rechts op een refpil** voor één menu met de acties van de ref en de acties van
@@ -216,8 +228,8 @@ Zie [Hosting en issuetrackers](hosting-integration.md).
 
 **Mappen** (branches en tags met namen als `a/b/c`, de bestanden van het rechterpaneel in
 boomweergave) klappen alle tegelijk in en uit: **klik met rechts op de kop of op de lege ruimte
-van een sectie** die mappen heeft voor **Alles uitklappen** / **Alles inklappen** (en
-**Secties tonen/verbergen...**, dat naar de afvinklijst hieronder leidt), en **klik met rechts op
+van een sectie** die mappen heeft voor **Alles uitklappen** / **Alles inklappen** (in het
+sectiemenu hieronder beschreven), en **klik met rechts op
 een maprij** voor **Alle submappen uitklappen** / **Alle submappen inklappen** (de map en alles
 eronder). Toetsen, in het paneel Refs, de lijsten Unstaged en Staged en de gewijzigde bestanden
 van een commit evenzeer: `=` klapt alles uit, `-` klapt alles in, `*` (of `Shift+Right`) klapt de map
@@ -230,8 +242,28 @@ ook had ingeklapt, en je eigen in- en uitklappen wordt niet gewijzigd of opgesla
 en het komt terug. Een map die je tijdens het filter in- of uitklapt, werkt op wat getoond wordt en
 wordt met het filter vergeten.
 
-**Klik met rechts op een sectiekop** (een sectie zonder mappen, of het lege deel van het linkerpaneel) voor een
-afvinklijst van de secties: Lokaal, Remote, Worktrees, Stashes, Tags, Pull requests,
+**Klik met rechts op de kop van een sectie** (of op de lege ruimte onder de rijen van een Refs-sectie)
+voor haar eigen menu, in groepen: **Alles uitklappen** / **Alles inklappen** (alleen als ze mappen
+heeft), **Deze sectie maximaliseren**, **Alles verbergen ...** / **Alles tonen ...** (alleen Lokaal,
+Remote en Tags) en **Secties tonen/verbergen...**, dat naar de afvinklijst hieronder leidt.
+
+- **Deze sectie maximaliseren** geeft de sectie de hele hoogte van het paneel en klapt elke andere
+  sectie in tot haar kopregel; dezelfde rij heet nu **Secties herstellen** en brengt de vorige
+  indeling terug, net als `Esc` in het paneel. Het is een weergavemodus: er wordt niets van onthouden
+  (een herstart of een tabbladwissel toont de gebruikelijke indeling, en de hoogtes die je sleepte en
+  de vouwen die je koos worden nooit aangeraakt). De onderrand van een sectie slepen of `Ctrl+N +` /
+  `Ctrl+N -` (de actieve sectie een rij groter / kleiner maken) herstelt eerst de indeling en past
+  daarna het formaat aan zoals gewoonlijk. Palet: *Refs: sectie maximaliseren* (werkt op de sectie
+  die het toetsenbord heeft; nogmaals, en ze wordt hersteld).
+- **Alle lokale branches verbergen** / **Alle remote branches verbergen** / **Alle tags verbergen**
+  halen elke ref van de sectie uit de Log-grafiek, dezelfde verborgen-refstatus als het oog op een
+  refrij (een weergave-instelling, per repository bewaard, nooit ongedaan gemaakt door `Ctrl+Z`;
+  gesoloode refs blijven met rust, zoals het oog ze met rust laat). **Alles tonen ...** is het
+  omgekeerde (en heft ook een hele remote op die vanaf zijn remote-rij is verborgen). De rij die niets
+  te doen heeft is grijs met haar reden: *alles is al verborgen*, *niets is verborgen*. Palet: *Refs:
+  alles in sectie verbergen* en *Refs: alles in sectie tonen*, op de sectie die het toetsenbord heeft.
+
+De **afvinklijst** (via **Secties tonen/verbergen...**, of het palet *Linkerpaneel: Secties tonen of verbergen...*) bevat zijn secties: Lokaal, Remote, Worktrees, Stashes, Tags, Pull requests,
 Issues en Submodules. Een klik vinkt een sectie uit of aan; het menu blijft open. Een
 verborgen sectie wordt niet getekend en het toetsenbord slaat haar over. De laatste
 zichtbare sectie kan niet worden uitgevinkt. De keuze geldt per repository en blijft na een herstart bewaard; een repository zonder eigen keuze volgt de standaard (de globale `ui.sidebar_sections_hidden`). *Voor alle repositories gebruiken* maakt de huidige keuze de standaard en *Standaard herstellen* gooit de eigen keuze van deze repository weg (palet: *Linkerpaneel: Deze secties voor alle repositories gebruiken*). Palet: *Linkerpaneel: Secties tonen
@@ -502,8 +534,11 @@ Hetzelfde soort component geeft overal in de app dezelfde aanwijzer: de knoppen 
   `Esc` of een klik laat hem vallen. Een selectie volgt zijn tekst bij het scrollen. Het
   commitbericht is ook bewerkbaar (dubbelklik amendt het), en het hele blok licht licht op.
 - **In de commitdetails** zijn de inforegels bedieningselementen: klik op `commit: <id>` om de
-  korte id te kopiëren, dubbelklik op de auteur- of datumregel om te amenden (de hand en een
-  licht merkteken wijzen erop). De statistiekregel informeert alleen en houdt de pijl.
+  korte id te kopiëren (tooltip *Kopiëren*; palet: *Commit: Korte SHA kopiëren*), klik op
+  `parent: <id>` om die parent in de Log te selecteren en ernaartoe te scrollen (tooltip
+  *Naar commit in grafiek springen*; palet: *Commit: naar bovenliggende commit gaan*, dat het
+  zegt als de commit een root is), dubbelklik op de auteur- of datumregel om te amenden (de hand
+  en een licht merkteken wijzen erop). De statistiekregel informeert alleen en houdt de pijl.
 
 De formaataanwijzers blijven boven scheidingslijnen en kolomgrenzen, en de open hand verschijnt
 alleen terwijl je een ref draagt.

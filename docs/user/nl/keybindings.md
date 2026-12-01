@@ -2046,7 +2046,7 @@ de paneelsneltoetsen.
 | `Ctrl+U` | Van de cursor tot het begin van de regel verwijderen (of de selectie) |
 | `Ctrl+K` | Van de cursor tot het einde van de regel verwijderen (of de selectie) |
 | `Ctrl+C` / `Ctrl+X` | De selectie kopiëren / knippen (niet in een wachtwoordveld) |
-| plakken (het eigen plakken van de terminal) | Invoegen bij de cursor, de selectie vervangend |
+| `Ctrl+V` / `Shift+Insert`, of het eigen plakken van de terminal | Het klembord invoegen bij de cursor, de selectie vervangend (een geheim veld neemt het ook aan en toont het nergens elders) |
 
 In de commit-beschrijving typt `Enter` een nieuwe regel en commit `Ctrl+Enter`.
 Niet alle terminals sturen `Ctrl+Enter` op dezelfde manier, dus `Alt+Enter` en

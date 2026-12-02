@@ -87,6 +87,16 @@ impl Combo {
         self.pick_at(shown_ix)
     }
 
+    /// A paste into the search line (one line, control characters dropped). Nothing when the list has
+    /// no search line.
+    pub fn paste(&mut self, text: &str) {
+        if self.searchable() {
+            self.filter
+                .push_str(&crate::paste::clean(text, crate::paste::Rule::OneLine, 0));
+            self.cursor = 0;
+        }
+    }
+
     /// A key while the list is open. `typed` is what the key writes (a letter, a space).
     pub fn key(&mut self, key: &str, typed: Option<&str>, ctrl: bool) -> Outcome {
         let n = self.shown().len();

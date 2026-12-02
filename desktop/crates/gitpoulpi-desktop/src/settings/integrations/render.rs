@@ -15,7 +15,7 @@ use gpui_kit::{
     StatefulInteractiveElement as _, Styled as _, WeakEntity, Window,
 };
 
-use super::rows::{self, ADD_KEY, HEAD_KEY, PROFILE_KEY, RADAR_KEY, SSH_KEY};
+use super::rows::{self, ADD_KEY, GIT_HTTPS_KEY, HEAD_KEY, PROFILE_KEY, RADAR_KEY, SSH_KEY};
 use crate::settings::edit::Edit;
 use crate::settings::layout::{cells, Geo, HELP_CAP};
 use crate::settings::model::Item;
@@ -185,23 +185,67 @@ impl SettingsView {
         // The inline checkboxes: the generated key's upload and the Radar switches.
         if let (Control::Toggle(on), true) = (
             &row.control,
-            key.starts_with(rows::SSH_UPLOAD_KEY) || key.starts_with(RADAR_KEY),
+            key.starts_with(rows::SSH_UPLOAD_KEY)
+                || key.starts_with(RADAR_KEY)
+                || key.starts_with(GIT_HTTPS_KEY),
         ) {
             let (me, k, on) = (me.clone(), key.to_string(), *on);
-            let field = key.rsplit(':').next().unwrap_or("").to_string();
+            let git_https = key.starts_with(GIT_HTTPS_KEY);
+            let field = if git_https {
+                "git-https".to_string()
+            } else {
+                key.rsplit(':').next().unwrap_or("").to_string()
+            };
+            // The git over HTTPS row carries its help, and the reason of a refusal in the danger colour.
+            let help = git_https.then(|| row.help.clone()).flatten();
+            let refusal = row.warning.clone().filter(|_| git_https);
+            let check = Checkbox::new(("set-toggle", ix))
+                .checked(on)
+                .label(row.label.clone())
+                .on_click(move |_, window, cx| {
+                    let k = k.clone();
+                    let _ = me.update(cx, |v, cx| {
+                        // The click puts the keyboard on the row (Space then turns it back).
+                        if git_https {
+                            v.select_row(ix, cx);
+                        }
+                        v.edit(&k, Edit::Toggle(!on), window, cx)
+                    });
+                });
+            if !git_https {
+                return Some(
+                    line()
+                        .debug_selector(move || format!("int-check-{field}"))
+                        .child(check)
+                        .when(selected, |d| d.bg(skin.selection))
+                        .into_any_element(),
+                );
+            }
+            // The git over HTTPS row: the box (the target of a click), then its help and, when turning it
+            // on was refused, the reason in the danger colour.
             return Some(
                 line()
-                    .debug_selector(move || format!("int-check-{field}"))
                     .child(
-                        Checkbox::new(("set-toggle", ix))
-                            .checked(on)
-                            .label(row.label.clone())
-                            .on_click(move |_, window, cx| {
-                                let k = k.clone();
-                                let _ = me
-                                    .update(cx, |v, cx| v.edit(&k, Edit::Toggle(!on), window, cx));
-                            }),
+                        h_flex().child(
+                            div()
+                                .flex_none()
+                                .debug_selector(move || format!("int-check-{field}"))
+                                .child(check),
+                        ),
                     )
+                    .children(help.map(|h| {
+                        div()
+                            .debug_selector(|| "int-git-https-help".into())
+                            .child(muted_text(h, skin, geo))
+                    }))
+                    .children(refusal.map(|why| {
+                        div()
+                            .debug_selector(|| "int-git-https-refusal".into())
+                            .text_sm()
+                            .text_color(skin.danger)
+                            .max_w(cells(geo.width.min(HELP_CAP)))
+                            .child(SharedString::from(format!("\u{26A0} {why}")))
+                    }))
                     .when(selected, |d| d.bg(skin.selection))
                     .into_any_element(),
             );

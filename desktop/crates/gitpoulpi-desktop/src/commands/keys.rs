@@ -226,6 +226,15 @@ fn in_popup(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -> bool {
 }
 
 fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
+    // Ctrl+V and Shift+Insert paste into the text input that has the keyboard, with that field's rules (a
+    // Settings dropdown has its own search line: it takes the key itself).
+    if crate::paste::is_paste_key(&event.keystroke)
+        && !crate::settings::current(cx).is_some_and(|v| v.read(cx).dropdown().is_some())
+        && crate::paste::paste_into_focused(window, cx)
+    {
+        cx.stop_propagation();
+        return;
+    }
     // Ctrl+Plus / Ctrl+Minus / Ctrl+0 zoom the window wherever the focus is (a dialog, the palette,
     // Settings, a text field).
     if let Some(step) = crate::zoom::step_of(&event.keystroke) {

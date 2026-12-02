@@ -506,6 +506,8 @@ impl InsightPanel {
 
     pub(super) fn open_goto(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let input = cx.new(|cx| InputState::new(window, cx).placeholder(bv::GOTO_PROMPT.get()));
+        // A paste into the prompt keeps its digits (at most nine, like the terminal UI's).
+        crate::paste::set_rule(&input, crate::paste::Rule::Digits(9), cx);
         self._subs.push(cx.subscribe_in(
             &input,
             window,
@@ -522,6 +524,11 @@ impl InsightPanel {
         input.read(cx).focus_handle(cx).focus(window, cx);
         self.goto = Some(input);
         cx.notify();
+    }
+
+    /// What the Go to line field holds (`None` while the prompt is closed).
+    pub fn goto_text(&self, cx: &gpui_kit::App) -> Option<String> {
+        self.goto.as_ref().map(|i| i.read(cx).value().to_string())
     }
 
     /// Puts `text` in the Go to line field (the prompt must be open).

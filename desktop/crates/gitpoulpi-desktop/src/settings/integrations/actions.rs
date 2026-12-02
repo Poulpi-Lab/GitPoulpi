@@ -554,6 +554,38 @@ impl SettingsView {
         }
     }
 
+    /// The git over HTTPS row of profile `id`: saved at once. Turning it on is refused (the reason under the
+    /// row) for an address that is not `https://` and for a host another profile already has it on, as the
+    /// terminal UI's row does.
+    fn set_git_https(&mut self, id: &str, on: bool, cx: &mut Context<Self>) -> Result<(), String> {
+        use gitpoulpi_config::GitHttpsRefusal;
+        use gitpoulpi_i18n::msg::git_https_settings as gmsg;
+        self.extras.integrations.git_https_error = None;
+        let mut list = PrefsStore::get(cx).common().integrations.clone();
+        let Some(at) = list.iter().position(|i| i.id == id) else {
+            return Ok(());
+        };
+        if on && !list[at].git_https {
+            if let Err(why) = gitpoulpi_config::git_https_check(&list, at) {
+                let text = match why {
+                    GitHttpsRefusal::HostTaken(other) => gmsg::refused_taken(other),
+                    _ => gmsg::REFUSED_ADDRESS.get().to_string(),
+                };
+                self.extras.integrations.git_https_error = Some((id.to_string(), text));
+                self.rebuild(cx);
+                return Ok(());
+            }
+        }
+        if list[at].git_https == on {
+            self.rebuild(cx);
+            return Ok(());
+        }
+        list[at].git_https = on;
+        let written = self.write_integrations(&list, cx);
+        self.rebuild(cx);
+        written
+    }
+
     /// An edit of a Radar row of a profile. `None`: not one.
     pub(in crate::settings) fn edit_integration(
         &mut self,
@@ -589,6 +621,10 @@ impl SettingsView {
                 .insert(id.to_string(), *on);
             self.rebuild(cx);
             return Some(Ok(()));
+        }
+        if let Some(id) = key.strip_prefix(rows::GIT_HTTPS_KEY) {
+            let Edit::Toggle(on) = edit else { return None };
+            return Some(self.set_git_https(id, *on, cx));
         }
         let rest = key.strip_prefix(rows::RADAR_KEY)?;
         let (id, field) = rest.split_once(':')?;

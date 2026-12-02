@@ -426,3 +426,32 @@ fn a_long_line_is_clipped_at_the_annotation_column_never_drawn_under_it(cx: &mut
         "code {code:?} runs under the annotation {ann:?}"
     );
 }
+
+/// Ctrl+V and Shift+Insert into the "Go to line" prompt keep the digits (`blame_paste`: at most nine).
+#[gpui_kit::test]
+fn the_go_to_line_prompt_takes_a_paste_of_its_digits(cx: &mut TestAppContext) {
+    let repo = blame_repo();
+    let (window, _ws, panel) = open_blame(cx, &repo);
+    let clip = |cx: &mut TestAppContext, text: &str| {
+        cx.update(|cx| cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(text.into())))
+    };
+    let text = |cx: &mut TestAppContext| panel.read_with(cx, |p, cx| p.goto_text(cx));
+    press(cx, window, "g");
+    assert_eq!(text(cx), Some(String::new()));
+    clip(cx, "l\r\n2x");
+    press(cx, window, "ctrl-v");
+    assert_eq!(text(cx), Some("2".into()), "only the digits");
+    press(cx, window, "ctrl-a");
+    clip(cx, "12345678901234");
+    press(cx, window, "shift-insert");
+    assert_eq!(
+        text(cx),
+        Some("123456789".into()),
+        "nine digits at most, with Shift+Insert too"
+    );
+    press(cx, window, "ctrl-a");
+    clip(cx, "3");
+    press(cx, window, "ctrl-v");
+    press(cx, window, "enter");
+    assert_eq!(cursor(cx, &panel), 2, "Enter goes to the pasted line");
+}

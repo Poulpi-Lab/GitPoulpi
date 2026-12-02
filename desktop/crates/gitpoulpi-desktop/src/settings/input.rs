@@ -20,6 +20,18 @@ pub fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -
     let Some(chord) = keys::chord_of(&event.keystroke) else {
         return false;
     };
+    // A paste into the search line of an open dropdown (control characters dropped, one line).
+    if crate::paste::is_paste_key(&event.keystroke)
+        && view.read(cx).dropdown().is_some_and(|d| d.searchable())
+    {
+        if let Some(text) = crate::paste::clipboard_text(cx) {
+            let text = crate::paste::clean(&text, crate::paste::Rule::OneLine, 0);
+            if !text.is_empty() {
+                view.update(cx, |v, cx| v.dropdown_type(&text, cx));
+            }
+        }
+        return true;
+    }
     // An open dropdown owns the keyboard: Up and Down move its highlight, Enter keeps it, Esc goes back.
     if view.read(cx).dropdown().is_some() && !event.keystroke.modifiers.modified() {
         // A long list (or an editable one) has a search line: what is typed narrows it.

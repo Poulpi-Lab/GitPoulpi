@@ -22,6 +22,7 @@ mod settings_ai_window;
 mod settings_audit_window;
 mod settings_close_guard_window;
 mod settings_every_row_window;
+mod settings_git_https_window;
 mod settings_host_launcher_window;
 mod settings_host_window;
 mod settings_integrations_ssh_window;

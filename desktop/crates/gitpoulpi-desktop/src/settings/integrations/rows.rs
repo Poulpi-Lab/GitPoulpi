@@ -30,6 +30,8 @@ pub const SSH_KEY: &str = "@ssh:";
 pub const RADAR_KEY: &str = "@radar:";
 /// The key prefix of a block's heading (drawn as the terminal draws it: accent, bold, no rule).
 pub const HEAD_KEY: &str = "@int-head:";
+/// The key of the "use this account for git over HTTPS" row, then the profile's id.
+pub const GIT_HTTPS_KEY: &str = "@git-https:";
 /// The keys of the SSH block's pieces of a profile without a key, then the profile's id.
 pub const SSH_JOB_KEY: &str = "@ssh-job:";
 pub const SSH_TITLE_KEY: &str = "@ssh-title:";
@@ -63,6 +65,8 @@ pub struct Facts {
     pub ssh_path: HashMap<String, String>,
     /// Whether the generated public key is added to the host (default: yes), by profile id.
     pub ssh_upload: HashMap<String, bool>,
+    /// Why the git over HTTPS row refused to turn on, under that profile's row (the profile id, the reason).
+    pub git_https_error: Option<(String, String)>,
 }
 
 /// The kinds this build offers, in the page's order.
@@ -124,6 +128,25 @@ fn profile_item(i: &Integration, facts: &Facts) -> Item {
     Item {
         row,
         key: Some(format!("{PROFILE_KEY}{}", i.id)),
+    }
+}
+
+/// The "Use this account for git over HTTPS on <host>" row of a connected code host, as the terminal UI's
+/// (`git_https`: off by default), with its help and, when turning it on was refused, the reason.
+fn git_https_item(i: &Integration, facts: &Facts) -> Item {
+    use gitpoulpi_i18n::msg::git_https_settings as gmsg;
+    let mut row = Row::plain(
+        &gmsg::row(i.host().unwrap_or_default()),
+        Control::Toggle(i.git_https),
+        Target::None,
+    )
+    .with_help(gmsg::HELP.get());
+    if let Some((_, why)) = facts.git_https_error.as_ref().filter(|(id, _)| *id == i.id) {
+        row = row.with_danger(why);
+    }
+    Item {
+        row,
+        key: Some(format!("{GIT_HTTPS_KEY}{}", i.id)),
     }
 }
 
@@ -266,6 +289,10 @@ pub fn items(config: &Config, facts: &Facts) -> Vec<Item> {
         return out;
     };
     out.push(profile_item(i, facts));
+    // Only a connected code host has the row (an issue tracker has no remotes), before the SSH key.
+    if i.user.is_some() && i.kind.category() == IntegrationCategory::Hosting {
+        out.push(git_https_item(i, facts));
+    }
     if i.kind.capabilities().ssh_keys {
         out.extend(super::ssh_keys::items(i, facts));
     }
@@ -345,6 +372,9 @@ pub fn profile_of_key(key: &str) -> Option<&str> {
         return Some(id);
     }
     if let Some(id) = ssh_profile_of_key(key) {
+        return Some(id);
+    }
+    if let Some(id) = key.strip_prefix(GIT_HTTPS_KEY) {
         return Some(id);
     }
     key.strip_prefix(RADAR_KEY)

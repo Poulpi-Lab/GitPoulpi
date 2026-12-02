@@ -245,6 +245,19 @@ impl DesktopHost {
         std::mem::take(&mut self.lock().prompts)
     }
 
+    /// What an operation completed without doing (`Response::warnings`) as a warning line of the Activity
+    /// Log's Git operations tab. The status line says it with the operation's message.
+    pub fn note_warning(&self, text: String, repo: &Path) {
+        self.lock().feed.push(
+            gitpoulpi_log::Level::Warn,
+            text,
+            Vec::new(),
+            Some(repo.to_path_buf()),
+            None,
+        );
+        self.notifier.bump();
+    }
+
     fn say(&self, text: String) {
         self.lock().said.push(text);
         self.notifier.bump();

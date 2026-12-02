@@ -41,6 +41,7 @@ pub fn init(cx: &mut App, paths: Option<ConfigPaths>, overrides: &Overrides) -> 
     let issues = PrefsStore::install(cx);
     crate::settings::values::refresh(PrefsStore::get(cx));
 
+    crate::paste::install(cx);
     actions::init(cx);
     commands::keys::install(&issues, cx);
     panels::log::init(cx);

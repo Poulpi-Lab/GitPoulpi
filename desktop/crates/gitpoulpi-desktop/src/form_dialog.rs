@@ -430,6 +430,8 @@ impl FormView {
                             .placeholder(placeholder)
                             .masked(true)
                     });
+                    // A pasted token is one trimmed line, as the terminal UI's field takes it.
+                    crate::paste::set_rule(&input, crate::paste::Rule::Token, cx);
                     subs.push(cx.subscribe_in(
                         &input,
                         window,

@@ -23,6 +23,7 @@ mod menu_bar_window;
 mod nav_badges_window;
 mod nav_window;
 mod panels_window;
+mod paste_lists_window;
 mod refs_auto_collapse_window;
 mod refs_branches_window;
 mod refs_layout_window;

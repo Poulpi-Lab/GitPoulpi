@@ -106,17 +106,20 @@ fn each_desktop_gesture_adds_one_undo_entry_and_one_undo_takes_it_back(cx: &mut 
         .trim()
         .is_empty());
 
-    // A branch created and checked out through the form. The terminal UI's link action does the same two
-    // daemon operations (create, then check out), so the journal holds two entries here too; each undoes
-    // alone. Merging them into one entry is a change of the shared link, left to the owner.
+    // A branch created and checked out through the form: one daemon operation (BranchCreate with checkout),
+    // so one entry, and one Undo goes back to the previous branch and removes the created one.
     run(cx, window, "git_prefix.new_branch");
     type_into(cx, window, 0, "feature/one");
-    one_entry(cx, &ws, "new branch", 2, |cx| submit(cx, window));
+    one_entry(cx, &ws, "new branch", 1, |cx| submit(cx, window));
     wait_until(cx, "the checkout", |_| head(&repo) == "feature/one");
-    undo_one(cx, window, &ws, "undo the checkout");
+    undo_one(cx, window, &ws, "undo the creation and the checkout");
     wait_until(cx, "back on main", |_| head(&repo) == "main");
-    undo_one(cx, window, &ws, "undo the creation");
     wait_until(cx, "the branch gone", |_| !has_branch(&repo, "feature/one"));
+    // Redo does both again, in one step.
+    run(cx, window, "global.redo");
+    wait_until(cx, "the branch again", |_| head(&repo) == "feature/one");
+    undo_one(cx, window, &ws, "undo the redone creation");
+    wait_until(cx, "back on main again", |_| head(&repo) == "main");
 
     // A tag.
     run(cx, window, "git_prefix.new_tag");
@@ -139,4 +142,32 @@ fn each_desktop_gesture_adds_one_undo_entry_and_one_undo_takes_it_back(cx: &mut 
         run(cx, window, "git_prefix.stash_pop")
     });
     wait_until(cx, "popped", |_| stashes(&repo) == 0);
+}
+
+#[gpui_kit::test]
+fn checking_out_a_pull_request_head_is_one_undo_entry(cx: &mut TestAppContext) {
+    let repo = repo();
+    // The host's `refs/pull/7/head`, a ref of the remote the checkout fetches as a local branch.
+    repo.git(&["push", "-q", "origin", "topic:refs/pull/7/head"]);
+    let (window, ws) = open(cx, &repo);
+    let before = entries(cx, &ws);
+    // The action the desktop submits for a pull request's "Check out" row (`Effect::CheckoutPullRequestHead`).
+    ws.read_with(cx, |ws, _| {
+        ws.backend()
+            .submit(gitpoulpi_link::Action::CheckoutPullRequestHead {
+                remote: "origin".into(),
+                remote_ref: "refs/pull/7/head".into(),
+                branch: "pr-7".into(),
+            })
+    });
+    wait_until(cx, "the checkout", |_| head(&repo) == "pr-7");
+    wait_until(cx, "the journal", |cx| entries(cx, &ws) > before);
+    for _ in 0..10 {
+        cx.run_until_parked();
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    assert_eq!(entries(cx, &ws), before + 1, "one journal entry");
+    undo_one(cx, window, &ws, "undo the pull request checkout");
+    wait_until(cx, "back on main", |_| head(&repo) == "main");
+    wait_until(cx, "the branch gone", |_| !has_branch(&repo, "pr-7"));
 }

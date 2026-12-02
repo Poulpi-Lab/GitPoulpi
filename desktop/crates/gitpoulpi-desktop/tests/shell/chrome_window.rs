@@ -176,23 +176,25 @@ fn a_right_click_on_a_section_header_and_on_a_folder_open_the_terminal_uis_menus
     frames(cx, window, 3);
     draw(cx, window);
 
-    // The section header: Expand all, Collapse all, a rule, the sections checklist.
+    // The section header: Expand all, Collapse all, a rule, Maximize, a rule, Hide all, Show all, a rule, the
+    // sections checklist (the terminal UI's section menu).
     let at = center(cx, window, "sec-head-0");
     right_click(cx, window, at);
     let menu = ws
         .read_with(cx, |ws, _| ws.ref_menu().cloned())
         .expect("a right click on the header opens the section menu");
     let labels = menu.read_with(cx, |m, _| m.labels());
-    assert_eq!(labels.len(), 4, "{labels:?}");
+    assert_eq!(labels.len(), 9, "{labels:?}");
     assert!(
         labels[0].contains("Expand all") && labels[1].contains("Collapse all"),
         "{labels:?}"
     );
     assert!(
-        labels[2].is_empty(),
-        "a rule between the folds and the checklist: {labels:?}"
+        labels[2].is_empty() && labels[4].is_empty() && labels[7].is_empty(),
+        "rules between the groups: {labels:?}"
     );
-    assert!(labels[3].contains("sections"), "{labels:?}");
+    assert!(labels[3].contains("Maximize"), "{labels:?}");
+    assert!(labels[8].contains("sections"), "{labels:?}");
     press(cx, window, "escape");
     assert!(ws.read_with(cx, |ws, _| ws.ref_menu().is_none()));
 

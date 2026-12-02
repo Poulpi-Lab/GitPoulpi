@@ -19,6 +19,14 @@ use crate::daemon::refs_ops::{self as rules, Plan, Snapshot, TagDelete};
 use crate::dialogs::{self, Choice, Spec};
 use crate::ref_target::RefTarget;
 
+/// A double-clicked remote branch whose local branch exists, once the comparison is asked.
+struct RemoteLanding {
+    local: String,
+    upstream: String,
+    remote_tip: Oid,
+    is_head: bool,
+}
+
 impl Workspace {
     pub(super) fn snapshot(&self, cx: &gpui_kit::App) -> Snapshot {
         self.refs
@@ -147,7 +155,7 @@ impl Workspace {
                 }
                 _ => say(self, msg::input::SELECT_REF_REFS.get(), cx),
             },
-            RefOp::Sections(op) => self.run_refs_pane_op(op, window, cx),
+            RefOp::Sections(op) | RefOp::SectionRow(op) => self.run_refs_pane_op(op, window, cx),
             RefOp::TakeRemoteTagAt(i) | RefOp::ForcePushTagAt(i) => match selected {
                 Some(RefTarget::Tag(n)) => {
                     let at = Some(usize::from(i));
@@ -317,6 +325,51 @@ impl Workspace {
                 self.backend.submit(action);
                 self.say(said, cx);
             }
+            Plan::CompareRemote {
+                local,
+                upstream,
+                local_tip,
+                remote_tip,
+                is_head,
+                said,
+            } => {
+                self.say(said, cx);
+                let call = self.backend.call::<(u32, u32)>(
+                    gitpoulpi_core::domain::OperationKind::AheadBehind,
+                    serde_json::json!({ "tip": local_tip, "base": remote_tip }),
+                );
+                cx.spawn_in(window, async move |this, cx| {
+                    // Not answered: what a double click always did.
+                    let (ahead, behind) = call.await.unwrap_or_default();
+                    let _ = this.update_in(cx, |ws, window, cx| {
+                        ws.land_on_remote(
+                            RemoteLanding {
+                                local,
+                                upstream,
+                                remote_tip,
+                                is_head,
+                            },
+                            (ahead, behind),
+                            window,
+                            cx,
+                        )
+                    });
+                })
+                .detach();
+            }
+            Plan::PullRequest(pr) => {
+                let hosting = self.refs.read(cx).hosting().clone();
+                hosting.update(cx, |h, cx| h.create_pull_request_for_drop(pr, window, cx));
+            }
+            // The form opens once the push ended well; a failed or canceled push keeps its own message.
+            Plan::PushThenPullRequest { action, said, pr } => {
+                let ticket = self.backend.submit_tracked(action);
+                self.say(said, cx);
+                self.when_done_in(ticket, window, cx, move |ws, window, cx| {
+                    let hosting = ws.refs.read(cx).hosting().clone();
+                    hosting.update(cx, |h, cx| h.create_pull_request_for_drop(pr, window, cx));
+                });
+            }
             Plan::Confirm {
                 title,
                 lines,
@@ -357,6 +410,84 @@ impl Workspace {
                 );
             }
         }
+    }
+
+    /// The comparison of a double-clicked remote branch with its local one is in: fast-forward with the
+    /// checkout in one entry, ask merge or rebase of a diverged pair, or the plain checkout
+    /// (`gitpoulpi_link::remote_checkout::next`, the terminal UI's rule and wording).
+    fn land_on_remote(
+        &mut self,
+        landing: RemoteLanding,
+        (ahead, behind): (u32, u32),
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use gitpoulpi_link::remote_checkout::{next, Next};
+        let RemoteLanding {
+            local,
+            upstream,
+            remote_tip,
+            is_head,
+        } = landing;
+        use msg::git_actions as m;
+        match next(ahead, behind, is_head) {
+            Next::FastForward { checkout, commits } => {
+                self.backend.submit(Action::FastForward {
+                    branch: local.clone(),
+                    target: remote_tip,
+                    target_label: upstream.clone(),
+                    checkout,
+                    commits,
+                });
+                let line = if checkout {
+                    m::checking_out_fast_forward(&local, &upstream)
+                } else {
+                    msg::menu_ref::fast_forwarding(&local, &upstream)
+                };
+                self.say(line, cx);
+            }
+            Next::Diverged {
+                checkout_first: false,
+            } => self.ask_diverged(local, upstream, window, cx),
+            Next::Diverged {
+                checkout_first: true,
+            } => {
+                let ticket = self
+                    .backend
+                    .submit_tracked(Action::CheckoutBranch(local.clone()));
+                self.when_done_in(ticket, window, cx, move |ws, window, cx| {
+                    ws.ask_diverged(local, upstream, window, cx)
+                });
+            }
+            Next::Plain { checkout: true } => {
+                self.backend.submit(Action::CheckoutBranch(local.clone()));
+                self.say(m::checking_out_tracks(&local, &upstream), cx);
+            }
+            Next::Plain { checkout: false } => self.say(m::already_on(&local, &upstream), cx),
+        }
+    }
+
+    /// `local` is checked out and has diverged from `upstream`: the menu asks Merge, Rebase or Cancel
+    /// (the terminal UI's choice after the checkout); nothing is reset.
+    fn ask_diverged(
+        &mut self,
+        local: String,
+        upstream: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use msg::git_actions as m;
+        let rows = crate::ref_menu::diverged_items(&local, &upstream);
+        let title = m::diverged_checkout_title(&local, &upstream);
+        let at = self.menu_origin(cx);
+        self.show_menu(
+            move |cx| crate::ref_menu::RefMenu::for_drop(title, rows, at, cx),
+            RefTarget::Local(local.clone()),
+            Some(RefTarget::Remote(upstream.clone())),
+            window,
+            cx,
+        );
+        self.say(m::diverged_checkout_message(&local, &upstream), cx);
     }
 
     // -- tags and stashes ----------------------------------------------------------------------------

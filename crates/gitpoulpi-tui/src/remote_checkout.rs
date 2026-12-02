@@ -95,42 +95,48 @@ pub(crate) fn tick(root: &Path, link: &DaemonLink) -> Option<Done> {
             // Not answered: what a double click always did.
             let (ahead, behind) = answer.unwrap_or_default();
             use gitpoulpi_i18n::msg::git_actions as m;
-            if behind > 0 && ahead == 0 {
-                let checkout = !pending.is_head;
-                link.submit_action(Action::FastForward {
-                    branch: local.clone(),
-                    target: pending.remote_tip,
-                    target_label: upstream.clone(),
-                    checkout,
-                    commits: behind,
-                });
-                let line = if checkout {
-                    m::checking_out_fast_forward(&local, &upstream)
-                } else {
-                    gitpoulpi_i18n::msg::menu_ref::fast_forwarding(&local, &upstream)
-                };
-                *slot = None;
-                return Some(Done::Message(line));
-            }
-            if behind > 0 {
-                // Diverged.
-                if pending.is_head {
+            use gitpoulpi_link::remote_checkout::{next, Next};
+            match next(ahead, behind, pending.is_head) {
+                Next::FastForward { checkout, commits } => {
+                    link.submit_action(Action::FastForward {
+                        branch: local.clone(),
+                        target: pending.remote_tip,
+                        target_label: upstream.clone(),
+                        checkout,
+                        commits,
+                    });
+                    let line = if checkout {
+                        m::checking_out_fast_forward(&local, &upstream)
+                    } else {
+                        gitpoulpi_i18n::msg::menu_ref::fast_forwarding(&local, &upstream)
+                    };
                     *slot = None;
-                    return Some(Done::Diverged { local, upstream });
+                    Some(Done::Message(line))
                 }
-                let ticket = link.submit_tracked(Action::CheckoutBranch(local.clone()));
-                pending.stage = Stage::Checkout(ticket);
-                return None;
+                Next::Diverged {
+                    checkout_first: false,
+                } => {
+                    *slot = None;
+                    Some(Done::Diverged { local, upstream })
+                }
+                Next::Diverged {
+                    checkout_first: true,
+                } => {
+                    let ticket = link.submit_tracked(Action::CheckoutBranch(local.clone()));
+                    pending.stage = Stage::Checkout(ticket);
+                    None
+                }
+                Next::Plain { checkout } => {
+                    let line = if checkout {
+                        link.submit_action(Action::CheckoutBranch(local.clone()));
+                        m::checking_out_tracks(&local, &upstream)
+                    } else {
+                        m::already_on(&local, &upstream)
+                    };
+                    *slot = None;
+                    Some(Done::Message(line))
+                }
             }
-            // Up to date or ahead.
-            let line = if pending.is_head {
-                m::already_on(&local, &upstream)
-            } else {
-                link.submit_action(Action::CheckoutBranch(local.clone()));
-                m::checking_out_tracks(&local, &upstream)
-            };
-            *slot = None;
-            Some(Done::Message(line))
         }
         Stage::Checkout(ticket) => {
             for outcome in take_for(*ticket) {

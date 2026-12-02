@@ -78,6 +78,8 @@ pub enum RefOp {
     ToggleSolo,
     /// A row of the sections checklist: it runs without closing the menu.
     Sections(super::refs_pane_ops::RefsPaneOp),
+    /// A row of a section header's menu (Maximize, Hide all, Show all): it acts on the section the menu names.
+    SectionRow(super::refs_pane_ops::RefsPaneOp),
     /// The rows of the Refs pane's own menus (a folder row's, a section header's): hide or solo every
     /// ref under the selected folder, fold the selected folder's subfolders, fold every folder, open
     /// the show/hide checklist of sections.

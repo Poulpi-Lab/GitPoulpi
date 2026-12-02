@@ -319,20 +319,6 @@ impl RefsPanel {
         )
         .size_full()
         .track_scroll(&scroll);
-        // The terminal UI: a ref section that has folders opens its fold menu from the header or the empty
-        // space under its rows (which leads on to the checklist); without folders the checklist opens.
-        let has_folders = kind.ref_kind().is_some()
-            && section
-                .rows
-                .iter()
-                .any(|r| matches!(r.kind, RowKind::Folder { .. }));
-        let section_menu = if has_folders {
-            PaneMenu::Section {
-                title: kind.title().to_string(),
-            }
-        } else {
-            PaneMenu::Sections
-        };
         let header = h_flex()
             .id(("sec-head", si))
             .debug_selector(move || format!("sec-head-{si}"))
@@ -343,16 +329,18 @@ impl RefsPanel {
             .items_center()
             .cursor_pointer()
             .on_click(cx.listener(move |this, _, _, cx| this.toggle_section(kind, cx)))
-            .on_mouse_down(MouseButton::Right, {
-                let menu = section_menu.clone();
-                cx.listener(move |_, ev: &gpui_kit::MouseDownEvent, _, cx| {
+            // The terminal UI: every section's header opens the section's own menu (fold, maximize, hide all),
+            // which leads on to the checklist.
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
                     cx.stop_propagation();
                     cx.emit(RefsEvent::PaneMenu {
-                        menu: menu.clone(),
+                        menu: this.section_menu(kind),
                         at: ev.position,
                     });
-                })
-            })
+                }),
+            )
             .child(
                 Icon::new(if open {
                     AssetIcon::ChevronDown
@@ -411,14 +399,14 @@ impl RefsPanel {
             let body = div()
                 .id(("sec-body", si))
                 .relative()
+                .debug_selector(move || format!("sec-body-{si}"))
                 .when(kind.ref_kind().is_some(), |d| {
-                    let menu = section_menu.clone();
                     d.on_mouse_down(
                         MouseButton::Right,
-                        cx.listener(move |_, ev: &gpui_kit::MouseDownEvent, _, cx| {
+                        cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
                             cx.stop_propagation();
                             cx.emit(RefsEvent::PaneMenu {
-                                menu: menu.clone(),
+                                menu: this.section_menu(kind),
                                 at: ev.position,
                             });
                         }),
@@ -426,7 +414,12 @@ impl RefsPanel {
                 })
                 .child(list)
                 .child(Scrollbar::vertical(&scroll));
-            boxed = boxed.flex_none().child(body.h(px(body_h)));
+            // A maximized section takes the pane: its body fills what the folded ones leave.
+            boxed = if self.maximized_kind() == Some(kind) {
+                boxed.flex_1().min_h_0().child(body.flex_1().min_h_0())
+            } else {
+                boxed.flex_none().child(body.h(px(body_h)))
+            };
         }
         // The flag a pending Ctrl+N hands this section.
         if let Some(c) = crate::commands::nav_badges::char_for(

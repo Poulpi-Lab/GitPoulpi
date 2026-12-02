@@ -4,7 +4,8 @@
 //! | dragged -> target | rows |
 //! |---|---|
 //! | local X -> local Y | Merge X into Y, Rebase X onto Y, Interactive rebase X onto Y, Fast-forward Y to X |
-//! | local X -> remote R | Push X to R's remote |
+//! | local X -> remote R | Push X to R's remote; Start a pull request into R from X (R on X's remote); Push X and start a pull request |
+//! | remote A -> remote B (one remote) | Start a pull request into B from A |
 //! | remote R -> local Y | Merge R into Y, Rebase Y onto R, Fast-forward Y to R, Pull (when R is Y's upstream) |
 //! | tag T -> any ref | Move T here (or the same row marked "not a fast-forward") |
 //! | tag T -> local Y | also Merge T into Y, and (below a rule) Merge Y into T and move T |
@@ -55,7 +56,7 @@ impl DropRow {
 }
 
 /// Whether `source` dropped on `target` offers anything: a local branch on a local or remote one, a
-/// remote branch on a local one, a tag on any ref; never a ref on itself.
+/// remote branch on a local one or (to start a pull request) on another remote one, a tag on any ref; never a ref on itself.
 pub fn drop_is_valid(source: &RefTarget, target: &RefTarget) -> bool {
     if source == target {
         return false;
@@ -66,7 +67,7 @@ pub fn drop_is_valid(source: &RefTarget, target: &RefTarget) -> bool {
     matches!(
         (from, to),
         (RefRowKind::Local, RefRowKind::Local | RefRowKind::Remote)
-            | (RefRowKind::Remote, RefRowKind::Local)
+            | (RefRowKind::Remote, RefRowKind::Local | RefRowKind::Remote)
             | (RefRowKind::Tag, _)
     )
 }
@@ -163,7 +164,30 @@ pub fn drop_rows(snap: &Snapshot, source: &RefTarget, target: &RefTarget) -> Vec
             fast_forward(),
         ],
         (RefRowKind::Local, RefRowKind::Remote) => {
-            vec![DropRow::offer(DropOp::Push, "\u{21E7}", m::push_to(&s, &t))]
+            let mut rows = vec![DropRow::offer(DropOp::Push, "\u{21E7}", m::push_to(&s, &t))];
+            let mut requests: Vec<DropRow> =
+                pull_request_row(snap, source, target).into_iter().collect();
+            let names = remote_names_of(snap);
+            if let Some(pr) =
+                gitpoulpi_link::ref_drop::push_pull_request_drop(&s, &t, &snap.refs, &names)
+            {
+                let label = m::push_start_pr(&s, &t);
+                requests.push(match drop_reason(snap, &pr) {
+                    Some(why) => {
+                        DropRow::refused(DropOp::PushAndPullRequest, "\u{21E7}", label, why)
+                    }
+                    None => DropRow::offer(DropOp::PushAndPullRequest, "\u{21E7}", label),
+                });
+            }
+            if !requests.is_empty() {
+                rows.push(DropRow::rule());
+                rows.extend(requests);
+            }
+            rows
+        }
+        // Two branches of one remote: the only thing to do is ask the host to merge one into the other.
+        (RefRowKind::Remote, RefRowKind::Remote) => {
+            pull_request_row(snap, source, target).into_iter().collect()
         }
         (RefRowKind::Remote, RefRowKind::Local) => {
             let mut rows = vec![
@@ -183,6 +207,48 @@ pub fn drop_rows(snap: &Snapshot, source: &RefTarget, target: &RefTarget) -> Vec
         }
         _ => Vec::new(),
     }
+}
+
+/// The repository's remote names: the Refs pane's remotes when known, else those the refs mention.
+fn remote_names_of(snap: &Snapshot) -> Vec<String> {
+    match &snap.remotes {
+        Some(remotes) => remotes.iter().map(|r| r.name.clone()).collect(),
+        None => snap.remote_names(),
+    }
+}
+
+/// Why the request a drop starts is blocked (host not recognized, remote gone), or `None`.
+fn drop_reason(snap: &Snapshot, pr: &gitpoulpi_link::ref_drop::PrDrop) -> Option<String> {
+    // Remotes not read yet: nothing to refuse on (the ref menu's rule for its own request row).
+    let remotes = snap.remotes.as_ref()?;
+    gitpoulpi_link::pr_seed::drop_pull_request_reason(
+        pr,
+        remotes,
+        &gitpoulpi_link::pr_seed::load_integrations(),
+    )
+}
+
+/// The "Start a pull request" row of a drop, when the pair has one: grayed with the reason when the
+/// request cannot start (the terminal UI's `pull_request_row`).
+fn pull_request_row(snap: &Snapshot, source: &RefTarget, target: &RefTarget) -> Option<DropRow> {
+    let (from, to) = (source.kind()?, target.kind()?);
+    let (s, t) = (source.name(), target.name());
+    let found = gitpoulpi_link::ref_drop::pull_request_drop(
+        &s,
+        from,
+        &t,
+        to,
+        &snap.refs,
+        &remote_names_of(snap),
+    )?;
+    let label = msg::menu_drop::start_pr(&t, &s);
+    Some(match found {
+        Err(why) => DropRow::refused(DropOp::PullRequest, "\u{21F1}", label, why),
+        Ok(pr) => match drop_reason(snap, &pr) {
+            Some(why) => DropRow::refused(DropOp::PullRequest, "\u{21F1}", label, why),
+            None => DropRow::offer(DropOp::PullRequest, "\u{21F1}", label),
+        },
+    })
 }
 
 /// What a chosen drop row does: the shared decision (`gitpoulpi_link::ref_drop::plan_drop`) as a [`Plan`].
@@ -211,9 +277,9 @@ pub fn drop_plan(
     ) {
         Ok(DropPlan::Submit(action, said)) => Plan::submit(action, said),
         Ok(DropPlan::Rebase(drop)) => Plan::InteractiveRebase(drop),
-        // The pull-request rows are not offered by the desktop drop menu yet (D-1.4.0 e).
-        Ok(DropPlan::PullRequest(_)) | Ok(DropPlan::PushThenPullRequest(..)) => {
-            Plan::Say(msg::menu_drop::cannot_drop(&s, &t))
+        Ok(DropPlan::PullRequest(pr)) => Plan::PullRequest(pr),
+        Ok(DropPlan::PushThenPullRequest(action, said, pr)) => {
+            Plan::PushThenPullRequest { action, said, pr }
         }
         Err(why) => Plan::Say(why),
     }

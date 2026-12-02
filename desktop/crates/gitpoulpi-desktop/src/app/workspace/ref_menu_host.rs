@@ -130,7 +130,10 @@ impl Workspace {
                 all_hidden,
                 all_soloed,
             } => (ref_menu::folder_items(all_hidden, all_soloed), path),
-            PaneMenu::Section { title } => (ref_menu::section_items(), title),
+            PaneMenu::Section { kind, state } => (
+                ref_menu::section_items(kind.section(), state),
+                kind.section().display_title().to_string(),
+            ),
             PaneMenu::Sections => return self.open_sections_menu(at, window, cx),
         };
         // The rows act on the pane, not on a ref (the hosting menus do the same).

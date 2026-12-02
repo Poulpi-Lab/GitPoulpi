@@ -32,6 +32,14 @@ pub enum RefsPaneOp {
     SectionsMenu,
     ResetSections,
     UseSectionsForAll,
+    /// "Maximize this section" / "Restore sections": the named section, else the one with the keyboard.
+    MaximizeSection(Option<SidebarSection>),
+    /// "Hide all" / "Show all" of a Local, Remote or Tags section (the per-ref eye in bulk): the named
+    /// section, else the one with the keyboard.
+    HideAllInSection {
+        section: Option<SidebarSection>,
+        hide: bool,
+    },
 }
 
 /// The op of a key action, if the desktop implements it as a Refs pane op.
@@ -64,6 +72,15 @@ pub fn for_palette(command: PaletteCommand) -> Option<RefsPaneOp> {
         C::SidebarSectionsMenu => RefsPaneOp::SectionsMenu,
         C::ResetSidebarSections => RefsPaneOp::ResetSections,
         C::UseSidebarSectionsForAll => RefsPaneOp::UseSectionsForAll,
+        C::RefsMaximizeSection => RefsPaneOp::MaximizeSection(None),
+        C::RefsHideAllInSection => RefsPaneOp::HideAllInSection {
+            section: None,
+            hide: true,
+        },
+        C::RefsShowAllInSection => RefsPaneOp::HideAllInSection {
+            section: None,
+            hide: false,
+        },
         _ => return None,
     })
 }

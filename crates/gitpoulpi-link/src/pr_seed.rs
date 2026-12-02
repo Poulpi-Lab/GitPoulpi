@@ -320,3 +320,28 @@ pub fn pull_request_reason(
     kind.is_none()
         .then(|| msg::pull_request::HOST_UNKNOWN.get().into())
 }
+
+/// Why the pull / merge request a drop starts is blocked (the remote gone,
+/// or a host nothing can address), or `None` to offer it. The same rule as
+/// [`pull_request_reason`] for a pair already resolved to one remote's
+/// branches; no I/O and no token lookup.
+pub fn drop_pull_request_reason(
+    drop: &crate::ref_drop::PrDrop,
+    remotes: &[Remote],
+    integrations: &[Integration],
+) -> Option<String> {
+    let Some(remote) = remotes.iter().find(|r| r.name == drop.remote) else {
+        let branch = drop.local_branch.as_deref().unwrap_or(&drop.source_branch);
+        return Some(msg::pull_request::push_first(branch));
+    };
+    let Some((web_base, _)) = remote_web_base(&remote.fetch_url) else {
+        return Some(msg::pull_request::HOST_UNKNOWN.get().into());
+    };
+    let integration = matching_integration(remote, integrations);
+    let web_base = gitpoulpi_hosting::web_base_for(integration, web_base);
+    let kind = integration
+        .map(|i| i.kind)
+        .or_else(|| gitpoulpi_hosting::well_known_kind(&web_base));
+    kind.is_none()
+        .then(|| msg::pull_request::HOST_UNKNOWN.get().into())
+}

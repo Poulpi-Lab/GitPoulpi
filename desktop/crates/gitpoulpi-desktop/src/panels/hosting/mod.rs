@@ -412,6 +412,24 @@ impl HostingSections {
         self.select(list, row, cx);
     }
 
+    /// Folds both sections to their header (a maximized Refs section): the folds there were come back.
+    pub fn fold_all_sections(&mut self, cx: &mut Context<Self>) -> HashSet<u8> {
+        let parked = std::mem::replace(
+            &mut self.closed,
+            [key(HostingList::Pulls), key(HostingList::Issues)]
+                .into_iter()
+                .collect(),
+        );
+        cx.notify();
+        parked
+    }
+
+    /// Puts the folds `fold_all_sections` returned back.
+    pub fn set_closed_sections(&mut self, closed: HashSet<u8>, cx: &mut Context<Self>) {
+        self.closed = closed;
+        cx.notify();
+    }
+
     fn toggle_section(&mut self, list: HostingList, cx: &mut Context<Self>) {
         if !self.closed.remove(&key(list)) {
             self.closed.insert(key(list));

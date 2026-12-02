@@ -73,6 +73,8 @@ impl RefsPanel {
                 MouseButton::Left,
                 cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
                     cx.stop_propagation();
+                    // Dragging a border puts the layout back first, then resizes as before.
+                    this.restore_sections(cx);
                     this.split = Some(SplitDrag {
                         kind,
                         start_y: ev.position.y.as_f32(),
@@ -151,6 +153,8 @@ impl RefsPanel {
 
     /// Grows (`delta > 0`) or shrinks the active section by `delta` rows. Returns the status line.
     pub fn resize_section(&mut self, delta: i32, cx: &mut Context<Self>) -> String {
+        // Growing or shrinking a section puts the layout back first.
+        self.restore_sections(cx);
         let Some(kind) = self.active_kind() else {
             return String::new();
         };

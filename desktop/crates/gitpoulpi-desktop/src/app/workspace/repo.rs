@@ -275,6 +275,35 @@ impl Workspace {
         .detach();
     }
 
+    /// [`Self::when_done`] for a step that needs the window (it opens a form).
+    pub(in crate::app) fn when_done_in(
+        &mut self,
+        ticket: Ticket,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        then: impl FnOnce(&mut Self, &mut Window, &mut Context<Self>) + 'static,
+    ) {
+        let notifier = self.backend.notifier().clone();
+        let mut seen = notifier.epoch();
+        let mut then = Some(then);
+        cx.spawn_in(window, async move |this, cx| loop {
+            for outcome in gitpoulpi_link::take_for(ticket) {
+                match outcome {
+                    StepOutcome::Ok(_) => {
+                        if let Some(f) = then.take() {
+                            let _ = this.update_in(cx, |this, window, cx| f(this, window, cx));
+                        }
+                        return;
+                    }
+                    StepOutcome::Failed { .. } | StepOutcome::Canceled => return,
+                    StepOutcome::NeedsUser(_) => {}
+                }
+            }
+            notifier.changed(&mut seen).await;
+        })
+        .detach();
+    }
+
     // -- worktrees -------------------------------------------------------------------------------------
 
     fn worktree_from_head(&mut self, choose: bool, window: &mut Window, cx: &mut Context<Self>) {

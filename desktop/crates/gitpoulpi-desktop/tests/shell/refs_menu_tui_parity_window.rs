@@ -268,6 +268,21 @@ fn every_menu_of_the_pane_carries_the_terminal_uis_caption(cx: &mut TestAppConte
     }
 }
 
+/// The section menu's last row, the way on to the sections checklist.
+fn open_checklist_row(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    ws: &Entity<gitpoulpi_desktop::app::Workspace>,
+) {
+    let menu = ws.read_with(cx, |ws, _| ws.ref_menu().cloned()).unwrap();
+    let last = menu.read_with(cx, |m, _| m.labels().len() - 1);
+    cx.update_window(window, |_, _, cx| {
+        menu.update(cx, |m, cx| m.activate(last, cx))
+    })
+    .unwrap();
+    cx.run_until_parked();
+}
+
 /// The point inside the `i`th section header.
 fn header_point(cx: &mut TestAppContext, window: AnyWindowHandle, i: usize) -> Point<Pixels> {
     let id: &'static str = Box::leak(format!("sec-head-{i}").into_boxed_str());
@@ -297,13 +312,18 @@ fn a_section_with_folders_opens_the_fold_menu_and_that_leads_to_the_checklist(
             tree_fold::EXPAND_ALL.get().to_string(),
             tree_fold::COLLAPSE_ALL.get().to_string(),
             String::new(),
+            sidebar::SECTION_MAXIMIZE.get().to_string(),
+            String::new(),
+            sidebar::HIDE_ALL_LOCAL.get().to_string(),
+            sidebar::SHOW_ALL_LOCAL.get().to_string(),
+            String::new(),
             tree_fold::SECTIONS_MENU.get().to_string(),
         ]
     );
     // The last row opens the checklist where this menu was.
     let (window2, menu2) = (window, menu.clone());
     cx.update_window(window2, |_, _, cx| {
-        menu2.update(cx, |m, cx| m.activate(3, cx))
+        menu2.update(cx, |m, cx| m.activate(8, cx))
     })
     .unwrap();
     cx.run_until_parked();
@@ -319,9 +339,11 @@ fn the_checklist_flips_a_box_in_place_and_stays_open_until_closed(cx: &mut TestA
     let repo = repo();
     let (window, ws) = open(cx, &repo);
     frames(cx, window, 3);
-    // No folder in LOCAL: its header opens the checklist at once.
+    // No folder in LOCAL: the header's menu is Maximize, Hide all, Show all and the way to the checklist,
+    // which is its last row.
     let at = header_point(cx, window, 0);
     right_click(cx, window, at);
+    open_checklist_row(cx, window, &ws);
     assert_eq!(
         title_of(cx, &ws).as_deref(),
         Some(sidebar::SECTIONS_MENU_TITLE.get())
@@ -376,6 +398,7 @@ fn the_last_shown_section_is_a_row_that_cannot_be_unchecked(cx: &mut TestAppCont
     frames(cx, window, 3);
     let at = header_point(cx, window, 0);
     right_click(cx, window, at);
+    open_checklist_row(cx, window, &ws);
     let menu = ws.read_with(cx, |ws, _| ws.ref_menu().cloned()).unwrap();
     // Uncheck every box but one, from the top: the last one left turns into "always shown".
     for _ in 0..8 {

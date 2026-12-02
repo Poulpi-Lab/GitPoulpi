@@ -183,8 +183,13 @@ impl RefMenu {
             Item::Action { op: Some(op), .. } => {
                 if self.drops.is_empty() {
                     cx.emit(RefMenuEvent::Run(op));
-                } else if let Some(Some(d)) = self.drops.get(ix) {
-                    cx.emit(RefMenuEvent::Drop(*d));
+                } else {
+                    match self.drops.get(ix) {
+                        Some(Some(d)) => cx.emit(RefMenuEvent::Drop(*d)),
+                        // A row with no offer behind it (Cancel) closes the menu.
+                        Some(None) => cx.emit(RefMenuEvent::Close),
+                        None => {}
+                    }
                 }
             }
             Item::Action { op: None, .. } => {}

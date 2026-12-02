@@ -417,6 +417,20 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         super::log_ops::leave_column_pick(window, cx);
         return;
     }
+    // A maximized Refs section: `Esc` in the pane puts the sections back (the terminal UI's key).
+    if pane == Ctx::Refs
+        && chord.key == Key::Esc
+        && !chord.mods.ctrl
+        && !chord.mods.alt
+        && crate::app::workspace_of(cx).is_some_and(|ws| {
+            ws.update(cx, |ws, cx| {
+                ws.refs.update(cx, |r, cx| r.restore_sections(cx))
+            })
+        })
+    {
+        cx.stop_propagation();
+        return;
+    }
     let mut found = resolve(&km, pane, chord);
     // The File History's right half: Tab and the splitter keys still belong to the History.
     if found == Resolved::Nothing && pane == Ctx::Diff && state.files.history {

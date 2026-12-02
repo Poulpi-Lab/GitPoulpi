@@ -12,7 +12,7 @@ use gitpoulpi_i18n::msg;
 use gpui_kit::component::h_flex;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    AnyElement, ClickEvent, Context, Div, FontWeight, IntoElement as _, ParentElement as _,
+    div, AnyElement, ClickEvent, Context, Div, FontWeight, IntoElement as _, ParentElement as _,
     Stateful, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
@@ -311,6 +311,13 @@ impl Workspace {
                     cx,
                 );
             }),
+            "merge-editor" => window.defer(cx, |window, cx| {
+                crate::commands::run(
+                    crate::commands::Command::Palette(PaletteCommand::OpenMergeEditor),
+                    window,
+                    cx,
+                );
+            }),
             "encoding" => window.defer(cx, |window, cx| {
                 crate::commands::run(
                     crate::commands::Command::Palette(PaletteCommand::DiffChooseEncoding),
@@ -555,9 +562,17 @@ impl Workspace {
                 let (id, p, menu, el) = hunk(id, glyph, word, p, cx);
                 push(id, p, menu, el);
             }
+            let anchor = self.encoding_anchor.clone();
             let toggle =
                 |id: &'static str, label: &str, lit: bool, p: u8, cx: &mut Context<Self>| {
                     let (glyph, _, _) = bar_facts(id);
+                    let b = button(id, label.to_string(), lit, true).on_click(click(id, cx));
+                    // The encoding list hangs from its button: where it was painted is kept.
+                    let b = if id == "encoding" {
+                        b.relative().child(where_painted(anchor.clone()))
+                    } else {
+                        b
+                    };
                     (
                         id,
                         p,
@@ -566,9 +581,7 @@ impl Workspace {
                         } else {
                             format!("{glyph} {label}")
                         },
-                        button(id, label.to_string(), lit, true)
-                            .on_click(click(id, cx))
-                            .into_any_element(),
+                        b.into_any_element(),
                     )
                 };
             let encoding = format!(
@@ -625,7 +638,34 @@ impl Workspace {
             };
         }
         let more_w = measure("\u{22EF}", true) + pad;
-        let avail = self.bar_width.get();
+        let mut avail = self.bar_width.get();
+        // A conflicted file's diff offers the merge editor, right-aligned: its room is taken off the bar's
+        // width, so the other buttons give way (behind the `...`) before it does (the terminal UI's rule).
+        let merge_label = msg::merge::BUTTON_MERGE_EDITOR.get();
+        let merge_w = measure(merge_label, true) + pad;
+        let merge_button = (tab == Some(Tab::Diff)
+            && !in_history
+            && self.diff_path_conflicted(cx)
+            && (avail <= 0.0 || avail > 2.0 * merge_w))
+            .then(|| {
+                let b = gpui_kit::InteractiveElement::debug_selector(
+                    bar_button_hovering(
+                        "merge-editor",
+                        merge_label,
+                        true,
+                        &skin,
+                        skin.accent.opacity(0.85),
+                    ),
+                    || "view-bar-merge-editor".to_string(),
+                )
+                .bg(skin.accent)
+                .text_color(skin.on_accent)
+                .font_weight(FontWeight::SEMIBOLD);
+                b.on_click(click("merge-editor", cx))
+            });
+        if merge_button.is_some() && avail > 0.0 {
+            avail -= merge_w + gap;
+        }
         let widths: Vec<(f32, u8)> = entries.iter().map(|e| (e.width, e.priority)).collect();
         let fit = if avail > 0.0 {
             fit_bar(&widths, avail - 2.0 * zpx(6.0).as_f32(), gap, more_w)
@@ -659,6 +699,8 @@ impl Workspace {
         )
         .absolute()
         .size_full();
+        let encoding_hidden = hidden.iter().any(|(k, _)| *k == "encoding");
+        let more_anchor = self.encoding_anchor.clone();
         let more = (!hidden.is_empty()).then(|| {
             let hidden_for_click = hidden.clone();
             gpui_kit::InteractiveElement::debug_selector(
@@ -667,6 +709,10 @@ impl Workspace {
             )
             .bg(skin.button)
             .text_color(skin.on_button)
+            // With the encoding button behind it, the list hangs from the `...` (as the terminal UI's does).
+            .when(encoding_hidden, |d| {
+                d.relative().child(where_painted(more_anchor))
+            })
             .on_click(cx.listener(move |this, _, window, cx| {
                 let at = window.mouse_position();
                 this.open_bar_overflow(hidden_for_click.clone(), at, window, cx)
@@ -685,8 +731,19 @@ impl Workspace {
             .child(probe)
             .children(shown)
             .children(more)
+            .children(merge_button.map(|b| div().flex_1().flex().justify_end().child(b)))
             .into_any_element()
     }
+}
+
+/// An invisible probe that keeps where its parent was painted in `cell`.
+fn where_painted(
+    cell: std::rc::Rc<std::cell::Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
+) -> impl gpui_kit::IntoElement {
+    use gpui_kit::Styled as _;
+    gpui_kit::canvas(move |b, _, _| cell.set(b), |_, _, _, _| {})
+        .absolute()
+        .inset_0()
 }
 
 /// One button the bar can have.

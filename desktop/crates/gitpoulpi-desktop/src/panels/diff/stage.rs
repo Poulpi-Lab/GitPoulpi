@@ -254,6 +254,10 @@ impl DiffPane {
 
     /// `Enter` (Stage or Unstage the selected lines).
     pub fn request_toggle_lines(&mut self, cx: &mut Context<Self>) {
+        // A conflicted file's diff has no hunks to stage: the key opens the merge editor instead.
+        if self.card_shown() {
+            return cx.emit(DiffPaneEvent::MergeEditor);
+        }
         match self.source {
             DiffSource::Unstaged => self.request_lines(PartOp::Stage, cx),
             DiffSource::Staged => self.request_lines(PartOp::Unstage, cx),

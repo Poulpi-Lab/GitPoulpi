@@ -80,6 +80,21 @@ pub struct Skin {
     pub rgb_bg: (u8, u8, u8),
     /// What the diff pane paints with (the theme's `diff` colours).
     pub diff: DiffColors,
+    /// The minimap's ground, the lifted band over what is in view, its plain ink (`minimap.bg`, `view`, `ink`)
+    /// and the inks of an added, a removed and a modified line (`scrollbar.marks_add`, `marks_del`,
+    /// `marks_modified`).
+    pub minimap: MinimapColors,
+}
+
+/// See [`Skin::minimap`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MinimapColors {
+    pub bg: Hsla,
+    pub view: Hsla,
+    pub ink: Hsla,
+    pub add: Hsla,
+    pub del: Hsla,
+    pub modified: Hsla,
 }
 
 /// The theme's diff colours: added and removed lines, the stronger background of a changed word, the

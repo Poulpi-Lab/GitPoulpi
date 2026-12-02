@@ -170,7 +170,9 @@ impl Workspace {
         let skin = cx.global::<Skin>().clone();
         let state = self.column_state(window, cx);
         let remembered = self.column.read(cx).mode();
-        let bar = self.view_bar(state, remembered, window, cx);
+        // A conflicted file's card has no bar, as in the terminal UI.
+        let bar = (!(self.center == Center::Diff && self.diff.read(cx).card_shown()))
+            .then(|| self.view_bar(state, remembered, window, cx));
         let body = if state == ColumnState::Graph {
             let width = self.column.read(cx).width();
             h_flex()
@@ -238,7 +240,7 @@ impl Workspace {
         };
         v_flex()
             .size_full()
-            .child(bar)
+            .children(bar)
             .child(div().flex_1().min_h_0().child(body))
             .into_any_element()
     }

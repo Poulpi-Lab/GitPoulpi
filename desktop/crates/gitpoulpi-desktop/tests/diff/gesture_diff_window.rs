@@ -162,13 +162,12 @@ fn the_bar_has_the_terminal_uis_buttons_and_each_one_works_by_click(cx: &mut Tes
     // Encoding opens the list.
     bar(cx, window, "encoding");
     assert!(
-        cx.update(|cx| gitpoulpi_desktop::commands::picker::current(cx))
-            .is_some(),
+        ws.read_with(cx, |ws, _| ws.encoding_menu().is_some()),
         "the encoding list opens"
     );
     gesture_common::settle(cx, window);
     commit_ops_common::press(cx, window, "escape");
-    let _ = (ws, run);
+    let _ = run;
 }
 
 #[gpui_kit::test]

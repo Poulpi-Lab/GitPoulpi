@@ -287,6 +287,7 @@ impl ReviewView {
                     DiffPaneEvent::Say(text) => cx.emit(ReviewViewEvent::Say(text.clone())),
                     DiffPaneEvent::Part(_)
                     | DiffPaneEvent::Read(_)
+                    | DiffPaneEvent::MergeEditor
                     | DiffPaneEvent::Menu { .. } => {}
                 },
             ),

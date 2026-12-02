@@ -336,14 +336,22 @@ pub(super) fn notice(skin: &Skin, text: String) -> AnyElement {
 }
 
 impl InsightPanel {
-    pub(super) fn header(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn header(&self, skin: &Skin, cw: f32, cx: &mut Context<Self>) -> AnyElement {
         let blame = self.mode == Mode::Blame;
         if !self.embedded {
             // As the terminal UI's border title: `File View - path @ rev`, a Blame's age ramp, and the
             // close cross. The view tabs, the column selector and Edit are on the bar over the view
             // (`app/workspace/view_bar.rs`); the Blame's other actions are its keys and its menu.
+            // The legend sits in the middle of the title row when the title leaves room for it, as in the
+            // terminal UI (`file_panel`: the body wider than title + legend + 3 + 12 cells).
+            let title = self.header_title();
+            let cells = |t: &str| t.chars().count();
+            let legend_cells = cells(bv::LEGEND_OLD.get()) + cells(bv::LEGEND_NEW.get()) + 4 + 5;
+            let body_cells = self.body_area.get().size.width.as_f32() / cw.max(1.0);
+            let room = body_cells > (cells(&title) + 2 + legend_cells + 3 + 12) as f32;
             return h_flex()
                 .debug_selector(|| "insight-title".to_string())
+                .relative()
                 .flex_none()
                 .min_h(zpx(26.0))
                 .px(zpx(8.0))
@@ -358,9 +366,20 @@ impl InsightPanel {
                         .min_w_0()
                         .debug_selector(|| "insight-title-text".to_string())
                         // The terminal UI's title: Blame names its Enter key (`file_panel::goto_commit`).
-                        .child(self.header_title()),
+                        .child(title),
                 )
-                .when(blame, |d| d.child(legend(skin)))
+                .when(blame && room, |d| {
+                    d.child(
+                        div()
+                            .debug_selector(|| "insight-legend".to_string())
+                            .absolute()
+                            .inset_0()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .child(legend(skin)),
+                    )
+                })
                 .child(div().flex_1())
                 .child(
                     div()

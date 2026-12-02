@@ -32,6 +32,7 @@ mod branch_remotes;
 mod commit;
 mod commit_column;
 mod diff_menu;
+pub mod encoding_menu;
 mod strips;
 pub(in crate::app) mod transfer_menu;
 mod view_bar;
@@ -152,6 +153,11 @@ pub struct Workspace {
     ref_menu: Option<ref_menu_host::OpenMenu>,
     /// The width the view bar was last painted at: which buttons fit is decided from it (`view_bar.rs`).
     bar_width: std::rc::Rc<std::cell::Cell<f32>>,
+    /// The encoding list open under the Diff bar's button, where that button was painted last, and when a
+    /// click away last closed the list.
+    encoding_menu: Option<encoding_menu::OpenEncoding>,
+    encoding_anchor: std::rc::Rc<std::cell::Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
+    encoding_closed_at: Option<std::time::Instant>,
     /// The room the toolbar was last painted in (its width in a row, its height in a column): which buttons
     /// fit is decided from it (`toolbar.rs`).
     pub(super) toolbar_room: std::rc::Rc<std::cell::Cell<f32>>,
@@ -387,6 +393,11 @@ impl Workspace {
                     DiffPaneEvent::Close => this.close_diff(window, cx),
                     DiffPaneEvent::Part(req) => this.on_part(req.clone(), window, cx),
                     DiffPaneEvent::Say(text) => this.say(text.clone(), cx),
+                    DiffPaneEvent::MergeEditor => this.open_view(
+                        crate::app::View::Merge(this.diff.read(cx).current_path()),
+                        window,
+                        cx,
+                    ),
                     DiffPaneEvent::Menu { row, at } => this.open_diff_menu(*row, *at, window, cx),
                     DiffPaneEvent::Read(request) => {
                         let request = request.clone();
@@ -429,6 +440,9 @@ impl Workspace {
             board: None,
             ref_menu: None,
             bar_width: Default::default(),
+            encoding_menu: None,
+            encoding_anchor: Default::default(),
+            encoding_closed_at: None,
             toolbar_room: Default::default(),
             pending_transfer: Vec::new(),
             repo: Default::default(),
@@ -1007,6 +1021,15 @@ impl Render for Workspace {
                 .unwrap_or_else(|| self.log.clone().into_any_element()),
         };
         self.apply_remembered_list(window, cx);
+        // The Diff of a conflicted file is a card offering the merge editor: the pane is told (the status
+        // changes under it).
+        if self.center == Center::Diff {
+            let want = self.diff_path_conflicted(cx);
+            if self.diff.read(cx).conflicted() != want {
+                let diff = self.diff.clone();
+                cx.defer(move |cx| diff.update(cx, |d, cx| d.set_conflicted(want, cx)));
+            }
+        }
         // The badges a pending Ctrl+N hands the panes: the panes read theirs while they paint, so they are
         // published first.
         let nav_targets = self.nav_targets(window, cx);
@@ -1132,5 +1155,6 @@ impl Render for Workspace {
             .children(row_bottom)
             .children(status_last)
             .children(self.menu_overlay(cx))
+            .children(self.encoding_overlay())
     }
 }

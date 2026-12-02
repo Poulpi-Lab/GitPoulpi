@@ -6,7 +6,6 @@ use crate::commit_ops_common;
 
 use commit_ops_common::*;
 use gitpoulpi_app::palette::vocab::status_pane::StatusSection;
-use gitpoulpi_desktop::commands::picker;
 use gitpoulpi_desktop::panels::diff::DiffPane;
 use gitpoulpi_desktop::prefs::PrefsStore;
 use gitpoulpi_i18n::msg;
@@ -208,18 +207,15 @@ fn shift_c_chooses_the_encoding_the_file_is_read_in_and_staging_stays_off(cx: &m
         all_text(cx, &pane)
     );
     press(cx, window, "shift-c");
-    let list = cx
-        .update(|cx| picker::current(cx))
+    let list = ws
+        .read_with(cx, |ws, _| ws.encoding_menu().cloned())
         .expect("the encoding list");
     assert_eq!(
-        list.read_with(cx, |p, _| p.rows()[0].label.to_string()),
+        list.read_with(cx, |p, _| p.labels()[0].clone()),
         msg::diff_view::ENC_AUTO_DETECT.get()
     );
-    cx.update_window(window, |_, w, cx| {
-        list.update(cx, |p, cx| p.set_query("windows-1252", w, cx));
-        list.update(cx, |p, cx| p.confirm(w, cx));
-    })
-    .unwrap();
+    list.update(cx, |p, cx| p.type_text("windows-1252", cx));
+    press(cx, window, "enter");
     cx.run_until_parked();
     wait_until(cx, "the text read as Windows-1252", |cx| {
         all_text(cx, &pane).contains("caf\u{e9}")
@@ -234,11 +230,12 @@ fn shift_c_chooses_the_encoding_the_file_is_read_in_and_staging_stays_off(cx: &m
     assert_eq!(notice(cx, &ws), msg::diff_view::ENC_STAGING_OFF.get());
     // Back to auto-detect.
     run(cx, window, "diff.choose_encoding");
-    let list = cx.update(|cx| picker::current(cx)).expect("the list again");
-    cx.update_window(window, |_, w, cx| {
-        list.update(cx, |p, cx| p.confirm(w, cx));
-    })
-    .unwrap();
+    assert!(
+        ws.read_with(cx, |ws, _| ws.encoding_menu().is_some()),
+        "the list again"
+    );
+    // It opens on the current encoding; Home goes to Auto-detect.
+    press(cx, window, "home enter");
     cx.run_until_parked();
     wait_until(cx, "auto-detect", |cx| {
         pane.read_with(cx, |p, _| p.encoding().is_none())

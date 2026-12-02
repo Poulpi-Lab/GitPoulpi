@@ -93,6 +93,14 @@ impl Workspace {
             .or_else(|| right.conflicted_paths().into_iter().next())
     }
 
+    /// Whether the open diff's file is conflicted in the working tree.
+    pub(super) fn diff_path_conflicted(&self, cx: &gpui_kit::App) -> bool {
+        self.diff
+            .read(cx)
+            .current_path()
+            .is_some_and(|p| self.right.read(cx).is_conflicted(&p.to_string_lossy()))
+    }
+
     /// Which view is open, if any.
     pub fn view_open(&self) -> bool {
         matches!(

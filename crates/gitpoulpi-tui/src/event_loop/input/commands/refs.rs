@@ -218,8 +218,19 @@ pub(super) fn run(cx: &mut CommandCtx<'_>, cmd: PaletteCommand, sel_ref: &Option
                     *cx.last_message = Some(msg::input::SELECT_REF_REFS.get().into());
                 }
                 (Some((source, source_kind)), Some(target), Some(kind)) => {
-                    if !crate::refs_sidebar::ref_drop_is_valid(&source, source_kind, &target, kind)
-                    {
+                    // A branch whose remote-tracking twin sits on the same
+                    // commit is the combined pill of the Log: the keyboard
+                    // route offers the same joined menu as the drag.
+                    let refs = cx.refs_result.as_deref().unwrap_or(&[]);
+                    let combined = crate::ref_drop::Combined {
+                        source: crate::refs_sidebar::pill_is_combined(refs, &source, source_kind),
+                        target: crate::refs_sidebar::pill_is_combined(refs, &target, kind),
+                    };
+                    if !crate::refs_sidebar::ref_drop_is_valid_combined(
+                        refs,
+                        (&source, source_kind, combined.source),
+                        (&target, kind, combined.target),
+                    ) {
                         *cx.last_message = Some(if source == target && source_kind == kind {
                             msg::input::nothing_to_do(&source, &target)
                         } else {
@@ -227,15 +238,16 @@ pub(super) fn run(cx: &mut CommandCtx<'_>, cmd: PaletteCommand, sel_ref: &Option
                         });
                         return true;
                     }
-                    let entries = drop_menu_entries(
+                    let entries = crate::ref_drop::drop_menu_entries_combined(
                         &source,
                         source_kind,
                         &target,
                         kind,
-                        cx.refs_result.as_deref().unwrap_or(&[]),
+                        refs,
                         cx.log_result.as_ref().ok(),
                         cx.commit_settings.merge_ff,
                         &crate::ref_drop::DropHosting::load(&cx.remote_ui.remotes),
+                        combined,
                     );
                     if entries.is_empty() {
                         *cx.last_message = Some(msg::input::nothing_to_do(&source, &target));

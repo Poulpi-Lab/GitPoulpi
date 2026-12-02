@@ -524,10 +524,51 @@ pub(crate) fn pill_ref_name(
         .unwrap_or_else(|| name.to_string())
 }
 
+/// Whether a Log pill for `name` is the combined one (a local branch and its
+/// remote-tracking branch at the same commit, one pill with both marks).
+pub(crate) fn pill_is_combined(
+    refs: &[gitpoulpi_core::domain::Ref],
+    name: &str,
+    kind: RefRowKind,
+) -> bool {
+    kind == RefRowKind::Local && gitpoulpi_link::ref_drop::pill_twin(refs, kind, name).is_some()
+}
+
+/// [`ref_drop_is_valid`] for pills that may be combined: valid when any
+/// pair the two pills stand for is, but never a pill on itself.
+pub(crate) fn ref_drop_is_valid_combined(
+    refs: &[gitpoulpi_core::domain::Ref],
+    source: (&str, RefRowKind, bool),
+    candidate: (&str, RefRowKind, bool),
+) -> bool {
+    let ((s, sk, sc), (c, ck, cc)) = (source, candidate);
+    if s == c && sk == ck {
+        return false;
+    }
+    let twin = |n: &str, k, combined: bool| {
+        combined
+            .then(|| gitpoulpi_link::ref_drop::pill_twin(refs, k, n))
+            .flatten()
+    };
+    let (st, ct) = (twin(s, sk, sc), twin(c, ck, cc));
+    ref_drop_is_valid(s, sk, c, ck)
+        || st
+            .as_ref()
+            .is_some_and(|(n, k)| ref_drop_is_valid(n, *k, c, ck))
+        || ct
+            .as_ref()
+            .is_some_and(|(n, k)| ref_drop_is_valid(s, sk, n, *k))
+        || st
+            .zip(ct)
+            .is_some_and(|((sn, sk2), (cn, ck2))| ref_drop_is_valid(&sn, sk2, &cn, ck2))
+}
+
 /// The ref under the pointer during a drag, and whether it can take the
 /// drop.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct RefDropCandidate {
+    /// The pill is a combined local + remote one: the drop stands for both.
+    pub(crate) combined: bool,
     pub(crate) name: String,
     pub(crate) kind: RefRowKind,
     pub(crate) valid: bool,
@@ -543,6 +584,9 @@ pub(crate) struct RefDropCandidate {
 /// click on a branch would pick it up and drop it on itself.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct RefDrag {
+    /// Carried from a combined Log pill: it stands for the local branch and
+    /// its remote-tracking branch together.
+    pub(crate) combined: bool,
     pub(crate) source: String,
     /// Local, remote or tag: what the ref can do when dropped
     /// (`ref_drop_is_valid`).
@@ -565,8 +609,15 @@ pub(crate) struct RefDrag {
 }
 
 impl RefDrag {
+    /// Marks the carried ref as a combined pill (see [`pill_is_combined`]).
+    pub(crate) fn combined(mut self, combined: bool) -> Self {
+        self.combined = combined;
+        self
+    }
+
     pub(crate) fn armed_at(source: String, source_kind: RefRowKind, col: u16, row: u16) -> Self {
         RefDrag {
+            combined: false,
             source,
             source_kind,
             started: false,
@@ -820,6 +871,7 @@ mod tests {
         );
         // Invalid hover: amber ghost, target dimmed.
         drag.over = Some(RefDropCandidate {
+            combined: false,
             name: "v1".into(),
             kind: RefRowKind::Tag,
             valid: false,
@@ -916,6 +968,7 @@ mod tests {
         assert!(carrying.contains("Esc"), "{carrying}");
 
         drag.over = Some(RefDropCandidate {
+            combined: false,
             name: "main".into(),
             kind: RefRowKind::Local,
             valid: true,
@@ -929,6 +982,7 @@ mod tests {
         assert!(onto.contains("release to drop"), "{onto}");
 
         drag.over = Some(RefDropCandidate {
+            combined: false,
             name: "v1.0".into(),
             kind: RefRowKind::Tag,
             valid: false,
@@ -941,6 +995,7 @@ mod tests {
         // A ref carried back onto itself is refused for a different reason,
         // and says so.
         drag.over = Some(RefDropCandidate {
+            combined: false,
             name: "feature/x".into(),
             kind: RefRowKind::Local,
             valid: false,

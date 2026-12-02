@@ -79,7 +79,7 @@ impl MetaPicker {
                 filter,
                 &self.query,
                 msg::meta_picker::FILTER_PLACEHOLDER.get(),
-                self.focus == Focus::List,
+                self.focus == Focus::Filter,
                 self.hover == Some(Hit::Filter),
                 (&self.edit, ()),
             );
@@ -149,7 +149,7 @@ impl MetaPicker {
         let apply_key = dialog_kit::key_label(Bind::DialogSubmit);
         let _ = apply_key;
         let mut hints: Vec<(&str, &str)> = Vec::new();
-        if !self.field.is_single() {
+        if !self.field.is_single() && self.focus == Focus::List {
             hints.push((
                 msg::meta_picker::KEY_SPACE.get(),
                 msg::meta_picker::HINT_TOGGLE.get(),

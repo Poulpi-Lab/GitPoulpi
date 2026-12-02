@@ -365,3 +365,27 @@ fn picking_from_a_combo_popup_over_the_generate_button_never_starts_ai() {
         "no AI call without an explicit click"
     );
 }
+
+/// Digits typed into the right pane's repository dropdown reach its search
+/// line: the vim-style count prefix must not swallow them.
+#[test]
+fn digits_can_be_typed_into_the_repository_dropdown_filter() {
+    let mock = start_mock();
+    EXTRA_PROJECTS.lock().unwrap().push((mock.port, 130));
+    let repo = fixture(mock.port);
+    let (mut term, _config) = launch_issues(
+        &repo,
+        "pty-hosting-digits",
+        &config_toml(mock.port, ""),
+        COLS,
+        "Add the feature",
+    );
+    open_repo_dropdown(&mut term);
+    term.wait_for("the projects listed", STEP, |s| s.contains("many/repo00"))
+        .unwrap_or_else(|e| panic!("{e}"));
+    term.send_text("129").unwrap();
+    term.wait_for("only repo129 matches the digits", STEP, |s| {
+        s.contains("many/repo129") && !s.contains("many/repo00")
+    })
+    .unwrap_or_else(|e| panic!("{e}"));
+}

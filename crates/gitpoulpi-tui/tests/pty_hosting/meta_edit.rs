@@ -183,3 +183,105 @@ fn the_palette_twin_lists_the_issues_and_escape_leaves_the_picker_without_sendin
         mock.requests()
     );
 }
+
+/// Opens the label picker of the first issue and waits for its rows.
+fn open_label_picker(name: &str, mock: &mock_host::MockHost) -> (xtask::pty::Terminal, impl Sized) {
+    let repo = fixture(mock.port);
+    let (mut term, config) = launch_issues(
+        &repo,
+        name,
+        &config_toml(mock.port, ""),
+        COLS,
+        "Add the feature",
+    );
+    let screen = term
+        .wait_for("the issues listed", STARTUP, |s| {
+            s.contains("Orbit chart flicke")
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+    let (c, r) = screen.find("Orbit chart flicke").unwrap();
+    term.right_click(c + 2, r).expect("the row menu");
+    let screen = term
+        .wait_for("the row menu", STEP, |s| s.contains("Edit labels..."))
+        .unwrap_or_else(|e| panic!("{e}"));
+    let (c, r) = screen.find("Edit labels...").unwrap();
+    term.click(c + 1, r).expect("Edit labels");
+    term.wait_for("the label picker", STEP, |s| {
+        s.contains("Edit labels") && s.contains("needs-design") && s.contains("good first issue")
+    })
+    .unwrap_or_else(|e| panic!("{e}"));
+    (term, (config, repo))
+}
+
+/// The filter has the keyboard first: a space types into it. `Down` moves
+/// into the list, where `Space` toggles and `Up` from the first row returns.
+#[test]
+fn in_the_picker_space_types_in_the_filter_until_down_enters_the_list() {
+    let mock = mock_host::start(Options::default()).expect("the mock host");
+    let (mut term, _keep) = open_label_picker("pty-hosting-meta-focus", &mock);
+    let before = term
+        .screen()
+        .find("good first issue")
+        .map(|(_, r)| term.screen().line(r).contains("[x]"))
+        .unwrap();
+    // "good f" has a space: it narrows the list, nothing is toggled.
+    term.send_text("good f").unwrap();
+    let screen = term
+        .wait_for("the filter narrowed by a phrase with a space", STEP, |s| {
+            s.contains("good first issue") && !s.contains("needs-design")
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+    let (_, row) = screen.find("good first issue").unwrap();
+    assert_eq!(
+        screen.line(row).contains("[x]"),
+        before,
+        "{}",
+        screen.text()
+    );
+    // Down enters the list: Space now toggles the row.
+    term.send_keys("Down").unwrap();
+    term.wait_for("the list has the focus (toggle hint)", STEP, |s| {
+        s.contains("toggle")
+    })
+    .unwrap_or_else(|e| panic!("{e}"));
+    term.send_text(" ").unwrap();
+    term.wait_for("the row toggled", STEP, |s| {
+        s.line(s.find("good first issue").unwrap().1)
+            .contains("[x]")
+            != before
+    })
+    .unwrap_or_else(|e| panic!("{e}"));
+    // Up from the first row gives the field the keyboard back: a space types.
+    term.send_keys("Up").unwrap();
+    term.wait_for("the filter has the focus (no toggle hint)", STEP, |s| {
+        !s.contains("toggle")
+    })
+    .unwrap_or_else(|e| panic!("{e}"));
+    term.send_text("x").unwrap();
+    term.wait_for("typing continues in the filter", STEP, |s| {
+        s.contains("No match") || s.contains("no match") || !s.contains("good first issue")
+    })
+    .unwrap_or_else(|e| panic!("{e}"));
+}
+
+/// The filter is a case-insensitive substring: letters scattered over a
+/// label (a subsequence) do not keep it listed.
+#[test]
+fn the_picker_filter_matches_substrings_not_scattered_letters() {
+    let mock = mock_host::start(Options::default()).expect("the mock host");
+    let (mut term, _keep) = open_label_picker("pty-hosting-meta-substring", &mock);
+    // n-e-d are all in "needs-design", but not next to each other.
+    term.send_text("NED").unwrap();
+    term.wait_for("the scattered match is gone", STEP, |s| {
+        !s.contains("needs-design") && !s.contains("good first issue")
+    })
+    .unwrap_or_else(|e| panic!("{e}"));
+    term.send_keys("BSpace").unwrap();
+    term.send_keys("BSpace").unwrap();
+    term.send_keys("BSpace").unwrap();
+    term.send_text("DESIGN").unwrap();
+    term.wait_for("a real substring matches, case-insensitively", STEP, |s| {
+        s.contains("needs-design") && !s.contains("good first issue")
+    })
+    .unwrap_or_else(|e| panic!("{e}"));
+}

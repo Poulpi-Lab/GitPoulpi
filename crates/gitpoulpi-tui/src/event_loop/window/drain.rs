@@ -270,6 +270,11 @@ impl WindowState {
                             || crate::stage_guard_dialog::is_open()
                             || crate::push_group_ui::is_open()
                             || self.remote_ui.is_open()
+                            // The right pane's search boxes and dropdown
+                            // filters (repository, provider, Trello lists)
+                            // type digits too (a project number, `1252`).
+                            || self.hosting.picker.is_some()
+                            || self.hosting.editing.is_some()
                             // The encoding dropdown's search line types digits
                             // (`1252`), never a count.
                             || crate::diff_encoding_menu::is_open()

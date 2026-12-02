@@ -273,6 +273,118 @@ pub(crate) fn drop_menu_entries(
     }
 }
 
+/// Whether either side of a drop is a combined Log pill (a local branch and
+/// its remote-tracking branch at one commit, drawn as one pill), so the drop
+/// stands for both refs.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct Combined {
+    pub(crate) source: bool,
+    pub(crate) target: bool,
+}
+
+/// The sides of a drop: the ref itself, then its twin when the pill is
+/// combined.
+fn sides(refs: &[Ref], name: &str, kind: RefRowKind, combined: bool) -> Vec<(String, RefRowKind)> {
+    let mut sides = vec![(name.to_string(), kind)];
+    if combined {
+        if let Some(twin) = gitpoulpi_link::ref_drop::pill_twin(refs, kind, name) {
+            sides.push(twin);
+        }
+    }
+    sides
+}
+
+/// [`drop_menu_entries`] for pills that may be combined: the menus of every
+/// (source, target) pair the pills stand for, joined into one with a rule
+/// between the groups (local target rows first, then the remote ones). A row
+/// that a pair repeats (the same operation, or the same grayed reason) is
+/// listed once, the first pair's wording winning, so a combined source adds
+/// only what its remote half alone can do.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn drop_menu_entries_combined(
+    source: &str,
+    source_kind: RefRowKind,
+    target: &str,
+    target_kind: RefRowKind,
+    refs: &[Ref],
+    graph: Option<&CommitGraph>,
+    merge_ff: gitpoulpi_core::domain::MergeFastForward,
+    hosting: &DropHosting<'_>,
+    combined: Combined,
+) -> Vec<context_menu::Entry<RefContextAction>> {
+    use context_menu::Entry;
+    let one =
+        |s: &str, sk, t: &str, tk| drop_menu_entries(s, sk, t, tk, refs, graph, merge_ff, hosting);
+    if !combined.source && !combined.target {
+        return one(source, source_kind, target, target_kind);
+    }
+    let mut targets = sides(refs, target, target_kind, combined.target);
+    targets.sort_by_key(|(_, k)| *k != RefRowKind::Local);
+    let sources = sides(refs, source, source_kind, combined.source);
+    let mut seen_ops: Vec<DropOp> = Vec::new();
+    let mut seen_labels: Vec<String> = Vec::new();
+    let mut out: Vec<Entry<RefContextAction>> = Vec::new();
+    for (t, tk) in &targets {
+        let mut group: Vec<Entry<RefContextAction>> = Vec::new();
+        for (i, (s, sk)) in sources.iter().enumerate() {
+            for entry in one(s, *sk, t, *tk) {
+                match &entry {
+                    Entry::Action {
+                        action: RefContextAction::Drop(op),
+                        ..
+                    } => {
+                        if seen_ops.contains(op) {
+                            continue;
+                        }
+                        seen_ops.push(*op);
+                    }
+                    // A grayed row of the source's other half repeats the
+                    // first half's (same request, same reason).
+                    Entry::Disabled { .. } if i > 0 => continue,
+                    Entry::Disabled { label } => {
+                        if seen_labels.contains(label) {
+                            continue;
+                        }
+                        seen_labels.push(label.clone());
+                    }
+                    _ => {}
+                }
+                group.push(entry);
+            }
+        }
+        // The pushed half of a combined source can start the request now:
+        // the other half's grayed "push first" row is then out of date.
+        let has_request = group.iter().any(|e| {
+            matches!(
+                e,
+                Entry::Action {
+                    action: RefContextAction::Drop(DropOp::PullRequest),
+                    ..
+                }
+            )
+        });
+        if has_request {
+            group.retain(
+                |e| !matches!(e, Entry::Disabled { label } if label.starts_with('\u{21F1}')),
+            );
+        }
+        // Rules only between rows.
+        while matches!(group.first(), Some(Entry::Separator)) {
+            group.remove(0);
+        }
+        while matches!(group.last(), Some(Entry::Separator)) {
+            group.pop();
+        }
+        if !group.is_empty() {
+            if !out.is_empty() {
+                out.push(Entry::Separator);
+            }
+            out.extend(group);
+        }
+    }
+    out
+}
+
 /// The menu's title.
 pub(crate) fn drop_menu_title(source: &str, target: &str) -> String {
     format!("{source} \u{25B8} {target}")

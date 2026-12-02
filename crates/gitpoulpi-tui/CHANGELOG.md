@@ -7,6 +7,8 @@ IPC surfaces are stable within a major version).
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-02
+
 ### Fixed
 - **A status message set while an operation runs is no longer swept the moment it appears.** The status line shows the in-flight text ("staging all changes...") in place of the message, but the message kept aging behind it, so the refresh that ended the operation cleared it after about a tenth of a second (and the canceled sequence's "Backup canceled after step 1/3" was seen for a tenth of a second at the click, then a tenth of a second at the end of the step). The message's age now starts when it can be seen, so it keeps its full lifetime after the operation ends.
 - **Dropping a branch on a combined Log pill reaches the remote rows.** A Log pill that stands for a local branch and its remote-tracking branch together (both marks, one commit) now opens the drop menu of both: the local rows (merge, rebase, interactive rebase, fast-forward), a rule, then the remote rows (push to `origin/x`, start a pull request, push and start a pull request), with the same grayed reasons. A combined pill dragged onto another branch offers what either half can do, each row once. Before, only the local rows showed, so the push and pull request rows were unreachable from the graph. The keyboard route (mark with `m`, then `Shift+M` on a branch that has its remote twin on the same commit) opens the same menu; the Refs pane's own drag is unchanged.

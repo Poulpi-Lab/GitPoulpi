@@ -52,31 +52,35 @@ impl ReviewView {
                 .text_color(skin.muted)
                 .child(SharedString::from(text.to_string()))
         };
-        let groups: [(Option<(&'static str, &str)>, Box<dyn Fn(&Note) -> bool + '_>); 3] = [
-            (
-                None,
-                Box::new(|n: &Note| !outdated(n) && !file_level(n)),
-            ),
-            (
-                Some(("rv-outdated-heading", msg::OUTDATED_HEADING.get())),
-                Box::new(|n: &Note| outdated(n)),
-            ),
-            (
-                Some((
-                    "rv-file-level-heading",
-                    gitpoulpi_i18n::msg::review_ai::FILE_LEVEL_HEADING.get(),
-                )),
-                Box::new(|n: &Note| file_level(n)),
-            ),
+        let group_of = |n: &Note| -> usize {
+            if outdated(n) {
+                1
+            } else if file_level(n) {
+                2
+            } else {
+                0
+            }
+        };
+        let heads = [
+            None,
+            Some(("rv-outdated-heading", msg::OUTDATED_HEADING.get())),
+            Some((
+                "rv-file-level-heading",
+                gitpoulpi_i18n::msg::review_ai::FILE_LEVEL_HEADING.get(),
+            )),
         ];
-        for (head, member) in groups {
+        for (group, head) in heads.into_iter().enumerate() {
             if let Some((id, text)) = head {
-                if !notes.iter().any(|n| member(n)) {
+                if !notes.iter().any(|n| group_of(n) == group) {
                     continue;
                 }
                 col = col.child(heading(id, text));
             }
-            for (ix, note) in notes.iter().enumerate().filter(|(_, n)| member(n)) {
+            for (ix, note) in notes
+                .iter()
+                .enumerate()
+                .filter(|(_, n)| group_of(n) == group)
+            {
                 col = col.child(match note.kind {
                     NoteKind::Thread(t) => self.thread_card(ix, t, *note, skin, cx),
                     NoteKind::Pending(p) => self.pending_card(ix, p, *note, skin, cx),

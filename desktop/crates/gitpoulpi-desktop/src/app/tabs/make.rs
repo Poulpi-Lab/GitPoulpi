@@ -61,17 +61,40 @@ impl Shell {
         self.clone_form(url, None, window, cx);
     }
 
+    /// The Clone dialog the Radar's Clone opens: on the row's account with its project chosen, the way the
+    /// terminal's `open_clone_for_radar` does, with no review to carry on afterwards.
+    pub fn clone_dialog_radar(
+        &mut self,
+        url: &str,
+        integration: &str,
+        project: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.clone_then = None;
+        let mut start = crate::clone_view::start_from(url, None, cx);
+        start.target = Some((
+            integration.to_string(),
+            project.to_string(),
+            msg::radar::msg_clone_note(project),
+        ));
+        crate::clone_view::open(cx.weak_entity(), start, window, cx);
+    }
+
     /// The Clone dialog the Radar opens for "Clone and Review": once cloned, the request is reviewed in the
     /// repository's tab.
     pub fn clone_dialog_then(
         &mut self,
         url: &str,
         then: gitpoulpi_link::radar::pending::Pending,
+        at: (&str, &str, String),
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         self.clone_then = Some(then);
-        self.clone_form(url, None, window, cx);
+        let mut start = crate::clone_view::start_from(url, None, cx);
+        start.target = Some((at.0.to_string(), at.1.to_string(), at.2));
+        crate::clone_view::open(cx.weak_entity(), start, window, cx);
     }
 
     /// The Clone dialog on `url`; `where_to` replaces the configured clone root.

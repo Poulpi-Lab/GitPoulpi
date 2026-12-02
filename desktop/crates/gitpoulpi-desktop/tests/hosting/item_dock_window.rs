@@ -119,7 +119,12 @@ fn the_comment_box_is_docked_open_from_the_start_and_cancel_keeps_it(cx: &mut Te
 #[gpui_kit::test]
 fn a_link_to_another_item_opens_in_the_view_and_back_returns(cx: &mut TestAppContext) {
     let mut host = Host::new();
-    host.newest[1] = gitpoulpi_hosting::conversation::TimelineEntry::Comment(comment("c4", "lee", "see #11 for the rest", None));
+    host.newest[1] = gitpoulpi_hosting::conversation::TimelineEntry::Comment(comment(
+        "c4",
+        "lee",
+        "see #11 for the rest",
+        None,
+    ));
     let (window, ws, _repo) = open_issue(cx, &host);
     let v = item(cx, &ws);
     v.update(cx, |v, cx| v.select(1, cx));

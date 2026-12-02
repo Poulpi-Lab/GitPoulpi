@@ -141,6 +141,9 @@ pub struct Start {
     /// `repos.clone_start_source` and the profile last shown (`None` = URL).
     pub setting: String,
     pub last: Option<String>,
+    /// A repository to find in a connected account's list: the profile, the project and the note shown
+    /// once it is chosen (the Radar's Clone).
+    pub target: Option<(String, String, String)>,
 }
 
 pub struct CloneView {
@@ -168,6 +171,8 @@ pub struct CloneView {
     /// Profiles whose refresh failed: the saved list stays, with the reason (the label row says so).
     refresh_failed: HashMap<String, String>,
     hosted_url: Option<String>,
+    /// The repository the Radar asked for, waiting for its profile's list: the project and its note.
+    target: Option<(String, String, String)>,
     chosen: Option<String>,
     cursor: usize,
     probe: Option<Probe>,
@@ -253,6 +258,7 @@ impl CloneView {
             refreshing: HashSet::new(),
             refresh_failed: HashMap::new(),
             hosted_url: None,
+            target: None,
             chosen: None,
             cursor: 0,
             probe: None,
@@ -275,6 +281,18 @@ impl CloneView {
         if at > 0 {
             this.select_source(at, window, cx);
             this.load_now(cx);
+        }
+        // The terminal's `with_target`: the account of the row's project, shown with its note.
+        if let Some((profile, project, note)) = start.target.clone() {
+            if let Some(i) = this.hosted.iter().position(|h| h.profile_id == profile) {
+                this.select_source(i + 1, window, cx);
+                this.load_now(cx);
+                if this.hosted_mode() {
+                    this.message = Some(note.clone());
+                    this.target = Some((profile, project, note));
+                    this.clone_focus.focus(window, cx);
+                }
+            }
         }
         cx.spawn_in(window, async move |this, cx| loop {
             notifier.changed(&mut seen).await;
@@ -500,14 +518,19 @@ impl CloneView {
     /// The workers' answers and the destination probe, on every wake of the notifier.
     fn pump(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let ids: Vec<String> = self.receivers.keys().cloned().collect();
+        let mut landed: Vec<(String, bool)> = Vec::new();
         for id in ids {
             while let Some(answer) = self.receivers.get(&id).and_then(|rx| rx.try_recv()) {
                 let last = answer.phase == ListPhase::Final;
                 self.on_answer(&id, answer.result, answer.phase, answer.unauthorized, cx);
+                landed.push((id.clone(), last));
                 if last {
                     self.receivers.remove(&id);
                 }
             }
+        }
+        for (id, last) in landed {
+            self.settle_target(&id, last, window, cx);
         }
         let arrived = self.probe.as_mut().is_some_and(|p| p.resolve());
         if arrived && std::mem::take(&mut self.submit_after_probe) {
@@ -557,6 +580,47 @@ impl CloneView {
                 }
             }
         }
+    }
+
+    /// The list of the target's profile has landed: select the project in it, else keep the mode with the
+    /// search on the project. A saved copy that lacks the project waits for the host's list (`last`).
+    fn settle_target(&mut self, id: &str, last: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let Some((profile, project, note)) = self.target.clone() else {
+            return;
+        };
+        if profile != id || !self.hosted_source().is_some_and(|s| s.profile_id == id) {
+            return;
+        }
+        let Some(ProjectsState::Ready(list)) = self.projects.get(id) else {
+            return;
+        };
+        let has = list
+            .iter()
+            .any(|p| p.full_name.eq_ignore_ascii_case(&project));
+        if !has && !last {
+            return;
+        }
+        self.target = None;
+        let search_in = self.search_in.clone();
+        Self::set_input(&search_in, "", window, cx);
+        match self
+            .repos(cx)
+            .iter()
+            .position(|p| p.full_name.eq_ignore_ascii_case(&project))
+        {
+            Some(index) => {
+                self.choose_repo(index, window, cx);
+                if self.chosen.is_some() {
+                    self.message = Some(note);
+                }
+            }
+            None => {
+                Self::set_input(&search_in, &project, window, cx);
+                self.cursor = 0;
+                self.message = Some(msg::clone::review_project_missing(&project));
+            }
+        }
+        cx.notify();
     }
 
     /// The host's fresh list landed: the chosen repository stays chosen unless it left the host.
@@ -1724,6 +1788,7 @@ pub fn start_from(url: &str, where_to: Option<String>, cx: &App) -> Start {
         where_to: root,
         setting: common.repos.clone_start_source.clone(),
         last,
+        target: None,
     }
 }
 

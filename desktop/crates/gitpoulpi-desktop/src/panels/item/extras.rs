@@ -318,7 +318,11 @@ impl ItemView {
     // -- the Back stack -------------------------------------------------------------------------------------------
 
     /// Leaves the item for another one: this one waits on the stack.
-    fn push_item(&mut self, target: gitpoulpi_link::item_target::ItemTarget, cx: &mut Context<Self>) {
+    fn push_item(
+        &mut self,
+        target: gitpoulpi_link::item_target::ItemTarget,
+        cx: &mut Context<Self>,
+    ) {
         self.mark_seen();
         let seen_at = Self::load_seen(&target);
         let frame = super::Frame {
@@ -466,14 +470,14 @@ impl ItemView {
             .map(|link| {
                 let me = me.clone();
                 PickRow {
-                label: link.label.clone().into(),
-                shortcut: "".into(),
-                reason: None,
-                dim: false,
-                rule_above: false,
-                run: Rc::new(move |window, cx| {
-                    let _ = me.update(cx, |this, cx| this.follow(link.clone(), window, cx));
-                }),
+                    label: link.label.clone().into(),
+                    shortcut: "".into(),
+                    reason: None,
+                    dim: false,
+                    rule_above: false,
+                    run: Rc::new(move |window, cx| {
+                        let _ = me.update(cx, |this, cx| this.follow(link.clone(), window, cx));
+                    }),
                 }
             })
             .collect();

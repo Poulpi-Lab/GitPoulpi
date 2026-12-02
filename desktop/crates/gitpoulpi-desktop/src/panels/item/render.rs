@@ -40,10 +40,10 @@ fn flavor_name(flavor: gitpoulpi_hosting::conversation::MarkupFlavor) -> &'stati
         F::YoutrackMd => "Markdown (YouTrack)", // i18n-english: the markup language's own name
         F::TrelloMd => "Markdown (Trello)", // i18n-english: the markup language's own name
         F::ObsidianMd => "Markdown (Obsidian)", // i18n-english: the markup language's own name
-        F::CommonMark => "Markdown",    // i18n-english
+        F::CommonMark => "Markdown",   // i18n-english
         F::JiraWiki => "Jira wiki markup", // i18n-english: the markup language's own name
-        F::Textile => "Textile",        // i18n-english
-        F::Html => "HTML",              // i18n-english
+        F::Textile => "Textile",       // i18n-english
+        F::Html => "HTML",             // i18n-english
         F::PlainText => msg::item_view::FLAVOR_PLAIN_TEXT.get(),
     }
 }
@@ -495,9 +495,7 @@ impl ItemView {
                                     d.text_color(muted).cursor_default()
                                 })
                                 .when(send_reason.is_none(), |d| d.bg(skin.button))
-                                .on_click(
-                                    cx.listener(|this, _, window, cx| this.send(window, cx)),
-                                ),
+                                .on_click(cx.listener(|this, _, window, cx| this.send(window, cx))),
                         ),
                 )
                 .into_any_element(),

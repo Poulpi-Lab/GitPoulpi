@@ -96,9 +96,7 @@ impl ReviewView {
                     list(&m.assignees),
                     list(&m.reviewers),
                     list(&m.labels),
-                    m.milestone
-                        .as_ref()
-                        .map_or_else(none, |m| clean(&m.title)),
+                    m.milestone.as_ref().map_or_else(none, |m| clean(&m.title)),
                 ),
                 None => (
                     list(&d.summary.assignees),

@@ -98,6 +98,8 @@ fn notes_without_a_line_sit_under_their_headings(cx: &mut gpui_kit::TestAppConte
     g::settle(cx, window);
     assert!(g::drawn(cx, window, "rv-outdated-heading"));
     assert!(g::drawn(cx, window, "rv-file-level-heading"));
-    let y = |cx: &mut gpui_kit::TestAppContext, sel: &str| f32::from(g::bounds(cx, window, sel).origin.y);
+    let y = |cx: &mut gpui_kit::TestAppContext, sel: &str| {
+        f32::from(g::bounds(cx, window, sel).origin.y)
+    };
     assert!(y(cx, "rv-outdated-heading") < y(cx, "rv-file-level-heading"));
 }

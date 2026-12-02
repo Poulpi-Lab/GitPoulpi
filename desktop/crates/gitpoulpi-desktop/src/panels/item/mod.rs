@@ -41,8 +41,8 @@ use worker::{Failure, Mode, Msg, Source};
 actions!(
     gp_item,
     [
-        Up, Down, Back, Reply, Quote, NewComment, Older, Browser, Edit, Delete, Events, CopyLink, Close,
-        Refresh, NextUnread, Links, Diagram, Code
+        Up, Down, Back, Reply, Quote, NewComment, Older, Browser, Edit, Delete, Events, CopyLink,
+        Close, Refresh, NextUnread, Links, Diagram, Code
     ]
 );
 

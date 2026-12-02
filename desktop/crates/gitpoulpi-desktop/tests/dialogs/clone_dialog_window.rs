@@ -478,3 +478,69 @@ fn a_click_outside_is_ignored_while_the_form_holds_typed_work(cx: &mut TestAppCo
     press(cx, w.window, "escape");
     assert!(!any_dialog(cx, &w), "Esc is the terminal UI's Cancel");
 }
+
+#[gpui_kit::test]
+fn the_radars_clone_opens_on_the_rows_account_with_its_project_chosen(cx: &mut TestAppContext) {
+    use gitpoulpi_i18n::msg;
+    use gitpoulpi_link::hosting_task::fake::{project, FakeFactory};
+    let (w, _o) = home(cx);
+    let mut factory = FakeFactory::new();
+    factory.projects = vec![project("g/alpha"), project("g/beta")];
+    install_account(cx, factory);
+    cx.update_window(w.window, |_, window, cx| {
+        w.shell.update(cx, |s, cx| {
+            s.clone_dialog_radar(
+                "https://gitlab.example.com/g/beta.git",
+                "corp",
+                "g/beta",
+                window,
+                cx,
+            )
+        })
+    })
+    .unwrap();
+    cx.run_until_parked();
+    // The terminal's `with_target`: the account is the source, not "Clone with URL", and once its list has
+    // landed the project is the chosen row, with the Radar's note under the dialog.
+    let v = view(cx);
+    assert!(drawn(cx, w.window, "clone-search"));
+    wait_until(cx, "the project chosen", |cx| {
+        v.update(cx, |_, cx| cx.notify());
+        v.read_with(cx, |v, _| v.chosen().map(str::to_string)) == Some("g/beta".into())
+    });
+    assert_eq!(
+        v.read_with(cx, |v, _| v.message().map(str::to_string)),
+        Some(msg::radar::msg_clone_note("g/beta"))
+    );
+    let (url, _, _) = v.read_with(cx, |v, cx| v.plan(cx)).unwrap();
+    assert_eq!(url, "https://gitlab.example.com/g/beta.git");
+}
+
+#[gpui_kit::test]
+fn a_project_missing_from_the_list_leaves_the_search_on_it_and_says_so(cx: &mut TestAppContext) {
+    use gitpoulpi_i18n::msg;
+    use gitpoulpi_link::hosting_task::fake::{project, FakeFactory};
+    let (w, _o) = home(cx);
+    let mut factory = FakeFactory::new();
+    factory.projects = vec![project("g/alpha")];
+    install_account(cx, factory);
+    cx.update_window(w.window, |_, window, cx| {
+        w.shell.update(cx, |s, cx| {
+            s.clone_dialog_radar(
+                "https://gitlab.example.com/g/gone.git",
+                "corp",
+                "g/gone",
+                window,
+                cx,
+            )
+        })
+    })
+    .unwrap();
+    let v = view(cx);
+    wait_until(cx, "the note", |cx| {
+        v.update(cx, |_, cx| cx.notify());
+        v.read_with(cx, |v, _| v.message().map(str::to_string))
+            == Some(msg::clone::review_project_missing("g/gone"))
+    });
+    assert_eq!(v.read_with(cx, |v, _| v.chosen().map(str::to_string)), None);
+}

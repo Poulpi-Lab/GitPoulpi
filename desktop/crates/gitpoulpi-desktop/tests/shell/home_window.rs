@@ -166,6 +166,7 @@ fn a_clone_the_radar_asked_for_runs_its_action_in_the_new_tab(cx: &mut TestAppCo
                 Pending::StartWork {
                     branch: "7-from-radar".into(),
                 },
+                ("", "", String::new()),
                 window,
                 cx,
             )

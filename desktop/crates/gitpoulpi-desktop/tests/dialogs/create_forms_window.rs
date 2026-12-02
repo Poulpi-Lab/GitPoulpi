@@ -376,11 +376,13 @@ fn both_forms_have_the_create_on_provider_button_its_tip_and_the_footer_keys(
         assert!(hints.contains(word), "{word} in {hints}");
     }
     assert_eq!(
-        form(cx).read_with(cx, |f, _| f.tool_label(gitpoulpi_desktop::form_dialog::Tool::Web)),
+        form(cx).read_with(cx, |f, _| f
+            .tool_label(gitpoulpi_desktop::form_dialog::Tool::Web)),
         Some(msg::issue_form::create_on_host(provider))
     );
     assert_eq!(
-        form(cx).read_with(cx, |f, _| f.tool_tip(gitpoulpi_desktop::form_dialog::Tool::Web)),
+        form(cx).read_with(cx, |f, _| f
+            .tool_tip(gitpoulpi_desktop::form_dialog::Tool::Web)),
         Some(msg::issue_form::tip_web(provider))
     );
     key(cx, window, "escape");
@@ -392,11 +394,13 @@ fn both_forms_have_the_create_on_provider_button_its_tip_and_the_footer_keys(
         notice(cx, &ws)
     );
     assert_eq!(
-        form(cx).read_with(cx, |f, _| f.tool_label(gitpoulpi_desktop::form_dialog::Tool::Web)),
+        form(cx).read_with(cx, |f, _| f
+            .tool_label(gitpoulpi_desktop::form_dialog::Tool::Web)),
         Some(msg::issue_form::create_on_host(provider))
     );
     assert_eq!(
-        form(cx).read_with(cx, |f, _| f.tool_tip(gitpoulpi_desktop::form_dialog::Tool::Web)),
+        form(cx).read_with(cx, |f, _| f
+            .tool_tip(gitpoulpi_desktop::form_dialog::Tool::Web)),
         Some(msg::pull_request::tip_web(provider))
     );
     assert!(form(cx)

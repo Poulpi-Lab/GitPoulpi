@@ -200,7 +200,10 @@ pub(in crate::event_loop) fn fold_key(
 pub(in crate::event_loop) fn is_ref_fold_action(action: RefContextAction) -> bool {
     matches!(
         action,
-        RefContextAction::Fold(_) | RefContextAction::OpenSectionsChecklist
+        RefContextAction::Fold(_)
+            | RefContextAction::OpenSectionsChecklist
+            | RefContextAction::ToggleMaximizeSection
+            | RefContextAction::SetSectionRefsHidden(_)
     )
 }
 
@@ -221,6 +224,12 @@ pub(in crate::event_loop) fn apply_ref_fold_action(
         }
         RefContextAction::OpenSectionsChecklist => {
             super::open_sidebar_sections_menu(cx, taken.anchor_col, taken.anchor_row);
+        }
+        RefContextAction::ToggleMaximizeSection => {
+            super::sidebar_sections::toggle_maximize(cx, section);
+        }
+        RefContextAction::SetSectionRefsHidden(hide) => {
+            super::sidebar_sections::set_section_refs_hidden(cx, section, hide);
         }
         _ => {}
     }

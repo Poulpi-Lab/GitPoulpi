@@ -42,11 +42,13 @@ pub use ai::{
     MIN_CONFLICT_BYTES, MIN_HOSTING_REPLY_HITS, MIN_HOSTING_REPLY_TERMS, MIN_LIMIT_BYTES,
 };
 pub use installation::set_installation_in_file;
+pub use integration::GitHttpsRefusal;
 pub use integration::{
-    clean_namespaces, normalize_azure_url, parse_namespace_text, AccountField, ApiFamily,
-    AuthMethod, Capabilities, ConnectedUser, Integration, IntegrationCategory, IntegrationKind,
-    IntegrationRadar, IntegrationSsh, LocalMarkdownSettings, RedmineMarkup, RemoteReviewMode,
-    SshMode, TokenHelp, TokenLink, DEFAULT_STATUSES,
+    clean_namespaces, git_https_check, git_https_profiles, https_authority, normalize_azure_url,
+    parse_namespace_text, AccountField, ApiFamily, AuthMethod, Capabilities, ConnectedUser,
+    Integration, IntegrationCategory, IntegrationKind, IntegrationRadar, IntegrationSsh,
+    LocalMarkdownSettings, RedmineMarkup, RemoteReviewMode, SshMode, TokenHelp, TokenLink,
+    DEFAULT_STATUSES,
 };
 pub use keybindings::{
     reset_all_keybindings_in_file, reset_keybinding_in_file, set_keybinding_in_file,

@@ -547,6 +547,7 @@ Not exposed as tools:
 
 | CLI | Why |
 |---|---|
+| `gitpoulpi hosting integrations git-https` | to, którego konta tokena używa git przez HTTPS, jest decyzją użytkownika; agent mógłby przełączyć repozytoria na token o szerszych uprawnieniach (narzędzia `hosting_integrations_list` i `repo_auth_show` to zgłaszają) |
 | `gitpoulpi mcp serve` | the MCP server cannot spawn/serve a copy of itself |
 | `gitpoulpi completions` | shell completion generation, not a GitBackend operation |
 | `gitpoulpi shell-init` | prints a wrapper function for the user's own shell, not a GitBackend operation |

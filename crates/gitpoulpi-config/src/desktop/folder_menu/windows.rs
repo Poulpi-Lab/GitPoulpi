@@ -722,7 +722,14 @@ mod tests {
         assert_eq!(done, [Manager::Explorer]);
         let mut want: Vec<(String, String, String)> = Vec::new();
         let cmd = "\"C:/gp/gitpoulpi-launch.exe\" --folder \"%V\"";
-        let icon = "\"C:/gp/gitpoulpi.exe\",0";
+        // The exe's folder is joined with the platform separator.
+        let icon = format!(
+            "\"{}\",0",
+            std::path::Path::new("C:/gp")
+                .join("gitpoulpi.exe")
+                .display()
+        );
+        let icon = icon.as_str();
         for root in ROOTS {
             let k = full(root).to_ascii_lowercase();
             for (n, v) in [

@@ -325,6 +325,18 @@ Den globala nyckeln under Inställningar > SSH & inloggning (*Sökväg till priv
 *Generera nyckelpar*) gäller för varje repository utan ett eget val.
 Ett repositorys nyckelfil eller fastsättning går före den.
 
+### Git över HTTPS med det här kontot
+
+Som standard används en ansluten profil bara för värdens API, och git (fetch, pull,
+push av en `https://`-remote) frågar din credential helper i systemet (till exempel
+Git Credential Manager). Bocka i **Använd det här kontot för git över HTTPS på
+<värd>** i Inställningar > Integrationer (eller kör `gitpoulpi hosting integrations
+git-https <id> --enabled on`) så loggar varje repository med en https-remote på den
+värden in med profilens token i stället. Ett repositorys egen `repo-auth`-inställning
+(Inställningar > Repository > Autentisering) går fortfarande före, och bara en profil
+per värd kan ha rutan ibockad. Detaljer och nekanderegler:
+[konfigurationsreferensen](config-reference.md#git_https-använd-det-här-kontot-för-git-över-https).
+
 ## 6. Grenskydd, för en historikomskrivning
 
 När du skriver om historiken ([omskrivningsvyn](history-rewrite.md)) frågar

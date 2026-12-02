@@ -115,6 +115,7 @@ rullningslister. Klicka på ett märke för att gå dit.
 - **Dubbelklicka på gränsen mellan två Log-rubriker** för att anpassa kolumnen till vänster om den efter dess innehåll (tangentbordet: `Shift+C` för att välja en kolumn, sedan `=`; `+` anpassar alla kolumner). Sista kolumnen har ett grepp på sin egen sista cell: dra i det för att ändra storlek på den kolumnen, så tar kolumnen Meddelande mellanskillnaden.
 - **Rulla Log i sidled** (kolumnlayouten `scroll`; Inställningar > Log & graf > Kolumnlayout, eller väljarens ruta `Rulla i sidled`): det horisontella hjulet eller `Shift`+hjul över tabellen, stapeln på nedre kanten (dra i dess handtag, tryck på det bara spåret, klicka på dess ändpilar) eller `Shift+Vänster` / `Shift+Höger`. I standardlayouten `fit` fyller kolumnerna rutan och det finns inget att rulla.
 - **Rulla en listruta i sidled** när en rad är bredare än rutan: ett Refs-avsnitt (ett långt namn på en gren, tag eller stash), listorna Unstaged och Staged, commitens (eller en jämförelses) ändrade filer och commit-detaljernas infrarader (id, författare, författardatum, antal). Det horisontella hjulet eller `Shift`+hjul över rutan rullar den; ett fält visas på rutans nedre kant bara medan något flödar över (dra i dess tumme, tryck på det bara spåret, klicka på dess ändpilar), så det tar aldrig en rad. Från tangentbordet rullar `Alt+Left` / `Alt+Right` rutan som har fokus (Log rullar commit-detaljerna; inne i de ändrade filerna, filerna); paletten har `Vy: Rulla panelen åt vänster/höger`. Hela raden rullar (indrag, statusmarkör, vinkel och namn tillsammans); rutans titel, dess kant, rullningslisterna och en markerad Status-rads Stage/Unstage-knapp stannar kvar. Ett namn kapas inte längre med en ellips: dess slut är en rullning bort (en gren med extra push-mål behåller i stället sitt `⇉`-märke i bild, så dess namn viker sig fortfarande). Förskjutningen gäller per ruta, stannar vid den bredaste raden i bild och glöms när du byter repository. Commit-meddelandeblocket radbryter sin text, så det har inget att rulla. Medan ett avsnitt är rullat i sidled bär dess nedre kant fältet, så ändra storlek på avsnittet med dess tangentbordskommandon eller från ett avsnitt som får plats.
+- **Dra en remote-gren på en annan gren i samma remote** (i Refs-rutan eller från ett ref-piller i Log) och släpp: släppmenyn erbjuder *Starta en pull request till <mål> från <källa>*, som öppnar Skapa-formuläret med båda grenarna ifyllda. Drar du en pushad lokal gren på en remote-gren i dess remote erbjuds den bredvid Push. Tangentbordstvillingen är `m` på källan, sedan `Shift+M` på målet (se ”Dra refs till commits” på sidan Log och historik).
 - **Dra en Log-rubrik** för att flytta kolumnen: ett spöke av dess namn följer pekaren, rubriken den lämnade dämpas och en accentstapel markerar platsen där den skulle hamna. Kolumnerna flyttas när du släpper; `Esc` avbryter, och pekaren visar den öppna handen medan du bär den (tangentbordet: `Shift+C` för att välja en kolumn, sedan `<` / `>`).
 
 GitPoulpi kommer ihåg varje storlek. Se
@@ -170,6 +171,17 @@ klicka på en knapp eller en kryssruta för att använda den.
   submodul för att öppna den i en flik. **+** på rubriken WORKTREES skapar en
   worktree; högerklicka på en worktree för Öppna i ny flik, Öppna i, Merge och
   Ta bort ([Worktrees](worktrees.md)).
+- **Dubbelklicka på en remote-gren** (eller tryck `Enter` på den) vars lokala gren
+  finns: du hamnar på den commit du dubbelklickade på. När den lokala grenen bara
+  ligger efter checkas den ut (samma regler och auto-stash-dialog som vid vilken
+  checkout som helst) och görs fast-forward till remote-grenen i ett enda steg,
+  från den remote-tracking-ref du redan har (ingen fetch): `checkade ut feature
+  och gjorde fast-forward till origin/feature (2 commits)`. Ett `Ctrl+Z` tar
+  tillbaka båda. När du redan står på den lokala grenen görs bara fast-forward.
+  När de två har divergerat checkas grenen ut och en meny frågar *Merge
+  origin/feature i feature*, *Rebase feature på origin/feature* eller Avbryt;
+  inget återställs i tysthet. Är den lokala grenen i fas eller före: en vanlig
+  checkout. Utan någon lokal gren erbjuds du att skapa en som spårar den.
 - **Peka** på en rad för att visa ikonen till vänster om den. **Klicka** på den
   för att dölja refen i Log, eller för att visa den igen. Medan **Solo** är på
   solar samma plats refen. På en mapprad verkar ikonen på varje ref i mappen.
@@ -220,7 +232,9 @@ Se [Värdtjänster och ärendehantering](hosting-integration.md).
 - **Peka på ett `+N`-märke** för de andra refsen på commiten. Flytta in i
   popupen för att klicka på en ref där. Dubbelklicka på en ref i popupen för att
   checka ut den.
-- **Dubbelklicka på en ref-pill** för att checka ut den.
+- **Dubbelklicka på en ref-pill** för att checka ut den. På en remote-grens pill
+  gör det samma sak som dubbelklicket i Refs-sidofältet (checkar ut och gör
+  fast-forward på den lokala gren som spårar den).
 - **Högerklicka på en commit** för commitmenyn. Den har en undermeny för varje ref
   på commiten.
 - **Högerklicka på en ref-pill** för en meny med refens åtgärder och commitens
@@ -237,8 +251,8 @@ Se [Värdtjänster och ärendehantering](hosting-integration.md).
 
 **Mappar** (grenar och taggar som heter `a/b/c`, filerna i högra panelen i trädvyn)
 fälls ut och ihop på en gång: **högerklicka på rubriken eller på den tomma ytan i ett
-avsnitt** som har mappar för **Fäll ut alla** / **Fäll ihop alla** (och
-**Visa/dölj avsnitt...**, som leder till kryssruteslistan nedan), och
+avsnitt** som har mappar för **Fäll ut alla** / **Fäll ihop alla** (i
+avsnittsmenyn som beskrivs nedan), och
 **högerklicka på en mapprad** för **Fäll ut alla undermappar** / **Fäll ihop alla
 undermappar** (mappen och allt under den). Tangenter, i Refs-panelen, listorna
 Unstaged och Staged och en commits ändrade filer lika: `=` fäller ut alla, `-`
@@ -252,7 +266,30 @@ träff öppen oavsett vad du hade fällt ihop, och dina egna veckningar ändras 
 sparas inte: rensa filtret så kommer de tillbaka. En veckning du gör medan filtret
 är aktivt verkar på det som visas och glöms bort med filtret.
 
-**Högerklicka på en avsnittsrubrik** (ett avsnitt utan mappar, eller den tomma delen av vänsterpanelen) för en kryssruteslista över avsnitten: Lokala, Remote, Worktrees, Stashes, Taggar, Pull requests, Ärenden och Submoduler. Ett klick bockar ur eller i ett avsnitt; menyn förblir öppen. Ett dolt avsnitt ritas inte och tangentbordet hoppar över det. Det sista synliga avsnittet kan inte bockas ur. Valet gäller per arkiv och sparas mellan starter; ett arkiv utan eget val följer standarden (den globala `ui.sidebar_sections_hidden`). *Använd för alla arkiv* gör det aktuella valet till standard, och *Återställ till standard* släpper det här arkivets egna val (palett: *Sidopanel: Använd dessa avsnitt för alla arkiv*). Palett: *Sidopanel: Visa/dölj avsnitt...*, ett *Visa/dölj*-kommando per avsnitt, *Sidopanel: Återställ avsnitten till standard*.
+**Högerklicka på ett avsnitts rubrik** (eller på den tomma ytan under ett Refs-avsnitts
+rader) för dess egen meny, i grupper: **Fäll ut alla** / **Fäll ihop alla** (bara när
+det har mappar), **Maximera det här avsnittet**, **Dölj alla ...** / **Visa alla ...**
+(bara Lokala, Remote och Taggar) och **Visa/dölj avsnitt...**, som leder till
+kryssruteslistan nedan.
+
+- **Maximera det här avsnittet** ger avsnittet hela panelens höjd och viker ihop varje
+  annat avsnitt till sin rubrikrad; samma rad lyder nu **Återställ avsnitten** och
+  tar tillbaka den tidigare layouten, liksom `Esc` i panelen. Det är ett visningsläge:
+  inget av det sparas (en omstart eller ett flikbyte visar den vanliga layouten, och
+  de höjder du dragit och de veckningar du valt rörs aldrig). Att dra ett avsnitts
+  nedre kant eller `Ctrl+N +` / `Ctrl+N -` (öka / minska det aktiva avsnittet med en
+  rad) återställer först layouten och ändrar sedan storlek som vanligt. Palett:
+  *Refs: Maximera sektionen* (verkar på avsnittet som har tangentbordet; igen återställer det).
+- **Dölj alla lokala grenar** / **Dölj alla remote-grenar** / **Dölj alla taggar** tar
+  varje ref i avsnittet bort från Log-grafen, samma dolda-ref-läge som ögat på en
+  ref-rad (en visningsinställning, sparad per arkiv, aldrig ångrad av `Ctrl+Z`;
+  solade refs lämnas ifred, som ögat lämnar dem). **Visa alla ...** är det omvända
+  (och häver också en hel remote som dolts från sin remote-rad). Raden som inte har
+  något att göra tonas ned med sin orsak: *alla är redan dolda*, *ingen är dold*.
+  Palett: *Refs: Dölj alla i sektionen* och *Refs: Visa alla i sektionen*, på
+  avsnittet som har tangentbordet.
+
+**Kryssruteslistan** (från **Visa/dölj avsnitt...**, eller palettens *Sidopanel: Visa/dölj avsnitt...*) innehåller avsnitten: Lokala, Remote, Worktrees, Stashes, Taggar, Pull requests, Ärenden och Submoduler. Ett klick bockar ur eller i ett avsnitt; menyn förblir öppen. Ett dolt avsnitt ritas inte och tangentbordet hoppar över det. Det sista synliga avsnittet kan inte bockas ur. Valet gäller per arkiv och sparas mellan starter; ett arkiv utan eget val följer standarden (den globala `ui.sidebar_sections_hidden`). *Använd för alla arkiv* gör det aktuella valet till standard, och *Återställ till standard* släpper det här arkivets egna val (palett: *Sidopanel: Använd dessa avsnitt för alla arkiv*). Palett: *Sidopanel: Visa/dölj avsnitt...*, ett *Visa/dölj*-kommando per avsnitt, *Sidopanel: Återställ avsnitten till standard*.
 
 ### Dra refs
 
@@ -531,8 +568,11 @@ Samma sorts komponent ger samma pekare överallt i programmet: knapparna i en gr
   Commit-meddelandet är också redigerbart (dubbelklick ändrar det), och hela
   blocket lyses upp lätt.
 - **I commit-detaljerna** är inforaderna kontroller: klicka på `commit: <id>`
-  för att kopiera det korta id:t, dubbelklicka på författar- eller datumraden för
-  att ändra den (handen och en lätt markering visar det). Statusraden bara
+  för att kopiera det korta id:t (verktygstips *Kopiera*; palett: *Commit: Kopiera
+  kort SHA*), klicka på `parent: <id>` för att markera den föräldern i Log och
+  rulla dit (verktygstips *Hoppa till commit i grafen*; palett: *Commit: Gå till
+  föräldern*, som säger det när commiten är en rot), dubbelklicka på författar-
+  eller datumraden för att ändra den (handen och en lätt markering visar det). Statusraden bara
   informerar och behåller pilen.
 
 Storleksändringspekarna ligger kvar över avdelare och kolumngränser, och den

@@ -302,6 +302,16 @@ CLI와 MCP: `gitpoulpi repo-auth`(저장소별 선택), 그리고 `core.sshComma
 설정 > SSH 및 자격 증명의 전역 키(*개인 키 경로* 또는 *키 쌍 생성*)는 자체 선택이 없는
 모든 저장소에 적용됩니다. 저장소의 키 파일이나 고정이 우선합니다.
 
+### 이 계정으로 git over HTTPS
+
+기본적으로 연결된 프로필은 호스트의 API에만 쓰이고, git(`https://` 리모트의 fetch, pull,
+push)은 시스템 자격 증명 도우미(예: Git Credential Manager)에 묻습니다. 설정 > 연동에서
+**<host>의 git over HTTPS에 이 계정 사용**을 체크하거나(또는 `gitpoulpi hosting integrations
+git-https <id> --enabled on` 실행) 하면, 그 호스트에 https 리모트가 있는 모든 저장소가 대신
+프로필의 토큰으로 로그인합니다. 저장소 자체의 `repo-auth` 설정(설정 > 저장소 > 인증)이 여전히
+우선하며, 호스트마다 프로필 하나만 체크할 수 있습니다. 자세한 내용과 거부 규칙:
+[설정 참조](config-reference.md#git_https-git-over-https에-이-계정-사용).
+
 ## 6. 기록 다시 쓰기를 위한 브랜치 보호
 
 기록을 다시 쓸 때([워크벤치](history-rewrite.md)) GitPoulpi는 호스트에 어떤 브랜치를 보호하는지 물어, 그 브랜치를

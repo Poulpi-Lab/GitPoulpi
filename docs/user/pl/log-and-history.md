@@ -238,8 +238,16 @@ się podświetlają; puść, by dostać menu:
 
 - gałąź lokalna **na inną gałąź lokalną**: Merge, Rebase, Interaktywny rebase,
   Fast-forward;
-- gałąź lokalna **na gałąź zdalną**: Push do tego zdalnego;
-- gałąź zdalna **na gałąź lokalną**: Merge, Rebase, Fast-forward, Pull.
+- gałąź lokalna **na gałąź zdalną**: Push do tego zdalnego oraz *Rozpocznij pull request do <cel> z <źródło>*,
+  gdy upstream gałęzi jest na zdalnym repozytorium celu (wyszarzone z powodem, gdy gałąź nie jest jeszcze wypchnięta);
+  a na końcu *Push <źródło> i rozpocznij pull request do <cel>*: najpierw robi push (ustawiając upstream, gdy go
+  nie ma, tym samym pushem co wiersz Push) i otwiera formularz po udanym pushu; nieudany push kończy się swoim
+  błędem i nic nie otwiera. Jest też oferowany, gdy gałąź jest już aktualna;
+- gałąź zdalna **na gałąź lokalną**: Merge, Rebase, Fast-forward, Pull;
+- gałąź zdalna **na inną gałąź tego samego zdalnego repozytorium**: *Rozpocznij pull request do <cel> z <źródło>*
+  (merge request na hostach, które tak go nazywają). Wiersz otwiera ten sam formularz Utwórz co *Rozpocznij pull
+  request* w menu gałęzi, z oboma gałęziami już wypełnionymi, i jest wyszarzony z powodem, gdy host nie jest
+  rozpoznany albo kompilacja nie ma obsługi hostingu. Wszystko działa z panelu Refs i z pigułek refów w grafie Log.
 
 `Esc` anuluje przeciąganie. Odpowiednik z klawiatury to polecenie palety
 *Refs: Upuść zaznaczony ref na bieżącą gałąź...*.

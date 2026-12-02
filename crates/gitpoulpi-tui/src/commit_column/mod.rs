@@ -97,20 +97,20 @@ pub(crate) enum ColumnMode {
 }
 
 impl ColumnMode {
-    /// The saved value: `0` (also anything unknown, and a session written
-    /// before the mode was kept) is `All`, which is what the column always
-    /// showed first.
+    /// The saved value: `2` is `All`; `1` and `0` (unset, a session that
+    /// only ever stored the old default, anything unknown) are `File`, the
+    /// file's own commits being the default list.
     pub(crate) fn from_saved(v: u8) -> ColumnMode {
-        if v == 1 {
-            ColumnMode::File
-        } else {
+        if v == 2 {
             ColumnMode::All
+        } else {
+            ColumnMode::File
         }
     }
 
     pub(crate) fn saved(self) -> u8 {
         match self {
-            ColumnMode::All => 0,
+            ColumnMode::All => 2,
             ColumnMode::File => 1,
         }
     }
@@ -266,7 +266,7 @@ thread_local! {
     static PAINTED: std::cell::Cell<ColumnState> = const { std::cell::Cell::new(ColumnState::Off) };
     /// The remembered mode, for the selector to show while the column is
     /// closed.
-    static MODE: std::cell::Cell<ColumnMode> = const { std::cell::Cell::new(ColumnMode::All) };
+    static MODE: std::cell::Cell<ColumnMode> = const { std::cell::Cell::new(ColumnMode::File) };
 }
 
 pub(crate) fn note_mode(mode: ColumnMode) {
@@ -402,7 +402,7 @@ impl CommitColumn {
     pub(crate) fn new(saved_pref: u8, saved_cols: u16) -> CommitColumn {
         CommitColumn {
             pref: Pref::from_saved(saved_pref),
-            mode: ColumnMode::All,
+            mode: ColumnMode::File,
             widths: [0; PARTS],
             shown: DEFAULT_SHOWN,
             order: Part::ORDER,

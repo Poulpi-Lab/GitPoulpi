@@ -326,6 +326,18 @@ La clave global de Ajustes > SSH y credenciales (*Ruta de la clave privada*, o
 *Generar par de claves*) se aplica a todos los repositorios sin una elección propia.
 La clave o la fijación de un repositorio tiene prioridad sobre ella.
 
+### Git por HTTPS con esta cuenta
+
+Por defecto un perfil conectado se usa solo para la API del host, y git
+(fetch, pull y push de un remoto `https://`) pregunta a tu credential helper del sistema
+(por ejemplo Git Credential Manager). Marca **Usar esta cuenta para git por HTTPS
+en <host>** en Ajustes > Integraciones (o ejecuta `gitpoulpi hosting integrations
+git-https <id> --enabled on`) y todo repositorio con un remoto https en ese
+host inicia sesión con el token del perfil. El propio ajuste `repo-auth` del
+repositorio (Ajustes > Repositorio > Autenticación) sigue teniendo prioridad, y
+solo un perfil por host puede tener la casilla marcada. Detalles y reglas de
+rechazo: [referencia de configuración](config-reference.md#git_https-usar-esta-cuenta-para-git-por-https).
+
 ## 6. Protección de ramas, para una reescritura del historial
 
 Cuando reescribes el historial ([el editor](history-rewrite.md)), GitPoulpi

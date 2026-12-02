@@ -22,7 +22,7 @@ pub mod store;
 #[cfg(feature = "network")]
 pub mod tls;
 
-#[cfg(test)]
+#[cfg(all(test, any(feature = "hosting", feature = "network")))]
 mod fixtures;
 #[cfg(feature = "hosting")]
 mod verify;
@@ -649,5 +649,5 @@ fn apply_tls_policy(origin: &str, tls: Option<&TlsRecord>) {
 #[cfg(not(feature = "network"))]
 fn apply_tls_policy(_origin: &str, _tls: Option<&TlsRecord>) {}
 
-#[cfg(test)]
+#[cfg(all(test, feature = "hosting"))]
 mod tests;

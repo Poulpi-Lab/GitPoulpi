@@ -35,6 +35,39 @@ pub(crate) struct FileRows<'a> {
     pub(crate) file_picked: &'a dyn Fn(&Path) -> bool,
     /// A folder row whose files are all picked.
     pub(crate) folder_picked: &'a dyn Fn(&Path) -> bool,
+    /// The list's inner width in cells: a file name that would overflow it is
+    /// cut in the middle (`gitpoulpi_app::path_elide`), so the file name stays
+    /// visible. `None` leaves labels whole (they then scroll sideways).
+    pub(crate) width: Option<usize>,
+}
+
+/// `label` cut to what is left of a `width`-cell row once `fixed` cells of
+/// marker, indent and tags are taken (`path_elide::middle`). Never below
+/// 8 cells (or the label itself, when shorter), so a long tail after the name
+/// does not squeeze it to nothing; that row scrolls sideways instead.
+pub(crate) fn fit_label(label: &str, fixed: usize, width: usize) -> String {
+    let have = crate::cell_text::cells(label);
+    if fixed + have <= width {
+        return label.to_string();
+    }
+    let floor = have.min(8);
+    gitpoulpi_app::path_elide::middle(label, width.saturating_sub(fixed).max(floor))
+}
+
+/// A file row's label as spans: the directory part (and a cut mark that
+/// falls in it) in the muted text colour, the file name, everything after the
+/// last `/`, in `style` as is, so the name stands out by contrast. A cut
+/// inside the name leaves no `/`, so the whole visible label is the name.
+/// Tree mode labels are bare names: all normal. Selection and hover only add a
+/// background, so the contrast holds on those rows.
+pub(crate) fn name_spans(label: String, style: Style) -> Vec<Span<'static>> {
+    match label.rfind('/') {
+        Some(i) => vec![
+            Span::styled(label[..=i].to_string(), style.fg(th().ui.muted)),
+            Span::styled(label[i + 1..].to_string(), style),
+        ],
+        None => vec![Span::styled(label, style)],
+    }
 }
 
 impl FileRows<'_> {
@@ -76,17 +109,31 @@ impl FileRows<'_> {
                     let status = path.and_then(|p| (self.status_of)(p));
                     let marker = status.map(status_marker).unwrap_or(" ");
                     let color = status.map(file_status_color).unwrap_or(th().ui.muted);
-                    let label = match path.and_then(|p| (self.renamed_from)(p)) {
-                        Some(from) => format!("{label} <- {}", from.display()),
+                    let suffix = path
+                        .and_then(|p| (self.renamed_from)(p))
+                        .map(|from| format!(" <- {}", from.display()))
+                        .unwrap_or_default();
+                    let lfs_w = if path.is_some_and(|p| (self.is_lfs)(p)) {
+                        4
+                    } else {
+                        0
+                    };
+                    let label = match self.width {
+                        Some(w) => fit_label(
+                            label,
+                            depth * 2 + 2 + crate::cell_text::cells(&suffix) + lfs_w,
+                            w,
+                        ),
                         None => label.clone(),
                     };
-                    let mut spans = vec![
-                        Span::styled(
-                            format!("{}{marker} ", "  ".repeat(*depth)),
-                            Style::default().fg(color),
-                        ),
-                        Span::styled(label, Style::default().fg(th().ui.text)),
-                    ];
+                    let mut spans = vec![Span::styled(
+                        format!("{}{marker} ", "  ".repeat(*depth)),
+                        Style::default().fg(color),
+                    )];
+                    spans.extend(name_spans(label, Style::default().fg(th().ui.text)));
+                    if !suffix.is_empty() {
+                        spans.push(Span::styled(suffix, Style::default().fg(th().ui.text)));
+                    }
                     // Tagged by whether the path is an LFS file in the
                     // *current* index: the file almost certainly was one when
                     // the commit was made, and asking per commit would cost a
@@ -160,13 +207,11 @@ mod tests {
                     let status = paths.get(*index).and_then(|p| status(p));
                     let marker = status.map(status_marker).unwrap_or(" ");
                     let color = status.map(file_status_color).unwrap_or(th().ui.muted);
-                    let mut spans = vec![
-                        Span::styled(
-                            format!("{}{marker} ", "  ".repeat(*depth)),
-                            Style::default().fg(color),
-                        ),
-                        Span::styled(label.clone(), Style::default().fg(th().ui.text)),
-                    ];
+                    let mut spans = vec![Span::styled(
+                        format!("{}{marker} ", "  ".repeat(*depth)),
+                        Style::default().fg(color),
+                    )];
+                    spans.extend(name_spans(label.clone(), Style::default().fg(th().ui.text)));
                     if paths.get(*index).is_some_and(|p| lfs(p)) {
                         spans.push(Span::styled(
                             " LFS",
@@ -218,6 +263,7 @@ mod tests {
                 renamed_from: &|_| None,
                 file_picked: &picked,
                 folder_picked: &none,
+                width: None,
             }
             .items();
             let old = reference(&rows, &paths, &status, &lfs, &picked);
@@ -232,10 +278,119 @@ mod tests {
                     renamed_from: &|_| None,
                     file_picked: &picked,
                     folder_picked: &none,
+                    width: None,
                 }
                 .items(),
             ));
             assert!(text.contains("a.rs") && text.contains("LFS"), "{text}");
         }
+    }
+
+    /// A changed-files list in Path mode cuts a long path in the middle, the
+    /// file name stays and the LFS tag keeps its place; with no width the label
+    /// stays whole.
+    #[test]
+    fn a_long_path_is_cut_in_the_middle_and_keeps_its_name() {
+        let long = "desktop/crates/gitpoulpi-desktop/src/app/widgets/commit.rs";
+        let paths = vec![PathBuf::from(long)];
+        let rows = build_tree_rows(&paths, FileListMode::Path, &HashSet::new(), "");
+        let none = |_: &Path| false;
+        let lfs = |_: &Path| true;
+        let rows_at = |width: Option<usize>| {
+            let items = FileRows {
+                rows: &rows,
+                paths: &paths,
+                status_of: &|_| Some(FileStatus::Modified),
+                is_lfs: &lfs,
+                renamed_from: &|_| None,
+                file_picked: &none,
+                folder_picked: &none,
+                width,
+            }
+            .items();
+            crate::dialog_kit::buffer_text(&paint(items))
+        };
+        let cut = rows_at(Some(40));
+        let first = cut.lines().next().unwrap().trim_end().to_string();
+        assert!(first.ends_with("\u{2026}/commit.rs LFS"), "{first:?}");
+        assert!(first.contains(" desktop/crates/"), "{first:?}");
+        assert!(crate::cell_text::cells(&first) <= 40, "{first:?}");
+        let whole = rows_at(None);
+        assert!(
+            whole.contains(long) || !whole.contains('\u{2026}'),
+            "{whole}"
+        );
+    }
+
+    /// The text of row 0's cells drawn in `fg`.
+    fn cells_in(buf: &Buffer, fg: ratatui::style::Color) -> String {
+        (0..40u16)
+            .filter(|x| buf[(*x, 0)].fg == fg)
+            .map(|x| buf[(x, 0)].symbol().to_string())
+            .collect()
+    }
+
+    /// (normal-colour cells, muted cells, any bold cell) of one painted row.
+    fn contrast_row(
+        path: &str,
+        width: Option<usize>,
+        picked: bool,
+        renamed: bool,
+    ) -> (String, String, bool) {
+        let paths = vec![PathBuf::from(path)];
+        let rows = build_tree_rows(&paths, FileListMode::Path, &HashSet::new(), "");
+        let none = |_: &Path| false;
+        let pick = |_: &Path| picked;
+        let from = |_: &Path| renamed.then(|| PathBuf::from("old/gone.rs"));
+        let items = FileRows {
+            rows: &rows,
+            paths: &paths,
+            status_of: &|_| Some(FileStatus::Modified),
+            is_lfs: &none,
+            renamed_from: &from,
+            file_picked: &pick,
+            folder_picked: &none,
+            width,
+        }
+        .items();
+        let buf = paint(items);
+        let bold = (0..40u16).any(|x| buf[(x, 0)].modifier.contains(Modifier::BOLD));
+        (
+            cells_in(&buf, th().ui.text),
+            cells_in(&buf, th().ui.muted),
+            bold,
+        )
+    }
+
+    /// The file name keeps the text colour and weight, the directories and a
+    /// cut mark in them are muted: whole, cut in the directories, cut inside
+    /// the name, picked, renamed. Nothing is bold.
+    ///
+    /// Falsified: `name_spans` returning one span in the text colour (red).
+    #[test]
+    fn the_directories_are_muted_and_the_file_name_is_not() {
+        assert_ne!(th().ui.text, th().ui.muted);
+        let long = "desktop/crates/gitpoulpi-desktop/src/app/widgets/commit.rs";
+        let (name, dirs, bold) = contrast_row("src/app/commit.rs", None, false, false);
+        assert_eq!(name, "commit.rs");
+        assert_eq!(dirs, "src/app/");
+        assert!(!bold);
+        // Cut in the directories: the cut mark is in the muted part.
+        let (name, dirs, _) = contrast_row(long, Some(40), false, false);
+        assert_eq!(name, "commit.rs");
+        assert!(dirs.contains('\u{2026}') && dirs.ends_with('/'), "{dirs}");
+        // Cut inside the name: the whole visible name keeps the text colour.
+        let long_name = "a_very_long_file_name_that_overflows_everything.rs";
+        let (name, dirs, _) = contrast_row(long_name, Some(20), false, false);
+        assert!(name.contains('\u{2026}') && name.ends_with(".rs"), "{name}");
+        assert_eq!(dirs, "");
+        // A picked row keeps the contrast (the pick only adds a background).
+        let (name, dirs, bold) = contrast_row("src/app/commit.rs", None, true, false);
+        assert_eq!(name, "commit.rs");
+        assert!(dirs == "src/app/" && !bold);
+        // A rename: the new name is normal, its directory muted.
+        let (name, dirs, _) = contrast_row("src/new.rs", None, false, true);
+        assert!(name.starts_with("new.rs"), "{name}");
+        assert_eq!(dirs, "src/");
     }
 }

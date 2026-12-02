@@ -619,7 +619,7 @@ log_columns_layout = "列のレイアウト"
 log_columns_layout_help = "Logの列の並べ方。fit：すべての列がペインに収まり、概要だけが伸縮します。scroll：概要を含め列は幅を保ち、ペインより広いときは表が横にスクロールします。"
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
 menu_bar = "メニューバー"
-menu_bar_help = "自動（既定）：ウィンドウのメニューバーは Alt または F10 を押すまで非表示です。常に表示：常時表示したままにします。すぐに反映されます。デスクトップウィンドウのみ。"
+menu_bar_help = "自動（既定）：ウィンドウのメニューバーは Alt か F10 を押すまで隠れています。常に表示：表示したままにします。すぐに反映されます。デスクトップウィンドウのみ。"
 zoom = "ズーム (%)"
 zoom_help = "ウィンドウのズーム率（パーセント、50～300、既定は 100）。Ctrl+プラス、Ctrl+マイナス、Ctrl+0 でも変更できます。すぐに反映されます。デスクトップウィンドウのみ。"
 
@@ -1019,6 +1019,8 @@ rebase_interactive = { git = "{source} を {target} にインタラクティブ�
 push_to = { git = "{source} を {target} へ{$push}", local = "{source} を {target} へ{$push}" }
 rebase_target_onto = { git = "{target} を {source} に{$rebase}", local = "{target} を {source} に{$rebase}" }
 pull_into = { git = "{source} を {target} に{$pull}", local = "{source} を {target} に{$pull}" }
+start_pr = "{target} への{$pr}を {source} から開始..."
+push_start_pr = "{source} を{$Push}して、{target} への{$pr}を開始..."
 merging = { git = "{source} を {target} に merge 中...", local = "{source} を {target} にマージ中..." }
 rebasing_source = { git = "{source} を {target} に rebase 中...", local = "{source} を {target} にリベース中..." }
 rebasing_target = { git = "{target} を {source} に rebase 中...", local = "{target} を {source} にリベース中..." }
@@ -3097,6 +3099,10 @@ action_issue_body = "Issue の説明"
 title_hosting_base = "返信のベースプロンプト"
 
 [palette]
+commit_go_to_parent = "{$Commit}: 親へ移動"
+refs_maximize_section = "Refs: セクションを最大化"
+refs_hide_all_in_section = "Refs: セクション内をすべて非表示"
+refs_show_all_in_section = "Refs: セクション内をすべて表示"
 # context: palette row: cancel the running sequence
 sequence_cancel = "シーケンス: キャンセル"
 # context: palette row: continue the paused sequence
@@ -4455,6 +4461,8 @@ tools_4 = "MCP|gitpoulpi mcp serve --stdio は CLI コマンドごとに 1 つ�
 tools_5 = "シェルラッパー|シェルラッパー gp を使うと、GitPoulpi の終了時に「終了して cd」でシェルがアクティブなタブのフォルダーに移動します。"
 
 [tooltip]
+copy = "コピー"
+jump_to_commit_in_graph = { git = "グラフ内の{$commit}へ移動", local = "グラフ内のコミットへ移動" }
 # context: tooltip of the faded ghost ref pill in the Log (the ref the hovered commit belongs to)
 ghost_remote = "{remote} -> {name} (リモートブランチ)"
 ghost_local = "{name} (ローカルブランチ)"
@@ -4525,6 +4533,17 @@ all_keys = "{key}=全キー"
 esc_cancel = "（Esc でキャンセル）"
 
 [sidebar]
+section_maximize = "このセクションを最大化"
+section_restore = "セクションを元に戻す"
+hide_all_local = "ローカルブランチをすべて非表示"
+show_all_local = "ローカルブランチをすべて表示"
+hide_all_remote = "リモートブランチをすべて非表示"
+show_all_remote = "リモートブランチをすべて表示"
+hide_all_tags = "{$tags}をすべて非表示"
+show_all_tags = "{$tags}をすべて表示"
+why_all_hidden = "すべて非表示になっています"
+why_none_hidden = "非表示のものはありません"
+section_no_refs = "このセクションには、非表示または表示にする参照がありません"
 # context: caption of the left pane's section checklist
 sections_menu_title = "セクション（クリックで切り替え、外側をクリックで閉じる）"
 # context: row of the left pane's section checklist: show every section again
@@ -4687,6 +4706,7 @@ rule_file_picker_hint = "Up/Down で移動、Enter でここに書き込み、Es
 confirm_title = "確認"
 
 [commit_detail]
+no_parent = { git = "この{$commit}には親がありません", local = "このコミットには親がありません" }
 title = "{$Commit}の詳細"
 link_lost = "デーモンとの接続が切れました"
 loading_title = "読み込み中..."
@@ -5392,6 +5412,10 @@ upstream_set = "{branch} は {upstream} を追跡するようになりました"
 upstream_cleared = "{branch} は何も追跡していません"
 fast_forwarded = "{branch} を {target} に早送りしました（{from} -> {to}）"
 already_contains = "{branch} にはすでに {target} が含まれています"
+# context: status line after a double click on a remote branch whose local branch was behind; {branch} is the local branch, {target} the remote branch, {n} the commits it moved
+checked_out_fast_forwarded = { one = "{branch} をチェックアウトし、{target} に早送りしました（{n} {$commit}）", other = "{branch} をチェックアウトし、{target} に早送りしました（{n} {$commit}）" }
+# context: status line after a double click on a remote branch whose local branch already contains it
+checked_out_up_to_date = "{branch} をチェックアウトしました（すでに {target} を含んでいます）"
 worktree_added = { git = "worktree {path}（{branch}）を追加しました", local = "ワークツリー {path}（{branch}）を追加しました" }
 detached_head = "切り離された{$head}"
 patch_written = { one = "{$commit} {n} 件を {path} に書き込みました", other = "{$commit} {n} 件を {path} に書き込みました" }
@@ -5508,6 +5532,7 @@ connecting = "セッションデーモンに接続中..."
 reconnecting = "セッションデーモンに再接続中..."
 link_lost = "エラー：セッションデーモンとの接続が切れました：{reason} - r で再試行してください"
 error_line = "エラー：{error}"
+folder_left_in_place = "フォルダー {path} は他のプログラムが使用中のため、そのまま残しました"
 unsaved_changes = "{path} に未保存の変更があります - 先に保存するか破棄してください"
 auto_fetching = "すべてのリモートを自動{$fetch}中..."
 ai_wrote_commit = { git = "AI が{$commit}メッセージを書きました - 確認してから{$commit}してください", local = "AI が{$commit}メッセージを書きました - 確認してから{$commit}してください" }
@@ -5864,6 +5889,16 @@ gone = "{name} はもう存在しません - 更新してください{hint}"
 no_default_remote_long = "既定のリモートがありません - {section} セクションでリモートを右クリックして{action}を選ぶか（またはパレットの {command}）"
 already_on = "すでに {local} にいます（{name} を追跡）"
 checking_out_tracks = "{local} をチェックアウト中（{name} を追跡）..."
+# context: status line; {local} is a local branch that is behind {name}, which is fast-forwarded to it after the checkout
+checking_out_fast_forward = "{local} をチェックアウトし、{name} に早送り中..."
+# context: title of the choice shown after checking out a branch that has diverged from its remote branch
+diverged_checkout_title = "{local} は {name} から分岐しています"
+# context: status line under the choice: both have commits the other lacks
+diverged_checkout_message = "{local} と {name} は、それぞれ相手にない{$commits}を持っています - {$merge}しますか、{$rebase}しますか？"
+# context: row of the choice for a diverged branch: merge the remote branch into the checked-out one
+diverged_checkout_merge = "{name} を {local} に{$Merge}"
+# context: row of the choice for a diverged branch: rebase the checked-out branch onto the remote one
+diverged_checkout_rebase = "{local} を {name} に{$Rebase}"
 offer_create = "{upstream} を追跡するローカルブランチがありません。\n{local} を作成して追跡させ、チェックアウトしますか？"
 name_taken_other = "{local} はすでに存在し、{name} ではなく {other} を追跡しています - 名前を変更するか、直接チェックアウトしてください"
 name_taken_none = "{local} はすでに存在し、何も追跡していません - 直接チェックアウトするか、先に名前を変更してください"
@@ -11059,3 +11094,14 @@ ai_no_result = "コピーする AI の結果がありません"
 ai_review_sent_button = "送信内容を確認..."
 # context: label of the workbench's button that drafts rewrite rules with the AI; the AI star is drawn before it by the code
 ai_rules_button = "AI でルールを作成..."
+
+# Settings > Integrations, the git over HTTPS row of a connected code host (integrations_page/git_https.rs).
+[git_https_settings]
+# context: checkbox row of a connected code-host profile; {host} is the host of the profile, e.g. gitlab.example.com; git over HTTPS means fetch, pull and push of an https:// remote
+row = "{host} での git over HTTPS にこのアカウントを使う"
+# context: help under that checkbox; the credential helper is git's own sign-in (for example Git Credential Manager); a repository's own authentication setting is the Settings > Repository > Authentication page
+help = "このホスト上の HTTPS リモートを持つすべてのリポジトリは、システムの認証情報ヘルパー（例：Git Credential Manager）ではなく、このアカウントのトークンでサインインします。リポジトリ自身の認証設定がある場合は、そちらが優先されます。既定ではオフです。"
+# context: line under the checkbox when turning it on is refused because the profile's address is not https://
+refused_address = "このアカウントのアドレスは https:// ではありません：プレーンな http の git ではトークンは使われません。"
+# context: line under the checkbox when turning it on is refused because another profile already has it on for the same host; {id} is that profile's id
+refused_taken = "アカウント \"{id}\" がすでにこのホストの git over HTTPS アカウントです：先にそれをオフにしてください。"

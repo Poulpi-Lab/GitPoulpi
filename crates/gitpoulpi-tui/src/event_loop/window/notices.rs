@@ -184,6 +184,31 @@ impl WindowState {
                 }
             }
         }
+        // "Push and start a pull request": the form opens once the push ended
+        // well; a failed or canceled push keeps its own message and stops.
+        if let Some((ticket, pr)) = self.push_then_pr.take() {
+            use crate::daemon_link::StepOutcome;
+            let mut waiting = true;
+            let mut pushed = false;
+            for outcome in crate::daemon_link::take_for(ticket) {
+                match outcome {
+                    StepOutcome::Ok(_) => pushed = true,
+                    StepOutcome::NeedsUser(_) => {}
+                    StepOutcome::Failed { .. } | StepOutcome::Canceled => waiting = false,
+                }
+            }
+            if pushed {
+                let refs = self.refs_result.as_deref().unwrap_or(&[]);
+                self.last_message = Some(crate::pull_request::start_pull_request_drop_now(
+                    &pr,
+                    refs,
+                    &self.remote_ui.remotes,
+                    &mut self.pull_request_seed,
+                ));
+            } else if waiting {
+                self.push_then_pr = Some((ticket, pr));
+            }
+        }
         // Start a pull request asked for the form dialog (a matched
         // integration had a usable token); with no token the action
         // already opened a browser URL directly and never sets this.
@@ -217,8 +242,13 @@ impl WindowState {
                 self.last_message = Some(message);
             }
         }
+        // What an operation completed without doing (a folder it could not
+        // remove): said after the operation's own message, or alone. The
+        // daemon logged it already (Activity Log).
+        let mut warned = crate::op_warnings::texts(&self.repo.root);
         while let Ok(msg) = self.link.action_message_rx.try_recv() {
             crate::activity_log::note_message(&msg, &self.repo.root);
+            let msg = crate::op_warnings::appended(msg, std::mem::take(&mut warned));
             // The split went through: the editor has nothing left to show.
             if let InputMode::SplitCommit(form) = &self.input_mode {
                 if form.is_applying() {
@@ -236,6 +266,9 @@ impl WindowState {
             } else {
                 msg
             });
+        }
+        if !warned.is_empty() {
+            self.last_message = Some(warned.join("; "));
         }
         // A push the remote refused because it moved on: a
         // dialog (pull first / force push with lease / cancel), hung

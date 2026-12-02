@@ -18,6 +18,8 @@ pub(in crate::event_loop) struct CommandCtx<'a> {
     pub(in crate::event_loop) collapsed_commit_folders: &'a mut HashSet<PathBuf>,
     pub(in crate::event_loop) collapsed_ref_folders: &'a mut HashSet<(RefRowKind, String)>,
     pub(in crate::event_loop) collapsed_ref_sections: &'a mut HashSet<String>,
+    pub(in crate::event_loop) maximized_ref_section:
+        &'a mut Option<(SidebarSection, HashSet<String>)>,
     pub(in crate::event_loop) collapsed_status_folders: &'a mut HashSet<PathBuf>,
     pub(in crate::event_loop) collapsed_status_sections: &'a mut HashSet<StatusSection>,
     pub(in crate::event_loop) commit_amend: &'a mut bool,
@@ -147,6 +149,8 @@ pub(in crate::event_loop) struct CommandCtx<'a> {
     pub(in crate::event_loop) pending_worktree_tab: &'a mut Option<PathBuf>,
     pub(in crate::event_loop) preferences: &'a mut Option<PreferencesState>,
     pub(in crate::event_loop) pull_request_seed: &'a mut Option<PullRequestSeed>,
+    pub(in crate::event_loop) push_then_pr:
+        &'a mut Option<(crate::daemon_link::Ticket, gitpoulpi_link::ref_drop::PrDrop)>,
     pub(in crate::event_loop) quit_how: &'a mut Option<&'static str>,
     pub(in crate::event_loop) ref_connector: &'a mut bool,
     pub(in crate::event_loop) ref_drag: &'a mut Option<RefDrag>,

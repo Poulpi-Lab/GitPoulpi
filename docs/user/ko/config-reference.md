@@ -376,6 +376,33 @@ Bitbucket Cloud에는 이슈 트래커가 없습니다.
 `reference_prefix`(`LOC`이면 `LOC-12`로 표시), `me`("나에게 할당됨"이 뜻하는 사람)를 정합니다.
 [로컬 이슈와 Obsidian](local-issues.md)을 참조하세요.
 
+### `git_https` (git over HTTPS에 이 계정 사용)
+
+코드 호스트 프로필의 선택 키이며 기본값은 `false`(생략)입니다:
+
+```toml
+[[integrations]]
+id = "gitlab"
+kind = "gitlab_self_managed"
+url = "https://gitlab.example.com"
+git_https = true   # gitlab.example.com의 https:// 리모트에 대한 fetch, pull, push가 이 토큰으로 로그인합니다
+```
+
+켜면 프로필 호스트의 `https://` 리모트가 있는 모든 저장소가 시스템 자격 증명 도우미 대신
+프로필의 토큰을 git에 사용합니다(Git Credential Manager 창이 뜨지 않음). 우선순위는 높은 쪽부터:
+저장소 자체의 `repo-auth` HTTPS 설정, 그다음 이 기본값, 그다음 시스템 도우미입니다.
+`gitpoulpi repo-auth show`는 실제로 쓰이는 출처를 알려 줍니다(`https_source`: `repository`,
+`integration_default` 또는 `system`, 그리고 `https_source_text`, 예: `integration default: gitlab`).
+명시적인 `repo-auth set --https integration:<id>`와 같은 거부 규칙이 적용됩니다: 토큰은 프로필
+자신의 호스트에만, `https`로만 전송되며, 비활성화되었거나 신뢰되지 않았거나 토큰이 없는 프로필은
+컴퓨터 자체의 자격 증명으로 대체하지 않고 전송을 거부합니다. 리모트가 ssh이거나 다른 호스트이거나
+일반 `http`인 저장소는 영향을 받지 않습니다. 호스트마다 프로필 하나만 켤 수 있습니다: 두 번째 프로필에
+켜는 것은 거부됩니다(손으로 편집한 파일에 둘이 있으면 파일 순서상 첫 번째로 읽히며 `repo-auth show`가
+경고합니다). `gitpoulpi hosting integrations git-https <id> --enabled on|off` 또는
+설정 > 연동(연결된 프로필의 체크박스)에서 설정합니다. 다른 호스트에도 리모트가 있는 저장소는
+명시적인 `repo-auth` 설정을 유지해야 합니다: 기본값 아래에서는 그 다른 호스트가 이 프로필에서
+자격 증명을 받지 못하고 프롬프트도 뜨지 않습니다.
+
 ### `[integrations.radar]` (계정 전체 목록)
 
 코드 호스트 프로필(GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket Data Center, Gerrit; Bitbucket Cloud는 제외)의 선택적 테이블입니다. 없으면 모든 키가 꺼진 것과 같습니다. `gitpoulpi hosting integrations radar`가 쓰고, `gitpoulpi hosting radar`와 Radar가 읽으며, 설정 > 연동(연결된 프로필의 Radar 블록)에서 편집합니다.

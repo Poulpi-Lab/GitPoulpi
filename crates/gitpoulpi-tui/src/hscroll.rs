@@ -16,8 +16,10 @@
 //! **What scrolls and what stays.** The whole row content scrolls (indent,
 //! status marker, chevron and name together); the pane's title, its border,
 //! both scrollbars and the Stage/Unstage button a hovered Status row grows at
-//! its right end do not. A name is never cut with an ellipsis any more: the
-//! tail is one scroll away. The offset is per pane, clamped to the widest row
+//! its right end do not. File rows are first cut in the middle of their path
+//! (`path_elide`, the file name stays), so a list scrolls sideways only for what
+//! still overflows (a deep indent, a long rename suffix) and that is one scroll
+//! away. The offset is per pane, clamped to the widest row
 //! in view, and forgotten when the repository changes.
 //!
 //! The panes' geometry (where a pane is, how wide its content is, how far it

@@ -64,6 +64,9 @@ pub(crate) enum TooltipKey {
     AuthorFilter,
     /// The remotes badge of a Refs row (`multi_remote_badge::hover_key`).
     RefRemotes(u64),
+    /// The full path of a file row cut in the middle (`path_tip`); the value
+    /// is a hash of the path.
+    FilePath(u64),
 }
 
 // The email behind the commit-detail author name, set by the paint walk
@@ -110,6 +113,8 @@ pub(crate) fn hint_for(target: &crate::chrome::HitTarget) -> Option<&'static str
         H::SkipHooksCheckbox => Some(msg::tooltip::SKIP_HOOKS.get()),
         H::ComposerIssueRef => Some(msg::tooltip::INSERT_ISSUE_REF.get()),
         H::CommitReference(_) => Some(msg::tooltip::COMMIT_REFERENCE.get()),
+        H::CommitIdLine => Some(msg::tooltip::COPY.get()),
+        H::CommitParentLink => Some(msg::tooltip::JUMP_TO_COMMIT_IN_GRAPH.get()),
         H::Toolbar(b) => toolbar_hint(*b),
         H::ToolbarDropdown(ToolbarButton::Pull) => Some(msg::toolbar::PULL_MENU_TIP.get()),
         H::ToolbarDropdown(ToolbarButton::Push) => Some(msg::toolbar::PUSH_MENU_TIP.get()),

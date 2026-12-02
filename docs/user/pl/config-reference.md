@@ -394,6 +394,38 @@ domyślnie `todo`, `doing`, `done`), `done_status` (domyślnie `done`),
 `reference_prefix` (`LOC` pokazuje `LOC-12`) i `me` (kogo oznacza „przypisane do mnie”).
 Zob. [Zgłoszenia lokalne i Obsidian](local-issues.md).
 
+### `git_https` (użyj tego konta dla gita przez HTTPS)
+
+Opcjonalny klucz profilu hosta kodu, domyślnie `false` (i pomijany):
+
+```toml
+[[integrations]]
+id = "gitlab"
+kind = "gitlab_self_managed"
+url = "https://gitlab.example.com"
+git_https = true   # fetch, pull i push zdalnych https:// na gitlab.example.com logują się tym tokenem
+```
+
+Włączony sprawia, że każde repozytorium ze zdalnym adresem `https://` na hoście
+profilu używa tokenu profilu dla gita zamiast systemowego menedżera poświadczeń
+(bez okna Git Credential Manager). Pierwszeństwo, od najwyższego: własne
+ustawienie HTTPS `repo-auth` repozytorium, potem ta wartość domyślna, potem
+pomocniki systemowe. `gitpoulpi repo-auth show` podaje skuteczne źródło
+(`https_source`: `repository`, `integration_default` albo `system`, oraz
+`https_source_text`, na przykład `integration default: gitlab`). Obowiązują te
+same odmowy co przy jawnym `repo-auth set --https integration:<id>`: token jest
+wysyłany tylko do własnego hosta profilu i tylko przez `https`, a profil
+wyłączony, niezaufany lub bez tokenu odmawia transferu zamiast wracać do
+poświadczeń maszyny. Repozytorium, którego zdalne są ssh, na innym hoście lub na
+zwykłym `http`, nie jest dotknięte. Tylko jeden profil na host może go mieć
+włączonego: włączenie dla drugiego jest odrzucane (ręcznie edytowany plik z dwoma
+jest czytany jako pierwszy w kolejności pliku, a `repo-auth show` ostrzega).
+Ustaw go przez `gitpoulpi hosting integrations git-https <id> --enabled on|off`
+albo w Ustawienia > Integracje (pole połączonego profilu). Repozytorium, które ma
+też zdalne na innym hoście, powinno zachować jawne ustawienie `repo-auth`: przy
+ustawieniu domyślnym ten drugi host nie dostaje od tego profilu żadnego
+poświadczenia ani monitu.
+
 ### `[integrations.radar]` (listy obejmujące całe konto)
 
 Opcjonalna tabela profilu hosta kodu (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket Data Center, Gerrit; nie Bitbucket Cloud). Brak

@@ -506,6 +506,9 @@ toepassing zijn. Toetsen zijn de standaardwaarden.
 | Navigatie: Focus op Refs > Stashes | `Ctrl+N <badge>` |
 | Navigatie: Focus op Refs > Tags | `Ctrl+N <badge>` |
 | Linkerpaneel: Secties tonen of verbergen... |  |
+| Refs: sectie maximaliseren |  |
+| Refs: alles in sectie verbergen |  |
+| Refs: alles in sectie tonen |  |
 | Linkerpaneel: Secties terugzetten naar standaard |  |
 | Linkerpaneel: Deze secties voor alle repositories gebruiken |  |
 | Linkerpaneel: Lokale branches tonen of verbergen |  |
@@ -743,6 +746,7 @@ toepassing zijn. Toetsen zijn de standaardwaarden.
 | Commit: E-mail van auteur kopiëren |  |
 | Commit: Datum kopiëren |  |
 | Commit: Korte SHA kopiëren |  |
+| Commit: naar bovenliggende commit gaan |  |
 | Commit: Volledige SHA kopiëren |  |
 | Git: Geselecteerde commit reverten... | `Ctrl+G v` |
 | Git: Commit-bericht bewerken... | `Ctrl+G e` |
@@ -2042,7 +2046,7 @@ de paneelsneltoetsen.
 | `Ctrl+U` | Van de cursor tot het begin van de regel verwijderen (of de selectie) |
 | `Ctrl+K` | Van de cursor tot het einde van de regel verwijderen (of de selectie) |
 | `Ctrl+C` / `Ctrl+X` | De selectie kopiëren / knippen (niet in een wachtwoordveld) |
-| plakken (het eigen plakken van de terminal) | Invoegen bij de cursor, de selectie vervangend |
+| `Ctrl+V` / `Shift+Insert`, of het eigen plakken van de terminal | Het klembord invoegen bij de cursor, de selectie vervangend (een geheim veld neemt het ook aan en toont het nergens elders) |
 
 In de commit-beschrijving typt `Enter` een nieuwe regel en commit `Ctrl+Enter`.
 Niet alle terminals sturen `Ctrl+Enter` op dezelfde manier, dus `Alt+Enter` en

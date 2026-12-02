@@ -242,9 +242,16 @@ destinos válidos acendem-se; largue para obter um menu:
 
 - uma branch local **sobre outra branch local**: Merge, Rebase, Rebase
   interativo, Fast-forward;
-- uma branch local **sobre uma branch remota**: Push para esse remoto;
-- uma branch remota **sobre uma branch local**: Merge, Rebase, Fast-forward,
-  Pull.
+- uma branch local **sobre uma branch remota**: Push para esse remoto e *Iniciar pull request para <destino> a partir de <origem>*
+  quando o upstream da branch está no remoto do destino (a cinzento com o motivo quando a branch ainda não foi enviada);
+  e, por último, *Push de <origem> e iniciar pull request para <destino>*: faz primeiro o push (definindo o upstream quando
+  não existe nenhum, o mesmo push da linha Push) e abre o formulário depois de o push ter êxito; um push falhado pára com o
+  seu erro e não abre nada. Também é oferecida quando a branch já está atualizada;
+- uma branch remota **sobre uma branch local**: Merge, Rebase, Fast-forward, Pull;
+- uma branch remota **sobre outra branch do mesmo remoto**: *Iniciar pull request para <destino> a partir de <origem>*
+  (um merge request nos hosts que lhe chamam assim). A linha abre o mesmo formulário Criar que o *Iniciar pull
+  request* do menu da branch, com as duas branches preenchidas, e fica a cinzento com o motivo quando o host não é
+  reconhecido ou a compilação não tem suporte de alojamento. Tudo isto funciona no painel Refs e nas pílulas de ref do grafo do Log.
 
 `Esc` cancela um arrastamento. O equivalente de teclado é o comando da paleta
 *Refs: largar a ref selecionada na branch em checkout...*.

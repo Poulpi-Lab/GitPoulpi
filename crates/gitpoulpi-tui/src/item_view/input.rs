@@ -79,6 +79,7 @@ impl ItemView {
     /// A key for the conversation shown inside another view. `None`: not
     /// the conversation's (the timeline has no use for it), the host view
     /// handles it. The composer, a popup or a question takes every key.
+    #[cfg(feature = "review")]
     pub(crate) fn embedded_key(&mut self, key: KeyEvent) -> Option<ItemEffect> {
         let owned = self.guard.is_open()
             || self.delete_ask.is_some()
@@ -98,12 +99,14 @@ impl ItemView {
     }
 
     /// No popup or question of the conversation is open over the page.
+    #[cfg(feature = "review")]
     pub(crate) fn takes_palette_for_mouse(&self) -> bool {
         !self.guard.is_open() && self.delete_ask.is_none() && self.menu.is_none()
     }
 
     /// The pointer is on something of the embedded conversation (or a popup
     /// of it is open and owns the pointer).
+    #[cfg(feature = "review")]
     pub(crate) fn owns_mouse(&self, mouse: &MouseEvent) -> bool {
         self.guard.is_open()
             || self.delete_ask.is_some()
@@ -114,6 +117,7 @@ impl ItemView {
     }
 
     /// The pointer left the embedded conversation: nothing in it is hovered.
+    #[cfg(feature = "review")]
     pub(crate) fn clear_hover(&mut self) {
         self.hover = None;
         self.conv.hover = None;

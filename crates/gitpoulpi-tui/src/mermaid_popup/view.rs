@@ -59,6 +59,7 @@ impl View {
 }
 
 /// Opens the viewer on a diagram's script.
+#[cfg(feature = "hosting")]
 pub(crate) fn open_script(text: &str) {
     let text: String = text
         .chars()

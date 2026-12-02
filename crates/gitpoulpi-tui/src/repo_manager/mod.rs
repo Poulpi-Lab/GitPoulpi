@@ -215,6 +215,18 @@ impl RepoManager {
         Some(edit)
     }
 
+    /// A paste into the focused search box (one line).
+    pub(crate) fn paste(&mut self, text: &str) {
+        if self.page != HomePage::Repositories || !self.search_focused {
+            return;
+        }
+        let clean: String = text.chars().filter(|c| !c.is_control()).collect();
+        self.search_edit
+            .caret_mut(())
+            .insert(&mut self.query, &clean);
+        self.select_first_repo();
+    }
+
     /// The mouse half of the search box: a press (after [`click`] gave
     /// it the keyboard), a drag, a release.
     pub(crate) fn search_mouse(

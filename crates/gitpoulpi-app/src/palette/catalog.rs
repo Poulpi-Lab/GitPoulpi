@@ -88,6 +88,21 @@ pub const PALETTE_COMMANDS: &[PaletteEntry] = &[
         PaletteCommand::SidebarSectionsMenu,
     ),
     entry(
+        msg::palette::REFS_MAXIMIZE_SECTION,
+        "",
+        PaletteCommand::RefsMaximizeSection,
+    ),
+    entry(
+        msg::palette::REFS_HIDE_ALL_IN_SECTION,
+        "",
+        PaletteCommand::RefsHideAllInSection,
+    ),
+    entry(
+        msg::palette::REFS_SHOW_ALL_IN_SECTION,
+        "",
+        PaletteCommand::RefsShowAllInSection,
+    ),
+    entry(
         msg::palette::SIDEBAR_SECTIONS_RESET,
         "",
         PaletteCommand::ResetSidebarSections,
@@ -1334,6 +1349,11 @@ pub const PALETTE_COMMANDS: &[PaletteEntry] = &[
         msg::palette::COMMIT_COPY_SHORT_SHA,
         "",
         PaletteCommand::CopyCommitField(CommitField::ShortSha),
+    ),
+    entry(
+        msg::palette::COMMIT_GO_TO_PARENT,
+        "",
+        PaletteCommand::GoToParentCommit,
     ),
     entry(
         msg::palette::COMMIT_COPY_FULL_SHA,
@@ -3887,7 +3907,8 @@ pub const PALETTE_COMMANDS: &[PaletteEntry] = &[
         gitpoulpi_i18n::msg::sequence_ai::PALETTE_CREATE,
         "",
         PaletteCommand::SequenceCreateAi,
-    ),
+    )
+    .requires(crate::features::Feature::Ai),
     hint_entry(
         msg::palette::APP_SEARCH_SETTINGS,
         msg::palette::SHORTCUT_SLASH_IN_SETTINGS,

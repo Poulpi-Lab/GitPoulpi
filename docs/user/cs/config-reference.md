@@ -390,6 +390,38 @@ relativní k repozitáři nebo absolutní, a token neexistuje. Její volitelná 
 `done`), `done_status` (výchozí `done`), `reference_prefix` (`LOC` zobrazí `LOC-12`)
 a `me` (koho znamená „přiřazené mně“). Viz [Lokální issues a Obsidian](local-issues.md).
 
+### `git_https` (použít tento účet pro git přes HTTPS)
+
+Volitelný klíč profilu code hostu, ve výchozím stavu `false` (a vynechaný):
+
+```toml
+[[integrations]]
+id = "gitlab"
+kind = "gitlab_self_managed"
+url = "https://gitlab.example.com"
+git_https = true   # fetch, pull a push https:// remotů na gitlab.example.com se přihlašují tímto tokenem
+```
+
+Když je zapnutý, každý repozitář s `https://` remotem na hostiteli profilu
+používá pro git token profilu místo systémového credential helperu (žádné okno
+Git Credential Manageru). Přednost, od nejvyšší: vlastní nastavení HTTPS
+`repo-auth` repozitáře, pak tato výchozí hodnota, pak systémové helpery.
+`gitpoulpi repo-auth show` jmenuje skutečný zdroj (`https_source`:
+`repository`, `integration_default` nebo `system`, a `https_source_text`,
+například `integration default: gitlab`). Platí stejná odmítnutí jako u
+explicitního `repo-auth set --https integration:<id>`: token se posílá jen
+vlastnímu hostiteli profilu, jen přes `https` a profil, který je zakázaný,
+nedůvěryhodný nebo bez tokenu, přenos odmítne místo návratu k přihlašovacím
+údajům počítače. Repozitáře, jejichž remoty jsou ssh, na jiném hostiteli nebo na
+holém `http`, se to netýká. Zapnutý ho může mít jen jeden profil na hostitele:
+zapnutí u druhého se odmítne (ručně upravený soubor se dvěma se čte jako první
+v pořadí souboru a `repo-auth show` varuje). Nastavíte ho příkazem
+`gitpoulpi hosting integrations git-https <id> --enabled on|off` nebo v
+Nastavení > Integrace (políčko připojeného profilu). Repozitář, který má remoty i
+na jiném hostiteli, by si měl ponechat explicitní nastavení `repo-auth`: při
+výchozí hodnotě ten jiný hostitel od tohoto profilu žádné přihlašovací údaje ani
+dotaz nedostane.
+
 ### `[integrations.radar]` (seznamy za celý účet)
 
 Volitelná tabulka profilu hostitele kódu (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket Data Center, Gerrit; ne Bitbucket Cloud). Chybějící

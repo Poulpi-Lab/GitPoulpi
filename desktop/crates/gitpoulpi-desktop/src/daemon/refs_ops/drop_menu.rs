@@ -211,6 +211,10 @@ pub fn drop_plan(
     ) {
         Ok(DropPlan::Submit(action, said)) => Plan::submit(action, said),
         Ok(DropPlan::Rebase(drop)) => Plan::InteractiveRebase(drop),
+        // The pull-request rows are not offered by the desktop drop menu yet (D-1.4.0 e).
+        Ok(DropPlan::PullRequest(_)) | Ok(DropPlan::PushThenPullRequest(..)) => {
+            Plan::Say(msg::menu_drop::cannot_drop(&s, &t))
+        }
         Err(why) => Plan::Say(why),
     }
 }

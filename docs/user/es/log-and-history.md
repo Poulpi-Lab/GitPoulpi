@@ -235,8 +235,17 @@ destinos válidos se iluminan; suelta para obtener un menú:
 
 - una rama local **sobre otra rama local**: Merge, Rebase, Rebase interactivo,
   Fast-forward;
-- una rama local **sobre una rama remota**: Push a ese remoto;
-- una rama remota **sobre una rama local**: Merge, Rebase, Fast-forward, Pull.
+- una rama local **sobre una rama remota**: Push a ese remoto y, además, *Iniciar un pull request a <destino> desde
+  <origen>* cuando el upstream de la rama está en el remoto del destino (en gris, con el motivo, si la rama aún no se ha
+  enviado); y, al final, *Push de <origen> e iniciar un pull request a <destino>*: primero hace push (fijando el upstream
+  si no hay ninguno, el mismo push que la fila Push) y abre el formulario cuando el push ha tenido éxito; un push fallido
+  se detiene con su error y no abre nada. También se ofrece cuando la rama ya está al día;
+- una rama remota **sobre una rama local**: Merge, Rebase, Fast-forward, Pull;
+- una rama remota **sobre otra rama del mismo remoto**: *Iniciar un pull request a <destino> desde <origen>* (un merge
+  request en los hosts que lo llaman así). La fila abre el mismo formulario Crear que *Iniciar un pull request* del
+  menú de la rama, con ambas ramas rellenadas, y aparece en gris con el motivo cuando no se reconoce el host o la
+  compilación no incluye soporte de hosting. Todo funciona desde el panel Refs y desde las píldoras de ref del grafo del
+  Log.
 
 `Esc` cancela un arrastre. El equivalente de teclado es el comando de la paleta
 *Refs: Soltar la ref seleccionada sobre la rama activa...*.

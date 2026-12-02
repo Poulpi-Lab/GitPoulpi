@@ -42,7 +42,7 @@ use gitpoulpi_i18n::msg::settings_sequences as t;
 
 const WIN: dialog_kit::Win = dialog_kit::Win::movable("sequence_ai");
 
-#[cfg(test)]
+#[cfg(all(test, feature = "ai"))]
 pub(crate) use gitpoulpi_link::ai_data::SeqProblem;
 pub(crate) use gitpoulpi_link::ai_data::{SeqDraftAnswer, SeqDraftRequest};
 

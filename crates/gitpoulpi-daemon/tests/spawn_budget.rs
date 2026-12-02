@@ -1269,7 +1269,9 @@ async fn an_auto_stashed_checkout_stays_within_its_spawn_budget() {
         repo.git(&["rev-parse", "--abbrev-ref", "HEAD"]).trim(),
         "other"
     );
-    assert!(n <= 7, "auto-stashed Checkout: {n} git spawns, budget 7");
+    // 7 before the check for folders the checkout could not remove (one
+    // `diff --diff-filter=D` once HEAD moved; HEAD itself is read from files).
+    assert!(n <= 8, "auto-stashed Checkout: {n} git spawns, budget 8");
     drop(sb);
     handle.shutdown().await.unwrap();
 }

@@ -494,9 +494,34 @@ pub(crate) fn ref_drop_is_valid(
     matches!(
         (source_kind, kind),
         (RefRowKind::Local, RefRowKind::Local | RefRowKind::Remote)
-            | (RefRowKind::Remote, RefRowKind::Local)
+            | (RefRowKind::Remote, RefRowKind::Local | RefRowKind::Remote)
             | (RefRowKind::Tag, _)
     )
+}
+
+/// The name a drag carries for a Log pill. A remote branch's pill shows the
+/// bare branch name (the cloud icon says "remote"), but the drop rules name
+/// remote branches as `origin/x` (`ref_rules::find_ref`): this is the full
+/// display name (the `origin` one when several remotes have the branch), or
+/// `name` itself when it already is one, or for any other kind.
+pub(crate) fn pill_ref_name(
+    refs: &[gitpoulpi_core::domain::Ref],
+    name: &str,
+    kind: RefRowKind,
+) -> String {
+    use gitpoulpi_core::domain::RefKind;
+    if kind != RefRowKind::Remote
+        || gitpoulpi_app::ref_rules::find_ref(refs, RefRowKind::Remote, name).is_some()
+    {
+        return name.to_string();
+    }
+    refs.iter()
+        .filter_map(|r| match &r.kind {
+            RefKind::RemoteBranch { remote, name: n } if n == name => Some(format!("{remote}/{n}")),
+            _ => None,
+        })
+        .min_by_key(|d| !d.starts_with("origin/"))
+        .unwrap_or_else(|| name.to_string())
 }
 
 /// The ref under the pointer during a drag, and whether it can take the
@@ -819,6 +844,33 @@ mod tests {
     }
 
     #[test]
+    fn a_remote_pill_carries_its_full_name_and_other_kinds_keep_theirs() {
+        use gitpoulpi_core::domain::{Oid, Ref, RefKind, RefVisibility};
+        let remote = |r: &str, n: &str| Ref {
+            kind: RefKind::RemoteBranch {
+                remote: r.into(),
+                name: n.into(),
+            },
+            target: Oid([1; 20]),
+            visibility: RefVisibility::Shown,
+            is_head: false,
+            upstream: None,
+            tag_sync: None,
+            multi_remote: None,
+        };
+        let refs = vec![remote("fork", "dev"), remote("origin", "dev")];
+        assert_eq!(
+            pill_ref_name(&refs, "dev", RefRowKind::Remote),
+            "origin/dev"
+        );
+        assert_eq!(
+            pill_ref_name(&refs, "fork/dev", RefRowKind::Remote),
+            "fork/dev"
+        );
+        assert_eq!(pill_ref_name(&refs, "dev", RefRowKind::Local), "dev");
+    }
+
+    #[test]
     fn a_ref_drops_only_onto_a_different_local_branch() {
         use RefRowKind::{Local, Remote, Tag};
         assert!(ref_drop_is_valid("feature/x", Local, "main", Local));
@@ -826,8 +878,9 @@ mod tests {
         // Local onto a remote branch is a push; remote onto local a pull/merge.
         assert!(ref_drop_is_valid("feature/x", Local, "origin/main", Remote));
         assert!(ref_drop_is_valid("origin/main", Remote, "main", Local));
-        // ...but remote onto remote, and anything with a tag, is nothing.
-        assert!(!ref_drop_is_valid("origin/a", Remote, "origin/b", Remote));
+        // Remote onto remote can start a pull request (the menu decides);
+        // anything with a tag as the target is nothing.
+        assert!(ref_drop_is_valid("origin/a", Remote, "origin/b", Remote));
         assert!(!ref_drop_is_valid("feature/x", Local, "v1.0", Tag));
         assert!(!ref_drop_is_valid("origin/main", Remote, "v1.0", Tag));
         // A tag goes onto any ref kind, but not onto itself.

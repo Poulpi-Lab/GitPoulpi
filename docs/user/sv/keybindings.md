@@ -504,6 +504,9 @@ Tangenterna är standardvärdena.
 | Navigering: Fokusera Refs > Stashes | `Ctrl+N <badge>` |
 | Navigering: Fokusera Refs > Tags | `Ctrl+N <badge>` |
 | Sidopanel: Visa/dölj avsnitt... |  |
+| Refs: Maximera sektionen |  |
+| Refs: Dölj alla i sektionen |  |
+| Refs: Visa alla i sektionen |  |
 | Sidopanel: Återställ avsnitten till standard |  |
 | Sidopanelen: Använd dessa avsnitt för alla repositories |  |
 | Sidopanel: Visa/dölj lokala grenar |  |
@@ -741,6 +744,7 @@ Tangenterna är standardvärdena.
 | Commit: Kopiera författarens e-post |  |
 | Commit: Kopiera datum |  |
 | Commit: Kopiera kort SHA |  |
+| Commit: Gå till föräldern |  |
 | Commit: Kopiera fullständig SHA |  |
 | Git: Revertera vald commit... | `Ctrl+G v` |
 | Git: Redigera commit-meddelande... | `Ctrl+G e` |
@@ -2028,7 +2032,7 @@ rutornas genvägar.
 | `Ctrl+U` | Radera från markören till radens början (eller markeringen) |
 | `Ctrl+K` | Radera från markören till radens slut (eller markeringen) |
 | `Ctrl+C` / `Ctrl+X` | Kopiera / klipp ut markeringen (inte i ett lösenordsfält) |
-| klistra in (terminalens egen inklistring) | Infoga vid markören och ersätt markeringen |
+| `Ctrl+V` / `Shift+Insert`, eller terminalens egen inklistring | Infoga urklippet vid markören och ersätt markeringen (ett hemligt fält tar emot det också och visar det aldrig någon annanstans) |
 
 I commit-description skriver `Enter` en ny rad och `Ctrl+Enter` commitar.
 Alla terminaler skickar inte `Ctrl+Enter` på samma sätt, så `Alt+Enter` och

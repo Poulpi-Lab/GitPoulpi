@@ -282,6 +282,10 @@ pub(super) fn handle(cx: &mut CommandCtx<'_>, env: &KeyEnv<'_>, key: KeyEvent) -
             }
         }
         KeyCode::Esc if cx.open_menu.esc_closes_here() => cx.open_menu.close(),
+        // A maximized Refs section: Esc in the pane puts the sections back.
+        KeyCode::Esc if *cx.focus == Focus::Refs && cx.maximized_ref_section.is_some() => {
+            commands::restore_sections(cx);
+        }
         KeyCode::Esc if *cx.commit_filter_focus => *cx.commit_filter_focus = false,
         // Typing into the commit file filter goes through
         // the shared editing arm near the top of this

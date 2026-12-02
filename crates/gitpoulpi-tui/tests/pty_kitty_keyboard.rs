@@ -95,7 +95,13 @@ fn off_never_pushes_the_enhancement_flags() {
     let raw = term.raw_output();
     assert_eq!(count(&raw, PUSH), 0, "an enhancement push was written");
     assert_eq!(count(&raw, POP), 0, "an enhancement pop was written");
-    assert_eq!(count(&raw, QUERY), 1, "one merged start-up query, no more");
+    // On Windows the console layer answers the start-up queries itself and
+    // the one the app writes may not reach the output.
+    let queries = count(&raw, QUERY);
+    assert!(
+        queries == 1 || (cfg!(windows) && queries == 0),
+        "one merged start-up query, no more: {queries}"
+    );
 }
 
 /// A terminal that answers only the device-attributes query (most of

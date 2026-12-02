@@ -110,6 +110,7 @@ pub(crate) fn ok(request_id: u64, value: Value, mutated: bool) -> Dispatched {
         response: Response {
             request_id,
             result: Ok(value),
+            warnings: Vec::new(),
         },
         mutated,
         journal: None,
@@ -250,6 +251,7 @@ pub(crate) fn err_full(
                 context: None,
                 auth_required: false,
             }),
+            warnings: Vec::new(),
         },
         mutated: false,
         journal: None,
@@ -732,6 +734,7 @@ pub fn dispatch_cached_reply(
             response: Response {
                 request_id: request.id,
                 result: Err(failure.expect("a failed compute recorded its error")),
+                warnings: Vec::new(),
             },
             mutated: false,
             journal: None,
@@ -792,6 +795,7 @@ fn dispatch_commit_stats(
                     response: Response {
                         request_id: request.id,
                         result: Err(e),
+                        warnings: Vec::new(),
                     },
                     mutated: false,
                     journal: None,

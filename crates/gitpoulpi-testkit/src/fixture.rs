@@ -227,12 +227,14 @@ impl FixtureRepo {
 
 /// The file a message-named fixture commit writes. Characters Windows
 /// forbids in a file name (a message like `fix: crash` has a colon) become
-/// `_`, on every OS, so one fixture behaves the same everywhere.
+/// `_`, on every OS, so one fixture behaves the same everywhere; so does a
+/// line break (a message with a body).
 fn message_file_name(message: &str) -> String {
     let name: String = message
         .chars()
         .map(|c| match c {
             ':' | '*' | '?' | '"' | '<' | '>' | '|' => '_',
+            c if c.is_control() => '_',
             c => c,
         })
         .collect();

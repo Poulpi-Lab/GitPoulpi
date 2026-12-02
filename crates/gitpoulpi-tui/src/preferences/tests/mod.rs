@@ -16,6 +16,7 @@ mod git_terms_english;
 mod i18n;
 mod images;
 mod input;
+#[cfg(all(feature = "hosting", feature = "radar"))]
 mod integrations_scroll;
 mod launcher;
 mod launcher_alias;
@@ -37,6 +38,7 @@ mod repo_pages;
 mod schema_walk;
 mod search;
 mod sequences;
+#[cfg(feature = "ai")]
 mod sequences_ai;
 mod sub_tabs;
 mod theme;

@@ -1,4 +1,4 @@
-use gitpoulpi_core::domain::{CheckoutTarget, CommitOptions, Oid, RepoRef, ResetMode};
+use gitpoulpi_core::domain::{CommitOptions, Oid, RepoRef, ResetMode};
 use gitpoulpi_core::{Error, Result};
 
 use crate::repo::{map_err, open, to_domain_oid, to_git2_oid};
@@ -105,94 +105,10 @@ pub fn commit(repo: &RepoRef, message: &str, opts: &CommitOptions) -> Result<Oid
     to_domain_oid(new_oid)
 }
 
-pub fn checkout(repo: &RepoRef, target: &CheckoutTarget) -> Result<()> {
-    let git_repo = open(repo)?;
-    match target {
-        CheckoutTarget::Branch(name) => {
-            let (object, reference) = git_repo.revparse_ext(name).map_err(map_err)?;
-            let mut builder = git2::build::CheckoutBuilder::new();
-            builder.safe();
-            git_repo
-                .checkout_tree(&object, Some(&mut builder))
-                .map_err(map_err)?;
-            match reference {
-                Some(r) if r.is_branch() => {
-                    git_repo
-                        .set_head(
-                            r.name()
-                                .ok()
-                                .ok_or_else(|| Error::Backend("branch ref had no name".into()))?,
-                        )
-                        .map_err(map_err)?;
-                }
-                _ => {
-                    git_repo.set_head_detached(object.id()).map_err(map_err)?;
-                }
-            }
-        }
-        CheckoutTarget::Commit(oid) => {
-            let git2_oid = to_git2_oid(*oid)?;
-            let object = git_repo.find_object(git2_oid, None).map_err(map_err)?;
-            let mut builder = git2::build::CheckoutBuilder::new();
-            builder.safe();
-            git_repo
-                .checkout_tree(&object, Some(&mut builder))
-                .map_err(map_err)?;
-            git_repo.set_head_detached(git2_oid).map_err(map_err)?;
-        }
-        CheckoutTarget::File { .. } | CheckoutTarget::Files { .. } => {
-            // Single-file checkout-from-commit into the workdir *and* index
-            // needs careful index-entry construction; the CLI backend
-            // (`git checkout <src> -- <path>`) already does this correctly,
-            // so this variant is dispatched to the fallback rather than
-            // reimplemented here.
-            return Err(Error::Unsupported {
-                operation: "Git2Backend::checkout(File) - dispatched via decorator fallback",
-            });
-        }
-    }
-    Ok(())
-}
-
 pub fn branch_create(repo: &RepoRef, name: &str, at: Oid) -> Result<()> {
     let git_repo = open(repo)?;
     let commit = git_repo.find_commit(to_git2_oid(at)?).map_err(map_err)?;
     git_repo.branch(name, &commit, false).map_err(map_err)?;
-    Ok(())
-}
-
-/// `git checkout -b <local_name> --track <upstream>`, the libgit2 way.
-///
-/// Three steps, in this order, because each one is a separate way to
-/// half-do it: create the branch at the remote branch's tip (`force =
-/// false`, so an existing name is an error rather than a silent reset),
-/// record the upstream, then move HEAD and the working tree onto it.
-/// `set_upstream` is what makes `%(upstream:short)` - and therefore the
-/// UI's "a local branch already tracks this" join - answer at all.
-pub fn branch_create_tracking(repo: &RepoRef, local_name: &str, upstream: &str) -> Result<()> {
-    let git_repo = open(repo)?;
-    let remote_branch = git_repo
-        .find_branch(upstream, git2::BranchType::Remote)
-        .map_err(map_err)?;
-    let commit = remote_branch.get().peel_to_commit().map_err(map_err)?;
-    let mut branch = git_repo
-        .branch(local_name, &commit, false)
-        .map_err(map_err)?;
-    branch.set_upstream(Some(upstream)).map_err(map_err)?;
-
-    let object = commit.as_object();
-    let mut builder = git2::build::CheckoutBuilder::new();
-    builder.safe();
-    git_repo
-        .checkout_tree(object, Some(&mut builder))
-        .map_err(map_err)?;
-    let head_ref = branch
-        .get()
-        .name()
-        .ok()
-        .ok_or_else(|| Error::Backend("new branch ref had no name".into()))?
-        .to_string();
-    git_repo.set_head(&head_ref).map_err(map_err)?;
     Ok(())
 }
 
@@ -242,15 +158,26 @@ pub fn branch_set_upstream(repo: &RepoRef, branch: &str, upstream: Option<&str>)
     Ok(())
 }
 
-/// `GitBackend::fast_forward`, natively.
+/// Whether `branch` is the one HEAD points at.
+pub fn is_checked_out(repo: &RepoRef, branch: &str) -> bool {
+    let Ok(git_repo) = open(repo) else {
+        return false;
+    };
+    let local = format!("refs/heads/{branch}");
+    !git_repo.head_detached().unwrap_or(true)
+        && git_repo
+            .head()
+            .ok()
+            .and_then(|h| h.name().ok().map(|n| n == local))
+            .unwrap_or(false)
+}
+
+/// `GitBackend::fast_forward` of a branch that is *not* checked out (the
+/// checked-out one updates the working tree and goes to the system git).
 ///
-/// Ancestry through `graph_descendant_of`; the checked-out branch moves
-/// by a *safe* checkout of the target's tree (which refuses to overwrite
-/// local changes, and updates the index) followed by the ref, exactly the
-/// order `git merge --ff-only` uses - so a refused checkout leaves the
-/// ref where it was. Any other branch moves by its ref alone, unless
-/// another worktree has it checked out (`reads::worktrees` knows which,
-/// main worktree included).
+/// Ancestry through `graph_descendant_of`; the branch moves by its ref
+/// alone, unless another worktree has it checked out (`reads::worktrees`
+/// knows which, main worktree included).
 pub fn fast_forward(
     repo: &RepoRef,
     branch: &str,
@@ -272,20 +199,7 @@ pub fn fast_forward(
         return Err(Error::NotFastForward);
     }
     let message = format!("fast-forward {branch} to {}", &target.to_hex()[..7]);
-    let checked_out_here = !git_repo.head_detached().unwrap_or(true)
-        && git_repo
-            .head()
-            .ok()
-            .and_then(|h| h.name().ok().map(|n| n == local))
-            .unwrap_or(false);
-    if checked_out_here {
-        let commit = git_repo.find_commit(to).map_err(map_err)?;
-        let mut builder = git2::build::CheckoutBuilder::new();
-        builder.safe();
-        git_repo
-            .checkout_tree(commit.as_object(), Some(&mut builder))
-            .map_err(map_err)?;
-    } else if let Some(elsewhere) = crate::reads::worktrees(repo)?
+    if let Some(elsewhere) = crate::reads::worktrees(repo)?
         .into_iter()
         .find(|wt| wt.branch.as_deref() == Some(branch))
     {

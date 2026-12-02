@@ -234,7 +234,7 @@ fn format_uptime(seconds: i64) -> String {
 // stop
 // ---------------------------------------------------------------------
 
-pub fn stop(current_session: &str, all: bool, json_output: bool) {
+pub fn stop(current_session: &str, all: bool, for_update: bool, json_output: bool) {
     let paths = config_paths(json_output);
     let sessions: Vec<String> = if all {
         gitpoulpi_config::list_session_port_files(&paths.sessions_dir())
@@ -246,22 +246,24 @@ pub fn stop(current_session: &str, all: bool, json_output: bool) {
     };
 
     if all && sessions.is_empty() {
-        print_result(json_output, json!({ "stopped": [] }), |_| {
-            "no sessions have a daemon publishing a port".to_string()
-        });
+        print_result(
+            json_output,
+            json!({ "for_update": for_update, "stopped": [] }),
+            |_| "no sessions have a daemon publishing a port".to_string(),
+        );
         return;
     }
 
     let reports = run_async(async {
         let mut reports = Vec::new();
         for name in &sessions {
-            reports.push(stop_one(&paths, name).await);
+            reports.push(stop_one(&paths, name, for_update).await);
         }
         reports
     });
 
     let any_failed = reports.iter().any(|r| r["ok"] == json!(false));
-    let payload = json!({ "stopped": reports });
+    let payload = json!({ "for_update": for_update, "stopped": reports });
     print_result(json_output, payload, |v| {
         v["stopped"]
             .as_array()
@@ -282,7 +284,7 @@ pub fn stop(current_session: &str, all: bool, json_output: bool) {
     }
 }
 
-async fn stop_one(paths: &ConfigPaths, session: &str) -> Value {
+async fn stop_one(paths: &ConfigPaths, session: &str, for_update: bool) -> Value {
     let port_file = paths.ipc_port_file(session);
     let Ok(raw) = std::fs::read_to_string(&port_file) else {
         return json!({ "session": session, "ok": true, "method": "none", "detail": "not running" });
@@ -298,7 +300,7 @@ async fn stop_one(paths: &ConfigPaths, session: &str) -> Value {
 
     let graceful = tokio::time::timeout(
         SHUTDOWN_TIMEOUT,
-        send_shutdown(&endpoint_of(paths, session, port), session),
+        send_shutdown(&endpoint_of(paths, session, port), session, for_update),
     )
     .await;
     if matches!(graceful, Ok(Ok(()))) {
@@ -331,7 +333,11 @@ async fn stop_one(paths: &ConfigPaths, session: &str) -> Value {
     }
 }
 
-async fn send_shutdown(endpoint: &gitpoulpi_ipc::Endpoint, session: &str) -> Result<(), String> {
+async fn send_shutdown(
+    endpoint: &gitpoulpi_ipc::Endpoint,
+    session: &str,
+    for_update: bool,
+) -> Result<(), String> {
     let mut client = Client::connect(endpoint)
         .await
         .map_err(|e| format!("could not reach the daemon: {e}"))?;
@@ -341,7 +347,12 @@ async fn send_shutdown(endpoint: &gitpoulpi_ipc::Endpoint, session: &str) -> Res
             session: session.to_string(),
             repo: None,
             command: OperationKind::Shutdown,
-            args: Value::Null,
+            // `update` makes every attached frontend exit for good.
+            args: if for_update {
+                serde_json::to_value(gitpoulpi_ipc::ShutdownArgs::update()).unwrap_or(Value::Null)
+            } else {
+                Value::Null
+            },
         })
         .await
         .map_err(|e| format!("daemon connection lost: {e}"))?;
@@ -405,7 +416,7 @@ pub fn restart(
 ) {
     let paths = config_paths(json_output);
     let (stop_report, start_report) = run_async(async {
-        let stop_report = stop_one(&paths, session).await;
+        let stop_report = stop_one(&paths, session, false).await;
         let start_report = start_one(&paths, session, backend, backend_flag_given).await;
         (stop_report, start_report)
     });

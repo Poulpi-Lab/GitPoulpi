@@ -469,6 +469,22 @@ pub(in crate::event_loop) fn draw_overlay_menus(
             ));
         }
     }
+    // A file row cut in the middle: the whole path.
+    if let Some((key, full, col, row)) = crate::path_tip::take() {
+        if tooltip.visible(
+            crate::tooltip::TooltipKey::FilePath(key),
+            now,
+            tooltip_blocked,
+        ) {
+            tooltip_painted = Some(crate::tooltip::paint_box(
+                frame,
+                frame.area(),
+                col,
+                row + 1,
+                vec![Line::from(full)],
+            ));
+        }
+    }
     // A sidebar tag: where it lives, in words.
     if let Some((key, lines, col, row)) = crate::tag_where_ui::hover_tooltip() {
         if tooltip.visible(

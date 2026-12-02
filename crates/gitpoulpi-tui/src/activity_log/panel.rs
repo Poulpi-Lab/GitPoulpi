@@ -265,6 +265,17 @@ pub(crate) fn is_open() -> bool {
     OPEN.load(Ordering::Relaxed)
 }
 
+/// A paste (the terminal's, or `Ctrl+V`) goes into the filter when it has
+/// the keyboard, one line.
+pub(crate) fn paste(text: &str) {
+    with(|s| {
+        if s.filter_focus {
+            s.filter.extend(text.chars().filter(|c| !c.is_control()));
+            s.offset[1] = 0;
+        }
+    });
+}
+
 /// Opens the window on the Git operations tab, scoped to where it was
 /// opened from: the repository in front, or every repository from Home (the
 /// last explicit choice for that entry point wins).

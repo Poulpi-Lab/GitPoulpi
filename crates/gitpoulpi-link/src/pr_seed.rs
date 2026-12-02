@@ -118,16 +118,47 @@ pub fn build_seed(
     remotes: &[Remote],
     integrations: &[Integration],
 ) -> Result<PullRequestSeed, String> {
-    let tabs = pr_tabs(integrations);
-    if tabs.is_empty() {
-        return Err(msg::pull_request::CONNECT_FIRST.get().to_string());
-    }
     let remote_names: Vec<String> = remotes.iter().map(|r| r.name.clone()).collect();
     let upstream = refs
         .iter()
         .find(|r| matches!(&r.kind, RefKind::LocalBranch { name } if name == branch))
         .and_then(|r| r.upstream.as_deref())
-        .and_then(|u| gitpoulpi_core::domain::split_remote_ref(u, &remote_names));
+        .and_then(|u| gitpoulpi_core::domain::split_remote_ref(u, &remote_names))
+        .map(|(remote, b)| (remote, b.to_string()));
+    seed_on(branch, upstream, None, refs, remotes, integrations)
+}
+
+/// A seed for a pull / merge request a drop starts
+/// ([`crate::ref_drop::pull_request_drop`]): the form opens on the drop's
+/// remote, from its source branch into its target branch.
+pub fn build_drop_seed(
+    drop: &crate::ref_drop::PrDrop,
+    refs: &[Ref],
+    remotes: &[Remote],
+    integrations: &[Integration],
+) -> Result<PullRequestSeed, String> {
+    seed_on(
+        drop.local_branch.as_deref().unwrap_or(&drop.source_branch),
+        Some((drop.remote.clone(), drop.source_branch.clone())),
+        Some(&drop.target_branch),
+        refs,
+        remotes,
+        integrations,
+    )
+}
+
+fn seed_on(
+    branch: &str,
+    upstream: Option<(String, String)>,
+    target_override: Option<&str>,
+    refs: &[Ref],
+    remotes: &[Remote],
+    integrations: &[Integration],
+) -> Result<PullRequestSeed, String> {
+    let tabs = pr_tabs(integrations);
+    if tabs.is_empty() {
+        return Err(msg::pull_request::CONNECT_FIRST.get().to_string());
+    }
     // The remote the form is about: the branch's own, else `origin`, else
     // the first.
     let remote = upstream
@@ -160,9 +191,9 @@ pub fn build_seed(
         .collect();
     branches.sort();
     branches.dedup();
-    let target = remote_name
-        .as_deref()
-        .and_then(|r| default_target(refs, r))
+    let target = target_override
+        .map(str::to_string)
+        .or_else(|| remote_name.as_deref().and_then(|r| default_target(refs, r)))
         .filter(|t| t != "HEAD")
         .or_else(|| {
             ["main", "master", "develop"]
@@ -176,7 +207,7 @@ pub fn build_seed(
         tab,
         local_branch: branch.to_string(),
         project,
-        source_branch: upstream.as_ref().map(|(_, b)| b.to_string()),
+        source_branch: upstream.map(|(_, b)| b),
         branches,
         target,
     })

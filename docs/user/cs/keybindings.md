@@ -501,6 +501,9 @@ Klávesy jsou výchozí.
 | Navigace: Přejít na Refs > Stashes | `Ctrl+N <badge>` |
 | Navigace: Přejít na Refs > Tags | `Ctrl+N <badge>` |
 | Levý panel: Zobrazit/skrýt sekce... |  |
+| Refs: Maximalizovat sekci |  |
+| Refs: Skrýt vše v sekci |  |
+| Refs: Zobrazit vše v sekci |  |
 | Levý panel: Obnovit výchozí sekce |  |
 | Levý panel: Použít tyto sekce pro všechny repozitáře |  |
 | Levý panel: Zobrazit/skrýt lokální větve |  |
@@ -738,6 +741,7 @@ Klávesy jsou výchozí.
 | Commit: Kopírovat e-mail autora |  |
 | Commit: Kopírovat datum |  |
 | Commit: Kopírovat krátké SHA |  |
+| Commit: Přejít na rodiče |  |
 | Commit: Kopírovat úplné SHA |  |
 | Git: Revert vybraného commitu... | `Ctrl+G v` |
 | Git: Upravit zprávu commitu... | `Ctrl+G e` |
@@ -2024,7 +2028,7 @@ panelů.
 | `Ctrl+U` | Smazat od kurzoru po začátek řádku (nebo výběr) |
 | `Ctrl+K` | Smazat od kurzoru po konec řádku (nebo výběr) |
 | `Ctrl+C` / `Ctrl+X` | Kopírovat / vyjmout výběr (ne v poli hesla) |
-| vložení (vlastní vložení terminálu) | Vložit na kurzor, nahradí výběr |
+| `Ctrl+V` / `Shift+Insert` nebo vlastní vložení terminálu | Vloží schránku na kurzor, nahradí výběr (vloží se i do tajného pole a nikde jinde se neukáže) |
 
 V popisu commitu `Enter` napíše nový řádek a `Ctrl+Enter` commituje. Ne všechny
 terminály posílají `Ctrl+Enter` stejně, takže commitují i `Alt+Enter` a

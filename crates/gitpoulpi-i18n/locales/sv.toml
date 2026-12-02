@@ -1020,6 +1020,8 @@ rebase_interactive = { git = "Interaktiv rebase av {source} på {target}...", lo
 push_to = "{$Push} {source} till {target}"
 rebase_target_onto = "{$Rebase} {target} på {source}"
 pull_into = "{$Pull} {source} i {target}"
+start_pr = "Starta en {$pr} till {target} från {source}..."
+push_start_pr = "{$Push} {source} och starta en {$pr} till {target}..."
 merging = { git = "mergar {source} i {target}...", local = "slår ihop {source} i {target}..." }
 rebasing_source = { git = "gör rebase av {source} på {target}...", local = "gör rebase av {source} på {target}..." }
 rebasing_target = { git = "gör rebase av {target} på {source}...", local = "gör rebase av {target} på {source}..." }
@@ -3099,6 +3101,10 @@ action_issue_body = "Ärendebeskrivning"
 title_hosting_base = "Grundprompt för svar"
 
 [palette]
+commit_go_to_parent = "{$Commit}: Gå till föräldern"
+refs_maximize_section = "Refs: Maximera sektionen"
+refs_hide_all_in_section = "Refs: Dölj alla i sektionen"
+refs_show_all_in_section = "Refs: Visa alla i sektionen"
 # context: palette row: cancel the running sequence
 sequence_cancel = "Sekvens: Avbryt"
 # context: palette row: continue the paused sequence
@@ -4457,6 +4463,8 @@ tools_4 = "MCP|gitpoulpi mcp serve --stdio ger AI-agenter ett verktyg per CLI-ko
 tools_5 = "Skalomslag|Med skalomslaget gp lämnar ”Avsluta, cd hit” ditt skal i den aktiva flikens mapp när GitPoulpi avslutas."
 
 [tooltip]
+copy = "Kopiera"
+jump_to_commit_in_graph = "Hoppa till {$commit} i grafen"
 # context: tooltip of the faded ghost ref pill in the Log (the ref the hovered commit belongs to)
 ghost_remote = "{remote} -> {name} (remote-gren)"
 ghost_local = "{name} (lokal gren)"
@@ -4527,6 +4535,17 @@ all_keys = "{key}=alla tangenter"
 esc_cancel = "(Esc för att avbryta)"
 
 [sidebar]
+section_maximize = "Maximera den här sektionen"
+section_restore = "Återställ sektionerna"
+hide_all_local = "Dölj alla lokala grenar"
+show_all_local = "Visa alla lokala grenar"
+hide_all_remote = "Dölj alla remote-grenar"
+show_all_remote = "Visa alla remote-grenar"
+hide_all_tags = "Dölj alla {$tags}"
+show_all_tags = "Visa alla {$tags}"
+why_all_hidden = "alla är redan dolda"
+why_none_hidden = "ingen är dold"
+section_no_refs = "Den här sektionen har inga refs att dölja eller visa"
 # context: caption of the left pane's section checklist
 sections_menu_title = "Avsnitt (klicka för att växla, klicka bort för att stänga)"
 # context: row of the left pane's section checklist: show every section again
@@ -4689,6 +4708,7 @@ rule_file_picker_hint = "Upp/Ned för att flytta, Enter för att skriva hit, Esc
 confirm_title = "Bekräfta"
 
 [commit_detail]
+no_parent = { git = "Den här commiten har ingen förälder", local = "Den här incheckningen har ingen förälder" }
 title = { git = "Commit-detaljer", local = "Incheckningsdetaljer" }
 link_lost = "Anslutningen till daemon förlorades"
 loading_title = "Laddar..."
@@ -5398,6 +5418,10 @@ upstream_set = "{branch} spårar nu {upstream}"
 upstream_cleared = "{branch} spårar ingenting"
 fast_forwarded = "gjorde fast-forward av {branch} till {target} ({from} -> {to})"
 already_contains = "{branch} innehåller redan {target}"
+# context: status line after a double click on a remote branch whose local branch was behind; {branch} is the local branch, {target} the remote branch, {n} the commits it moved
+checked_out_fast_forwarded = { one = { git = "checkade ut {branch} och gjorde fast-forward till {target} ({n} commit)", local = "checkade ut {branch} och gjorde fast-forward till {target} ({n} incheckning)" }, other = { git = "checkade ut {branch} och gjorde fast-forward till {target} ({n} commits)", local = "checkade ut {branch} och gjorde fast-forward till {target} ({n} incheckningar)" } }
+# context: status line after a double click on a remote branch whose local branch already contains it
+checked_out_up_to_date = "checkade ut {branch}, som redan innehåller {target}"
 worktree_added = "lade till worktree {path} ({branch})"
 detached_head = "frånkopplad {$head}"
 patch_written = { one = { git = "skrev {n} commit till {path}", local = "skrev {n} incheckning till {path}" }, other = { git = "skrev {n} commits till {path}", local = "skrev {n} incheckningar till {path}" } }
@@ -5514,6 +5538,7 @@ connecting = "ansluter till sessionens daemon..."
 reconnecting = "ansluter igen till sessionens daemon..."
 link_lost = "fel: förlorade anslutningen till sessionens daemon: {reason} - tryck r för att försöka igen"
 error_line = "fel: {error}"
+folder_left_in_place = "Mappen {path} lämnades kvar: den används av ett annat program"
 unsaved_changes = "osparade ändringar i {path} - spara eller förkasta dem först"
 auto_fetching = { git = "automatisk fetch av alla remotes...", local = "automatisk hämtning av alla remotes..." }
 ai_wrote_commit = { git = "AI skrev ett commitmeddelande - granska det och gör sedan commit", local = "AI skrev ett incheckningsmeddelande - granska det och gör sedan incheckning" }
@@ -5870,6 +5895,16 @@ gone = "{name} finns inte längre - uppdatera{hint}"
 no_default_remote_long = "ingen standard-remote - högerklicka på en remote i avsnittet {section} och välj {action} (eller palettens {command})"
 already_on = "redan på {local}, som spårar {name}"
 checking_out_tracks = "checkar ut {local} (spårar {name})..."
+# context: status line; {local} is a local branch that is behind {name}, which is fast-forwarded to it after the checkout
+checking_out_fast_forward = "checkar ut {local} och gör fast-forward till {name}..."
+# context: title of the choice shown after checking out a branch that has diverged from its remote branch
+diverged_checkout_title = "{local} har divergerat från {name}"
+# context: status line under the choice: both have commits the other lacks
+diverged_checkout_message = { git = "{local} och {name} har var sin commit som den andra saknar - merge eller rebase?", local = "{local} och {name} har var sin incheckning som den andra saknar - slå ihop eller rebase?" }
+# context: row of the choice for a diverged branch: merge the remote branch into the checked-out one
+diverged_checkout_merge = { git = "Merge {name} i {local}", local = "Slå ihop {name} i {local}" }
+# context: row of the choice for a diverged branch: rebase the checked-out branch onto the remote one
+diverged_checkout_rebase = "Rebase {local} på {name}"
 offer_create = "Ingen lokal gren spårar {upstream}.\nSkapa {local} som spårar den, och checka ut den?"
 name_taken_other = "{local} finns redan och spårar {other}, inte {name} - byt namn på den, eller checka ut den direkt"
 name_taken_none = "{local} finns redan och spårar ingenting - checka ut den direkt, eller byt namn på den först"
@@ -11063,3 +11098,14 @@ ai_no_result = "Det finns inget AI-resultat att kopiera"
 ai_review_sent_button = "Granska det som skickas..."
 # context: label of the workbench's button that drafts rewrite rules with the AI; the AI star is drawn before it by the code
 ai_rules_button = "Skapa regler med AI..."
+
+# Settings > Integrations, the git over HTTPS row of a connected code host (integrations_page/git_https.rs).
+[git_https_settings]
+# context: checkbox row of a connected code-host profile; {host} is the host of the profile, e.g. gitlab.example.com; git over HTTPS means fetch, pull and push of an https:// remote
+row = "Använd det här kontot för git över HTTPS på {host}"
+# context: help under that checkbox; the credential helper is git's own sign-in (for example Git Credential Manager); a repository's own authentication setting is the Settings > Repository > Authentication page
+help = "Varje repository med en https-remote på den här värden loggar in med det här kontots token i stället för systemets credential helper (till exempel Git Credential Manager). Ett repositorys egen autentiseringsinställning, om det har någon, har företräde. Av som standard."
+# context: line under the checkbox when turning it on is refused because the profile's address is not https://
+refused_address = "Det här kontots adress är inte en https://-adress: dess token används inte för git över vanlig http."
+# context: line under the checkbox when turning it on is refused because another profile already has it on for the same host; {id} is that profile's id
+refused_taken = "Kontot \"{id}\" är redan git över HTTPS-kontot för den här värden: stäng av det först."

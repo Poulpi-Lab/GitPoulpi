@@ -404,7 +404,7 @@ fn run_daemon_command(
             }
         }
         DaemonAction::Start => daemon_cmd::start(session, selection, backend_flag, json),
-        DaemonAction::Stop { all } => daemon_cmd::stop(session, all, json),
+        DaemonAction::Stop { all, for_update } => daemon_cmd::stop(session, all, for_update, json),
         DaemonAction::Restart => daemon_cmd::restart(session, selection, backend_flag, json),
         DaemonAction::Status => daemon_cmd::status(session, json),
     }

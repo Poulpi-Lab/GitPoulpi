@@ -82,6 +82,14 @@ impl Rig {
             .unwrap_or_else(|e| panic!("{command:?} failed: {}", e.message))
     }
 
+    /// The message of the error `command` ends in.
+    async fn err(&mut self, command: OperationKind, args: Value) -> String {
+        match self.call(command, args).await {
+            Err(e) => e.message,
+            Ok(v) => panic!("{command:?} should have failed, answered {v}"),
+        }
+    }
+
     async fn undo(&mut self) -> UndoOutcome {
         let out: UndoOutcome =
             serde_json::from_value(self.ok(OperationKind::Undo, json!({})).await).unwrap();
@@ -457,6 +465,67 @@ async fn creating_a_tracking_branch_is_undone_by_going_back_and_redone_by_recrea
         rig.repo.git(&["checkout", "-q", "main"]);
         let refusal = rig.refused(OperationKind::Undo).await;
         assert!(matches!(refusal, UndoRefusal::HeadMoved { .. }), "{name}");
+        rig.stop().await;
+    }
+}
+
+// --------------------------------- create and check out, one action
+
+#[tokio::test]
+async fn create_and_check_out_is_one_entry_undone_and_redone_at_once() {
+    for (name, backend) in backends() {
+        let mut rig = Rig::new(backend).await;
+        let tip = rig.rev("HEAD");
+        let before = rig.repo.git(&["symbolic-ref", "HEAD"]);
+
+        rig.ok(
+            OperationKind::BranchCreate,
+            json!({ "name": "topic", "at": tip, "checkout": true }),
+        )
+        .await;
+        assert_eq!(rig.repo.git(&["symbolic-ref", "HEAD"]), "refs/heads/topic");
+
+        // One Undo: back on the old branch and the new one is gone.
+        rig.undo().await;
+        assert_eq!(rig.repo.git(&["symbolic-ref", "HEAD"]), before, "{name}");
+        assert!(!rig.has_ref("refs/heads/topic"), "{name}");
+
+        // One Redo: created and checked out again.
+        rig.redo().await;
+        assert_eq!(rig.repo.git(&["symbolic-ref", "HEAD"]), "refs/heads/topic");
+        assert_eq!(rig.rev("topic"), tip, "{name}");
+
+        // A plain create (no checkout) still leaves HEAD alone.
+        rig.undo().await;
+        rig.ok(
+            OperationKind::BranchCreate,
+            json!({ "name": "plain", "at": tip }),
+        )
+        .await;
+        assert_eq!(rig.repo.git(&["symbolic-ref", "HEAD"]), before, "{name}");
+        rig.stop().await;
+    }
+}
+
+#[tokio::test]
+async fn undoing_create_and_check_out_is_refused_when_the_branch_got_commits() {
+    for (name, backend) in backends() {
+        let mut rig = Rig::new(backend).await;
+        let tip = rig.rev("HEAD");
+        rig.ok(
+            OperationKind::BranchCreate,
+            json!({ "name": "topic", "at": tip, "checkout": true }),
+        )
+        .await;
+        // A commit made outside moves the new branch.
+        rig.repo
+            .git(&["commit", "-q", "--allow-empty", "-m", "more"]);
+        let refusal = rig.refused(OperationKind::Undo).await;
+        assert!(
+            matches!(refusal, UndoRefusal::RefMoved { .. }),
+            "{name}: {refusal:?}"
+        );
+        assert!(rig.has_ref("refs/heads/topic"), "{name}");
         rig.stop().await;
     }
 }
@@ -869,6 +938,158 @@ async fn a_fast_forward_that_changes_nothing_records_no_entry() {
     }
 }
 
+// ------------------------------------- check out and fast-forward, one action
+
+#[tokio::test]
+async fn check_out_and_fast_forward_is_one_entry_undone_and_redone_at_once() {
+    for (name, backend) in backends() {
+        let mut rig = Rig::on(backend, ff_repo()).await;
+        let base = rig.rev("other");
+        let target = rig.rev("feature");
+        let head_before = rig.repo.git(&["symbolic-ref", "HEAD"]);
+
+        let answer = rig
+            .ok(
+                OperationKind::FastForward,
+                json!({ "branch": "other", "target": target, "checkout": true }),
+            )
+            .await;
+        assert_eq!(
+            serde_json::from_value::<FastForwardOutcome>(answer).unwrap(),
+            FastForwardOutcome::FastForwarded {
+                from: base,
+                to: target
+            },
+            "{name}"
+        );
+        assert_eq!(rig.repo.git(&["symbolic-ref", "HEAD"]), "refs/heads/other");
+        assert_eq!(rig.rev("HEAD"), target, "{name}");
+        assert!(rig.repo.root().join("feature.txt").exists(), "{name}");
+
+        // One Undo: back on the old branch, the branch back at its old tip.
+        rig.undo().await;
+        assert_eq!(
+            rig.repo.git(&["symbolic-ref", "HEAD"]),
+            head_before,
+            "{name}"
+        );
+        assert_eq!(rig.rev("other"), base, "{name}");
+        assert!(!rig.repo.root().join("feature.txt").exists(), "{name}");
+
+        // One Redo: checked out and moved again.
+        rig.redo().await;
+        assert_eq!(rig.repo.git(&["symbolic-ref", "HEAD"]), "refs/heads/other");
+        assert_eq!(rig.rev("other"), target, "{name}");
+        assert!(rig.repo.root().join("feature.txt").exists(), "{name}");
+
+        // The branch moved on outside since: the undo is refused whole.
+        rig.repo
+            .git(&["commit", "-q", "--allow-empty", "-m", "more"]);
+        let refusal = rig.refused(OperationKind::Undo).await;
+        assert!(
+            matches!(refusal, UndoRefusal::RefMoved { .. }),
+            "{name}: {refusal:?}"
+        );
+        assert_eq!(rig.repo.git(&["symbolic-ref", "HEAD"]), "refs/heads/other");
+        rig.stop().await;
+    }
+}
+
+#[tokio::test]
+async fn check_out_and_fast_forward_of_a_diverged_branch_changes_nothing() {
+    for (name, backend) in backends() {
+        let mut rig = Rig::on(backend, ff_repo()).await;
+        // `side` has a commit of its own: it and `feature` have diverged.
+        rig.repo.git(&["checkout", "-q", "-b", "side", "main"]);
+        rig.repo
+            .git(&["commit", "-q", "--allow-empty", "-m", "side work"]);
+        rig.repo.git(&["checkout", "-q", "main"]);
+        let side = rig.rev("side");
+        let target = rig.rev("feature");
+
+        let error = rig
+            .err(
+                OperationKind::FastForward,
+                json!({ "branch": "side", "target": target, "checkout": true }),
+            )
+            .await;
+        assert!(
+            error.to_lowercase().contains("fast-forward"),
+            "{name}: {error}"
+        );
+        assert_eq!(rig.repo.git(&["symbolic-ref", "HEAD"]), "refs/heads/main");
+        assert_eq!(rig.rev("side"), side, "{name}");
+        assert_eq!(
+            rig.refused(OperationKind::Undo).await,
+            UndoRefusal::NothingToUndo,
+            "{name}: nothing was journaled"
+        );
+        rig.stop().await;
+    }
+}
+
+#[tokio::test]
+async fn check_out_and_fast_forward_that_local_files_refuse_puts_head_back() {
+    for (name, backend) in backends() {
+        let mut rig = Rig::on(backend, ff_repo()).await;
+        let base = rig.rev("other");
+        let target = rig.rev("feature");
+        // An untracked file the fast-forward would overwrite.
+        std::fs::write(rig.repo.root().join("feature.txt"), "mine\n").unwrap();
+
+        let _ = rig
+            .err(
+                OperationKind::FastForward,
+                json!({ "branch": "other", "target": target, "checkout": true }),
+            )
+            .await;
+        assert_eq!(
+            rig.repo.git(&["symbolic-ref", "HEAD"]),
+            "refs/heads/main",
+            "{name}"
+        );
+        assert_eq!(rig.rev("other"), base, "{name}");
+        assert_eq!(
+            std::fs::read_to_string(rig.repo.root().join("feature.txt")).unwrap(),
+            "mine\n",
+            "{name}"
+        );
+        rig.stop().await;
+    }
+}
+
+#[tokio::test]
+async fn check_out_with_fast_forward_of_an_ahead_branch_is_a_plain_undoable_checkout() {
+    for (name, backend) in backends() {
+        let mut rig = Rig::on(backend, ff_repo()).await;
+        let feature = rig.rev("feature");
+        // `feature` is ahead of `main`: nothing to move, the checkout stays.
+        let answer = rig
+            .ok(
+                OperationKind::FastForward,
+                json!({ "branch": "feature", "target": rig.rev("main"), "checkout": true }),
+            )
+            .await;
+        assert_eq!(
+            serde_json::from_value::<FastForwardOutcome>(answer).unwrap(),
+            FastForwardOutcome::UpToDate,
+            "{name}"
+        );
+        assert_eq!(
+            rig.repo.git(&["symbolic-ref", "HEAD"]),
+            "refs/heads/feature"
+        );
+        rig.undo().await;
+        assert_eq!(
+            rig.repo.git(&["symbolic-ref", "HEAD"]),
+            "refs/heads/main",
+            "{name}"
+        );
+        assert_eq!(rig.rev("feature"), feature, "{name}");
+        rig.stop().await;
+    }
+}
+
 // ------------------------------------------------------------- reword
 
 #[tokio::test]
@@ -1034,6 +1255,32 @@ async fn fetch_ref_as_branch_on_the_checked_out_branch_moves_the_files_back() {
         );
         rig.redo().await;
         assert!(rig.repo.root().join("more.txt").exists(), "{name}");
+        rig.stop().await;
+    }
+}
+
+#[tokio::test]
+async fn fetching_a_pull_request_and_checking_it_out_is_one_undo() {
+    for (name, backend) in backends() {
+        let mut rig = Rig::on(backend, pr_repo()).await;
+        let before = rig.repo.git(&["symbolic-ref", "HEAD"]);
+        rig.ok(
+            OperationKind::FetchRefAsBranch,
+            json!({ "remote": "origin", "remote_ref": "refs/pull/7/head",
+                    "branch": "pr/7", "checkout": true }),
+        )
+        .await;
+        assert_eq!(rig.repo.git(&["symbolic-ref", "HEAD"]), "refs/heads/pr/7");
+        assert!(rig.repo.root().join("pr.txt").exists(), "{name}");
+
+        rig.undo().await;
+        assert_eq!(rig.repo.git(&["symbolic-ref", "HEAD"]), before, "{name}");
+        assert!(!rig.has_ref("refs/heads/pr/7"), "{name}");
+        assert!(!rig.repo.root().join("pr.txt").exists(), "{name}");
+
+        rig.redo().await;
+        assert_eq!(rig.repo.git(&["symbolic-ref", "HEAD"]), "refs/heads/pr/7");
+        assert!(rig.repo.root().join("pr.txt").exists(), "{name}");
         rig.stop().await;
     }
 }

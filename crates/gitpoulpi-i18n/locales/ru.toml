@@ -621,7 +621,7 @@ log_columns_layout = "Раскладка колонок"
 log_columns_layout_help = "Как Log раскладывает колонки. fit: каждая колонка умещается в панель, гибкая только Message. scroll: колонки сохраняют ширину, Message тоже, и таблица прокручивается вбок, если шире панели."
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
 menu_bar = "Строка меню"
-menu_bar_help = "Авто (по умолчанию): строка меню окна скрыта, пока не нажать Alt или F10. Всегда: остаётся на виду. Применяется сразу. Только в окне приложения."
+menu_bar_help = "Авто (по умолчанию): строка меню окна скрыта, пока вы не нажмёте Alt или F10. Всегда: она остаётся видимой. Применяется сразу. Только для окна рабочего стола."
 zoom = "Масштаб (%)"
 zoom_help = "Масштаб окна в процентах, от 50 до 300 (по умолчанию 100). Его также меняют Ctrl+Плюс, Ctrl+Минус и Ctrl+0. Применяется сразу. Только в окне приложения."
 
@@ -794,7 +794,7 @@ layout_scroll = "Прокрутка вбок"
 # context: dropdown choice for the Menu bar setting: hidden until Alt or F10 is pressed
 menu_bar_auto = "Авто (Alt или F10)"
 # context: dropdown choice for the Menu bar setting: always visible
-menu_bar_always = "Всегда на виду"
+menu_bar_always = "Всегда видна"
 
 
 [reltime]
@@ -1020,6 +1020,8 @@ rebase_interactive = { git = "Интерактивный rebase {source} на {t
 push_to = "{$Push} {source} в {target}"
 rebase_target_onto = { git = "{$Rebase} {target} на {source}", local = "Перебазировать {target} на {source}" }
 pull_into = "{$Pull} {source} в {target}"
+start_pr = "Создать {$pr} из {source} в {target}..."
+push_start_pr = "{$Push} {source} и создать {$pr} в {target}..."
 merging = { git = "merge {source} в {target}...", local = "слияние {source} в {target}..." }
 rebasing_source = { git = "rebase {source} на {target}...", local = "перебазирование {source} на {target}..." }
 rebasing_target = { git = "rebase {target} на {source}...", local = "перебазирование {target} на {source}..." }
@@ -3089,6 +3091,10 @@ action_issue_body = "Описание задачи"
 title_hosting_base = "Базовый промпт для ответов"
 
 [palette]
+commit_go_to_parent = { git = "Commit: перейти к родителю", local = "Коммит: перейти к родителю" }
+refs_maximize_section = "Refs: развернуть раздел"
+refs_hide_all_in_section = "Refs: скрыть всё в разделе"
+refs_show_all_in_section = "Refs: показать всё в разделе"
 # context: palette row: cancel the running sequence
 sequence_cancel = "Последовательность: отменить"
 # context: palette row: continue the paused sequence
@@ -4448,6 +4454,8 @@ tools_4 = "MCP|gitpoulpi mcp serve --stdio даёт ИИ-агентам по и�
 tools_5 = "Обёртка оболочки|С обёрткой оболочки gp «Выйти и cd сюда» оставляет вашу оболочку в папке активной вкладки при выходе из GitPoulpi."
 
 [tooltip]
+copy = "Копировать"
+jump_to_commit_in_graph = { git = "Перейти к commit'у в графе", local = "Перейти к коммиту в графе" }
 # context: tooltip of the faded ghost ref pill in the Log (the ref the hovered commit belongs to)
 ghost_remote = "{remote} -> {name} (Удалённая ветка)"
 ghost_local = "{name} (Локальная ветка)"
@@ -4518,6 +4526,17 @@ all_keys = "{key}=все клавиши"
 esc_cancel = "(Esc - отмена)"
 
 [sidebar]
+section_maximize = "Развернуть этот раздел"
+section_restore = "Вернуть разделы"
+hide_all_local = "Скрыть все локальные ветки"
+show_all_local = "Показать все локальные ветки"
+hide_all_remote = "Скрыть все удалённые ветки"
+show_all_remote = "Показать все удалённые ветки"
+hide_all_tags = "Скрыть все {$tags}"
+show_all_tags = "Показать все {$tags}"
+why_all_hidden = "все уже скрыты"
+why_none_hidden = "ничего не скрыто"
+section_no_refs = "В этом разделе нет ссылок, которые можно скрыть или показать"
 # context: caption of the left pane's section checklist
 sections_menu_title = "Разделы (щёлкните для переключения, щёлкните в стороне для закрытия)"
 # context: row of the left pane's section checklist: show every section again
@@ -4680,6 +4699,7 @@ rule_file_picker_hint = "Вверх/Вниз - перемещение, Enter - �
 confirm_title = "Подтверждение"
 
 [commit_detail]
+no_parent = { git = "У этого commit'а нет родителя", local = "У этого коммита нет родителя" }
 title = { git = "Сведения о commit'е", local = "Сведения о коммите" }
 link_lost = "Соединение с демоном потеряно"
 loading_title = "Загрузка..."
@@ -5386,6 +5406,10 @@ upstream_set = "{branch} теперь отслеживает {upstream}"
 upstream_cleared = "{branch} ничего не отслеживает"
 fast_forwarded = "fast-forward {branch} до {target} ({from} -> {to})"
 already_contains = "{branch} уже содержит {target}"
+# context: status line after a double click on a remote branch whose local branch was behind; {branch} is the local branch, {target} the remote branch, {n} the commits it moved
+checked_out_fast_forwarded = { one = { git = "checkout {branch} выполнен, fast-forward до {target} ({n} commit)", local = "{branch} активирована, fast-forward до {target} ({n} коммит)" }, few = { git = "checkout {branch} выполнен, fast-forward до {target} ({n} commit'а)", local = "{branch} активирована, fast-forward до {target} ({n} коммита)" }, many = { git = "checkout {branch} выполнен, fast-forward до {target} ({n} commit'ов)", local = "{branch} активирована, fast-forward до {target} ({n} коммитов)" }, other = { git = "checkout {branch} выполнен, fast-forward до {target} ({n} commit'а)", local = "{branch} активирована, fast-forward до {target} ({n} коммита)" } }
+# context: status line after a double click on a remote branch whose local branch already contains it
+checked_out_up_to_date = "checkout {branch} выполнен: ветка уже содержит {target}"
 
 worktree_added = "добавлен worktree {path} ({branch})"
 detached_head = "{$head} отсоединён"
@@ -5503,6 +5527,7 @@ connecting = "подключение к демону сеанса..."
 reconnecting = "переподключение к демону сеанса..."
 link_lost = "ошибка: соединение с демоном сеанса потеряно: {reason} - нажмите r для повтора"
 error_line = "ошибка: {error}"
+folder_left_in_place = "Папка {path} оставлена на месте: используется другой программой"
 unsaved_changes = "несохранённые изменения в {path} - сначала сохраните или отбросьте их"
 auto_fetching = "автозагрузка всех remote..."
 ai_wrote_commit = { git = "ИИ написал сообщение commit'а - проверьте и сделайте commit", local = "ИИ написал сообщение коммита - проверьте и сделайте коммит" }
@@ -5859,6 +5884,16 @@ gone = "{name} больше не существует - обновите{hint}"
 no_default_remote_long = "нет remote по умолчанию - щёлкните правой кнопкой remote в разделе {section} и выберите {action} (или команду палитры {command})"
 already_on = "уже на {local}, который отслеживает {name}"
 checking_out_tracks = "checkout {local} (отслеживает {name})..."
+# context: status line; {local} is a local branch that is behind {name}, which is fast-forwarded to it after the checkout
+checking_out_fast_forward = "checkout {local} и fast-forward до {name}..."
+# context: title of the choice shown after checking out a branch that has diverged from its remote branch
+diverged_checkout_title = "{local} разошлась с {name}"
+# context: status line under the choice: both have commits the other lacks
+diverged_checkout_message = { git = "в {local} и {name} есть commit'ы, которых нет в другой ветке - merge или rebase?", local = "в {local} и {name} есть коммиты, которых нет в другой ветке - слить или перебазировать?" }
+# context: row of the choice for a diverged branch: merge the remote branch into the checked-out one
+diverged_checkout_merge = { git = "{$Merge} {name} в {local}", local = "Слить {name} в {local}" }
+# context: row of the choice for a diverged branch: rebase the checked-out branch onto the remote one
+diverged_checkout_rebase = { git = "{$Rebase} {local} на {name}", local = "Перебазировать {local} на {name}" }
 offer_create = "Ни одна локальная ветка не отслеживает {upstream}.\nСоздать {local}, отслеживающую её, и переключиться на неё?"
 name_taken_other = "{local} уже существует и отслеживает {other}, а не {name} - переименуйте её или переключитесь на неё напрямую"
 name_taken_none = "{local} уже существует и ничего не отслеживает - переключитесь на неё напрямую или сначала переименуйте"
@@ -11193,3 +11228,14 @@ ai_no_result = "Нет ответа ИИ для копирования"
 ai_review_sent_button = "Проверить отправляемое..."
 # context: label of the workbench's button that drafts rewrite rules with the AI; the AI star is drawn before it by the code
 ai_rules_button = "Создать правила с ИИ..."
+
+# Settings > Integrations, the git over HTTPS row of a connected code host (integrations_page/git_https.rs).
+[git_https_settings]
+# context: checkbox row of a connected code-host profile; {host} is the host of the profile, e.g. gitlab.example.com; git over HTTPS means fetch, pull and push of an https:// remote
+row = "Использовать этот аккаунт для git по HTTPS на {host}"
+# context: help under that checkbox; the credential helper is git's own sign-in (for example Git Credential Manager); a repository's own authentication setting is the Settings > Repository > Authentication page
+help = "Каждый репозиторий с https remote на этом хосте входит с токеном этого аккаунта вместо системного помощника учётных данных (например, Git Credential Manager). Собственная настройка аутентификации репозитория, если она есть, имеет приоритет. По умолчанию выкл."
+# context: line under the checkbox when turning it on is refused because the profile's address is not https://
+refused_address = "Адрес этого аккаунта не https://: его токен не используется для git по обычному http."
+# context: line under the checkbox when turning it on is refused because another profile already has it on for the same host; {id} is that profile's id
+refused_taken = "Аккаунт \"{id}\" уже является аккаунтом git по HTTPS для этого хоста: сначала отключите его."

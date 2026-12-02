@@ -619,7 +619,7 @@ log_columns_layout = "Kolomindeling"
 log_columns_layout_help = "Hoe de Log zijn kolommen indeelt. fit: elke kolom past in het paneel en alleen Bericht rekt mee. scroll: kolommen behouden hun breedte, Bericht ook, en de tabel scrollt zijwaarts als hij breder is dan het paneel."
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
 menu_bar = "Menubalk"
-menu_bar_help = "Automatisch (standaard): de menubalk van het venster is verborgen tot je Alt of F10 indrukt. Altijd: hij blijft zichtbaar. Geldt direct. Alleen in het desktopvenster."
+menu_bar_help = "Auto (standaard): de menubalk van het venster blijft verborgen tot je Alt of F10 indrukt. Altijd: hij blijft zichtbaar. Geldt direct. Alleen in het desktopvenster."
 zoom = "Zoom (%)"
 zoom_help = "De zoom van het venster in procent, 50 tot 300 (standaard 100). Ctrl+Plus, Ctrl+Min en Ctrl+0 wijzigen hem ook. Geldt direct. Alleen in het desktopvenster."
 
@@ -790,7 +790,7 @@ geometry_never = "Nooit"
 layout_fit = "Aan paneel passen"
 layout_scroll = "Zijwaarts scrollen"
 # context: dropdown choice for the Menu bar setting: hidden until Alt or F10 is pressed
-menu_bar_auto = "Automatisch (Alt of F10)"
+menu_bar_auto = "Auto (Alt of F10)"
 # context: dropdown choice for the Menu bar setting: always visible
 menu_bar_always = "Altijd zichtbaar"
 
@@ -1018,6 +1018,8 @@ rebase_interactive = { git = "Interactief rebasen {source} op {target}...", loca
 push_to = "{$Push} {source} naar {target}"
 rebase_target_onto = "{$Rebase} {target} op {source}"
 pull_into = "{$Pull} {source} in {target}"
+start_pr = "Een {$pr} starten naar {target} vanaf {source}..."
+push_start_pr = "{$Push} {source} en een {$pr} starten naar {target}..."
 merging = { git = "{source} mergen in {target}...", local = "{source} samenvoegen in {target}..." }
 rebasing_source = { git = "{source} rebasen op {target}...", local = "{source} rebasen op {target}..." }
 rebasing_target = { git = "{target} rebasen op {source}...", local = "{target} rebasen op {source}..." }
@@ -3097,6 +3099,10 @@ action_issue_body = "Issuebeschrijving"
 title_hosting_base = "Basisprompt voor antwoorden"
 
 [palette]
+commit_go_to_parent = "Commit: naar bovenliggende commit gaan"
+refs_maximize_section = "Refs: sectie maximaliseren"
+refs_hide_all_in_section = "Refs: alles in sectie verbergen"
+refs_show_all_in_section = "Refs: alles in sectie tonen"
 # context: palette row: cancel the running sequence
 sequence_cancel = "Reeks: Annuleren"
 # context: palette row: continue the paused sequence
@@ -4455,6 +4461,8 @@ tools_4 = "MCP|gitpoulpi mcp serve --stdio geeft AI-agents één tool per CLI-op
 tools_5 = "Shell-wrapper|Met de shell-wrapper gp laat \"Afsluiten & cd hier\" je shell achter in de map van het actieve tabblad wanneer GitPoulpi afsluit."
 
 [tooltip]
+copy = "Kopiëren"
+jump_to_commit_in_graph = "Naar commit in de grafiek springen"
 # context: tooltip of the faded ghost ref pill in the Log (the ref the hovered commit belongs to)
 ghost_remote = "{remote} -> {name} (Remote branch)"
 ghost_local = "{name} (Lokale branch)"
@@ -4525,6 +4533,17 @@ all_keys = "{key}=alle toetsen"
 esc_cancel = "(Esc om te annuleren)"
 
 [sidebar]
+section_maximize = "Deze sectie maximaliseren"
+section_restore = "Secties herstellen"
+hide_all_local = "Alle lokale branches verbergen"
+show_all_local = "Alle lokale branches tonen"
+hide_all_remote = "Alle remote branches verbergen"
+show_all_remote = "Alle remote branches tonen"
+hide_all_tags = "Alle {$tags} verbergen"
+show_all_tags = "Alle {$tags} tonen"
+why_all_hidden = "alles is al verborgen"
+why_none_hidden = "niets is verborgen"
+section_no_refs = "Deze sectie heeft geen refs om te verbergen of te tonen"
 # context: caption of the left pane's section checklist
 sections_menu_title = "Secties (klik om te wisselen, klik ernaast om te sluiten)"
 # context: row of the left pane's section checklist: show every section again
@@ -4687,6 +4706,7 @@ rule_file_picker_hint = "Omhoog/omlaag om te bewegen, Enter om hier te schrijven
 confirm_title = "Bevestigen"
 
 [commit_detail]
+no_parent = "Deze commit heeft geen bovenliggende commit"
 title = { git = "Commit-details", local = "Commitdetails" }
 link_lost = "Verbinding met daemon verbroken"
 loading_title = "Laden..."
@@ -5392,6 +5412,10 @@ upstream_set = "{branch} volgt nu {upstream}"
 upstream_cleared = "{branch} volgt niets"
 fast_forwarded = "{branch} fast-forward naar {target} ({from} -> {to})"
 already_contains = "{branch} bevat {target} al"
+# context: status line after a double click on a remote branch whose local branch was behind; {branch} is the local branch, {target} the remote branch, {n} the commits it moved
+checked_out_fast_forwarded = { one = "{branch} uitgecheckt en met fast-forward naar {target} gebracht ({n} commit)", other = "{branch} uitgecheckt en met fast-forward naar {target} gebracht ({n} commits)" }
+# context: status line after a double click on a remote branch whose local branch already contains it
+checked_out_up_to_date = "{branch} uitgecheckt, die {target} al bevat"
 worktree_added = "worktree {path} toegevoegd ({branch})"
 detached_head = "losgekoppelde {$head}"
 patch_written = { one = "{n} commit naar {path} geschreven", other = "{n} commits naar {path} geschreven" }
@@ -5508,6 +5532,7 @@ connecting = "verbinden met de sessiedaemon..."
 reconnecting = "opnieuw verbinden met de sessiedaemon..."
 link_lost = "fout: verbinding met de sessiedaemon verloren: {reason} - druk op r om opnieuw te proberen"
 error_line = "fout: {error}"
+folder_left_in_place = "Map {path} blijft staan: in gebruik door een ander programma"
 unsaved_changes = "niet-opgeslagen wijzigingen in {path} - sla ze eerst op of verwerp ze"
 auto_fetching = "elke remote automatisch ophalen..."
 ai_wrote_commit = "AI schreef een commitbericht - controleer het en commit dan"
@@ -5864,6 +5889,16 @@ gone = "{name} bestaat niet meer - vernieuw{hint}"
 no_default_remote_long = "geen standaardremote - rechtsklik op een remote in de sectie {section} en kies {action} (of {command} van het palet)"
 already_on = "al op {local}, die {name} volgt"
 checking_out_tracks = "{local} uitchecken (volgt {name})..."
+# context: status line; {local} is a local branch that is behind {name}, which is fast-forwarded to it after the checkout
+checking_out_fast_forward = "{local} uitchecken en met fast-forward naar {name} brengen..."
+# context: title of the choice shown after checking out a branch that has diverged from its remote branch
+diverged_checkout_title = "{local} is uiteengelopen met {name}"
+# context: status line under the choice: both have commits the other lacks
+diverged_checkout_message = "{local} en {name} hebben elk commits die de ander mist - {$merge} of {$rebase}?"
+# context: row of the choice for a diverged branch: merge the remote branch into the checked-out one
+diverged_checkout_merge = "{$Merge} {name} in {local}"
+# context: row of the choice for a diverged branch: rebase the checked-out branch onto the remote one
+diverged_checkout_rebase = "{$Rebase} {local} op {name}"
 offer_create = "Geen lokale branch volgt {upstream}.\n{local} maken die hem volgt, en uitchecken?"
 name_taken_other = "{local} bestaat al en volgt {other}, niet {name} - hernoem hem, of check hem direct uit"
 name_taken_none = "{local} bestaat al en volgt niets - check hem direct uit, of hernoem hem eerst"
@@ -11057,3 +11092,14 @@ ai_no_result = "Er is geen AI-resultaat om te kopiëren"
 ai_review_sent_button = "Verzonden inhoud bekijken..."
 # context: label of the workbench's button that drafts rewrite rules with the AI; the AI star is drawn before it by the code
 ai_rules_button = "Regels maken met AI..."
+
+# Settings > Integrations, the git over HTTPS row of a connected code host (integrations_page/git_https.rs).
+[git_https_settings]
+# context: checkbox row of a connected code-host profile; {host} is the host of the profile, e.g. gitlab.example.com; git over HTTPS means fetch, pull and push of an https:// remote
+row = "Gebruik dit account voor git via HTTPS op {host}"
+# context: help under that checkbox; the credential helper is git's own sign-in (for example Git Credential Manager); a repository's own authentication setting is the Settings > Repository > Authentication page
+help = "Elke repository met een https-remote op deze host meldt zich aan met het token van dit account in plaats van met de credential helper van het systeem (bijvoorbeeld Git Credential Manager). De eigen authenticatie-instelling van een repository, als die er is, gaat voor. Standaard uit."
+# context: line under the checkbox when turning it on is refused because the profile's address is not https://
+refused_address = "Het adres van dit account is geen https://-adres: het token wordt niet gebruikt voor git via gewoon http."
+# context: line under the checkbox when turning it on is refused because another profile already has it on for the same host; {id} is that profile's id
+refused_taken = "Het account \"{id}\" is al het git-via-HTTPS-account van deze host: zet het eerst uit."

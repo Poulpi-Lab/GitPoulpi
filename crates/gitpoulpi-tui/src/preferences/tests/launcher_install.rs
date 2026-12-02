@@ -772,6 +772,7 @@ fn a_script_folder_entry_is_replaced_never_deleted_by_the_handover() {
 }
 
 /// An alias machine under `root`, as `ctx` writes (never the real home).
+#[cfg(unix)]
 fn alias_machine(root: &Path) -> crate::preferences::launcher_alias::Machine {
     use gitpoulpi_config::desktop::path as user_path;
     struct Nothing;
@@ -810,6 +811,7 @@ fn alias_machine(root: &Path) -> crate::preferences::launcher_alias::Machine {
 }
 
 #[test]
+#[cfg(unix)] // alias scripts are shell scripts; Windows aliases are `.cmd` shims
 fn a_role_change_rewrites_this_installations_own_aliases_and_nobody_elses() {
     use gitpoulpi_config::desktop::alias::{self, Kind, State};
     const OTHER: &str = "bbbb000000000002";

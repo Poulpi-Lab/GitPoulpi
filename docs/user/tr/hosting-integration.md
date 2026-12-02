@@ -324,6 +324,17 @@ Ayarlar > SSH ve kimlik bilgileri'ndeki genel anahtar (*Özel anahtar yolu* veya
 *Anahtar çifti oluştur*) kendi seçimi olmayan her depoya uygulanır. Bir deponun
 anahtar dosyası veya sabitlemesi onun önüne geçer.
 
+### Bu hesapla HTTPS üzerinden git
+
+Varsayılan olarak bağlı bir profil yalnızca barındırıcının API'si için kullanılır ve git (bir `https://` uzak
+deposunun fetch, pull, push işlemleri) sistemin kimlik bilgisi yardımcısına (örneğin Git Credential Manager)
+sorar. Ayarlar > Entegrasyonlar'da **<barındırıcı> üzerinde HTTPS üzerinden git için bu hesabı kullan**
+kutusunu işaretleyin (veya `gitpoulpi hosting integrations git-https <id> --enabled on` çalıştırın); o
+barındırıcıda https uzak deposu olan her depo bunun yerine profilin token'ı ile oturum açar. Bir deponun
+kendi `repo-auth` ayarı (Ayarlar > Depo > Kimlik doğrulama) yine önceliklidir ve barındırıcı başına yalnızca
+bir profilde kutu işaretli olabilir. Ayrıntılar ve ret kuralları:
+[yapılandırma başvurusu](config-reference.md#git_https-use-this-account-for-git-over-https).
+
 ## 6. Geçmişi yeniden yazma için dal koruması
 
 Geçmişi yeniden yazdığınızda ([yeniden yazma ekranı](history-rewrite.md)),

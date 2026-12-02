@@ -506,6 +506,9 @@ motivo, cuando no se aplican. Las teclas son las de por defecto.
 | Navegación: Ir a Refs > Stashes | `Ctrl+N <badge>` |
 | Navegación: Ir a Refs > Tags | `Ctrl+N <badge>` |
 | Panel izquierdo: Mostrar u ocultar secciones... |  |
+| Refs: Maximizar sección |  |
+| Refs: Ocultar todas de la sección |  |
+| Refs: Mostrar todas de la sección |  |
 | Panel izquierdo: Restablecer las secciones |  |
 | Panel izquierdo: Usar estas secciones en todos los repositorios |  |
 | Panel izquierdo: Mostrar u ocultar ramas locales |  |
@@ -743,6 +746,7 @@ motivo, cuando no se aplican. Las teclas son las de por defecto.
 | Commit: Copiar correo del autor |  |
 | Commit: Copiar fecha |  |
 | Commit: Copiar SHA corto |  |
+| Commit: Ir al padre |  |
 | Commit: Copiar SHA completo |  |
 | Git: Revertir el commit seleccionado... | `Ctrl+G v` |
 | Git: Editar mensaje del commit... | `Ctrl+G e` |
@@ -2047,7 +2051,7 @@ campo tiene el teclado, estas teclas prevalecen sobre los atajos de los paneles.
 | `Ctrl+U` | Borrar desde el cursor hasta el principio de la línea (o la selección) |
 | `Ctrl+K` | Borrar desde el cursor hasta el final de la línea (o la selección) |
 | `Ctrl+C` / `Ctrl+X` | Copiar / cortar la selección (no en un campo de contraseña) |
-| pegar (el pegado propio de el terminal) | Insertar en el cursor, reemplazando la selección |
+| `Ctrl+V` / `Shift+Insert`, o el pegado propio del terminal | Inserta el portapapeles en el cursor, reemplazando la selección (un campo secreto también lo acepta y nunca lo muestra en otro sitio) |
 
 En la descripción del commit, `Enter` escribe una línea nueva y `Ctrl+Enter`
 hace el commit. No todas los terminales envían `Ctrl+Enter` de la misma manera,

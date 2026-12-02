@@ -343,7 +343,12 @@ pub(super) fn handle(
         // double-click below still do exactly what
         // they did.
         if let Some(HitTarget::LogRefPill { name, kind }) = &hit {
-            *cx.ref_drag = Some(RefDrag::armed_at(name.clone(), *kind, col, row));
+            let carried = crate::refs_sidebar::pill_ref_name(
+                cx.refs_result.as_deref().unwrap_or(&[]),
+                name,
+                *kind,
+            );
+            *cx.ref_drag = Some(RefDrag::armed_at(carried, *kind, col, row));
         }
         if let Some(i) = log_row_to_index(*cx.log_area, cx.log_state.offset(), row, *cx.log_len) {
             // Multi-select in the commit tree: Ctrl+click

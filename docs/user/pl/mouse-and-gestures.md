@@ -114,6 +114,7 @@ paskach przewijania. Kliknij znacznik, by tam przejść.
 - **Kliknij dwukrotnie granicę między dwoma nagłówkami Log**, by dopasować kolumnę po jej lewej do jej zawartości (klawiatura: `Shift+C`, by wybrać kolumnę, potem `=`; `+` dopasowuje każdą kolumnę). Ostatnia kolumna ma uchwyt na swojej ostatniej komórce: przeciągnij go, by zmienić jej szerokość, a kolumna Opis przejmie różnicę.
 - **Przewijaj Log w poziomie** (układ kolumn `scroll`; Ustawienia > Log i graf > Układ kolumn albo pole `Przewijaj w poziomie` w oknie wyboru): pozioma rolka lub `Shift`+rolka nad tabelą, pasek na dolnej krawędzi (przeciągnij suwak, naciśnij puste tło paska, kliknij strzałki na jego końcach) albo `Shift+Left` / `Shift+Right`. W domyślnym układzie `fit` kolumny wypełniają panel i nie ma czego przewijać.
 - **Przewijaj panel listy w poziomie**, gdy wiersz jest szerszy niż panel: sekcja Refs (długa nazwa gałęzi, taga lub stasha), listy Unstaged i Staged, zmienione pliki commita (lub porównania) oraz linie informacyjne szczegółów commita (id, autor, data autorstwa, liczniki). Przewija go pozioma rolka lub `Shift`+rolka nad panelem; pasek pojawia się na dolnej krawędzi panelu tylko wtedy, gdy coś się nie mieści (przeciągnij jego suwak, naciśnij gołą ścieżkę, kliknij strzałki na końcach), więc nigdy nie zabiera wiersza. Z klawiatury `Alt+Left` / `Alt+Right` przewijają panel, który go ma (Log przewija szczegóły commita; wewnątrz zmienionych plików, pliki); paleta ma `Widok: Przewiń panel w lewo/w prawo`. Przewija się cały wiersz (wcięcie, znacznik stanu, szewron i nazwa razem); tytuł panelu, jego krawędź, paski przewijania i przycisk Stage/Unstage najechanego wiersza Status zostają na miejscu. Nazwa nie jest już ucinana wielokropkiem: jej koniec jest o jedno przewinięcie dalej (gałąź z dodatkowymi celami push zachowuje za to w widoku swoją plakietkę `⇉`, więc to jej nazwa ustępuje). Przesunięcie jest per panel, kończy się na najszerszym widocznym wierszu i jest zapominane przy zmianie repozytorium. Blok opisu commita zawija tekst, więc nie ma czego przewijać. Gdy sekcja jest przewinięta w bok, jej dolna krawędź niesie pasek, więc zmieniaj jej rozmiar jej poleceniami z klawiatury albo z sekcji, która się mieści.
+- **Przeciągnij gałąź zdalną na inną gałąź tego samego zdalnego repozytorium** (w panelu Refs albo z pigułki refa w Log) i puść: menu upuszczenia oferuje *Rozpocznij pull request do <cel> z <źródło>*, który otwiera formularz Utwórz z oboma gałęziami już wypełnionymi. Przeciągnięcie wypchniętej gałęzi lokalnej na gałąź zdalną jej zdalnego repozytorium oferuje go obok Push. Odpowiednik z klawiatury to `m` na źródle, potem `Shift+M` na celu (zob. „Przeciąganie refów na commity” na stronie Praca z Logiem).
 - **Przeciągnij nagłówek Log**, by przenieść kolumnę: duszek jego nazwy podąża za wskaźnikiem, nagłówek, który opuścił, jest przyciemniony, a pasek akcentu wskazuje miejsce, w którym wyląduje. Kolumny przesuwają się po puszczeniu; `Esc` anuluje, a wskaźnik pokazuje otwartą dłoń, dopóki ją niesiesz (klawiatura: `Shift+C`, by wybrać kolumnę, potem `<` / `>`).
 
 GitPoulpi zapamiętuje każdy rozmiar. Zob.
@@ -169,6 +170,17 @@ pole wyboru, by z nich skorzystać.
   checkout. **Kliknij dwukrotnie** worktree lub submoduł, by otworzyć go w
   karcie. Przycisk **+** w nagłówku WORKTREES tworzy worktree; kliknij worktree prawym
   przyciskiem, by zobaczyć Otwórz w nowej karcie, Otwórz w, Merge i Usuń ([Worktree](worktrees.md)).
+- **Kliknij dwukrotnie gałąź zdalną** (albo naciśnij na niej `Enter`), której gałąź
+  lokalna istnieje: lądujesz na commicie, który kliknąłeś dwukrotnie. Gdy gałąź
+  lokalna jest tylko za nią w tyle, robisz jej checkout (te same reguły i to samo
+  okno auto-stasha co przy każdym checkoucie) i fast-forward do gałęzi zdalnej w
+  jednym kroku, z lokalnego odnośnika śledzenia, który już masz (bez fetch):
+  `checkout feature i fast-forward do origin/feature (2 commity)`. Jedno `Ctrl+Z`
+  cofa oba. Gdy już jesteś na gałęzi lokalnej, jest ona tylko przewijana
+  fast-forward. Gdy obie się rozeszły, robisz checkout gałęzi i menu pyta:
+  *Merge origin/feature do feature*, *Rebase feature na origin/feature* albo
+  Anuluj; nic nie jest po cichu resetowane. Gałąź aktualna lub do przodu: zwykły
+  checkout. Bez gałęzi lokalnej dostajesz propozycję utworzenia takiej, która ją śledzi.
 - **Najedź** na wiersz, by pokazać ikonę po jego lewej stronie. **Kliknij** ją, by ukryć ref
   w Logu lub pokazać go ponownie. Gdy **Solo** jest włączone, to samo miejsce włącza solo
   dla refa. W wierszu folderu ikona działa na każdy ref w folderze.
@@ -215,7 +227,9 @@ Zob. [Hosting i trackery zgłoszeń](hosting-integration.md).
   datę, pełny hash.
 - **Najedź na plakietkę `+N`**, by zobaczyć pozostałe refy na commicie. Wejdź w okno
   podręczne, by kliknąć tam ref. Kliknij dwukrotnie ref w oknie, by zrobić jego checkout.
-- **Kliknij dwukrotnie plakietkę refa**, by zrobić jej checkout.
+- **Kliknij dwukrotnie plakietkę refa**, by zrobić jej checkout. Na plakietce gałęzi
+  zdalnej robi to samo co dwukrotne kliknięcie w panelu bocznym Refs (checkout i
+  fast-forward gałęzi lokalnej, która ją śledzi).
 - **Kliknij commit prawym przyciskiem**, by zobaczyć menu commita. Ma jedno podmenu dla każdego refa
   na commicie.
 - **Kliknij plakietkę refa prawym przyciskiem**, by zobaczyć jedno menu z akcjami refa i
@@ -232,8 +246,8 @@ Zob. [Hosting i trackery zgłoszeń](hosting-integration.md).
 
 **Foldery** (gałęzie i tagi nazwane `a/b/c`, pliki prawego panelu w widoku drzewa)
 zwija się i rozwija naraz: **kliknij prawym przyciskiem nagłówek lub puste miejsce
-sekcji**, która ma foldery, aby wybrać **Rozwiń wszystko** / **Zwiń wszystko** (oraz
-**Pokaż/ukryj sekcje...**, które prowadzi do listy kontrolnej niżej), a **prawym
+sekcji**, która ma foldery, aby wybrać **Rozwiń wszystko** / **Zwiń wszystko**
+(w menu sekcji opisanym niżej), a **prawym
 przyciskiem wiersz folderu**, aby wybrać **Rozwiń wszystkie podfoldery** / **Zwiń
 wszystkie podfoldery** (folder i wszystko pod nim). Klawisze, w panelu Refs, na
 listach Unstaged i Staged oraz na liście zmienionych plików commita: `=` rozwija
@@ -247,8 +261,32 @@ otwarty, cokolwiek zwinąłeś, a twoje własne zwinięcia nie są ani zmieniane
 zapisywane: wyczyść filtr, a wrócą. Zwinięcie zrobione w czasie działania filtra
 działa na to, co widać, i jest zapominane razem z filtrem.
 
-**Kliknij prawym przyciskiem nagłówek sekcji** (sekcji bez folderów albo puste miejsce panelu bocznego), by zobaczyć listę kontrolną jego
-sekcji: LOKALNE, ZDALNE, WORKTREES, Stashe, Tagi, PULL REQUESTS, ZGŁOSZENIA i SUBMODUŁY. Kliknięcie odznacza lub zaznacza sekcję;
+**Kliknij prawym przyciskiem nagłówek sekcji** (albo puste miejsce pod wierszami
+sekcji Refs), by zobaczyć jej własne menu, w grupach: **Rozwiń wszystko** /
+**Zwiń wszystko** (tylko gdy ma foldery), **Maksymalizuj tę sekcję**, **Ukryj
+wszystkie ...** / **Pokaż wszystkie ...** (tylko Lokalne, Zdalne i Tagi) oraz
+**Pokaż/ukryj sekcje...**, które prowadzi do listy kontrolnej niżej.
+
+- **Maksymalizuj tę sekcję** daje sekcji całą wysokość panelu i zwija każdą inną
+  sekcję do jej linii nagłówka; ten sam wiersz brzmi wtedy **Przywróć sekcje** i
+  przywraca poprzedni układ, tak samo jak `Esc` w panelu. To tryb widoku: nic z
+  tego nie jest zapamiętywane (restart albo zmiana karty pokazuje zwykły układ, a
+  przeciągnięte wysokości i wybrane zwinięcia nigdy nie są ruszane). Przeciągnięcie
+  dolnej krawędzi sekcji albo `Ctrl+N +` / `Ctrl+N -` (powiększ / zmniejsz aktywną
+  sekcję o wiersz) najpierw przywraca układ, potem zmienia rozmiar jak zwykle.
+  Paleta: *Refs: Maksymalizuj sekcję* (działa na sekcję, która ma klawiaturę;
+  ponownie, przywraca).
+- **Ukryj wszystkie gałęzie lokalne** / **Ukryj wszystkie gałęzie zdalne** /
+  **Ukryj wszystkie tagi** zdejmują każdy ref sekcji z grafu Log, w tym samym
+  stanie ukrytych refów co oko na wierszu refa (ustawienie widoku, zapamiętywane
+  per repozytorium, nigdy niecofane przez `Ctrl+Z`; refy z solo są pomijane, tak
+  jak pomija je oko). **Pokaż wszystkie ...** to odwrotność (i zdejmuje też całe
+  zdalne repozytorium ukryte z jego wiersza). Wiersz, który nie ma nic do zrobienia,
+  jest wyszarzony z powodem: *wszystkie są już ukryte*, *żadna nie jest ukryta*.
+  Paleta: *Refs: Ukryj wszystko w sekcji* i *Refs: Pokaż wszystko w sekcji*, na
+  sekcji, która ma klawiaturę.
+
+**Lista kontrolna** (z **Pokaż/ukryj sekcje...** albo z polecenia palety *Panel boczny: Pokaż/ukryj sekcje...*) zawiera sekcje: LOKALNE, ZDALNE, WORKTREES, Stashe, Tagi, PULL REQUESTS, ZGŁOSZENIA i SUBMODUŁY. Kliknięcie odznacza lub zaznacza sekcję;
 menu zostaje otwarte. Ukryta sekcja nie jest rysowana, a klawiatura ją pomija. Ostatniej widocznej sekcji nie można
 odznaczyć. Wybór jest zapamiętywany osobno dla każdego repozytorium, także między uruchomieniami; repozytorium bez własnego wyboru stosuje ustawienie domyślne (globalne `ui.sidebar_sections_hidden`). *Użyj we wszystkich repozytoriach* czyni bieżący wybór domyślnym, a *Przywróć domyślne* odrzuca własny wybór tego repozytorium (paleta: *Panel boczny: Użyj tych sekcji we wszystkich repozytoriach*). Paleta:
 *Panel boczny: Pokaż/ukryj sekcje...*, po jednym poleceniu *Pokaż/ukryj* na sekcję, *Panel boczny: Przywróć domyślne sekcje*.
@@ -527,8 +565,12 @@ Ten sam rodzaj komponentu daje wszędzie w aplikacji ten sam wskaźnik: przycisk
   Zaznaczenie podąża za swoim tekstem przy przewijaniu. Opis commita jest też
   edytowalny (dwukrotne kliknięcie go poprawia), a cały blok lekko się podświetla.
 - **W szczegółach commita** linie informacyjne są kontrolkami: kliknij
-  `commit: <id>`, by skopiować krótki identyfikator, kliknij dwukrotnie linię
-  autora lub daty, by ją poprawić (ręka i lekki znacznik je oznaczają). Linia
+  `commit: <id>`, by skopiować krótki identyfikator (podpowiedź *Kopiuj*; paleta:
+  *Commit: Kopiuj krótki SHA*), kliknij `parent: <id>`, by zaznaczyć tego rodzica
+  w Logu i do niego przewinąć (podpowiedź *Przejdź do commita w grafie*; paleta:
+  *Commit: Przejdź do rodzica*, które mówi o tym, gdy commit jest korzeniem),
+  kliknij dwukrotnie linię autora lub daty, by ją poprawić (ręka i lekki znacznik
+  je oznaczają). Linia
   statystyk tylko informuje i zachowuje strzałkę.
 
 Wskaźniki zmiany rozmiaru zostają nad separatorami i granicami kolumn, a otwarta

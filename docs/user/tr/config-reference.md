@@ -389,6 +389,33 @@ klasördür ve token yoktur. İsteğe bağlı `[integrations.local]` tablosu `st
 varsayılan `todo`, `doing`, `done`), `done_status` (varsayılan `done`), `reference_prefix` (`LOC`, `LOC-12`
 gösterir) ve `me` ("bana atanan" ifadesinin kim olduğu) ayarlar. Bkz. [Yerel issue'lar ve Obsidian](local-issues.md).
 
+### `git_https` (HTTPS üzerinden git için bu hesabı kullan)
+
+Bir kod barındırıcısı profilinin isteğe bağlı anahtarı; varsayılan olarak `false` (ve yazılmaz):
+
+```toml
+[[integrations]]
+id = "gitlab"
+kind = "gitlab_self_managed"
+url = "https://gitlab.example.com"
+git_https = true   # gitlab.example.com üzerindeki https:// uzak depolarının fetch, pull ve push işlemleri bu token ile oturum açar
+```
+
+Açıkken, profilin barındırıcısında `https://` uzak deposu olan her depo, git için sistemin kimlik bilgisi
+yardımcısı yerine profilin token'ını kullanır (Git Credential Manager penceresi çıkmaz). Öncelik, yüksekten
+düşüğe: deponun kendi `repo-auth` HTTPS ayarı, sonra bu varsayılan, sonra sistem yardımcıları.
+`gitpoulpi repo-auth show` etkin kaynağı söyler (`https_source`: `repository`, `integration_default` veya
+`system` ve `https_source_text`, örneğin `integration default: gitlab`). Açık bir
+`repo-auth set --https integration:<id>` ile aynı retler geçerlidir: token yalnızca profilin kendi
+barındırıcısına ve yalnızca `https` üzerinden gönderilir; devre dışı, güvenilmeyen veya token'sız bir profil,
+makinenin kimlik bilgilerine geri dönmek yerine aktarımı reddeder. Uzak depoları ssh olan, başka bir
+barındırıcıda bulunan veya düz `http` kullanan bir depo etkilenmez. Barındırıcı başına yalnızca bir profilde
+açık olabilir: ikincisi için açmak reddedilir (elle düzenlenmiş ve ikisi de açık olan bir dosya, dosya
+sırasındaki ilki olarak okunur ve `repo-auth show` uyarır). `gitpoulpi hosting integrations git-https <id>
+--enabled on|off` ile veya Ayarlar > Entegrasyonlar'da (bağlı bir profilin onay kutusu) ayarlayın. Başka bir
+barındırıcıda da uzak deposu olan bir depo, açık bir `repo-auth` ayarını korumalıdır: varsayılan altında o
+diğer barındırıcı bu profilden hiçbir kimlik bilgisi almaz ve istem de çıkmaz.
+
 ### `[integrations.radar]` (hesap geneli listeler)
 
 Bir kod barındırıcısı profilinin isteğe bağlı tablosu (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket Data Center, Gerrit; Bitbucket Cloud değil). Yokluğu,

@@ -17,9 +17,9 @@ use std::path::Path;
 
 use gitpoulpi_config::ConfigPaths;
 use gitpoulpi_core::domain::{
-    strip_userinfo, transport_of, AuthOverride, HttpsAuth, NetworkAuth, RemoteAccessOptions,
-    RemoteAccessReport, RemoteIdentity, RemoteTransport, RepoAuthProfile, RepoAuthSetArgs,
-    RepoAuthTestArgs, RepoAuthView, RepoRef, SshAuth,
+    strip_userinfo, transport_of, AuthOverride, HttpsAuth, HttpsOrigin, NetworkAuth,
+    RemoteAccessOptions, RemoteAccessReport, RemoteIdentity, RemoteTransport, RepoAuthProfile,
+    RepoAuthSetArgs, RepoAuthTestArgs, RepoAuthView, RepoRef, SshAuth,
 };
 use gitpoulpi_core::repo_config::sh_quote_path;
 use gitpoulpi_core::{Error, GitBackend};
@@ -47,6 +47,75 @@ pub(crate) fn stored_profile(root: &Path) -> Result<Option<RepoAuthProfile>, Err
     gitpoulpi_session::load_repo_auth(&paths, root)
         .map(|r| r.map(|r| r.profile()))
         .map_err(unavailable)
+}
+
+/// The integration whose "use for git over HTTPS" default covers a repository.
+pub(crate) struct IntegrationDefault {
+    pub id: String,
+    /// Further profiles that have it on for the same host (a hand-edited
+    /// file only; the toggle refuses the second). Never used: the first in
+    /// file order wins.
+    pub shadowed: Vec<String>,
+}
+
+/// The integration default for `repo`, if one applies: an enabled code-host
+/// profile with `git_https` on whose `https://` host one of the repository's
+/// remotes is on. Reads the configuration and the remote list only; whether
+/// the profile can actually be used (trust record, token) is what resolving
+/// the profile it makes says, with the same refusals as an explicit setting.
+/// A repository with no such remote (ssh, another host) has none.
+pub(crate) fn integration_default(
+    backend: &dyn GitBackend,
+    repo: &RepoRef,
+) -> Option<IntegrationDefault> {
+    let settings = gitpoulpi_config::Settings::resolve_ambient().ok()?;
+    let integrations = &settings.config().integrations;
+    // Nothing to look at unless a profile opted in: no remote list is read.
+    if !integrations.iter().any(|i| i.git_https) {
+        return None;
+    }
+    for remote in backend.remotes(repo).ok()? {
+        let urls = std::iter::once(remote.fetch_url.as_str()).chain(remote.push_url.as_deref());
+        for url in urls {
+            let Some(authority) = gitpoulpi_config::https_authority(url) else {
+                continue;
+            };
+            let matching = gitpoulpi_config::git_https_profiles(integrations, &authority);
+            if let Some((first, rest)) = matching.split_first() {
+                return Some(IntegrationDefault {
+                    id: first.id.clone(),
+                    shadowed: rest.iter().map(|i| i.id.clone()).collect(),
+                });
+            }
+        }
+    }
+    None
+}
+
+/// The profile transfers of `repo` really use: its stored one, with the
+/// HTTPS part filled from the integration default when the stored profile
+/// does not name one. Precedence: an explicit repository HTTPS setting, then
+/// the integration default, then the machine's helpers (`None`). The default
+/// returned is the one that applies (or would have, under an explicit
+/// setting, for the view).
+pub(crate) fn effective(
+    backend: &dyn GitBackend,
+    repo: &RepoRef,
+    stored: Option<RepoAuthProfile>,
+) -> (Option<RepoAuthProfile>, Option<IntegrationDefault>) {
+    let default = integration_default(backend, repo);
+    if stored.as_ref().is_some_and(|p| p.https.is_some()) {
+        return (stored, default);
+    }
+    let Some(d) = &default else {
+        return (stored, default);
+    };
+    let mut profile = stored.unwrap_or_default();
+    profile.https = Some(HttpsAuth::Integration {
+        integration: d.id.clone(),
+        username: None,
+    });
+    (Some(profile), default)
 }
 
 /// What resolving a profile gives a transfer: the `NetworkAuth` for the
@@ -361,8 +430,36 @@ pub(crate) fn build_view(backend: &dyn GitBackend, repo: &RepoRef) -> RepoAuthVi
             );
         }
     }
-    if view.unavailable.is_none() && record.is_some() {
-        match check(&repo.root, &profile) {
+    let explicit_https = profile.https.is_some();
+    let (effective_profile, default) =
+        effective(backend, repo, record.as_ref().map(|_| profile.clone()));
+    let default_in_use = default.is_some() && !explicit_https;
+    let effective_profile = effective_profile.unwrap_or_default();
+    view.integration_default = default.as_ref().map(|d| d.id.clone());
+    view.https_source = if explicit_https {
+        HttpsOrigin::Repository
+    } else if default_in_use {
+        HttpsOrigin::IntegrationDefault
+    } else {
+        HttpsOrigin::System
+    };
+    view.https_source_text = match (&view.https_source, &default) {
+        (HttpsOrigin::IntegrationDefault, Some(d)) => format!("integration default: {}", d.id),
+        (HttpsOrigin::Repository, _) => format!(
+            "repository profile: {}",
+            identity_of(&profile, RemoteTransport::Https, None)
+        ),
+        _ => "system git".to_string(),
+    };
+    if let Some(d) = default.as_ref().filter(|d| !d.shadowed.is_empty()) {
+        view.warnings.push(format!(
+            "more than one account is set to be used for git over HTTPS on this host ({}): `{}` is used, the first one in the configuration",
+            d.shadowed.join(", "),
+            d.id
+        ));
+    }
+    if view.unavailable.is_none() && (record.is_some() || default_in_use) {
+        match check(&repo.root, &effective_profile) {
             Err(Error::RepoAuthUnavailable { reason }) => view.unavailable = Some(reason),
             Err(other @ Error::RepoAuthCommandChanged { .. }) => {
                 view.unavailable = Some(other.to_string())
@@ -375,7 +472,11 @@ pub(crate) fn build_view(backend: &dyn GitBackend, repo: &RepoRef) -> RepoAuthVi
             "transfers of this repository are refused: {reason}"
         ));
     }
-    view.overrides = overrides(&repo.root, &profile);
+    view.overrides = overrides(&repo.root, &effective_profile);
+    let applied_default = default
+        .as_ref()
+        .filter(|_| default_in_use)
+        .map(|d| d.id.clone());
     view.remotes = backend
         .remotes(repo)
         .unwrap_or_default()
@@ -383,7 +484,7 @@ pub(crate) fn build_view(backend: &dyn GitBackend, repo: &RepoRef) -> RepoAuthVi
         .map(|r| {
             let transport = transport_of(&r.fetch_url);
             RemoteIdentity {
-                identity: identity_of(&profile, transport),
+                identity: identity_of(&effective_profile, transport, applied_default.as_deref()),
                 url: strip_userinfo(&r.fetch_url),
                 transport,
                 remote: r.name,
@@ -395,7 +496,11 @@ pub(crate) fn build_view(backend: &dyn GitBackend, repo: &RepoRef) -> RepoAuthVi
     view
 }
 
-fn identity_of(profile: &RepoAuthProfile, transport: RemoteTransport) -> String {
+fn identity_of(
+    profile: &RepoAuthProfile,
+    transport: RemoteTransport,
+    integration_default: Option<&str>,
+) -> String {
     match transport {
         RemoteTransport::Https | RemoteTransport::Http => match &profile.https {
             None => "system git".to_string(),
@@ -413,7 +518,10 @@ fn identity_of(profile: &RepoAuthProfile, transport: RemoteTransport) -> String 
                 s
             }
             Some(HttpsAuth::Integration { integration, .. }) => {
-                format!("account {integration} (token)")
+                match integration_default.filter(|d| d == integration) {
+                    Some(_) => format!("account {integration} (token, integration default)"),
+                    None => format!("account {integration} (token)"),
+                }
             }
             Some(HttpsAuth::Helper { .. }) => "credential helper".to_string(),
             Some(HttpsAuth::TokenCommand { .. }) => "token command".to_string(),

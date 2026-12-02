@@ -1125,6 +1125,12 @@ pub enum DaemonAction {
         /// file for, not just this one.
         #[arg(long)]
         all: bool,
+        /// Stop for an update: every frontend attached to the daemon (the
+        /// terminal UI, MCP servers, the desktop window) closes cleanly
+        /// before its files are replaced. For an external updater, such as a
+        /// package manager's scheduled task, combined with `--all`.
+        #[arg(long)]
+        for_update: bool,
     },
     /// `daemon stop` followed by `daemon start`.
     Restart,

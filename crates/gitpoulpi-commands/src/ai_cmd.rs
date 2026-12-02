@@ -60,6 +60,7 @@ pub(crate) fn report_truncated(out: &mut serde_json::Value, human: &mut String, 
 /// cache, so one folder per environment (`<private>/ai/<env>/`) and two
 /// installations never race on a file or trip on each other's format. The
 /// flat layout keeps `<private>` itself.
+#[cfg(feature = "hosting")]
 fn ai_cache_dir(private: &std::path::Path, env: Option<&str>) -> std::path::PathBuf {
     match env {
         Some(env) => private.join("ai").join(env),
@@ -1228,7 +1229,7 @@ pub(crate) fn trust(
     ))
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "hosting"))]
 mod env_cache_tests {
     use super::ai_cache_dir;
     use std::path::Path;

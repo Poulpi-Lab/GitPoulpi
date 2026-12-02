@@ -430,18 +430,23 @@ pub(super) fn handle(
     // row, or the pane's own area outside every section (the filter box, the
     // gap under the last section). Palette twin: "Left pane: Show/Hide
     // Sections...".
-    // A refs section that has folders: its header or the empty space under
-    // its rows opens the fold menu (Expand all / Collapse all), which leads
-    // on to the checklist. Without folders the checklist opens as before.
+    // A section's header, or for a refs section the empty space under its
+    // rows: the section menu (fold the folders, maximize, hide/show all in
+    // the graph), which leads on to the checklist.
     if matches!(*cx.input_mode, InputMode::Normal) && !*cx.left_pane_collapsed {
         if let Some((section, area)) = sections
             .iter()
             .copied()
             .find(|(_, a)| a.contains((col, row).into()))
         {
+            let mut state = crate::ref_menu::SectionMenuState {
+                maximized: cx.maximized_ref_section.is_some(),
+                ..Default::default()
+            };
+            let mut open = row == area.y;
             if let (Some(kind), Ok(refs)) = (section.ref_kind(), cx.refs_result.as_ref()) {
                 let names = group_refs(refs, &*cx.refs_filter).names(kind).to_vec();
-                let has_folders = ref_display_rows(
+                state.has_folders = ref_display_rows(
                     &names,
                     kind,
                     *cx.hierarchical_refs,
@@ -460,21 +465,29 @@ pub(super) fn handle(
                 .len();
                 let offset = cx.sidebar_states.state(section).offset();
                 let on_row = row != area.y && row_to_index(area, offset, 1, row, shown).is_some();
-                if has_folders && !on_row {
-                    *cx.focus = Focus::Refs;
-                    *cx.active_ref_section = section;
-                    *cx.open_menu = OpenMenu::Ref((
-                        section,
-                        crate::ref_menu::SECTION_MENU_KEY.to_string(),
-                        ContextMenu::new(
-                            section.display_title(),
-                            crate::ref_menu::section_menu_entries(),
-                            col,
-                            row,
-                        ),
-                    ));
-                    return Ok(Flow::Handled);
-                }
+                open = !on_row;
+                // The bulk hide acts on every ref of the section, whatever
+                // the search box filters out of the drawing.
+                let all = group_refs(refs, "").names(kind).to_vec();
+                state.hidden = Some((
+                    refs_tree::all_hidden(&*cx.hidden_from_graph, &all, kind),
+                    refs_tree::any_hidden(&*cx.hidden_from_graph, &all, kind),
+                ));
+            }
+            if open {
+                *cx.focus = Focus::Refs;
+                *cx.active_ref_section = section;
+                *cx.open_menu = OpenMenu::Ref((
+                    section,
+                    crate::ref_menu::SECTION_MENU_KEY.to_string(),
+                    ContextMenu::new(
+                        section.display_title(),
+                        crate::ref_menu::section_menu_entries(section, state),
+                        col,
+                        row,
+                    ),
+                ));
+                return Ok(Flow::Handled);
             }
         }
     }

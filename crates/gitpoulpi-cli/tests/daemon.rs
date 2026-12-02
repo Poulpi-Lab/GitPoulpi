@@ -320,3 +320,62 @@ fn the_server_alias_reaches_the_same_status_command() {
 
 // No test reads or writes the real config, data dir or credentials of whoever runs it.
 gitpoulpi_testkit::isolate_binary!();
+
+#[test]
+fn stop_all_for_update_lists_what_it_stopped() {
+    let config = tempfile::tempdir().unwrap();
+    let cwd = tempfile::tempdir().unwrap();
+    let session = "daemon-stop-update";
+    let _cleanup = StopOnDrop {
+        config: config.path().to_path_buf(),
+        cwd: cwd.path().to_path_buf(),
+        session: session.to_string(),
+    };
+    let (ok, started) = run(
+        config.path(),
+        cwd.path(),
+        &["-s", session, "daemon", "start", "--json"],
+    );
+    assert!(ok, "{started}");
+    let listening = wait_until(Duration::from_secs(15), || {
+        let (ok, json) = run(
+            config.path(),
+            cwd.path(),
+            &["-s", session, "daemon", "status", "--json"],
+        );
+        ok && json["listening"] == Value::Bool(true)
+    });
+    assert!(listening, "{session} never came up");
+
+    let (ok, stopped) = run(
+        config.path(),
+        cwd.path(),
+        &[
+            "-s",
+            "unrelated",
+            "daemon",
+            "stop",
+            "--all",
+            "--for-update",
+            "--json",
+        ],
+    );
+    assert!(ok, "{stopped}");
+    assert_eq!(stopped["for_update"], Value::Bool(true), "{stopped}");
+    let rows = stopped["stopped"].as_array().unwrap();
+    let row = rows
+        .iter()
+        .find(|r| r["session"] == session)
+        .unwrap_or_else(|| panic!("{stopped}"));
+    assert_eq!(row["method"], "graceful", "{stopped}");
+    assert_eq!(row["ok"], Value::Bool(true), "{stopped}");
+    let gone = wait_until(Duration::from_secs(15), || {
+        let (ok, json) = run(
+            config.path(),
+            cwd.path(),
+            &["-s", session, "daemon", "status", "--json"],
+        );
+        ok && json["listening"] == Value::Bool(false)
+    });
+    assert!(gone, "{session} still listening after the update stop");
+}

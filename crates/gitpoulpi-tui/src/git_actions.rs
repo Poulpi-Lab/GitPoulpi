@@ -90,11 +90,17 @@ pub(crate) fn checkout_ref_now(
 
     match refs_tree::remote_checkout_plan(name, refs, remotes) {
         refs_tree::RemoteCheckout::CheckoutLocal { local } => {
-            link.submit_action(Action::CheckoutBranch(local.clone()));
-            gitpoulpi_i18n::msg::git_actions::checking_out_tracks(&local, name)
+            match compare_with_remote(&local, name, refs, link, false) {
+                Some(line) => line,
+                None => {
+                    link.submit_action(Action::CheckoutBranch(local.clone()));
+                    gitpoulpi_i18n::msg::git_actions::checking_out_tracks(&local, name)
+                }
+            }
         }
         refs_tree::RemoteCheckout::AlreadyOnIt { local } => {
-            gitpoulpi_i18n::msg::git_actions::already_on(&local, name)
+            compare_with_remote(&local, name, refs, link, true)
+                .unwrap_or_else(|| gitpoulpi_i18n::msg::git_actions::already_on(&local, name))
         }
         refs_tree::RemoteCheckout::OfferCreate { local, upstream } => {
             *input_mode = InputMode::Confirm {
@@ -112,6 +118,48 @@ pub(crate) fn checkout_ref_now(
         },
     }
 }
+/// The double click on a remote branch whose local branch exists lands on
+/// the commit that was clicked: see [`crate::remote_checkout`]. Starts the
+/// comparison of the two and returns the status line, or `None` when the
+/// two are the same commit (or a tip is unknown): nothing to compare, the
+/// caller does the plain thing.
+fn compare_with_remote(
+    local: &str,
+    upstream: &str,
+    refs: &[gitpoulpi_core::domain::Ref],
+    link: &DaemonLink,
+    is_head: bool,
+) -> Option<String> {
+    let tip_of = |want_remote: bool, wanted: &str| {
+        refs.iter().find_map(|r| match &r.kind {
+            RefKind::LocalBranch { name } if !want_remote && name == wanted => Some(r.target),
+            RefKind::RemoteBranch { remote, name }
+                if want_remote && format!("{remote}/{name}") == wanted =>
+            {
+                Some(r.target)
+            }
+            _ => None,
+        })
+    };
+    let (local_tip, remote_tip) = (tip_of(false, local)?, tip_of(true, upstream)?);
+    if local_tip == remote_tip {
+        return None;
+    }
+    let requester = link.activity_handle().raw.requester();
+    crate::remote_checkout::begin(
+        link.context().root(),
+        &requester,
+        local,
+        upstream,
+        local_tip,
+        remote_tip,
+        is_head,
+    );
+    Some(gitpoulpi_i18n::msg::git_actions::checking_out_tracks(
+        local, upstream,
+    ))
+}
+
 /// The `remote/branch` names a **remote pill** may stand for.
 ///
 /// A pill beside the graph shows a remote branch's name *without* its

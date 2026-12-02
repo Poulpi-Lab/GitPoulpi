@@ -620,7 +620,7 @@ log_columns_layout = "Sütun düzeni"
 log_columns_layout_help = "Log'un sütunlarını nasıl yerleştirdiği. fit: her sütun bölmeye sığar ve yalnızca Mesaj esner. scroll: sütunlar genişliğini korur, Mesaj da, ve tablo bölmeden genişse yana kayar."
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
 menu_bar = "Menü çubuğu"
-menu_bar_help = "Otomatik (varsayılan): pencerenin menü çubuğu Alt veya F10 tuşuna basana kadar gizlenir. Her zaman: görünür kalır. Hemen uygulanır. Yalnızca masaüstü penceresinde."
+menu_bar_help = "Otomatik (varsayılan): pencerenin menü çubuğu Alt'a veya F10'a basana kadar gizli kalır. Her zaman: görünür kalır. Hemen uygulanır. Yalnızca masaüstü penceresi."
 zoom = "Yakınlaştırma (%)"
 zoom_help = "Pencere yakınlaştırması yüzde olarak, 50 ile 300 arası (varsayılan 100). Ctrl+Artı, Ctrl+Eksi ve Ctrl+0 de bunu değiştirir. Hemen uygulanır. Yalnızca masaüstü penceresinde."
 
@@ -1019,6 +1019,8 @@ rebase_interactive = { git = "Etkileşimli rebase: {source} → {target} üstün
 push_to = "{$Push}: {source} → {target}"
 rebase_target_onto = "{$Rebase}: {target} → {source} üstüne"
 pull_into = "{$Pull}: {source} → {target}"
+start_pr = "{source} dalından {target} dalına {$pr} başlat..."
+push_start_pr = "{$Push} {source} ve {target} dalına {$pr} başlat..."
 merging = { git = "{source}, {target} içine merge ediliyor...", local = "{source}, {target} içine birleştiriliyor..." }
 rebasing_source = { git = "{source}, {target} üstüne rebase ediliyor...", local = "{source}, {target} üstüne rebase ediliyor..." }
 rebasing_target = { git = "{target}, {source} üstüne rebase ediliyor...", local = "{target}, {source} üstüne rebase ediliyor..." }
@@ -3097,6 +3099,10 @@ action_issue_body = "Issue açıklaması"
 title_hosting_base = "Yanıtlar için temel istem"
 
 [palette]
+commit_go_to_parent = "Commit: Üst Commit'e Git"
+refs_maximize_section = "Ref'ler: Bölümü Büyüt"
+refs_hide_all_in_section = "Ref'ler: Bölümdekilerin Tümünü Gizle"
+refs_show_all_in_section = "Ref'ler: Bölümdekilerin Tümünü Göster"
 # context: palette row: cancel the running sequence
 sequence_cancel = "Dizi: İptal"
 # context: palette row: continue the paused sequence
@@ -4455,6 +4461,8 @@ tools_4 = "MCP|gitpoulpi mcp serve --stdio YZ ajanlarına CLI komutu başına bi
 tools_5 = "Kabuk sarmalayıcısı|gp kabuk sarmalayıcısıyla \"Çık ve cd yap\" düğmesi, GitPoulpi kapanınca kabuğunuzu etkin sekmenin klasöründe bırakır."
 
 [tooltip]
+copy = "Kopyala"
+jump_to_commit_in_graph = "Grafikte commit'e git"
 # context: tooltip of the faded ghost ref pill in the Log (the ref the hovered commit belongs to)
 ghost_remote = "{remote} -> {name} (Uzak dal)"
 ghost_local = "{name} (Yerel dal)"
@@ -4525,6 +4533,17 @@ all_keys = "{key}=tüm tuşlar"
 esc_cancel = "(iptal için Esc)"
 
 [sidebar]
+section_maximize = "Bu bölümü büyüt"
+section_restore = "Bölümleri geri yükle"
+hide_all_local = "Tüm yerel dalları gizle"
+show_all_local = "Tüm yerel dalları göster"
+hide_all_remote = "Tüm uzak dalları gizle"
+show_all_remote = "Tüm uzak dalları göster"
+hide_all_tags = "Tüm {$tags} gizle"
+show_all_tags = "Tüm {$tags} göster"
+why_all_hidden = "hepsi zaten gizli"
+why_none_hidden = "hiçbiri gizli değil"
+section_no_refs = "Bu bölümde gizlenecek veya gösterilecek ref yok"
 # context: caption of the left pane's section checklist
 sections_menu_title = "Bölümler (açıp kapatmak için tıklayın, kapatmak için dışına tıklayın)"
 # context: row of the left pane's section checklist: show every section again
@@ -4687,6 +4706,7 @@ rule_file_picker_hint = "Yukarı/Aşağı: gezin, Enter: buraya yaz, Esc: iptal"
 confirm_title = "Onayla"
 
 [commit_detail]
+no_parent = "Bu commit'in üst commit'i yok"
 title = "Commit ayrıntıları"
 link_lost = "Daemon bağlantısı koptu"
 loading_title = "Yükleniyor..."
@@ -5397,6 +5417,10 @@ upstream_set = "{branch} artık {upstream} dalını izliyor"
 upstream_cleared = "{branch} hiçbir şeyi izlemiyor"
 fast_forwarded = "{branch}, {target} commit'ine fast-forward yapıldı ({from} -> {to})"
 already_contains = "{branch} zaten {target} içeriyor"
+# context: status line after a double click on a remote branch whose local branch was behind; {branch} is the local branch, {target} the remote branch, {n} the commits it moved
+checked_out_fast_forwarded = { one = "{branch} checkout yapıldı ve {target} noktasına fast-forward edildi ({n} commit)", other = "{branch} checkout yapıldı ve {target} noktasına fast-forward edildi ({n} commit)" }
+# context: status line after a double click on a remote branch whose local branch already contains it
+checked_out_up_to_date = "{branch} checkout yapıldı, zaten {target} içeriyor"
 worktree_added = "{path} worktree'si eklendi ({branch})"
 detached_head = "ayrık {$head}"
 patch_written = { one = "{n} commit {path} konumuna yazıldı", other = "{n} commit {path} konumuna yazıldı" }
@@ -5513,6 +5537,7 @@ connecting = "oturum daemon'ına bağlanılıyor..."
 reconnecting = "oturum daemon'ına yeniden bağlanılıyor..."
 link_lost = "hata: oturum daemon'ıyla bağlantı koptu: {reason} - yeniden denemek için r'ye basın"
 error_line = "hata: {error}"
+folder_left_in_place = "{path} klasörü yerinde bırakıldı: başka bir program kullanıyor"
 unsaved_changes = "{path} içinde kaydedilmemiş değişiklikler var - önce kaydedin veya atın"
 auto_fetching = "her uzak depo otomatik fetch ediliyor..."
 ai_wrote_commit = "YZ bir commit mesajı yazdı - gözden geçirin, sonra commit edin"
@@ -5869,6 +5894,16 @@ gone = "{name} artık yok - yenileyin{hint}"
 no_default_remote_long = "varsayılan uzak depo yok - {section} bölümünde bir uzak depoya sağ tıklayın ve {action} seçin (veya paletin {command} komutu)"
 already_on = "zaten {name} dalını izleyen {local} üzerinde"
 checking_out_tracks = "{local} checkout yapılıyor ({name} dalını izler)..."
+# context: status line; {local} is a local branch that is behind {name}, which is fast-forwarded to it after the checkout
+checking_out_fast_forward = "{local} checkout yapılıyor ve {name} noktasına fast-forward ediliyor..."
+# context: title of the choice shown after checking out a branch that has diverged from its remote branch
+diverged_checkout_title = "{local}, {name} dalından ayrıştı"
+# context: status line under the choice: both have commits the other lacks
+diverged_checkout_message = "{local} ve {name} dallarının her birinde diğerinde olmayan commit'ler var - {$merge} mi, {$rebase} mi?"
+# context: row of the choice for a diverged branch: merge the remote branch into the checked-out one
+diverged_checkout_merge = "{$Merge}: {name} → {local}"
+# context: row of the choice for a diverged branch: rebase the checked-out branch onto the remote one
+diverged_checkout_rebase = "{$Rebase}: {local} → {name} üstüne"
 offer_create = "{upstream} dalını izleyen yerel dal yok.\nOnu izleyen {local} oluşturulup checkout yapılsın mı?"
 name_taken_other = "{local} zaten var ve {name} değil {other} dalını izliyor - adını değiştirin veya doğrudan checkout yapın"
 name_taken_none = "{local} zaten var ve hiçbir şeyi izlemiyor - doğrudan checkout yapın veya önce adını değiştirin"
@@ -11062,3 +11097,14 @@ ai_no_result = "Kopyalanacak YZ sonucu yok"
 ai_review_sent_button = "Gönderilenleri incele..."
 # context: label of the workbench's button that drafts rewrite rules with the AI; the AI star is drawn before it by the code
 ai_rules_button = "YZ ile Kural Oluştur..."
+
+# Settings > Integrations, the git over HTTPS row of a connected code host (integrations_page/git_https.rs).
+[git_https_settings]
+# context: checkbox row of a connected code-host profile; {host} is the host of the profile, e.g. gitlab.example.com; git over HTTPS means fetch, pull and push of an https:// remote
+row = "Bu hesabı {host} üzerinde HTTPS üzerinden git için kullan"
+# context: help under that checkbox; the credential helper is git's own sign-in (for example Git Credential Manager); a repository's own authentication setting is the Settings > Repository > Authentication page
+help = "Bu ana makinede https uzak deposu olan her depo, sistemin kimlik bilgisi yardımcısı (örneğin Git Credential Manager) yerine bu hesabın token'ı ile oturum açar. Deponun kendi kimlik doğrulama ayarı varsa o önceliklidir. Varsayılan kapalı."
+# context: line under the checkbox when turning it on is refused because the profile's address is not https://
+refused_address = "Bu hesabın adresi https:// değil: token'ı düz http üzerinden git için kullanılmaz."
+# context: line under the checkbox when turning it on is refused because another profile already has it on for the same host; {id} is that profile's id
+refused_taken = "\"{id}\" hesabı zaten bu ana makinenin HTTPS üzerinden git hesabı: önce onu kapatın."

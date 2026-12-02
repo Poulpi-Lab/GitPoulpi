@@ -373,6 +373,14 @@ impl RadarSlot {
         }
     }
 
+    /// A paste into what the Radar types in: its text filter and the search
+    /// line of an open combobox. Never starts the Radar.
+    pub(crate) fn paste_typed(&mut self, text: &str) {
+        if let Some(ui) = self.0.as_deref_mut() {
+            ui.typed_paste(text);
+        }
+    }
+
     pub(crate) fn paste(&mut self, text: &str) {
         if let Some(ui) = self.get() {
             ui.api_paste(text);

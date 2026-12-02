@@ -619,7 +619,7 @@ log_columns_layout = "Układ kolumn"
 log_columns_layout_help = "Jak Log układa swoje kolumny. fit: każda kolumna mieści się w panelu i tylko Opis się rozciąga. scroll: kolumny zachowują swoje szerokości, Opis też, a tabela przewija się w poziomie, gdy jest szersza niż panel."
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
 menu_bar = "Pasek menu"
-menu_bar_help = "Auto (domyślnie): pasek menu okna jest ukryty, dopóki nie naciśniesz Alt lub F10. Zawsze: pozostaje widoczny. Działa od razu. Tylko w aplikacji desktopowej."
+menu_bar_help = "Auto (domyślnie): pasek menu okna jest ukryty, dopóki nie naciśniesz Alt lub F10. Zawsze: pozostaje widoczny. Działa od razu. Tylko okno desktopowe."
 zoom = "Powiększenie (%)"
 zoom_help = "Powiększenie okna w procentach, od 50 do 300 (domyślnie 100). Zmieniają je też Ctrl+Plus, Ctrl+Minus i Ctrl+0. Działa od razu. Tylko w aplikacji desktopowej."
 
@@ -1018,6 +1018,8 @@ rebase_interactive = { git = "Interaktywny rebase {source} na {target}...", loca
 push_to = "{$Push} {source} do {target}"
 rebase_target_onto = "{$Rebase} {target} na {source}"
 pull_into = "{$Pull} {source} do {target}"
+start_pr = "Rozpocznij {$pr} do {target} z {source}..."
+push_start_pr = "{$Push} {source} i rozpocznij {$pr} do {target}..."
 merging = { git = "merge {source} do {target}...", local = "scalanie {source} do {target}..." }
 rebasing_source = { git = "rebase {source} na {target}...", local = "rebase {source} na {target}..." }
 rebasing_target = { git = "rebase {target} na {source}...", local = "rebase {target} na {source}..." }
@@ -3095,6 +3097,10 @@ action_issue_body = "Opis zgłoszenia"
 title_hosting_base = "Prompt bazowy dla odpowiedzi"
 
 [palette]
+commit_go_to_parent = { git = "Commit: Przejdź do rodzica", local = "Zatwierdzenie: Przejdź do rodzica" }
+refs_maximize_section = "Refs: Maksymalizuj sekcję"
+refs_hide_all_in_section = "Refs: Ukryj wszystko w sekcji"
+refs_show_all_in_section = "Refs: Pokaż wszystko w sekcji"
 # context: palette row: cancel the running sequence
 sequence_cancel = "Sekwencja: Anuluj"
 # context: palette row: continue the paused sequence
@@ -4453,6 +4459,8 @@ tools_4 = "MCP|gitpoulpi mcp serve --stdio daje agentom AI jedno narzędzie na p
 tools_5 = "Nakładka powłoki|Z nakładką powłoki gp „Zakończ i cd tutaj” zostawia powłokę w folderze aktywnej karty po zamknięciu GitPoulpi."
 
 [tooltip]
+copy = "Kopiuj"
+jump_to_commit_in_graph = { git = "Przejdź do commita w grafie", local = "Przejdź do zatwierdzenia w grafie" }
 # context: tooltip of the faded ghost ref pill in the Log (the ref the hovered commit belongs to)
 ghost_remote = "{remote} -> {name} (Gałąź zdalna)"
 ghost_local = "{name} (Gałąź lokalna)"
@@ -4523,6 +4531,17 @@ all_keys = "{key}=wszystkie klawisze"
 esc_cancel = "(Esc anuluje)"
 
 [sidebar]
+section_maximize = "Maksymalizuj tę sekcję"
+section_restore = "Przywróć sekcje"
+hide_all_local = "Ukryj wszystkie gałęzie lokalne"
+show_all_local = "Pokaż wszystkie gałęzie lokalne"
+hide_all_remote = "Ukryj wszystkie gałęzie zdalne"
+show_all_remote = "Pokaż wszystkie gałęzie zdalne"
+hide_all_tags = "Ukryj wszystkie {$tags}"
+show_all_tags = "Pokaż wszystkie {$tags}"
+why_all_hidden = "wszystkie są już ukryte"
+why_none_hidden = "żadna nie jest ukryta"
+section_no_refs = "Ta sekcja nie ma refów do ukrycia ani pokazania"
 # context: caption of the left pane's section checklist
 sections_menu_title = "Sekcje (kliknij, by przełączyć, kliknij obok, by zamknąć)"
 # context: row of the left pane's section checklist: show every section again
@@ -4685,6 +4704,7 @@ rule_file_picker_hint = "Up/Down: ruch, Enter: zapisz tutaj, Esc: anuluj"
 confirm_title = "Potwierdź"
 
 [commit_detail]
+no_parent = { git = "Ten commit nie ma rodzica", local = "To zatwierdzenie nie ma rodzica" }
 title = { git = "Szczegóły commita", local = "Szczegóły zatwierdzenia" }
 link_lost = "Utracono połączenie z demonem"
 loading_title = "Wczytywanie..."
@@ -5395,6 +5415,10 @@ upstream_set = "{branch} śledzi teraz {upstream}"
 upstream_cleared = "{branch} niczego nie śledzi"
 fast_forwarded = "fast-forward {branch} do {target} ({from} -> {to})"
 already_contains = "{branch} już zawiera {target}"
+# context: status line after a double click on a remote branch whose local branch was behind; {branch} is the local branch, {target} the remote branch, {n} the commits it moved
+checked_out_fast_forwarded = { one = "checkout {branch} i fast-forward do {target} ({n} commit)", few = "checkout {branch} i fast-forward do {target} ({n} commity)", many = "checkout {branch} i fast-forward do {target} ({n} commitów)", other = "checkout {branch} i fast-forward do {target} ({n} commitu)" }
+# context: status line after a double click on a remote branch whose local branch already contains it
+checked_out_up_to_date = "checkout {branch}, która już zawiera {target}"
 worktree_added = "dodano worktree {path} ({branch})"
 detached_head = "odłączony {$head}"
 patch_written = { one = { git = "zapisano {n} commit do {path}", local = "zapisano {n} zatwierdzenie do {path}" }, few = { git = "zapisano {n} commity do {path}", local = "zapisano {n} zatwierdzenia do {path}" }, many = { git = "zapisano {n} commitów do {path}", local = "zapisano {n} zatwierdzeń do {path}" }, other = { git = "zapisano {n} commitu do {path}", local = "zapisano {n} zatwierdzenia do {path}" } }
@@ -5511,6 +5535,7 @@ connecting = "łączenie z demonem sesji..."
 reconnecting = "ponowne łączenie z demonem sesji..."
 link_lost = "błąd: utracono połączenie z demonem sesji: {reason} - naciśnij r, by spróbować ponownie"
 error_line = "błąd: {error}"
+folder_left_in_place = "Folder {path} pozostawiono na miejscu: jest używany przez inny program"
 unsaved_changes = "niezapisane zmiany w {path} - najpierw je zapisz lub odrzuć"
 auto_fetching = "auto-fetch każdego zdalnego..."
 ai_wrote_commit = { git = "AI napisało opis commita - sprawdź go, potem zatwierdź", local = "AI napisało opis zatwierdzenia - sprawdź go, potem zatwierdź" }
@@ -5867,6 +5892,16 @@ gone = "{name} już nie istnieje - odśwież{hint}"
 no_default_remote_long = "brak domyślnego zdalnego - kliknij prawym przyciskiem zdalne w sekcji {section} i wybierz {action} (lub {command} z palety)"
 already_on = "już jesteś na {local}, która śledzi {name}"
 checking_out_tracks = "checkout {local} (śledzi {name})..."
+# context: status line; {local} is a local branch that is behind {name}, which is fast-forwarded to it after the checkout
+checking_out_fast_forward = "checkout {local} i fast-forward do {name}..."
+# context: title of the choice shown after checking out a branch that has diverged from its remote branch
+diverged_checkout_title = "{local} rozeszła się z {name}"
+# context: status line under the choice: both have commits the other lacks
+diverged_checkout_message = "{local} i {name} mają każda commity, których brakuje drugiej - merge czy rebase?"
+# context: row of the choice for a diverged branch: merge the remote branch into the checked-out one
+diverged_checkout_merge = "Merge {name} do {local}"
+# context: row of the choice for a diverged branch: rebase the checked-out branch onto the remote one
+diverged_checkout_rebase = "Rebase {local} na {name}"
 offer_create = "Żadna gałąź lokalna nie śledzi {upstream}.\nUtworzyć {local} śledzącą ją i przełączyć się na nią?"
 name_taken_other = "{local} już istnieje i śledzi {other}, nie {name} - zmień jej nazwę lub zrób checkout bezpośrednio"
 name_taken_none = "{local} już istnieje i niczego nie śledzi - zrób checkout bezpośrednio lub najpierw zmień jej nazwę"
@@ -11046,3 +11081,14 @@ ai_no_result = "Brak wyniku AI do skopiowania"
 ai_review_sent_button = "Przejrzyj, co zostanie wysłane..."
 # context: label of the workbench's button that drafts rewrite rules with the AI; the AI star is drawn before it by the code
 ai_rules_button = "Utwórz reguły z AI..."
+
+# Settings > Integrations, the git over HTTPS row of a connected code host (integrations_page/git_https.rs).
+[git_https_settings]
+# context: checkbox row of a connected code-host profile; {host} is the host of the profile, e.g. gitlab.example.com; git over HTTPS means fetch, pull and push of an https:// remote
+row = "Użyj tego konta do gita przez HTTPS na {host}"
+# context: help under that checkbox; the credential helper is git's own sign-in (for example Git Credential Manager); a repository's own authentication setting is the Settings > Repository > Authentication page
+help = "Każde repozytorium ze zdalnym adresem https na tym hoście loguje się tokenem tego konta zamiast systemowego pomocnika poświadczeń (na przykład Git Credential Manager). Własne ustawienie uwierzytelniania repozytorium, jeśli je ma, ma pierwszeństwo. Domyślnie wyłączone."
+# context: line under the checkbox when turning it on is refused because the profile's address is not https://
+refused_address = "Adres tego konta nie zaczyna się od https://: jego token nie jest używany do gita przez zwykły http."
+# context: line under the checkbox when turning it on is refused because another profile already has it on for the same host; {id} is that profile's id
+refused_taken = "Konto \"{id}\" jest już kontem gita przez HTTPS dla tego hosta: najpierw je wyłącz."

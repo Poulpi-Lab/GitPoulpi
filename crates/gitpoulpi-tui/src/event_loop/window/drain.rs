@@ -83,6 +83,35 @@ impl WindowState {
             // Windows reports AltGr as Ctrl+Alt: every handler sees the plain
             // character (`keymap::normalize_event`).
             event = keymap::normalize_event(event);
+            // `Ctrl+V` / `Shift+Insert` that reach us as keys (a terminal
+            // with the kitty keyboard protocol, WezTerm on Windows) paste the
+            // clipboard into whatever input has the keyboard, through the
+            // same `Event::Paste` route a bracketed paste takes. The two text
+            // editors keep their own key (`EditorPaste`, rebindable).
+            let own_paste_key = matches!(self.input_mode, InputMode::Normal)
+                && self.preferences.is_none()
+                && !self.repo_dialogs.is_open()
+                && self.composer_focus.is_none()
+                && !self.commit_filter_focus
+                && ((self.central_view == CentralView::Editor
+                    && self.editor.as_ref().is_some_and(|e| !e.menu_open()))
+                    || (self.central_view == CentralView::Merge && self.merge.is_some()));
+            if !own_paste_key {
+                if let Some(paste) =
+                    crate::paste_key::as_paste(&event, crate::clipboard::paste_shared)
+                {
+                    if let Event::Paste(text) = &paste {
+                        self.key_paste.note(text, std::time::Instant::now());
+                    }
+                    event = paste;
+                } else if let Event::Paste(text) = &event {
+                    // The terminal sent the key and a bracketed paste of the
+                    // same text: one paste.
+                    if self.key_paste.is_echo(text, std::time::Instant::now()) {
+                        continue;
+                    }
+                }
+            }
             // A tab opened from outside while the loop idled in the poll
             // above: take it before the key acts on the tab list (the
             // workspace search scope reads it), not a frame later.
@@ -298,6 +327,20 @@ impl WindowState {
                         || crate::stage_guard_dialog::is_open()
                         || crate::branch_sync_dialog::is_open()
                         || crate::push_group_ui::is_open() => {}
+                // The Activity Log is modal over everything: its filter.
+                Event::Paste(text) if crate::activity_log::is_open() => {
+                    crate::activity_log::paste(&text);
+                }
+                // The help overlay's filter.
+                Event::Paste(text) if self.show_help => {
+                    let one_line = text.chars().filter(|c| !c.is_control());
+                    self.help_filter.extend(one_line);
+                    self.help_scroll = 0;
+                }
+                Event::Paste(text) if crate::about::is_open() => crate::about::paste(&text),
+                Event::Paste(text) if crate::revert_mainline::is_open() => {
+                    crate::revert_mainline::paste(&text)
+                }
                 // A pasted token goes into Preferences' Integrations form.
                 Event::Paste(text) if self.preferences.is_some() => {
                     if let Some(prefs) = self.preferences.as_mut() {
@@ -317,6 +360,25 @@ impl WindowState {
                 {
                     if let Some(manager) = self.management.as_mut() {
                         manager.radar.paste(&text);
+                    }
+                }
+                // The Home tab: the repository search and the Radar's filter
+                // and comboboxes.
+                Event::Paste(text)
+                    if matches!(self.input_mode, InputMode::Normal)
+                        && self.management.is_some() =>
+                {
+                    if let Some(manager) = self.management.as_mut() {
+                        manager.paste(&text);
+                        manager.radar.paste_typed(&text);
+                    }
+                }
+                Event::Paste(text)
+                    if matches!(self.input_mode, InputMode::Normal)
+                        && self.file_insight.is_some() =>
+                {
+                    if let Some(insight) = self.file_insight.as_mut() {
+                        insight.blame_paste(&text);
                     }
                 }
                 Event::Paste(text)

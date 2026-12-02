@@ -116,6 +116,7 @@ Bildlaufleisten. Klicken Sie auf eine Markierung, um dorthin zu gehen.
 - **Doppelklicken Sie auf den Rand zwischen zwei Log-Kopfzellen**, um die Spalte links davon an ihren Inhalt anzupassen (per Tastatur: `Shift+C`, um eine Spalte zu wählen, dann `=`; `+` passt alle Spalten an). Die letzte Spalte hat einen Griff auf ihrer eigenen letzten Zelle: Ziehen Sie ihn, um diese Spalte in der Größe zu ändern, wobei die Spalte Nachricht den Unterschied aufnimmt.
 - **Das Log seitlich scrollen** (das Spaltenlayout `scroll`; Einstellungen > Verlauf & Graph > Spaltenlayout oder das Kontrollkästchen `Seitlich scrollen` der Auswahl): das horizontale Mausrad oder `Shift`+Rad über der Tabelle, die Leiste am unteren Rand (Griff ziehen, auf die leere Schiene klicken, Endpfeile anklicken) oder `Shift+Links` / `Shift+Rechts`. Im Standardlayout `fit` füllen die Spalten den Bereich, und es gibt nichts zu scrollen.
 - **Einen Listenbereich seitlich scrollen**, wenn eine Zeile breiter ist als der Bereich: ein Abschnitt der Refs (ein langer Branch-, Tag- oder Stash-Name), die Listen Unstaged und Staged, die geänderten Dateien des Commits (oder eines Vergleichs) und die Infozeilen der Commit-Details (ID, Autor, Autorendatum, Zähler). Das horizontale Mausrad oder `Shift`+Mausrad über dem Bereich scrollt ihn; eine Leiste erscheint am unteren Rand des Bereichs nur, solange etwas überläuft (ziehen Sie ihren Griff, drücken Sie auf die freie Bahn, klicken Sie auf ihre Endpfeile), sie nimmt also nie eine Zeile weg. Über die Tastatur scrollen `Alt+Links` / `Alt+Rechts` den Bereich, der den Fokus hat (das Log scrollt die Commit-Details; in den geänderten Dateien die Dateien); die Palette hat `Ansicht: Bereich nach links/rechts scrollen`. Die ganze Zeile scrollt (Einrückung, Statusmarkierung, Pfeil und Name zusammen); der Titel des Bereichs, sein Rand, die Bildlaufleisten und die Schaltfläche Stagen/Unstagen einer überfahrenen Status-Zeile bleiben stehen. Ein Name wird nicht mehr mit einer Ellipse abgeschnitten: Sein Ende ist einen Scroll entfernt (ein Branch mit zusätzlichen Push-Zielen behält stattdessen sein Abzeichen `⇉` im Blick, sodass sein Name weiter nachgibt). Der Versatz gilt pro Bereich, endet an der breitesten sichtbaren Zeile und wird beim Wechsel des Repositorys vergessen. Der Block der Commit-Nachricht bricht seinen Text um, hat also nichts zu scrollen. Solange ein Abschnitt seitlich gescrollt ist, trägt sein unterer Rand die Leiste; ändern Sie die Größe dieses Abschnitts daher mit seinen Tastaturbefehlen oder von einem Abschnitt aus, der passt.
+- **Ziehen Sie einen Remote-Branch auf einen anderen Branch desselben Remotes** (im Refs-Bereich oder von einer Log-Ref-Pille) und lassen Sie los: Das Ablagemenü bietet *Pull Request an <Ziel> von <Quelle> starten...*, was das Formular Erstellen mit beiden Branches ausgefüllt öffnet. Wird ein gepushter lokaler Branch auf einen Remote-Branch seines Remotes gezogen, erscheint die Zeile neben Push. Das Tastatur-Gegenstück ist `m` auf der Quelle, dann `Shift+M` auf dem Ziel (siehe „Refs auf Commits ziehen“ auf der Seite Log und Verlauf).
 - **Ziehen Sie eine Log-Kopfzelle**, um die Spalte zu verschieben: Ein Schatten ihres Namens folgt dem Zeiger, die verlassene Kopfzelle wird abgedunkelt, und ein Akzentbalken markiert den Platz, an dem sie landen würde. Die Spalten wandern beim Loslassen; `Esc` bricht ab, und der Zeiger zeigt die offene Hand, solange Sie sie tragen (per Tastatur: `Shift+C`, um eine Spalte zu wählen, dann `<` / `>`).
 
 GitPoulpi merkt sich jede Größe. Siehe
@@ -176,6 +177,18 @@ benutzen.
   oder ein Submodul, um es in einem Tab zu öffnen. Das **+** in der Überschrift von
   WORKTREES erstellt einen Worktree; Rechtsklick auf einen Worktree bietet In neuem Tab
   öffnen, Öffnen in, Merge und Entfernen ([Worktrees](worktrees.md)).
+- **Doppelklicken Sie auf einen Remote-Branch** (oder drücken Sie `Enter` darauf), dessen
+  lokaler Branch existiert: Sie landen auf dem Commit, auf den Sie doppelgeklickt haben.
+  Liegt der lokale Branch nur dahinter, wird er ausgecheckt (dieselben Regeln und derselbe
+  Auto-Stash-Dialog wie bei jedem Checkout) und in einem Schritt per Fast-Forward auf den
+  Remote-Branch gesetzt, vom Remote-Tracking-Ref aus, den Sie schon haben (ohne Fetch):
+  `feature ausgecheckt und per Fast-Forward auf origin/feature gesetzt (2 Commits)`. Ein
+  `Ctrl+Z` nimmt beides zurück. Sind Sie schon auf dem lokalen Branch, wird er nur per
+  Fast-Forward vorgesetzt. Sind beide auseinandergelaufen, wird der Branch ausgecheckt, und
+  ein Menü fragt *Merge von origin/feature in feature*, *Rebase von feature auf
+  origin/feature* oder Abbrechen; nichts wird stillschweigend zurückgesetzt. Aktuell oder
+  voraus: ein einfacher Checkout. Ohne lokalen Branch wird Ihnen angeboten, einen zu
+  erstellen, der ihm folgt.
 - **Fahren Sie über** eine Zeile, um das Symbol links davon zu zeigen. **Klicken Sie**
   darauf, um die Ref im Log auszublenden oder wieder zu zeigen. Ist **Solo** an, stellt
   dieselbe Stelle die Ref solo. In einer Ordnerzeile wirkt das Symbol auf jede Ref im
@@ -227,7 +240,9 @@ Siehe [Hosting und Issue-Tracker](hosting-integration.md).
 - **Fahren Sie über ein Badge `+N`** für die anderen Refs am Commit. Gehen Sie in das
   Popup, um dort auf eine Ref zu klicken. Doppelklick auf eine Ref im Popup checkt sie
   aus.
-- **Doppelklicken Sie auf eine Ref-Pille**, um sie auszuchecken.
+- **Doppelklicken Sie auf eine Ref-Pille**, um sie auszuchecken. Auf der Pille eines
+  Remote-Branches tut es, was der Doppelklick in der Refs-Seitenleiste tut (checkt den
+  lokalen Branch aus, der ihm folgt, und setzt ihn per Fast-Forward vor).
 - **Rechtsklick auf einen Commit** öffnet das Commit-Menü. Es hat ein Untermenü für jede
   Ref am Commit.
 - **Rechtsklick auf eine Ref-Pille** öffnet ein Menü mit den Aktionen der Ref und des
@@ -245,7 +260,7 @@ Siehe [Hosting und Issue-Tracker](hosting-integration.md).
 **Ordner** (Branches und Tags mit Namen wie `a/b/c`, die Dateien des rechten Bereichs in der
 Baumansicht) lassen sich auf einmal auf- und zuklappen: **Rechtsklick auf die Kopfzeile oder den
 leeren Teil eines Abschnitts**, der Ordner hat, bietet **Alle aufklappen** / **Alle zuklappen**
-(und **Bereiche ein-/ausblenden...**, das zur Checkliste unten führt), und **Rechtsklick auf eine
+(im unten beschriebenen Abschnittsmenü), und **Rechtsklick auf eine
 Ordnerzeile** bietet **Alle Unterordner aufklappen** / **Alle Unterordner zuklappen** (der Ordner und
 alles darunter). Tasten, im Refs-Bereich, in den Listen Unstaged und Staged und bei den geänderten
 Dateien eines Commits gleichermaßen: `=` klappt alles auf, `-` klappt alles zu, `*` (oder
@@ -258,8 +273,33 @@ enthält, offen gezeigt, was Sie auch zugeklappt hatten, und Ihre eigenen Faltun
 geändert noch gespeichert: Löschen Sie den Filter, und sie kommen zurück. Eine Faltung, die Sie
 während des Filters vornehmen, wirkt auf das Gezeigte und wird mit dem Filter vergessen.
 
-**Rechtsklick auf die Kopfzeile eines Abschnitts** (ein Abschnitt ohne Ordner, oder der leere Teil der linken Seitenleiste) öffnet eine
-Checkliste ihrer Abschnitte: Lokal, Remote, Worktrees, Stashes, Tags, Pull Requests, Issues und Submodule. Ein Klick
+**Rechtsklick auf die Kopfzeile eines Abschnitts** (oder auf den leeren Platz unter den
+Zeilen eines Refs-Abschnitts) öffnet sein eigenes Menü, in Gruppen: **Alle aufklappen** /
+**Alle zuklappen** (nur wenn er Ordner hat), **Diesen Bereich maximieren**, **Alle ...
+ausblenden** / **Alle ... einblenden** (nur Lokal, Remote und Tags) und **Bereiche
+ein-/ausblenden...**, das zur Checkliste unten führt.
+
+- **Diesen Bereich maximieren** gibt dem Abschnitt die ganze Höhe des Bereichs und klappt
+  jeden anderen Abschnitt auf seine Kopfzeile zu; dieselbe Zeile heißt nun **Bereiche
+  wiederherstellen** und bringt das vorherige Layout zurück, ebenso `Esc` im Bereich. Es ist
+  ein Ansichtsmodus: Nichts daran wird gemerkt (ein Neustart oder ein Tab-Wechsel zeigt das
+  übliche Layout, und die Höhen, die Sie gezogen, und die Faltungen, die Sie gewählt haben,
+  bleiben unberührt). Das Ziehen des unteren Rands eines Abschnitts oder `Ctrl+N +` /
+  `Ctrl+N -` (den aktiven Abschnitt um eine Zeile vergrößern / verkleinern) stellt zuerst das
+  Layout wieder her und ändert dann die Größe wie gewohnt. Palette: *Refs: Bereich
+  maximieren* (wirkt auf den Abschnitt, der die Tastatur hat; nochmals ausgeführt stellt es
+  wieder her).
+- **Alle lokalen Branches ausblenden** / **Alle Remote-Branches ausblenden** / **Alle Tags
+  ausblenden** nehmen jede Ref des Abschnitts aus dem Log-Graphen, derselbe Zustand
+  „ausgeblendete Ref“ wie beim Auge in einer Ref-Zeile (eine Ansichtseinstellung, pro
+  Repository gemerkt, nie von `Ctrl+Z` zurückgenommen; Refs im Solo bleiben unberührt, wie sie
+  das Auge unberührt lässt). **Alle ... einblenden** ist das Gegenteil (und hebt auch ein ganzes
+  Remote auf, das über seine Remote-Zeile ausgeblendet wurde). Die Zeile, die nichts zu tun
+  hat, ist mit ihrem Grund abgegraut: *alle sind bereits ausgeblendet*, *keiner ist
+  ausgeblendet*. Palette: *Refs: Alle im Bereich ausblenden* und *Refs: Alle im Bereich
+  einblenden*, auf dem Abschnitt, der die Tastatur hat.
+
+Die **Checkliste** (aus **Bereiche ein-/ausblenden...** oder aus der Palette, *Seitenleiste: Abschnitte ein-/ausblenden...*) enthält ihre Abschnitte: Lokal, Remote, Worktrees, Stashes, Tags, Pull Requests, Issues und Submodule. Ein Klick
 entfernt oder setzt das Häkchen eines Abschnitts; das Menü bleibt offen. Ein ausgeblendeter Abschnitt wird nicht
 gezeichnet, und die Tastatur überspringt ihn. Der letzte sichtbare Abschnitt lässt sich nicht abwählen. Die Wahl gilt pro Repository und bleibt über Neustarts erhalten; ein Repository ohne eigene Wahl folgt dem Standard (global, `ui.sidebar_sections_hidden`). *Für alle Repositories verwenden* macht die aktuelle Wahl zum Standard, *Auf Standard zurücksetzen* verwirft die eigene Wahl dieses Repositorys (Palette: *Seitenleiste: Diese Abschnitte für alle Repositories verwenden*). Palette: *Seitenleiste: Abschnitte
 ein-/ausblenden...*, je ein Befehl *ein-/ausblenden* pro Abschnitt, *Seitenleiste: Abschnitte auf Standard zurücksetzen*.
@@ -540,8 +580,11 @@ Dieselbe Art von Komponente hat überall in der App denselben Zeiger: Die Schalt
   ein Klick verwirft ihn. Eine Auswahl folgt ihrem Text beim Scrollen. Die Commit-Nachricht ist
   außerdem bearbeitbar (ein Doppelklick ändert sie), und der ganze Block leuchtet leicht auf.
 - **In den Commit-Details** sind die Infozeilen Bedienelemente: Klicken Sie auf
-  `commit: <id>`, um die kurze ID zu kopieren, doppelklicken Sie auf die Zeile von Autor
-  oder Datum, um sie zu ändern (die Hand und eine leichte Markierung zeigen es). Die
+  `commit: <id>`, um die kurze ID zu kopieren (Tooltip *Kopieren*; Palette: *Commit:
+  Kurz-SHA kopieren*), klicken Sie auf `parent: <id>`, um diesen Eltern-Commit im Log zu wählen und
+  dorthin zu scrollen (Tooltip *Im Graph zum Commit springen*; Palette: *Commit: Zum Eltern-Commit
+  springen*, die es sagt, wenn der Commit eine Wurzel ist), doppelklicken Sie auf die Zeile von
+  Autor oder Datum, um sie zu ändern (die Hand und eine leichte Markierung zeigen es). Die
   Statistikzeile informiert nur und behält den Pfeil.
 
 Die Größenänderungszeiger bleiben auf Teilern und Spaltengrenzen, und die offene Hand

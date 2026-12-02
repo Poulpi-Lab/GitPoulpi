@@ -69,12 +69,24 @@ fn wait_file(path: &Path, what: &str, ok: impl Fn(&str) -> bool) {
     }
 }
 
+/// The header's own menu leads on to the checklist.
+fn through_the_section_menu(term: &mut Terminal) {
+    let screen = term
+        .wait_for("the section menu", STEP, |s| {
+            s.contains("Show/hide sections...")
+        })
+        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    let (c, r) = screen.find("Show/hide sections...").unwrap();
+    term.click(c + 1, r).expect("open the checklist");
+}
+
 fn open_checklist(term: &mut Terminal) {
     let (c, r) = term
         .screen()
         .find("TAGS")
         .unwrap_or_else(|| panic!("no TAGS header\n{}", term.text()));
     term.right_click(c + 1, r).expect("right-click the header");
+    through_the_section_menu(term);
     term.wait_for("the checklist", STEP, |s| {
         s.contains("Use for all repositories") && s.contains("Reset to default")
     })
@@ -238,6 +250,7 @@ fn the_global_scope_ignores_but_keeps_the_repository_choice() {
         .wait_for_text("TAGS", STEP)
         .unwrap_or_else(|e| panic!("{e}"));
     term.right_click(c + 1, r).unwrap();
+    through_the_section_menu(&mut term);
     term.wait_for("the checklist", STEP, |s| s.contains("Reset to default"))
         .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     assert!(

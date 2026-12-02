@@ -227,8 +227,9 @@ fn paths_are_shortened_and_never_push_the_name_out() {
     use super::super::render::{home_shortened, mid_fit};
     assert_eq!(
         home_shortened(Path::new("/home/me/code/app"), Some(Path::new("/home/me"))),
+        // The test path is written with `/`; only the home prefix is rewritten.
         if cfg!(windows) {
-            "~\\code\\app"
+            "~\\code/app"
         } else {
             "~/code/app"
         }

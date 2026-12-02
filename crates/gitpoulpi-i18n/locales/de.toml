@@ -1019,6 +1019,8 @@ rebase_interactive = { git = "Interaktiver Rebase von {source} auf {target}...",
 push_to = "{$Push} von {source} an {target}"
 rebase_target_onto = "{$Rebase} von {target} auf {source}"
 pull_into = "{$Pull} von {source} in {target}"
+start_pr = "{$Pr} von {source} an {target} starten..."
+push_start_pr = "{$Push} von {source} und {$Pr} an {target} starten..."
 merging = { git = "{source} wird in {target} gemergt...", local = "{source} wird in {target} zusammengeführt..." }
 rebasing_source = { git = "Rebase von {source} auf {target}...", local = "Rebase von {source} auf {target}..." }
 rebasing_target = { git = "Rebase von {target} auf {source}...", local = "Rebase von {target} auf {source}..." }
@@ -3098,6 +3100,10 @@ action_issue_body = "Issue-Beschreibung"
 title_hosting_base = "Basis-Prompt für Antworten"
 
 [palette]
+commit_go_to_parent = "Commit: Zum Eltern-Commit springen"
+refs_maximize_section = "Refs: Bereich maximieren"
+refs_hide_all_in_section = "Refs: Alle im Bereich ausblenden"
+refs_show_all_in_section = "Refs: Alle im Bereich einblenden"
 # context: palette row: cancel the running sequence
 sequence_cancel = "Sequenz: Abbrechen"
 # context: palette row: continue the paused sequence
@@ -4456,6 +4462,8 @@ tools_4 = "MCP|gitpoulpi mcp serve --stdio gibt KI-Agenten ein Werkzeug pro CLI-
 tools_5 = "Shell-Wrapper|Mit dem Shell-Wrapper gp lässt „Beenden & cd hierher“ Ihre Shell beim Beenden von GitPoulpi im Ordner des aktiven Tabs."
 
 [tooltip]
+copy = "Kopieren"
+jump_to_commit_in_graph = "Im Graph zum Commit springen"
 # context: tooltip of the faded ghost ref pill in the Log (the ref the hovered commit belongs to)
 ghost_remote = "{remote} -> {name} (Remote-Branch)"
 ghost_local = "{name} (Lokaler Branch)"
@@ -4526,6 +4534,17 @@ all_keys = "{key}=alle Tasten"
 esc_cancel = "(Esc zum Abbrechen)"
 
 [sidebar]
+section_maximize = "Diesen Bereich maximieren"
+section_restore = "Bereiche wiederherstellen"
+hide_all_local = "Alle lokalen Branches ausblenden"
+show_all_local = "Alle lokalen Branches einblenden"
+hide_all_remote = "Alle Remote-Branches ausblenden"
+show_all_remote = "Alle Remote-Branches einblenden"
+hide_all_tags = "Alle {$tags} ausblenden"
+show_all_tags = "Alle {$tags} einblenden"
+why_all_hidden = "alle sind bereits ausgeblendet"
+why_none_hidden = "keiner ist ausgeblendet"
+section_no_refs = "Dieser Bereich hat keine Refs zum Aus- oder Einblenden"
 # context: caption of the left pane's section checklist
 sections_menu_title = "Abschnitte (zum Umschalten klicken, zum Schließen daneben klicken)"
 # context: row of the left pane's section checklist: show every section again
@@ -4688,6 +4707,7 @@ rule_file_picker_hint = "Auf/Ab zum Bewegen, Enter zum Hineinschreiben, Esc zum 
 confirm_title = "Bestätigen"
 
 [commit_detail]
+no_parent = "Dieser Commit hat keinen Eltern-Commit"
 title = "Commit-Details"
 link_lost = "Verbindung zum Daemon verloren"
 loading_title = "Wird geladen..."
@@ -5398,6 +5418,10 @@ upstream_set = "{branch} verfolgt jetzt {upstream}"
 upstream_cleared = "{branch} verfolgt nichts"
 fast_forwarded = "{branch} per Fast-Forward auf {target} gesetzt ({from} -> {to})"
 already_contains = "{branch} enthält {target} bereits"
+# context: status line after a double click on a remote branch whose local branch was behind; {branch} is the local branch, {target} the remote branch, {n} the commits it moved
+checked_out_fast_forwarded = { one = "{branch} ausgecheckt und per Fast-Forward auf {target} gesetzt ({n} {$commit})", other = "{branch} ausgecheckt und per Fast-Forward auf {target} gesetzt ({n} {$commits})" }
+# context: status line after a double click on a remote branch whose local branch already contains it
+checked_out_up_to_date = "{branch} ausgecheckt, das {target} bereits enthält"
 worktree_added = "Worktree {path} hinzugefügt ({branch})"
 detached_head = "{$Head} losgelöst"
 patch_written = { one = "{n} Commit nach {path} geschrieben", other = "{n} Commits nach {path} geschrieben" }
@@ -5514,6 +5538,7 @@ connecting = "Verbindung zum Sitzungs-Daemon wird hergestellt..."
 reconnecting = "Verbindung zum Sitzungs-Daemon wird erneut hergestellt..."
 link_lost = "Fehler: Verbindung zum Sitzungs-Daemon verloren: {reason} - r drücken, um es erneut zu versuchen"
 error_line = "Fehler: {error}"
+folder_left_in_place = "Ordner {path} blieb bestehen: wird von einem anderen Programm verwendet"
 unsaved_changes = "ungespeicherte Änderungen in {path} - erst speichern oder verwerfen"
 auto_fetching = "alle Remotes werden automatisch abgerufen..."
 ai_wrote_commit = "die KI hat eine Commit-Nachricht geschrieben - prüfen, dann committen"
@@ -5870,6 +5895,16 @@ gone = "{name} existiert nicht mehr - aktualisieren{hint}"
 no_default_remote_long = "kein Standard-Remote - im Bereich {section} mit Rechtsklick ein Remote wählen und {action} auswählen (oder den Palettenbefehl „{command}“)"
 already_on = "bereits auf {local}, das {name} folgt"
 checking_out_tracks = "{local} wird ausgecheckt (folgt {name})..."
+# context: status line; {local} is a local branch that is behind {name}, which is fast-forwarded to it after the checkout
+checking_out_fast_forward = "{local} wird ausgecheckt und per Fast-Forward auf {name} gesetzt..."
+# context: title of the choice shown after checking out a branch that has diverged from its remote branch
+diverged_checkout_title = "{local} und {name} sind auseinandergelaufen"
+# context: status line under the choice: both have commits the other lacks
+diverged_checkout_message = { git = "{local} und {name} haben jeweils {$commits}, die dem anderen fehlen - Merge oder Rebase?", local = "{local} und {name} haben jeweils {$commits}, die dem anderen fehlen - Zusammenführen oder Rebase?" }
+# context: row of the choice for a diverged branch: merge the remote branch into the checked-out one
+diverged_checkout_merge = { git = "{name} in {local} mergen", local = "{name} in {local} zusammenführen" }
+# context: row of the choice for a diverged branch: rebase the checked-out branch onto the remote one
+diverged_checkout_rebase = "{local} per {$Rebase} auf {name} aufsetzen"
 offer_create = "Kein lokaler Branch folgt {upstream}.\n{local} erstellen, der ihm folgt, und auschecken?"
 name_taken_other = "{local} existiert bereits und folgt {other}, nicht {name} - umbenennen oder direkt auschecken"
 name_taken_none = "{local} existiert bereits und folgt nichts - direkt auschecken oder zuerst umbenennen"
@@ -11190,3 +11225,14 @@ ai_no_result = "Es gibt kein KI-Ergebnis zum Kopieren"
 ai_review_sent_button = "Gesendetes prüfen..."
 # context: label of the workbench's button that drafts rewrite rules with the AI; the AI star is drawn before it by the code
 ai_rules_button = "Regeln mit KI erstellen..."
+
+# Settings > Integrations, the git over HTTPS row of a connected code host (integrations_page/git_https.rs).
+[git_https_settings]
+# context: checkbox row of a connected code-host profile; {host} is the host of the profile, e.g. gitlab.example.com; git over HTTPS means fetch, pull and push of an https:// remote
+row = "Dieses Konto für git über HTTPS auf {host} verwenden"
+# context: help under that checkbox; the credential helper is git's own sign-in (for example Git Credential Manager); a repository's own authentication setting is the Settings > Repository > Authentication page
+help = "Jedes Repository mit einem https-Remote auf diesem Host meldet sich mit dem Token dieses Kontos an statt mit dem Credential-Helper des Systems (zum Beispiel Git Credential Manager). Hat ein Repository eine eigene Authentifizierungseinstellung, hat diese Vorrang. Standardmäßig aus."
+# context: line under the checkbox when turning it on is refused because the profile's address is not https://
+refused_address = "Die Adresse dieses Kontos beginnt nicht mit https://: Sein Token wird für git über unverschlüsseltes http nicht verwendet."
+# context: line under the checkbox when turning it on is refused because another profile already has it on for the same host; {id} is that profile's id
+refused_taken = "Das Konto \"{id}\" ist bereits das Konto für git über HTTPS auf diesem Host: Zuerst dort ausschalten."

@@ -88,6 +88,30 @@ impl RadarSlot {
     }
 }
 
+/// The view's resume surface, for the event loop's `get()` (never present).
+#[cfg(all(feature = "review", feature = "hosting"))]
+pub(crate) struct RadarUi;
+
+#[cfg(all(feature = "review", feature = "hosting"))]
+impl RadarUi {
+    pub(crate) fn take_resume(&mut self) -> bool {
+        false
+    }
+
+    pub(crate) fn hosts_review(&self) -> bool {
+        false
+    }
+
+    pub(crate) fn restore_review_position(&mut self, _pos: gitpoulpi_session::ResumePos) {}
+}
+
+#[cfg(all(feature = "review", feature = "hosting"))]
+impl RadarSlot {
+    pub(crate) fn get(&mut self) -> Option<&mut RadarUi> {
+        None
+    }
+}
+
 impl RadarSlot {
     pub(crate) fn take_said(&mut self) -> Option<String> {
         None
@@ -144,6 +168,8 @@ impl RadarSlot {
     }
 
     pub(crate) fn paste(&mut self, _text: &str) {}
+
+    pub(crate) fn paste_typed(&mut self, _text: &str) {}
 
     pub(crate) fn on_hosting_changed(&mut self, _change: &gitpoulpi_ipc::HostingChangeArgs) {}
 

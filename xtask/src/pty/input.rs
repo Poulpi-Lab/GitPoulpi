@@ -39,8 +39,23 @@ impl Terminal {
         Ok(())
     }
 
+    /// On a ConPTY, keeps two key writes apart: the application tells a
+    /// paste from typing by keys that arrive within 30 ms of each other (the
+    /// console has no paste brackets), so a `send_text` + `Enter` + `Ctrl+J`
+    /// sent back to back is read as one pasted block, not as a summary
+    /// followed by a commit. A person never types that fast.
+    fn pace_keys(&self) {
+        if cfg!(windows) {
+            let gap = Duration::from_millis(80);
+            if let Some(wait) = gap.checked_sub(self.last_input.elapsed()) {
+                std::thread::sleep(wait);
+            }
+        }
+    }
+
     /// Sends a key spec - see [`keys::encode_keys`] for the grammar.
     pub fn send_keys(&mut self, spec: &str) -> Result<()> {
+        self.pace_keys();
         // `cfg!` and not `#[cfg]`: both encodings compile (and are unit
         // tested) everywhere; only a ConPTY needs the second.
         let bytes = if cfg!(windows) {
@@ -56,6 +71,7 @@ impl Terminal {
     /// `send_keys` for anything that contains spaces or could collide
     /// with a key name.
     pub fn send_text(&mut self, text: &str) -> Result<()> {
+        self.pace_keys();
         self.write_once(text)
     }
 

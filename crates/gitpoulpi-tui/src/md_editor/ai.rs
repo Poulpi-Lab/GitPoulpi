@@ -38,7 +38,7 @@ use crate::th;
 
 #[cfg(test)]
 pub(crate) use gitpoulpi_link::md_ai::Fake;
-#[cfg(feature = "ai")]
+#[cfg(all(feature = "ai", feature = "hosting", feature = "review"))]
 pub(crate) use gitpoulpi_link::md_ai::ReplyTemplate;
 pub(crate) use gitpoulpi_link::md_ai::{
     attach_exchange, load_recent, record_answer, remember_hint, save_recent, AiContextSource,

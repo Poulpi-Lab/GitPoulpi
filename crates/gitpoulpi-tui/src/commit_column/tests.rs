@@ -205,11 +205,15 @@ fn the_short_author_is_one_word_and_the_date_drops_the_year() {
 }
 
 #[test]
-fn the_list_round_trips_and_an_unknown_value_is_all_the_commits() {
+fn the_list_round_trips_and_an_unknown_value_is_the_file_list() {
     for mode in [ColumnMode::File, ColumnMode::All] {
         assert_eq!(ColumnMode::from_saved(mode.saved()), mode);
     }
-    assert_eq!(ColumnMode::from_saved(7), ColumnMode::All);
+    // 0 is unset or the legacy default: the file's own commits.
+    assert_eq!(ColumnMode::from_saved(0), ColumnMode::File);
+    assert_eq!(ColumnMode::from_saved(1), ColumnMode::File);
+    assert_eq!(ColumnMode::from_saved(2), ColumnMode::All);
+    assert_eq!(ColumnMode::from_saved(7), ColumnMode::File);
     assert_eq!(ColumnMode::File.state(), ColumnState::File);
     assert_eq!(ColumnMode::All.state(), ColumnState::Graph);
 }
@@ -219,9 +223,9 @@ fn a_saved_session_gives_the_list_and_the_widths() {
     let col = CommitColumn::new(1, 0).with_saved(1, &[3, 12]);
     assert_eq!(col.mode, ColumnMode::File);
     assert_eq!(col.widths, [3, 12, 0, 0, 0, 0, 0]);
-    // Nothing saved: all commits, automatic.
+    // Nothing saved: the file's commits, automatic.
     let col = CommitColumn::new(0, 0).with_saved(0, &[]);
-    assert_eq!((col.mode, col.widths), (ColumnMode::All, [0; 7]));
+    assert_eq!((col.mode, col.widths), (ColumnMode::File, [0; 7]));
 }
 
 /// The rows scroll sideways inside what the row has beyond the room, and

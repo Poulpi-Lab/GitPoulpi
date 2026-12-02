@@ -240,8 +240,16 @@ att få en meny:
 
 - en lokal gren **på en annan lokal gren**: Merge, Rebase, Interaktiv rebase,
   Fast-forward;
-- en lokal gren **på en remote-gren**: Push till den remoten;
-- en remote-gren **på en lokal gren**: Merge, Rebase, Fast-forward, Pull.
+- en lokal gren **på en remote-gren**: Push till den remoten, och *Starta en pull request till <mål> från <källa>*
+  när grenens upstream ligger på målets remote (nedtonad med orsak när grenen inte är pushad än);
+  och sist *Push <källa> och starta en pull request till <mål>*: den pushar först (och sätter upstream när det
+  saknas, samma push som raden Push) och öppnar formuläret när pushen lyckats; en misslyckad push stannar med sitt
+  fel och öppnar ingenting. Raden erbjuds också när grenen redan är uppdaterad;
+- en remote-gren **på en lokal gren**: Merge, Rebase, Fast-forward, Pull;
+- en remote-gren **på en annan gren i samma remote**: *Starta en pull request till <mål> från <källa>*
+  (en merge request hos värdar som kallar det så). Raden öppnar samma Skapa-formulär som grenmenyns *Starta en pull
+  request*, med båda grenarna ifyllda, och är nedtonad med orsak när värden inte känns igen eller bygget saknar
+  hostingstöd. Allt fungerar från Refs-rutan och från ref-pillren i Log-grafen.
 
 `Esc` avbryter ett drag. Tangentbordsmotsvarigheten är palettkommandot *Refs:
 Släpp vald ref på utcheckad gren...*.

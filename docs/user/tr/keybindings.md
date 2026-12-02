@@ -501,6 +501,9 @@ Tuşlar varsayılanlardır.
 | Gezinme: Refs > Stash'lere Odaklan | `Ctrl+N <badge>` |
 | Gezinme: Refs > Tag'lere Odaklan | `Ctrl+N <badge>` |
 | Sol panel: Bölümleri Göster/Gizle... |  |
+| Ref'ler: Bölümü Büyüt |  |
+| Ref'ler: Bölümdekilerin Tümünü Gizle |  |
+| Ref'ler: Bölümdekilerin Tümünü Göster |  |
 | Sol panel: Bölümleri Varsayılana Sıfırla |  |
 | Sol panel: Bu Bölümleri Tüm Depolar İçin Kullan |  |
 | Sol panel: Yerel Dallar Bölümünü Göster/Gizle |  |
@@ -738,6 +741,7 @@ Tuşlar varsayılanlardır.
 | Commit: Yazar E-postasını Kopyala |  |
 | Commit: Tarihi Kopyala |  |
 | Commit: Kısa SHA'yı Kopyala |  |
+| Commit: Üst Commit'e Git |  |
 | Commit: Tam SHA'yı Kopyala |  |
 | Git: Seçili Commit'i Revert Et... | `Ctrl+G v` |
 | Git: Commit Mesajını Düzenle... | `Ctrl+G e` |
@@ -2028,7 +2032,7 @@ ve Ayarlar alanları. Bir alan klavyeyi tutarken bu tuşlar panel kısayolların
 | `Ctrl+U` | İmleçten satırın başına kadar sil (veya seçimi) |
 | `Ctrl+K` | İmleçten satırın sonuna kadar sil (veya seçimi) |
 | `Ctrl+C` / `Ctrl+X` | Seçimi kopyala / kes (parola alanında değil) |
-| yapıştır (terminalin kendi yapıştırması) | İmlecin olduğu yere ekle, seçimin yerini al |
+| `Ctrl+V` / `Shift+Insert` veya terminalin kendi yapıştırması | Panodakini imlecin olduğu yere ekle, seçimin yerini al (bir gizli alan da kabul eder ve başka yerde asla göstermez) |
 
 Commit açıklamasında `Enter` yeni satır yazar ve `Ctrl+Enter` commit'ler.
 Terminallerin hepsi `Ctrl+Enter`'ı aynı biçimde göndermez, bu yüzden `Alt+Enter`

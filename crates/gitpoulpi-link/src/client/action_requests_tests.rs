@@ -386,6 +386,15 @@ fn every_action() -> Vec<Action> {
             branch: s("topic"),
             target: oid(9),
             target_label: s("origin/topic"),
+            checkout: false,
+            commits: 0,
+        },
+        Action::FastForward {
+            branch: s("topic"),
+            target: oid(9),
+            target_label: s("origin/topic"),
+            checkout: true,
+            commits: 3,
         },
         Action::WorktreeAdd {
             path: path("../wt"),
@@ -554,6 +563,7 @@ async fn every_action_sends_the_requests_the_golden_file_records() {
             let reply = ServerMessage::Response(Response {
                 request_id: request.id,
                 result: Ok(answer(request.command)),
+                warnings: Vec::new(),
             });
             write_message(&mut server, &reply).await.unwrap();
         }

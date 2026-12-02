@@ -73,11 +73,17 @@ impl WindowState {
         }
         let refs = self.refs_result.as_deref().unwrap_or(&[]);
         let request = match (self.central_view, &self.file_insight, &self.diff_view_state) {
-            (CentralView::File, Some(f), _) => FileInsightRequest {
-                kind: FileInsightKind::History,
-                ..f.request.clone()
-            },
+            (CentralView::File, Some(f), _) => {
+                // The file's content (or blame) was asked for: the History
+                // keeps that mode instead of starting on the diff.
+                self.history_origin = Some(f.request.clone());
+                FileInsightRequest {
+                    kind: FileInsightKind::History,
+                    ..f.request.clone()
+                }
+            }
             (CentralView::Diff, _, Some(s)) => {
+                self.history_origin = None;
                 crate::diff_actions::diff_insight_request(s, FileInsightKind::History, refs)
             }
             _ => return,
@@ -103,17 +109,31 @@ impl WindowState {
             return;
         };
         self.file_insight = None;
+        // The mode the file was opened in (File View, Blame), when this History
+        // is the remembered File list's answer to that very open.
+        let origin = self.history_origin.take().filter(|o| {
+            matches!(o.kind, FileInsightKind::Content | FileInsightKind::Blame)
+                && !o.worktree
+                && o.path == request.path
+                && o.at == request.at
+        });
         let same = self
             .history
             .as_ref()
             .is_some_and(|h| h.path == request.path && h.start == request.at);
         if !same {
             let pct = crate::session_store::layout(&self.session).history_split_pct;
-            let view = HistoryView::promote(&request, pct);
+            let mut view = HistoryView::promote(&request, pct);
+            if let Some(o) = &origin {
+                view.want = Some(o.at);
+            }
             self.diff_view_state = Some(view.initial_state());
             self.history = Some(view);
         }
         self.central_view = CentralView::Diff;
+        if let Some(o) = origin {
+            crate::diff_actions::open_insight_request(o, &self.link, &mut self.file_insight);
+        }
     }
 
     /// "Show in Log" found its row: the Log takes the central column back

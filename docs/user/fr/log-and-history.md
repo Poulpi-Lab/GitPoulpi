@@ -247,9 +247,23 @@ pointeur et les cibles valides s'allument ; relâchez pour obtenir un menu :
 
 - une branche locale **sur une autre branche locale** : Merge, Rebase, Rebase
   interactif, Fast-forward ;
-- une branche locale **sur une branche distante** : Push vers ce distant ;
+- une branche locale **sur une branche distante** : Push vers ce distant, et
+  *Démarrer une pull request vers <cible> depuis <source>...* quand l'amont de la
+  branche est sur le distant de la cible (grisée avec la raison quand la branche
+  n'est pas encore poussée) ; puis, en dernier, *Push <source> puis démarrer une
+  pull request vers <cible>...* : elle pousse d'abord (en définissant l'amont s'il
+  n'y en a pas, le même push que la ligne Push) et ouvre le formulaire une fois le
+  push réussi ; un push en échec s'arrête avec son erreur et n'ouvre rien. Elle est
+  aussi proposée quand la branche est déjà à jour ;
 - une branche distante **sur une branche locale** : Merge, Rebase, Fast-forward,
-  Pull.
+  Pull ;
+- une branche distante **sur une autre branche du même distant** : *Démarrer une
+  pull request vers <cible> depuis <source>...* (une merge request sur les hôtes qui
+  l'appellent ainsi). La ligne ouvre le même formulaire de création que *Démarrer
+  une pull request* du menu de la branche, avec les deux branches remplies, et est
+  grisée avec la raison quand l'hôte n'est pas reconnu ou que la build n'a pas la
+  prise en charge des hébergeurs. Tout cela fonctionne depuis le panneau Refs et
+  depuis les pastilles de ref du graphe du Log.
 
 `Esc` annule un glissement. L'équivalent au clavier est la commande de palette
 *Refs : Déposer la ref sélectionnée sur la branche courante...*.

@@ -525,6 +525,7 @@ pub fn spawn_debounced(
             .send(ServerMessage::Response(Response {
                 request_id: id,
                 result,
+                warnings: Vec::new(),
             }))
             .await;
     });

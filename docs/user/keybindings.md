@@ -502,6 +502,9 @@ Settings has rows of its own that are not listed here: one `Settings: Toggle <se
 | Navigation: Focus Refs > Stashes | `Ctrl+N <badge>` |
 | Navigation: Focus Refs > Tags | `Ctrl+N <badge>` |
 | Left pane: Show/Hide Sections... |  |
+| Refs: Maximize Section |  |
+| Refs: Hide All in Section |  |
+| Refs: Show All in Section |  |
 | Left pane: Reset Sections to Default |  |
 | Left pane: Apply These Sections to All Repositories |  |
 | Left pane: Show/Hide Local Branches |  |
@@ -739,6 +742,7 @@ Settings has rows of its own that are not listed here: one `Settings: Toggle <se
 | Commit: Copy Author Email |  |
 | Commit: Copy Date |  |
 | Commit: Copy Short SHA |  |
+| Commit: Go to Parent |  |
 | Commit: Copy Full SHA |  |
 | Git: Revert Selected Commit... | `Ctrl+G v` |
 | Git: Edit Commit Message... | `Ctrl+G e` |
@@ -2036,7 +2040,7 @@ shortcuts.
 | `Ctrl+U` | Delete from the caret to the start of the line (or the selection) |
 | `Ctrl+K` | Delete from the caret to the end of the line (or the selection) |
 | `Ctrl+C` / `Ctrl+X` | Copy / cut the selection (not in a password field) |
-| paste (the terminal's own paste) | Insert at the caret, replacing the selection |
+| `Ctrl+V` / `Shift+Insert`, or the terminal's own paste | Insert the clipboard at the caret, replacing the selection (a secret field takes it too, and never shows it elsewhere) |
 
 In the commit description, `Enter` types a new line and `Ctrl+Enter` commits.
 Terminals do not all send `Ctrl+Enter` the same way, so `Alt+Enter` and

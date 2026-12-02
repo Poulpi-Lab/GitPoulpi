@@ -113,6 +113,7 @@ chaque conflit sur ses barres de défilement. Cliquez sur une marque pour y alle
 - **Double-cliquez la bordure entre deux en-têtes du Log** pour ajuster la colonne à sa gauche à son contenu (au clavier : `Shift+C` pour choisir une colonne, puis `=` ; `+` ajuste toutes les colonnes). La dernière colonne a une poignée sur sa propre dernière cellule : glissez-la pour la redimensionner, la colonne Message absorbant la différence.
 - **Faites défiler le Log latéralement** (la disposition de colonnes `scroll` ; Paramètres > Journal et graphe > Disposition des colonnes, ou la case `Défilement latéral` du sélecteur) : la molette horizontale ou `Shift`+molette sur le tableau, la barre de la bordure inférieure (glissez son curseur, appuyez sur la piste vide, cliquez ses flèches d'extrémité), ou `Shift+Left` / `Shift+Right`. Dans la disposition `fit` par défaut, les colonnes remplissent le volet et il n'y a rien à faire défiler.
 - **Faites défiler un volet de liste latéralement** quand une ligne est plus large que le volet : une section Refs (un long nom de branche, de tag ou de stash), les listes Unstaged et Staged, les fichiers modifiés du commit (ou d'une comparaison) et les lignes d'information des détails du commit (id, auteur, date de création, totaux). La molette horizontale ou `Shift` + molette au-dessus du volet le fait défiler ; une barre apparaît sur la bordure inférieure du volet seulement tant que quelque chose dépasse (glissez sa poignée, appuyez sur la piste nue, cliquez sur ses flèches d'extrémité), elle ne prend donc jamais une ligne. Au clavier, `Alt+Left` / `Alt+Right` font défiler le volet qui a le focus (le Log fait défiler les détails du commit ; dans les fichiers modifiés, les fichiers) ; la palette a *Affichage : Faire défiler le panneau vers la gauche/droite*. La ligne entière défile (indentation, marqueur d'état, chevron et nom ensemble) ; le titre du volet, sa bordure, les barres de défilement et le bouton Stage/Unstage d'une ligne Status survolée restent en place. Un nom n'est plus coupé par une ellipse : sa fin est à un défilement de distance (une branche avec des cibles de push supplémentaires garde plutôt son badge `⇉` en vue, c'est donc son nom qui cède). Le décalage est propre à chaque volet, s'arrête à la ligne la plus large visible et est oublié quand vous changez de dépôt. Le bloc du message de commit renvoie son texte à la ligne, il n'a donc rien à faire défiler. Tant qu'une section défile latéralement, sa bordure inférieure porte la barre : redimensionnez cette section par ses commandes clavier ou depuis une section qui tient en entier.
+- **Glissez une branche distante sur une autre branche du même distant** (dans le panneau Refs ou depuis une pastille de ref du Log) et relâchez : le menu de dépôt propose *Démarrer une pull request vers <cible> depuis <source>...*, qui ouvre le formulaire de création avec les deux branches remplies. Glisser une branche locale poussée sur une branche distante de son distant la propose à côté de Push. L'équivalent clavier est `m` sur la source, puis `Shift+M` sur la cible (voir « Glisser des refs » dans la page Log et historique).
 - **Glissez un en-tête du Log** pour déplacer la colonne : un fantôme de son nom suit le pointeur, l'en-tête quitté est estompé et une barre d'accent marque l'emplacement où elle atterrirait. Les colonnes bougent au relâchement ; `Échap` annule, et le pointeur montre la main ouverte pendant que vous la portez (au clavier : `Shift+C` pour choisir une colonne, puis `<` / `>`).
 
 GitPoulpi mémorise chaque taille. Voir
@@ -172,6 +173,18 @@ taper, et cliquez sur un bouton ou une case à cocher pour l'utiliser.
   sous-module pour l'ouvrir dans un onglet. Le **+** de l'en-tête WORKTREES crée
   un worktree ; clic droit sur un worktree pour Ouvrir dans un nouvel onglet,
   Ouvrir dans, Merge et Retirer ([Worktrees](worktrees.md)).
+- **Double-cliquez sur une branche distante** (ou appuyez sur `Enter` dessus) dont
+  la branche locale existe : vous arrivez sur le commit que vous avez
+  double-cliqué. Quand la branche locale n'est qu'en retard sur elle, elle est
+  extraite (mêmes règles et même boîte d'auto-stash que n'importe quel checkout)
+  et avancée en fast-forward jusqu'à la branche distante en une seule étape, à
+  partir de la ref de suivi que vous avez déjà (sans fetch) : `feature extraite
+  et avancée jusqu'à origin/feature (2 commits)`. Un seul `Ctrl+Z` annule les
+  deux. Quand vous êtes déjà sur la branche locale, elle est seulement avancée.
+  Quand les deux ont divergé, la branche est extraite et un menu demande
+  *Merge origin/feature dans feature*, *Rebase feature sur origin/feature* ou
+  Annuler ; rien n'est réinitialisé en silence. À jour ou en avance : un simple
+  checkout. Sans branche locale, on vous propose d'en créer une qui la suit.
 - **Survolez** une ligne pour afficher l'icône à sa gauche. **Cliquez** dessus pour
   masquer la ref dans le Log, ou la réafficher. Quand **Solo** est actif, le même
   endroit met la ref en solo. Sur une ligne de dossier, l'icône agit sur chaque ref du
@@ -222,7 +235,9 @@ Voir [Hébergeurs et suivi de tickets](hosting-integration.md).
   date complète, le hash complet.
 - **Survolez un badge `+N`** pour les autres refs du commit. Entrez dans la fenêtre
   pour cliquer sur une ref. Double-cliquez sur une ref de la fenêtre pour l'extraire.
-- **Double-cliquez sur une pastille de ref** pour l'extraire.
+- **Double-cliquez sur une pastille de ref** pour l'extraire. Sur la pastille d'une
+  branche distante, cela fait ce que fait le double-clic dans le volet Refs
+  (extrait et avance en fast-forward la branche locale qui la suit).
 - **Clic droit sur un commit** pour le menu du commit. Il a un sous-menu pour chaque
   ref du commit.
 - **Clic droit sur une pastille de ref** pour un menu avec les actions de la ref et
@@ -239,7 +254,7 @@ Voir [Hébergeurs et suivi de tickets](hosting-integration.md).
 
 **Les dossiers** (les branches et tags nommés `a/b/c`, les fichiers du volet de droite en vue arbre) se replient et se
 déplient d'un coup : **clic droit sur l'en-tête ou l'espace vide d'une section** qui a des dossiers pour **Tout déplier** /
-**Tout replier** (et **Afficher/masquer les sections...**, qui mène à la liste de cases ci-dessous), et **clic droit sur une
+**Tout replier** (dans le menu de section décrit plus bas), et **clic droit sur une
 ligne de dossier** pour **Déplier tous les sous-dossiers** / **Replier tous les sous-dossiers** (le dossier et tout ce qu'il
 contient). Touches, dans le volet Refs, les listes de fichiers stagés et non stagés et les fichiers modifiés d'un commit : `=` déplie tout,
 `-` replie tout, `*` (ou `Shift+Right`) déplie le dossier sous le curseur et tout ce qu'il contient, `_` (ou `Shift+Left`) le
@@ -249,8 +264,33 @@ sélectionné et ses sous-dossiers*, *Refs : Replier le dossier sélectionné e
 pliages ne sont ni modifiés ni enregistrés : effacez le filtre et ils reviennent. Un pliage fait pendant le filtre agit sur ce
 qui est affiché et s'oublie avec le filtre.
 
-**Clic droit sur l'en-tête d'une section** (une section sans dossiers, ou la partie vide du volet gauche) pour une liste de cases à cocher
-de ses sections : Locales, Distantes, Worktrees, Stashes, Tags, Pull requests, Tickets et Sous-modules. Un clic
+**Clic droit sur l'en-tête d'une section** (ou sur l'espace vide sous les lignes d'une
+section Refs) pour son propre menu, en groupes : **Tout déplier** / **Tout replier**
+(seulement quand elle a des dossiers), **Maximiser cette section**, **Masquer tout ...** /
+**Afficher tout ...** (Locales, Distantes et Tags seulement) et **Afficher/masquer les
+sections...**, qui mène à la liste de cases ci-dessous.
+
+- **Maximiser cette section** donne à la section toute la hauteur du volet et replie
+  chaque autre section sur sa ligne d'en-tête ; la même ligne devient alors
+  **Restaurer les sections** et rétablit la disposition précédente, tout comme `Échap`
+  dans le volet. C'est un mode d'affichage : rien n'en est mémorisé (un redémarrage ou
+  un changement d'onglet montre la disposition habituelle, et les hauteurs que vous avez
+  tirées et les pliages que vous avez choisis ne sont jamais touchés). Tirer la
+  bordure du bas d'une section ou `Ctrl+N +` / `Ctrl+N -` (agrandir / réduire la
+  section active d'une ligne) rétablit d'abord la disposition, puis redimensionne comme
+  avant. Palette : *Refs : Maximiser la section* (agit sur la section qui a le clavier ;
+  une seconde fois, elle restaure).
+- **Masquer toutes les branches locales** / **Masquer toutes les branches distantes** /
+  **Masquer tous les tags** retirent chaque ref de la section du graphe du Log, le même
+  état de ref masquée que l'œil d'une ligne de ref (un réglage d'affichage, conservé par
+  dépôt, jamais annulé par `Ctrl+Z` ; les refs en solo sont laissées telles quelles,
+  comme le fait l'œil). **Afficher tout ...** est l'inverse (et lève aussi un distant
+  entier masqué depuis sa ligne de distant). La ligne qui n'a rien à faire est grisée
+  avec sa raison : *toutes sont déjà masquées*, *aucune n'est masquée*. Palette :
+  *Refs : Masquer tout dans la section* et *Refs : Afficher tout dans la section*, sur la
+  section qui a le clavier.
+
+La **liste de cases** (depuis **Afficher/masquer les sections...**, ou la commande de la palette *Volet gauche : Afficher/masquer les sections...*) contient ses sections : Locales, Distantes, Worktrees, Stashes, Tags, Pull requests, Tickets et Sous-modules. Un clic
 décoche ou coche une section ; le menu reste ouvert. Une section masquée n'est pas dessinée et le clavier la saute.
 La dernière section visible ne peut pas être décochée. Le choix est propre à chaque dépôt et conservé d'un lancement à l'autre ; un dépôt sans choix propre suit le réglage par défaut (le `ui.sidebar_sections_hidden` global). *Utiliser pour tous les dépôts* fait du choix actuel le réglage par défaut, et *Réinitialiser* abandonne le choix propre à ce dépôt (palette : *Volet gauche : Utiliser ces sections pour tous les dépôts*). Palette : *Volet gauche : Afficher/masquer les sections...*, une commande
 *Afficher/masquer* par section, *Volet gauche : Réinitialiser les sections*.
@@ -528,8 +568,11 @@ Le même type de composant donne le même pointeur partout dans l'application :
   commit est aussi modifiable (un double-clic l'amende), et tout le bloc s'éclaire
   légèrement.
 - **Dans les détails du commit**, les lignes d'information sont des contrôles : cliquez
-  sur `commit: <id>` pour copier l'id court, double-cliquez sur la ligne de l'auteur ou de
-  la date pour la modifier (la main et une légère marque les signalent). La ligne de
+  sur `commit: <id>` pour copier l'id court (info-bulle *Copier* ; palette : *Commit : Copier
+  le SHA court*), cliquez sur `parent: <id>` pour sélectionner ce parent dans le Log en y
+  défilant (info-bulle *Aller au commit dans le graphe* ; palette : *Commit : Aller au
+  parent*, qui le dit quand le commit est une racine), double-cliquez sur la ligne de
+  l'auteur ou de la date pour la modifier (la main et une légère marque les signalent). La ligne de
   statistiques informe seulement et garde la flèche.
 
 Les pointeurs de redimensionnement restent sur les séparateurs et les frontières de

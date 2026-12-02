@@ -186,8 +186,14 @@ impl WindowState {
             crate::refs_tree::save_collapsed(&self.repo_root, real_ref_folders);
             self.last_saved_ref_folders = real_ref_folders.clone();
         }
+        // While a section is maximized the others are folded for the view
+        // only: the parked folds are what the repository remembers.
+        let saved_sections = match &self.maximized_ref_section {
+            Some((_, parked)) => parked,
+            None => &self.collapsed_ref_sections,
+        };
         let folds = crate::fold_state::Folds::capture(
-            &self.collapsed_ref_sections,
+            saved_sections,
             &self.collapsed_status_sections,
             self.hosting.folded_groups(),
         )
@@ -579,6 +585,21 @@ impl WindowState {
         if crate::branch_sync_dialog::is_checking() {
             let requester = self.link.activity_handle().raw.requester();
             crate::branch_sync_dialog::tick(&self.repo.root, &requester, &self.link);
+        }
+        if crate::remote_checkout::is_pending(&self.repo.root) {
+            match crate::remote_checkout::tick(&self.repo.root, &self.link) {
+                Some(crate::remote_checkout::Done::Message(line)) => {
+                    self.last_message = Some(line);
+                }
+                Some(crate::remote_checkout::Done::Diverged { local, upstream }) => {
+                    let (col, row) = self.remote_ui.push_anchor();
+                    self.last_message = Some(
+                        self.remote_ui
+                            .open_diverged_checkout(&local, &upstream, col, row),
+                    );
+                }
+                None => {}
+            }
         }
         if self.link.take_pending_auto_stash_changed() {
             self.pending_auto_stash = crate::autostash_banner::load(&self.repo.root);

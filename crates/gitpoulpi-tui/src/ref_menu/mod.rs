@@ -152,6 +152,11 @@ pub(crate) enum RefContextAction {
     Fold(crate::tree_fold::TreeFold),
     /// The section menu's way on to the show/hide checklist.
     OpenSectionsChecklist,
+    /// The section menu's "Maximize this section" / "Restore sections".
+    ToggleMaximizeSection,
+    /// The section menu's "Hide all ..." (`true`) / "Show all ..." (`false`)
+    /// of a LOCAL, REMOTE or TAGS section: the per-ref eye, in bulk.
+    SetSectionRefsHidden(bool),
 }
 
 /// The context menu of a WORKTREES row: Open in a new tab, the Open in
@@ -312,16 +317,65 @@ pub(crate) fn folder_menu_entries(
     out
 }
 
-/// The menu of a refs section's header or empty area: fold every folder of
-/// the section, then the way on to the show/hide checklist of sections.
-pub(crate) fn section_menu_entries() -> Vec<context_menu::Entry<RefContextAction>> {
-    let mut out = crate::tree_fold::entries(
-        &[TreeFold::ExpandAll, TreeFold::CollapseAll],
-        FoldCtx::Refs,
-        RefContextAction::Fold,
-    );
-    out.push(context_menu::Entry::Separator);
-    out.push(context_menu::Entry::action(
+/// What the section menu needs to know about its section.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct SectionMenuState {
+    /// The section has folders: the Expand all / Collapse all rows are shown.
+    pub(crate) has_folders: bool,
+    /// A section is maximized: the row reads "Restore sections".
+    pub(crate) maximized: bool,
+    /// For a LOCAL / REMOTE / TAGS section: `(every ref hidden, some ref
+    /// hidden)`; `None` for a section with no refs to hide.
+    pub(crate) hidden: Option<(bool, bool)>,
+}
+
+/// The menu of a refs section's header or empty area, in groups: fold every
+/// folder of the section (when it has folders), maximize / restore, hide or
+/// show all its refs in the graph (LOCAL, REMOTE, TAGS), then the way on to
+/// the show/hide checklist of sections.
+pub(crate) fn section_menu_entries(
+    section: SidebarSection,
+    state: SectionMenuState,
+) -> Vec<context_menu::Entry<RefContextAction>> {
+    use context_menu::Entry;
+    use gitpoulpi_i18n::msg::sidebar as sb;
+    let mut out = Vec::new();
+    if state.has_folders {
+        out.extend(crate::tree_fold::entries(
+            &[TreeFold::ExpandAll, TreeFold::CollapseAll],
+            FoldCtx::Refs,
+            RefContextAction::Fold,
+        ));
+        out.push(Entry::Separator);
+    }
+    out.push(Entry::action(
+        if state.maximized {
+            sb::SECTION_RESTORE.get()
+        } else {
+            sb::SECTION_MAXIMIZE.get()
+        },
+        RefContextAction::ToggleMaximizeSection,
+    ));
+    if let Some((all_hidden, any_hidden)) = state.hidden {
+        let (hide, show) = match section {
+            SidebarSection::Remote => (sb::HIDE_ALL_REMOTE.get(), sb::SHOW_ALL_REMOTE.get()),
+            SidebarSection::Tags => (sb::HIDE_ALL_TAGS.get(), sb::SHOW_ALL_TAGS.get()),
+            _ => (sb::HIDE_ALL_LOCAL.get(), sb::SHOW_ALL_LOCAL.get()),
+        };
+        out.push(Entry::Separator);
+        out.push(if all_hidden {
+            Entry::disabled(hide, sb::WHY_ALL_HIDDEN.get())
+        } else {
+            Entry::action(hide, RefContextAction::SetSectionRefsHidden(true))
+        });
+        out.push(if any_hidden {
+            Entry::action(show, RefContextAction::SetSectionRefsHidden(false))
+        } else {
+            Entry::disabled(show, sb::WHY_NONE_HIDDEN.get())
+        });
+    }
+    out.push(Entry::Separator);
+    out.push(Entry::action(
         gitpoulpi_i18n::msg::tree_fold::SECTIONS_MENU.get(),
         RefContextAction::OpenSectionsChecklist,
     ));

@@ -15,6 +15,7 @@ mod file_history;
 mod history;
 mod journal_plumbing;
 mod lfs;
+mod locked_folder;
 mod log_hidden;
 mod log_refs;
 mod mailmap;
@@ -62,6 +63,7 @@ pub use file_history::*;
 pub use history::*;
 pub use journal_plumbing::*;
 pub use lfs::*;
+pub use locked_folder::*;
 pub use log_hidden::*;
 pub use log_refs::*;
 pub use mailmap::*;
@@ -474,6 +476,9 @@ macro_rules! for_each_contract_check {
             check_split_signs_when_asked,
             check_fast_forward_moves_a_branch_that_is_not_checked_out,
             check_fast_forward_of_the_checked_out_branch_updates_the_working_tree,
+            check_fast_forward_leaves_a_folder_it_cannot_remove,
+            check_checkout_leaves_a_folder_it_cannot_remove,
+            check_reset_hard_leaves_a_folder_it_cannot_remove,
             check_fast_forward_refuses_diverged_and_elsewhere_checked_out_branches,
             check_fast_forward_of_the_checked_out_branch_keeps_local_changes,
             check_fast_forward_over_local_changes_reads_as_local_changes,
@@ -783,6 +788,7 @@ mod meta_tests {
             include_str!("journal_plumbing.rs"),
             include_str!("reflog.rs"),
             include_str!("outside.rs"),
+            include_str!("locked_folder.rs"),
             include_str!("pull_split.rs"),
             include_str!("conflicts.rs"),
             include_str!("predict.rs"),

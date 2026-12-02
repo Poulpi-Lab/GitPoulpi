@@ -500,6 +500,9 @@ As teclas são as predefinidas.
 | Navegação: focar Refs > Stashes | `Ctrl+N <badge>` |
 | Navegação: focar Refs > Tags | `Ctrl+N <badge>` |
 | Painel esquerdo: mostrar/ocultar secções... |  |
+| Refs: maximizar secção |  |
+| Refs: ocultar tudo na secção |  |
+| Refs: mostrar tudo na secção |  |
 | Painel esquerdo: repor as secções predefinidas |  |
 | Painel esquerdo: usar estas secções em todos os repositórios |  |
 | Painel esquerdo: mostrar/ocultar branches locais |  |
@@ -737,6 +740,7 @@ As teclas são as predefinidas.
 | Commit: copiar e-mail do autor |  |
 | Commit: copiar data |  |
 | Commit: copiar SHA curto |  |
+| Commit: ir para o pai |  |
 | Commit: copiar SHA completo |  |
 | Git: reverter o commit selecionado... | `Ctrl+G v` |
 | Git: editar mensagem do commit... | `Ctrl+G e` |
@@ -2032,7 +2036,7 @@ atalhos dos painéis.
 | `Ctrl+U` | Apagar do cursor ao início da linha (ou a seleção) |
 | `Ctrl+K` | Apagar do cursor ao fim da linha (ou a seleção) |
 | `Ctrl+C` / `Ctrl+X` | Copiar / cortar a seleção (não num campo de palavra-passe) |
-| colar (a colagem do próprio terminal) | Inserir no cursor, substituindo a seleção |
+| `Ctrl+V` / `Shift+Insert`, ou a colagem do próprio terminal | Inserir a área de transferência no cursor, substituindo a seleção (um campo secreto também a aceita, e nunca a mostra noutro lado) |
 
 Na descrição do commit, `Enter` escreve uma nova linha e `Ctrl+Enter` faz commit.
 Nem todos os terminais enviam `Ctrl+Enter` da mesma forma, por isso `Alt+Enter` e

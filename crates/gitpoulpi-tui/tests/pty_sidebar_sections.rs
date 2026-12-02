@@ -64,6 +64,14 @@ fn open_checklist(term: &mut Terminal, header: &str) {
         .find(header)
         .unwrap_or_else(|| panic!("no {header} header\n{}", term.text()));
     term.right_click(c + 1, r).expect("right-click the header");
+    // The header's own menu leads on to the checklist.
+    let screen = term
+        .wait_for("the section menu", STEP, |s| {
+            s.contains("Show/hide sections...")
+        })
+        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    let (mc, mr) = screen.find("Show/hide sections...").unwrap();
+    term.click(mc + 1, mr).expect("open the checklist");
     term.wait_for("the checklist", STEP, |s| {
         s.contains("Sections (click to toggle") && s.contains("Reset to default")
     })

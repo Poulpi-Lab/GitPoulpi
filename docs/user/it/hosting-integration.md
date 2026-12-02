@@ -329,6 +329,17 @@ La chiave globale in Impostazioni > SSH e credenziali (*Percorso della chiave
 privata*, o *Genera coppia di chiavi*) vale per ogni repository senza una scelta
 propria. Il file di chiave o il pin di un repository ha la precedenza.
 
+### Git su HTTPS con questo account
+
+Per impostazione predefinita un profilo collegato serve solo per l'API dell'host, e git
+(fetch, pull, push di un remoto `https://`) interroga l'helper delle credenziali del sistema
+(per esempio Git Credential Manager). Spunta **Usa questo account per git su HTTPS su <host>**
+in Impostazioni > Integrazioni (oppure esegui `gitpoulpi hosting integrations git-https <id>
+--enabled on`) e ogni repository con un remoto https su quell'host accede con il token del
+profilo. L'impostazione `repo-auth` di un repository (Impostazioni > Repository > Autenticazione)
+ha comunque la precedenza, e solo un profilo per host può avere la casella spuntata. Dettagli e
+regole di rifiuto: [riferimento della configurazione](config-reference.md#git_https-usa-questo-account-per-git-su-https).
+
 ## 6. Protezione dei branch, per una riscrittura della cronologia
 
 Quando riscrivi la cronologia ([il pannello](history-rewrite.md)), GitPoulpi chiede all'host

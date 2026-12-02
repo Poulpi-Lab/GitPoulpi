@@ -248,6 +248,7 @@ async fn answer_job_control(
         .send(ServerMessage::Response(Response {
             request_id: request.id,
             result,
+            warnings: Vec::new(),
         }))
         .await
         .is_ok()
@@ -319,6 +320,7 @@ async fn read_loop(
                                 .send(ServerMessage::Response(Response {
                                     request_id: id,
                                     result,
+                                    warnings: Vec::new(),
                                 }))
                                 .await;
                         });
@@ -336,6 +338,7 @@ async fn read_loop(
                     .send(ServerMessage::Response(Response {
                         request_id: request.id,
                         result,
+                        warnings: Vec::new(),
                     }))
                     .await;
                 if sent.is_err() {
@@ -674,6 +677,15 @@ async fn handle_connection(
                 continue;
             }
         };
+        // What the operation completed without doing (a folder it could not
+        // remove): answered with it, and in the Activity Log.
+        if let Some(repo_ref) = &repo_ref_of_for_journal {
+            let warnings = gitpoulpi_core::warnings::take(&repo_ref.root);
+            for warning in &warnings {
+                tracing::warn!(operation = ?command, "{warning}");
+            }
+            dispatched.response.warnings = warnings;
+        }
         if let Some(job) = job {
             note_job(&mut dispatched.response, job.id());
             job.finish(&dispatched.response.result);
@@ -953,6 +965,7 @@ async fn handle_control(
                 .send(ServerMessage::Response(Response {
                     request_id,
                     result: Ok(value),
+                    warnings: Vec::new(),
                 }))
                 .await
                 .is_ok();
@@ -975,7 +988,11 @@ async fn handle_control(
                 }),
             };
             let sent = out_tx
-                .send(ServerMessage::Response(Response { request_id, result }))
+                .send(ServerMessage::Response(Response {
+                    request_id,
+                    result,
+                    warnings: Vec::new(),
+                }))
                 .await
                 .is_ok();
             Some(if sent { Flow::Continue } else { Flow::Stop })
@@ -985,6 +1002,7 @@ async fn handle_control(
                 .send(ServerMessage::Response(Response {
                     request_id,
                     result: Ok(serde_json::Value::Null),
+                    warnings: Vec::new(),
                 }))
                 .await
                 .is_ok();
@@ -1039,7 +1057,11 @@ async fn handle_control(
                 }),
             };
             let sent = out_tx
-                .send(ServerMessage::Response(Response { request_id, result }))
+                .send(ServerMessage::Response(Response {
+                    request_id,
+                    result,
+                    warnings: Vec::new(),
+                }))
                 .await
                 .is_ok();
             Some(if sent { Flow::Continue } else { Flow::Stop })
@@ -1290,6 +1312,7 @@ mod tests {
             &ServerMessage::Response(Response {
                 request_id: 42,
                 result: Ok(value),
+                warnings: Vec::new(),
             }),
         )
         .await

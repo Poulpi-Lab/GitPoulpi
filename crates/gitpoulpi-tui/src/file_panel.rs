@@ -670,7 +670,13 @@ pub(crate) fn commit_open_path_index(
     let commit = commit?;
     let open_path = match central_view {
         CentralView::Diff => diff
-            .filter(|d| d.source == DiffSource::Commit && d.commit == commit)
+            .filter(|d| {
+                (d.source == DiffSource::Commit && d.commit == commit)
+                    // The File History's diff (the column's File list, the
+                    // default) is the commit against its parent: the same diff.
+                    || (crate::history_view::HistoryView::owns(d)
+                        && d.compare == Some(gitpoulpi_core::domain::DiffTarget::CommitVsParent(commit)))
+            })
             .map(|d| &d.path)?,
         CentralView::File => file
             .filter(|f| {

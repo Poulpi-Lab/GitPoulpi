@@ -114,6 +114,7 @@ tam přejdete.
 - **Dvojklik na okraj mezi dvěma záhlavími Logu** přizpůsobí sloupec nalevo jeho obsahu (z klávesnice: `Shift+C` pro výběr sloupce, pak `=`; `+` přizpůsobí všechny sloupce). Poslední sloupec má úchyt na své poslední buňce: tažením změníte jeho šířku, rozdíl převezme sloupec Zpráva.
 - **Posouvání Logu do stran** (rozložení sloupců `scroll`; Nastavení > Log a graf > Rozložení sloupců, nebo zaškrtávátko `Posouvat do stran` ve výběru sloupců): vodorovné kolečko nebo `Shift`+kolečko nad tabulkou, lišta na spodním okraji (tažením jezdce, kliknutím na prázdnou dráhu, kliknutím na koncové šipky), nebo `Shift+Left` / `Shift+Right`. Ve výchozím rozložení `fit` sloupce vyplní panel a není co posouvat.
 - **Posouvejte panel seznamu do stran**, když je řádek širší než panel: sekce Refs (dlouhý název větve, tagu nebo stashe), seznamy Unstaged a Staged, změněné soubory commitu (nebo porovnání) a informační řádky detailů commitu (id, autor, datum vytvoření, počty). Vodorovné kolečko nebo `Shift`+kolečko nad panelem ho posouvá; lišta se na dolním okraji panelu objeví, jen když něco přetéká (táhněte jezdec, klikněte na prázdnou dráhu, klikněte na koncové šipky), takže nikdy nezabere řádek. Z klávesnice `Alt+Left` / `Alt+Right` posouvají panel, který má fokus (Log posouvá detaily commitu; uvnitř změněných souborů soubory); paleta má `Zobrazení: Posunout panel doleva` / `doprava`. Posouvá se celý řádek (odsazení, značka stavu, šipka a název společně); titulek panelu, jeho okraj, posuvníky a tlačítko Stage/Unstage zvýrazněného řádku Stavu zůstávají na místě. Název se už nezkracuje výpustkou: jeho konec je o jedno posunutí dál (větev s dalšími cíli push si místo toho ponechá odznak `⇉` na očích, takže ustoupí její název). Posun je pro každý panel zvlášť, končí u nejširšího viditelného řádku a při přepnutí repozitáře se zapomene. Blok zprávy commitu zalamuje svůj text, takže nemá co posouvat. Dokud je sekce posunutá do stran, nese její dolní okraj lištu, takže velikost té sekce změňte jejími klávesovými příkazy nebo z sekce, která se vejde.
+- **Přetáhněte vzdálenou větev na jinou větev téhož remote** (v panelu Refs nebo z ref pilulky v Logu) a pusťte: nabídka pustění nabídne *Založit pull request do <cíl> z <zdroj>*, který otevře formulář Vytvořit s oběma větvemi už vyplněnými. Přetažení odeslané lokální větve na vzdálenou větev jejího remote ho nabídne vedle Push. Klávesový protějšek je `m` na zdroji a pak `Shift+M` na cíli (viz *Přetahování refs* na stránce Log a historie).
 - **Táhněte záhlaví Logu** pro přesun sloupce: duch jeho názvu sleduje ukazatel, záhlaví, které opustil, je ztlumené a akcentní proužek označuje místo, kam by dopadl. Sloupce se přesunou při pustění; `Esc` to zruší a ukazatel během přenášení ukazuje otevřenou ruku (z klávesnice: `Shift+C` vybere sloupec, pak `<` / `>`).
 
 GitPoulpi si pamatuje každou velikost. Viz
@@ -170,6 +171,17 @@ tlačítko nebo zaškrtávací políčko je použijete.
   ji přepnete (checkout). **Dvojklikem** na worktree nebo submodul ho otevřete
   na kartě. Tlačítko **+** v záhlaví WORKTREES worktree vytvoří; pravým
   tlačítkem na worktree získáte Otevřít na nové kartě, Otevřít v, Merge a Odebrat ([Worktrees](worktrees.md)).
+- **Dvojklik na remote větev** (nebo `Enter` na ní), k níž existuje lokální větev:
+  skočíte na commit, na který jste dvojklikli. Když je lokální větev jen pozadu,
+  přepne se (stejná pravidla a dialog auto-stash jako při každém checkoutu) a
+  jedním krokem se posune fast-forwardem na remote větev, z remote-tracking refu,
+  který už máte (bez fetch): `Přepnuto na feature a posunuto fast-forwardem na
+  origin/feature (2 commity)`. Jedno `Ctrl+Z` vrátí obojí. Když už na lokální
+  větvi jste, jen se posune fast-forwardem. Když se obě rozešly, větev se přepne
+  a nabídka se zeptá *Merge origin/feature do feature*, *Rebase feature na
+  origin/feature* nebo Zrušit; nic se potichu neresetuje. Aktuální nebo napřed:
+  obyčejný checkout. Bez lokální větve vám nabídne vytvořit takovou, která ji
+  sleduje.
 - **Najeďte** na řádek, aby se vlevo zobrazila ikona. **Kliknutím** na ni ref
   v Logu skryjete, nebo znovu zobrazíte. Při zapnutém **Solo** na stejném
   místě dáte ref do solo. Na řádku složky ikona působí na každý ref ve složce.
@@ -218,7 +230,9 @@ Viz [Hostingové služby a issue trackery](hosting-integration.md).
 - **Najeďte na odznak `+N`** pro další refs na commitu. Přesuňte se do
   vyskakovacího okna a klikněte tam na ref. Dvojklikem na ref ve vyskakovacím
   okně ho přepnete (checkout).
-- **Dvojklikem na pilulku ref** ji přepnete (checkout).
+- **Dvojklikem na pilulku ref** ji přepnete (checkout). Na pilulce remote větve
+  dělá totéž co dvojklik v postranním panelu Refs (přepne a posune fast-forwardem
+  lokální větev, která ji sleduje).
 - **Pravým tlačítkem na commit** otevřete nabídku commitu. Má jednu podnabídku
   pro každý ref na commitu.
 - **Pravým tlačítkem na pilulku ref** otevřete jednu nabídku s akcemi ref
@@ -235,8 +249,7 @@ Viz [Hostingové služby a issue trackery](hosting-integration.md).
 
 **Složky** (větve a tagy pojmenované `a/b/c`, soubory pravého panelu ve stromovém
 zobrazení) se sbalují a rozbalují najednou: **pravé tlačítko na záhlaví nebo prázdném
-místě sekce**, která složky má, nabídne **Rozbalit vše** / **Sbalit vše** (a
-**Zobrazit/skrýt sekce...**, což vede k seznamu níže) a **pravé tlačítko na řádku
+místě sekce**, která složky má, nabídne **Rozbalit vše** / **Sbalit vše** (v nabídce sekce popsané níže) a **pravé tlačítko na řádku
 složky** nabídne **Rozbalit všechny podsložky** / **Sbalit všechny podsložky**
 (složka a vše pod ní). Klávesy, stejně v panelu Refs, v seznamech Unstaged a Staged
 i v souborech změněných commitem: `=` rozbalí vše, `-` sbalí vše, `*` (nebo
@@ -249,8 +262,33 @@ nálezem zobrazena rozbalená, ať jste sbalili cokoli, a vaše vlastní sbalen�
 nemění ani neukládá: zrušte filtr a vrátí se. Sbalení provedené během filtru platí
 pro to, co je zobrazeno, a s filtrem se zapomene.
 
-**Pravé tlačítko na záhlaví sekce** (sekce bez složek, nebo prázdná část levého panelu) otevře seznam jeho
-sekcí: Lokální, Remote, Worktrees, Stashes, Tags, Pull requests, Issues a Submoduly. Kliknutí sekci odškrtne
+**Pravé tlačítko na záhlaví sekce** (nebo na prázdném místě pod řádky sekce Refs)
+otevře její vlastní nabídku ve skupinách: **Rozbalit vše** / **Sbalit vše** (jen
+když má složky), **Maximalizovat tuto sekci**, **Skrýt všechny ...** /
+**Zobrazit všechny ...** (jen Lokální, Remote a Tags) a **Zobrazit/skrýt
+sekce...**, což vede k seznamu níže.
+
+- **Maximalizovat tuto sekci** dá sekci celou výšku panelu a všechny ostatní
+  sekce sbalí na řádek záhlaví; tentýž řádek pak zní **Obnovit sekce** a vrátí
+  předchozí rozvržení, stejně jako `Esc` v panelu. Je to režim zobrazení: nic z
+  něj se nepamatuje (restart nebo přepnutí karty ukáže obvyklé rozvržení a výšky,
+  které jste natáhli, i sbalení, která jste zvolili, se nikdy nemění). Tažení
+  spodního okraje sekce nebo `Ctrl+N +` / `Ctrl+N -` (zvětšit / zmenšit aktivní
+  sekci o řádek) nejprve rozvržení obnoví, pak mění velikost jako dřív. Paleta:
+  *Refs: Maximalizovat sekci* (působí na sekci, která má klávesnici; podruhé ji
+  obnoví).
+- **Skrýt všechny lokální větve** / **Skrýt všechny remote větve** / **Skrýt
+  všechny tagy** vyřadí každý ref sekce z grafu Logu, stejný stav skrytého refu
+  jako oko na řádku refu (nastavení zobrazení, pamatuje se pro každý repozitář,
+  `Ctrl+Z` ho nevrací; refs v solo se nechají být, jako je nechává oko).
+  **Zobrazit všechny ...** je opak (a také zruší skrytí celého remote skrytého z
+  jeho řádku). Řádek, který nemá co dělat, je zešedlý s důvodem: *všechny už jsou
+  skryté*, *žádná není skrytá*. Paleta: *Refs: Skrýt vše v sekci* a *Refs:
+  Zobrazit vše v sekci*, na sekci, která má klávesnici.
+
+**Seznam** (z **Zobrazit/skrýt sekce...** nebo z palety *Levý panel:
+Zobrazit/skrýt sekce...*) obsahuje své
+sekce: Lokální, Remote, Worktrees, Stashes, Tags, Pull requests, Issues a Submoduly. Kliknutí sekci odškrtne
 nebo zaškrtne; nabídka zůstane otevřená. Skrytá sekce se nekreslí a klávesnice ji přeskakuje. Poslední
 viditelnou sekci odškrtnout nelze. Volba se pamatuje pro každý repozitář zvlášť, i po restartu; repozitář bez vlastní volby se řídí výchozím nastavením (globální `ui.sidebar_sections_hidden`). *Použít pro všechny repozitáře* udělá z aktuální volby výchozí a *Obnovit výchozí* zahodí vlastní volbu tohoto repozitáře (paleta: *Levý panel: Použít tyto sekce pro všechny repozitáře*). Paleta: *Levý panel: Zobrazit/skrýt sekce...*,
 po jednom příkazu *Zobrazit/skrýt* pro každou sekci, *Obnovit výchozí sekce*.
@@ -519,8 +557,11 @@ Stejný druh komponenty dává všude v aplikaci stejný ukazatel: tlačítka ko
   zkopíruje, `Esc` nebo klik výběr zruší. Výběr sleduje svůj text při posouvání.
   Zpráva commitu je také upravitelná (dvojklik ji pozmění) a celý blok se lehce rozsvítí.
 - **V detailech commitu** jsou informační řádky ovládací prvky: klikem na
-  `commit: <id>` zkopírujete krátké id, dvojklikem na řádek autora nebo data ho
-  upravíte (označí je ruka a lehká značka). Řádek statistik jen informuje a ponechává
+  `commit: <id>` zkopírujete krátké id (tooltip *Kopírovat*; paleta: *Commit:
+  Kopírovat krátké SHA*), klikem na `parent: <id>` vyberete toho rodiče v Logu a
+  přejdete na něj (tooltip *Přejít na commit v grafu*; paleta: *Commit: Přejít na
+  rodiče*, která to řekne, když je commit kořenový), dvojklikem na řádek autora
+  nebo data ho upravíte (označí je ruka a lehká značka). Řádek statistik jen informuje a ponechává
   šipku.
 
 Ukazatele změny velikosti zůstávají nad děliči a hranicemi sloupců a otevřená ruka

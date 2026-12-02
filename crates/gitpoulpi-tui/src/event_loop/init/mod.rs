@@ -673,6 +673,7 @@ pub(super) fn init(
         // in `chrome.rs`).
         pending_count: None,
         queued_events: std::collections::VecDeque::new(),
+        key_paste: crate::paste_key::Recent::default(),
         // --- third pane, presentation state ---
         // The Path/Tree toggle is per-mode: which layout suits the working
         // tree isn't necessarily what suits one commit's handful of files.
@@ -901,6 +902,7 @@ pub(super) fn init(
         last_message,
         refs_filter: String::new(),
         collapsed_ref_sections,
+        maximized_ref_section: None,
         hierarchical_refs,
         last_saved_ref_folders: collapsed_ref_folders.clone(),
         ref_fold_overlay: Default::default(),
@@ -952,6 +954,7 @@ pub(super) fn init(
         // is available -- with no token it opens a browser URL directly and never
         // touches this.
         pull_request_seed: None,
+        push_then_pr: None,
         // Create patch: the same shape as `worktree_seed` -- a menu row / palette
         // command asks for the Create patch dialog through `patch_seed`, which
         // `repo_dialogs` opens.
@@ -967,6 +970,7 @@ pub(super) fn init(
         help_popup_inner_height: 10,
         file_insight: None,
         history: None,
+        history_origin: None,
         list_applied_to: None,
         commit_col: crate::commit_column::CommitColumn::new(
             restored_layout.commit_column,

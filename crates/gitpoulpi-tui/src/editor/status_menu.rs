@@ -74,6 +74,17 @@ impl Editor {
     }
 
     /// Whether a status menu is up.
+    /// A paste goes to the open menu's search line: true when a menu took it.
+    pub(super) fn menu_paste(&mut self, text: &str) -> bool {
+        match self.menu.as_mut() {
+            Some(menu) => {
+                menu.combo.paste(text);
+                true
+            }
+            None => false,
+        }
+    }
+
     pub(crate) fn menu_open(&self) -> bool {
         self.menu.is_some()
     }

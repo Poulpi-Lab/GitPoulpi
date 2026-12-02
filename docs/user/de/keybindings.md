@@ -497,6 +497,9 @@ die Standardtasten.
 | Navigation: Refs > Stashes fokussieren | `Ctrl+N <badge>` |
 | Navigation: Refs > Tags fokussieren | `Ctrl+N <badge>` |
 | Seitenleiste: Abschnitte ein-/ausblenden... |  |
+| Refs: Bereich maximieren |  |
+| Refs: Alle im Bereich ausblenden |  |
+| Refs: Alle im Bereich einblenden |  |
 | Seitenleiste: Abschnitte auf Standard zurücksetzen |  |
 | Seitenleiste: Diese Abschnitte für alle Repositories verwenden |  |
 | Seitenleiste: Lokale Branches ein-/ausblenden |  |
@@ -734,6 +737,7 @@ die Standardtasten.
 | Commit: Autoren-E-Mail kopieren |  |
 | Commit: Datum kopieren |  |
 | Commit: Kurz-SHA kopieren |  |
+| Commit: Zum Eltern-Commit springen |  |
 | Commit: Voll-SHA kopieren |  |
 | Git: Ausgewählten Commit rückgängig machen (Revert)... | `Ctrl+G v` |
 | Git: Commit-Nachricht bearbeiten... | `Ctrl+G e` |
@@ -2022,7 +2026,7 @@ Feld die Tastatur hat, gewinnen diese Tasten gegen die Bereichs-Tastenkürzel.
 | `Ctrl+U` | Vom Cursor bis zum Zeilenanfang löschen (oder die Markierung) |
 | `Ctrl+K` | Vom Cursor bis zum Zeilenende löschen (oder die Markierung) |
 | `Ctrl+C` / `Ctrl+X` | Die Markierung kopieren / ausschneiden (nicht in einem Passwortfeld) |
-| Einfügen (das eigene Einfügen des Terminals) | Am Cursor einfügen und die Markierung ersetzen |
+| `Ctrl+V` / `Shift+Insert` oder das eigene Einfügen des Terminals | Die Zwischenablage am Cursor einfügen und die Markierung ersetzen (ein Geheimnisfeld nimmt sie auch an und zeigt sie nirgends sonst) |
 
 In der Commit-Beschreibung tippt `Enter` eine neue Zeile, und `Ctrl+Enter` committet. Nicht alle
 Terminals senden `Ctrl+Enter` gleich, daher committen auch `Alt+Enter` und `Ctrl+J`.

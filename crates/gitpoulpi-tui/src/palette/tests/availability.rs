@@ -82,6 +82,11 @@ fn repository_commands_are_grayed_on_the_home_tab() {
         "Repositories: Search",
         "Integrations: Review security check",
     ] {
+        // The security review is a hosting command: a build with no
+        // provider does not list it.
+        if label.starts_with("Integrations:") && !crate::build_features::HOSTING {
+            continue;
+        }
         assert_eq!(reason_of(home, label), None, "{label}");
     }
     // Outside Home the same commands carry no such reason.

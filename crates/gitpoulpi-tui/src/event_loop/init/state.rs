@@ -116,6 +116,8 @@ pub(in crate::event_loop) struct WindowState {
     /// Events read ahead while telling a paste from typing (`paste_burst`),
     /// handled before the next read.
     pub(in crate::event_loop) queued_events: std::collections::VecDeque<crossterm::event::Event>,
+    /// The last paste made from a `Ctrl+V` key (`paste_key`).
+    pub(in crate::event_loop) key_paste: crate::paste_key::Recent,
     pub(in crate::event_loop) status_list_mode: FileListMode,
     pub(in crate::event_loop) commit_list_mode: FileListMode,
     pub(in crate::event_loop) collapsed_status_folders: HashSet<PathBuf>,
@@ -277,6 +279,11 @@ pub(in crate::event_loop) struct WindowState {
     pub(in crate::event_loop) last_message: Option<String>,
     pub(in crate::event_loop) refs_filter: String,
     pub(in crate::event_loop) collapsed_ref_sections: std::collections::HashSet<String>,
+    /// "Maximize this section": the maximized section and the folds that were
+    /// parked while the others are folded to their header. A view mode, never
+    /// saved: the parked folds are what the per-repository state keeps.
+    pub(in crate::event_loop) maximized_ref_section:
+        Option<(SidebarSection, std::collections::HashSet<String>)>,
     pub(in crate::event_loop) hierarchical_refs: bool,
     pub(in crate::event_loop) collapsed_ref_folders: CollapsedFolders,
     /// While the refs name filter is active, `collapsed_ref_folders` is the
@@ -323,6 +330,9 @@ pub(in crate::event_loop) struct WindowState {
         Option<(Oid, Vec<gitpoulpi_core::domain::SplitPart>)>,
     pub(in crate::event_loop) pending_split_select: Option<(Oid, Instant, Option<Oid>)>,
     pub(in crate::event_loop) pull_request_seed: Option<PullRequestSeed>,
+    /// A drop's "Push and start a pull request" waiting for its push.
+    pub(in crate::event_loop) push_then_pr:
+        Option<(crate::daemon_link::Ticket, gitpoulpi_link::ref_drop::PrDrop)>,
     pub(in crate::event_loop) patch_seed: Option<crate::repo_dialogs::PatchSeed>,
     pub(in crate::event_loop) session: String,
     /// The session file as this window last saw it
@@ -340,6 +350,9 @@ pub(in crate::event_loop) struct WindowState {
     pub(in crate::event_loop) file_insight: Option<FileInsight>,
     /// The File History split view; its diff is `diff_view_state`.
     pub(in crate::event_loop) history: Option<crate::history_view::HistoryView>,
+    /// The File View / Blame request a file was opened with, while the
+    /// remembered File list turns it into a History (which keeps its mode).
+    pub(in crate::event_loop) history_origin: Option<FileInsightRequest>,
     /// The file view the remembered `File` list was last applied to (so a
     /// History that cannot open does not retry every tick); cleared while no
     /// commit's file is open. See `WindowState::apply_remembered_list`.

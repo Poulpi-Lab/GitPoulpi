@@ -361,6 +361,22 @@ pub struct AuthOverride {
     pub overridden: bool,
 }
 
+/// Where a repository's HTTPS identity comes from. Precedence, highest first:
+/// the repository's own `repo-auth` HTTPS setting, then the default of an
+/// integration that has "use for git over HTTPS" on for the remote's host,
+/// then the machine's own helpers.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HttpsOrigin {
+    /// git's own helpers: nothing was set.
+    #[default]
+    System,
+    /// The repository's stored profile names the HTTPS source.
+    Repository,
+    /// An integration's default applies (see `RepoAuthView::integration_default`).
+    IntegrationDefault,
+}
+
 /// `RepoAuthGet`'s answer. Carries no secret: a command-running source's
 /// command is blanked.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -379,6 +395,18 @@ pub struct RepoAuthView {
     /// transfer would be refused with `RepoAuthUnavailable`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unavailable: Option<String>,
+    /// Which of the three sources decides the HTTPS identity.
+    #[serde(default)]
+    pub https_source: HttpsOrigin,
+    /// The integration whose default decides it (when `https_source` is
+    /// `integration_default`), or, with an explicit repository setting that
+    /// wins over it, the one that would apply otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub integration_default: Option<String>,
+    /// One line naming the effective source, e.g. `integration default: work`,
+    /// `repository profile: account work`, `system git`.
+    #[serde(default)]
+    pub https_source_text: String,
 }
 
 #[cfg(test)]

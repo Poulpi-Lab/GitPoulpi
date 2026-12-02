@@ -131,7 +131,15 @@ pub(super) fn drag(cx: &mut CommandCtx<'_>, g: &Geo, _mouse: MouseEvent) -> io::
             let under = find_hit_entry(&*cx.hit_targets, col, row)
                 .and_then(|(rect, target)| match target {
                     HitTarget::LogRefPill { name, kind }
-                    | HitTarget::TooltipRefPill { name, kind } => Some((name, kind, rect)),
+                    | HitTarget::TooltipRefPill { name, kind } => Some((
+                        crate::refs_sidebar::pill_ref_name(
+                            cx.refs_result.as_deref().unwrap_or(&[]),
+                            &name,
+                            kind,
+                        ),
+                        kind,
+                        rect,
+                    )),
                     _ => None,
                 })
                 .or_else(|| {
@@ -436,6 +444,7 @@ pub(super) fn up(cx: &mut CommandCtx<'_>, g: &Geo, _mouse: MouseEvent) -> io::Re
                         cx.refs_result.as_deref().unwrap_or(&[]),
                         cx.log_result.as_ref().ok(),
                         cx.commit_settings.merge_ff,
+                        &crate::ref_drop::DropHosting::load(&cx.remote_ui.remotes),
                     );
                     if entries.is_empty() {
                         *cx.last_message =

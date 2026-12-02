@@ -54,6 +54,9 @@ pub enum OperationKind {
     Resolve,
     /// Two commits -> their best common ancestor (see `GitBackend::merge_base`).
     MergeBase,
+    /// Two commits -> `(ahead, behind)` of the first against the second (see
+    /// `GitBackend::ahead_behind`). A read.
+    AheadBehind,
     /// Would merging HEAD into its base branch conflict, and on which files
     /// (see `conflict_prevention`); the daemon picks the base, debounces and
     /// caches. A read.
@@ -702,6 +705,7 @@ impl OperationKind {
             | K::Submodules
             | K::Resolve
             | K::MergeBase
+            | K::AheadBehind
             | K::PredictConflicts
             | K::ReadBlob
             | K::ReadBlobBytes
@@ -776,8 +780,12 @@ impl OperationKind {
             K::Commit => OpTraits::NONE.journaled().pushed_risk().scope(
                 ChangeScope::INDEX | ChangeScope::REFS | ChangeScope::LOG | ChangeScope::CONFLICTS,
             ),
-            K::BranchCreate
-            | K::BranchDelete
+            // `BranchCreate` can also check the branch out (`checkout`), so
+            // it carries the default scope, like `BranchCreateTracking`.
+            K::BranchCreate | K::BranchCreateTracking | K::FastForward | K::Reset => {
+                OpTraits::NONE.journaled()
+            }
+            K::BranchDelete
             | K::BranchRename
             | K::BranchSetUpstream
             | K::BranchSetRemotes
@@ -789,7 +797,6 @@ impl OperationKind {
             | K::TagTakeRemote => OpTraits::NONE
                 .journaled()
                 .scope(ChangeScope::REFS | ChangeScope::LOG),
-            K::BranchCreateTracking | K::FastForward | K::Reset => OpTraits::NONE.journaled(),
             K::BranchDeleteRemote | K::TagDeleteRemote | K::TagFetch | K::TagForcePush => {
                 OpTraits::NONE
                     .network()
@@ -924,7 +931,7 @@ impl OperationKind {
 
 impl OperationKind {
     /// Every variant, for tests and tools that must visit each one.
-    pub const ALL: [OperationKind; 192] = [
+    pub const ALL: [OperationKind; 193] = [
         OperationKind::Discover,
         OperationKind::Init,
         OperationKind::Status,
@@ -944,6 +951,7 @@ impl OperationKind {
         OperationKind::SubmoduleUpdate,
         OperationKind::Resolve,
         OperationKind::MergeBase,
+        OperationKind::AheadBehind,
         OperationKind::PredictConflicts,
         OperationKind::ReadBlob,
         OperationKind::ReadBlobBytes,

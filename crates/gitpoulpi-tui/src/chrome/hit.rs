@@ -328,6 +328,9 @@ pub(crate) enum HitTarget {
     /// The `commit <id>` line of the commit-detail pane: a click copies the
     /// short id (the palette's `Copy short SHA`).
     CommitIdLine,
+    /// The `parent: <id>` text on the commit-detail pane's author line: a click
+    /// selects that parent in the Log (the palette's `Commit: Go to Parent`).
+    CommitParentLink,
     /// The bottom border of the commit message block: a mouse-down here
     /// starts a drag that resizes it. Answered by `resize_grab_at`.
     CommitMessageBoundary,
@@ -613,6 +616,7 @@ pub(crate) fn desired_cursor_shape(
             | HitTarget::FileListModeButton(_)
             | HitTarget::CommitSortButton
             | HitTarget::CommitIdLine
+            | HitTarget::CommitParentLink
             | HitTarget::CompareSwap
             | HitTarget::CommitReference(_)
             | HitTarget::StatusBulkButton(_)

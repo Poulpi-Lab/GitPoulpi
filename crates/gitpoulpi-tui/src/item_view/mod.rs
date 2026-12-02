@@ -279,23 +279,25 @@ impl ItemView {
         }
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, feature = "review"))]
     pub(crate) fn selected_is_thread(&self, id: &str) -> bool {
         self.conv.selected_is_thread(id)
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, feature = "review"))]
     pub(crate) fn code_link_rect(&self) -> Option<ratatui::layout::Rect> {
         self.conv.code_link_rect()
     }
 
     /// Selects the code thread `id` of the timeline.
+    #[cfg(feature = "review")]
     pub(crate) fn select_thread(&mut self, id: &str) -> bool {
         self.conv.select_thread(id)
     }
 
     /// Opens the conversation to be shown inside another view (the review's
     /// Overview): the same timeline and docked composer, without a frame.
+    #[cfg(feature = "review")]
     pub(crate) fn open_embedded(target: ItemTarget, factory: Arc<dyn ClientFactory>) -> Self {
         let mut view = Self::open(target, factory);
         view.embedded = true;
@@ -638,17 +640,20 @@ impl ItemView {
     }
 
     /// The conversation is read again (its host data changed behind it).
+    #[cfg(feature = "review")]
     pub(crate) fn request_refresh(&mut self) {
         self.conv.request_refresh();
     }
 
     /// The composer is open and has no "Write with AI" help yet (the host
     /// view binds one, `bind_composer_ai`).
+    #[cfg(feature = "review")]
     pub(crate) fn composer_needs_ai(&self) -> bool {
         self.md.as_ref().is_some_and(|e| !e.ai_bound())
     }
 
     /// The discussion the composer answers (`None`: a new comment or an edit).
+    #[cfg(feature = "review")]
     pub(crate) fn composer_replies_to(&self) -> Option<&str> {
         match &self.compose {
             Compose::Reply { discussion, .. } => Some(discussion),
@@ -656,6 +661,7 @@ impl ItemView {
         }
     }
 
+    #[cfg(feature = "review")]
     pub(crate) fn bind_composer_ai(
         &mut self,
         scope: crate::md_editor::ai::AiScope,
@@ -719,19 +725,19 @@ impl ItemView {
     }
 
     /// The composer has the keyboard.
-    #[cfg(test)]
+    #[cfg(all(test, feature = "review"))]
     pub(crate) fn composer_focused(&self) -> bool {
         self.focus == Focus::Composer
     }
 
     /// The composer answers a discussion (`r`, the Reply button).
-    #[cfg(test)]
+    #[cfg(all(test, feature = "review"))]
     pub(crate) fn composing_reply(&self) -> bool {
         matches!(self.compose, Compose::Reply { .. })
     }
 
     /// What the composer holds.
-    #[cfg(test)]
+    #[cfg(all(test, feature = "review"))]
     pub(crate) fn composer_text(&self) -> String {
         self.md
             .as_ref()
@@ -739,18 +745,18 @@ impl ItemView {
     }
 
     /// A write finished and nothing is in flight (draining it once).
-    #[cfg(test)]
+    #[cfg(all(test, feature = "review"))]
     pub(crate) fn write_idle(&self) -> bool {
         self.conv.take_idle_for_tests()
     }
 
     /// The timeline: header and identity are in and nothing is being read.
-    #[cfg(test)]
+    #[cfg(all(test, feature = "review"))]
     pub(crate) fn loaded(&self) -> bool {
         self.conv.header.is_some() && self.conv.identity.is_some() && !self.conv.busy()
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, feature = "review"))]
     pub(crate) fn conv(&self) -> &Conversation {
         &self.conv
     }

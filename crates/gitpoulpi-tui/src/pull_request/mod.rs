@@ -131,6 +131,29 @@ fn locate<'a>(
     else {
         return Err(msg::pull_request::push_first(branch));
     };
+    locate_on(
+        branch,
+        &remote_name,
+        source_branch,
+        None,
+        refs,
+        remotes,
+        integrations,
+    )
+}
+
+/// `locate` for a pair already resolved to `remote_name`'s branches (a
+/// drop): `target` replaces the remote's default branch. `branch` only
+/// names the local branch in the "push first" sentence.
+fn locate_on<'a>(
+    branch: &str,
+    remote_name: &str,
+    source_branch: &'a str,
+    target: Option<&str>,
+    refs: &'a [Ref],
+    remotes: &[Remote],
+    integrations: &[Integration],
+) -> Result<Located<'a>, String> {
     let Some(remote) = remotes.iter().find(|r| r.name == remote_name) else {
         return Err(msg::pull_request::push_first(branch));
     };
@@ -146,9 +169,11 @@ fn locate<'a>(
     let Some(kind) = kind else {
         return Err(msg::pull_request::HOST_UNKNOWN.get().into());
     };
-    let target = default_target(refs, &remote_name)
-        .filter(|t| t != "HEAD")
-        .unwrap_or_else(|| "main".to_string());
+    let target = target.map(str::to_string).unwrap_or_else(|| {
+        default_target(refs, remote_name)
+            .filter(|t| t != "HEAD")
+            .unwrap_or_else(|| "main".to_string())
+    });
     Ok(Located {
         integration,
         kind,
@@ -157,6 +182,73 @@ fn locate<'a>(
         source_branch,
         target,
     })
+}
+
+/// Why a drop's pull request is blocked (host not recognized, the remote
+/// gone), or `None` to offer it. Like `pull_request_reason`, no token lookup.
+pub(crate) fn drop_pull_request_reason(
+    drop: &gitpoulpi_link::ref_drop::PrDrop,
+    refs: &[Ref],
+    remotes: &[Remote],
+    integrations: &[Integration],
+) -> Option<String> {
+    locate_on(
+        drop.local_branch.as_deref().unwrap_or(&drop.source_branch),
+        &drop.remote,
+        &drop.source_branch,
+        Some(&drop.target_branch),
+        refs,
+        remotes,
+        integrations,
+    )
+    .err()
+}
+
+/// Runs the drop's "Start a pull request": the form prefilled with both
+/// branches, or the host's compare page in a browser when no token is stored.
+pub(crate) fn start_pull_request_drop_now(
+    drop: &gitpoulpi_link::ref_drop::PrDrop,
+    refs: &[Ref],
+    remotes: &[Remote],
+    seed: &mut Option<PullRequestSeed>,
+) -> String {
+    let integrations = load_integrations();
+    let located = match locate_on(
+        drop.local_branch.as_deref().unwrap_or(&drop.source_branch),
+        &drop.remote,
+        &drop.source_branch,
+        Some(&drop.target_branch),
+        refs,
+        remotes,
+        &integrations,
+    ) {
+        Ok(located) => located,
+        Err(reason) => return reason,
+    };
+    let token_source = DefaultTokenSource::for_integrations(&integrations);
+    if let Some(integration) = &located.integration {
+        if token_source.token(integration).is_ok() {
+            if let Ok(found) =
+                gitpoulpi_link::pr_seed::build_drop_seed(drop, refs, remotes, &integrations)
+            {
+                *seed = Some(found);
+                return msg::pull_request::OPENING_FORM.get().to_string();
+            }
+        }
+    }
+    let url = new_pull_request_url(
+        located.kind,
+        &located.web_base,
+        &located.project,
+        located.source_branch,
+        Some(&located.target),
+    );
+    match crate::repo_menu::open_url(&url) {
+        Ok(()) => msg::pull_request::opened_in_browser(&url),
+        Err(e) => {
+            crate::activity_log::report_problem_clear(crate::activity_log::ProblemSource::Tool, &e)
+        }
+    }
 }
 
 fn resolve(

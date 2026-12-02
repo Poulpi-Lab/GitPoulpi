@@ -284,6 +284,8 @@ pub fn ff_plan(snap: &Snapshot, target: &RefTarget, to_current: bool) -> Plan {
             branch,
             target: to_at,
             target_label: label,
+            checkout: false,
+            commits: 0,
         },
         said,
     )

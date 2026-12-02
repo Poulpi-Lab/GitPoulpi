@@ -44,7 +44,9 @@ fn a_failed_remote_removal_adds_its_operation_to_the_json_error() {
     assert_eq!(context["operation"], "RemoteRemove", "{value}");
     assert_eq!(context["args"], "remote=cm6", "{value}");
     assert_eq!(context["frontend"], "CLI", "{value}");
-    assert_eq!(context["repo"], root.as_str(), "{value}");
+    // The daemon canonicalises the path; on Windows that is the `\\?\` form.
+    let repo = context["repo"].as_str().unwrap();
+    assert_eq!(repo.strip_prefix(r"\\?\").unwrap_or(repo), root, "{value}");
     assert!(context["request"].as_u64().unwrap() > 0, "{value}");
 }
 

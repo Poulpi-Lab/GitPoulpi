@@ -97,7 +97,7 @@ pub(super) fn after_state(
                 label: None,
             })
         }
-        OperationKind::BranchCreate => {
+        OperationKind::BranchCreate if !super::capture::checks_out(request) => {
             let name = arg_str(request, "name")?;
             let at: Oid = serde_json::from_value(request.args.get("at")?.clone()).ok()?;
             Some(After {
@@ -129,7 +129,7 @@ pub(super) fn after_state(
                 label: Some(format!("Delete branch {name} ({})", short(tip))),
             })
         }
-        OperationKind::FastForward => {
+        OperationKind::FastForward if !super::capture::checks_out(request) => {
             let FastForwardOutcome::FastForwarded { from, to } =
                 serde_json::from_value(answer.clone()).ok()?
             else {
@@ -239,10 +239,12 @@ pub(super) fn after_state(
                 label: None,
             })
         }
-        OperationKind::BranchCreateTracking
+        OperationKind::BranchCreate
+        | OperationKind::BranchCreateTracking
         | OperationKind::BranchSetUpstream
         | OperationKind::BranchSetRemotes
         | OperationKind::SetRepoConfig
+        | OperationKind::FastForward
         | OperationKind::FetchRefAsBranch => {
             let mut refs = Vec::new();
             let mut head = None;

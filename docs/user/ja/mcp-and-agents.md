@@ -441,6 +441,7 @@ Not exposed as tools:
 | CLI | Why |
 |---|---|
 | `gitpoulpi hosting integrations trust` | accepting a changed address, account or certificate is the user's decision; an agent is told the security check needs the user |
+| `gitpoulpi hosting integrations git-https` | git が HTTPS でどのアカウントのトークンを使うかは、ユーザーが決めることです。エージェントがリポジトリをより強い権限のトークンに切り替えられてしまうためです（`hosting_integrations_list` と `repo_auth_show` ツールが報告します） |
 | `gitpoulpi ai trust` | binding an API key to another address is the user's decision |
 | `gitpoulpi mcp serve` | the MCP server cannot spawn/serve a copy of itself |
 | `gitpoulpi mcp token` | prints, copies and rotates the key that guards this very server: an agent must not read or replace it |

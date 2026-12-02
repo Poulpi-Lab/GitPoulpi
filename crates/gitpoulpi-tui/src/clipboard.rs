@@ -53,6 +53,10 @@ const BACKEND_ENV: &str = "GITPOULPI_CLIPBOARD";
 /// text (the last copy wins), so a test can assert on it whole.
 const DUMP_ENV: &str = "GITPOULPI_CLIPBOARD_DUMP";
 
+/// With `GITPOULPI_CLIPBOARD=memory`, what the in-memory clipboard holds before
+/// any copy (a test's way to put text "on the clipboard" from outside).
+const SEED_ENV: &str = "GITPOULPI_CLIPBOARD_SEED";
+
 enum Backend {
     System(arboard::Clipboard),
     Memory(String),
@@ -62,9 +66,13 @@ fn memory_backend() -> bool {
     cfg!(test) || std::env::var(BACKEND_ENV).is_ok_and(|v| v == "memory")
 }
 
+fn memory_start() -> Backend {
+    Backend::Memory(std::env::var(SEED_ENV).unwrap_or_default())
+}
+
 fn open_backend() -> Result<Backend, String> {
     if memory_backend() {
-        return Ok(Backend::Memory(String::new()));
+        return Ok(memory_start());
     }
     arboard::Clipboard::new()
         .map(Backend::System)
@@ -93,9 +101,7 @@ impl Clipboard {
         if memory_backend() {
             // Tests and the pty harness: a private buffer, never the real
             // clipboard and never an escape sequence on the screen.
-            let handle = self
-                .inner
-                .get_or_insert_with(|| Ok(Backend::Memory(String::new())));
+            let handle = self.inner.get_or_insert_with(|| Ok(memory_start()));
             if let Ok(Backend::Memory(buffer)) = handle {
                 *buffer = value.to_string();
             }
@@ -146,7 +152,7 @@ impl Clipboard {
         }
     }
 
-    /// The clipboard's text, for the editor's `Ctrl+V` - most terminals turn a paste into a
+    /// The clipboard's text, for a `Ctrl+V` key - most terminals turn a paste into a
     /// bracketed-paste event
     /// on their own, but a `Ctrl+V` that reaches the app as a key is
     /// answered from here. `Err` is the status-line sentence.
@@ -186,6 +192,12 @@ pub(crate) fn copy_shared(what: &str, value: &str) -> String {
 #[cfg(feature = "mcp")]
 pub(crate) fn copy_secret_shared(value: &str) -> Result<Delivery, String> {
     SHARED.with(|clipboard| clipboard.borrow_mut().copy_secret(value))
+}
+
+/// [`Clipboard::paste`] through the thread's long-lived shared handle: the
+/// text a `Ctrl+V` / `Shift+Insert` key puts into a field.
+pub(crate) fn paste_shared() -> Result<String, String> {
+    SHARED.with(|clipboard| clipboard.borrow_mut().paste())
 }
 
 /// A one-line echo of what was copied, so the confirmation is verifiable

@@ -140,3 +140,15 @@ impl Drop for Hold {
         self.release();
     }
 }
+
+/// What a transfer of `repo` would give its git processes (the profile
+/// resolved, integration default included), without running one: `None` when
+/// the repository uses the machine's own helpers. The grant is dropped.
+#[doc(hidden)]
+pub fn network_auth_for_tests(
+    backend: &dyn gitpoulpi_core::GitBackend,
+    repo: &gitpoulpi_core::domain::RepoRef,
+    session: &str,
+) -> gitpoulpi_core::Result<Option<gitpoulpi_core::domain::NetworkAuth>> {
+    crate::credentials::resolve_for(backend, repo, session).map(|r| r.map(|r| r.auth))
+}

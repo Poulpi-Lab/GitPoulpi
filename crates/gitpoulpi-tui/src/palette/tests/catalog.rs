@@ -107,6 +107,9 @@ fn every_mouse_affordance_maps_to_a_palette_command() {
             RefContextAction::ResetSidebarSections => PaletteCommand::ResetSidebarSections,
             RefContextAction::Fold(op) => PaletteCommand::RefsFold(op),
             RefContextAction::OpenSectionsChecklist => PaletteCommand::SidebarSectionsMenu,
+            RefContextAction::ToggleMaximizeSection => PaletteCommand::RefsMaximizeSection,
+            RefContextAction::SetSectionRefsHidden(true) => PaletteCommand::RefsHideAllInSection,
+            RefContextAction::SetSectionRefsHidden(false) => PaletteCommand::RefsShowAllInSection,
             RefContextAction::UseSidebarSectionsForAll => PaletteCommand::UseSidebarSectionsForAll,
             RefContextAction::StartPullRequest => {
                 PaletteCommand::StartPullRequestFromSelectedBranch
@@ -244,6 +247,11 @@ fn every_mouse_affordance_maps_to_a_palette_command() {
             // Checked against the generated `Flow: Start <Type>...` rows by
             // `flow::tests::every_menu_row_has_a_palette_twin`.
             R::Flow(_) => return None,
+            // The choice opens after `Refs: Checkout selected ref` on a remote
+            // branch whose local branch diverged from it.
+            R::DivergedMerge { .. } | R::DivergedRebase { .. } => {
+                PaletteCommand::CheckoutSelectedRef
+            }
             R::PullThenPush { .. } => PaletteCommand::PullWithMode(PullButtonMode::Merge),
             R::ForcePush { .. } => PaletteCommand::ForcePushWithLease,
             R::HideRemote(_) => PaletteCommand::HideRemoteInGraph,

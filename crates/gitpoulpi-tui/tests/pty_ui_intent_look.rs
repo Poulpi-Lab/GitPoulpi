@@ -47,6 +47,7 @@ fn launch_env(
 ) -> Rig {
     let root = repo.path().to_path_buf();
     let mut builder = common::launch(&root)
+        .commit_list_all()
         .session(session)
         .size(200, 50)
         .no_exit_pause()

@@ -72,6 +72,19 @@ pub(super) struct Before {
     pub(super) local_request: Option<Request>,
 }
 
+/// A branch creation or pull-request fetch that also checks the branch out
+/// (one user action, one entry).
+pub(crate) fn checks_out(request: &Request) -> bool {
+    matches!(
+        request.command,
+        OperationKind::BranchCreate | OperationKind::FetchRefAsBranch | OperationKind::FastForward
+    ) && request
+        .args
+        .get("checkout")
+        .and_then(serde_json::Value::as_bool)
+        .unwrap_or(false)
+}
+
 pub(super) fn arg_str(request: &Request, key: &str) -> Option<String> {
     request.args.get(key)?.as_str().map(str::to_string)
 }
@@ -147,6 +160,24 @@ pub(super) fn capture_before(
             before.head = Some(snap.head.clone());
             before.require_head = true;
             before.snapshot = Some(snap);
+        }
+        OperationKind::BranchCreate if checks_out(request) => {
+            let name = arg_str(request, "name").unwrap_or_default();
+            capture_scoped(
+                backend,
+                repo,
+                &mut before,
+                RefScope::heads(),
+                &[head_ref(&name)],
+            )?;
+            // Checks the new branch out: undo goes back to this HEAD.
+            if let Some(snap) = &before.snapshot {
+                if let HeadState::Detached(oid) = &snap.head {
+                    before.pins.push(*oid);
+                }
+                before.head = Some(snap.head.clone());
+                before.require_head = true;
+            }
         }
         OperationKind::BranchCreate => {
             let name = arg_str(request, "name").unwrap_or_default();
@@ -233,6 +264,16 @@ pub(super) fn capture_before(
                 &[head_ref(&branch)],
             )?;
             capture_sections(backend, repo, &mut before, &[branch_section(&branch)])?;
+            // Also checks the branch out: undo goes back to this HEAD.
+            if checks_out(request) {
+                if let Some(snap) = &before.snapshot {
+                    if let HeadState::Detached(oid) = &snap.head {
+                        before.pins.push(*oid);
+                    }
+                    before.head = Some(snap.head.clone());
+                    before.require_head = true;
+                }
+            }
         }
         OperationKind::Merge
         | OperationKind::CherryPick
@@ -338,6 +379,24 @@ pub(super) fn capture_before(
         // so the whole old history stays reachable through the pins.
         OperationKind::RewriteApply => capture_rewrite(backend, repo, request, &mut before)?,
         // The outcome carries everything: nothing to read before.
+        OperationKind::FastForward if checks_out(request) => {
+            let branch = arg_str(request, "branch").unwrap_or_default();
+            capture_scoped(
+                backend,
+                repo,
+                &mut before,
+                RefScope::heads(),
+                &[head_ref(&branch)],
+            )?;
+            // Checks the branch out first: undo goes back to this HEAD.
+            if let Some(snap) = &before.snapshot {
+                if let HeadState::Detached(oid) = &snap.head {
+                    before.pins.push(*oid);
+                }
+                before.head = Some(snap.head.clone());
+                before.require_head = true;
+            }
+        }
         OperationKind::FastForward => {}
         _ => {}
     }

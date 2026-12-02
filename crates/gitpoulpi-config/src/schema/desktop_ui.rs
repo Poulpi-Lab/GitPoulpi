@@ -82,9 +82,9 @@ pub enum MenuBarPref {
 #[serde(rename_all = "lowercase")]
 pub enum CommitColumnMode {
     /// Every commit, with the Log's graph.
-    #[default]
     All,
-    /// The commits of the open file.
+    /// The commits of the open file (the default).
+    #[default]
     File,
 }
 
@@ -361,7 +361,7 @@ pub struct DesktopUiConfig {
     /// The commit column beside a diff, file or blame view: shown from the
     /// window's width (`auto`), or forced `on` / `off`.
     pub commit_column: CommitColumnPref,
-    /// Which list it shows when shown: `all` (default) or `file`.
+    /// Which list it shows when shown: `file` (default) or `all`.
     pub commit_column_mode: CommitColumnMode,
     /// Dragged widths of the commit column's parts, by the Log's stable
     /// column names (`ref`, `graph`, `message`, `author`, `date`, `changes`,

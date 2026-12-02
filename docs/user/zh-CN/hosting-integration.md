@@ -206,6 +206,10 @@ CLI 和 MCP：`gitpoulpi repo-auth`（针对单个仓库的选择），而对于
 
 设置 > SSH 与凭据中的全局密钥（*私钥路径*，或*生成密钥对*）适用于每个没有自己选择的仓库。仓库自己的密钥文件或固定项优先于它。
 
+### 用此账户进行 git over HTTPS
+
+默认情况下，已连接的配置只用于该主机的 API，而 git（对 `https://` 远程的 fetch、pull、push）会向你的系统凭据助手（例如 Git Credential Manager）索取凭据。在设置 > 集成中勾选**在 <host> 上用此账户进行 git over HTTPS**（或运行 `gitpoulpi hosting integrations git-https <id> --enabled on`），该主机上每个带 https 远程的仓库就会改用此配置的令牌登录。仓库自己的 `repo-auth` 设置（设置 > 仓库 > 认证）仍然优先，并且每个主机只能有一个配置勾选此框。细节和拒绝规则：[配置参考](config-reference.md#git_https用此账户进行-git-over-https)。
+
 ## 6. 分支保护，用于历史重写
 
 当你重写历史（[工作台](history-rewrite.md)）时，GitPoulpi 会向主机询问它保护了哪些分支，这些分支默认不参与重写。它只会针对你**已关联**的仓库（侧边栏的 pull request 或议题区域，或固定的配置）提出询问，使用该配置的令牌；令牌读不到时只会得到“未知”，不会有任何失败。各个平台的回答内容，以及令牌需要什么：

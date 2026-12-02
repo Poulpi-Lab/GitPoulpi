@@ -787,3 +787,23 @@ mod profile;
 mod resize;
 #[cfg(feature = "review")]
 mod review;
+
+#[test]
+fn a_paste_goes_into_the_filter_and_into_an_open_combobox_search() {
+    let dir = tempfile::tempdir().unwrap();
+    let (mut ui, ..) = radar(dir.path());
+    // Not focused: nothing is typed.
+    ui.typed_paste("nope");
+    assert_eq!(ui.query, "");
+    // The filter, one line.
+    ui.command(RadarCommand::Search);
+    ui.typed_paste("Change\n 2");
+    assert_eq!(ui.query, "Change 2");
+    // An open combobox that searches takes it instead.
+    ui.filter_focused = false;
+    ui.scope_combo = crate::combo::Combo::new("").with_search();
+    ui.scope_combo.open();
+    ui.typed_paste("acme");
+    assert_eq!(ui.query, "Change 2");
+    assert!(ui.scope_combo.is_open());
+}

@@ -19,6 +19,12 @@ pub struct Request {
 pub struct Response {
     pub request_id: u64,
     pub result: std::result::Result<serde_json::Value, ResponseError>,
+    /// What the operation did not manage to do while still completing (a
+    /// folder it could not remove, left in place), in the answer to a
+    /// successful *or* failed request. Optional on the wire, so a daemon or
+    /// client from before it existed still parses.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub warnings: Vec<gitpoulpi_core::warnings::OpWarning>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

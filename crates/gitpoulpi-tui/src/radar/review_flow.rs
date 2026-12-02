@@ -254,11 +254,13 @@ impl RadarUi {
 
     /// Once per opening of the Radar: whether a review left open should be
     /// looked for.
+    #[cfg(feature = "review")]
     pub(crate) fn take_resume(&mut self) -> bool {
         std::mem::take(&mut self.resume_pending)
     }
 
     /// Puts a reopened API review back where the marker says.
+    #[cfg(feature = "review")]
     pub(crate) fn restore_review_position(&mut self, pos: gitpoulpi_session::ResumePos) {
         if let Some(view) = self.api_review.as_mut() {
             view.restore_position(pos);

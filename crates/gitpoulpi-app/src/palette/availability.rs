@@ -696,7 +696,10 @@ fn base_reason(command: PaletteCommand, ctx: PaletteContext) -> Option<&'static 
         C::ClearRefsFilter => {
             (!ctx.has_refs_filter).then_some(msg::palette::WHY_NO_NAME_FILTER_IS_ACTIVE.get())
         }
-        C::RefsFold(_) => (!ctx.in_refs_pane)
+        C::RefsFold(_)
+        | C::RefsMaximizeSection
+        | C::RefsHideAllInSection
+        | C::RefsShowAllInSection => (!ctx.in_refs_pane)
             .then_some(msg::palette::WHY_FOCUS_THE_REFS_PANE_FIRST_PALETTE_FOCUS_REFS_PANE.get()),
         C::FilterRefs
         | C::NextRefSection
@@ -745,6 +748,7 @@ fn base_reason(command: PaletteCommand, ctx: PaletteContext) -> Option<&'static 
         | C::CreateWorktreeAtSelectedCommit
         | C::CreatePatchAtSelectedCommit
         | C::CreatePatchFromSelectedCommitToHead
+        | C::GoToParentCommit
         | C::CopyCommitField(_) => (!ctx.selected_commit)
             .then_some(msg::palette::WHY_SELECT_A_COMMIT_IN_THE_LOG_FIRST_THE_WIP_ROW_ISN.get()),
 

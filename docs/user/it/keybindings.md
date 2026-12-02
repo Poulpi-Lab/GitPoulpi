@@ -506,6 +506,9 @@ applicano. I tasti sono quelli predefiniti.
 | Navigazione: Vai a Refs > Stash | `Ctrl+N <badge>` |
 | Navigazione: Vai a Refs > Tag | `Ctrl+N <badge>` |
 | Barra laterale: Mostra o nascondi le sezioni... |  |
+| Refs: Ingrandisci la sezione |  |
+| Refs: Nascondi tutto nella sezione |  |
+| Refs: Mostra tutto nella sezione |  |
 | Barra laterale: Ripristina le sezioni predefinite |  |
 | Barra laterale: Usa queste sezioni per tutti i repository |  |
 | Barra laterale: Mostra o nascondi i branch locali |  |
@@ -743,6 +746,7 @@ applicano. I tasti sono quelli predefiniti.
 | Commit: Copia l'e-mail dell'autore |  |
 | Commit: Copia la data |  |
 | Commit: Copia lo SHA breve |  |
+| Commit: Vai al genitore |  |
 | Commit: Copia lo SHA completo |  |
 | Git: Revert del commit selezionato... | `Ctrl+G v` |
 | Git: Modifica il messaggio del commit... | `Ctrl+G e` |
@@ -2045,7 +2049,7 @@ tastiera, questi tasti hanno la precedenza sulle scorciatoie dei pannelli.
 | `Ctrl+U` | Cancella dal cursore all'inizio della riga (o la selezione) |
 | `Ctrl+K` | Cancella dal cursore alla fine della riga (o la selezione) |
 | `Ctrl+C` / `Ctrl+X` | Copiano / tagliano la selezione (non in un campo password) |
-| incolla (l'incolla del terminale stesso) | Inserisce al cursore, sostituendo la selezione |
+| `Ctrl+V` / `Shift+Insert`, o l'incolla del terminale stesso | Inserisce gli appunti al cursore, sostituendo la selezione (anche un campo segreto lo accetta, e non lo mostra mai altrove) |
 
 Nella descrizione del commit, `Enter` inserisce un a capo e `Ctrl+Enter` fa il
 commit. Non tutti i terminali inviano `Ctrl+Enter` allo stesso modo, quindi

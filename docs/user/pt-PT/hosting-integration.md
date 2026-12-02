@@ -325,6 +325,19 @@ A chave global em Definições > SSH e credenciais (*Caminho da chave privada*, 
 *Gerar par de chaves*) aplica-se a todos os repositórios sem escolha própria.
 O ficheiro de chave ou a fixação de um repositório prevalece sobre ela.
 
+### Git sobre HTTPS com esta conta
+
+Por predefinição, um perfil ligado é usado só para a API do anfitrião, e o git
+(fetch, pull, push de um remoto `https://`) pede ao assistente de credenciais do
+sistema (por exemplo o Git Credential Manager). Marque **Usar esta conta para o
+git sobre HTTPS em <anfitrião>** em Definições > Integrações (ou execute
+`gitpoulpi hosting integrations git-https <id> --enabled on`) e todos os
+repositórios com um remoto https nesse anfitrião passam a autenticar-se com o
+token do perfil. A definição `repo-auth` do próprio repositório (Definições >
+Repositório > Autenticação) continua a prevalecer, e só um perfil por anfitrião
+pode ter a caixa marcada. Detalhes e regras de recusa:
+[referência de configuração](config-reference.md#git_https-use-this-account-for-git-over-https).
+
 ## 6. Proteção de branches, para uma reescrita do histórico
 
 Quando reescreve o histórico ([o painel de reescrita](history-rewrite.md)), o GitPoulpi

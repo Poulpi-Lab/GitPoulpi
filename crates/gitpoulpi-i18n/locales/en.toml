@@ -1378,6 +1378,10 @@ push_to = "{$Push} {source} to {target}"
 # context: drag-and-drop menu row: the dropped remote ref is replayed under the local branch
 rebase_target_onto = "{$Rebase} {target} onto {source}"
 pull_into = "{$Pull} {source} into {target}"
+# context: drag-and-drop menu row: start a pull or merge request into the ref {target} it was dropped on, from the dragged ref {source}
+start_pr = "Start a {$pr} to {target} from {source}..."
+# context: drag-and-drop menu row: push the dragged local branch {source}, then start a pull or merge request into the remote branch {target} it was dropped on
+push_start_pr = "{$Push} {source} and start a {$pr} to {target}..."
 # context: status message while a merge runs
 merging = { git = "merging {source} into {target}...", local = "merging {source} into {target}..." }
 rebasing_source = { git = "rebasing {source} onto {target}...", local = "rebasing {source} onto {target}..." }
@@ -4007,6 +4011,14 @@ action_issue_body = "Issue description"
 # context: title of the editor that opens on the base prompt of the AI replies on a host
 title_hosting_base = "Base prompt for replies"
 [palette]
+# context: palette: select the selected commit's first parent in the Log
+commit_go_to_parent = "Commit: Go to Parent"
+# context: palette: the focused Refs section takes the whole pane height, the others fold to their header (again: put the sections back)
+refs_maximize_section = "Refs: Maximize Section"
+# context: palette: hide every ref of the focused Local / Remote / Tags section from the graph
+refs_hide_all_in_section = "Refs: Hide All in Section"
+# context: palette: show every ref of the focused Local / Remote / Tags section in the graph again
+refs_show_all_in_section = "Refs: Show All in Section"
 # context: palette row: cancel the running sequence
 sequence_cancel = "Sequence: Cancel"
 # context: palette row: continue the paused sequence
@@ -5435,6 +5447,10 @@ tools_5 = "Shell wrapper|With the gp shell wrapper, \"Quit & cd here\" leaves yo
 # Main window. Hover tooltips of the working-changes panel, tab bar and
 # window buttons. {$commit} etc. follow the git-terms setting.
 [tooltip]
+# context: tooltip of the commit id in the commit details: a click copies it
+copy = "Copy"
+# context: tooltip of the parent id in the commit details: a click selects that commit in the Log
+jump_to_commit_in_graph = "Jump to commit in graph"
 # context: tooltip of the faded ghost ref pill in the Log (the ref the hovered commit belongs to)
 ghost_remote = "{remote} -> {name} (Remote Branch)"
 ghost_local = "{name} (Local Branch)"
@@ -5526,6 +5542,28 @@ esc_cancel = "(Esc to cancel)"
 
 # Refs sidebar: section headers (upper case), filter box, drag banner, solo/hidden title.
 [sidebar]
+# context: row of a Refs section's menu: the section takes the whole pane, the others fold to their header
+section_maximize = "Maximize this section"
+# context: row of a Refs section's menu while one is maximized: the previous heights come back
+section_restore = "Restore sections"
+# context: row of the LOCAL section's menu: hide them all from the graph
+hide_all_local = "Hide all local branches"
+# context: row of the LOCAL section's menu: show them all in the graph
+show_all_local = "Show all local branches"
+# context: row of the REMOTE section's menu: hide them all from the graph
+hide_all_remote = "Hide all remote branches"
+# context: row of the REMOTE section's menu: show them all in the graph
+show_all_remote = "Show all remote branches"
+# context: row of the TAGS section's menu: hide them all from the graph
+hide_all_tags = "Hide all {$tags}"
+# context: row of the TAGS section's menu: show them all in the graph
+show_all_tags = "Show all {$tags}"
+# context: reason on a grayed Hide all row
+why_all_hidden = "all are already hidden"
+# context: reason on a grayed Show all row
+why_none_hidden = "none is hidden"
+# context: status message: Hide all / Show all on a section that lists no refs
+section_no_refs = "This section has no refs to hide or show"
 # context: caption of the left pane's section checklist
 sections_menu_title = "Sections (click to toggle, click away to close)"
 # context: row of the left pane's section checklist: drop this repository's own choice, follow the global default
@@ -5718,6 +5756,8 @@ confirm_title = "Confirm"
 
 # Right panel: commit details.
 [commit_detail]
+# context: status message: Go to Parent on a root commit
+no_parent = "This commit has no parent"
 title = "Commit details"
 link_lost = "Daemon connection lost"
 loading_title = "Loading..."
@@ -6534,6 +6574,10 @@ upstream_set = "{branch} now tracks {upstream}"
 upstream_cleared = "{branch} tracks nothing"
 fast_forwarded = "fast-forwarded {branch} to {target} ({from} -> {to})"
 already_contains = "{branch} already contains {target}"
+# context: status line after a double click on a remote branch whose local branch was behind; {branch} is the local branch, {target} the remote branch, {n} the commits it moved
+checked_out_fast_forwarded = { one = "checked out {branch} and fast-forwarded it to {target} ({n} commit)", other = "checked out {branch} and fast-forwarded it to {target} ({n} commits)" }
+# context: status line after a double click on a remote branch whose local branch already contains it
+checked_out_up_to_date = "checked out {branch}, which already contains {target}"
 worktree_added = "added worktree {path} ({branch})"
 # context: a worktree on no branch
 detached_head = "detached {$head}"
@@ -6677,6 +6721,7 @@ connecting = "connecting to the session daemon..."
 reconnecting = "reconnecting to the session daemon..."
 link_lost = "error: lost the connection to the session daemon: {reason} - press r to retry"
 error_line = "error: {error}"
+folder_left_in_place = "Folder {path} left in place: in use by another program"
 unsaved_changes = "unsaved changes in {path} - save or discard them first"
 auto_fetching = "auto-fetching every remote..."
 ai_wrote_commit = "AI wrote a commit message - review it, then commit"
@@ -7171,6 +7216,16 @@ no_default_remote_long = "no default remote - right-click a remote in the {secti
 already_on = "already on {local}, which tracks {name}"
 # context: status line
 checking_out_tracks = "checking out {local} (tracks {name})..."
+# context: status line; {local} is a local branch that is behind {name}, which is fast-forwarded to it after the checkout
+checking_out_fast_forward = "checking out {local} and fast-forwarding it to {name}..."
+# context: title of the choice shown after checking out a branch that has diverged from its remote branch
+diverged_checkout_title = "{local} has diverged from {name}"
+# context: status line under the choice: both have commits the other lacks
+diverged_checkout_message = "{local} and {name} each have commits the other lacks - merge or rebase?"
+# context: row of the choice for a diverged branch: merge the remote branch into the checked-out one
+diverged_checkout_merge = "Merge {name} into {local}"
+# context: row of the choice for a diverged branch: rebase the checked-out branch onto the remote one
+diverged_checkout_rebase = "Rebase {local} onto {name}"
 # context: confirmation, two lines
 offer_create = "No local branch tracks {upstream}.\nCreate {local} tracking it, and check it out?"
 # context: status line
@@ -13667,3 +13722,14 @@ ai_no_result = "There is no AI result to copy"
 ai_review_sent_button = "Review what is sent..."
 # context: label of the workbench's button that drafts rewrite rules with the AI; the AI star is drawn before it by the code
 ai_rules_button = "Create Rules with AI..."
+
+# Settings > Integrations, the git over HTTPS row of a connected code host (integrations_page/git_https.rs).
+[git_https_settings]
+# context: checkbox row of a connected code-host profile; {host} is the host of the profile, e.g. gitlab.example.com; git over HTTPS means fetch, pull and push of an https:// remote
+row = "Use this account for git over HTTPS on {host}"
+# context: help under that checkbox; the credential helper is git's own sign-in (for example Git Credential Manager); a repository's own authentication setting is the Settings > Repository > Authentication page
+help = "Every repository with an https remote on this host signs in with this account's token instead of the system credential helper (for example Git Credential Manager). A repository's own authentication setting, if it has one, takes precedence. Off by default."
+# context: line under the checkbox when turning it on is refused because the profile's address is not https://
+refused_address = "This account's address is not an https:// one: its token is not used for git over plain http."
+# context: line under the checkbox when turning it on is refused because another profile already has it on for the same host; {id} is that profile's id
+refused_taken = "The account \"{id}\" is already the git over HTTPS account of this host: turn it off first."

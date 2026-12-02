@@ -151,6 +151,7 @@ pub(super) async fn call_raw(
             ));
         }
     };
+    crate::op_warnings::push(&repo.root, response.warnings);
     match response.result {
         Ok(value) => Ok(value),
         // The typed half first: a diverged push must stay a

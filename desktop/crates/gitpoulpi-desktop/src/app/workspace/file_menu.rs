@@ -116,8 +116,16 @@ impl Workspace {
                     crate::open_with::Row::OpenWith
                 };
                 // A commit's file is read at that commit; any other is the working copy.
+                // In the File History's diff that is the History row's commit (the one-commit diff of the
+                // file), not whatever the Log has selected.
                 let commit = (side == FileSide::Commit)
-                    .then(|| self.right.read(cx).shown_target().0)
+                    .then(|| {
+                        self.history_view()
+                            .map(|h| h.read(cx))
+                            .filter(|h| h.mode() == gitpoulpi_link::history_model::ViewMode::Diff)
+                            .and_then(|h| h.model().current().map(|e| e.commit))
+                            .or_else(|| self.right.read(cx).shown_target().0)
+                    })
                     .flatten();
                 self.open_apps_of(which, &path, commit, window, cx)
             }

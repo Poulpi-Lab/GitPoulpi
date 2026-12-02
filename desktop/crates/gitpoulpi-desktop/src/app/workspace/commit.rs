@@ -171,6 +171,7 @@ impl Workspace {
             CommitOp::Reset(mode) => self.log.update(cx, |l, cx| l.reset(mode, window, cx)),
             CommitOp::Checkout => self.log.update(cx, |l, cx| l.checkout_commit(cx)),
             CommitOp::Copy(field) => self.log.update(cx, |l, cx| l.copy_field(field, cx)),
+            CommitOp::GoToParent => self.go_to_parent(cx),
             CommitOp::OpenMenu => self.open_context_menu(window, cx),
             CommitOp::CompareSwap => self.log.update(cx, |l, cx| l.swap_compare(cx)),
             CommitOp::CompareNext => self.log.update(cx, |l, cx| l.next_compared(cx)),
@@ -183,6 +184,46 @@ impl Workspace {
             }
             CommitOp::Abort => self.ask_operation(true, window, cx),
             CommitOp::Skip => self.ask_operation(false, window, cx),
+        }
+    }
+
+    /// "Go to Parent" (and a click on the details' `parent: <id>`): selects the selected commit's first
+    /// parent in the Log, paging the Log in as far as it takes; a root commit says so in the status line.
+    pub fn go_to_parent(&mut self, cx: &mut Context<Self>) {
+        let log = self.log.read(cx);
+        let Some(commit) = log.selected_commit() else {
+            return;
+        };
+        match log.first_parent_of(commit) {
+            Some(parent) => self.reveal_parent(parent, std::time::Instant::now(), cx),
+            None => self.say(msg::commit_detail::NO_PARENT.get(), cx),
+        }
+    }
+
+    /// One look at the Log for `parent`; while it is still on its way another page is asked for and the
+    /// look is repeated (the terminal UI's `request_commit_select`).
+    pub(crate) fn reveal_parent(
+        &mut self,
+        parent: gitpoulpi_core::domain::Oid,
+        since: std::time::Instant,
+        cx: &mut Context<Self>,
+    ) {
+        use super::agent::CommitStep;
+        match self.agent_commit_step(parent, cx) {
+            CommitStep::Selected => {}
+            CommitStep::Missing => self.say(msg::menu_log::not_loaded(short(parent)), cx),
+            CommitStep::Waiting if since.elapsed() > std::time::Duration::from_secs(20) => {
+                self.say(msg::menu_log::not_loaded(short(parent)), cx)
+            }
+            CommitStep::Waiting => {
+                cx.spawn(async move |this, cx| {
+                    cx.background_executor()
+                        .timer(std::time::Duration::from_millis(100))
+                        .await;
+                    let _ = this.update(cx, |this, cx| this.reveal_parent(parent, since, cx));
+                })
+                .detach();
+            }
         }
     }
 

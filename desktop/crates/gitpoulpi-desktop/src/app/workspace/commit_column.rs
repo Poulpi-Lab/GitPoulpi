@@ -4,6 +4,7 @@
 //! it, the file as it was otherwise, a Blame stays a Blame), and the commands (`commands/commit_column_ops.rs`).
 
 use crate::zoom::{self, zpx};
+use gitpoulpi_link::history_model::ViewMode;
 use std::path::PathBuf;
 
 use gitpoulpi_app::palette::vocab::commit_column::{ColumnCmd, ColumnState};
@@ -114,10 +115,23 @@ impl Workspace {
         window: &Window,
         cx: &mut Context<Self>,
     ) {
-        let (commit, path) = match self.column_host(cx) {
-            Some(Host::Diff { commit, path } | Host::Insight { commit, path, .. }) => {
-                (commit, path)
-            }
+        // The mode the file was opened in (File View, Blame) is kept by its History (the terminal UI's
+        // `history_origin`); a diff stays a diff.
+        let (commit, path, mode) = match self.column_host(cx) {
+            Some(Host::Diff { commit, path }) => (commit, path, ViewMode::Diff),
+            Some(Host::Insight {
+                commit,
+                path,
+                blame,
+            }) => (
+                commit,
+                path,
+                if blame {
+                    ViewMode::Blame
+                } else {
+                    ViewMode::File
+                },
+            ),
             _ => {
                 self.list_applied_to = None;
                 return;
@@ -133,7 +147,7 @@ impl Workspace {
         }
         self.list_applied_to = Some(key);
         cx.defer_in(window, move |this, window, cx| {
-            this.open_history(path, commit, Some(commit), window, cx)
+            this.open_history_in(path, commit, Some(commit), mode, window, cx)
         });
     }
 

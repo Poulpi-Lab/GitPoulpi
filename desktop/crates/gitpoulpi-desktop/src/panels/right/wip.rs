@@ -235,22 +235,36 @@ impl RightPanel {
                                         .child(glyph)
                                         .into_any_element()
                                 })
-                                .child(
+                                .child(if r.folder {
                                     div()
                                         .flex_1()
                                         .min_w_0()
                                         .truncate()
                                         .text_sm()
-                                        .when(r.folder, |d| {
-                                            d.font_weight(FontWeight::BOLD).text_color(muted)
-                                        })
-                                        .when(!r.folder, |d| d.text_color(text))
-                                        .child(if r.folder {
-                                            format!("{}/", r.label())
-                                        } else {
-                                            r.label()
-                                        }),
-                                )
+                                        .font_weight(FontWeight::BOLD)
+                                        .text_color(muted)
+                                        .child(format!("{}/", r.label()))
+                                        .into_any_element()
+                                } else {
+                                    let (name, suffix) = r.parts();
+                                    div()
+                                        .flex_1()
+                                        .min_w_0()
+                                        .h_full()
+                                        .flex()
+                                        .text_sm()
+                                        .child(crate::util::path_label::path_label(
+                                            crate::util::path_label::PathLook::row(
+                                                format!("wip-name-{id}-{i}").into(),
+                                                name,
+                                                suffix,
+                                                r.path.clone(),
+                                                text,
+                                                muted,
+                                            ),
+                                        ))
+                                        .into_any_element()
+                                })
                                 // A folded folder says how many files are behind it.
                                 .when(r.folder && r.hidden > 0, |d| {
                                     d.child(

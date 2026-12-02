@@ -1914,6 +1914,10 @@ id = "palette.force_push_with_lease"
 status = "done"
 
 [[action]]
+id = "palette.go_to_parent_commit"
+status = "done"
+
+[[action]]
 id = "palette.hide_remote_in_graph"
 status = "done"
 

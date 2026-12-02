@@ -436,16 +436,24 @@ impl DiffPane {
     /// The border title the terminal UI draws over the diff: the path, and for a working-tree half which half
     /// it is (that decides whether a hunk button stages or unstages).
     pub fn title(&self) -> String {
+        let (path, pre, post) = self.title_parts();
+        format!("{pre}{path}{post}")
+    }
+
+    /// [`Self::title`] in three: the path (what is cut to fit) and the words before and after it.
+    pub fn title_parts(&self) -> (String, String, String) {
         let path = self
             .files
             .get(self.selected)
             .map(|f| f.path.to_string_lossy().into_owned())
             .unwrap_or_default();
-        match self.source {
-            DiffSource::Commit => path,
-            DiffSource::Unstaged => gitpoulpi_i18n::msg::central::diff_unstaged(&path),
-            DiffSource::Staged => gitpoulpi_i18n::msg::central::diff_staged(&path),
-        }
+        use crate::util::path_label::around;
+        let (pre, post) = match self.source {
+            DiffSource::Commit => (String::new(), String::new()),
+            DiffSource::Unstaged => around(|p| gitpoulpi_i18n::msg::central::diff_unstaged(p)),
+            DiffSource::Staged => around(|p| gitpoulpi_i18n::msg::central::diff_staged(p)),
+        };
+        (path, pre, post)
     }
 
     pub fn is_split(&self) -> bool {
@@ -480,7 +488,7 @@ impl Render for DiffPane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
         let (border, text, hover) = (skin.border, skin.text, skin.hover);
-        let title = self.title();
+        let (title_path, title_pre, title_post) = self.title_parts();
         let btn = |id: &'static str, icon: AssetIcon| {
             div()
                 .debug_selector(move || format!("diff-bar-{id}"))
@@ -507,11 +515,20 @@ impl Render for DiffPane {
             .child(
                 div()
                     .font_weight(FontWeight::SEMIBOLD)
-                    .truncate()
+                    .flex_1()
                     .min_w_0()
-                    .child(title),
+                    .h(zpx(26.0))
+                    .flex()
+                    .child(crate::util::path_label::path_label(
+                        crate::util::path_label::PathLook::title(
+                            "diff-title-text".into(),
+                            title_path,
+                            title_pre,
+                            title_post,
+                            text,
+                        ),
+                    )),
             )
-            .child(div().flex_1())
             .child(
                 btn("close", AssetIcon::Close)
                     .on_click(cx.listener(|_, _, _, cx| cx.emit(DiffPaneEvent::Close))),

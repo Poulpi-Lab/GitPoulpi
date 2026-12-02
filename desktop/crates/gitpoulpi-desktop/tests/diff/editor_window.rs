@@ -486,6 +486,7 @@ fn the_palette_opens_the_diff_of_the_selected_commit_file_even_over_the_editor(
 ) {
     let repo = repo();
     let (window, ws) = open_log(cx, &repo, 3);
+    remember_all(cx, &ws);
     select(cx, &ws, oid(&repo, "HEAD"));
     wait_until(cx, "the commit's files", |cx| {
         ws.read_with(cx, |ws, cx| {

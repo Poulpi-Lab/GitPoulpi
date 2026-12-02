@@ -54,10 +54,24 @@ impl FileRow {
         }
     }
 
-    /// The label drawn: the last path segment in Tree mode, the whole path otherwise.
+    /// The label drawn: the last path segment in Tree mode, the whole path otherwise, then a moved file's
+    /// old name.
     pub fn label(&self) -> String {
+        let (name, suffix) = self.parts();
+        name + &suffix
+    }
+
+    /// [`Self::label`] in two: what is cut to fit (the path, or a Tree row's name) and what follows it
+    /// whole (`" <- old"`).
+    pub fn parts(&self) -> (String, String) {
+        let suffix = self
+            .renamed_from
+            .as_ref()
+            .filter(|_| !self.folder)
+            .map(|old| format!(" <- {old}"))
+            .unwrap_or_default();
         if let Some(shown) = &self.shown {
-            return shown.clone();
+            return (shown.clone(), suffix);
         }
         if self.folder || self.depth > 0 {
             let name = self
@@ -66,15 +80,9 @@ impl FileRow {
                 .next()
                 .unwrap_or(&self.path)
                 .to_string();
-            if self.folder {
-                name + "/"
-            } else {
-                name
-            }
-        } else if let Some(old) = &self.renamed_from {
-            format!("{} <- {old}", self.path)
+            (if self.folder { name + "/" } else { name }, suffix)
         } else {
-            self.path.clone()
+            (self.path.clone(), suffix)
         }
     }
 }

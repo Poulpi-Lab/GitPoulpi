@@ -442,6 +442,7 @@ fn blame_gestures_at(cx: &mut TestAppContext, percent: u32) {
         "Ada adds five and six",
     );
     let (window, ws) = open_log(cx, &repo, 4);
+    remember_all(cx, &ws);
     select(cx, &ws, oid_of_head(&repo));
     ws.update(cx, |ws, cx| {
         ws.right

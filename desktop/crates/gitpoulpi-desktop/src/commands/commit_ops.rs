@@ -23,6 +23,8 @@ pub enum CommitOp {
     Checkout,
     /// Put one field of the selected commit on the clipboard.
     Copy(CommitField),
+    /// Select the selected commit's first parent in the Log (palette `Commit: Go to Parent`).
+    GoToParent,
     /// The context menu of the focused pane (the commit menu in the Log).
     OpenMenu,
     /// Compare the selected rows: the file list of the comparison takes the keyboard.
@@ -60,6 +62,7 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<CommitOp> {
         C::ResetToSelectedCommit(mode) => CommitOp::Reset(mode),
         C::CheckoutSelectedCommit => CommitOp::Checkout,
         C::CopyCommitField(field) => CommitOp::Copy(field),
+        C::GoToParentCommit => CommitOp::GoToParent,
         C::CompareSelection => CommitOp::CompareSelection,
         C::CompareSwap => CommitOp::CompareSwap,
         C::CompareGotoNext => CommitOp::CompareNext,

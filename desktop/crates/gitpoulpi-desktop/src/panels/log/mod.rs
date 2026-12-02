@@ -350,6 +350,15 @@ impl LogPanel {
         }
     }
 
+    /// The first parent of a loaded commit.
+    pub fn first_parent_of(&self, oid: Oid) -> Option<Oid> {
+        self.data
+            .nodes
+            .iter()
+            .find(|n| n.id == oid)
+            .and_then(|n| n.parents.first().copied())
+    }
+
     /// The full message of the selected commit.
     pub fn selected_message(&self) -> Option<String> {
         let oid = self.selected_commit()?;

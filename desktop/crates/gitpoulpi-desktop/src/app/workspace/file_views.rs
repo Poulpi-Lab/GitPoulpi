@@ -3,6 +3,7 @@
 //! the open view, and what a view asks of the window (select a commit in the Log, open a commit's diff of
 //! a file, restore a version, edit). The commands are `commands/view_ops.rs`.
 
+use gitpoulpi_link::history_model::ViewMode;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -116,10 +117,30 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.open_history_in(path, at, want, ViewMode::Diff, window, cx)
+    }
+
+    /// [`Self::open_history`] with the right side starting on `mode`.
+    pub fn open_history_in(
+        &mut self,
+        path: PathBuf,
+        at: Oid,
+        want: Option<Oid>,
+        mode: ViewMode,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let backend = self.backend.clone();
         let diff = self.diff.clone();
         let log = self.log.clone();
-        let panel = cx.new(|cx| HistoryPanel::new(backend, path, at, want, diff, log, cx));
+        let panel = cx.new(|cx| {
+            let panel = HistoryPanel::new(backend, path, at, want, diff, log, cx);
+            if mode == ViewMode::Diff {
+                panel
+            } else {
+                panel.starting_in(mode)
+            }
+        });
         self.views.subs.clear();
         self.views.subs.push(cx.subscribe_in(
             &panel,

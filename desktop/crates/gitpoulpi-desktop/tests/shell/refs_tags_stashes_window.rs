@@ -288,6 +288,7 @@ fn stash_push_message_pop_apply_and_drop_each_undo(cx: &mut TestAppContext) {
 fn a_stash_shows_its_changes_in_the_diff_pane(cx: &mut TestAppContext) {
     let repo = repo();
     let (window, ws) = open(cx, &repo);
+    crate::commit_ops_common::remember_all(cx, &ws);
     dirty(&repo);
     run(cx, window, "git_prefix.stash_push");
     wait_until(cx, "stashed", |_| stashes(&repo) == 1);

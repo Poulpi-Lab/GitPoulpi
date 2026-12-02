@@ -99,6 +99,12 @@ impl HistoryPanel {
         this
     }
 
+    /// Starts on `mode` (the File View or Blame a file was opened in) instead of the diff.
+    pub fn starting_in(mut self, mode: ViewMode) -> Self {
+        self.model.mode = mode;
+        self
+    }
+
     pub fn model(&self) -> &HistoryModel {
         &self.model
     }

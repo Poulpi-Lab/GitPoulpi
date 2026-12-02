@@ -88,6 +88,7 @@ fn open_blame(
     repo: &FixtureRepo,
 ) -> (AnyWindowHandle, Entity<Workspace>, Entity<InsightPanel>) {
     let (window, ws) = open_log(cx, repo, 4);
+    remember_all(cx, &ws);
     select(cx, &ws, oid_of_head(repo));
     ws.update(cx, |ws, cx| {
         ws.right
@@ -277,6 +278,7 @@ fn lines_not_committed_yet_are_marked_and_have_no_commit_to_show(cx: &mut TestAp
     )
     .unwrap();
     let (window, ws) = open_log(cx, &repo, 4);
+    remember_all(cx, &ws);
     wait_until(cx, "the WIP row", |cx| {
         ws.read_with(cx, |ws, cx| ws.log.read(cx).row_count() >= 5)
     });
@@ -326,6 +328,7 @@ fn the_file_view_shows_the_file_at_the_commit_and_the_hunk_menu_runs_registry_co
     let repo = blame_repo();
     let head = oid_of_head(&repo);
     let (window, ws) = open_log(cx, &repo, 4);
+    remember_all(cx, &ws);
     select(cx, &ws, head);
     ws.update(cx, |ws, cx| {
         ws.right

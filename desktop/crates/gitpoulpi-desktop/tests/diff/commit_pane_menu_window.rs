@@ -56,6 +56,7 @@ fn on_commit(cx: &mut TestAppContext, repo: &FixtureRepo) -> Opened {
     wait_until(cx, "the Log", |cx| {
         ws.read_with(cx, |ws, cx| ws.log.read(cx).row_count()) >= 2
     });
+    commit_ops_common::remember_all(cx, &ws);
     let head = commit_ops_common::oid(repo, "HEAD");
     commit_ops_common::select(cx, &ws, head);
     wait_until(cx, "the files", |cx| {

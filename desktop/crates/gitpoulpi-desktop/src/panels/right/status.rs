@@ -121,11 +121,8 @@ pub fn section_rows(
                     .renamed_from
                     .as_ref()
                     .map(|p| p.to_string_lossy().into_owned());
-                // A moved file says where it came from, after its name.
-                let shown = match &renamed_from {
-                    Some(from) => format!("{label} <- {from}"),
-                    None => label,
-                };
+                // A moved file says where it came from, after its name (`FileRow::parts`).
+                let shown = label;
                 let mut row = FileRow::file(slash(&e.path), entry_status(e, section)?, 0, 0, ix);
                 row.depth = depth;
                 row.renamed_from = renamed_from;

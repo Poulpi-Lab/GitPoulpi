@@ -416,6 +416,7 @@ fn the_details_pane_shows_parents_refs_and_files_and_a_parent_click_jumps_to_it(
 ) {
     let repo = repo_with_side();
     let (window, ws) = open_log(cx, &repo, 5);
+    remember_all(cx, &ws);
     let tip = oid(&repo, "side");
     select(cx, &ws, tip);
     wait_until(cx, "the files of the commit", |cx| {

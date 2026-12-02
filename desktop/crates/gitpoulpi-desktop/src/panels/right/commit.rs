@@ -437,6 +437,9 @@ impl RightPanel {
                 .text_color(skin.accent)
                 .cursor_pointer()
                 .hover(|d| d.bg(skin.hover))
+                .tooltip(crate::util::path_label::text_tip(
+                    msg::tooltip::JUMP_TO_COMMIT_IN_GRAPH.get(),
+                ))
                 .child(short(p))
                 .on_click(cx.listener(move |this, _, _, cx| this.jump_to_parent(0, cx)))
         });
@@ -473,6 +476,7 @@ impl RightPanel {
                         .items_center()
                         .cursor_pointer()
                         .hover(|d| d.bg(skin.hover))
+                        .tooltip(crate::util::path_label::text_tip(msg::tooltip::COPY.get()))
                         .on_click(|_, window, cx| {
                             crate::commands::run(
                                 crate::commands::Command::Palette(PaletteCommand::CopyCommitField(

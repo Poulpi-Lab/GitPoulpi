@@ -299,6 +299,27 @@ impl Workspace {
                         {
                             return this.close_diff(window, cx);
                         }
+                        // The File History's diff (the column's File list, the default) is that commit's own
+                        // diff of the file: its row counts as showing, a click on it closes the view.
+                        let (shown, _) = this.right.read(cx).shown_target();
+                        if *toggle
+                            && *source == DiffSource::Commit
+                            && this.history_view().is_some_and(|h| {
+                                let h = h.read(cx);
+                                h.mode() == gitpoulpi_link::history_model::ViewMode::Diff
+                                    && h.model().current().is_some_and(|e| {
+                                        Some(e.commit) == shown
+                                            && files.get(*ix).is_some_and(|f| f.path == e.path)
+                                    })
+                            })
+                        {
+                            // The History replaced the open diff: both go, back to the Log.
+                            this.close_view(window, cx);
+                            if this.diff_is_open() {
+                                this.close_diff(window, cx);
+                            }
+                            return;
+                        }
                         if !this.make_room_for_diff(window, cx) {
                             return;
                         }
@@ -336,7 +357,7 @@ impl Workspace {
                     RightEvent::GoToRow(ix) => this.log.update(cx, |l, cx| l.go_to_row(*ix, cx)),
                     RightEvent::SwapCompare => this.log.update(cx, |l, cx| l.swap_compare(cx)),
                     RightEvent::SelectParent(oid) => {
-                        this.log.update(cx, |l, cx| l.select_oid(*oid, cx))
+                        this.reveal_parent(*oid, std::time::Instant::now(), cx)
                     }
                     RightEvent::FileMenu { path, side, at } => {
                         this.open_file_menu(path.clone(), *side, *at, window, cx)

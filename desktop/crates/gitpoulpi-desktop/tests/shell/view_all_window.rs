@@ -27,6 +27,7 @@ fn view_all_files_lists_the_whole_tree_and_opens_an_unchanged_file_at_the_revisi
 ) {
     let repo = repo();
     let (window, ws) = open_log(cx, &repo, 3);
+    remember_all(cx, &ws);
     // HEAD added notes.txt only: the changed list has that one file.
     select(cx, &ws, oid(&repo, "HEAD"));
     wait_until(cx, "the commit's files", |cx| {

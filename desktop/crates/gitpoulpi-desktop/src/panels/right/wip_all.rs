@@ -232,24 +232,35 @@ impl RightPanel {
                                 .text_color(color)
                                 .child(glyph)
                         })
-                        .child(
+                        .child(if r.folder {
                             div()
                                 .flex_1()
                                 .min_w_0()
                                 .truncate()
                                 .text_sm()
-                                .when(r.folder, |d| {
-                                    d.font_weight(FontWeight::BOLD).text_color(muted)
-                                })
-                                .when(!r.folder, |d| {
-                                    d.text_color(if r.status.is_some() { text } else { muted })
-                                })
-                                .child(if r.folder {
-                                    format!("{}/", r.label)
-                                } else {
-                                    r.label.clone()
-                                }),
-                        )
+                                .font_weight(FontWeight::BOLD)
+                                .text_color(muted)
+                                .child(format!("{}/", r.label))
+                                .into_any_element()
+                        } else {
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .h_full()
+                                .flex()
+                                .text_sm()
+                                .child(crate::util::path_label::path_label(
+                                    crate::util::path_label::PathLook::row(
+                                        format!("wip-all-name-{i}").into(),
+                                        r.label.clone(),
+                                        String::new(),
+                                        r.path.clone(),
+                                        if r.status.is_some() { text } else { muted },
+                                        muted,
+                                    ),
+                                ))
+                                .into_any_element()
+                        })
                         .when(r.folder && r.hidden > 0, |d| {
                             d.child(
                                 div()

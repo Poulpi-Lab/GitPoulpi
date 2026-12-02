@@ -5,7 +5,7 @@
 use crate::commit_ops_common;
 use crate::gesture_common;
 
-use commit_ops_common::{notice, open_log, press, run, select, NONE};
+use commit_ops_common::{notice, open_log, press, remember_all, run, select, NONE};
 use gesture_common::*;
 use gitpoulpi_desktop::app::Workspace;
 use gitpoulpi_desktop::panels::file_views::insight::InsightPanel;
@@ -73,6 +73,7 @@ fn open_blame(
     repo: &FixtureRepo,
 ) -> (AnyWindowHandle, Entity<Workspace>, Entity<InsightPanel>) {
     let (window, ws) = open_log(cx, repo, 4);
+    remember_all(cx, &ws);
     select(cx, &ws, commit_ops_common::oid_of_head(repo));
     ws.update(cx, |ws, cx| {
         ws.right
@@ -253,6 +254,7 @@ fn a_narrow_annotation_column_keeps_its_text_inside_it(cx: &mut TestAppContext) 
         ws.read_with(cx, |ws, cx| ws.log.read(cx).row_count()) >= 4
     });
     run(cx, window, "palette.focus_log");
+    remember_all(cx, &ws);
     select(cx, &ws, commit_ops_common::oid_of_head(&repo));
     ws.update(cx, |ws, cx| {
         ws.right

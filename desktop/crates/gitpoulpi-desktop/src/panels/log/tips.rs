@@ -57,6 +57,13 @@ pub fn forget_last() {
     }
 }
 
+/// Records that a tooltip `text` was asked for (what [`last_shown`] reads).
+pub(crate) fn note(text: &str) {
+    if let Ok(mut g) = LAST.lock() {
+        *g = Some(text.to_string());
+    }
+}
+
 /// Gives `el` the tooltip `text`.
 pub(crate) fn with_tip<E: StatefulInteractiveElement>(el: E, text: String) -> E {
     el.tooltip(move |window, cx| {

@@ -35,6 +35,7 @@ fn selected(
     rev: &str,
 ) -> (AnyWindowHandle, Entity<Workspace>) {
     let (window, ws) = open_log(cx, repo, 4);
+    remember_all(cx, &ws);
     select(cx, &ws, oid(repo, rev));
     wait_until(cx, "the details", |cx| {
         ws.read_with(cx, |ws, cx| ws.right.read(cx).shows_commit())
@@ -318,6 +319,7 @@ fn the_column_beside_a_diff_starts_at_the_first_commit_without_the_wip_and_stash
     repo.git(&["stash", "push", "-q", "-m", "set aside"]);
     std::fs::write(repo.root().join("g.txt"), "dirty\n").unwrap();
     let (window, ws) = open_log(cx, &repo, 5);
+    remember_all(cx, &ws);
     wait_until(cx, "the WIP and stash rows", |cx| {
         ws.read_with(cx, |ws, cx| {
             let log = ws.log.read(cx);

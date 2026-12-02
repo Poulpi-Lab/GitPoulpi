@@ -138,6 +138,7 @@ fn a_clicked_file_opens_its_diff_and_a_second_click_on_it_goes_back_to_the_log(
 ) {
     let repo = repo();
     let (window, ws) = on(cx, &repo, "HEAD~1");
+    remember_all(cx, &ws);
     let row = centre(cx, window, "cfiles-row-0");
     click_at(cx, window, row, NONE);
     wait_until(cx, "the diff", |cx| {

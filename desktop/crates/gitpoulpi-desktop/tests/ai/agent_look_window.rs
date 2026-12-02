@@ -82,6 +82,7 @@ fn ready(cx: &mut TestAppContext, root: &Path, commits: usize) -> Win {
     let w = open_session(cx, root);
     let ws = w.ws(cx, 0);
     wait_commits(cx, &ws, commits);
+    crate::commit_ops_common::remember_all(cx, &ws);
     wait_registered(cx, root);
     w
 }

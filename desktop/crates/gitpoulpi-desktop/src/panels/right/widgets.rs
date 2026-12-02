@@ -136,15 +136,35 @@ impl RightPanel {
                                         .child(if r.unchanged { "" } else { glyph })
                                         .into_any_element()
                                 })
-                                .child(
+                                .child(if r.folder {
                                     div()
                                         .flex_1()
                                         .min_w_0()
                                         .truncate()
                                         .text_sm()
-                                        .text_color(text)
-                                        .child(r.label()),
-                                )
+                                        .text_color(muted)
+                                        .child(r.label())
+                                        .into_any_element()
+                                } else {
+                                    let (name, suffix) = r.parts();
+                                    div()
+                                        .flex_1()
+                                        .min_w_0()
+                                        .h_full()
+                                        .flex()
+                                        .text_sm()
+                                        .child(crate::util::path_label::path_label(
+                                            crate::util::path_label::PathLook::row(
+                                                format!("{id}-name-{i}").into(),
+                                                name,
+                                                suffix,
+                                                r.path.clone(),
+                                                text,
+                                                muted,
+                                            ),
+                                        ))
+                                        .into_any_element()
+                                })
                                 .when(!r.folder && commit_list && !r.unchanged, |d| {
                                     d.child(
                                         div()

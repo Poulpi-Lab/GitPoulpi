@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**978 rows: 949 done, 28 terminal only, 1 to do.**
+**978 rows: 950 done, 28 terminal only, 0 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 375 | 360 | 15 | 0 |
-| palette command | 590 | 584 | 5 | 1 |
+| palette command | 590 | 585 | 5 | 0 |
 | family | 13 | 5 | 8 | 0 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -592,7 +592,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.copy_commit_field_author_email` | palette | Commit: Copy Author Email |  | done |
 | `palette.copy_commit_field_date` | palette | Commit: Copy Date |  | done |
 | `palette.copy_commit_field_short_sha` | palette | Commit: Copy Short SHA |  | done |
-| `palette.go_to_parent_commit` | palette | Commit: Go to Parent |  | to do |
+| `palette.go_to_parent_commit` | palette | Commit: Go to Parent |  | done |
 | `palette.copy_commit_field_long_sha` | palette | Commit: Copy Full SHA |  | done |
 | `palette.amend_selected_commit_summary` | palette | Commit: Amend Summary... |  | done |
 | `palette.amend_selected_commit_description` | palette | Commit: Amend Description... |  | done |

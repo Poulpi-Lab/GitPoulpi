@@ -11,6 +11,8 @@ use gpui_kit::{
     UniformListScrollHandle,
 };
 
+use std::collections::HashSet;
+
 use super::files::{status_glyph, FileRow};
 use super::RightPanel;
 use crate::commands::nav_badges::NavTarget;
@@ -85,6 +87,11 @@ impl RightPanel {
             skin.hover,
         );
         let selected = self.selected;
+        let picked: HashSet<(String, bool)> = rows
+            .iter()
+            .filter(|r| self.commit_row_picked(&r.path, r.folder))
+            .map(|r| (r.path.clone(), r.folder))
+            .collect();
         let me = cx.entity().downgrade();
         let n = rows.len();
         let commit_list = matches!(kind, ListKind::Commit);
@@ -97,9 +104,7 @@ impl RightPanel {
             // The rows stop their own right clicks: what reaches here is the empty area under them.
             .on_mouse_down(gpui_kit::MouseButton::Right, move |ev, _, cx| {
                 let at = ev.position;
-                let _ = me_empty.update(cx, |_, cx| {
-                    cx.emit(super::RightEvent::FilesEmptyMenu { at })
-                });
+                let _ = me_empty.update(cx, |this, cx| this.commit_empty_right_click(at, cx));
             })
             .child(
                 uniform_list(id, n, move |range, _w, _cx| {
@@ -110,7 +115,8 @@ impl RightPanel {
                             let color: Hsla = [success, warning, danger, info][class as usize];
                             let me = me.clone();
                             let me_menu = me.clone();
-                            let is_selected = selected == Some(r.ix) && !r.folder && commit_list;
+                            let is_selected = (selected == Some(r.ix) && !r.folder && commit_list)
+                                || picked.contains(&(r.path.clone(), r.folder));
                             h_flex()
                                 .debug_selector(move || format!("{id}-row-{i}"))
                                 .id((id, i))
@@ -202,19 +208,14 @@ impl RightPanel {
                                     }
                                 })
                                 .on_click(move |ev, _, cx| {
-                                    let m = ev.modifiers();
                                     // The second click of a double click is ignored: the first one already
                                     // acted, so a double click never flips back and forth.
-                                    if r.folder
-                                        || m.shift
-                                        || m.control
-                                        || m.platform
-                                        || ev.click_count() >= 2
-                                    {
+                                    if ev.click_count() >= 2 {
                                         return;
                                     }
+                                    let m = ev.modifiers();
                                     let _ = me.update(cx, |this, cx| match kind {
-                                        ListKind::Commit => this.click_commit_file(r.ix, cx),
+                                        ListKind::Commit => this.click_commit_row(i, m, cx),
                                     });
                                 })
                                 .into_any_element()

@@ -178,13 +178,19 @@ impl RightPanel {
     /// Up / Down walk the changed files, Enter opens the one under the cursor.
     pub(super) fn commit_key(&mut self, ev: &KeyDownEvent, cx: &mut Context<Self>) {
         let m = &ev.keystroke.modifiers;
-        if m.control || m.alt || m.platform {
+        if m.alt {
             return;
         }
-        let handled = match ev.keystroke.key.as_str() {
-            "up" => self.step_file(-1, cx),
-            "down" => self.step_file(1, cx),
-            "enter" => self.open_selected_commit_file(cx),
+        let handled = match (ev.keystroke.key.as_str(), m.control || m.platform) {
+            ("a", true) => self.select_all_commit_files(cx),
+            (_, true) => false,
+            ("up", _) if m.shift => self.extend_cursor_row(-1, cx),
+            ("down", _) if m.shift => self.extend_cursor_row(1, cx),
+            ("up", _) => self.step_file(-1, cx),
+            ("down", _) => self.step_file(1, cx),
+            ("space", _) | (" ", _) => self.toggle_cursor_row(cx),
+            ("escape", _) => self.clear_commit_selection(cx),
+            ("enter", _) => self.open_selected_commit_file(cx),
             _ => false,
         };
         if handled {

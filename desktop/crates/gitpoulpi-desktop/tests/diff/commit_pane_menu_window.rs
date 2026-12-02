@@ -674,3 +674,78 @@ fn every_rule_row_asks_which_file_it_goes_into_and_escape_writes_nothing(cx: &mu
     });
     assert!(std::fs::read_to_string(repo.root().join(".gitignore")).is_err());
 }
+
+#[gpui_kit::test]
+fn ctrl_and_shift_click_gather_the_commits_files_and_a_right_click_inside_opens_the_selection_menu(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_i18n::msg::{pane_menu as pm, status_pane as sp};
+    let repo = repo();
+    let (window, ws) = on_commit(cx, &repo);
+    let picked = |cx: &mut TestAppContext| -> Vec<String> {
+        ws.read_with(cx, |ws, cx| ws.right.read(cx).commit_selected_paths())
+    };
+    let shift = gpui_kit::Modifiers {
+        shift: true,
+        ..NONE
+    };
+    // A plain click opens the file and starts over; Ctrl adds the cursor row and the clicked one.
+    let first = row_of(cx, &ws, "src/a.txt");
+    let p = centre(cx, window, &first);
+    click_at(cx, window, p, NONE);
+    assert!(picked(cx).is_empty() || picked(cx).len() == 1);
+    let top = row_of(cx, &ws, "top.txt");
+    let p = centre(cx, window, &top);
+    click_at(
+        cx,
+        window,
+        p,
+        gpui_kit::Modifiers {
+            control: true,
+            ..NONE
+        },
+    );
+    assert_eq!(
+        picked(cx),
+        vec!["src/a.txt".to_string(), "top.txt".to_string()]
+    );
+    // Shift takes the range from the anchor (the Ctrl-clicked row) to the clicked one.
+    let doc = row_of(cx, &ws, "doc.pdf");
+    let p = centre(cx, window, &doc);
+    click_at(cx, window, p, shift);
+    let got = picked(cx);
+    assert!(got.contains(&"top.txt".to_string()) && got.contains(&"doc.pdf".to_string()));
+    assert!(got.len() >= 2);
+    // A right click on a row inside the selection acts on all of it: the selection's menu, titled by count.
+    right_click_row(cx, window, &top);
+    let menu = ws
+        .read_with(cx, |ws, _| ws.ref_menu().cloned())
+        .expect("the menu opened");
+    let (title, labels) = menu.read_with(cx, |m, _| {
+        (m.title().unwrap_or_default().to_string(), m.labels())
+    });
+    assert_eq!(title, pm::title_files(got.len() as u64));
+    for want in [
+        sp::FM_IGNORE.get(),
+        pm::COPY_PATHS.get(),
+        pm::RESTORE_MANY.get(),
+    ] {
+        assert!(
+            labels.iter().any(|l| l == want),
+            "`{want}` is a row of the selection menu: {labels:?}"
+        );
+    }
+    press(cx, window, "escape");
+    // A right click on a row outside the selection starts over: that file's own menu.
+    let other = row_of(cx, &ws, "data.dat");
+    right_click_row(cx, window, &other);
+    assert!(picked(cx).is_empty());
+    let labels = ws
+        .read_with(cx, |ws, _| ws.ref_menu().cloned())
+        .unwrap()
+        .read_with(cx, |m, _| m.labels());
+    assert!(
+        !labels.iter().any(|l| l == pm::COPY_PATHS.get()),
+        "a single file's menu: {labels:?}"
+    );
+}

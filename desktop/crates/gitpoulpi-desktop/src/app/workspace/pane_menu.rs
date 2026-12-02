@@ -226,7 +226,7 @@ impl Workspace {
         let section = match list {
             PaneList::Unstaged => StatusSection::Unstaged,
             PaneList::Staged => StatusSection::Staged,
-            PaneList::Commit => return false,
+            PaneList::Commit => return self.open_commit_selection_menu(at, window, cx),
         };
         let paths: Vec<String> = self
             .right
@@ -243,6 +243,36 @@ impl Workspace {
                 list,
                 kind: PaneKind::Selection,
                 commit: None,
+                paths,
+                folder: None,
+                file_index: None,
+            },
+            at,
+            window,
+            cx,
+        );
+        true
+    }
+
+    /// The menu of two or more selected files of the commit's list.
+    fn open_commit_selection_menu(
+        &mut self,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let Some(commit) = self.right.read(cx).shown_target().0 else {
+            return false;
+        };
+        let paths = self.right.read(cx).commit_selected_paths();
+        if paths.len() < 2 {
+            return false;
+        }
+        self.show_pane_menu(
+            PaneTarget {
+                list: PaneList::Commit,
+                kind: PaneKind::Selection,
+                commit: Some(commit),
                 paths,
                 folder: None,
                 file_index: None,

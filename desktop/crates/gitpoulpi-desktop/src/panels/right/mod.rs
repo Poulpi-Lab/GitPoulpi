@@ -14,6 +14,7 @@ mod cfold;
 mod commit;
 pub use commit::{message_style, split_message};
 pub use files::status_glyph;
+mod commit_sel;
 mod compare;
 mod composer;
 mod file_menu;
@@ -159,6 +160,8 @@ pub struct RightPanel {
     /// An agent's proposal filled the form in: it hears the message the user commits (`composer.rs`).
     proposal: Option<crate::agent_view::proposal::Mark>,
     selection: Selection,
+    /// The multi-selection of the commit's changed files (Ctrl or Shift click).
+    commit_sel: gitpoulpi_app::file_selection::FileSelection,
     /// Folders folded in the working-changes lists, as `status::fold_key`s (each list folds on its own).
     collapsed: HashSet<String>,
     /// The lists folded to their title (a click on a list's title).
@@ -281,6 +284,7 @@ impl RightPanel {
             run_ticket: None,
             proposal: None,
             selection: Selection::default(),
+            commit_sel: Default::default(),
             collapsed: folded,
             collapsed_sections: folded_sections,
             folders_first: Self::folders_first_setting(cx),
@@ -434,6 +438,7 @@ impl RightPanel {
         self.revision += 1;
         let rev = self.revision;
         self.files = Arc::default();
+        self.commit_sel.clear();
         self.files_loaded = None;
         self.rows.clear();
         self._task = Some(cx.spawn(async move |this, cx| {

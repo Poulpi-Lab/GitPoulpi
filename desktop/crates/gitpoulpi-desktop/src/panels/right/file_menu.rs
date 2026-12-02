@@ -100,6 +100,9 @@ impl RightPanel {
         at: Point<Pixels>,
         cx: &mut Context<Self>,
     ) {
+        if side == FileSide::Commit && self.commit_row_right_click(&path, false, at, cx) {
+            return;
+        }
         // A click inside a multi-selection acts on all of it; on a row outside it, the selection starts
         // over with that row.
         if let Some(section) = section_of(side) {
@@ -187,6 +190,9 @@ impl RightPanel {
         at: Point<Pixels>,
         cx: &mut Context<Self>,
     ) {
+        if self.commit_row_right_click(&path, true, at, cx) {
+            return;
+        }
         cx.emit(RightEvent::FolderMenu {
             path,
             list: crate::pane_menu::PaneList::Commit,

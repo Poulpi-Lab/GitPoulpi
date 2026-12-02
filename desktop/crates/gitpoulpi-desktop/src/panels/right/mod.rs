@@ -191,6 +191,9 @@ pub struct RightPanel {
     lfs_locks: Vec<(String, String)>,
     /// "LFS only" is offered: the repository has LFS files.
     lfs_has_files: bool,
+    /// The `LFS only` box is in its short form (`[ ] LFS`): the filter row is too narrow for the full label
+    /// (decided while painting, `commit.rs`).
+    lfs_short: std::rc::Rc<std::cell::Cell<bool>>,
     /// "Git LFS is not installed" for a repository that uses it (the terminal UI's banner strip).
     lfs_banner: Option<String>,
     /// The commit the working tree is on, and the tree of it (the WIP "View all files" list).
@@ -315,6 +318,7 @@ impl RightPanel {
             lfs_files: HashSet::new(),
             lfs_locks: Vec::new(),
             lfs_has_files: false,
+            lfs_short: Default::default(),
             lfs_banner: None,
             head: None,
             head_tree: None,

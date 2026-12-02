@@ -8,11 +8,12 @@ use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use gitpoulpi_app::file_tree::{build_tree_rows_kept, FileListMode, TreeRow};
 use gitpoulpi_core::domain::{
-    short, CommitGraph, CommitNode, FileDiff, LineOrigin, LogOptions, Oid, OperationKind,
+    short, CommitGraph, CommitNode, FileDiff, LogOptions, Oid, OperationKind,
 };
 use gitpoulpi_i18n::msg::commit_detail as cd;
 use gitpoulpi_i18n::msg::undo_safety as m;
@@ -26,6 +27,7 @@ use gpui_kit::{
 
 use super::safety::SafetyView;
 use super::safety_model::{age, Tab};
+use crate::panels::diff::DiffSource;
 use crate::panels::right::status_glyph;
 use crate::theme::Skin;
 use crate::util::path_label::{path_label, PathLook};
@@ -117,10 +119,9 @@ pub struct Panes {
     placed: bool,
     pub details: HashMap<Oid, Loaded>,
     pending: Option<Oid>,
-    /// The diff's first line shown.
-    pub diff_offset: usize,
+    /// The file the embedded diff was last handed (so a repaint does not rebuild its rows).
+    pub diff_shown: Option<(Oid, PathBuf)>,
     pub files_scroll: UniformListScrollHandle,
-    pub diff_scroll: UniformListScrollHandle,
     /// The shares of the list and the right pane (`None`: the default), as `pane_split` weights.
     pub cols: Option<Vec<u16>>,
     /// The shares of the file list and the diff (`None`: the default).
@@ -145,9 +146,8 @@ impl Default for Panes {
             placed: false,
             details: HashMap::new(),
             pending: None,
-            diff_offset: 0,
+            diff_shown: None,
             files_scroll: UniformListScrollHandle::new(),
-            diff_scroll: UniformListScrollHandle::new(),
             cols: None,
             rows: None,
             drag: None,
@@ -156,13 +156,6 @@ impl Default for Panes {
             boxes: Rc::default(),
         }
     }
-}
-
-/// One line of the diff box.
-struct DiffRow {
-    text: String,
-    origin: Option<LineOrigin>,
-    header: bool,
 }
 
 /// Where its parent was drawn, noted into `cell` each frame (the drags measure against it).
@@ -229,7 +222,6 @@ impl SafetyView {
             self.panes.commit = want;
             self.panes.collapsed.clear();
             self.panes.selected = 0;
-            self.panes.diff_offset = 0;
             self.panes.placed = false;
         }
         let Some(oid) = want else {
@@ -240,6 +232,7 @@ impl SafetyView {
         } else {
             self.place_cursor();
         }
+        self.sync_diff(cx);
     }
 
     /// Once the commit's files are known: the cursor goes on the first file (not on a folder).
@@ -309,7 +302,6 @@ impl SafetyView {
             self.panes.mode = mode;
             self.panes.selected = 0;
             self.panes.placed = false;
-            self.panes.diff_offset = 0;
             self.place_cursor();
         }
         cx.notify();
@@ -343,7 +335,6 @@ impl SafetyView {
             .saturating_add_signed(delta)
             .min(len - 1);
         if self.panes.selected != before {
-            self.panes.diff_offset = 0;
             self.panes
                 .files_scroll
                 .scroll_to_item(self.panes.selected, gpui_kit::ScrollStrategy::Nearest);
@@ -359,7 +350,6 @@ impl SafetyView {
             return;
         }
         if self.panes.selected != row {
-            self.panes.diff_offset = 0;
         }
         self.panes.selected = row;
         if matches!(rows[row], TreeRow::Folder { .. }) {
@@ -401,48 +391,28 @@ impl SafetyView {
         cx.notify();
     }
 
-    /// Scrolls the diff by `delta` lines.
+    /// Moves the diff's cursor row by `delta` lines (the embedded diff scrolls to keep it in view).
     pub fn scroll_diff(&mut self, delta: isize, cx: &mut Context<Self>) {
-        let len = self.diff_rows().len();
-        self.panes.diff_offset = self
-            .panes
-            .diff_offset
-            .saturating_add_signed(delta)
-            .min(len.saturating_sub(1));
-        self.panes
-            .diff_scroll
-            .scroll_to_item(self.panes.diff_offset, gpui_kit::ScrollStrategy::Top);
-        cx.notify();
+        self.diff
+            .update(cx, |d, cx| d.move_cursor(delta, false, cx));
     }
 
-    fn diff_rows(&self) -> Vec<DiffRow> {
-        let Some(file) = self.pane_file() else {
-            return Vec::new();
-        };
-        let mut rows = Vec::new();
-        for h in &file.hunks {
-            rows.push(DiffRow {
-                text: format!(
-                    "@@ -{},{} +{},{} @@",
-                    h.old_start, h.old_lines, h.new_start, h.new_lines
-                ),
-                origin: None,
-                header: true,
-            });
-            for l in &h.lines {
-                let sign = match l.origin {
-                    LineOrigin::Add => '+',
-                    LineOrigin::Delete => '-',
-                    LineOrigin::Context => ' ',
-                };
-                rows.push(DiffRow {
-                    text: format!("{sign}{}", l.content.trim_end_matches('\n')),
-                    origin: Some(l.origin.clone()),
-                    header: false,
-                });
-            }
+    /// Hands the embedded diff the file under the files' cursor when that changed.
+    fn sync_diff(&mut self, cx: &mut Context<Self>) {
+        let want = self
+            .panes
+            .commit
+            .zip(self.pane_file().map(|f| f.path.clone()));
+        if self.panes.diff_shown == want {
+            return;
         }
-        rows
+        let file = self.pane_file().cloned();
+        let commit = self.panes.commit;
+        self.panes.diff_shown = want;
+        self.diff.update(cx, |d, cx| {
+            let files = Arc::new(file.into_iter().collect::<Vec<_>>());
+            d.show_at(files, 0, DiffSource::Commit, commit, None, cx);
+        });
     }
 
     // ---- painting ------------------------------------------------------------------------------
@@ -466,7 +436,11 @@ impl SafetyView {
             .rounded(zpx(3.0))
             .on_mouse_down(
                 gpui_kit::MouseButton::Left,
-                cx.listener(move |this, _, _, cx| this.focus_pane(pane, cx)),
+                cx.listener(move |this, _, window, cx| {
+                    this.focus_pane(pane, cx);
+                    // The embedded diff takes the keyboard on a press; the panel keeps it.
+                    window.focus(&this.focus, cx);
+                }),
             )
             .child(
                 h_flex()
@@ -723,45 +697,13 @@ impl SafetyView {
         if file.is_none() {
             return boxed.child(say(m::PANE_DIFF_NONE.get().to_string(), skin.muted));
         }
-        let rows = self.diff_rows();
-        let n = rows.len();
-        let (text, muted, add, del) = (skin.text, skin.muted, skin.local, skin.danger);
-        let scroll = self.panes.diff_scroll.clone();
         boxed.child(
             div()
                 .relative()
                 .flex_1()
                 .min_h_0()
-                .child(
-                    uniform_list("safety-diff-rows", n, move |range, _w, _cx| {
-                        range
-                            .map(|i| {
-                                let r = &rows[i];
-                                let color = if r.header {
-                                    muted
-                                } else {
-                                    match r.origin {
-                                        Some(LineOrigin::Add) => add,
-                                        Some(LineOrigin::Delete) => del,
-                                        _ => text,
-                                    }
-                                };
-                                div()
-                                    .id(("safety-diff-row", i))
-                                    .h(px(crate::zoom::scale(ROW_H - 4.0)))
-                                    .px(zpx(8.0))
-                                    .text_xs()
-                                    .whitespace_nowrap()
-                                    .overflow_hidden()
-                                    .text_color(color)
-                                    .child(SharedString::from(r.text.clone()))
-                            })
-                            .collect()
-                    })
-                    .size_full()
-                    .track_scroll(&scroll),
-                )
-                .child(Scrollbar::vertical(&scroll)),
+                .debug_selector(|| "safety-diff-body".to_string())
+                .child(self.diff.clone()),
         )
     }
 

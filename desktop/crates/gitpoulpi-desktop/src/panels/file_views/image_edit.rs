@@ -38,6 +38,20 @@ pub fn editors(configured: Option<Vec<OpenInEntry>>) -> Vec<OpenInEntry> {
     })
 }
 
+/// [`editors`] for the file called `name`: the applications the OS registers for its type follow the
+/// configured or detected ones when they are not in the list already (the terminal UI's
+/// `current_entries_for`; the lookup runs in the background, none are added until it is done).
+pub fn editors_for(configured: Option<Vec<OpenInEntry>>, name: &str) -> Vec<OpenInEntry> {
+    let own = editors(configured);
+    if name.is_empty() {
+        return own;
+    }
+    let apps = crate::open_with::lookup(name)
+        .map(|f| f.apps.clone())
+        .unwrap_or_default();
+    gitpoulpi_config::os_apps::merge_after(&own, &apps)
+}
+
 /// The rows of the Edit in list (the terminal UI's popup, `image_view::edit_in::options`): every editor with
 /// the default marked `\u{2022}`, then `Configure...`, which opens Settings, Images.
 pub fn edit_in_labels(entries: &[OpenInEntry], default_label: &str) -> Vec<String> {
@@ -165,7 +179,11 @@ impl ImagePanel {
             Err(why) => return cx.emit(ViewEvent::Say(why)),
         };
         let common = crate::prefs::PrefsStore::get(cx).common();
-        let entries = editors(common.ui.image_editors.clone());
+        let name = file
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let entries = editors_for(common.ui.image_editors.clone(), &name);
         if entries.is_empty() {
             return cx.emit(ViewEvent::Say(ie::NO_ENTRIES.get().to_string()));
         }

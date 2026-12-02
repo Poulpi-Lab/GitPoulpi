@@ -3,6 +3,7 @@
 //! mode, the empty area under the list, "Treat as" waiting for git's answer, and "Open with" / "Edit image
 //! in" in both a commit file's menu and the working-tree file's.
 
+use gpui_kit::AppContext as _;
 use crate::commit_ops_common;
 use crate::gesture_common;
 
@@ -642,19 +643,48 @@ fn every_rule_row_asks_which_file_it_goes_into_and_escape_writes_nothing(cx: &mu
     click_menu_row(cx, window, &ws, sp::FM_IGNORE.get());
     click_menu_row(cx, window, &ws, &sp::fm_ignore_name("a.txt"));
     wait_until(cx, "the file picker", |cx| dialog_open(cx, window));
-    let spec = cx
-        .update(|cx| gitpoulpi_desktop::dialogs::current(cx))
-        .expect("the picker is open")
-        .read_with(cx, |q, _| q.spec().clone());
     // The title counts the rows, the root file is the first (the default), then the folder's own, then the
-    // per-clone file; the hint is the terminal UI's.
-    let total = spec.choices.len();
-    assert_eq!(total, 3, "{:?}", spec.choices);
-    assert_eq!(spec.title, ov::rule_file_title_ignore(total, total));
-    assert_eq!(spec.hint, ov::RULE_FILE_PICKER_HINT.get());
-    assert!(spec.choices[0].label.starts_with(".gitignore"));
-    assert!(spec.choices[1].label.starts_with("src/.gitignore"));
-    assert!(spec.choices[2].label.starts_with(".git/info/exclude"));
+    // per-clone file; the hint is the terminal UI's, and the picker has the typed filter field.
+    let look = |cx: &mut TestAppContext| {
+        cx.update(|cx| {
+            let p = gitpoulpi_desktop::commands::picker::current(cx)
+                .expect("the picker is open")
+                .read(cx);
+            (
+                p.title_text(),
+                p.rows().iter().map(|r| r.label.to_string()).collect::<Vec<_>>(),
+                p.footer_text().map(|t| t.to_string()),
+            )
+        })
+    };
+    let (title, rows, footer) = look(cx);
+    let total = rows.len();
+    assert_eq!(total, 3, "{rows:?}");
+    assert_eq!(title, ov::rule_file_title_ignore(total, total));
+    assert_eq!(footer.as_deref(), Some(ov::RULE_FILE_PICKER_HINT.get()));
+    assert!(rows[0].starts_with(".gitignore"));
+    assert!(rows[1].starts_with("src/.gitignore"));
+    assert!(rows[2].starts_with(".git/info/exclude"));
+    // Typing narrows the rows, the title counts them (shown / total).
+    let picker = cx
+        .update(|cx| gitpoulpi_desktop::commands::picker::current(cx))
+        .unwrap();
+    cx.update_window(window, |_, w, cx| {
+        picker.update(cx, |p, cx| p.set_query("exclude", w, cx))
+    })
+    .unwrap();
+    cx.run_until_parked();
+    let (title, rows, _) = look(cx);
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert!(rows[0].starts_with(".git/info/exclude"), "{rows:?}");
+    assert_eq!(title, ov::rule_file_title_ignore(1, 3));
+    // A text nothing matches leaves no row (the empty line of the terminal UI).
+    cx.update_window(window, |_, w, cx| {
+        picker.update(cx, |p, cx| p.set_query("zzzzq", w, cx))
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert!(look(cx).1.is_empty());
     // Escape writes nothing.
     press(cx, window, "escape");
     assert!(!dialog_open(cx, window));
@@ -755,8 +785,13 @@ fn the_edit_image_list_marks_the_default_and_ends_with_configure_which_opens_set
     cx: &mut TestAppContext,
 ) {
     use gitpoulpi_i18n::msg::image_edit_in;
+    gitpoulpi_desktop::open_with::set_discover(fake_apps);
     let repo = repo();
     let (window, ws) = on_commit(cx, &repo);
+    // The OS's applications for the type are found in the background first.
+    wait_until(cx, "the OS lookup", |_| {
+        gitpoulpi_desktop::open_with::lookup("pic.png").is_some()
+    });
     right_click_path(cx, window, &ws, "pic.png");
     click_menu_row(cx, window, &ws, image_edit_in::MENU.get());
     wait_until(cx, "the editors' list", |cx| dialog_open(cx, window));
@@ -779,6 +814,15 @@ fn the_edit_image_list_marks_the_default_and_ends_with_configure_which_opens_set
     assert!(labels[..labels.len() - 1]
         .iter()
         .all(|l| l.starts_with("\u{2022} ") || l.starts_with("  ")));
+    // The applications the OS registers for the type follow the configured editors (the terminal UI's
+    // `current_entries_for`), the configured default stays the marked one.
+    let viewer = labels.iter().position(|l| l.ends_with(" Viewer"));
+    let reader = labels.iter().position(|l| l.ends_with(" Reader"));
+    assert!(viewer.is_some() && reader > viewer, "{labels:?}");
+    assert!(
+        !labels[viewer.unwrap()].starts_with("\u{2022} "),
+        "{labels:?}"
+    );
     // Picking `Configure...` opens Settings on its Images page.
     answer(cx, window, labels.len() - 1);
     wait_until(cx, "Settings", |cx| {

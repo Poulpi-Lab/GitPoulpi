@@ -113,6 +113,74 @@ fn the_lfs_only_box_sits_at_the_end_of_the_filter_row_and_filters_the_commits_fi
         ws.read_with(cx, |ws, _| !ws.lfs_only())
     });
     assert_eq!(listed(cx, &ws).len(), 2);
+    // On a narrow pane the box shrinks to `[ ] LFS` (the terminal UI's `lfs_box_layout`) and never
+    // disappears; the field keeps its room. The right divider is dragged to the pane's minimum width.
+    let wide = size_of(cx, window, "commit-lfs-only").width;
+    let sizes = |cx: &mut TestAppContext| ws.read_with(cx, |ws, cx| ws.pane_widths(cx));
+    let widths = sizes(cx);
+    let edge = widths[0] + widths[1];
+    drag(
+        cx,
+        window,
+        gpui_kit::point(gpui_kit::px(edge), gpui_kit::px(300.0)),
+        gpui_kit::point(
+            gpui_kit::px(widths.iter().sum::<f32>() - gitpoulpi_desktop::prefs::LayoutPrefs::right_range().0 * 0.5 - 60.0),
+            gpui_kit::px(300.0),
+        ),
+    );
+    settle(cx, window);
+    settle(cx, window);
+    assert!(sizes(cx)[2] < widths[2], "the pane is narrower");
+    assert!(drawn(cx, window, "commit-lfs-only"), "never disappears");
+    let narrow = size_of(cx, window, "commit-lfs-only").width;
+    assert!(narrow < wide, "short form: {narrow:?} < {wide:?}");
+    assert!(
+        size_of(cx, window, "detail-filter").width > gpui_kit::px(40.0),
+        "the field keeps room"
+    );
+}
+
+#[gpui_kit::test]
+fn a_click_on_a_resolving_reference_in_the_message_opens_its_address(cx: &mut TestAppContext) {
+    use gitpoulpi_config::ApiFamily;
+    use gitpoulpi_hosting::refs::{IssueLinker, RefContext};
+    let repo = plain_repo();
+    let (window, ws) = on(cx, &repo, "HEAD", 3);
+    ws.update(cx, |ws, cx| {
+        ws.right.update(cx, |r, cx| {
+            r.set_ref_context(
+                RefContext {
+                    issues: Some(IssueLinker {
+                        family: ApiFamily::Github,
+                        web_base: "https://example.com".into(),
+                        project: "orbit/app".into(),
+                        project_keys: Vec::new(),
+                        cards: Vec::new(),
+                    }),
+                    pulls: None,
+                },
+                cx,
+            )
+        })
+    });
+    settle(cx, window);
+    // Real presses along the summary line: the one on the `#123` link opens its address.
+    let line = bounds(cx, window, "detail-summary");
+    let y = line.origin.y + line.size.height / 2.0;
+    let mut x = line.origin.x + gpui_kit::px(2.0);
+    let mut opened = None;
+    while x < line.right() {
+        click_at(cx, window, gpui_kit::point(x, y), NONE);
+        opened = cx.opened_url();
+        if opened.is_some() {
+            break;
+        }
+        x += gpui_kit::px(3.0);
+    }
+    assert_eq!(
+        opened.as_deref(),
+        Some("https://example.com/orbit/app/issues/123")
+    );
 }
 
 #[gpui_kit::test]

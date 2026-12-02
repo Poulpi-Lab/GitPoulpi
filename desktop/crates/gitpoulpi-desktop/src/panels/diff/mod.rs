@@ -173,6 +173,8 @@ pub struct DiffPane {
     focus: FocusHandle,
     /// Shown inside the File History: the History has the close control and the file buttons.
     embedded: bool,
+    /// Drawn without its own frame (the host's box has one).
+    bare: bool,
     _task: Option<Task<()>>,
     _subs: Vec<Subscription>,
 }
@@ -221,8 +223,17 @@ impl DiffPane {
             agent_band: None,
             focus: cx.focus_handle(),
             embedded: false,
+            bare: false,
             _task: None,
             _subs: Vec::new(),
+        }
+    }
+
+    /// The pane sits inside a box of its own: no frame of its own.
+    pub fn set_bare(&mut self, bare: bool, cx: &mut Context<Self>) {
+        if self.bare != bare {
+            self.bare = bare;
+            cx.notify();
         }
     }
 
@@ -679,9 +690,9 @@ impl Render for DiffPane {
             .on_action(cx.listener(|this, _: &CursorDown, _, cx| this.move_cursor(1, false, cx)))
             .on_action(cx.listener(|this, _: &ExtendUp, _, cx| this.move_cursor(-1, true, cx)))
             .on_action(cx.listener(|this, _: &ExtendDown, _, cx| this.move_cursor(1, true, cx)))
-            .border_1()
-            .border_color(border)
-            .rounded(zpx(3.0))
+            .when(!self.bare, |d| {
+                d.border_1().border_color(border).rounded(zpx(3.0))
+            })
             .when(!self.embedded, |d| d.child(slim))
             .child(div().flex_1().min_h_0().p(zpx(4.0)).child(body))
     }

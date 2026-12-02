@@ -231,3 +231,49 @@ fn the_reflog_rows_line_their_ages_up_and_name_the_committer_like_the_terminal(
     );
     assert!(t0.size.width > gpui_kit::px(20.0), "the committer has room");
 }
+
+/// The changes box is the Diff view's own pane, as the terminal draws it with `render_diff_with`: the
+/// hunk header, the gutter and the syntax colours of the file's language. A press inside it keeps the
+/// keyboard with the panel (`Tab` still walks the panes).
+#[gpui_kit::test]
+fn the_changes_box_draws_the_diff_with_its_syntax_colours_and_keeps_the_panels_keys(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo();
+    std::fs::write(
+        repo.root().join("lib.rs"),
+        "fn answer() -> u32 {\n    let x = \"text\";\n    42\n}\n",
+    )
+    .unwrap();
+    repo.git(&["add", "-A"]);
+    repo.git(&["commit", "-q", "-m", "a rust file"]);
+    let (window, _ws) = open(cx, &repo);
+    let view = open_safety(cx, window, "palette.reflog_head", Tab::Reflog);
+    wait_until(cx, "the commit's file", |cx| {
+        view.read_with(cx, |v, _| {
+            v.pane_file().is_some_and(|f| f.path.ends_with("lib.rs"))
+        })
+    });
+    let diff = view.read_with(cx, |v, _| v.diff.clone());
+    wait_until(cx, "the diff's rows", |cx| {
+        diff.read_with(cx, |d, _| d.row_count() > 3)
+    });
+    g::settle(cx, window);
+    assert!(g::drawn(cx, window, "drow-1"), "the Diff view's rows");
+    // Row 1 is the first added line: its words are coloured by the grammar (more than one foreground).
+    let pieces = diff.read_with(cx, |d, cx| d.row_pieces(1, 0, cx));
+    let mut colours: Vec<_> = pieces
+        .iter()
+        .filter(|(t, _, _)| !t.trim().is_empty())
+        .map(|(_, fg, _)| format!("{fg:?}"))
+        .collect();
+    colours.sort();
+    colours.dedup();
+    assert!(colours.len() >= 2, "syntax colours: {pieces:?}");
+    // A press on a diff row leaves the keyboard with the panel.
+    let at = g::centre(cx, window, "drow-1");
+    g::click_at(cx, window, at, Modifiers::default());
+    assert_eq!(view.read_with(cx, |v, _| v.panes.focus), Pane::Diff);
+    key(cx, window, "tab");
+    assert_eq!(view.read_with(cx, |v, _| v.panes.focus), Pane::List);
+}

@@ -124,6 +124,8 @@ pub enum RefsEvent {
     Dropped {
         source: crate::ref_target::RefTarget,
         target: crate::ref_target::RefTarget,
+        /// Which side is a combined Log pill (only the dragged one can be, a sidebar row never is).
+        combined: crate::daemon::refs_ops::Combined,
         at: gpui_kit::Point<gpui_kit::Pixels>,
     },
     /// Show this commit in the Log (Enter or a click on a ref).

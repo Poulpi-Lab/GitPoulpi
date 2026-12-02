@@ -263,13 +263,7 @@ mod tests {
         names.sort();
         assert_eq!(
             names,
-            [
-                "PaneScroll(Left)",
-                "PaneScroll(Right)",
-                "Safety(ArrangeDialog)",
-                "Safety(ResetDialog)",
-                "TabDir(QuitCd)",
-            ]
+            ["PaneScroll(Left)", "PaneScroll(Right)", "TabDir(QuitCd)",]
         );
     }
 

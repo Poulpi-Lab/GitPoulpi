@@ -495,3 +495,42 @@ fn the_references_of_the_selected_commit_open_on_the_host(cx: &mut TestAppContex
         notice(cx, &ws)
     );
 }
+
+/// A click on a resolving `#10` in the commit message opens it in the browser and the status line says so
+/// (the terminal UI's click on a reference, the same `input.opened_in_browser` text). Real clicks along the
+/// summary until the link is hit.
+#[gpui_kit::test]
+fn a_click_on_a_reference_in_the_message_says_it_was_opened_in_the_browser(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo();
+    repo.git(&["commit", "--allow-empty", "-m", "Fix the thing, closes #10"]);
+    let host = Host::new();
+    let (window, ws) = open(cx, &repo, &host, true);
+    let tip = Oid::from_hex(repo.git(&["rev-parse", "HEAD"]).trim()).unwrap();
+    wait_until(cx, "the commit in the Log", |cx| {
+        ws.read_with(cx, |ws, cx| ws.log.read(cx).row_count() > 2)
+    });
+    ws.update(cx, |ws, cx| {
+        ws.log.update(cx, |l, cx| l.select_oid(tip, cx))
+    });
+    cx.run_until_parked();
+    crate::gesture_common::settle(cx, window);
+    let summary = crate::gesture_common::bounds(cx, window, "detail-summary");
+    let mut said = None;
+    let mut x = summary.left() + gpui_kit::px(4.0);
+    while x < summary.right() && said.is_none() {
+        let at = gpui_kit::point(x, summary.center().y);
+        crate::gesture_common::click_at(cx, window, at, Default::default());
+        let text = notice(cx, &ws);
+        if text.contains("issues/10") {
+            said = Some(text);
+        }
+        x += gpui_kit::px(6.0);
+    }
+    let said = said.expect("a click on the reference was answered");
+    assert!(
+        said.starts_with("opened ") && said.ends_with(" in your browser"),
+        "{said}"
+    );
+}

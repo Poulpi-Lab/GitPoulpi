@@ -180,7 +180,7 @@ impl DiffPane {
     /// Where the pointer must be to point at column `col` of half `half` of row `row` (the inverse of
     /// the pointer mapping): what a test or a pointer-less driver sends as a mouse position.
     pub fn text_point(&self, row: usize, col: usize, half: u8) -> Option<Point<Pixels>> {
-        let item = self.list.bounds_for_item(row)?;
+        let item = self.list.bounds_for_item(self.item_of_row(row))?;
         let b = self.body_bounds.get();
         let cw = self.cell_w.get().max(1.0);
         let left = b.origin.x.as_f32() + 2.0;

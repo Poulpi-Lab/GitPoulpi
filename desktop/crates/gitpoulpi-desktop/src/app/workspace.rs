@@ -278,9 +278,19 @@ impl Workspace {
                         this.open_ref_menu(target.clone(), *at, window, cx)
                     }
                     RefsEvent::Open(target) => this.open_ref_row(target.clone(), window, cx),
-                    RefsEvent::Dropped { source, target, at } => {
-                        this.open_drop_menu(source.clone(), target.clone(), *at, window, cx)
-                    }
+                    RefsEvent::Dropped {
+                        source,
+                        target,
+                        combined,
+                        at,
+                    } => this.open_drop_menu(
+                        source.clone(),
+                        target.clone(),
+                        *combined,
+                        *at,
+                        window,
+                        cx,
+                    ),
                     RefsEvent::VisibilityChanged { hidden, solo } => {
                         let (hidden, solo) = (hidden.clone(), solo.clone());
                         this.log
@@ -416,6 +426,7 @@ impl Workspace {
                 window,
                 |this, _, ev: &DiffPaneEvent, window, cx| match ev {
                     DiffPaneEvent::Close => this.close_diff(window, cx),
+                    DiffPaneEvent::Rebuilt => {}
                     DiffPaneEvent::Part(req) => this.on_part(req.clone(), window, cx),
                     DiffPaneEvent::Say(text) => this.say(text.clone(), cx),
                     DiffPaneEvent::MergeEditor => this.open_view(

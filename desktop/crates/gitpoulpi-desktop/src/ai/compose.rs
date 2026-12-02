@@ -10,6 +10,7 @@
 //! Keyboard: Tab moves between the messages and buttons, `Ctrl+S`, `Ctrl+Enter` and `Alt+Enter` create
 //! (`compose.apply`), Escape and the close control cancel; every button has a mouse twin.
 
+use crate::movable::Movable as _;
 use crate::zoom::zpx;
 use gitpoulpi_i18n::msg::compose_ui as msg;
 use gpui_kit::component::input::{Textarea, TextareaState};
@@ -647,14 +648,14 @@ pub fn open(
     let view = cx.new(|cx| ComposeView::new(Plan::new(plan), Box::new(on_create), window, cx));
     cx.set_global(Open(view.downgrade()));
     let held = view.clone();
-    window.open_dialog(cx, move |dialog, _, _| {
+    window.open_dialog(cx, move |dialog, window, cx| {
         let view = held.clone();
         dialog
             .close_button(true)
             .overlay_closable(true)
             .w(zpx(640.0))
             .p_0()
-            .content(move |content, _, _| content.child(view.clone()))
+            .movable("ai_popup", view.clone(), window, cx)
     });
     let focus = view.clone();
     window.defer(cx, move |window, cx| {

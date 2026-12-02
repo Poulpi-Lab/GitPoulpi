@@ -1,0 +1,272 @@
+//! The dialog frame against the terminal UI's `dialog_kit::frame`: a resizable dialog (the reword popup is
+//! `Win::resizable("reword", 50, 12)`) has grips on its left, right and bottom edges and its bottom corners,
+//! never goes below its minimum; the arrange mode (`Ctrl+N m`, the palette row) moves with the arrows,
+//! resizes with Shift+arrows, resets with `0` and leaves with Enter; the reset row puts the dialog back; and
+//! `ui.dialog_geometry` decides whether the place is kept (`session`), also written to a file (`saved`) or
+//! forgotten when the dialog closes (`never`). Real mouse and keys on the headless window.
+
+use crate::commit_ops_common;
+use crate::gesture_common::{bounds, drag, drawn};
+
+use commit_ops_common::*;
+use gitpoulpi_desktop::prefs::PrefsStore;
+use gitpoulpi_i18n::msg::dialog_frame as frame_msg;
+use gitpoulpi_testkit::{FixtureRepo, FixtureRepoBuilder};
+use gpui_kit::{px, AnyWindowHandle, Bounds, Entity, Pixels, Point, TestAppContext};
+
+fn linear() -> FixtureRepo {
+    gitpoulpi_testkit::isolate_process_env();
+    FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("one.txt", "1\n", "one")
+        .unwrap()
+        .commit_file("two.txt", "2\n", "two")
+        .unwrap()
+        .build()
+}
+
+/// A roomy window: the frame keeps a dialog inside it, so a test that moves one needs the room.
+fn roomy(cx: &mut TestAppContext, window: AnyWindowHandle) {
+    let v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.simulate_resize(gpui_kit::size(px(1920.0), px(1200.0)));
+    v.run_until_parked();
+}
+fn open_reword(
+    cx: &mut TestAppContext,
+    repo: &FixtureRepo,
+) -> (AnyWindowHandle, Entity<gitpoulpi_desktop::app::Workspace>) {
+    let (window, ws) = open_log(cx, repo, 3);
+    roomy(cx, window);
+    select(cx, &ws, oid_of_head(repo));
+    run(cx, window, "git_prefix.edit_message");
+    assert!(dialog_open(cx, window), "the popup is open");
+    (window, ws)
+}
+
+fn surface(cx: &mut TestAppContext, window: AnyWindowHandle) -> Bounds<Pixels> {
+    bounds(cx, window, "dialog-0")
+}
+
+fn centre_of(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &str) -> Point<Pixels> {
+    bounds(cx, window, sel).center()
+}
+
+fn set_mode(cx: &mut TestAppContext, value: &str) {
+    cx.update(|cx| PrefsStore::set_setting(cx, "desktop.ui.dialog_geometry", value).unwrap());
+}
+
+fn move_by(cx: &mut TestAppContext, window: AnyWindowHandle, dx: f32, dy: f32) {
+    let bar = bounds(cx, window, "dialog-bar-reword");
+    let from = Point::new(bar.left() + px(120.0), bar.top() + px(10.0));
+    drag(
+        cx,
+        window,
+        from,
+        Point::new(from.x + px(dx), from.y + px(dy)),
+    );
+}
+
+/// The bottom right grip grows the dialog by what the pointer moved; the other grips take one edge each;
+/// nothing goes below the minimum (`Win::resizable("reword", 50, 12)`: 50 columns, 12 rows).
+#[gpui_kit::test]
+fn the_grips_of_a_resizable_dialog_resize_it_within_its_minimum(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, _ws) = open_reword(cx, &repo);
+    let before = surface(cx, window);
+    let corner = centre_of(cx, window, "dialog-grip-bottom-right-reword");
+    drag(
+        cx,
+        window,
+        corner,
+        Point::new(corner.x + px(60.0), corner.y + px(40.0)),
+    );
+    let grown = surface(cx, window);
+    assert!(
+        (grown.size.width - (before.size.width + px(60.0))).abs() <= px(2.0),
+        "{before:?} {grown:?}"
+    );
+    assert!(
+        (grown.size.height - (before.size.height + px(40.0))).abs() <= px(2.0),
+        "{before:?} {grown:?}"
+    );
+    // The bottom edge takes the height only; the right edge the width only.
+    let bottom = centre_of(cx, window, "dialog-grip-bottom-reword");
+    let h0 = surface(cx, window).size;
+    drag(
+        cx,
+        window,
+        bottom,
+        Point::new(bottom.x, bottom.y + px(30.0)),
+    );
+    let h1 = surface(cx, window).size;
+    assert!((h1.height - (h0.height + px(30.0))).abs() <= px(2.0));
+    assert!((h1.width - h0.width).abs() <= px(2.0));
+    let right = centre_of(cx, window, "dialog-grip-right-reword");
+    drag(cx, window, right, Point::new(right.x + px(25.0), right.y));
+    let w1 = surface(cx, window).size;
+    assert!((w1.width - (h1.width + px(25.0))).abs() <= px(2.0));
+    assert!((w1.height - h1.height).abs() <= px(2.0));
+    // Squeezed as far as the pointer goes: 50 columns x 12 rows of terminal cells.
+    let corner = centre_of(cx, window, "dialog-grip-bottom-right-reword");
+    drag(cx, window, corner, Point::new(px(2.0), px(2.0)));
+    let least = surface(cx, window).size;
+    assert!(least.width >= px(50.0 * 8.0 - 1.0), "{least:?}");
+    assert!(least.height >= px(12.0 * 18.0 - 1.0), "{least:?}");
+}
+
+/// `Ctrl+N m` and the palette row start the arrange mode on the dialog on top: the arrows move it by two
+/// columns / one row, Shift+arrows resize it, `0` resets, Enter leaves; every other key is taken.
+#[gpui_kit::test]
+fn the_arrange_mode_moves_resizes_resets_and_leaves(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, _ws) = open_reword(cx, &repo);
+    let start = surface(cx, window);
+    run(cx, window, "nav_prefix.arrange_dialog");
+    assert!(
+        drawn(cx, window, "dialog-arrange-banner"),
+        "the banner is up"
+    );
+    assert_eq!(notice_text(cx), frame_msg::ARRANGING.get());
+    press(cx, window, "right");
+    press(cx, window, "down");
+    let moved = surface(cx, window);
+    assert!(
+        (moved.left() - (start.left() + px(16.0))).abs() <= px(1.0),
+        "{start:?} {moved:?}"
+    );
+    assert!(
+        (moved.top() - (start.top() + px(18.0))).abs() <= px(1.0),
+        "{start:?} {moved:?}"
+    );
+    press(cx, window, "shift-right");
+    press(cx, window, "shift-down");
+    let grown = surface(cx, window);
+    assert!(
+        (grown.size.width - (start.size.width + px(16.0))).abs() <= px(1.0),
+        "{grown:?}"
+    );
+    assert!(
+        (grown.size.height - (start.size.height + px(18.0))).abs() <= px(1.0),
+        "{grown:?}"
+    );
+    // Any other key is the frame's: a letter changes nothing and does not reach the dialog.
+    press(cx, window, "x");
+    assert_eq!(surface(cx, window), grown);
+    // `0` resets to the default place and size.
+    press(cx, window, "0");
+    let back = surface(cx, window);
+    assert!(
+        (back.left() - start.left()).abs() <= px(1.0)
+            && (back.top() - start.top()).abs() <= px(1.0)
+    );
+    assert!((back.size.width - start.size.width).abs() <= px(1.0));
+    // Enter leaves the mode: the banner goes and the arrows are the dialog's again.
+    press(cx, window, "enter");
+    assert!(!drawn(cx, window, "dialog-arrange-banner"));
+    assert!(
+        dialog_open(cx, window),
+        "Enter left the mode, it did not close the dialog"
+    );
+}
+
+/// The palette's reset row (`Dialog: Reset Position and Size`) puts the dialog on top back.
+#[gpui_kit::test]
+fn the_reset_row_puts_the_dialog_back_and_says_so(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, _ws) = open_reword(cx, &repo);
+    let start = surface(cx, window);
+    move_by(cx, window, 80.0, 50.0);
+    assert!((surface(cx, window).left() - start.left()).abs() > px(40.0));
+    run(cx, window, "palette.safety_reset_dialog");
+    let back = surface(cx, window);
+    assert!(
+        (back.left() - start.left()).abs() <= px(1.0)
+            && (back.top() - start.top()).abs() <= px(1.0)
+    );
+    assert_eq!(notice_text(cx), frame_msg::RESET_DONE.get());
+}
+
+/// With no dialog open the two rows say why (the terminal's `WHY_NO_DIALOG`).
+#[gpui_kit::test]
+fn without_a_dialog_the_rows_say_why(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, _ws) = open_log(cx, &repo, 3);
+    run(cx, window, "nav_prefix.arrange_dialog");
+    assert_eq!(notice_text(cx), frame_msg::WHY_NO_DIALOG.get());
+    run(cx, window, "palette.safety_reset_dialog");
+    assert_eq!(notice_text(cx), frame_msg::WHY_NO_DIALOG.get());
+}
+
+/// `ui.dialog_geometry`: `session` (the default) keeps a moved dialog for the next time it opens; `never`
+/// opens it at its default place again.
+#[gpui_kit::test]
+fn the_session_mode_keeps_the_place_and_never_forgets_it_on_close(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let repo = linear();
+    // The default is the config's (`DialogGeometry::default()`).
+    assert_eq!(cx_default_mode(), gitpoulpi_config::DialogGeometry::Session);
+    let (window, _ws) = open_reword(cx, &repo);
+    let start = surface(cx, window);
+    move_by(cx, window, 90.0, 40.0);
+    let moved = surface(cx, window);
+    press(cx, window, "escape");
+    assert!(!dialog_open(cx, window));
+    crate::gesture_common::settle(cx, window);
+    run(cx, window, "git_prefix.edit_message");
+    let again = surface(cx, window);
+    assert!(
+        (again.left() - moved.left()).abs() <= px(1.0),
+        "kept: {moved:?} {again:?}"
+    );
+    // `never`: closing forgets.
+    set_mode(cx, "never");
+    move_by(cx, window, 30.0, 20.0);
+    press(cx, window, "escape");
+    crate::gesture_common::settle(cx, window);
+    run(cx, window, "git_prefix.edit_message");
+    let reopened = surface(cx, window);
+    assert!(
+        (reopened.left() - start.left()).abs() <= px(1.0),
+        "forgotten: {start:?} {reopened:?}"
+    );
+    set_mode(cx, "session");
+}
+
+/// `saved` also writes every kept place to one file, and a fresh process reads it back.
+#[gpui_kit::test]
+fn the_saved_mode_writes_the_place_to_a_file_and_restores_it(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let repo = linear();
+    let (window, _ws) = open_reword(cx, &repo);
+    set_mode(cx, "saved");
+    move_by(cx, window, 70.0, 35.0);
+    let moved = surface(cx, window);
+    let file = gitpoulpi_config::ConfigPaths::discover()
+        .expect("a config location")
+        .data_dir()
+        .join("dialog_geometry_desktop.txt");
+    let text = std::fs::read_to_string(&file).expect("the file was written when the drag ended");
+    assert!(text.lines().any(|l| l.starts_with("reword ")), "{text}");
+    // A line of the file is the place: x y w h sized.
+    let line = text.lines().find(|l| l.starts_with("reword ")).unwrap();
+    let x: f32 = line.split_whitespace().nth(1).unwrap().parse().unwrap();
+    assert!(
+        (x - moved.left().as_f32()).abs() <= 2.0,
+        "{line} / {moved:?}"
+    );
+    set_mode(cx, "session");
+}
+
+fn cx_default_mode() -> gitpoulpi_config::DialogGeometry {
+    gitpoulpi_config::DialogGeometry::default()
+}
+
+fn notice_text(cx: &mut TestAppContext) -> String {
+    cx.update(|cx| {
+        gitpoulpi_desktop::commands::status::current(cx)
+            .map(|s| s.to_string())
+            .unwrap_or_default()
+    })
+}

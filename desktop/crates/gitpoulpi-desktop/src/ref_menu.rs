@@ -721,8 +721,9 @@ pub fn drop_items(
     snap: &Snapshot,
     source: &RefTarget,
     target: &RefTarget,
+    combined: rules::Combined,
 ) -> Vec<(Item, Option<rules::DropOp>)> {
-    rules::drop_rows(snap, source, target)
+    rules::drop_rows_combined(snap, source, target, combined)
         .into_iter()
         .map(|row| match row.op {
             None => (Item::Separator, None),

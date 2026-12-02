@@ -170,17 +170,25 @@ impl Workspace {
         );
     }
 
-    /// Opens the menu a drop of `source` on `target` offers.
+    /// Opens the menu a drop of `source` on `target` offers. `combined` says which side is a combined Log
+    /// pill (a branch and its remote-tracking branch at one commit): the menu then offers the rows of both.
     pub fn open_drop_menu(
         &mut self,
         source: RefTarget,
         target: RefTarget,
+        combined: rules::Combined,
         at: Point<Pixels>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let snap = self.snapshot(cx);
-        let rows = ref_menu::drop_items(&snap, &source, &target);
+        // A side is combined only when the refs say so: a pill for a branch whose remote-tracking branch
+        // sits on the same commit.
+        let combined = rules::Combined {
+            source: combined.source && rules::pill_is_combined(&snap, &source),
+            target: combined.target && rules::pill_is_combined(&snap, &target),
+        };
+        let rows = ref_menu::drop_items(&snap, &source, &target, combined);
         if rows.is_empty() {
             let text = msg::menu_drop::cannot_drop(source.name(), target.name());
             return self.say(text, cx);

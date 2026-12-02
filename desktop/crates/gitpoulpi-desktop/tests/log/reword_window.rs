@@ -271,3 +271,32 @@ fn the_pushed_warning_is_the_first_row_of_the_popup(cx: &mut TestAppContext) {
     assert!(!popup(cx).read_with(cx, |v, _| v.confirming()));
     assert!(dialog_open(cx, window));
 }
+
+/// The terminal UI's reword window is movable (and resizable): a drag on its title bar moves it, the
+/// message editor under the title keeps its own clicks.
+#[gpui_kit::test]
+fn dragging_the_title_bar_moves_the_reword_popup(cx: &mut TestAppContext) {
+    use gpui_kit::{px, Point};
+    let repo = linear();
+    let (window, ws) = open_log(cx, &repo, 3);
+    {
+        let v = gpui_kit::VisualTestContext::from_window(window, cx);
+        v.simulate_resize(gpui_kit::size(px(1920.0), px(1200.0)));
+        v.run_until_parked();
+    }
+    select(cx, &ws, oid_of_head(&repo));
+    run(cx, window, "git_prefix.edit_message");
+    assert!(dialog_open(cx, window), "the popup is open");
+    let before = bounds(cx, window, "dialog-0");
+    let bar = bounds(cx, window, "dialog-bar-reword");
+    let from = Point::new(bar.left() + px(120.0), bar.top() + px(10.0));
+    let to = Point::new(from.x + px(100.0), from.y + px(70.0));
+    crate::gesture_common::drag(cx, window, from, to);
+    let after = bounds(cx, window, "dialog-0");
+    assert_eq!(after.size, before.size);
+    assert_eq!(after.left(), before.left() + px(100.0));
+    assert_eq!(after.top(), before.top() + px(70.0));
+    // Typing still reaches the editor where the popup was put.
+    type_message(cx, window, "moved");
+    assert!(dialog_open(cx, window));
+}

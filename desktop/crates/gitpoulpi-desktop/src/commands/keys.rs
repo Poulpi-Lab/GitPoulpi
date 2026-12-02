@@ -214,6 +214,12 @@ pub fn resolve(km: &Keymap, pane: Ctx, chord: KeyChord) -> Resolved {
     } else {
         exact(chord).or_else(|| contexts.iter().find_map(|ctx| km.action_for(*ctx, chord)))
     };
+    // Alt+G arranges the dialog on top from anywhere, as the terminal's frame takes it whenever a dialog is up
+    // (the palette's other keys belong to the palette).
+    let found = found.or_else(|| {
+        (km.action_exact(Ctx::Palette, chord) == Some(Action::PaletteArrange))
+            .then_some(Action::PaletteArrange)
+    });
     found.map_or(Resolved::Nothing, Resolved::Command)
 }
 
@@ -232,6 +238,11 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         && !crate::settings::current(cx).is_some_and(|v| v.read(cx).dropdown().is_some())
         && crate::paste::paste_into_focused(window, cx)
     {
+        cx.stop_propagation();
+        return;
+    }
+    // The dialog frame's arrange mode takes every key (the terminal's `frame::on_key`).
+    if crate::movable::on_key(&event.keystroke, window, cx) {
         cx.stop_propagation();
         return;
     }
@@ -302,8 +313,16 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         .iter()
         .any(|c| c.contains(crate::meta::view::CONTEXT))
     {
-        // The metadata picker: Up / Down move, Space toggles while the filter is empty.
-        if crate::meta::view::navigate(&event.keystroke.key, cx) {
+        // The metadata picker: the filter has the focus first, Down enters the list (Space toggles only
+        // there), Tab steps filter, list and buttons.
+        let ks = &event.keystroke;
+        if crate::meta::view::navigate(
+            &ks.key,
+            ks.modifiers.control,
+            ks.modifiers.shift,
+            window,
+            cx,
+        ) {
             cx.stop_propagation();
         }
         return;

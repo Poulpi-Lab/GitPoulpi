@@ -8,6 +8,7 @@
 //! repositories check boxes. The AI text is one text area switched between "every action" and each action
 //! by the scope group; empty text means nothing there.
 
+use crate::movable::Movable as _;
 use crate::zoom::zpx;
 use gitpoulpi_config::WorkspaceAi;
 use gitpoulpi_i18n::msg::workspace_ai as ai_m;
@@ -576,14 +577,14 @@ pub fn open(
     let view = cx.new(|cx| WsForm::new(seed, on_save, window, cx));
     cx.set_global(Open(view.downgrade()));
     let held = view.clone();
-    window.open_dialog(cx, move |dialog, _, _| {
+    window.open_dialog(cx, move |dialog, window, cx| {
         let view = held.clone();
         dialog
             .close_button(true)
             .overlay_closable(true)
             .w(zpx(520.0))
             .p_0()
-            .content(move |content, _, _| content.child(view.clone()))
+            .movable("workspace_form", view.clone(), window, cx)
     });
     let focus = view.clone();
     window.defer(cx, move |window, cx| {

@@ -281,7 +281,14 @@ impl Workspace {
             RefOp::DropOnCurrent => match (selected, snap.head()) {
                 (Some(source), Some((head, _))) => {
                     let at = self.menu_origin(cx);
-                    self.open_drop_menu(source, RefTarget::Local(head.to_string()), at, window, cx);
+                    self.open_drop_menu(
+                        source,
+                        RefTarget::Local(head.to_string()),
+                        Default::default(),
+                        at,
+                        window,
+                        cx,
+                    );
                 }
                 (None, _) => say(self, msg::input::SELECT_REF_REFS.get(), cx),
                 (_, None) => say(self, msg::menu_ref::FF_DETACHED.get(), cx),

@@ -11,6 +11,7 @@
 //! stays open while an action runs and follows the shared state: the download's percentage, the answer
 //! of a check. The close control, Escape and `q` close it; the buttons wrap when the dialog is narrow.
 
+use crate::movable::Movable as _;
 use crate::zoom::zpx;
 use gitpoulpi_config::UpdateMode;
 use gitpoulpi_i18n::msg::security_notice as security_msg;
@@ -216,14 +217,14 @@ pub fn open(window: &mut Window, cx: &mut App) {
     cx.set_global(Open(view.downgrade()));
     window.open_dialog(cx, {
         let view = view.clone();
-        move |dialog, _, _| {
+        move |dialog, window, cx| {
             let view = view.clone();
             dialog
                 .close_button(true)
                 .overlay_closable(true)
                 .w(zpx(640.0))
                 .p_0()
-                .content(move |content, _, _| content.child(view.clone()))
+                .movable("updates", view.clone(), window, cx)
         }
     });
     let focus = view.read(cx).focus.clone();

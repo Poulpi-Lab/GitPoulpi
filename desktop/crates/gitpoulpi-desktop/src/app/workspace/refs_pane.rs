@@ -14,7 +14,7 @@ use gpui_kit::{Context, Focusable as _, Window};
 
 use super::Workspace;
 use crate::commands::refs_pane_ops::RefsPaneOp;
-use crate::daemon::refs_ops::drop_is_valid;
+use crate::daemon::refs_ops as rules;
 
 use crate::panels::refs::SectionKind;
 use crate::prefs::sidebar;
@@ -143,7 +143,14 @@ impl Workspace {
         let Some(target) = self.refs.read(cx).selected_target() else {
             return self.say(msg::input::SELECT_REF_REFS.get(), cx);
         };
-        if !drop_is_valid(&source, &target) {
+        // A branch whose remote-tracking twin sits on the same commit is the combined pill of the Log: the
+        // keyboard route offers the same joined menu as the drag.
+        let snap = self.snapshot(cx);
+        let combined = rules::Combined {
+            source: rules::pill_is_combined(&snap, &source),
+            target: rules::pill_is_combined(&snap, &target),
+        };
+        if !rules::drop_is_valid_combined(&snap, &source, &target, combined) {
             let text = if source == target {
                 msg::input::nothing_to_do(source.name(), target.name())
             } else {
@@ -152,7 +159,7 @@ impl Workspace {
             return self.say(text, cx);
         }
         let at = self.menu_origin(cx);
-        self.open_drop_menu(source, target, at, window, cx);
+        self.open_drop_menu(source, target, combined, at, window, cx);
         if self.ref_menu().is_some() {
             self.repo.ref_mark = None;
         }

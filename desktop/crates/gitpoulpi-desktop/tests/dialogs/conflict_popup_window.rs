@@ -203,3 +203,55 @@ fn a_short_list_has_no_scrolling_and_no_marker(cx: &mut TestAppContext) {
     press(cx, window, "down");
     assert_eq!(top(cx), 0);
 }
+
+#[gpui_kit::test]
+fn dragging_the_title_bar_moves_the_popup_like_the_terminal_uis_movable_window(
+    cx: &mut TestAppContext,
+) {
+    use gpui_kit::{px, Point};
+    let repo = linear();
+    let (window, _ws) = open_log(cx, &repo, 2);
+    {
+        let v = gpui_kit::VisualTestContext::from_window(window, cx);
+        v.simulate_resize(gpui_kit::size(px(1920.0), px(1200.0)));
+        v.run_until_parked();
+    }
+    open_popup(cx, window);
+    let before = bounds(cx, window, "dialog-0");
+    let bar = bounds(cx, window, "dialog-bar-conflict_popup");
+    // The strip lies inside the popup's one pixel border, along its top.
+    assert!((bar.left() - before.left()).abs() <= gpui_kit::px(2.0));
+    assert!((bar.top() - before.top()).abs() <= gpui_kit::px(2.0));
+    let from = Point::new(bar.left() + px(60.0), bar.top() + px(12.0));
+    let to = Point::new(from.x - px(140.0), from.y + px(90.0));
+    drag(cx, window, from, to);
+    let after = bounds(cx, window, "dialog-0");
+    assert_eq!(after.size, before.size, "moving never resizes");
+    assert_eq!(after.left(), before.left() - px(140.0));
+    assert_eq!(after.top(), before.top() + px(90.0));
+    // The popup still works where it was put: the keys scroll it.
+    press(cx, window, "down");
+    assert_eq!(top(cx), 1);
+    // A press outside the title bar (a row) moves nothing.
+    let rows = bounds(cx, window, "choice-rows");
+    drag(
+        cx,
+        window,
+        rows.center(),
+        Point::new(rows.center().x + px(50.0), rows.center().y + px(50.0)),
+    );
+    assert_eq!(bounds(cx, window, "dialog-0").origin, after.origin);
+    // A drag that ends outside the window keeps the popup inside it.
+    let bar = bounds(cx, window, "dialog-bar-conflict_popup");
+    drag(
+        cx,
+        window,
+        Point::new(bar.left() + px(60.0), bar.top() + px(12.0)),
+        Point::new(px(-900.0), px(-900.0)),
+    );
+    let corner = bounds(cx, window, "dialog-0");
+    assert!(
+        corner.left() >= px(0.0) && corner.top() >= px(0.0),
+        "{corner:?} {after:?}"
+    );
+}

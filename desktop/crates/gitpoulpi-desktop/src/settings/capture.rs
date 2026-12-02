@@ -3,6 +3,7 @@
 //! `gitpoulpi_app::settings::keybindings::capture` state machine. The Sequences page opens it for the
 //! shortcut of a sequence; the keys go through the keystroke interceptor (context [`CONTEXT`]).
 
+use crate::movable::Movable as _;
 use crate::zoom::zpx;
 use gitpoulpi_app::keymap::{self, Action, KeyChord};
 use gitpoulpi_app::settings::keybindings::{Btn, Capture, CaptureKey, CaptureStep, KeyKind};
@@ -52,14 +53,14 @@ pub fn open(action: Action, window: &mut Window, cx: &mut App, done: Done) -> bo
     });
     cx.set_global(Open(view.downgrade()));
     let held = view.clone();
-    window.open_dialog(cx, move |dialog, _, _| {
+    window.open_dialog(cx, move |dialog, window, cx| {
         let view = held.clone();
         dialog
             .close_button(true)
             .overlay_closable(true)
             .w(zpx(520.0))
             .p_0()
-            .content(move |content, _, _| content.child(view.clone()))
+            .movable("keys_capture", view.clone(), window, cx)
     });
     let focus = view.clone();
     window.defer(cx, move |window, cx| {

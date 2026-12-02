@@ -1,0 +1,725 @@
+//! Movable and resizable dialogs, as the terminal UI's `dialog_kit::frame` (`Win::movable` / `Win::resizable`):
+//!
+//! * **Mouse**: drag the title bar to move; a resizable dialog also resizes by its left, right and bottom
+//!   edges and its two bottom corners. A drag goes on outside the dialog; the close cross keeps its press.
+//! * **Keyboard twin**: `Ctrl+N m` (or the palette row) starts the *arrange* mode on the dialog on top:
+//!   arrows move, Shift+arrows resize (resizable ones), `0` resets, Enter or Esc leave it. The palette has
+//!   a reset row too.
+//! * **Where it is kept**: `ui.dialog_geometry` (`session`, the default: kept while the app runs; `saved`:
+//!   also written to one file and restored at the next launch; `never`: forgotten as soon as the dialog
+//!   closes). One setting for every dialog, each dialog keyed by its own id.
+//!
+//! The toolkit's dialog only has a top margin and a width, so the place is the surface's margins, its size
+//! the dialog's width and height. A dialog adopts the frame with `.movable(..)` / `.resizable(..)` in its
+//! `open_dialog` closure in place of `.content(..)`.
+
+use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
+
+use crate::zoom::zpx;
+use gitpoulpi_config::DialogGeometry;
+use gpui_kit::component::dialog::Dialog;
+use gpui_kit::{
+    canvas, div, px, App, AppContext as _, Bounds, Context, Global, InteractiveElement as _,
+    IntoElement, MouseButton, ParentElement as _, Pixels, Point, Render, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Window,
+};
+
+/// A terminal cell in pixels at zoom 1: the unit of the terminal's minimum sizes and arrange steps.
+const CELL_W: f32 = 8.0;
+const CELL_H: f32 = 18.0;
+/// What one arrow key moves or resizes by in the arrange mode (the terminal's `KEY_STEP_X` / `KEY_STEP_Y`).
+const KEY_STEP_X: f32 = 2.0 * CELL_W;
+const KEY_STEP_Y: f32 = CELL_H;
+/// Height of the title bar a press takes hold of, in pixels at zoom 1.
+const BAR_H: f32 = 40.0;
+/// Room kept on the right for the close cross, which keeps its press.
+const CLOSE_W: f32 = 44.0;
+/// How thick the edge grips of a resizable dialog are.
+const EDGE: f32 = 6.0;
+/// The dialog's border, between its surface and its content.
+const BORDER: f32 = 1.0;
+
+/// A dialog's place and size, in window pixels (the surface).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Geo {
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+    /// The size was set by the user: the dialog is that big, not as big as its content.
+    pub sized: bool,
+}
+
+impl Geo {
+    /// Inside a window of `view`, at least `min`, the title bar on screen.
+    fn clamped(mut self, view: (f32, f32), min: (f32, f32)) -> Self {
+        self.w = self.w.max(min.0.min(view.0)).min(view.0);
+        self.h = self.h.max(min.1.min(view.1)).min(view.1);
+        self.x = self.x.clamp(0.0, (view.0 - self.w).max(0.0));
+        self.y = self.y.clamp(0.0, (view.1 - zpx(BAR_H).as_f32()).max(0.0));
+        self
+    }
+}
+
+/// The part of the frame a press can take hold of.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Grip {
+    Title,
+    Left,
+    Right,
+    Bottom,
+    BottomLeft,
+    BottomRight,
+}
+
+/// How a dialog adopts the frame (the terminal's `Win`).
+#[derive(Debug, Clone, Copy)]
+pub struct Frame {
+    id: &'static str,
+    /// `Some((cols, rows))`: resizable, never smaller than that many terminal cells.
+    min: Option<(u16, u16)>,
+    /// The dialog is centred in the window by the toolkit.
+    centered: bool,
+}
+
+impl Frame {
+    /// Move only (a small prompt or question whose size follows its text).
+    pub const fn movable(id: &'static str) -> Self {
+        Self {
+            id,
+            min: None,
+            centered: false,
+        }
+    }
+
+    /// Move and resize, never smaller than `cols` x `rows` terminal cells.
+    pub const fn resizable(id: &'static str, cols: u16, rows: u16) -> Self {
+        Self {
+            id,
+            min: Some((cols, rows)),
+            centered: false,
+        }
+    }
+
+    /// The toolkit centres this dialog (`Dialog::centered`).
+    pub const fn centered(mut self) -> Self {
+        self.centered = true;
+        self
+    }
+
+    fn min_px(&self) -> (f32, f32) {
+        let (c, r) = self.min.unwrap_or((1, 1));
+        (
+            zpx(f32::from(c) * CELL_W).as_f32(),
+            zpx(f32::from(r) * CELL_H).as_f32(),
+        )
+    }
+}
+
+/// A dialog as the last paint registered it.
+#[derive(Debug, Clone, Copy)]
+struct Live {
+    id: &'static str,
+    /// Where the surface was drawn.
+    rect: Geo,
+    min: Option<(f32, f32)>,
+}
+
+struct Drag {
+    id: &'static str,
+    grip: Grip,
+    start_mouse: Point<Pixels>,
+    start: Geo,
+}
+
+#[derive(Default)]
+struct Store {
+    geos: HashMap<&'static str, Geo>,
+    /// Ids kept only while the dialog is open (`never`).
+    ephemeral: HashSet<&'static str>,
+    /// The saved file has been read (once per process).
+    loaded: bool,
+    /// The open dialogs, the one on top last.
+    live: Vec<Live>,
+    drag: Option<Drag>,
+    arrange: Option<&'static str>,
+    /// The margin offsets the last render gave each dialog, and from them where its top stands with none
+    /// (the toolkit snaps a tall dialog to the window's edge margin, so the default is read, not computed).
+    applied_top: HashMap<&'static str, f32>,
+    top0: HashMap<&'static str, f32>,
+}
+
+impl Global for Store {}
+
+fn store(cx: &mut App) -> &mut Store {
+    if !cx.has_global::<Store>() {
+        cx.set_global(Store::default());
+    }
+    cx.global_mut::<Store>()
+}
+
+/// `ui.dialog_geometry` (the config's `DialogGeometry`, `session` by default).
+fn mode(cx: &App) -> DialogGeometry {
+    if cx.has_global::<crate::prefs::PrefsStore>() {
+        crate::prefs::PrefsStore::get(cx).ui().dialog_geometry
+    } else {
+        DialogGeometry::default()
+    }
+}
+
+// -- the saved file ------------------------------------------------------------------------------------
+
+/// The file `saved` keeps every dialog's geometry in: its own, as the terminal's counts cells.
+fn saved_path() -> Option<PathBuf> {
+    gitpoulpi_config::ConfigPaths::discover()
+        .map(|p| p.data_dir().join("dialog_geometry_desktop.txt"))
+}
+
+/// `id x y w h sized` per line.
+fn parse_saved(text: &str) -> HashMap<String, Geo> {
+    let mut out = HashMap::new();
+    for line in text.lines() {
+        let parts: Vec<&str> = line.split_whitespace().collect();
+        let [id, x, y, w, h, sized] = parts[..] else {
+            continue;
+        };
+        if let (Ok(x), Ok(y), Ok(w), Ok(h)) = (x.parse(), y.parse(), w.parse(), h.parse()) {
+            out.insert(
+                id.to_string(),
+                Geo {
+                    x,
+                    y,
+                    w,
+                    h,
+                    sized: sized == "1",
+                },
+            );
+        }
+    }
+    out
+}
+
+fn render_saved(geos: &HashMap<&'static str, Geo>) -> String {
+    let mut ids: Vec<&&str> = geos.keys().collect();
+    ids.sort();
+    ids.into_iter()
+        .map(|id| {
+            let g = geos[*id];
+            format!(
+                "{id} {} {} {} {} {}\n",
+                g.x,
+                g.y,
+                g.w,
+                g.h,
+                u8::from(g.sized)
+            )
+        })
+        .collect()
+}
+
+/// Reads the saved file once, in `saved` mode; what the session already holds wins.
+fn load_saved(cx: &mut App) {
+    if store(cx).loaded {
+        return;
+    }
+    store(cx).loaded = true;
+    let Some(path) = saved_path() else { return };
+    let Ok(text) = std::fs::read_to_string(path) else {
+        return;
+    };
+    let known: HashMap<String, &'static str> = KNOWN.iter().map(|k| (k.to_string(), *k)).collect();
+    for (id, geo) in parse_saved(&text) {
+        if let Some(id) = known.get(&id) {
+            store(cx).geos.entry(*id).or_insert(geo);
+        }
+    }
+}
+
+/// Writes every kept (not `never`) geometry to the one file.
+fn persist(cx: &mut App) {
+    let Some(path) = saved_path() else { return };
+    if let Some(dir) = path.parent() {
+        let _ = gitpoulpi_config::secure_fs::create_private_dir_all(dir);
+    }
+    let s = store(cx);
+    let kept: HashMap<&'static str, Geo> = s
+        .geos
+        .iter()
+        .filter(|(id, _)| !s.ephemeral.contains(*id))
+        .map(|(id, g)| (*id, *g))
+        .collect();
+    let _ = gitpoulpi_config::secure_fs::write_private(&path, render_saved(&kept).as_bytes());
+}
+
+/// Every id a dialog adopts the frame with (a saved id of another build is ignored).
+const KNOWN: &[&str] = &[
+    "confirm",
+    "conflict_popup",
+    "tag_delete",
+    "reword",
+    "ai_popup",
+    "ai_sent",
+    "clone",
+    "form",
+    "help",
+    "about",
+    "folder_picker",
+    "issue_flow",
+    "flow",
+    "meta_picker",
+    "group_run",
+    "jobs",
+    "activity_log",
+    "safety_panel",
+    "workspace_search",
+    "workspace_form",
+    "updates",
+    "keys_capture",
+    "palette",
+    "picker",
+];
+
+// -- what is kept ----------------------------------------------------------------------------------------
+
+/// Where dialog `id` was put, `None` until it is moved or resized.
+pub fn geo_of(cx: &mut App, id: &'static str) -> Option<Geo> {
+    if mode(cx) == DialogGeometry::Saved {
+        load_saved(cx);
+    }
+    store(cx).geos.get(id).copied()
+}
+
+/// Keeps `geo` for `id` (`never`: only while the dialog is open).
+fn set_geo(cx: &mut App, id: &'static str, geo: Geo) {
+    let never = mode(cx) == DialogGeometry::Never;
+    let s = store(cx);
+    s.geos.insert(id, geo);
+    if never {
+        s.ephemeral.insert(id);
+    } else {
+        s.ephemeral.remove(id);
+    }
+}
+
+/// Puts dialog `id` back at its default place and size.
+pub fn reset(cx: &mut App, id: &'static str) {
+    let saved = mode(cx) == DialogGeometry::Saved;
+    let s = store(cx);
+    s.geos.remove(id);
+    s.ephemeral.remove(id);
+    if saved {
+        persist(cx);
+    }
+}
+
+/// A dialog closed: it leaves the open ones, and `never` forgets where it was.
+fn closed(cx: &mut App, id: &'static str) {
+    let s = store(cx);
+    s.live.retain(|l| l.id != id);
+    if s.arrange == Some(id) {
+        s.arrange = None;
+    }
+    if s.ephemeral.remove(id) {
+        s.geos.remove(id);
+    }
+}
+
+// -- the arrange mode ------------------------------------------------------------------------------------
+
+/// Starts the arrange mode on the dialog on top. `false`: none is open.
+pub fn arrange_top(window: &mut Window, cx: &mut App) -> bool {
+    let s = store(cx);
+    s.drag = None;
+    let Some(id) = s.live.last().map(|l| l.id) else {
+        return false;
+    };
+    s.arrange = Some(id);
+    window.refresh();
+    true
+}
+
+/// Puts the dialog on top back at its default place and size. `false`: none is open.
+pub fn reset_top(window: &mut Window, cx: &mut App) -> bool {
+    let Some(id) = store(cx).live.last().map(|l| l.id) else {
+        return false;
+    };
+    store(cx).drag = None;
+    reset(cx, id);
+    window.refresh();
+    true
+}
+
+/// Whether the arrange mode is on.
+pub fn is_arranging(cx: &mut App) -> bool {
+    store(cx).arrange.is_some()
+}
+
+/// A key while the arrange mode is on. `true`: the frame took it (every key is taken, as in the terminal).
+pub fn on_key(ks: &gpui_kit::Keystroke, window: &mut Window, cx: &mut App) -> bool {
+    let Some(id) = store(cx).arrange else {
+        return false;
+    };
+    let Some(live) = store(cx).live.iter().find(|l| l.id == id).copied() else {
+        store(cx).arrange = None;
+        return false;
+    };
+    let shift = ks.modifiers.shift;
+    let (dx, dy) = match ks.key.as_str() {
+        "left" => (-KEY_STEP_X, 0.0),
+        "right" => (KEY_STEP_X, 0.0),
+        "up" => (0.0, -KEY_STEP_Y),
+        "down" => (0.0, KEY_STEP_Y),
+        "0" => {
+            reset(cx, id);
+            window.refresh();
+            return true;
+        }
+        "enter" | "escape" => {
+            store(cx).arrange = None;
+            if mode(cx) == DialogGeometry::Saved {
+                persist(cx);
+            }
+            window.refresh();
+            return true;
+        }
+        _ => return true,
+    };
+    let (dx, dy) = (zpx(dx).as_f32(), zpx(dy).as_f32());
+    let view = view_of(window);
+    let min = live.min.unwrap_or((1.0, 1.0));
+    let mut g = live.rect;
+    if shift && live.min.is_some() {
+        g.w += dx;
+        g.h += dy;
+        g.sized = true;
+    } else if !shift {
+        g.x += dx;
+        g.y += dy;
+    } else {
+        return true;
+    }
+    set_geo(cx, id, g.clamped(view, min));
+    window.refresh();
+    true
+}
+
+fn view_of(window: &Window) -> (f32, f32) {
+    let s = window.viewport_size();
+    (s.width.as_f32(), s.height.as_f32())
+}
+
+// -- the dialog ----------------------------------------------------------------------------------------------
+
+/// What a drag of a grip carries: nothing, the move is read from the pointer. Its end (the ghost going
+/// away) ends the gesture.
+struct Held;
+
+struct Ghost;
+
+impl Render for Ghost {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_0()
+    }
+}
+
+/// The state that lives as long as the dialog is drawn: its going away is the dialog closing.
+struct Open;
+
+/// Gives `dialog` its frame: its place and size, and, laid under `view`, the title bar and (resizable) the
+/// grips. `view` is the dialog's content; its first row is the one that carries the title.
+pub fn attach<V>(dialog: Dialog, frame: Frame, view: V, window: &Window, cx: &mut App) -> Dialog
+where
+    V: IntoElement + Clone + 'static,
+{
+    let id = frame.id;
+    let mut dialog = dialog;
+    store(cx).applied_top.remove(id);
+    if let Some(g) = geo_of(cx, id) {
+        let (vw, vh) = view_of(window);
+        let g = g.clamped((vw, vh), frame.min_px());
+        // The toolkit centres a dialog on its width and puts it a tenth of the window down (or centres it
+        // on its height): the margins carry the rest.
+        let top_default = store(cx)
+            .top0
+            .get(id)
+            .copied()
+            .unwrap_or(if frame.centered {
+                (vh - g.h) / 2.0
+            } else {
+                vh / 10.0
+            });
+        let left_default = (vw - g.w) / 2.0;
+        if g.sized {
+            dialog = dialog.w(px(g.w)).h(px(g.h));
+        }
+        dialog = dialog.ml(px(g.x - left_default));
+        dialog = dialog.mt(px(g.y - top_default));
+        store(cx).applied_top.insert(id, g.y - top_default);
+    }
+    dialog.content(move |content, window, cx| {
+        // The frame's state dies with the dialog: that is when `never` forgets and the open list drops it.
+        let key = SharedString::from(format!("dialog-frame-{id}"));
+        window.use_keyed_state(key, cx, |_, cx| {
+            cx.on_release(move |_: &mut Open, cx| closed(cx, id))
+                .detach();
+            Open
+        });
+        let arranging = store(cx).arrange == Some(id);
+        let skin = cx.global::<crate::theme::Skin>().clone();
+        let resizable = frame.min.is_some();
+        content
+            .relative()
+            .child(
+                canvas(move |b, _, cx| record(cx, frame, b), |_, _, _, _| {})
+                    .absolute()
+                    .size_full(),
+            )
+            .child(grip(id, Grip::Title))
+            .child(view.clone())
+            .when_resizable(resizable, id)
+            .when(arranging, |d| {
+                let hint = gitpoulpi_i18n::msg::dialog_frame::arrange_hint("Enter");
+                d.child(
+                    div()
+                        .absolute()
+                        .inset_0()
+                        .border_2()
+                        .border_color(skin.warning)
+                        .child(
+                            div()
+                                .debug_selector(|| "dialog-arrange-banner".to_string())
+                                .absolute()
+                                .bottom_0()
+                                .left(zpx(12.0))
+                                .px(zpx(6.0))
+                                .bg(skin.bg)
+                                .text_xs()
+                                .text_color(skin.warning)
+                                .child(SharedString::from(format!(" {hint} "))),
+                        ),
+                )
+            })
+    })
+}
+
+use gpui_kit::prelude::FluentBuilder as _;
+
+/// A small extension so the grips read as one step of the chain.
+trait ResizeGrips: Sized {
+    fn when_resizable(self, resizable: bool, id: &'static str) -> Self;
+}
+
+impl ResizeGrips for gpui_kit::component::dialog::DialogContent {
+    fn when_resizable(self, resizable: bool, id: &'static str) -> Self {
+        if !resizable {
+            return self;
+        }
+        self.child(grip(id, Grip::Left))
+            .child(grip(id, Grip::Right))
+            .child(grip(id, Grip::Bottom))
+            .child(grip(id, Grip::BottomLeft))
+            .child(grip(id, Grip::BottomRight))
+    }
+}
+
+/// Where the surface was drawn: what a drag starts from and the arrange mode steps from.
+fn record(cx: &mut App, frame: Frame, b: Bounds<Pixels>) {
+    // The content sits inside the surface's border.
+    let rect = Geo {
+        x: b.origin.x.as_f32() - BORDER,
+        y: b.origin.y.as_f32() - BORDER,
+        w: b.size.width.as_f32() + 2.0 * BORDER,
+        h: b.size.height.as_f32() + 2.0 * BORDER,
+        sized: false,
+    };
+    let live = Live {
+        id: frame.id,
+        rect,
+        min: frame.min.map(|_| frame.min_px()),
+    };
+    let s = store(cx);
+    let applied = s.applied_top.get(frame.id).copied().unwrap_or(0.0);
+    s.top0.insert(frame.id, rect.y - applied);
+    match s.live.iter_mut().find(|l| l.id == frame.id) {
+        Some(l) => *l = live,
+        None => s.live.push(live),
+    }
+}
+
+/// One grip of the frame: the title bar along the top (left of the close cross) or an edge or corner.
+fn grip(id: &'static str, which: Grip) -> impl IntoElement {
+    let edge = zpx(EDGE);
+    let name = format!("dialog-{}-{id}", grip_name(which));
+    let el = div()
+        .id(SharedString::from(name.clone()))
+        .debug_selector(move || name.clone())
+        .absolute();
+    let el = match which {
+        Grip::Title => el
+            .top_0()
+            .left_0()
+            .right(zpx(CLOSE_W))
+            .h(zpx(BAR_H))
+            .cursor_move(),
+        Grip::Left => el
+            .top(zpx(BAR_H))
+            .bottom(edge)
+            .left_0()
+            .w(edge)
+            .cursor_col_resize(),
+        Grip::Right => el
+            .top(zpx(BAR_H))
+            .bottom(edge)
+            .right_0()
+            .w(edge)
+            .cursor_col_resize(),
+        Grip::Bottom => el
+            .left(edge)
+            .right(edge)
+            .bottom_0()
+            .h(edge)
+            .cursor_row_resize(),
+        Grip::BottomLeft => el
+            .left_0()
+            .bottom_0()
+            .size(edge)
+            .cursor(gpui_kit::CursorStyle::ResizeUpRightDownLeft),
+        Grip::BottomRight => el
+            .right_0()
+            .bottom_0()
+            .size(edge)
+            .cursor(gpui_kit::CursorStyle::ResizeUpLeftDownRight),
+    };
+    el.on_mouse_down(MouseButton::Left, move |ev, _, cx| {
+        let s = store(cx);
+        s.arrange = None;
+        let Some(live) = s.live.iter().find(|l| l.id == id).copied() else {
+            return;
+        };
+        let start = geo_of_live(cx, id, live);
+        store(cx).drag = Some(Drag {
+            id,
+            grip: which,
+            start_mouse: ev.position,
+            start,
+        });
+    })
+    .on_drag(Held, |_, _, _, cx| {
+        cx.new(|cx: &mut Context<Ghost>| {
+            // The ghost goes away when the drag ends: the gesture ends, and `saved` writes the file.
+            cx.on_release(|_: &mut Ghost, cx| end_drag(cx)).detach();
+            Ghost
+        })
+    })
+    .on_drag_move::<Held>(move |ev, window, cx| {
+        let Some(d) = store(cx)
+            .drag
+            .as_ref()
+            .filter(|d| d.id == id && d.grip == which)
+        else {
+            return;
+        };
+        let (start, from) = (d.start, d.start_mouse);
+        let live = store(cx).live.iter().find(|l| l.id == id).copied();
+        let min = live.and_then(|l| l.min).unwrap_or((1.0, 1.0));
+        let (dx, dy) = (
+            (ev.event.position.x - from.x).as_f32(),
+            (ev.event.position.y - from.y).as_f32(),
+        );
+        let right = start.x + start.w;
+        let mut g = start;
+        match which {
+            Grip::Title => {
+                g.x += dx;
+                g.y += dy;
+            }
+            Grip::Right => g.w += dx,
+            Grip::Left => {
+                g.x += dx;
+                g.w -= dx;
+            }
+            Grip::Bottom => g.h += dy,
+            Grip::BottomRight => {
+                g.w += dx;
+                g.h += dy;
+            }
+            Grip::BottomLeft => {
+                g.x += dx;
+                g.w -= dx;
+                g.h += dy;
+            }
+        }
+        if which != Grip::Title {
+            g.sized = true;
+            g.w = g.w.max(min.0);
+            g.h = g.h.max(min.1);
+            if matches!(which, Grip::Left | Grip::BottomLeft) {
+                g.x = right - g.w;
+            }
+        }
+        set_geo(cx, id, g.clamped(view_of(window), min));
+        window.refresh();
+    })
+}
+
+/// Where dialog `id` stands now: where it was put, else where it was drawn.
+fn geo_of_live(cx: &mut App, id: &'static str, live: Live) -> Geo {
+    let at = live.rect;
+    match store(cx).geos.get(id) {
+        Some(g) => Geo {
+            x: at.x,
+            y: at.y,
+            w: at.w,
+            h: at.h,
+            sized: g.sized,
+        },
+        None => at,
+    }
+}
+
+fn end_drag(cx: &mut App) {
+    if store(cx).drag.take().is_some() && mode(cx) == DialogGeometry::Saved {
+        persist(cx);
+    }
+}
+
+fn grip_name(g: Grip) -> &'static str {
+    match g {
+        Grip::Title => "bar",
+        Grip::Left => "grip-left",
+        Grip::Right => "grip-right",
+        Grip::Bottom => "grip-bottom",
+        Grip::BottomLeft => "grip-bottom-left",
+        Grip::BottomRight => "grip-bottom-right",
+    }
+}
+
+/// `dialog.movable("id", view, window, cx)` in place of `.content(..)`: the dialog's content, in a movable
+/// frame; `.resizable(..)` also gives it grips.
+pub trait Movable {
+    fn movable<V>(self, id: &'static str, view: V, window: &Window, cx: &mut App) -> Self
+    where
+        V: IntoElement + Clone + 'static;
+
+    /// With the frame as the caller built it (`Frame::resizable(..)`, `.centered()`).
+    fn framed<V>(self, frame: Frame, view: V, window: &Window, cx: &mut App) -> Self
+    where
+        V: IntoElement + Clone + 'static;
+}
+
+impl Movable for Dialog {
+    fn movable<V>(self, id: &'static str, view: V, window: &Window, cx: &mut App) -> Self
+    where
+        V: IntoElement + Clone + 'static,
+    {
+        attach(self, Frame::movable(id), view, window, cx)
+    }
+
+    fn framed<V>(self, frame: Frame, view: V, window: &Window, cx: &mut App) -> Self
+    where
+        V: IntoElement + Clone + 'static,
+    {
+        attach(self, frame, view, window, cx)
+    }
+}

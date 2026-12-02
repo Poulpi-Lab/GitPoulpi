@@ -41,25 +41,40 @@ impl ReviewView {
         }
     }
 
-    /// The notes that sit on a line of the diff (shown in the panel under it).
-    pub(super) fn anchored_notes(&self, notes: &[Note]) -> Vec<(usize, Note)> {
+    /// Whether the note hangs under its line: it has one and the rows shown carry it (the terminal UI
+    /// places a note after the first row that has its line, and lists the others after the hunks).
+    fn is_placed(&self, n: &Note, cx: &gpui_kit::App) -> bool {
+        !Self::is_outdated(n)
+            && !self.is_file_level(n)
+            && n.line > 0
+            && self.diff.read(cx).shows_line(n.side, n.line)
+    }
+
+    /// The notes that sit under a line of the diff, with their place in the file's notes.
+    pub(super) fn placed_notes(&self, notes: &[Note], cx: &gpui_kit::App) -> Vec<(usize, Note)> {
         notes
             .iter()
             .copied()
             .enumerate()
-            .filter(|(_, n)| !Self::is_outdated(n) && !self.is_file_level(n))
+            .filter(|(_, n)| self.is_placed(n, cx))
             .collect()
     }
 
     /// The terminal's `trailing` rows of the diff: the "outside the lines shown" heading with the threads
-    /// that have no line, then the "whole file" heading with the suggestions that have no place.
-    pub(super) fn loose_items(&self, notes: &[Note]) -> Vec<Loose> {
+    /// and pending comments that have no line in it, then the "whole file" heading with the suggestions
+    /// that have no place.
+    pub(super) fn loose_items(&self, notes: &[Note], cx: &gpui_kit::App) -> Vec<Loose> {
         let mut out = Vec::new();
-        let outdated: Vec<_> = notes
+        let loose: Vec<_> = notes
             .iter()
             .copied()
             .enumerate()
-            .filter(|(_, n)| Self::is_outdated(n))
+            .filter(|(_, n)| !self.is_placed(n, cx))
+            .collect();
+        let outdated: Vec<_> = loose
+            .iter()
+            .copied()
+            .filter(|(_, n)| !matches!(n.kind, NoteKind::Suggestion(_)))
             .collect();
         if !outdated.is_empty() {
             out.push(Loose::Heading(
@@ -68,11 +83,9 @@ impl ReviewView {
             ));
             out.extend(outdated.into_iter().map(|(i, n)| Loose::Note(i, n)));
         }
-        let whole: Vec<_> = notes
-            .iter()
-            .copied()
-            .enumerate()
-            .filter(|(_, n)| self.is_file_level(n))
+        let whole: Vec<_> = loose
+            .into_iter()
+            .filter(|(_, n)| matches!(n.kind, NoteKind::Suggestion(_)))
             .collect();
         if !whole.is_empty() {
             out.push(Loose::Heading(
@@ -84,11 +97,25 @@ impl ReviewView {
         out
     }
 
+    /// Hangs the notes that sit on a line under it in the diff pane's own rows (the terminal's annotation
+    /// rows).
+    pub(super) fn sync_inline(&self, notes: &[Note], cx: &mut Context<Self>) {
+        let placed = self.placed_notes(notes, cx);
+        let me = cx.weak_entity();
+        let inline = (!placed.is_empty()).then(|| crate::panels::diff::InlineNotes {
+            anchors: placed.iter().map(|(_, n)| (n.side, n.line)).collect(),
+            render: std::rc::Rc::new(move |k, _window, cx| {
+                me.update(cx, |this, cx| this.inline_row(k, cx))
+                    .unwrap_or_else(|_| div().into_any_element())
+            }),
+        });
+        self.diff.update(cx, |d, cx| d.set_inline(inline, cx));
+    }
+
     /// Hands the diff pane the loose notes as rows after its hunks (when their number or the closure
     /// changed; a repaint alone leaves the pane alone).
-    pub(super) fn sync_trailer(&self, cx: &mut Context<Self>) {
-        let notes = self.notes(cx);
-        let count = self.loose_items(&notes).len();
+    pub(super) fn sync_trailer(&self, notes: &[Note], cx: &mut Context<Self>) {
+        let count = self.loose_items(notes, cx).len();
         let me = cx.weak_entity();
         let trailer = (count > 0).then(|| crate::panels::diff::Trailer {
             count,
@@ -103,11 +130,27 @@ impl ReviewView {
         }
     }
 
+    /// The card of the `k`th note that hangs under a line, in the diff's list.
+    fn inline_row(&self, k: usize, cx: &mut Context<Self>) -> AnyElement {
+        let skin = cx.global::<Skin>().clone();
+        let notes = self.notes(cx);
+        let inner = match self.placed_notes(&notes, cx).get(k) {
+            Some((ix, note)) => self.note_card(*ix, *note, &skin, cx),
+            None => div().into_any_element(),
+        };
+        div()
+            .w_full()
+            .px(zpx(8.0))
+            .py(zpx(3.0))
+            .child(inner)
+            .into_any_element()
+    }
+
     /// Row `k` after the diff's last line: a heading or the card of a loose note.
     fn loose_row(&self, k: usize, cx: &mut Context<Self>) -> AnyElement {
         let skin = cx.global::<Skin>().clone();
         let notes = self.notes(cx);
-        let items = self.loose_items(&notes);
+        let items = self.loose_items(&notes, cx);
         let inner = match items.get(k) {
             Some(Loose::Heading(id, text)) => div()
                 .id(*id)
@@ -137,31 +180,6 @@ impl ReviewView {
         }
     }
 
-    /// The panel under the diff: one card per note that sits on a line of the file, by line.
-    pub(super) fn notes_panel(
-        &self,
-        notes: &[Note],
-        skin: &Skin,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let mut col = v_flex()
-            .id("rv-notes-scroll")
-            .track_scroll(&self.scroll_notes)
-            .overflow_y_scroll()
-            .max_h(zpx(260.0))
-            .gap(zpx(6.0))
-            .p(zpx(8.0));
-        for (ix, note) in self.anchored_notes(notes) {
-            col = col.child(self.note_card(ix, note, skin, cx));
-        }
-        div()
-            .flex_none()
-            .border_t_1()
-            .border_color(skin.border)
-            .child(col)
-            .into_any_element()
-    }
-
     fn card_frame(
         &self,
         id: (&'static str, usize),
@@ -171,8 +189,10 @@ impl ReviewView {
     ) -> gpui_kit::Stateful<gpui_kit::Div> {
         let selected = self.note == Some(note.kind);
         let kind = note.kind;
+        let selector = format!("rv-note-{}", id.1);
         v_flex()
             .id(id)
+            .debug_selector(move || selector.clone())
             .gap(zpx(4.0))
             .p(zpx(8.0))
             .rounded(zpx(3.0))

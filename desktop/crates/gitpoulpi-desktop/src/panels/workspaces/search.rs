@@ -13,6 +13,7 @@
 //! Keyboard: type, Up / Down (Ctrl+J / Ctrl+K) move, Enter goes there, Alt+1 to Alt+8 toggle the kinds,
 //! Alt+0 turns them all on, Escape and the close control close it.
 
+use crate::movable::Movable as _;
 use crate::zoom::zpx;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -486,14 +487,19 @@ pub fn open(
     let view = cx.new(|cx| SearchView::new(backend, scope, state_dir, window, cx));
     cx.set_global(Active(view.downgrade()));
     let held = view.clone();
-    window.open_dialog(cx, move |dialog, _, _| {
+    window.open_dialog(cx, move |dialog, window, cx| {
         let view = held.clone();
         dialog
             .close_button(true)
             .overlay_closable(true)
             .w(zpx(680.0))
             .p_0()
-            .content(move |content, _, _| content.child(view.clone()))
+            .framed(
+                crate::movable::Frame::resizable("workspace_search", 50, 12),
+                view.clone(),
+                window,
+                cx,
+            )
     });
     let focus = view.clone();
     window.defer(cx, move |window, cx| {

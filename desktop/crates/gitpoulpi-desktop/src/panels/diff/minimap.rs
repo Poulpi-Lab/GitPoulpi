@@ -232,7 +232,7 @@ impl DiffPane {
         let line = line_at((at * rows_px as f32) as usize, total, rows_px);
         let viewport = (self.body_bounds.get().size.height.as_f32() / line_h()) as usize;
         self.list.scroll_to(ListOffset {
-            item_ix: top_for(line, total, viewport.max(1)),
+            item_ix: self.item_of_row(top_for(line, total, viewport.max(1))),
             offset_in_item: zpx(0.0),
         });
         cx.notify();
@@ -243,7 +243,7 @@ impl DiffPane {
         let rows = self.rows.clone();
         let colors = skin.minimap;
         let border = skin.border;
-        let top = self.list.logical_scroll_top().item_ix;
+        let top = self.top_row();
         let viewport = (self.body_bounds.get().size.height.as_f32() / line_h()).max(1.0) as usize;
         let placed = self.minimap_at.clone();
         let cache = self.minimap_cache.clone();

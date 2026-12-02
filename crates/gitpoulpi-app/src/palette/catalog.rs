@@ -3157,14 +3157,12 @@ pub const PALETTE_COMMANDS: &[PaletteEntry] = &[
         msg::palette::DIALOG_MOVE_RESIZE,
         "Ctrl+N m",
         PaletteCommand::Safety(SafetyCmd::ArrangeDialog),
-    )
-    .terminal_only(crate::surface::DIALOG_REASON),
+    ),
     entry(
         msg::palette::DIALOG_RESET_GEOMETRY,
         "",
         PaletteCommand::Safety(SafetyCmd::ResetDialog),
-    )
-    .terminal_only(crate::surface::DIALOG_REASON),
+    ),
     // -- View ------------------------------------------------------
     entry(msg::palette::VIEW_REFRESH, "r", PaletteCommand::Refresh),
     entry(

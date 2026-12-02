@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use gitpoulpi_app::settings::{Control, Page, Target};
 use gitpoulpi_i18n::msg::settings_screen as screen;
-use gpui_kit::component::input::{InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::{
     App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global, ScrollHandle,
     Subscription, WeakFocusHandle, Window,
@@ -104,6 +104,8 @@ pub struct SettingsView {
     pub(super) search: Entity<InputState>,
     pub(super) query: String,
     pub(super) inputs: HashMap<String, Entity<InputState>>,
+    /// The rows that hold several lines (the Radar's Namespaces): a text area each, as in the terminal.
+    pub(super) areas: HashMap<String, Entity<TextareaState>>,
     pub(super) message: Option<Notice>,
     pub(super) scroll: ScrollHandle,
     pub(super) focus: FocusHandle,
@@ -187,6 +189,7 @@ impl SettingsView {
             search,
             query: String::new(),
             inputs: HashMap::new(),
+            areas: HashMap::new(),
             message: None,
             scroll: ScrollHandle::new(),
             focus: cx.focus_handle(),
@@ -772,6 +775,10 @@ impl SettingsView {
             }
         }
         for (key, text) in wanted {
+            if is_area_key(&key) {
+                self.sync_area(key, text, window, cx);
+                continue;
+            }
             match self.inputs.get(&key) {
                 Some(input) => {
                     let focused = input.read(cx).focus_handle(cx).is_focused(window);
@@ -801,6 +808,39 @@ impl SettingsView {
         }
     }
 
+    /// The text area of a several-line row: it keeps what is being typed while it has the keyboard, and
+    /// writes the text when the keyboard leaves it (Enter adds a line).
+    fn sync_area(&mut self, key: String, text: String, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(area) = self.areas.get(&key) {
+            let focused = area.read(cx).focus_handle(cx).is_focused(window);
+            if !focused && area.read(cx).value().as_ref() != text {
+                area.update(cx, |i, cx| i.set_value(text, window, cx));
+            }
+            return;
+        }
+        let area = cx.new(|cx| {
+            let mut s = TextareaState::new(window, cx).auto_grow(AREA_ROWS, AREA_ROWS);
+            s.set_value(text, window, cx);
+            s
+        });
+        let k = key.clone();
+        self.input_subs.push(cx.subscribe_in(
+            &area,
+            window,
+            move |this: &mut SettingsView, _, ev: &InputEvent, window, cx| {
+                if matches!(ev, InputEvent::Blur) {
+                    this.commit_input(&k, window, cx);
+                }
+            },
+        ));
+        self.areas.insert(key, area);
+    }
+
+    /// The text area of the several-line row that writes `key` (tests type into it).
+    pub fn area_of(&self, key: &str) -> Option<&Entity<TextareaState>> {
+        self.areas.get(key)
+    }
+
     /// The text field of the row that writes `key` (tests type into it).
     pub fn input_of(&self, key: &str) -> Option<&Entity<InputState>> {
         self.inputs.get(key)
@@ -816,14 +856,18 @@ impl SettingsView {
         if let Some(input) = self.inputs.get(key) {
             input.update(cx, |i, cx| i.set_value(text.to_string(), window, cx));
         }
+        if let Some(area) = self.areas.get(key) {
+            area.update(cx, |i, cx| i.set_value(text.to_string(), window, cx));
+        }
         self.commit_input(key, window, cx);
     }
 
     fn commit_input(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(input) = self.inputs.get(key) else {
-            return;
+        let text = match (self.inputs.get(key), self.areas.get(key)) {
+            (Some(input), _) => input.read(cx).value().to_string(),
+            (None, Some(area)) => area.read(cx).value().to_string(),
+            _ => return,
         };
-        let text = input.read(cx).value().to_string();
         let Some((p, i)) = self.item_of(key) else {
             return;
         };
@@ -839,6 +883,17 @@ impl SettingsView {
 
     /// Flips a switch, or picks an option, or types a value: the one way a row changes.
     pub fn edit(&mut self, key: &str, edit: Edit, window: &mut Window, cx: &mut Context<Self>) {
+        // A text area that still has the keyboard writes what it holds first (the terminal writes it when
+        // the cursor leaves the field, whichever way).
+        let held: Vec<String> = self
+            .areas
+            .iter()
+            .filter(|(k, a)| k.as_str() != key && a.read(cx).focus_handle(cx).is_focused(window))
+            .map(|(k, _)| k.clone())
+            .collect();
+        for k in held {
+            self.commit_input(&k, window, cx);
+        }
         let Some(item) = self
             .item_of(key)
             .and_then(|(p, i)| self.item(p, i).cloned())
@@ -912,6 +967,9 @@ impl SettingsView {
                         if let Some(input) = self.inputs.get(&key) {
                             let handle = input.read(cx).focus_handle(cx);
                             handle.focus(window, cx);
+                        } else if let Some(area) = self.areas.get(&key) {
+                            let handle = area.read(cx).focus_handle(cx);
+                            handle.focus(window, cx);
                         }
                     }
                 }
@@ -961,6 +1019,16 @@ fn swatches_of(cx: &App) -> Vec<gitpoulpi_app::settings::Swatch> {
             gitpoulpi_app::settings::Swatch::Rgb(r, g, b)
         })
         .collect()
+}
+
+/// Visible rows of the Namespaces text area (the terminal's `NS_ROWS`,
+/// `crates/gitpoulpi-tui/src/integrations_page/radar.rs`).
+pub const AREA_ROWS: usize = 4;
+
+/// Whether the row `key` holds several lines (the Radar's Namespaces).
+pub fn is_area_key(key: &str) -> bool {
+    key.strip_prefix(super::integrations::rows::RADAR_KEY)
+        .is_some_and(|r| r.ends_with(":namespaces"))
 }
 
 /// A row whose value is a secret: it has no text input, so what it says ("stored") can never be taken

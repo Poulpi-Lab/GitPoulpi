@@ -231,6 +231,45 @@ fn in_popup(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -> bool {
             .any(|c| c.contains("GpPicker") || c.contains("GpMenu") || c.contains("PopupMenu"))
 }
 
+/// The keyboard twin of the dialog frame (the terminal's `dialog_frame_key`), before any dialog or picker
+/// reads the key: `Alt+G` (`palette.arrange`) arranges the dialog on top, `Ctrl+N` over a dialog waits for
+/// `m` (`nav_prefix.arrange_dialog`), anything else cancels it.
+fn dialog_frame_key(ks: &Keystroke, window: &mut Window, cx: &mut App) -> bool {
+    use gitpoulpi_i18n::msg::dialog_frame as frame;
+    if !crate::movable::any_live(cx) {
+        return false;
+    }
+    let Some(chord) = chord_of(ks) else {
+        return false;
+    };
+    let km = keymap::current();
+    if cx
+        .try_global::<PendingPrefix>()
+        .and_then(|p| p.0)
+        .is_some_and(|c| c == Ctx::NavPrefix)
+    {
+        cx.set_global(PendingPrefix(None));
+        status::clear(cx);
+        if km.action_for(Ctx::NavPrefix, chord) == Some(Action::NavArrangeDialog) {
+            crate::movable::arrange_top(window, cx);
+            status::set(cx, frame::ARRANGING.get());
+        }
+        cx.refresh_windows();
+        return true;
+    }
+    if km.action_exact(Ctx::Palette, chord) == Some(Action::PaletteArrange) {
+        crate::movable::arrange_top(window, cx);
+        status::set(cx, frame::ARRANGING.get());
+        return true;
+    }
+    if km.action_exact(Ctx::Global, chord) == Some(Action::GlobalNavPrefix) {
+        cx.set_global(PendingPrefix(Some(Ctx::NavPrefix)));
+        cx.refresh_windows();
+        return true;
+    }
+    false
+}
+
 fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
     // Ctrl+V and Shift+Insert paste into the text input that has the keyboard, with that field's rules (a
     // Settings dropdown has its own search line: it takes the key itself).
@@ -243,6 +282,11 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
     }
     // The dialog frame's arrange mode takes every key (the terminal's `frame::on_key`).
     if crate::movable::on_key(&event.keystroke, window, cx) {
+        cx.stop_propagation();
+        return;
+    }
+    // Alt+G and `Ctrl+N m` arrange the dialog on top, the palette and the pickers included.
+    if dialog_frame_key(&event.keystroke, window, cx) {
         cx.stop_propagation();
         return;
     }

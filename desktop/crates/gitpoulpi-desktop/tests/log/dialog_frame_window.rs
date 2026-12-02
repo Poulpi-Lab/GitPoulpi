@@ -270,3 +270,93 @@ fn notice_text(cx: &mut TestAppContext) -> String {
             .unwrap_or_default()
     })
 }
+
+fn arrange_started(cx: &mut TestAppContext, window: AnyWindowHandle) -> bool {
+    drawn(cx, window, "dialog-arrange-banner")
+}
+
+/// The keys themselves start the mode, as in the terminal: `Alt+G` (`palette.arrange`) on the reword popup,
+/// and `Ctrl+N` then `m` (`nav_prefix.arrange_dialog`).
+#[gpui_kit::test]
+fn alt_g_and_ctrl_n_m_arrange_the_reword_popup_with_real_keys(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, _ws) = open_reword(cx, &repo);
+    let start = surface(cx, window);
+    press(cx, window, "alt-g");
+    assert!(arrange_started(cx, window), "Alt+G started the mode");
+    press(cx, window, "right");
+    assert!((surface(cx, window).left() - (start.left() + px(16.0))).abs() <= px(1.0));
+    press(cx, window, "enter");
+    assert!(!arrange_started(cx, window));
+    press(cx, window, "ctrl-n m");
+    assert!(arrange_started(cx, window), "Ctrl+N m started the mode");
+    press(cx, window, "escape");
+    assert!(!arrange_started(cx, window));
+    assert!(dialog_open(cx, window));
+}
+
+/// The same on the command palette (a picker): the arrows move the dialog, Esc leaves the mode without
+/// closing the palette.
+#[gpui_kit::test]
+fn alt_g_and_ctrl_n_m_arrange_the_palette_with_real_keys(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, _ws) = open_log(cx, &repo, 3);
+    roomy(cx, window);
+    press(cx, window, "ctrl-p");
+    assert!(dialog_open(cx, window), "the palette is open");
+    let start = surface(cx, window);
+    press(cx, window, "alt-g");
+    assert!(arrange_started(cx, window), "Alt+G started the mode");
+    press(cx, window, "right");
+    press(cx, window, "down");
+    let moved = surface(cx, window);
+    assert!(
+        (moved.left() - (start.left() + px(16.0))).abs() <= px(1.0),
+        "{start:?} {moved:?}"
+    );
+    assert!(
+        (moved.top() - (start.top() + px(18.0))).abs() <= px(1.0),
+        "{start:?} {moved:?}"
+    );
+    press(cx, window, "escape");
+    assert!(!arrange_started(cx, window));
+    assert!(
+        dialog_open(cx, window),
+        "Esc left the mode, the palette stays"
+    );
+    press(cx, window, "ctrl-n m");
+    assert!(arrange_started(cx, window), "Ctrl+N m started the mode");
+    assert!(dialog_open(cx, window), "Ctrl+N did not close the palette");
+    press(cx, window, "0");
+    let back = surface(cx, window);
+    assert!((back.left() - start.left()).abs() <= px(1.0));
+    press(cx, window, "enter");
+    assert!(!arrange_started(cx, window));
+}
+
+/// Dragging the palette's title strip moves it.
+#[gpui_kit::test]
+fn dragging_the_palette_title_strip_moves_it(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, _ws) = open_log(cx, &repo, 3);
+    roomy(cx, window);
+    press(cx, window, "ctrl-p");
+    let start = surface(cx, window);
+    let bar = bounds(cx, window, "dialog-bar-palette");
+    let from = Point::new(bar.left() + px(120.0), bar.top() + px(4.0));
+    drag(
+        cx,
+        window,
+        from,
+        Point::new(from.x + px(80.0), from.y + px(50.0)),
+    );
+    let moved = surface(cx, window);
+    assert!(
+        (moved.left() - (start.left() + px(80.0))).abs() <= px(2.0),
+        "{start:?} {moved:?}"
+    );
+    assert!(
+        (moved.top() - (start.top() + px(50.0))).abs() <= px(2.0),
+        "{start:?} {moved:?}"
+    );
+}

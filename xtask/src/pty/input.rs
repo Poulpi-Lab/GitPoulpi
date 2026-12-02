@@ -56,6 +56,12 @@ impl Terminal {
     /// Sends a key spec - see [`keys::encode_keys`] for the grammar.
     pub fn send_keys(&mut self, spec: &str) -> Result<()> {
         self.pace_keys();
+        if cfg!(windows) && spec == "Enter" {
+            // The debug build lags behind a ConPTY: an Enter sent while the
+            // list the typed text filters is still being redrawn runs the
+            // row that was selected before. Let the screen settle first.
+            let _ = self.wait_for_stable(Duration::from_millis(150), Duration::from_millis(600));
+        }
         // `cfg!` and not `#[cfg]`: both encodings compile (and are unit
         // tested) everywhere; only a ConPTY needs the second.
         let bytes = if cfg!(windows) {
@@ -88,6 +94,10 @@ impl Terminal {
         // two groups never read as one burst.
         const PAUSE: Duration = Duration::from_millis(60);
         let chars: Vec<char> = text.chars().collect();
+        // Let the application finish what the last key started (a field that
+        // opens a suggestion list, a page that redraws): characters sent
+        // into that moment are lost.
+        let _ = self.wait_for_stable(Duration::from_millis(150), Duration::from_millis(600));
         for (i, group) in chars.chunks(GROUP).enumerate() {
             if i == 0 {
                 self.pace_keys();

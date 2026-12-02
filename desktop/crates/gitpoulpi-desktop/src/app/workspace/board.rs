@@ -26,7 +26,13 @@ impl Workspace {
             |this, _, ev: &BoardEvent, window, cx| match ev {
                 BoardEvent::Close => this.close_board(window, cx),
                 BoardEvent::Say(text) => this.say(text.clone(), cx),
-                BoardEvent::Item(target) => this.open_item((**target).clone(), window, cx),
+                BoardEvent::Item(target) => {
+                    // What `#7` means in the card's text: the repository's linked sources (the terminal's
+                    // `token_bases`).
+                    let mut target = (**target).clone();
+                    target.bases = this.refs.read(cx).hosting().read(cx).ui().ref_context();
+                    this.open_item(target, window, cx)
+                }
                 BoardEvent::NewIssue(seed, at) => {
                     let (seed, at) = ((**seed).clone(), at.clone());
                     let board = this.board.as_ref().map(|(v, _)| v.downgrade());

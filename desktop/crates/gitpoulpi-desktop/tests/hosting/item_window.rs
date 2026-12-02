@@ -158,7 +158,7 @@ fn a_reply_goes_to_the_discussion_and_a_flat_comment_is_answered_with_a_mention(
     );
     // The view reads the conversation again after a post, and the composer closes.
     wait_until(cx, "the refresh", |_| host.saw("timeline 10 newest") == 2);
-    assert!(v.read_with(cx, |v, _| v.composing().is_none()));
+    assert!(v.read_with(cx, |v, _| v.composing() == Some(&Compose::New)));
 
     // A comment with no discussion is answered with a new comment that mentions its author.
     v.update(cx, |v, cx| v.select(1, cx));
@@ -209,7 +209,7 @@ fn only_your_own_comment_is_edited_and_deleting_asks_first(cx: &mut TestAppConte
     v.update(cx, |v, cx| v.select(1, cx));
     key(cx, window, "e");
     assert!(notice(cx, &ws).contains("your own"), "{}", notice(cx, &ws));
-    assert!(v.read_with(cx, |v, _| v.composing().is_none()));
+    assert!(v.read_with(cx, |v, _| v.composing() == Some(&Compose::New)));
     key(cx, window, "d");
     assert!(
         !dialog_open(cx, window),

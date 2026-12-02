@@ -41,7 +41,7 @@ use worker::{Failure, Mode, Msg, Source};
 actions!(
     gp_item,
     [
-        Up, Down, Reply, Quote, NewComment, Older, Browser, Edit, Delete, Events, CopyLink, Close,
+        Up, Down, Back, Reply, Quote, NewComment, Older, Browser, Edit, Delete, Events, CopyLink, Close,
         Refresh, NextUnread, Links, Diagram, Code
     ]
 );
@@ -66,6 +66,7 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("f5", Refresh, Some(CONTEXT)),
         KeyBinding::new("n", NextUnread, Some(CONTEXT)),
         KeyBinding::new("l", Links, Some(CONTEXT)),
+        KeyBinding::new("alt-left", Back, Some(CONTEXT)),
         KeyBinding::new("g", Diagram, Some(CONTEXT)),
         KeyBinding::new("shift-g", Code, Some(CONTEXT)),
     ]);
@@ -108,7 +109,23 @@ pub enum Compose {
     },
 }
 
+/// The item the view came from: what Back returns to (the terminal's `Frame`).
+struct Frame {
+    target: ItemTarget,
+    request: Option<PullRequestSummary>,
+    phase: Phase,
+    page: Option<TimelinePage>,
+    caps: Option<ConversationCaps>,
+    identity: Option<PostingIdentity>,
+    cursor: Option<usize>,
+    seen_at: Option<String>,
+}
+
 pub struct ItemView {
+    /// The items waiting behind the one shown: a link followed in the view pushes, Back pops.
+    stack: Vec<Frame>,
+    /// The comment box was emptied by a finished send or a cancel: the next paint clears its text.
+    clear_composer: bool,
     target: ItemTarget,
     /// The request's list row, for its branches and checks.
     request: Option<PullRequestSummary>,
@@ -128,6 +145,8 @@ pub struct ItemView {
     /// What the composer shows: the text, its preview, or both.
     mode: ComposerMode,
     compose: Option<Compose>,
+    /// What the comment being edited said (the box is dirty when it differs).
+    edit_original: String,
     internal: bool,
     sending: bool,
     /// Loading the entries before the first one.
@@ -221,6 +240,8 @@ impl ItemView {
         )];
         let seen_at = Self::load_seen(&target);
         let mut this = Self {
+            stack: Vec::new(),
+            clear_composer: false,
             target,
             request,
             factory,
@@ -235,6 +256,7 @@ impl ItemView {
             seen_at,
             mode: ComposerMode::default(),
             compose: None,
+            edit_original: String::new(),
             internal: false,
             sending: false,
             loading_older: false,
@@ -307,7 +329,10 @@ impl ItemView {
                         self.phase = Phase::Ready;
                     }
                 }
-                Msg::Caps(caps) => self.caps = Some(caps),
+                Msg::Caps(caps) => {
+                    self.caps = Some(caps);
+                    self.ensure_composer();
+                }
                 Msg::Fresh(page) => {
                     self.page = Some(*page);
                     self.phase = Phase::Ready;
@@ -351,6 +376,8 @@ impl ItemView {
             match result {
                 Ok(()) => {
                     self.compose = None;
+                    self.ensure_composer();
+                    self.clear_composer = true;
                     self.dismiss_ai(cx);
                     self.internal = false;
                     self.read(Mode::Refresh);
@@ -391,6 +418,14 @@ impl ItemView {
 
     pub fn has_older(&self) -> bool {
         self.page.as_ref().is_some_and(|p| p.older.is_some())
+    }
+
+    /// The comment box docks open as a new comment as soon as the host takes comments (the terminal's
+    /// `ensure_composer`); it goes back to that after a send, a cancel and a link followed.
+    pub(super) fn ensure_composer(&mut self) {
+        if self.compose.is_none() && self.caps.as_ref().is_some_and(|c| c.comment) {
+            self.compose = Some(Compose::New);
+        }
     }
 
     pub fn composing(&self) -> Option<&Compose> {
@@ -466,7 +501,7 @@ impl ItemView {
         let empty = self.composer.read(cx).value().trim().is_empty();
         ItemAvail {
             loaded,
-            has_back: false,
+            has_back: !self.stack.is_empty(),
             has_older: self.has_older(),
             has_unread: self.has_unread(),
             has_links: !self.selected_links().is_empty(),
@@ -485,7 +520,7 @@ impl ItemView {
             ),
             send: if !composer {
                 Some(msg::item_view::WHY_NO_COMMENT.get())
-            } else if self.compose.is_none() || empty {
+            } else if empty {
                 Some(msg::item_view::WHY_EMPTY.get())
             } else {
                 None
@@ -503,7 +538,8 @@ impl ItemView {
     /// Runs a Conversation command. `false` for one this view does not implement.
     pub fn run_cmd(&mut self, cmd: ItemCmd, window: &mut Window, cx: &mut Context<Self>) -> bool {
         match cmd {
-            ItemCmd::Close | ItemCmd::Back => self.leave(cx),
+            ItemCmd::Close => self.leave(cx),
+            ItemCmd::Back => self.back(cx),
             ItemCmd::Refresh => self.refresh(cx),
             ItemCmd::LoadOlder => self.load_older(cx),
             ItemCmd::PrevEntry => self.move_cursor(-1, cx),

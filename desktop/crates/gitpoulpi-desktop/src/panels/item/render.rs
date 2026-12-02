@@ -14,7 +14,7 @@ use gpui_kit::{
 
 use super::cards::{clean, when};
 use super::{
-    Browser, Close, Code, CopyLink, Delete, Diagram, Down, Edit, Events, ItemView, Links,
+    Back, Browser, Close, Code, CopyLink, Delete, Diagram, Down, Edit, Events, ItemView, Links,
     NewComment, NextUnread, Older, Phase, Quote, Refresh, Reply, Up, CONTEXT,
 };
 use crate::theme::Skin;
@@ -24,6 +24,27 @@ fn checks_word(checks: Option<ChecksState>) -> Option<&'static str> {
         ChecksState::Passing => Some("\u{2713}"),
         ChecksState::Failing => Some("\u{2717}"),
         ChecksState::Pending => Some("\u{2026}"),
+    }
+}
+
+/// The host's markup, as the composer footer names it (the terminal's `flavor_name`). Product names are
+/// not translated.
+fn flavor_name(flavor: gitpoulpi_hosting::conversation::MarkupFlavor) -> &'static str {
+    use gitpoulpi_hosting::conversation::MarkupFlavor as F;
+    match flavor {
+        F::Gfm => "Markdown (GitHub)", // i18n-english: the markup language's own name
+        F::GitlabMd => "Markdown (GitLab)", // i18n-english: the markup language's own name
+        F::GiteaMd => "Markdown (Gitea)", // i18n-english: the markup language's own name
+        F::AzureMd => "Markdown (Azure DevOps)", // i18n-english: the markup language's own name
+        F::BitbucketMd => "Markdown (Bitbucket)", // i18n-english: the markup language's own name
+        F::YoutrackMd => "Markdown (YouTrack)", // i18n-english: the markup language's own name
+        F::TrelloMd => "Markdown (Trello)", // i18n-english: the markup language's own name
+        F::ObsidianMd => "Markdown (Obsidian)", // i18n-english: the markup language's own name
+        F::CommonMark => "Markdown",    // i18n-english
+        F::JiraWiki => "Jira wiki markup", // i18n-english: the markup language's own name
+        F::Textile => "Textile",        // i18n-english
+        F::Html => "HTML",              // i18n-english
+        F::PlainText => msg::item_view::FLAVOR_PLAIN_TEXT.get(),
     }
 }
 
@@ -108,11 +129,11 @@ impl ItemView {
     /// the "Posting as" row.
     fn bar(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
         use msg::item_view as m;
-        let title = format!(
-            "{}  {}",
-            clean(&self.target.reference),
-            clean(&self.target.title)
-        );
+        let (reference, name) = match self.page.as_ref() {
+            Some(p) => (&p.header.reference, &p.header.title),
+            None => (&self.target.reference, &self.target.title),
+        };
+        let title = format!("{}  {}", clean(reference), clean(name));
         let (muted, text) = (skin.muted, skin.text);
         let title_line = h_flex()
             .flex_none()
@@ -213,12 +234,17 @@ impl ItemView {
             .px(zpx(15.0))
             .gap(zpx(7.5))
             .items_center()
-            .child(bar_button(
-                "item-back",
-                format!(" {} ", m::BTN_BACK.get()),
-                false,
-                skin,
-            ))
+            .child(
+                bar_button(
+                    "item-back",
+                    format!(" {} ", m::BTN_BACK.get()),
+                    !self.stack.is_empty(),
+                    skin,
+                )
+                .when(!self.stack.is_empty(), |d| {
+                    d.on_click(cx.listener(|this, _, _, cx| this.back(cx)))
+                }),
+            )
             .child(
                 bar_button(
                     "item-refresh",
@@ -356,57 +382,43 @@ impl ItemView {
             .into_any_element()
     }
 
+    /// The comment box, docked under the timeline as the terminal docks it: the rule with its title, the
+    /// text, and a footer with the markup the host takes, the length against its limit, the internal-note
+    /// switch, the modes, Cancel and Send (grayed with its reason). A host that takes no comments has no box;
+    /// the "Posting as" row says why.
     fn composer_area(&self, skin: &Skin, cx: &mut Context<Self>) -> Option<AnyElement> {
         let caps = self.caps.as_ref()?;
         if !caps.comment {
-            return Some(
-                div()
-                    .flex_none()
-                    .p(zpx(8.0))
-                    .text_xs()
-                    .text_color(skin.muted)
-                    .child(msg::item_view::READ_ONLY_NOTE.get())
-                    .into_any_element(),
-            );
+            return None;
         }
-        let posting = self.identity.as_ref().map(|i| match i.login.as_deref() {
-            Some(_) => msg::item_view::posting_as_profile(clean(&i.display)),
-            None => msg::item_view::POSTING_UNKNOWN.get().to_string(),
-        });
-        let Some(mode) = self.compose.clone() else {
-            return Some(
-                h_flex()
-                    .flex_none()
-                    .p(zpx(8.0))
-                    .gap(zpx(8.0))
-                    .items_center()
-                    .border_t_1()
-                    .border_color(skin.border)
-                    .child(
-                        button(
-                            "item-new",
-                            msg::item_view::NEW_COMMENT.get().to_string(),
-                            skin,
-                        )
-                        .on_click(cx.listener(|this, _, window, cx| this.start_new(window, cx))),
-                    )
-                    .children(posting.map(|p| {
-                        div()
-                            .text_xs()
-                            .text_color(skin.muted)
-                            .child(SharedString::from(p))
-                    }))
-                    .into_any_element(),
-            );
-        };
+        let mode = self.compose.clone().unwrap_or(super::Compose::New);
         let title = match &mode {
             super::Compose::New => msg::item_view::NEW_COMMENT.get().to_string(),
             super::Compose::Reply { who, .. } => msg::item_view::composer_reply_title(clean(who)),
             super::Compose::Edit { .. } => msg::item_view::COMPOSER_EDIT_TITLE.get().to_string(),
         };
+        let title = if self.sending {
+            format!("{title} - {}", msg::item_view::SENDING.get())
+        } else {
+            title
+        };
         let internal = caps.internal_notes && matches!(mode, super::Compose::New);
+        let send_reason = self.avail(cx).send;
+        let count = caps.max_body.map(|max| {
+            let used = self.composer.read(cx).value().chars().count();
+            (format!("{used} / {max}"), used > max)
+        });
+        let send_label = match &mode {
+            super::Compose::New => msg::item_view::BTN_SEND.get().to_string(),
+            super::Compose::Reply { .. } => msg::conversation_ui::BTN_REPLY.get().to_string(),
+            super::Compose::Edit { .. } => msg::item_view::BTN_SAVE.get().to_string(),
+        };
+        let muted = skin.muted;
+        let danger = skin.danger;
         Some(
             v_flex()
+                .id("item-dock")
+                .debug_selector(|| "item-dock".into())
                 .flex_none()
                 .gap(zpx(6.0))
                 .p(zpx(8.0))
@@ -414,6 +426,8 @@ impl ItemView {
                 .border_color(skin.border)
                 .child(
                     div()
+                        .id("item-dock-title")
+                        .debug_selector(|| "item-dock-title".into())
                         .text_xs()
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(skin.text)
@@ -427,29 +441,21 @@ impl ItemView {
                         .items_center()
                         .flex_wrap()
                         .child(
-                            button(
-                                "item-send",
-                                if self.sending {
-                                    msg::item_view::SENDING.get().to_string()
-                                } else {
-                                    msg::item_view::BTN_SEND.get().to_string()
-                                },
-                                skin,
-                            )
-                            .on_click(cx.listener(|this, _, window, cx| this.send(window, cx))),
+                            div()
+                                .id("item-flavor")
+                                .debug_selector(|| "item-flavor".into())
+                                .text_xs()
+                                .text_color(muted)
+                                .child(SharedString::from(flavor_name(caps.write_flavor))),
                         )
-                        .child(self.mode_buttons(skin, cx))
-                        .children(self.ai_button(skin, cx))
-                        .child(
-                            button(
-                                "item-cancel",
-                                msg::item_view::BTN_CANCEL.get().to_string(),
-                                skin,
-                            )
-                            .on_click(
-                                cx.listener(|this, _, window, cx| this.cancel_compose(window, cx)),
-                            ),
-                        )
+                        .children(count.map(|(text, over)| {
+                            div()
+                                .id("item-count")
+                                .debug_selector(|| "item-count".into())
+                                .text_xs()
+                                .text_color(if over { danger } else { muted })
+                                .child(SharedString::from(text))
+                        }))
                         .when(internal, |d| {
                             d.child(
                                 button(
@@ -468,12 +474,31 @@ impl ItemView {
                                 .on_click(cx.listener(|this, _, _, cx| this.run_cmd_internal(cx))),
                             )
                         })
-                        .children(posting.map(|p| {
-                            div()
-                                .text_xs()
-                                .text_color(skin.muted)
-                                .child(SharedString::from(p))
-                        })),
+                        .child(self.mode_buttons(skin, cx))
+                        .children(self.ai_button(skin, cx))
+                        .child(div().flex_1())
+                        .child(
+                            button(
+                                "item-cancel",
+                                msg::item_view::BTN_CANCEL.get().to_string(),
+                                skin,
+                            )
+                            .debug_selector(|| "item-cancel".into())
+                            .on_click(
+                                cx.listener(|this, _, window, cx| this.cancel_compose(window, cx)),
+                            ),
+                        )
+                        .child(
+                            button("item-send", send_label, skin)
+                                .debug_selector(|| "item-send".into())
+                                .when(send_reason.is_some(), move |d| {
+                                    d.text_color(muted).cursor_default()
+                                })
+                                .when(send_reason.is_none(), |d| d.bg(skin.button))
+                                .on_click(
+                                    cx.listener(|this, _, window, cx| this.send(window, cx)),
+                                ),
+                        ),
                 )
                 .into_any_element(),
         )
@@ -632,6 +657,10 @@ impl ItemView {
 impl Render for ItemView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
+        if std::mem::take(&mut self.clear_composer) {
+            self.composer
+                .update(cx, |c, cx| c.set_value(String::new(), window, cx));
+        }
         let focused = self.focus.contains_focused(window, cx);
         let bar = self.bar(&skin, cx);
         let body = self.body(&skin, cx);
@@ -682,6 +711,7 @@ impl Render for ItemView {
                         cx.listener(|this, _: &Diagram, window, cx| this.open_diagram(window, cx)),
                     )
                     .on_action(cx.listener(|this, _: &Code, _, cx| this.open_code(cx)))
+                    .on_action(cx.listener(|this, _: &Back, _, cx| this.back(cx)))
                     .border_1()
                     .border_color(if focused {
                         skin.border_focused

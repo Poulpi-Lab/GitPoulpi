@@ -28,6 +28,7 @@ mod avatars_window;
 mod board_window;
 mod flow_issue_window;
 mod hosting_window;
+mod item_dock_window;
 mod item_more_window;
 mod item_window;
 mod local_issues_window;

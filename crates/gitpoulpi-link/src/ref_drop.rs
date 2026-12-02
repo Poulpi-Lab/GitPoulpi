@@ -337,6 +337,85 @@ fn gone(name: &str) -> String {
     )
 }
 
+/// The other half of a combined Log pill: a local branch and its
+/// remote-tracking branch at the same commit are drawn as one pill, so a
+/// drop on (or of) that pill stands for both. `name` is the sidebar name
+/// (`feature`, or `origin/feature`); the answer is the twin's name, `None`
+/// when there is no twin at the same commit (or for a tag).
+///
+/// For a local branch the twin is its upstream when that is the same-named
+/// branch at the same commit, else the `origin` one, else any remote's.
+pub fn pill_twin(refs: &[Ref], kind: RefRowKind, name: &str) -> Option<(String, RefRowKind)> {
+    use gitpoulpi_app::ref_rules::find_ref;
+    let this = find_ref(refs, kind, name)?;
+    match kind {
+        RefRowKind::Local => {
+            let upstream = this.upstream.as_deref();
+            refs.iter()
+                .filter_map(|r| match &r.kind {
+                    RefKind::RemoteBranch { remote, name: n }
+                        if n == name && n != "HEAD" && r.target == this.target =>
+                    {
+                        Some(format!("{remote}/{n}"))
+                    }
+                    _ => None,
+                })
+                .min_by_key(|d| (Some(d.as_str()) != upstream, !d.starts_with("origin/")))
+                .map(|d| (d, RefRowKind::Remote))
+        }
+        RefRowKind::Remote => match &this.kind {
+            RefKind::RemoteBranch { name: n, .. } => refs
+                .iter()
+                .any(|r| {
+                    matches!(&r.kind, RefKind::LocalBranch { name: l } if l == n)
+                        && r.target == this.target
+                })
+                .then(|| (n.clone(), RefRowKind::Local)),
+            _ => None,
+        },
+        RefRowKind::Tag => None,
+    }
+}
+
+/// `op` and the kinds it needs: the target's kind, and the source's kind when
+/// the op fixes it. A drop on a combined pill names one of its two refs; the
+/// row picked says which one it meant.
+fn needed_kinds(op: DropOp) -> (Option<RefRowKind>, Option<RefRowKind>) {
+    use RefRowKind::{Local, Remote};
+    match op {
+        DropOp::Merge | DropOp::Rebase | DropOp::FastForward => (Some(Local), None),
+        DropOp::InteractiveRebase => (Some(Local), Some(Local)),
+        DropOp::Pull => (Some(Local), Some(Remote)),
+        DropOp::MergeTagIntoBranch | DropOp::MergeBranchIntoTag => (Some(Local), None),
+        DropOp::Push | DropOp::PushAndPullRequest => (Some(Remote), Some(Local)),
+        DropOp::PullRequest => (Some(Remote), None),
+        DropOp::MoveTag | DropOp::MoveTagForced => (None, None),
+    }
+}
+
+/// The pair `op` runs on when the dropped-on (or dragged) pill is combined:
+/// each side swaps to its twin when `op` needs the other kind and the twin
+/// exists. Unchanged otherwise, so a plain row behaves as it always did.
+pub fn resolve_pair(
+    op: DropOp,
+    source: &str,
+    source_kind: RefRowKind,
+    target: &str,
+    target_kind: RefRowKind,
+    refs: &[Ref],
+) -> (String, RefRowKind, String, RefRowKind) {
+    let (want_target, want_source) = needed_kinds(op);
+    let swap = |name: &str, kind: RefRowKind, want: Option<RefRowKind>| match want {
+        Some(w) if w != kind => pill_twin(refs, kind, name).filter(|(_, k)| *k == w),
+        _ => None,
+    };
+    let (target, target_kind) =
+        swap(target, target_kind, want_target).unwrap_or((target.to_string(), target_kind));
+    let (source, source_kind) =
+        swap(source, source_kind, want_source).unwrap_or((source.to_string(), source_kind));
+    (source, source_kind, target, target_kind)
+}
+
 /// What `op` does for this drop. `Err` is a status line saying why not.
 /// `remotes` are the repository's remote names (to split `origin/x`),
 /// `pull_mode` the Pull button's mode (a dropped remote branch pulls with it).
@@ -353,6 +432,9 @@ pub fn plan_drop(
     pull_mode: PullButtonMode,
 ) -> Result<DropPlan, String> {
     use gitpoulpi_app::ref_rules::{find_ref, tag_remotes};
+    let (source, source_kind, target, target_kind) =
+        resolve_pair(op, source, source_kind, target, target_kind, refs);
+    let (source, target) = (source.as_str(), target.as_str());
     let src = find_ref(refs, source_kind, source).ok_or_else(|| gone(source))?;
     let tgt = find_ref(refs, target_kind, target).ok_or_else(|| gone(target))?;
     let head = head_branch(refs);
@@ -724,5 +806,72 @@ mod tests {
         // The branch itself as the target, or a vanished source: refused.
         assert!(push_pull_request_drop("main", "origin/main", &refs, &remotes).is_none());
         assert!(push_pull_request_drop("gone", "origin/main", &refs, &remotes).is_none());
+    }
+
+    #[test]
+    fn a_combined_pill_resolves_to_the_half_the_row_needs() {
+        // `main` and `origin/main` on one commit (one pill), `feat` elsewhere.
+        let refs = vec![
+            branch("main", 1, true),
+            remote_branch("origin", "main", 1),
+            branch("feat", 5, false),
+        ];
+        let remotes = ["origin".to_string()];
+        assert_eq!(
+            pill_twin(&refs, RefRowKind::Local, "main"),
+            Some(("origin/main".into(), RefRowKind::Remote))
+        );
+        assert_eq!(
+            pill_twin(&refs, RefRowKind::Remote, "origin/main"),
+            Some(("main".into(), RefRowKind::Local))
+        );
+        assert_eq!(pill_twin(&refs, RefRowKind::Local, "feat"), None);
+        // The pill arrives as the local half: a push row runs on its remote
+        // half, a merge row on the local one.
+        let pushed = plan_drop(
+            DropOp::Push,
+            "feat",
+            RefRowKind::Local,
+            "main",
+            RefRowKind::Local,
+            &refs,
+            None,
+            &remotes,
+            PullButtonMode::Merge,
+        );
+        let Ok(DropPlan::Submit(Action::Push { remote, .. }, _)) = pushed else {
+            panic!("{pushed:?}");
+        };
+        assert_eq!(remote, "origin");
+        let merged = plan_drop(
+            DropOp::Merge,
+            "feat",
+            RefRowKind::Local,
+            "main",
+            RefRowKind::Local,
+            &refs,
+            None,
+            &remotes,
+            PullButtonMode::Merge,
+        );
+        assert!(matches!(merged, Ok(DropPlan::Submit(Action::Merge(_), _))));
+        // Without a twin at the same commit nothing is swapped: still refused.
+        let diverged = vec![
+            branch("main", 1, true),
+            remote_branch("origin", "main", 2),
+            branch("feat", 5, false),
+        ];
+        assert!(plan_drop(
+            DropOp::Push,
+            "feat",
+            RefRowKind::Local,
+            "main",
+            RefRowKind::Local,
+            &diverged,
+            None,
+            &remotes,
+            PullButtonMode::Merge,
+        )
+        .is_err());
     }
 }

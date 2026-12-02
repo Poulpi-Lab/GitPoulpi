@@ -377,7 +377,12 @@ pub(super) fn handle(
             name,
             *kind,
         );
-        *cx.ref_drag = Some(RefDrag::armed_at(carried, *kind, col, row));
+        let combined = crate::refs_sidebar::pill_is_combined(
+            cx.refs_result.as_deref().unwrap_or(&[]),
+            &carried,
+            *kind,
+        );
+        *cx.ref_drag = Some(RefDrag::armed_at(carried, *kind, col, row).combined(combined));
         if is_double_click {
             match kind {
                 RefRowKind::Local | RefRowKind::Tag => {

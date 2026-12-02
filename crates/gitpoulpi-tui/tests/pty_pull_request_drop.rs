@@ -317,3 +317,133 @@ fn push_and_start_a_pull_request_pushes_then_opens_the_form() {
         "the branch reached the remote before the form opened"
     );
 }
+
+/// The row of `text` on the screen.
+fn row_of(screen: &Screen, text: &str) -> u16 {
+    screen
+        .find(text)
+        .unwrap_or_else(|| panic!("{text:?} missing\n{}", screen.text()))
+        .1
+}
+
+/// The pill of `main` is one pill for the local branch and `origin/main`
+/// (same commit). Dropping a local branch on it offers the local rows, a rule,
+/// then the remote rows: push, a pull request (grayed: nothing pushed yet),
+/// and push and start a pull request.
+#[test]
+fn a_drop_on_a_combined_pill_offers_the_local_and_the_remote_rows() {
+    let mock = mock_host::start(Options {
+        port: 0,
+        bare_root: None,
+    })
+    .unwrap();
+    let fx = setup(mock.port, true);
+    let mut term = launch(fx.repo.root(), "pr-drop-combined-target", fx.config.path());
+    drag_pill(&mut term, ("third", "topic"), ("fourth", "main"));
+    let menu = term
+        .wait_for("the combined drop menu", STEP, |s| {
+            s.contains("Push topic and start a pull request to origin/main...")
+        })
+        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    let merge = row_of(&menu, "Merge topic into main");
+    let rebase = row_of(&menu, "Rebase topic onto main");
+    let push = row_of(&menu, "Push topic to origin/main");
+    let grayed = row_of(&menu, "push topic first");
+    let push_pr = row_of(
+        &menu,
+        "Push topic and start a pull request to origin/main...",
+    );
+    assert!(merge < rebase && rebase + 1 < push, "{}", term.text());
+    assert!(push < grayed && grayed < push_pr, "{}", term.text());
+    // The remote rows are set apart from the local ones by a rule.
+    assert!(
+        menu.line(push - 1)
+            .chars()
+            .any(|c| c == '\u{2500}' || c == '\u{2014}' || c == '-'),
+        "a rule separates the local and the remote rows\n{}",
+        term.text()
+    );
+    // Choosing a remote row from the graph runs it: the push reaches origin.
+    let (c, r) = menu.find("Push topic to origin/main").unwrap();
+    term.click(c + 3, r).unwrap();
+    let deadline = std::time::Instant::now() + STEP;
+    while git(fx.bare.path(), &["branch", "--list", "topic"]).is_empty() {
+        assert!(std::time::Instant::now() < deadline, "{}", term.text());
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
+/// A combined pill as the *source*: `main` + `origin/main` dropped on the
+/// remote-only pill `release` offers the push and request rows once.
+#[test]
+fn a_combined_pill_dropped_on_a_remote_pill_offers_the_push_and_request_rows() {
+    let mock = mock_host::start(Options {
+        port: 0,
+        bare_root: None,
+    })
+    .unwrap();
+    let fx = setup(mock.port, true);
+    let mut term = launch(fx.repo.root(), "pr-drop-combined-source", fx.config.path());
+    drag_pill(&mut term, ("fourth", "main"), ("second", "release"));
+    let menu = term
+        .wait_for("the menu of the combined source", STEP, |s| {
+            s.contains("Push main and start a pull request to origin/release...")
+        })
+        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    assert!(
+        menu.contains("Push main to origin/release"),
+        "{}",
+        term.text()
+    );
+    let text = menu.text();
+    assert_eq!(
+        text.matches("pull request to origin/release from").count(),
+        1,
+        "the request is listed once, not once per half of the pill\n{text}"
+    );
+}
+
+/// The keyboard route: mark `topic` in the Refs pane, select `main` (which
+/// has `origin/main` on the same commit) and `Shift+M`: the same combined menu.
+#[test]
+fn mark_then_drop_on_a_branch_with_its_remote_twin_offers_the_remote_rows() {
+    let mock = mock_host::start(Options {
+        port: 0,
+        bare_root: None,
+    })
+    .unwrap();
+    let fx = setup(mock.port, true);
+    let mut term = launch(fx.repo.root(), "pr-drop-combined-key", fx.config.path());
+    let local = |s: &Screen, label: &str| {
+        let header = sidebar_below(s, "LOCAL (", 0)?.1;
+        sidebar_below(s, label, header)
+    };
+    let pick = |term: &mut Terminal, label: &str| {
+        let screen = term
+            .wait_for(&format!("{label:?} under LOCAL"), STEP, |s| {
+                local(s, label).is_some()
+            })
+            .unwrap_or_else(|e| panic!("{e}"));
+        let (c, r) = local(&screen, label).unwrap();
+        term.click(c + 1, r).unwrap();
+    };
+    pick(&mut term, "topic");
+    term.send_keys("m").unwrap();
+    term.wait_for("topic marked", STEP, |s| {
+        s.contains("topic marked: go to a target and press")
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    pick(&mut term, "main");
+    term.send_keys("M").unwrap();
+    let menu = term
+        .wait_for("the combined menu from the keyboard", STEP, |s| {
+            s.contains("Push topic and start a pull request to origin/main...")
+        })
+        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    assert!(menu.contains("Merge topic into main"), "{}", term.text());
+    assert!(
+        menu.contains("Push topic to origin/main"),
+        "{}",
+        term.text()
+    );
+}

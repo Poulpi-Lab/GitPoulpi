@@ -199,12 +199,19 @@ fn typing_filters_space_toggles_and_enter_applies_in_the_order_checked() {
     typed(&mut p, "cy");
     assert_eq!(p.shown.len(), 1, "the filter narrows the list");
     assert!(draw(&mut p).contains("cyd"));
+    // The filter has the focus: Down enters the list, where Space toggles.
+    p.on_key(key(KeyCode::Down));
+    assert_eq!(p.focus, Focus::List);
     p.on_key(key(KeyCode::Char(' ')));
     assert_eq!(p.checked(), ["cyd"]);
-    // Backspace twice: everything is back; check Ann too.
+    // Up from the first row returns to the filter. Backspace twice:
+    // everything is back; check Ann too.
+    p.on_key(key(KeyCode::Up));
+    assert_eq!(p.focus, Focus::Filter);
     p.on_key(key(KeyCode::Backspace));
     p.on_key(key(KeyCode::Backspace));
     assert_eq!(p.shown.len(), 3);
+    p.on_key(key(KeyCode::Down));
     p.on_key(key(KeyCode::Char(' ')));
     assert_eq!(p.checked(), ["cyd", "ann"]);
     // The host's own order on the way out, not the click order.
@@ -215,6 +222,29 @@ fn typing_filters_space_toggles_and_enter_applies_in_the_order_checked() {
             vec!["ann".into(), "cyd".into()]
         ))
     );
+}
+
+#[test]
+fn a_space_types_in_the_filter_and_toggles_only_in_the_list() {
+    let mut p = picker(MetaField::Assignees, None, false);
+    assert_eq!(p.focus, Focus::Filter, "the filter has the focus first");
+    typed(&mut p, "a b");
+    assert_eq!(p.query, "a b");
+    assert!(p.checked().is_empty(), "no checkbox toggled by the space");
+    // The hint names Space only while the list has the focus.
+    let filter_screen = draw(&mut p);
+    assert!(!filter_screen.contains("toggle"), "{filter_screen}");
+    p.on_key(key(KeyCode::Backspace));
+    p.on_key(key(KeyCode::Backspace));
+    p.on_key(key(KeyCode::Backspace));
+    p.on_key(key(KeyCode::Down));
+    assert_eq!(p.focus, Focus::List);
+    assert!(draw(&mut p).contains("toggle"));
+    // Tab also steps filter -> list -> buttons and Shift+Tab goes back.
+    p.on_key(key(KeyCode::BackTab));
+    assert_eq!(p.focus, Focus::Filter);
+    p.on_key(key(KeyCode::Tab));
+    assert_eq!(p.focus, Focus::List);
 }
 
 #[test]
@@ -256,6 +286,7 @@ fn a_swatch_paints_for_a_label_with_a_colour() {
 fn escape_cancels_and_tab_reaches_the_buttons() {
     let mut p = picker(MetaField::Assignees, None, false);
     assert_eq!(p.on_key(key(KeyCode::Esc)), PickerOutcome::Cancel);
+    p.on_key(key(KeyCode::Tab));
     p.on_key(key(KeyCode::Tab));
     p.on_key(key(KeyCode::Tab));
     assert_eq!(p.focus, Focus::Cancel);
@@ -526,6 +557,7 @@ fn the_wheel_and_the_bar_move_the_list_and_a_paint_does_not_undo_them() {
     p.render(buf.area, &mut buf, None);
     assert_eq!(p.offset, scrolled, "a paint does not undo the wheel");
     // A key moves the cursor and the window comes back to it.
+    p.focus = Focus::List;
     p.on_key(key(KeyCode::Down));
     p.render(buf.area, &mut buf, None);
     assert!(p.offset <= p.cursor && p.cursor < p.offset + p.rows_visible);

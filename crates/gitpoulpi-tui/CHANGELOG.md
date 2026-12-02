@@ -7,6 +7,12 @@ IPC surfaces are stable within a major version).
 
 ## [Unreleased]
 
+### Fixed
+- **Dropping a branch on a combined Log pill reaches the remote rows.** A Log pill that stands for a local branch and its remote-tracking branch together (both marks, one commit) now opens the drop menu of both: the local rows (merge, rebase, interactive rebase, fast-forward), a rule, then the remote rows (push to `origin/x`, start a pull request, push and start a pull request), with the same grayed reasons. A combined pill dragged onto another branch offers what either half can do, each row once. Before, only the local rows showed, so the push and pull request rows were unreachable from the graph. The keyboard route (mark with `m`, then `Shift+M` on a branch that has its remote twin on the same commit) opens the same menu; the Refs pane's own drag is unchanged.
+- **Digits can be typed in the right pane's filters.** In the Issues and Merge requests sections, the repository, provider and filter dropdowns and the search boxes ignored digits (they were taken as the start of a vim-style count such as `4j`), so a project number or a ticket id could not be typed.
+- **In the metadata pickers (reviewers, assignees, labels) a space types in the filter.** The filter field now has the keyboard first, so `Space` types a space instead of ticking a checkbox. `Down` moves into the list, where `Space` toggles the row and `Up` from the first row (or `Shift+Tab`) returns to the field; `Tab` steps field, list and buttons. The field cursor or the highlighted row shows where the keyboard is, and the footer names `Space` only while the list has it.
+- **The metadata pickers' filter matches what you type.** Typing `Antoine` kept people whose login or name merely contained those letters scattered in order. The filter is now a case-insensitive substring of the name or the login, like the other pickers.
+
 ## [1.4.1] - 2026-12-02
 
 ### Fixed

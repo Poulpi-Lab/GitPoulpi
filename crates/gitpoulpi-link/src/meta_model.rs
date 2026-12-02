@@ -1,5 +1,5 @@
 //! The metadata picker's model: which fields a provider lets you edit, what
-//! a picker chooses and sends, the candidate rows with their fuzzy filter,
+//! a picker chooses and sends, the candidate rows with their filter,
 //! the checked values and the cursor window, and the two worker calls (load
 //! the candidates and the item's current values; send the edit).
 //!
@@ -285,9 +285,11 @@ impl PickList {
                 if q.is_empty() {
                     return Some((0, i));
                 }
+                // A plain case-insensitive substring of the name or the
+                // detail (the login), like the app's other pickers: a
+                // subsequence match listed unrelated people.
                 let hay = format!("{} {}", item.label, item.detail).to_lowercase();
-                gitpoulpi_core::fuzzy::score_lower(&hay, &q, gitpoulpi_core::fuzzy::Anchor::Whole)
-                    .map(|s| (s, i))
+                hay.find(&q).map(|at| (-(at as i32), i))
             })
             .collect();
         if !q.is_empty() {
@@ -592,6 +594,21 @@ mod tests {
         l.query = "love".into();
         l.refilter();
         assert_eq!(l.shown, [0]);
+    }
+
+    #[test]
+    fn the_filter_is_a_substring_not_a_subsequence() {
+        let mut l = PickList::new(MetaField::Reviewers, false, Vec::new());
+        l.receive(
+            vec![
+                item("SiGigandet", "Simon Gigandet"),
+                item("antoine", "Antoine Dupont"),
+            ],
+            None,
+        );
+        l.query = "Antoine".into();
+        l.refilter();
+        assert_eq!(l.shown, [1]);
     }
 
     #[test]

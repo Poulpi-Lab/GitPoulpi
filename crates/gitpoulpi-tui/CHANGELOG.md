@@ -7,6 +7,8 @@ IPC surfaces are stable within a major version).
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-02
+
 ### Fixed
 - **A menu drawn over the tab bar or the status line takes its own clicks.** A context menu or submenu that covered the tab bar (a short window pushes a tall menu up to the top) let the tab underneath answer a click on its first entry, so the click switched tab instead of running the entry, and the status line's Activity button did the same under a menu entry. The popup on top now owns every mouse event inside its rectangle: the press, the hover (no tab lights up under a menu) and the wheel go to the menu, whichever strip it covers.
 - **The command palette no longer risks a crash while a job starts or ends.** The palette cached the search text of its entries and read the generated lists (running jobs, flow and sequence commands) again afterwards; when one of them changed in between, the cache and the list no longer had the same length and a search could stop the terminal UI. Both now come from one reading of the lists.

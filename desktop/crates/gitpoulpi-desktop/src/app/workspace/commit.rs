@@ -65,6 +65,17 @@ pub fn banner_text(state: &OperationState, conflicts: usize) -> String {
     }
 }
 
+/// The banner's words at every length it can be drawn at, longest first (the terminal UI's `banner_texts`):
+/// a merge, cherry-pick or revert also has the shorter forms, a rebase and an `am` the one text.
+pub fn banner_texts(state: &OperationState, conflicts: usize) -> Vec<String> {
+    match state {
+        OperationState::Rebase(_) | OperationState::Am { .. } => {
+            vec![banner_text(state, conflicts)]
+        }
+        _ => gitpoulpi_app::operation_banner::banner_texts(state, conflicts),
+    }
+}
+
 /// The buttons that make sense now, as the terminal UI's strips list them: a merge, cherry-pick or revert
 /// has the shared list (Resolve while files are conflicted, Commit or Continue once none is, Skip for a
 /// pick or revert, Abort); a rebase has Resolve (only while it stopped on a conflict), Continue, Skip,
@@ -402,7 +413,7 @@ impl Workspace {
             .collect();
         Some(Strip {
             id: "operation-banner",
-            text: banner_text(state, conflicts),
+            texts: banner_texts(state, conflicts),
             buttons,
         })
     }

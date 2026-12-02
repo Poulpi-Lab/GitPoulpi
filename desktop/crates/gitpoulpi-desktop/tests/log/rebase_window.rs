@@ -8,6 +8,7 @@ use crate::commit_ops_common;
 use commit_ops_common::*;
 use gitpoulpi_core::domain::RebaseAction;
 use gitpoulpi_desktop::history::rebase::{self, RebaseView};
+use gitpoulpi_desktop::history::reword;
 use gitpoulpi_testkit::{FixtureRepo, FixtureRepoBuilder};
 use gpui_kit::{AppContext as _, Entity, TestAppContext};
 
@@ -194,10 +195,12 @@ fn reword_opens_the_message_editor_and_the_new_message_is_applied(cx: &mut TestA
     press(cx, window, "enter");
     assert!(view(cx).read_with(cx, |v, _| v.is_editing_message()));
     assert_eq!(actions(cx)[0], RebaseAction::Reword);
+    // The editor is the Reword popup of the terminal UI, a dialog over the window (not a panel in the list).
+    assert!(dialog_open(cx, window), "the message editor is a popup");
     cx.update_window(window, |_, w, cx| {
-        let popup = rebase::current(cx).expect("the popup is open");
+        let popup = reword::current(cx).expect("the Reword popup is open");
         popup.update(cx, |v, cx| {
-            v.type_message("three reworded\n\nwith a body", w, cx)
+            v.set_message("three reworded\n\nwith a body", w, cx)
         })
     })
     .unwrap();
@@ -205,6 +208,7 @@ fn reword_opens_the_message_editor_and_the_new_message_is_applied(cx: &mut TestA
     // Ctrl+S takes the text into the row (not Start).
     press(cx, window, "ctrl-s");
     assert!(!view(cx).read_with(cx, |v, _| v.is_editing_message()));
+    assert!(!dialog_open(cx, window), "the popup closed");
     assert!(rebase_open(cx, window), "Start was not sent");
     press(cx, window, "ctrl-s");
     wait_until(cx, "the reworded commit", |_| {
@@ -272,4 +276,34 @@ fn an_edit_row_stops_the_rebase_and_the_palettes_continue_finishes_it(cx: &mut T
         !git_dir.join("rebase-merge").exists()
     });
     assert_eq!(subjects(&repo), ["three", "two", "one", "initial"]);
+}
+
+#[gpui_kit::test]
+fn the_reword_popup_of_a_row_asks_before_discarding_an_edit_like_the_terminal_ui(
+    cx: &mut TestAppContext,
+) {
+    let repo = linear();
+    let (window, _ws) = open_popup(cx, &repo, "HEAD~3");
+    press(cx, window, "enter");
+    assert!(dialog_open(cx, window));
+    // Untouched: Esc closes it at once.
+    press(cx, window, "escape");
+    assert!(!dialog_open(cx, window));
+    assert!(!view(cx).read_with(cx, |v, _| v.is_editing_message()));
+    // Edited: the first Esc asks, in the popup's status line; a second one discards.
+    press(cx, window, "enter");
+    assert!(dialog_open(cx, window));
+    cx.update_window(window, |_, w, cx| {
+        let popup = reword::current(cx).expect("the Reword popup is open");
+        popup.update(cx, |v, cx| v.set_message("something else", w, cx))
+    })
+    .unwrap();
+    cx.run_until_parked();
+    press(cx, window, "escape");
+    assert!(dialog_open(cx, window), "the first Esc only asks");
+    let asking = cx.update(|cx| reword::current(cx)).unwrap();
+    assert!(asking.read_with(cx, |v, _| v.discarding()));
+    press(cx, window, "escape");
+    assert!(!dialog_open(cx, window), "the second Esc discards");
+    assert!(!view(cx).read_with(cx, |v, _| v.is_editing_message()));
 }

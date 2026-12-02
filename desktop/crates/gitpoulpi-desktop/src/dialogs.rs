@@ -10,10 +10,10 @@
 
 use crate::zoom::zpx;
 use gpui_kit::base::actions::Confirm;
-use gpui_kit::component::{h_flex, v_flex, WindowExt as _};
+use gpui_kit::component::{h_flex, scroll::Scrollbar, v_flex, WindowExt as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global,
+    div, AnyElement, App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global,
     InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Render, SharedString,
     StatefulInteractiveElement as _, Styled as _, WeakEntity, Window,
 };
@@ -109,6 +109,39 @@ pub struct ChoiceView {
     /// The answers as a vertical list of numbered rows (the terminal UI's tag delete dialog): the
     /// pointer over a row selects it, a click answers it.
     list: bool,
+    /// The body past its first line is a list that shows `rows` rows at once and scrolls (the terminal UI's
+    /// conflict popup): Up / Down / PageUp / PageDown / Home / End and the wheel move it, a scrollbar rides
+    /// its right edge.
+    scrolling: Option<Scrolling>,
+}
+
+/// The scrolling body of a dialog (see [`ChoiceView::scrolling`]).
+struct Scrolling {
+    rows: usize,
+    handle: gpui_kit::ScrollHandle,
+}
+
+/// The height of one row of a scrolling body.
+const ROW_H: f32 = 20.0;
+
+impl Scrolling {
+    /// The first row shown, from the scroll offset.
+    fn top(&self) -> usize {
+        ((-self.handle.offset().y.as_f32()) / zpx(ROW_H).as_f32())
+            .round()
+            .max(0.0) as usize
+    }
+
+    /// Moves the list by `delta` rows (the whole list for a huge one), clamped to its ends.
+    fn scroll_by(&self, delta: isize) {
+        let row = zpx(ROW_H).as_f32();
+        let max = self.handle.max_offset().y.as_f32();
+        let at = (self.top() as isize).saturating_add(delta).max(0) as f32 * row;
+        self.handle.set_offset(gpui_kit::point(
+            gpui_kit::px(0.0),
+            -gpui_kit::px(at.min(max)),
+        ));
+    }
 }
 
 impl Drop for ChoiceView {
@@ -171,6 +204,22 @@ impl ChoiceView {
             return;
         }
         let last = self.spec.choices.len().saturating_sub(1);
+        if let Some(sc) = &self.scrolling {
+            let page = sc.rows as isize;
+            let moved = match ks.key.as_str() {
+                "up" => Some(-1),
+                "down" => Some(1),
+                "pageup" => Some(-page),
+                "pagedown" => Some(page),
+                "home" => Some(isize::MIN / 2),
+                "end" => Some(isize::MAX / 2),
+                _ => None,
+            };
+            if let Some(delta) = moved {
+                sc.scroll_by(delta);
+                return cx.notify();
+            }
+        }
         match ks.key.as_str() {
             "up" => self.step(-1, cx),
             "down" => self.step(1, cx),
@@ -209,6 +258,85 @@ impl ChoiceView {
 
     pub fn spec(&self) -> &Spec {
         &self.spec
+    }
+
+    /// The first row of a scrolling body that is shown (tests).
+    pub fn scroll_top(&self) -> Option<usize> {
+        self.scrolling.as_ref().map(Scrolling::top)
+    }
+}
+
+impl ChoiceView {
+    /// The body: the lines (a scroll region of their own when tall), or, for a scrolling dialog, its first
+    /// line, then the list of rows with the scrollbar on its right edge.
+    fn body(&self, skin: &Skin) -> AnyElement {
+        let line = |l: &String| {
+            // A blank line keeps its height (the gap between paragraphs).
+            div()
+                .when(l.is_empty(), |d| d.min_h(zpx(16.0)))
+                .child(SharedString::from(l.clone()))
+        };
+        let Some(sc) = &self.scrolling else {
+            return v_flex()
+                .id("choice-lines")
+                .max_h(zpx(240.0))
+                .overflow_y_scroll()
+                .gap_1()
+                .text_sm()
+                .children(self.spec.lines.iter().map(line))
+                .into_any_element();
+        };
+        let (head, rows) = match self.spec.lines.split_first() {
+            Some((head, rows)) => (Some(head), rows),
+            None => (None, &[][..]),
+        };
+        let shown = rows.len().min(sc.rows);
+        let top = sc.top();
+        let more_below = rows.len() > top + shown;
+        v_flex()
+            .gap_1()
+            .text_sm()
+            .children(head.map(line))
+            .child(
+                div()
+                    .relative()
+                    .debug_selector(|| "choice-rows".to_string())
+                    .h(zpx(ROW_H) * shown as f32)
+                    .child(
+                        v_flex()
+                            .id("choice-lines")
+                            .size_full()
+                            .overflow_y_scroll()
+                            .track_scroll(&sc.handle)
+                            .text_color(skin.warning)
+                            .children(rows.iter().enumerate().map(|(i, l)| {
+                                // The last visible row says more follow, so a long list is not mistaken for a
+                                // short one.
+                                let text = if more_below && i + 1 == top + shown {
+                                    format!("{l}  ...")
+                                } else {
+                                    l.clone()
+                                };
+                                let marked = more_below && i + 1 == top + shown;
+                                div()
+                                    .debug_selector(move || {
+                                        if marked {
+                                            "choice-more".to_string()
+                                        } else {
+                                            format!("choice-row-{i}")
+                                        }
+                                    })
+                                    .h(zpx(ROW_H))
+                                    .flex_none()
+                                    .whitespace_nowrap()
+                                    .overflow_hidden()
+                                    .text_ellipsis()
+                                    .child(SharedString::from(text))
+                            })),
+                    )
+                    .child(Scrollbar::vertical(&sc.handle)),
+            )
+            .into_any_element()
     }
 }
 
@@ -318,20 +446,7 @@ impl Render for ChoiceView {
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                     .child(self.spec.title.clone()),
             )
-            .child(
-                v_flex()
-                    .id("choice-lines")
-                    .max_h(zpx(240.0))
-                    .overflow_y_scroll()
-                    .gap_1()
-                    .text_sm()
-                    .children(self.spec.lines.iter().map(|l| {
-                        // A blank line keeps its height (the gap between paragraphs).
-                        div()
-                            .when(l.is_empty(), |d| d.min_h(zpx(16.0)))
-                            .child(SharedString::from(l.clone()))
-                    })),
-            )
+            .child(self.body(&skin))
             .child(if list {
                 v_flex().gap_1().children(buttons).into_any_element()
             } else {
@@ -400,6 +515,35 @@ pub fn open_buttons(
     )
 }
 
+/// [`open_buttons`] for a long body: the first line of the spec stays, the rest is a list of `rows` rows
+/// that scrolls (keys, wheel, scrollbar), as the terminal UI's conflict popup does.
+#[allow(clippy::too_many_arguments)]
+pub fn open_buttons_scrolling(
+    window: &mut Window,
+    cx: &mut App,
+    spec: Spec,
+    focused: usize,
+    rows: usize,
+    on_answer: impl FnOnce(usize, &mut App) + 'static,
+    on_dismiss: impl FnOnce() + 'static,
+) {
+    let scrolling = Some(Scrolling {
+        rows,
+        handle: gpui_kit::ScrollHandle::new(),
+    });
+    open_inner(
+        window,
+        cx,
+        spec,
+        Some(focused),
+        true,
+        false,
+        scrolling,
+        on_answer,
+        on_dismiss,
+    )
+}
+
 /// Opens the answers as a vertical list of numbered rows like the terminal UI's tag delete dialog: the
 /// row `selected` starts selected, the pointer over a row selects it, a click or Enter answers it, and
 /// the selected row's detail shows under the list.
@@ -434,6 +578,31 @@ fn open_with(
     on_answer: impl FnOnce(usize, &mut App) + 'static,
     on_dismiss: impl FnOnce() + 'static,
 ) {
+    open_inner(
+        window,
+        cx,
+        spec,
+        highlighted,
+        buttons,
+        list,
+        None,
+        on_answer,
+        on_dismiss,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn open_inner(
+    window: &mut Window,
+    cx: &mut App,
+    spec: Spec,
+    highlighted: Option<usize>,
+    buttons: bool,
+    list: bool,
+    scrolling: Option<Scrolling>,
+    on_answer: impl FnOnce(usize, &mut App) + 'static,
+    on_dismiss: impl FnOnce() + 'static,
+) {
     let view = cx.new(|cx| ChoiceView {
         spec,
         highlighted,
@@ -442,6 +611,7 @@ fn open_with(
         focus: cx.focus_handle(),
         buttons,
         list,
+        scrolling,
     });
     cx.set_global(Open(view.downgrade()));
     let held = view.clone();

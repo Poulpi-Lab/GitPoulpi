@@ -38,7 +38,7 @@ pub(in crate::app) mod transfer_menu;
 mod view_bar;
 pub use agent::CommitStep;
 pub use banner_strips::badge_text;
-pub use commit::{banner_text, BannerButton};
+pub use commit::{banner_text, banner_texts, BannerButton};
 pub use file_views::FileTarget;
 pub use nav::{SidePane, PANE_STEP};
 pub(in crate::app) use view_bar::{fit_bar, Fit};
@@ -162,6 +162,8 @@ pub struct Workspace {
     /// The room the toolbar was last painted in (its width in a row, its height in a column): which buttons
     /// fit is decided from it (`toolbar.rs`).
     pub(super) toolbar_room: std::rc::Rc<std::cell::Cell<f32>>,
+    /// The width the banner strips over the Log were last painted in (`workspace/banner_strips.rs`).
+    pub(super) strip_room: std::rc::Rc<std::cell::Cell<f32>>,
     /// The rows of the toolbar arrow menu the `...` menu last offered (`RefOp::TransferRow` picks one).
     pub(super) pending_transfer: Vec<transfer_menu::Act>,
     /// What the worktree, remote, LFS and file commands remember (`workspace/repo.rs`).
@@ -467,6 +469,7 @@ impl Workspace {
             encoding_anchor: Default::default(),
             encoding_closed_at: None,
             toolbar_room: Default::default(),
+            strip_room: Default::default(),
             pending_transfer: Vec::new(),
             repo: Default::default(),
             summary: None,
@@ -989,6 +992,8 @@ impl Workspace {
 
     /// The settings files changed on disk (or were re-read): what the panels keep from them is taken again.
     pub fn settings_changed(&mut self, cx: &mut Context<Self>) {
+        // A switch or the Base branches may have changed what the conflict badge predicted.
+        self.badge.forget();
         self.refs.update(cx, |r, cx| r.reload(cx));
         self.log.update(cx, |l, cx| l.settings_changed(cx));
         self.column.update(cx, |c, cx| c.settings_changed(cx));
@@ -1059,7 +1064,7 @@ impl Render for Workspace {
         crate::commands::nav_badges::publish(&nav_targets, cx);
         let center = self.with_column(center, window, cx);
         let center = if matches!(self.center, Center::Log) {
-            self.with_log_strips(center, cx)
+            self.with_log_strips(center, window, cx)
         } else {
             center
         };

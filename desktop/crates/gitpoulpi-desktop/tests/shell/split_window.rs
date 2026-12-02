@@ -160,3 +160,118 @@ fn the_rebase_popup_leaves_for_the_split_editor_and_comes_back(cx: &mut TestAppC
         .read_with(cx, |v, _| v.rows().len());
     assert_eq!(rows, 2);
 }
+
+// ---- the terminal UI's layout and gestures -----------------------------------------------------------------
+
+#[gpui_kit::test]
+fn the_commits_pane_lists_each_message_and_the_selected_one_has_its_controls(
+    cx: &mut TestAppContext,
+) {
+    use crate::gesture_common::{bounds, drawn};
+    let repo = repo_with_a_two_file_commit();
+    let (window, ws) = open_split(cx, &repo);
+    let view = split_view(cx, &ws);
+    // The commits are rows (a number, the summary or "(no message)"), not message fields.
+    assert!(drawn(cx, window, "split-part-0") && drawn(cx, window, "split-part-1"));
+    assert!(
+        !drawn(cx, window, "split-unassigned"),
+        "nothing is unassigned"
+    );
+    // The keyboard starts on the changes; Tab moves it to the commits.
+    assert_eq!(
+        view.read_with(cx, |v, _| v.pane()),
+        gitpoulpi_app::split::SplitPane::Changes
+    );
+    press(cx, window, "tab");
+    assert_eq!(
+        view.read_with(cx, |v, _| v.pane()),
+        gitpoulpi_app::split::SplitPane::Parts
+    );
+    // The first commit is selected: its controls show (edit, down, delete; up has nowhere to go but is drawn).
+    assert!(drawn(cx, window, "split-edit-0"));
+    assert!(
+        !drawn(cx, window, "split-edit-1"),
+        "only the selected row has controls"
+    );
+    press(cx, window, "down");
+    assert!(drawn(cx, window, "split-edit-1"));
+    // The row of a commit is as tall as one text row, like the terminal UI's.
+    let row = bounds(cx, window, "split-part-1");
+    assert!(row.size.height <= gpui_kit::px(30.0), "{row:?}");
+}
+
+#[gpui_kit::test]
+fn enter_on_a_commit_and_a_double_click_open_the_reword_popup_and_apply_puts_the_text_back(
+    cx: &mut TestAppContext,
+) {
+    use crate::gesture_common::{centre, double_click_at};
+    use gitpoulpi_desktop::history::reword;
+    let repo = repo_with_a_two_file_commit();
+    let (window, ws) = open_split(cx, &repo);
+    let view = split_view(cx, &ws);
+    press(cx, window, "tab");
+    press(cx, window, "down");
+    // Enter edits the selected commit's message in the Reword popup.
+    press(cx, window, "enter");
+    assert!(dialog_open(cx, window), "the Reword popup is open");
+    assert!(view.read_with(cx, |v, _| v.is_editing_message()));
+    cx.update_window(window, |_, w, cx| {
+        let popup = reword::current(cx).expect("the popup");
+        popup.update(cx, |v, cx| v.set_message("add b.txt", w, cx));
+    })
+    .unwrap();
+    cx.run_until_parked();
+    press(cx, window, "ctrl-s");
+    assert!(!dialog_open(cx, window));
+    assert_eq!(
+        cx.update(|cx| view.read(cx).messages(cx))[1],
+        "add b.txt",
+        "Apply put the text into the commit, nothing was sent"
+    );
+    // A double click on the first commit opens it too.
+    let at = centre(cx, window, "split-part-0");
+    double_click_at(cx, window, at);
+    assert!(dialog_open(cx, window), "a double click edits the message");
+    press(cx, window, "escape");
+    assert!(!dialog_open(cx, window));
+}
+
+#[gpui_kit::test]
+fn the_dropdown_of_a_row_lists_the_commits_and_picking_one_gives_the_change_to_it(
+    cx: &mut TestAppContext,
+) {
+    use crate::gesture_common::{centre, click_at, drawn};
+    let repo = repo_with_a_two_file_commit();
+    let (window, ws) = open_split(cx, &repo);
+    let view = split_view(cx, &ws);
+    // The second file starts with the first commit; its dropdown (`1 v`) opens the list.
+    let at = centre(cx, window, "split-assign-1");
+    click_at(cx, window, at, gpui_kit::Modifiers::default());
+    assert!(drawn(cx, window, "split-combo"), "the list is open");
+    assert!(view.read_with(cx, |v, _| v.combo_open()));
+    // Unassigned, commit 1, commit 2, a new commit.
+    for i in 0..4 {
+        assert!(
+            drawn(cx, window, &format!("split-combo-row-{i}")),
+            "row {i}"
+        );
+    }
+    assert!(!drawn(cx, window, "split-combo-row-4"));
+    let at = centre(cx, window, "split-combo-row-2");
+    click_at(cx, window, at, gpui_kit::Modifiers::default());
+    assert!(!view.read_with(cx, |v, _| v.combo_open()));
+    let owner = view.read_with(cx, |v, _| {
+        v.model()
+            .map(|m| format!("{:?}", m.row_owner(gitpoulpi_app::split::SplitRow::File(1))))
+    });
+    assert_eq!(owner.as_deref(), Some("Part(1)"));
+    // `m` opens it on the keyboard; Esc closes it without a change.
+    press(cx, window, "m");
+    assert!(view.read_with(cx, |v, _| v.combo_open()));
+    press(cx, window, "escape");
+    assert!(!view.read_with(cx, |v, _| v.combo_open()));
+    assert!(
+        ws.read_with(cx, |ws, _| ws.history_open()),
+        "Esc closed the list, not the editor"
+    );
+}

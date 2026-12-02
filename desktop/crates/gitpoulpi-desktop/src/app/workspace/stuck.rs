@@ -88,7 +88,7 @@ impl Workspace {
         if let Some(pending) = self.pending_stash.as_ref() {
             out.push(Strip {
                 id: "stuck-autostash",
-                text: autostash_banner::banner_text(pending),
+                texts: vec![autostash_banner::banner_text(pending)],
                 buttons: self
                     .pending_buttons(cx)
                     .into_iter()
@@ -104,7 +104,7 @@ impl Workspace {
         if let Some(lock) = self.index_lock.as_ref().filter(|l| l.stale) {
             out.push(Strip {
                 id: "stuck-lock",
-                text: stuck_banner::lock_text(lock),
+                texts: vec![stuck_banner::lock_text(lock)],
                 buttons: stuck_banner::lock_buttons()
                     .into_iter()
                     .map(|(b, label)| StripBtn {

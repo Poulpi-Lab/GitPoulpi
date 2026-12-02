@@ -56,7 +56,22 @@ struct Author {
     original: [String; 3],
 }
 
+/// What a popup embedded in the interactive rebase's Reword row hands its message to (the terminal UI's
+/// `RewordForm::embedded`): the plan row takes the text, nothing is sent to the daemon.
+type EmbeddedApply = Box<dyn FnOnce(String, &mut Window, &mut App)>;
+
+struct Embedded {
+    apply: Option<EmbeddedApply>,
+    /// Cleared when the popup goes away, applied or not.
+    open: std::rc::Rc<std::cell::Cell<bool>>,
+}
+
 pub struct RewordView {
+    embedded: Option<Embedded>,
+    /// The message the popup opened with, trimmed: `changed` compares against it.
+    baseline: String,
+    /// Esc was pressed on an edited message: the status line asks to discard, a second Esc closes.
+    discarding: bool,
     seed: AmendSeed,
     scope: AmendScope,
     original: String,
@@ -130,6 +145,9 @@ impl RewordView {
             }
         });
         Self {
+            embedded: None,
+            baseline: seed.reword.message.trim().to_string(),
+            discarding: false,
             original: seed.reword.message.clone(),
             seed,
             scope,
@@ -147,7 +165,55 @@ impl RewordView {
     fn edited(&mut self, cx: &mut Context<Self>) {
         self.error = None;
         self.confirming = false;
+        self.discarding = false;
         cx.notify();
+    }
+
+    /// The message or an author field differs from what the popup opened with.
+    fn changed(&self, cx: &App) -> bool {
+        if self.fields.text(cx).trim() != self.baseline {
+            return true;
+        }
+        match (&self.author, self.author_values(cx)) {
+            (Some(a), Some(now)) => now.iter().zip(&a.original).any(|(now, then)| now != then),
+            _ => false,
+        }
+    }
+
+    /// Esc, Cancel, the cross or a click outside: `true` when the popup may close. A pushed commit's
+    /// confirmation is backed out of first; an edited message is asked about once, in the status line (a
+    /// second Esc discards, any other key keeps editing), as in the terminal UI.
+    pub fn request_close(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let close = self.close_wanted(window, cx);
+        if close {
+            if let Some(e) = &self.embedded {
+                e.open.set(false);
+            }
+        }
+        close
+    }
+
+    fn close_wanted(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if self.discarding {
+            return true;
+        }
+        if self.confirming {
+            self.confirming = false;
+            self.fields.focus_summary(window, cx);
+            cx.notify();
+            return false;
+        }
+        if self.changed(cx) {
+            self.discarding = true;
+            cx.notify();
+            return false;
+        }
+        true
+    }
+
+    /// The popup is asking to discard (tests).
+    pub fn discarding(&self) -> bool {
+        self.discarding
     }
 
     /// The message-only popup has no author fields and offers no deeper rewrite.
@@ -257,6 +323,14 @@ impl RewordView {
         if normalize_reword_message(&text).is_none() {
             return self.refuse(t::ERR_EMPTY.get(), cx);
         }
+        if let Some(mut embedded) = self.embedded.take() {
+            // The plan row takes the text; there is nothing to compare it with and nothing to send.
+            if let Some(apply) = embedded.apply.take() {
+                window.close_dialog(cx);
+                window.defer(cx, move |window, cx| apply(text, window, cx));
+            }
+            return;
+        }
         let amend = self.amend_request(cx);
         if amend == CommitAmend::default() {
             let why = if self.scope == AmendScope::Message {
@@ -330,17 +404,32 @@ impl RewordView {
     }
 
     pub fn deeper_available(&self) -> bool {
-        cfg!(feature = "history-rewrite") && self.scope == AmendScope::All
+        cfg!(feature = "history-rewrite")
+            && self.scope == AmendScope::All
+            && self.embedded.is_none()
     }
 
     pub fn cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.request_close(window, cx) {
+            return;
+        }
         let said = if self.scope == AmendScope::Message {
             msg::input::EDIT_MESSAGE_CANCELED.get()
         } else {
             msg::input::AMEND_CANCELED.get()
         };
         window.close_dialog(cx);
-        status::set(cx, said);
+        if self.embedded.is_none() {
+            status::set(cx, said);
+        }
+    }
+}
+
+impl Drop for RewordView {
+    fn drop(&mut self) {
+        if let Some(e) = &self.embedded {
+            e.open.set(false);
+        }
     }
 }
 
@@ -352,7 +441,7 @@ impl Focusable for RewordView {
 }
 
 impl Render for RewordView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
         let me = cx.entity().downgrade();
         let amend = self.scope == AmendScope::All;
@@ -377,15 +466,85 @@ impl Render for RewordView {
                 .hover(|d| d.bg(skin.hover))
                 .child(label)
         };
+        // The labels share one column, as wide as the longest (the terminal UI's author block).
+        let label_w = {
+            let size = window.rem_size() * 0.75;
+            [
+                t::LABEL_AUTHOR_NAME.get(),
+                t::LABEL_AUTHOR_EMAIL.get(),
+                t::LABEL_AUTHOR_DATE.get(),
+            ]
+            .iter()
+            .map(|l| {
+                let run = gpui_kit::TextRun {
+                    len: l.len(),
+                    font: window.text_style().font(),
+                    color: gpui_kit::Hsla::default(),
+                    background_color: None,
+                    underline: None,
+                    strikethrough: None,
+                };
+                window
+                    .text_system()
+                    .shape_line(l.to_string().into(), size, &[run], None)
+                    .width
+            })
+            .fold(gpui_kit::px(0.0), |a, w| if w > a { w } else { a })
+                + zpx(8.0)
+        };
         let author_row = |label: &'static str, input: &Entity<InputState>| {
-            v_flex()
+            h_flex()
                 .gap_1()
-                .child(div().text_xs().text_color(skin.muted).child(label))
-                .child(Input::new(input))
+                .items_center()
+                .child(
+                    div()
+                        .flex_none()
+                        .w(label_w)
+                        .text_xs()
+                        .text_color(skin.muted)
+                        .child(label),
+                )
+                .child(div().flex_1().min_w_0().child(Input::new(input)))
+        };
+        // The status line, one row as in the terminal UI: the discard question, an error, the force-push
+        // confirmation, or the keys.
+        let (status_id, status_text, status_color) = if self.discarding {
+            (
+                "reword-discard",
+                t::DISCARD_HINT.get().to_string(),
+                skin.warning,
+            )
+        } else if let Some(why) = self.error.clone() {
+            ("reword-error", why, skin.danger)
+        } else if self.confirming {
+            (
+                "reword-confirm",
+                t::confirm_hint(
+                    gitpoulpi_app::keymap::current()
+                        .shown(gitpoulpi_app::keymap::Action::RewordApply),
+                ),
+                skin.warning,
+            )
+        } else {
+            (
+                "reword-keys",
+                t::keys_hint(
+                    gitpoulpi_app::keymap::current()
+                        .shown(gitpoulpi_app::keymap::Action::RewordApply),
+                ),
+                skin.muted,
+            )
         };
         let (m_apply, m_cancel, m_deeper) = (me.clone(), me.clone(), me.clone());
         v_flex()
             .key_context(CONTEXT)
+            // Any key but Esc takes the discard question back (the terminal UI's rule).
+            .capture_key_down(cx.listener(|this, ev: &gpui_kit::KeyDownEvent, _, cx| {
+                if this.discarding && ev.keystroke.key != "escape" {
+                    this.discarding = false;
+                    cx.notify();
+                }
+            }))
             .w_full()
             .p_3()
             .gap_3()
@@ -395,9 +554,8 @@ impl Render for RewordView {
                     .text_base()
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                     .child(format!(
-                        "{} {}{}",
+                        "{}{}",
                         title.trim(),
-                        short(self.seed.reword.commit),
                         self.proposal.as_ref().map_or(String::new(), |m| format!(
                             " {} {}",
                             crate::agent_view::SPARK,
@@ -405,6 +563,16 @@ impl Render for RewordView {
                         ))
                     )),
             )
+            .when_some(self.seed.reword.pushed_to.clone(), |d, upstream| {
+                d.child(
+                    div()
+                        .id("reword-pushed")
+                        .debug_selector(|| "reword-pushed".to_string())
+                        .text_sm()
+                        .text_color(skin.warning)
+                        .child(SharedString::from(t::pushed_warning(upstream))),
+                )
+            })
             .child(self.fields.render(
                 msg::composer::SUMMARY.get().to_string(),
                 msg::composer::DESCRIPTION.get().to_string(),
@@ -419,36 +587,14 @@ impl Render for RewordView {
                         .child(author_row(t::LABEL_AUTHOR_DATE.get(), &a.date)),
                 )
             })
-            .when_some(self.seed.reword.pushed_to.clone(), |d, upstream| {
-                d.child(
-                    div()
-                        .id("reword-pushed")
-                        .text_sm()
-                        .text_color(skin.warning)
-                        .child(SharedString::from(t::pushed_warning(upstream))),
-                )
-            })
-            .when(self.confirming, |d| {
-                d.child(
-                    div()
-                        .id("reword-confirm")
-                        .text_xs()
-                        .text_color(skin.muted)
-                        .child(t::confirm_hint(
-                            gitpoulpi_app::keymap::current()
-                                .shown(gitpoulpi_app::keymap::Action::RewordApply),
-                        )),
-                )
-            })
-            .when_some(self.error.clone(), |d, why| {
-                d.child(
-                    div()
-                        .id("reword-error")
-                        .text_sm()
-                        .text_color(skin.danger)
-                        .child(why),
-                )
-            })
+            .child(
+                div()
+                    .id(status_id)
+                    .debug_selector(move || status_id.to_string())
+                    .text_sm()
+                    .text_color(status_color)
+                    .child(status_text),
+            )
             .child(
                 h_flex()
                     .gap_2()
@@ -520,9 +666,11 @@ pub fn open_form(
     let held = view.clone();
     window.open_dialog(cx, move |dialog, _, _| {
         let view = held.clone();
+        let guard = view.clone();
         dialog
             .close_button(true)
             .overlay_closable(true)
+            .on_cancel(move |_, window, cx| guard.update(cx, |v, cx| v.request_close(window, cx)))
             .w(zpx(520.0))
             .p_0()
             .content(move |content, _, _| content.child(view.clone()))
@@ -541,6 +689,39 @@ pub fn open_form(
         handle.focus(window, cx);
     });
     view
+}
+
+/// Opens the popup the interactive rebase's Reword row uses (the terminal UI's `RewordForm::embedded`):
+/// the same message editor as "Edit commit message", over `commit`'s `message`, but Apply hands the text to
+/// `on_apply` instead of sending a reword. Returns whether the popup is still open.
+pub fn open_embedded(
+    window: &mut Window,
+    cx: &mut App,
+    backend: Shared,
+    commit: Oid,
+    message: &str,
+    on_apply: impl FnOnce(String, &mut Window, &mut App) + 'static,
+) -> std::rc::Rc<std::cell::Cell<bool>> {
+    let seed = AmendSeed {
+        reword: gitpoulpi_app::reword::RewordSeed {
+            commit,
+            message: message.to_string(),
+            pushed_to: None,
+        },
+        author_name: String::new(),
+        author_email: String::new(),
+        timestamp: 0,
+    };
+    let open = std::rc::Rc::new(std::cell::Cell::new(true));
+    let view = open_form(window, cx, backend, seed, AmendScope::Message);
+    let flag = open.clone();
+    view.update(cx, move |v, _| {
+        v.embedded = Some(Embedded {
+            apply: Some(Box::new(on_apply)),
+            open: flag,
+        });
+    });
+    open
 }
 
 /// The open popup, if any.

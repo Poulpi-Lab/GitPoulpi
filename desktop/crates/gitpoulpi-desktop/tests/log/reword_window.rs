@@ -5,6 +5,7 @@
 
 use crate::commit_ops_common;
 
+use crate::gesture_common::{bounds, drawn};
 use commit_ops_common::*;
 use gitpoulpi_desktop::dialogs;
 use gitpoulpi_desktop::history::reword::{self, RewordView};
@@ -219,4 +220,54 @@ fn modify_history_deeper_leaves_the_popup_for_the_workbench_from_this_commit(
         "from the commit and everything after it"
     );
     assert_eq!(oid_of_head(&repo), head, "nothing was rewritten");
+}
+
+#[gpui_kit::test]
+fn the_popup_counts_the_summary_down_and_its_status_line_is_the_terminal_uis(
+    cx: &mut TestAppContext,
+) {
+    let repo = linear();
+    let (window, ws) = open_log(cx, &repo, 3);
+    select(cx, &ws, oid_of_head(&repo));
+    run(cx, window, "git_prefix.edit_message");
+    // The counter shows what is left of the 72 characters ("two" is 3), going negative past it.
+    assert!(drawn(cx, window, "message-counter-69"));
+    type_message(cx, window, "x");
+    assert!(drawn(cx, window, "message-counter-71"));
+    let long: &'static str = Box::leak("y".repeat(80).into_boxed_str());
+    type_message(cx, window, long);
+    assert!(drawn(cx, window, "message-counter--8"));
+    // The status line starts as the keys hint (the title carries no hash).
+    type_message(cx, window, "two, reworded");
+    assert!(drawn(cx, window, "reword-keys"));
+    // Esc on an edited message asks to discard; any other key takes the question back; a second Esc closes.
+    press(cx, window, "escape");
+    assert!(drawn(cx, window, "reword-discard"));
+    assert!(dialog_open(cx, window));
+    press(cx, window, "a");
+    assert!(drawn(cx, window, "reword-keys"));
+    press(cx, window, "escape");
+    press(cx, window, "escape");
+    assert!(!dialog_open(cx, window), "the second Esc discards");
+}
+
+#[gpui_kit::test]
+fn the_pushed_warning_is_the_first_row_of_the_popup(cx: &mut TestAppContext) {
+    let (repo, _remote) = pushed();
+    let (window, ws) = open_log(cx, &repo, 3);
+    select(cx, &ws, oid_of_head(&repo));
+    run(cx, window, "git_prefix.edit_message");
+    let warning = bounds(cx, window, "reword-pushed");
+    let counter = bounds(cx, window, "message-counter-69");
+    assert!(
+        warning.bottom() <= counter.top(),
+        "the warning sits above the fields: {warning:?} {counter:?}"
+    );
+    // Esc backs out of the force-push confirmation first.
+    type_message(cx, window, "two, reworded");
+    press(cx, window, "ctrl-s");
+    assert!(popup(cx).read_with(cx, |v, _| v.confirming()));
+    press(cx, window, "escape");
+    assert!(!popup(cx).read_with(cx, |v, _| v.confirming()));
+    assert!(dialog_open(cx, window));
 }

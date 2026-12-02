@@ -18,11 +18,10 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable, Global,
     InteractiveElement as _, IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, WeakEntity, Window,
+    StatefulInteractiveElement as _, Styled as _, WeakEntity, Window,
 };
 
 use super::facts::short;
-use super::message::{FieldNews, MessageFields};
 use crate::commands::status;
 use crate::daemon::Shared;
 use crate::theme::Skin;
@@ -72,12 +71,6 @@ impl Render for Ghost {
     }
 }
 
-/// The Reword row's message editor, open over the list.
-struct Editing {
-    fields: MessageFields,
-    _subs: Vec<Subscription>,
-}
-
 pub struct RebaseView {
     plan: RebasePlan,
     upstream: Option<Oid>,
@@ -87,7 +80,9 @@ pub struct RebaseView {
     onto_label: Option<String>,
     /// A branch to check out first (a branch dropped on another): the plan is replayed there.
     checkout: Option<String>,
-    editing: Option<Editing>,
+    /// The Reword row's message editor, a popup of its own over the window (the terminal UI embeds the
+    /// Reword popup the same way); the flag says whether it is still open.
+    editing: Option<std::rc::Rc<std::cell::Cell<bool>>>,
     /// The row whose action list is open, and the highlighted choice.
     dropdown: Option<(usize, usize)>,
     /// "split..." was pressed once on an edited plan: the second press leaves for the editor.
@@ -142,10 +137,6 @@ impl RebaseView {
 
     pub fn is_edited(&self) -> bool {
         self.plan.is_edited()
-    }
-
-    pub fn is_editing_message(&self) -> bool {
-        self.editing.is_some()
     }
 
     pub fn dropdown_open(&self) -> bool {
@@ -251,62 +242,37 @@ impl RebaseView {
         if row.action != RebaseAction::Reword {
             return;
         }
+        let commit = row.commit;
         let message = row
             .new_message
             .clone()
             .unwrap_or_else(|| row.base_message().to_string());
-        let (fields, subs) = MessageFields::new(
-            &message,
+        let me = cx.entity().downgrade();
+        self.editing = Some(super::reword::open_embedded(
             window,
             cx,
-            |this: &mut RebaseView, news, window, cx| {
-                if news == FieldNews::SummaryEnter {
-                    if let Some(e) = &this.editing {
-                        e.fields.focus_description(window, cx);
-                    }
-                } else if news == FieldNews::Apply {
-                    this.finish_reword(window, cx);
-                }
+            self.backend.clone(),
+            commit,
+            &message,
+            move |text, window, cx| {
+                let _ = me.update(cx, |this, cx| this.finish_reword(text, window, cx));
             },
-        );
-        fields.focus_summary(window, cx);
-        self.editing = Some(Editing {
-            fields,
-            _subs: subs,
-        });
+        ));
         cx.notify();
     }
 
-    /// Takes the typed message into the plan row.
-    pub fn finish_reword(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(editing) = self.editing.take() else {
-            return;
-        };
-        let text = editing.fields.text(cx);
-        if gitpoulpi_core::domain::normalize_reword_message(&text).is_none() {
-            self.plan.error = Some(msg::reword_ui::ERR_EMPTY.get().into());
-            self.editing = Some(editing);
-            return cx.notify();
-        }
+    /// Takes the message the popup was applied with into the plan row.
+    fn finish_reword(&mut self, text: String, window: &mut Window, cx: &mut Context<Self>) {
+        self.editing = None;
         self.plan.error = None;
         self.plan.set_new_message(text);
         self.focus.focus(window, cx);
         cx.notify();
     }
 
-    /// Leaves the message editor without taking the text.
-    pub fn cancel_reword(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.editing.take().is_some() {
-            self.focus.focus(window, cx);
-            cx.notify();
-        }
-    }
-
-    /// Types `message` into the open message editor (tests).
-    pub fn type_message(&mut self, message: &str, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(e) = &self.editing {
-            e.fields.set(message, window, cx);
-        }
+    /// Whether the Reword row's message editor is open.
+    pub fn is_editing_message(&self) -> bool {
+        self.editing.as_ref().is_some_and(|open| open.get())
     }
 
     // ---- start, split --------------------------------------------------------------------------------
@@ -376,16 +342,8 @@ impl RebaseView {
     /// The popup's own keys: the arrows, Space, Enter and Esc. `true` when the key was used.
     fn own_key(&mut self, chord: KeyChord, window: &mut Window, cx: &mut Context<Self>) -> bool {
         let plain = !chord.mods.ctrl && !chord.mods.alt && !chord.mods.shift;
-        if self.editing.is_some() {
-            if chord.key == Key::Esc && plain {
-                self.cancel_reword(window, cx);
-                return true;
-            }
-            // Ctrl+S / Ctrl+Enter take the typed message into the row, as in the Reword popup.
-            if keymap::current().action_exact(Ctx::Reword, chord) == Some(Bind::RewordApply) {
-                self.finish_reword(window, cx);
-                return true;
-            }
+        if self.is_editing_message() {
+            // The message editor is a popup of its own: its keys are not the plan's.
             return false;
         }
         if let Some((row, at)) = self.dropdown {
@@ -448,7 +406,7 @@ impl RebaseView {
 
     /// Runs a `rebase.*` command.
     pub fn run(&mut self, cmd: RebaseCmd, window: &mut Window, cx: &mut Context<Self>) {
-        if self.editing.is_some() {
+        if self.is_editing_message() {
             return;
         }
         match cmd {
@@ -871,10 +829,8 @@ impl RebaseView {
 
 impl Focusable for RebaseView {
     fn focus_handle(&self, cx: &App) -> FocusHandle {
-        match &self.editing {
-            Some(e) => e.fields.focus_handle(cx),
-            None => self.focus.clone(),
-        }
+        let _ = cx;
+        self.focus.clone()
     }
 }
 
@@ -911,60 +867,6 @@ impl Render for RebaseView {
                     .enumerate()
                     .map(|(i, r)| self.row(i, r, &skin, cx)),
             );
-        let editing = self.editing.as_ref().map(|e| {
-            let button = |id: &'static str, label: String, primary: bool| {
-                div()
-                    .id(id)
-                    .px_3()
-                    .h(zpx(26.0))
-                    .flex()
-                    .items_center()
-                    .rounded(zpx(3.0))
-                    .bg(if primary { skin.accent } else { skin.button })
-                    .text_color(skin.on_button)
-                    .text_sm()
-                    .cursor_pointer()
-                    .hover(|d| d.bg(skin.button_hover))
-                    .child(label)
-            };
-            v_flex()
-                .id("rebase-editing")
-                .flex_none()
-                .gap_2()
-                .p_2()
-                .border_1()
-                .border_color(skin.accent)
-                .child(e.fields.render(
-                    msg::composer::SUMMARY.get().to_string(),
-                    msg::composer::DESCRIPTION.get().to_string(),
-                    cx,
-                ))
-                .child(
-                    h_flex()
-                        .gap_2()
-                        .justify_end()
-                        .child(
-                            button(
-                                "rebase-edit-cancel",
-                                msg::dialog::CANCEL.get().to_string(),
-                                false,
-                            )
-                            .on_click(
-                                cx.listener(|this, _, window, cx| this.cancel_reword(window, cx)),
-                            ),
-                        )
-                        .child(
-                            button(
-                                "rebase-edit-ok",
-                                msg::reword_ui::APPLY.get().to_string(),
-                                true,
-                            )
-                            .on_click(
-                                cx.listener(|this, _, window, cx| this.finish_reword(window, cx)),
-                            ),
-                        ),
-                )
-        });
         let shown = |a| match km.shown(a) {
             k if k.is_empty() => "-".to_string(),
             k => k,
@@ -1020,7 +922,6 @@ impl Render for RebaseView {
                             )),
                     )
                     .child(list)
-                    .children(editing)
                     .child(
                         h_flex()
                             .flex_none()

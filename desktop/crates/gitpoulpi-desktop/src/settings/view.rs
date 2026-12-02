@@ -764,19 +764,31 @@ impl SettingsView {
     /// One text input per row that is typed into; they keep what is being typed while it has the keyboard.
     fn sync_inputs(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.inputs_stale = false;
-        let mut wanted: Vec<(String, String)> = Vec::new();
+        let mut wanted: Vec<Wanted> = Vec::new();
         for m in &self.pages {
             for item in &m.items {
                 if let (Some(key), Some(text)) = (&item.key, typed_text(&item.row.control)) {
                     if item.row.coming.is_none() && !is_secret_row(item) {
-                        wanted.push((key.clone(), text));
+                        // A row that holds several lines is a text area: the Radar's Namespaces (4 rows),
+                        // any other `Control::Area` (5 rows, the terminal's `area_lines` MAX) with what an
+                        // empty one says. The workflow hooks open their own editor instead.
+                        let area = if is_area_key(key) {
+                            Some((AREA_ROWS, String::new()))
+                        } else if matches!(item.row.control, Control::Area(_))
+                            && super::workflow_page::hook_target(item).is_none()
+                        {
+                            Some((GENERIC_AREA_ROWS, area_placeholder(&item.row)))
+                        } else {
+                            None
+                        };
+                        wanted.push((key.clone(), text, area));
                     }
                 }
             }
         }
-        for (key, text) in wanted {
-            if is_area_key(&key) {
-                self.sync_area(key, text, window, cx);
+        for (key, text, area) in wanted {
+            if let Some((rows, placeholder)) = area {
+                self.sync_area(key, text, rows, placeholder, window, cx);
                 continue;
             }
             match self.inputs.get(&key) {
@@ -814,6 +826,8 @@ impl SettingsView {
         &mut self,
         key: String,
         text: String,
+        rows: usize,
+        placeholder: String,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -825,7 +839,9 @@ impl SettingsView {
             return;
         }
         let area = cx.new(|cx| {
-            let mut s = TextareaState::new(window, cx).auto_grow(AREA_ROWS, AREA_ROWS);
+            let mut s = TextareaState::new(window, cx)
+                .auto_grow(rows, rows)
+                .placeholder(placeholder);
             s.set_value(text, window, cx);
             s
         });
@@ -1027,9 +1043,35 @@ fn swatches_of(cx: &App) -> Vec<gitpoulpi_app::settings::Swatch> {
         .collect()
 }
 
+/// A typed row: its key, its text, and for a several-line row the rows of its text area and what it says
+/// when empty.
+type Wanted = (String, String, Option<(usize, String)>);
+
 /// Visible rows of the Namespaces text area (the terminal's `NS_ROWS`,
 /// `crates/gitpoulpi-tui/src/integrations_page/radar.rs`).
 pub const AREA_ROWS: usize = 4;
+
+/// Visible rows of any other multi-line row (the AI instructions and the like): the terminal's `MAX` of
+/// `area_lines` (`crates/gitpoulpi-tui/src/preferences/render.rs`).
+pub const GENERIC_AREA_ROWS: usize = 5;
+
+/// What an empty area says, grayed: the row's own placeholder (its first line, with ` ...` when it has
+/// more), else `(empty)` (the terminal's `area_lines`).
+fn area_placeholder(row: &gitpoulpi_app::settings::Row) -> String {
+    match &row.placeholder {
+        Some(p) => {
+            let first = p.lines().next().unwrap_or("");
+            if p.lines().count() > 1 {
+                format!("{first} ...")
+            } else {
+                first.to_string()
+            }
+        }
+        None => gitpoulpi_i18n::msg::settings_screen::EMPTY
+            .get()
+            .to_string(),
+    }
+}
 
 /// Whether the row `key` holds several lines (the Radar's Namespaces).
 pub fn is_area_key(key: &str) -> bool {

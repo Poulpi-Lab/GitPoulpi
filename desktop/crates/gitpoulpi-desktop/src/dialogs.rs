@@ -470,6 +470,52 @@ impl Render for ChoiceView {
     }
 }
 
+/// The terminal's `DiscardGuard` question of a composer holding typed text: "Discard changes?" with Keep
+/// editing as the highlighted (safe) answer and Discard as the destructive one. `on_discard` runs with the
+/// window once the question is gone and only on Discard; any other way out leaves the text alone.
+pub fn ask_discard(
+    window: &mut Window,
+    cx: &mut App,
+    on_discard: impl FnOnce(&mut Window, &mut App) + 'static,
+) {
+    let spec = Spec {
+        title: gitpoulpi_i18n::msg::md_editor::DISCARD_TITLE
+            .get()
+            .to_string(),
+        lines: vec![gitpoulpi_i18n::msg::md_editor::DISCARD_BODY
+            .get()
+            .to_string()],
+        choices: vec![
+            Choice::new(gitpoulpi_i18n::msg::discard_changes::KEEP.get().to_string()),
+            Choice::destructive(
+                gitpoulpi_i18n::msg::discard_changes::DISCARD
+                    .get()
+                    .to_string(),
+            ),
+        ],
+        hint: gitpoulpi_i18n::msg::diff_actions::CONFIRM_HINT
+            .get()
+            .to_string(),
+        highlight_first: true,
+        yes_no_keys: false,
+    };
+    let handle = window.window_handle();
+    open(
+        window,
+        cx,
+        spec,
+        move |ix, cx| {
+            if ix == 1 {
+                // After the answer's own update is over: the window cannot be entered inside it.
+                cx.defer(move |cx| {
+                    let _ = handle.update(cx, |_, window, cx| on_discard(window, cx));
+                });
+            }
+        },
+        || {},
+    );
+}
+
 /// An `on_dismiss` that needs the application: the dismissal is reported from the dialog's drop, where no
 /// context is at hand, so `run` is handed to the foreground executor and runs with the app right after.
 pub fn dismissed_with(cx: &App, run: impl FnOnce(&mut App) + 'static) -> impl FnOnce() + 'static {
@@ -668,6 +714,16 @@ pub fn answer_open(ix: usize, window: &mut Window, cx: &mut App) -> bool {
             view.update(cx, |v, cx| v.answer(ix, window, cx));
             true
         }
-        None => false,
+        // A searchable list (the "which file?" picker of a rule) is answered by its row: Down to it, Enter.
+        None => match crate::commands::picker::current(cx) {
+            Some(picker) => {
+                picker.update(cx, |p, cx| {
+                    p.step(ix as isize, cx);
+                    p.confirm(window, cx);
+                });
+                true
+            }
+            None => false,
+        },
     }
 }

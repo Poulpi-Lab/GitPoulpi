@@ -560,6 +560,51 @@ fn the_pull_arrow_opens_the_terminal_uis_menu_and_a_row_runs(cx: &mut TestAppCon
     });
 }
 
+/// A dropdown row that explains itself shows its tip at the side of the menu, never over the rows (the
+/// terminal's `RemoteMenuRow` tooltip), while the pointer is on the row and only then.
+#[gpui_kit::test]
+fn a_pull_row_shows_its_tip_beside_the_menu_while_the_pointer_is_on_it(cx: &mut TestAppContext) {
+    let repo = repo_with(2);
+    let w = open_on(cx, repo.root());
+    draw(cx, w.window);
+    click(cx, w.window, "tb-pull-arrow");
+    draw(cx, w.window);
+    assert!(
+        bounds(cx, w.window, "tb-pull-tip-0").is_none(),
+        "no tip until the pointer is on a row"
+    );
+    // Fetch All is row 0 and has a tip.
+    let row = bounds(cx, w.window, "tb-pull-row-0").expect("the row");
+    let mut v = gpui_kit::VisualTestContext::from_window(w.window, cx);
+    v.simulate_mouse_move(row.center(), None, gpui_kit::Modifiers::default());
+    draw(cx, w.window);
+    draw(cx, w.window);
+    let tip = bounds(cx, w.window, "tb-pull-tip-0").expect("the tip is drawn on hover");
+    assert!(
+        tip.left() >= row.right() || tip.right() <= row.left(),
+        "beside the row, not over it: {tip:?} / {row:?}"
+    );
+    // The other rows stay uncovered: the tip does not overlap any row's box.
+    for ix in [1, 2, 3, 5, 6, 7] {
+        let other = bounds(cx, w.window, &format!("tb-pull-row-{ix}")).expect("a row");
+        let apart = tip.left() >= other.right()
+            || tip.right() <= other.left()
+            || tip.bottom() <= other.top()
+            || tip.top() >= other.bottom();
+        assert!(apart, "the tip covers row {ix}: {tip:?} / {other:?}");
+    }
+    // The pointer leaves the row: the tip goes.
+    let mut v = gpui_kit::VisualTestContext::from_window(w.window, cx);
+    v.simulate_mouse_move(
+        gpui_kit::point(px(2.0), px(2.0)),
+        None,
+        gpui_kit::Modifiers::default(),
+    );
+    draw(cx, w.window);
+    draw(cx, w.window);
+    assert!(bounds(cx, w.window, "tb-pull-tip-0").is_none());
+}
+
 #[gpui_kit::test]
 fn the_push_arrow_with_no_remote_says_why_in_its_menu(cx: &mut TestAppContext) {
     let repo = repo_with(2);

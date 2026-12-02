@@ -366,10 +366,28 @@ impl SafetyView {
             Tab::Lost => self.lost.cursor.selected == ix,
         };
         let (age_w, tag_w) = cols;
+        // One fixed-width icon column on the history rows, one glyph per action family.
+        let icon = match (self.tab, self.history.lines.get(ix)) {
+            (Tab::History, Some(Line::Row(row))) => Some(super::safety_model::family_glyph(
+                label::family(self.history.rows[*row].entry.summary.kind),
+            )),
+            _ => None,
+        };
         base.text_color(if dim { skin.muted } else { skin.text })
             .when(selected, |d| d.bg(skin.selection))
             .cursor_pointer()
             .hover(|d| d.bg(skin.hover))
+            .when_some(icon, |d, glyph| {
+                d.child(
+                    div()
+                        .flex_none()
+                        .w(cells(2))
+                        .debug_selector(move || format!("safety-icon-{ix}"))
+                        .flex()
+                        .justify_center()
+                        .child(glyph),
+                )
+            })
             .child(div().flex_1().truncate().child(SharedString::from(left)))
             .child(
                 div()

@@ -563,8 +563,10 @@ impl Workspace {
         let (title, entries, labels, default) = match which {
             crate::open_with::Row::EditImage => {
                 let common = crate::prefs::PrefsStore::get(cx).common();
-                let entries =
-                    crate::panels::file_views::image_edit::editors(common.ui.image_editors.clone());
+                let entries = crate::panels::file_views::image_edit::editors_for(
+                    common.ui.image_editors.clone(),
+                    &name,
+                );
                 let default = gitpoulpi_config::image_editors::default_index(
                     &entries,
                     &common.ui.image_editor_default,

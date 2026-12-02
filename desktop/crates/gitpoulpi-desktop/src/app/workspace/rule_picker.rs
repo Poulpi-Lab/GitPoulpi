@@ -12,7 +12,8 @@ use gitpoulpi_link::Action;
 use gpui_kit::{Context, Window};
 
 use super::Workspace;
-use crate::dialogs::{self, Choice, Spec};
+use crate::commands::picker::{self, PickRow, Provider, Texts};
+use std::rc::Rc;
 
 impl Workspace {
     /// Asks which file a rule about `paths` (repository-relative, `/` separated) goes into, then writes it.
@@ -38,36 +39,52 @@ impl Workspace {
         let root = self.backend.repo_root();
         let rows = rule_file_choices(kind, &first, scope, &root);
         let total = rows.len();
-        let title = match treat {
-            None => ov::rule_file_title_ignore(total, total),
-            Some(Treat::Binary) => ov::rule_file_title_binary(total, total),
-            Some(Treat::Text) => ov::rule_file_title_text(total, total),
-        };
-        let files: Vec<String> = rows.iter().map(|r| r.value.clone()).collect();
-        let spec = Spec {
-            title,
-            lines: Vec::new(),
-            choices: rows.into_iter().map(|r| Choice::new(r.label)).collect(),
-            hint: ov::RULE_FILE_PICKER_HINT.get().to_string(),
-            highlight_first: true,
-            yes_no_keys: false,
+        let title = move |shown: usize, total: usize| match treat {
+            None => ov::rule_file_title_ignore(shown, total),
+            Some(Treat::Binary) => ov::rule_file_title_binary(shown, total),
+            Some(Treat::Text) => ov::rule_file_title_text(shown, total),
         };
         let me = cx.weak_entity();
-        dialogs::open_list(
-            window,
-            cx,
-            spec,
-            0,
-            move |ix, cx| {
-                let Some(file) = files.get(ix).cloned() else {
-                    return;
-                };
-                let _ = me.update(cx, |this, cx| {
-                    this.write_rule(kind, &paths, scope, treat, &file, cx)
-                });
-            },
-            || {},
-        );
+        let source: Vec<(String, String)> = rows.into_iter().map(|r| (r.label, r.value)).collect();
+        // The terminal UI's `LanguagePicker::filtered`: the typed text narrows the rows by the palette's
+        // fuzzy score, best first, the list's own order between equals.
+        let provider: Provider = Rc::new(move |query, _| {
+            let query = query.trim().to_lowercase();
+            let mut scored: Vec<(i32, usize, &(String, String))> = source
+                .iter()
+                .enumerate()
+                .filter_map(|(i, c)| gitpoulpi_app::palette::score(&c.0, &query).map(|s| (s, i, c)))
+                .collect();
+            scored.sort_by_key(|(s, i, _)| (-*s, *i));
+            scored
+                .into_iter()
+                .map(|(_, _, (label, file))| {
+                    let (me, file, paths) = (me.clone(), file.clone(), paths.clone());
+                    PickRow {
+                        label: label.clone().into(),
+                        shortcut: "".into(),
+                        reason: None,
+                        dim: false,
+                        rule_above: false,
+                        run: Rc::new(move |_, cx| {
+                            let _ = me.update(cx, |this, cx| {
+                                this.write_rule(kind, &paths, scope, treat, &file, cx)
+                            });
+                        }),
+                    }
+                })
+                .collect()
+        });
+        let texts = Texts {
+            title: Rc::new(title),
+            placeholder: "".into(),
+            empty: ov::NO_MATCHING_RULE_FILE.get().into(),
+        };
+        let picker = picker::open(window, cx, texts, provider);
+        picker.update(cx, |p, cx| {
+            p.set_total(total, cx);
+            p.set_hint(ov::RULE_FILE_PICKER_HINT.get(), cx);
+        });
     }
 
     /// Enter on the picker: the rule into `file` (the actions and the status line of the terminal UI's

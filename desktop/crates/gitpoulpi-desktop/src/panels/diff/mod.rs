@@ -117,6 +117,16 @@ fn text_px() -> f32 {
     crate::zoom::scale(TEXT_PX)
 }
 
+/// Makes row `k` of a [`Trailer`].
+pub type TrailerRow = Rc<dyn Fn(usize, &mut Window, &mut App) -> AnyElement>;
+
+/// What follows the last row of the file: `count` rows, each made by `render`.
+#[derive(Clone)]
+pub struct Trailer {
+    pub count: usize,
+    pub render: TrailerRow,
+}
+
 pub struct DiffPane {
     files: Arc<Vec<FileDiff>>,
     selected: usize,
@@ -173,6 +183,11 @@ pub struct DiffPane {
     focus: FocusHandle,
     /// Shown inside the File History: the History has the close control and the file buttons.
     embedded: bool,
+    /// Rows after the file's last row, supplied by the host (the review's notes that have no line:
+    /// the terminal draws them in the diff's own row list, after the hunks).
+    trailer: Option<Trailer>,
+    /// Drawn without its own frame (the host's box has one).
+    bare: bool,
     _task: Option<Task<()>>,
     _subs: Vec<Subscription>,
 }
@@ -221,9 +236,33 @@ impl DiffPane {
             agent_band: None,
             focus: cx.focus_handle(),
             embedded: false,
+            trailer: None,
+            bare: false,
             _task: None,
             _subs: Vec::new(),
         }
+    }
+
+    /// The pane sits inside a box of its own: no frame of its own.
+    pub fn set_bare(&mut self, bare: bool, cx: &mut Context<Self>) {
+        if self.bare != bare {
+            self.bare = bare;
+            cx.notify();
+        }
+    }
+
+    /// Gives the pane rows to draw after the file's last one (or takes them away with `None`).
+    pub fn set_trailer(&mut self, trailer: Option<Trailer>, cx: &mut Context<Self>) {
+        let rows = self.rows.lines.len();
+        let (old, new) = (
+            self.trailer.as_ref().map_or(0, |t| t.count),
+            trailer.as_ref().map_or(0, |t| t.count),
+        );
+        if !self.loading && old != new {
+            self.list.splice(rows..rows + old, new);
+        }
+        self.trailer = trailer;
+        cx.notify();
     }
 
     /// The pane is the right half of the File History (no close control and no file buttons of its own).
@@ -309,7 +348,8 @@ impl DiffPane {
                     return;
                 }
                 this.loading = false;
-                this.list.reset(built.lines.len());
+                this.list
+                    .reset(built.lines.len() + this.trailer.as_ref().map_or(0, |t| t.count));
                 this.rows = Arc::new(built);
                 this.cursor = match this.keep_cursor.take() {
                     Some(row) => row.min(this.rows.lines.len().saturating_sub(1)),
@@ -483,6 +523,11 @@ impl DiffPane {
     }
 
     /// Rows of the file as built (header, notice and code rows), for tests and the status line.
+    /// How many rows the host put after the file's last one.
+    pub fn trailer_count(&self) -> usize {
+        self.trailer.as_ref().map_or(0, |t| t.count)
+    }
+
     pub fn row_count(&self) -> usize {
         self.rows.lines.len()
     }
@@ -593,7 +638,12 @@ impl Render for DiffPane {
                 .into_any_element()
         } else {
             let leave = cx.entity().downgrade();
-            let items = list(self.list.clone(), move |ix, _w, cx| {
+            let trailer = self.trailer.clone();
+            let nrows = self.rows.lines.len();
+            let items = list(self.list.clone(), move |ix, w, cx| {
+                if let (true, Some(t)) = (ix >= nrows, trailer.as_ref()) {
+                    return (t.render)(ix - nrows, w, cx);
+                }
                 let row = paint.row(ix);
                 if paint.syntax_wants_repaint() {
                     paint.schedule_repaint(cx);
@@ -618,6 +668,7 @@ impl Render for DiffPane {
             self.content_w.set(content_w);
             let text = div()
                 .id("diff-body")
+                .debug_selector(|| "diff-body".to_string())
                 .relative()
                 .on_hover(move |over, _, cx| {
                     if !*over {
@@ -679,9 +730,9 @@ impl Render for DiffPane {
             .on_action(cx.listener(|this, _: &CursorDown, _, cx| this.move_cursor(1, false, cx)))
             .on_action(cx.listener(|this, _: &ExtendUp, _, cx| this.move_cursor(-1, true, cx)))
             .on_action(cx.listener(|this, _: &ExtendDown, _, cx| this.move_cursor(1, true, cx)))
-            .border_1()
-            .border_color(border)
-            .rounded(zpx(3.0))
+            .when(!self.bare, |d| {
+                d.border_1().border_color(border).rounded(zpx(3.0))
+            })
             .when(!self.embedded, |d| d.child(slim))
             .child(div().flex_1().min_h_0().p(zpx(4.0)).child(body))
     }

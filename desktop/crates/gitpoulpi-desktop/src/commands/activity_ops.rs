@@ -82,14 +82,8 @@ pub fn for_palette(command: PaletteCommand) -> Option<ActivityOp> {
         C::UndoOffer => ActivityOp::UndoOffer,
         C::UndoForget => ActivityOp::UndoForget,
         C::UndoSequence => ActivityOp::UndoSequence,
-        // The panes of the Reflog and Lost work views, and the dialog frame, are the terminal's.
-        C::Safety(
-            SafetyCmd::NextPane
-            | SafetyCmd::PathTree
-            | SafetyCmd::ResetPanes
-            | SafetyCmd::ArrangeDialog
-            | SafetyCmd::ResetDialog,
-        ) => return None,
+        // The dialog frame (arrange, reset) is the terminal's.
+        C::Safety(SafetyCmd::ArrangeDialog | SafetyCmd::ResetDialog) => return None,
         C::Safety(cmd) => ActivityOp::SafetyCmd(cmd),
         C::OpenActivityLog => ActivityOp::OpenLog { global: false },
         C::OpenGlobalLog => ActivityOp::OpenLog { global: true },
@@ -153,7 +147,15 @@ pub fn run(op: ActivityOp, window: &mut Window, cx: &mut App) {
             let Some(view) = safety::current(cx) else {
                 return status::set(cx, msg::undo_safety::WHY_OPEN_HISTORY.get());
             };
+            // The rows that need the panes of the Reflog and Lost work views say why they cannot run
+            // (the terminal's `run_command`).
+            if let Some(why) = cmd.unavailable(Some(view.read(cx).tab)) {
+                return status::set(cx, why);
+            }
             view.update(cx, |v, cx| match (cmd, act_of(cmd)) {
+                (SafetyCmd::NextPane, _) => v.cycle_focus(true, cx),
+                (SafetyCmd::PathTree, _) => v.toggle_mode(cx),
+                (SafetyCmd::ResetPanes, _) => v.reset_dividers(cx),
                 (_, Some(act)) => v.run(act, cx),
                 (SafetyCmd::HistoryRefresh, _) => reload(v, Tab::History, cx),
                 (SafetyCmd::ReflogRefresh, _) => reload(v, Tab::Reflog, cx),
@@ -397,11 +399,14 @@ mod tests {
     }
 
     #[test]
-    fn the_terminal_panes_have_no_op() {
+    fn the_dialog_frame_rows_have_no_op_and_the_panes_ones_do() {
         assert_eq!(
-            for_palette(PaletteCommand::Safety(SafetyCmd::NextPane)),
+            for_palette(PaletteCommand::Safety(SafetyCmd::ArrangeDialog)),
             None
         );
+        assert!(for_palette(PaletteCommand::Safety(SafetyCmd::NextPane)).is_some());
+        assert!(for_palette(PaletteCommand::Safety(SafetyCmd::PathTree)).is_some());
+        assert!(for_palette(PaletteCommand::Safety(SafetyCmd::ResetPanes)).is_some());
         assert!(for_palette(PaletteCommand::Safety(SafetyCmd::UndoTo)).is_some());
     }
 }

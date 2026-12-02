@@ -426,6 +426,22 @@ impl LogPanel {
         self.menu.as_ref()
     }
 
+    /// Reveals the loaded commit whose id starts with `prefix`; `false` (and it says so) when the Log
+    /// has no such commit (the terminal's `DialogEffect::ShowCommitPrefix`).
+    pub fn show_commit_prefix(&mut self, prefix: &str, cx: &mut Context<Self>) -> bool {
+        match self.data.oid_with_prefix(prefix) {
+            Some(oid) if self.data.position_of(oid).is_some() => {
+                self.select_oid(oid, cx);
+                true
+            }
+            _ => {
+                let short: String = prefix.chars().take(8).collect();
+                self.say(msg::input::not_in_loaded_log(short), cx);
+                false
+            }
+        }
+    }
+
     pub fn select_oid(&mut self, oid: Oid, cx: &mut Context<Self>) {
         match self.data.position_of(oid) {
             Some(ix) => self.select(ix, cx),

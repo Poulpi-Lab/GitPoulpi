@@ -322,6 +322,8 @@ pub struct FormView {
     tools: Vec<(Tool, String, ToolRun)>,
     /// What hovering a tool's button says (the terminal's tip line).
     tool_tips: Vec<(Tool, String)>,
+    /// The pointer is on the Web button: its tip takes the message line (the terminal's hover tip).
+    web_hover: bool,
     error: Option<String>,
     touched: bool,
     validate: Validate,
@@ -580,6 +582,7 @@ impl FormView {
             choices,
             combos,
             tools: Vec::new(),
+            web_hover: false,
             error: None,
             touched: false,
             validate,
@@ -990,6 +993,15 @@ impl FormView {
             .map(|(_, l, _)| l.clone())
     }
 
+    /// The line under the fields: the hover tip of the Web button while the pointer is on it (the
+    /// terminal's order: tip, then the reason), else the form's own preview. `true` marks a warning.
+    pub fn message_line(&self, cx: &App) -> Option<(String, bool)> {
+        match (self.web_hover, self.tool_tip(Tool::Web)) {
+            (true, Some(tip)) => Some((tip, false)),
+            _ => self.preview.as_ref().and_then(|p| p(&self.values(cx))),
+        }
+    }
+
     /// What hovering `tool`'s button says (tests).
     pub fn tool_tip(&self, tool: Tool) -> Option<String> {
         self.tool_tips
@@ -1281,6 +1293,53 @@ impl Render for FormView {
         let skin = cx.global::<Skin>().clone();
         let me = cx.entity().downgrade();
         let mut body = v_flex().gap_2();
+        // The provider's own form: "Create on <provider>" at the right end of the tab row, which is the
+        // provider choice when the form has one and the first line otherwise (the terminal's top row).
+        let web_label = self
+            .tools
+            .iter()
+            .find(|(t, _, _)| *t == Tool::Web)
+            .map(|(_, l, _)| l.clone());
+        let web_in_tabs = web_label.is_some()
+            && matches!(self.spec.fields.first(), Some(Field::Choice { .. }))
+            && self.spec.fields.len() > 1;
+        let web_button = {
+            let (me, skin) = (me.clone(), skin.clone());
+            let label = web_label.clone().unwrap_or_default();
+            move || {
+                let (me_click, me_hover) = (me.clone(), me.clone());
+                div()
+                    .id("form-tool-web")
+                    .debug_selector(|| "form-tool-web".to_string())
+                    .flex_none()
+                    .px_3()
+                    .h(zpx(28.0))
+                    .flex()
+                    .items_center()
+                    .rounded(zpx(3.0))
+                    .border_1()
+                    .border_color(skin.border)
+                    .text_sm()
+                    .text_color(skin.text)
+                    .cursor_pointer()
+                    .hover(|d| d.bg(skin.hover))
+                    .child(label.clone())
+                    .on_hover(move |over, _, cx| {
+                        let over = *over;
+                        let _ = me_hover.update(cx, |this, cx| {
+                            if this.web_hover != over {
+                                this.web_hover = over;
+                                cx.notify();
+                            }
+                        });
+                    })
+                    .on_click(move |_, window, cx| {
+                        if let Some(form) = me_click.upgrade() {
+                            run_tool(&form, Tool::Web, window, cx);
+                        }
+                    })
+            }
+        };
         for (ix, field) in self.spec.fields.iter().enumerate() {
             if self
                 .hidden_box
@@ -1408,7 +1467,7 @@ impl Render for FormView {
                     );
                 }
                 Field::Choice { label, options, .. } => {
-                    let mut row = h_flex().gap_3().flex_wrap();
+                    let mut row = h_flex().gap_3().flex_wrap().flex_1();
                     for (o, text) in options.iter().enumerate() {
                         let me = me.clone();
                         row = row.child(
@@ -1438,7 +1497,14 @@ impl Render for FormView {
                                     .text_color(skin.muted)
                                     .child(SharedString::from(label.clone())),
                             )
-                            .child(row),
+                            .child(
+                                h_flex()
+                                    .items_center()
+                                    .gap_3()
+                                    .child(row)
+                                    // The provider tabs' row ends with "Create on <provider>".
+                                    .when(web_in_tabs && ix == 0, |d| d.child(web_button())),
+                            ),
                     );
                 }
                 Field::Check { label, .. } => {
@@ -1477,7 +1543,7 @@ impl Render for FormView {
         let extra_key = self.extra.as_ref().map(|(_, run)| run.clone());
         let me_keys = me.clone();
         let write_button = self.write_button(&skin, cx);
-        let preview = self.preview.as_ref().and_then(|p| p(&self.values(cx)));
+        let preview = self.message_line(cx);
         let hint_line = hint_text(&self.hints);
         // A preview that already says why the entry is refused is not repeated as the error line.
         let shown_error = self
@@ -1549,12 +1615,21 @@ impl Render for FormView {
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                     .child(self.spec.title.clone()),
             )
-            .children(
-                self.spec
-                    .intro
-                    .iter()
-                    .map(|l| div().text_sm().child(SharedString::from(l.clone()))),
-            )
+            .children(self.spec.intro.iter().enumerate().map(|(n, l)| {
+                h_flex()
+                    .items_center()
+                    .gap_3()
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .text_sm()
+                            .child(SharedString::from(l.clone())),
+                    )
+                    .when(n == 0 && web_label.is_some() && !web_in_tabs, |d| {
+                        d.child(web_button())
+                    })
+            }))
             .child(body)
             .when(!self.chips.is_empty(), |d| {
                 d.child(
@@ -1598,6 +1673,7 @@ impl Render for FormView {
                 d.child(
                     div()
                         .id("form-preview")
+                        .debug_selector(|| "form-preview".to_string())
                         .text_xs()
                         .text_color(if warn { skin.warning } else { skin.muted })
                         .child(text),
@@ -1631,27 +1707,29 @@ impl Render for FormView {
                                 .child(hint_line.clone()),
                         )
                     })
-                    .children(self.tools.iter().map(|(tool, label, run)| {
-                        let (tool, run, me) = (*tool, run.clone(), me.clone());
-                        let tip = self
-                            .tool_tips
-                            .iter()
-                            .find(|(t, _)| *t == tool)
-                            .map(|(_, tip)| SharedString::from(tip.clone()));
-                        button(tool.id(), label.clone(), false)
-                            .when_some(tip, |b, tip| {
-                                b.tooltip(move |window, cx| {
-                                    gpui_kit::component::tooltip::Tooltip::new(tip.clone())
-                                        .build(window, cx)
+                    .children(self.tools.iter().filter(|(t, _, _)| *t != Tool::Web).map(
+                        |(tool, label, run)| {
+                            let (tool, run, me) = (*tool, run.clone(), me.clone());
+                            let tip = self
+                                .tool_tips
+                                .iter()
+                                .find(|(t, _)| *t == tool)
+                                .map(|(_, tip)| SharedString::from(tip.clone()));
+                            button(tool.id(), label.clone(), false)
+                                .when_some(tip, |b, tip| {
+                                    b.tooltip(move |window, cx| {
+                                        gpui_kit::component::tooltip::Tooltip::new(tip.clone())
+                                            .build(window, cx)
+                                    })
                                 })
-                            })
-                            .on_click(move |_, window, cx| {
-                                let values = me.update(cx, |this, cx| this.values(cx));
-                                if let Ok(values) = values {
-                                    run(&values, window, cx);
-                                }
-                            })
-                    }))
+                                .on_click(move |_, window, cx| {
+                                    let values = me.update(cx, |this, cx| this.values(cx));
+                                    if let Ok(values) = values {
+                                        run(&values, window, cx);
+                                    }
+                                })
+                        },
+                    ))
                     .children(write_button)
                     .children(self.buttons.iter().enumerate().map(|(n, (label, run))| {
                         let run = run.clone();

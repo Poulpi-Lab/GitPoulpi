@@ -14,6 +14,7 @@ use gitpoulpi_core::Error as CoreError;
 use gitpoulpi_i18n::msg;
 use gitpoulpi_i18n::msg::undo_safety as m;
 use gitpoulpi_link::error_text::error_text;
+use gpui_kit::AppContext as _;
 use gpui_kit::{
     AnyWindowHandle, App, Context, Entity, FocusHandle, Global, Task, UniformListScrollHandle,
     WeakEntity, Window,
@@ -60,6 +61,8 @@ pub struct SafetyView {
     pub lost: LostModel,
     /// The Reflog and Lost work views' right-hand panes (header, files, hunks).
     pub panes: super::safety_panes::Panes,
+    /// The diff box of the panes: the Diff view's own pane, embedded.
+    pub diff: gpui_kit::Entity<crate::panels::diff::DiffPane>,
     /// A line under the lists: what the last action did (or why it failed).
     pub note: Option<(String, bool)>,
     /// An action is running: the buttons are inert.
@@ -93,6 +96,12 @@ impl SafetyView {
             },
             lost: LostModel::default(),
             panes: Default::default(),
+            diff: cx.new(|cx| {
+                let mut d = crate::panels::diff::DiffPane::new(window, cx);
+                d.set_embedded(true, cx);
+                d.set_bare(true, cx);
+                d
+            }),
             note: None,
             busy: false,
             focus: cx.focus_handle(),

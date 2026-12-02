@@ -3,7 +3,12 @@
 use crate::zoom::zpx;
 use gitpoulpi_app::settings::{Control, Page};
 use gitpoulpi_i18n::msg::settings_screen as screen;
-use gpui_kit::component::{checkbox::Checkbox, h_flex, input::Input, v_flex};
+use gpui_kit::component::{
+    checkbox::Checkbox,
+    h_flex,
+    input::{Input, Textarea},
+    v_flex,
+};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     deferred, div, px, AnyElement, App, Context, InteractiveElement as _, IntoElement,
@@ -485,6 +490,53 @@ impl SettingsView {
                     .text_color(skin.muted)
                     .child(screen::NOT_WIRED.get()),
             );
+        }
+        // A several-line row (the AI instructions and the like): the label, then the framed text rows under
+        // it, as the terminal's `area_lines` and the Radar's Namespaces row.
+        if let (Control::Area(_), Some(key)) = (&row.control, item.key.as_ref()) {
+            if let Some(area) = self.areas.get(key) {
+                let flashing = self.flash == Some(ix) && !selected;
+                return div()
+                    .id(("set-row", ix))
+                    .debug_selector(move || format!("set-row-{ix}"))
+                    .w_full()
+                    .px(cells(1))
+                    .py(zpx(3.0))
+                    .text_sm()
+                    .text_color(skin.text)
+                    .on_click(select)
+                    .child(
+                        v_flex()
+                            .gap_0p5()
+                            .child(
+                                h_flex()
+                                    .gap(cells(1))
+                                    .child(
+                                        div()
+                                            .debug_selector(move || format!("set-label-{ix}"))
+                                            .when(flashing, |d| d.bg(skin.hover))
+                                            .when(selected, |d| d.bg(skin.selection))
+                                            .child(SharedString::from(row.label.clone())),
+                                    )
+                                    .when(selected, |d| {
+                                        d.child(
+                                            div()
+                                                .text_color(skin.muted)
+                                                .child(screen::ENTER_EDIT.get()),
+                                        )
+                                    }),
+                            )
+                            .child(notes)
+                            .child(
+                                div()
+                                    .debug_selector(move || format!("set-area-{ix}"))
+                                    .w(cells(geo.width.saturating_sub(2).clamp(8, 80)))
+                                    .bg(skin.input_bg)
+                                    .child(Textarea::new(area).appearance(false).bordered(false)),
+                            ),
+                    )
+                    .into_any_element();
+            }
         }
         let muted_label =
             row.coming.is_some() || matches!(row.control, Control::Info(_) | Control::Swatches(_));

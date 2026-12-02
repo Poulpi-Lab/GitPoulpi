@@ -20,7 +20,7 @@ static SPAWNED: Mutex<Vec<Vec<String>>> = Mutex::new(Vec::new());
 
 /// A PNG of `w` x `h` pixels of one colour, written with stored deflate blocks (no compression library).
 #[allow(clippy::same_item_push)]
-fn png(w: u32, h: u32, rgb: [u8; 3]) -> Vec<u8> {
+pub fn png(w: u32, h: u32, rgb: [u8; 3]) -> Vec<u8> {
     fn crc32(bytes: &[u8]) -> u32 {
         let mut crc = 0xffff_ffffu32;
         for &b in bytes {

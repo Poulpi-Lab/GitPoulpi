@@ -372,6 +372,10 @@ impl RadarView {
             |this, _, ev: &ItemEvent, window, cx| match ev {
                 ItemEvent::Close => this.close_item(window, cx),
                 ItemEvent::Say(text) => this.say(text.clone(), cx),
+                // No repository here: the view never offers it, and nothing else can ask.
+                ItemEvent::ShowCommit(_) => {
+                    this.say(msg::radar::MSG_CLONE_FIRST.get().to_string(), cx)
+                }
                 ItemEvent::OpenCode(target, code) => {
                     this.item = None;
                     this.open_review((**target).clone(), window, cx);

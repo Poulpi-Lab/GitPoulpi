@@ -98,6 +98,8 @@ pub struct Picker {
     scroll: UniformListScrollHandle,
     /// This is the command palette (its rows are catalogue commands).
     palette: bool,
+    /// A band under the list (the terminal UI's picker hint), shown when no row has a reason to show.
+    hint: Option<SharedString>,
     _subs: Vec<Subscription>,
 }
 
@@ -133,6 +135,7 @@ impl Picker {
             selected: 0,
             scroll: UniformListScrollHandle::new(),
             palette: false,
+            hint: None,
             _subs: subs,
         };
         this.refresh(cx);
@@ -193,8 +196,14 @@ impl Picker {
                     Some(gitpoulpi_i18n::msg::palette::HINT.get().into())
                 }
             }
-            _ => None,
+            _ => self.hint.clone(),
         }
+    }
+
+    /// A band under the list (the terminal UI's picker `hint`).
+    pub fn set_hint(&mut self, hint: impl Into<SharedString>, cx: &mut Context<Self>) {
+        self.hint = Some(hint.into());
+        cx.notify();
     }
 
     /// The label of the highlighted row.

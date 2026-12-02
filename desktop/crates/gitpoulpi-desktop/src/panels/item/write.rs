@@ -127,40 +127,17 @@ impl ItemView {
     /// Cancel: unsent text is asked about first (the terminal's discard question); else the box goes back
     /// to an empty new comment and the timeline has the keyboard. The box stays docked.
     pub fn cancel_compose(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // The terminal's `cancel_composer`: a comment on its way out is not cancelled.
+        if self.sending {
+            return self.say(msg::item_view::WHY_SENDING.get().to_string(), cx);
+        }
         if !self.composer_dirty(cx) {
             return self.reset_composer(window, cx);
         }
-        use crate::dialogs::{self, Choice, Spec};
         let me = cx.entity().downgrade();
-        let spec = Spec {
-            title: msg::md_editor::DISCARD_TITLE.get().to_string(),
-            lines: vec![msg::md_editor::DISCARD_BODY.get().to_string()],
-            choices: vec![
-                Choice::new(msg::discard_changes::KEEP.get().to_string()),
-                Choice::destructive(msg::discard_changes::DISCARD.get().to_string()),
-            ],
-            hint: msg::diff_actions::CONFIRM_HINT.get().to_string(),
-            highlight_first: true,
-            yes_no_keys: false,
-        };
-        dialogs::open(
-            window,
-            cx,
-            spec,
-            move |ix, cx| {
-                if ix == 1 {
-                    let _ = me.update(cx, |this, cx| {
-                        this.clear_composer = true;
-                        this.compose = None;
-                        this.ensure_composer();
-                        this.internal = false;
-                        this.dismiss_ai(cx);
-                        cx.notify();
-                    });
-                }
-            },
-            || {},
-        );
+        crate::dialogs::ask_discard(window, cx, move |window, cx| {
+            let _ = me.update(cx, |this, cx| this.reset_composer(window, cx));
+        });
     }
 
     fn reset_composer(&mut self, window: &mut Window, cx: &mut Context<Self>) {

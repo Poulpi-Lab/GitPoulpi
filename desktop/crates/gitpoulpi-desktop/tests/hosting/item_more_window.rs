@@ -170,6 +170,44 @@ fn the_links_of_an_entry_are_listed_and_an_address_is_shown_before_it_opens(
     assert!(notice(cx, &ws).contains("no links"), "{}", notice(cx, &ws));
 }
 
+/// A link to a commit of this repository does what the terminal's does (`ItemEffect::ShowCommit`): the
+/// conversation closes and the Log shows the commit selected, nothing opens in a browser.
+#[gpui_kit::test]
+fn a_commit_link_reveals_the_commit_in_the_log_instead_of_opening_its_address(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo();
+    let sha = repo.git(&["rev-parse", "HEAD"]).trim().to_string();
+    let mut host = Host::new();
+    host.newest[1] = TimelineEntryExt::comment("c4", "lee", &format!("fixed in g/p@{sha}"));
+    let (window, ws) = open(cx, &repo, &host, true);
+    focus_sections(cx, window, &ws);
+    select_item(cx, &ws, "#10");
+    key(cx, window, "enter");
+    wait_until(cx, "the conversation", |cx| ready(cx, &ws));
+    let v = item(cx, &ws);
+    v.update(cx, |v, cx| v.select(1, cx));
+    run(cx, window, "palette.item_links");
+    let rows = chooser_labels(cx);
+    let want = rows
+        .iter()
+        .find(|l| l.contains(&sha[..10]))
+        .cloned()
+        .unwrap_or_else(|| panic!("a commit row in {rows:?}"));
+    choose(cx, window, &want);
+    wait_until(cx, "the conversation closed", |cx| {
+        ws.read_with(cx, |ws, _| ws.item().is_none())
+    });
+    let head = gitpoulpi_core::domain::Oid::from_hex(&sha).unwrap();
+    assert_eq!(
+        ws.read_with(cx, |ws, cx| ws.log.read(cx).selected_commit()),
+        Some(head),
+        "the Log has the commit selected"
+    );
+    assert!(cx.opened_url().is_none(), "no address was opened");
+    assert!(!dialog_open(cx, window), "no question asked");
+}
+
 #[gpui_kit::test]
 fn a_diagram_opens_in_the_viewer_and_its_script_can_be_copied(cx: &mut TestAppContext) {
     let host = linked_host();
@@ -268,6 +306,44 @@ fn the_comment_box_sends_with_the_markdown_editors_key(cx: &mut TestAppContext) 
         "{:?}",
         host.calls()
     );
+}
+
+/// Cancel under the comment box (the terminal's `cancel_composer`): typed text asks "Discard changes?"
+/// with Keep editing as the default, Discard puts the box away and the timeline has the keyboard.
+#[gpui_kit::test]
+fn cancel_on_a_typed_comment_asks_first_and_discarding_gives_the_timeline_the_keyboard(
+    cx: &mut TestAppContext,
+) {
+    let host = Host::new();
+    let (window, ws, _repo) = open_issue(cx, &host, None);
+    let v = item(cx, &ws);
+    cx.update_window(window, |_, w, cx| {
+        v.update(cx, |v, cx| {
+            v.start_new(w, cx);
+            v.set_composer_text("half a thought", w, cx);
+            v.cancel_compose(w, cx);
+        })
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert!(dialog_open(cx, window), "asks first");
+    answer(cx, window, 0);
+    assert_eq!(
+        v.read_with(cx, |v, cx| v.composer_text(cx)),
+        "half a thought",
+        "Keep editing leaves the text"
+    );
+    cx.update_window(window, |_, w, cx| {
+        v.update(cx, |v, cx| v.cancel_compose(w, cx))
+    })
+    .unwrap();
+    assert!(dialog_open(cx, window));
+    answer(cx, window, 1);
+    assert_eq!(v.read_with(cx, |v, cx| v.composer_text(cx)), "");
+    let focused = cx
+        .update_window(window, |_, w, cx| v.read(cx).focus_handle(cx).is_focused(w))
+        .unwrap();
+    assert!(focused, "the timeline has the keyboard");
 }
 
 // -- the metadata from the conversation ------------------------------------------------------------------------------------

@@ -84,6 +84,18 @@ fn the_repo_ai_page_writes_overrides_to_the_repository_state(cx: &mut TestAppCon
     });
     let state = RepoState::load(&state_path).unwrap();
     assert_eq!(state.preferences.ai_instructions.text, "Use the glossary.");
+    // The instructions are a several-line area (the terminal's `area_lines`: its label, then up to five
+    // framed rows), the same widget as the Radar's Namespaces row, not a one-line field.
+    let held = on_view(cx, window, |v, _, cx| {
+        v.area_of(&general).map(|a| a.read(cx).value().to_string())
+    });
+    assert_eq!(held.as_deref(), Some("Use the glossary."));
+    let areas: Vec<usize> = (0..80)
+        .filter(|ix| crate::gesture_common::drawn(cx, window, &format!("set-area-{ix}")))
+        .collect();
+    assert!(!areas.is_empty(), "an area row is drawn");
+    let h = crate::gesture_common::size_of(cx, window, &format!("set-area-{}", areas[0])).height;
+    assert!(h > gpui_kit::px(70.0), "five rows high, got {h:?}");
 
     // An action's profile: "Use global" is first, the profile "fake" next.
     let profile = key_of(

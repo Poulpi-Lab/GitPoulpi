@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**978 rows: 950 done, 28 terminal only, 0 to do.**
+**978 rows: 953 done, 25 terminal only, 0 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 375 | 360 | 15 | 0 |
-| palette command | 590 | 585 | 5 | 0 |
+| palette command | 590 | 588 | 2 | 0 |
 | family | 13 | 5 | 8 | 0 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -841,9 +841,9 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.safety_lost_apply` | palette | Lost Work: Apply Changes to Working Tree | w | done |
 | `palette.safety_lost_stash` | palette | Lost Work: Save Changes as stash | s | done |
 | `palette.safety_lost_refresh` | palette | Lost Work: Scan Again |  | done |
-| `palette.safety_next_pane` | palette | Reflog / Lost Work: Next Pane | Tab | terminal only: Desktop dialogs are modal and centred and their panes do not move, so there is nothing to arrange. |
-| `palette.safety_path_tree` | palette | Reflog / Lost Work: Path or Tree File List | v | terminal only: Desktop dialogs are modal and centred and their panes do not move, so there is nothing to arrange. |
-| `palette.safety_reset_panes` | palette | Reflog / Lost Work: Reset Pane Sizes |  | terminal only: Desktop dialogs are modal and centred and their panes do not move, so there is nothing to arrange. |
+| `palette.safety_next_pane` | palette | Reflog / Lost Work: Next Pane | Tab | done |
+| `palette.safety_path_tree` | palette | Reflog / Lost Work: Path or Tree File List | v | done |
+| `palette.safety_reset_panes` | palette | Reflog / Lost Work: Reset Pane Sizes |  | done |
 | `palette.safety_reset_dialog` | palette | Dialog: Reset Position and Size |  | terminal only: Desktop dialogs are modal and centred and their panes do not move, so there is nothing to arrange. |
 | `palette.refresh_all` | palette | View: Refresh (fetch, pull requests, issues) | F5 | done |
 | `palette.toggle_column_ref` | palette | View: Toggle Ref Column |  | done |

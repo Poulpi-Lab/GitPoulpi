@@ -103,3 +103,115 @@ fn notes_without_a_line_sit_under_their_headings(cx: &mut gpui_kit::TestAppConte
     };
     assert!(y(cx, "rv-outdated-heading") < y(cx, "rv-file-level-heading"));
 }
+
+/// The header (facts, pending counter, chips) belongs to the view, not to the Overview: every page shows
+/// the same one, as the terminal draws it above all three pages.
+#[gpui_kit::test]
+fn the_facts_the_pending_counter_and_the_chips_are_one_header_over_every_page(
+    cx: &mut gpui_kit::TestAppContext,
+) {
+    let host = Host::new();
+    let repo = repo();
+    let (window, ws) = open_review(cx, &host, &repo);
+    focus_review(cx, window, &ws);
+    go_to(cx, &ws, 3);
+    key(cx, window, "c");
+    type_composer(cx, window, &ws, "one");
+    send(cx, window, &ws);
+    g::settle(cx, window);
+    let mut seen = Vec::new();
+    for tab in [Tab::Overview, Tab::Files, Tab::Commits] {
+        view(cx, &ws).update(cx, |v, cx| v.set_tab(tab, cx));
+        g::settle(cx, window);
+        for sel in [
+            "rv-header",
+            "rv-facts",
+            "rv-pending",
+            "rv-meta-0",
+            "rv-meta-3",
+        ] {
+            assert!(g::drawn(cx, window, sel), "{sel} on {tab:?}");
+        }
+        // The counter is the right end of the facts row; the chips are under it.
+        let (facts, pending, chip) = (
+            g::bounds(cx, window, "rv-facts"),
+            g::bounds(cx, window, "rv-pending"),
+            g::bounds(cx, window, "rv-meta-0"),
+        );
+        assert!(pending.right() <= facts.right() + gpui_kit::px(1.0));
+        assert!(pending.left() > facts.left() + facts.size.width / 2.0);
+        assert!(chip.top() >= facts.bottom() - gpui_kit::px(1.0));
+        seen.push(g::bounds(cx, window, "rv-header").size);
+    }
+    assert!(seen.windows(2).all(|w| w[0] == w[1]), "{seen:?}");
+}
+
+/// The headings of the notes that have no line sit in the diff's own row list, after the hunks (the
+/// terminal's `trailing` rows), not in a panel of their own.
+#[gpui_kit::test]
+fn the_outdated_and_file_level_headings_are_rows_of_the_diff_after_its_hunks(
+    cx: &mut gpui_kit::TestAppContext,
+) {
+    let mut host = Host::new();
+    let mut old = thread("t2", "src/lib.rs", 1, "Gone now");
+    old.line = None;
+    old.outdated = true;
+    host.threads.push(old);
+    let repo = repo();
+    let (window, _ws) = open_review(cx, &host, &repo);
+    g::settle(cx, window);
+    assert!(g::drawn(cx, window, "rv-outdated-heading"));
+    let (heading, body) = (
+        g::bounds(cx, window, "rv-outdated-heading"),
+        g::bounds(cx, window, "diff-body"),
+    );
+    assert!(
+        heading.top() >= body.top() && heading.bottom() <= body.bottom(),
+        "{heading:?} inside {body:?}"
+    );
+    // After the last hunk line, not before it.
+    let last_row = g::bounds(cx, window, "drow-0");
+    assert!(heading.top() > last_row.top());
+}
+
+/// Esc on the comment box asks "Discard changes?" when it holds text that differs from what it opened with
+/// (the terminal's `ComposeBox`, `Guard::ConfirmWhenDirty`); an untouched box closes at once. Keep
+/// editing is the answer that leaves everything as it was.
+#[gpui_kit::test]
+fn escape_on_a_typed_comment_asks_to_discard_and_an_untouched_box_closes_at_once(
+    cx: &mut gpui_kit::TestAppContext,
+) {
+    let host = Host::new();
+    let repo = repo();
+    let (window, ws) = open_review(cx, &host, &repo);
+    focus_review(cx, window, &ws);
+    go_to(cx, &ws, 3);
+    let composing = |cx: &mut gpui_kit::TestAppContext| {
+        view(cx, &ws).read_with(cx, |v, _| v.composing().is_some())
+    };
+    let asked = |cx: &mut gpui_kit::TestAppContext| {
+        cx.update(|cx| gitpoulpi_desktop::dialogs::any_open(cx))
+    };
+    // Untouched: no question.
+    key(cx, window, "c");
+    assert!(composing(cx));
+    key(cx, window, "escape");
+    assert!(!asked(cx) && !composing(cx), "closed at once");
+    // Typed: the question, Keep editing leaves the text, Discard closes the box.
+    key(cx, window, "c");
+    type_composer(cx, window, &ws, "half a thought");
+    key(cx, window, "escape");
+    assert!(asked(cx), "asks first");
+    assert!(composing(cx), "nothing is thrown away yet");
+    answer_question(cx, window, 0);
+    assert!(composing(cx));
+    assert_eq!(
+        view(cx, &ws).read_with(cx, |v, cx| v.composer_text(cx)),
+        "half a thought"
+    );
+    key(cx, window, "escape");
+    assert!(asked(cx));
+    answer_question(cx, window, 1);
+    assert!(!composing(cx), "Discard closes the box");
+    assert!(!asked(cx));
+}

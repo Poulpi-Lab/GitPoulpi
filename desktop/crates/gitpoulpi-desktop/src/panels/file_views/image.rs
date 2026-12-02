@@ -429,6 +429,24 @@ impl ImagePanel {
     }
 }
 
+/// What a merge card shows for the bytes of one side's picture: the decoded picture, or why there is none
+/// (the same words the image view says).
+pub fn thumb_of(body: BlobBody, max_bytes: u64) -> crate::panels::merge::thumbs::Slot {
+    use crate::panels::merge::thumbs::Slot;
+    match body {
+        BlobBody::Bytes(raw)
+        | BlobBody::Lfs {
+            object: Some(raw), ..
+        } => match decode(raw) {
+            Side::Ready(p) => Slot::Ready(p.image),
+            Side::Card(text) => Slot::Note(text),
+            _ => Slot::Note(iv::NO_PREVIEW.get().to_string()),
+        },
+        BlobBody::TooLarge => Slot::Note(iv::over_cap(human_size(max_bytes))),
+        BlobBody::Lfs { .. } => Slot::Note(iv::LFS_NOT_LOCAL.get().to_string()),
+    }
+}
+
 fn decode(raw: Vec<u8>) -> Side {
     let Some(head) = sniff_image(&raw) else {
         return Side::Card(iv::NOT_AN_IMAGE.get().to_string());

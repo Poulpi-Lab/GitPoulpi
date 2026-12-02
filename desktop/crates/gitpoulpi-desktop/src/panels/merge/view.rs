@@ -14,7 +14,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     canvas, div, list, relative, AnyElement, Context, FontWeight, InteractiveElement as _,
     IntoElement, KeyDownEvent, MouseButton, ParentElement as _, Render, Stateful,
-    StatefulInteractiveElement as _, Styled as _, Window,
+    StatefulInteractiveElement as _, Styled as _, StyledImage as _, Window,
 };
 
 use super::cards::Card;
@@ -615,6 +615,12 @@ impl MergePanel {
             return div().into_any_element();
         };
         let keymap = gitpoulpi_app::keymap::current();
+        // Each side's picture, when it is a picture conflict.
+        let mut thumbs: Vec<Option<AnyElement>> = card
+            .sides
+            .iter()
+            .map(|s| self.thumb_of_side(s.side, skin))
+            .collect();
         let hover = skin.button_hover;
         let choices = card.choices.iter().enumerate().map(|(i, choice)| {
             let command = match choice.key {
@@ -653,28 +659,26 @@ impl MergePanel {
             .p(zpx(16.0))
             .gap(zpx(12.0))
             .child(card_headline(&card, skin))
-            .child(
-                h_flex()
-                    .gap(zpx(12.0))
-                    .items_start()
-                    .children(card.sides.iter().map(|side| {
-                        v_flex()
-                            .flex_1()
-                            .min_w_0()
-                            .p(zpx(10.0))
-                            .gap(zpx(4.0))
-                            .rounded(zpx(4.0))
-                            .border_1()
-                            .border_color(side_color(side.side, skin))
-                            .child(
-                                div()
-                                    .font_weight(FontWeight::SEMIBOLD)
-                                    .text_color(side_color(side.side, skin))
-                                    .child(side.title.clone()),
-                            )
-                            .children(side.lines.iter().map(|l| div().text_sm().child(l.clone())))
-                    })),
-            )
+            .child(h_flex().gap(zpx(12.0)).items_start().children(
+                card.sides.iter().enumerate().map(|(n, side)| {
+                    v_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .p(zpx(10.0))
+                        .gap(zpx(4.0))
+                        .rounded(zpx(4.0))
+                        .border_1()
+                        .border_color(side_color(side.side, skin))
+                        .child(
+                            div()
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(side_color(side.side, skin))
+                                .child(side.title.clone()),
+                        )
+                        .children(side.lines.iter().map(|l| div().text_sm().child(l.clone())))
+                        .children(thumbs.get_mut(n).and_then(Option::take))
+                }),
+            ))
             .child(h_flex().gap(zpx(8.0)).flex_wrap().children(choices))
             .child(
                 div()
@@ -685,6 +689,51 @@ impl MergePanel {
             .into_any_element()
     }
 }
+
+impl MergePanel {
+    /// The side's picture under its words: read-only and fitted in a box of its own height, or a muted
+    /// word while it is read or when there is none to draw (the terminal's `thumbs::paint`).
+    fn thumb_of_side(
+        &self,
+        side: gitpoulpi_core::domain::ConflictSide,
+        skin: &Skin,
+    ) -> Option<AnyElement> {
+        use super::thumbs::Slot;
+        let slot = self.thumbs.slot(side)?;
+        let sel = format!("merge-thumb-{}", super::thumbs::stage_number(side));
+        let frame = div()
+            .debug_selector(move || sel.clone())
+            .w_full()
+            .h(zpx(THUMB_H))
+            .flex()
+            .items_center()
+            .justify_center()
+            .overflow_hidden();
+        Some(match slot {
+            Slot::Loading => frame
+                .text_xs()
+                .text_color(skin.muted)
+                .child("\u{2026}")
+                .into_any_element(),
+            Slot::Note(text) => frame
+                .text_xs()
+                .text_color(skin.muted)
+                .child(text.clone())
+                .into_any_element(),
+            Slot::Ready(image) => frame
+                .child(
+                    gpui_kit::img(gpui_kit::ImageSource::Image(image.clone()))
+                        .max_w_full()
+                        .max_h_full()
+                        .object_fit(gpui_kit::ObjectFit::Contain),
+                )
+                .into_any_element(),
+        })
+    }
+}
+
+/// The height of a side's picture box, in pixels (the terminal's `MAX_THUMB_ROWS` rows).
+const THUMB_H: f32 = 180.0;
 
 fn card_headline(card: &Card, skin: &Skin) -> Stateful<gpui_kit::Div> {
     div()

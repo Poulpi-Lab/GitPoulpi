@@ -341,6 +341,11 @@ impl Workspace {
                 });
             }
         }
+        // A picture conflict shows each side's picture: the reads go to the link, the answers come back
+        // through `on_insight_news`.
+        for request in panel.update(cx, |p, cx| p.thumb_requests(cx)) {
+            self.backend.with_link(|l| l.request_file_insight(request));
+        }
         // Moving from one file to the next keeps the previous panel's screen state: only the model differs.
         self.views.editor = None;
         self.views.subs.clear();

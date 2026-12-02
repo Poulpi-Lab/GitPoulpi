@@ -600,6 +600,47 @@ impl RightPanel {
         self.changed_files(details, skin, cx)
     }
 
+    /// The probe of the filter row: it measures the row and decides whether the `LFS only` box shows its
+    /// full label or the short one (the terminal UI's `lfs_box_layout`), and repaints the panel when that
+    /// changed.
+    fn lfs_probe(&self, cx: &mut Context<Self>) -> impl gpui_kit::IntoElement {
+        let (short, me) = (self.lfs_short.clone(), cx.entity());
+        gpui_kit::canvas(
+            move |bounds, window, cx| {
+                let size = zpx(13.0);
+                let font = window.text_style().font();
+                let measure = |text: &str| -> f32 {
+                    let run = gpui_kit::TextRun {
+                        len: text.len(),
+                        font: font.clone(),
+                        color: gpui_kit::Hsla::default(),
+                        background_color: None,
+                        underline: None,
+                        strikethrough: None,
+                    };
+                    window
+                        .text_system()
+                        .shape_line(text.to_string().into(), size, &[run], None)
+                        .width
+                        .as_f32()
+                };
+                let fits = lfs_full_fits(
+                    bounds.size.width.as_f32(),
+                    measure(msg::commit_detail::FILTER_FILES.get()),
+                    measure(&format!("[x] {}", lfs_full())),
+                    measure("0000000000") / 10.0,
+                );
+                if short.get() == fits {
+                    short.set(!fits);
+                    window.defer(cx, move |_, cx| me.update(cx, |_, cx| cx.notify()));
+                }
+            },
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .size_full()
+    }
+
     /// The `LFS only` box at the right end of the filter row, for a repository that has LFS files (the
     /// terminal UI's `lfs_box_layout`): one setting for every file list.
     fn lfs_only_box(&self, skin: &Skin) -> Option<gpui_kit::Stateful<gpui_kit::Div>> {
@@ -622,11 +663,11 @@ impl RightPanel {
                 } else {
                     "[ ]"
                 })
-                .child(
-                    msg::commit_detail::LFS_ONLY
-                        .get()
-                        .trim_end_matches(char::is_whitespace),
-                )
+                .child(if self.lfs_short.get() {
+                    LFS_SHORT.to_string()
+                } else {
+                    lfs_full()
+                })
                 .on_click(|_, window, cx| {
                     crate::commands::run(
                         crate::commands::Command::Action(Action::LogLfsOnly),
@@ -703,6 +744,7 @@ impl RightPanel {
                             .flex_1()
                             .child(Input::new(&self.filter).small().cleanable(true)),
                     )
+                    .child(self.lfs_probe(cx))
                     .children(self.lfs_only_box(skin)),
             )
             .child(list);
@@ -712,6 +754,29 @@ impl RightPanel {
             .child(details.flex_none())
             .child(files_box)
     }
+}
+
+/// The short form of the `LFS only` box, as the terminal UI's.
+pub const LFS_SHORT: &str = "LFS";
+
+/// The full label of the box.
+pub fn lfs_full() -> String {
+    msg::commit_detail::LFS_ONLY
+        .get()
+        .trim_end_matches(char::is_whitespace)
+        .to_string()
+}
+
+/// Columns the filter field keeps before the box shrinks (the terminal UI's `LFS_BOX_MIN_FIELD`).
+const LFS_BOX_MIN_FIELD: f32 = 8.0;
+/// What the field's frame takes beyond its text: padding and the clear button.
+const FIELD_CHROME: f32 = 36.0;
+
+/// Whether the full `[x] LFS only` fits in a filter row `row_w` px wide while the field keeps
+/// `LFS_BOX_MIN_FIELD` columns (`cell_w` px each): the terminal UI's rule, in pixels.
+pub fn lfs_full_fits(row_w: f32, label_w: f32, full_w: f32, cell_w: f32) -> bool {
+    let room = row_w - 2.0 * zpx(8.0).as_f32() - 2.0 * zpx(6.0).as_f32() - label_w - full_w;
+    room >= LFS_BOX_MIN_FIELD * cell_w + FIELD_CHROME
 }
 
 #[cfg(test)]

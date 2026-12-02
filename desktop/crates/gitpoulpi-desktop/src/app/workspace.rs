@@ -1031,7 +1031,13 @@ impl Render for Workspace {
                     .size(px(layout.left_width))
                     .fixed()
                     .size_range(px(LayoutPrefs::left_range().0)..px(LayoutPrefs::left_range().1))
-                    .child(self.refs.clone()),
+                    .child(
+                        div()
+                            .relative()
+                            .size_full()
+                            .child(self.refs.clone())
+                            .child(self.collapse_button(false, cx)),
+                    ),
             )
             .child(
                 resizable_panel().child(
@@ -1049,7 +1055,13 @@ impl Render for Workspace {
                     .size(px(layout.right_width))
                     .fixed()
                     .size_range(px(LayoutPrefs::right_range().0)..px(LayoutPrefs::right_range().1))
-                    .child(self.right.clone()),
+                    .child(
+                        div()
+                            .relative()
+                            .size_full()
+                            .child(self.right.clone())
+                            .child(self.collapse_button(true, cx)),
+                    ),
             );
         let edge = self.toolbar_edge(window, cx);
         let toolbar = self.toolbar(window, cx);

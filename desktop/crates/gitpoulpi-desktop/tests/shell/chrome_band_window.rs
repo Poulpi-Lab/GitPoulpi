@@ -54,6 +54,33 @@ fn the_status_line_is_the_last_row_by_default_and_the_first_above_the_tabs_when_
 }
 
 #[gpui_kit::test]
+fn each_side_pane_has_a_collapse_button_and_leaves_a_restore_strip(cx: &mut TestAppContext) {
+    let w = with_ui(cx, "");
+    for (button, strip) in [
+        ("refs-collapse", "refs-strip"),
+        ("status-collapse", "status-strip"),
+    ] {
+        assert!(drawn(cx, w.window, button), "{button} is in its pane");
+        assert!(!drawn(cx, w.window, strip), "no strip while the pane shows");
+        let at = crate::gesture_common::centre(cx, w.window, button);
+        click_at(cx, w.window, at, Modifiers::default());
+        assert!(drawn(cx, w.window, strip), "{strip} stands for the pane");
+        assert!(!drawn(cx, w.window, button), "the pane is gone");
+        let at = crate::gesture_common::centre(cx, w.window, strip);
+        click_at(cx, w.window, at, Modifiers::default());
+        assert!(
+            drawn(cx, w.window, button),
+            "the strip brought the pane back"
+        );
+    }
+    // Refs: the button sits at the pane's right end; Status: at its left end (the terminal UI's corners).
+    let refs = bounds(cx, w.window, "refs-collapse");
+    let status = bounds(cx, w.window, "status-collapse");
+    assert!(refs.origin.x < status.origin.x, "Refs left, Status right");
+    assert!(refs.origin.y < gpui_kit::px(200.0) && status.origin.y < gpui_kit::px(200.0));
+}
+
+#[gpui_kit::test]
 fn the_open_in_popup_hangs_under_its_button_not_at_the_pointer(cx: &mut TestAppContext) {
     let w = with_ui(cx, "");
     let button = bounds(cx, w.window, "title-open-in");

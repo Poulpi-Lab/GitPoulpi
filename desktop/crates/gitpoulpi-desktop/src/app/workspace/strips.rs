@@ -39,6 +39,47 @@ impl Workspace {
         Some(self.side_strip("status-strip", "\u{2039}", true, cx))
     }
 
+    /// The pane's own collapse button, in its top corner (the terminal UI's `render_pane_collapse_button`): a
+    /// `‹` at the Refs pane's right end, a `›` at the Status pane's left end, pointing the way the pane
+    /// travels when it collapses. Muted at rest, the accent colour under the pointer.
+    pub(in crate::app) fn collapse_button(
+        &self,
+        right: bool,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::AnyElement {
+        let skin = cx.global::<Skin>().clone();
+        let (id, glyph) = if right {
+            ("status-collapse", "\u{203A}")
+        } else {
+            ("refs-collapse", "\u{2039}")
+        };
+        let accent = skin.accent;
+        div()
+            .id(id)
+            .debug_selector(move || id.to_string())
+            .absolute()
+            .top(zpx(2.0))
+            .when(right, |d| d.left(zpx(4.0)))
+            .when(!right, |d| d.right(zpx(4.0)))
+            .w(zpx(14.0))
+            .h(zpx(14.0))
+            .flex()
+            .items_center()
+            .justify_center()
+            .text_color(skin.muted)
+            .cursor_pointer()
+            .hover(move |d| d.text_color(accent))
+            .child(glyph)
+            .on_click(cx.listener(move |this, _, _, cx| {
+                if right {
+                    this.toggle_right(cx)
+                } else {
+                    this.toggle_left(cx)
+                }
+            }))
+            .into_any_element()
+    }
+
     fn side_strip(
         &self,
         id: &'static str,

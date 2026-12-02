@@ -29,3 +29,47 @@ pub fn take(root: &Path) -> Vec<OpWarning> {
     *queue = rest;
     mine.into_iter().map(|(_, w)| w).collect()
 }
+
+/// The localized text of one warning, as a status line says it.
+pub fn text(warning: &OpWarning) -> String {
+    match warning {
+        OpWarning::FolderLeftInPlace { path } => {
+            gitpoulpi_i18n::msg::window::folder_left_in_place(path)
+        }
+    }
+}
+
+/// The queued warnings of the repository at `root`, as status-line texts.
+pub fn texts(root: &Path) -> Vec<String> {
+    take(root).iter().map(text).collect()
+}
+
+/// `message` followed by the warnings' texts.
+pub fn appended(message: String, warned: Vec<String>) -> String {
+    if warned.is_empty() {
+        message
+    } else {
+        format!("{message} - {}", warned.join("; "))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_folder_left_in_place_reads_like_the_english_sentence() {
+        let w = OpWarning::FolderLeftInPlace {
+            path: "legacy".into(),
+        };
+        assert_eq!(
+            text(&w),
+            "Folder legacy left in place: in use by another program"
+        );
+        assert_eq!(
+            appended("Checked out next".into(), vec![text(&w)]),
+            "Checked out next - Folder legacy left in place: in use by another program"
+        );
+        assert_eq!(appended("Done".into(), vec![]), "Done");
+    }
+}

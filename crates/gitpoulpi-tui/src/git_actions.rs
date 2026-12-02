@@ -130,21 +130,8 @@ fn compare_with_remote(
     link: &DaemonLink,
     is_head: bool,
 ) -> Option<String> {
-    let tip_of = |want_remote: bool, wanted: &str| {
-        refs.iter().find_map(|r| match &r.kind {
-            RefKind::LocalBranch { name } if !want_remote && name == wanted => Some(r.target),
-            RefKind::RemoteBranch { remote, name }
-                if want_remote && format!("{remote}/{name}") == wanted =>
-            {
-                Some(r.target)
-            }
-            _ => None,
-        })
-    };
-    let (local_tip, remote_tip) = (tip_of(false, local)?, tip_of(true, upstream)?);
-    if local_tip == remote_tip {
-        return None;
-    }
+    let (local_tip, remote_tip) =
+        gitpoulpi_link::remote_checkout::tips_to_compare(refs, local, upstream)?;
     let requester = link.activity_handle().raw.requester();
     crate::remote_checkout::begin(
         link.context().root(),

@@ -105,7 +105,9 @@ fn the_popup_shows_ten_rows_the_last_one_says_more_follow_and_the_keys_scroll_it
 }
 
 #[gpui_kit::test]
-fn a_drag_on_the_scrollbar_thumb_scrolls_the_list_like_the_terminal_uis_bar(cx: &mut TestAppContext) {
+fn a_drag_on_the_scrollbar_thumb_scrolls_the_list_like_the_terminal_uis_bar(
+    cx: &mut TestAppContext,
+) {
     let repo = linear();
     let (window, _ws) = open_log(cx, &repo, 2);
     open_popup(cx, window);
@@ -128,7 +130,10 @@ fn a_drag_on_the_scrollbar_thumb_scrolls_the_list_like_the_terminal_uis_bar(cx: 
     let before = top(cx);
     let wheel = scrolled_rows(cx, window);
     assert!(wheel > 0.0, "the wheel scrolled the list ({wheel} rows)");
-    let thumb = gpui_kit::Point::new(rows.right() - gpui_kit::px(10.0), rows.top() + gpui_kit::px(30.0));
+    let thumb = gpui_kit::Point::new(
+        rows.right() - gpui_kit::px(10.0),
+        rows.top() + gpui_kit::px(30.0),
+    );
     let to = gpui_kit::Point::new(thumb.x, rows.bottom() - gpui_kit::px(5.0));
     {
         let mut v = gpui_kit::VisualTestContext::from_window(window, cx);

@@ -124,7 +124,9 @@ impl MessageFields {
     ) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
         // The terminal UI's counter: the characters left of the 72, red past it, amber with few left.
-        let remaining = crate::daemon::staging::summary_remaining(self.summary.read(cx).value().chars().count());
+        let remaining = crate::daemon::staging::summary_remaining(
+            self.summary.read(cx).value().chars().count(),
+        );
         let counter_color = match crate::panels::right::counter_tone(remaining) {
             crate::panels::right::CounterTone::Danger => skin.danger,
             crate::panels::right::CounterTone::Warning => skin.warning,

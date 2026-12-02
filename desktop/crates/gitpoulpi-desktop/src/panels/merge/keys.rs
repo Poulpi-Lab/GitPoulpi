@@ -1,6 +1,7 @@
 //! Keys of the merge view that the shared keymap does not bind: the A / B / Base panes' arrows and Esc, a
 //! card's keys, the Output's Esc and editing keys.
 
+use crate::zoom::zpx;
 use gitpoulpi_app::palette::vocab::merge_view::{MergeCmd, MergePane};
 use gitpoulpi_core::domain::ConflictSide;
 use gpui_kit::{Context, KeyDownEvent, Window};
@@ -24,20 +25,54 @@ impl MergePanel {
             return;
         }
         let shift = ks.modifiers.shift;
-        let len = {
-            let c = self.model.current();
-            self.model.block(c, self.focused_side()).len()
-        };
         match ks.key.as_str() {
-            "up" | "k" if !shift => self.cursor = self.cursor.saturating_sub(1),
-            "down" | "j" if !shift => self.cursor = (self.cursor + 1).min(len.saturating_sub(1)),
+            "up" | "k" if !shift => self.move_cursor(-1),
+            "down" | "j" if !shift => self.move_cursor(1),
             "left" | "h" if !shift => self.run_cmd(MergeCmd::PaneLeft, window, cx),
             "right" | "l" if !shift => self.run_cmd(MergeCmd::PaneRight, window, cx),
+            // The terminal UI pages the focused pane with PageUp / PageDown and goes to its ends with Home / End.
+            "pagedown" => self.page_sides(1.0),
+            "pageup" => self.page_sides(-1.0),
+            "home" => self.list.scroll_by(zpx(-1.0e7)),
+            "end" => self.list.scroll_by(zpx(1.0e7)),
             "escape" => self.run_cmd(MergeCmd::Close, window, cx),
             _ => return,
         }
         cx.stop_propagation();
         cx.notify();
+    }
+
+    /// The arrow keys: the line cursor moves down the focused side's conflict blocks, crossing into the next
+    /// (or previous) conflict at the end of one, as the terminal UI's does.
+    fn move_cursor(&mut self, delta: isize) {
+        let side = self.focused_side();
+        let c = self.model.current();
+        let n = self.model.block(c, side).len();
+        let want = self.cursor as isize + delta;
+        if want < 0 {
+            if c > 0 && self.model.go_to(c - 1) {
+                self.cursor = self.model.block(c - 1, side).len().saturating_sub(1);
+                self.reveal_current();
+            } else {
+                self.cursor = 0;
+            }
+        } else if want as usize >= n {
+            if c + 1 < self.model.conflict_count() && self.model.go_to(c + 1) {
+                self.cursor = 0;
+                self.reveal_current();
+            } else {
+                self.cursor = n.saturating_sub(1);
+            }
+        } else {
+            self.cursor = want as usize;
+        }
+    }
+
+    /// PageUp / PageDown on the A / B / Base panes: a page less a line.
+    fn page_sides(&mut self, direction: f32) {
+        let line = zpx(20.0);
+        let page = (self.list.viewport_bounds().size.height - line).max(line);
+        self.list.scroll_by(page * direction);
     }
 
     pub(super) fn on_card_key(

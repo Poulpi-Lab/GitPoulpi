@@ -739,6 +739,11 @@ impl RewriteView {
                 };
                 self.plan = Some(plan);
                 self.plan_state = PlanState::Current;
+                // Previewing the rule "Remove from history" added: the counts are on the Summary, not under
+                // the findings (the terminal UI's `take_plan`).
+                if matches!(self.tab, Tab::Secrets | Tab::Size) {
+                    self.tab = Tab::Summary;
+                }
                 self.notice = None;
                 self.want_rows(cx);
             }

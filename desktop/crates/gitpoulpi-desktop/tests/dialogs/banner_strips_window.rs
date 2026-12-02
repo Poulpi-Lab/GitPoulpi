@@ -290,9 +290,15 @@ fn a_narrow_banner_falls_back_to_shorter_words_then_drops_buttons_from_the_left(
         }
         // Abort is the button that stays; it is inside the strip, and so is every other part.
         let abort = bounds(cx, window, "op-abort");
-        assert!(abort.right() <= strip.right() + gpui_kit::px(1.0), "{width}: {abort:?} {strip:?}");
+        assert!(
+            abort.right() <= strip.right() + gpui_kit::px(1.0),
+            "{width}: {abort:?} {strip:?}"
+        );
         let text_box = bounds(cx, window, &format!("operation-banner-text-{text}"));
-        assert!(text_box.right() <= abort.left() + gpui_kit::px(1.0), "{width}");
+        assert!(
+            text_box.right() <= abort.left() + gpui_kit::px(1.0),
+            "{width}"
+        );
         if !drawn(cx, window, "op-resolve") && dropped_resolve_at.is_none() {
             dropped_resolve_at = Some(width);
             // The first button to give way is the left one (Resolve); Abort stays.

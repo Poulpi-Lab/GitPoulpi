@@ -615,13 +615,15 @@ impl MergePanel {
             return div().into_any_element();
         };
         let keymap = gitpoulpi_app::keymap::current();
+        let hover = skin.button_hover;
         let choices = card.choices.iter().enumerate().map(|(i, choice)| {
             let command = match choice.key {
                 Action::MergeCardKeep => MergeCmd::Keep,
                 _ => choice.action.cmd(),
             };
             let key = keymap.shown(choice.key);
-            let destructive = choice.key == Action::MergeCardDelete;
+            // The terminal UI paints the first choice as the primary button and the others as plain ones.
+            let primary = i == 0;
             div()
                 .id(("card-choice", i))
                 .px(zpx(12.0))
@@ -631,11 +633,8 @@ impl MergePanel {
                 .gap(zpx(8.0))
                 .rounded(zpx(3.0))
                 .cursor_pointer()
-                .bg(if destructive {
-                    skin.danger
-                } else {
-                    skin.accent
-                })
+                .bg(if primary { skin.accent } else { skin.button })
+                .hover(move |d| d.bg(hover))
                 .text_color(skin.on_button)
                 .child(choice.label.clone())
                 .when(!key.is_empty(), |d| {

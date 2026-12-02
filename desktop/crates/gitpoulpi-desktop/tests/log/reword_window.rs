@@ -5,8 +5,8 @@
 
 use crate::commit_ops_common;
 
-use commit_ops_common::*;
 use crate::gesture_common::{bounds, drawn};
+use commit_ops_common::*;
 use gitpoulpi_desktop::dialogs;
 use gitpoulpi_desktop::history::reword::{self, RewordView};
 use gitpoulpi_testkit::{FixtureRepo, FixtureRepoBuilder};

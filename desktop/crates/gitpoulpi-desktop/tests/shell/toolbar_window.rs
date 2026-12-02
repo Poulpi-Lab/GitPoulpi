@@ -264,3 +264,105 @@ fn the_status_line_keeps_activity_at_the_right_end_at_any_width(cx: &mut TestApp
         .unwrap();
     assert!(open, "the Activity Log is open");
 }
+
+/// The terminal UI's `toolbar_priority`: 0 is kept longest.
+const PRIORITY: [(&str, u8); 9] = [
+    ("tb-pull", 0),
+    ("tb-push", 1),
+    ("tb-branch", 2),
+    ("tb-undo", 3),
+    ("tb-redo", 4),
+    ("tb-stash", 5),
+    ("tb-pop", 6),
+    ("tb-search", 7),
+    ("tb-tag", 8),
+];
+
+/// The width a button really takes on the bar (its split arrow included): measured on the wide bar.
+fn real_width(cx: &mut TestAppContext, window: AnyWindowHandle, id: &str) -> f32 {
+    let b = bounds(cx, window, id).unwrap_or_else(|| panic!("{id} is on the wide bar"));
+    let arrow = match id {
+        "tb-undo" => bounds(cx, window, "tb-undo-arrow"),
+        "tb-pull" => bounds(cx, window, "tb-pull-arrow"),
+        "tb-push" => bounds(cx, window, "tb-push-arrow"),
+        _ => None,
+    };
+    match arrow {
+        Some(a) => (a.right() - b.left()).as_f32(),
+        None => b.size.width.as_f32(),
+    }
+}
+
+/// Which buttons give way is decided from the widths the buttons really have, not from estimates: at every
+/// width the bar keeps the most important buttons that really fit (no more, no fewer), hides the rest in the
+/// `...` menu in the terminal UI's order (the least important first), and nothing leaves the bar.
+#[gpui_kit::test]
+fn the_buttons_that_give_way_are_chosen_from_their_real_widths(cx: &mut TestAppContext) {
+    let repo = repo_with(2);
+    let w = open_on(cx, repo.root());
+    resize(cx, w.window, 1920.0, 1200.0);
+    let real: Vec<(&str, u8, f32)> = PRIORITY
+        .iter()
+        .map(|(id, p)| (*id, *p, real_width(cx, w.window, id)))
+        .collect();
+    let gap = 6.0_f32;
+    let mut saw_hidden = std::collections::BTreeSet::new();
+    let mut width = 1500.0;
+    while width >= 300.0 {
+        resize(cx, w.window, width, 700.0);
+        let toolbar = bounds(cx, w.window, "toolbar").expect("the toolbar");
+        let more = bounds(cx, w.window, "tb-more");
+        let shown: Vec<&(&str, u8, f32)> = real
+            .iter()
+            .filter(|(id, _, _)| bounds(cx, w.window, id).is_some())
+            .collect();
+        let hidden: Vec<&(&str, u8, f32)> = real
+            .iter()
+            .filter(|(id, _, _)| bounds(cx, w.window, id).is_none())
+            .collect();
+        // Nothing leaves the bar, `...` included.
+        for (id, _, _) in &shown {
+            let b = bounds(cx, w.window, id).unwrap();
+            assert!(
+                b.right() <= toolbar.right() + gpui_kit::px(1.0),
+                "{id} at {width}"
+            );
+        }
+        assert_eq!(
+            more.is_some(),
+            !hidden.is_empty(),
+            "`...` iff something is hidden ({width})"
+        );
+        if let Some(m) = more {
+            assert!(
+                m.right() <= toolbar.right() + gpui_kit::px(1.0),
+                "`...` at {width}"
+            );
+        }
+        // The least important give way first: no hidden button is more important than a shown one.
+        let worst_shown = shown.iter().map(|(_, p, _)| *p).max().unwrap_or(0);
+        let best_hidden = hidden.iter().map(|(_, p, _)| *p).min().unwrap_or(u8::MAX);
+        assert!(
+            best_hidden > worst_shown,
+            "{width}: hidden {hidden:?} shown {shown:?}"
+        );
+        // And only as many as had to: bringing the most important hidden button back would not fit.
+        if let (Some(m), Some(back)) = (more, hidden.iter().min_by_key(|(_, p, _)| *p)) {
+            let used = (m.right() - toolbar.left()).as_f32();
+            let with_back = used + gap + back.2;
+            let room = toolbar.size.width.as_f32() - 16.0;
+            assert!(
+                with_back > room - 1.0,
+                "{width}: {} would still have fitted ({with_back} <= {room})",
+                back.0
+            );
+        }
+        for (id, _, _) in &hidden {
+            saw_hidden.insert(*id);
+        }
+        width -= 20.0;
+    }
+    // Over the sweep the order they went in is the terminal UI's: Tag and Search first, Pull and Push last.
+    assert!(saw_hidden.contains("tb-tag") && saw_hidden.contains("tb-search"));
+    assert!(!saw_hidden.contains("tb-pull"));
+}

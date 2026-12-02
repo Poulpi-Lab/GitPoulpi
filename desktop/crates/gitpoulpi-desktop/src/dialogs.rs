@@ -117,7 +117,9 @@ const ROW_H: f32 = 20.0;
 impl Scrolling {
     /// The first row shown, from the scroll offset.
     fn top(&self) -> usize {
-        ((-self.handle.offset().y.as_f32()) / zpx(ROW_H).as_f32()).round().max(0.0) as usize
+        ((-self.handle.offset().y.as_f32()) / zpx(ROW_H).as_f32())
+            .round()
+            .max(0.0) as usize
     }
 
     /// Moves the list by `delta` rows (the whole list for a huge one), clamped to its ends.
@@ -125,8 +127,10 @@ impl Scrolling {
         let row = zpx(ROW_H).as_f32();
         let max = self.handle.max_offset().y.as_f32();
         let at = (self.top() as isize).saturating_add(delta).max(0) as f32 * row;
-        self.handle
-            .set_offset(gpui_kit::point(gpui_kit::px(0.0), -gpui_kit::px(at.min(max))));
+        self.handle.set_offset(gpui_kit::point(
+            gpui_kit::px(0.0),
+            -gpui_kit::px(at.min(max)),
+        ));
     }
 }
 
@@ -549,7 +553,15 @@ fn open_with(
     on_dismiss: impl FnOnce() + 'static,
 ) {
     open_inner(
-        window, cx, spec, highlighted, buttons, list, None, on_answer, on_dismiss,
+        window,
+        cx,
+        spec,
+        highlighted,
+        buttons,
+        list,
+        None,
+        on_answer,
+        on_dismiss,
     )
 }
 

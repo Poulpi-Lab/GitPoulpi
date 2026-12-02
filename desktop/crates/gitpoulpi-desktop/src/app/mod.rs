@@ -19,7 +19,8 @@ pub use tabs::{Launch, Shell};
 pub use workspace::agent::DiffWant;
 pub use workspace::views::View;
 pub use workspace::{
-    badge_text, banner_text, banner_texts, BannerButton, SidePane, TabMarks, TabNote, Workspace, PANE_STEP,
+    badge_text, banner_text, banner_texts, BannerButton, SidePane, TabMarks, TabNote, Workspace,
+    PANE_STEP,
 };
 
 use crate::commands;
@@ -54,6 +55,7 @@ pub fn init(cx: &mut App, paths: Option<ConfigPaths>, overrides: &Overrides) -> 
     panels::board::init(cx);
     crate::form_dialog::init(cx);
     crate::folder_picker::init(cx);
+    crate::history::split::init(cx);
     crate::clone_view::init(cx);
     panels::diff::init(cx);
     panels::activity::init(cx);

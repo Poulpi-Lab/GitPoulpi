@@ -272,9 +272,7 @@ impl Workspace {
             widths[from..].iter().sum::<f32>() + gap * n as f32
         };
         if room > 0.0 {
-            while first + 1 < widths.len()
-                && buttons_width(first) + min_text > room - 2.0 * pad
-            {
+            while first + 1 < widths.len() && buttons_width(first) + min_text > room - 2.0 * pad {
                 first += 1;
             }
         }

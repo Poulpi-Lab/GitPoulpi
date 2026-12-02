@@ -417,3 +417,27 @@ fn at_a_narrow_width_the_header_keeps_an_overflow_menu_with_the_rest(cx: &mut Te
     assert_eq!(status(cx, &panel, 0), Some(ConflictStatus::Picked));
     assert_eq!(status(cx, &panel, 1), Some(ConflictStatus::Picked));
 }
+
+#[gpui_kit::test]
+fn the_arrow_keys_cross_into_the_next_conflict_at_the_end_of_a_block_like_the_terminal_ui(
+    cx: &mut TestAppContext,
+) {
+    let repo = conflicting_merge();
+    let (window, _ws, panel) = open_by_click(cx, &repo);
+    assert_eq!(current(cx, &panel), 0);
+    // Each conflict here is one line: Down at the end of the first block goes on to the second ...
+    press(cx, window, "down");
+    assert_eq!(
+        current(cx, &panel),
+        1,
+        "Down crossed into the next conflict"
+    );
+    // ... at the end of the last there is nowhere to go ...
+    press(cx, window, "j");
+    assert_eq!(current(cx, &panel), 1);
+    // ... and Up at the start of a block goes back to the end of the previous one.
+    press(cx, window, "up");
+    assert_eq!(current(cx, &panel), 0, "Up crossed back");
+    press(cx, window, "k");
+    assert_eq!(current(cx, &panel), 0, "nothing before the first");
+}

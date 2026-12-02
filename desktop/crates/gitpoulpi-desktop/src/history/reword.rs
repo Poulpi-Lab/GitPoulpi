@@ -402,7 +402,9 @@ impl RewordView {
     }
 
     pub fn deeper_available(&self) -> bool {
-        cfg!(feature = "history-rewrite") && self.scope == AmendScope::All && self.embedded.is_none()
+        cfg!(feature = "history-rewrite")
+            && self.scope == AmendScope::All
+            && self.embedded.is_none()
     }
 
     pub fn cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -505,7 +507,11 @@ impl Render for RewordView {
         // The status line, one row as in the terminal UI: the discard question, an error, the force-push
         // confirmation, or the keys.
         let (status_id, status_text, status_color) = if self.discarding {
-            ("reword-discard", t::DISCARD_HINT.get().to_string(), skin.warning)
+            (
+                "reword-discard",
+                t::DISCARD_HINT.get().to_string(),
+                skin.warning,
+            )
         } else if let Some(why) = self.error.clone() {
             ("reword-error", why, skin.danger)
         } else if self.confirming {

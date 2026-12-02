@@ -73,3 +73,63 @@ fn a_remote_pill_dropped_on_another_remote_pill_offers_the_pull_request_row(
     assert_eq!(menu.read_with(cx, |m, _| m.refusal(0)), None);
     let _ = pull_request::HOST_UNKNOWN;
 }
+
+/// A local branch and its remote-tracking branch on one commit are one pill; a branch dropped on that pill
+/// gets the rows of both halves in one menu (merge, rebase onto the local one, then a rule, then the push
+/// rows of the remote one), like the terminal UI's combined drop (1.4.2).
+#[gpui_kit::test]
+fn a_branch_dropped_on_a_combined_pill_offers_the_rows_of_both_halves(cx: &mut TestAppContext) {
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("a.txt", "a\n", "add a")
+        .unwrap()
+        .with_origin()
+        .unwrap()
+        .push("HEAD:refs/heads/main")
+        .unwrap()
+        .build();
+    repo.git(&["checkout", "-q", "-b", "feat"]);
+    std::fs::write(repo.root().join("c.txt"), "c\n").unwrap();
+    repo.git(&["add", "c.txt"]);
+    repo.git(&["commit", "-q", "-m", "add c"]);
+    repo.git(&["fetch", "-q", "origin"]);
+    repo.git(&[
+        "remote",
+        "set-url",
+        "origin",
+        "https://github.com/acme/app.git",
+    ]);
+    let mut win = open_drawn(cx, repo, 3);
+    let from = bounds(&mut win, "log-pill-0").center();
+    let to = bounds(&mut win, "log-pill-1").center();
+    win.v.simulate_mouse_down(from, MouseButton::Left, NO_MODS);
+    redraw(cx, &mut win);
+    for i in 1..=8 {
+        let t = i as f32 / 8.0;
+        let p = point(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t);
+        win.v
+            .simulate_mouse_move(p, Some(MouseButton::Left), NO_MODS);
+        redraw(cx, &mut win);
+    }
+    win.v.simulate_mouse_up(to, MouseButton::Left, NO_MODS);
+    redraw(cx, &mut win);
+    let menu = win
+        .ws
+        .read_with(cx, |ws, _| ws.ref_menu().cloned())
+        .expect("the drop menu opened");
+    let labels = menu.read_with(cx, |m, _| m.labels());
+    println!("{labels:#?}");
+    assert!(
+        labels
+            .iter()
+            .any(|l| l.contains("feat") && l.contains("main") && !l.contains("origin/main")),
+        "the local half's rows: {labels:?}"
+    );
+    assert!(
+        labels.iter().any(|l| l.contains("origin/main")),
+        "the remote half's rows: {labels:?}"
+    );
+}

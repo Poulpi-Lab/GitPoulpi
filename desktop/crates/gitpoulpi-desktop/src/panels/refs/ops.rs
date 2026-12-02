@@ -19,9 +19,10 @@ use crate::daemon::refs_ops::Snapshot;
 use crate::ref_target::{RefTarget, SelectionFacts};
 use crate::theme::Skin;
 
-/// A ref picked up with the mouse (the drag payload).
+/// A ref picked up with the mouse (the drag payload) and whether it was picked up from a combined Log pill
+/// (a branch and its remote-tracking branch at one commit).
 #[derive(Clone)]
-pub(crate) struct DraggedRef(pub(crate) crate::ref_target::RefTarget);
+pub(crate) struct DraggedRef(pub(crate) crate::ref_target::RefTarget, pub(crate) bool);
 
 /// What follows the pointer while a ref is dragged.
 pub(crate) struct DragPreview(pub(crate) String);
@@ -258,6 +259,7 @@ impl RefsPanel {
     pub(super) fn row_dropped(
         &mut self,
         source: RefTarget,
+        source_combined: bool,
         kind: Kind,
         ix: usize,
         at: Point<Pixels>,
@@ -269,7 +271,16 @@ impl RefsPanel {
         else {
             return;
         };
-        cx.emit(RefsEvent::Dropped { source, target, at });
+        let combined = crate::daemon::refs_ops::Combined {
+            source: source_combined,
+            target: false,
+        };
+        cx.emit(RefsEvent::Dropped {
+            source,
+            target,
+            combined,
+            at,
+        });
     }
 }
 

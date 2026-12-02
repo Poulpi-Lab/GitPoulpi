@@ -10,6 +10,7 @@
 //! `Alt+H` shows hidden folders; `Ctrl+F` or `/` goes to the filter; `Esc` cancels. The folders are read off
 //! the UI thread (`gitpoulpi_link::folder_listing::read_folder`), the newest request wins.
 
+use crate::movable::Movable as _;
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -1635,14 +1636,14 @@ pub fn open(
     let view = cx.new(|cx| FolderPicker::new(spec, start, Box::new(on_choose), window, cx));
     cx.set_global(Open(view.downgrade()));
     let held = view.clone();
-    window.open_dialog(cx, move |dialog, _, _| {
+    window.open_dialog(cx, move |dialog, _, cx| {
         let view = held.clone();
         dialog
             .close_button(true)
             .overlay_closable(true)
             .w(zpx(860.0))
             .p_0()
-            .content(move |content, _, _| content.child(view.clone()))
+            .movable("folder_picker", view.clone(), cx)
     });
     let focus = view.clone();
     window.defer(cx, move |window, cx| {

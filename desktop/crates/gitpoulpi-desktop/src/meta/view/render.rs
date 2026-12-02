@@ -9,7 +9,7 @@ use gpui_kit::{
     Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
-use super::{Closed, MetaView, Status, CONTEXT};
+use super::{Closed, Focus, MetaView, Status, CONTEXT};
 use crate::theme::Skin;
 
 impl Render for MetaView {
@@ -32,6 +32,7 @@ impl Render for MetaView {
             })
             .collect();
         let cursor = self.cursor;
+        let list_focus = self.focus == Focus::List;
         let list = uniform_list("meta-rows", rows.len(), {
             let skin = skin.clone();
             let me = me.clone();
@@ -56,6 +57,9 @@ impl Render for MetaView {
                             .text_sm()
                             .text_color(skin.text)
                             .when(ix == cursor, |d| d.bg(skin.selection))
+                            .when(ix == cursor && list_focus, |d| {
+                                d.border_l_2().border_color(skin.accent)
+                            })
                             .hover(|d| d.bg(skin.hover))
                             .cursor_pointer()
                             .child(div().flex_none().child(glyph))
@@ -95,7 +99,12 @@ impl Render for MetaView {
             }
             Status::Ready => list.into_any_element(),
         };
+        let focus = self.focus;
         let button = |id: &'static str, label: String, primary: bool| {
+            let focused = matches!(
+                (id, focus),
+                ("meta-apply", Focus::Apply) | ("meta-cancel", Focus::Cancel)
+            );
             div()
                 .id(id)
                 .debug_selector(move || id.to_string())
@@ -105,7 +114,12 @@ impl Render for MetaView {
                 .items_center()
                 .rounded(zpx(3.0))
                 .border_1()
-                .border_color(if primary { skin.accent } else { skin.border })
+                .border_color(if primary || focused {
+                    skin.accent
+                } else {
+                    skin.border
+                })
+                .when(focused, |d| d.bg(skin.selection))
                 .text_sm()
                 .text_color(skin.text)
                 .cursor_pointer()
@@ -113,8 +127,26 @@ impl Render for MetaView {
                 .child(label)
         };
         let (me_ok, me_cancel) = (me.clone(), me);
+        // The keys the focus answers to, said while the footer has no message: Space only toggles in the list.
+        let mut hints: Vec<(String, String)> = Vec::new();
+        if !single && self.focus == Focus::List {
+            hints.push((
+                msg::meta_picker::KEY_SPACE.get().to_string(),
+                msg::meta_picker::HINT_TOGGLE.get().to_string(),
+            ));
+        }
+        hints.push((
+            msg::meta_picker::KEY_ENTER.get().to_string(),
+            msg::meta_picker::HINT_APPLY.get().to_string(),
+        ));
+        let hint_line = hints
+            .iter()
+            .map(|(k, what)| format!("{k} {what}"))
+            .collect::<Vec<_>>()
+            .join("   ");
         v_flex()
             .key_context(CONTEXT)
+            .track_focus(&self.keys)
             .w_full()
             .child(
                 div()
@@ -154,6 +186,15 @@ impl Render for MetaView {
                             .text_xs()
                             .text_color(skin.danger)
                             .child(SharedString::from(self.message.clone().unwrap_or_default())),
+                    )
+                    .child(
+                        div()
+                            .id("meta-hints")
+                            .debug_selector(|| "meta-hints".to_string())
+                            .flex_none()
+                            .text_xs()
+                            .text_color(skin.muted)
+                            .child(SharedString::from(hint_line)),
                     )
                     .child(
                         button("meta-cancel", msg::dialog::CANCEL.get().to_string(), false)

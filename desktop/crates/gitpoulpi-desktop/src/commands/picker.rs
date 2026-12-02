@@ -4,6 +4,7 @@
 //! Keyboard: type to filter, Up / Down / PageUp / PageDown move, Enter runs, Escape (or the close
 //! button) closes. A row can be dimmed: it still runs, but its reason is shown under the list.
 
+use crate::movable::Movable as _;
 use crate::zoom::zpx;
 use std::rc::Rc;
 
@@ -425,6 +426,12 @@ pub fn open(window: &mut Window, cx: &mut App, texts: Texts, provider: Provider)
         move |dialog, window, cx| {
             let picker = picker.clone();
             let dialog = dialog.close_button(true).overlay_closable(true);
+            // The terminal UI's palette is its own movable window, the other pickers another.
+            let id = if picker.read(cx).is_palette() {
+                "palette"
+            } else {
+                "picker"
+            };
             let dialog = if picker.read(cx).is_palette() {
                 dialog
                     .centered()
@@ -432,9 +439,7 @@ pub fn open(window: &mut Window, cx: &mut App, texts: Texts, provider: Provider)
             } else {
                 dialog.w(zpx(680.0))
             };
-            dialog
-                .p_0()
-                .content(move |content, _, _| content.child(picker.clone()))
+            dialog.p_0().movable(id, picker.clone(), cx)
         }
     });
     let focus = host.clone();

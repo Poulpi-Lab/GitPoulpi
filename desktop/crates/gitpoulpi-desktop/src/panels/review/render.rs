@@ -409,34 +409,26 @@ impl ReviewView {
     fn files_page(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
         let empty = self.files.is_empty();
         let notes = self.notes(cx);
-        self.sync_trailer(cx);
+        self.sync_inline(&notes, cx);
+        self.sync_trailer(&notes, cx);
         h_flex()
             .size_full()
             .child(self.file_list(skin, cx))
-            .child(
-                v_flex()
+            .child(v_flex().flex_1().min_w_0().h_full().child(if empty {
+                div()
                     .flex_1()
-                    .min_w_0()
-                    .h_full()
-                    .child(if empty {
-                        div()
-                            .flex_1()
-                            .p(zpx(12.0))
-                            .text_sm()
-                            .text_color(skin.muted)
-                            .child(msg::NO_FILES.get())
-                            .into_any_element()
-                    } else {
-                        div()
-                            .flex_1()
-                            .min_h_0()
-                            .child(self.diff.clone())
-                            .into_any_element()
-                    })
-                    .when(!self.anchored_notes(&notes).is_empty(), |d| {
-                        d.child(self.notes_panel(&notes, skin, cx))
-                    }),
-            )
+                    .p(zpx(12.0))
+                    .text_sm()
+                    .text_color(skin.muted)
+                    .child(msg::NO_FILES.get())
+                    .into_any_element()
+            } else {
+                div()
+                    .flex_1()
+                    .min_h_0()
+                    .child(self.diff.clone())
+                    .into_any_element()
+            }))
             .into_any_element()
     }
 

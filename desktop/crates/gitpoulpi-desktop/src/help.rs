@@ -8,6 +8,7 @@
 //! the same entries to its cells, this view lets the window wrap them. The keybinding *editor* is a Settings
 //! page, as in the terminal UI.
 
+use crate::movable::Movable as _;
 use crate::zoom::zpx;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -400,7 +401,7 @@ pub fn open(window: &mut Window, cx: &mut App) -> Entity<HelpView> {
     cx.set_global(Active(view.downgrade()));
     window.open_dialog(cx, {
         let view = view.clone();
-        move |dialog, window, _| {
+        move |dialog, window, cx| {
             let view = view.clone();
             let width = window.viewport_size().width * WIDTH_PERCENT;
             dialog
@@ -409,7 +410,7 @@ pub fn open(window: &mut Window, cx: &mut App) -> Entity<HelpView> {
                 .centered()
                 .w(width)
                 .p_0()
-                .content(move |content, _, _| content.child(view.clone()))
+                .movable("help", view.clone(), cx)
         }
     });
     let focus = view.clone();

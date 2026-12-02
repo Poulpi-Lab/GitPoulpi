@@ -1,11 +1,14 @@
 //! The metadata picker dialog: one popup that chooses assignees, reviewers or labels (a checkbox list with a
 //! filter) or the milestone (a radio list), then sends the edit. The terminal UI's `meta_picker` is the model.
 //!
-//! Keys: type to filter, Up / Down move, Space toggles (while the filter is empty), Enter applies (for the
-//! milestone: takes the row under the cursor), Esc and the close control cancel. Mouse: a click on a row
-//! toggles it, the Apply and Cancel buttons click. Everything loads on a worker thread; the dialog opens at
+//! Keys (the terminal UI's focus model): the filter has the focus first and a space types in it; Down (or
+//! Ctrl+J) enters the list, where Up / Down move and Space toggles, and Up from the first row returns to the
+//! filter; Tab and Shift+Tab step filter, list and buttons; Enter applies (for the milestone: takes the row
+//! under the cursor), Esc and the close control cancel. The milestone keeps Up / Down on its list from the
+//! filter. Mouse: a click on a row toggles it, the Apply and Cancel buttons click. Everything loads on a worker thread; the dialog opens at
 //! once and shows "Loading..." until the host answers.
 
+use crate::movable::Movable as _;
 use crate::zoom::zpx;
 use std::rc::Rc;
 use std::sync::{mpsc, Arc};
@@ -18,8 +21,8 @@ use gpui_kit::component::{
     WindowExt as _,
 };
 use gpui_kit::{
-    App, AppContext as _, Context, Entity, Focusable as _, Global, ParentElement as _,
-    ScrollStrategy, Styled as _, Subscription, UniformListScrollHandle, WeakEntity, Window,
+    App, AppContext as _, Context, Entity, Focusable as _, Global, ScrollStrategy, Styled as _,
+    Subscription, UniformListScrollHandle, WeakEntity, Window,
 };
 
 use super::{
@@ -40,22 +43,22 @@ pub fn current(cx: &App) -> Option<Entity<MetaView>> {
 }
 
 /// Moves the cursor or toggles for a key typed while a picker is open. `true` when the key was taken.
-pub fn navigate(key: &str, cx: &mut App) -> bool {
+pub fn navigate(key: &str, ctrl: bool, shift: bool, window: &mut Window, cx: &mut App) -> bool {
     let Some(view) = current(cx) else {
         return false;
     };
-    match key {
-        "up" => view.update(cx, |v, cx| v.step(-1, cx)),
-        "down" => view.update(cx, |v, cx| v.step(1, cx)),
-        "pageup" => view.update(cx, |v, cx| v.step(-8, cx)),
-        "pagedown" => view.update(cx, |v, cx| v.step(8, cx)),
-        "space" => {
-            let taken = view.update(cx, |v, cx| v.space(cx));
-            return taken;
-        }
-        _ => return false,
-    }
-    true
+    view.update(cx, |v, cx| v.on_key(key, ctrl, shift, window, cx))
+}
+
+/// Where the keyboard is in the picker (the terminal UI's `Focus`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Focus {
+    /// The filter field: typing (a space included) filters, Down enters the list.
+    Filter,
+    /// The rows: arrows move, Space toggles, Up from the first row returns to the filter.
+    List,
+    Apply,
+    Cancel,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -79,6 +82,10 @@ pub struct MetaView {
     /// Indexes into `items` that match the filter, best first.
     shown: Vec<usize>,
     cursor: usize,
+    /// Where the keyboard is.
+    focus: Focus,
+    /// Holds the keyboard while it is on the list or a button (the filter's own handle otherwise).
+    keys: gpui_kit::FocusHandle,
     /// A local Markdown folder takes values nobody used yet: the typed text is offered as a row.
     free_entry: bool,
     free: Option<usize>,
@@ -108,6 +115,7 @@ impl MetaView {
             window,
             |this: &mut MetaView, _, ev: &InputEvent, window, cx| match ev {
                 InputEvent::Change => this.refilter(cx),
+                InputEvent::Focus => this.focus = Focus::Filter,
                 InputEvent::PressEnter { .. } => this.enter(window, cx),
                 _ => {}
             },
@@ -125,6 +133,8 @@ impl MetaView {
             filter,
             shown: Vec::new(),
             cursor: 0,
+            focus: Focus::Filter,
+            keys: cx.focus_handle(),
             free_entry,
             free: None,
             collect: false,
@@ -167,6 +177,16 @@ impl MetaView {
 
     pub fn cursor(&self) -> usize {
         self.cursor
+    }
+
+    /// What is typed in the filter.
+    pub fn filter_text(&self, cx: &App) -> String {
+        self.filter.read(cx).value().to_string()
+    }
+
+    /// Where the keyboard is.
+    pub fn focus(&self) -> Focus {
+        self.focus
     }
 
     /// The labels of the rows shown, in order.
@@ -287,9 +307,10 @@ impl MetaView {
                 if q.is_empty() {
                     return Some((0, i));
                 }
+                // A plain case-insensitive substring of the name or the detail (the login), like the app's
+                // other pickers: a subsequence match listed unrelated people.
                 let hay = format!("{} {}", item.label, item.detail).to_lowercase();
-                gitpoulpi_core::fuzzy::score_lower(&hay, &q, gitpoulpi_core::fuzzy::Anchor::Whole)
-                    .map(|s| (s, i))
+                hay.find(&q).map(|at| (-(at as i32), i))
             })
             .collect();
         if !q.is_empty() {
@@ -315,12 +336,86 @@ impl MetaView {
         cx.notify();
     }
 
-    /// Space toggles the row under the cursor while the filter is empty (else it is typing).
-    fn space(&mut self, cx: &mut Context<Self>) -> bool {
-        if !self.filter.read(cx).value().is_empty() || self.shown.is_empty() {
-            return false;
+    /// The stops Tab walks: the milestone has no separate list stop (its arrows work from the filter).
+    fn order(&self) -> Vec<Focus> {
+        if self.field.is_single() {
+            vec![Focus::Filter, Focus::Apply, Focus::Cancel]
+        } else {
+            vec![Focus::Filter, Focus::List, Focus::Apply, Focus::Cancel]
         }
-        self.toggle(self.cursor, cx);
+    }
+
+    /// Puts the keyboard on `to`: the filter has its own handle, everything else the picker's.
+    fn go(&mut self, to: Focus, window: &mut Window, cx: &mut Context<Self>) {
+        self.focus = to;
+        let handle = match to {
+            Focus::Filter => self.filter.read(cx).focus_handle(cx),
+            _ => self.keys.clone(),
+        };
+        handle.focus(window, cx);
+        cx.notify();
+    }
+
+    /// A key typed while the picker has the keyboard (the interceptor of `commands/keys.rs` asks first, as
+    /// the filter field would take Up, Down and Tab for itself). `true` when it was taken.
+    pub fn on_key(
+        &mut self,
+        key: &str,
+        ctrl: bool,
+        shift: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let single = self.field.is_single();
+        if key == "tab" {
+            let order = self.order();
+            let at = order.iter().position(|f| *f == self.focus).unwrap_or(0);
+            let next = if shift {
+                (at + order.len() - 1) % order.len()
+            } else {
+                (at + 1) % order.len()
+            };
+            self.go(order[next], window, cx);
+            return true;
+        }
+        match (self.focus, key) {
+            (Focus::Cancel, "enter" | "space") => {
+                cx.emit(Closed(String::new()));
+                window.close_dialog(cx);
+            }
+            (Focus::Cancel, "left" | "up") => self.go(Focus::Apply, window, cx),
+            (Focus::Apply, "enter" | "space") => self.apply(window, cx),
+            (Focus::Apply, "right" | "down") => self.go(Focus::Cancel, window, cx),
+            (Focus::Apply, "up" | "left") => {
+                self.go(if single { Focus::Filter } else { Focus::List }, window, cx)
+            }
+            (Focus::Cancel | Focus::Apply, _) => return true,
+            // The milestone: the arrows move its list from the filter, and Space types.
+            (Focus::Filter, "up") if single => self.step(-1, cx),
+            (Focus::Filter, "down") if single => self.step(1, cx),
+            (Focus::Filter, "pageup") if single => self.step(-8, cx),
+            (Focus::Filter, "pagedown") if single => self.step(8, cx),
+            (Focus::Filter, "down") => {
+                if !self.shown.is_empty() {
+                    self.go(Focus::List, window, cx);
+                }
+            }
+            (Focus::Filter, "j") if ctrl => {
+                if !self.shown.is_empty() {
+                    self.go(Focus::List, window, cx);
+                }
+            }
+            (Focus::Filter, _) => return false,
+            (Focus::List, "up") if self.cursor == 0 => self.go(Focus::Filter, window, cx),
+            (Focus::List, "up") => self.step(-1, cx),
+            (Focus::List, "down") => self.step(1, cx),
+            (Focus::List, "pageup") => self.step(-8, cx),
+            (Focus::List, "pagedown") => self.step(8, cx),
+            (Focus::List, "space") => self.toggle(self.cursor, cx),
+            (Focus::List, "enter") => self.apply(window, cx),
+            // Typing in the list does nothing: the filter is a stop of its own.
+            (Focus::List, _) => return true,
+        }
         true
     }
 
@@ -330,6 +425,9 @@ impl MetaView {
             return;
         };
         self.cursor = at;
+        if !self.field.is_single() && self.focus == Focus::Filter {
+            self.focus = Focus::List;
+        }
         self.touched = true;
         self.message = None;
         let value = self.items[i].value.clone();
@@ -452,14 +550,14 @@ pub fn open(
         })
         .detach();
     let held = view.clone();
-    window.open_dialog(cx, move |dialog, _, _| {
+    window.open_dialog(cx, move |dialog, _, cx| {
         let view = held.clone();
         dialog
             .close_button(true)
             .overlay_closable(true)
             .w(zpx(520.0))
             .p_0()
-            .content(move |content, _, _| content.child(view.clone()))
+            .movable("meta_picker", view.clone(), cx)
     });
     let focus = view.clone();
     window.defer(cx, move |window, cx| {

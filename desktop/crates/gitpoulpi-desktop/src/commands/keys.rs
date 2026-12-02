@@ -302,8 +302,16 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         .iter()
         .any(|c| c.contains(crate::meta::view::CONTEXT))
     {
-        // The metadata picker: Up / Down move, Space toggles while the filter is empty.
-        if crate::meta::view::navigate(&event.keystroke.key, cx) {
+        // The metadata picker: the filter has the focus first, Down enters the list (Space toggles only
+        // there), Tab steps filter, list and buttons.
+        let ks = &event.keystroke;
+        if crate::meta::view::navigate(
+            &ks.key,
+            ks.modifiers.control,
+            ks.modifiers.shift,
+            window,
+            cx,
+        ) {
             cx.stop_propagation();
         }
         return;

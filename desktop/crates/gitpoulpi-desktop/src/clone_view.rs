@@ -10,6 +10,7 @@
 //! chooses a repository, then clones; `Ctrl+B` browses, `Alt+S` goes to the sources, `Ctrl+U` clears the
 //! field, `Esc` cancels (or goes back from the destination question).
 
+use crate::movable::Movable as _;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -1756,7 +1757,7 @@ pub fn open(
             .overlay_closable(outside)
             .w(zpx(920.0))
             .p_0()
-            .content(move |content, _, _| content.child(view.clone()))
+            .movable("clone", view.clone(), cx)
     });
     let focus = view.clone();
     window.defer(cx, move |window, cx| {

@@ -19,6 +19,7 @@
 mod trust;
 mod view;
 
+use crate::movable::Movable as _;
 use crate::zoom::zpx;
 use std::sync::Arc;
 use std::time::Instant;
@@ -41,8 +42,8 @@ use gpui_kit::component::{
     WindowExt as _,
 };
 use gpui_kit::{
-    App, AppContext as _, Context, Entity, FocusHandle, Focusable, ParentElement as _, Styled as _,
-    Subscription, Window,
+    App, AppContext as _, Context, Entity, FocusHandle, Focusable, Styled as _, Subscription,
+    Window,
 };
 
 use crate::commands::status;
@@ -991,14 +992,14 @@ pub fn open(
     let dialog = cx.new(|cx| FlowDialog::new(seed, actions, window, cx));
     cx.set_global(Open(dialog.downgrade()));
     let held = dialog.clone();
-    window.open_dialog(cx, move |d, _, _| {
+    window.open_dialog(cx, move |d, _, cx| {
         let view = held.clone();
         d.close_button(true)
             .overlay_closable(false)
             .keyboard(false)
             .w(zpx(580.0))
             .p_0()
-            .content(move |content, _, _| content.child(view.clone()))
+            .movable("flow", view.clone(), cx)
     });
     let focus = dialog.clone();
     window.defer(cx, move |window, cx| {

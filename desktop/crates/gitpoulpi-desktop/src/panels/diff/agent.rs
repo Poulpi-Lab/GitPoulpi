@@ -50,7 +50,7 @@ impl DiffPane {
         self.anchor = None;
         let top = scroll_for(self.cursor, self.viewport_rows());
         self.list.scroll_to(ListOffset {
-            item_ix: top,
+            item_ix: self.item_of_row(top),
             offset_in_item: zpx(0.0),
         });
         cx.notify();
@@ -94,7 +94,7 @@ impl DiffPane {
         let cursor_line = meta
             .get(self.cursor)
             .and_then(|r| r.numbers[1].or(r.numbers[0]));
-        let top = self.list.logical_scroll_top().item_ix;
+        let top = self.top_row();
         let end = (top + self.viewport_rows()).min(meta.len());
         let span = |side: usize| {
             let slice = meta.get(top..end)?;

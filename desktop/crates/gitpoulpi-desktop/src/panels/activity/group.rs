@@ -4,6 +4,7 @@
 //!
 //! The rejected-push dialog (pull first, force push with lease, cancel) is `resolve`.
 
+use crate::movable::Movable as _;
 use crate::zoom::zpx;
 use gitpoulpi_core::domain::{GroupRunStatus, Integration, TargetStatus};
 use gitpoulpi_i18n::msg::push_group as m;
@@ -332,14 +333,14 @@ pub fn open(window: &mut Window, cx: &mut App) -> Option<Entity<GroupView>> {
     cx.set_global(OpenGroup(view.downgrade()));
     window.open_dialog(cx, {
         let view = view.clone();
-        move |dialog, _, _| {
+        move |dialog, _, cx| {
             let view = view.clone();
             dialog
                 .close_button(true)
                 .overlay_closable(true)
                 .w(zpx(560.0))
                 .p_0()
-                .content(move |content, _, _| content.child(view.clone()))
+                .movable("group_run", view.clone(), cx)
         }
     });
     let focus = view.clone();

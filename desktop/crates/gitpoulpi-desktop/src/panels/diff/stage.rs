@@ -86,7 +86,7 @@ impl DiffPane {
 
     /// The row at the top of the list (tests and the status line).
     pub fn top_row(&self) -> usize {
-        self.list.logical_scroll_top().item_ix
+        self.row_of_item(self.list.logical_scroll_top().item_ix)
     }
 
     /// The path shown.
@@ -102,7 +102,8 @@ impl DiffPane {
             self.anchor = Some(self.cursor);
         }
         self.cursor = row.min(last);
-        self.list.scroll_to_reveal_item(self.cursor);
+        self.list
+            .scroll_to_reveal_item(self.item_of_row(self.cursor));
         cx.notify();
     }
 
@@ -110,7 +111,8 @@ impl DiffPane {
     pub fn row_origin(&self, row: usize) -> gpui_kit::Point<gpui_kit::Pixels> {
         let b = self.body_bounds.get();
         let top = self.list.logical_scroll_top().item_ix;
-        let y = row.saturating_sub(top) as f32 * super::line_h() + super::line_h();
+        let y =
+            self.item_of_row(row).saturating_sub(top) as f32 * super::line_h() + super::line_h();
         gpui_kit::point(b.origin.x + zpx(24.0), b.origin.y + gpui_kit::px(y))
     }
 
@@ -366,7 +368,7 @@ impl DiffPane {
     /// Scrolls so the cursor row is at the top (tests and the "go to hunk" jumps).
     pub fn reveal_cursor(&mut self) {
         self.list.scroll_to(ListOffset {
-            item_ix: self.cursor,
+            item_ix: self.item_of_row(self.cursor),
             offset_in_item: zpx(0.0),
         });
     }

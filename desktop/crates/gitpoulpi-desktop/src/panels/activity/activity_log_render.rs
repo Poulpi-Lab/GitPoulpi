@@ -3,6 +3,7 @@
 //! the Level box and the filter, the level toggles with their counts, the buttons), the list, the notice row
 //! and the hint row. The keys are the terminal UI's (`panel::on_key`), so the hint line is true.
 
+use crate::movable::Movable as _;
 use crate::zoom::zpx;
 use gitpoulpi_i18n::msg::activity_log as m;
 use gitpoulpi_log::Level;
@@ -765,14 +766,14 @@ pub fn open(
     cx.set_global(OpenLog(view.downgrade()));
     window.open_dialog(cx, {
         let view = view.clone();
-        move |dialog, _, _| {
+        move |dialog, _, cx| {
             let view = view.clone();
             dialog
                 .close_button(true)
                 .overlay_closable(true)
                 .w(zpx(920.0))
                 .p_0()
-                .content(move |content, _, _| content.child(view.clone()))
+                .movable("activity_log", view.clone(), cx)
         }
     });
     let focus = view.clone();

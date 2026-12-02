@@ -305,7 +305,7 @@ impl RefsPanel {
             })
             .when_some(target.clone().filter(|_| draggable), |d, t| {
                 let name = t.name();
-                d.on_drag(DraggedRef(t), move |_, _, _, cx| {
+                d.on_drag(DraggedRef(t, false), move |_, _, _, cx| {
                     cx.new(|_| DragPreview(name.clone()))
                 })
             })
@@ -313,8 +313,9 @@ impl RefsPanel {
                 let (me, section) = (me.clone(), section.clone());
                 move |dragged: &DraggedRef, window, cx| {
                     let (source, at) = (dragged.0.clone(), window.mouse_position());
+                    let from_pill = dragged.1;
                     let _ = me.update(cx, |this, cx| {
-                        this.row_dropped(source, section.kind, ix, at, cx)
+                        this.row_dropped(source, from_pill, section.kind, ix, at, cx)
                     });
                 }
             })

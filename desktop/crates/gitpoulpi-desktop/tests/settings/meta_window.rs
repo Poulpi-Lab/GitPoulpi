@@ -169,7 +169,7 @@ fn labels_of_an_issue_keep_the_hosts_order_and_the_milestone_is_one_choice(
 }
 
 #[gpui_kit::test]
-fn the_filter_narrows_the_rows_and_space_toggles_only_while_it_is_empty(cx: &mut TestAppContext) {
+fn the_filter_narrows_the_rows_by_substring(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();
     let repo = repo();
     let mut host = Host::new();
@@ -184,18 +184,16 @@ fn the_filter_narrows_the_rows_and_space_toggles_only_while_it_is_empty(cx: &mut
     let rows = p.read_with(cx, |p, _| p.labels());
     assert_eq!(rows[0], "lee", "the best match leads: {rows:?}");
     assert!(!rows.contains(&"sam".to_string()), "{rows:?}");
-    // The keyboard: Space toggles only while the filter is empty, so a space in a filter is typing.
+    // A substring, not a subsequence: `ls` (the letters of `lee` and `sam` in order) matches nobody.
+    cx.update_window(window, |_, w, cx| {
+        p.update(cx, |p, cx| p.set_filter("ls", w, cx))
+    })
+    .unwrap();
+    assert!(p.read_with(cx, |p, _| p.labels()).is_empty());
     cx.update_window(window, |_, w, cx| {
         p.update(cx, |p, cx| p.set_filter("", w, cx))
     })
     .unwrap();
-    assert!(cx.update(|cx| view::navigate("down", cx)));
-    assert_eq!(p.read_with(cx, |p, _| p.cursor()), 1);
-    assert!(cx.update(|cx| view::navigate("space", cx)));
-    assert_eq!(
-        p.read_with(cx, |p, _| p.checked().to_vec()),
-        vec!["kai", "lee"]
-    );
     host.members.clear();
 }
 
@@ -257,4 +255,83 @@ fn a_provider_without_metadata_offers_no_rows_and_the_palette_says_why(cx: &mut 
         "{}",
         notice(cx, &ws)
     );
+}
+
+fn press_key(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    k: &'static str,
+    typed: Option<&str>,
+) {
+    let mut ks = gpui_kit::Keystroke::parse(k).unwrap();
+    if let Some(t) = typed {
+        ks.key_char = Some(t.to_string());
+    }
+    cx.update_window(window, |_, w, cx| w.dispatch_keystroke(ks, cx))
+        .unwrap();
+    cx.run_until_parked();
+}
+
+fn filter_text(cx: &mut TestAppContext, p: &Entity<view::MetaView>) -> String {
+    p.read_with(cx, |p, cx| p.filter_text(cx))
+}
+
+/// The terminal UI's focus model (1.4.2): the filter has the focus first and a space types in it; Down
+/// enters the list, where Space toggles; Up from the first row returns to the filter; Tab steps filter, list
+/// and the two buttons. Real keys on the real window.
+#[gpui_kit::test]
+fn the_filter_has_the_focus_first_a_space_types_and_down_enters_the_list(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let repo = repo();
+    let host = Host::new();
+    let (window, _ws) = open(cx, &repo, &host, true);
+    run(cx, window, "palette.hosting_edit_assignees");
+    choose(cx, window, "!1");
+    let p = wait_loaded(cx);
+    assert_eq!(p.read_with(cx, |p, _| p.focus()), view::Focus::Filter);
+    // A space in the filter is typing, and nothing is toggled.
+    let before = p.read_with(cx, |p, _| p.checked().to_vec());
+    press_key(cx, window, "l", Some("l"));
+    press_key(cx, window, "space", Some(" "));
+    assert_eq!(filter_text(cx, &p), "l ");
+    // Digits are typing too (a project number, `1252`), never a count.
+    for d in ["1", "2", "5", "2"] {
+        press_key(cx, window, d, Some(d));
+    }
+    assert_eq!(filter_text(cx, &p), "l 1252");
+    assert_eq!(p.read_with(cx, |p, _| p.checked().to_vec()), before);
+    // The hint names Space only while the list has the focus.
+    let hints = |cx: &mut TestAppContext| {
+        crate::gesture_common::settle(cx, window);
+        crate::gesture_common::drawn(cx, window, "meta-hints")
+    };
+    assert!(hints(cx));
+    cx.update_window(window, |_, w, cx| {
+        p.update(cx, |p, cx| p.set_filter("", w, cx))
+    })
+    .unwrap();
+    // Down enters the list; Space toggles the row; Up from the first row goes back to the filter.
+    press_key(cx, window, "down", None);
+    assert_eq!(p.read_with(cx, |p, _| p.focus()), view::Focus::List);
+    let first = p.read_with(cx, |p, _| p.labels()[0].clone());
+    press_key(cx, window, "space", Some(" "));
+    assert!(p.read_with(cx, |p, _| p.checked().contains(&first)
+        != before.contains(&first)));
+    assert_eq!(filter_text(cx, &p), "", "a space in the list is not typed");
+    press_key(cx, window, "up", None);
+    assert_eq!(p.read_with(cx, |p, _| p.focus()), view::Focus::Filter);
+    // Down, Down, then Up moves inside the list without leaving it.
+    press_key(cx, window, "down", None);
+    press_key(cx, window, "down", None);
+    press_key(cx, window, "up", None);
+    assert_eq!(p.read_with(cx, |p, _| p.focus()), view::Focus::List);
+    // Tab steps list, Apply, Cancel, filter (wrapping), Shift+Tab goes back.
+    press_key(cx, window, "tab", None);
+    assert_eq!(p.read_with(cx, |p, _| p.focus()), view::Focus::Apply);
+    press_key(cx, window, "tab", None);
+    assert_eq!(p.read_with(cx, |p, _| p.focus()), view::Focus::Cancel);
+    press_key(cx, window, "tab", None);
+    assert_eq!(p.read_with(cx, |p, _| p.focus()), view::Focus::Filter);
+    press_key(cx, window, "shift-tab", None);
+    assert_eq!(p.read_with(cx, |p, _| p.focus()), view::Focus::Cancel);
 }

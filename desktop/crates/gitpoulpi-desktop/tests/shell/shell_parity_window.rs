@@ -605,6 +605,54 @@ fn a_pull_row_shows_its_tip_beside_the_menu_while_the_pointer_is_on_it(cx: &mut 
     assert!(bounds(cx, w.window, "tb-pull-tip-0").is_none());
 }
 
+/// The tip's box is as wide as its text is set in the font (plus its padding and border), measured, not a
+/// width guessed from the number of characters.
+#[gpui_kit::test]
+fn a_dropdown_tip_is_as_wide_as_its_text_measured_in_the_font(cx: &mut TestAppContext) {
+    let repo = repo_with(2);
+    let w = open_on(cx, repo.root());
+    draw(cx, w.window);
+    click(cx, w.window, "tb-pull-arrow");
+    draw(cx, w.window);
+    let row = bounds(cx, w.window, "tb-pull-row-0").expect("the row");
+    let mut v = gpui_kit::VisualTestContext::from_window(w.window, cx);
+    v.simulate_mouse_move(row.center(), None, gpui_kit::Modifiers::default());
+    draw(cx, w.window);
+    draw(cx, w.window);
+    let tip = bounds(cx, w.window, "tb-pull-tip-0").expect("the tip is drawn on hover");
+    // Fetch All's tip.
+    let text = gitpoulpi_i18n::msg::remotes::TIP_FETCH_ALL
+        .get()
+        .to_string();
+    let set = cx
+        .update_window(w.window, |_, window, _| {
+            let font = window.text_style().font();
+            let size = window.rem_size() * 0.75;
+            text.lines()
+                .map(|l| {
+                    let run = gpui_kit::TextRun {
+                        len: l.len(),
+                        font: font.clone(),
+                        color: gpui_kit::Hsla::default(),
+                        background_color: None,
+                        underline: None,
+                        strikethrough: None,
+                    };
+                    window
+                        .text_system()
+                        .shape_line(l.to_string().into(), size, &[run], None)
+                        .width
+                })
+                .fold(px(0.0), |a, b| if b > a { b } else { a })
+        })
+        .unwrap();
+    assert!(
+        (tip.size.width - (set + px(18.0))).abs() <= px(2.0) || tip.size.width == px(360.0),
+        "{:?} for a text set {set:?} wide",
+        tip.size.width
+    );
+}
+
 #[gpui_kit::test]
 fn the_push_arrow_with_no_remote_says_why_in_its_menu(cx: &mut TestAppContext) {
     let repo = repo_with(2);

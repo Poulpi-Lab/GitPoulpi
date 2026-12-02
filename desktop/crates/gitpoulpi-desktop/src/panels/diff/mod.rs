@@ -89,6 +89,9 @@ pub fn init(cx: &mut App) {
 
 pub enum DiffPaneEvent {
     Close,
+    /// The rows were built again (a file, a layout or a toggle changed): a host that hangs notes on lines
+    /// places them again.
+    Rebuilt,
     /// Stage, unstage or discard a hunk or some lines: the window carries it out.
     Part(PartRequest),
     /// A line for the status line (why a request did nothing).
@@ -125,6 +128,39 @@ pub type TrailerRow = Rc<dyn Fn(usize, &mut Window, &mut App) -> AnyElement>;
 pub struct Trailer {
     pub count: usize,
     pub render: TrailerRow,
+}
+
+/// Notes the host hangs under the lines they are about (the review's threads, pending comments and
+/// suggestions, drawn under their line like the terminal UI's annotation rows): `anchors[k]` is the side and
+/// number of the line note `k` sits under, `render` makes note `k`'s card. A note whose line is not in the
+/// rows shown is not drawn (the host lists it after the hunks, [`Trailer`]).
+#[derive(Clone)]
+pub struct InlineNotes {
+    pub anchors: Vec<(gitpoulpi_hosting::DiffSide, u32)>,
+    pub render: TrailerRow,
+}
+
+/// What one item of the pane's list is.
+enum Item {
+    /// Row `r` of the file.
+    Row(usize),
+    /// The `j`th placed note (in `inline_at`).
+    Note(usize),
+}
+
+/// Which item of the list is item `ix`, given where the notes sit (`(row, note)` by row).
+fn locate(at: &[(usize, usize)], ix: usize) -> Item {
+    // Entry `j` is the item right after its row: after `row + 1` rows and `j` earlier notes.
+    for (j, (row, _)) in at.iter().enumerate() {
+        let pos = row + 1 + j;
+        if ix == pos {
+            return Item::Note(j);
+        }
+        if ix < pos {
+            return Item::Row(ix - j);
+        }
+    }
+    Item::Row(ix - at.len())
 }
 
 pub struct DiffPane {
@@ -186,6 +222,9 @@ pub struct DiffPane {
     /// Rows after the file's last row, supplied by the host (the review's notes that have no line:
     /// the terminal draws them in the diff's own row list, after the hunks).
     trailer: Option<Trailer>,
+    /// Notes drawn under their line, and where each one landed: `(row, note)` by row.
+    inline: Option<InlineNotes>,
+    inline_at: Vec<(usize, usize)>,
     /// Drawn without its own frame (the host's box has one).
     bare: bool,
     _task: Option<Task<()>>,
@@ -237,6 +276,8 @@ impl DiffPane {
             focus: cx.focus_handle(),
             embedded: false,
             trailer: None,
+            inline: None,
+            inline_at: Vec::new(),
             bare: false,
             _task: None,
             _subs: Vec::new(),
@@ -253,7 +294,7 @@ impl DiffPane {
 
     /// Gives the pane rows to draw after the file's last one (or takes them away with `None`).
     pub fn set_trailer(&mut self, trailer: Option<Trailer>, cx: &mut Context<Self>) {
-        let rows = self.rows.lines.len();
+        let rows = self.rows.lines.len() + self.inline_at.len();
         let (old, new) = (
             self.trailer.as_ref().map_or(0, |t| t.count),
             trailer.as_ref().map_or(0, |t| t.count),
@@ -263,6 +304,85 @@ impl DiffPane {
         }
         self.trailer = trailer;
         cx.notify();
+    }
+
+    /// Gives the pane notes to draw under the lines they are about (or takes them away with `None`).
+    pub fn set_inline(&mut self, inline: Option<InlineNotes>, cx: &mut Context<Self>) {
+        let same = match (&self.inline, &inline) {
+            (None, None) => true,
+            (Some(a), Some(b)) => a.anchors == b.anchors,
+            _ => false,
+        };
+        self.inline = inline;
+        if !same {
+            self.place_inline();
+            self.reset_list();
+        }
+        cx.notify();
+    }
+
+    /// Where each note sits: under the first row that shows its line (the terminal UI places a note once,
+    /// after the first row that carries the line).
+    fn place_inline(&mut self) {
+        self.inline_at.clear();
+        let Some(inline) = &self.inline else { return };
+        for (k, (side, line)) in inline.anchors.iter().enumerate() {
+            let slot = usize::from(*side == gitpoulpi_hosting::DiffSide::New);
+            let row = self
+                .rows
+                .meta
+                .iter()
+                .position(|m| !m.header && m.numbers[slot] == Some(*line));
+            if let Some(row) = row {
+                self.inline_at.push((row, k));
+            }
+        }
+        self.inline_at.sort();
+    }
+
+    /// Whether the rows shown carry `line` of `side` (true while the rows are still being built: the
+    /// host asks again when they are).
+    pub fn shows_line(&self, side: gitpoulpi_hosting::DiffSide, line: u32) -> bool {
+        if self.loading {
+            return true;
+        }
+        let slot = usize::from(side == gitpoulpi_hosting::DiffSide::New);
+        self.rows
+            .meta
+            .iter()
+            .any(|m| !m.header && m.numbers[slot] == Some(line))
+    }
+
+    /// The items of the list: the rows, the notes under them, the trailer.
+    fn item_count(&self) -> usize {
+        self.rows.lines.len() + self.inline_at.len() + self.trailer.as_ref().map_or(0, |t| t.count)
+    }
+
+    /// Starts the list over for a changed set of items, on the same place.
+    fn reset_list(&mut self) {
+        if self.loading {
+            return;
+        }
+        let top = self.list.logical_scroll_top();
+        let n = self.item_count();
+        self.list.reset(n);
+        self.list.scroll_to(ListOffset {
+            item_ix: top.item_ix.min(n.saturating_sub(1)),
+            offset_in_item: top.offset_in_item,
+        });
+    }
+
+    /// The list item that shows row `row`.
+    pub(super) fn item_of_row(&self, row: usize) -> usize {
+        row + self.inline_at.partition_point(|(r, _)| *r < row)
+    }
+
+    /// The row list item `ix` is, or is under.
+    pub(super) fn row_of_item(&self, ix: usize) -> usize {
+        match locate(&self.inline_at, ix) {
+            Item::Row(r) => r,
+            Item::Note(j) => self.inline_at[j].0,
+        }
     }
 
     /// The pane is the right half of the File History (no close control and no file buttons of its own).
@@ -320,6 +440,7 @@ impl DiffPane {
         let rev = self.revision;
         let Some(orig) = self.files.get(self.selected).cloned() else {
             self.rows = Arc::default();
+            self.inline_at.clear();
             self.list.reset(0);
             self.loading = false;
             cx.notify();
@@ -348,9 +469,10 @@ impl DiffPane {
                     return;
                 }
                 this.loading = false;
-                this.list
-                    .reset(built.lines.len() + this.trailer.as_ref().map_or(0, |t| t.count));
                 this.rows = Arc::new(built);
+                this.place_inline();
+                this.list.reset(this.item_count());
+                cx.emit(DiffPaneEvent::Rebuilt);
                 this.cursor = match this.keep_cursor.take() {
                     Some(row) => row.min(this.rows.lines.len().saturating_sub(1)),
                     None => this.home_row(),
@@ -428,7 +550,7 @@ impl DiffPane {
         // The terminal UI's `jump_to_hunk`: measured from the cursor while it is on screen, else from the top
         // of the view; the cursor lands on the header (so the next Space stages that hunk) and the view
         // scrolls to it; at the ends it says so.
-        let top = self.list.logical_scroll_top().item_ix;
+        let top = self.top_row();
         let visible = top..top + self.page_rows() as usize;
         let from = if visible.contains(&self.cursor) {
             self.cursor
@@ -445,7 +567,7 @@ impl DiffPane {
             Some(ix) => {
                 self.cursor = ix;
                 self.list.scroll_to(ListOffset {
-                    item_ix: ix,
+                    item_ix: self.item_of_row(ix),
                     offset_in_item: zpx(0.0),
                 });
             }
@@ -639,11 +761,22 @@ impl Render for DiffPane {
         } else {
             let leave = cx.entity().downgrade();
             let trailer = self.trailer.clone();
-            let nrows = self.rows.lines.len();
+            let notes = self.inline.as_ref().map(|i| i.render.clone());
+            let at = self.inline_at.clone();
+            let nrows = self.rows.lines.len() + at.len();
             let items = list(self.list.clone(), move |ix, w, cx| {
                 if let (true, Some(t)) = (ix >= nrows, trailer.as_ref()) {
                     return (t.render)(ix - nrows, w, cx);
                 }
+                let ix = match locate(&at, ix) {
+                    Item::Row(row) => row,
+                    Item::Note(j) => {
+                        return match &notes {
+                            Some(render) => render(at[j].1, w, cx),
+                            None => div().into_any_element(),
+                        };
+                    }
+                };
                 let row = paint.row(ix);
                 if paint.syntax_wants_repaint() {
                     paint.schedule_repaint(cx);

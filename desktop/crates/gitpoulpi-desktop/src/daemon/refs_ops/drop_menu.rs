@@ -284,3 +284,119 @@ pub fn drop_plan(
         Err(why) => Plan::Say(why),
     }
 }
+
+/// Whether either side of a drop is a combined Log pill (a local branch and its remote-tracking branch at
+/// one commit, drawn as one pill), so the drop stands for both refs (the terminal UI's `Combined`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Combined {
+    pub source: bool,
+    pub target: bool,
+}
+
+/// Whether a pill for `target` is the combined one: a local branch with its remote-tracking branch at the
+/// same commit (`gitpoulpi_link::ref_drop::pill_twin`).
+pub fn pill_is_combined(snap: &Snapshot, target: &RefTarget) -> bool {
+    matches!(target, RefTarget::Local(_)) && twin(snap, target).is_some()
+}
+
+/// The other half of a combined pill.
+fn twin(snap: &Snapshot, target: &RefTarget) -> Option<RefTarget> {
+    let kind = target.kind()?;
+    gitpoulpi_link::ref_drop::pill_twin(&snap.refs, kind, &target.name())
+        .map(|(name, kind)| RefTarget::of_kind(kind, &name))
+}
+
+/// [`drop_is_valid`] for pills that may be combined: valid when any pair the two pills stand for is, but
+/// never a pill on itself (the terminal UI's `ref_drop_is_valid_combined`).
+pub fn drop_is_valid_combined(
+    snap: &Snapshot,
+    source: &RefTarget,
+    target: &RefTarget,
+    combined: Combined,
+) -> bool {
+    if source == target {
+        return false;
+    }
+    let half = |t: &RefTarget, on: bool| on.then(|| twin(snap, t)).flatten();
+    let (st, ct) = (half(source, combined.source), half(target, combined.target));
+    drop_is_valid(source, target)
+        || st.as_ref().is_some_and(|s| drop_is_valid(s, target))
+        || ct.as_ref().is_some_and(|c| drop_is_valid(source, c))
+        || st.zip(ct).is_some_and(|(s, c)| drop_is_valid(&s, &c))
+}
+
+/// [`drop_rows`] for pills that may be combined: the rows of every (source, target) pair the pills stand
+/// for, joined into one menu with a rule between the groups (local target rows first, then the remote
+/// ones). A row that a pair repeats (the same operation, or the same grayed reason) is listed once, the
+/// first pair's wording winning (the terminal UI's `drop_menu_entries_combined`).
+pub fn drop_rows_combined(
+    snap: &Snapshot,
+    source: &RefTarget,
+    target: &RefTarget,
+    combined: Combined,
+) -> Vec<DropRow> {
+    if !combined.source && !combined.target {
+        return drop_rows(snap, source, target);
+    }
+    let sides = |t: &RefTarget, on: bool| {
+        let mut v = vec![t.clone()];
+        if on {
+            v.extend(twin(snap, t));
+        }
+        v
+    };
+    let mut targets = sides(target, combined.target);
+    targets.sort_by_key(|t| t.kind() != Some(RefRowKind::Local));
+    let sources = sides(source, combined.source);
+    let mut seen_ops: Vec<DropOp> = Vec::new();
+    let mut seen_labels: Vec<String> = Vec::new();
+    let mut out: Vec<DropRow> = Vec::new();
+    for t in &targets {
+        let mut group: Vec<DropRow> = Vec::new();
+        for (i, s) in sources.iter().enumerate() {
+            for row in drop_rows(snap, s, t) {
+                match (row.op, row.why.is_some()) {
+                    (Some(op), false) => {
+                        if seen_ops.contains(&op) {
+                            continue;
+                        }
+                        seen_ops.push(op);
+                    }
+                    // A grayed row of the source's other half repeats the first half's (same request,
+                    // same reason).
+                    (Some(_), true) if i > 0 => continue,
+                    (Some(_), true) => {
+                        if seen_labels.contains(&row.label) {
+                            continue;
+                        }
+                        seen_labels.push(row.label.clone());
+                    }
+                    (None, _) => {}
+                }
+                group.push(row);
+            }
+        }
+        // The pushed half of a combined source can start the request now: the other half's grayed "push
+        // first" row is then out of date.
+        if group
+            .iter()
+            .any(|r| r.op == Some(DropOp::PullRequest) && r.why.is_none())
+        {
+            group.retain(|r| !(r.why.is_some() && r.glyph == "\u{21F1}"));
+        }
+        // Rules only between rows.
+        while group.first().is_some_and(|r| r.op.is_none()) {
+            group.remove(0);
+        }
+        while group.last().is_some_and(|r| r.op.is_none()) {
+            group.pop();
+        }
+        if !group.is_empty() {
+            if !out.is_empty() {
+                out.push(DropRow::rule());
+            }
+            out.extend(group);
+        }
+    }
+    out
+}

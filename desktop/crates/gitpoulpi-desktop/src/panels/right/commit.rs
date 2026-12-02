@@ -158,7 +158,16 @@ impl RightPanel {
                                 linked.unwrap_or_else(|| fenced(&text)),
                             )
                             .style(message_style(family.clone()).paragraph_gap(gpui_kit::rems(0.0)))
-                            .selectable(true),
+                            .selectable(true)
+                            // The terminal UI's click on a reference: it opens in the browser and the
+                            // status line says so (the same key). Only references that resolve are links.
+                            .on_link_click(|url, _, _, cx| {
+                                cx.open_url(url);
+                                crate::commands::status::set(
+                                    cx,
+                                    gitpoulpi_i18n::msg::input::opened_in_browser(url),
+                                );
+                            }),
                         )
                 })
         };

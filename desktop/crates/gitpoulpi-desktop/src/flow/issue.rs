@@ -9,6 +9,7 @@
 //! `FlowRun` request of action `pick_up` (`gitpoulpi_link::flow::issue::PickUp`), journaled like every
 //! flow action.
 
+use crate::movable::Movable as _;
 use crate::zoom::zpx;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -1074,14 +1075,14 @@ pub fn open_dialog(seed: IssueSeed, window: &mut Window, cx: &mut App) -> Entity
     let dialog = cx.new(|cx| IssueFlowDialog::new(seed, window, cx));
     cx.set_global(Open(dialog.downgrade()));
     let held = dialog.clone();
-    window.open_dialog(cx, move |d, _, _| {
+    window.open_dialog(cx, move |d, _, cx| {
         let view = held.clone();
         d.close_button(true)
             .overlay_closable(false)
             .keyboard(false)
             .w(zpx(560.0))
             .p_0()
-            .content(move |content, _, _| content.child(view.clone()))
+            .movable("issue_flow", view.clone(), cx)
     });
     dialog
 }

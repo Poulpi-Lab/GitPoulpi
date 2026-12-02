@@ -71,7 +71,7 @@ pub fn settings_surface(key: &str) -> Surface {
 const SCROLL_REASON: &str =
     "The terminal scrolls panes sideways; the desktop truncates text and resizes panes instead.";
 const ARRANGE_REASON: &str =
-    "Terminal dialogs are moved and resized by hand; desktop dialogs are modal and centred.";
+    "The terminal arranges a dialog with its keyboard mode; the desktop moves a dialog by dragging its title bar.";
 const PANE_SCROLL_REASON: &str =
     "The terminal scrolls panes sideways; desktop panes ellipsize and resize instead.";
 const FOLDER_PICKER_REASON: &str =
@@ -105,7 +105,7 @@ pub const MESSAGE_SCROLL_REASON: &str =
 
 /// The reason the dialog arrange / pane palette commands are terminal-only.
 pub const DIALOG_REASON: &str =
-    "Desktop dialogs are modal and centred and their panes do not move, so there is nothing to arrange.";
+    "The terminal resets a dialog to its own place and size; the desktop keeps a moved dialog where it was put for the session.";
 
 /// The reason `Quit and cd here` is terminal-only.
 pub const QUIT_CD_REASON: &str =

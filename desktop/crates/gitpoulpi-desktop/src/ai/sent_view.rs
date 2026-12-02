@@ -8,6 +8,7 @@
 //! the buttons, Space toggles the box, Enter presses a button, PageUp / PageDown / Home / End scroll the pane
 //! from anywhere (and the arrows while it has the focus), Alt+W shows or hides it.
 
+use crate::movable::Movable as _;
 use gitpoulpi_ai::Prepared;
 use gitpoulpi_config::AiAction;
 use gitpoulpi_i18n::msg::ai_privacy as m;
@@ -580,14 +581,14 @@ pub fn open(
     });
     cx.set_global(Open(view.downgrade()));
     let held = view.clone();
-    window.open_dialog(cx, move |dialog, _, _| {
+    window.open_dialog(cx, move |dialog, _, cx| {
         let view = held.clone();
         dialog
             .close_button(true)
             .overlay_closable(true)
             .w(zpx(800.0))
             .p_0()
-            .content(move |content, _, _| content.child(view.clone()))
+            .movable("ai_sent", view.clone(), cx)
     });
     let focus = view.read(cx).focus_handle.clone();
     window.defer(cx, move |window, cx| focus.focus(window, cx));

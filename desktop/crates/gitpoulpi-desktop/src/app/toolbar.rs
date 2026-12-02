@@ -1002,14 +1002,7 @@ fn transfer_arrow(
                                     let (tip, hover, at) = (tip.clone(), hover.clone(), at.clone());
                                     let skin = cx.global::<Skin>().clone();
                                     let beside = tip.as_ref().filter(|_| hover.get()).map(|text| {
-                                        menu_side_tip(
-                                            text,
-                                            at.get(),
-                                            window.viewport_size(),
-                                            &skin,
-                                            id,
-                                            ix,
-                                        )
+                                        menu_side_tip(text, at.get(), window, &skin, id, ix)
                                     });
                                     let (probe, over) = (at.clone(), hover.clone());
                                     div()
@@ -1056,16 +1049,18 @@ fn tip_text_some(tip: &Option<String>) -> bool {
 fn menu_side_tip(
     text: &str,
     row: gpui_kit::Bounds<gpui_kit::Pixels>,
-    window: gpui_kit::Size<gpui_kit::Pixels>,
+    win: &Window,
     skin: &Skin,
     id: &'static str,
     ix: usize,
 ) -> AnyElement {
     use gpui_kit::{anchored, deferred, px, Anchor};
+    let window = win.viewport_size();
     // The menu's own padding sits between the row and the menu's edge.
     let gap = zpx(14.0);
-    let width = (text.chars().count() as f32 * zpx(7.0).as_f32() + zpx(24.0).as_f32())
-        .min(zpx(360.0).as_f32());
+    // The width of the text as the font sets it (its longest line), plus the box's padding and border.
+    let width =
+        (tip_text_width(win, text) + 2.0 * zpx(8.0).as_f32() + 2.0).min(zpx(360.0).as_f32());
     let fits = row.right() + gap + px(width) <= window.width - px(8.0);
     deferred(
         anchored().anchor(Anchor::TopLeft).child(
@@ -1090,6 +1085,30 @@ fn menu_side_tip(
     )
     .with_priority(8)
     .into_any_element()
+}
+
+/// The width of `text` set in the current font at the tip's size (`text_xs`): its longest line.
+fn tip_text_width(window: &Window, text: &str) -> f32 {
+    let size = window.rem_size() * 0.75;
+    let font = window.text_style().font();
+    text.lines()
+        .map(|line| {
+            let run = gpui_kit::TextRun {
+                len: line.len(),
+                font: font.clone(),
+                color: gpui_kit::Hsla::default(),
+                background_color: None,
+                underline: None,
+                strikethrough: None,
+            };
+            window
+                .text_system()
+                .shape_line(line.to_string().into(), size, &[run], None)
+                .width
+                .as_f32()
+        })
+        .fold(0.0, f32::max)
+        .ceil()
 }
 
 #[cfg(test)]

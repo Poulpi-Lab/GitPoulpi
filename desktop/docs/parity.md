@@ -106,7 +106,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `nav_prefix.status_narrower` | nav_prefix | Narrow Status Pane | Shift+Right / Ctrl+N Shift+Right | done |
 | `nav_prefix.agent_show` | nav_prefix | Agent: Show the Pending View | Enter / Ctrl+N Enter | done |
 | `nav_prefix.agent_back` | nav_prefix | Agent: Back (or Dismiss the Pending View) | Backspace | done |
-| `nav_prefix.arrange_dialog` | nav_prefix | Arrange the open dialog (move, resize) | m / Ctrl+N m | terminal only: Terminal dialogs are moved and resized by hand; desktop dialogs are modal and centred. |
+| `nav_prefix.arrange_dialog` | nav_prefix | Arrange the open dialog (move, resize) | m / Ctrl+N m | terminal only: The terminal arranges a dialog with its keyboard mode; the desktop moves a dialog by dragging its title bar. |
 | `sequence.cancel` | sequence | Sequence: Cancel |  | done |
 | `sequence.continue` | sequence | Sequence: Continue |  | done |
 | `refs.filter` | refs | Filter Refs by Name | / | done |
@@ -390,7 +390,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `integrations.open_token` | integrations | Open the Token Page | o | done |
 | `integrations.remove` | integrations | Remove the Selected Profile | d / Delete | done |
 | `palette.configure_shortcut` | palette | Palette: Set the Highlighted Command's Shortcut | Alt+K | done |
-| `palette.arrange` | palette | Dialog: Move or Resize the Dialog in Front | Alt+G | terminal only: Terminal dialogs are moved and resized by hand; desktop dialogs are modal and centred. |
+| `palette.arrange` | palette | Dialog: Move or Resize the Dialog in Front | Alt+G | terminal only: The terminal arranges a dialog with its keyboard mode; the desktop moves a dialog by dragging its title bar. |
 | `prompt.ai_stash_message` | prompt | AI: Generate Stash Message | Ctrl+G | done |
 | `palette.focus_refs` | palette | Navigation: Focus Refs Pane | Ctrl+N <badge> | done |
 | `palette.focus_log` | palette | Navigation: Focus Log Pane | Ctrl+N <badge> | done |
@@ -844,7 +844,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.safety_next_pane` | palette | Reflog / Lost Work: Next Pane | Tab | done |
 | `palette.safety_path_tree` | palette | Reflog / Lost Work: Path or Tree File List | v | done |
 | `palette.safety_reset_panes` | palette | Reflog / Lost Work: Reset Pane Sizes |  | done |
-| `palette.safety_reset_dialog` | palette | Dialog: Reset Position and Size |  | terminal only: Desktop dialogs are modal and centred and their panes do not move, so there is nothing to arrange. |
+| `palette.safety_reset_dialog` | palette | Dialog: Reset Position and Size |  | terminal only: The terminal resets a dialog to its own place and size; the desktop keeps a moved dialog where it was put for the session. |
 | `palette.refresh_all` | palette | View: Refresh (fetch, pull requests, issues) | F5 | done |
 | `palette.toggle_column_ref` | palette | View: Toggle Ref Column |  | done |
 | `palette.toggle_column_graph` | palette | View: Toggle Graph Column |  | done |

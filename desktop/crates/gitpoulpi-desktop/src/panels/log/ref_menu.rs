@@ -51,6 +51,8 @@ pub(super) fn interactive(
         RefTarget::Local(_) | RefTarget::Remote(_) | RefTarget::Tag(_)
     );
     let preview = pill.full.clone();
+    // The pill stands for a branch and its remote-tracking branch at one commit.
+    let combined = pill.combined_remote;
     let el = div()
         .min_w_0()
         .id(("log-pill", ix))
@@ -59,15 +61,20 @@ pub(super) fn interactive(
         // A ref pill is picked up like a Refs sidebar row and dropped on another pill or a sidebar row:
         // the drop opens the menu of what to do with the pair.
         .when(draggable, |d| {
-            d.on_drag(DraggedRef(dragged), move |_, _, _, cx| {
+            d.on_drag(DraggedRef(dragged, combined), move |_, _, _, cx| {
                 cx.new(|_| DragPreview(preview.clone()))
             })
         })
         .on_drop(move |source: &DraggedRef, window, cx| {
-            let (source, target, at) = (source.0.clone(), dropped.clone(), window.mouse_position());
+            let (from_pill, source) = (source.1, source.0.clone());
+            let (target, at) = (dropped.clone(), window.mouse_position());
             if let Some(ws) = workspace_of(cx) {
                 ws.update(cx, |ws, cx| {
-                    ws.open_drop_menu(source, target, at, window, cx)
+                    let combined = crate::daemon::refs_ops::Combined {
+                        source: from_pill,
+                        target: combined,
+                    };
+                    ws.open_drop_menu(source, target, combined, at, window, cx)
                 });
             }
         })

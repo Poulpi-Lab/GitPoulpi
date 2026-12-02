@@ -238,7 +238,6 @@ pub struct ReviewView {
     call_rx: Option<mpsc::Receiver<Result<Done, String>>>,
     calling: bool,
     scroll_files: ScrollHandle,
-    scroll_notes: ScrollHandle,
     scroll_overview: ScrollHandle,
     focus: FocusHandle,
     _pump: Option<Task<()>>,
@@ -287,6 +286,7 @@ impl ReviewView {
                 window,
                 |this, _, ev: &DiffPaneEvent, window, cx| match ev {
                     DiffPaneEvent::Close => this.focus.focus(window, cx),
+                    DiffPaneEvent::Rebuilt => cx.notify(),
                     DiffPaneEvent::Say(text) => cx.emit(ReviewViewEvent::Say(text.clone())),
                     DiffPaneEvent::Part(_)
                     | DiffPaneEvent::Read(_)
@@ -353,7 +353,6 @@ impl ReviewView {
             call_rx: None,
             calling: false,
             scroll_files: ScrollHandle::new(),
-            scroll_notes: ScrollHandle::new(),
             scroll_overview: ScrollHandle::new(),
             focus: cx.focus_handle(),
             _pump: None,

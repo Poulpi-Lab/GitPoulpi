@@ -6,6 +6,7 @@
 //! control cancel. A refused entry keeps the dialog open with the reason under the fields; nothing is
 //! submitted until the validation passes.
 
+use crate::movable::Movable as _;
 use crate::zoom::zpx;
 use std::rc::Rc;
 
@@ -1791,7 +1792,7 @@ pub fn open(
             .on_cancel(move |_, window, cx| guard.update(cx, |f, cx| f.try_dismiss(window, cx)))
             .w(zpx(460.0))
             .p_0()
-            .content(move |content, _, _| content.child(view.clone()))
+            .movable("form", view.clone(), cx)
     });
     let focus = view.clone();
     window.defer(cx, move |window, cx| {

@@ -661,6 +661,7 @@ fn open_inner(
     on_answer: impl FnOnce(usize, &mut App) + 'static,
     on_dismiss: impl FnOnce() + 'static,
 ) {
+    let scrolling_open = scrolling.is_some();
     let view = cx.new(|cx| ChoiceView {
         spec,
         highlighted,
@@ -673,14 +674,22 @@ fn open_inner(
     });
     cx.set_global(Open(view.downgrade()));
     let held = view.clone();
-    window.open_dialog(cx, move |dialog, _, _| {
+    // The terminal UI's windows of these dialogs: the conflict popup, the tag delete list and the confirmations.
+    let id = if scrolling_open {
+        "conflict_popup"
+    } else if list {
+        "tag_delete"
+    } else {
+        "confirm"
+    };
+    window.open_dialog(cx, move |dialog, _, cx| {
         let view = held.clone();
-        dialog
+        let dialog = dialog
             .close_button(true)
             .overlay_closable(true)
             .w(zpx(560.0))
-            .p_0()
-            .content(move |content, _, _| content.child(view.clone()))
+            .p_0();
+        crate::movable::attach(dialog, id, view, cx)
     });
     // The field focus follows once the dialog is drawn.
     let focus = view.read(cx).focus.clone();

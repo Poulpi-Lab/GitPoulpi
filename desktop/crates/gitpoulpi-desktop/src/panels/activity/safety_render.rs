@@ -1,5 +1,6 @@
 //! Painting the undo-safety panel and taking its keys.
 
+use crate::movable::Movable as _;
 use crate::zoom::zpx;
 use gitpoulpi_core::domain::{short, JournalState};
 use gitpoulpi_i18n::msg::undo_safety as m;
@@ -637,14 +638,14 @@ pub fn open(
     cx.set_global(OpenSafety(view.downgrade()));
     window.open_dialog(cx, {
         let view = view.clone();
-        move |dialog, _, _| {
+        move |dialog, _, cx| {
             let view = view.clone();
             dialog
                 .close_button(true)
                 .overlay_closable(true)
                 .w(zpx(880.0))
                 .p_0()
-                .content(move |content, _, _| content.child(view.clone()))
+                .movable("safety_panel", view.clone(), cx)
         }
     });
     let focus = view.clone();

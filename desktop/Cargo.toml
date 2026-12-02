@@ -6,7 +6,7 @@ resolver = "2"
 
 [workspace.package]
 # Kept equal to the root workspace version.
-version = "1.4.0"
+version = "1.4.2"
 edition = "2021"
 rust-version = "1.88"
 authors = ["Poulpi-Lab <poulpilab@gmail.com>"]

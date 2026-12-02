@@ -175,7 +175,8 @@ fn the_overview_reads_replies_quotes_and_loads_older_like_an_issue() {
     s.term.send_keys("Q").expect("quote");
     s.term
         .wait_for("the quote in the box", STEP, |s| {
-            s.contains("> **tomas**") || s.contains("> Newest remark")
+            // The selection may have followed the new reply by the time Q lands.
+            s.contains("> **tomas**") || s.contains("> Newest remark") || s.contains("> **mara**")
         })
         .unwrap_or_else(|e| panic!("{e}"));
     s.term.send_text("same here").unwrap();

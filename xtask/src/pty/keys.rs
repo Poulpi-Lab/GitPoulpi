@@ -46,10 +46,33 @@ pub fn encode_keys_win32(spec: &str) -> Result<String, String> {
             "C-Tab" => out.push_str(&win32_key(0x09, 0x0F, 9, CTRL)),
             "C-S-Tab" => out.push_str(&win32_key(0x09, 0x0F, 9, CTRL | SHIFT)),
             "Escape" | "Esc" => out.push_str(&win32_key(0x1B, 0x01, 27, 0)),
+            // A lone printable character is typed text: a Unicode key event,
+            // whatever the machine's layout makes of the character (`+` and
+            // `@` are chords on fr-CH).
+            other if other.chars().count() == 1 && !other.chars().any(char::is_control) => {
+                out.push_str(&win32_text(other))
+            }
             other => out.push_str(&encode_token(other)?),
         }
     }
     Ok(out)
+}
+
+/// Literal printable text as win32-input-mode key events carrying the
+/// Unicode character and no virtual key: what a real Windows terminal sends
+/// for typed text. A ConPTY fed the plain characters maps each one through
+/// the machine's keyboard layout instead, so on a layout where `@` is an
+/// AltGr chord (fr-CH) the key reaches the application as Ctrl+Alt+2 and the
+/// text is cut short.
+pub fn win32_text(text: &str) -> String {
+    let mut out = String::new();
+    for c in text.chars() {
+        let mut units = [0u16; 2];
+        for u in c.encode_utf16(&mut units) {
+            out.push_str(&win32_key(0, 0, u32::from(*u), 0));
+        }
+    }
+    out
 }
 
 /// One key press then its release, as win32-input-mode sequences.
@@ -209,6 +232,21 @@ mod tests {
         assert_eq!(encode_keys("C-g").unwrap(), "\x07");
         assert_eq!(encode_keys("C-c").unwrap(), "\x03");
         assert_eq!(encode_keys("C-Space").unwrap(), "\0");
+    }
+
+    #[test]
+    fn a_lone_character_key_goes_out_as_a_unicode_key_event() {
+        assert_eq!(encode_keys_win32("+").unwrap(), win32_text("+"));
+        // Names and chords keep their encoding.
+        assert_eq!(encode_keys_win32("Enter").unwrap(), "\r");
+    }
+
+    #[test]
+    fn typed_text_goes_out_as_unicode_key_events() {
+        assert_eq!(
+            win32_text("a@"),
+            "\x1b[0;0;97;1;0;1_\x1b[0;0;97;0;0;1_\x1b[0;0;64;1;0;1_\x1b[0;0;64;0;0;1_"
+        );
     }
 
     #[test]

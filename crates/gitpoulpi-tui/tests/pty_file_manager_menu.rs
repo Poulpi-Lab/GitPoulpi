@@ -45,7 +45,11 @@ fn selection_left_the_first_row(screen: &xtask::pty::Screen) -> bool {
         let (c, r) = screen.find(label)?;
         screen.cell(c, r).map(|x| x.bg)
     };
-    match (bg_at("Detected"), bg_at("Terminal for shortcuts")) {
+    // Windows has no "Detected" row: another unselected row stands in.
+    match (
+        bg_at("Detected").or_else(|| bg_at("Start menu")),
+        bg_at("Terminal for shortcuts"),
+    ) {
         (Some(rest), Some(first)) => rest == first,
         (Some(_), None) => true,
         _ => false,
@@ -389,22 +393,29 @@ fn windows_install_from_the_palette_then_remove_with_the_keyboard() {
         row_is(s, "Open in GitPoulpi", "created")
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    // The registry file stores lower-cased key paths; the verb's key carries
+    // this installation's id (`GitPoulpi.<id>`), so two installations never
+    // share one.
     let text = std::fs::read_to_string(&registry).expect("the registry file");
     assert!(
-        text.lines().any(|l| l
-            .starts_with("Software\\Classes\\Directory\\shell\\GitPoulpi\\command\t")
-            && l.ends_with("--folder \"%V\"")),
+        text.lines().any(
+            |l| l.starts_with("software\\classes\\directory\\shell\\gitpoulpi.")
+                && l.contains("\\command\t")
+                && l.ends_with("--folder \"%V\"")
+        ),
         "{text}"
     );
     assert!(
-        text.contains("App Paths\\gitpoulpi.exe\t"),
-        "App Paths gitpoulpi.exe comes with Install:\n{text}"
+        !text.contains("app paths\\gitpoulpi.exe\t"),
+        "App Paths only follow a command alias, never Install:\n{text}"
     );
 
     remove_with_the_keyboard(&mut term, |s| row_is(s, "Open in GitPoulpi", "not created"));
-    let left = std::fs::read_to_string(&registry).unwrap_or_default();
+    let left = std::fs::read_to_string(&registry)
+        .unwrap_or_default()
+        .to_lowercase();
     assert!(
-        !left.contains("GitPoulpi") && !left.contains("gitpoulpi.exe"),
+        !left.contains("gitpoulpi"),
         "Remove took everything out:\n{left}"
     );
     let _ = term.stop();

@@ -80,6 +80,9 @@ fn create_gp_from_the_palette_then_remove_it_from_the_row() {
             std::fs::copy(built, &exe).unwrap();
         }
         std::fs::write(install.path().join("gitpoulpi-launch.exe"), "dummy").unwrap();
+        // The TUI runs as the `gitpoulpi-tui.exe` stub beside the real
+        // `gitpoulpi.exe`, which is what the alias must start.
+        std::fs::write(install.path().join("gitpoulpi.exe"), "dummy").unwrap();
         builder
             .binary(&exe)
             .env("GITPOULPI_TEST_REGISTRY_FILE", &registry)
@@ -133,7 +136,7 @@ fn create_gp_from_the_palette_then_remove_it_from_the_row() {
         );
         let reg = std::fs::read_to_string(&registry).expect("the registry file");
         assert!(
-            reg.contains("App Paths\\gp.exe\t"),
+            reg.contains("app paths\\gp.exe\t"),
             "App Paths gp.exe comes with the alias:\n{reg}"
         );
     }
@@ -171,7 +174,7 @@ fn create_gp_from_the_palette_then_remove_it_from_the_row() {
     {
         let reg = std::fs::read_to_string(&registry).unwrap_or_default();
         assert!(
-            !reg.contains("App Paths\\gp.exe\t"),
+            !reg.contains("app paths\\gp.exe\t"),
             "Remove deletes App Paths gp.exe:\n{reg}"
         );
     }

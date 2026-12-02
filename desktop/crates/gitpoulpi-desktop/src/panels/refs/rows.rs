@@ -5,6 +5,26 @@ use crate::zoom::zpx;
 use gpui_kit::px;
 
 impl RefsPanel {
+    /// Records the width of the section body in cells each time it is painted; a change redraws the rows (the
+    /// remotes badge picks its form from it).
+    fn width_probe(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let (cells, me) = (self.body_cells.clone(), cx.entity().downgrade());
+        canvas(
+            move |b, window, cx| {
+                let now = crate::settings::layout::cells_in(b.size.width.as_f32());
+                if cells.replace(now) != now {
+                    let me = me.clone();
+                    window.defer(cx, move |_, cx| {
+                        let _ = me.update(cx, |_, cx| cx.notify());
+                    });
+                }
+            },
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .size_full()
+    }
+
     pub(super) fn row_element(
         me: &WeakEntity<RefsPanel>,
         section: &Arc<Section>,
@@ -56,13 +76,15 @@ impl RefsPanel {
                         mr::Health::Pending => pal.warning,
                         mr::Health::Diverged => pal.danger,
                     };
-                    (
-                        SharedString::from(mr::narrow_form(targets)),
+                    let text = badge_text(targets, &model::shown_label(row), row.depth, view.cells.get())?;
+                    Some((
+                        SharedString::from(text),
                         color,
                         mr::tooltip_lines(full_name, targets).join("\n"),
                         "refs.remotes",
-                    )
+                    ))
                 })
+                .flatten()
             }
             _ => None,
         };
@@ -353,6 +375,7 @@ impl RefsPanel {
         let view = RowView {
             tags: self.tags.clone(),
             bounds: self.row_bounds.clone(),
+            cells: self.body_cells.clone(),
             hidden: self.hidden.clone(),
             solo: self.solo.clone(),
             leftovers: self.leftover_remotes(),
@@ -477,7 +500,8 @@ impl RefsPanel {
                     )
                 })
                 .child(list)
-                .child(Scrollbar::vertical(&scroll));
+                .child(Scrollbar::vertical(&scroll))
+                .child(self.width_probe(cx));
             // A maximized section takes the pane: its body fills what the folded ones leave.
             boxed = if self.maximized_kind() == Some(kind) {
                 boxed.flex_1().min_h_0().child(body.flex_1().min_h_0())
@@ -529,10 +553,37 @@ fn plus_tip(kind: Kind) -> String {
     }
 }
 
+/// The form of the remotes badge of a row that fits its room, as the terminal UI's Refs row picks it
+/// (`event_loop/draw/sidebar.rs`): the name gives way to the compact badge, then the most informative form
+/// that fits what is left (`origin ↑2 · gitlab ↑2↓1`, `⇉3 ↑2↓1`, `⇉3`); none when not even `⇉3` fits. `cells`
+/// is the pane's width (0 before the first paint: the narrow form).
+pub(super) fn badge_text(
+    targets: &[gitpoulpi_core::domain::RemoteTargetState],
+    label: &str,
+    depth: u8,
+    cells: usize,
+) -> Option<String> {
+    use gitpoulpi_app::multi_remote as mr;
+    if cells == 0 {
+        return Some(mr::narrow_form(targets));
+    }
+    let width = crate::settings::layout::width_of;
+    let prefix = 4 + usize::from(depth) * 2;
+    let inner_room = cells.saturating_sub(2).saturating_sub(prefix);
+    let name = width(label).min(
+        inner_room
+            .saturating_sub(width(&mr::compact_form(targets)) + 1)
+            .max(1),
+    );
+    mr::fit(targets, inner_room.saturating_sub(name + 1))
+}
+
 /// What a row needs besides the section: the sets and the selection.
 pub(super) struct RowView {
     pub(super) tags: Arc<HashMap<String, TagInfo>>,
     pub(super) bounds: RowBounds,
+    /// The width of the section body in cells (0 before the first paint).
+    pub(super) cells: std::rc::Rc<std::cell::Cell<usize>>,
     pub(super) hidden: HashSet<String>,
     pub(super) solo: HashSet<String>,
     /// Remote namespaces no remote is configured for: their root row says so.
@@ -540,4 +591,62 @@ pub(super) struct RowView {
     /// The local branches with extra push targets, by name: the remotes badge.
     pub(super) multi: Arc<HashMap<String, Vec<gitpoulpi_core::domain::RemoteTargetState>>>,
     pub(super) cursor: Option<String>,
+}
+
+#[cfg(test)]
+mod badge_tests {
+    use super::badge_text;
+    use gitpoulpi_core::domain::{RemoteRelation, RemoteTargetState, TargetRole};
+
+    fn target(remote: &str, relation: RemoteRelation) -> RemoteTargetState {
+        RemoteTargetState {
+            remote: remote.into(),
+            branch: "feat".into(),
+            role: TargetRole::PushTo,
+            pull: false,
+            tracking: Some(format!("{remote}/feat")),
+            relation,
+            missing: false,
+        }
+    }
+
+    fn sample() -> Vec<RemoteTargetState> {
+        vec![
+            target("origin", RemoteRelation::LocalAhead(2)),
+            target(
+                "gitlab",
+                RemoteRelation::Diverged {
+                    ahead: 2,
+                    behind: 1,
+                },
+            ),
+            target("backup", RemoteRelation::Absent),
+        ]
+    }
+
+    /// The terminal's rule: the wide list where it fits, `⇉3 ↑2↓1` in a narrow row, `⇉3` as the last
+    /// resort, nothing when not even that fits.
+    #[test]
+    fn the_badge_takes_the_widest_form_the_row_has_room_for() {
+        let t = sample();
+        let wide = badge_text(&t, "main", 0, 80).unwrap();
+        assert_eq!(
+            wide,
+            "origin \u{2191}2 \u{b7} gitlab \u{2191}2\u{2193}1 \u{b7} backup new"
+        );
+        assert_eq!(
+            badge_text(&t, "main", 0, 28).as_deref(),
+            Some("\u{21c9}3 \u{2191}2\u{2193}1")
+        );
+        assert_eq!(badge_text(&t, "main", 0, 14).as_deref(), Some("\u{21c9}3"));
+        assert_eq!(badge_text(&t, "main", 0, 8), None);
+        // Before the first paint: the narrow form.
+        assert_eq!(
+            badge_text(&t, "main", 0, 0).as_deref(),
+            Some("\u{21c9}3 \u{2191}2\u{2193}1")
+        );
+        // A deeper row has less room.
+        assert!(badge_text(&t, "main", 6, 52).unwrap().starts_with('\u{21c9}'));
+        assert!(badge_text(&t, "main", 0, 52).unwrap().starts_with("origin"));
+    }
 }

@@ -107,6 +107,22 @@ pub fn narrow_form(targets: &[RemoteTargetState]) -> String {
     out
 }
 
+/// The most informative form that fits `budget` display columns, `None` when not even the compact one does
+/// (the terminal UI's `multi_remote_badge::fit`).
+pub fn fit(targets: &[RemoteTargetState], budget: usize) -> Option<String> {
+    use unicode_width::UnicodeWidthStr as _;
+    if targets.is_empty() {
+        return None;
+    }
+    [
+        wide_form(targets),
+        narrow_form(targets),
+        compact_form(targets),
+    ]
+    .into_iter()
+    .find(|f| f.width() <= budget)
+}
+
 /// The tooltip: a title, then one line per remote in words.
 pub fn tooltip_lines(branch: &str, targets: &[RemoteTargetState]) -> Vec<String> {
     let mut lines = vec![m::tip_title(branch)];

@@ -61,6 +61,7 @@ pub mod open_with;
 pub mod pane_menu;
 pub mod panels;
 pub mod parity;
+pub mod paste;
 pub mod prefs;
 pub mod process_lock;
 pub mod profile;

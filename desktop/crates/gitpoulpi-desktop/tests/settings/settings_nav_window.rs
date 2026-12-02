@@ -327,6 +327,47 @@ fn a_long_dropdown_has_a_search_line_that_narrows_it_and_enter_picks_the_first_m
     assert_eq!(name, want, "Enter picked the first match");
 }
 
+/// Ctrl+V and Shift+Insert into the search line of a long dropdown (the terminal UI's `Combo::paste`: one
+/// line, control characters dropped), and into the Settings search field.
+#[gpui_kit::test]
+fn a_dropdown_search_and_the_settings_search_take_a_paste_on_one_line(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let (window, _dir) = open(cx);
+    on_view(cx, window, |v, w, cx| v.set_page(Page::Appearance, w, cx));
+    click(cx, window, "set-pick-0");
+    let total = on_view(cx, window, |v, _, _| v.dropdown().map(|d| d.entries.len())).unwrap();
+    let filter = |cx: &mut TestAppContext| {
+        on_view(cx, window, |v, _, _| v.dropdown().map(|d| d.filter.clone()))
+    };
+    cx.update(|cx| {
+        cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string("d\r\nr\u{7}".into()))
+    });
+    press(cx, window, "ctrl-v");
+    assert_eq!(filter(cx), Some("dr".into()));
+    let shown = on_view(cx, window, |v, _, _| v.dropdown().unwrap().shown().len());
+    assert!(shown > 0 && shown < total, "{shown} of {total}");
+    press(cx, window, "shift-insert");
+    assert_eq!(filter(cx), Some("drdr".into()), "Shift+Insert too");
+    // The panel is still open on its page: Esc closes the list only.
+    press(cx, window, "escape");
+    assert_eq!(filter(cx), None);
+
+    // The search field of the panel: `/` or Ctrl+F puts the keyboard there (the terminal's key).
+    let search = on_view(cx, window, |v, w, cx| {
+        v.focus_search(w, cx);
+        v.search_focus(cx).is_focused(w)
+    });
+    assert!(search, "the search field has the keyboard");
+    cx.update(|cx| {
+        cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string("th\nem\u{7}e".into()))
+    });
+    press(cx, window, "ctrl-v");
+    assert_eq!(
+        on_view(cx, window, |v, _, _| v.query().to_string()),
+        "theme"
+    );
+}
+
 #[gpui_kit::test]
 fn the_ai_general_tab_has_the_terminals_rows_and_writes_config_toml(cx: &mut TestAppContext) {
     use gitpoulpi_app::settings::ai::{AiRowTarget, AiScope, AiSection};

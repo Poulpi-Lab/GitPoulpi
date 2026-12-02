@@ -1153,7 +1153,16 @@ impl RadarView {
             self.ask_key(key, typed, ks.modifiers.shift, window, cx);
             return true;
         }
-        // A combobox popup is modal.
+        // A combobox popup is modal; a paste goes to its search line.
+        if self.combo.is_some() && crate::paste::is_paste_key(ks) {
+            if let (Some(text), Some(combo)) =
+                (crate::paste::clipboard_text(cx), self.combo.as_mut())
+            {
+                combo.paste(&text);
+                cx.notify();
+            }
+            return true;
+        }
         if self.combo.is_some() {
             let typed = ks.key_char.as_deref();
             self.combo_key(key, typed, ks.modifiers.control, window, cx);

@@ -221,12 +221,27 @@ impl Workspace {
         let news = host.take_news();
         // An action's error outranks its message, then what the host said, then a success; the link's
         // own failure only when nothing else spoke.
+        // What an operation completed without doing (a folder it could not remove) follows the message of
+        // the operation, or stands alone, as in the terminal UI. The daemon logged it already (Activity Log).
+        let root = self.backend.repo_root();
+        let mut warned = gitpoulpi_link::op_warnings::texts(&root);
+        for text in &warned {
+            host.note_warning(text.clone(), &root);
+        }
+        let message = match drained.messages.into_iter().last() {
+            Some(m) => Some(gitpoulpi_link::op_warnings::appended(
+                m,
+                std::mem::take(&mut warned),
+            )),
+            None if !warned.is_empty() => Some(warned.join("; ")),
+            None => None,
+        };
         let notice = drained
             .errors
             .into_iter()
             .last()
             .map(Notice::error)
-            .or_else(|| drained.messages.into_iter().last().map(Notice::info))
+            .or_else(|| message.map(Notice::info))
             .or_else(|| news.said.into_iter().last().map(Notice::info))
             .or_else(|| {
                 news.done

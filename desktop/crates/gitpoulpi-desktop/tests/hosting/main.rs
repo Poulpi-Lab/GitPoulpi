@@ -30,6 +30,7 @@ mod hosting_window;
 mod item_more_window;
 mod item_window;
 mod local_issues_window;
+mod locked_folder_window;
 mod radar_carry_window;
 mod radar_window;
 mod review_extra_window;

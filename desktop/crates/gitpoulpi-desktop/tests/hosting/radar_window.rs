@@ -1059,3 +1059,75 @@ fn a_review_of_an_account_row_asks_how_and_a_scope_row_opens_its_own_repository(
         "remembered for the profile"
     );
 }
+
+/// Ctrl+V and Shift+Insert into the Radar's text filter (one line, control characters dropped) and into the
+/// search line of an open combobox (`Combo::paste`).
+#[gpui_kit::test]
+fn the_filter_and_a_searchable_combobox_take_a_paste_on_one_line(cx: &mut TestAppContext) {
+    use gitpoulpi_desktop::panels::radar::combo::{Combo, ComboRow, Target};
+    features::install_radar_enabled_local(true);
+    let f = fixture(cx);
+    let view = open_radar(cx, &f);
+    let w = f.w.window;
+    let clip = |cx: &mut TestAppContext, text: &str| {
+        cx.update(|cx| cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(text.into())))
+    };
+    // The filter line (`/` focuses it): a paste with a line break and a bell is one clean line.
+    press(cx, w, "/");
+    g::settle(cx, w);
+    clip(cx, "alp\r\nha\u{7}");
+    press(cx, w, "ctrl-v");
+    g::settle(cx, w);
+    assert_eq!(view.read_with(cx, |v, _| v.model.query.clone()), "alpha");
+    press(cx, w, "ctrl-a");
+    clip(cx, "beta");
+    press(cx, w, "shift-insert");
+    g::settle(cx, w);
+    assert_eq!(view.read_with(cx, |v, _| v.model.query.clone()), "beta");
+    press(cx, w, "escape");
+    view.update(cx, |v, _| v.model.set_query(""));
+
+    // A combobox with a search line (more than seven rows): the paste narrows it; one without takes none.
+    let rows = |n: usize| -> Vec<ComboRow> {
+        (0..n)
+            .map(|i| ComboRow {
+                label: format!("name{i}"),
+                value: format!("v{i}"),
+                current: false,
+                greyed: false,
+            })
+            .collect()
+    };
+    view.update(cx, |v, cx| {
+        v.combo = Some(Combo::new(Target::Scope, rows(12)));
+        cx.notify();
+    });
+    cx.update_window(w, |_, win, cx| {
+        view.update(cx, |v, cx| v.focus_list(win, cx));
+    })
+    .unwrap();
+    g::settle(cx, w);
+    clip(cx, "name\n1\u{7}");
+    press(cx, w, "ctrl-v");
+    assert_eq!(
+        view.read_with(cx, |v, _| v.combo.as_ref().unwrap().filter.clone()),
+        "name1"
+    );
+    g::settle(cx, w);
+    assert!(g::drawn(cx, w, "radar-combo-search"));
+    press(cx, w, "shift-insert");
+    assert_eq!(
+        view.read_with(cx, |v, _| v.combo.as_ref().unwrap().filter.clone()),
+        "name1name1"
+    );
+    view.update(cx, |v, cx| {
+        v.combo = Some(Combo::new(Target::Scope, rows(3)));
+        cx.notify();
+    });
+    press(cx, w, "ctrl-v");
+    assert_eq!(
+        view.read_with(cx, |v, _| v.combo.as_ref().unwrap().filter.clone()),
+        "",
+        "a short list has no search line"
+    );
+}

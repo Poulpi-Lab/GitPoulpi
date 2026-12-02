@@ -93,6 +93,8 @@ pub struct AboutView {
     spin: Option<Spin>,
     /// The open color list: the highlighted row.
     picker: Option<usize>,
+    /// What was typed (or pasted) to narrow the color list: a substring of a name, any case.
+    filter: String,
     /// Where the pupils look: a step on each axis.
     look: (i8, i8),
     logo: Rc<Cell<Bounds<Pixels>>>,
@@ -112,6 +114,7 @@ impl AboutView {
             way: colors::index_of(&slug),
             spin: None,
             picker: None,
+            filter: String::new(),
             look: (0, 0),
             logo: Rc::new(Cell::new(Bounds::default())),
             crates_sel: 0,
@@ -139,6 +142,43 @@ impl AboutView {
     /// The row of the open color list that is highlighted.
     pub fn picker(&self) -> Option<usize> {
         self.picker
+    }
+
+    /// The search line of the open color list.
+    pub fn picker_filter(&self) -> &str {
+        &self.filter
+    }
+
+    /// The colorways the search keeps, as indexes into `colors::ways()`.
+    pub fn shown_ways(&self) -> Vec<usize> {
+        let q = self.filter.trim().to_lowercase();
+        colors::ways()
+            .iter()
+            .enumerate()
+            .filter(|(_, w)| q.is_empty() || colors::name(&w.slug).to_lowercase().contains(&q))
+            .map(|(i, _)| i)
+            .collect()
+    }
+
+    /// Whether the list has a search line (the terminal UI's combobox: more than seven rows).
+    pub fn picker_searchable(&self) -> bool {
+        colors::ways().len() > crate::panels::radar::combo::SEARCH_ABOVE
+    }
+
+    /// Text typed or pasted into the list's search line: the highlight goes to the first match.
+    pub fn picker_type(&mut self, text: &str, cx: &mut Context<Self>) {
+        if self.picker.is_none() || !self.picker_searchable() {
+            return;
+        }
+        self.filter.push_str(text);
+        self.picker = self.shown_ways().first().copied().or(self.picker);
+        cx.notify();
+    }
+
+    /// A paste into the search line (one line, control characters dropped).
+    pub fn picker_paste(&mut self, text: &str, cx: &mut Context<Self>) {
+        let text = crate::paste::clean(text, crate::paste::Rule::OneLine, 0);
+        self.picker_type(&text, cx);
     }
 
     pub fn crates_sel(&self) -> usize {
@@ -238,6 +278,7 @@ impl AboutView {
         self.spin = None;
         self._anim = None;
         self.picker = None;
+        self.filter.clear();
         self.persist(cx);
         cx.notify();
     }
@@ -248,6 +289,7 @@ impl AboutView {
             return;
         }
         self.picker = Some(self.way);
+        self.filter.clear();
         cx.notify();
     }
 
@@ -281,19 +323,51 @@ impl AboutView {
 
     fn key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let ks = &ev.keystroke;
+        if self.picker.is_some() && crate::paste::is_paste_key(ks) {
+            if let Some(text) = crate::paste::clipboard_text(cx) {
+                self.picker_paste(&text, cx);
+            }
+            cx.stop_propagation();
+            return;
+        }
         if ks.modifiers.control || ks.modifiers.alt || ks.modifiers.platform {
             return;
         }
         let key = ks.key.as_str();
         if let Some(sel) = self.picker {
-            let last = colors::ways().len() - 1;
+            let shown = self.shown_ways();
+            let at = shown.iter().position(|i| *i == sel).unwrap_or(0);
+            let last = shown.len().saturating_sub(1);
+            let go = |to: usize| shown.get(to).copied().or(Some(sel));
+            let searchable = self.picker_searchable();
             match key {
-                "up" | "k" => self.picker = Some(sel.saturating_sub(1)),
-                "down" | "j" => self.picker = Some((sel + 1).min(last)),
-                "home" => self.picker = Some(0),
-                "end" => self.picker = Some(last),
-                "enter" => self.choose(sel, cx),
-                "escape" => self.picker = None,
+                "up" => self.picker = go(at.saturating_sub(1)),
+                "down" => self.picker = go((at + 1).min(last)),
+                "home" => self.picker = go(0),
+                "end" => self.picker = go(last),
+                "enter" => {
+                    if shown.contains(&sel) {
+                        self.choose(sel, cx)
+                    }
+                }
+                "escape" => {
+                    self.picker = None;
+                    self.filter.clear();
+                }
+                "backspace" if searchable => {
+                    self.filter.pop();
+                    self.picker = self.shown_ways().first().copied().or(Some(sel));
+                }
+                "space" if searchable => self.picker_type(" ", cx),
+                _ if searchable => {
+                    if let Some(text) = ks
+                        .key_char
+                        .as_deref()
+                        .filter(|t| !t.is_empty() && t.chars().all(|c| !c.is_control()))
+                    {
+                        self.picker_type(text, cx);
+                    }
+                }
                 _ => {}
             }
             cx.stop_propagation();
@@ -605,6 +679,11 @@ impl Render for AboutView {
             Mode::Crates => msg::CRATES_HINT.get(),
             Mode::Licenses => msg::LICENSES_HINT.get(),
         };
+        let (searchable, filter, shown) = (
+            self.picker_searchable(),
+            self.filter.clone(),
+            self.shown_ways(),
+        );
         let picker =
             self.picker.map(|sel| {
                 let hover = skin.hover;
@@ -624,7 +703,31 @@ impl Render for AboutView {
                     .border_color(skin.border)
                     .rounded(zpx(4.0))
                     .shadow_md()
-                    .children(ways.iter().enumerate().map(|(ix, w)| {
+                    .when(searchable, |d| {
+                        let (text, color) = if filter.is_empty() {
+                            (
+                                format!(
+                                    "\u{2315} {}",
+                                    gitpoulpi_i18n::msg::combo::TYPE_TO_SEARCH.get()
+                                ),
+                                skin.muted,
+                            )
+                        } else {
+                            (format!("\u{2315} {filter}\u{2588}"), skin.text)
+                        };
+                        d.child(
+                            div()
+                                .debug_selector(|| "about-picker-search".into())
+                                .h(zpx(24.0))
+                                .flex_none()
+                                .px_2()
+                                .flex()
+                                .items_center()
+                                .text_color(color)
+                                .child(SharedString::from(text)),
+                        )
+                    })
+                    .children(shown.iter().map(|&ix| (ix, &ways[ix])).map(|(ix, w)| {
                         h_flex()
                             .id(("about-way", ix))
                             .debug_selector(move || format!("about-way-{ix}"))

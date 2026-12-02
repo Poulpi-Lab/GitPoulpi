@@ -3142,20 +3142,17 @@ pub const PALETTE_COMMANDS: &[PaletteEntry] = &[
         msg::palette::SAFETY_NEXT_PANE,
         "Tab",
         PaletteCommand::Safety(SafetyCmd::NextPane),
-    )
-    .terminal_only(crate::surface::DIALOG_REASON),
+    ),
     entry(
         msg::palette::SAFETY_PATH_TREE,
         "v",
         PaletteCommand::Safety(SafetyCmd::PathTree),
-    )
-    .terminal_only(crate::surface::DIALOG_REASON),
+    ),
     entry(
         msg::palette::SAFETY_RESET_PANES,
         "",
         PaletteCommand::Safety(SafetyCmd::ResetPanes),
-    )
-    .terminal_only(crate::surface::DIALOG_REASON),
+    ),
     entry(
         msg::palette::DIALOG_MOVE_RESIZE,
         "Ctrl+N m",

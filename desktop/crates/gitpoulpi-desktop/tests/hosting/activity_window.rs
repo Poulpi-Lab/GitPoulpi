@@ -49,6 +49,60 @@ fn the_history_lists_every_entry_newest_first_and_the_newest_is_selected(cx: &mu
     assert!(view.read_with(cx, |v, _| v.history.rows.iter().all(|r| !r.redo)));
 }
 
+/// The history rows have the terminal's icon column: one fixed-width cell before the words, one emoji per
+/// action family (a tag is the bookmark), every row's icon on the same x.
+#[gpui_kit::test]
+fn the_history_rows_have_one_icon_column_with_the_terminals_glyph_per_family(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    for name in ["u1", "u2"] {
+        new_tag(cx, &ws, &repo, name);
+        wait_until(cx, "the entry", |cx| {
+            ws.read_with(cx, |ws, _| ws.backend().can_undo_redo(Direction::Undo))
+        });
+    }
+    let view = open_safety(cx, window, "global.undo_history", Tab::History);
+    wait_until(cx, "the entries", |cx| {
+        history_texts(cx, &view)
+            .iter()
+            .filter(|t| t.contains("u"))
+            .count()
+            >= 2
+    });
+    crate::gesture_common::settle(cx, window);
+    let rows: Vec<usize> = view.read_with(cx, |v, _| {
+        (0..v.line_count())
+            .filter(|ix| matches!(v.history.lines.get(*ix), Some(gitpoulpi_desktop::panels::activity::safety_model::Line::Row(_))))
+            .collect()
+    });
+    assert!(rows.len() >= 2, "{rows:?}");
+    let xs: Vec<f32> = rows
+        .iter()
+        .map(|ix| {
+            crate::gesture_common::bounds(cx, window, &format!("safety-icon-{ix}"))
+                .origin
+                .x
+                .as_f32()
+        })
+        .collect();
+    assert!(xs.windows(2).all(|w| (w[0] - w[1]).abs() < 0.5), "{xs:?}");
+    // The words start after the icon column, not under it.
+    let (icon, age) = (
+        crate::gesture_common::bounds(cx, window, &format!("safety-icon-{}", rows[0])),
+        crate::gesture_common::bounds(cx, window, &format!("safety-age-{}", rows[0])),
+    );
+    assert!(icon.right() < age.left());
+    // The glyph of a family is the terminal's.
+    use gitpoulpi_link::undo_label::Family;
+    let glyph = gitpoulpi_desktop::panels::activity::safety_model::family_glyph;
+    assert_eq!(glyph(Family::Tag), "\u{1F516}");
+    assert_eq!(glyph(Family::Stash), "\u{1F4E6}");
+    assert_eq!(glyph(Family::Merge), "\u{1F500}");
+    assert_eq!(glyph(Family::Commit), "\u{1F4BE}");
+}
+
 #[gpui_kit::test]
 fn undo_up_to_here_asks_with_the_list_then_undoes_them_and_redo_up_to_here_brings_them_back(
     cx: &mut TestAppContext,

@@ -376,6 +376,62 @@ fn a_delete_modify_conflict_is_a_card_whose_choices_resolve_the_file(cx: &mut Te
     });
 }
 
+/// main and side both replace `pic.png` with a different picture: a binary conflict on a picture.
+fn picture_conflict() -> FixtureRepo {
+    use crate::image_window::png;
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .build();
+    let put = |bytes: Vec<u8>, msg: &str| {
+        std::fs::write(repo.root().join("pic.png"), bytes).unwrap();
+        repo.git(&["add", "pic.png"]);
+        repo.git(&["commit", "-q", "-m", msg]);
+    };
+    put(png(4, 4, [200, 20, 20]), "add pic");
+    let main = repo.git(&["branch", "--show-current"]).trim().to_string();
+    repo.git(&["checkout", "-q", "-b", "side"]);
+    put(png(8, 6, [20, 20, 200]), "side repaints pic");
+    repo.git(&["checkout", "-q", &main]);
+    put(png(6, 8, [20, 200, 20]), "main repaints pic");
+    assert!(repo.try_git(&["merge", "side"]).is_none());
+    repo
+}
+
+/// A picture conflict is a card, and each side's box shows that side's picture (the terminal's
+/// `thumbs::paint`): the daemon's image read per stage, drawn fitted under the side's words.
+#[gpui_kit::test]
+fn a_picture_conflict_shows_each_sides_picture_in_its_card(cx: &mut TestAppContext) {
+    use gitpoulpi_core::domain::ConflictSide;
+    use gitpoulpi_desktop::panels::merge::thumbs::Slot;
+    let repo = picture_conflict();
+    let (window, ws) = open_conflicted(cx, &repo);
+    let panel = open_merge(cx, window, &ws);
+    assert!(panel.read_with(cx, |p, _| p.card().is_some()), "a card");
+    for side in [ConflictSide::Ours, ConflictSide::Theirs, ConflictSide::Base] {
+        wait_until(cx, "the picture of a side", |cx| {
+            panel.read_with(cx, |p, _| matches!(p.thumb(side), Some(Slot::Ready(_))))
+        });
+    }
+    crate::gesture_common::settle(cx, window);
+    for stage in [1, 2, 3] {
+        assert!(
+            crate::gesture_common::drawn(cx, window, &format!("merge-thumb-{stage}")),
+            "the picture box of stage {stage}"
+        );
+    }
+    // The pictures sit inside their side's box, left to right as the sides are (A, B, base).
+    let x = |cx: &mut TestAppContext, stage: u8| {
+        crate::gesture_common::bounds(cx, window, &format!("merge-thumb-{stage}"))
+            .origin
+            .x
+            .as_f32()
+    };
+    assert!(x(cx, 2) < x(cx, 3), "A before B");
+}
+
 /// main edits `gone.txt`, side deletes it: the other direction.
 fn modify_delete() -> FixtureRepo {
     isolate_process_env();

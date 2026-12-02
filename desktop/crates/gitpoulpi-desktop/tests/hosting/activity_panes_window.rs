@@ -232,6 +232,50 @@ fn the_reflog_rows_line_their_ages_up_and_name_the_committer_like_the_terminal(
     assert!(t0.size.width > gpui_kit::px(20.0), "the committer has room");
 }
 
+/// The palette rows of the panes (next pane, path or tree, reset pane sizes) run on the open panel; on the
+/// history, which has no panes, they say why (the terminal's `run_command`).
+#[gpui_kit::test]
+fn the_palette_rows_of_the_panes_next_pane_path_tree_and_reset_run_on_the_open_panel(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo();
+    std::fs::write(repo.root().join("z.txt"), "z\n").unwrap();
+    repo.git(&["add", "-A"]);
+    repo.git(&["commit", "-q", "-m", "one file"]);
+    let (window, ws) = open(cx, &repo);
+    let view = open_safety(cx, window, "palette.reflog_head", Tab::Reflog);
+    wait_until(cx, "the commit's files", |cx| {
+        view.read_with(cx, |v, _| v.pane_paths().len() == 1)
+    });
+    g::settle(cx, window);
+    assert_eq!(view.read_with(cx, |v, _| v.panes.focus), Pane::List);
+    run(cx, window, "palette.safety_next_pane");
+    assert_eq!(view.read_with(cx, |v, _| v.panes.focus), Pane::Files);
+    assert_eq!(view.read_with(cx, |v, _| v.panes.mode), FileListMode::Path);
+    run(cx, window, "palette.safety_path_tree");
+    assert_eq!(view.read_with(cx, |v, _| v.panes.mode), FileListMode::Tree);
+    // A real drag of the divider, then the palette row puts both back.
+    let from = g::centre(cx, window, "safety-divider-v");
+    g::drag(
+        cx,
+        window,
+        from,
+        from + gpui_kit::point(gpui_kit::px(120.0), gpui_kit::px(0.0)),
+    );
+    assert!(view.read_with(cx, |v, _| v.panes.cols.is_some()));
+    run(cx, window, "palette.safety_reset_panes");
+    assert!(view.read_with(cx, |v, _| v.panes.cols.is_none() && v.panes.rows.is_none()));
+    // The history has no panes: the row says why and changes nothing.
+    key(cx, window, "ctrl-tab");
+    key(cx, window, "ctrl-tab");
+    assert_eq!(view.read_with(cx, |v, _| v.tab), Tab::History);
+    run(cx, window, "palette.safety_next_pane");
+    assert_eq!(
+        notice(cx, &ws),
+        gitpoulpi_i18n::msg::undo_safety::WHY_OPEN_PANES.get()
+    );
+}
+
 /// The changes box is the Diff view's own pane, as the terminal draws it with `render_diff_with`: the
 /// hunk header, the gutter and the syntax colours of the file's language. A press inside it keeps the
 /// keyboard with the panel (`Tab` still walks the panes).

@@ -23,6 +23,7 @@ mod propose;
 mod rows;
 mod save;
 mod toolbar;
+pub mod thumbs;
 mod view;
 
 use crate::zoom::zpx;
@@ -151,6 +152,8 @@ pub struct MergePanel {
     top: Arc<TopRows>,
     syn: Arc<[Option<Arc<Syntax>>; 3]>,
     card: Option<Card>,
+    /// The pictures of a picture conflict (`thumbs.rs`).
+    thumbs: thumbs::Thumbs,
     path: PathBuf,
     /// `(k, n)` for the header's "file k of N" (1-based).
     pub file_pos: (usize, usize),
@@ -225,6 +228,7 @@ impl MergePanel {
             top: Arc::new(top),
             syn: Arc::new(syn),
             card,
+            thumbs: Default::default(),
             path,
             file_pos: (1, 1),
             show_base: false,

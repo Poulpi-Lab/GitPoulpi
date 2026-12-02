@@ -458,6 +458,13 @@ impl Workspace {
                 Some(rest) => outcome = rest,
                 None => continue,
             }
+            // The pictures of a picture conflict in the merge view.
+            if let Some(m) = self.views.merge.clone() {
+                match m.update(cx, |m, cx| m.offer_thumb(outcome, cx)) {
+                    Some(rest) => outcome = rest,
+                    None => continue,
+                }
+            }
             if let Some(h) = self.views.history.clone() {
                 match h.update(cx, |h, cx| h.offer(outcome, cx)) {
                     Some(rest) => outcome = rest,

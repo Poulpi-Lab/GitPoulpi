@@ -269,6 +269,27 @@ pub enum RowState {
     Undone,
 }
 
+/// The glyph of an action family: the terminal's icon column of the history rows
+/// (`crates/gitpoulpi-tui/src/safety_panel/label.rs`, `theme::TAG_ICON` / `STASH_ICON` /
+/// `PULL_REQUEST_ICON`), the same emoji, one per family.
+pub fn family_glyph(family: gitpoulpi_link::undo_label::Family) -> &'static str {
+    use gitpoulpi_link::undo_label::Family;
+    match family {
+        Family::Commit => "\u{1F4BE}", // floppy disk
+        Family::Branch => "\u{1F331}", // seedling
+        Family::Tag => "\u{1F516}",    // bookmark
+        Family::Stash => "\u{1F4E6}",  // package
+        Family::Move => "\u{23EA}",    // rewind
+        Family::Merge => "\u{1F500}",  // shuffle arrows
+        Family::Discard => "\u{1F525}", // fire
+        Family::Edit => "\u{1F4DD}",   // memo
+        Family::Staging => "\u{2795}", // heavy plus
+        Family::Config => "\u{1F527}", // wrench
+        Family::Outside => "\u{1F6AA}", // door
+        Family::Other => "\u{00B7}",   // middle dot
+    }
+}
+
 /// The state of history row `index` given the daemon's view of the top entries.
 pub fn row_state(row: &HistoryRow, index: usize, state: &JournalState) -> RowState {
     if row.redo {

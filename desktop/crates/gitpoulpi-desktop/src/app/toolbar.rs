@@ -20,7 +20,7 @@ use gpui_kit::component::{
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, AnyElement, InteractiveElement as _, IntoElement, ParentElement as _,
-    StatefulInteractiveElement as _, Styled as _, Window,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
 use super::workspace::transfer_menu::Menu;
@@ -989,22 +989,44 @@ fn transfer_arrow(
                         Row::Item(label, act) => {
                             let ws = ws.clone();
                             let tip = act.tip();
+                            // Where the row was drawn and whether the pointer is on it: the tip opens at
+                            // the side of the menu (the terminal's `RemoteMenuRow` tooltip), never over the
+                            // rows, so it is drawn by the row itself on its own layer.
+                            let hover = std::rc::Rc::new(std::cell::Cell::new(false));
+                            let at = std::rc::Rc::new(std::cell::Cell::new(
+                                gpui_kit::Bounds::<gpui_kit::Pixels>::default(),
+                            ));
                             popup.item(
-                                PopupMenuItem::element(move |_, _| {
-                                    // The row explains itself on hover, as the terminal's dropdown rows do.
-                                    let tip = tip.clone();
+                                PopupMenuItem::element(move |window, cx| {
+                                    let (tip, hover, at) = (tip.clone(), hover.clone(), at.clone());
+                                    let skin = cx.global::<Skin>().clone();
+                                    let beside = tip.as_ref().filter(|_| hover.get()).map(|text| {
+                                        menu_side_tip(text, at.get(), window.viewport_size(), &skin, id, ix)
+                                    });
+                                    let (probe, over) = (at.clone(), hover.clone());
                                     div()
                                         .id(("tb-transfer-row", ix))
                                         .debug_selector(move || format!("{id}-row-{ix}"))
-                                        .when_some(tip, |d, tip| {
-                                            d.tooltip(move |window, cx| {
-                                                gpui_kit::component::tooltip::Tooltip::new(
-                                                    tip.clone(),
-                                                )
-                                                .build(window, cx)
+                                        .relative()
+                                        .w_full()
+                                        .child(
+                                            gpui_kit::canvas(
+                                                move |b, _, _| probe.set(b),
+                                                |_, _, _, _| {},
+                                            )
+                                            .absolute()
+                                            .size_full(),
+                                        )
+                                        .when(tip_text_some(&tip), |d| {
+                                            d.on_hover(move |on, window, _| {
+                                                if over.get() != *on {
+                                                    over.set(*on);
+                                                    window.refresh();
+                                                }
                                             })
                                         })
                                         .child(label.clone())
+                                        .children(beside)
                                 })
                                 .on_click(move |_, window, cx| {
                                     let act = act.clone();
@@ -1015,6 +1037,51 @@ fn transfer_arrow(
                     })
             }),
     )
+}
+
+fn tip_text_some(tip: &Option<String>) -> bool {
+    tip.is_some()
+}
+
+/// The tip of a dropdown row, opened at the side of the menu: to the right of the row when it fits in the
+/// window, else to the left, its top a line above the row's (the terminal's `RemoteMenuRow` tooltip).
+fn menu_side_tip(
+    text: &str,
+    row: gpui_kit::Bounds<gpui_kit::Pixels>,
+    window: gpui_kit::Size<gpui_kit::Pixels>,
+    skin: &Skin,
+    id: &'static str,
+    ix: usize,
+) -> AnyElement {
+    use gpui_kit::{anchored, deferred, px, Anchor};
+    // The menu's own padding sits between the row and the menu's edge.
+    let gap = zpx(14.0);
+    let width = (text.chars().count() as f32 * zpx(7.0).as_f32() + zpx(24.0).as_f32())
+        .min(zpx(360.0).as_f32());
+    let fits = row.right() + gap + px(width) <= window.width - px(8.0);
+    deferred(
+        anchored().anchor(Anchor::TopLeft).child(
+            div()
+                .id(("tb-transfer-tip", ix))
+                .debug_selector(move || format!("{id}-tip-{ix}"))
+                .absolute()
+                .top(-zpx(4.0))
+                .when(fits, |d| d.left(row.size.width + gap))
+                .when(!fits, |d| d.left(-(px(width) + gap)))
+                .w(px(width))
+                .px(zpx(8.0))
+                .py(zpx(4.0))
+                .rounded(zpx(3.0))
+                .border_1()
+                .border_color(skin.border)
+                .bg(skin.bg)
+                .text_xs()
+                .text_color(skin.text)
+                .child(SharedString::from(text.to_string())),
+        ),
+    )
+    .with_priority(8)
+    .into_any_element()
 }
 
 #[cfg(test)]

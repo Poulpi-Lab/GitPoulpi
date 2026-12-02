@@ -578,6 +578,43 @@ impl RightPanel {
         self.changed_files(details, skin, cx)
     }
 
+    /// The `LFS only` box at the right end of the filter row, for a repository that has LFS files (the
+    /// terminal UI's `lfs_box_layout`): one setting for every file list.
+    fn lfs_only_box(&self, skin: &Skin) -> Option<gpui_kit::Stateful<gpui_kit::Div>> {
+        use gitpoulpi_app::keymap::Action;
+        if !self.lfs_has_files {
+            return None;
+        }
+        Some(
+            h_flex()
+                .id("commit-lfs-only")
+                .debug_selector(|| "commit-lfs-only".to_string())
+                .flex_none()
+                .gap(zpx(4.0))
+                .text_xs()
+                .text_color(skin.muted)
+                .cursor_pointer()
+                .hover(|d| d.bg(skin.hover))
+                .child(if self.lfs_only.is_some() {
+                    "[x]"
+                } else {
+                    "[ ]"
+                })
+                .child(
+                    msg::commit_detail::LFS_ONLY
+                        .get()
+                        .trim_end_matches(char::is_whitespace),
+                )
+                .on_click(|_, window, cx| {
+                    crate::commands::run(
+                        crate::commands::Command::Action(Action::LogLfsOnly),
+                        window,
+                        cx,
+                    );
+                }),
+        )
+    }
+
     /// The details box above the changed-files box (shared with the comparison).
     pub(super) fn changed_files(
         &self,
@@ -643,7 +680,8 @@ impl RightPanel {
                             .debug_selector(|| "detail-filter".to_string())
                             .flex_1()
                             .child(Input::new(&self.filter).small().cleanable(true)),
-                    ),
+                    )
+                    .children(self.lfs_only_box(skin)),
             )
             .child(list);
         v_flex()

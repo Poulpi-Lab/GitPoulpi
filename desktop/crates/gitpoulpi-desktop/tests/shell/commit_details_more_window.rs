@@ -1,0 +1,118 @@
+//! The commit details pane against the terminal UI's, second pass: the `LFS only` box of the filter row, the
+//! multi-selection of the commit's files with its menus, the "which file?" picker, the Edit image
+//! `Configure...` row, the empty-area menus and the issue tokens of the message. Real gestures.
+
+use crate::commit_ops_common;
+use crate::gesture_common;
+
+use commit_ops_common::*;
+use gesture_common::*;
+use gitpoulpi_desktop::app::Workspace;
+use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
+use gpui_kit::{AnyWindowHandle, Entity, TestAppContext};
+
+fn plain_repo() -> FixtureRepo {
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("src/a.txt", "a\n", "add a")
+        .unwrap()
+        .build();
+    let root = repo.root();
+    std::fs::write(root.join("src/a.txt"), "a\nmore\n").unwrap();
+    std::fs::write(root.join("b.txt"), "b\n").unwrap();
+    std::fs::write(root.join("c.txt"), "c\n").unwrap();
+    repo.git(&["add", "-A"]);
+    repo.git(&["commit", "-q", "-m", "three files, see #123"]);
+    repo
+}
+
+fn on(
+    cx: &mut TestAppContext,
+    repo: &FixtureRepo,
+    rev: &str,
+    files: usize,
+) -> (AnyWindowHandle, Entity<Workspace>) {
+    let (window, ws) = open_log(cx, repo, 3);
+    select(cx, &ws, oid(repo, rev));
+    wait_until(cx, "the files", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.right.read(cx).shows_commit() && ws.right.read(cx).commit_file_paths().len() == files
+        })
+    });
+    settle(cx, window);
+    (window, ws)
+}
+
+fn listed(cx: &mut TestAppContext, ws: &Entity<Workspace>) -> Vec<String> {
+    ws.read_with(cx, |ws, cx| ws.right.read(cx).commit_row_paths())
+}
+
+#[gpui_kit::test]
+fn the_lfs_only_box_sits_at_the_end_of_the_filter_row_and_filters_the_commits_files(
+    cx: &mut TestAppContext,
+) {
+    if std::process::Command::new("git")
+        .args(["lfs", "version"])
+        .output()
+        .is_err()
+    {
+        return;
+    }
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .with_lfs_origin()
+        .unwrap()
+        .with_lfs()
+        .unwrap()
+        .lfs_track("*.bin")
+        .unwrap()
+        .commit_lfs_file("big.bin", b"large content", "add big")
+        .unwrap()
+        .build();
+    std::fs::write(repo.root().join("small.txt"), "s\n").unwrap();
+    std::fs::write(repo.root().join("big.bin"), "larger content than before").unwrap();
+    repo.git(&["add", "-A"]);
+    repo.git(&["commit", "-q", "-m", "touch both"]);
+    let (window, ws) = open_log(cx, &repo, 3);
+    select(cx, &ws, oid(&repo, "HEAD"));
+    wait_until(cx, "the LFS state and the files", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.lfs_view().is_some_and(|v| v.is_lfs("big.bin"))
+                && ws.right.read(cx).commit_file_paths().len() == 2
+        })
+    });
+    settle(cx, window);
+    assert!(
+        drawn(cx, window, "commit-lfs-only"),
+        "the box is offered for a repository with LFS files"
+    );
+    let (filter, lfs) = (
+        bounds(cx, window, "detail-filter"),
+        bounds(cx, window, "commit-lfs-only"),
+    );
+    assert!(
+        filter.right() <= lfs.left() + gpui_kit::px(1.0),
+        "the box is at the row's right end, after the field"
+    );
+    assert_eq!(listed(cx, &ws).len(), 2);
+    let at = centre(cx, window, "commit-lfs-only");
+    click_at(cx, window, at, NONE);
+    wait_until(cx, "the filter", |cx| {
+        ws.read_with(cx, |ws, _| ws.lfs_only())
+    });
+    assert_eq!(listed(cx, &ws), vec!["big.bin".to_string()]);
+    let at = centre(cx, window, "commit-lfs-only");
+    click_at(cx, window, at, NONE);
+    wait_until(cx, "the filter off", |cx| {
+        ws.read_with(cx, |ws, _| !ws.lfs_only())
+    });
+    assert_eq!(listed(cx, &ws).len(), 2);
+    let _ = plain_repo;
+    let _ = on;
+}

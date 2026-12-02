@@ -470,6 +470,14 @@ impl RightPanel {
                 if !q.is_empty() && !path.to_lowercase().contains(&q) {
                     continue;
                 }
+                // "LFS only" is one setting for every file list: the commit's files too.
+                if self
+                    .lfs_only
+                    .as_ref()
+                    .is_some_and(|only| !only.contains(&path.replace('\\', "/")))
+                {
+                    continue;
+                }
                 let (adds, dels) = count_lines(f);
                 rows.push(FileRow::file(path, f.status, adds, dels, ix));
             }
@@ -482,6 +490,10 @@ impl RightPanel {
                     let path = p.to_string_lossy().into_owned();
                     if changed.contains(&path)
                         || (!q.is_empty() && !path.to_lowercase().contains(&q))
+                        || self
+                            .lfs_only
+                            .as_ref()
+                            .is_some_and(|only| !only.contains(&path.replace('\\', "/")))
                     {
                         continue;
                     }

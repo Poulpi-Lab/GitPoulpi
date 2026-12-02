@@ -203,6 +203,8 @@ impl RightPanel {
         self.apply_status_filter();
         if matches!(self.mode, Mode::Wip) {
             cx.notify();
+        } else {
+            self.rebuild_rows(cx);
         }
     }
 

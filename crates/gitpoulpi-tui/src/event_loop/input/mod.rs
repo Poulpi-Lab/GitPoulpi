@@ -376,10 +376,18 @@ fn handle_mouse_inner(
         *cx.hovered_target = None;
         return Ok(Flow::Handled);
     }
+    // A popup menu over a status-bar control (the Activity button, the jobs
+    // indicator) or the version chip is above it: the control must not see
+    // the event (`popup_row_at`).
+    let over_popup = mouse_prelude::popup_row_at(cx, mouse.column, mouse.row);
     // The Activity Log window, the status line's error and the status bar's
     // Activity button come before anything else; nothing behind them hovers.
-    if let crate::activity_log::Routed::Consumed(command) = crate::activity_log::route_mouse(mouse)
-    {
+    let activity = if over_popup {
+        crate::activity_log::Routed::Pass
+    } else {
+        crate::activity_log::route_mouse(mouse)
+    };
+    if let crate::activity_log::Routed::Consumed(command) = activity {
         *cx.hovered_target = None;
         if let Some(command) = command {
             apply_card_command(cx, command);
@@ -388,7 +396,7 @@ fn handle_mouse_inner(
     }
     // The jobs panel, and the status bar's jobs indicator (its label opens
     // the panel, its [x] cancels).
-    if crate::jobs_ui::route_mouse(mouse) {
+    if !over_popup && crate::jobs_ui::route_mouse(mouse) {
         *cx.hovered_target = None;
         apply_jobs_goto(cx);
         return Ok(Flow::Handled);
@@ -407,7 +415,8 @@ fn handle_mouse_inner(
     // The version chip in the title bar: the update panel when a release is
     // announced, else the Release notes tab.
     // Settings covers the status bar: its stale chip rect must not take a click.
-    if crate::updates::chip::route_mouse(mouse)
+    if !over_popup
+        && crate::updates::chip::route_mouse(mouse)
         && matches!(*cx.input_mode, InputMode::Normal)
         && cx.preferences.is_none()
     {

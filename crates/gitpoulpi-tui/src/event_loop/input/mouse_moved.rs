@@ -25,11 +25,15 @@ pub(super) fn handle(cx: &mut CommandCtx<'_>, g: &Geo, _mouse: MouseEvent) -> io
     // The single source of truth -- everything below is a
     // thin derived view of this one hit test.
     *cx.hovered_target = moved_hit.clone();
-    *cx.hovered_tab_index = repo_switcher::tab_at(&*cx.tab_hits, col, row);
+    // The tab bar is under a popup menu that covers it here: no tab is hovered.
+    let under_popup = super::mouse_prelude::popup_row_at(cx, col, row);
+    *cx.hovered_tab_index = (!under_popup)
+        .then(|| repo_switcher::tab_at(&*cx.tab_hits, col, row))
+        .flatten();
     *cx.hovered_close_tab = cx
         .tab_hits
         .iter()
-        .find(|h| h.close.contains((col, row).into()))
+        .find(|h| !under_popup && h.close.contains((col, row).into()))
         .map(|h| h.index);
     *cx.hovered_repo_menu_row = cx
         .repo_menu_rects

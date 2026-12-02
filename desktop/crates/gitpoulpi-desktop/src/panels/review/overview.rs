@@ -3,7 +3,6 @@
 //! conversation comment (posted at once).
 
 use crate::zoom::zpx;
-use gitpoulpi_hosting::{ChecksState, MergeState};
 use gitpoulpi_i18n::msg::review_view as msg;
 use gpui_kit::component::{text::TextView, v_flex};
 use gpui_kit::{
@@ -28,22 +27,6 @@ impl ReviewView {
                 .text_color(color)
                 .child(SharedString::from(text))
         };
-        let checks = d.checks.map(|c| match c {
-            ChecksState::Passing => msg::CHECKS_PASSING.get(),
-            ChecksState::Failing => msg::CHECKS_FAILING.get(),
-            ChecksState::Pending => msg::CHECKS_PENDING.get(),
-        });
-        let merge = match d.merge_state {
-            MergeState::Clean => Some(msg::MERGE_CLEAN.get()),
-            MergeState::Conflicting => Some(msg::MERGE_CONFLICTS.get()),
-            MergeState::Blocked => Some(msg::MERGE_BLOCKED.get()),
-            _ => None,
-        };
-        let size = msg::size(
-            d.additions.unwrap_or(0) as u64,
-            d.deletions.unwrap_or(0) as u64,
-            d.changed_files.unwrap_or(self.files.len() as u32) as u64,
-        );
         let mut col = v_flex()
             .id("rv-overview-scroll")
             .track_scroll(&self.scroll_overview)
@@ -62,72 +45,7 @@ impl ReviewView {
                         clean(&d.summary.title)
                     ))),
             )
-            .child(line(msg::by_author(clean(&d.summary.author)), skin.muted))
-            .child(line(
-                format!(
-                    "{} \u{2192} {}",
-                    d.summary.source_branch, d.summary.target_branch
-                ),
-                skin.muted,
-            ))
-            .child(line(
-                [checks, merge]
-                    .into_iter()
-                    .flatten()
-                    .collect::<Vec<_>>()
-                    .join("  "),
-                skin.muted,
-            ))
-            .child(line(size, skin.muted));
-        // Assignees, reviewers, labels, milestone: each chip is the picker of its field (muted and inert when
-        // the provider takes no edits), as the terminal's third header row.
-        {
-            use crate::meta::MetaField;
-            let list = |items: &[String]| -> String {
-                if items.is_empty() {
-                    msg::NONE.get().to_string()
-                } else {
-                    clean(&items.join(", "))
-                }
-            };
-            let none = || msg::NONE.get().to_string();
-            let (assignees, reviewers, labels, milestone) = match loaded.host.meta.as_ref() {
-                Some(m) => (
-                    list(&m.assignees),
-                    list(&m.reviewers),
-                    list(&m.labels),
-                    m.milestone.as_ref().map_or_else(none, |m| clean(&m.title)),
-                ),
-                None => (
-                    list(&d.summary.assignees),
-                    list(&d.summary.reviewers),
-                    none(),
-                    none(),
-                ),
-            };
-            let editable = self.can_edit_meta();
-            let mut row = div().flex().flex_wrap().gap(zpx(6.0)).pt(zpx(2.0));
-            for (i, (field, name, value)) in [
-                (MetaField::Assignees, msg::CHIP_ASSIGNEES.get(), assignees),
-                (MetaField::Reviewers, msg::CHIP_REVIEWERS.get(), reviewers),
-                (MetaField::Labels, msg::CHIP_LABELS.get(), labels),
-                (MetaField::Milestone, msg::CHIP_MILESTONE.get(), milestone),
-            ]
-            .into_iter()
-            .enumerate()
-            {
-                let chip = button(("rv-meta", i), format!("{name}: {value}"), skin)
-                    .debug_selector(move || format!("rv-meta-{i}"));
-                row = row.child(if editable {
-                    chip.on_click(
-                        cx.listener(move |this, _, window, cx| this.edit_meta(field, window, cx)),
-                    )
-                } else {
-                    chip.text_color(skin.muted).cursor_default()
-                });
-            }
-            col = col.child(row);
-        }
+            ;
         if self.has_ai_draft() {
             col = col.child(self.draft_card(skin, cx));
         }

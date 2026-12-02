@@ -144,19 +144,20 @@ impl ReviewView {
                         title, self.target.title
                     ))),
             )
-            .when(pending > 0, |d| {
-                // Comments waiting for Finish review: the terminal's counter, bold on the warning colour.
-                d.child(
-                    div()
-                        .id("rv-pending")
-                        .debug_selector(|| "rv-pending".into())
-                        .flex_none()
-                        .text_xs()
-                        .font_weight(FontWeight::BOLD)
-                        .text_color(skin.warning)
-                        .child(SharedString::from(msg::pending_counter(pending))),
-                )
-            })
+            // The state of the request, a chip on its colour (the terminal's row 1).
+            .children(self.state_look(skin).map(|(word, color)| {
+                div()
+                    .id("rv-state")
+                    .debug_selector(|| "rv-state".to_string())
+                    .flex_none()
+                    .px(zpx(6.0))
+                    .rounded(zpx(3.0))
+                    .bg(color)
+                    .text_xs()
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(skin.on_bright)
+                    .child(word)
+            }))
             .child(
                 tab(
                     "rv-tab-overview",
@@ -408,6 +409,7 @@ impl ReviewView {
     fn files_page(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
         let empty = self.files.is_empty();
         let notes = self.notes(cx);
+        self.sync_trailer(cx);
         h_flex()
             .size_full()
             .child(self.file_list(skin, cx))
@@ -431,7 +433,7 @@ impl ReviewView {
                             .child(self.diff.clone())
                             .into_any_element()
                     })
-                    .when(!notes.is_empty(), |d| {
+                    .when(!self.anchored_notes(&notes).is_empty(), |d| {
                         d.child(self.notes_panel(&notes, skin, cx))
                     }),
             )
@@ -636,12 +638,14 @@ impl Render for ReviewView {
         let skin = cx.global::<Skin>().clone();
         let focused = self.focus.contains_focused(window, cx);
         let bar = self.bar(&skin, cx);
+        let header = self.header(&skin, cx);
         let body = self.body(&skin, cx);
         let composer = self.composer_area(&skin, cx);
         v_flex()
             .size_full()
             .bg(skin.bg)
             .child(bar)
+            .children(header)
             .child(
                 div()
                     .flex_1()

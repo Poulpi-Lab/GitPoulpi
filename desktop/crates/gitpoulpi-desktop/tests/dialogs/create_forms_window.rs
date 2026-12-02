@@ -348,6 +348,58 @@ fn with_two_providers_the_form_has_tabs_and_switching_one_forgets_the_other_ones
 
 // -- The words the terminal's forms have around the fields -------------------------------------------------------
 
+/// "Create on <provider>" sits at the right end of the form's top row (the terminal's tab row) and its tip
+/// takes the message line while the pointer is on it. Real hover, real click.
+#[gpui_kit::test]
+fn the_create_on_button_is_at_the_right_of_the_top_row_and_its_tip_takes_the_message_line(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_i18n::msg;
+    let repo = repo();
+    let host = Host::new();
+    let (window, _ws) = open(cx, &repo, &host, true);
+    let provider = gitpoulpi_link::hosting_rows::provider_name(profile().kind);
+    run(cx, window, "palette.hosting_create_issue");
+    gesture_common::settle(cx, window);
+    let web = gesture_common::bounds(cx, window, "form-tool-web");
+    let title = gesture_common::bounds(cx, window, "form-submit");
+    // The top row, not the footer: above the fields, at the dialog's right end.
+    assert!(web.bottom() < title.top(), "{web:?} over {title:?}");
+    assert!(
+        (web.right().as_f32() - title.right().as_f32()).abs() < 40.0,
+        "right end: {web:?} / {title:?}"
+    );
+    // No tip on the message line until the pointer is on the button.
+    assert_ne!(
+        form(cx).read_with(cx, |f, cx| f.message_line(cx).map(|l| l.0)),
+        Some(msg::issue_form::tip_web(provider))
+    );
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.simulate_mouse_move(
+        gesture_common::centre(cx, window, "form-tool-web"),
+        None,
+        Modifiers::default(),
+    );
+    gesture_common::settle(cx, window);
+    assert_eq!(
+        form(cx).read_with(cx, |f, cx| f.message_line(cx).map(|l| l.0)),
+        Some(msg::issue_form::tip_web(provider))
+    );
+    assert!(gesture_common::drawn(cx, window, "form-preview"));
+    // The pointer leaves: the line is the form's again.
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.simulate_mouse_move(
+        gpui_kit::point(gpui_kit::px(5.0), gpui_kit::px(5.0)),
+        None,
+        Modifiers::default(),
+    );
+    gesture_common::settle(cx, window);
+    assert_ne!(
+        form(cx).read_with(cx, |f, cx| f.message_line(cx).map(|l| l.0)),
+        Some(msg::issue_form::tip_web(provider))
+    );
+}
+
 #[gpui_kit::test]
 fn both_forms_have_the_create_on_provider_button_its_tip_and_the_footer_keys(
     cx: &mut TestAppContext,

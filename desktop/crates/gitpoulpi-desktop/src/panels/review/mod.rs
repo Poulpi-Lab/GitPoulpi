@@ -26,6 +26,7 @@ pub mod model;
 mod notes;
 #[cfg(feature = "ai")]
 pub mod options;
+mod header;
 mod overview;
 mod patchset;
 mod render;

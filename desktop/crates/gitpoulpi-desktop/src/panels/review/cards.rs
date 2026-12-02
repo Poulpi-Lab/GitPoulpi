@@ -19,8 +19,120 @@ use crate::panels::item::cards::{clean, when};
 use crate::panels::item::render::button;
 use crate::theme::Skin;
 
+/// What the diff's own row list carries after the hunks.
+pub(super) enum Loose {
+    /// A heading line (its test id and its words).
+    Heading(&'static str, &'static str),
+    /// The card of note `n` (its place in the file's notes).
+    Note(usize, Note),
+}
+
 impl ReviewView {
-    /// The panel under the diff: one card per note of the file, by line.
+    /// A thread the host has no line for (outdated) is listed after the hunks under its heading.
+    fn is_outdated(n: &Note) -> bool {
+        matches!(n.kind, NoteKind::Thread(_)) && n.line == 0
+    }
+
+    /// A suggestion about the whole file (no place in the diff).
+    fn is_file_level(&self, n: &Note) -> bool {
+        match n.kind {
+            NoteKind::Suggestion(s) => self.ai.items.get(s).is_some_and(|i| i.place.is_none()),
+            _ => false,
+        }
+    }
+
+    /// The notes that sit on a line of the diff (shown in the panel under it).
+    pub(super) fn anchored_notes(&self, notes: &[Note]) -> Vec<(usize, Note)> {
+        notes
+            .iter()
+            .copied()
+            .enumerate()
+            .filter(|(_, n)| !Self::is_outdated(n) && !self.is_file_level(n))
+            .collect()
+    }
+
+    /// The terminal's `trailing` rows of the diff: the "outside the lines shown" heading with the threads
+    /// that have no line, then the "whole file" heading with the suggestions that have no place.
+    pub(super) fn loose_items(&self, notes: &[Note]) -> Vec<Loose> {
+        let mut out = Vec::new();
+        let outdated: Vec<_> = notes
+            .iter()
+            .copied()
+            .enumerate()
+            .filter(|(_, n)| Self::is_outdated(n))
+            .collect();
+        if !outdated.is_empty() {
+            out.push(Loose::Heading(
+                "rv-outdated-heading",
+                msg::OUTDATED_HEADING.get(),
+            ));
+            out.extend(outdated.into_iter().map(|(i, n)| Loose::Note(i, n)));
+        }
+        let whole: Vec<_> = notes
+            .iter()
+            .copied()
+            .enumerate()
+            .filter(|(_, n)| self.is_file_level(n))
+            .collect();
+        if !whole.is_empty() {
+            out.push(Loose::Heading(
+                "rv-file-level-heading",
+                gitpoulpi_i18n::msg::review_ai::FILE_LEVEL_HEADING.get(),
+            ));
+            out.extend(whole.into_iter().map(|(i, n)| Loose::Note(i, n)));
+        }
+        out
+    }
+
+    /// Hands the diff pane the loose notes as rows after its hunks (when their number or the closure
+    /// changed; a repaint alone leaves the pane alone).
+    pub(super) fn sync_trailer(&self, cx: &mut Context<Self>) {
+        let notes = self.notes(cx);
+        let count = self.loose_items(&notes).len();
+        let me = cx.weak_entity();
+        let trailer = (count > 0).then(|| crate::panels::diff::Trailer {
+            count,
+            render: std::rc::Rc::new(move |k, _window, cx| {
+                me.update(cx, |this, cx| this.loose_row(k, cx))
+                    .unwrap_or_else(|_| div().into_any_element())
+            }),
+        });
+        let had = self.diff.read(cx).trailer_count();
+        if had != count || count > 0 {
+            self.diff.update(cx, |d, cx| d.set_trailer(trailer, cx));
+        }
+    }
+
+    /// Row `k` after the diff's last line: a heading or the card of a loose note.
+    fn loose_row(&self, k: usize, cx: &mut Context<Self>) -> AnyElement {
+        let skin = cx.global::<Skin>().clone();
+        let notes = self.notes(cx);
+        let items = self.loose_items(&notes);
+        let inner = match items.get(k) {
+            Some(Loose::Heading(id, text)) => div()
+                .id(*id)
+                .debug_selector(move || (*id).to_string())
+                .pt(zpx(6.0))
+                .text_xs()
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(skin.muted)
+                .child(SharedString::from(text.to_string()))
+                .into_any_element(),
+            Some(Loose::Note(ix, note)) => self.note_card(*ix, *note, &skin, cx),
+            None => div().into_any_element(),
+        };
+        div().w_full().px(zpx(8.0)).py(zpx(3.0)).child(inner).into_any_element()
+    }
+
+    fn note_card(&self, ix: usize, note: Note, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+        match note.kind {
+            NoteKind::Thread(t) => self.thread_card(ix, t, note, skin, cx),
+            NoteKind::Pending(p) => self.pending_card(ix, p, note, skin, cx),
+            NoteKind::Suggestion(s) => self.suggestion_card(ix, s, note, skin, cx),
+        }
+    }
+
+    /// The panel under the diff: one card per note that sits on a line of the file, by line.
     pub(super) fn notes_panel(
         &self,
         notes: &[Note],
@@ -34,59 +146,8 @@ impl ReviewView {
             .max_h(zpx(260.0))
             .gap(zpx(6.0))
             .p(zpx(8.0));
-        // The terminal's order: what sits on a line, by line; then the "outside the lines shown" heading with
-        // the threads that have no line in the diff (outdated); then the "whole file" heading with the
-        // suggestions that have no place.
-        let outdated = |n: &Note| matches!(n.kind, NoteKind::Thread(_)) && n.line == 0;
-        let file_level = |n: &Note| match n.kind {
-            NoteKind::Suggestion(s) => self.ai.items.get(s).is_some_and(|i| i.place.is_none()),
-            _ => false,
-        };
-        let heading = |id: &'static str, text: &str| {
-            div()
-                .id(id)
-                .debug_selector(move || id.to_string())
-                .pt(zpx(2.0))
-                .text_xs()
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(skin.muted)
-                .child(SharedString::from(text.to_string()))
-        };
-        let group_of = |n: &Note| -> usize {
-            if outdated(n) {
-                1
-            } else if file_level(n) {
-                2
-            } else {
-                0
-            }
-        };
-        let heads = [
-            None,
-            Some(("rv-outdated-heading", msg::OUTDATED_HEADING.get())),
-            Some((
-                "rv-file-level-heading",
-                gitpoulpi_i18n::msg::review_ai::FILE_LEVEL_HEADING.get(),
-            )),
-        ];
-        for (group, head) in heads.into_iter().enumerate() {
-            if let Some((id, text)) = head {
-                if !notes.iter().any(|n| group_of(n) == group) {
-                    continue;
-                }
-                col = col.child(heading(id, text));
-            }
-            for (ix, note) in notes
-                .iter()
-                .enumerate()
-                .filter(|(_, n)| group_of(n) == group)
-            {
-                col = col.child(match note.kind {
-                    NoteKind::Thread(t) => self.thread_card(ix, t, *note, skin, cx),
-                    NoteKind::Pending(p) => self.pending_card(ix, p, *note, skin, cx),
-                    NoteKind::Suggestion(s) => self.suggestion_card(ix, s, *note, skin, cx),
-                });
-            }
+        for (ix, note) in self.anchored_notes(notes) {
+            col = col.child(self.note_card(ix, note, skin, cx));
         }
         div()
             .flex_none()

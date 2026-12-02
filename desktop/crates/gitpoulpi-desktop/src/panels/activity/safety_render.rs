@@ -13,9 +13,25 @@ use gpui_kit::{
 };
 
 use super::safety::{current, OpenSafety, SafetyView};
+
+gpui_kit::actions!(gp_safety, [PaneNext, PanePrev, ViewNext, ViewPrev]);
+
+/// Key context of the panel. `Tab` walks the panes and `Ctrl+Tab` the views, as the terminal UI's panel; the
+/// window would otherwise take them for its own focus walk.
+pub(crate) const CONTEXT: &str = "GpSafety";
+
+pub fn init(cx: &mut App) {
+    cx.bind_keys([
+        gpui_kit::KeyBinding::new("tab", PaneNext, Some(CONTEXT)),
+        gpui_kit::KeyBinding::new("shift-tab", PanePrev, Some(CONTEXT)),
+        gpui_kit::KeyBinding::new("ctrl-tab", ViewNext, Some(CONTEXT)),
+        gpui_kit::KeyBinding::new("ctrl-shift-tab", ViewPrev, Some(CONTEXT)),
+    ]);
+}
 use super::safety_model::{
     age, day_heading, history_detail, row_state, tag, Act, Line, RowState, Tab,
 };
+use super::safety_panes::Pane;
 use super::widgets::{chip, tab_chip};
 use crate::theme::Skin;
 
@@ -41,25 +57,36 @@ impl SafetyView {
             return;
         }
         let key = ks.key.as_str();
+        let panes = self.tab != Tab::History;
+        let focus = self.panes.focus;
         match key {
-            "up" => self.move_selection(-1, cx),
-            "down" => self.move_selection(1, cx),
+            "up" | "k" if panes && focus == Pane::Files => self.move_file(-1, cx),
+            "down" | "j" if panes && focus == Pane::Files => self.move_file(1, cx),
+            "up" | "k" if panes && focus == Pane::Diff => self.scroll_diff(-1, cx),
+            "down" | "j" if panes && focus == Pane::Diff => self.scroll_diff(1, cx),
+            "pageup" if panes && focus == Pane::Files => self.move_file(-8, cx),
+            "pagedown" if panes && focus == Pane::Files => self.move_file(8, cx),
+            "pageup" if panes && focus == Pane::Diff => self.scroll_diff(-8, cx),
+            "pagedown" if panes && focus == Pane::Diff => self.scroll_diff(8, cx),
+            "home" if panes && focus == Pane::Files => self.move_file(-100_000, cx),
+            "end" | "G" if panes && focus == Pane::Files => self.move_file(100_000, cx),
+            "home" if panes && focus == Pane::Diff => self.scroll_diff(-100_000, cx),
+            "end" | "G" if panes && focus == Pane::Diff => self.scroll_diff(100_000, cx),
+            "left" | "right" if panes && focus == Pane::Files => {
+                self.fold_at_cursor(key == "right", cx)
+            }
+            "enter" if panes && focus == Pane::Files => self.enter_file(cx),
+            "v" if panes => self.toggle_mode(cx),
+            "up" | "k" => self.move_selection(-1, cx),
+            "down" | "j" => self.move_selection(1, cx),
             "pageup" => self.move_selection(-8, cx),
             "pagedown" => self.move_selection(8, cx),
             "home" => self.move_selection(-100_000, cx),
-            "end" => self.move_selection(100_000, cx),
+            "end" | "G" => self.move_selection(100_000, cx),
             "escape" => window.close_dialog(cx),
             "1" => self.set_tab(Tab::History, cx),
             "2" => self.set_tab(Tab::Reflog, cx),
             "3" => self.set_tab(Tab::Lost, cx),
-            "tab" => {
-                let next = match (self.tab, ks.modifiers.shift) {
-                    (Tab::History, false) | (Tab::Lost, true) => Tab::Reflog,
-                    (Tab::Reflog, false) | (Tab::History, true) => Tab::Lost,
-                    (Tab::Lost, false) | (Tab::Reflog, true) => Tab::History,
-                };
-                self.set_tab(next, cx);
-            }
             letter => {
                 let acts = self.actions();
                 let all = [
@@ -92,6 +119,18 @@ impl SafetyView {
                 }
             }
         }
+    }
+
+    /// `Ctrl+Tab` / `Ctrl+Shift+Tab`: the next view.
+    pub fn cycle_tab(&mut self, forward: bool, cx: &mut Context<Self>) {
+        let order = [Tab::History, Tab::Reflog, Tab::Lost];
+        let at = order.iter().position(|t| *t == self.tab).unwrap_or(0);
+        let next = if forward {
+            order[(at + 1) % 3]
+        } else {
+            order[(at + 2) % 3]
+        };
+        self.set_tab(next, cx);
     }
 
     /// Whether `act` belongs to the open view at all (so a letter that does not apply to the selected
@@ -371,6 +410,7 @@ impl SafetyView {
 
 impl Render for SafetyView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.prepare_panes(cx);
         let skin = cx.global::<Skin>().clone();
         let state = self.journal_state();
         let count = self.line_count();
@@ -451,11 +491,19 @@ impl Render for SafetyView {
             .collect();
         let detail = self.detail_lines(&state);
         v_flex()
-            .key_context("GpSafety")
+            .key_context(CONTEXT)
+            .on_action(cx.listener(|this, _: &PaneNext, _, cx| this.cycle_focus(true, cx)))
+            .on_action(cx.listener(|this, _: &PanePrev, _, cx| this.cycle_focus(false, cx)))
+            .on_action(cx.listener(|this, _: &ViewNext, _, cx| this.cycle_tab(true, cx)))
+            .on_action(cx.listener(|this, _: &ViewPrev, _, cx| this.cycle_tab(false, cx)))
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, ev, window, cx| this.key(ev, window, cx)))
             .w_full()
-            .h(zpx(560.0))
+            .h(zpx(if self.tab == Tab::History {
+                560.0
+            } else {
+                680.0
+            }))
             .child(
                 div()
                     .px_3()
@@ -473,7 +521,23 @@ impl Render for SafetyView {
                     .border_t_1()
                     .border_b_1()
                     .border_color(skin.border)
-                    .child(list),
+                    .child(if self.tab == Tab::History {
+                        list
+                    } else {
+                        h_flex()
+                            .flex_1()
+                            .min_h_0()
+                            .child(
+                                v_flex()
+                                    .debug_selector(|| "safety-list-box".to_string())
+                                    .w(gpui_kit::relative(0.5))
+                                    .h_full()
+                                    .min_h_0()
+                                    .child(list),
+                            )
+                            .child(self.right_column(&skin, cx))
+                            .into_any_element()
+                    }),
             )
             .child(
                 v_flex()

@@ -13,6 +13,7 @@
 mod cfold;
 mod commit;
 pub use commit::{message_style, split_message};
+pub use files::status_glyph;
 mod compare;
 mod composer;
 mod file_menu;

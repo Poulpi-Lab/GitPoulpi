@@ -12,8 +12,16 @@ impl WindowState {
     /// Starts the age of `last_message` when it differs from the one seen
     /// last (called once per frame by `tick`, and before a refresh is applied
     /// so a message set this iteration is already counted as new).
+    ///
+    /// While the status line shows the in-flight text instead (it takes the
+    /// place of the message), the message is not on screen: its age is held
+    /// at zero, so it gets its full lifetime once the operation ends. A
+    /// canceled sequence's "canceled after step ..." otherwise sat behind
+    /// the step's "staging all changes..." for the rest of the step and was
+    /// swept by the first refresh the moment it appeared.
     pub(in crate::event_loop) fn note_message(&mut self) {
-        if self.last_message != self.message_seen {
+        let hidden = self.last_message.is_some() && self.link.in_flight_text().is_some();
+        if hidden || self.last_message != self.message_seen {
             self.message_seen = self.last_message.clone();
             self.message_set_at = Instant::now();
         }

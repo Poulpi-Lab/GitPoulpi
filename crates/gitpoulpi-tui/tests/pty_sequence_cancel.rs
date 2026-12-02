@@ -12,7 +12,7 @@
 
 mod common;
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use gitpoulpi_testkit::{FixtureRepo, FixtureRepoBuilder};
 use xtask::pty::Terminal;
@@ -149,11 +149,40 @@ fn the_strips_close_cross_cancels_the_run() {
     let at = line.rfind('\u{2715}').expect("the close cross");
     let col = line[..at].chars().count() as u16;
     term.click(col + 1, row).unwrap();
-    let deadline = Instant::now() + STEP;
-    while !term.text().contains("Backup canceled after step 1/3") {
-        assert!(Instant::now() < deadline, "{}", term.text());
-        std::thread::sleep(Duration::from_millis(200));
-    }
+    term.wait_for("the cancel message", STEP, |s| {
+        s.contains("Backup canceled after step 1/3")
+    })
+    .unwrap_or_else(|e| panic!("{e}"));
     assert_stopped_after_the_first_step(&term, &repo);
+    term.stop().unwrap();
+}
+
+/// The canceled step is not stoppable (staging runs to its end): the status
+/// line shows its in-flight text in the meantime. The cancel message is not
+/// on screen then, so it gets its full lifetime once the step ends; before,
+/// it was swept by the refresh that ended the step the moment it came back,
+/// and a test (or a person) looking a moment late never saw it.
+#[test]
+fn the_cancel_message_outlives_the_step_it_waited_for() {
+    let repo = fixture();
+    let (mut term, _config) = launch(&repo, "pty-seq-cancel-lifetime");
+    start_and_wait_for_strip(&mut term);
+    term.send_keys("Escape").unwrap();
+    term.wait_for("the step still running", STEP, |s| {
+        s.contains("staging all changes")
+    })
+    .unwrap_or_else(|e| panic!("{e}"));
+    term.wait_for("the message back after the step", STEP, |s| {
+        s.contains("Backup canceled after step 1/3") && !s.contains("staging all changes")
+    })
+    .unwrap_or_else(|e| panic!("{e}"));
+    // Well past the refresh that ended the step (and far below the
+    // message's lifetime).
+    std::thread::sleep(Duration::from_millis(1500));
+    assert!(
+        term.text().contains("Backup canceled after step 1/3"),
+        "{}",
+        term.text()
+    );
     term.stop().unwrap();
 }

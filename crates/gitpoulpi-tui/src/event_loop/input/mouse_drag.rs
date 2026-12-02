@@ -131,15 +131,12 @@ pub(super) fn drag(cx: &mut CommandCtx<'_>, g: &Geo, _mouse: MouseEvent) -> io::
             let under = find_hit_entry(&*cx.hit_targets, col, row)
                 .and_then(|(rect, target)| match target {
                     HitTarget::LogRefPill { name, kind }
-                    | HitTarget::TooltipRefPill { name, kind } => Some((
-                        crate::refs_sidebar::pill_ref_name(
-                            cx.refs_result.as_deref().unwrap_or(&[]),
-                            &name,
-                            kind,
-                        ),
-                        kind,
-                        rect,
-                    )),
+                    | HitTarget::TooltipRefPill { name, kind } => {
+                        let refs = cx.refs_result.as_deref().unwrap_or(&[]);
+                        let name = crate::refs_sidebar::pill_ref_name(refs, &name, kind);
+                        let combined = crate::refs_sidebar::pill_is_combined(refs, &name, kind);
+                        Some((name, kind, rect, combined))
+                    }
                     _ => None,
                 })
                 .or_else(|| {
@@ -154,11 +151,16 @@ pub(super) fn drag(cx: &mut CommandCtx<'_>, g: &Geo, _mouse: MouseEvent) -> io::
                         col,
                         row,
                     )
-                    .map(|h| (h.name, h.kind, h.rect))
+                    .map(|h| (h.name, h.kind, h.rect, false))
                 });
             drag.over = match under {
-                Some((name, kind, rect)) => Some(RefDropCandidate {
-                    valid: ref_drop_is_valid(&drag.source, drag.source_kind, &name, kind),
+                Some((name, kind, rect, combined)) => Some(RefDropCandidate {
+                    valid: crate::refs_sidebar::ref_drop_is_valid_combined(
+                        cx.refs_result.as_deref().unwrap_or(&[]),
+                        (&drag.source, drag.source_kind, drag.combined),
+                        (&name, kind, combined),
+                    ),
+                    combined,
                     name,
                     kind,
                     rect,
@@ -436,7 +438,7 @@ pub(super) fn up(cx: &mut CommandCtx<'_>, g: &Geo, _mouse: MouseEvent) -> io::Re
                 // it through the ref menu's own
                 // `apply_ref_context_action`.
                 Some(candidate) if candidate.valid => {
-                    let entries = drop_menu_entries(
+                    let entries = crate::ref_drop::drop_menu_entries_combined(
                         &drag.source,
                         drag.source_kind,
                         &candidate.name,
@@ -445,6 +447,10 @@ pub(super) fn up(cx: &mut CommandCtx<'_>, g: &Geo, _mouse: MouseEvent) -> io::Re
                         cx.log_result.as_ref().ok(),
                         cx.commit_settings.merge_ff,
                         &crate::ref_drop::DropHosting::load(&cx.remote_ui.remotes),
+                        crate::ref_drop::Combined {
+                            source: drag.combined,
+                            target: candidate.combined,
+                        },
                     );
                     if entries.is_empty() {
                         *cx.last_message =

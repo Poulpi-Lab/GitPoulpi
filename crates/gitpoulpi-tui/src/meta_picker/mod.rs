@@ -1,5 +1,5 @@
 //! The metadata picker: one popup that chooses assignees, reviewers or
-//! labels (a checkbox list with a fuzzy filter) or the milestone (a
+//! labels (a checkbox list with a substring filter) or the milestone (a
 //! combobox), for a project's pull / merge request or issue on GitHub or
 //! GitLab.
 //!
@@ -10,8 +10,10 @@
 //! - an existing request or issue, from the sidebar row menus, the Radar
 //!   and the palette (the choices are sent as an edit: [`MetaEdit`]).
 //!
-//! Keys: type to filter, `Up`/`Down` move, `Space` toggles, `Enter` applies,
-//! `Esc` cancels, `Tab` reaches the buttons. Mouse: a click on a row toggles
+//! Keys: the filter has the focus first (a space types); `Down` enters the
+//! list, where `Up`/`Down` move and `Space` toggles, and `Up` from the first
+//! row returns to the filter; `Enter` applies, `Esc` cancels, `Tab` steps
+//! filter, list and buttons. Mouse: a click on a row toggles
 //! it, the wheel scrolls, the buttons click. Everything loads on a worker
 //! thread; the popup opens at once and shows a spinner row after
 //! [`SPIN_AFTER`] (maintainer rule: feedback after about 150 ms).
@@ -55,7 +57,11 @@ enum Status {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Focus {
-    /// The filter and the list: typing filters, arrows move.
+    /// The filter field: typing (a space included) filters, `Down` enters
+    /// the list.
+    Filter,
+    /// The rows: arrows move, `Space` toggles, `Up` from the first row
+    /// returns to the filter.
     List,
     Combo,
     Apply,
@@ -138,7 +144,7 @@ impl MetaPicker {
             focus: if field.is_single() {
                 Focus::Combo
             } else {
-                Focus::List
+                Focus::Filter
             },
             combo,
             hover: None,
@@ -246,16 +252,12 @@ impl MetaPicker {
         self.refilter();
     }
 
-    fn order(&self) -> [Focus; 3] {
-        [
-            if self.field.is_single() {
-                Focus::Combo
-            } else {
-                Focus::List
-            },
-            Focus::Apply,
-            Focus::Cancel,
-        ]
+    fn order(&self) -> Vec<Focus> {
+        if self.field.is_single() {
+            vec![Focus::Combo, Focus::Apply, Focus::Cancel]
+        } else {
+            vec![Focus::Filter, Focus::List, Focus::Apply, Focus::Cancel]
+        }
     }
 
     fn step_focus(&mut self, forward: bool) {
@@ -301,7 +303,13 @@ impl MetaPicker {
             Focus::Apply => match key.code {
                 KeyCode::Enter | KeyCode::Char(' ') => return self.apply(),
                 KeyCode::Right | KeyCode::Down => self.focus = Focus::Cancel,
-                KeyCode::Up | KeyCode::Left => self.focus = self.order()[0],
+                KeyCode::Up | KeyCode::Left => {
+                    self.focus = if self.field.is_single() {
+                        Focus::Combo
+                    } else {
+                        Focus::List
+                    }
+                }
                 _ => {}
             },
             Focus::Combo => {
@@ -313,7 +321,39 @@ impl MetaPicker {
                     self.combo.on_key(key);
                 }
             }
+            Focus::Filter => {
+                let down = matches!(key.code, KeyCode::Down)
+                    || (ctrl && matches!(key.code, KeyCode::Char('j' | 'J')));
+                if down {
+                    if !self.shown.is_empty() {
+                        self.focus = Focus::List;
+                    }
+                    return PickerOutcome::Stay;
+                }
+                if key.code == KeyCode::Enter {
+                    // Enter on the offer of the typed text takes it.
+                    if let Some(free) = self.free {
+                        if self.shown.first() == Some(&free)
+                            && !self.checked.contains(&self.items[free].value)
+                        {
+                            self.toggle_at(0);
+                        }
+                    }
+                    return self.apply();
+                }
+                self.edit.sync(Some(()));
+                let mut query = std::mem::take(&mut self.query);
+                let handled = self.edit.dialog_key((), &mut query, &key);
+                self.query = query;
+                if handled.is_some() {
+                    self.refilter();
+                }
+            }
             Focus::List => {
+                if key.code == KeyCode::Up && self.cursor == 0 {
+                    self.focus = Focus::Filter;
+                    return PickerOutcome::Stay;
+                }
                 if let Some(to) =
                     crate::popup_list::nav(&key, self.cursor, self.shown.len(), self.rows_visible)
                 {
@@ -324,26 +364,9 @@ impl MetaPicker {
                     return PickerOutcome::Stay;
                 }
                 match key.code {
-                    KeyCode::Enter => {
-                        // Enter on the offer of the typed text takes it.
-                        if let Some(free) = self.free {
-                            let on_it = self.shown.get(self.cursor) == Some(&free);
-                            if on_it && !self.checked.contains(&self.items[free].value) {
-                                self.toggle_at(self.cursor);
-                            }
-                        }
-                        return self.apply();
-                    }
+                    KeyCode::Enter => return self.apply(),
                     KeyCode::Char(' ') if !ctrl => self.toggle_at(self.cursor),
-                    _ => {
-                        self.edit.sync(Some(()));
-                        let mut query = std::mem::take(&mut self.query);
-                        let handled = self.edit.dialog_key((), &mut query, &key);
-                        self.query = query;
-                        if handled.is_some() {
-                            self.refilter();
-                        }
-                    }
+                    _ => {}
                 }
             }
         }
@@ -419,7 +442,7 @@ impl MetaPicker {
                     self.toggle_at(i);
                 }
                 Some(Hit::Filter) => {
-                    self.focus = Focus::List;
+                    self.focus = Focus::Filter;
                     self.edit.sync(Some(()));
                     self.edit.dialog_mouse(
                         Some(()),

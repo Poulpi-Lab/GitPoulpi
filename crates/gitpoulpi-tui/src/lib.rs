@@ -335,7 +335,7 @@ mod open_time_bench;
 mod open_with;
 mod operation_banner;
 mod pane_layout;
-mod pane_split;
+use gitpoulpi_app::pane_split;
 mod picker_view;
 mod pill_menu;
 mod profile_bar;

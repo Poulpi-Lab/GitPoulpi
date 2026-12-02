@@ -348,7 +348,12 @@ pub(super) fn handle(
                 name,
                 *kind,
             );
-            *cx.ref_drag = Some(RefDrag::armed_at(carried, *kind, col, row));
+            let combined = crate::refs_sidebar::pill_is_combined(
+                cx.refs_result.as_deref().unwrap_or(&[]),
+                &carried,
+                *kind,
+            );
+            *cx.ref_drag = Some(RefDrag::armed_at(carried, *kind, col, row).combined(combined));
         }
         if let Some(i) = log_row_to_index(*cx.log_area, cx.log_state.offset(), row, *cx.log_len) {
             // Multi-select in the commit tree: Ctrl+click

@@ -7,8 +7,20 @@ IPC surfaces are stable within a major version).
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-02
+
+### Fixed
+- **A status message set while an operation runs is no longer swept the moment it appears.** The status line shows the in-flight text ("staging all changes...") in place of the message, but the message kept aging behind it, so the refresh that ended the operation cleared it after about a tenth of a second (and the canceled sequence's "Backup canceled after step 1/3" was seen for a tenth of a second at the click, then a tenth of a second at the end of the step). The message's age now starts when it can be seen, so it keeps its full lifetime after the operation ends.
+- **Dropping a branch on a combined Log pill reaches the remote rows.** A Log pill that stands for a local branch and its remote-tracking branch together (both marks, one commit) now opens the drop menu of both: the local rows (merge, rebase, interactive rebase, fast-forward), a rule, then the remote rows (push to `origin/x`, start a pull request, push and start a pull request), with the same grayed reasons. A combined pill dragged onto another branch offers what either half can do, each row once. Before, only the local rows showed, so the push and pull request rows were unreachable from the graph. The keyboard route (mark with `m`, then `Shift+M` on a branch that has its remote twin on the same commit) opens the same menu; the Refs pane's own drag is unchanged.
+- **Digits can be typed in the right pane's filters.** In the Issues and Merge requests sections, the repository, provider and filter dropdowns and the search boxes ignored digits (they were taken as the start of a vim-style count such as `4j`), so a project number or a ticket id could not be typed.
+- **In the metadata pickers (reviewers, assignees, labels) a space types in the filter.** The filter field now has the keyboard first, so `Space` types a space instead of ticking a checkbox. `Down` moves into the list, where `Space` toggles the row and `Up` from the first row (or `Shift+Tab`) returns to the field; `Tab` steps field, list and buttons. The field cursor or the highlighted row shows where the keyboard is, and the footer names `Space` only while the list has it.
+- **The metadata pickers' filter matches what you type.** Typing `Antoine` kept people whose login or name merely contained those letters scattered in order. The filter is now a case-insensitive substring of the name or the login, like the other pickers.
+
+## [1.4.1] - 2026-12-02
+
 ### Fixed
 - **A menu drawn over the tab bar or the status line takes its own clicks.** A context menu or submenu that covered the tab bar (a short window pushes a tall menu up to the top) let the tab underneath answer a click on its first entry, so the click switched tab instead of running the entry, and the status line's Activity button did the same under a menu entry. The popup on top now owns every mouse event inside its rectangle: the press, the hover (no tab lights up under a menu) and the wheel go to the menu, whichever strip it covers.
+- **The command palette no longer risks a crash while a job starts or ends.** The palette cached the search text of its entries and read the generated lists (running jobs, flow and sequence commands) again afterwards; when one of them changed in between, the cache and the list no longer had the same length and a search could stop the terminal UI. Both now come from one reading of the lists.
 
 ## [1.4.0] - 2026-12-01
 

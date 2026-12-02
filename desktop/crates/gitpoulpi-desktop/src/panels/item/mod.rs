@@ -79,6 +79,9 @@ pub enum ItemEvent {
     Say(String),
     /// Check out the request (`number`) the view is about.
     Checkout(u64),
+    /// A commit link of the conversation, with the repository here: reveal it in the Log (the terminal's
+    /// `ItemEffect::ShowCommit`). The id is the (lower-case) prefix the text names.
+    ShowCommit(String),
     /// Open the review of the request on the code of a thread (`Shift+G`).
     OpenCode(
         Box<gitpoulpi_link::review_model::ReviewTarget>,

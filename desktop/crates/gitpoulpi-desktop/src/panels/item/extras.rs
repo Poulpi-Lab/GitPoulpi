@@ -312,6 +312,17 @@ impl ItemView {
                 return self.push_item(target, cx);
             }
         }
+        // A commit reveals in the Log when the repository is here, else it is an address like the rest
+        // (the terminal's `activate_link`).
+        if let Some(XrefTarget::Commit { sha, url }) = &link.xref {
+            if self.target.repo_root.is_some() && sha.len() >= 7 {
+                return cx.emit(super::ItemEvent::ShowCommit(sha.to_ascii_lowercase()));
+            }
+            return match url.clone().filter(|u| !u.is_empty()) {
+                Some(u) => ask_open(u, window, cx),
+                None => {}
+            };
+        }
         activate(link, window, cx);
     }
 

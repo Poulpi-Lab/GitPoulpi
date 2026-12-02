@@ -292,6 +292,19 @@ impl Workspace {
             |this, _, ev: &ItemEvent, window, cx| match ev {
                 ItemEvent::Close => this.close_item(window, cx),
                 ItemEvent::Say(text) => this.say(text.clone(), cx),
+                ItemEvent::ShowCommit(sha) => {
+                    // Leaves the conversation (and the board it came from) for the Log, the commit
+                    // selected and the Log focused.
+                    this.board = None;
+                    this.item = None;
+                    this.center = Center::Log;
+                    let sha = sha.clone();
+                    this.log.update(cx, |l, cx| {
+                        l.show_commit_prefix(&sha, cx);
+                    });
+                    this.log.read(cx).focus_handle(cx).focus(window, cx);
+                    cx.notify();
+                }
                 ItemEvent::OpenCode(target, code) => {
                     this.open_review_on_code((**target).clone(), (**code).clone(), window, cx)
                 }

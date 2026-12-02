@@ -172,6 +172,14 @@ impl LogData {
         (0..self.entry_count()).find(|&ix| self.key_at(ix).as_ref() == Some(key))
     }
 
+    /// The loaded commit whose id starts with `prefix` (lower-case hex).
+    pub fn oid_with_prefix(&self, prefix: &str) -> Option<Oid> {
+        self.nodes
+            .iter()
+            .find(|n| n.id.to_hex().starts_with(prefix))
+            .map(|n| n.id)
+    }
+
     /// Display index of a commit.
     pub fn position_of(&self, oid: Oid) -> Option<usize> {
         let ci = self.nodes.iter().position(|n| n.id == oid)?;

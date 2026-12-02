@@ -387,6 +387,9 @@ impl Workspace {
                             // Not (any more) a multi-selection: nothing to show.
                         }
                     }
+                    RightEvent::BarOverflow { rows, at } => {
+                        this.open_bar_overflow(rows.clone(), *at, window, cx)
+                    }
                     RightEvent::WipAllMenu {
                         kind,
                         paths,

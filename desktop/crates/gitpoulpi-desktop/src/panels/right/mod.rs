@@ -111,6 +111,11 @@ pub enum RightEvent {
         folder: Option<String>,
         at: gpui_kit::Point<gpui_kit::Pixels>,
     },
+    /// The `...` of the working-changes row: the controls that did not fit, as `(id, label)`.
+    BarOverflow {
+        rows: Vec<(&'static str, String)>,
+        at: gpui_kit::Point<gpui_kit::Pixels>,
+    },
     /// A right click on a working-changes box outside any row (its header included).
     StatusEmptyMenu {
         list: crate::pane_menu::PaneList,
@@ -191,6 +196,8 @@ pub struct RightPanel {
     head_tree: Option<(Oid, Vec<std::path::PathBuf>)>,
     /// The cursor of the WIP "View all files" list and its scroll.
     all_cursor: Option<usize>,
+    /// The width the working-changes row was last painted in, for what fits on it.
+    wip_room: std::rc::Rc<std::cell::Cell<f32>>,
     /// The multi-selection of the working tree's View all files list (Ctrl or Shift click).
     all_sel: gitpoulpi_app::file_selection::FileSelection,
     scroll_all: UniformListScrollHandle,
@@ -309,6 +316,7 @@ impl RightPanel {
             head: None,
             head_tree: None,
             all_cursor: None,
+            wip_room: Default::default(),
             all_sel: Default::default(),
             scroll_all: UniformListScrollHandle::new(),
             commit_collapsed: HashSet::new(),

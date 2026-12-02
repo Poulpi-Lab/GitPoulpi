@@ -582,7 +582,7 @@ impl RightPanel {
 
     pub(super) fn wip_view(
         &self,
-        _window: &mut Window,
+        window: &mut Window,
         skin: &Skin,
         cx: &mut Context<Self>,
     ) -> gpui_kit::Div {
@@ -605,7 +605,7 @@ impl RightPanel {
             .size_full()
             .gap(zpx(4.0))
             .child(self.wip_header(skin, cx))
-            .child(self.wip_controls(skin, cx))
+            .child(self.wip_controls(window, skin, cx))
             .children(self.lfs_banner.clone().map(|text| {
                 div()
                     .id("lfs-banner")

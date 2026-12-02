@@ -642,14 +642,39 @@ fn a_repository_with_lfs_files_offers_lfs_only_tags_the_files_and_warns_when_git
         })
     });
     settle(cx, window);
-    let (view_all, lfs) = (
-        bounds(cx, window, "view-all"),
-        bounds(cx, window, "lfs-only"),
+    // The pane is narrow: what does not fit goes behind the `...`, least important first (the terminal UI's
+    // rule: LFS only first, then View all files), and the menu of the `...` lists them in the row's order.
+    assert!(
+        drawn(cx, window, "collapse-all"),
+        "Collapse all (more important) still fits"
     );
     assert!(
-        view_all.right() <= lfs.left() || view_all.bottom() <= lfs.top(),
-        "LFS only follows View all files"
+        !drawn(cx, window, "view-all"),
+        "View all files is behind the `...`"
     );
+    assert!(
+        !drawn(cx, window, "lfs-only"),
+        "LFS only is behind the `...`"
+    );
+    assert!(drawn(cx, window, "wip-more"));
+    let at = centre(cx, window, "wip-more");
+    click_at(cx, window, at, NONE);
+    let rows_now = menu_rows(cx, &ws);
+    let km = gitpoulpi_app::keymap::current();
+    assert_eq!(
+        rows_now,
+        vec![
+            gitpoulpi_i18n::msg::button_bar::view_all_files(gitpoulpi_app::keymap::paren(
+                &km,
+                gitpoulpi_app::keymap::Action::StatusViewAllFiles
+            )),
+            gitpoulpi_i18n::msg::button_bar::lfs_only(gitpoulpi_app::keymap::paren(
+                &km,
+                gitpoulpi_app::keymap::Action::StatusLfsOnly
+            )),
+        ]
+    );
+    press(cx, window, "escape");
     assert!(drawn(cx, window, "lfs-banner"));
     let design = rows(cx, &ws, U)
         .iter()
@@ -663,6 +688,12 @@ fn a_repository_with_lfs_files_offers_lfs_only_tags_the_files_and_warns_when_git
         !drawn(cx, window, "wip-lfs-ufiles-0"),
         "a folder row has none"
     );
+    // A row runs what the hidden control's own click does: View all files swaps the boxes for the tree.
+    let at = centre(cx, window, "wip-more");
+    click_at(cx, window, at, NONE);
+    let at = centre(cx, window, "ref-menu-row-0");
+    click_at(cx, window, at, NONE);
+    assert!(drawn(cx, window, "wip-all-box"));
 }
 
 #[gpui_kit::test]

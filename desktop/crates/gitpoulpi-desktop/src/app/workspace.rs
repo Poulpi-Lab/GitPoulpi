@@ -387,6 +387,19 @@ impl Workspace {
                             // Not (any more) a multi-selection: nothing to show.
                         }
                     }
+                    RightEvent::WipAllMenu {
+                        kind,
+                        paths,
+                        folder,
+                        at,
+                    } => this.open_wip_all_menu(
+                        *kind,
+                        paths.clone(),
+                        folder.clone(),
+                        *at,
+                        window,
+                        cx,
+                    ),
                     RightEvent::StatusEmptyMenu { list, at } => {
                         this.open_status_empty_menu(*list, *at, window, cx)
                     }

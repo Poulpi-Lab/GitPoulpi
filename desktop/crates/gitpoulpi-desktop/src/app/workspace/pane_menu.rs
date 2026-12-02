@@ -120,6 +120,33 @@ impl Workspace {
         true
     }
 
+    /// The menu of a row (or the empty area) of the working tree's View all files list: the list's own rows
+    /// (`PaneList::WipAll`); a changed file has the working-changes file menu instead (the Right pane asks
+    /// for that one itself).
+    pub fn open_wip_all_menu(
+        &mut self,
+        kind: PaneKind,
+        paths: Vec<String>,
+        folder: Option<String>,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.show_pane_menu(
+            PaneTarget {
+                list: PaneList::WipAll,
+                kind,
+                commit: None,
+                paths,
+                folder,
+                file_index: None,
+            },
+            at,
+            window,
+            cx,
+        );
+    }
+
     /// The menu of a folder row of the commit's files or of a working-changes list.
     pub fn open_folder_menu(
         &mut self,
@@ -148,6 +175,7 @@ impl Workspace {
                     &path,
                 ),
             ),
+            PaneList::WipAll => (None, Vec::new()),
         };
         self.show_pane_menu(
             PaneTarget {
@@ -227,6 +255,7 @@ impl Workspace {
             PaneList::Unstaged => StatusSection::Unstaged,
             PaneList::Staged => StatusSection::Staged,
             PaneList::Commit => return self.open_commit_selection_menu(at, window, cx),
+            PaneList::WipAll => return false,
         };
         let paths: Vec<String> = self
             .right
@@ -610,6 +639,7 @@ impl Workspace {
             PaneList::Commit => FileSide::Commit,
             PaneList::Unstaged => FileSide::Unstaged,
             PaneList::Staged => FileSide::Staged,
+            PaneList::WipAll => FileSide::Unstaged,
         };
         // The rows that have a twin in the working-changes file menu run its op.
         let file_op = |ws: &mut Self, op: FileOp, window: &mut Window, cx: &mut Context<Self>| {
@@ -623,10 +653,13 @@ impl Workspace {
                 None => self.say(msg::desktop::SELECT_FILE.get(), cx),
             },
             PaneOp::OpenFile => {
-                if let Some(commit) = t.commit {
+                // The commit's list reads the file at that commit; the working tree's View all files at the
+                // commit the working tree is on.
+                let at = t.commit.or_else(|| self.right.read(cx).head_oid());
+                if let Some(at) = at {
                     let target = FileTarget {
                         path: PathBuf::from(&first),
-                        at: commit,
+                        at,
                         worktree: false,
                         staged: false,
                     };
@@ -705,7 +738,11 @@ impl Workspace {
                     ),
                     None => (
                         PatchSource::WorkingTree {
-                            paths: t.folder.iter().cloned().collect(),
+                            paths: if t.kind == PaneKind::Folder {
+                                t.folder.iter().cloned().collect()
+                            } else {
+                                t.paths.clone()
+                            },
                         },
                         format!("wip-{what}"),
                     ),
@@ -785,6 +822,11 @@ impl Workspace {
                 let folder = t.folder.clone();
                 self.right
                     .update(cx, |r, cx| r.commit_fold_at(fold, folder, cx));
+            }
+            PaneList::WipAll => {
+                let folder = t.folder.clone();
+                self.right
+                    .update(cx, |r, cx| r.fold_all_rows(fold, folder, cx));
             }
             _ => self.right.update(cx, |r, cx| r.fold(fold, cx)),
         }

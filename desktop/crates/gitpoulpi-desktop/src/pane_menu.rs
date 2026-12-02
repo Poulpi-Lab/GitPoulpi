@@ -32,6 +32,8 @@ pub enum PaneList {
     Staged,
     /// The commit's changed files, or its whole tree (View all files).
     Commit,
+    /// The working tree's View all files list.
+    WipAll,
 }
 
 /// What the menu was opened on.
@@ -267,7 +269,7 @@ pub fn pane_items(input: &PaneMenuInput<'_>) -> Vec<Item> {
             ));
             out
         }
-        (PaneKind::Folder, PaneList::Commit) => {
+        (PaneKind::Folder, PaneList::Commit | PaneList::WipAll) => {
             let folder = t.folder.clone().unwrap_or_default();
             let mut out = vec![
                 needs_disk(input.on_disk, "\u{1F4C1}", sp::FO_OPEN.get(), A::OpenFolder),
@@ -288,13 +290,18 @@ pub fn pane_items(input: &PaneMenuInput<'_>) -> Vec<Item> {
                 ),
                 convert_row(input),
                 Item::Separator,
-                row("\u{2398}", sp::FO_CREATE_PATCH.get(), A::CreatePatch),
                 needs_disk(input.on_disk, "+", sp::FO_CREATE_FILE.get(), A::CreateFile),
                 Item::Separator,
             ];
+            if t.list == PaneList::Commit {
+                out.insert(
+                    out.len() - 2,
+                    row("\u{2398}", sp::FO_CREATE_PATCH.get(), A::CreatePatch),
+                );
+            }
             out.extend(fold_rows(
                 &[TreeFold::ExpandBelow, TreeFold::CollapseBelow],
-                FoldCtx::LogFiles,
+                fold_ctx(t.list),
             ));
             out
         }
@@ -350,7 +357,7 @@ fn selection_items(input: &PaneMenuInput<'_>, list: PaneList) -> Vec<Item> {
             out.push(danger("\u{2717}", sp::FA_DISCARD.get(), A::Discard));
         }
         PaneList::Staged => out.push(row("\u{2212}", sp::FA_UNSTAGE.get(), A::Unstage)),
-        PaneList::Commit => {}
+        PaneList::Commit | PaneList::WipAll => {}
     }
     if list != PaneList::Staged {
         out.push(sub(
@@ -388,20 +395,28 @@ fn file_items(input: &PaneMenuInput<'_>) -> Vec<Item> {
     let name = rules::name_of(path);
     let ext = rules::ext_of(path);
     let on_disk = input.on_disk;
-    let mut out = vec![row(
-        "\u{2194}",
-        msg::commit_files::OPEN_DIFF.get(),
-        A::OpenDiff,
-    )];
-    if t.file_index.is_some() {
+    // The commit's list opens the commit's diff and compares with the working tree; the working tree's
+    // View all files has only the file's content.
+    let commit = t.list == PaneList::Commit;
+    let mut out = Vec::new();
+    if commit {
+        out.push(row(
+            "\u{2194}",
+            msg::commit_files::OPEN_DIFF.get(),
+            A::OpenDiff,
+        ));
+        if t.file_index.is_some() {
+            out.push(row("\u{25A4}", pm::OPEN_FILE.get(), A::OpenFile));
+        }
+        out.push(needs_disk(
+            on_disk,
+            "\u{2194}",
+            pm::DIFF_WORKING_TREE.get(),
+            A::DiffWorkingTree,
+        ));
+    } else {
         out.push(row("\u{25A4}", pm::OPEN_FILE.get(), A::OpenFile));
     }
-    out.push(needs_disk(
-        on_disk,
-        "\u{2194}",
-        pm::DIFF_WORKING_TREE.get(),
-        A::DiffWorkingTree,
-    ));
     out.push(row("\u{29D6}", sp::FA_FILE_HISTORY.get(), A::FileHistory));
     out.push(row("\u{2630}", sp::FA_FILE_BLAME.get(), A::FileBlame));
     out.push(Item::Separator);
@@ -448,7 +463,7 @@ fn file_items(input: &PaneMenuInput<'_>) -> Vec<Item> {
     out.push(Item::Separator);
     out.push(row("\u{2398}", sp::FA_COPY_PATH.get(), A::CopyPath));
     out.push(row("\u{2398}", pm::COPY_FULL_PATH.get(), A::CopyFullPath));
-    if t.file_index.is_some() {
+    if (commit && t.file_index.is_some()) || t.list == PaneList::WipAll {
         out.push(row("\u{2398}", sp::FA_CREATE_PATCH.get(), A::CreatePatch));
     }
     out.push(Item::Separator);
@@ -485,7 +500,9 @@ fn file_items(input: &PaneMenuInput<'_>) -> Vec<Item> {
     });
     out.push(convert_row(input));
     out.push(Item::Separator);
-    out.push(danger("\u{21BA}", pm::RESTORE.get(), A::Restore));
+    if commit {
+        out.push(danger("\u{21BA}", pm::RESTORE.get(), A::Restore));
+    }
     out.push(if on_disk {
         danger("\u{2717}", sp::FA_DELETE_FILE.get(), A::Delete)
     } else {

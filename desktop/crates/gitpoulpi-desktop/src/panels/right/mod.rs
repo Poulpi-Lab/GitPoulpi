@@ -103,6 +103,14 @@ pub enum RightEvent {
         list: crate::pane_menu::PaneList,
         at: gpui_kit::Point<gpui_kit::Pixels>,
     },
+    /// A right click on a row (or the empty area) of the working tree's View all files list that has no
+    /// working-changes menu of its own: a folder, an unchanged file, a selection, the area under the rows.
+    WipAllMenu {
+        kind: crate::pane_menu::PaneKind,
+        paths: Vec<String>,
+        folder: Option<String>,
+        at: gpui_kit::Point<gpui_kit::Pixels>,
+    },
     /// A right click on a working-changes box outside any row (its header included).
     StatusEmptyMenu {
         list: crate::pane_menu::PaneList,
@@ -183,6 +191,8 @@ pub struct RightPanel {
     head_tree: Option<(Oid, Vec<std::path::PathBuf>)>,
     /// The cursor of the WIP "View all files" list and its scroll.
     all_cursor: Option<usize>,
+    /// The multi-selection of the working tree's View all files list (Ctrl or Shift click).
+    all_sel: gitpoulpi_app::file_selection::FileSelection,
     scroll_all: UniformListScrollHandle,
     /// Folders folded in the commit's changed files (`cfold.rs`).
     commit_collapsed: HashSet<String>,
@@ -299,6 +309,7 @@ impl RightPanel {
             head: None,
             head_tree: None,
             all_cursor: None,
+            all_sel: Default::default(),
             scroll_all: UniformListScrollHandle::new(),
             commit_collapsed: HashSet::new(),
             message_rows,

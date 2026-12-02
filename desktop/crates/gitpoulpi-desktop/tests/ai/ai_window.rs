@@ -812,3 +812,59 @@ fn a_conflict_over_the_limit_asks_with_a_letter_per_button_and_focuses_open_sett
     });
     assert_eq!(fake.calls().len(), 1);
 }
+
+/// Esc on the "Resolve the conflicts first" box says "Canceled" on the status line, as its Cancel button does
+/// (the terminal answers Cancel to Esc).
+#[gpui_kit::test]
+fn escape_on_the_resolve_first_box_says_canceled(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let _g = serial();
+    config_on(&["commit_composer"]);
+    let fake = Fake::new("[]");
+    use_client(&fake);
+    let repo = conflicting_merge();
+    let (window, ws) = open_stopped_merge(cx, &repo);
+    run(cx, window, "palette.ai_compose_commits");
+    assert!(cx.update(|cx| dialogs::current(cx)).is_some());
+    assert_ne!(
+        ws.read_with(cx, |ws, cx| ws.notice(cx).map(|n| n.text)),
+        Some(gitpoulpi_i18n::msg::input::CANCELED.get().to_string())
+    );
+    crate::gesture_common::settle(cx, window);
+    press(cx, window, "escape");
+    wait_until(cx, "the status line", |cx| {
+        ws.read_with(cx, |ws, cx| ws.notice(cx).map(|n| n.text))
+            == Some(gitpoulpi_i18n::msg::input::CANCELED.get().to_string())
+    });
+    assert!(cx.update(|cx| dialogs::current(cx)).is_none());
+}
+
+/// Esc on the "Conflict too large" box answers Cancel too, and nothing is sent.
+#[gpui_kit::test]
+fn escape_on_the_conflict_too_large_box_says_canceled(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let _g = serial();
+    config(
+        "[ai]\nenabled = true\n[ai.limits]\nconflict_bytes = 1000\n[ai.sent_preview]\nconflict_resolve = false\n",
+    );
+    let fake = Fake::new("```\nlet value_30 = both();\n```");
+    use_client(&fake);
+    let repo = big_conflicting_merge();
+    let (window, ws) = open_stopped_merge(cx, &repo);
+    cx.update_window(window, |_, w, cx| {
+        ws.update(cx, |ws, cx| ws.banner_click(BannerButton::Resolve, w, cx))
+    })
+    .unwrap();
+    wait_until(cx, "the merge view", |cx| {
+        ws.read_with(cx, |ws, _| ws.merge_view().is_some() && ws.view_open())
+    });
+    run(cx, window, "merge.ai_suggest");
+    assert!(cx.update(|cx| dialogs::current(cx)).is_some());
+    crate::gesture_common::settle(cx, window);
+    press(cx, window, "escape");
+    wait_until(cx, "the status line", |cx| {
+        ws.read_with(cx, |ws, cx| ws.notice(cx).map(|n| n.text))
+            == Some(gitpoulpi_i18n::msg::input::CANCELED.get().to_string())
+    });
+    assert!(fake.calls().is_empty(), "nothing is sent");
+}

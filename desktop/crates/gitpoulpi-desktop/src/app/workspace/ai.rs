@@ -158,6 +158,11 @@ impl Workspace {
             key_of(m::KEY_CANCEL),
         );
         let this = cx.entity().downgrade();
+        // Esc, the cross and a click outside answer Cancel, as the terminal's box does.
+        let dismissed = this.clone();
+        let dismiss = crate::dialogs::dismissed_with(cx, move |cx| {
+            let _ = dismissed.update(cx, |ws, cx| ws.say(msg::input::CANCELED.get(), cx));
+        });
         dialogs::open_buttons(
             window,
             cx,
@@ -202,7 +207,7 @@ impl Workspace {
                     });
                 });
             },
-            || {},
+            dismiss,
         );
     }
 
@@ -243,6 +248,11 @@ impl Workspace {
         lines.push(m::COMPOSE_HINT.get().to_string());
         let (resolve, cancel) = (key_of(m::KEY_RESOLVE), key_of(m::KEY_CANCEL));
         let this = cx.entity().downgrade();
+        // Esc, the cross and a click outside answer Cancel, as the terminal's box does.
+        let dismissed = this.clone();
+        let dismiss = crate::dialogs::dismissed_with(cx, move |cx| {
+            let _ = dismissed.update(cx, |ws, cx| ws.say(msg::input::CANCELED.get(), cx));
+        });
         dialogs::open_buttons(
             window,
             cx,
@@ -274,7 +284,7 @@ impl Workspace {
                     });
                 });
             },
-            || {},
+            dismiss,
         );
         true
     }

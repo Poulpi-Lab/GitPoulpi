@@ -10972,8 +10972,6 @@ lfs_pattern_needed = "saisissez un motif, par exemple *.psd"
 worktree_branch_label = { git = "Branche du worktree (un nouveau nom, une branche existante à utiliser, ou vide)", local = "Branche de l'arbre de travail (un nouveau nom, une branche existante à utiliser, ou vide)" }
 # context: label of the check box of the Create worktree form
 open_worktree_after = { git = "Ouvrir le nouveau worktree après sa création", local = "Ouvrir le nouvel arbre de travail après sa création" }
-# context: label of the push URL field of the Add and Edit remote forms
-remote_push_url_label = { git = "URL de {$Push} (vide : identique à l'URL de {$fetch})", local = "URL d'envoi (vide : identique à l'URL de récupération)" }
 # context: refusal when a file command is run with no file selected
 select_file = { git = "sélectionnez d'abord un fichier dans les modifications ou dans les fichiers d'un {$commit}", local = "sélectionnez d'abord un fichier dans les modifications ou dans les fichiers d'une {$commit}" }
 # context: refusal when the file command needs the file to be on disk

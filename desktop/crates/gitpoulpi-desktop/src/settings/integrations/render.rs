@@ -8,7 +8,12 @@
 use gitpoulpi_app::settings::{Btn, Control};
 use gitpoulpi_config::{Integration, SshMode};
 use gitpoulpi_i18n::msg::{integrations as msg, integrations_page as msg2, local_issues as lmsg};
-use gpui_kit::component::{checkbox::Checkbox, h_flex, input::Input, v_flex};
+use gpui_kit::component::{
+    checkbox::Checkbox,
+    h_flex,
+    input::{Input, Textarea},
+    v_flex,
+};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, AnyElement, InteractiveElement as _, IntoElement, ParentElement as _, SharedString,
@@ -255,12 +260,11 @@ impl SettingsView {
             let field = key.rsplit(':').next().unwrap_or("");
             let control = match &row.control {
                 Control::Area(_) => {
-                    let input = self.inputs.get(key)?;
+                    let area = self.areas.get(key)?;
                     div()
                         .w(cells(geo.width.saturating_sub(2).clamp(8, 80)))
-                        .h(zpx(22.0))
                         .bg(skin.input_bg)
-                        .child(Input::new(input).appearance(false).bordered(false))
+                        .child(Textarea::new(area).appearance(false).bordered(false))
                         .into_any_element()
                 }
                 Control::Choice { options, index } => {

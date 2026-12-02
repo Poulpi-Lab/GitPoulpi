@@ -341,7 +341,8 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
     if event.keystroke.key == "escape"
         && !event.keystroke.modifiers.modified()
         && window.has_active_dialog(cx)
-        && crate::form_dialog::ai::escape(window, cx)
+        && (crate::form_dialog::ai::escape(window, cx)
+            || crate::form_dialog::escape_box(window, cx))
     {
         cx.stop_propagation();
         return;

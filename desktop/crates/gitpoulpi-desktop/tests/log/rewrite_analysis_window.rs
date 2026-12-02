@@ -171,3 +171,21 @@ fn the_identities_row_lists_the_names_and_a_merge_is_one_undo_entry(cx: &mut Tes
     undo(cx, window, &ws);
     wait_until(cx, "undo", |_| !mailmap.exists());
 }
+
+/// A click on a preview tab moves the keyboard to the preview pane, whichever tab it is (the terminal's
+/// `RewriteHit::Tab`), where the keys of the rules had it before.
+#[gpui_kit::test]
+fn a_click_on_a_preview_tab_puts_the_keyboard_on_the_preview_pane(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open_log(cx, &repo, 4);
+    run(cx, window, "git_prefix.rewrite_workbench");
+    assert!(!view(cx, &ws).read_with(cx, |v, _| v.keys_in_preview()));
+    let at = crate::gesture_common::centre(cx, window, "rewrite-tab-1");
+    crate::gesture_common::click_at(cx, window, at, Default::default());
+    assert_eq!(view(cx, &ws).read_with(cx, |v, _| v.tab()), Tab::Commits);
+    assert!(
+        view(cx, &ws).read_with(cx, |v, _| v.keys_in_preview()),
+        "the keys follow the click, on a tab that is no analysis too"
+    );
+    assert!(!view(cx, &ws).read_with(cx, |v, _| v.refused()));
+}

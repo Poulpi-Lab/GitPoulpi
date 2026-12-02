@@ -10960,8 +10960,6 @@ lfs_pattern_needed = "ange ett mönster, till exempel *.psd"
 worktree_branch_label = "Worktree-gren (ett nytt namn, en befintlig gren att checka ut, eller tomt)"
 # context: label of the check box of the Create worktree form
 open_worktree_after = "Öppna den nya worktreen när den har skapats"
-# context: label of the push URL field of the Add and Edit remote forms
-remote_push_url_label = { git = "{$Push}-URL (tomt: samma som {$fetch}-URL:en)", local = "{$Push}-URL (tomt: samma som URL:en för {$fetch})" }
 # context: refusal when a file command is run with no file selected
 select_file = { git = "markera först en fil bland arbetsändringarna eller bland en commits filer", local = "markera först en fil bland arbetsändringarna eller bland en inchecknings filer" }
 # context: refusal when the file command needs the file to be on disk

@@ -29,9 +29,9 @@ pub fn init(cx: &mut App) {
     ]);
 }
 use super::safety_model::{
-    age, day_heading, history_detail, row_state, tag, Act, Line, RowState, Tab,
+    age, day_heading, history_detail, person, row_state, tag, Act, Line, RowState, Tab,
 };
-use super::safety_panes::Pane;
+use super::safety_panes::{Divider, Pane};
 use super::widgets::{chip, tab_chip};
 use crate::theme::Skin;
 
@@ -47,6 +47,22 @@ impl SafetyView {
     /// A key typed in the panel: moves, switches view, runs the action whose letter it is.
     pub fn key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let ks = &ev.keystroke;
+        // `Alt+arrows` move the dividers of the panes, `Alt+0` puts them back (the terminal's `alt_key`).
+        if ks.modifiers.alt
+            && !ks.modifiers.platform
+            && !ks.modifiers.control
+            && self.tab != Tab::History
+        {
+            match ks.key.as_str() {
+                "left" => self.nudge_divider(Divider::Vertical, -1, cx),
+                "right" => self.nudge_divider(Divider::Vertical, 1, cx),
+                "up" => self.nudge_divider(Divider::Horizontal, -1, cx),
+                "down" => self.nudge_divider(Divider::Horizontal, 1, cx),
+                "0" => self.reset_dividers(cx),
+                _ => {}
+            }
+            return;
+        }
         if ks.modifiers.alt || ks.modifiers.platform {
             return;
         }
@@ -163,7 +179,7 @@ impl SafetyView {
     }
 
     /// The header line over the list.
-    fn header(&self, state: &JournalState) -> String {
+    fn header(&self, state: &JournalState, cx: &App) -> String {
         match self.tab {
             Tab::History => {
                 if !self.history.loaded {
@@ -175,21 +191,26 @@ impl SafetyView {
                     .rows
                     .len()
                     .saturating_sub(self.history.undo_count) as u64;
-                let mut text = m::header_unlimited(n);
+                let depth = crate::prefs::PrefsStore::get(cx)
+                    .common()
+                    .general
+                    .undo_depth;
+                let mut text = if depth == 0 {
+                    m::header_unlimited(n)
+                } else {
+                    m::header_count(n, u64::from(depth))
+                };
                 if redo > 0 {
-                    text = format!("{text}  -  {}", m::header_redo(redo));
+                    text.push_str("  |  ");
+                    text.push_str(&m::header_redo(redo));
                 }
-                let _ = state;
+                if state.disabled {
+                    text = gitpoulpi_i18n::msg::undo_ui::DISABLED.get().to_string();
+                }
                 text
             }
-            Tab::Reflog => m::reflog_for(&self.reflog.refname),
-            Tab::Lost => {
-                if self.lost.scanning && self.lost.commits.is_empty() {
-                    m::LOST_SCANNING.get().to_string()
-                } else {
-                    m::LOST_INTRO.get().to_string()
-                }
-            }
+            Tab::Reflog => m::reflog_for(self.reflog.refname.trim_start_matches("refs/heads/")),
+            Tab::Lost => m::LOST_INTRO.get().to_string(),
         }
     }
 
@@ -220,160 +241,158 @@ impl SafetyView {
         }
     }
 
+    /// What a row says, as the terminal's `row_cells`: the left text, the age, the tag, the tag's colour and
+    /// whether the left text is dimmed (an undone entry).
+    fn row_cells(
+        &self,
+        ix: usize,
+        skin: &Skin,
+        state: &JournalState,
+    ) -> Option<(String, String, String, gpui_kit::Hsla, bool)> {
+        match self.tab {
+            Tab::History => {
+                let Line::Row(row) = *self.history.lines.get(ix)? else {
+                    return None;
+                };
+                let r = &self.history.rows[row];
+                let st = row_state(r, row, state);
+                let color = match &st {
+                    RowState::Blocked(_) => skin.warning,
+                    RowState::Undone => skin.muted,
+                    RowState::Undoable => skin.accent,
+                };
+                Some((
+                    label::entry_text(&r.entry),
+                    age(r.entry.summary.at),
+                    tag(r, &st),
+                    color,
+                    r.redo,
+                ))
+            }
+            Tab::Reflog => {
+                if self.reflog.is_more_row(ix) {
+                    // The row that asks for the next page.
+                    let text = if self.reflog.fetching_more {
+                        m::LOADING.get().to_string()
+                    } else {
+                        format!("... {}", m::BTN_LOAD_MORE.get())
+                    };
+                    return Some((text, String::new(), String::new(), skin.accent, false));
+                }
+                let e = self.reflog.entries.get(ix)?;
+                Some((
+                    format!("{}  {}", short(e.new), e.message),
+                    age(e.time),
+                    person(&e.committer).to_string(),
+                    skin.muted,
+                    false,
+                ))
+            }
+            Tab::Lost => {
+                let c = self.lost.commits.get(ix)?;
+                let source = match c.source {
+                    gitpoulpi_core::domain::LostSource::Reflog => m::SOURCE_REFLOG.get(),
+                    gitpoulpi_core::domain::LostSource::Pin => m::SOURCE_PIN.get(),
+                    gitpoulpi_core::domain::LostSource::Dangling => m::SOURCE_DANGLING.get(),
+                };
+                Some((
+                    format!("{}  {}", short(c.oid), c.summary),
+                    age(c.time),
+                    format!("[{source}]"),
+                    skin.accent,
+                    false,
+                ))
+            }
+        }
+    }
+
+    /// The width of the age and tag columns, in the terminal's cells: one width for the whole list, the tag
+    /// column reserved even on rows without a tag, so every age lines up.
+    fn column_cells(&self, skin: &Skin, state: &JournalState) -> (usize, usize) {
+        use crate::settings::layout::width_of;
+        (0..self.line_count())
+            .filter_map(|ix| self.row_cells(ix, skin, state))
+            .fold((0, 0), |(a, t), (_, age, tag, _, _)| {
+                (a.max(width_of(&age)), t.max(width_of(&tag)))
+            })
+    }
+
     fn render_row(
         &self,
         ix: usize,
         skin: &Skin,
         state: &JournalState,
+        cols: (usize, usize),
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        use crate::settings::layout::cells;
         let base = h_flex()
             .id(("safety-row", ix))
+            .w_full()
             .h(px(crate::zoom::scale(ROW_H)))
             .px_3()
             .gap_3()
             .items_center()
             .text_sm();
-        match self.tab {
-            Tab::History => match self.history.lines[ix] {
-                Line::Day(day) => base
-                    .text_color(skin.accent)
-                    .child(day_heading(day, crate::prefs::PrefsStore::get(cx).dates()))
-                    .into_any_element(),
-                Line::Redo => {
-                    let n = self
-                        .history
-                        .rows
-                        .len()
-                        .saturating_sub(self.history.undo_count) as u64;
-                    base.text_color(skin.muted)
-                        .border_t_1()
-                        .border_color(skin.border)
-                        .child(m::header_redo(n))
-                        .into_any_element()
-                }
-                Line::Row(row) => {
-                    let r = &self.history.rows[row];
-                    let st = row_state(r, row, state);
-                    let selected = self.history.selected == ix;
-                    let color = match &st {
-                        RowState::Blocked(_) => skin.danger,
-                        RowState::Undone => skin.muted,
-                        RowState::Undoable => skin.text,
-                    };
-                    base.text_color(color)
-                        .when(selected, |d| d.bg(skin.selection))
-                        .cursor_pointer()
-                        .hover(|d| d.bg(skin.hover))
-                        .child(
-                            div()
-                                .flex_none()
-                                .w(zpx(110.0))
-                                .text_color(skin.muted)
-                                .child(age(r.entry.summary.at)),
-                        )
-                        .child(
-                            div()
-                                .flex_1()
-                                .truncate()
-                                .child(SharedString::from(label::entry_text(&r.entry))),
-                        )
-                        .child(
-                            div()
-                                .flex_none()
-                                .text_xs()
-                                .text_color(skin.muted)
-                                .child(tag(r, &st)),
-                        )
-                        .on_click(cx.listener(move |this, _, _, cx| this.select(ix, cx)))
-                        .into_any_element()
-                }
-            },
-            Tab::Reflog => {
-                if self.reflog.is_more_row(ix) {
-                    return base
-                        .text_color(skin.accent)
-                        .cursor_pointer()
-                        .child(if self.reflog.fetching_more {
-                            m::LOADING.get().to_string()
-                        } else {
-                            m::BTN_LOAD_MORE.get().to_string()
-                        })
-                        .on_click(cx.listener(move |this, _, _, cx| this.select(ix, cx)))
-                        .into_any_element();
-                }
-                let e = &self.reflog.entries[ix];
-                let selected = self.reflog.cursor.selected == ix;
-                base.text_color(skin.text)
-                    .when(selected, |d| d.bg(skin.selection))
-                    .cursor_pointer()
-                    .hover(|d| d.bg(skin.hover))
+        // The history list's separators: a day heading or the undone divider, a thin labelled rule.
+        if self.tab == Tab::History {
+            let text = match self.history.lines[ix] {
+                Line::Day(day) => Some(day_heading(day, crate::prefs::PrefsStore::get(cx).dates())),
+                Line::Redo => Some(
+                    gitpoulpi_i18n::msg::undo_label::DIVIDER_REDO
+                        .get()
+                        .to_string(),
+                ),
+                Line::Row(_) => None,
+            };
+            if let Some(text) = text {
+                return base
+                    .text_color(skin.muted)
                     .child(
                         div()
                             .flex_none()
-                            .w(zpx(64.0))
-                            .text_color(skin.accent)
-                            .child(short(e.new)),
+                            .child(SharedString::from(format!("\u{2500}\u{2500} {text} "))),
                     )
-                    .child(
-                        div()
-                            .flex_1()
-                            .truncate()
-                            .child(SharedString::from(e.message.clone())),
-                    )
-                    .child(
-                        div()
-                            .flex_none()
-                            .text_xs()
-                            .text_color(skin.muted)
-                            .child(age(e.time)),
-                    )
-                    .on_click(cx.listener(move |this, _, _, cx| this.select(ix, cx)))
-                    .into_any_element()
-            }
-            Tab::Lost => {
-                let c = &self.lost.commits[ix];
-                let selected = self.lost.cursor.selected == ix;
-                let source = match c.source {
-                    gitpoulpi_core::domain::LostSource::Reflog => m::SOURCE_REFLOG.get(),
-                    gitpoulpi_core::domain::LostSource::Pin => m::SOURCE_PIN.get(),
-                    _ => m::SOURCE_DANGLING.get(),
-                };
-                base.text_color(skin.text)
-                    .when(selected, |d| d.bg(skin.selection))
-                    .cursor_pointer()
-                    .hover(|d| d.bg(skin.hover))
-                    .child(
-                        div()
-                            .flex_none()
-                            .w(zpx(64.0))
-                            .text_color(skin.accent)
-                            .child(short(c.oid)),
-                    )
-                    .child(
-                        div()
-                            .flex_1()
-                            .truncate()
-                            .child(SharedString::from(c.summary.clone())),
-                    )
-                    .child(
-                        div()
-                            .flex_none()
-                            .text_xs()
-                            .text_color(skin.muted)
-                            .child(format!("{}, {}", c.author, age(c.time))),
-                    )
-                    .child(
-                        div()
-                            .flex_none()
-                            .text_xs()
-                            .text_color(skin.muted)
-                            .child(source),
-                    )
-                    .on_click(cx.listener(move |this, _, _, cx| this.select(ix, cx)))
-                    .into_any_element()
+                    .child(div().flex_1().h(zpx(1.0)).bg(skin.border))
+                    .into_any_element();
             }
         }
+        let Some((left, when, tag, tag_color, dim)) = self.row_cells(ix, skin, state) else {
+            return base.into_any_element();
+        };
+        let selected = match self.tab {
+            Tab::History => self.history.selected == ix,
+            Tab::Reflog => self.reflog.cursor.selected == ix,
+            Tab::Lost => self.lost.cursor.selected == ix,
+        };
+        let (age_w, tag_w) = cols;
+        base.text_color(if dim { skin.muted } else { skin.text })
+            .when(selected, |d| d.bg(skin.selection))
+            .cursor_pointer()
+            .hover(|d| d.bg(skin.hover))
+            .child(div().flex_1().truncate().child(SharedString::from(left)))
+            .child(
+                div()
+                    .flex_none()
+                    .w(cells(age_w))
+                    .debug_selector(move || format!("safety-age-{ix}"))
+                    .flex()
+                    .justify_end()
+                    .text_color(skin.muted)
+                    .child(SharedString::from(when)),
+            )
+            .when(tag_w > 0, |d| {
+                d.child(
+                    div()
+                        .flex_none()
+                        .w(cells(tag_w))
+                        .debug_selector(move || format!("safety-tag-{ix}"))
+                        .text_color(tag_color)
+                        .child(SharedString::from(tag)),
+                )
+            })
+            .on_click(cx.listener(move |this, _, _, cx| this.select(ix, cx)))
+            .into_any_element()
     }
 
     /// The lines under the list: what the selected row is and what its actions bring back.
@@ -387,23 +406,9 @@ impl SafetyView {
                     history_detail(r, &row_state(r, index, state))
                 })
                 .unwrap_or_default(),
-            Tab::Reflog => self
-                .reflog
-                .selected()
-                .map(|e| {
-                    vec![format!(
-                        "{} -> {}  {}",
-                        short(e.old),
-                        short(e.new),
-                        e.committer
-                    )]
-                })
-                .unwrap_or_default(),
-            Tab::Lost => self
-                .lost
-                .selected()
-                .map(|c| vec![format!("{}  {}", short(c.oid), c.summary)])
-                .unwrap_or_default(),
+            // The terminal shows the selected entry's words only under the history list; the panes of the
+            // other two views carry the commit's header.
+            Tab::Reflog | Tab::Lost => Vec::new(),
         }
     }
 }
@@ -428,7 +433,7 @@ impl Render for SafetyView {
             .child(
                 tab_chip(
                     "safety-tab-reflog",
-                    m::tab_reflog(&self.reflog.refname),
+                    m::tab_reflog(self.reflog.refname.trim_start_matches("refs/heads/")),
                     self.tab == Tab::Reflog,
                     &skin,
                 )
@@ -461,8 +466,9 @@ impl Render for SafetyView {
                 cx.processor(|this, range: std::ops::Range<usize>, _window, cx| {
                     let skin = cx.global::<Skin>().clone();
                     let state = this.journal_state();
+                    let cols = this.column_cells(&skin, &state);
                     range
-                        .map(|ix| this.render_row(ix, &skin, &state, cx))
+                        .map(|ix| this.render_row(ix, &skin, &state, cols, cx))
                         .collect::<Vec<_>>()
                 }),
             )
@@ -498,6 +504,16 @@ impl Render for SafetyView {
             .on_action(cx.listener(|this, _: &ViewPrev, _, cx| this.cycle_tab(false, cx)))
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, ev, window, cx| this.key(ev, window, cx)))
+            // A held divider follows the pointer until the button is let go.
+            .on_mouse_move(cx.listener(|this, ev: &gpui_kit::MouseMoveEvent, _, cx| {
+                if this.panes.drag.is_some() {
+                    this.drag_to(ev.position, cx);
+                }
+            }))
+            .on_mouse_up(
+                gpui_kit::MouseButton::Left,
+                cx.listener(|this, _, _, cx| this.release_divider(cx)),
+            )
             .w_full()
             .h(zpx(if self.tab == Tab::History {
                 560.0
@@ -511,7 +527,7 @@ impl Render for SafetyView {
                     .pr(zpx(40.0))
                     .text_sm()
                     .text_color(skin.muted)
-                    .child(self.header(&state)),
+                    .child(self.header(&state, cx)),
             )
             .child(div().px_2().py_1().child(tabs))
             .child(
@@ -524,26 +540,35 @@ impl Render for SafetyView {
                     .child(if self.tab == Tab::History {
                         list
                     } else {
-                        h_flex()
-                            .flex_1()
-                            .min_h_0()
-                            .child(
-                                v_flex()
-                                    .debug_selector(|| "safety-list-box".to_string())
-                                    .w(gpui_kit::relative(0.5))
-                                    .h_full()
-                                    .min_h_0()
-                                    .child(list),
-                            )
-                            .child(self.right_column(&skin, cx))
-                            .into_any_element()
+                        {
+                            let cols = self.shares(Divider::Vertical);
+                            let mut list_box = v_flex()
+                                .debug_selector(|| "safety-list-box".to_string())
+                                .h_full()
+                                .min_h_0()
+                                .child(list);
+                            list_box.style().flex_grow = Some(f32::from(cols[0]));
+                            list_box.style().flex_basis = Some(px(0.0).into());
+                            let mut right = self.right_column(&skin, cx);
+                            right.style().flex_grow = Some(f32::from(cols[1]));
+                            right.style().flex_basis = Some(px(0.0).into());
+                            h_flex()
+                                .relative()
+                                .flex_1()
+                                .min_h_0()
+                                .child(list_box.min_w(px(super::safety_panes::min_col_px())))
+                                .child(self.divider(Divider::Vertical, &skin, cx))
+                                .child(right.min_w(px(super::safety_panes::min_col_px())))
+                                .child(super::safety_panes::probe_cell(self.panes.body.clone()))
+                                .into_any_element()
+                        }
                     }),
             )
             .child(
                 v_flex()
                     .px_3()
                     .py_1()
-                    .min_h(zpx(54.0))
+                    .min_h(zpx(if self.tab == Tab::History { 54.0 } else { 0.0 }))
                     .text_xs()
                     .text_color(skin.muted)
                     .children(

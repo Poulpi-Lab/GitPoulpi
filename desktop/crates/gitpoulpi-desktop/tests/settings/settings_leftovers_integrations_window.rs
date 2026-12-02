@@ -16,6 +16,7 @@ use gitpoulpi_desktop::settings::integrations::{self, Env};
 use gitpoulpi_desktop::settings::{self, SettingsView, Vis, Zone};
 use gitpoulpi_secrets::{InMemoryTokens, TokenStore};
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepoBuilder};
+use gpui_kit::Focusable as _;
 use gpui_kit::{
     px, size, AnyWindowHandle, AppContext as _, Entity, Keystroke, Modifiers, TestAppContext,
     VisualTestContext,
@@ -278,4 +279,47 @@ fn the_integrations_view_has_the_chip_strip_the_account_card_the_ssh_and_radar_b
             "`{sel}` stays inside a 760 px window"
         );
     }
+}
+
+/// The Radar's Namespaces row holds several lines like the terminal's text area: Enter adds a line, a
+/// pasted newline is kept, and the lines are written when the keyboard leaves the area.
+#[gpui_kit::test]
+fn the_radar_namespaces_row_is_a_several_line_area(cx: &mut TestAppContext) {
+    let (window, paths, _dir) = open(cx);
+    reveal(cx, window, "int-field-namespaces");
+    let ns = bounds(cx, window, "int-field-namespaces");
+    // The area shows the terminal's four rows, not one.
+    assert!(
+        ns.size.height > px(60.0),
+        "four visible rows, got {:?}",
+        ns.size.height
+    );
+    click(cx, window, "int-field-namespaces");
+    let key = "@radar:gh1:namespaces";
+    let focused = on_view(cx, window, |v, w, cx| {
+        v.area_of(key)
+            .map(|a| a.read(cx).focus_handle(cx).is_focused(w))
+    });
+    assert_eq!(focused, Some(true), "a click on the field focuses the area");
+    cx.simulate_input(window, "alpha");
+    press(cx, window, "enter");
+    cx.simulate_input(window, "beta");
+    cx.update(|cx| {
+        cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string("gamma\r\ndelta".into()))
+    });
+    press(cx, window, "ctrl-v");
+    let text = on_view(cx, window, |v, _, cx| {
+        v.area_of(key).map(|a| a.read(cx).value().to_string())
+    });
+    assert_eq!(text.as_deref(), Some("alpha\nbetagamma\ndelta"));
+    // Nothing is written while the keyboard is in the area; it is when it leaves.
+    assert!(config(&paths).integrations[0]
+        .radar_options()
+        .namespaces
+        .is_empty());
+    click(cx, window, "int-check-include_drafts");
+    assert_eq!(
+        config(&paths).integrations[0].radar_options().namespaces,
+        vec!["alpha", "betagamma", "delta"]
+    );
 }

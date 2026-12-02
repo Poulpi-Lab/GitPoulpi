@@ -10954,8 +10954,6 @@ lfs_pattern_needed = "typ een patroon, bijvoorbeeld *.psd"
 worktree_branch_label = "Worktree-branch (een nieuwe naam, een bestaande branch om uit te checken, of leeg)"
 # context: label of the check box of the Create worktree form
 open_worktree_after = "De nieuwe worktree openen na het maken"
-# context: label of the push URL field of the Add and Edit remote forms
-remote_push_url_label = "{$Push}-URL (leeg: dezelfde als de {$fetch}-URL)"
 # context: refusal when a file command is run with no file selected
 select_file = "selecteer eerst een bestand in de werkwijzigingen of in de bestanden van een {$commit}"
 # context: refusal when the file command needs the file to be on disk

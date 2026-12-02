@@ -303,7 +303,7 @@ pub fn tag(row: &HistoryRow, state: &RowState) -> String {
 }
 
 /// `Name <email>` to `Name`.
-fn person(committer: &str) -> &str {
+pub fn person(committer: &str) -> &str {
     committer.split(" <").next().unwrap_or(committer).trim()
 }
 

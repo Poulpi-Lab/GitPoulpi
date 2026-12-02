@@ -183,6 +183,8 @@ pub struct RefsPanel {
     vis_stale: bool,
     /// Where the selected row was drawn (a menu opened by the keyboard appears there).
     row_bounds: RowBounds,
+    /// The width of the sections' body in cells, as last painted: the remotes badge picks its form from it.
+    body_cells: std::rc::Rc<std::cell::Cell<usize>>,
     filter: Entity<InputState>,
     query: String,
     /// The PULL REQUESTS and ISSUES sections, drawn below the ref sections.
@@ -269,6 +271,7 @@ impl RefsPanel {
             vis_pending: 0,
             vis_stale: false,
             row_bounds: RowBounds::default(),
+            body_cells: Default::default(),
             filter,
             query: String::new(),
             hosting,

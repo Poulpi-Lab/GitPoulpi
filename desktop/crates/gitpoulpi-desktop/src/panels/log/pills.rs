@@ -1,7 +1,7 @@
 //! Ref pills in the Log's Ref column (the terminal UI's `ref_pills_for_commit` and its drawing).
 
 use crate::zoom::zpx;
-use gitpoulpi_core::domain::{Ref, RefKind};
+use gitpoulpi_core::domain::{Ref, RefKind, RemoteTargetState};
 use gpui_kit::assets::IconName as AssetIcon;
 use gpui_kit::component::{h_flex, Icon};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -31,23 +31,27 @@ pub struct Pill {
     pub combined_remote: bool,
     /// A tag that also exists on the remote.
     pub tag_remote: bool,
+    /// For a local branch with extra push targets: where each remote stands (the `⇉N` badge).
+    pub multi_remote: Option<Vec<RemoteTargetState>>,
 }
 
 /// Port of `ref_pills_for_commit`: the pills of the refs at `idxs`, most important first.
 pub fn pills_for(refs: &[Ref], idxs: &[usize]) -> Vec<Pill> {
-    let mut locals: Vec<(String, bool)> = Vec::new();
+    let mut locals: Vec<(String, bool, Option<Vec<RemoteTargetState>>)> = Vec::new();
     let mut remotes: Vec<(String, String)> = Vec::new();
     let mut tags: Vec<(String, bool)> = Vec::new();
     for &i in idxs {
         let r = &refs[i];
         match &r.kind {
-            RefKind::LocalBranch { name } => locals.push((name.clone(), r.is_head)),
+            RefKind::LocalBranch { name } => {
+                locals.push((name.clone(), r.is_head, r.multi_remote.clone()))
+            }
             RefKind::RemoteBranch { remote, name } => remotes.push((remote.clone(), name.clone())),
             RefKind::Tag { name } => tags.push((name.clone(), r.tag_where().is_some())),
         }
     }
     let mut out = Vec::new();
-    for (name, head) in locals {
+    for (name, head, multi_remote) in locals {
         let combined = match remotes.iter().position(|(_, n)| *n == name) {
             Some(p) => {
                 remotes.remove(p);
@@ -62,6 +66,7 @@ pub fn pills_for(refs: &[Ref], idxs: &[usize]) -> Vec<Pill> {
             checked_out: head,
             combined_remote: combined,
             tag_remote: false,
+            multi_remote,
         });
     }
     for (remote, name) in remotes {
@@ -72,6 +77,7 @@ pub fn pills_for(refs: &[Ref], idxs: &[usize]) -> Vec<Pill> {
             checked_out: false,
             combined_remote: false,
             tag_remote: false,
+            multi_remote: None,
         });
     }
     for (name, on_remote) in tags {
@@ -82,6 +88,7 @@ pub fn pills_for(refs: &[Ref], idxs: &[usize]) -> Vec<Pill> {
             checked_out: false,
             combined_remote: false,
             tag_remote: on_remote,
+            multi_remote: None,
         });
     }
     out.sort_by_key(|p| {
@@ -108,14 +115,41 @@ pub fn icons_width(p: &Pill) -> f32 {
 /// What a click on the `+N` chip does.
 pub type ChipClick = std::rc::Rc<dyn Fn(&mut gpui_kit::Window, &mut gpui_kit::App)>;
 
-/// A pill; `chip` is the `+N` chip's row number and click (`None`: the chip is only a label).
+/// The remotes badge text (`⇉N`) of a pill when it fits `cells` of the Ref column, as the terminal UI's
+/// `ref_pill_spans` decides: the name keeps its room first, the badge is the first thing dropped.
+pub fn remotes_badge(p: &Pill, overflow: usize, cells: usize) -> Option<String> {
+    use gitpoulpi_app::multi_remote as mr;
+    let width = crate::settings::layout::width_of;
+    let targets = p.multi_remote.as_deref().filter(|t| !t.is_empty())?;
+    let badge = mr::compact_form(targets);
+    // A space, the check mark and its space, the name, a space, the icons and a space (the terminal's
+    // `base_chrome`), then the `+n` chip's own cells.
+    let icons = if p.combined_remote { 3 } else { 1 };
+    let overflow_chrome = if overflow == 0 {
+        0
+    } else {
+        width(&format!("+{overflow}")) + 3
+    };
+    let base = 1 + if p.checked_out { 2 } else { 0 } + 1 + icons + 1 + overflow_chrome;
+    (base + width(&badge) + 3 + width(&p.name) <= cells).then_some(badge)
+}
+
+/// A pill; `chip` is the `+N` chip's row number and click (`None`: the chip is only a label); `badge` the
+/// remotes badge (`⇉N`) drawn after it, in the colour of the branch's remotes health.
 pub fn pill_element(
     p: &Pill,
     overflow: usize,
     lane: Hsla,
     skin: &Skin,
     chip: Option<(usize, ChipClick)>,
+    badge: Option<String>,
 ) -> impl IntoElement {
+    use gitpoulpi_app::multi_remote as mr;
+    let tint = p.multi_remote.as_deref().map(|t| match mr::health(t) {
+        mr::Health::InSync => skin.success,
+        mr::Health::Pending => skin.warning,
+        mr::Health::Diverged => skin.danger,
+    });
     let bg = skin.pill_bg(lane);
     let fg = skin.contrasting_fg(bg);
     let icon = |i: AssetIcon| Icon::new(i).size(zpx(12.0)).text_color(fg);
@@ -158,6 +192,23 @@ pub fn pill_element(
         .gap(zpx(4.0))
         .items_center()
         .child(main)
+        .when_some(badge.zip(tint), |d, (text, tint)| {
+            d.child(
+                div()
+                    .id("log-remotes-badge")
+                    .debug_selector(|| "log-remotes-badge".to_string())
+                    .flex_none()
+                    .h(zpx(18.0))
+                    .px(zpx(6.0))
+                    .rounded(zpx(3.0))
+                    .bg(tint)
+                    .text_color(skin.contrasting_fg(tint))
+                    .text_xs()
+                    .flex()
+                    .items_center()
+                    .child(text),
+            )
+        })
         .when(overflow > 0, |d| {
             let chip_el = div()
                 .flex_none()

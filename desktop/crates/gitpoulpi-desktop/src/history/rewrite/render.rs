@@ -368,6 +368,7 @@ impl RewriteView {
                 let on = tab == self.tab;
                 div()
                     .id(("rewrite-tab", tab as usize))
+                    .debug_selector(move || format!("rewrite-tab-{}", tab as usize))
                     .px_2()
                     .h(zpx(24.0))
                     .flex()

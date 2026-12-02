@@ -350,7 +350,25 @@ pub struct FormView {
     /// The "Write with AI" help of a description (made when the form is opened over one).
     #[cfg(feature = "ai")]
     write: Option<ai::FormAi>,
+    /// A field hidden behind the extra button, with its Run and Hide buttons (the worktree form's AI
+    /// "describe" box, the terminal's `ai_open`).
+    hidden_box: Option<HiddenBox>,
     _subs: Vec<Subscription>,
+}
+
+/// A multi-line field the extra button shows and hides, with a Run (or Stop) and a Hide button and a status
+/// line under it (`worktree_dialog` of the terminal UI).
+pub struct HiddenBox {
+    field: usize,
+    open: bool,
+    running: bool,
+    run_label: String,
+    stop_label: String,
+    hide_label: String,
+    /// What Run does (Stop stops the running AI request, then Run is shown again).
+    run: ExtraRun,
+    /// The working line (while it runs) or the reason of a failure, and whether it is one.
+    status: Option<(String, bool)>,
 }
 
 /// What runs after a field changed: its index.
@@ -579,6 +597,7 @@ impl FormView {
             notes: Vec::new(),
             #[cfg(feature = "ai")]
             write: None,
+            hidden_box: None,
             _subs: subs,
         }
     }
@@ -742,6 +761,100 @@ impl FormView {
     pub fn set_extra(&mut self, label: String, run: ExtraRun, cx: &mut Context<Self>) {
         self.extra = Some((label, run));
         cx.notify();
+    }
+
+    /// Hides field `field` behind the extra button: the button (`toggle_box`) shows it with its `run_label`
+    /// and `hide_label` buttons; `run` is what the first one does.
+    pub fn set_hidden_box(
+        &mut self,
+        field: usize,
+        labels: (String, String, String),
+        run: ExtraRun,
+        cx: &mut Context<Self>,
+    ) {
+        self.hidden_box = Some(HiddenBox {
+            field,
+            open: false,
+            running: false,
+            run_label: labels.0,
+            stop_label: labels.1,
+            hide_label: labels.2,
+            run,
+            status: None,
+        });
+        cx.notify();
+    }
+
+    /// Shows or hides the hidden box. Showing puts the keyboard in it; hiding stops what runs.
+    pub fn toggle_box(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(b) = self.hidden_box.as_mut() else {
+            return;
+        };
+        b.open = !b.open;
+        let (open, field, running) = (b.open, b.field, b.running);
+        if open {
+            if let Some(handle) = self.inputs.get(field).and_then(|s| s.focus(cx)) {
+                handle.focus(window, cx);
+            }
+        } else {
+            if running {
+                self.box_stop(cx);
+            }
+            self.focus.focus(window, cx);
+        }
+        cx.notify();
+    }
+
+    /// Run was clicked: while it runs this stops it, else the action to run (outside the form's update).
+    fn box_run(&mut self, cx: &mut Context<Self>) -> Option<ExtraRun> {
+        let b = self.hidden_box.as_mut()?;
+        if b.running {
+            self.box_stop(cx);
+            return None;
+        }
+        b.status = None;
+        Some(b.run.clone())
+    }
+
+    fn box_stop(&mut self, cx: &mut Context<Self>) {
+        #[cfg(feature = "ai")]
+        crate::ai::cancel();
+        if let Some(b) = self.hidden_box.as_mut() {
+            b.running = false;
+            b.status = None;
+        }
+        cx.notify();
+    }
+
+    /// The box's state: `running` (the request is out), `status` (the failure's reason, or what is said
+    /// instead of the working line) and `close` (the answer came: the box goes).
+    pub fn box_state(
+        &mut self,
+        running: bool,
+        status: Option<(String, bool)>,
+        close: bool,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(b) = self.hidden_box.as_mut() {
+            b.running = running;
+            b.status = status;
+            if close {
+                b.open = false;
+            }
+        }
+        cx.notify();
+    }
+
+    /// The line under the hidden box (a failure's reason), tests.
+    pub fn box_status(&self) -> Option<String> {
+        self.hidden_box
+            .as_ref()
+            .and_then(|b| b.status.as_ref().map(|(t, _)| t.clone()))
+    }
+
+    /// Whether the hidden box is shown, and whether its request runs (tests).
+    pub fn box_open(&self) -> Option<(bool, bool)> {
+        self.hidden_box.as_ref().map(|b| (b.open, b.running))
     }
 
     /// `Ctrl+U`: empties the text field that has the keyboard.
@@ -990,10 +1103,12 @@ impl FormView {
 
     /// The form has a multi-line field: closing it with typed work asks "Discard changes?".
     fn multiline(&self) -> bool {
+        let hidden = self.hidden_box.as_ref().map(|b| b.field);
         self.spec
             .fields
             .iter()
-            .any(|f| matches!(f, Field::Area { .. }))
+            .enumerate()
+            .any(|(ix, f)| matches!(f, Field::Area { .. }) && Some(ix) != hidden)
     }
 
     /// Esc, Cancel, the close cross and a click outside: one rule. A multi-line form with typed work asks
@@ -1064,12 +1179,116 @@ impl Focusable for FormView {
     }
 }
 
+impl FormView {
+    /// The Run (or Stop) and Hide buttons and the status line under the hidden box's field.
+    fn box_row(
+        &self,
+        ix: usize,
+        skin: &Skin,
+        me: &gpui_kit::WeakEntity<Self>,
+    ) -> Option<gpui_kit::AnyElement> {
+        let b = self.hidden_box.as_ref().filter(|b| b.field == ix)?;
+        let (run_me, hide_me) = (me.clone(), me.clone());
+        let button = |id: &'static str, label: String, primary: bool| {
+            div()
+                .id(id)
+                .debug_selector(move || id.to_string())
+                .px_3()
+                .h(zpx(28.0))
+                .flex()
+                .items_center()
+                .rounded(zpx(3.0))
+                .border_1()
+                .border_color(if primary { skin.accent } else { skin.border })
+                .text_sm()
+                .text_color(skin.text)
+                .cursor_pointer()
+                .hover(|d| d.bg(skin.hover))
+                .child(label)
+        };
+        let status = if b.running {
+            Some((
+                format!(
+                    "{} {}",
+                    crate::agent_view::SPARK,
+                    gitpoulpi_i18n::msg::worktree::AI_WORKING.get()
+                ),
+                skin.accent,
+            ))
+        } else {
+            b.status.as_ref().map(|(text, danger)| {
+                (text.clone(), if *danger { skin.danger } else { skin.muted })
+            })
+        };
+        Some(
+            h_flex()
+                .gap_2()
+                .items_center()
+                .child(
+                    button(
+                        "form-box-run",
+                        if b.running {
+                            b.stop_label.clone()
+                        } else {
+                            b.run_label.clone()
+                        },
+                        true,
+                    )
+                    .on_click(move |_, window, cx| {
+                        // The action reads the form: it runs once the form's own update is over.
+                        if let Ok(Some(run)) = run_me.update(cx, |this, cx| this.box_run(cx)) {
+                            run(window, cx);
+                        }
+                    }),
+                )
+                .child(
+                    button("form-box-hide", b.hide_label.clone(), false).on_click(
+                        move |_, window, cx| {
+                            let _ = hide_me.update(cx, |this, cx| {
+                                if this.box_open().is_some_and(|(open, _)| open) {
+                                    this.toggle_box(window, cx)
+                                }
+                            });
+                        },
+                    ),
+                )
+                .children(status.map(|(text, color)| {
+                    div()
+                        .id("form-box-status")
+                        .text_xs()
+                        .text_color(color)
+                        .child(SharedString::from(text))
+                }))
+                .into_any_element(),
+        )
+    }
+
+    /// Whether the keyboard is in the open hidden box's field.
+    fn box_has_keyboard(&self, window: &Window, cx: &App) -> bool {
+        self.hidden_box.as_ref().is_some_and(|b| {
+            b.open
+                && self
+                    .inputs
+                    .get(b.field)
+                    .and_then(|s| s.focus(cx))
+                    .is_some_and(|h| h.is_focused(window))
+        })
+    }
+}
+
 impl Render for FormView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
         let me = cx.entity().downgrade();
         let mut body = v_flex().gap_2();
         for (ix, field) in self.spec.fields.iter().enumerate() {
+            if self
+                .hidden_box
+                .as_ref()
+                .is_some_and(|b| b.field == ix && !b.open)
+            {
+                continue;
+            }
             match field {
                 Field::Text { label, .. }
                 | Field::Area { label, .. }
@@ -1102,6 +1321,7 @@ impl Render for FormView {
                                         .child(SharedString::from(label.clone())),
                                 )
                                 .child(editor)
+                                .children(self.box_row(ix, &skin, &me))
                                 .children(notes.into_iter().enumerate().map(|(n, note)| {
                                     div()
                                         .id(("form-note", ix * 8 + n))
@@ -1365,21 +1585,15 @@ impl Render for FormView {
             .children(self.body.clone())
             .children(self.write_panel_element())
             // A multi-line field says which keys add a line, apply and cancel (the terminal UI's line).
-            .when(
-                self.spec
-                    .fields
-                    .iter()
-                    .any(|f| matches!(f, Field::Area { .. })),
-                |d| {
-                    d.child(
-                        div()
-                            .id("form-keys-hint")
-                            .text_xs()
-                            .text_color(skin.muted)
-                            .child(gitpoulpi_i18n::msg::prompt_dialog::keys_hint("Ctrl+Enter")),
-                    )
-                },
-            )
+            .when(self.multiline(), |d| {
+                d.child(
+                    div()
+                        .id("form-keys-hint")
+                        .text_xs()
+                        .text_color(skin.muted)
+                        .child(gitpoulpi_i18n::msg::prompt_dialog::keys_hint("Ctrl+Enter")),
+                )
+            })
             .when_some(preview.clone(), |d, (text, warn)| {
                 d.child(
                     div()
@@ -1583,6 +1797,19 @@ pub fn browse_into(ix: usize, directories: bool, window: &mut Window, cx: &mut A
 }
 
 /// The open form, if any.
+/// Escape while the keyboard is in the open hidden box's field (the worktree form's AI description):
+/// leaves the box, stopping its request, and the form stays open. `false` when the keyboard is elsewhere.
+pub fn escape_box(window: &mut Window, cx: &mut App) -> bool {
+    let Some(form) = current(cx) else {
+        return false;
+    };
+    if !form.read(cx).box_has_keyboard(window, cx) {
+        return false;
+    }
+    form.update(cx, |f, cx| f.toggle_box(window, cx));
+    true
+}
+
 pub fn current(cx: &App) -> Option<Entity<FormView>> {
     cx.try_global::<Open>().and_then(|o| o.0.upgrade())
 }

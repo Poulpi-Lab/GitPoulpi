@@ -11079,8 +11079,6 @@ lfs_pattern_needed = "zadejte vzor, například *.psd"
 worktree_branch_label = "Větev worktree (nový název, existující větev k přepnutí, nebo prázdné)"
 # context: label of the check box of the Create worktree form
 open_worktree_after = "Po vytvoření otevřít nový worktree"
-# context: label of the push URL field of the Add and Edit remote forms
-remote_push_url_label = { git = "URL pro {$push} (prázdné: stejné jako URL pro {$fetch})", local = "URL pro odesílání (prázdné: stejné jako URL pro načítání)" }
 # context: refusal when a file command is run with no file selected
 select_file = { git = "nejdřív vyberte soubor v pracovních změnách nebo v souborech {$commit}u", local = "nejdřív vyberte soubor v pracovních změnách nebo v souborech commitu" }
 # context: refusal when the file command needs the file to be on disk

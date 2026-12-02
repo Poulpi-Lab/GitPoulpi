@@ -1143,12 +1143,14 @@ impl RadarView {
     /// The Radar's keys (the terminal UI's table). `true` when the key was taken.
     pub fn key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) -> bool {
         let ks = &ev.keystroke;
-        if ks.modifiers.alt || ks.modifiers.platform {
+        // `Cmd+V` is a paste on macOS (the platform modifier), as `Ctrl+V` elsewhere.
+        let paste = crate::paste::is_paste_key(ks);
+        if ks.modifiers.alt || (ks.modifiers.platform && !paste) {
             return false;
         }
         let key = ks.key.as_str();
-        // The question is modal.
-        if self.asking.is_some() {
+        // The question is modal (a Cmd+V on it is no key of the question).
+        if self.asking.is_some() && !(paste && ks.modifiers.platform) {
             let typed = ks.key_char.as_deref();
             self.ask_key(key, typed, ks.modifiers.shift, window, cx);
             return true;
@@ -1162,6 +1164,10 @@ impl RadarView {
                 cx.notify();
             }
             return true;
+        }
+        // Elsewhere in the view the platform paste chord is no command key (`v` is the View menu).
+        if paste && ks.modifiers.platform {
+            return false;
         }
         if self.combo.is_some() {
             let typed = ks.key_char.as_deref();

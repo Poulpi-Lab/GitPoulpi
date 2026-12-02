@@ -39,6 +39,11 @@ impl RewriteView {
         self.preview_focus && self.tab.is_analysis()
     }
 
+    /// Whether the keyboard is on the preview pane, whichever tab it shows (the terminal's `Focus::Preview`).
+    pub fn keys_in_preview(&self) -> bool {
+        self.preview_focus
+    }
+
     pub fn scanning(&self) -> bool {
         self.secrets.running.is_some()
     }

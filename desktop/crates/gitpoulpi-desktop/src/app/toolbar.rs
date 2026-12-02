@@ -798,11 +798,13 @@ impl Workspace {
             }
         };
         let mut acts = Vec::new();
+        let mut tips = Vec::new();
         let items = rows
             .into_iter()
             .map(|row| match row {
                 super::workspace::transfer_menu::Row::Separator => crate::ref_menu::Item::Separator,
                 super::workspace::transfer_menu::Row::Item(label, act) => {
+                    tips.extend(act.tip().map(|t| (label.clone(), t)));
                     acts.push(act);
                     crate::ref_menu::Item::act(
                         label,
@@ -822,7 +824,11 @@ impl Workspace {
             if let Some(ws) = super::workspace_of(cx) {
                 ws.update(cx, |ws, cx| {
                     ws.show_menu(
-                        move |cx| crate::ref_menu::RefMenu::new(items, at, cx).with_title(title),
+                        move |cx| {
+                            crate::ref_menu::RefMenu::new(items, at, cx)
+                                .with_title(title)
+                                .with_tips(tips)
+                        },
                         crate::ref_target::RefTarget::Local(String::new()),
                         None,
                         window,
@@ -982,10 +988,22 @@ fn transfer_arrow(
                         Row::Separator => popup.separator(),
                         Row::Item(label, act) => {
                             let ws = ws.clone();
+                            let tip = act.tip();
                             popup.item(
                                 PopupMenuItem::element(move |_, _| {
+                                    // The row explains itself on hover, as the terminal's dropdown rows do.
+                                    let tip = tip.clone();
                                     div()
+                                        .id(("tb-transfer-row", ix))
                                         .debug_selector(move || format!("{id}-row-{ix}"))
+                                        .when_some(tip, |d, tip| {
+                                            d.tooltip(move |window, cx| {
+                                                gpui_kit::component::tooltip::Tooltip::new(
+                                                    tip.clone(),
+                                                )
+                                                .build(window, cx)
+                                            })
+                                        })
                                         .child(label.clone())
                                 })
                                 .on_click(move |_, window, cx| {

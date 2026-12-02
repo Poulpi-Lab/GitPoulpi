@@ -244,7 +244,8 @@ impl Workspace {
             ),
         ];
         if ai {
-            fields.push(Field::text(
+            // Several lines like the terminal's box: Enter adds one.
+            fields.push(Field::area(
                 msg::worktree::AI_DESCRIBE.get(),
                 msg::worktree::AI_DESCRIBE_HINT.get(),
                 "",
@@ -319,11 +320,29 @@ impl Workspace {
             #[cfg(feature = "ai")]
             if ai {
                 let (state, weak) = (state.clone(), weak.clone());
+                // The button shows the description box (Hide puts it away again), like the terminal's.
                 f.set_extra(
                     format!(
                         "{} {}",
                         crate::agent_view::SPARK,
                         msg::worktree::AI_BUTTON.get()
+                    ),
+                    Rc::new({
+                        let weak = weak.clone();
+                        move |window, cx| {
+                            if let Some(form) = weak.upgrade() {
+                                form.update(cx, |f, cx| f.toggle_box(window, cx));
+                            }
+                        }
+                    }),
+                    cx,
+                );
+                f.set_hidden_box(
+                    DESCRIBE,
+                    (
+                        msg::worktree::AI_RUN.get().to_string(),
+                        msg::worktree::AI_STOP.get().to_string(),
+                        msg::worktree::AI_HIDE.get().to_string(),
                     ),
                     Rc::new(move |window, cx| name_with_ai(&state, &weak, window, cx)),
                     cx,
@@ -529,7 +548,12 @@ fn name_with_ai(
     let description = entity.read(cx).values(cx).text(DESCRIBE).to_string();
     if description.is_empty() {
         entity.update(cx, |f, cx| {
-            f.set_error(Some(msg::worktree::AI_NEED_TEXT.get().to_string()), cx)
+            f.box_state(
+                false,
+                Some((msg::worktree::AI_NEED_TEXT.get().to_string(), true)),
+                false,
+                cx,
+            )
         });
         return;
     }
@@ -558,17 +582,35 @@ fn name_with_ai(
             }
             set_text(&form, NAME, &name, window, cx);
             set_text(&form, BRANCH, &unique, window, cx);
+            // The box goes and the keyboard is on the Name again.
+            form.update(cx, |f, cx| {
+                f.box_state(false, None, true, cx);
+                f.focus_field(NAME, window, cx);
+            });
         }));
     });
+    entity.update(cx, |f, cx| f.box_state(true, None, false, cx));
+    let weak = form.clone();
     with_workspace(cx, move |ws, window, cx| {
-        ws.start_ai(
+        let started = ws.try_start_ai(
             crate::ai::AiRequest::WorktreeName {
                 description,
                 branches,
             },
             window,
             cx,
-        )
+        );
+        match started {
+            // A running request is named by the status line until its answer lands.
+            Ok(line) => ws.say(line, cx),
+            // Refused (AI off, busy): the box says why, not the status line.
+            Err(why) => {
+                AI_SINK.with(|s| *s.borrow_mut() = None);
+                if let Some(form) = weak.upgrade() {
+                    form.update(cx, |f, cx| f.box_state(false, Some((why, true)), false, cx));
+                }
+            }
+        }
     });
     let _ = window;
 }
@@ -578,11 +620,8 @@ fn name_with_ai(
 #[cfg(feature = "ai")]
 pub fn ai_failed(why: &str, cx: &mut App) {
     AI_SINK.with(|s| *s.borrow_mut() = None);
-    if why == "canceled" {
-        return;
-    }
     if let Some(form) = form_dialog::current(cx) {
-        let line = msg::worktree::ai_failed(why);
-        form.update(cx, |f, cx| f.set_error(Some(line), cx));
+        let line = (why != "canceled").then(|| (msg::worktree::ai_failed(why), true));
+        form.update(cx, |f, cx| f.box_state(false, line, false, cx));
     }
 }

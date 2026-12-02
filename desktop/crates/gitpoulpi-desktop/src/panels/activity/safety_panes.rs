@@ -4,8 +4,11 @@
 //! run off the render thread (one log entry and one diff per commit) and are kept for the life of the
 //! panel, so moving the selection costs nothing twice.
 
+use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
+use std::rc::Rc;
+use std::time::{Duration, Instant};
 
 use gitpoulpi_app::file_tree::{build_tree_rows_kept, FileListMode, TreeRow};
 use gitpoulpi_core::domain::{
@@ -27,6 +30,41 @@ use crate::panels::right::status_glyph;
 use crate::theme::Skin;
 use crate::util::path_label::{path_label, PathLook};
 use crate::zoom::zpx;
+
+/// The two dividers of the panes (the terminal UI's `Divider`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Divider {
+    /// Between the commit list and the right pane.
+    Vertical,
+    /// Between the file list and the diff.
+    Horizontal,
+}
+
+/// Default shares of the row (list | right) and of the right pane's column (files | diff), per ten
+/// thousand (`safety_panel::panes::DEFAULT_COLS` / `DEFAULT_ROWS`).
+pub const DEFAULT_COLS: [u16; 2] = [5_000, 5_000];
+pub const DEFAULT_ROWS: [u16; 2] = [3_500, 6_500];
+/// Two presses on a divider this close in time reset it.
+const DOUBLE_CLICK: Duration = Duration::from_millis(500);
+/// The gap the vertical divider takes between the panes, and the one of the horizontal one.
+const GAP: f32 = 6.0;
+/// The least a pane keeps: the terminal's `MIN_PANE_W` (14 cells) and `MIN_BOX_H` (4 rows), in pixels.
+pub(super) fn min_col_px() -> f32 {
+    min_col() as f32
+}
+/// [`probe`] for the row of panes.
+pub(super) fn probe_cell(
+    cell: Rc<Cell<Option<gpui_kit::Bounds<gpui_kit::Pixels>>>>,
+) -> impl IntoElement {
+    probe(cell)
+}
+fn min_col() -> u16 {
+    crate::zoom::scale(gitpoulpi_app::pane_split::MIN_PANE_W as f32 * crate::settings::layout::CELL)
+        as u16
+}
+fn min_box() -> u16 {
+    crate::zoom::scale(4.0 * ROW_H) as u16
+}
 
 /// How many message lines the header shows under the commit id.
 const HEADER_MESSAGE_LINES: usize = 3;
@@ -83,6 +121,16 @@ pub struct Panes {
     pub diff_offset: usize,
     pub files_scroll: UniformListScrollHandle,
     pub diff_scroll: UniformListScrollHandle,
+    /// The shares of the list and the right pane (`None`: the default), as `pane_split` weights.
+    pub cols: Option<Vec<u16>>,
+    /// The shares of the file list and the diff (`None`: the default).
+    pub rows: Option<Vec<u16>>,
+    /// The divider being dragged.
+    pub drag: Option<Divider>,
+    last_press: Option<(Instant, Divider)>,
+    /// Where the row of panes and the column of boxes were drawn last (the drags measure against them).
+    pub body: Rc<Cell<Option<gpui_kit::Bounds<gpui_kit::Pixels>>>>,
+    pub boxes: Rc<Cell<Option<gpui_kit::Bounds<gpui_kit::Pixels>>>>,
 }
 
 impl Default for Panes {
@@ -100,6 +148,12 @@ impl Default for Panes {
             diff_offset: 0,
             files_scroll: UniformListScrollHandle::new(),
             diff_scroll: UniformListScrollHandle::new(),
+            cols: None,
+            rows: None,
+            drag: None,
+            last_press: None,
+            body: Rc::default(),
+            boxes: Rc::default(),
         }
     }
 }
@@ -109,6 +163,13 @@ struct DiffRow {
     text: String,
     origin: Option<LineOrigin>,
     header: bool,
+}
+
+/// Where its parent was drawn, noted into `cell` each frame (the drags measure against it).
+fn probe(cell: Rc<Cell<Option<gpui_kit::Bounds<gpui_kit::Pixels>>>>) -> impl IntoElement {
+    gpui_kit::canvas(move |b, _, _| cell.set(Some(b)), |_, _, _, _| {})
+        .absolute()
+        .size_full()
 }
 
 impl SafetyView {
@@ -704,18 +765,195 @@ impl SafetyView {
         )
     }
 
-    /// The right column: header, files, diff.
+    /// The right column: header, files, diff, the horizontal divider between the last two.
     pub(super) fn right_column(&self, skin: &Skin, cx: &mut Context<Self>) -> gpui_kit::Div {
+        let rows = self.shares(Divider::Horizontal);
+        let grow = |mut d: gpui_kit::Div, w: u16, min: u16| {
+            d.style().flex_grow = Some(f32::from(w));
+            d.style().flex_basis = Some(px(0.0).into());
+            d.min_h(px(min as f32)).h(zpx(10.0))
+        };
         v_flex()
             .debug_selector(|| "safety-right".to_string())
             .h_full()
             .flex_1()
             .min_w_0()
             .min_h_0()
-            .gap(zpx(4.0))
             .pl(zpx(4.0))
             .child(self.commit_header(skin))
-            .child(self.files_box(skin, cx).flex_1().h(zpx(10.0)))
-            .child(self.diff_box(skin, cx).flex_1().h(zpx(10.0)))
+            .child(
+                v_flex()
+                    .relative()
+                    .flex_1()
+                    .min_h_0()
+                    .child(grow(self.files_box(skin, cx), rows[0], min_box()))
+                    .child(self.divider(Divider::Horizontal, skin, cx))
+                    .child(grow(self.diff_box(skin, cx), rows[1], min_box()))
+                    .child(probe(self.panes.boxes.clone())),
+            )
+    }
+
+    /// The shares of a pair of panes: the user's, else the default.
+    pub(super) fn shares(&self, which: Divider) -> [u16; 2] {
+        let (mine, default) = match which {
+            Divider::Vertical => (&self.panes.cols, DEFAULT_COLS),
+            Divider::Horizontal => (&self.panes.rows, DEFAULT_ROWS),
+        };
+        match mine.as_deref() {
+            Some([a, b]) => [*a, *b],
+            _ => default,
+        }
+    }
+
+    /// The draggable rule between two panes: a press grabs it (the second press of a double click puts it
+    /// back), a drag moves it, the pointer shows it can.
+    pub(super) fn divider(
+        &self,
+        which: Divider,
+        skin: &Skin,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::AnyElement {
+        use gpui_kit::{CursorStyle, MouseButton};
+        let (id, sel) = match which {
+            Divider::Vertical => ("safety-divider-v", "safety-divider-v"),
+            Divider::Horizontal => ("safety-divider-h", "safety-divider-h"),
+        };
+        let lit = self.panes.drag == Some(which);
+        let (accent, border, hover) = (skin.accent, skin.border, skin.hover);
+        let rule = div().bg(if lit { accent } else { border });
+        let cell = div()
+            .id(id)
+            .debug_selector(move || sel.to_string())
+            .flex_none()
+            .flex()
+            .items_center()
+            .justify_center()
+            .hover(move |d| d.bg(hover))
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(move |this, _, _, cx| {
+                    cx.stop_propagation();
+                    this.press_divider(which, cx);
+                }),
+            );
+        match which {
+            Divider::Vertical => cell
+                .w(zpx(GAP))
+                .h_full()
+                .cursor(CursorStyle::ResizeLeftRight)
+                .child(rule.w(zpx(1.0)).h_full()),
+            Divider::Horizontal => cell
+                .h(zpx(GAP))
+                .w_full()
+                .cursor(CursorStyle::ResizeUpDown)
+                .child(rule.h(zpx(1.0)).w_full()),
+        }
+        .into_any_element()
+    }
+
+    /// A press on a divider: grabs it; the second press of a double click puts it back to its default.
+    pub fn press_divider(&mut self, which: Divider, cx: &mut Context<Self>) -> bool {
+        let now = Instant::now();
+        let double = self
+            .panes
+            .last_press
+            .is_some_and(|(t, d)| d == which && now.duration_since(t) < DOUBLE_CLICK);
+        self.panes.last_press = (!double).then_some((now, which));
+        if double {
+            self.reset_divider(which);
+            self.panes.drag = None;
+        } else {
+            self.panes.drag = Some(which);
+        }
+        cx.notify();
+        double
+    }
+
+    pub fn reset_divider(&mut self, which: Divider) {
+        match which {
+            Divider::Vertical => self.panes.cols = None,
+            Divider::Horizontal => self.panes.rows = None,
+        }
+    }
+
+    /// `Alt+0`: both dividers back to their defaults.
+    pub fn reset_dividers(&mut self, cx: &mut Context<Self>) {
+        self.panes.cols = None;
+        self.panes.rows = None;
+        cx.notify();
+    }
+
+    /// The pointer is at `at` while a divider is held.
+    pub fn drag_to(&mut self, at: gpui_kit::Point<gpui_kit::Pixels>, cx: &mut Context<Self>) {
+        use gitpoulpi_app::pane_split as ps;
+        let Some(which) = self.panes.drag else {
+            return;
+        };
+        match which {
+            Divider::Vertical => {
+                let Some(body) = self.panes.body.get() else {
+                    return;
+                };
+                let usable = (body.size.width.as_f32() - crate::zoom::scale(GAP)).max(0.0) as u16;
+                let current = ps::widths_min(Some(&self.shares(which)), usable, 2, min_col());
+                let left = (at.x - body.left()).as_f32() as i32;
+                if let Some(next) = ps::move_divider_min(&current, 0, left, min_col()) {
+                    self.panes.cols = Some(ps::weights_for(&next));
+                }
+            }
+            Divider::Horizontal => {
+                let Some(boxes) = self.panes.boxes.get() else {
+                    return;
+                };
+                let usable = (boxes.size.height.as_f32() - crate::zoom::scale(GAP)).max(0.0) as u16;
+                let current = ps::widths_min(Some(&self.shares(which)), usable, 2, min_box());
+                let top = (at.y - boxes.top()).as_f32() as i32;
+                if let Some(next) = ps::move_divider_min(&current, 0, top, min_box()) {
+                    self.panes.rows = Some(ps::weights_for(&next));
+                }
+            }
+        }
+        cx.notify();
+    }
+
+    /// The pointer was released: a held divider is let go.
+    pub fn release_divider(&mut self, cx: &mut Context<Self>) {
+        if self.panes.drag.take().is_some() {
+            cx.notify();
+        }
+    }
+
+    /// `Alt+arrows`: moves a divider one step (the terminal's `nudge_divider`); `towards` is -1 (left, up)
+    /// or 1 (right, down).
+    pub fn nudge_divider(&mut self, which: Divider, towards: i32, cx: &mut Context<Self>) {
+        use gitpoulpi_app::pane_split as ps;
+        let (bounds, floor) = match which {
+            Divider::Vertical => (self.panes.body.get(), min_col()),
+            Divider::Horizontal => (self.panes.boxes.get(), min_box()),
+        };
+        let Some(bounds) = bounds else {
+            return;
+        };
+        let length = match which {
+            Divider::Vertical => bounds.size.width.as_f32(),
+            Divider::Horizontal => bounds.size.height.as_f32(),
+        };
+        let usable = (length - crate::zoom::scale(GAP)).max(0.0) as u16;
+        let current = ps::widths_min(Some(&self.shares(which)), usable, 2, floor);
+        let mut step = ps::key_step(usable);
+        if which == Divider::Horizontal {
+            // At most three rows at a time.
+            step = step.min(crate::zoom::scale(3.0 * ROW_H) as i32);
+        }
+        if let Some(next) =
+            ps::move_divider_min(&current, 0, i32::from(current[0]) + towards * step, floor)
+        {
+            let weights = Some(ps::weights_for(&next));
+            match which {
+                Divider::Vertical => self.panes.cols = weights,
+                Divider::Horizontal => self.panes.rows = weights,
+            }
+        }
+        cx.notify();
     }
 }

@@ -32,7 +32,7 @@ pub mod installation_page;
 pub mod integrations;
 pub mod keys_page;
 mod keys_ui;
-mod layout;
+pub(crate) mod layout;
 pub mod lists;
 pub mod model;
 mod own;

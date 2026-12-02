@@ -11078,8 +11078,6 @@ lfs_pattern_needed = "escreva um padrão, por exemplo *.psd"
 worktree_branch_label = "Branch do worktree (um nome novo, uma branch existente para fazer checkout, ou vazio)"
 # context: label of the check box of the Create worktree form
 open_worktree_after = "Abrir o novo worktree depois de o criar"
-# context: label of the push URL field of the Add and Edit remote forms
-remote_push_url_label = "URL de {$push_noun} (vazio: igual ao URL de {$fetch_noun})"
 # context: refusal when a file command is run with no file selected
 select_file = "selecione primeiro um ficheiro nas alterações de trabalho ou nos ficheiros de um {$commit}"
 # context: refusal when the file command needs the file to be on disk

@@ -47,6 +47,7 @@ pub mod multi_remote;
 pub mod new_file;
 pub mod operation_banner;
 pub mod palette;
+pub mod pane_split;
 pub mod patch_names;
 pub mod path_elide;
 pub mod prefix_hint;

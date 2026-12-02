@@ -470,6 +470,18 @@ impl Render for ChoiceView {
     }
 }
 
+/// An `on_dismiss` that needs the application: the dismissal is reported from the dialog's drop, where no
+/// context is at hand, so `run` is handed to the foreground executor and runs with the app right after.
+pub fn dismissed_with(cx: &App, run: impl FnOnce(&mut App) + 'static) -> impl FnOnce() + 'static {
+    let acx = cx.to_async();
+    move || {
+        acx.spawn(async move |acx: &mut gpui_kit::AsyncApp| {
+            acx.update(run);
+        })
+        .detach();
+    }
+}
+
 /// Opens the question. `on_answer` runs with the chosen index once the dialog is gone; `on_dismiss`
 /// runs when it was closed without an answer (Escape, the close control, a click outside).
 pub fn open(

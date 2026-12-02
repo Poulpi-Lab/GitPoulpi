@@ -166,6 +166,8 @@ pub struct RewriteView {
     tab: Tab,
     rows: Rows,
     notice: Option<Notice>,
+    /// The notice is a refusal of the daemon (the terminal's `refusal`): a step to another tab clears it.
+    refused: bool,
     store: RecipeStore,
     tools: Option<RewriteTools>,
     /// The Add menu is open, and the highlighted template.
@@ -255,6 +257,7 @@ impl RewriteView {
             size: Default::default(),
             identities: Default::default(),
             preview_focus: false,
+            refused: false,
             script: Default::default(),
             purge: None,
             host: HostState::default(),
@@ -383,6 +386,7 @@ impl RewriteView {
             text: text.into(),
             error,
         });
+        self.refused = false;
         cx.notify();
     }
 
@@ -617,17 +621,34 @@ impl RewriteView {
         cx.notify();
     }
 
+    /// A click on a tab: the tab shows, the keyboard goes to the preview pane (the terminal's
+    /// `RewriteHit::Tab`), and a refusal on screen goes.
     pub fn set_tab(&mut self, tab: Tab, cx: &mut Context<Self>) {
+        self.clear_refusal();
         self.tab = tab;
         self.enter_tab(cx);
+        self.preview_focus = true;
         cx.notify();
     }
 
+    /// `rewrite.next_tab` / `rewrite.prev_tab`: the next tab; a refusal on screen goes (`step_tab`).
     pub fn step_tab(&mut self, delta: isize, cx: &mut Context<Self>) {
+        self.clear_refusal();
         let at = Tab::ALL.iter().position(|t| *t == self.tab).unwrap_or(0) as isize;
         self.tab = Tab::ALL[(at + delta).rem_euclid(Tab::ALL.len() as isize) as usize];
         self.enter_tab(cx);
         cx.notify();
+    }
+
+    fn clear_refusal(&mut self) {
+        if std::mem::take(&mut self.refused) {
+            self.notice = None;
+        }
+    }
+
+    /// Whether the notice on screen is a refusal of the daemon (tests).
+    pub fn refused(&self) -> bool {
+        self.refused
     }
 
     // ---- the tools -------------------------------------------------------------------------------------
@@ -773,6 +794,7 @@ impl RewriteView {
             Some(TypedError::Canceled { .. }) => self.say(t::PREVIEW_CANCELED.get(), false, cx),
             _ => self.say(crate::daemon::host::failure_text(error), true, cx),
         }
+        self.refused = self.notice.as_ref().is_some_and(|n| n.error);
     }
 
     /// Cancels the running preview: the daemon's job stops, and its answer is dropped.

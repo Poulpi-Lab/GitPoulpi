@@ -180,6 +180,8 @@ pub struct MergePanel {
     saving: Option<Then>,
     /// The line of the current conflict's block the keyboard is on.
     cursor: usize,
+    /// The vim count typed ahead of a motion (`3j`), spent by the key that uses it.
+    pending_count: Option<u32>,
     bounds: Rc<Cell<Bounds<Pixels>>>,
     line_numbers: bool,
     /// An agent's proposal filled the Output in: it hears what the user saves (`propose.rs`).
@@ -246,6 +248,7 @@ impl MergePanel {
             note: None,
             saving: None,
             cursor: 0,
+            pending_count: None,
             bounds: Rc::default(),
             line_numbers: ed.line_numbers,
             proposal: None,

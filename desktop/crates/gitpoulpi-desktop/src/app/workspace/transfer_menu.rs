@@ -38,6 +38,31 @@ pub(in crate::app) enum Act {
     RemotesOf(String),
 }
 
+impl Act {
+    /// What hovering this row explains (the terminal UI's `RemoteUiAction::tooltip`); the group rows and the
+    /// dialogs' rows say it all in their label.
+    pub(in crate::app) fn tip(&self) -> Option<String> {
+        Some(match self {
+            Act::FetchAll => m::TIP_FETCH_ALL.get().into(),
+            Act::PullMode(PullButtonMode::Merge) => m::TIP_PULL_MERGE.get().into(),
+            Act::PullMode(PullButtonMode::FfOnly) => m::TIP_PULL_FF_ONLY.get().into(),
+            Act::PullMode(PullButtonMode::Rebase) => m::TIP_PULL_REBASE.get().into(),
+            Act::PullAllBranches(None) => m::TIP_PULL_ALL_BRANCHES.get().into(),
+            Act::PullAllBranches(Some(PullButtonMode::Merge)) => {
+                m::TIP_PULL_ALL_BRANCHES_MERGE.get().into()
+            }
+            Act::PullAllBranches(Some(PullButtonMode::FfOnly)) => {
+                m::TIP_PULL_ALL_BRANCHES_FF_ONLY.get().into()
+            }
+            Act::PullAllBranches(Some(PullButtonMode::Rebase)) => {
+                m::TIP_PULL_ALL_BRANCHES_REBASE.get().into()
+            }
+            Act::PushTo(remote) => m::tip_push_to(remote),
+            _ => return None,
+        })
+    }
+}
+
 /// One row of a dropdown.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(in crate::app) enum Row {
@@ -497,5 +522,57 @@ mod tests {
         let mut detached = head(None, None);
         detached.is_head = false;
         assert!(push_rows(&[detached], &["origin".into()]).is_err());
+    }
+}
+
+#[cfg(test)]
+mod tip_tests {
+    use super::*;
+
+    /// The terminal UI's `RemoteUiAction::tooltip`: the dropdown rows that need one have one, the group
+    /// rows say it all in their label.
+    #[test]
+    fn the_pull_and_push_rows_carry_the_terminals_tooltips() {
+        assert_eq!(Act::FetchAll.tip().as_deref(), Some(m::TIP_FETCH_ALL.get()));
+        assert_eq!(
+            Act::PullMode(PullButtonMode::Rebase).tip().as_deref(),
+            Some(m::TIP_PULL_REBASE.get())
+        );
+        assert_eq!(
+            Act::PullAllBranches(None).tip().as_deref(),
+            Some(m::TIP_PULL_ALL_BRANCHES.get())
+        );
+        assert_eq!(
+            Act::PullAllBranches(Some(PullButtonMode::FfOnly))
+                .tip()
+                .as_deref(),
+            Some(m::TIP_PULL_ALL_BRANCHES_FF_ONLY.get())
+        );
+        assert_eq!(
+            Act::PushTo("origin".into()).tip(),
+            Some(m::tip_push_to("origin"))
+        );
+        assert_eq!(Act::PushAllTargets.tip(), None);
+        assert_eq!(Act::PushSelected.tip(), None);
+        assert_eq!(Act::RemotesOf("main".into()).tip(), None);
+    }
+
+    /// A remote menu's Fetch and Set as default rows are the ones with a tooltip, found by their label.
+    #[test]
+    fn a_remotes_menu_tips_name_rows_that_exist() {
+        let items = crate::repo_menu::remote_items("origin", false, false, false);
+        let labels: Vec<String> = items
+            .iter()
+            .filter_map(|i| match i {
+                crate::ref_menu::Item::Action { label, .. } => Some(label.clone()),
+                _ => None,
+            })
+            .collect();
+        let tips = crate::repo_menu::remote_tips("origin");
+        assert_eq!(tips.len(), 2);
+        for (label, tip) in tips {
+            assert!(labels.contains(&label), "{label} is a row of the menu");
+            assert!(tip.contains("origin"));
+        }
     }
 }

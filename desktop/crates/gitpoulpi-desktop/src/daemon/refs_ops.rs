@@ -54,6 +54,25 @@ pub enum Plan {
     Say(String),
     /// Open the interactive-rebase popup for a branch dropped on another (it builds its rows from the Log).
     InteractiveRebase(gitpoulpi_link::ref_drop::RebaseDrop),
+    /// Open the Create pull request form for a pair of branches a drop named.
+    PullRequest(gitpoulpi_link::ref_drop::PrDrop),
+    /// A remote branch whose local branch exists: compare the two (one `AheadBehind` read), then land on the
+    /// clicked commit (`gitpoulpi_link::remote_checkout`). The status line says what the plain checkout would.
+    CompareRemote {
+        local: String,
+        upstream: String,
+        local_tip: Oid,
+        remote_tip: Oid,
+        /// `local` is the checked-out branch.
+        is_head: bool,
+        said: String,
+    },
+    /// Submit the push; open the form for the pair once it succeeded (a failed push stops there).
+    PushThenPullRequest {
+        action: Action,
+        said: String,
+        pr: gitpoulpi_link::ref_drop::PrDrop,
+    },
 }
 
 impl Plan {
@@ -202,10 +221,15 @@ pub fn checkout_plan(target: &RefTarget, snap: &Snapshot) -> Plan {
             match remote_checkout_plan(name, &snap.refs, &snap.remote_names()) {
                 RemoteCheckout::CheckoutLocal { local } => {
                     let said = msg::git_actions::checking_out_tracks(&local, name);
-                    Plan::submit(Action::CheckoutBranch(local), said)
+                    match compare_plan(snap, &local, name, false, &said) {
+                        Some(plan) => plan,
+                        None => Plan::submit(Action::CheckoutBranch(local), said),
+                    }
                 }
                 RemoteCheckout::AlreadyOnIt { local } => {
-                    Plan::Say(msg::git_actions::already_on(&local, name))
+                    let said = msg::git_actions::checking_out_tracks(&local, name);
+                    compare_plan(snap, &local, name, true, &said)
+                        .unwrap_or_else(|| Plan::Say(msg::git_actions::already_on(&local, name)))
                 }
                 RemoteCheckout::OfferCreate { local, upstream } => Plan::Confirm {
                     title: msg::git_actions::offer_create(&upstream, &local),
@@ -226,6 +250,27 @@ pub fn checkout_plan(target: &RefTarget, snap: &Snapshot) -> Plan {
         }
         _ => Plan::Say(msg::input::SELECT_REF_REFS.get().to_string()),
     }
+}
+
+/// The comparison a double click on a remote branch starts, or `None` when the two are the same commit (or a
+/// tip is unknown) and the plain thing is all there is.
+fn compare_plan(
+    snap: &Snapshot,
+    local: &str,
+    upstream: &str,
+    is_head: bool,
+    said: &str,
+) -> Option<Plan> {
+    let (local_tip, remote_tip) =
+        gitpoulpi_link::remote_checkout::tips_to_compare(&snap.refs, local, upstream)?;
+    Some(Plan::CompareRemote {
+        local: local.to_string(),
+        upstream: upstream.to_string(),
+        local_tip,
+        remote_tip,
+        is_head,
+        said: said.to_string(),
+    })
 }
 
 // -- integrate --------------------------------------------------------------------------------------

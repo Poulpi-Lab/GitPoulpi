@@ -2664,6 +2664,18 @@ id = "palette.refresh_all"
 status = "done"
 
 [[action]]
+id = "palette.refs_hide_all_in_section"
+status = "done"
+
+[[action]]
+id = "palette.refs_maximize_section"
+status = "done"
+
+[[action]]
+id = "palette.refs_show_all_in_section"
+status = "done"
+
+[[action]]
 id = "palette.remote_actions"
 status = "done"
 

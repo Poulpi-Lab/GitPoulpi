@@ -182,21 +182,54 @@ impl HostingUi {
         self.seed_for(local_branch, true)
     }
 
+    /// The seed of the Create pull request form for the pair a drop named: both branches filled in, on the
+    /// drop's remote (the shared `build_drop_seed`), or why there is none.
+    pub fn pull_seed_for_drop(
+        &self,
+        drop: &gitpoulpi_link::ref_drop::PrDrop,
+    ) -> Result<PullSeed, String> {
+        self.linked_snapshot()
+            .ok_or_else(|| msg::hosting_ui::WHY_NOT_LINKED.get().to_string())?;
+        let all = self.profiles();
+        let seed =
+            gitpoulpi_link::pr_seed::build_drop_seed(drop, self.refs(), self.remotes(), &all)?;
+        self.pull_seed_from(
+            seed,
+            drop.local_branch
+                .clone()
+                .unwrap_or_else(|| drop.source_branch.clone()),
+            drop.source_branch.clone(),
+            all,
+        )
+    }
+
     /// `pushed_only`: a branch with no upstream is refused ("push X first") instead of opening the form
     /// with an empty source (the ref menu's "Start a pull request" is disabled with that reason).
     fn seed_for(&self, local_branch: String, pushed_only: bool) -> Result<PullSeed, String> {
-        let snap = self
-            .linked_snapshot()
+        self.linked_snapshot()
             .ok_or_else(|| msg::hosting_ui::WHY_NOT_LINKED.get().to_string())?;
         let all = self.profiles();
         // The shared seed rule: the branch as the remote spells it and the branch to merge into.
         let seed =
             gitpoulpi_link::pr_seed::build_seed(&local_branch, self.refs(), self.remotes(), &all)?;
-        let source_branch = match seed.source_branch {
+        let source_branch = match seed.source_branch.clone() {
             Some(source) => source,
             None if pushed_only => return Err(msg::pull_request::push_first(&local_branch)),
             None => String::new(),
         };
+        self.pull_seed_from(seed, local_branch, source_branch, all)
+    }
+
+    fn pull_seed_from(
+        &self,
+        seed: gitpoulpi_link::pr_seed::PullRequestSeed,
+        local_branch: String,
+        source_branch: String,
+        all: Vec<Integration>,
+    ) -> Result<PullSeed, String> {
+        let snap = self
+            .linked_snapshot()
+            .ok_or_else(|| msg::hosting_ui::WHY_NOT_LINKED.get().to_string())?;
         let id = snap.profile_id.clone().unwrap_or_default();
         let integration = all
             .iter()

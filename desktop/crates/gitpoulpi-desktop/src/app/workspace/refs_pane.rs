@@ -74,6 +74,29 @@ impl Workspace {
                 let at = self.menu_origin(cx);
                 self.open_sections_menu(at, window, cx)
             }
+            RefsPaneOp::MaximizeSection(section) => {
+                let kind = section
+                    .and_then(SectionKind::of_section)
+                    .or_else(|| self.refs.read(cx).active_kind());
+                if let Some(kind) = kind {
+                    // Palette: the pane is shown, the keyboard goes to it.
+                    self.show_left = true;
+                    self.refs.update(cx, |r, cx| r.toggle_maximize(kind, cx));
+                    self.refs.read(cx).focus_handle(cx).focus(window, cx);
+                }
+            }
+            RefsPaneOp::HideAllInSection { section, hide } => {
+                let kind = section
+                    .and_then(SectionKind::of_section)
+                    .or_else(|| self.refs.read(cx).active_kind());
+                let done = kind.is_some_and(|k| {
+                    self.refs
+                        .update(cx, |r, cx| r.set_section_hidden(k, hide, cx))
+                });
+                if !done {
+                    self.say(msg::sidebar::SECTION_NO_REFS.get(), cx);
+                }
+            }
             RefsPaneOp::ResetSections => {
                 let root = self.backend.repo_root();
                 match sidebar::reset(cx, &root) {

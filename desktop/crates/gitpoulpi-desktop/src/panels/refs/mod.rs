@@ -17,6 +17,7 @@ mod model;
 mod navigation;
 mod ops;
 mod rows;
+mod section_menu;
 mod size;
 mod visibility;
 
@@ -54,6 +55,7 @@ use gpui_kit::{
 use model::{Inputs, Kind, Row, RowKind, Section};
 pub use ops::{target_of, RowBounds};
 pub(crate) use ops::{DragPreview, DraggedRef};
+pub use section_menu::SectionMenuState;
 
 use crate::daemon::Shared;
 use crate::theme::Skin;
@@ -94,11 +96,14 @@ pub enum PaneMenu {
         all_hidden: bool,
         all_soloed: bool,
     },
-    /// The header or empty area of a section that has folders: fold every folder, the way on to the
-    /// sections checklist. `title` is the section's name, the menu's caption.
-    Section { title: String },
-    /// The show/hide checklist of sections: a right click on the header of a section without folders, or on
-    /// the pane outside every section.
+    /// The header of a section, or the empty area under a ref section's rows: fold the folders, maximize,
+    /// hide or show all its refs in the graph, the way on to the sections checklist. The section's name is
+    /// the menu's caption.
+    Section {
+        kind: Kind,
+        state: section_menu::SectionMenuState,
+    },
+    /// The show/hide checklist of sections: a right click on the pane outside every section.
     Sections,
 }
 
@@ -157,6 +162,8 @@ pub struct RefsPanel {
     scrolls: HashMap<Kind, UniformListScrollHandle>,
     /// The whole stack of sections scrolls when they do not fit (every section stays reachable).
     pane_scroll: gpui_kit::ScrollHandle,
+    /// The maximized section and the folds to put back (`section_menu.rs`).
+    maximized: Option<section_menu::Maximized>,
     /// A section's bottom splitter being dragged.
     split: Option<size::SplitDrag>,
     /// The selected row: its section and `Row::key`, so a rebuild keeps it.
@@ -249,6 +256,7 @@ impl RefsPanel {
             sections: Vec::new(),
             scrolls: HashMap::new(),
             pane_scroll: gpui_kit::ScrollHandle::new(),
+            maximized: None,
             split: None,
             cursor: None,
             note: None,

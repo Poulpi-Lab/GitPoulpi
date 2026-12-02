@@ -377,7 +377,23 @@ fn a_local_branch_dropped_on_a_remote_one_offers_a_push_that_plans_one() {
     );
     assert!(drop_is_valid(&src, &dst));
     let rows = drop_rows(&s, &src, &dst);
-    assert_eq!(ops(&rows), [Some(DropOp::Push)]);
+    // The push, then (below a rule) the request rows: feature/x was never pushed, so "Start a pull
+    // request" is grayed with the reason and "Push and start" is the way.
+    assert_eq!(
+        ops(&rows),
+        [
+            Some(DropOp::Push),
+            None,
+            Some(DropOp::PullRequest),
+            Some(DropOp::PushAndPullRequest)
+        ]
+    );
+    assert!(rows[2]
+        .why
+        .as_deref()
+        .unwrap_or_default()
+        .contains("push feature/x first"));
+    assert!(rows[3].why.is_none());
     assert!(rows[0].label.contains("feature/x") && rows[0].label.contains("origin/topic"));
     assert!(matches!(
         drop_plan(&s, DropOp::Push, &src, &dst, Default::default()),
@@ -513,4 +529,105 @@ fn the_merge_row_names_what_the_fast_forward_policy_does() {
     let ff = rows(P::Never, "side", "main").pop().unwrap();
     assert_eq!(ff.op, Some(DropOp::FastForward));
     assert!(ff.why.is_some());
+}
+
+fn hosted(url: &str) -> Vec<gitpoulpi_core::domain::Remote> {
+    vec![gitpoulpi_core::domain::Remote {
+        name: "origin".into(),
+        fetch_url: url.into(),
+        push_url: None,
+    }]
+}
+
+#[test]
+fn a_remote_branch_dropped_on_another_of_its_remote_offers_a_pull_request() {
+    let mut s = snap();
+    let (src, dst) = (
+        RefTarget::Remote("origin/main".into()),
+        RefTarget::Remote("origin/topic".into()),
+    );
+    assert!(drop_is_valid(&src, &dst));
+    s.remotes = Some(hosted("https://github.com/acme/app.git"));
+    let rows = drop_rows(&s, &src, &dst);
+    assert_eq!(ops(&rows), [Some(DropOp::PullRequest)]);
+    assert_eq!(rows[0].glyph, "\u{21F1}");
+    assert_eq!(
+        rows[0].label,
+        gitpoulpi_i18n::msg::menu_drop::start_pr("origin/topic", "origin/main")
+    );
+    assert!(rows[0].why.is_none());
+    // An unknown host: the row stays, grayed with the existing reason.
+    s.remotes = Some(hosted("https://host.example.invalid/acme/app.git"));
+    let rows = drop_rows(&s, &src, &dst);
+    assert_eq!(
+        rows[0].why.as_deref(),
+        Some(gitpoulpi_i18n::msg::pull_request::HOST_UNKNOWN.get())
+    );
+    // The same plan for both: the shared rule decides, the pair keeps the remote's own spelling.
+    match drop_plan(&s, DropOp::PullRequest, &src, &dst, Default::default()) {
+        Plan::PullRequest(pr) => {
+            assert_eq!(
+                (
+                    pr.remote.as_str(),
+                    pr.source_branch.as_str(),
+                    pr.target_branch.as_str()
+                ),
+                ("origin", "main", "topic")
+            );
+            assert_eq!(pr.local_branch, None);
+        }
+        other => panic!("{other:?}"),
+    }
+    // A remote branch on itself offers nothing.
+    assert!(drop_rows(&s, &src, &src).is_empty());
+}
+
+#[test]
+fn a_pushed_local_branch_on_a_remote_one_offers_both_request_rows_and_the_push_one_pushes_first() {
+    let mut s = snap();
+    s.refs[1] = local("feature/x", 2, false, Some("origin/feature/x"));
+    s.refs.push(remote("origin", "feature/x", 2));
+    s.remotes = Some(hosted("https://github.com/acme/app.git"));
+    let (src, dst) = (
+        RefTarget::Local("feature/x".into()),
+        RefTarget::Remote("origin/topic".into()),
+    );
+    let rows = drop_rows(&s, &src, &dst);
+    assert_eq!(
+        ops(&rows),
+        [
+            Some(DropOp::Push),
+            None,
+            Some(DropOp::PullRequest),
+            Some(DropOp::PushAndPullRequest)
+        ]
+    );
+    assert!(rows.iter().all(|r| r.why.is_none()), "{rows:?}");
+    assert_eq!(
+        rows[3].label,
+        gitpoulpi_i18n::msg::menu_drop::push_start_pr("feature/x", "origin/topic")
+    );
+    assert!(matches!(
+        drop_plan(
+            &s,
+            DropOp::PushAndPullRequest,
+            &src,
+            &dst,
+            Default::default()
+        ),
+        Plan::PushThenPullRequest {
+            action: Action::Push { .. },
+            ..
+        }
+    ));
+    // A host nothing can address grays both rows, with the same reason.
+    s.remotes = Some(hosted("https://host.example.invalid/acme/app.git"));
+    let rows = drop_rows(&s, &src, &dst);
+    for row in &rows[2..] {
+        assert_eq!(
+            row.why.as_deref(),
+            Some(gitpoulpi_i18n::msg::pull_request::HOST_UNKNOWN.get()),
+            "{row:?}"
+        );
+    }
 }

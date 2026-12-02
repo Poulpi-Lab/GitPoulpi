@@ -152,10 +152,73 @@ pub fn folder_items(all_hidden: bool, all_soloed: bool) -> Vec<Item> {
     ]
 }
 
-/// The menu of a section's header or empty area (the terminal UI's `section_menu_entries`): fold every
-/// folder, a rule, then the way on to the show/hide checklist of sections.
-pub fn section_items() -> Vec<Item> {
-    section_items_impl()
+/// The menu of a section's header or empty area (the terminal UI's `section_menu_entries`), in groups: fold
+/// every folder (when the section has folders), maximize / restore, hide or show all its refs in the graph
+/// (Local, Remote, Tags), then the way on to the show/hide checklist of sections.
+pub fn section_items(
+    section: gitpoulpi_app::palette::vocab::refs_sidebar::SidebarSection,
+    state: crate::panels::refs::SectionMenuState,
+) -> Vec<Item> {
+    use crate::commands::refs_pane_ops::RefsPaneOp;
+    use gitpoulpi_app::palette::vocab::refs_sidebar::SidebarSection;
+    use msg::sidebar as sb;
+    use msg::tree_fold as t;
+    let mut out = Vec::new();
+    if state.has_folders {
+        out.push(
+            Item::act(
+                t::EXPAND_ALL.get().to_string(),
+                RefOp::FoldAll { expand: true },
+            )
+            .keyed(Action::RefsExpandAll),
+        );
+        out.push(
+            Item::act(
+                t::COLLAPSE_ALL.get().to_string(),
+                RefOp::FoldAll { expand: false },
+            )
+            .keyed(Action::RefsCollapseAll),
+        );
+        out.push(Item::Separator);
+    }
+    out.push(Item::act(
+        if state.maximized {
+            sb::SECTION_RESTORE.get().to_string()
+        } else {
+            sb::SECTION_MAXIMIZE.get().to_string()
+        },
+        RefOp::SectionRow(RefsPaneOp::MaximizeSection(Some(section))),
+    ));
+    if let Some((all_hidden, any_hidden)) = state.hidden {
+        let (hide, show) = match section {
+            SidebarSection::Remote => (sb::HIDE_ALL_REMOTE.get(), sb::SHOW_ALL_REMOTE.get()),
+            SidebarSection::Tags => (sb::HIDE_ALL_TAGS.get(), sb::SHOW_ALL_TAGS.get()),
+            _ => (sb::HIDE_ALL_LOCAL.get(), sb::SHOW_ALL_LOCAL.get()),
+        };
+        let row = |hide| {
+            RefOp::SectionRow(RefsPaneOp::HideAllInSection {
+                section: Some(section),
+                hide,
+            })
+        };
+        out.push(Item::Separator);
+        out.push(if all_hidden {
+            Item::off(hide.to_string(), sb::WHY_ALL_HIDDEN.get().to_string())
+        } else {
+            Item::act(hide.to_string(), row(true))
+        });
+        out.push(if any_hidden {
+            Item::act(show.to_string(), row(false))
+        } else {
+            Item::off(show.to_string(), sb::WHY_NONE_HIDDEN.get().to_string())
+        });
+    }
+    out.push(Item::Separator);
+    out.push(Item::act(
+        t::SECTIONS_MENU.get().to_string(),
+        RefOp::SectionsMenu,
+    ));
+    out
 }
 
 /// The rows of the show/hide checklist of sections (the terminal UI's `sections_menu::entries`): every
@@ -201,24 +264,6 @@ pub fn sections_items(
         RefOp::Sections(RefsPaneOp::ResetSections),
     ));
     rows
-}
-
-fn section_items_impl() -> Vec<Item> {
-    use msg::tree_fold as t;
-    vec![
-        Item::act(
-            t::EXPAND_ALL.get().to_string(),
-            RefOp::FoldAll { expand: true },
-        )
-        .keyed(Action::RefsExpandAll),
-        Item::act(
-            t::COLLAPSE_ALL.get().to_string(),
-            RefOp::FoldAll { expand: false },
-        )
-        .keyed(Action::RefsCollapseAll),
-        Item::Separator,
-        Item::act(t::SECTIONS_MENU.get().to_string(), RefOp::SectionsMenu),
-    ]
 }
 
 fn copy_menu() -> Item {
@@ -641,6 +686,34 @@ pub fn items_for(target: &RefTarget, snap: &Snapshot, facts: MenuFacts) -> Vec<I
     }
     rows.push(copy_menu());
     rows
+}
+
+/// The choice after a double click checked out a branch that has diverged from its remote branch (the terminal
+/// UI's `diverged_checkout_entries`): merge it in, rebase onto it, or cancel. The menu is a drop menu of
+/// the remote branch on the local one, so the rows run the drop's own Merge and Rebase.
+pub fn diverged_items(local: &str, upstream: &str) -> Vec<(Item, Option<rules::DropOp>)> {
+    use msg::git_actions as g;
+    vec![
+        (
+            Item::act(
+                glyph("\u{21E9}", g::diverged_checkout_merge(upstream, local)),
+                RefOp::DropOnCurrent,
+            ),
+            Some(rules::DropOp::Merge),
+        ),
+        (
+            Item::act(
+                glyph("\u{21E9}", g::diverged_checkout_rebase(local, upstream)),
+                RefOp::DropOnCurrent,
+            ),
+            Some(rules::DropOp::Rebase),
+        ),
+        (Item::Separator, None),
+        (
+            Item::act(msg::dialog::CANCEL.get().to_string(), RefOp::DropOnCurrent),
+            None,
+        ),
+    ]
 }
 
 /// The rows the drop of `source` on `target` opens (the terminal UI's table, `rules::drop_rows`).

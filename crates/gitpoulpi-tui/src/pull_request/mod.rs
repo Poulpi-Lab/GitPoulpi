@@ -188,20 +188,11 @@ fn locate_on<'a>(
 /// gone), or `None` to offer it. Like `pull_request_reason`, no token lookup.
 pub(crate) fn drop_pull_request_reason(
     drop: &gitpoulpi_link::ref_drop::PrDrop,
-    refs: &[Ref],
+    _refs: &[Ref],
     remotes: &[Remote],
     integrations: &[Integration],
 ) -> Option<String> {
-    locate_on(
-        drop.local_branch.as_deref().unwrap_or(&drop.source_branch),
-        &drop.remote,
-        &drop.source_branch,
-        Some(&drop.target_branch),
-        refs,
-        remotes,
-        integrations,
-    )
-    .err()
+    gitpoulpi_link::pr_seed::drop_pull_request_reason(drop, remotes, integrations)
 }
 
 /// Runs the drop's "Start a pull request": the form prefilled with both

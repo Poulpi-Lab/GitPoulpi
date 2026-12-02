@@ -261,6 +261,22 @@ impl HostingSections {
         self.open_pull_form(branch, None, window, cx)
     }
 
+    /// The Create pull request form for the pair a drop of one branch on another named (both filled in).
+    pub fn create_pull_request_for_drop(
+        &mut self,
+        drop: gitpoulpi_link::ref_drop::PrDrop,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.ui.gerrit_pulls() {
+            return self.push_for_review(window, cx);
+        }
+        match self.ui.pull_seed_for_drop(&drop) {
+            Ok(seed) => self.show_pull_form(seed, None, window, cx),
+            Err(why) => self.say(why, cx),
+        }
+    }
+
     /// The Create pull request form of a merge-request finish: the branch the flow pushed, the target the
     /// workflow names and a title made from the branch.
     pub fn create_pull_request_from_flow(
@@ -296,6 +312,16 @@ impl HostingSections {
             Ok(seed) => seed,
             Err(why) => return self.say(why, cx),
         };
+        self.show_pull_form(seed, prefill, window, cx)
+    }
+
+    fn show_pull_form(
+        &mut self,
+        seed: forms::PullSeed,
+        prefill: Option<(String, String)>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         // The terminal UI's Title: the branch tip's subject, else the branch name (a merge-request finish
         // names its own).
         let prefill = prefill.or_else(|| {

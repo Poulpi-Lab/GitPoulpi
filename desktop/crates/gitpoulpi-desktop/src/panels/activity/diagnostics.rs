@@ -52,6 +52,26 @@ fn git_version() -> String {
         .unwrap_or_else(|| "not found".to_string())
 }
 
+/// What produced the entry: "operation:", "arguments:", "repository:", "requested by:", "operation id:". An
+/// entry with no context (a plain status message) still names its repository (the terminal UI's
+/// `context_lines`).
+fn context_lines(entry: &FeedEntry) -> Vec<String> {
+    let Some(context) = &entry.context else {
+        return entry
+            .repo
+            .iter()
+            .map(|r| format!("repository: {}", r.display()))
+            .collect();
+    };
+    let mut lines = context.report_lines();
+    if context.repo.is_none() {
+        if let Some(repo) = &entry.repo {
+            lines.push(format!("repository: {}", repo.display()));
+        }
+    }
+    lines
+}
+
 /// One failed entry as the report names it.
 pub fn problem_of(entry: &FeedEntry) -> Problem {
     let mut details = entry.details.iter();
@@ -59,15 +79,18 @@ pub fn problem_of(entry: &FeedEntry) -> Problem {
     Problem {
         ts_ms: entry.ts_ms,
         title: entry.title.clone(),
-        context: entry
-            .repo
-            .iter()
-            .map(|r| format!("repository: {}", r.display()))
-            .collect(),
+        context: context_lines(entry),
+        // Only quoted for an entry with no context, as the terminal UI does.
         action: entry
-            .failure
-            .as_ref()
-            .map(|f| gitpoulpi_link::friendly::action_text(&f.retry)),
+            .context
+            .is_none()
+            .then(|| {
+                entry
+                    .failure
+                    .as_ref()
+                    .map(|f| gitpoulpi_link::friendly::action_text(&f.retry))
+            })
+            .flatten(),
         duration_ms: None,
         reading: None,
         message,

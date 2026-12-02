@@ -192,7 +192,7 @@ fn the_activity_log_is_laid_out_like_the_terminal_ui_on_both_tabs(cx: &mut TestA
     assert_eq!(view.read_with(cx, |v, _| v.expanded.len()), 1);
     // The buttons close the details; a long error pushes them below the fold, so scroll to them.
     view.update(cx, |v, cx| v.reveal_buttons(at, cx));
-    assert!(drawn(cx, window, &copy_sel));
+    wait_until(cx, "the Copy button", |cx| drawn(cx, window, &copy_sel));
     let copy = centre(cx, window, &copy_sel);
     click_at(cx, window, copy, Modifiers::default());
     let copied = cx
@@ -202,8 +202,9 @@ fn the_activity_log_is_laid_out_like_the_terminal_ui_on_both_tabs(cx: &mut TestA
     assert!(copied.contains("ERROR"), "{copied}");
     // Back to the header (a long error leaves only one of the two on screen).
     view.update(cx, |v, cx| v.select(at, cx));
-    // A second click on the header closes them; Enter and Space do the same.
-    click_at(cx, window, header, Modifiers::default());
+    // A second click on the header closes them; Enter and Space do the same. The header sits where the
+    // scroll left it (an entry with its context lines is taller than the list).
+    press(cx, window, "enter");
     assert_eq!(view.read_with(cx, |v, _| v.expanded.len()), 0);
     press(cx, window, "enter");
     assert_eq!(view.read_with(cx, |v, _| v.expanded.len()), 1);
@@ -232,6 +233,14 @@ fn the_activity_log_is_laid_out_like_the_terminal_ui_on_both_tabs(cx: &mut TestA
     logger.flush();
     // `p` is the terminal UI's letter for the Application tab (`g` goes back to Git operations).
     press(cx, window, "p");
+    assert_eq!(view.read_with(cx, |v, _| v.tab), LogTab::App);
+    // Tab and Shift+Tab switch between the two tabs, as in the terminal UI (`KeyCode::Tab | BackTab`).
+    press(cx, window, "tab");
+    assert_eq!(view.read_with(cx, |v, _| v.tab), LogTab::Git);
+    press(cx, window, "shift-tab");
+    assert_eq!(view.read_with(cx, |v, _| v.tab), LogTab::App);
+    press(cx, window, "tab");
+    press(cx, window, "tab");
     assert_eq!(view.read_with(cx, |v, _| v.tab), LogTab::App);
     wait_until(cx, "the lines", |cx| {
         view.read_with(cx, |v, _| {

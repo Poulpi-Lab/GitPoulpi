@@ -43,6 +43,7 @@ pub use safety_render::open as open_safety;
 /// Registers the palette rows this area generates. Call once from `app::init`.
 pub fn init(cx: &mut App) {
     safety_render::init(cx);
+    activity_log_render::init_keys(cx);
     families::install();
 }
 

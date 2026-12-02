@@ -479,6 +479,30 @@ fn what_is_sent_shows_the_prompt_and_cancel_sends_nothing(cx: &mut TestAppContex
         "the real prompt is shown: {lines:?}"
     );
     assert!(fake.calls().is_empty(), "nothing left before the answer");
+    // Tab and Shift+Tab walk the pane, the box and the buttons, as the terminal UI's dialog does (the
+    // order is Pane, Don't show again, Send, Cancel; Send has the focus when it opens).
+    {
+        use gitpoulpi_desktop::ai::sent_view::Focus;
+        let sent = cx
+            .update(|cx| gitpoulpi_desktop::ai::sent_view::current(cx))
+            .unwrap();
+        crate::gesture_common::settle(cx, window);
+        assert_eq!(sent.read_with(cx, |v, _| v.focus()), Focus::Send);
+        let mut walked = Vec::new();
+        for _ in 0..4 {
+            key(cx, window, "tab");
+            walked.push(sent.read_with(cx, |v, _| v.focus()));
+        }
+        assert_eq!(
+            walked,
+            [Focus::Cancel, Focus::Pane, Focus::Dont, Focus::Send],
+            "Tab wraps round"
+        );
+        key(cx, window, "shift-tab");
+        assert_eq!(sent.read_with(cx, |v, _| v.focus()), Focus::Dont);
+        key(cx, window, "tab");
+        assert_eq!(sent.read_with(cx, |v, _| v.focus()), Focus::Send);
+    }
     // Cancel (the third answer): nothing is sent and nothing is applied.
     cx.update_window(window, |_, w, cx| dialogs::answer_open(2, w, cx))
         .unwrap();

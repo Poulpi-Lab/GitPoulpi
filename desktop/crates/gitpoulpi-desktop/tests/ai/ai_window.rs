@@ -499,6 +499,7 @@ fn a_diff_over_the_limit_asks_and_send_truncated_cuts_it(cx: &mut TestAppContext
     assert!(lines[1].is_empty() && lines[3].is_empty() && lines[2].starts_with("- "));
     crate::gesture_common::settle(cx, window);
     let old = cx.update(|cx| dialogs::current(cx)).map(|v| v.entity_id());
+    crate::gesture_common::settle(cx, window);
     press(cx, window, "c");
     wait_idle(cx);
 
@@ -669,4 +670,145 @@ fn a_conflict_suggestion_lands_in_the_merge_output_as_one_undo_step(cx: &mut Tes
     // The view's own undo takes the suggestion back in one step.
     run(cx, window, "merge.undo");
     assert!(!panel.read_with(cx, |p, _| p.output_text().contains("fn two_both() {}")));
+}
+
+/// A conflict well over the smallest limit the setting allows (1000 bytes).
+fn big_conflicting_merge() -> FixtureRepo {
+    isolate_process_env();
+    // Every line differs between the branches, so the conflict is the whole file.
+    let lines = |tag: &str| -> String {
+        (0..60)
+            .map(|i| {
+                format!("let value_{i} = compute_{tag}({i}, \"a long enough text to count\");\n")
+            })
+            .collect()
+    };
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("app.rs", &lines("base"), "add app")
+        .unwrap()
+        .build();
+    let main = repo.git(&["branch", "--show-current"]).trim().to_string();
+    repo.git(&["checkout", "-q", "-b", "side"]);
+    git_commit(&repo, "app.rs", &lines("side"), "side");
+    repo.git(&["checkout", "-q", &main]);
+    git_commit(&repo, "app.rs", &lines("main"), "main");
+    assert!(repo.try_git(&["merge", "side"]).is_none());
+    repo
+}
+
+fn open_stopped_merge(
+    cx: &mut TestAppContext,
+    repo: &FixtureRepo,
+) -> (AnyWindowHandle, Entity<Workspace>) {
+    let (window, ws) = open_log(cx, repo, 3);
+    wait_until(cx, "the stopped merge", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            matches!(ws.operation(), Some(OperationState::Merge { .. }))
+                && ws.right.read(cx).conflict_count() == 1
+        })
+    });
+    (window, ws)
+}
+
+#[gpui_kit::test]
+fn the_composer_with_conflicts_opens_the_resolve_first_box_and_sends_nothing(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_i18n::msg::conflict_guard as m;
+    gitpoulpi_desktop::process_lock::exclusive();
+    let _g = serial();
+    config_on(&["commit_composer"]);
+    let fake = Fake::new("[]");
+    use_client(&fake);
+    let repo = conflicting_merge();
+    let (window, ws) = open_stopped_merge(cx, &repo);
+    run(cx, window, "palette.ai_compose_commits");
+    let view = cx
+        .update(|cx| dialogs::current(cx))
+        .expect("the box about the conflicts");
+    let spec = view.read_with(cx, |v, _| v.spec().clone());
+    assert_eq!(spec.title, m::TITLE.get());
+    // The terminal UI's body: the count, a blank line, the files indented, a blank line, the hint.
+    assert_eq!(spec.lines[0], m::count(1));
+    assert_eq!(spec.lines[2], "  app.rs");
+    assert_eq!(spec.lines.last().unwrap(), m::COMPOSE_HINT.get());
+    let labels: Vec<&str> = spec.choices.iter().map(|c| c.label.as_str()).collect();
+    assert_eq!(labels, ["Resolve conflicts (R)", "Cancel (C)"]);
+    assert_eq!(view.read_with(cx, |v, _| v.highlighted()), Some(0));
+    assert!(fake.calls().is_empty(), "nothing is sent");
+    // Tab and Shift+Tab move the focus between the buttons (Left and Right do the same).
+    crate::gesture_common::settle(cx, window);
+    press(cx, window, "tab");
+    assert_eq!(view.read_with(cx, |v, _| v.highlighted()), Some(1));
+    press(cx, window, "shift-tab");
+    assert_eq!(view.read_with(cx, |v, _| v.highlighted()), Some(0));
+    // Its letter opens the merge editor on the conflicted file.
+    crate::gesture_common::settle(cx, window);
+    press(cx, window, "r");
+    wait_until(cx, "the merge view", |cx| {
+        ws.read_with(cx, |ws, _| ws.merge_view().is_some() && ws.view_open())
+    });
+    assert!(fake.calls().is_empty());
+    // Cancel (C) answers with the status line's word and leaves the window as it was.
+    run(cx, window, "palette.ai_compose_commits");
+    assert!(cx.update(|cx| dialogs::current(cx)).is_some());
+    crate::gesture_common::settle(cx, window);
+    press(cx, window, "c");
+    assert!(cx.update(|cx| dialogs::current(cx)).is_none());
+    assert_eq!(
+        ws.read_with(cx, |ws, cx| ws.notice(cx).map(|n| n.text)),
+        Some(gitpoulpi_i18n::msg::input::CANCELED.get().to_string())
+    );
+}
+
+#[gpui_kit::test]
+fn a_conflict_over_the_limit_asks_with_a_letter_per_button_and_focuses_open_setting(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_i18n::msg::ai_limits as m;
+    gitpoulpi_desktop::process_lock::exclusive();
+    let _g = serial();
+    config(
+        "[ai]\nenabled = true\n[ai.limits]\nconflict_bytes = 1000\n[ai.sent_preview]\nconflict_resolve = false\n",
+    );
+    let fake = Fake::new("```\nlet value_30 = both();\n```");
+    use_client(&fake);
+    let repo = big_conflicting_merge();
+    let (window, ws) = open_stopped_merge(cx, &repo);
+    cx.update_window(window, |_, w, cx| {
+        ws.update(cx, |ws, cx| ws.banner_click(BannerButton::Resolve, w, cx))
+    })
+    .unwrap();
+    wait_until(cx, "the merge view", |cx| {
+        ws.read_with(cx, |ws, _| ws.merge_view().is_some() && ws.view_open())
+    });
+    let panel = ws.read_with(cx, |ws, _| ws.merge_view().cloned()).unwrap();
+    run(cx, window, "merge.ai_suggest");
+    let view = cx
+        .update(|cx| dialogs::current(cx))
+        .expect("the conflict is over the limit");
+    let spec = view.read_with(cx, |v, _| v.spec().clone());
+    assert_eq!(spec.title, m::TOO_LARGE_TITLE.get());
+    let labels: Vec<&str> = spec.choices.iter().map(|c| c.label.as_str()).collect();
+    assert_eq!(
+        labels,
+        ["Send anyway (S)", "Open setting (O)", "Cancel (C)"],
+        "a letter on each button"
+    );
+    assert_eq!(
+        view.read_with(cx, |v, _| v.highlighted()),
+        Some(1),
+        "the focus is on Open setting: sending is never one Enter away"
+    );
+    assert!(fake.calls().is_empty(), "nothing is sent yet");
+    // Send anyway (S): this request only.
+    crate::gesture_common::settle(cx, window);
+    press(cx, window, "s");
+    wait_until(cx, "the suggestion", |cx| {
+        panel.read_with(cx, |p, _| p.output_text().contains("both()"))
+    });
+    assert_eq!(fake.calls().len(), 1);
 }

@@ -188,6 +188,9 @@ pub struct FeedEntry {
     /// Looked at: the Activity Log was opened since it arrived (the status line's badge counts the
     /// errors that were not).
     pub read: bool,
+    /// What produced a failure: the operation, its main arguments, the repository, who asked and the
+    /// operation id (the terminal UI's `Entry::context`). Set on every failure.
+    pub context: Option<gitpoulpi_core::OpContext>,
 }
 
 /// The failed action of an entry and how it was read, for [`FeedEntry::remedies`].
@@ -265,7 +268,27 @@ impl Feed {
             duration_ms,
             failure: None,
             read: level != Level::Error,
+            context: None,
         });
+    }
+
+    /// Says what produced the newest entry (a failure): the repository, "Desktop" as the asker and the
+    /// entry's own id as the operation id are filled in where the daemon said nothing (the terminal UI's
+    /// `complete_context`).
+    pub fn set_context(&mut self, mut context: gitpoulpi_core::OpContext, repo: &std::path::Path) {
+        if let Some(entry) = self.entries.back_mut() {
+            if context.repo.is_none() {
+                let text = repo.to_string_lossy().into_owned();
+                context.repo = (!text.is_empty()).then_some(text);
+            }
+            if context.frontend.is_none() {
+                context.frontend = Some("Desktop".to_string());
+            }
+            if context.request == 0 {
+                context.request = entry.id;
+            }
+            entry.context = Some(context);
+        }
     }
 
     /// The errors not looked at yet: the status line's badge.

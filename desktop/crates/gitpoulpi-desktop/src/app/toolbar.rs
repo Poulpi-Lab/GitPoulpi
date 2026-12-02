@@ -26,6 +26,8 @@ use gpui_kit::{
 use super::workspace::transfer_menu::Menu;
 use super::workspace::{fit_bar, Fit, Workspace};
 use crate::commands;
+use crate::hosting::chip::ToolbarChip;
+use crate::hosting::HostingAct;
 use crate::prefs::PrefsStore;
 use crate::theme::Skin;
 
@@ -357,6 +359,15 @@ impl Workspace {
         let icons = skin.toolbar;
         let defs = self.toolbar_buttons(cx);
         let km = gitpoulpi_app::keymap::current();
+        // The pull request chip (`GL !53`, `+ PR`): pinned at the bar's far end (`ui.toolbar_pr_pinned`) or
+        // the first item of the group.
+        let (hide_finished, pinned_pref) = {
+            let ui = PrefsStore::get(cx).ui();
+            (ui.hide_finished_pr_chip, ui.toolbar_pr_pinned)
+        };
+        let hosting = self.refs.read(cx).hosting().clone();
+        let chip = hosting.read(cx).ui().chip(hide_finished);
+        let chip_tip = hosting.read(cx).ui().chip_tooltip(hide_finished).join("\n");
 
         // Which fit: measured at the room the bar was last painted in.
         let size = zpx(14.0);
@@ -378,7 +389,7 @@ impl Workspace {
         };
         let pad = 2.0 * zpx(8.0).as_f32() + zpx(14.0).as_f32() + zpx(6.0).as_f32();
         let arrow_w = zpx(24.0).as_f32();
-        let widths: Vec<(f32, u8)> = defs
+        let mut widths: Vec<(f32, u8)> = defs
             .iter()
             .map(|d| {
                 let mut w = if vertical {
@@ -404,15 +415,81 @@ impl Workspace {
             measure("\u{22EF}") + 2.0 * zpx(8.0).as_f32()
         };
         let room = self.toolbar_room.get();
+        // The chip degrades in steps (the full label, the short one, the icon alone); the first the bar has
+        // room for is drawn (the terminal UI keeps room for 16 cells of buttons). A chip with no room is
+        // not dropped: it joins the group as the first to give way, so it ends up in the `...` menu.
+        let chip_pad = 2.0 * zpx(8.0).as_f32();
+        let chip_label = chip.as_ref().and_then(|c| {
+            if vertical {
+                let tall = room >= 6.0 * (zpx(24.0).as_f32() + gap);
+                return (room <= 0.0 || tall).then(|| c.text.clone());
+            }
+            [&c.text, &c.short, &c.icon]
+                .into_iter()
+                .filter(|t| !t.is_empty())
+                .find(|t| {
+                    room <= 0.0 || room >= measure(t) + chip_pad + gap + 16.0 * zpx(8.0).as_f32()
+                })
+                .cloned()
+        });
+        let pinned = chip_label.is_some() && pinned_pref;
+        let squeezed = chip.is_some() && chip_label.is_none();
+        let flows = (chip_label.is_some() && !pinned_pref) || squeezed;
+        let chip_w = chip_label
+            .as_ref()
+            .or(chip.as_ref().map(|c| &c.text))
+            .map_or(0.0, |t| measure(t) + chip_pad);
+        if flows {
+            let w = if vertical { zpx(24.0).as_f32() } else { chip_w };
+            widths.insert(0, (w, if squeezed { u8::MAX } else { 1 }));
+        }
+        // What the pinned chip takes at the end of the bar: the buttons are what give way.
+        let pinned_room = match (pinned, vertical) {
+            (true, false) => chip_w + gap,
+            (true, true) => zpx(24.0).as_f32() + gap,
+            _ => 0.0,
+        };
         let fit = if room > 0.0 {
-            fit_bar(&widths, room - 2.0 * zpx(8.0).as_f32(), gap, more_w)
+            fit_bar(
+                &widths,
+                room - 2.0 * zpx(8.0).as_f32() - pinned_room,
+                gap,
+                more_w,
+            )
         } else {
             Fit::all(widths.len())
         };
 
         let mut shown: Vec<AnyElement> = Vec::new();
         let mut hidden: Vec<(String, HiddenRow)> = Vec::new();
-        for (d, keep) in defs.into_iter().zip(&fit.kept) {
+        if flows {
+            if let Some(c) = chip.as_ref() {
+                if fit.kept.first().copied().unwrap_or(true) {
+                    let label = chip_label.clone().unwrap_or_else(|| c.text.clone());
+                    shown.push(self.chip_button(c, &label, chip_tip.clone(), vertical, cx));
+                } else {
+                    // The `...` lists it first, by the abbreviation (a request) or "new request".
+                    hidden.push((
+                        if c.linked() {
+                            msg::hosting_ui::PR_ABBR.get().to_string()
+                        } else {
+                            msg::hosting_ui::NEW_PR.get().to_string()
+                        },
+                        HiddenRow::Chip,
+                    ));
+                }
+            }
+        }
+        let pinned_chip = match (&chip, &chip_label) {
+            (Some(c), Some(label)) if pinned => {
+                Some(self.chip_button(c, label, chip_tip.clone(), vertical, cx))
+            }
+            _ => None,
+        };
+        for (d, keep) in defs
+            .into_iter()
+            .zip(fit.kept.iter().skip(usize::from(flows)))
+        {
             if !*keep {
                 hidden.push((
                     format!("{} {}", glyph_of(d.id), d.label),
@@ -576,6 +653,31 @@ impl Workspace {
         } else {
             align
         };
+        let group: Vec<AnyElement> = shown
+            .into_iter()
+            .chain(more.map(IntoElement::into_any_element))
+            .collect();
+        // A pinned chip ends the bar: the group (packed as `ui.toolbar_align` says) takes the room before it.
+        let items: Vec<AnyElement> = match pinned_chip {
+            Some(chip) => {
+                let justify = |d: gpui_kit::Div| match packed {
+                    ToolbarAlign::Start => d.justify_start(),
+                    ToolbarAlign::Center => d.justify_center(),
+                    ToolbarAlign::End => d.justify_end(),
+                };
+                let inner = if vertical {
+                    justify(v_flex().flex_1().min_h_0().gap(zpx(6.0)))
+                        .children(group)
+                        .into_any_element()
+                } else {
+                    justify(h_flex().flex_1().min_w_0().gap(zpx(6.0)).items_center())
+                        .children(group)
+                        .into_any_element()
+                };
+                vec![inner, chip]
+            }
+            None => group,
+        };
         if vertical {
             v_flex()
                 .id("toolbar")
@@ -601,8 +703,7 @@ impl Workspace {
                 })
                 .border_color(border)
                 .child(probe)
-                .children(shown)
-                .children(more)
+                .children(items)
                 .into_any_element()
         } else {
             h_flex()
@@ -629,8 +730,7 @@ impl Workspace {
                 })
                 .border_color(border)
                 .child(probe)
-                .children(shown)
-                .children(more)
+                .children(items)
                 .into_any_element()
         }
     }
@@ -739,12 +839,112 @@ impl Workspace {
 enum HiddenRow {
     Button(&'static str),
     Arrow(&'static str),
+    /// The pull request chip, when the bar had no room for it.
+    Chip,
 }
 
 impl HiddenRow {
     fn id(self) -> &'static str {
         match self {
             HiddenRow::Button(id) | HiddenRow::Arrow(id) => id,
+            HiddenRow::Chip => "tb-pr",
+        }
+    }
+}
+
+impl Workspace {
+    /// The pull request chip as a button: filled by its request's state (`GL !53`), or dim with a `+`
+    /// (start one). A click opens the request in the browser or starts one, a right click opens its menu.
+    fn chip_button(
+        &self,
+        chip: &ToolbarChip,
+        label: &str,
+        tip_text: String,
+        vertical: bool,
+        cx: &mut gpui_kit::Context<Self>,
+    ) -> AnyElement {
+        use gitpoulpi_hosting::PullRequestState as S;
+        let skin = cx.global::<Skin>().clone();
+        let fill = chip.state.map(|s| match s {
+            S::Open => skin.local,
+            S::Draft => skin.muted,
+            S::Merged => skin.merged,
+            S::Closed => skin.danger,
+        });
+        let linked = chip.linked();
+        let hover = skin.tb_bg_hover;
+        let hover_fg = skin.tb_fg;
+        let ws = cx.entity();
+        h_flex()
+            .id("tb-pr")
+            .debug_selector(|| "tb-pr".to_string())
+            .h(zpx(24.0))
+            .px(zpx(8.0))
+            .items_center()
+            .rounded(zpx(3.0))
+            .text_sm()
+            .whitespace_nowrap()
+            .overflow_hidden()
+            .when(vertical, |d| d.w_full().flex_none())
+            .when(!vertical, |d| d.flex_none())
+            .map(|d| match fill {
+                Some(bg) => d
+                    .bg(bg)
+                    .text_color(skin.chip_fg)
+                    .font_weight(gpui_kit::FontWeight::BOLD),
+                None => d.text_color(skin.muted),
+            })
+            .cursor_pointer()
+            .hover(move |d| d.bg(hover).text_color(hover_fg))
+            .child(label.to_string())
+            .tooltip(tip(tip_text))
+            .on_click(cx.listener(move |this, _, window, cx| {
+                let _ = linked;
+                this.chip_click(window, cx)
+            }))
+            .on_mouse_down(gpui_kit::MouseButton::Right, move |ev, window, cx| {
+                let at = ev.position;
+                ws.update(cx, |this, cx| this.chip_menu(at, window, cx));
+            })
+            .into_any_element()
+    }
+
+    /// A click on the chip: the linked request's page in the browser, or the Create pull request form for
+    /// the pushed branch that has none.
+    pub(in crate::app) fn chip_click(
+        &mut self,
+        window: &mut Window,
+        cx: &mut gpui_kit::Context<Self>,
+    ) {
+        let hosting = self.refs.read(cx).hosting().clone();
+        let hide = PrefsStore::get(cx).ui().hide_finished_pr_chip;
+        let (linked, url, branch) = {
+            let ui = hosting.read(cx).ui();
+            (
+                ui.chip(hide).is_some_and(|c| c.linked()),
+                ui.head_pr().map(|p| p.web_url.clone()),
+                ui.chip_branch(),
+            )
+        };
+        let act = match (linked, url, branch) {
+            (true, Some(url), _) => HostingAct::OpenUrl(url),
+            (false, _, Some(branch)) => HostingAct::StartPullRequest(branch),
+            _ => return,
+        };
+        let _ = window;
+        hosting.update(cx, |h, cx| h.run(act, cx));
+    }
+
+    /// The chip's menu (right click), at the pointer.
+    fn chip_menu(
+        &mut self,
+        at: gpui_kit::Point<gpui_kit::Pixels>,
+        window: &mut Window,
+        cx: &mut gpui_kit::Context<Self>,
+    ) {
+        let menu = self.refs.read(cx).hosting().read(cx).ui().chip_menu();
+        if let Some(menu) = menu {
+            self.open_hosting_menu(menu, at, window, cx);
         }
     }
 }

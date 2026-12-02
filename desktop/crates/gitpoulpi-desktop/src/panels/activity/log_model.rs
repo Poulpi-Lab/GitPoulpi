@@ -321,17 +321,36 @@ pub fn record_line(r: &Record, sc: &Scoping) -> String {
     )
 }
 
-/// The pieces of a Git operations entry's header row: the clock, the title and the rest
-/// (` - 123 ms - reason [repo]`), the terminal UI's `header_segments`.
-pub fn entry_header_parts(e: &FeedEntry, sc: &Scoping) -> (String, String, String) {
+/// The pieces of a Git operations entry's header row (the terminal UI's `header_segments`).
+pub struct HeaderParts {
+    pub clock: String,
+    pub title: String,
+    /// A failure's main arguments after the title: ` (remote=cm6)`.
+    pub args: String,
+    /// ` - 123 ms - reason [repo] [who #id]`.
+    pub rest: String,
+}
+
+/// The pieces of a Git operations entry's header row: the clock, the title, the arguments of a failure
+/// and the rest (` - 123 ms - reason [repo] [Desktop #12]`).
+pub fn entry_header_parts(e: &FeedEntry, sc: &Scoping) -> HeaderParts {
     let mut rest = String::new();
     if let Some(ms) = e.duration_ms {
         rest.push_str(&format!(" - {}", m::duration(ms)));
     }
-    if let Some(summary) = e.failure.as_ref().and_then(|f| f.summary.as_deref()) {
-        if summary != e.title {
-            rest.push_str(&format!(" - {summary}"));
-        }
+    // The friendly reason, else the message's first line.
+    let tail = e
+        .failure
+        .as_ref()
+        .and_then(|f| f.summary.clone())
+        .or_else(|| {
+            e.details
+                .first()
+                .map(|d| d.lines().next().unwrap_or("").to_string())
+        })
+        .unwrap_or_default();
+    if !tail.is_empty() && tail != e.title {
+        rest.push_str(&format!(" - {tail}"));
     }
     if sc.judge(e.repo.as_deref(), None) == Belongs::AppWide {
         rest.push_str(&format!(" [{}]", m::APP_WIDE.get()));
@@ -340,13 +359,48 @@ pub fn entry_header_parts(e: &FeedEntry, sc: &Scoping) -> (String, String, Strin
             rest.push_str(&format!(" [{}]", name.to_string_lossy()));
         }
     }
-    (gitpoulpi_log::clock(e.ts_ms), e.title.clone(), rest)
+    // A failure says what produced it: the main arguments after the title, who asked and the operation
+    // id at the end.
+    let mut args = String::new();
+    if e.is_problem() {
+        if let Some(context) = &e.context {
+            if !context.args.is_empty() {
+                args = format!(" ({})", context.args);
+            }
+            if context.request > 0 {
+                let who = context.frontend.as_deref().unwrap_or("?");
+                rest.push_str(&format!(" [{who} #{}]", context.request));
+            }
+        }
+    }
+    HeaderParts {
+        clock: gitpoulpi_log::clock(e.ts_ms),
+        title: e.title.clone(),
+        args,
+        rest,
+    }
 }
 
 /// The header row as one text.
 pub fn entry_header(e: &FeedEntry, sc: &Scoping) -> String {
-    let (clock, title, rest) = entry_header_parts(e, sc);
-    format!("{clock}  {title}{rest}")
+    let h = entry_header_parts(e, sc);
+    format!("{}  {}{}{}", h.clock, h.title, h.args, h.rest)
+}
+
+/// The detail lines that say what produced a failure: the operation with its main arguments, the
+/// repository, who asked and the operation id (the terminal UI's `context_detail`).
+fn context_detail(context: &gitpoulpi_core::OpContext) -> Vec<String> {
+    let mut lines = vec![m::ctx_operation(context.describe())];
+    if let Some(repo) = &context.repo {
+        lines.push(m::ctx_repository(gitpoulpi_core::redact(repo)));
+    }
+    if let Some(frontend) = &context.frontend {
+        lines.push(m::ctx_requested_by(frontend));
+    }
+    if context.request > 0 {
+        lines.push(m::ctx_id(context.request));
+    }
+    lines
 }
 
 /// The detail lines of an expanded entry: the friendly reason, the suggested step, then the raw lines (at
@@ -360,6 +414,10 @@ pub fn entry_details(e: &FeedEntry) -> Vec<(String, bool)> {
         if let Some(hint) = &f.hint {
             out.push((hint.clone(), true));
         }
+    }
+    // What produced a failure comes before the raw lines.
+    if let Some(context) = e.context.as_ref().filter(|_| e.is_problem()) {
+        out.extend(context_detail(context).into_iter().map(|l| (l, true)));
     }
     let lines: Vec<String> = e
         .details
@@ -411,7 +469,46 @@ mod tests {
             duration_ms: None,
             failure: None,
             read: true,
+            context: None,
         }
+    }
+
+    /// A failure carries its operation, arguments, asker and id: the header shows the arguments after the
+    /// title and `[who #id]` at the end, the expanded entry the four lines before the raw message (the
+    /// terminal UI's `header_segments` and `context_detail`).
+    #[test]
+    fn a_failure_header_says_its_arguments_who_asked_and_the_operation_id() {
+        let mut failed = entry(Level::Error, "Remove remote failed", Some("/r/a"));
+        failed.details = vec!["no such remote: cm6".into()];
+        failed.context = Some(gitpoulpi_core::OpContext {
+            operation: "RemoteRemove".into(),
+            label: "Remove remote".into(),
+            args: "remote=cm6".into(),
+            repo: Some("/r/a".into()),
+            frontend: Some("CLI".into()),
+            request: 12,
+            job: None,
+        });
+        let sc = scoping(Scope::ThisRepo);
+        let h = entry_header_parts(&failed, &sc);
+        assert_eq!(h.args, " (remote=cm6)");
+        assert_eq!(h.rest, " - no such remote: cm6 [CLI #12]");
+        let lines: Vec<String> = entry_details(&failed).into_iter().map(|(l, _)| l).collect();
+        assert_eq!(
+            lines,
+            [
+                "Operation: Remove remote (remote=cm6)",
+                "Repository: /r/a",
+                "Requested by: CLI",
+                "Operation id: 12",
+                "no such remote: cm6"
+            ]
+        );
+        // Not a failure: no arguments, no tag.
+        let mut done = failed.clone();
+        done.level = Level::Info;
+        let h = entry_header_parts(&done, &sc);
+        assert_eq!((h.args.as_str(), h.rest.contains('#')), ("", false));
     }
 
     fn scoping(scope: Scope) -> Scoping {

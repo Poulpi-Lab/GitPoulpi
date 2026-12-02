@@ -33,6 +33,16 @@ const LIST_ROWS: usize = 4;
 /// The most lines of the prompt the pane lists; the rest is counted.
 const MAX_LINES: usize = 1500;
 
+gpui_kit::actions!(gp_sent, [SentNext, SentPrev]);
+
+/// Tab and Shift+Tab in the dialog (they win over the framework's focus walk).
+pub fn init(cx: &mut App) {
+    cx.bind_keys([
+        gpui_kit::KeyBinding::new("tab", SentNext, Some("GpSent")),
+        gpui_kit::KeyBinding::new("shift-tab", SentPrev, Some("GpSent")),
+    ]);
+}
+
 /// The controls Tab walks, in the terminal UI's order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Focus {
@@ -459,6 +469,10 @@ impl Render for SentView {
             .key_context("GpSent")
             .track_focus(&self.focus_handle)
             .on_key_down(cx.listener(|this, ev, window, cx| this.key(ev, window, cx)))
+            // Tab is the framework's focus walk unless the view binds it: here it walks the pane, the box
+            // and the buttons, like the terminal UI's.
+            .on_action(cx.listener(|this, _: &SentNext, _, cx| this.step_focus(1, cx)))
+            .on_action(cx.listener(|this, _: &SentPrev, _, cx| this.step_focus(-1, cx)))
             // The dialog binds Enter to its own "confirm"; the key handler above reads Enter itself.
             .on_action(cx.listener(|this, _: &Confirm, window, cx| {
                 // Enter presses the focused control.

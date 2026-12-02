@@ -177,8 +177,11 @@ fn ask_limit(cuts: &[Cut], reply: oneshot::Sender<LimitAnswer>, window: &mut Win
 
 fn open_setting(key: &'static str, cx: &mut App) {
     if let Some(window) = cx.active_window().or_else(|| cx.windows().first().copied()) {
-        let _ = window.update(cx, |_, window, cx| {
-            crate::settings::open_key(key, window, cx);
+        // The answer runs inside the dialog's own window update: the window is touched once that is done.
+        cx.defer(move |cx| {
+            let _ = window.update(cx, |_, window, cx| {
+                crate::settings::open_key(key, window, cx);
+            });
         });
     }
 }

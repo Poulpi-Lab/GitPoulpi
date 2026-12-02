@@ -846,6 +846,21 @@ impl Render for Shell {
         } else {
             (menu_bar, chip, proposal_banner, top, left, bottom)
         };
+        // `ui.statusbar_position = top` with the tabs on top: the status line is the first row, above the
+        // tab bar (the terminal UI's `chrome::split`). Home and the other management tabs paint their own.
+        let status_above_tabs = match self.active {
+            Which::Repo(i)
+                if !covered
+                    && position == TabsPosition::Top
+                    && PrefsStore::get(cx).ui().statusbar_position
+                        == gitpoulpi_config::StatusbarPosition::Top =>
+            {
+                self.workspace_at(i)
+            }
+            _ => None,
+        };
+        let status_above_tabs =
+            status_above_tabs.map(|ws| ws.update(cx, |ws, cx| ws.status_line(true, window, cx)));
         // The agent's chip sits over the bottom right of the window (the status line's row), as in the terminal UI.
         let body = div()
             .relative()
@@ -863,6 +878,7 @@ impl Render for Shell {
             .child(title)
             .children(menu_bar)
             .children(proposal_banner)
+            .children(status_above_tabs)
             .children(top.map(|b| {
                 div()
                     .flex_none()

@@ -337,6 +337,8 @@ impl Workspace {
                     cx,
                 );
             }),
+            // The pull request chip folded into the toolbar's `...` menu.
+            "tb-pr" => self.chip_click(window, cx),
             // A row of the toolbar's `...` menu.
             "tb-undo" | "tb-undo-arrow" | "tb-redo" | "tb-pull" | "tb-pull-arrow" | "tb-push"
             | "tb-push-arrow" | "tb-branch" | "tb-tag" | "tb-stash" | "tb-pop" | "tb-lfs"

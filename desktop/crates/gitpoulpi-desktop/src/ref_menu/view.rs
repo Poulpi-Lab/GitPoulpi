@@ -27,8 +27,9 @@ pub struct RefMenu {
     selected: Vec<usize>,
     /// For a drop menu: the op of each row, in order of the actionable rows.
     drops: Vec<Option<rules::DropOp>>,
-    /// For a hosting menu: the act of each row, in the rows' order (`None` for a separator or a dimmed row).
-    hosting: Vec<Option<crate::hosting::HostingAct>>,
+    /// For a hosting menu: the act of each row of each open level, in the rows' order (`None` for a
+    /// separator or a dimmed row; a submenu row holds its rows' acts as `HostingAct::Sub`).
+    hosting: Vec<Vec<Option<crate::hosting::HostingAct>>>,
     pub position: Point<Pixels>,
     focus: FocusHandle,
 }
@@ -90,7 +91,7 @@ impl RefMenu {
         position: Point<Pixels>,
         cx: &mut Context<Self>,
     ) -> Self {
-        let hosting = rows.iter().map(|(_, act)| act.clone()).collect();
+        let hosting = vec![rows.iter().map(|(_, act)| act.clone()).collect()];
         let mut menu = Self::new(rows.into_iter().map(|(i, _)| i).collect(), position, cx);
         menu.title = Some(title);
         menu.hosting = hosting;
@@ -162,6 +163,13 @@ impl RefMenu {
             Item::Separator => {}
             Item::Submenu { items, .. } => {
                 let first = items.iter().position(Item::selectable).unwrap_or(0);
+                if let Some(acts) = self.hosting.last() {
+                    let sub = match acts.get(ix) {
+                        Some(Some(crate::hosting::HostingAct::Sub(acts))) => acts.clone(),
+                        _ => Vec::new(),
+                    };
+                    self.hosting.push(sub);
+                }
                 self.levels.push(items);
                 self.selected.push(first);
                 cx.notify();
@@ -176,7 +184,7 @@ impl RefMenu {
                 ..
             } => cx.emit(RefMenuEvent::Refused(why)),
             Item::Action { op: None, .. } if !self.hosting.is_empty() => {
-                if let Some(Some(act)) = self.hosting.get(ix) {
+                if let Some(Some(act)) = self.hosting.last().and_then(|acts| acts.get(ix)) {
                     cx.emit(RefMenuEvent::Hosting(act.clone()));
                 }
             }
@@ -205,6 +213,9 @@ impl RefMenu {
         if self.levels.len() > 1 {
             self.levels.pop();
             self.selected.pop();
+            if self.hosting.len() > 1 {
+                self.hosting.pop();
+            }
             cx.notify();
             true
         } else {

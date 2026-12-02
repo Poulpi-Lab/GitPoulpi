@@ -441,7 +441,12 @@ impl Shell {
             format!("  {}", msg::open_in_bar::CONFIGURE.get()),
             A::OpenIn(CONFIGURE_ROW),
         ));
-        let at = window.mouse_position();
+        // Under the button, left edges aligned; when the button is not drawn (the Home tab, a narrow bar)
+        // the bar's right end, like the terminal UI.
+        let at = match cx.try_global::<super::super::chrome::OpenInAnchor>() {
+            Some(a) if self.active_path().is_some() => a.0.bottom_left(),
+            _ => gpui_kit::point(window.viewport_size().width - zpx(120.0), zpx(32.0)),
+        };
         self.open_rows(path, rows, at, window, cx);
     }
 

@@ -406,11 +406,7 @@ impl LinkHost for DesktopHost {
                 elapsed,
                 context,
             } => {
-                let details = vec![
-                    gitpoulpi_core::redact(&error_text(error)),
-                    m::ctx_operation(context.describe()),
-                    m::ctx_repository(repo.display().to_string()),
-                ];
+                let details = vec![gitpoulpi_core::redact(&error_text(error))];
                 super::activity::set_error_present(true);
                 let kind = gitpoulpi_link::friendly::kind_of(error);
                 let text = match error.detail() {
@@ -444,6 +440,7 @@ impl LinkHost for DesktopHost {
                     ms(elapsed),
                 );
                 s.feed.set_failure(failure);
+                s.feed.set_context(context.clone(), repo);
                 super::activity::set_remedy_present(
                     s.feed
                         .last_error()

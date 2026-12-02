@@ -797,9 +797,37 @@ fn cancel_on_a_walk_job_stops_the_walk_and_the_job_ends_canceled(cx: &mut TestAp
     );
 }
 
+/// The AI box over the workspace form: the shared form dialog (the terminal UI's popup).
+fn ai_box(cx: &mut TestAppContext) -> Entity<gitpoulpi_desktop::form_dialog::FormView> {
+    cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
+        .expect("the AI instructions popup")
+}
+
+/// Picks `option` of combo `ix` of the popup, as a click on its row does.
+fn pick(cx: &mut TestAppContext, w: &Win, ix: usize, option: usize) {
+    let f = ai_box(cx);
+    cx.update_window(w.window, |_, win, cx| {
+        f.update(cx, |f, cx| f.pick_combo(ix, option, win, cx))
+    })
+    .unwrap();
+    cx.run_until_parked();
+}
+
+fn set_text(cx: &mut TestAppContext, w: &Win, ix: usize, text: &str) {
+    let f = ai_box(cx);
+    cx.update_window(w.window, |_, win, cx| {
+        f.update(cx, |f, cx| f.set_text(ix, text, win, cx))
+    })
+    .unwrap();
+    cx.run_until_parked();
+}
+
 #[gpui_kit::test]
-fn the_form_edits_the_ai_instructions_only_while_ai_is_on_and_saves_them(cx: &mut TestAppContext) {
-    use gitpoulpi_config::{RepoAiInstructions, RepoInstructionsMode};
+fn the_form_edits_the_ai_instructions_in_a_popup_only_while_ai_is_on_and_saves_them(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_config::{AiAction, RepoAiInstructions, RepoInstructionsMode};
+    use gitpoulpi_i18n::msg::workspace_ai as ai_m;
     let (w, _o) = window_with(cx, &[]);
     open_tab(cx, &w);
     // AI off (the default): the row is not there.
@@ -817,19 +845,72 @@ fn the_form_edits_the_ai_instructions_only_while_ai_is_on_and_saves_them(cx: &mu
     let f = current_form(cx);
     assert!(f.read_with(cx, |f, _| f.has_ai()));
     cx.update_window(w.window, |_, win, cx| {
-        f.update(cx, |f, cx| {
-            f.set_name("Acme", win, cx);
-            f.set_ai_text("Use the glossary.", win, cx);
-            f.set_ai_mode(RepoInstructionsMode::Replace, cx);
-            f.set_ai_scope("code_review", win, cx);
-            f.set_ai_text("Flag missing tests.", win, cx);
-            f.set_ai_scope("stash_message", win, cx);
-        });
-        // Two texts are set (the one on screen is empty); the summary counts them.
-        assert_eq!(f.update(cx, |f, cx| f.ai_sets(cx)), 2);
-        f.update(cx, |f, cx| f.save(win, cx));
+        f.update(cx, |f, cx| f.set_name("Acme", win, cx))
     })
     .unwrap();
+    // The form has the row (the field's name, "Edit...", "none") and no text area of its own.
+    assert_eq!(f.read_with(cx, |f, _| f.ai_sets()), 0);
+    click_selector(cx, &w, "ws-ai-edit");
+
+    // The popup: the terminal UI's title, its help line, the For and Combine lists and the text.
+    let popup = ai_box(cx);
+    let spec = popup.read_with(cx, |p, _| p.spec().clone());
+    assert_eq!(spec.title, ai_m::BOX_TITLE.get());
+    assert!(
+        spec.intro[0].ends_with(ai_m::BOX_HELP.get()),
+        "{:?}",
+        spec.intro
+    );
+    assert_eq!(spec.submit, ai_m::APPLY.get());
+    assert_eq!(spec.cancel, ai_m::CANCEL.get());
+    let labels: Vec<String> = spec
+        .fields
+        .iter()
+        .map(|f| match f {
+            gitpoulpi_desktop::form_dialog::Field::Combo { label, .. }
+            | gitpoulpi_desktop::form_dialog::Field::Area { label, .. } => label.clone(),
+            _ => String::new(),
+        })
+        .collect();
+    assert_eq!(labels[0], ai_m::SCOPE.get());
+    assert_eq!(labels[1], ai_m::MODE.get());
+
+    // Every action's text, combined by replacing; then another action's own; then back to see both kept.
+    set_text(cx, &w, 2, "Use the glossary.");
+    pick(cx, &w, 1, 1);
+    let code_review = 1 + AiAction::ALL
+        .iter()
+        .position(|a| *a == AiAction::CodeReview)
+        .unwrap();
+    pick(cx, &w, 0, code_review);
+    assert_eq!(
+        popup.read_with(cx, |p, cx| p.values(cx).text(2).to_string()),
+        "",
+        "the other scope starts empty"
+    );
+    set_text(cx, &w, 2, "Flag missing tests.");
+    let stash = 1 + AiAction::ALL
+        .iter()
+        .position(|a| *a == AiAction::StashMessage)
+        .unwrap();
+    pick(cx, &w, 0, stash);
+    pick(cx, &w, 0, 0);
+    assert_eq!(
+        popup.read_with(cx, |p, cx| p.values(cx).text(2).to_string()),
+        "Use the glossary.",
+        "back on every action: its text"
+    );
+    assert_eq!(
+        popup.read_with(cx, |p, cx| p.values(cx).text(1).to_string()),
+        "replace",
+        "and its way of combining"
+    );
+    submit(cx, w.window);
+    // Apply put the set in the form: two texts.
+    let f = current_form(cx);
+    assert_eq!(f.read_with(cx, |f, _| f.ai_sets()), 2);
+    cx.update_window(w.window, |_, win, cx| f.update(cx, |f, cx| f.save(win, cx)))
+        .unwrap();
     wait_until(cx, "the saved workspace", |_| {
         store::load_in(&config(&w)).get("acme").is_some()
     });
@@ -847,23 +928,27 @@ fn the_form_edits_the_ai_instructions_only_while_ai_is_on_and_saves_them(cx: &mu
         "an empty one is not kept"
     );
 
-    // Edit shows what was saved, scope by scope.
+    // Edit shows what was saved, scope by scope; Cancel in the popup keeps the form's set as it was.
     let ws_view = view(cx, &w);
     cx.update_window(w.window, |_, win, cx| {
         ws_view.update(cx, |v, cx| v.form_edit("acme", win, cx))
     })
     .unwrap();
     cx.run_until_parked();
-    let f = current_form(cx);
-    cx.update_window(w.window, |_, win, cx| {
-        f.update(cx, |f, cx| f.set_ai_scope("code_review", win, cx))
-    })
-    .unwrap();
+    assert_eq!(current_form(cx).read_with(cx, |f, _| f.ai_sets()), 2);
+    click_selector(cx, &w, "ws-ai-edit");
+    pick(cx, &w, 0, code_review);
     assert_eq!(
-        f.read_with(cx, |f, _| f.ai_scope().to_string()),
-        "code_review"
+        ai_box(cx).read_with(cx, |p, cx| p.values(cx).text(2).to_string()),
+        "Flag missing tests."
     );
-    assert_eq!(f.update(cx, |f, cx| f.ai_sets(cx)), 2);
+    set_text(cx, &w, 2, "");
+    click_selector(cx, &w, "form-cancel");
+    assert_eq!(
+        current_form(cx).read_with(cx, |f, _| f.ai_sets()),
+        2,
+        "Cancel discards the popup's edits"
+    );
 }
 
 // -- the add-repository flows use the folder picker ---------------------------------------------------

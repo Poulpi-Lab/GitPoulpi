@@ -50,6 +50,9 @@ pub struct Skin {
     pub disabled: Hsla,
     /// The AI buttons' colour (`status.ai`).
     pub ai: Hsla,
+    /// A merged request's chip fill and the text on a request chip (`hosting.merged`, `hosting.chip_fg`).
+    pub merged: Hsla,
+    pub chip_fg: Hsla,
     /// The chip an agent offers a view with (`chrome.marker`) and the text colour on it (`chrome.on_bright`).
     pub marker: Hsla,
     pub on_bright: Hsla,

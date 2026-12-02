@@ -39,6 +39,16 @@ enum Row {
     Line(String, Level, usize),
 }
 
+gpui_kit::actions!(gp_activity, [LogTabKey, LogBackTabKey]);
+
+/// Tab and Shift+Tab in the Activity Log (they win over the framework's focus walk).
+pub fn init_keys(cx: &mut gpui_kit::App) {
+    cx.bind_keys([
+        gpui_kit::KeyBinding::new("tab", LogTabKey, Some("GpActivity")),
+        gpui_kit::KeyBinding::new("shift-tab", LogBackTabKey, Some("GpActivity")),
+    ]);
+}
+
 impl Focusable for ActivityView {
     fn focus_handle(&self, _: &App) -> gpui_kit::FocusHandle {
         self.focus.clone()
@@ -100,6 +110,21 @@ impl ActivityView {
             LogTab::Git => self.toggle_entry(self.selected, cx),
             LogTab::App => self.show_operation(cx),
         }
+    }
+
+    /// Tab and Shift+Tab: the other tab, or out of the filter box.
+    pub fn tab_key(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.popup.is_some() {
+            return;
+        }
+        if self.filter.read(cx).focus_handle(cx).is_focused(window) {
+            return self.focus_list(window, cx);
+        }
+        let next = match self.tab {
+            LogTab::Git => LogTab::App,
+            LogTab::App => LogTab::Git,
+        };
+        self.set_tab(next, cx);
     }
 
     /// A key typed in the panel (the filter box takes its own while it has the focus).
@@ -233,7 +258,8 @@ impl ActivityView {
                 let i = *i;
                 let e = &self.git[i];
                 let open = self.expanded.contains(&e.id);
-                let (clock, title, rest) = entry_header_parts(e, &sc);
+                let h = entry_header_parts(e, &sc);
+                let (clock, title, args, rest) = (h.clock, h.title, h.args, h.rest);
                 let dot = match e.level {
                     Level::Error => skin.danger,
                     Level::Warn => skin.warning,
@@ -242,6 +268,8 @@ impl ActivityView {
                 h_flex()
                     .id(("activity-line", ix))
                     .debug_selector(move || format!("activity-header-{i}"))
+                    .w_full()
+                    .min_w_0()
                     .h(zpx(ROW_H))
                     .px_3()
                     .items_center()
@@ -265,6 +293,7 @@ impl ActivityView {
                                     .font_weight(gpui_kit::FontWeight::BOLD)
                                     .child(SharedString::from(title)),
                             )
+                            .child(div().text_color(skin.muted).child(SharedString::from(args)))
                             .child(div().text_color(skin.muted).child(SharedString::from(rest))),
                     )
                     .on_click(cx.listener(move |this, _, _, cx| this.toggle_entry(i, cx)))
@@ -645,14 +674,10 @@ impl Render for ActivityView {
             .key_context("GpActivity")
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, ev, window, cx| this.key(ev, window, cx)))
-            // Tab is taken by the framework's focus walk before the keys reach the panel: here it
-            // switches the tab, like the terminal UI's.
-            .capture_key_down(cx.listener(|this, ev: &KeyDownEvent, window, cx| {
-                if ev.keystroke.key == "tab" {
-                    this.key(ev, window, cx);
-                    cx.stop_propagation();
-                }
-            }))
+            // Tab is the framework's focus walk unless the panel binds it: here it switches the tab (or
+            // leaves the filter), like the terminal UI's.
+            .on_action(cx.listener(|this, _: &LogTabKey, window, cx| this.tab_key(window, cx)))
+            .on_action(cx.listener(|this, _: &LogBackTabKey, window, cx| this.tab_key(window, cx)))
             // The dialog binds Enter to its own "confirm": here it is the terminal UI's Enter.
             .on_action(cx.listener(|this, _: &Confirm, window, cx| this.enter(window, cx)))
             // Esc (the kit's Cancel) closes an open list, then leaves the filter, then closes the window.

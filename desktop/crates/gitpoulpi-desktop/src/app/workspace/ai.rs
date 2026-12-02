@@ -7,6 +7,26 @@ use gitpoulpi_i18n::msg;
 use gpui_kit::{Context, Entity, Window};
 
 use super::Workspace;
+
+/// Files the "Resolve the conflicts first" box names before "and N more".
+const CONFLICTS_LISTED: usize = 8;
+
+/// One letter for a button: the first character of its catalogue word, lowercased (the terminal UI's
+/// `guide_dialog::key_of`).
+fn key_of(m: gitpoulpi_i18n::M) -> char {
+    m.get()
+        .chars()
+        .next()
+        .unwrap_or(' ')
+        .to_lowercase()
+        .next()
+        .unwrap_or(' ')
+}
+
+/// "Send anyway (S)": the label with its key.
+fn labelled(label: &str, key: char) -> String {
+    format!("{label} ({})", key.to_uppercase())
+}
 use crate::ai::{self, AiAnswer, AiOutcome, AiRequest, ExplainTarget};
 use crate::commands::ai_ops::AiOp;
 use crate::form_dialog::FormView;
@@ -104,8 +124,9 @@ impl Workspace {
         self.start_ai(request, window, cx);
     }
 
-    /// A conflict over `ai.limits.conflict_bytes` asks before it is sent: Send anyway (this request only),
-    /// Open setting, or Cancel. Nothing is highlighted, so a stray Enter sends nothing.
+    /// A conflict over `ai.limits.conflict_bytes` asks before it is sent: the terminal UI's "Conflict too
+    /// large to send" box, with a letter on each button (Send anyway (S), Open setting (O), Cancel (C)).
+    /// The focus lands on "Open setting": sending data out is never one Enter away.
     fn ask_oversize_conflict(
         &mut self,
         request: AiRequest,
@@ -131,49 +152,142 @@ impl Workspace {
             ai::questions::size_text(limit),
             "ai.limits.conflict_bytes",
         );
+        let (send, open, cancel) = (
+            key_of(m::KEY_SEND),
+            key_of(m::KEY_OPEN),
+            key_of(m::KEY_CANCEL),
+        );
         let this = cx.entity().downgrade();
-        dialogs::open(
+        dialogs::open_buttons(
             window,
             cx,
             Spec {
                 title: m::TOO_LARGE_TITLE.get().to_string(),
                 lines: vec![body],
                 choices: vec![
-                    Choice::new(m::SEND_ANYWAY.get()),
-                    Choice::new(m::OPEN_SETTING.get()),
-                    Choice::new(msg::dialog::CANCEL.get()),
+                    Choice::new(labelled(m::SEND_ANYWAY.get(), send)).key(send),
+                    Choice::new(labelled(m::OPEN_SETTING.get(), open)).key(open),
+                    Choice::new(labelled(msg::dialog::CANCEL.get(), cancel)).key(cancel),
                 ],
                 hint: String::new(),
                 highlight_first: false,
                 yes_no_keys: false,
             },
+            1,
             move |ix, cx| {
                 let Some(window) = cx.active_window().or_else(|| cx.windows().first().copied())
                 else {
                     return;
                 };
-                let _ = window.update(cx, |_, window, cx| match ix {
-                    0 => {
-                        let request = AiRequest::ResolveConflict {
-                            path,
-                            conflict,
-                            context,
-                            oversize_ok: true,
-                        };
-                        let _ = this.update(cx, |ws, cx| ws.start_ai(request, window, cx));
-                    }
-                    1 => {
-                        crate::settings::open_key("ai.limits.conflict_bytes", window, cx);
-                    }
-                    _ => {}
+                // The answer runs inside the dialog's own window update: the window is touched once
+                // that is done.
+                cx.defer(move |cx| {
+                    let _ = window.update(cx, |_, window, cx| match ix {
+                        0 => {
+                            let request = AiRequest::ResolveConflict {
+                                path,
+                                conflict,
+                                context,
+                                oversize_ok: true,
+                            };
+                            let _ = this.update(cx, |ws, cx| ws.start_ai(request, window, cx));
+                        }
+                        1 => {
+                            crate::settings::open_key("ai.limits.conflict_bytes", window, cx);
+                        }
+                        _ => {
+                            let _ =
+                                this.update(cx, |ws, cx| ws.say(msg::input::CANCELED.get(), cx));
+                        }
+                    });
                 });
             },
             || {},
         );
     }
 
+    /// The files that still have conflicts, `/`-separated, in the merge editor's order.
+    fn conflicted_files(&self, cx: &Context<Self>) -> Vec<String> {
+        self.right
+            .read(cx)
+            .conflicted_paths()
+            .iter()
+            .map(|p| p.to_string_lossy().replace('\\', "/"))
+            .collect()
+    }
+
+    /// The AI commit composer cannot split changes while files have conflicts: the terminal UI's "Resolve
+    /// the conflicts first" box lists them (eight at most, then "and N more") with Resolve conflicts (R),
+    /// which opens the merge editor, and Cancel (C). True when the box is up and the request stops here.
+    fn block_on_conflicts(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        use crate::dialogs::{self, Choice, Spec};
+        use msg::conflict_guard as m;
+        let files = self.conflicted_files(cx);
+        if files.is_empty() {
+            return false;
+        }
+        let mut lines = vec![m::count(files.len() as u64), String::new()];
+        lines.extend(
+            files
+                .iter()
+                .take(CONFLICTS_LISTED)
+                .map(|f| format!("  {f}")),
+        );
+        if files.len() > CONFLICTS_LISTED {
+            lines.push(format!(
+                "  {}",
+                m::more((files.len() - CONFLICTS_LISTED) as u64)
+            ));
+        }
+        lines.push(String::new());
+        lines.push(m::COMPOSE_HINT.get().to_string());
+        let (resolve, cancel) = (key_of(m::KEY_RESOLVE), key_of(m::KEY_CANCEL));
+        let this = cx.entity().downgrade();
+        dialogs::open_buttons(
+            window,
+            cx,
+            Spec {
+                title: m::TITLE.get().to_string(),
+                lines,
+                choices: vec![
+                    Choice::new(labelled(m::RESOLVE.get(), resolve)).key(resolve),
+                    Choice::new(labelled(msg::dialog::CANCEL.get(), cancel)).key(cancel),
+                ],
+                hint: String::new(),
+                highlight_first: false,
+                yes_no_keys: false,
+            },
+            0,
+            move |ix, cx| {
+                let Some(window) = cx.active_window().or_else(|| cx.windows().first().copied())
+                else {
+                    return;
+                };
+                // The answer runs inside the dialog's own window update: the window is touched once
+                // that is done.
+                cx.defer(move |cx| {
+                    let _ = window.update(cx, |_, window, cx| {
+                        let _ = this.update(cx, |ws, cx| match ix {
+                            0 => ws.open_view(crate::app::View::Merge(None), window, cx),
+                            _ => ws.say(msg::input::CANCELED.get(), cx),
+                        });
+                    });
+                });
+            },
+            || {},
+        );
+        true
+    }
+
     /// Starts `request`; the answer is applied here when it comes.
     pub fn start_ai(&mut self, request: AiRequest, window: &mut Window, cx: &mut Context<Self>) {
+        // The composer waits for the conflicts to be resolved: the box explains it, nothing is sent.
+        if ai::enabled()
+            && matches!(request, AiRequest::Compose)
+            && self.block_on_conflicts(window, cx)
+        {
+            return;
+        }
         match self.try_start_ai(request, window, cx) {
             // A running request is named by the status line until its answer lands.
             Ok(line) => self.say(line, cx),

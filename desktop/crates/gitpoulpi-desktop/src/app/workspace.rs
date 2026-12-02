@@ -1077,7 +1077,13 @@ impl Render for Workspace {
                     .size(px(layout.left_width))
                     .fixed()
                     .size_range(px(LayoutPrefs::left_range().0)..px(LayoutPrefs::left_range().1))
-                    .child(self.refs.clone()),
+                    .child(
+                        div()
+                            .relative()
+                            .size_full()
+                            .child(self.refs.clone())
+                            .child(self.collapse_button(false, cx)),
+                    ),
             )
             .child(
                 resizable_panel().child(
@@ -1095,15 +1101,25 @@ impl Render for Workspace {
                     .size(px(layout.right_width))
                     .fixed()
                     .size_range(px(LayoutPrefs::right_range().0)..px(LayoutPrefs::right_range().1))
-                    .child(self.right.clone()),
+                    .child(
+                        div()
+                            .relative()
+                            .size_full()
+                            .child(self.right.clone())
+                            .child(self.collapse_button(true, cx)),
+                    ),
             );
         let edge = self.toolbar_edge(window, cx);
         let toolbar = self.toolbar(window, cx);
         let status_top = crate::prefs::PrefsStore::get(cx).ui().statusbar_position
             == gitpoulpi_config::StatusbarPosition::Top;
-        let status = self.status_line(window, cx);
+        let status = self.status_line(status_top, window, cx);
+        // As in the terminal UI, a top status line is the window's first row, above the tab bar: with
+        // the tab bar on top the shell draws it (`Shell::render`), so it is not drawn here.
+        let tabs_on_top =
+            crate::app::tabs::Shell::tabs_position(cx) == gitpoulpi_config::TabsPosition::Top;
         let (status_first, status_last) = if status_top {
-            (Some(status), None)
+            ((!tabs_on_top).then_some(status), None)
         } else {
             (None, Some(status))
         };

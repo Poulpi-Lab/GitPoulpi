@@ -22,6 +22,7 @@
 pub mod act;
 pub mod board;
 pub mod carry;
+pub mod chip;
 pub mod create_forms;
 pub mod forms;
 pub mod local;

@@ -20,6 +20,16 @@ use gpui_kit::{
 
 use crate::theme::Skin;
 
+gpui_kit::actions!(gp_choice, [ChoiceNext, ChoicePrev]);
+
+/// Tab and Shift+Tab in a question dialog (they win over the framework's focus walk).
+pub fn init(cx: &mut App) {
+    cx.bind_keys([
+        gpui_kit::KeyBinding::new("tab", ChoiceNext, Some("GpChoice")),
+        gpui_kit::KeyBinding::new("shift-tab", ChoicePrev, Some("GpChoice")),
+    ]);
+}
+
 /// One answer button.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Choice {
@@ -275,6 +285,22 @@ impl Render for ChoiceView {
             .key_context("GpChoice")
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, ev, window, cx| this.key(ev, window, cx)))
+            // Tab is the framework's focus walk unless the view binds it: a row of lettered buttons moves
+            // its focus with it, like the terminal UI's `Confirm`; the other dialogs keep the walk.
+            .on_action(cx.listener(|this, _: &ChoiceNext, _, cx| {
+                if this.buttons {
+                    this.wrap(1, cx);
+                } else {
+                    cx.propagate();
+                }
+            }))
+            .on_action(cx.listener(|this, _: &ChoicePrev, _, cx| {
+                if this.buttons {
+                    this.wrap(-1, cx);
+                } else {
+                    cx.propagate();
+                }
+            }))
             // The dialog binds Enter to its own "confirm"; here it answers the highlighted choice (and
             // nothing while none is highlighted).
             .on_action(cx.listener(|this, _: &Confirm, window, cx| {

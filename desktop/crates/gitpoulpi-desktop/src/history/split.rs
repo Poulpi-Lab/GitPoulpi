@@ -202,7 +202,7 @@ impl SplitView {
 
     /// The message of each new commit.
     pub fn messages(&self, _cx: &App) -> Vec<String> {
-        self.model().map(|m| messages_of(m)).unwrap_or_default()
+        self.model().map(messages_of).unwrap_or_default()
     }
 
     /// Sets the message of new commit `k` (what the Reword popup's Apply does).

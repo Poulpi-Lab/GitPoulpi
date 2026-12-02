@@ -58,8 +58,10 @@ struct Author {
 
 /// What a popup embedded in the interactive rebase's Reword row hands its message to (the terminal UI's
 /// `RewordForm::embedded`): the plan row takes the text, nothing is sent to the daemon.
+type EmbeddedApply = Box<dyn FnOnce(String, &mut Window, &mut App)>;
+
 struct Embedded {
-    apply: Option<Box<dyn FnOnce(String, &mut Window, &mut App)>>,
+    apply: Option<EmbeddedApply>,
     /// Cleared when the popup goes away, applied or not.
     open: std::rc::Rc<std::cell::Cell<bool>>,
 }

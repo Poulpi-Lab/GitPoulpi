@@ -96,6 +96,9 @@ pub struct ChoiceView {
     /// A row of lettered buttons (the terminal UI's `Confirm` box): no numbers, Left / Right / Tab move
     /// the focus, a letter answers.
     buttons: bool,
+    /// The answers as a vertical list of numbered rows (the terminal UI's tag delete dialog): the
+    /// pointer over a row selects it, a click answers it.
+    list: bool,
 }
 
 impl Drop for ChoiceView {
@@ -161,6 +164,8 @@ impl ChoiceView {
         match ks.key.as_str() {
             "up" => self.step(-1, cx),
             "down" => self.step(1, cx),
+            "k" if self.list => self.step(-1, cx),
+            "j" if self.list => self.step(1, cx),
             "left" if self.buttons => self.step(-1, cx),
             "right" if self.buttons => self.step(1, cx),
             "tab" if self.buttons => self.wrap(if ks.modifiers.shift { -1 } else { 1 }, cx),
@@ -214,8 +219,10 @@ impl Render for ChoiceView {
             .choices
             .get(highlighted.unwrap_or(0))
             .and_then(|c| c.detail.clone());
+        let list = self.list;
         let buttons = self.spec.choices.iter().enumerate().map(|(ix, c)| {
             let me = me.clone();
+            let hover_me = me.clone();
             let color = if c.destructive {
                 skin.danger
             } else {
@@ -223,10 +230,12 @@ impl Render for ChoiceView {
             };
             div()
                 .id(("choice", ix))
+                .debug_selector(|| format!("choice-{ix}"))
                 .px_3()
                 .h(zpx(28.0))
                 .flex()
                 .items_center()
+                .when(list, |d| d.w_full())
                 .rounded(zpx(3.0))
                 .border_1()
                 .border_color(if highlighted == Some(ix) {
@@ -239,8 +248,22 @@ impl Render for ChoiceView {
                 .cursor_pointer()
                 .hover(|d| d.bg(skin.hover))
                 .when(highlighted == Some(ix), |d| d.bg(skin.selection))
+                .when(list, |d| {
+                    d.on_hover(move |over, _, cx| {
+                        if *over {
+                            let _ = hover_me.update(cx, |this, cx| {
+                                if this.highlighted != Some(ix) {
+                                    this.highlighted = Some(ix);
+                                    cx.notify();
+                                }
+                            });
+                        }
+                    })
+                })
                 .child(if self.buttons {
                     c.label.clone()
+                } else if list {
+                    format!("{}  {}", ix + 1, c.label)
                 } else {
                     format!("{}. {}", ix + 1, c.label)
                 })
@@ -283,7 +306,15 @@ impl Render for ChoiceView {
                             .child(SharedString::from(l.clone()))
                     })),
             )
-            .child(h_flex().gap_2().flex_wrap().children(buttons))
+            .child(if list {
+                v_flex().gap_1().children(buttons).into_any_element()
+            } else {
+                h_flex()
+                    .gap_2()
+                    .flex_wrap()
+                    .children(buttons)
+                    .into_any_element()
+            })
             .when_some(detail, |d, text| {
                 d.child(div().text_xs().text_color(skin.muted).child(text))
             })
@@ -308,7 +339,16 @@ pub fn open(
     on_dismiss: impl FnOnce() + 'static,
 ) {
     let highlighted = (spec.highlight_first && !spec.choices.is_empty()).then_some(0);
-    open_with(window, cx, spec, highlighted, false, on_answer, on_dismiss)
+    open_with(
+        window,
+        cx,
+        spec,
+        highlighted,
+        false,
+        false,
+        on_answer,
+        on_dismiss,
+    )
 }
 
 /// Opens a box of lettered buttons like the terminal UI's `Confirm`: the labels are shown as they are (they
@@ -322,15 +362,49 @@ pub fn open_buttons(
     on_answer: impl FnOnce(usize, &mut App) + 'static,
     on_dismiss: impl FnOnce() + 'static,
 ) {
-    open_with(window, cx, spec, Some(focused), true, on_answer, on_dismiss)
+    open_with(
+        window,
+        cx,
+        spec,
+        Some(focused),
+        true,
+        false,
+        on_answer,
+        on_dismiss,
+    )
 }
 
+/// Opens the answers as a vertical list of numbered rows like the terminal UI's tag delete dialog: the
+/// row `selected` starts selected, the pointer over a row selects it, a click or Enter answers it, and
+/// the selected row's detail shows under the list.
+pub fn open_list(
+    window: &mut Window,
+    cx: &mut App,
+    spec: Spec,
+    selected: usize,
+    on_answer: impl FnOnce(usize, &mut App) + 'static,
+    on_dismiss: impl FnOnce() + 'static,
+) {
+    open_with(
+        window,
+        cx,
+        spec,
+        Some(selected),
+        false,
+        true,
+        on_answer,
+        on_dismiss,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
 fn open_with(
     window: &mut Window,
     cx: &mut App,
     spec: Spec,
     highlighted: Option<usize>,
     buttons: bool,
+    list: bool,
     on_answer: impl FnOnce(usize, &mut App) + 'static,
     on_dismiss: impl FnOnce() + 'static,
 ) {
@@ -341,6 +415,7 @@ fn open_with(
         on_dismiss: Some(Box::new(on_dismiss)),
         focus: cx.focus_handle(),
         buttons,
+        list,
     });
     cx.set_global(Open(view.downgrade()));
     let held = view.clone();

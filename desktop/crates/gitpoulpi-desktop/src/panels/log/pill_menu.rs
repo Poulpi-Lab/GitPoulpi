@@ -21,6 +21,18 @@ fn take_ref(rows: &mut Vec<Item>, want: impl Fn(RefOp) -> bool) -> Option<Item> 
     Some(rows.remove(at))
 }
 
+/// Like [`take_ref`], and a grayed row (no op, a reason) whose label contains `hint` counts too: the
+/// terminal UI's `take(.., disabled_hint)`, so a fast-forward or pull request row that cannot run keeps
+/// its place in the menu with its reason.
+fn take_ref_or_off(rows: &mut Vec<Item>, want: impl Fn(RefOp) -> bool, hint: &str) -> Option<Item> {
+    let at = rows.iter().position(|i| match i.kind {
+        Kind::Ref(Some(op), _) => want(op),
+        Kind::Ref(None, _) => i.disabled.is_some() && i.label.contains(hint),
+        _ => false,
+    })?;
+    Some(rows.remove(at))
+}
+
 fn take_cmd(rows: &mut Vec<Item>, want: C) -> Option<Item> {
     let at = rows
         .iter()
@@ -108,8 +120,16 @@ pub fn build_pill(
         vec![
             take_ref(&mut r, rr(RefOp::Merge)),
             take_ref(&mut r, rr(RefOp::Rebase)),
-            take_ref(&mut r, rr(RefOp::FastForwardToCurrent)),
-            take_ref(&mut r, rr(RefOp::FastForwardCurrentToThis)),
+            take_ref_or_off(
+                &mut r,
+                rr(RefOp::FastForwardToCurrent),
+                m::HINT_FAST_FORWARD.get(),
+            ),
+            take_ref_or_off(
+                &mut r,
+                rr(RefOp::FastForwardCurrentToThis),
+                m::HINT_FAST_FORWARD.get(),
+            ),
         ],
     );
     // Worktree from this ref / this commit.
@@ -153,7 +173,11 @@ pub fn build_pill(
     // Start a pull request.
     group(
         &mut out,
-        vec![take_ref(&mut r, rr(RefOp::StartPullRequest))],
+        vec![take_ref_or_off(
+            &mut r,
+            rr(RefOp::StartPullRequest),
+            m::HINT_START_PR.get(),
+        )],
     );
     group(
         &mut out,

@@ -34,6 +34,14 @@ struct Subject {
     merged_into: Option<String>,
 }
 
+/// The footer of the terminal UI's remove dialog: Tab next, Enter runs the default button.
+fn remove_hints() -> Vec<(String, String)> {
+    vec![
+        ("Tab".to_string(), m::HINT_NEXT.get().to_string()),
+        ("Enter".to_string(), m::HINT_DEFAULT.get().to_string()),
+    ]
+}
+
 fn dir_name(w: &Worktree) -> String {
     w.path
         .file_name()
@@ -178,6 +186,7 @@ impl Workspace {
                 });
             },
         );
+        form.update(cx, |f, cx| f.set_hints(remove_hints(), cx));
         // A branch can be merged somewhere first, then the worktree goes.
         if s.wt.branch.is_some() {
             let subject = s.clone();
@@ -286,6 +295,7 @@ impl Workspace {
             }
         });
         form.update(cx, |f, cx| {
+            f.set_hints(remove_hints(), cx);
             f.add_note(stash_ix, m::STASH_NOTE.get().to_string(), cx);
             // Stash and remove.
             f.add_button(

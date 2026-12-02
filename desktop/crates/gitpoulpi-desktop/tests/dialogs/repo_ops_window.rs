@@ -642,6 +642,57 @@ fn a_remote_has_a_menu_with_the_rows_in_the_terminal_uis_order(cx: &mut TestAppC
     assert_eq!(text.as_deref(), Some("origin"));
 }
 
+#[gpui_kit::test]
+fn a_namespace_without_a_remote_is_a_leftover_with_its_own_menu_form_and_question(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_i18n::msg::remotes as m;
+    let repo = repo();
+    repo.git(&["update-ref", "refs/remotes/ghost/main", "HEAD"]);
+    let (window, ws) = open(cx, &repo);
+    wait_until(cx, "the leftover to be known", |cx| {
+        ws.read_with(cx, |ws, cx| ws.refs.read(cx).is_leftover_remote("ghost"))
+    });
+    assert!(!ws.read_with(cx, |ws, cx| ws.refs.read(cx).is_leftover_remote("origin")));
+    let node = RefTarget::RemoteNode("ghost".into());
+    // The menu: copy the name, add it as a remote, hide it, remove the leftover branches (the terminal UI's rows).
+    run_repo(cx, window, &ws, RepoOp::RemoteActions, Some(node.clone()));
+    let labels: Vec<String> = menu_labels(cx, &ws)
+        .into_iter()
+        .filter(|l| !l.is_empty())
+        .collect();
+    let want = [
+        m::COPY_NAME.get().to_string(),
+        m::add_as_remote("ghost"),
+        m::HIDE_REMOTE_IN_GRAPH.get().to_string(),
+        m::REMOVE_LEFTOVER.get().to_string(),
+    ];
+    assert_eq!(labels.len(), want.len(), "{labels:?}");
+    for (label, want) in labels.iter().zip(&want) {
+        assert!(label.contains(want.as_str()), "{label:?} vs {want:?}");
+    }
+    press(cx, window, "escape");
+    // Edit opens the Add form with the name filled in.
+    run_repo(cx, window, &ws, RepoOp::RemoteEdit, Some(node.clone()));
+    wait_form(cx);
+    let values = form(cx).read_with(cx, |f, cx| f.values(cx));
+    assert_eq!(values.text(0), "ghost");
+    assert_eq!(values.text(1), "");
+    press(cx, window, "escape");
+    // Remove asks with the leftover wording, then only the remote-tracking branches go.
+    run_repo(cx, window, &ws, RepoOp::RemoteRemove, Some(node));
+    assert!(dialog_open(cx, window));
+    assert_eq!(
+        question_title(cx),
+        m::remove_leftover_confirm("ghost").lines().next().unwrap()
+    );
+    answer(cx, window, 0);
+    wait_until(cx, "the leftover branches gone", |_| {
+        repo.try_git(&["rev-parse", "refs/remotes/ghost/main"])
+            .is_none()
+    });
+}
+
 // -- push, pull and fetch of a branch -----------------------------------------------------------------
 
 #[gpui_kit::test]

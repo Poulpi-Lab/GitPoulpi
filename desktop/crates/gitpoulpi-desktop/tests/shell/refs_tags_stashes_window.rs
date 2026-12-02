@@ -62,15 +62,13 @@ fn a_tag_is_pushed_and_deleted_locally_or_on_the_remote_after_asking(cx: &mut Te
         })
     });
 
-    // On a remote too: the delete asks where, with nothing chosen yet.
+    // On a remote too: the delete asks where, the first row selected like the terminal UI.
     run(cx, window, "git_prefix.delete_ref");
     assert!(dialog_open(cx, window));
     let q = cx.update(|cx| dialogs::current(cx)).unwrap();
-    let (choices, preset) = q.read_with(cx, |q, _| {
-        (q.spec().choices.len(), q.spec().highlight_first)
-    });
+    let (choices, selected) = q.read_with(cx, |q, _| (q.spec().choices.len(), q.highlighted()));
     assert_eq!(choices, 3, "locally, on the remote, both");
-    assert!(!preset);
+    assert_eq!(selected, Some(0), "row 1 is preselected");
     // The remote only: a second question names the remote, then the local tag stays.
     answer(cx, window, 1);
     assert!(dialog_open(cx, window), "the remote delete is confirmed");

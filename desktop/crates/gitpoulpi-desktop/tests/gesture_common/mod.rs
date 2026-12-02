@@ -147,3 +147,31 @@ pub fn drag(
     v.simulate_mouse_up(to, MouseButton::Left, m);
     v.run_until_parked();
 }
+
+/// The centre of the label of the Refs sidebar row named `label` in `kind`'s section, from where it was drawn.
+/// The sidebar rows are real elements: a left click, a double click and a drag work on them like anywhere
+/// else, as long as the point is on the row's label (the check mark and the eye column left of it have their
+/// own clicks, and the earlier helper aimed at them).
+pub fn refs_row_centre(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    ws: &gpui_kit::Entity<gitpoulpi_desktop::app::Workspace>,
+    kind: gitpoulpi_desktop::panels::refs::SectionKind,
+    label: &str,
+) -> Point<Pixels> {
+    settle(cx, window);
+    let labels = ws.read_with(cx, |ws, cx| ws.refs.read(cx).row_labels(kind));
+    let ix = labels
+        .iter()
+        .position(|l| l.trim_end_matches('/') == label)
+        .unwrap_or_else(|| panic!("no row {label:?} in {labels:?}"));
+    let ki = gitpoulpi_desktop::panels::refs::SectionKind::ALL
+        .iter()
+        .position(|k| *k == kind)
+        .unwrap();
+    centre(
+        cx,
+        window,
+        &format!("ref-label-{}", (ki + 1) * 1_000_000 + ix),
+    )
+}

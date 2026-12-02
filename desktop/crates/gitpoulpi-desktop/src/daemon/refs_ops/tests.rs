@@ -194,7 +194,7 @@ fn a_fast_forward_needs_a_branch_and_a_difference() {
 fn the_tag_delete_question_follows_where_the_tag_lives() {
     let only_here = Snapshot::new(vec![tag("t", Some(TagSync::default()))], vec![]);
     assert!(matches!(
-        tag_delete_start(&only_here, "t"),
+        tag_delete_start(&only_here, "t", false),
         TagDelete::Plan(p) if matches!(*p, Plan::Confirm { .. })
     ));
     let both = Snapshot::new(
@@ -208,15 +208,19 @@ fn the_tag_delete_question_follows_where_the_tag_lives() {
         )],
         vec![],
     );
-    match tag_delete_start(&both, "t") {
-        TagDelete::Ask(rows) => assert_eq!(
-            rows,
-            vec![
-                TagScope::Local,
-                TagScope::Remote("origin".into()),
-                TagScope::Both("origin".into())
-            ]
-        ),
+    match tag_delete_start(&both, "t", true) {
+        TagDelete::Ask(rows, first) => {
+            // The palette's "delete from remote" starts on the remote row.
+            assert_eq!(first, 1);
+            assert_eq!(
+                rows,
+                vec![
+                    TagScope::Local,
+                    TagScope::Remote("origin".into()),
+                    TagScope::Both("origin".into())
+                ]
+            );
+        }
         _ => panic!("asks where"),
     }
     // Deleting here while a remote has it runs at once and says the remote still has it.

@@ -9,8 +9,8 @@ use gitpoulpi_app::group_plan::{self, Decision};
 use gitpoulpi_config::PullButtonMode;
 use gitpoulpi_core::domain::OperationState;
 use gitpoulpi_core::domain::{
-    GroupAction, GroupMode, OperationKind, PullAllBranchesRequest, PullMode, PullOptions, Remote,
-    RemoteGroupPlan, RemoteGroupPlanRequest, TargetRef,
+    GroupAction, GroupMode, OperationKind, PullMode, PullOptions, Remote, RemoteGroupPlan,
+    RemoteGroupPlanRequest, TargetRef,
 };
 use gitpoulpi_i18n::msg;
 use gitpoulpi_link::ref_drop::{head_branch, pull_action, push_action, HeadBranch};
@@ -104,11 +104,7 @@ impl Workspace {
             GitOp::CopyCommitLink => self.copy_commit_link(cx),
             GitOp::WorktreeMerge => self.start_worktree_merge(None, window, cx),
             GitOp::PullAllBranches(mode) => {
-                let request = PullAllBranchesRequest {
-                    head_mode: mode.map(core_pull_mode),
-                    ..PullAllBranchesRequest::default()
-                };
-                self.backend.submit(Action::PullAllBranches(request));
+                self.start_pull_all_branches(mode.map(core_pull_mode), window, cx);
                 self.say(msg::remotes::PULLING_ALL_BRANCHES.get(), cx);
             }
             GitOp::PullOptions => self.pull_options(window, cx),

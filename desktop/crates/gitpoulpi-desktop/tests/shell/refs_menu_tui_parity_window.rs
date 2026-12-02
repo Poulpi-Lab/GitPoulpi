@@ -472,3 +472,58 @@ fn the_tag_delete_dialog_explains_the_first_row_under_the_choices(cx: &mut TestA
     assert_eq!(details[1], Some(t::detail_remote("origin")), "{details:?}");
     assert_eq!(details[2], Some(t::detail_both("origin")), "{details:?}");
 }
+
+#[gpui_kit::test]
+fn the_tag_delete_dialog_is_a_vertical_list_the_pointer_selects_in(cx: &mut TestAppContext) {
+    use gitpoulpi_desktop::dialogs;
+    use gpui_kit::{Modifiers, VisualTestContext};
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    select(cx, &ws, RefTarget::Tag("v1".into()));
+    run(cx, window, "palette.push_selected_tag");
+    wait_until(cx, "the sidebar to know the tag is on the remote", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.refs.read(cx).snapshot().tag_place("v1").remotes == vec!["origin".to_string()]
+        })
+    });
+    run(cx, window, "git_prefix.delete_ref");
+    frames(cx, window, 3);
+    let q = cx.update(|cx| dialogs::current(cx)).unwrap();
+    assert_eq!(q.read_with(cx, |q, _| q.highlighted()), Some(0));
+    let mut v = VisualTestContext::from_window(window, cx);
+    let rows: Vec<_> = (0..3)
+        .map(|i| {
+            v.debug_bounds(Box::leak(format!("choice-{i}").into_boxed_str()))
+                .expect("a row was drawn")
+        })
+        .collect();
+    assert!(
+        rows[1].top() >= rows[0].bottom() && rows[2].top() >= rows[1].bottom(),
+        "one row under the other: {rows:?}"
+    );
+    assert_eq!(rows[0].size.width, rows[2].size.width, "full-width rows");
+    v.simulate_mouse_move(rows[2].center(), None, Modifiers::default());
+    v.run_until_parked();
+    assert_eq!(
+        q.read_with(&v, |q, _| q.highlighted()),
+        Some(2),
+        "the pointer over a row selects it"
+    );
+}
+
+#[gpui_kit::test]
+fn the_palette_delete_from_remote_starts_on_the_remote_row(cx: &mut TestAppContext) {
+    use gitpoulpi_desktop::dialogs;
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    select(cx, &ws, RefTarget::Tag("v1".into()));
+    run(cx, window, "palette.push_selected_tag");
+    wait_until(cx, "the sidebar to know the tag is on the remote", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.refs.read(cx).snapshot().tag_place("v1").remotes == vec!["origin".to_string()]
+        })
+    });
+    run(cx, window, "palette.delete_selected_tag_from_remote");
+    let q = cx.update(|cx| dialogs::current(cx)).unwrap();
+    assert_eq!(q.read_with(cx, |q, _| q.highlighted()), Some(1));
+}

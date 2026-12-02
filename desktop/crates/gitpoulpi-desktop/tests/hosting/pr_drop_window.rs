@@ -9,7 +9,7 @@ use gitpoulpi_desktop::app::Workspace;
 use gitpoulpi_desktop::ref_target::RefTarget;
 use gitpoulpi_i18n::msg::{menu_drop, pull_request};
 use gitpoulpi_testkit::FixtureRepo;
-use gpui_kit::{point, AnyWindowHandle, AppContext as _, Entity, TestAppContext};
+use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, TestAppContext};
 use hosting_common::refs::select;
 use hosting_common::*;
 
@@ -41,9 +41,8 @@ fn hosted(push_to: Option<&str>) -> FixtureRepo {
     repo
 }
 
-/// What dropping `from` on `to` in the Refs pane does: the pane's `Dropped` event, which opens the drop menu
-/// (the sidebar rows' real mouse events are not deliverable in the headless window; the Log's pill drag in
-/// `log_pr_drop_window` is a real drag into the same menu, and the keyboard twin is tested below).
+/// A real drag of the row of `from` onto the row of `to` in the Refs sidebar (press on the label, move in
+/// steps, release): the pane's drop opens the drop menu.
 fn drag_rows(
     cx: &mut TestAppContext,
     window: AnyWindowHandle,
@@ -51,18 +50,19 @@ fn drag_rows(
     from: RefTarget,
     to: RefTarget,
 ) {
-    cx.update_window(window, |_, w, cx| {
-        ws.update(cx, |ws, cx| {
-            ws.open_drop_menu(
-                from,
-                to,
-                point(gpui_kit::px(60.0), gpui_kit::px(200.0)),
-                w,
-                cx,
-            )
-        })
-    })
-    .unwrap();
+    use gitpoulpi_desktop::panels::refs::SectionKind;
+    let row = |cx: &mut TestAppContext, t: &RefTarget| match t {
+        RefTarget::Local(n) => {
+            crate::gesture_common::refs_row_centre(cx, window, ws, SectionKind::Local, n)
+        }
+        RefTarget::Remote(full) => {
+            let label = full.split_once('/').map_or(full.as_str(), |(_, b)| b);
+            crate::gesture_common::refs_row_centre(cx, window, ws, SectionKind::Remote, label)
+        }
+        other => panic!("not a branch row: {other:?}"),
+    };
+    let (a, b) = (row(cx, &from), row(cx, &to));
+    crate::gesture_common::drag(cx, window, a, b);
     cx.run_until_parked();
 }
 

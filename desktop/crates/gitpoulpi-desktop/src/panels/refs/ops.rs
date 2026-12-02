@@ -96,6 +96,21 @@ impl RefsPanel {
         }
     }
 
+    /// The local branches with extra push targets, by name (the remotes badge of their rows).
+    pub fn multi_remote_targets(
+        &self,
+    ) -> std::collections::HashMap<String, Vec<gitpoulpi_core::domain::RemoteTargetState>> {
+        self.refs
+            .iter()
+            .filter_map(|r| match (&r.kind, &r.multi_remote) {
+                (gitpoulpi_core::domain::RefKind::LocalBranch { name }, Some(t)) => {
+                    Some((name.clone(), t.clone()))
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
     /// The remotes as last read.
     pub fn remotes(&self) -> &[gitpoulpi_core::domain::Remote] {
         &self.remotes

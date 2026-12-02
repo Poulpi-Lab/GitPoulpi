@@ -60,6 +60,58 @@ fn pull_all_branches_pulls_the_checked_out_branch_and_is_one_undo_entry(cx: &mut
 }
 
 #[gpui_kit::test]
+fn pull_all_branches_asks_about_a_behind_branch_checked_out_in_another_worktree(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_i18n::msg::branch_sync as m;
+    let repo = repo();
+    repo.git(&["branch", "--set-upstream-to=origin/topic", "topic"]);
+    let wt = tempfile::tempdir().unwrap();
+    let wt_path = wt.path().join("topic-wt");
+    repo.git(&["worktree", "add", wt_path.to_str().unwrap(), "topic"]);
+    repo.push_from_elsewhere("topic", "topic from elsewhere");
+    repo.git(&["fetch", "origin"]);
+    let (window, _ws) = open(cx, &repo);
+    run(cx, window, "git_prefix.pull_all_branches");
+    wait_until(cx, "the question", |cx| dialog_open(cx, window));
+    let q = cx
+        .update(|cx| gitpoulpi_desktop::dialogs::current(cx))
+        .unwrap();
+    let (title, lines, labels, selected) = q.read_with(cx, |q, _| {
+        (
+            q.spec().title.clone(),
+            q.spec().lines.clone(),
+            q.spec()
+                .choices
+                .iter()
+                .map(|c| c.label.clone())
+                .collect::<Vec<_>>(),
+            q.highlighted(),
+        )
+    });
+    assert_eq!(title, m::DLG_TITLE.get());
+    assert_eq!(lines[0], m::DLG_QUESTION.get());
+    assert!(
+        lines
+            .iter()
+            .any(|l| l.contains("topic") && l.contains("topic-wt")),
+        "{lines:?}"
+    );
+    assert_eq!(
+        labels,
+        vec![m::OPT_UPDATE.get(), m::OPT_SKIP.get(), m::OPT_CANCEL.get()]
+    );
+    assert_eq!(selected, Some(0), "row 1 is preselected");
+    // Update those worktrees too: the other worktree is fast-forwarded in its own folder.
+    answer(cx, window, 0);
+    wait_until(cx, "the other worktree updated", |_| {
+        repo.git(&["-C", wt_path.to_str().unwrap(), "log", "-1", "--format=%s"])
+            .trim()
+            == "topic from elsewhere"
+    });
+}
+
+#[gpui_kit::test]
 fn push_to_remote_asks_which_remote_and_pushes_there(cx: &mut TestAppContext) {
     let repo = repo();
     let (window, _ws) = open(cx, &repo);

@@ -115,6 +115,17 @@ impl RefsPanel {
             == Some(remote)
     }
 
+    /// `name` is a remote-tracking namespace nothing is configured for (the terminal UI's `is_leftover`).
+    pub fn is_leftover_remote(&self, name: &str) -> bool {
+        self.remotes_loaded && !self.remotes.iter().any(|r| r.name == name)
+    }
+
+    /// The names the Remote section shows a root row for that no remote is configured for.
+    pub fn leftover_remotes(&self) -> HashSet<String> {
+        let configured: Vec<String> = self.remotes.iter().map(|r| r.name.clone()).collect();
+        crate::daemon::repo_ops::leftover_names(&self.refs, &configured, self.remotes_loaded)
+    }
+
     /// Whether `remote` is hidden from the graph as a whole.
     pub fn remote_is_hidden(&self, remote: &str) -> bool {
         gitpoulpi_app::refs_tree::remote_hidden(&self.hidden, remote)

@@ -100,7 +100,13 @@ impl Workspace {
             RepoOp::WorktreeMergeInto => self.start_worktree_merge(target, window, cx),
             RepoOp::WorktreeRemove => match self.worktree_of(&target, cx) {
                 Some(w) => self.start_worktree_remove(w, window, cx),
-                None => self.no_worktree(cx),
+                // A path the repository no longer lists: say so (the terminal UI's `not_listed`).
+                None => match &target {
+                    Some(RefTarget::Worktree(path)) if !path.is_empty() => {
+                        self.say(msg::worktree_manage::not_listed(path), cx)
+                    }
+                    _ => self.no_worktree(cx),
+                },
             },
             RepoOp::SubmoduleUpdate | RepoOp::SubmoduleInit | RepoOp::SubmoduleOpen => {
                 self.submodule_op(op, target, cx)
@@ -109,7 +115,7 @@ impl Workspace {
                 self.backend.submit(rules::submodule_update_action(None));
                 self.say(msg::input::UPDATING_SUBMODULES.get(), cx);
             }
-            RepoOp::RemoteAdd => self.start_remote_add(window, cx),
+            RepoOp::RemoteAdd => self.start_remote_add(None, window, cx),
             RepoOp::RemoteEdit => self.start_remote_edit(target, window, cx),
             RepoOp::RemoteRemove => self.start_remote_remove(target, window, cx),
             RepoOp::RemoteFetch => match self.remote_of(&target, cx) {
@@ -163,6 +169,7 @@ impl Workspace {
                             &name,
                             self.refs.read(cx).is_default_remote(&name),
                             self.refs.read(cx).remote_is_hidden(&name),
+                            self.refs.read(cx).is_leftover_remote(&name),
                         ),
                         RefTarget::RemoteNode(name),
                         at,
@@ -196,8 +203,9 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let title = self.menu_title_of(&target, cx);
         self.show_menu(
-            move |cx| RefMenu::new(items, at, cx),
+            move |cx| RefMenu::new(items, at, cx).with_title(title),
             target,
             None,
             window,
@@ -226,6 +234,7 @@ impl Workspace {
                 name,
                 self.refs.read(cx).is_default_remote(name),
                 self.refs.read(cx).remote_is_hidden(name),
+                self.refs.read(cx).is_leftover_remote(name),
             )),
             _ => None,
         }
@@ -581,21 +590,32 @@ impl Workspace {
         .detach();
     }
 
-    fn start_remote_add(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    /// The Add remote form; `named` fills the name in (a leftover namespace: the address is what is left to
+    /// type, so the keyboard starts there).
+    fn start_remote_add(
+        &mut self,
+        named: Option<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         use msg::remotes as m;
-        self.with_remotes(window, cx, |_, remotes, window, cx| {
+        self.with_remotes(window, cx, move |_, remotes, window, cx| {
             let spec = FormSpec {
                 title: m::FORM_ADD_TITLE.get().to_string(),
                 intro: Vec::new(),
                 fields: vec![
-                    Field::text(msg::remotes::FORM_NAME.get(), "", ""),
+                    Field::text(
+                        msg::remotes::FORM_NAME.get(),
+                        "",
+                        named.as_deref().unwrap_or(""),
+                    ),
                     Field::text(
                         msg::remotes::FORM_FETCH_URL.get(),
                         "https://host/owner/repo.git",
                         "",
                     ),
                     Field::text(
-                        msg::desktop::REMOTE_PUSH_URL_LABEL.get(),
+                        msg::remotes::FORM_PUSH_URL.get(),
                         m::FORM_PUSH_PLACEHOLDER.get(),
                         "",
                     ),
@@ -613,7 +633,7 @@ impl Workspace {
                 Ok(())
             });
             let validate = check.clone();
-            form_dialog::open(
+            let form = form_dialog::open(
                 window,
                 cx,
                 spec,
@@ -637,6 +657,11 @@ impl Workspace {
                     });
                 },
             );
+            if named.is_some() {
+                window.defer(cx, move |window, cx| {
+                    form.update(cx, |f, cx| f.focus_field(1, window, cx))
+                });
+            }
         });
     }
 
@@ -652,6 +677,13 @@ impl Workspace {
         };
         self.with_remotes(window, cx, move |this, remotes, window, cx| {
             let Some(old) = remotes.iter().find(|r| r.name == name).cloned() else {
+                // Nothing to edit, but the branches say it was once a remote: the form that gives it an
+                // address again, never an error (the terminal UI's rule).
+                let names: Vec<String> = remotes.iter().map(|r| r.name.clone()).collect();
+                let refs = this.snapshot(cx).refs;
+                if rules::leftover_names(&refs, &names, true).contains(&name) {
+                    return this.start_remote_add(Some(name), window, cx);
+                }
                 return this.say(msg::git_actions::gone(&name, ""), cx);
             };
             let spec = FormSpec {
@@ -665,9 +697,13 @@ impl Workspace {
                         &old.fetch_url,
                     ),
                     Field::text(
-                        msg::desktop::REMOTE_PUSH_URL_LABEL.get(),
+                        msg::remotes::FORM_PUSH_URL.get(),
                         m::FORM_PUSH_PLACEHOLDER.get(),
-                        old.push_url.as_deref().unwrap_or(""),
+                        // Empty when the remote pushes where it fetches (the terminal UI's rule).
+                        old.push_url
+                            .as_deref()
+                            .filter(|p| *p != old.fetch_url)
+                            .unwrap_or(""),
                     ),
                 ],
                 submit: m::FORM_SAVE.get().to_string(),
@@ -676,7 +712,9 @@ impl Workspace {
             let kept = old.name.clone();
             let (old_fetch, old_push) = (
                 old.fetch_url.clone(),
-                old.push_url.clone().unwrap_or_default(),
+                old.push_url
+                    .clone()
+                    .unwrap_or_else(|| old.fetch_url.clone()),
             );
             let check = move |v: &form_dialog::Values| {
                 rules::validate_remote_name(v.text(0), &remotes, Some(&kept))?;
@@ -689,7 +727,7 @@ impl Workspace {
                 }
                 Ok(())
             };
-            form_dialog::open(window, cx, spec, check, move |v, _, cx| {
+            let form = form_dialog::open(window, cx, spec, check, move |v, _, cx| {
                 let actions = rules::remote_edit_actions(&old, v.text(0), v.text(1), v.text(2));
                 with_workspace(cx, move |ws, _, cx| {
                     let said = if actions.is_empty() {
@@ -702,6 +740,10 @@ impl Workspace {
                     }
                     ws.say(said, cx);
                 });
+            });
+            // The terminal UI's edit form starts on the fetch URL.
+            window.defer(cx, move |window, cx| {
+                form.update(cx, |f, cx| f.focus_field(1, window, cx))
             });
         });
     }
@@ -716,14 +758,20 @@ impl Workspace {
         let Some(name) = self.remote_of(&target, cx) else {
             return self.say(m::SELECT_REMOTE_FIRST.get(), cx);
         };
-        let text = m::remove_confirm(&name);
+        // A leftover namespace has its own wording: only its remote-tracking branches go.
+        let leftover = self.refs.read(cx).is_leftover_remote(&name);
+        let text = if leftover {
+            m::remove_leftover_confirm(&name)
+        } else {
+            m::remove_confirm(&name)
+        };
         let mut lines = text.lines().map(str::to_string);
         let title = lines.next().unwrap_or_default();
         let spec = Spec {
             title,
             lines: lines.collect(),
             choices: vec![
-                Choice::destructive(m::remove_remote(&name)),
+                Choice::destructive(msg::confirm_button::REMOVE.get()),
                 Choice::new(msg::dialog::CANCEL.get()),
             ],
             hint: msg::diff_actions::CONFIRM_HINT.get().to_string(),
@@ -738,7 +786,7 @@ impl Workspace {
                 if ix == 0 {
                     with_workspace(cx, move |ws, _, cx| {
                         ws.backend.submit(Action::RemoteRemove(name.clone()));
-                        ws.say(m::remove_remote(&name), cx);
+                        ws.say(msg::link::remote_removed(&name), cx);
                     });
                 }
             },

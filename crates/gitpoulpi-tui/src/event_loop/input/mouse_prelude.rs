@@ -22,6 +22,40 @@ pub(super) struct Geo {
     pub(super) divider2_x: u16,
 }
 
+/// Whether the pointer is over a row of a popup menu drawn on top of the
+/// window: a context menu, the Log's column checklist, the bar overflow menu,
+/// the remote and hosting menus. The popup's rows are registered ahead of every
+/// other target, so a hit on one means the popup is the topmost thing there:
+/// the chrome strips drawn underneath (the tab bar and its scroll arrows, the
+/// status line's Activity and jobs buttons, the version chip, the Home body)
+/// must not see the event. Z-order, not geometry: the same rule for every
+/// strip, whichever row of the window the popup happens to cover.
+pub(super) fn popup_row_at(cx: &CommandCtx<'_>, col: u16, row: u16) -> bool {
+    matches!(
+        find_hit_target(&*cx.hit_targets, col, row),
+        Some(
+            HitTarget::RefContextMenuItem(_)
+                | HitTarget::LogContextMenuItem(_)
+                | HitTarget::WipContextMenuItem(_)
+                | HitTarget::FileContextMenuItem(_)
+                | HitTarget::FolderContextMenuItem(_)
+                | HitTarget::PaneContextMenuItem(_)
+                | HitTarget::DiffHunkContextMenuItem(_)
+                | HitTarget::HistoryContextMenuItem(_)
+                | HitTarget::ColumnMenuItem(_)
+                | HitTarget::ColumnMenuAction(_)
+                | HitTarget::ColumnMenuClose
+                | HitTarget::RemoteMenuItem(_)
+                | HitTarget::BarOverflowMenuItem(_)
+                | HitTarget::Hosting(HostingHit::MenuItem(_) | HostingHit::PickerItem(_))
+                | HitTarget::CommitColumn(
+                    crate::commit_column::ColumnHit::ColumnsMenuItem(_)
+                        | crate::commit_column::ColumnHit::ColumnsMenuClose
+                )
+        )
+    )
+}
+
 /// The mouse half of editing a main-window text field, and pasting into one.
 /// Only when nothing modal sits over the fields (`fields_uncovered`) - a click
 /// inside a dialog must not move the caret of the field drawn underneath it.
@@ -561,6 +595,30 @@ pub(super) fn prelude(cx: &mut CommandCtx<'_>, mouse: MouseEvent) -> io::Result<
         *cx.left_pane_collapsed,
         *cx.right_pane_collapsed,
     );
+    let geo = Geo {
+        col,
+        row,
+        in_refs,
+        in_log,
+        in_diff,
+        in_status,
+        in_commit_files,
+        in_commit_meta,
+        divider1_x,
+        divider2_x,
+    };
+
+    // A popup menu drawn over anything below owns the event: nothing from here
+    // on (the editor and file bodies, the tab bar, the Home tab) may take it,
+    // because each of them would act on what the popup covers. A modal screen
+    // or dialog is above the menu, so it keeps the event first.
+    if cx.preferences.is_none()
+        && !cx.repo_dialogs.is_open()
+        && cx.repo_menu.is_none()
+        && popup_row_at(cx, col, row)
+    {
+        return Ok(Some(geo));
+    }
 
     // The Preferences screen is modal and on top of everything, so it gets
     // the mouse first, even before the File Insight block below. It
@@ -1406,18 +1464,7 @@ pub(super) fn prelude(cx: &mut CommandCtx<'_>, mouse: MouseEvent) -> io::Result<
         }
     }
 
-    Ok(Some(Geo {
-        col,
-        row,
-        in_refs,
-        in_log,
-        in_diff,
-        in_status,
-        in_commit_files,
-        in_commit_meta,
-        divider1_x,
-        divider2_x,
-    }))
+    Ok(Some(geo))
 }
 
 /// Every list bar drawn *right now*, resolved from the same numbers the render pass

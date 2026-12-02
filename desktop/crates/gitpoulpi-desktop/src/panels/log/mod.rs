@@ -161,6 +161,8 @@ pub struct LogPanel {
     focus: FocusHandle,
     /// The authors' pictures (`pictures.rs`).
     pictures: Arc<pictures::Pictures>,
+    /// The remotes as last read, for the ref rows that depend on them (the pull request row's reason).
+    remotes: Vec<gitpoulpi_core::domain::Remote>,
     /// Paging: page size, ceiling, lazy on/off (shared with the terminal UI).
     lazy: LazyLog,
     /// The hidden and soloed refs, as the Refs sidebar edits them.
@@ -247,6 +249,7 @@ impl LogPanel {
             search,
             authors: authors::load(&root),
             focus: cx.focus_handle(),
+            remotes: Vec::new(),
             pictures: Arc::new(pictures::Pictures::new(
                 cx.try_global::<pictures::AvatarSetup>().cloned(),
                 pictures::Pictures::shared_cache_dir(crate::prefs::PrefsStore::get(cx).paths()),

@@ -439,11 +439,11 @@ pub fn tag_scopes(has_local: bool, remotes: &[String]) -> Vec<TagScope> {
 pub enum TagDelete {
     Say(String),
     Plan(Box<Plan>),
-    /// Ask where: the rows, and the one to highlight first.
-    Ask(Vec<TagScope>),
+    /// Ask where: the rows, and the index of the one to select first.
+    Ask(Vec<TagScope>, usize),
 }
 
-pub fn tag_delete_start(snap: &Snapshot, name: &str) -> TagDelete {
+pub fn tag_delete_start(snap: &Snapshot, name: &str, want_remote: bool) -> TagDelete {
     let place = snap.tag_place(name);
     match (place.local, place.remotes.as_slice()) {
         (true, []) => TagDelete::Plan(Box::new(tag_scope_plan(snap, name, &TagScope::Local, &[]))),
@@ -454,7 +454,17 @@ pub fn tag_delete_start(snap: &Snapshot, name: &str) -> TagDelete {
             &TagScope::Remote(only.clone()),
             &place.remotes,
         ))),
-        _ => TagDelete::Ask(tag_scopes(place.local, &place.remotes)),
+        _ => {
+            let rows = tag_scopes(place.local, &place.remotes);
+            let first = if want_remote {
+                rows.iter()
+                    .position(|o| matches!(o, TagScope::Remote(_)))
+                    .unwrap_or(0)
+            } else {
+                0
+            };
+            TagDelete::Ask(rows, first)
+        }
     }
 }
 

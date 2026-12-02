@@ -53,7 +53,8 @@ impl LogPanel {
             let status = status.await.map(|w| w.files).unwrap_or_default();
             let head = head.await.ok();
             // Where the authors' pictures may be asked of a code host.
-            pictures.set_remotes(&remotes.await.unwrap_or_default(), &integrations);
+            let remotes: Vec<gitpoulpi_core::domain::Remote> = remotes.await.unwrap_or_default();
+            pictures.set_remotes(&remotes, &integrations);
             let refresh = backend.history_refresh(filter, depth).await;
             let (held, asked, walk) = match refresh {
                 Ok(r) => (r.nodes, r.asked, Some(r.walk)),
@@ -75,6 +76,7 @@ impl LogPanel {
                 }
                 let loaded = held.len();
                 this.reloading = false;
+                this.remotes = remotes;
                 let kept = this.data.key_at(this.selected);
                 let old_row = this.selected;
                 this.data = LogData::new(

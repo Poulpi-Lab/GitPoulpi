@@ -72,3 +72,27 @@ fn right_clicking_a_pill_opens_the_merged_menu_of_the_ref_and_its_commit(cx: &mu
         "the menu closed after a row ran"
     );
 }
+
+#[gpui_kit::test]
+fn the_pill_menu_keeps_the_pull_request_row_grayed_with_its_reason(cx: &mut TestAppContext) {
+    // The fixture has no remote, so the pull request row cannot run: like the terminal UI's pill menu it
+    // stays in its own group (after the history rows, before Apply patch) and carries its reason.
+    let mut win = open_drawn(cx, branches_repo(), 3);
+    let at = bounds(&mut win, "log-pill-1").center();
+    right_click_at(cx, &mut win, at);
+    let (rows, pr) = win.ws.read_with(cx, |ws, cx| {
+        let items = ws.log.read(cx).menu().unwrap().read(cx).items().to_vec();
+        let rows: Vec<String> = items.iter().map(|i| i.label.clone()).collect();
+        let pr = items
+            .iter()
+            .find(|i| i.label.contains(p::HINT_START_PR.get()))
+            .map(|i| (i.label.clone(), i.disabled.clone()));
+        (rows, pr)
+    });
+    let (label, why) = pr.unwrap_or_else(|| panic!("no pull request row in {rows:?}"));
+    assert!(why.is_some_and(|w| !w.is_empty()), "grayed with a reason");
+    let at_pr = rows.iter().position(|r| *r == label).unwrap();
+    let patch = rows.iter().position(|r| r == m::APPLY_PATCH.get()).unwrap();
+    let revert = rows.iter().position(|r| r == m::REVERT.get()).unwrap();
+    assert!(revert < at_pr && at_pr < patch, "{rows:?}");
+}

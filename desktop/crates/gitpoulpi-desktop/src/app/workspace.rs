@@ -69,6 +69,7 @@ mod stage;
 pub mod views;
 mod worktree_form;
 mod worktree_remove;
+mod branch_sync;
 
 use super::live::LiveState;
 use crate::commands::context::WindowState;

@@ -122,7 +122,7 @@ impl Workspace {
                 Some(t @ RefTarget::Remote(_)) => {
                     self.carry_out(rules::delete_remote_plan(&snap, &t, false), window, cx)
                 }
-                Some(RefTarget::Tag(n)) => self.start_tag_delete(n, snap, window, cx),
+                Some(RefTarget::Tag(n)) => self.start_tag_delete(n, false, snap, window, cx),
                 Some(RefTarget::Stash(id)) => self.drop_stash(id, window, cx),
                 Some(_) | None => say(self, msg::input::NO_REF_TO_DELETE.get(), cx),
             },
@@ -135,7 +135,7 @@ impl Workspace {
                 _ => say(self, msg::input::SELECT_BRANCH_REFS.get(), cx),
             },
             RefOp::DeleteTagFromRemote => match selected {
-                Some(RefTarget::Tag(n)) => self.start_tag_delete(n, snap, window, cx),
+                Some(RefTarget::Tag(n)) => self.start_tag_delete(n, true, snap, window, cx),
                 _ => say(self, msg::input::SELECT_REF_REFS.get(), cx),
             },
             RefOp::PushTag => match selected {
@@ -495,14 +495,15 @@ impl Workspace {
     pub(super) fn start_tag_delete(
         &mut self,
         name: String,
+        want_remote: bool,
         snap: Snapshot,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        match rules::tag_delete_start(&snap, &name) {
+        match rules::tag_delete_start(&snap, &name, want_remote) {
             TagDelete::Say(text) => self.say(text, cx),
             TagDelete::Plan(plan) => self.carry_out(*plan, window, cx),
-            TagDelete::Ask(rows) => {
+            TagDelete::Ask(rows, first) => {
                 use msg::tag_where as t;
                 let on = snap.tag_place(&name).remotes;
                 let spec = Spec {
@@ -516,14 +517,14 @@ impl Workspace {
                         })
                         .collect(),
                     hint: t::DLG_HINT.get().to_string(),
-                    // Nothing is chosen until a key or a click says so.
-                    highlight_first: false,
+                    highlight_first: true,
                     yes_no_keys: false,
                 };
-                dialogs::open(
+                dialogs::open_list(
                     window,
                     cx,
                     spec,
+                    first,
                     move |ix, cx| {
                         let Some(scope) = rows.get(ix).cloned() else {
                             return;

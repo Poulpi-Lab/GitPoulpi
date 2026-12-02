@@ -582,11 +582,16 @@ impl LogPanel {
     /// One submenu per ref on `commit` (in the Ref column's order), holding that ref's own rows.
     /// The refs, the loaded history and the fast-forward policy: what the ref rows of a menu decide from.
     fn menu_snapshot(&self) -> crate::daemon::refs_ops::Snapshot {
-        crate::daemon::refs_ops::Snapshot::new(
+        let snap = crate::daemon::refs_ops::Snapshot::new(
             self.data.refs.as_ref().clone(),
             self.data.stashes.as_ref().clone(),
-        )
-        .with_history(
+        );
+        let snap = if self.data.refs.is_empty() {
+            snap
+        } else {
+            snap.with_remotes(self.remotes.clone())
+        };
+        snap.with_history(
             self.graph(),
             gitpoulpi_link::commit_settings::CommitSettings::load(
                 &self.backend.repo_root(),

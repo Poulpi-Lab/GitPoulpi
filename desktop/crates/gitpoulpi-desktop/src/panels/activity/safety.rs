@@ -58,6 +58,8 @@ pub struct SafetyView {
     pub history: HistoryModel,
     pub reflog: ReflogModel,
     pub lost: LostModel,
+    /// The Reflog and Lost work views' right-hand panes (header, files, hunks).
+    pub panes: super::safety_panes::Panes,
     /// A line under the lists: what the last action did (or why it failed).
     pub note: Option<(String, bool)>,
     /// An action is running: the buttons are inert.
@@ -90,6 +92,7 @@ impl SafetyView {
                 ..Default::default()
             },
             lost: LostModel::default(),
+            panes: Default::default(),
             note: None,
             busy: false,
             focus: cx.focus_handle(),
@@ -285,6 +288,10 @@ impl SafetyView {
     }
 
     // ---- notes ---------------------------------------------------------------------------------
+
+    pub(super) fn loads_push(&mut self, task: Task<()>) {
+        self.loads.push(task);
+    }
 
     pub(super) fn say(&mut self, text: String, cx: &mut Context<Self>) {
         status::set(cx, text.clone());

@@ -99,6 +99,61 @@ pub fn commit_references(message: &str, ctx: &RefContext) -> Vec<(String, String
     out
 }
 
+/// `text` as markdown that reads the same, with every reference that resolves a link
+/// (`[#123](https://...)`), the terminal UI's underlined tokens. `None` when nothing resolves (the text then
+/// stays in its verbatim block). Every ASCII punctuation mark is escaped and a line break is a hard break,
+/// so the message keeps its words, only the references are marked up; leading spaces stay.
+pub fn linked_markdown(text: &str, ctx: &RefContext) -> Option<String> {
+    let found: Vec<_> = refs::scan_message(text, ctx)
+        .into_iter()
+        .filter(|f| f.url.as_ref().is_some_and(|u| !u.is_empty()))
+        .collect();
+    if found.is_empty() {
+        return None;
+    }
+    let chars: Vec<char> = text.chars().collect();
+    // Leading spaces of a line are kept as no-break spaces; the others are plain, so a line still wraps.
+    let escape = |piece: &[char], start: usize, out: &mut String| {
+        for (i, &c) in piece.iter().enumerate() {
+            let at = start + i;
+            let leading = at == 0
+                || chars[..at]
+                    .iter()
+                    .rev()
+                    .take_while(|c| **c != '\n')
+                    .all(|c| *c == ' ');
+            match c {
+                '\n' => out.push_str("  \n"),
+                ' ' if leading => out.push('\u{a0}'),
+                c if c.is_ascii_punctuation() => {
+                    out.push('\\');
+                    out.push(c);
+                }
+                c => out.push(c),
+            }
+        }
+    };
+    let mut out = String::new();
+    let mut at = 0;
+    for f in found {
+        if f.start < at || f.end > chars.len() {
+            continue;
+        }
+        escape(&chars[at..f.start], at, &mut out);
+        let mut shown = String::new();
+        escape(&chars[f.start..f.end], f.start, &mut shown);
+        let url = f
+            .url
+            .unwrap_or_default()
+            .replace(')', "%29")
+            .replace(' ', "%20");
+        out.push_str(&format!("[{shown}]({url})"));
+        at = f.end;
+    }
+    escape(&chars[at..], at, &mut out);
+    Some(out)
+}
+
 impl HostingUi {
     /// What `#123` / `!45` / `ABC-12` in a commit message mean: only for a repository whose issues or
     /// requests are linked, else nothing.
@@ -188,6 +243,38 @@ mod tests {
             title: title.into(),
             ..Default::default()
         }
+    }
+
+    fn github_context() -> RefContext {
+        RefContext {
+            issues: Some(IssueLinker {
+                family: ApiFamily::Github,
+                web_base: "https://example.com".into(),
+                project: "orbit/app".into(),
+                project_keys: Vec::new(),
+                cards: Vec::new(),
+            }),
+            pulls: None,
+        }
+    }
+
+    #[test]
+    fn a_resolving_token_becomes_a_link_and_the_rest_reads_the_same() {
+        let md = linked_markdown("Fix the login (see #123)\n  indented", &github_context())
+            .expect("#123 resolves");
+        assert!(
+            md.contains("[\\#123](https://example.com/orbit/app/issues/123)"),
+            "{md}"
+        );
+        // A line break stays one, the punctuation is escaped so it is shown as typed.
+        assert!(md.contains("  \n"), "{md:?}");
+        assert!(md.contains("\\("), "{md}");
+        // Nothing linked: the text stays in its verbatim block.
+        assert_eq!(
+            linked_markdown("Fix the login (see #123)", &RefContext::default()),
+            None
+        );
+        assert_eq!(linked_markdown("no token here", &github_context()), None);
     }
 
     #[test]

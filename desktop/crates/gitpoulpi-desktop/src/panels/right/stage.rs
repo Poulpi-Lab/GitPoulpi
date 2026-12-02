@@ -615,6 +615,12 @@ impl RightPanel {
         if !matches!(self.mode, Mode::Wip) || self.field_focused(window, cx) {
             return;
         }
+        if self.view_all {
+            if self.all_key(ev, cx) {
+                cx.stop_propagation();
+            }
+            return;
+        }
         let ks = &ev.keystroke;
         let m = &ks.modifiers;
         let handled = match (ks.key.as_str(), m.control || m.platform, m.alt) {

@@ -66,6 +66,7 @@ mod refs_pane;
 mod repo;
 mod repo_lfs;
 mod review;
+mod rule_picker;
 mod sequence_strip;
 mod stage;
 pub mod views;
@@ -233,7 +234,13 @@ impl Workspace {
                 }))
             });
         }
+        let ref_sections = refs.read(cx).hosting().clone();
         let subs = vec![
+            // The linked sources decide which `#123` of a commit message is a link.
+            cx.observe(&ref_sections, |this, sections, cx| {
+                let ctx = sections.read(cx).ui().ref_context();
+                this.right.update(cx, |r, cx| r.set_ref_context(ctx, cx));
+            }),
             cx.subscribe_in(
                 &hosting,
                 window,
@@ -381,6 +388,22 @@ impl Workspace {
                             // Not (any more) a multi-selection: nothing to show.
                         }
                     }
+                    RightEvent::BarOverflow { rows, at } => {
+                        this.open_bar_overflow(rows.clone(), *at, window, cx)
+                    }
+                    RightEvent::WipAllMenu {
+                        kind,
+                        paths,
+                        folder,
+                        at,
+                    } => this.open_wip_all_menu(
+                        *kind,
+                        paths.clone(),
+                        folder.clone(),
+                        *at,
+                        window,
+                        cx,
+                    ),
                     RightEvent::StatusEmptyMenu { list, at } => {
                         this.open_status_empty_menu(*list, *at, window, cx)
                     }

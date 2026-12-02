@@ -254,6 +254,8 @@ fn ignoring_a_file_an_extension_or_a_folder_writes_the_rule_and_undo_takes_it_ba
         (FileOp::IgnoreFolder, "logs/run.log", "/logs/"),
     ] {
         file_op(cx, window, &ws, op, path, FileSide::Unstaged);
+        wait_until(cx, "the file picker", |cx| dialog_open(cx, window));
+        answer(cx, window, 0);
         wait_until(cx, rule, |_| gitignore(&repo).lines().any(|l| l == rule));
         undo(cx, window, &ws);
         wait_until(cx, "the rule gone", |_| {
@@ -289,6 +291,8 @@ fn treating_a_file_as_binary_or_text_writes_a_gitattributes_rule(cx: &mut TestAp
         "a.txt",
         FileSide::Unstaged,
     );
+    wait_until(cx, "the file picker", |cx| dialog_open(cx, window));
+    answer(cx, window, 0);
     wait_until(cx, "the binary rule", |_| {
         attrs(&repo).contains("/a.txt") && attrs(&repo).contains("binary")
     });
@@ -302,6 +306,8 @@ fn treating_a_file_as_binary_or_text_writes_a_gitattributes_rule(cx: &mut TestAp
         "a.txt",
         FileSide::Unstaged,
     );
+    wait_until(cx, "the file picker", |cx| dialog_open(cx, window));
+    answer(cx, window, 0);
     wait_until(cx, "the text rule", |_| attrs(&repo).contains("*.txt"));
 }
 

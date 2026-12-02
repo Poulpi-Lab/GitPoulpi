@@ -140,11 +140,27 @@ impl RightPanel {
                     }),
                 )
                 .when(bold, |d| d.font_weight(FontWeight::SEMIBOLD))
-                .child(
-                    TextView::markdown(SharedString::from(format!("{id}-text")), fenced(&text))
-                        .style(message_style(family.clone()))
-                        .selectable(true),
-                )
+                .child({
+                    // A message with a reference that resolves is marked up (the token is a link); any
+                    // other stays in its verbatim block. The marked-up text reads in the same size and
+                    // family, with no paragraph gap, so the two look alike.
+                    let linked = crate::hosting::refs::linked_markdown(&text, &self.ref_ctx);
+                    let marked = linked.is_some();
+                    div()
+                        .when(marked, |d| {
+                            d.font_family(family.clone())
+                                .text_size(px(crate::zoom::scale(13.0)))
+                                .line_height(gpui_kit::relative(1.4))
+                        })
+                        .child(
+                            TextView::markdown(
+                                SharedString::from(format!("{id}-text")),
+                                linked.unwrap_or_else(|| fenced(&text)),
+                            )
+                            .style(message_style(family.clone()).paragraph_gap(gpui_kit::rems(0.0)))
+                            .selectable(true),
+                        )
+                })
         };
         div()
             .debug_selector(|| "detail-message".to_string())
@@ -178,13 +194,19 @@ impl RightPanel {
     /// Up / Down walk the changed files, Enter opens the one under the cursor.
     pub(super) fn commit_key(&mut self, ev: &KeyDownEvent, cx: &mut Context<Self>) {
         let m = &ev.keystroke.modifiers;
-        if m.control || m.alt || m.platform {
+        if m.alt {
             return;
         }
-        let handled = match ev.keystroke.key.as_str() {
-            "up" => self.step_file(-1, cx),
-            "down" => self.step_file(1, cx),
-            "enter" => self.open_selected_commit_file(cx),
+        let handled = match (ev.keystroke.key.as_str(), m.control || m.platform) {
+            ("a", true) => self.select_all_commit_files(cx),
+            (_, true) => false,
+            ("up", _) if m.shift => self.extend_cursor_row(-1, cx),
+            ("down", _) if m.shift => self.extend_cursor_row(1, cx),
+            ("up", _) => self.step_file(-1, cx),
+            ("down", _) => self.step_file(1, cx),
+            ("space", _) | (" ", _) => self.toggle_cursor_row(cx),
+            ("escape", _) => self.clear_commit_selection(cx),
+            ("enter", _) => self.open_selected_commit_file(cx),
             _ => false,
         };
         if handled {
@@ -578,6 +600,43 @@ impl RightPanel {
         self.changed_files(details, skin, cx)
     }
 
+    /// The `LFS only` box at the right end of the filter row, for a repository that has LFS files (the
+    /// terminal UI's `lfs_box_layout`): one setting for every file list.
+    fn lfs_only_box(&self, skin: &Skin) -> Option<gpui_kit::Stateful<gpui_kit::Div>> {
+        use gitpoulpi_app::keymap::Action;
+        if !self.lfs_has_files {
+            return None;
+        }
+        Some(
+            h_flex()
+                .id("commit-lfs-only")
+                .debug_selector(|| "commit-lfs-only".to_string())
+                .flex_none()
+                .gap(zpx(4.0))
+                .text_xs()
+                .text_color(skin.muted)
+                .cursor_pointer()
+                .hover(|d| d.bg(skin.hover))
+                .child(if self.lfs_only.is_some() {
+                    "[x]"
+                } else {
+                    "[ ]"
+                })
+                .child(
+                    msg::commit_detail::LFS_ONLY
+                        .get()
+                        .trim_end_matches(char::is_whitespace),
+                )
+                .on_click(|_, window, cx| {
+                    crate::commands::run(
+                        crate::commands::Command::Action(Action::LogLfsOnly),
+                        window,
+                        cx,
+                    );
+                }),
+        )
+    }
+
     /// The details box above the changed-files box (shared with the comparison).
     pub(super) fn changed_files(
         &self,
@@ -643,7 +702,8 @@ impl RightPanel {
                             .debug_selector(|| "detail-filter".to_string())
                             .flex_1()
                             .child(Input::new(&self.filter).small().cleanable(true)),
-                    ),
+                    )
+                    .children(self.lfs_only_box(skin)),
             )
             .child(list);
         v_flex()

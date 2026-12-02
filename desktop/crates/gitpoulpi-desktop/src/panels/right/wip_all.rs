@@ -5,6 +5,7 @@
 
 use std::path::PathBuf;
 
+use gitpoulpi_app::file_selection::{FileList, ListRows, SelRow};
 use gitpoulpi_app::file_tree::{build_tree_rows_kept, FileListMode, TreeRow};
 use gitpoulpi_core::domain::{FileStatus, Oid, OperationKind};
 use gitpoulpi_i18n::msg;
@@ -145,6 +146,229 @@ impl RightPanel {
         self.all_rows().into_iter().map(|r| r.path).collect()
     }
 
+    /// The commit the working tree is on.
+    pub fn head_oid(&self) -> Option<Oid> {
+        self.head
+    }
+
+    fn all_list_rows(&self) -> ListRows {
+        let rows = self.all_rows();
+        ListRows {
+            files: rows
+                .iter()
+                .filter(|r| !r.folder)
+                .map(|r| PathBuf::from(&r.path))
+                .collect(),
+            rows: rows
+                .into_iter()
+                .map(|r| SelRow {
+                    path: PathBuf::from(r.path),
+                    folder: r.folder,
+                })
+                .collect(),
+        }
+    }
+
+    /// The selected files of the whole-tree list, in the list's order.
+    pub fn all_selected_paths(&self) -> Vec<String> {
+        self.all_sel
+            .files_in_order(&self.all_list_rows())
+            .iter()
+            .map(|p| p.to_string_lossy().into_owned())
+            .collect()
+    }
+
+    /// Whether two or more files are selected in the whole-tree list.
+    pub fn all_selection_gathered(&self) -> bool {
+        self.all_sel.list() == Some(FileList::WipAll) && self.all_selected_paths().len() >= 2
+    }
+
+    /// Whether the row `path` is highlighted as part of the selection.
+    pub fn all_row_picked(&self, path: &str, folder: bool) -> bool {
+        self.all_sel
+            .contains(FileList::WipAll, std::path::Path::new(path), folder)
+    }
+
+    /// A click on row `ix` with `m` held: Shift takes the range from the anchor, Ctrl toggles, a plain click
+    /// starts over and acts (`click_all_row`).
+    pub fn click_all_row_with(
+        &mut self,
+        ix: usize,
+        m: gpui_kit::Modifiers,
+        cx: &mut Context<Self>,
+    ) {
+        let list = self.all_list_rows();
+        if m.shift {
+            self.all_sel
+                .extend_to(FileList::WipAll, &list, ix, self.all_cursor);
+            return cx.notify();
+        }
+        if m.control || m.platform {
+            self.all_sel
+                .toggle(FileList::WipAll, &list, ix, self.all_cursor);
+            return cx.notify();
+        }
+        let anchor = list.rows.get(ix).map(|r| r.path.clone());
+        self.all_sel.reset_to(FileList::WipAll, anchor);
+        self.click_all_row(ix, cx);
+    }
+
+    /// A right click on row `ix` (`None`: under the rows). A selection of two or more acts as a whole; a
+    /// changed file opens the working-changes file menu, any other row the list's own menu.
+    pub fn right_click_all_row(
+        &mut self,
+        ix: Option<usize>,
+        at: gpui_kit::Point<gpui_kit::Pixels>,
+        cx: &mut Context<Self>,
+    ) {
+        use crate::pane_menu::PaneKind;
+        let rows = self.all_rows();
+        let row = ix.and_then(|i| rows.get(i).cloned());
+        let picked = row
+            .as_ref()
+            .is_none_or(|r| self.all_row_picked(&r.path, r.folder));
+        if self.all_selection_gathered() && picked {
+            return cx.emit(super::RightEvent::WipAllMenu {
+                kind: PaneKind::Selection,
+                paths: self.all_selected_paths(),
+                folder: None,
+                at,
+            });
+        }
+        self.all_sel.clear();
+        let Some(row) = row else {
+            return cx.emit(super::RightEvent::WipAllMenu {
+                kind: PaneKind::Empty,
+                paths: Vec::new(),
+                folder: None,
+                at,
+            });
+        };
+        self.all_cursor = ix;
+        cx.notify();
+        if row.folder {
+            let below = format!("{}/", row.path);
+            let paths = self
+                .all_list_rows()
+                .files
+                .iter()
+                .map(|p| p.to_string_lossy().into_owned())
+                .filter(|p| p.starts_with(&below))
+                .collect();
+            return cx.emit(super::RightEvent::WipAllMenu {
+                kind: PaneKind::Folder,
+                paths,
+                folder: Some(row.path),
+                at,
+            });
+        }
+        // A file with working changes has the working-changes file menu (the staged list's when only the
+        // index changed), as in the terminal UI.
+        if let Some(entry) = self
+            .status
+            .files
+            .iter()
+            .find(|f| f.path.to_string_lossy().replace('\\', "/") == row.path)
+        {
+            let side = if entry.worktree.is_some() {
+                crate::ref_target::FileSide::Unstaged
+            } else {
+                crate::ref_target::FileSide::Staged
+            };
+            return cx.emit(super::RightEvent::FileMenu {
+                path: row.path,
+                side,
+                at,
+            });
+        }
+        cx.emit(super::RightEvent::WipAllMenu {
+            kind: PaneKind::File,
+            paths: vec![row.path],
+            folder: None,
+            at,
+        });
+    }
+
+    /// Expand or collapse the whole-tree list's folders: all of them, or the folder `below` and what is
+    /// under it.
+    pub fn fold_all_rows(
+        &mut self,
+        fold: gitpoulpi_app::palette::vocab::tree_fold::TreeFold,
+        below: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
+        use gitpoulpi_app::palette::vocab::tree_fold::TreeFold;
+        let all: Vec<String> = gitpoulpi_app::file_tree::all_folders(&self.all_paths())
+            .into_iter()
+            .map(|p| p.to_string_lossy().replace('\\', "/"))
+            .collect();
+        let under = |p: &str, root: &str| p == root || p.starts_with(&format!("{root}/"));
+        match (fold, below) {
+            (TreeFold::ExpandAll, _) => self.collapsed.retain(|k| !all.contains(k)),
+            (TreeFold::CollapseAll, _) => self.collapsed.extend(all),
+            (TreeFold::ExpandBelow, Some(root)) => self.collapsed.retain(|k| !under(k, &root)),
+            (TreeFold::CollapseBelow, Some(root)) => self
+                .collapsed
+                .extend(all.into_iter().filter(|p| under(p, &root))),
+            _ => {}
+        }
+        cx.notify();
+    }
+
+    /// The whole-tree list's keys: Up / Down (Shift extends), Space toggles, Enter acts, Ctrl+A selects all,
+    /// Escape clears.
+    pub(super) fn all_key(&mut self, ev: &gpui_kit::KeyDownEvent, cx: &mut Context<Self>) -> bool {
+        let ks = &ev.keystroke;
+        let m = &ks.modifiers;
+        let n = self.all_rows().len();
+        if n == 0 || m.alt {
+            return false;
+        }
+        let step = |this: &mut Self, delta: isize, extend: bool, cx: &mut Context<Self>| {
+            let at = match this.all_cursor {
+                Some(c) => (c as isize + delta).clamp(0, n as isize - 1) as usize,
+                None => 0,
+            };
+            if extend {
+                let list = this.all_list_rows();
+                this.all_sel
+                    .extend_to(FileList::WipAll, &list, at, this.all_cursor);
+            }
+            this.all_cursor = Some(at);
+            this.scroll_all
+                .scroll_to_item(at, gpui_kit::ScrollStrategy::Nearest);
+            cx.notify();
+        };
+        match (ks.key.as_str(), m.control || m.platform) {
+            ("a", true) => {
+                let list = self.all_list_rows();
+                self.all_sel.select_all(FileList::WipAll, &list);
+                cx.notify();
+            }
+            (_, true) => return false,
+            ("up", _) | ("k", _) => step(self, -1, m.shift, cx),
+            ("down", _) | ("j", _) => step(self, 1, m.shift, cx),
+            ("space", _) => {
+                let Some(at) = self.all_cursor else {
+                    return false;
+                };
+                let list = self.all_list_rows();
+                self.all_sel.toggle(FileList::WipAll, &list, at, Some(at));
+                cx.notify();
+            }
+            ("enter", _) => match self.all_cursor {
+                Some(at) => self.click_all_row(at, cx),
+                None => return false,
+            },
+            ("escape", _) if !self.all_sel.is_empty() => {
+                self.all_sel.clear();
+                cx.notify();
+            }
+            _ => return false,
+        }
+        true
+    }
+
     /// A click on row `ix` of the whole-tree list: a folder folds, a changed file opens its diff, any other
     /// file its content.
     pub fn click_all_row(&mut self, ix: usize, cx: &mut Context<Self>) {
@@ -199,7 +423,13 @@ impl RightPanel {
         );
         let me = cx.entity().downgrade();
         let cursor = self.all_cursor;
+        let picked: std::collections::HashSet<(String, bool)> = rows
+            .iter()
+            .filter(|r| self.all_row_picked(&r.path, r.folder))
+            .map(|r| (r.path.clone(), r.folder))
+            .collect();
         let n = rows.len();
+        let me_empty = me.clone();
         let list = uniform_list("wip-all", n, move |range, _w, _cx| {
             range
                 .map(|i| {
@@ -217,7 +447,10 @@ impl RightPanel {
                         .gap(zpx(6.0))
                         .items_center()
                         .cursor_pointer()
-                        .when(cursor == Some(i), |d| d.bg(selection))
+                        .when(
+                            cursor == Some(i) || picked.contains(&(r.path.clone(), r.folder)),
+                            |d| d.bg(selection),
+                        )
                         .hover(|d| d.bg(hover))
                         .child(if r.folder {
                             div().flex_none().text_color(muted).child(if r.collapsed {
@@ -270,8 +503,22 @@ impl RightPanel {
                                     .child(format!("({})", r.hidden)),
                             )
                         })
-                        .on_click(move |_, _, cx| {
-                            let _ = me.update(cx, |this, cx| this.click_all_row(i, cx));
+                        .on_mouse_down(gpui_kit::MouseButton::Right, {
+                            let me = me.clone();
+                            move |ev, _, cx| {
+                                cx.stop_propagation();
+                                let at = ev.position;
+                                let _ = me.update(cx, |this, cx| {
+                                    this.right_click_all_row(Some(i), at, cx)
+                                });
+                            }
+                        })
+                        .on_click(move |ev, _, cx| {
+                            if ev.click_count() >= 2 {
+                                return;
+                            }
+                            let m = ev.modifiers();
+                            let _ = me.update(cx, |this, cx| this.click_all_row_with(i, m, cx));
                         })
                         .into_any_element()
                 })
@@ -314,6 +561,12 @@ impl RightPanel {
                     .flex_1()
                     .min_h_0()
                     .child(list)
+                    // What reaches here is the empty area under the rows: their right clicks stop at them.
+                    .on_mouse_down(gpui_kit::MouseButton::Right, move |ev, _, cx| {
+                        let at = ev.position;
+                        let _ =
+                            me_empty.update(cx, |this, cx| this.right_click_all_row(None, at, cx));
+                    })
                     .child(Scrollbar::vertical(&self.scroll_all)),
             )
     }

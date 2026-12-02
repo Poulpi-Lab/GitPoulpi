@@ -166,15 +166,14 @@ impl Workspace {
                 } else {
                     path.clone()
                 };
-                match rules::ignore_action(&target_path, scope) {
-                    Some(action) => {
-                        let pattern =
-                            rules::ignore_pattern(&target_path, scope).unwrap_or_default();
-                        self.backend.submit(action);
-                        self.say(msg::status_list::ignoring_in(&pattern, ".gitignore"), cx);
-                    }
-                    None => self.say(msg::status_list::NO_EXTENSION.get(), cx),
-                }
+                self.pick_rule_file(
+                    gitpoulpi_core::domain::RuleKind::Ignore,
+                    vec![target_path],
+                    scope,
+                    None,
+                    window,
+                    cx,
+                );
             }
             FileOp::TreatFileBinary
             | FileOp::TreatFileText
@@ -187,22 +186,14 @@ impl Workspace {
                     FileOp::TreatExtensionBinary => (RuleScope::Extension, Treat::Binary),
                     _ => (RuleScope::Extension, Treat::Text),
                 };
-                let Some(pattern) = gitpoulpi_core::domain::rule_pattern(
+                self.pick_rule_file(
                     RuleKind::Attributes,
-                    ".gitattributes",
-                    &path,
+                    vec![path],
                     scope,
-                ) else {
-                    return self.say(msg::status_list::NO_EXTENSION.get(), cx);
-                };
-                self.backend
-                    .submit(rules::treat_action(&path, scope, treat));
-                let said = if treat == Treat::Binary {
-                    msg::status_list::treating_binary(&path, &pattern, ".gitattributes")
-                } else {
-                    msg::status_list::treating_text(&path, &pattern, ".gitattributes")
-                };
-                self.say(said, cx);
+                    Some(treat),
+                    window,
+                    cx,
+                );
             }
             FileOp::Convert(op) => {
                 self.backend.submit(Action::ConvertFiles {

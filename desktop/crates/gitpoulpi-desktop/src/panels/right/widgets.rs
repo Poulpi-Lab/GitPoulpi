@@ -11,6 +11,8 @@ use gpui_kit::{
     UniformListScrollHandle,
 };
 
+use std::collections::HashSet;
+
 use super::files::{status_glyph, FileRow};
 use super::RightPanel;
 use crate::commands::nav_badges::NavTarget;
@@ -85,6 +87,11 @@ impl RightPanel {
             skin.hover,
         );
         let selected = self.selected;
+        let picked: HashSet<(String, bool)> = rows
+            .iter()
+            .filter(|r| self.commit_row_picked(&r.path, r.folder))
+            .map(|r| (r.path.clone(), r.folder))
+            .collect();
         let me = cx.entity().downgrade();
         let n = rows.len();
         let commit_list = matches!(kind, ListKind::Commit);
@@ -97,9 +104,7 @@ impl RightPanel {
             // The rows stop their own right clicks: what reaches here is the empty area under them.
             .on_mouse_down(gpui_kit::MouseButton::Right, move |ev, _, cx| {
                 let at = ev.position;
-                let _ = me_empty.update(cx, |_, cx| {
-                    cx.emit(super::RightEvent::FilesEmptyMenu { at })
-                });
+                let _ = me_empty.update(cx, |this, cx| this.commit_empty_right_click(at, cx));
             })
             .child(
                 uniform_list(id, n, move |range, _w, _cx| {
@@ -110,7 +115,8 @@ impl RightPanel {
                             let color: Hsla = [success, warning, danger, info][class as usize];
                             let me = me.clone();
                             let me_menu = me.clone();
-                            let is_selected = selected == Some(r.ix) && !r.folder && commit_list;
+                            let is_selected = (selected == Some(r.ix) && !r.folder && commit_list)
+                                || picked.contains(&(r.path.clone(), r.folder));
                             h_flex()
                                 .debug_selector(move || format!("{id}-row-{i}"))
                                 .id((id, i))
@@ -202,19 +208,14 @@ impl RightPanel {
                                     }
                                 })
                                 .on_click(move |ev, _, cx| {
-                                    let m = ev.modifiers();
                                     // The second click of a double click is ignored: the first one already
                                     // acted, so a double click never flips back and forth.
-                                    if r.folder
-                                        || m.shift
-                                        || m.control
-                                        || m.platform
-                                        || ev.click_count() >= 2
-                                    {
+                                    if ev.click_count() >= 2 {
                                         return;
                                     }
+                                    let m = ev.modifiers();
                                     let _ = me.update(cx, |this, cx| match kind {
-                                        ListKind::Commit => this.click_commit_file(r.ix, cx),
+                                        ListKind::Commit => this.click_commit_row(i, m, cx),
                                     });
                                 })
                                 .into_any_element()
@@ -313,115 +314,278 @@ impl RightPanel {
     }
 }
 
+/// One control of the working-changes row.
+struct WipCtl {
+    id: &'static str,
+    /// Its priority: 0 is the last to go behind the `...`.
+    priority: u8,
+    /// The label in the row, without and with the key hint.
+    plain: String,
+    hinted: String,
+    /// The row of the `...` menu.
+    menu: String,
+}
+
 impl RightPanel {
+    /// The controls the working-changes row offers, in order (Path, Tree, Collapse or Expand all in Tree
+    /// mode, View all files, LFS only when the repository has LFS files), as the terminal UI's
+    /// `status_toolbar_row` lists them.
+    fn wip_controls_list(&self) -> Vec<WipCtl> {
+        use gitpoulpi_app::keymap::{bracket, current, hint, paren, Action};
+        let km = current();
+        let toggles = msg::button_bar::TOGGLES.get();
+        let mut out = vec![
+            WipCtl {
+                id: "wip-path",
+                priority: 0,
+                plain: msg::commit_detail::MODE_PATH.get().to_string(),
+                hinted: msg::commit_detail::MODE_PATH.get().to_string(),
+                menu: msg::button_bar::path_view(hint(&km, Action::StatusToggleFileMode, toggles)),
+            },
+            WipCtl {
+                id: "wip-tree",
+                priority: 1,
+                plain: msg::commit_detail::MODE_TREE.get().to_string(),
+                hinted: format!(
+                    "{}{}",
+                    msg::commit_detail::MODE_TREE.get(),
+                    bracket(&km, Action::StatusToggleFileMode)
+                ),
+                menu: msg::button_bar::tree_view(hint(&km, Action::StatusToggleFileMode, toggles)),
+            },
+        ];
+        if self.status_tree {
+            let label = if self.collapsed.is_empty() {
+                msg::button_bar::COLLAPSE_ALL.get()
+            } else {
+                msg::button_bar::EXPAND_ALL.get()
+            };
+            out.push(WipCtl {
+                id: "wip-fold",
+                priority: 2,
+                plain: label.to_string(),
+                hinted: label.to_string(),
+                menu: label.to_string(),
+            });
+        }
+        let check = |on: bool| if on { "[x]" } else { "[ ]" };
+        let view_all = msg::commit_detail::VIEW_ALL_FILES
+            .get()
+            .trim_end_matches(char::is_whitespace);
+        out.push(WipCtl {
+            id: "wip-view-all",
+            priority: 3,
+            plain: format!("{} {view_all}", check(self.view_all)),
+            hinted: format!(
+                "{} {view_all}{}",
+                check(self.view_all),
+                bracket(&km, Action::StatusViewAllFiles)
+            ),
+            menu: msg::button_bar::view_all_files(paren(&km, Action::StatusViewAllFiles)),
+        });
+        if self.lfs_has_files {
+            let lfs = msg::commit_detail::LFS_ONLY
+                .get()
+                .trim_end_matches(char::is_whitespace);
+            out.push(WipCtl {
+                id: "wip-lfs-only",
+                priority: 4,
+                plain: format!("{} {lfs}", check(self.lfs_only.is_some())),
+                hinted: format!(
+                    "{} {lfs}{}",
+                    check(self.lfs_only.is_some()),
+                    bracket(&km, Action::StatusLfsOnly)
+                ),
+                menu: msg::button_bar::lfs_only(paren(&km, Action::StatusLfsOnly)),
+            });
+        }
+        out
+    }
+
+    /// A control of the row was picked from the `...` menu: what its own click does.
+    pub fn wip_bar_click(&mut self, id: &str, cx: &mut Context<Self>) {
+        match id {
+            "wip-path" => self.set_tree(false, cx),
+            "wip-tree" => self.set_tree(true, cx),
+            "wip-fold" => self.toggle_fold_all(cx),
+            "wip-view-all" => self.toggle_view_all(cx),
+            _ => {}
+        }
+    }
+
     /// The working-changes row, the terminal UI's `status_toolbar_row`: Path / Tree, then Collapse all (or
     /// Expand all) in Tree mode, View all files, and LFS only when the repository has LFS files. No sort.
-    pub(super) fn wip_controls(&self, skin: &Skin, cx: &mut Context<Self>) -> impl IntoElement {
-        use gitpoulpi_app::keymap::{bracket, current, Action};
-        let km = current();
-        // A narrow pane wraps the row instead of pushing a control out of it (the terminal UI folds what does
-        // not fit behind a `...`).
-        h_flex()
-            .debug_selector(|| "wip-controls".to_string())
-            .flex_none()
-            .flex_wrap()
-            .min_h(zpx(28.0))
-            .px(zpx(8.0))
-            .gap_x(zpx(12.0))
-            .gap_y(zpx(2.0))
-            .items_center()
-            .text_xs()
-            .child(
-                h_flex()
-                    .gap(zpx(0.0))
-                    .child(
-                        segment(
-                            msg::commit_detail::MODE_PATH.get().to_string(),
-                            !self.status_tree,
-                            skin,
-                        )
-                        .id("m-path")
-                        .debug_selector(|| "m-path".to_string())
-                        .on_click(cx.listener(|this, _, _, cx| this.set_tree(false, cx))),
-                    )
-                    .child(
-                        segment(
-                            format!(
-                                "{}{}",
-                                msg::commit_detail::MODE_TREE.get(),
-                                bracket(&km, Action::StatusToggleFileMode)
-                            ),
-                            self.status_tree,
-                            skin,
-                        )
-                        .id("m-tree")
-                        .debug_selector(|| "m-tree".to_string())
-                        .on_click(cx.listener(|this, _, _, cx| this.set_tree(true, cx))),
-                    ),
-            )
-            .when(self.status_tree, |d| {
-                d.child(
-                    div()
-                        .id("collapse-all")
-                        .debug_selector(|| "collapse-all".to_string())
-                        .text_color(skin.accent)
-                        .cursor_pointer()
-                        .hover(|d| d.bg(skin.hover))
-                        .child(if self.collapsed.is_empty() {
-                            msg::button_bar::COLLAPSE_ALL.get()
-                        } else {
-                            msg::button_bar::EXPAND_ALL.get()
-                        })
-                        .on_click(cx.listener(|this, _, _, cx| this.toggle_fold_all(cx))),
-                )
-            })
-            .child(
-                h_flex()
+    /// A narrow pane folds what does not fit behind a `...` (least important first), as the terminal UI
+    /// does; the key hints are shown only while everything still fits with them.
+    pub(super) fn wip_controls(
+        &self,
+        window: &gpui_kit::Window,
+        skin: &Skin,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let defs = self.wip_controls_list();
+        // The room the row was painted in, measured in the pane's text.
+        let size = zpx(12.0);
+        let font = window.text_style().font();
+        let measure = |text: &str| -> f32 {
+            let run = gpui_kit::TextRun {
+                len: text.len(),
+                font: font.clone(),
+                color: gpui_kit::Hsla::default(),
+                background_color: None,
+                underline: None,
+                strikethrough: None,
+            };
+            window
+                .text_system()
+                .shape_line(text.to_string().into(), size, &[run], None)
+                .width
+                .as_f32()
+        };
+        let pad = 2.0 * zpx(8.0).as_f32();
+        let gap = zpx(12.0).as_f32();
+        let more_w = measure("\u{22EF}") + pad;
+        let room = self.wip_room.get() - 2.0 * zpx(8.0).as_f32();
+        let fit_for = |hints: bool| {
+            let widths: Vec<(f32, u8)> = defs
+                .iter()
+                .map(|d| {
+                    let text = if hints { &d.hinted } else { &d.plain };
+                    let extra = if d.id == "wip-path" || d.id == "wip-tree" {
+                        pad
+                    } else {
+                        0.0
+                    };
+                    (measure(text) + extra, d.priority)
+                })
+                .collect();
+            if self.wip_room.get() > 0.0 {
+                crate::util::bar_fit::fit_bar(&widths, room, gap, more_w)
+            } else {
+                crate::util::bar_fit::Fit::all(widths.len())
+            }
+        };
+        let with_hints = fit_for(true);
+        let (hints, fit) = if with_hints.kept.iter().all(|k| *k) {
+            (true, with_hints)
+        } else {
+            (false, fit_for(false))
+        };
+        let mut hidden: Vec<(&'static str, String)> = Vec::new();
+        let mut shown: Vec<gpui_kit::AnyElement> = Vec::new();
+        for (d, keep) in defs.iter().zip(&fit.kept) {
+            if !*keep {
+                hidden.push((d.id, d.menu.clone()));
+                continue;
+            }
+            let label = if hints {
+                d.hinted.clone()
+            } else {
+                d.plain.clone()
+            };
+            let id = d.id;
+            let me = cx.entity().downgrade();
+            let el = match id {
+                "wip-path" | "wip-tree" => {
+                    let tree = id == "wip-tree";
+                    segment(label, self.status_tree == tree, skin)
+                        .id(if tree { "m-tree" } else { "m-path" })
+                        .debug_selector(move || if tree { "m-tree" } else { "m-path" }.to_string())
+                        .on_click(cx.listener(move |this, _, _, cx| this.set_tree(tree, cx)))
+                        .into_any_element()
+                }
+                "wip-fold" => div()
+                    .id("collapse-all")
+                    .debug_selector(|| "collapse-all".to_string())
+                    .text_color(skin.accent)
+                    .cursor_pointer()
+                    .hover(|d| d.bg(skin.hover))
+                    .child(label)
+                    .on_click(cx.listener(|this, _, _, cx| this.toggle_fold_all(cx)))
+                    .into_any_element(),
+                "wip-view-all" => h_flex()
                     .id("view-all")
                     .debug_selector(|| "view-all".to_string())
-                    .gap(zpx(4.0))
                     .text_color(skin.muted)
                     .cursor_pointer()
                     .hover(|d| d.bg(skin.hover))
-                    .child(if self.view_all { "[x]" } else { "[ ]" })
-                    .child(format!(
-                        "{}{}",
-                        msg::commit_detail::VIEW_ALL_FILES
-                            .get()
-                            .trim_end_matches(char::is_whitespace),
-                        bracket(&km, Action::StatusViewAllFiles)
-                    ))
-                    .on_click(cx.listener(|this, _, _, cx| this.toggle_view_all(cx))),
-            )
-            .when(self.lfs_has_files, |d| {
-                d.child(
-                    h_flex()
-                        .id("lfs-only")
-                        .debug_selector(|| "lfs-only".to_string())
-                        .gap(zpx(4.0))
-                        .text_color(skin.muted)
-                        .cursor_pointer()
-                        .hover(|d| d.bg(skin.hover))
-                        .child(if self.lfs_only.is_some() {
-                            "[x]"
-                        } else {
-                            "[ ]"
-                        })
-                        .child(format!(
-                            "{}{}",
-                            msg::commit_detail::LFS_ONLY
-                                .get()
-                                .trim_end_matches(char::is_whitespace),
-                            bracket(&km, Action::StatusLfsOnly)
-                        ))
-                        .on_click(|_, window, cx| {
-                            crate::commands::run(
-                                crate::commands::Command::Action(Action::StatusLfsOnly),
-                                window,
-                                cx,
-                            );
-                        }),
-                )
-            })
+                    .child(label)
+                    .on_click(cx.listener(|this, _, _, cx| this.toggle_view_all(cx)))
+                    .into_any_element(),
+                _ => h_flex()
+                    .id("lfs-only")
+                    .debug_selector(|| "lfs-only".to_string())
+                    .text_color(skin.muted)
+                    .cursor_pointer()
+                    .hover(|d| d.bg(skin.hover))
+                    .child(label)
+                    .on_click(move |_, window, cx| {
+                        let _ = &me;
+                        crate::commands::run(
+                            crate::commands::Command::Action(
+                                gitpoulpi_app::keymap::Action::StatusLfsOnly,
+                            ),
+                            window,
+                            cx,
+                        );
+                    })
+                    .into_any_element(),
+            };
+            shown.push(el);
+        }
+        let more = (!hidden.is_empty()).then(|| {
+            let me = cx.entity().downgrade();
+            div()
+                .id("wip-more")
+                .debug_selector(|| "wip-more".to_string())
+                .px(zpx(8.0))
+                .text_color(skin.accent)
+                .cursor_pointer()
+                .hover(|d| d.bg(skin.hover))
+                .child("\u{22EF}")
+                .tooltip(|window, cx| {
+                    gpui_kit::component::tooltip::Tooltip::new(
+                        msg::button_bar::MORE.get().to_string(),
+                    )
+                    .build(window, cx)
+                })
+                .on_click(move |ev, _, cx| {
+                    let at = ev.position();
+                    let rows = hidden.clone();
+                    let _ = me.update(cx, |_, cx| {
+                        cx.emit(super::RightEvent::BarOverflow { rows, at })
+                    });
+                })
+        });
+        let measured = self.wip_room.clone();
+        let me = cx.entity().downgrade();
+        let probe = gpui_kit::canvas(
+            move |b, _, cx| {
+                let w = b.size.width.as_f32();
+                if (measured.get() - w).abs() > 0.5 {
+                    measured.set(w);
+                    let me = me.clone();
+                    cx.defer(move |cx| {
+                        let _ = me.update(cx, |_, cx| cx.notify());
+                    });
+                }
+            },
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .size_full();
+        h_flex()
+            .debug_selector(|| "wip-controls".to_string())
+            .relative()
+            .flex_none()
+            .h(zpx(28.0))
+            .px(zpx(8.0))
+            .gap_x(zpx(12.0))
+            .items_center()
+            .overflow_hidden()
+            .text_xs()
+            .child(probe)
+            .children(shown)
+            .children(more)
     }
 }

@@ -5,6 +5,7 @@
 //! |--------|------|
 //! | `safety_model` | the undo history, Reflog and Lost work views as plain data: rows, selection, what each row can do |
 //! | `safety` | the undo-safety panel's state and what its actions do (confirmations, steps, restores) |
+//! | `safety_panes` | the Reflog and Lost work views' right-hand panes: the commit header, its files (Path or Tree) and the selected file's hunks |
 //! | `safety_render` | painting the panel and its keys, and opening it |
 //! | `log_model` | the Activity Log's filters (level, scope) and line texts |
 //! | `activity_log` | the Activity Log's state: the Git operations feed and the application log |
@@ -26,6 +27,7 @@ pub mod log_model;
 pub mod resolve;
 pub mod safety;
 pub mod safety_model;
+pub mod safety_panes;
 mod safety_render;
 pub(crate) mod widgets;
 
@@ -39,7 +41,8 @@ pub use safety_model::Tab as SafetyTab;
 pub use safety_render::open as open_safety;
 
 /// Registers the palette rows this area generates. Call once from `app::init`.
-pub fn init(_cx: &mut App) {
+pub fn init(cx: &mut App) {
+    safety_render::init(cx);
     families::install();
 }
 

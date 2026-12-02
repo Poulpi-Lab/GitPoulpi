@@ -642,14 +642,39 @@ fn a_repository_with_lfs_files_offers_lfs_only_tags_the_files_and_warns_when_git
         })
     });
     settle(cx, window);
-    let (view_all, lfs) = (
-        bounds(cx, window, "view-all"),
-        bounds(cx, window, "lfs-only"),
+    // The pane is narrow: what does not fit goes behind the `...`, least important first (the terminal UI's
+    // rule: LFS only first, then View all files), and the menu of the `...` lists them in the row's order.
+    assert!(
+        drawn(cx, window, "collapse-all"),
+        "Collapse all (more important) still fits"
     );
     assert!(
-        view_all.right() <= lfs.left() || view_all.bottom() <= lfs.top(),
-        "LFS only follows View all files"
+        !drawn(cx, window, "view-all"),
+        "View all files is behind the `...`"
     );
+    assert!(
+        !drawn(cx, window, "lfs-only"),
+        "LFS only is behind the `...`"
+    );
+    assert!(drawn(cx, window, "wip-more"));
+    let at = centre(cx, window, "wip-more");
+    click_at(cx, window, at, NONE);
+    let rows_now = menu_rows(cx, &ws);
+    let km = gitpoulpi_app::keymap::current();
+    assert_eq!(
+        rows_now,
+        vec![
+            gitpoulpi_i18n::msg::button_bar::view_all_files(gitpoulpi_app::keymap::paren(
+                &km,
+                gitpoulpi_app::keymap::Action::StatusViewAllFiles
+            )),
+            gitpoulpi_i18n::msg::button_bar::lfs_only(gitpoulpi_app::keymap::paren(
+                &km,
+                gitpoulpi_app::keymap::Action::StatusLfsOnly
+            )),
+        ]
+    );
+    press(cx, window, "escape");
     assert!(drawn(cx, window, "lfs-banner"));
     let design = rows(cx, &ws, U)
         .iter()
@@ -663,6 +688,12 @@ fn a_repository_with_lfs_files_offers_lfs_only_tags_the_files_and_warns_when_git
         !drawn(cx, window, "wip-lfs-ufiles-0"),
         "a folder row has none"
     );
+    // A row runs what the hidden control's own click does: View all files swaps the boxes for the tree.
+    let at = centre(cx, window, "wip-more");
+    click_at(cx, window, at, NONE);
+    let at = centre(cx, window, "ref-menu-row-0");
+    click_at(cx, window, at, NONE);
+    assert!(drawn(cx, window, "wip-all-box"));
 }
 
 #[gpui_kit::test]
@@ -766,4 +797,94 @@ fn staging_a_secret_with_the_hover_button_asks_first_cancel_stages_nothing_stage
         repo.git(&["diff", "--cached", "--name-only"])
             .contains(".env")
     });
+}
+
+#[gpui_kit::test]
+fn the_whole_tree_list_has_the_terminal_uis_menus_and_gathers_files_with_ctrl_and_shift(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_i18n::msg::{pane_menu as pm, status_pane as sp};
+    let repo = project();
+    let (window, ws) = open_project(cx, &repo);
+    let p = centre(cx, window, "view-all");
+    click_at(cx, window, p, NONE);
+    wait_until(cx, "HEAD's tree", |cx| {
+        right(cx, &ws, |r| r.all_list_paths()).contains(&"src/table.rs".to_string())
+    });
+    settle(cx, window);
+    let row = |cx: &mut TestAppContext, path: &str| -> String {
+        let ix = right(cx, &ws, |r| r.all_list_paths())
+            .iter()
+            .position(|p| p == path)
+            .unwrap_or_else(|| panic!("{path} is not a row"));
+        format!("wip-all-row-{ix}")
+    };
+    // A folder row: the commit list's folder menu without Create patch (the list is the working tree's).
+    let src = row(cx, "src");
+    let p = centre(cx, window, &src);
+    right_click_at(cx, window, p);
+    let rows_now = menu_rows(cx, &ws);
+    assert!(
+        rows_now.contains(&sp::FO_OPEN.get().to_string()),
+        "{rows_now:?}"
+    );
+    assert!(
+        !rows_now.contains(&sp::FO_CREATE_PATCH.get().to_string()),
+        "{rows_now:?}"
+    );
+    assert!(
+        rows_now.contains(&sp::FO_CREATE_FILE.get().to_string()),
+        "{rows_now:?}"
+    );
+    press(cx, window, "escape");
+    // A changed file: the working-changes file menu (it can stage).
+    let readme = row(cx, "README.md");
+    let p = centre(cx, window, &readme);
+    right_click_at(cx, window, p);
+    let rows_now = menu_rows(cx, &ws);
+    assert!(
+        rows_now.contains(&sp::FA_STAGE.get().to_string()),
+        "{rows_now:?}"
+    );
+    press(cx, window, "escape");
+    // Ctrl and Shift gather rows; a right click inside opens the selection's menu, titled by count.
+    let table = row(cx, "src/table.rs");
+    let p = centre(cx, window, &readme);
+    click_at(cx, window, p, NONE);
+    let p = centre(cx, window, &table);
+    click_at(cx, window, p, CTRL);
+    let got = right(cx, &ws, |r| r.all_selected_paths());
+    assert_eq!(got.len(), 2, "{got:?}");
+    right_click_at(cx, window, p);
+    let menu = ws
+        .read_with(cx, |ws, _| ws.ref_menu().cloned())
+        .expect("a menu is open");
+    let title = menu.read_with(cx, |m, _| m.title().unwrap_or_default().to_string());
+    assert_eq!(title, pm::title_files(2));
+    let rows_now = menu_rows(cx, &ws);
+    assert!(
+        rows_now.contains(&pm::COPY_PATHS.get().to_string()),
+        "{rows_now:?}"
+    );
+    assert!(
+        !rows_now.contains(&pm::RESTORE_MANY.get().to_string()),
+        "{rows_now:?}"
+    );
+    press(cx, window, "escape");
+    // Escape on the list clears the selection.
+    press(cx, window, "escape");
+    // A right click under the rows: Create file, the repository folder and the folds.
+    let b = bounds(cx, window, "wip-all-box");
+    let under = gpui_kit::point(b.center().x, b.bottom() - gpui_kit::px(6.0));
+    right_click_at(cx, window, under);
+    let rows_now = menu_rows(cx, &ws);
+    assert_eq!(
+        rows_now,
+        vec![
+            sp::EMPTY_CREATE_FILE.get().to_string(),
+            pm::OPEN_REPO.get().to_string(),
+            "Expand all".to_string(),
+            "Collapse all".to_string()
+        ]
+    );
 }

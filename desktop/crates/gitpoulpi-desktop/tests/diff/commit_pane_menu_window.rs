@@ -354,6 +354,9 @@ fn delete_asks_and_ignore_writes_the_rule(cx: &mut TestAppContext) {
         vec![sp::fm_ignore_name("top.txt"), sp::fm_ignore_ext("txt")]
     );
     click_menu_row(cx, window, &ws, &sp::fm_ignore_ext("txt"));
+    // Every rule row asks which file it goes into first (the terminal UI's picker).
+    wait_until(cx, "the file picker", |cx| dialog_open(cx, window));
+    answer(cx, window, 0);
     wait_until(cx, "the rule", |_| {
         std::fs::read_to_string(repo.root().join(".gitignore")).is_ok_and(|t| t.contains("*.txt"))
     });
@@ -492,6 +495,8 @@ fn a_folder_rows_ignore_and_treat_rows_write_their_rules(cx: &mut TestAppContext
     let sel = row_of(cx, &ws, "src");
     right_click_row(cx, window, &sel);
     click_menu_row(cx, window, &ws, &sp::fo_ignore_named("src/"));
+    wait_until(cx, "the file picker", |cx| dialog_open(cx, window));
+    answer(cx, window, 0);
     wait_until(cx, "the rule", |_| {
         std::fs::read_to_string(repo.root().join(".gitignore")).is_ok_and(|t| t.contains("src/"))
     });
@@ -505,6 +510,8 @@ fn a_folder_rows_ignore_and_treat_rows_write_their_rules(cx: &mut TestAppContext
         ]
     );
     click_menu_row(cx, window, &ws, sp::FO_TREAT_BINARY.get());
+    wait_until(cx, "the file picker", |cx| dialog_open(cx, window));
+    answer(cx, window, 0);
     wait_until(cx, "the attribute", |_| {
         std::fs::read_to_string(repo.root().join(".gitattributes"))
             .is_ok_and(|t| t.contains("src/"))
@@ -623,4 +630,166 @@ fn a_commit_pdf_offers_open_with_and_a_picture_edit_image_in_and_a_text_file_nei
 
 fn press(cx: &mut TestAppContext, window: AnyWindowHandle, keys: &'static str) {
     commit_ops_common::press(cx, window, keys)
+}
+
+#[gpui_kit::test]
+fn every_rule_row_asks_which_file_it_goes_into_and_escape_writes_nothing(cx: &mut TestAppContext) {
+    use gitpoulpi_i18n::msg::{overlays as ov, status_pane as sp};
+    let repo = repo();
+    let (window, ws) = on_commit(cx, &repo);
+    let sel = row_of(cx, &ws, "src/a.txt");
+    right_click_row(cx, window, &sel);
+    click_menu_row(cx, window, &ws, sp::FM_IGNORE.get());
+    click_menu_row(cx, window, &ws, &sp::fm_ignore_name("a.txt"));
+    wait_until(cx, "the file picker", |cx| dialog_open(cx, window));
+    let spec = cx
+        .update(|cx| gitpoulpi_desktop::dialogs::current(cx))
+        .expect("the picker is open")
+        .read_with(cx, |q, _| q.spec().clone());
+    // The title counts the rows, the root file is the first (the default), then the folder's own, then the
+    // per-clone file; the hint is the terminal UI's.
+    let total = spec.choices.len();
+    assert_eq!(total, 3, "{:?}", spec.choices);
+    assert_eq!(spec.title, ov::rule_file_title_ignore(total, total));
+    assert_eq!(spec.hint, ov::RULE_FILE_PICKER_HINT.get());
+    assert!(spec.choices[0].label.starts_with(".gitignore"));
+    assert!(spec.choices[1].label.starts_with("src/.gitignore"));
+    assert!(spec.choices[2].label.starts_with(".git/info/exclude"));
+    // Escape writes nothing.
+    press(cx, window, "escape");
+    assert!(!dialog_open(cx, window));
+    assert!(
+        std::fs::read_to_string(repo.root().join(".gitignore")).is_err(),
+        "nothing was written"
+    );
+    // The folder's own file receives the rule.
+    right_click_row(cx, window, &sel);
+    click_menu_row(cx, window, &ws, sp::FM_IGNORE.get());
+    click_menu_row(cx, window, &ws, &sp::fm_ignore_name("a.txt"));
+    wait_until(cx, "the file picker", |cx| dialog_open(cx, window));
+    answer(cx, window, 1);
+    wait_until(cx, "the rule in the folder's file", |_| {
+        std::fs::read_to_string(repo.root().join("src/.gitignore"))
+            .is_ok_and(|t| t.contains("a.txt"))
+    });
+    assert!(std::fs::read_to_string(repo.root().join(".gitignore")).is_err());
+}
+
+#[gpui_kit::test]
+fn ctrl_and_shift_click_gather_the_commits_files_and_a_right_click_inside_opens_the_selection_menu(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_i18n::msg::{pane_menu as pm, status_pane as sp};
+    let repo = repo();
+    let (window, ws) = on_commit(cx, &repo);
+    let picked = |cx: &mut TestAppContext| -> Vec<String> {
+        ws.read_with(cx, |ws, cx| ws.right.read(cx).commit_selected_paths())
+    };
+    let shift = gpui_kit::Modifiers {
+        shift: true,
+        ..NONE
+    };
+    // A plain click opens the file and starts over; Ctrl adds the cursor row and the clicked one.
+    let first = row_of(cx, &ws, "src/a.txt");
+    let p = centre(cx, window, &first);
+    click_at(cx, window, p, NONE);
+    assert!(picked(cx).is_empty() || picked(cx).len() == 1);
+    let top = row_of(cx, &ws, "top.txt");
+    let p = centre(cx, window, &top);
+    click_at(
+        cx,
+        window,
+        p,
+        gpui_kit::Modifiers {
+            control: true,
+            ..NONE
+        },
+    );
+    assert_eq!(
+        picked(cx),
+        vec!["src/a.txt".to_string(), "top.txt".to_string()]
+    );
+    // Shift takes the range from the anchor (the Ctrl-clicked row) to the clicked one.
+    let doc = row_of(cx, &ws, "doc.pdf");
+    let p = centre(cx, window, &doc);
+    click_at(cx, window, p, shift);
+    let got = picked(cx);
+    assert!(got.contains(&"top.txt".to_string()) && got.contains(&"doc.pdf".to_string()));
+    assert!(got.len() >= 2);
+    // A right click on a row inside the selection acts on all of it: the selection's menu, titled by count.
+    right_click_row(cx, window, &top);
+    let menu = ws
+        .read_with(cx, |ws, _| ws.ref_menu().cloned())
+        .expect("the menu opened");
+    let (title, labels) = menu.read_with(cx, |m, _| {
+        (m.title().unwrap_or_default().to_string(), m.labels())
+    });
+    assert_eq!(title, pm::title_files(got.len() as u64));
+    for want in [
+        sp::FM_IGNORE.get(),
+        pm::COPY_PATHS.get(),
+        pm::RESTORE_MANY.get(),
+    ] {
+        assert!(
+            labels.iter().any(|l| l == want),
+            "`{want}` is a row of the selection menu: {labels:?}"
+        );
+    }
+    press(cx, window, "escape");
+    // A right click on a row outside the selection starts over: that file's own menu.
+    let other = row_of(cx, &ws, "data.dat");
+    right_click_row(cx, window, &other);
+    assert!(picked(cx).is_empty());
+    let labels = ws
+        .read_with(cx, |ws, _| ws.ref_menu().cloned())
+        .unwrap()
+        .read_with(cx, |m, _| m.labels());
+    assert!(
+        !labels.iter().any(|l| l == pm::COPY_PATHS.get()),
+        "a single file's menu: {labels:?}"
+    );
+}
+
+#[gpui_kit::test]
+fn the_edit_image_list_marks_the_default_and_ends_with_configure_which_opens_settings(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_i18n::msg::image_edit_in;
+    let repo = repo();
+    let (window, ws) = on_commit(cx, &repo);
+    right_click_path(cx, window, &ws, "pic.png");
+    click_menu_row(cx, window, &ws, image_edit_in::MENU.get());
+    wait_until(cx, "the editors' list", |cx| dialog_open(cx, window));
+    let spec = cx
+        .update(|cx| gitpoulpi_desktop::dialogs::current(cx))
+        .expect("the list is open")
+        .read_with(cx, |q, _| q.spec().clone());
+    let labels: Vec<&str> = spec.choices.iter().map(|c| c.label.as_str()).collect();
+    // The terminal UI's popup: every editor with the default marked, then `Configure...` last.
+    assert!(labels.len() >= 2, "{labels:?}");
+    assert_eq!(
+        labels.last().copied(),
+        Some(format!("  {}", image_edit_in::CONFIGURE.get()).as_str())
+    );
+    let marked: Vec<&&str> = labels
+        .iter()
+        .filter(|l| l.starts_with("\u{2022} "))
+        .collect();
+    assert_eq!(marked.len(), 1, "one default marker in {labels:?}");
+    assert!(labels[..labels.len() - 1]
+        .iter()
+        .all(|l| l.starts_with("\u{2022} ") || l.starts_with("  ")));
+    // Picking `Configure...` opens Settings on its Images page.
+    answer(cx, window, labels.len() - 1);
+    wait_until(cx, "Settings", |cx| {
+        cx.update(|cx| gitpoulpi_desktop::settings::current(cx))
+            .is_some()
+    });
+    let view = cx
+        .update(|cx| gitpoulpi_desktop::settings::current(cx))
+        .unwrap();
+    assert_eq!(
+        view.read_with(cx, |v, _| v.page()),
+        gitpoulpi_app::settings::Page::Images
+    );
 }

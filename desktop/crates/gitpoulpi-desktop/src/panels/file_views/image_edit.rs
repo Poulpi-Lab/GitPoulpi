@@ -38,6 +38,34 @@ pub fn editors(configured: Option<Vec<OpenInEntry>>) -> Vec<OpenInEntry> {
     })
 }
 
+/// The rows of the Edit in list (the terminal UI's popup, `image_view::edit_in::options`): every editor with
+/// the default marked `\u{2022}`, then `Configure...`, which opens Settings, Images.
+pub fn edit_in_labels(entries: &[OpenInEntry], default_label: &str) -> Vec<String> {
+    let default = image_editors::default_index(entries, default_label);
+    let mut rows: Vec<String> = entries
+        .iter()
+        .enumerate()
+        .map(|(i, e)| {
+            let mark = if i == default { "\u{2022} " } else { "  " };
+            format!("{mark}{}", e.label)
+        })
+        .collect();
+    rows.push(format!("  {}", ie::CONFIGURE.get()));
+    rows
+}
+
+/// Opens Settings on its Images page (the `Configure...` row).
+fn configure(cx: &mut gpui_kit::App) {
+    let Some(win) = cx.windows().first().copied() else {
+        return;
+    };
+    cx.defer(move |cx| {
+        let _ = win.update(cx, |_, window, cx| {
+            let _ = crate::settings::open(Some(gitpoulpi_app::settings::Page::Images), window, cx);
+        });
+    });
+}
+
 /// Writes `bytes` to a read-only copy in the temporary folder: `.../gitpoulpi-image-<pid>/<rev>/<name>`.
 pub fn materialise(bytes: &[u8], rev: &str, name: &str) -> std::io::Result<PathBuf> {
     let part = |t: &str, fallback: &str| {
@@ -141,24 +169,27 @@ impl ImagePanel {
         if entries.is_empty() {
             return cx.emit(ViewEvent::Say(ie::NO_ENTRIES.get().to_string()));
         }
+        let labels = edit_in_labels(&entries, &common.ui.image_editor_default);
+        let default = image_editors::default_index(&entries, &common.ui.image_editor_default);
         let spec = Spec {
             title: ie::BUTTON.get().to_string(),
             lines: vec![file.to_string_lossy().into_owned()],
-            choices: entries
-                .iter()
-                .map(|e| Choice::new(e.label.clone()))
-                .collect(),
+            choices: labels.into_iter().map(Choice::new).collect(),
             hint: String::new(),
-            highlight_first: true,
+            highlight_first: false,
             yes_no_keys: false,
         };
         let me = cx.weak_entity();
         let root = self.root();
-        dialogs::open(
+        dialogs::open_list(
             window,
             cx,
             spec,
+            default,
             move |ix, cx| {
+                if ix == entries.len() {
+                    return configure(cx);
+                }
                 let said = match run(&entries, ix, &file, &root) {
                     Ok(label) => {
                         note.unwrap_or_else(|| gitpoulpi_i18n::msg::open_in_run::opening(&label))
@@ -184,21 +215,28 @@ pub fn choose_and_run(
     entries: Vec<OpenInEntry>,
     root: PathBuf,
     note: Option<String>,
+    default: usize,
     say: impl Fn(&mut gpui_kit::App, String) + 'static,
 ) {
+    // The Edit in list ends with a `Configure...` row (one row more than the editors).
+    let configurable = labels.len() > entries.len();
     let spec = Spec {
         title,
         lines: vec![file.to_string_lossy().into_owned()],
         choices: labels.into_iter().map(Choice::new).collect(),
         hint: String::new(),
-        highlight_first: true,
+        highlight_first: false,
         yes_no_keys: false,
     };
-    dialogs::open(
+    dialogs::open_list(
         window,
         cx,
         spec,
+        default,
         move |ix, cx| {
+            if configurable && ix == entries.len() {
+                return configure(cx);
+            }
             let said = match run(&entries, ix, &file, &root) {
                 Ok(label) => {
                     note.unwrap_or_else(|| gitpoulpi_i18n::msg::open_in_run::opening(&label))

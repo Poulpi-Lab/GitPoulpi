@@ -13,6 +13,8 @@
 mod cfold;
 mod commit;
 pub use commit::{message_style, split_message};
+pub use files::status_glyph;
+mod commit_sel;
 mod compare;
 mod composer;
 mod file_menu;
@@ -101,6 +103,19 @@ pub enum RightEvent {
         list: crate::pane_menu::PaneList,
         at: gpui_kit::Point<gpui_kit::Pixels>,
     },
+    /// A right click on a row (or the empty area) of the working tree's View all files list that has no
+    /// working-changes menu of its own: a folder, an unchanged file, a selection, the area under the rows.
+    WipAllMenu {
+        kind: crate::pane_menu::PaneKind,
+        paths: Vec<String>,
+        folder: Option<String>,
+        at: gpui_kit::Point<gpui_kit::Pixels>,
+    },
+    /// The `...` of the working-changes row: the controls that did not fit, as `(id, label)`.
+    BarOverflow {
+        rows: Vec<(&'static str, String)>,
+        at: gpui_kit::Point<gpui_kit::Pixels>,
+    },
     /// A right click on a working-changes box outside any row (its header included).
     StatusEmptyMenu {
         list: crate::pane_menu::PaneList,
@@ -151,6 +166,8 @@ pub struct RightPanel {
     settings: CommitSettings,
     author: Option<String>,
     template_applied: bool,
+    /// The `SQUASH_MSG` already offered to the form, by modification time (one offer per squash merge).
+    squash_seen: Option<std::time::SystemTime>,
     /// The commit that was sent and has not been answered yet.
     commit_ticket: Option<gitpoulpi_link::Ticket>,
     /// The ticket of the sequence step that asked for this commit.
@@ -158,6 +175,11 @@ pub struct RightPanel {
     /// An agent's proposal filled the form in: it hears the message the user commits (`composer.rs`).
     proposal: Option<crate::agent_view::proposal::Mark>,
     selection: Selection,
+    /// The multi-selection of the commit's changed files (Ctrl or Shift click).
+    commit_sel: gitpoulpi_app::file_selection::FileSelection,
+    /// What `#123` / `!45` / `ABC-12` in a commit message mean for this repository (only when its issues or
+    /// requests are linked): the tokens that resolve are links.
+    ref_ctx: gitpoulpi_hosting::refs::RefContext,
     /// Folders folded in the working-changes lists, as `status::fold_key`s (each list folds on its own).
     collapsed: HashSet<String>,
     /// The lists folded to their title (a click on a list's title).
@@ -176,6 +198,10 @@ pub struct RightPanel {
     head_tree: Option<(Oid, Vec<std::path::PathBuf>)>,
     /// The cursor of the WIP "View all files" list and its scroll.
     all_cursor: Option<usize>,
+    /// The width the working-changes row was last painted in, for what fits on it.
+    wip_room: std::rc::Rc<std::cell::Cell<f32>>,
+    /// The multi-selection of the working tree's View all files list (Ctrl or Shift click).
+    all_sel: gitpoulpi_app::file_selection::FileSelection,
     scroll_all: UniformListScrollHandle,
     /// Folders folded in the commit's changed files (`cfold.rs`).
     commit_collapsed: HashSet<String>,
@@ -276,10 +302,13 @@ impl RightPanel {
             settings: CommitSettings::default(),
             author: None,
             template_applied: false,
+            squash_seen: None,
             commit_ticket: None,
             run_ticket: None,
             proposal: None,
             selection: Selection::default(),
+            commit_sel: Default::default(),
+            ref_ctx: Default::default(),
             collapsed: folded,
             collapsed_sections: folded_sections,
             folders_first: Self::folders_first_setting(cx),
@@ -290,6 +319,8 @@ impl RightPanel {
             head: None,
             head_tree: None,
             all_cursor: None,
+            wip_room: Default::default(),
+            all_sel: Default::default(),
             scroll_all: UniformListScrollHandle::new(),
             commit_collapsed: HashSet::new(),
             message_rows,
@@ -324,6 +355,19 @@ impl RightPanel {
 
     /// What the repository's LFS state paints on the lists: the files stored with LFS, who holds a lock,
     /// whether the repository has LFS files ("LFS only" is offered) and the "not installed" banner.
+    /// The linked sources' reading of issue and request references (the Workspace pushes it when hosting
+    /// changes).
+    pub fn set_ref_context(
+        &mut self,
+        ctx: gitpoulpi_hosting::refs::RefContext,
+        cx: &mut Context<Self>,
+    ) {
+        if self.ref_ctx != ctx {
+            self.ref_ctx = ctx;
+            cx.notify();
+        }
+    }
+
     pub fn set_lfs(
         &mut self,
         files: HashSet<String>,
@@ -397,6 +441,7 @@ impl RightPanel {
         if matches!(self.mode, Mode::Wip) {
             self.rebuild_rows(cx);
         }
+        self.offer_squash_message(cx);
         self.settle(cx);
     }
 
@@ -433,6 +478,7 @@ impl RightPanel {
         self.revision += 1;
         let rev = self.revision;
         self.files = Arc::default();
+        self.commit_sel.clear();
         self.files_loaded = None;
         self.rows.clear();
         self._task = Some(cx.spawn(async move |this, cx| {
@@ -469,6 +515,14 @@ impl RightPanel {
                 if !q.is_empty() && !path.to_lowercase().contains(&q) {
                     continue;
                 }
+                // "LFS only" is one setting for every file list: the commit's files too.
+                if self
+                    .lfs_only
+                    .as_ref()
+                    .is_some_and(|only| !only.contains(&path.replace('\\', "/")))
+                {
+                    continue;
+                }
                 let (adds, dels) = count_lines(f);
                 rows.push(FileRow::file(path, f.status, adds, dels, ix));
             }
@@ -481,6 +535,10 @@ impl RightPanel {
                     let path = p.to_string_lossy().into_owned();
                     if changed.contains(&path)
                         || (!q.is_empty() && !path.to_lowercase().contains(&q))
+                        || self
+                            .lfs_only
+                            .as_ref()
+                            .is_some_and(|only| !only.contains(&path.replace('\\', "/")))
                     {
                         continue;
                     }

@@ -325,6 +325,18 @@ impl Workspace {
                     cx,
                 );
             }),
+            // A row of the working-changes row's `...` menu.
+            "wip-path" | "wip-tree" | "wip-fold" | "wip-view-all" => {
+                let id = id.to_string();
+                self.right.update(cx, |r, cx| r.wip_bar_click(&id, cx));
+            }
+            "wip-lfs-only" => window.defer(cx, |window, cx| {
+                crate::commands::run(
+                    crate::commands::Command::Action(Action::StatusLfsOnly),
+                    window,
+                    cx,
+                );
+            }),
             // A row of the toolbar's `...` menu.
             "tb-undo" | "tb-undo-arrow" | "tb-redo" | "tb-pull" | "tb-pull-arrow" | "tb-push"
             | "tb-push-arrow" | "tb-branch" | "tb-tag" | "tb-stash" | "tb-pop" | "tb-lfs"
@@ -353,7 +365,7 @@ impl Workspace {
 
     /// The `...` button was clicked: the buttons that did not fit, as a menu (the terminal UI's overflow
     /// menu, titled "More"); a row runs what the hidden button's own click runs.
-    fn open_bar_overflow(
+    pub(in crate::app) fn open_bar_overflow(
         &mut self,
         hidden: Vec<(&'static str, String)>,
         at: gpui_kit::Point<gpui_kit::Pixels>,
@@ -756,55 +768,7 @@ struct Entry {
     width: f32,
 }
 
-/// Which buttons are kept: `kept[i]` for the `i`th, in bar order.
-pub(in crate::app) struct Fit {
-    pub(in crate::app) kept: Vec<bool>,
-}
-
-impl Fit {
-    pub(in crate::app) fn all(n: usize) -> Self {
-        Fit {
-            kept: vec![true; n],
-        }
-    }
-}
-
-/// The terminal UI's `fit_bar`: when the buttons do not all fit in `width`, the least important go behind a
-/// `...` (highest priority number first, the one further right among equals) until the kept ones, the gaps
-/// and the `...` fit. The kept buttons keep their order.
-pub(in crate::app) fn fit_bar(items: &[(f32, u8)], width: f32, gap: f32, more: f32) -> Fit {
-    let extent = |kept: &[bool]| -> (f32, usize) {
-        let mut x = 0.0;
-        let mut n = 0;
-        for ((w, _), keep) in items.iter().zip(kept) {
-            if *keep {
-                if n > 0 {
-                    x += gap;
-                }
-                x += w;
-                n += 1;
-            }
-        }
-        (x, n)
-    };
-    let mut kept = vec![true; items.len()];
-    if extent(&kept).0 <= width {
-        return Fit { kept };
-    }
-    let mut order: Vec<usize> = (0..items.len()).collect();
-    order.sort_by(|&a, &b| items[b].1.cmp(&items[a].1).then_with(|| b.cmp(&a)));
-    for i in order {
-        kept[i] = false;
-        let (end, n) = extent(&kept);
-        let more_x = if n == 0 { 0.0 } else { end + gap };
-        if more_x + more <= width {
-            return Fit { kept };
-        }
-    }
-    Fit {
-        kept: vec![false; items.len()],
-    }
-}
+pub(in crate::app) use crate::util::bar_fit::{fit_bar, Fit};
 
 #[cfg(test)]
 mod tests {

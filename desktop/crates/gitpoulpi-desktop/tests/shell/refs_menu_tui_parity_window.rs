@@ -173,7 +173,8 @@ fn the_default_remote_is_not_offered_to_be_made_the_default(cx: &mut TestAppCont
             "{label:?} vs {want:?} in {labels:?}"
         );
     }
-    assert!(labels[7].starts_with('\u{2299}'), "{labels:?}");
+    // The terminal UI's menu rows carry no glyph, so neither do these.
+    assert_eq!(labels[7], r::HIDE_REMOTE_IN_GRAPH.get(), "{labels:?}");
     press(cx, window, "escape");
 }
 

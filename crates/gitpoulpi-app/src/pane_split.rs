@@ -23,12 +23,7 @@ pub fn widths(weights: Option<&[u16]>, usable: u16, n: usize) -> Vec<u16> {
 
 /// [`widths`] with another floor per pane: the rows of a column of panes
 /// (a few lines each) share a height the same way.
-pub fn widths_min(
-    weights: Option<&[u16]>,
-    usable: u16,
-    n: usize,
-    min_pane: u16,
-) -> Vec<u16> {
+pub fn widths_min(weights: Option<&[u16]>, usable: u16, n: usize, min_pane: u16) -> Vec<u16> {
     let n16 = n.max(1) as u16;
     let equal = |usable: u16| -> Vec<u16> {
         let each = usable / n16;
@@ -98,12 +93,7 @@ pub fn move_divider(current: &[u16], i: usize, left: i32) -> Option<Vec<u16>> {
 }
 
 /// [`move_divider`] with another floor per pane.
-pub fn move_divider_min(
-    current: &[u16],
-    i: usize,
-    left: i32,
-    min_pane: u16,
-) -> Option<Vec<u16>> {
+pub fn move_divider_min(current: &[u16], i: usize, left: i32, min_pane: u16) -> Option<Vec<u16>> {
     if i + 1 >= current.len() {
         return None;
     }

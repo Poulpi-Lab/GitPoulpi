@@ -454,10 +454,18 @@ fn a_vim_count_repeats_the_conflict_motions_and_is_spent_by_the_key(cx: &mut Tes
     assert_eq!(current(cx, &panel), 1);
     press(cx, window, "2");
     press(cx, window, "n");
-    assert_eq!(current(cx, &panel), 1, "two steps over two conflicts wrap round");
+    assert_eq!(
+        current(cx, &panel),
+        1,
+        "two steps over two conflicts wrap round"
+    );
     press(cx, window, "3");
     press(cx, window, "N");
-    assert_eq!(current(cx, &panel), 0, "three back from the second ends on the first");
+    assert_eq!(
+        current(cx, &panel),
+        0,
+        "three back from the second ends on the first"
+    );
     // The count is spent: the next `n` is one step.
     press(cx, window, "n");
     assert_eq!(current(cx, &panel), 1);

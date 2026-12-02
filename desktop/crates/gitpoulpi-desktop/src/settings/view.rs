@@ -810,7 +810,13 @@ impl SettingsView {
 
     /// The text area of a several-line row: it keeps what is being typed while it has the keyboard, and
     /// writes the text when the keyboard leaves it (Enter adds a line).
-    fn sync_area(&mut self, key: String, text: String, window: &mut Window, cx: &mut Context<Self>) {
+    fn sync_area(
+        &mut self,
+        key: String,
+        text: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if let Some(area) = self.areas.get(&key) {
             let focused = area.read(cx).focus_handle(cx).is_focused(window);
             if !focused && area.read(cx).value().as_ref() != text {

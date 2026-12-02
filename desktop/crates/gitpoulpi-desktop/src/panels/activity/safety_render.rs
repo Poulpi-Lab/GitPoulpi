@@ -48,7 +48,11 @@ impl SafetyView {
     pub fn key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let ks = &ev.keystroke;
         // `Alt+arrows` move the dividers of the panes, `Alt+0` puts them back (the terminal's `alt_key`).
-        if ks.modifiers.alt && !ks.modifiers.platform && !ks.modifiers.control && self.tab != Tab::History {
+        if ks.modifiers.alt
+            && !ks.modifiers.platform
+            && !ks.modifiers.control
+            && self.tab != Tab::History
+        {
             match ks.key.as_str() {
                 "left" => self.nudge_divider(Divider::Vertical, -1, cx),
                 "right" => self.nudge_divider(Divider::Vertical, 1, cx),
@@ -187,7 +191,10 @@ impl SafetyView {
                     .rows
                     .len()
                     .saturating_sub(self.history.undo_count) as u64;
-                let depth = crate::prefs::PrefsStore::get(cx).common().general.undo_depth;
+                let depth = crate::prefs::PrefsStore::get(cx)
+                    .common()
+                    .general
+                    .undo_depth;
                 let mut text = if depth == 0 {
                     m::header_unlimited(n)
                 } else {
@@ -331,13 +338,21 @@ impl SafetyView {
         if self.tab == Tab::History {
             let text = match self.history.lines[ix] {
                 Line::Day(day) => Some(day_heading(day, crate::prefs::PrefsStore::get(cx).dates())),
-                Line::Redo => Some(gitpoulpi_i18n::msg::undo_label::DIVIDER_REDO.get().to_string()),
+                Line::Redo => Some(
+                    gitpoulpi_i18n::msg::undo_label::DIVIDER_REDO
+                        .get()
+                        .to_string(),
+                ),
                 Line::Row(_) => None,
             };
             if let Some(text) = text {
                 return base
                     .text_color(skin.muted)
-                    .child(div().flex_none().child(SharedString::from(format!("\u{2500}\u{2500} {text} "))))
+                    .child(
+                        div()
+                            .flex_none()
+                            .child(SharedString::from(format!("\u{2500}\u{2500} {text} "))),
+                    )
                     .child(div().flex_1().h(zpx(1.0)).bg(skin.border))
                     .into_any_element();
             }

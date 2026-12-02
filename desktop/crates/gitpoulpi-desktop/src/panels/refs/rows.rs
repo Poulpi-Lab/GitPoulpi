@@ -68,15 +68,22 @@ impl RefsPanel {
         // A local branch with extra push targets carries the remotes badge: health in colour, the forms of the
         // terminal UI's `multi_remote_badge`, the tooltip in words.
         let badge = match (&row.kind, kind) {
-            (RowKind::Ref { full_name, .. }, Kind::Local) => {
-                view.multi.get(full_name).map(|targets| {
+            (RowKind::Ref { full_name, .. }, Kind::Local) => view
+                .multi
+                .get(full_name)
+                .map(|targets| {
                     use gitpoulpi_app::multi_remote as mr;
                     let color = match mr::health(targets) {
                         mr::Health::InSync => pal.success,
                         mr::Health::Pending => pal.warning,
                         mr::Health::Diverged => pal.danger,
                     };
-                    let text = badge_text(targets, &model::shown_label(row), row.depth, view.cells.get())?;
+                    let text = badge_text(
+                        targets,
+                        &model::shown_label(row),
+                        row.depth,
+                        view.cells.get(),
+                    )?;
                     Some((
                         SharedString::from(text),
                         color,
@@ -84,8 +91,7 @@ impl RefsPanel {
                         "refs.remotes",
                     ))
                 })
-                .flatten()
-            }
+                .flatten(),
             _ => None,
         };
         let (text, muted, accent) = (pal.text, pal.muted, pal.accent);
@@ -646,7 +652,9 @@ mod badge_tests {
             Some("\u{21c9}3 \u{2191}2\u{2193}1")
         );
         // A deeper row has less room.
-        assert!(badge_text(&t, "main", 6, 52).unwrap().starts_with('\u{21c9}'));
+        assert!(badge_text(&t, "main", 6, 52)
+            .unwrap()
+            .starts_with('\u{21c9}'));
         assert!(badge_text(&t, "main", 0, 52).unwrap().starts_with("origin"));
     }
 }

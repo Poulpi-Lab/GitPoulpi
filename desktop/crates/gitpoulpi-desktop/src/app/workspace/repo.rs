@@ -210,7 +210,11 @@ impl Workspace {
             _ => Vec::new(),
         };
         self.show_menu(
-            move |cx| RefMenu::new(items, at, cx).with_title(title).with_tips(tips),
+            move |cx| {
+                RefMenu::new(items, at, cx)
+                    .with_title(title)
+                    .with_tips(tips)
+            },
             target,
             None,
             window,

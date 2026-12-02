@@ -50,7 +50,10 @@ fn the_ai_button_asks_for_a_description_and_the_answer_fills_the_names(cx: &mut 
     );
     // The description box is behind the AI button: nothing of it shows until the button is clicked.
     assert!(!gesture_common::drawn(cx, window, "form-box-run"));
-    assert_eq!(form(cx).read_with(cx, |f, _| f.box_open()), Some((false, false)));
+    assert_eq!(
+        form(cx).read_with(cx, |f, _| f.box_open()),
+        Some((false, false))
+    );
     click(cx, window, "form-extra");
     assert!(gesture_common::drawn(cx, window, "form-box-run"));
     assert!(gesture_common::drawn(cx, window, "form-box-hide"));

@@ -1191,9 +1191,9 @@ impl FormView {
                 skin.accent,
             ))
         } else {
-            b.status
-                .as_ref()
-                .map(|(text, danger)| (text.clone(), if *danger { skin.danger } else { skin.muted }))
+            b.status.as_ref().map(|(text, danger)| {
+                (text.clone(), if *danger { skin.danger } else { skin.muted })
+            })
         };
         Some(
             h_flex()

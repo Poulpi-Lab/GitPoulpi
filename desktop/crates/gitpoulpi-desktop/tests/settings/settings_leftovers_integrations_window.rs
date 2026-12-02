@@ -305,9 +305,7 @@ fn the_radar_namespaces_row_is_a_several_line_area(cx: &mut TestAppContext) {
     press(cx, window, "enter");
     cx.simulate_input(window, "beta");
     cx.update(|cx| {
-        cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(
-            "gamma\r\ndelta".into(),
-        ))
+        cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string("gamma\r\ndelta".into()))
     });
     press(cx, window, "ctrl-v");
     let text = on_view(cx, window, |v, _, cx| {

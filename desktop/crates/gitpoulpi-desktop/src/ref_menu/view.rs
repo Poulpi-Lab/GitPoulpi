@@ -307,9 +307,17 @@ impl Render for RefMenu {
                         self.tips.get(label.as_str()).cloned(),
                     )
                 }
-                Item::Submenu { label, .. } => {
-                    row(ix, label, None, true, skin.text, ix == selected, &skin, me, None)
-                }
+                Item::Submenu { label, .. } => row(
+                    ix,
+                    label,
+                    None,
+                    true,
+                    skin.text,
+                    ix == selected,
+                    &skin,
+                    me,
+                    None,
+                ),
             }
         });
         v_flex()

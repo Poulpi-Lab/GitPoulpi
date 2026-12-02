@@ -53,11 +53,14 @@ pub(super) fn min_col_px() -> f32 {
     min_col() as f32
 }
 /// [`probe`] for the row of panes.
-pub(super) fn probe_cell(cell: Rc<Cell<Option<gpui_kit::Bounds<gpui_kit::Pixels>>>>) -> impl IntoElement {
+pub(super) fn probe_cell(
+    cell: Rc<Cell<Option<gpui_kit::Bounds<gpui_kit::Pixels>>>>,
+) -> impl IntoElement {
     probe(cell)
 }
 fn min_col() -> u16 {
-    crate::zoom::scale(gitpoulpi_app::pane_split::MIN_PANE_W as f32 * crate::settings::layout::CELL) as u16
+    crate::zoom::scale(gitpoulpi_app::pane_split::MIN_PANE_W as f32 * crate::settings::layout::CELL)
+        as u16
 }
 fn min_box() -> u16 {
     crate::zoom::scale(4.0 * ROW_H) as u16
@@ -804,7 +807,12 @@ impl SafetyView {
 
     /// The draggable rule between two panes: a press grabs it (the second press of a double click puts it
     /// back), a drag moves it, the pointer shows it can.
-    pub(super) fn divider(&self, which: Divider, skin: &Skin, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
+    pub(super) fn divider(
+        &self,
+        which: Divider,
+        skin: &Skin,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::AnyElement {
         use gpui_kit::{CursorStyle, MouseButton};
         let (id, sel) = match which {
             Divider::Vertical => ("safety-divider-v", "safety-divider-v"),

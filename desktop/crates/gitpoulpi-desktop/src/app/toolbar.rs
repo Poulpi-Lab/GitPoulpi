@@ -998,8 +998,10 @@ fn transfer_arrow(
                                         .debug_selector(move || format!("{id}-row-{ix}"))
                                         .when_some(tip, |d, tip| {
                                             d.tooltip(move |window, cx| {
-                                                gpui_kit::component::tooltip::Tooltip::new(tip.clone())
-                                                    .build(window, cx)
+                                                gpui_kit::component::tooltip::Tooltip::new(
+                                                    tip.clone(),
+                                                )
+                                                .build(window, cx)
                                             })
                                         })
                                         .child(label.clone())

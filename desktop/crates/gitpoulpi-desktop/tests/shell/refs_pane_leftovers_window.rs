@@ -63,7 +63,12 @@ fn a_branch_with_extra_push_targets_carries_the_remotes_badge_that_edits_them(
         "no room for the badge in the default column"
     );
     let from = bounds(cx, window, "log-handle-0").center();
-    drag(cx, window, from, from + gpui_kit::point(gpui_kit::px(120.0), gpui_kit::px(0.0)));
+    drag(
+        cx,
+        window,
+        from,
+        from + gpui_kit::point(gpui_kit::px(120.0), gpui_kit::px(0.0)),
+    );
     assert!(
         drawn(cx, window, "log-remotes-badge"),
         "the Log pill draws the remotes badge"

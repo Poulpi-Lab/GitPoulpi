@@ -147,21 +147,6 @@ pub fn dialog_open(cx: &mut TestAppContext, window: AnyWindowHandle) -> bool {
 }
 
 pub fn answer(cx: &mut TestAppContext, window: AnyWindowHandle, ix: usize) {
-    // A searchable picker (the "which file?" list): Down to the row, Enter.
-    if cx.update(|cx| gitpoulpi_desktop::commands::picker::current(cx).is_some()) {
-        let picker = cx
-            .update(|cx| gitpoulpi_desktop::commands::picker::current(cx))
-            .unwrap();
-        cx.update_window(window, |_, w, cx| {
-            picker.update(cx, |p, cx| {
-                p.step(ix as isize, cx);
-                p.confirm(w, cx);
-            })
-        })
-        .unwrap();
-        cx.run_until_parked();
-        return;
-    }
     let done = cx
         .update_window(window, |_, w, cx| dialogs::answer_open(ix, w, cx))
         .unwrap();

@@ -714,6 +714,16 @@ pub fn answer_open(ix: usize, window: &mut Window, cx: &mut App) -> bool {
             view.update(cx, |v, cx| v.answer(ix, window, cx));
             true
         }
-        None => false,
+        // A searchable list (the "which file?" picker of a rule) is answered by its row: Down to it, Enter.
+        None => match crate::commands::picker::current(cx) {
+            Some(picker) => {
+                picker.update(cx, |p, cx| {
+                    p.step(ix as isize, cx);
+                    p.confirm(window, cx);
+                });
+                true
+            }
+            None => false,
+        },
     }
 }

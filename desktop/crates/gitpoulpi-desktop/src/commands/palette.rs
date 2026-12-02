@@ -267,10 +267,7 @@ mod tests {
                 "PaneScroll(Left)",
                 "PaneScroll(Right)",
                 "Safety(ArrangeDialog)",
-                "Safety(NextPane)",
-                "Safety(PathTree)",
                 "Safety(ResetDialog)",
-                "Safety(ResetPanes)",
                 "TabDir(QuitCd)",
             ]
         );

@@ -420,6 +420,12 @@ impl RowsContext {
                                     },
                                 )
                             })),
+                            // The remotes badge of a branch with extra push targets, when the column has the room.
+                            super::pills::remotes_badge(
+                                p,
+                                pills.len() - 1,
+                                crate::settings::layout::cells_in(self.layout.ref_w),
+                            ),
                         )),
                 ))
                 .child(

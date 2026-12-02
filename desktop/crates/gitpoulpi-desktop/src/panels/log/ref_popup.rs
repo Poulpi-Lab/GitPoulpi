@@ -220,7 +220,7 @@ impl LogPanel {
                         } else {
                             gpui_kit::transparent_black()
                         })
-                        .child(pill_element(&pill, 0, lane, skin, None)),
+                        .child(pill_element(&pill, 0, lane, skin, None, None)),
                 )
                 .into_any_element()
             })

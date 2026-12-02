@@ -1,7 +1,7 @@
 //! What the Refs pane shows that the terminal UI shows: the remotes badge of a branch with extra push
 //! targets (and the click that edits them) and the "(none)" line of an empty section.
 
-use crate::gesture_common::{bounds, click_at};
+use crate::gesture_common::{bounds, click_at, drag, drawn};
 use crate::refs_ops_common;
 use crate::repo_ops_common;
 
@@ -55,6 +55,19 @@ fn a_branch_with_extra_push_targets_carries_the_remotes_badge_that_edits_them(
     let tip = gitpoulpi_app::multi_remote::tooltip_lines("main", &targets);
     assert_eq!(tip[0], mr::tip_title("main"));
     assert_eq!(tip.last().unwrap(), mr::TIP_OPEN_HINT.get());
+    // The Log's ref pill carries the badge too (the terminal's `ref_pill_spans`), the compact `⇉N`.
+    // A narrow Ref column has no room for it (the name keeps its room); a real drag of the column's edge
+    // widens it.
+    assert!(
+        !drawn(cx, window, "log-remotes-badge"),
+        "no room for the badge in the default column"
+    );
+    let from = bounds(cx, window, "log-handle-0").center();
+    drag(cx, window, from, from + gpui_kit::point(gpui_kit::px(120.0), gpui_kit::px(0.0)));
+    assert!(
+        drawn(cx, window, "log-remotes-badge"),
+        "the Log pill draws the remotes badge"
+    );
     // The badge is drawn on the branch's row; a click on it opens the remotes of the branch.
     let at = drawn_any(cx, window, "ref-badge-", 1_000_000).expect("the badge was drawn");
     let centre = bounds(cx, window, &format!("ref-badge-{}", 1_000_000 + at)).center();

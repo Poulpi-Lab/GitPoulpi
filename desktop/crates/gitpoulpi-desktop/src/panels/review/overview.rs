@@ -79,35 +79,59 @@ impl ReviewView {
                 skin.muted,
             ))
             .child(line(size, skin.muted));
-        if let Some(meta) = loaded.host.meta.as_ref() {
-            let chips = [
-                (msg::CHIP_ASSIGNEES.get(), &meta.assignees),
-                (msg::CHIP_REVIEWERS.get(), &meta.reviewers),
-                (msg::CHIP_LABELS.get(), &meta.labels),
-            ];
-            for (name, list) in chips {
-                let text = if list.is_empty() {
+        // Assignees, reviewers, labels, milestone: each chip is the picker of its field (muted and inert when
+        // the provider takes no edits), as the terminal's third header row.
+        {
+            use crate::meta::MetaField;
+            let list = |items: &[String]| -> String {
+                if items.is_empty() {
                     msg::NONE.get().to_string()
                 } else {
-                    clean(&list.join(", "))
-                };
-                col = col.child(line(format!("{name}: {text}"), skin.accent));
+                    clean(&items.join(", "))
+                }
+            };
+            let none = || msg::NONE.get().to_string();
+            let (assignees, reviewers, labels, milestone) = match loaded.host.meta.as_ref() {
+                Some(m) => (
+                    list(&m.assignees),
+                    list(&m.reviewers),
+                    list(&m.labels),
+                    m.milestone
+                        .as_ref()
+                        .map_or_else(none, |m| clean(&m.title)),
+                ),
+                None => (
+                    list(&d.summary.assignees),
+                    list(&d.summary.reviewers),
+                    none(),
+                    none(),
+                ),
+            };
+            let editable = self.can_edit_meta();
+            let mut row = div().flex().flex_wrap().gap(zpx(6.0)).pt(zpx(2.0));
+            for (i, (field, name, value)) in [
+                (MetaField::Assignees, msg::CHIP_ASSIGNEES.get(), assignees),
+                (MetaField::Reviewers, msg::CHIP_REVIEWERS.get(), reviewers),
+                (MetaField::Labels, msg::CHIP_LABELS.get(), labels),
+                (MetaField::Milestone, msg::CHIP_MILESTONE.get(), milestone),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let chip = button(("rv-meta", i), format!("{name}: {value}"), skin)
+                    .debug_selector(move || format!("rv-meta-{i}"));
+                row = row.child(if editable {
+                    chip.on_click(
+                        cx.listener(move |this, _, window, cx| this.edit_meta(field, window, cx)),
+                    )
+                } else {
+                    chip.text_color(skin.muted).cursor_default()
+                });
             }
+            col = col.child(row);
         }
         if self.has_ai_draft() {
             col = col.child(self.draft_card(skin, cx));
-        }
-        // The picker of each field the provider takes (the palette's `Review: Edit ...` rows).
-        if self.can_edit_meta() {
-            let mut row = div().flex().flex_wrap().gap(zpx(6.0)).pt(zpx(2.0));
-            for (i, field) in self.meta_fields().into_iter().enumerate() {
-                row = row.child(
-                    button(("rv-meta", i), field.menu_label().to_string(), skin).on_click(
-                        cx.listener(move |this, _, window, cx| this.edit_meta(field, window, cx)),
-                    ),
-                );
-            }
-            col = col.child(row);
         }
         col = col.child(div().pt(zpx(6.0)).child(if d.body.trim().is_empty() {
             div()

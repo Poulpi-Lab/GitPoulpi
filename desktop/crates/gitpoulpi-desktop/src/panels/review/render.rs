@@ -72,6 +72,20 @@ impl ReviewView {
         if !can_resolve {
             pairs.retain(|(key, _)| key != "x");
         }
+        // The ✦ hints (AI on only), right after the page's first one.
+        if self.ai_on() && self.tab != Tab::Commits {
+            use gitpoulpi_i18n::msg::review_ai as ai_msg;
+            let mut ai = vec![t("s", ai_msg::BUTTON.get())];
+            if self.has_ai_draft() {
+                ai.push(t("u", ai_msg::USE_DRAFT.get()));
+            }
+            if !self.ai.items.is_empty() {
+                ai.push(t("y", ai_msg::ACCEPT.get()));
+                ai.push(t("n", ai_msg::DISMISS.get()));
+            }
+            let at = 2.min(pairs.len());
+            pairs.splice(at..at, ai);
+        }
         pairs
     }
 
@@ -130,6 +144,19 @@ impl ReviewView {
                         title, self.target.title
                     ))),
             )
+            .when(pending > 0, |d| {
+                // Comments waiting for Finish review: the terminal's counter, bold on the warning colour.
+                d.child(
+                    div()
+                        .id("rv-pending")
+                        .debug_selector(|| "rv-pending".into())
+                        .flex_none()
+                        .text_xs()
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(skin.warning)
+                        .child(SharedString::from(msg::pending_counter(pending))),
+                )
+            })
             .child(
                 tab(
                     "rv-tab-overview",

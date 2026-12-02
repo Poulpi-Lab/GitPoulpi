@@ -37,6 +37,7 @@ mod pr_drop_window;
 mod radar_carry_window;
 mod radar_window;
 mod review_extra_window;
+mod review_header_window;
 mod review_link_window;
 mod review_patchset_window;
 mod review_window;

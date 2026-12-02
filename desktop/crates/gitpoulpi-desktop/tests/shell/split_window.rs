@@ -174,7 +174,7 @@ fn the_commits_pane_lists_each_message_and_the_selected_one_has_its_controls(
     // The commits are rows (a number, the summary or "(no message)"), not message fields.
     assert!(drawn(cx, window, "split-part-0") && drawn(cx, window, "split-part-1"));
     assert!(
-        drawn(cx, window, "split-unassigned") == false,
+        !drawn(cx, window, "split-unassigned"),
         "nothing is unassigned"
     );
     // The keyboard starts on the changes; Tab moves it to the commits.

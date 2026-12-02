@@ -231,56 +231,6 @@ pub fn default_target(refs: &[Ref], remote: &str) -> Option<String> {
         .map(str::to_string)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn remote_branch(remote: &str, name: &str) -> Ref {
-        Ref {
-            kind: RefKind::RemoteBranch {
-                remote: remote.into(),
-                name: name.into(),
-            },
-            target: gitpoulpi_core::domain::Oid::from_hex(&"1".repeat(40)).unwrap(),
-            visibility: Default::default(),
-            is_head: false,
-            upstream: None,
-            tag_sync: None,
-            multi_remote: None,
-        }
-    }
-
-    #[test]
-    fn default_target_prefers_a_remote_head_then_main_then_master() {
-        let with_head = [
-            remote_branch("origin", "HEAD"),
-            remote_branch("origin", "main"),
-        ];
-        assert_eq!(
-            default_target(&with_head, "origin").as_deref(),
-            Some("HEAD")
-        );
-        let with_master = [remote_branch("origin", "master")];
-        assert_eq!(
-            default_target(&with_master, "origin").as_deref(),
-            Some("master")
-        );
-        let with_main = [remote_branch("origin", "main")];
-        assert_eq!(
-            default_target(&with_main, "origin").as_deref(),
-            Some("main")
-        );
-        assert_eq!(default_target(&with_master, "other"), None);
-        assert_eq!(default_target(&[], "origin"), None);
-    }
-
-    #[test]
-    fn no_connected_provider_is_the_connect_first_sentence() {
-        let err = build_seed("x", &[], &[], &[]).unwrap_err();
-        assert_eq!(err, msg::pull_request::CONNECT_FIRST.get());
-    }
-}
-
 /// Why "Start a pull request" is disabled for `branch`, or `None` to offer
 /// it: no upstream (never pushed), or a remote whose host cannot be
 /// addressed (no matching integration and not a well-known host). The same
@@ -344,4 +294,54 @@ pub fn drop_pull_request_reason(
         .or_else(|| gitpoulpi_hosting::well_known_kind(&web_base));
     kind.is_none()
         .then(|| msg::pull_request::HOST_UNKNOWN.get().into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn remote_branch(remote: &str, name: &str) -> Ref {
+        Ref {
+            kind: RefKind::RemoteBranch {
+                remote: remote.into(),
+                name: name.into(),
+            },
+            target: gitpoulpi_core::domain::Oid::from_hex(&"1".repeat(40)).unwrap(),
+            visibility: Default::default(),
+            is_head: false,
+            upstream: None,
+            tag_sync: None,
+            multi_remote: None,
+        }
+    }
+
+    #[test]
+    fn default_target_prefers_a_remote_head_then_main_then_master() {
+        let with_head = [
+            remote_branch("origin", "HEAD"),
+            remote_branch("origin", "main"),
+        ];
+        assert_eq!(
+            default_target(&with_head, "origin").as_deref(),
+            Some("HEAD")
+        );
+        let with_master = [remote_branch("origin", "master")];
+        assert_eq!(
+            default_target(&with_master, "origin").as_deref(),
+            Some("master")
+        );
+        let with_main = [remote_branch("origin", "main")];
+        assert_eq!(
+            default_target(&with_main, "origin").as_deref(),
+            Some("main")
+        );
+        assert_eq!(default_target(&with_master, "other"), None);
+        assert_eq!(default_target(&[], "origin"), None);
+    }
+
+    #[test]
+    fn no_connected_provider_is_the_connect_first_sentence() {
+        let err = build_seed("x", &[], &[], &[]).unwrap_err();
+        assert_eq!(err, msg::pull_request::CONNECT_FIRST.get());
+    }
 }

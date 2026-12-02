@@ -233,7 +233,13 @@ impl Workspace {
                 }))
             });
         }
+        let ref_sections = refs.read(cx).hosting().clone();
         let subs = vec![
+            // The linked sources decide which `#123` of a commit message is a link.
+            cx.observe(&ref_sections, |this, sections, cx| {
+                let ctx = sections.read(cx).ui().ref_context();
+                this.right.update(cx, |r, cx| r.set_ref_context(ctx, cx));
+            }),
             cx.subscribe_in(
                 &hosting,
                 window,

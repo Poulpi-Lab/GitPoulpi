@@ -140,11 +140,27 @@ impl RightPanel {
                     }),
                 )
                 .when(bold, |d| d.font_weight(FontWeight::SEMIBOLD))
-                .child(
-                    TextView::markdown(SharedString::from(format!("{id}-text")), fenced(&text))
-                        .style(message_style(family.clone()))
-                        .selectable(true),
-                )
+                .child({
+                    // A message with a reference that resolves is marked up (the token is a link); any
+                    // other stays in its verbatim block. The marked-up text reads in the same size and
+                    // family, with no paragraph gap, so the two look alike.
+                    let linked = crate::hosting::refs::linked_markdown(&text, &self.ref_ctx);
+                    let marked = linked.is_some();
+                    div()
+                        .when(marked, |d| {
+                            d.font_family(family.clone())
+                                .text_size(px(crate::zoom::scale(13.0)))
+                                .line_height(gpui_kit::relative(1.4))
+                        })
+                        .child(
+                            TextView::markdown(
+                                SharedString::from(format!("{id}-text")),
+                                linked.unwrap_or_else(|| fenced(&text)),
+                            )
+                            .style(message_style(family.clone()).paragraph_gap(gpui_kit::rems(0.0)))
+                            .selectable(true),
+                        )
+                })
         };
         div()
             .debug_selector(|| "detail-message".to_string())

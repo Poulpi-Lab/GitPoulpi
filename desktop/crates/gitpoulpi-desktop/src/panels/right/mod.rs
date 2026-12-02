@@ -162,6 +162,9 @@ pub struct RightPanel {
     selection: Selection,
     /// The multi-selection of the commit's changed files (Ctrl or Shift click).
     commit_sel: gitpoulpi_app::file_selection::FileSelection,
+    /// What `#123` / `!45` / `ABC-12` in a commit message mean for this repository (only when its issues or
+    /// requests are linked): the tokens that resolve are links.
+    ref_ctx: gitpoulpi_hosting::refs::RefContext,
     /// Folders folded in the working-changes lists, as `status::fold_key`s (each list folds on its own).
     collapsed: HashSet<String>,
     /// The lists folded to their title (a click on a list's title).
@@ -285,6 +288,7 @@ impl RightPanel {
             proposal: None,
             selection: Selection::default(),
             commit_sel: Default::default(),
+            ref_ctx: Default::default(),
             collapsed: folded,
             collapsed_sections: folded_sections,
             folders_first: Self::folders_first_setting(cx),
@@ -329,6 +333,19 @@ impl RightPanel {
 
     /// What the repository's LFS state paints on the lists: the files stored with LFS, who holds a lock,
     /// whether the repository has LFS files ("LFS only" is offered) and the "not installed" banner.
+    /// The linked sources' reading of issue and request references (the Workspace pushes it when hosting
+    /// changes).
+    pub fn set_ref_context(
+        &mut self,
+        ctx: gitpoulpi_hosting::refs::RefContext,
+        cx: &mut Context<Self>,
+    ) {
+        if self.ref_ctx != ctx {
+            self.ref_ctx = ctx;
+            cx.notify();
+        }
+    }
+
     pub fn set_lfs(
         &mut self,
         files: HashSet<String>,

@@ -113,6 +113,40 @@ fn the_lfs_only_box_sits_at_the_end_of_the_filter_row_and_filters_the_commits_fi
         ws.read_with(cx, |ws, _| !ws.lfs_only())
     });
     assert_eq!(listed(cx, &ws).len(), 2);
-    let _ = plain_repo;
-    let _ = on;
+}
+
+#[gpui_kit::test]
+fn a_message_with_a_resolving_reference_still_draws_its_summary_as_a_marked_up_line(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_config::ApiFamily;
+    use gitpoulpi_hosting::refs::{IssueLinker, RefContext};
+    let repo = plain_repo();
+    let (window, ws) = on(cx, &repo, "HEAD", 3);
+    let before = size_of(cx, window, "detail-summary");
+    // The linked tracker makes `#123` a link: the message is marked up instead of fenced, the line stays
+    // one line with its words.
+    ws.update(cx, |ws, cx| {
+        ws.right.update(cx, |r, cx| {
+            r.set_ref_context(
+                RefContext {
+                    issues: Some(IssueLinker {
+                        family: ApiFamily::Github,
+                        web_base: "https://example.com".into(),
+                        project: "orbit/app".into(),
+                        project_keys: Vec::new(),
+                        cards: Vec::new(),
+                    }),
+                    pulls: None,
+                },
+                cx,
+            )
+        })
+    });
+    settle(cx, window);
+    let after = size_of(cx, window, "detail-summary");
+    assert!(
+        after.height <= before.height + gpui_kit::px(4.0),
+        "the summary keeps its one line: {before:?} then {after:?}"
+    );
 }

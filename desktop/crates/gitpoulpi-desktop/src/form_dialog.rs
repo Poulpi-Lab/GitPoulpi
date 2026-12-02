@@ -320,6 +320,8 @@ pub struct FormView {
     combos: Vec<Option<ComboState>>,
     /// The tools of this form, as buttons beside Cancel and as keys.
     tools: Vec<(Tool, String, ToolRun)>,
+    /// What hovering a tool's button says (the terminal's tip line).
+    tool_tips: Vec<(Tool, String)>,
     error: Option<String>,
     touched: bool,
     validate: Validate,
@@ -568,6 +570,7 @@ impl FormView {
             extra: None,
             buttons: Vec::new(),
             chips: Vec::new(),
+            tool_tips: Vec::new(),
             hints: Vec::new(),
             body: None,
             on_edit: None,
@@ -864,6 +867,28 @@ impl FormView {
         self.tools.retain(|(t, _, _)| *t != tool);
         self.tools.push((tool, label, Rc::new(run)));
         cx.notify();
+    }
+
+    /// The label of `tool`'s button (tests).
+    pub fn tool_label(&self, tool: Tool) -> Option<String> {
+        self.tools
+            .iter()
+            .find(|(t, _, _)| *t == tool)
+            .map(|(_, l, _)| l.clone())
+    }
+
+    /// What hovering `tool`'s button says (tests).
+    pub fn tool_tip(&self, tool: Tool) -> Option<String> {
+        self.tool_tips
+            .iter()
+            .find(|(t, _)| *t == tool)
+            .map(|(_, tip)| tip.clone())
+    }
+
+    /// The words shown while the pointer is on the button of `tool`.
+    pub fn set_tool_tip(&mut self, tool: Tool, tip: String) {
+        self.tool_tips.retain(|(t, _)| *t != tool);
+        self.tool_tips.push((tool, tip));
     }
 
     /// Whether this form has `tool`.
@@ -1394,12 +1419,24 @@ impl Render for FormView {
                     })
                     .children(self.tools.iter().map(|(tool, label, run)| {
                         let (tool, run, me) = (*tool, run.clone(), me.clone());
-                        button(tool.id(), label.clone(), false).on_click(move |_, window, cx| {
-                            let values = me.update(cx, |this, cx| this.values(cx));
-                            if let Ok(values) = values {
-                                run(&values, window, cx);
-                            }
-                        })
+                        let tip = self
+                            .tool_tips
+                            .iter()
+                            .find(|(t, _)| *t == tool)
+                            .map(|(_, tip)| SharedString::from(tip.clone()));
+                        button(tool.id(), label.clone(), false)
+                            .when_some(tip, |b, tip| {
+                                b.tooltip(move |window, cx| {
+                                    gpui_kit::component::tooltip::Tooltip::new(tip.clone())
+                                        .build(window, cx)
+                                })
+                            })
+                            .on_click(move |_, window, cx| {
+                                let values = me.update(cx, |this, cx| this.values(cx));
+                                if let Ok(values) = values {
+                                    run(&values, window, cx);
+                                }
+                            })
                     }))
                     .children(write_button)
                     .children(self.buttons.iter().enumerate().map(|(n, (label, run))| {

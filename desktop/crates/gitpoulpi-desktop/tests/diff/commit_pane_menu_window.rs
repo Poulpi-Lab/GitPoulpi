@@ -354,6 +354,9 @@ fn delete_asks_and_ignore_writes_the_rule(cx: &mut TestAppContext) {
         vec![sp::fm_ignore_name("top.txt"), sp::fm_ignore_ext("txt")]
     );
     click_menu_row(cx, window, &ws, &sp::fm_ignore_ext("txt"));
+    // Every rule row asks which file it goes into first (the terminal UI's picker).
+    wait_until(cx, "the file picker", |cx| dialog_open(cx, window));
+    answer(cx, window, 0);
     wait_until(cx, "the rule", |_| {
         std::fs::read_to_string(repo.root().join(".gitignore")).is_ok_and(|t| t.contains("*.txt"))
     });
@@ -492,6 +495,8 @@ fn a_folder_rows_ignore_and_treat_rows_write_their_rules(cx: &mut TestAppContext
     let sel = row_of(cx, &ws, "src");
     right_click_row(cx, window, &sel);
     click_menu_row(cx, window, &ws, &sp::fo_ignore_named("src/"));
+    wait_until(cx, "the file picker", |cx| dialog_open(cx, window));
+    answer(cx, window, 0);
     wait_until(cx, "the rule", |_| {
         std::fs::read_to_string(repo.root().join(".gitignore")).is_ok_and(|t| t.contains("src/"))
     });
@@ -505,6 +510,8 @@ fn a_folder_rows_ignore_and_treat_rows_write_their_rules(cx: &mut TestAppContext
         ]
     );
     click_menu_row(cx, window, &ws, sp::FO_TREAT_BINARY.get());
+    wait_until(cx, "the file picker", |cx| dialog_open(cx, window));
+    answer(cx, window, 0);
     wait_until(cx, "the attribute", |_| {
         std::fs::read_to_string(repo.root().join(".gitattributes"))
             .is_ok_and(|t| t.contains("src/"))
@@ -623,4 +630,47 @@ fn a_commit_pdf_offers_open_with_and_a_picture_edit_image_in_and_a_text_file_nei
 
 fn press(cx: &mut TestAppContext, window: AnyWindowHandle, keys: &'static str) {
     commit_ops_common::press(cx, window, keys)
+}
+
+#[gpui_kit::test]
+fn every_rule_row_asks_which_file_it_goes_into_and_escape_writes_nothing(cx: &mut TestAppContext) {
+    use gitpoulpi_i18n::msg::{overlays as ov, status_pane as sp};
+    let repo = repo();
+    let (window, ws) = on_commit(cx, &repo);
+    let sel = row_of(cx, &ws, "src/a.txt");
+    right_click_row(cx, window, &sel);
+    click_menu_row(cx, window, &ws, sp::FM_IGNORE.get());
+    click_menu_row(cx, window, &ws, &sp::fm_ignore_name("a.txt"));
+    wait_until(cx, "the file picker", |cx| dialog_open(cx, window));
+    let spec = cx
+        .update(|cx| gitpoulpi_desktop::dialogs::current(cx))
+        .expect("the picker is open")
+        .read_with(cx, |q, _| q.spec().clone());
+    // The title counts the rows, the root file is the first (the default), then the folder's own, then the
+    // per-clone file; the hint is the terminal UI's.
+    let total = spec.choices.len();
+    assert_eq!(total, 3, "{:?}", spec.choices);
+    assert_eq!(spec.title, ov::rule_file_title_ignore(total, total));
+    assert_eq!(spec.hint, ov::RULE_FILE_PICKER_HINT.get());
+    assert!(spec.choices[0].label.starts_with(".gitignore"));
+    assert!(spec.choices[1].label.starts_with("src/.gitignore"));
+    assert!(spec.choices[2].label.starts_with(".git/info/exclude"));
+    // Escape writes nothing.
+    press(cx, window, "escape");
+    assert!(!dialog_open(cx, window));
+    assert!(
+        std::fs::read_to_string(repo.root().join(".gitignore")).is_err(),
+        "nothing was written"
+    );
+    // The folder's own file receives the rule.
+    right_click_row(cx, window, &sel);
+    click_menu_row(cx, window, &ws, sp::FM_IGNORE.get());
+    click_menu_row(cx, window, &ws, &sp::fm_ignore_name("a.txt"));
+    wait_until(cx, "the file picker", |cx| dialog_open(cx, window));
+    answer(cx, window, 1);
+    wait_until(cx, "the rule in the folder's file", |_| {
+        std::fs::read_to_string(repo.root().join("src/.gitignore"))
+            .is_ok_and(|t| t.contains("a.txt"))
+    });
+    assert!(std::fs::read_to_string(repo.root().join(".gitignore")).is_err());
 }

@@ -24,7 +24,6 @@ use super::file_views::FileTarget;
 use super::Workspace;
 use crate::commands::file_ops::{self, FileOp};
 use crate::daemon::commit_ops::short;
-use crate::daemon::repo_ops as rules;
 use crate::pane_menu::{self, PaneKind, PaneList, PaneMenuInput, PaneOp, PaneTarget};
 use crate::panels::diff::DiffSource;
 use crate::panels::file_views::insight::Mode;
@@ -285,24 +284,14 @@ impl Workspace {
                 } else {
                     RuleScope::Extension
                 };
-                let mut seen = std::collections::HashSet::new();
-                let mut said = None;
-                for path in &t.paths {
-                    let Some(pattern) = rules::ignore_pattern(path, scope) else {
-                        continue;
-                    };
-                    if !seen.insert(pattern.clone()) {
-                        continue;
-                    }
-                    if let Some(action) = rules::ignore_action(path, scope) {
-                        self.backend.submit(action);
-                        said = Some(msg::status_list::ignoring_in(&pattern, ".gitignore"));
-                    }
-                }
-                match said {
-                    Some(said) => self.say(said, cx),
-                    None => self.say(msg::status_list::NO_EXTENSION.get(), cx),
-                }
+                self.pick_rule_file(
+                    gitpoulpi_core::domain::RuleKind::Ignore,
+                    t.paths.clone(),
+                    scope,
+                    None,
+                    window,
+                    cx,
+                );
             }
             PaneOp::TreatBinary | PaneOp::TreatText => {
                 let treat = if op == PaneOp::TreatBinary {
@@ -310,12 +299,14 @@ impl Workspace {
                 } else {
                     Treat::Text
                 };
-                self.backend.submit(Action::TreatAs {
-                    paths: t.paths.iter().map(|p| p.replace('\\', "/")).collect(),
-                    scope: RuleScope::File,
-                    treat,
-                    file: None,
-                });
+                self.pick_rule_file(
+                    gitpoulpi_core::domain::RuleKind::Attributes,
+                    t.paths.clone(),
+                    RuleScope::File,
+                    Some(treat),
+                    window,
+                    cx,
+                );
             }
             PaneOp::CopyPaths | PaneOp::CopyFullPaths => {
                 let lines: Vec<String> = t
@@ -694,15 +685,14 @@ impl Workspace {
             }
             PaneOp::IgnoreFolder => {
                 let folder = t.folder.clone().unwrap_or_default();
-                match rules::ignore_action(&folder, RuleScope::Folder) {
-                    Some(action) => {
-                        let pattern =
-                            rules::ignore_pattern(&folder, RuleScope::Folder).unwrap_or_default();
-                        self.backend.submit(action);
-                        self.say(msg::status_list::ignoring_in(&pattern, ".gitignore"), cx);
-                    }
-                    None => self.say(msg::status_list::NO_EXTENSION.get(), cx),
-                }
+                self.pick_rule_file(
+                    gitpoulpi_core::domain::RuleKind::Ignore,
+                    vec![folder],
+                    RuleScope::Folder,
+                    None,
+                    window,
+                    cx,
+                );
             }
             PaneOp::TreatFolderBinary | PaneOp::TreatFolderText => {
                 let folder = t.folder.clone().unwrap_or_default();
@@ -711,22 +701,14 @@ impl Workspace {
                 } else {
                     Treat::Text
                 };
-                let Some(pattern) = gitpoulpi_core::domain::rule_pattern(
+                self.pick_rule_file(
                     gitpoulpi_core::domain::RuleKind::Attributes,
-                    ".gitattributes",
-                    &folder,
+                    vec![folder],
                     RuleScope::Folder,
-                ) else {
-                    return self.say(msg::status_list::NO_EXTENSION.get(), cx);
-                };
-                self.backend
-                    .submit(rules::treat_action(&folder, RuleScope::Folder, treat));
-                let said = if treat == Treat::Binary {
-                    msg::status_list::treating_binary(&folder, &pattern, ".gitattributes")
-                } else {
-                    msg::status_list::treating_text(&folder, &pattern, ".gitattributes")
-                };
-                self.say(said, cx);
+                    Some(treat),
+                    window,
+                    cx,
+                );
             }
             PaneOp::Stage
             | PaneOp::Unstage

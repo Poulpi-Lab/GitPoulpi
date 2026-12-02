@@ -65,6 +65,7 @@ mod refs_pane;
 mod repo;
 mod repo_lfs;
 mod review;
+mod rule_picker;
 mod sequence_strip;
 mod stage;
 pub mod views;

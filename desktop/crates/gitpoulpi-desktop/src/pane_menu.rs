@@ -18,7 +18,12 @@ use gitpoulpi_i18n::msg::status_pane as sp;
 
 use crate::commands::repo_ops::RepoOp;
 use crate::daemon::repo_ops as rules;
-use crate::ref_menu::{glyph, Item};
+use crate::ref_menu::Item;
+
+/// The terminal UI's context menus carry no glyph in front of a row, so the desktop's do not either.
+fn glyph(_glyph: &str, text: String) -> String {
+    text
+}
 
 /// The list a menu was opened on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

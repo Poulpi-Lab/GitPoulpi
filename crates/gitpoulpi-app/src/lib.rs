@@ -52,6 +52,7 @@ pub mod path_elide;
 pub mod prefix_hint;
 pub mod provider_caps;
 pub mod ref_rules;
+pub mod rule_files;
 pub mod refs_sections;
 pub mod refs_tree;
 pub mod registry;

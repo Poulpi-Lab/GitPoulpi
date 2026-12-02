@@ -239,6 +239,8 @@ fn discard_in_a_folder_menu_asks_and_ignore_and_create_file_work(cx: &mut TestAp
     );
     right_click_path(cx, window, &ws, "src");
     click_menu_row(cx, window, &ws, &sp::fo_ignore_named("src/"));
+    wait_until(cx, "the file picker", |cx| dialog_open(cx, window));
+    answer(cx, window, 0);
     wait_until(cx, "the rule", |_| {
         std::fs::read_to_string(repo.root().join(".gitignore")).is_ok_and(|t| t.contains("src/"))
     });

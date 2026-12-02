@@ -85,10 +85,14 @@ impl Workspace {
 
     /// The caption of the menu of `target` (the terminal UI's: the ref's name, `stash@{n}`, a remote as
     /// "remote origin", a worktree's folder name, a submodule's path).
-    fn menu_title_of(&self, target: &RefTarget, _cx: &gpui_kit::App) -> String {
+    pub(in crate::app) fn menu_title_of(&self, target: &RefTarget, _cx: &gpui_kit::App) -> String {
         match target {
             RefTarget::RemoteNode(name) => msg::remotes::menu_title(name),
             RefTarget::Stash(id) => format!("stash@{{{id}}}"),
+            // The `+` menu of the WORKTREES header has no worktree: its own caption.
+            RefTarget::Worktree(path) if path.is_empty() => {
+                msg::worktree_manage::PLUS_TITLE.get().to_string()
+            }
             RefTarget::Worktree(path) => std::path::Path::new(path)
                 .file_name()
                 .map(|n| n.to_string_lossy().into_owned())

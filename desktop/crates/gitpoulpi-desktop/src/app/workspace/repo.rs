@@ -100,7 +100,13 @@ impl Workspace {
             RepoOp::WorktreeMergeInto => self.start_worktree_merge(target, window, cx),
             RepoOp::WorktreeRemove => match self.worktree_of(&target, cx) {
                 Some(w) => self.start_worktree_remove(w, window, cx),
-                None => self.no_worktree(cx),
+                // A path the repository no longer lists: say so (the terminal UI's `not_listed`).
+                None => match &target {
+                    Some(RefTarget::Worktree(path)) if !path.is_empty() => {
+                        self.say(msg::worktree_manage::not_listed(path), cx)
+                    }
+                    _ => self.no_worktree(cx),
+                },
             },
             RepoOp::SubmoduleUpdate | RepoOp::SubmoduleInit | RepoOp::SubmoduleOpen => {
                 self.submodule_op(op, target, cx)
@@ -197,8 +203,9 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let title = self.menu_title_of(&target, cx);
         self.show_menu(
-            move |cx| RefMenu::new(items, at, cx),
+            move |cx| RefMenu::new(items, at, cx).with_title(title),
             target,
             None,
             window,
@@ -705,7 +712,9 @@ impl Workspace {
             let kept = old.name.clone();
             let (old_fetch, old_push) = (
                 old.fetch_url.clone(),
-                old.push_url.clone().unwrap_or_else(|| old.fetch_url.clone()),
+                old.push_url
+                    .clone()
+                    .unwrap_or_else(|| old.fetch_url.clone()),
             );
             let check = move |v: &form_dialog::Values| {
                 rules::validate_remote_name(v.text(0), &remotes, Some(&kept))?;

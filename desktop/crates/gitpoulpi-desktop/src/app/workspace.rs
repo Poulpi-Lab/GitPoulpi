@@ -50,6 +50,7 @@ mod git_patch;
 mod git_sync;
 mod stuck;
 pub(in crate::app) use stuck::load_pending as load_pending_stash;
+mod branch_sync;
 mod history;
 mod hosting;
 mod issue_refs;
@@ -69,7 +70,6 @@ mod stage;
 pub mod views;
 mod worktree_form;
 mod worktree_remove;
-mod branch_sync;
 
 use super::live::LiveState;
 use crate::commands::context::WindowState;

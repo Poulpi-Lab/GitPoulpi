@@ -4,6 +4,7 @@
 //! Merge / Rebase / Cancel menu, up to date or ahead is the plain checkout. Real double clicks, the state of
 //! the repository and the status line asserted.
 
+use crate::gesture_common::{double_click_at, refs_row_centre};
 use crate::refs_ops_common;
 
 use gitpoulpi_core::domain::Direction;
@@ -60,23 +61,26 @@ fn diverged() -> FixtureRepo {
     repo
 }
 
-/// What a double click on a Refs row does: the row's `Open` event, which is the Checkout command on the row's
-/// ref (the sidebar rows' real mouse events are not deliverable in the headless window; the pill's double click
-/// and Enter reach the same command).
+/// A real double click (two presses and releases, `click_count` 1 then 2) on the row of `t` in the Refs
+/// sidebar, on its label.
 fn double_click(
     cx: &mut TestAppContext,
     window: AnyWindowHandle,
     ws: &Entity<Workspace>,
     t: RefTarget,
 ) {
-    select(cx, ws, t.clone());
-    run_op(
+    let RefTarget::Remote(full) = &t else {
+        panic!("a remote branch row")
+    };
+    let label = full.split_once('/').map_or(full.as_str(), |(_, b)| b);
+    let at = refs_row_centre(
         cx,
         window,
         ws,
-        gitpoulpi_desktop::commands::refs_ops::RefOp::Checkout,
-        Some(t),
+        gitpoulpi_desktop::panels::refs::SectionKind::Remote,
+        label,
     );
+    double_click_at(cx, window, at);
 }
 
 #[gpui_kit::test]

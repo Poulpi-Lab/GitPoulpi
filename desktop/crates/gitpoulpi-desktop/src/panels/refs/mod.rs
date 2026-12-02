@@ -218,6 +218,8 @@ struct Palette {
     muted: Hsla,
     folder: Hsla,
     warning: Hsla,
+    success: Hsla,
+    danger: Hsla,
     accent: Hsla,
     selection: Hsla,
     hover: Hsla,
@@ -445,6 +447,8 @@ impl Render for RefsPanel {
             muted: skin.muted,
             folder: skin.warning,
             warning: skin.warning,
+            success: skin.success,
+            danger: skin.danger,
             accent: skin.accent,
             selection: skin.selection,
             hover: skin.hover,
@@ -547,31 +551,61 @@ impl Render for RefsPanel {
                         .child(note),
                 )
             })
-            .child(
+            // The terminal UI's box: a rounded frame titled "Filter" on its top border, a " / " before the
+            // text (lit while the box is edited or holds a filter), the border lit while it is edited.
+            .child({
+                let editing = self.filter.focus_handle(cx).is_focused(window);
+                let lit = editing || !self.query.is_empty();
                 v_flex()
                     .relative()
                     .flex_none()
+                    .mt(zpx(7.0))
+                    .h(zpx(32.0))
+                    .px(zpx(6.0))
+                    .justify_center()
                     .border_1()
-                    .border_color(skin.border)
-                    .rounded(zpx(3.0))
-                    .p(zpx(4.0))
-                    .gap(zpx(2.0))
+                    .border_color(if editing { skin.accent } else { skin.border })
+                    .rounded(zpx(6.0))
                     .child(
                         div()
-                            .px(zpx(4.0))
+                            .absolute()
+                            .top(zpx(-8.0))
+                            .left(zpx(10.0))
+                            .px(zpx(3.0))
+                            .bg(skin.side_bg)
                             .text_xs()
-                            .text_color(skin.muted)
+                            .text_color(if editing { skin.accent } else { skin.muted })
                             .child(msg::sidebar::FILTER_TITLE.get()),
                     )
-                    .child(Input::new(&self.filter).small().cleanable(true))
+                    .child(
+                        h_flex()
+                            .items_center()
+                            .gap(zpx(4.0))
+                            .child(
+                                div()
+                                    .flex_none()
+                                    .text_sm()
+                                    .text_color(if lit { skin.text } else { skin.muted })
+                                    .child("/"),
+                            )
+                            .child(
+                                div().flex_1().min_w_0().child(
+                                    Input::new(&self.filter)
+                                        .small()
+                                        .appearance(false)
+                                        .bordered(false)
+                                        .cleanable(true),
+                                ),
+                            ),
+                    )
                     .children(
                         crate::commands::nav_badges::char_for(
                             crate::commands::nav_badges::NavTarget::RefsFilter,
                             cx,
                         )
                         .map(|c| crate::commands::nav_badges::chip(c, &skin)),
-                    ),
-            )
+                    )
+            })
             .child(
                 div()
                     .flex_1()

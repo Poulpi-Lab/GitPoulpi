@@ -8,6 +8,8 @@ mod commit_ops_common;
 mod gesture_common;
 #[path = "../refs_ops_common/mod.rs"]
 mod refs_ops_common;
+#[path = "../repo_ops_common/mod.rs"]
+mod repo_ops_common;
 #[path = "../tabs_common/mod.rs"]
 mod tabs_common;
 
@@ -28,6 +30,7 @@ mod refs_branches_window;
 mod refs_layout_window;
 mod refs_menu_tui_parity_window;
 mod refs_menu_window;
+mod refs_pane_leftovers_window;
 mod refs_pane_window;
 mod refs_remote_checkout_window;
 mod refs_section_menu_window;

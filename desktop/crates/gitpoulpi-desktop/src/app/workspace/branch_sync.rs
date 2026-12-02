@@ -40,7 +40,9 @@ pub fn candidates(refs: &[Ref]) -> Vec<Candidate> {
             };
             let upstream = r.upstream.as_deref()?;
             let upstream_tip = refs.iter().find_map(|o| match &o.kind {
-                RefKind::RemoteBranch { remote, name } if format!("{remote}/{name}") == upstream => {
+                RefKind::RemoteBranch { remote, name }
+                    if format!("{remote}/{name}") == upstream =>
+                {
                     Some(o.target)
                 }
                 _ => None,

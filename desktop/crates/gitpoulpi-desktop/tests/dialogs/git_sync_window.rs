@@ -74,19 +74,27 @@ fn pull_all_branches_asks_about_a_behind_branch_checked_out_in_another_worktree(
     let (window, _ws) = open(cx, &repo);
     run(cx, window, "git_prefix.pull_all_branches");
     wait_until(cx, "the question", |cx| dialog_open(cx, window));
-    let q = cx.update(|cx| gitpoulpi_desktop::dialogs::current(cx)).unwrap();
+    let q = cx
+        .update(|cx| gitpoulpi_desktop::dialogs::current(cx))
+        .unwrap();
     let (title, lines, labels, selected) = q.read_with(cx, |q, _| {
         (
             q.spec().title.clone(),
             q.spec().lines.clone(),
-            q.spec().choices.iter().map(|c| c.label.clone()).collect::<Vec<_>>(),
+            q.spec()
+                .choices
+                .iter()
+                .map(|c| c.label.clone())
+                .collect::<Vec<_>>(),
             q.highlighted(),
         )
     });
     assert_eq!(title, m::DLG_TITLE.get());
     assert_eq!(lines[0], m::DLG_QUESTION.get());
     assert!(
-        lines.iter().any(|l| l.contains("topic") && l.contains("topic-wt")),
+        lines
+            .iter()
+            .any(|l| l.contains("topic") && l.contains("topic-wt")),
         "{lines:?}"
     );
     assert_eq!(

@@ -309,7 +309,11 @@ impl Render for ChoiceView {
             .child(if list {
                 v_flex().gap_1().children(buttons).into_any_element()
             } else {
-                h_flex().gap_2().flex_wrap().children(buttons).into_any_element()
+                h_flex()
+                    .gap_2()
+                    .flex_wrap()
+                    .children(buttons)
+                    .into_any_element()
             })
             .when_some(detail, |d, text| {
                 d.child(div().text_xs().text_color(skin.muted).child(text))
@@ -335,7 +339,16 @@ pub fn open(
     on_dismiss: impl FnOnce() + 'static,
 ) {
     let highlighted = (spec.highlight_first && !spec.choices.is_empty()).then_some(0);
-    open_with(window, cx, spec, highlighted, false, false, on_answer, on_dismiss)
+    open_with(
+        window,
+        cx,
+        spec,
+        highlighted,
+        false,
+        false,
+        on_answer,
+        on_dismiss,
+    )
 }
 
 /// Opens a box of lettered buttons like the terminal UI's `Confirm`: the labels are shown as they are (they
@@ -349,7 +362,16 @@ pub fn open_buttons(
     on_answer: impl FnOnce(usize, &mut App) + 'static,
     on_dismiss: impl FnOnce() + 'static,
 ) {
-    open_with(window, cx, spec, Some(focused), true, false, on_answer, on_dismiss)
+    open_with(
+        window,
+        cx,
+        spec,
+        Some(focused),
+        true,
+        false,
+        on_answer,
+        on_dismiss,
+    )
 }
 
 /// Opens the answers as a vertical list of numbered rows like the terminal UI's tag delete dialog: the
@@ -363,9 +385,19 @@ pub fn open_list(
     on_answer: impl FnOnce(usize, &mut App) + 'static,
     on_dismiss: impl FnOnce() + 'static,
 ) {
-    open_with(window, cx, spec, Some(selected), false, true, on_answer, on_dismiss)
+    open_with(
+        window,
+        cx,
+        spec,
+        Some(selected),
+        false,
+        true,
+        on_answer,
+        on_dismiss,
+    )
 }
 
+#[allow(clippy::too_many_arguments)]
 fn open_with(
     window: &mut Window,
     cx: &mut App,

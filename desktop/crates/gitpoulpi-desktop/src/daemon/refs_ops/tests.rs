@@ -213,12 +213,12 @@ fn the_tag_delete_question_follows_where_the_tag_lives() {
             // The palette's "delete from remote" starts on the remote row.
             assert_eq!(first, 1);
             assert_eq!(
-            rows,
-            vec![
-                TagScope::Local,
-                TagScope::Remote("origin".into()),
-                TagScope::Both("origin".into())
-            ]
+                rows,
+                vec![
+                    TagScope::Local,
+                    TagScope::Remote("origin".into()),
+                    TagScope::Both("origin".into())
+                ]
             );
         }
         _ => panic!("asks where"),

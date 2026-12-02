@@ -201,6 +201,11 @@ pub fn build_sections(input: &Inputs) -> Vec<Section> {
     let mut out = Vec::new();
     for kind in shown.into_iter().filter_map(Kind::of_section) {
         let (rows, names): (Vec<Row>, Vec<String>) = match kind {
+            // Shown on request in a repository with no linked worktree: the hint (no row, not even the main
+            // worktree's), and the header's `+` creates the first one.
+            Kind::Worktrees if linked_worktree_count(input.worktrees) == 0 => {
+                (Vec::new(), Vec::new())
+            }
             Kind::Worktrees => (
                 input.worktrees.iter().map(worktree_row).collect(),
                 Vec::new(),

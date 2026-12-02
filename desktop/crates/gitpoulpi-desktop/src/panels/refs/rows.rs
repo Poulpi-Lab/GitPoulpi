@@ -45,6 +45,27 @@ impl RefsPanel {
                 .map(|info| tooltip_lines(full_name, info).join("\n")),
             _ => None,
         };
+        // A local branch with extra push targets carries the remotes badge: health in colour, the forms of the
+        // terminal UI's `multi_remote_badge`, the tooltip in words.
+        let badge = match (&row.kind, kind) {
+            (RowKind::Ref { full_name, .. }, Kind::Local) => {
+                view.multi.get(full_name).map(|targets| {
+                    use gitpoulpi_app::multi_remote as mr;
+                    let color = match mr::health(targets) {
+                        mr::Health::InSync => pal.success,
+                        mr::Health::Pending => pal.warning,
+                        mr::Health::Diverged => pal.danger,
+                    };
+                    (
+                        SharedString::from(mr::narrow_form(targets)),
+                        color,
+                        mr::tooltip_lines(full_name, targets).join("\n"),
+                        "refs.remotes",
+                    )
+                })
+            }
+            _ => None,
+        };
         let (text, muted, accent) = (pal.text, pal.muted, pal.accent);
         let hover_bg = pal.hover;
         let sel_bg = pal.selection;
@@ -202,6 +223,29 @@ impl RefsPanel {
                     )
                 },
             )
+            .when_some(badge, |d, (text, color, tip, command)| {
+                let me = me.clone();
+                let kind = section.kind;
+                d.child(
+                    div()
+                        .id(("ref-badge", salt + ix))
+                        .debug_selector(move || format!("ref-badge-{}", salt + ix))
+                        .flex_none()
+                        .text_xs()
+                        .text_color(color)
+                        .cursor_pointer()
+                        .child(text)
+                        .tooltip(move |window, cx| {
+                            gpui_kit::component::tooltip::Tooltip::new(tip.clone()).build(window, cx)
+                        })
+                        // A click on the badge edits the remotes of the branch (the row's `u` key).
+                        .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+                            cx.stop_propagation();
+                            let _ = me.update(cx, |this, cx| this.select(kind, ix, cx));
+                            crate::commands::run_id(command, window, cx);
+                        }),
+                )
+            })
             .when_some(tag_where, |d, w| {
                 d.child(
                     div()
@@ -312,6 +356,7 @@ impl RefsPanel {
             hidden: self.hidden.clone(),
             solo: self.solo.clone(),
             leftovers: self.leftover_remotes(),
+            multi: Arc::new(self.multi_remote_targets()),
             cursor: self
                 .cursor
                 .as_ref()
@@ -394,6 +439,11 @@ impl RefsPanel {
                                 .size(zpx(13.0))
                                 .text_color(pal.muted),
                         )
+                        // The hover label of the terminal UI's header `+`.
+                        .tooltip(move |window, cx| {
+                            gpui_kit::component::tooltip::Tooltip::new(plus_tip(kind))
+                                .build(window, cx)
+                        })
                         .on_click(move |_, window, cx| {
                             cx.stop_propagation();
                             crate::commands::run_id(command, window, cx);
@@ -435,6 +485,28 @@ impl RefsPanel {
                 boxed.flex_none().child(body.h(px(body_h)))
             };
         }
+        // An open section with nothing in it says so (the terminal UI's "(none)" line; a WORKTREES section shown
+        // with no linked worktree says how to create one).
+        if open && rows == 0 {
+            let text = if kind == Kind::Worktrees {
+                gitpoulpi_i18n::msg::worktree_manage::EMPTY_HINT.get()
+            } else {
+                gitpoulpi_i18n::msg::sidebar::NONE.get()
+            };
+            boxed = boxed.child(
+                div()
+                    .id(("sec-none", si))
+                    .debug_selector(move || format!("sec-none-{si}"))
+                    .flex_none()
+                    .h(px(super::row_h()))
+                    .px(zpx(8.0))
+                    .flex()
+                    .items_center()
+                    .text_sm()
+                    .text_color(pal.muted)
+                    .child(SharedString::from(format!("  {text}"))),
+            );
+        }
         // The flag a pending Ctrl+N hands this section.
         if let Some(c) = crate::commands::nav_badges::char_for(
             crate::commands::nav_badges::NavTarget::Refs(kind),
@@ -447,6 +519,16 @@ impl RefsPanel {
     }
 }
 
+/// The hover label of a section header's `+`: Add Remote on REMOTE, Create worktree on WORKTREES.
+fn plus_tip(kind: Kind) -> String {
+    match kind {
+        Kind::Worktrees => gitpoulpi_i18n::msg::worktree_manage::PLUS_TIP
+            .get()
+            .to_string(),
+        _ => gitpoulpi_i18n::msg::sidebar::ADD_REMOTE.get().to_string(),
+    }
+}
+
 /// What a row needs besides the section: the sets and the selection.
 pub(super) struct RowView {
     pub(super) tags: Arc<HashMap<String, TagInfo>>,
@@ -455,5 +537,7 @@ pub(super) struct RowView {
     pub(super) solo: HashSet<String>,
     /// Remote namespaces no remote is configured for: their root row says so.
     pub(super) leftovers: HashSet<String>,
+    /// The local branches with extra push targets, by name: the remotes badge.
+    pub(super) multi: Arc<HashMap<String, Vec<gitpoulpi_core::domain::RemoteTargetState>>>,
     pub(super) cursor: Option<String>,
 }

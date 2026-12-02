@@ -9,8 +9,8 @@ use gitpoulpi_app::group_plan::{self, Decision};
 use gitpoulpi_config::PullButtonMode;
 use gitpoulpi_core::domain::OperationState;
 use gitpoulpi_core::domain::{
-    GroupAction, GroupMode, OperationKind, PullMode, PullOptions, Remote,
-    RemoteGroupPlan, RemoteGroupPlanRequest, TargetRef,
+    GroupAction, GroupMode, OperationKind, PullMode, PullOptions, Remote, RemoteGroupPlan,
+    RemoteGroupPlanRequest, TargetRef,
 };
 use gitpoulpi_i18n::msg;
 use gitpoulpi_link::ref_drop::{head_branch, pull_action, push_action, HeadBranch};

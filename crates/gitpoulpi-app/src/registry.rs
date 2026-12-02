@@ -312,7 +312,6 @@ mod tests {
                 assert!(
                     id.starts_with("settings.")
                         || id.starts_with("folder_picker.")
-                        || id.starts_with("palette.scroll_commit_message_")
                         || matches!(
                             id,
                             "log.details_scroll_left"
@@ -343,7 +342,6 @@ mod tests {
         };
         assert!(terminal("log.details_scroll_left"));
         assert!(terminal("log_files.scroll_right"));
-        assert!(terminal("palette.scroll_commit_message_up"));
         assert!(terminal("folder_picker.choose"));
         assert!(terminal("refs.scroll_left"));
         assert!(terminal("palette.tab_dir_quit_cd"));

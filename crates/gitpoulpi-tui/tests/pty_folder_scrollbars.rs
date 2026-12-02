@@ -13,6 +13,8 @@ use xtask::pty::{Screen, Terminal};
 
 const STEP: Duration = Duration::from_secs(30);
 const DIRS: usize = 60;
+/// How the picker marks a folder row: its platform's separator.
+const SEP: &str = if cfg!(windows) { "\\" } else { "/" };
 
 /// Every column of `row` that draws `glyph` (two lists can have a bar on one row).
 fn glyph_cols(s: &Screen, row: u16, glyph: &str) -> Vec<u16> {
@@ -58,8 +60,10 @@ fn open_picker_in(dir: &std::path::Path) -> (Terminal, tempfile::TempDir) {
     term.send_text(&dir.display().to_string().replace('\\', "/"))
         .unwrap();
     term.send_keys("Enter").unwrap();
-    term.wait_for("the folder listed", STEP, |s| s.contains("dir00/"))
-        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    term.wait_for("the folder listed", STEP, |s| {
+        s.contains(&format!("dir00{SEP}"))
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     (term, config)
 }
 
@@ -74,12 +78,15 @@ fn the_content_list_has_a_bar_that_drags_the_wheel_scrolls_and_the_keys_follow()
         .wait_for("the list and its bar", STEP, |s| bar_ends(s).is_some())
         .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     let (first, last, col) = bar_ends(&start).unwrap();
-    assert!(!start.contains("dir59/"), "the list overflows");
+    assert!(
+        !start.contains(&format!("dir59{SEP}")),
+        "the list overflows"
+    );
 
     // Drag the thumb (right under the up arrow) past the bottom.
     term.drag((col, first + 1), (col, last + 3)).unwrap();
     term.wait_for("the list at its end", STEP, |s| {
-        s.contains("dir59/") && !s.contains("dir00/")
+        s.contains(&format!("dir59{SEP}")) && !s.contains(&format!("dir00{SEP}"))
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
 
@@ -88,16 +95,18 @@ fn the_content_list_has_a_bar_that_drags_the_wheel_scrolls_and_the_keys_follow()
         term.scroll(false, col - 10, first + 2).unwrap();
     }
     term.wait_for("the list back at its start", STEP, |s| {
-        s.contains("dir00/") && !s.contains("dir59/")
+        s.contains(&format!("dir00{SEP}")) && !s.contains(&format!("dir59{SEP}"))
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
 
     // A click focuses the list; End moves the selection to the last folder
     // and the list follows it.
-    let (c, r) = term.screen().find("dir00/").unwrap();
+    let (c, r) = term.screen().find(&format!("dir00{SEP}")).unwrap();
     term.click(c + 1, r).unwrap();
     term.send_keys("End").unwrap();
-    term.wait_for("the last folder in view", STEP, |s| s.contains("dir59/"))
-        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    term.wait_for("the last folder in view", STEP, |s| {
+        s.contains(&format!("dir59{SEP}"))
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     term.stop().unwrap();
 }

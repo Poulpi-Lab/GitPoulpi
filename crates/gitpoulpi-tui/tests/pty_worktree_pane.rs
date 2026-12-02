@@ -315,9 +315,16 @@ fn the_context_menu_opens_the_worktree_as_a_tab() {
 fn the_open_in_submenu_lists_only_the_entries_flagged_for_worktrees() {
     let marker = tempfile::tempdir().unwrap();
     let file = marker.path().join("marker.txt");
+    // Forward slashes: a Windows path's backslashes would be TOML escapes.
+    let target = file.display().to_string().replace('\\', "/");
+    // No `sh` on a Windows PATH: `cmd /c echo` writes the same marker.
+    let mark = if cfg!(windows) {
+        format!("cmd /c echo ${{cwd}}> {target}")
+    } else {
+        format!("sh -c 'echo ${{cwd}} > {target}'")
+    };
     let config = format!(
-        "[[ui.open_in]]\nlabel = \"Mark A\"\ncommand = \"sh -c 'echo ${{cwd}} > {}'\"\n\n[[ui.open_in]]\nlabel = \"Skip B\"\ncommand = \"true ${{cwd}}\"\nworktree = false\n",
-        file.display()
+        "[[ui.open_in]]\nlabel = \"Mark A\"\ncommand = \"{mark}\"\n\n[[ui.open_in]]\nlabel = \"Skip B\"\ncommand = \"true ${{cwd}}\"\nworktree = false\n"
     );
     let fx = fixture(&config);
     let mut term = launch(&fx.root, "pty-wt-open-in", fx.config.path());
@@ -458,7 +465,7 @@ fn merging_a_worktree_branch_into_main_lands_on_main() {
     wait_section(&mut term);
     row_menu(&mut term, "feature-x");
     click_text(&mut term, "Merge feature-x into...", "the picker", |s| {
-        s.contains("Merge feature-x into:") && s.contains("the merge runs there")
+        s.contains("Merge feature-x into:") && s.contains("main is checked out in")
     });
     click_text(&mut term, " Merge  ", "merged", |_| {
         common::git_try(

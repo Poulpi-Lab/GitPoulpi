@@ -52,13 +52,13 @@ fn ctrl_tab_and_ctrl_shift_tab_switch_tabs() {
         .kitty_answers()
         .spawn();
     // Ctrl+Tab (CSI u, modifiers 5): the next tab.
-    term.send_text("\x1b[9;5u").unwrap();
+    term.send_keys("C-Tab").unwrap();
     term.wait_for("the second tab", STEP, |s| {
         s.contains("sub-two-only") && !s.contains("sub-one-only")
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     // Ctrl+Shift+Tab (modifiers 6): back to the first.
-    term.send_text("\x1b[9;6u").unwrap();
+    term.send_keys("C-S-Tab").unwrap();
     term.wait_for("the first tab again", STEP, |s| {
         s.contains("sub-one-only") && !s.contains("sub-two-only")
     })

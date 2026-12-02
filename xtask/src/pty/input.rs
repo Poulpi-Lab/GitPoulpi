@@ -56,6 +56,12 @@ impl Terminal {
     /// Sends a key spec - see [`keys::encode_keys`] for the grammar.
     pub fn send_keys(&mut self, spec: &str) -> Result<()> {
         self.pace_keys();
+        if cfg!(windows) && spec == "Enter" {
+            // The debug build lags behind a ConPTY: an Enter sent while the
+            // list the typed text filters is still being redrawn runs the
+            // row that was selected before. Let the screen settle first.
+            let _ = self.wait_for_stable(Duration::from_millis(150), Duration::from_millis(600));
+        }
         // `cfg!` and not `#[cfg]`: both encodings compile (and are unit
         // tested) everywhere; only a ConPTY needs the second.
         let bytes = if cfg!(windows) {
@@ -70,9 +76,42 @@ impl Terminal {
     /// Sends literal text, exactly as typed. Use this rather than
     /// `send_keys` for anything that contains spaces or could collide
     /// with a key name.
+    ///
+    /// On a ConPTY plain printable text is typed: a few characters at a
+    /// time as Unicode key events (`keys::win32_text`, independent of the
+    /// keyboard layout), with a pause between the groups. The application
+    /// reads eight or more keys queued at once as a paste, which not every
+    /// input takes (the palette's query drops it); typing is what a person
+    /// does. Text holding control characters (an escape sequence, a line
+    /// break: the paste tests) goes out raw in one write.
     pub fn send_text(&mut self, text: &str) -> Result<()> {
-        self.pace_keys();
-        self.write_once(text)
+        if !cfg!(windows) || text.chars().any(char::is_control) {
+            self.pace_keys();
+            return self.write_once(text);
+        }
+        const GROUP: usize = 5;
+        // Longer than the application's wait for the next key of a run, so
+        // two groups never read as one burst.
+        const PAUSE: Duration = Duration::from_millis(60);
+        let chars: Vec<char> = text.chars().collect();
+        // Let the application finish what the last key started (a field that
+        // opens a suggestion list, a page that redraws): characters sent
+        // into that moment are lost.
+        let _ = self.wait_for_stable(Duration::from_millis(150), Duration::from_millis(600));
+        for (i, group) in chars.chunks(GROUP).enumerate() {
+            if i == 0 {
+                self.pace_keys();
+            } else if let Some(wait) = PAUSE.checked_sub(self.last_input.elapsed()) {
+                std::thread::sleep(wait);
+            }
+            let group: String = group.iter().collect();
+            self.write_once(&keys::win32_text(&group))?;
+        }
+        // Let the application digest the keys it queued (a debug build
+        // filtering a long list per key falls behind): the next key must not
+        // overtake the last character.
+        let _ = self.wait_for_stable(Duration::from_millis(200), Duration::from_millis(800));
+        Ok(())
     }
 
     /// Moves the pointer to `(col, row)` with no button held.
@@ -200,7 +239,15 @@ impl Terminal {
     }
 
     /// One horizontal wheel notch (`left` false scrolls right).
+    ///
+    /// A ConPTY does not turn the SGR horizontal wheel (buttons 66 and 67)
+    /// into a console wheel event: nothing would reach the application. On
+    /// Windows the notch goes out as the Shift+wheel the terminals that
+    /// report the horizontal wheel that way send (down is right).
     pub fn scroll_sideways(&mut self, left: bool, col: u16, row: u16) -> Result<()> {
+        if cfg!(windows) {
+            return self.shift_scroll(!left, col, row);
+        }
         self.write_once(&mouse::scroll_h(left, col, row))
     }
 

@@ -38,7 +38,7 @@ pub(in crate::app) mod transfer_menu;
 mod view_bar;
 pub use agent::CommitStep;
 pub use banner_strips::badge_text;
-pub use commit::{banner_text, BannerButton};
+pub use commit::{banner_text, banner_texts, BannerButton};
 pub use file_views::FileTarget;
 pub use nav::{SidePane, PANE_STEP};
 pub(in crate::app) use view_bar::{fit_bar, Fit};

@@ -245,6 +245,11 @@ impl ChoiceView {
     pub fn spec(&self) -> &Spec {
         &self.spec
     }
+
+    /// The first row of a scrolling body that is shown (tests).
+    pub fn scroll_top(&self) -> Option<usize> {
+        self.scrolling.as_ref().map(Scrolling::top)
+    }
 }
 
 impl ChoiceView {
@@ -298,7 +303,15 @@ impl ChoiceView {
                                 } else {
                                     l.clone()
                                 };
+                                let marked = more_below && i + 1 == top + shown;
                                 div()
+                                    .debug_selector(move || {
+                                        if marked {
+                                            "choice-more".to_string()
+                                        } else {
+                                            format!("choice-row-{i}")
+                                        }
+                                    })
                                     .h(zpx(ROW_H))
                                     .flex_none()
                                     .whitespace_nowrap()

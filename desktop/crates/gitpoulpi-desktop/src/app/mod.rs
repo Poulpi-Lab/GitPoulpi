@@ -19,7 +19,7 @@ pub use tabs::{Launch, Shell};
 pub use workspace::agent::DiffWant;
 pub use workspace::views::View;
 pub use workspace::{
-    badge_text, banner_text, BannerButton, SidePane, TabMarks, TabNote, Workspace, PANE_STEP,
+    badge_text, banner_text, banner_texts, BannerButton, SidePane, TabMarks, TabNote, Workspace, PANE_STEP,
 };
 
 use crate::commands;

@@ -359,3 +359,67 @@ impl Workspace {
             .into_any_element()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn conflicts() -> ConflictPrediction {
+        ConflictPrediction {
+            status: PredictionStatus::Conflicts,
+            ..Default::default()
+        }
+    }
+
+    fn superseded() -> ConflictPrediction {
+        ConflictPrediction {
+            status: PredictionStatus::Superseded,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_key_is_asked_once_while_its_request_is_in_flight() {
+        let (mut badge, now) = (ConflictBadge::default(), Instant::now());
+        assert!(badge.should_ask(7, now));
+        assert!(!badge.should_ask(7, now), "in flight");
+        badge.answered(7, Some(7), Ok(conflicts()), now);
+        assert!(!badge.should_ask(7, now), "answered");
+        assert!(badge.should_ask(8, now), "the branches moved");
+    }
+
+    /// A superseded request (another window asked) is asked again only after the wait, as in the terminal UI.
+    #[test]
+    fn a_superseded_request_is_asked_again_after_three_seconds() {
+        let (mut badge, now) = (ConflictBadge::default(), Instant::now());
+        assert!(badge.should_ask(7, now));
+        badge.answered(7, Some(7), Ok(superseded()), now);
+        assert!(!badge.should_ask(7, now), "waits");
+        assert!(!badge.should_ask(7, now + Duration::from_secs(2)));
+        assert!(badge.should_ask(7, now + RETRY_AFTER), "then retries");
+    }
+
+    #[test]
+    fn a_failure_is_not_asked_again_for_the_same_key_and_a_stale_answer_is_dropped() {
+        let (mut badge, now) = (ConflictBadge::default(), Instant::now());
+        assert!(badge.should_ask(7, now));
+        badge.answered(7, Some(7), Err(()), now);
+        assert!(!badge.should_ask(7, now), "failed for this key");
+        assert!(badge.should_ask(8, now));
+        // The branches moved on while it was in flight: the answer to key 8 is for a question no longer asked.
+        badge.answered(8, Some(9), Ok(conflicts()), now);
+        assert!(badge.known.is_none());
+    }
+
+    #[test]
+    fn forgetting_asks_again_even_after_an_answer_or_a_failure() {
+        let (mut badge, now) = (ConflictBadge::default(), Instant::now());
+        assert!(badge.should_ask(7, now));
+        badge.answered(7, Some(7), Ok(conflicts()), now);
+        badge.forget();
+        assert!(badge.should_ask(7, now), "Settings changed: ask again");
+        badge.answered(7, Some(7), Err(()), now);
+        badge.forget();
+        assert!(badge.should_ask(7, now));
+    }
+}

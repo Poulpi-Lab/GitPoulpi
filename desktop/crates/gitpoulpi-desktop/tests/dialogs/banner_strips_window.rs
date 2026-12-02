@@ -240,3 +240,110 @@ fn the_conflict_badge_shows_for_this_head_only_and_its_button_opens_the_popup(
         dialog_open(cx, window) || !notice(cx, &ws).is_empty()
     });
 }
+
+fn resize(cx: &mut TestAppContext, window: gpui_kit::AnyWindowHandle, w: f32, h: f32) {
+    let v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.simulate_resize(gpui_kit::size(gpui_kit::px(w), gpui_kit::px(h)));
+    v.run_until_parked();
+    settle(cx, window);
+}
+
+/// Which of the banner's three texts is drawn (the index in its selector), if any.
+fn text_index(cx: &mut TestAppContext, window: gpui_kit::AnyWindowHandle) -> Option<usize> {
+    (0..3).find(|i| drawn(cx, window, &format!("operation-banner-text-{i}")))
+}
+
+#[gpui_kit::test]
+fn a_narrow_banner_falls_back_to_shorter_words_then_drops_buttons_from_the_left(
+    cx: &mut TestAppContext,
+) {
+    let repo = conflicting_merge();
+    let (window, ws) = open_log(cx, &repo, 3);
+    wait_for_merge(cx, &ws);
+    resize(cx, window, 1920.0, 1200.0);
+    // Wide: the full words and every button.
+    assert_eq!(text_index(cx, window), Some(0));
+    assert!(drawn(cx, window, "op-resolve") && drawn(cx, window, "op-abort"));
+    let (mut last_text, mut last_room, mut last_buttons) = (0, f32::MAX, 1);
+    let mut dropped_resolve_at = None;
+    let mut shortened_at = None;
+    let mut width = 1920.0;
+    while width >= 420.0 {
+        resize(cx, window, width, 1200.0);
+        let strip = bounds(cx, window, "operation-banner");
+        if strip.size.width < gpui_kit::px(160.0) {
+            // Not even room for the Abort button: nothing to say about the layout.
+            break;
+        }
+        let text = text_index(cx, window).expect("a text is always drawn");
+        // With the same buttons the words only ever get shorter as the strip's own width shrinks (a dropped
+        // button gives its room back to them).
+        let room = strip.size.width.as_f32();
+        let buttons = usize::from(drawn(cx, window, "op-resolve"));
+        assert!(
+            text >= last_text || room > last_room || buttons != last_buttons,
+            "{width}: text {text} after {last_text} at {room} (was {last_room})"
+        );
+        (last_text, last_room, last_buttons) = (text, room, buttons);
+        if text > 0 && shortened_at.is_none() {
+            shortened_at = Some(width);
+        }
+        // Abort is the button that stays; it is inside the strip, and so is every other part.
+        let abort = bounds(cx, window, "op-abort");
+        assert!(abort.right() <= strip.right() + gpui_kit::px(1.0), "{width}: {abort:?} {strip:?}");
+        let text_box = bounds(cx, window, &format!("operation-banner-text-{text}"));
+        assert!(text_box.right() <= abort.left() + gpui_kit::px(1.0), "{width}");
+        if !drawn(cx, window, "op-resolve") && dropped_resolve_at.is_none() {
+            dropped_resolve_at = Some(width);
+            // The first button to give way is the left one (Resolve); Abort stays.
+            assert!(drawn(cx, window, "op-abort"));
+        }
+        width -= 60.0;
+    }
+    let shortened = shortened_at.expect("the words were shortened before the buttons went");
+    let dropped = dropped_resolve_at.expect("Resolve was dropped when the strip got narrow");
+    assert!(
+        dropped <= shortened,
+        "the words give way first: shortened at {shortened}, Resolve dropped at {dropped}"
+    );
+}
+
+#[gpui_kit::test]
+fn the_banner_words_are_the_shared_fallbacks_longest_first(cx: &mut TestAppContext) {
+    let repo = conflicting_merge();
+    let (_window, ws) = open_log(cx, &repo, 3);
+    wait_for_merge(cx, &ws);
+    let texts = ws
+        .read_with(cx, |ws, _| {
+            ws.operation()
+                .map(|s| gitpoulpi_desktop::app::banner_texts(s, 1))
+        })
+        .unwrap();
+    assert_eq!(texts.len(), 3);
+    assert!(texts[0].chars().count() > texts[1].chars().count());
+    assert!(texts[1].chars().count() > texts[2].chars().count());
+    assert!(texts[1].contains(&msg::merge::BANNER_MERGE_SHORT.get().to_string()));
+}
+
+#[gpui_kit::test]
+fn a_settings_change_forgets_the_prediction_so_it_is_asked_again(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, ws) = open_log(cx, &repo, 4);
+    let head = oid(&repo, "HEAD");
+    ws.update(cx, |ws, cx| {
+        ws.adopt_prediction(
+            ConflictPrediction {
+                status: PredictionStatus::Conflicts,
+                head: Some(head.to_hex()),
+                base_ref: Some("origin/main".to_string()),
+                files: vec!["a.txt".to_string()],
+                ..Default::default()
+            },
+            cx,
+        )
+    });
+    assert!(drawn(cx, window, "conflict-badge"));
+    // The Base branches or the switch may have changed: the answer is dropped, not kept for the old settings.
+    ws.update(cx, |ws, cx| ws.settings_changed(cx));
+    assert!(!drawn(cx, window, "conflict-badge"));
+}

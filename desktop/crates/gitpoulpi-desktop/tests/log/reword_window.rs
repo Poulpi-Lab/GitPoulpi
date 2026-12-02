@@ -280,7 +280,7 @@ fn dragging_the_title_bar_moves_the_reword_popup(cx: &mut TestAppContext) {
     let repo = linear();
     let (window, ws) = open_log(cx, &repo, 3);
     {
-        let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+        let v = gpui_kit::VisualTestContext::from_window(window, cx);
         v.simulate_resize(gpui_kit::size(px(1920.0), px(1200.0)));
         v.run_until_parked();
     }

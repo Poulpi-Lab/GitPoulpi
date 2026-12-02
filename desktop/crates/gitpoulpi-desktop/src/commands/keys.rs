@@ -214,6 +214,12 @@ pub fn resolve(km: &Keymap, pane: Ctx, chord: KeyChord) -> Resolved {
     } else {
         exact(chord).or_else(|| contexts.iter().find_map(|ctx| km.action_for(*ctx, chord)))
     };
+    // Alt+G arranges the dialog on top from anywhere, as the terminal's frame takes it whenever a dialog is up
+    // (the palette's other keys belong to the palette).
+    let found = found.or_else(|| {
+        (km.action_exact(Ctx::Palette, chord) == Some(Action::PaletteArrange))
+            .then_some(Action::PaletteArrange)
+    });
     found.map_or(Resolved::Nothing, Resolved::Command)
 }
 

@@ -97,7 +97,7 @@ fn a_terminal_only_command_answers_in_the_status_line(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-fn the_prefix_chord_reaches_the_command_and_says_it_is_the_terminals(cx: &mut TestAppContext) {
+fn the_prefix_chord_reaches_the_command_and_says_why_without_a_dialog(cx: &mut TestAppContext) {
     let repo = fixture();
     let dir = tempfile::tempdir().unwrap();
     let (window, _ws) = open(cx, repo.root(), dir.path());
@@ -108,11 +108,10 @@ fn the_prefix_chord_reaches_the_command_and_says_it_is_the_terminals(cx: &mut Te
         "the prefix key shows a hint"
     );
     press(cx, window, "m");
+    // `Ctrl+N m` is the dialog frame's arrange mode, which the desktop has too: with no dialog open it
+    // says why, as the terminal does.
     let text = status_text(cx).expect("a message");
-    assert!(
-        text.contains("only available in the terminal app"),
-        "{text}"
-    );
+    assert_eq!(text, gitpoulpi_i18n::msg::dialog_frame::WHY_NO_DIALOG.get());
 }
 
 #[gpui_kit::test]

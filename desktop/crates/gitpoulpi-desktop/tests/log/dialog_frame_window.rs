@@ -12,9 +12,7 @@ use commit_ops_common::*;
 use gitpoulpi_desktop::prefs::PrefsStore;
 use gitpoulpi_i18n::msg::dialog_frame as frame_msg;
 use gitpoulpi_testkit::{FixtureRepo, FixtureRepoBuilder};
-use gpui_kit::{
-    px, AnyWindowHandle, AppContext as _, Bounds, Entity, Pixels, Point, TestAppContext,
-};
+use gpui_kit::{px, AnyWindowHandle, Bounds, Entity, Pixels, Point, TestAppContext};
 
 fn linear() -> FixtureRepo {
     gitpoulpi_testkit::isolate_process_env();
@@ -31,7 +29,7 @@ fn linear() -> FixtureRepo {
 
 /// A roomy window: the frame keeps a dialog inside it, so a test that moves one needs the room.
 fn roomy(cx: &mut TestAppContext, window: AnyWindowHandle) {
-    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    let v = gpui_kit::VisualTestContext::from_window(window, cx);
     v.simulate_resize(gpui_kit::size(px(1920.0), px(1200.0)));
     v.run_until_parked();
 }

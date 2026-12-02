@@ -31,7 +31,7 @@ pub fn init(cx: &mut App) {
 use super::safety_model::{
     age, day_heading, history_detail, row_state, tag, Act, Line, RowState, Tab,
 };
-use super::safety_panes::Pane;
+use super::safety_panes::{Divider, Pane};
 use super::widgets::{chip, tab_chip};
 use crate::theme::Skin;
 
@@ -47,6 +47,18 @@ impl SafetyView {
     /// A key typed in the panel: moves, switches view, runs the action whose letter it is.
     pub fn key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let ks = &ev.keystroke;
+        // `Alt+arrows` move the dividers of the panes, `Alt+0` puts them back (the terminal's `alt_key`).
+        if ks.modifiers.alt && !ks.modifiers.platform && !ks.modifiers.control && self.tab != Tab::History {
+            match ks.key.as_str() {
+                "left" => self.nudge_divider(Divider::Vertical, -1, cx),
+                "right" => self.nudge_divider(Divider::Vertical, 1, cx),
+                "up" => self.nudge_divider(Divider::Horizontal, -1, cx),
+                "down" => self.nudge_divider(Divider::Horizontal, 1, cx),
+                "0" => self.reset_dividers(cx),
+                _ => {}
+            }
+            return;
+        }
         if ks.modifiers.alt || ks.modifiers.platform {
             return;
         }
@@ -498,6 +510,16 @@ impl Render for SafetyView {
             .on_action(cx.listener(|this, _: &ViewPrev, _, cx| this.cycle_tab(false, cx)))
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, ev, window, cx| this.key(ev, window, cx)))
+            // A held divider follows the pointer until the button is let go.
+            .on_mouse_move(cx.listener(|this, ev: &gpui_kit::MouseMoveEvent, _, cx| {
+                if this.panes.drag.is_some() {
+                    this.drag_to(ev.position, cx);
+                }
+            }))
+            .on_mouse_up(
+                gpui_kit::MouseButton::Left,
+                cx.listener(|this, _, _, cx| this.release_divider(cx)),
+            )
             .w_full()
             .h(zpx(if self.tab == Tab::History {
                 560.0
@@ -524,19 +546,28 @@ impl Render for SafetyView {
                     .child(if self.tab == Tab::History {
                         list
                     } else {
-                        h_flex()
-                            .flex_1()
-                            .min_h_0()
-                            .child(
-                                v_flex()
-                                    .debug_selector(|| "safety-list-box".to_string())
-                                    .w(gpui_kit::relative(0.5))
-                                    .h_full()
-                                    .min_h_0()
-                                    .child(list),
-                            )
-                            .child(self.right_column(&skin, cx))
-                            .into_any_element()
+                        {
+                            let cols = self.shares(Divider::Vertical);
+                            let mut list_box = v_flex()
+                                .debug_selector(|| "safety-list-box".to_string())
+                                .h_full()
+                                .min_h_0()
+                                .child(list);
+                            list_box.style().flex_grow = Some(f32::from(cols[0]));
+                            list_box.style().flex_basis = Some(px(0.0).into());
+                            let mut right = self.right_column(&skin, cx);
+                            right.style().flex_grow = Some(f32::from(cols[1]));
+                            right.style().flex_basis = Some(px(0.0).into());
+                            h_flex()
+                                .relative()
+                                .flex_1()
+                                .min_h_0()
+                                .child(list_box.min_w(px(super::safety_panes::min_col_px())))
+                                .child(self.divider(Divider::Vertical, &skin, cx))
+                                .child(right.min_w(px(super::safety_panes::min_col_px())))
+                                .child(super::safety_panes::probe_cell(self.panes.body.clone()))
+                                .into_any_element()
+                        }
                     }),
             )
             .child(

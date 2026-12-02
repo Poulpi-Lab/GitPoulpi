@@ -95,3 +95,64 @@ fn the_reflog_shows_the_commit_header_its_files_and_the_selected_files_changes(
     key(cx, window, "ctrl-tab");
     assert_eq!(view.read_with(cx, |v, _| v.tab), Tab::Lost);
 }
+
+/// The panes' two dividers as the terminal's: a drag moves one (with a floor on each side), a double click
+/// puts it back, `Alt+arrows` step it and `Alt+0` resets both.
+#[gpui_kit::test]
+fn the_safety_panes_have_draggable_dividers_with_a_floor_and_a_double_click_reset(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo();
+    std::fs::write(repo.root().join("z.txt"), "z\n").unwrap();
+    repo.git(&["add", "-A"]);
+    repo.git(&["commit", "-q", "-m", "one file"]);
+    let (window, _ws) = open(cx, &repo);
+    let view = open_safety(cx, window, "palette.reflog_head", Tab::Reflog);
+    wait_until(cx, "the commit's files", |cx| {
+        view.read_with(cx, |v, _| v.pane_paths().len() == 1)
+    });
+    g::settle(cx, window);
+    let list_w = |cx: &mut TestAppContext| g::size_of(cx, window, "safety-list-box").width;
+    let files_h = |cx: &mut TestAppContext| g::size_of(cx, window, "safety-files").height;
+    let diff_h = |cx: &mut TestAppContext| g::size_of(cx, window, "safety-diff").height;
+    let (w0, f0, d0) = (list_w(cx), files_h(cx), diff_h(cx));
+    // The terminal's default: a half and a half for the columns, 35 : 65 for the files and the changes.
+    let right = g::size_of(cx, window, "safety-right").width;
+    assert!((w0.as_f32() - right.as_f32()).abs() < 12.0, "{w0:?} {right:?}");
+    assert!(d0 > f0 * 1.5, "files {f0:?} changes {d0:?}");
+    // A real drag of the vertical divider to the right widens the list.
+    let from = g::centre(cx, window, "safety-divider-v");
+    g::drag(cx, window, from, from + gpui_kit::point(gpui_kit::px(120.0), gpui_kit::px(0.0)));
+    let w1 = list_w(cx);
+    assert!(w1 > w0 + gpui_kit::px(80.0), "{w0:?} -> {w1:?}");
+    // Far to the left: the list keeps its floor (14 cells), not nothing.
+    let from = g::centre(cx, window, "safety-divider-v");
+    g::drag(cx, window, from, from + gpui_kit::point(-(w1 + gpui_kit::px(30.0)), gpui_kit::px(0.0)));
+    let w2 = list_w(cx);
+    assert!(w2 >= gpui_kit::px(90.0) && w2 < w0, "{w2:?}");
+    // The right side keeps its floor too.
+    let from = g::centre(cx, window, "safety-divider-v");
+    g::drag(cx, window, from, from + gpui_kit::point(gpui_kit::px(900.0), gpui_kit::px(0.0)));
+    let right = g::size_of(cx, window, "safety-right").width;
+    assert!(right >= gpui_kit::px(90.0), "{right:?}");
+    // A double click on the divider puts it back.
+    let at = g::centre(cx, window, "safety-divider-v");
+    g::double_click_at(cx, window, at);
+    assert!((list_w(cx).as_f32() - w0.as_f32()).abs() < 2.0, "{:?} vs {w0:?}", list_w(cx));
+    // The horizontal divider moves the files and the changes against each other, each keeping a floor.
+    let from = g::centre(cx, window, "safety-divider-h");
+    g::drag(cx, window, from, from + gpui_kit::point(gpui_kit::px(0.0), gpui_kit::px(400.0)));
+    assert!(files_h(cx) > f0 + gpui_kit::px(40.0));
+    assert!(diff_h(cx) >= gpui_kit::px(60.0), "{:?}", diff_h(cx));
+    let at = g::centre(cx, window, "safety-divider-h");
+    g::double_click_at(cx, window, at);
+    assert!((files_h(cx).as_f32() - f0.as_f32()).abs() < 2.0);
+    // The keyboard twins: `Alt+Right` steps the vertical divider, `Alt+0` resets both.
+    key(cx, window, "alt-right");
+    assert!(list_w(cx) > w0 + gpui_kit::px(5.0));
+    key(cx, window, "alt-down");
+    assert!(files_h(cx) > f0 + gpui_kit::px(5.0));
+    key(cx, window, "alt-0");
+    assert!((list_w(cx).as_f32() - w0.as_f32()).abs() < 2.0);
+    assert!((files_h(cx).as_f32() - f0.as_f32()).abs() < 2.0);
+}

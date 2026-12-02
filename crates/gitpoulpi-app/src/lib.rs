@@ -44,6 +44,7 @@ pub mod log_multiselect;
 pub mod merge_view;
 pub mod message_links;
 pub mod multi_remote;
+pub mod pane_split;
 pub mod new_file;
 pub mod operation_banner;
 pub mod palette;

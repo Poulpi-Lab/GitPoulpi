@@ -142,14 +142,19 @@ impl MergePanel {
     /// The one place every surface's action lands: a key, a button, a menu row and a palette entry.
     pub fn run_cmd(&mut self, cmd: MergeCmd, window: &mut Window, cx: &mut Context<Self>) {
         let c = self.model.current();
+        // A vim count is spent by the command that follows it: `3n` goes three conflicts on.
+        let count = self.take_count();
         match cmd {
             MergeCmd::NextConflict | MergeCmd::PrevConflict => {
                 let forward = cmd == MergeCmd::NextConflict;
-                let moved = if forward {
-                    self.model.next_conflict()
-                } else {
-                    self.model.prev_conflict()
-                };
+                let mut moved = None;
+                for _ in 0..count {
+                    moved = if forward {
+                        self.model.next_conflict()
+                    } else {
+                        self.model.prev_conflict()
+                    };
+                }
                 if moved.is_some() {
                     self.cursor = 0;
                     self.reveal_current();

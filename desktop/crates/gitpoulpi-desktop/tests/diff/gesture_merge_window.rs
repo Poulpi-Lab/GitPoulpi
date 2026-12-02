@@ -441,3 +441,28 @@ fn the_arrow_keys_cross_into_the_next_conflict_at_the_end_of_a_block_like_the_te
     press(cx, window, "k");
     assert_eq!(current(cx, &panel), 0, "nothing before the first");
 }
+
+/// A vim count types ahead of a motion like the terminal's (`2n` goes two conflicts on), is spent by the
+/// key that uses it, and a bare `0` is no count.
+#[gpui_kit::test]
+fn a_vim_count_repeats_the_conflict_motions_and_is_spent_by_the_key(cx: &mut TestAppContext) {
+    let repo = conflicting_merge();
+    let (window, _ws, panel) = open_by_click(cx, &repo);
+    assert_eq!(current(cx, &panel), 0);
+    // `n` alone goes one on; `2n` over two conflicts wraps back.
+    press(cx, window, "n");
+    assert_eq!(current(cx, &panel), 1);
+    press(cx, window, "2");
+    press(cx, window, "n");
+    assert_eq!(current(cx, &panel), 1, "two steps over two conflicts wrap round");
+    press(cx, window, "3");
+    press(cx, window, "N");
+    assert_eq!(current(cx, &panel), 0, "three back from the second ends on the first");
+    // The count is spent: the next `n` is one step.
+    press(cx, window, "n");
+    assert_eq!(current(cx, &panel), 1);
+    // A bare `0` starts nothing: the next `n` is one step again.
+    press(cx, window, "0");
+    press(cx, window, "n");
+    assert_eq!(current(cx, &panel), 0);
+}

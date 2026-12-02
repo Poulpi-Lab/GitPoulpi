@@ -9,6 +9,26 @@ use gpui_kit::{Context, KeyDownEvent, Window};
 use super::cards::card_cmd_of;
 use super::MergePanel;
 
+/// The cap on a pending vim-style count (`chrome::MAX_PENDING_COUNT` of the terminal UI).
+const MAX_PENDING_COUNT: u32 = 9999;
+
+/// Whether a typed character extends a pending count: a leading `1`-`9`, or any digit once a count is
+/// pending (a bare `0` is never a count start; the terminal's `is_count_digit`).
+fn is_count_digit(c: char, pending: Option<u32>) -> bool {
+    c.is_ascii_digit() && (c != '0' || pending.is_some())
+}
+
+/// Folds one more digit into a pending count, capped (the terminal's `accumulate_count`).
+fn accumulate_count(pending: Option<u32>, digit: u32) -> Option<u32> {
+    Some(
+        pending
+            .unwrap_or(0)
+            .saturating_mul(10)
+            .saturating_add(digit)
+            .min(MAX_PENDING_COUNT),
+    )
+}
+
 impl MergePanel {
     // -- keys ------------------------------------------------------------------------------------------
 
@@ -22,17 +42,31 @@ impl MergePanel {
     ) {
         let ks = &ev.keystroke;
         if ks.modifiers.control || ks.modifiers.alt || ks.modifiers.platform {
+            self.pending_count = None;
             return;
         }
+        // A digit starts or extends a vim count (`3j`); `0` only once a count is pending. Any other key
+        // spends it.
+        if !ks.modifiers.shift {
+            if let Some(c) = ks.key.chars().next().filter(|_| ks.key.len() == 1) {
+                if is_count_digit(c, self.pending_count) {
+                    self.pending_count =
+                        accumulate_count(self.pending_count, c.to_digit(10).unwrap_or(0));
+                    cx.stop_propagation();
+                    return;
+                }
+            }
+        }
+        let count = self.take_count();
         let shift = ks.modifiers.shift;
         match ks.key.as_str() {
-            "up" | "k" if !shift => self.move_cursor(-1),
-            "down" | "j" if !shift => self.move_cursor(1),
+            "up" | "k" if !shift => self.move_cursor_by(-1, count),
+            "down" | "j" if !shift => self.move_cursor_by(1, count),
             "left" | "h" if !shift => self.run_cmd(MergeCmd::PaneLeft, window, cx),
             "right" | "l" if !shift => self.run_cmd(MergeCmd::PaneRight, window, cx),
             // The terminal UI pages the focused pane with PageUp / PageDown and goes to its ends with Home / End.
-            "pagedown" => self.page_sides(1.0),
-            "pageup" => self.page_sides(-1.0),
+            "pagedown" => self.page_sides(count as f32),
+            "pageup" => self.page_sides(-(count as f32)),
             "home" => self.list.scroll_by(zpx(-1.0e7)),
             "end" => self.list.scroll_by(zpx(1.0e7)),
             "escape" => self.run_cmd(MergeCmd::Close, window, cx),
@@ -40,6 +74,18 @@ impl MergePanel {
         }
         cx.stop_propagation();
         cx.notify();
+    }
+
+    /// The count typed ahead of a key, spent now (1 when none).
+    pub(super) fn take_count(&mut self) -> usize {
+        self.pending_count.take().map_or(1, |n| n.max(1) as usize)
+    }
+
+    /// `delta` repeated `count` times (the terminal's `move_cursor` with the vim count).
+    fn move_cursor_by(&mut self, delta: isize, count: usize) {
+        for _ in 0..count.max(1) {
+            self.move_cursor(delta);
+        }
     }
 
     /// The arrow keys: the line cursor moves down the focused side's conflict blocks, crossing into the next

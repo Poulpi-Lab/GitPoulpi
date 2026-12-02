@@ -62,12 +62,11 @@ fn about_flag(cx: &gpui_kit::App) -> Option<gpui_kit::Div> {
     )
 }
 
-pub(super) fn title_bar(
-    path: String,
-    logo: &std::sync::Arc<gpui_kit::Image>,
-    cx: &gpui_kit::App,
-) -> impl IntoElement {
+pub(super) fn title_bar(path: String, cx: &gpui_kit::App) -> impl IntoElement {
     let skin = cx.global::<Skin>();
+    // The smooth octopus in the installation's colorway (the one About saves), as the shortcut icons wear it.
+    let (slug, logo) =
+        crate::poulpi_paint::title_icon(&crate::settings::installation_page::logo_color(cx));
     let (text, muted) = (skin.text, skin.muted);
     let on_home = path.is_empty();
     TitleBar::new()
@@ -94,7 +93,11 @@ pub(super) fn title_bar(
                         .child(
                             div()
                                 .relative()
-                                .child(img(logo.clone()).w(zpx(18.0)).h(zpx(18.0)))
+                                .child(
+                                    div()
+                                        .debug_selector(move || format!("title-logo-{slug}"))
+                                        .child(img(logo.clone()).w(zpx(18.0)).h(zpx(18.0))),
+                                )
                                 // The flag under the octopus while Ctrl+N waits: `Ctrl+N a` opens About
                                 // (a fixed, rebindable key, so not one of the focus badges).
                                 .children(about_flag(cx)),

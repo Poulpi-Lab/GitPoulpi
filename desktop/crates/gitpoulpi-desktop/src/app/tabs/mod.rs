@@ -33,7 +33,6 @@ pub use startup::{Launch, Plan};
 pub mod store;
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 use gitpoulpi_config::TabsPosition;
 use gitpoulpi_i18n::msg;
@@ -41,12 +40,12 @@ use gitpoulpi_session::same_repo_path;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::{
     div, AnyWindowHandle, App, AppContext as _, Context, Entity, FocusHandle, Focusable as _,
-    Global, Image, ImageFormat, InteractiveElement as _, IntoElement, ParentElement as _, Render,
-    Styled as _, Subscription, WeakEntity, Window,
+    Global, InteractiveElement as _, IntoElement, ParentElement as _, Render, Styled as _,
+    Subscription, WeakEntity, Window,
 };
 
 use super::actions::WorkspaceHandle;
-use super::workspace::{TabNote, Workspace, LOGO_PNG};
+use super::workspace::{TabNote, Workspace};
 use crate::commands::context::WindowState;
 use crate::commands::status;
 use crate::daemon::{find_root, Backend, Shared};
@@ -123,7 +122,6 @@ pub struct Shell {
     pub(crate) ws_menu_target: Option<String>,
     pub(crate) home_backend: Shared,
     home_menu: Entity<MenuBar>,
-    logo: Arc<Image>,
     pub(crate) window: AnyWindowHandle,
     pub(crate) bar: BarState,
     menu: Option<OpenMenu>,
@@ -188,7 +186,6 @@ impl Shell {
             ws_menu_target: None,
             home_backend,
             home_menu,
-            logo: Arc::new(Image::from_bytes(ImageFormat::Png, LOGO_PNG.to_vec())),
             window: window.window_handle(),
             bar: BarState::default(),
             menu: None,
@@ -826,7 +823,7 @@ impl Render for Shell {
             .read(cx)
             .is_shown(window.modifiers().alt, cx)
             .then_some(menu_bar);
-        let title = super::chrome::title_bar(path, &self.logo, cx);
+        let title = super::chrome::title_bar(path, cx);
         let vertical = position == TabsPosition::Left;
         let mut bar = Some(self.tab_bar(vertical, cx));
         let top = if position == TabsPosition::Top {

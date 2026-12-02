@@ -62,6 +62,8 @@ pub mod pane_menu;
 pub mod panels;
 pub mod parity;
 pub mod paste;
+pub mod poulpi;
+pub mod poulpi_paint;
 pub mod prefs;
 pub mod process_lock;
 pub mod profile;

@@ -223,6 +223,8 @@ pub struct ReviewView {
     commits: extra::CommitsState,
     composer: Entity<TextareaState>,
     compose: Option<Compose>,
+    /// The text the box opened with: closing a box that still holds it asks nothing.
+    compose_initial: String,
     verdict: ReviewEvent,
     /// The note the keyboard is on (a thread, a pending comment or a suggestion of the current file).
     note: Option<NoteKind>,
@@ -341,6 +343,7 @@ impl ReviewView {
             commits: Default::default(),
             composer,
             compose: None,
+            compose_initial: String::new(),
             verdict: ReviewEvent::Comment,
             note: None,
             shown: 0,

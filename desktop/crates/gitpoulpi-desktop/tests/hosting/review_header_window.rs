@@ -173,3 +173,45 @@ fn the_outdated_and_file_level_headings_are_rows_of_the_diff_after_its_hunks(
     let last_row = g::bounds(cx, window, "drow-0");
     assert!(heading.top() > last_row.top());
 }
+
+/// Esc on the comment box asks "Discard changes?" when it holds text that differs from what it opened with
+/// (the terminal's `ComposeBox`, `Guard::ConfirmWhenDirty`); an untouched box closes at once. Keep
+/// editing is the answer that leaves everything as it was.
+#[gpui_kit::test]
+fn escape_on_a_typed_comment_asks_to_discard_and_an_untouched_box_closes_at_once(
+    cx: &mut gpui_kit::TestAppContext,
+) {
+    let host = Host::new();
+    let repo = repo();
+    let (window, ws) = open_review(cx, &host, &repo);
+    focus_review(cx, window, &ws);
+    go_to(cx, &ws, 3);
+    let composing = |cx: &mut gpui_kit::TestAppContext| {
+        view(cx, &ws).read_with(cx, |v, _| v.composing().is_some())
+    };
+    let asked = |cx: &mut gpui_kit::TestAppContext| {
+        cx.update(|cx| gitpoulpi_desktop::dialogs::any_open(cx))
+    };
+    // Untouched: no question.
+    key(cx, window, "c");
+    assert!(composing(cx));
+    key(cx, window, "escape");
+    assert!(!asked(cx) && !composing(cx), "closed at once");
+    // Typed: the question, Keep editing leaves the text, Discard closes the box.
+    key(cx, window, "c");
+    type_composer(cx, window, &ws, "half a thought");
+    key(cx, window, "escape");
+    assert!(asked(cx), "asks first");
+    assert!(composing(cx), "nothing is thrown away yet");
+    answer_question(cx, window, 0);
+    assert!(composing(cx));
+    assert_eq!(
+        view(cx, &ws).read_with(cx, |v, cx| v.composer_text(cx)),
+        "half a thought"
+    );
+    key(cx, window, "escape");
+    assert!(asked(cx));
+    answer_question(cx, window, 1);
+    assert!(!composing(cx), "Discard closes the box");
+    assert!(!asked(cx));
+}

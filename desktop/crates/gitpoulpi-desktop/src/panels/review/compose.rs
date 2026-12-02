@@ -30,6 +30,7 @@ impl ReviewView {
         cx: &mut Context<Self>,
     ) {
         self.compose = Some(mode);
+        self.compose_initial = text.to_string();
         self.dismiss_write(cx);
         self.set_composer_text(text, window, cx);
         self.focus_composer(window, cx);
@@ -116,7 +117,22 @@ impl ReviewView {
         }
     }
 
+    /// Esc, the cross and Cancel of the box: text that differs from what the box opened with asks first
+    /// (the terminal's `ComposeBox::request_close` with `Guard::ConfirmWhenDirty`), else the box closes.
     pub fn cancel_compose(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let dirty = self.compose.is_some()
+            && self.composer_text(cx).trim() != self.compose_initial.trim();
+        if !dirty {
+            return self.close_compose(window, cx);
+        }
+        let me = cx.entity().downgrade();
+        crate::dialogs::ask_discard(window, cx, move |window, cx| {
+            let _ = me.update(cx, |this, cx| this.close_compose(window, cx));
+        });
+    }
+
+    /// Closes the box and throws its text away.
+    pub fn close_compose(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.compose = None;
         self.dismiss_write(cx);
         self.set_composer_text("", window, cx);

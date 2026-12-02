@@ -156,6 +156,12 @@ fn the_palette_rows_and_the_button_reach_the_same_panel_and_escape_stops_then_cl
         v.update(cx, |v, cx| v.cancel_compose(w, cx))
     })
     .unwrap();
+    // The box holds "mine": the terminal's "Discard changes?" comes first, Discard closes the box.
+    cx.update_window(window, |_, w, cx| {
+        gitpoulpi_desktop::dialogs::answer_open(1, w, cx)
+    })
+    .unwrap();
+    cx.run_until_parked();
     assert!(!p.read_with(cx, |p, _| p.is_open()), "closed with the box");
 }
 

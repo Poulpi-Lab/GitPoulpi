@@ -239,6 +239,13 @@ fn the_text_is_edited_the_summary_taken_and_the_whole_draft_thrown_away(
         v.update(cx, |v, cx| v.cancel_compose(w, cx))
     })
     .unwrap();
+    // The box holds typed text: the terminal's "Discard changes?" comes first, Discard closes the box.
+    assert!(cx.update(|cx| gitpoulpi_desktop::dialogs::any_open(cx)));
+    cx.update_window(window, |_, w, cx| {
+        gitpoulpi_desktop::dialogs::answer_open(1, w, cx)
+    })
+    .unwrap();
+    cx.run_until_parked();
     // N throws the draft away (the key is dismiss-all when there is none).
     key(cx, window, "shift-n");
     assert_eq!(notice(cx), msg::DRAFT_DISCARDED.get());

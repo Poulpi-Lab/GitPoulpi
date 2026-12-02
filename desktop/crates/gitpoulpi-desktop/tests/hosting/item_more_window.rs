@@ -308,6 +308,42 @@ fn the_comment_box_sends_with_the_markdown_editors_key(cx: &mut TestAppContext) 
     );
 }
 
+/// Cancel under the comment box (the terminal's `cancel_composer`): typed text asks "Discard changes?"
+/// with Keep editing as the default, Discard puts the box away and the timeline has the keyboard.
+#[gpui_kit::test]
+fn cancel_on_a_typed_comment_asks_first_and_discarding_gives_the_timeline_the_keyboard(
+    cx: &mut TestAppContext,
+) {
+    let host = Host::new();
+    let (window, ws, _repo) = open_issue(cx, &host, None);
+    let v = item(cx, &ws);
+    cx.update_window(window, |_, w, cx| {
+        v.update(cx, |v, cx| {
+            v.start_new(w, cx);
+            v.set_composer_text("half a thought", w, cx);
+            v.cancel_compose(w, cx);
+        })
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert!(dialog_open(cx, window), "asks first");
+    answer(cx, window, 0);
+    assert_eq!(
+        v.read_with(cx, |v, cx| v.composer_text(cx)),
+        "half a thought",
+        "Keep editing leaves the text"
+    );
+    cx.update_window(window, |_, w, cx| v.update(cx, |v, cx| v.cancel_compose(w, cx)))
+        .unwrap();
+    assert!(dialog_open(cx, window));
+    answer(cx, window, 1);
+    assert_eq!(v.read_with(cx, |v, cx| v.composer_text(cx)), "");
+    let focused = cx
+        .update_window(window, |_, w, cx| v.read(cx).focus_handle(cx).is_focused(w))
+        .unwrap();
+    assert!(focused, "the timeline has the keyboard");
+}
+
 // -- the metadata from the conversation ------------------------------------------------------------------------------------
 
 #[gpui_kit::test]

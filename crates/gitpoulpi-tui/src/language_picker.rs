@@ -54,56 +54,22 @@ pub(crate) struct RuleFileJob {
     pub(crate) treat: Option<gitpoulpi_core::domain::Treat>,
 }
 
-/// The one-line note after a candidate file's name: where it sits, and
-/// whether confirming creates it.
-fn rule_file_note(file: &str, new: bool) -> Option<String> {
-    use msg::status_pane as m;
-    let local = file.starts_with(".git/");
-    let root = !local && !file.contains('/');
-    let note = match (local, root, new) {
-        (true, _, false) => m::RF_NOTE_LOCAL.get(),
-        (true, _, true) => m::RF_NOTE_LOCAL_NEW.get(),
-        (_, true, false) => m::RF_NOTE_ROOT.get(),
-        (_, true, true) => m::RF_NOTE_ROOT_NEW.get(),
-        (_, _, true) => m::RF_NOTE_NEW.get(),
-        _ => return None,
-    };
-    Some(note.to_string())
-}
-
 /// The rows of a rule-file picker: root first (the default), each folder's
 /// file down to the path's own, the per-clone file last. A missing file is
 /// marked "new" (confirming creates it); the line each one would receive is
-/// shown after its name.
+/// shown after its name. The rows are `gitpoulpi_app::rule_files`, shared
+/// with the desktop's picker.
 pub(crate) fn rule_file_choices(
     job: &RuleFileJob,
     repo_root: &std::path::Path,
 ) -> Vec<LanguageChoice> {
-    use gitpoulpi_core::domain::{candidate_files, rule_pattern};
     let first = job.paths.first().map(String::as_str).unwrap_or_default();
-    candidate_files(job.kind, first)
+    gitpoulpi_app::rule_files::rule_file_choices(job.kind, first, job.scope, repo_root)
         .into_iter()
-        .filter_map(|file| {
-            let pattern = rule_pattern(job.kind, &file, first, job.scope)?;
-            let exists = if file.starts_with(".git/") {
-                // Only a plain `.git` folder is looked into; a linked
-                // worktree's `.git` is a file and git decides there.
-                let git = repo_root.join(".git");
-                git.is_dir()
-                    .then(|| git.join(file.trim_start_matches(".git/")).is_file())
-            } else {
-                Some(repo_root.join(&file).is_file())
-            };
-            let note = rule_file_note(&file, exists == Some(false));
-            let label = match note {
-                Some(note) => msg::status_pane::rf_row(&file, note, &pattern),
-                None => msg::status_pane::rf_row_plain(&file, &pattern),
-            };
-            Some(LanguageChoice {
-                label,
-                value: file,
-                chips: Vec::new(),
-            })
+        .map(|c| LanguageChoice {
+            label: c.label,
+            value: c.value,
+            chips: Vec::new(),
         })
         .collect()
 }

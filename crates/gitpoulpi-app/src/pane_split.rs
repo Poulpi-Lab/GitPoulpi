@@ -1,8 +1,8 @@
 //! The maths of a row of resizable panes: how a row's width is shared by
 //! weights, and how a drag or a key moves the divider between two of them.
-//! Shared by the merge editor (`merge_view::layout::ColSplit`) and the image
-//! view's before / after split (`image_view::split`), so both drag, step and
-//! clamp the same way.
+//! The terminal UI's `pane_split` (the merge editor, the image view, the Safety
+//! panes) states the same maths over cells; the desktop calls it with pixels, so
+//! a drag, a step and a clamp come out the same way.
 //!
 //! A weight is a share of 10 000. `None` weights mean an equal share. The
 //! functions are pure: the callers hold the weights as session state (a
@@ -10,25 +10,20 @@
 //! these return.
 
 /// The smallest a pane may be dragged to: its gutter and some content.
-pub(crate) const MIN_PANE_W: u16 = 14;
+pub const MIN_PANE_W: u16 = 14;
 /// What the keyboard moves a divider by, in per mille of the panes' width.
-pub(crate) const KEY_STEP_PERMILLE: u32 = 50;
+pub const KEY_STEP_PERMILLE: u32 = 50;
 
 /// The widths (in columns) of `n` panes sharing `usable` columns, left to
 /// right, summing to `usable`. Every pane keeps [`MIN_PANE_W`] when the room
 /// allows it; a narrower row falls back to the equal share.
-pub(crate) fn widths(weights: Option<&[u16]>, usable: u16, n: usize) -> Vec<u16> {
+pub fn widths(weights: Option<&[u16]>, usable: u16, n: usize) -> Vec<u16> {
     widths_min(weights, usable, n, MIN_PANE_W)
 }
 
 /// [`widths`] with another floor per pane: the rows of a column of panes
 /// (a few lines each) share a height the same way.
-pub(crate) fn widths_min(
-    weights: Option<&[u16]>,
-    usable: u16,
-    n: usize,
-    min_pane: u16,
-) -> Vec<u16> {
+pub fn widths_min(weights: Option<&[u16]>, usable: u16, n: usize, min_pane: u16) -> Vec<u16> {
     let n16 = n.max(1) as u16;
     let equal = |usable: u16| -> Vec<u16> {
         let each = usable / n16;
@@ -81,7 +76,7 @@ pub(crate) fn widths_min(
 }
 
 /// The weights that give the panes `widths` (what a drag or a key settles on).
-pub(crate) fn weights_for(widths: &[u16]) -> Vec<u16> {
+pub fn weights_for(widths: &[u16]) -> Vec<u16> {
     let total: u32 = widths.iter().map(|w| u32::from(*w)).sum::<u32>().max(1);
     widths
         .iter()
@@ -93,17 +88,12 @@ pub(crate) fn weights_for(widths: &[u16]) -> Vec<u16> {
 /// pane `i` is `left` columns wide, the pair keeping its total and each pane
 /// at least [`MIN_PANE_W`]. `None` when the move is not possible (no such
 /// divider, or the pair is too narrow to hold two minimum panes).
-pub(crate) fn move_divider(current: &[u16], i: usize, left: i32) -> Option<Vec<u16>> {
+pub fn move_divider(current: &[u16], i: usize, left: i32) -> Option<Vec<u16>> {
     move_divider_min(current, i, left, MIN_PANE_W)
 }
 
 /// [`move_divider`] with another floor per pane.
-pub(crate) fn move_divider_min(
-    current: &[u16],
-    i: usize,
-    left: i32,
-    min_pane: u16,
-) -> Option<Vec<u16>> {
+pub fn move_divider_min(current: &[u16], i: usize, left: i32, min_pane: u16) -> Option<Vec<u16>> {
     if i + 1 >= current.len() {
         return None;
     }
@@ -119,10 +109,9 @@ pub(crate) fn move_divider_min(
     Some(next)
 }
 
-#[cfg_attr(not(feature = "image-view"), allow(dead_code))]
 /// How many columns a key step moves a divider by, for panes `usable`
 /// columns wide in all: [`KEY_STEP_PERMILLE`] of it, at least 2.
-pub(crate) fn key_step(usable: u16) -> i32 {
+pub fn key_step(usable: u16) -> i32 {
     ((u32::from(usable) * KEY_STEP_PERMILLE / 1000).max(2)) as i32
 }
 

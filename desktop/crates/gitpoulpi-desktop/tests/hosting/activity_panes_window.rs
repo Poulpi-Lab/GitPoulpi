@@ -84,15 +84,6 @@ fn the_reflog_shows_the_commit_header_its_files_and_the_selected_files_changes(
     key(cx, window, "tab");
     assert_eq!(view.read_with(cx, |v, _| v.panes.focus), Pane::Files);
     // A click on a file row selects it and gives the pane the keyboard.
-    for sel in [
-        "safety-right",
-        "safety-commit-header",
-        "safety-files",
-        "safety-diff",
-        "safety-list-box",
-    ] {
-        eprintln!("DBG {sel} {:?}", g::bounds(cx, window, sel));
-    }
     let at = g::centre(cx, window, "safety-file-row-0");
     g::click_at(cx, window, at, Modifiers::default());
     assert_eq!(view.read_with(cx, |v, _| v.panes.focus), Pane::Files);

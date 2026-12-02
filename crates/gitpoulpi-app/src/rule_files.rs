@@ -79,6 +79,9 @@ mod tests {
         assert!(rows[0].label.contains(".gitignore"));
         std::fs::write(dir.path().join(".gitignore"), "x\n").unwrap();
         let again = rule_file_choices(RuleKind::Ignore, "a.log", RuleScope::File, dir.path());
-        assert_ne!(again[0].label, rows[0].label, "the note about a new file is gone");
+        assert_ne!(
+            again[0].label, rows[0].label,
+            "the note about a new file is gone"
+        );
     }
 }

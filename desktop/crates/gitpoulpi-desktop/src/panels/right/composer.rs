@@ -295,6 +295,46 @@ impl RightPanel {
         });
     }
 
+    /// A squash merge left git's message (`SQUASH_MSG`): an empty form opens with it, once per squash (the user
+    /// may then empty it on purpose). The terminal UI offers it on every refresh the same way; the read is
+    /// off the render thread.
+    pub(super) fn offer_squash_message(&mut self, cx: &mut Context<Self>) {
+        let empty = self.summary.read(cx).value().is_empty() && !self.has_description(cx);
+        if self.amend || self.composer_has_focus || !empty {
+            return;
+        }
+        let root = self.backend.repo_root();
+        let seen = self.squash_seen;
+        cx.spawn(async move |this, cx| {
+            let found = cx
+                .background_executor()
+                .spawn(async move { gitpoulpi_link::commit_settings::squash_message(&root) })
+                .await;
+            let Some((stamp, message)) = found else {
+                return;
+            };
+            if seen == Some(stamp) {
+                return;
+            }
+            let _ = this.update(cx, |this, cx| {
+                let empty = this.summary.read(cx).value().is_empty() && !this.has_description(cx);
+                if this.amend
+                    || this.composer_has_focus
+                    || !empty
+                    || this.squash_seen == Some(stamp)
+                {
+                    return;
+                }
+                this.squash_seen = Some(stamp);
+                let (summary, description) = gitpoulpi_session::split_template(&message);
+                this.with_window(cx, move |this, window, cx| {
+                    this.set_message(&summary, &description, window, cx)
+                });
+            });
+        })
+        .detach();
+    }
+
     fn has_description(&self, cx: &gpui_kit::App) -> bool {
         !self.description.read(cx).value().is_empty()
     }

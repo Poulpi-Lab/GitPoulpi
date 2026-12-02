@@ -166,6 +166,8 @@ pub struct RightPanel {
     settings: CommitSettings,
     author: Option<String>,
     template_applied: bool,
+    /// The `SQUASH_MSG` already offered to the form, by modification time (one offer per squash merge).
+    squash_seen: Option<std::time::SystemTime>,
     /// The commit that was sent and has not been answered yet.
     commit_ticket: Option<gitpoulpi_link::Ticket>,
     /// The ticket of the sequence step that asked for this commit.
@@ -300,6 +302,7 @@ impl RightPanel {
             settings: CommitSettings::default(),
             author: None,
             template_applied: false,
+            squash_seen: None,
             commit_ticket: None,
             run_ticket: None,
             proposal: None,
@@ -438,6 +441,7 @@ impl RightPanel {
         if matches!(self.mode, Mode::Wip) {
             self.rebuild_rows(cx);
         }
+        self.offer_squash_message(cx);
         self.settle(cx);
     }
 

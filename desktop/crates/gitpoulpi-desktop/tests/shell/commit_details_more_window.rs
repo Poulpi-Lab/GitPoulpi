@@ -150,3 +150,37 @@ fn a_message_with_a_resolving_reference_still_draws_its_summary_as_a_marked_up_l
         "the summary keeps its one line: {before:?} then {after:?}"
     );
 }
+
+#[gpui_kit::test]
+fn a_squash_merge_fills_the_empty_form_with_gits_message(cx: &mut TestAppContext) {
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("base.txt", "b\n", "add base")
+        .unwrap()
+        .build();
+    let main = repo
+        .git(&["rev-parse", "--abbrev-ref", "HEAD"])
+        .trim()
+        .to_string();
+    repo.git(&["checkout", "-q", "-b", "feature"]);
+    std::fs::write(repo.root().join("notes.txt"), "n\n").unwrap();
+    repo.git(&["add", "notes.txt"]);
+    repo.git(&["commit", "-q", "-m", "feat: add notes\n\nthe body of it"]);
+    repo.git(&["checkout", "-q", &main]);
+    let prefs = tempfile::tempdir().unwrap();
+    let (window, ws) = open(cx, repo.root(), prefs.path());
+    std::mem::forget(prefs);
+    settle(cx, window);
+    let summary =
+        |cx: &mut TestAppContext| ws.read_with(cx, |ws, cx| ws.right.read(cx).summary_text(cx));
+    assert_eq!(summary(cx), "", "the form starts empty");
+    // `git merge --squash` stages the work and leaves SQUASH_MSG: the form opens with it.
+    repo.git(&["merge", "--squash", "feature"]);
+    wait_until(cx, "the squash message in the form", |cx| {
+        !summary(cx).is_empty()
+    });
+    assert!(summary(cx).contains("Squashed commit"), "{}", summary(cx));
+}

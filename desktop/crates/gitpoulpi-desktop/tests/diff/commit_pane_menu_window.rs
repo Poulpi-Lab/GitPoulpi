@@ -749,3 +749,47 @@ fn ctrl_and_shift_click_gather_the_commits_files_and_a_right_click_inside_opens_
         "a single file's menu: {labels:?}"
     );
 }
+
+#[gpui_kit::test]
+fn the_edit_image_list_marks_the_default_and_ends_with_configure_which_opens_settings(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_i18n::msg::image_edit_in;
+    let repo = repo();
+    let (window, ws) = on_commit(cx, &repo);
+    right_click_path(cx, window, &ws, "pic.png");
+    click_menu_row(cx, window, &ws, image_edit_in::MENU.get());
+    wait_until(cx, "the editors' list", |cx| dialog_open(cx, window));
+    let spec = cx
+        .update(|cx| gitpoulpi_desktop::dialogs::current(cx))
+        .expect("the list is open")
+        .read_with(cx, |q, _| q.spec().clone());
+    let labels: Vec<&str> = spec.choices.iter().map(|c| c.label.as_str()).collect();
+    // The terminal UI's popup: every editor with the default marked, then `Configure...` last.
+    assert!(labels.len() >= 2, "{labels:?}");
+    assert_eq!(
+        labels.last().copied(),
+        Some(format!("  {}", image_edit_in::CONFIGURE.get()).as_str())
+    );
+    let marked: Vec<&&str> = labels
+        .iter()
+        .filter(|l| l.starts_with("\u{2022} "))
+        .collect();
+    assert_eq!(marked.len(), 1, "one default marker in {labels:?}");
+    assert!(labels[..labels.len() - 1]
+        .iter()
+        .all(|l| l.starts_with("\u{2022} ") || l.starts_with("  ")));
+    // Picking `Configure...` opens Settings on its Images page.
+    answer(cx, window, labels.len() - 1);
+    wait_until(cx, "Settings", |cx| {
+        cx.update(|cx| gitpoulpi_desktop::settings::current(cx))
+            .is_some()
+    });
+    let view = cx
+        .update(|cx| gitpoulpi_desktop::settings::current(cx))
+        .unwrap();
+    assert_eq!(
+        view.read_with(cx, |v, _| v.page()),
+        gitpoulpi_app::settings::Page::Images
+    );
+}

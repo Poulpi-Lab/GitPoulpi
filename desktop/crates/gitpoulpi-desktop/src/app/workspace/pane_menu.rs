@@ -531,16 +531,24 @@ impl Workspace {
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
-        let (title, entries, labels) = match which {
+        let (title, entries, labels, default) = match which {
             crate::open_with::Row::EditImage => {
                 let common = crate::prefs::PrefsStore::get(cx).common();
                 let entries =
                     crate::panels::file_views::image_edit::editors(common.ui.image_editors.clone());
-                let labels = entries.iter().map(|e| e.label.clone()).collect::<Vec<_>>();
+                let default = gitpoulpi_config::image_editors::default_index(
+                    &entries,
+                    &common.ui.image_editor_default,
+                );
+                let labels = crate::panels::file_views::image_edit::edit_in_labels(
+                    &entries,
+                    &common.ui.image_editor_default,
+                );
                 (
                     msg::image_edit_in::BUTTON.get().to_string(),
                     entries,
                     labels,
+                    default,
                 )
             }
             crate::open_with::Row::OpenWith => {
@@ -559,7 +567,7 @@ impl Workspace {
                     })
                     .collect();
                 let entries = found.apps.iter().map(|a| a.entry()).collect();
-                (msg::open_with::BUTTON.get().to_string(), entries, labels)
+                (msg::open_with::BUTTON.get().to_string(), entries, labels, 0)
             }
         };
         if entries.is_empty() {
@@ -574,6 +582,7 @@ impl Workspace {
             entries,
             root,
             note,
+            default,
             |cx, said| {
                 crate::app::actions::with_workspace(cx, move |ws, _, cx| ws.say(said, cx));
             },

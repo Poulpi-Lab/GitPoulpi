@@ -11090,8 +11090,6 @@ lfs_pattern_needed = "введите шаблон, например *.psd"
 worktree_branch_label = "Ветка рабочего дерева (новое имя, существующая ветка для переключения или пусто)"
 # context: label of the check box of the Create worktree form
 open_worktree_after = "Открыть новое рабочее дерево после создания"
-# context: label of the push URL field of the Add and Edit remote forms
-remote_push_url_label = { git = "URL для push (пусто: как URL для fetch)", local = "URL отправки (пусто: как URL загрузки)" }
 # context: refusal when a file command is run with no file selected
 select_file = { git = "сначала выберите файл среди рабочих изменений или среди файлов commit'а", local = "сначала выберите файл среди рабочих изменений или среди файлов коммита" }
 # context: refusal when the file command needs the file to be on disk

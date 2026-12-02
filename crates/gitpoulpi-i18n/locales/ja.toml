@@ -10956,8 +10956,6 @@ lfs_pattern_needed = "パターンを入力してください（例：*.psd）"
 worktree_branch_label = { git = "worktree のブランチ（新しい名前、チェックアウトする既存のブランチ、または空）", local = "ワークツリーのブランチ（新しい名前、チェックアウトする既存のブランチ、または空）" }
 # context: label of the check box of the Create worktree form
 open_worktree_after = { git = "作成後に新しい worktree を開く", local = "作成後に新しいワークツリーを開く" }
-# context: label of the push URL field of the Add and Edit remote forms
-remote_push_url_label = "{$Push} URL（空：{$fetch} URL と同じ）"
 # context: refusal when a file command is run with no file selected
 select_file = "先に作業中の変更または{$commit}のファイルから、ファイルを選択してください"
 # context: refusal when the file command needs the file to be on disk

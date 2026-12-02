@@ -10959,8 +10959,6 @@ lfs_pattern_needed = "bir desen yazın, örneğin *.psd"
 worktree_branch_label = "Worktree dalı (yeni bir ad, checkout edilecek mevcut bir dal veya boş)"
 # context: label of the check box of the Create worktree form
 open_worktree_after = "Oluşturduktan sonra yeni worktree'yi aç"
-# context: label of the push URL field of the Add and Edit remote forms
-remote_push_url_label = { git = "{$Push} URL'si (boş: {$fetch} URL'siyle aynı)", local = "Gönderme URL'si (boş: getirme URL'siyle aynı)" }
 # context: refusal when a file command is run with no file selected
 select_file = "önce çalışma değişikliklerinde veya bir {$commit}'in dosyalarında bir dosya seçin"
 # context: refusal when the file command needs the file to be on disk

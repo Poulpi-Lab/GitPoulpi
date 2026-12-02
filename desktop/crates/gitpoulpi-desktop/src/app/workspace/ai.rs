@@ -325,6 +325,9 @@ impl Workspace {
                 if let AiRequest::PullRequest { .. } = request {
                     crate::hosting::pull_ai::generated(Err("canceled".into()), window, cx);
                 }
+                if let AiRequest::WorktreeName { .. } = request {
+                    super::worktree_form::ai_failed("canceled", cx);
+                }
                 return self.say(w::AI_CANCELED.get(), cx);
             }
             AiOutcome::Done(request, answer) => (request, answer),

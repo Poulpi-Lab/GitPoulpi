@@ -9,7 +9,7 @@ use crate::refs_ops_common;
 use std::sync::Arc;
 
 use gesture_common::{centre, click_at};
-use gpui_kit::{Modifiers, TestAppContext};
+use gpui_kit::{AppContext as _, Modifiers, TestAppContext};
 use refs_ops_common::*;
 
 struct Fake(String);
@@ -48,17 +48,56 @@ fn the_ai_button_asks_for_a_description_and_the_answer_fills_the_names(cx: &mut 
         f.read_with(cx, |f, _| f.spec().fields.len()) == 6,
         "the description field is there while AI is on"
     );
-    // No description: the form says so and asks nothing.
+    // The description box is behind the AI button: nothing of it shows until the button is clicked.
+    assert!(!gesture_common::drawn(cx, window, "form-box-run"));
+    assert_eq!(form(cx).read_with(cx, |f, _| f.box_open()), Some((false, false)));
     click(cx, window, "form-extra");
-    assert_eq!(form_error(cx).as_deref(), Some("describe the work first"));
+    assert!(gesture_common::drawn(cx, window, "form-box-run"));
+    assert!(gesture_common::drawn(cx, window, "form-box-hide"));
+    // No description: the box says so and asks nothing.
+    click(cx, window, "form-box-run");
+    assert_eq!(
+        form(cx).read_with(cx, |f, _| f.box_status()).as_deref(),
+        Some("describe the work first")
+    );
+    assert_eq!(form_error(cx), None);
+    // Hide puts the box away, the button brings it back.
+    click(cx, window, "form-box-hide");
+    assert!(!gesture_common::drawn(cx, window, "form-box-run"));
+    click(cx, window, "form-extra");
+    assert!(gesture_common::drawn(cx, window, "form-box-run"));
     type_into(cx, window, 4, "fix the crash when the config file is empty");
-    click(cx, window, "form-extra");
+    click(cx, window, "form-box-run");
     wait_until(cx, "the names", |cx| {
         form(cx).read_with(cx, |f, cx| f.values(cx).texts[3] == "fix/empty-config")
     });
     let name = form(cx).read_with(cx, |f, cx| f.values(cx).texts[0].clone());
     assert_eq!(name, "worktree-fix-empty-config");
+    // The answer put the box away.
+    assert!(!gesture_common::drawn(cx, window, "form-box-run"));
     let folder = form(cx).read_with(cx, |f, cx| f.values(cx).texts[1].clone());
     assert!(folder.ends_with("-worktree-fix-empty-config"), "{folder}");
+    gitpoulpi_desktop::ai::set_test_client(None);
+}
+
+#[gpui_kit::test]
+fn escape_in_the_description_box_leaves_the_box_not_the_form(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    ai_on(r#"{"name": "x", "branch": "x"}"#);
+    let repo = repo();
+    let (window, _ws) = open(cx, &repo);
+    run(cx, window, "palette.create_worktree_from_current_branch");
+    click(cx, window, "form-extra");
+    assert!(gesture_common::drawn(cx, window, "form-box-run"));
+    cx.update_window(window, |_, w, cx| {
+        w.dispatch_keystroke(gpui_kit::Keystroke::parse("escape").unwrap(), cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert!(!gesture_common::drawn(cx, window, "form-box-run"));
+    assert!(
+        cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx).is_some()),
+        "the form stays open"
+    );
     gitpoulpi_desktop::ai::set_test_client(None);
 }

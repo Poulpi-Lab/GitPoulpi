@@ -11079,8 +11079,6 @@ lfs_pattern_needed = "패턴을 입력하세요 (예: *.psd)"
 worktree_branch_label = "워크트리 브랜치 (새 이름, 체크아웃할 기존 브랜치, 또는 비움)"
 # context: label of the check box of the Create worktree form
 open_worktree_after = "만든 뒤 새 워크트리 열기"
-# context: label of the push URL field of the Add and Edit remote forms
-remote_push_url_label = "{$Push} URL (비움: {$fetch} URL과 같음)"
 # context: refusal when a file command is run with no file selected
 select_file = "먼저 작업 변경 사항 또는 {$commit}의 파일에서 파일을 선택하세요"
 # context: refusal when the file command needs the file to be on disk

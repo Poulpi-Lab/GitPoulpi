@@ -11087,8 +11087,6 @@ lfs_pattern_needed = "Geben Sie ein Muster ein, zum Beispiel *.psd"
 worktree_branch_label = "Worktree-Branch (ein neuer Name, ein vorhandener Branch zum Auschecken oder leer)"
 # context: label of the check box of the Create worktree form
 open_worktree_after = "Neuen Worktree nach dem Erstellen öffnen"
-# context: label of the push URL field of the Add and Edit remote forms
-remote_push_url_label = { git = "{$Push}-URL (leer: wie die {$fetch}-URL)", local = "URL zum {$Push} (leer: wie die URL zum {$fetch})" }
 # context: refusal when a file command is run with no file selected
 select_file = "Wählen Sie zuerst eine Datei in den Arbeitsänderungen oder in den Dateien eines {$commit} aus"
 # context: refusal when the file command needs the file to be on disk

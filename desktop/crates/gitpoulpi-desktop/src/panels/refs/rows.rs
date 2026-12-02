@@ -189,6 +189,19 @@ impl RefsPanel {
                     // (`origin`) has none.
                     .child(SharedString::from(model::shown_label(row))),
             )
+            .when(
+                remote_root
+                    && matches!(&row.kind, RowKind::Folder { path, .. } if view.leftovers.contains(path)),
+                |d| {
+                    d.child(
+                        div()
+                            .flex_none()
+                            .text_sm()
+                            .text_color(muted)
+                            .child(SharedString::from(gitpoulpi_i18n::msg::remotes::LEFTOVER_NOTE.get())),
+                    )
+                },
+            )
             .when_some(tag_where, |d, w| {
                 d.child(
                     div()
@@ -298,6 +311,7 @@ impl RefsPanel {
             bounds: self.row_bounds.clone(),
             hidden: self.hidden.clone(),
             solo: self.solo.clone(),
+            leftovers: self.leftover_remotes(),
             cursor: self
                 .cursor
                 .as_ref()
@@ -439,5 +453,7 @@ pub(super) struct RowView {
     pub(super) bounds: RowBounds,
     pub(super) hidden: HashSet<String>,
     pub(super) solo: HashSet<String>,
+    /// Remote namespaces no remote is configured for: their root row says so.
+    pub(super) leftovers: HashSet<String>,
     pub(super) cursor: Option<String>,
 }

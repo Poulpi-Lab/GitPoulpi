@@ -125,8 +125,38 @@ pub fn submodule_items(_s: &Submodule) -> Vec<Item> {
 
 /// The menu of a remote (its name in the REMOTE section), the terminal UI's `remote_menu_entries`: Set as
 /// default is not offered on the default remote.
-pub fn remote_items(name: &str, is_default: bool, hidden: bool) -> Vec<Item> {
+pub fn remote_items(name: &str, is_default: bool, hidden: bool, leftover: bool) -> Vec<Item> {
     use msg::remotes as m;
+    // A namespace no remote is configured for (a leftover): nothing here can fetch, push or edit an address
+    // that does not exist, so the menu offers the two things that make sense (the terminal UI's
+    // `leftover_menu_entries`).
+    if leftover {
+        let mut rows = vec![
+            row("\u{2398}", m::COPY_NAME.get(), RepoOp::RemoteCopyName),
+            Item::Separator,
+            row("\u{270E}", m::add_as_remote(name), RepoOp::RemoteEdit),
+            Item::Separator,
+        ];
+        rows.push(if hidden {
+            row(
+                "\u{2299}",
+                m::SHOW_REMOTE_IN_GRAPH.get(),
+                RepoOp::RemoteGraph { hide: false },
+            )
+        } else {
+            row(
+                "\u{2299}",
+                m::HIDE_REMOTE_IN_GRAPH.get(),
+                RepoOp::RemoteGraph { hide: true },
+            )
+        });
+        rows.push(danger(
+            "\u{2717}",
+            m::REMOVE_LEFTOVER.get(),
+            RepoOp::RemoteRemove,
+        ));
+        return rows;
+    }
     let mut rows = vec![
         row("\u{27F2}", m::fetch_remote(name), RepoOp::RemoteFetch),
         Item::Separator,

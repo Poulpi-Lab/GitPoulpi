@@ -286,15 +286,44 @@ pub fn remote_edit_actions(
             url: fetch_url.to_string(),
         });
     }
-    // A push URL equal to the fetch URL means "push where you fetch": no separate one (the terminal UI's rule).
-    let new_push = (!push_url.is_empty() && push_url != fetch_url).then(|| push_url.to_string());
-    if new_push != old.push_url {
+    // A push URL empty or equal to the fetch URL means "push where you fetch": a separate one the remote had is
+    // removed, not rewritten (the terminal UI's rule).
+    let old_push = old.push_url.as_deref().unwrap_or(&old.fetch_url);
+    let had_separate = old_push != old.fetch_url;
+    if !push_url.is_empty() && push_url != fetch_url {
+        if push_url != old_push || !had_separate {
+            out.push(Action::RemoteSetPushUrl {
+                name: name.to_string(),
+                url: Some(push_url.to_string()),
+            });
+        }
+    } else if had_separate {
         out.push(Action::RemoteSetPushUrl {
             name: name.to_string(),
-            url: new_push,
+            url: None,
         });
     }
     out
+}
+
+/// The names a remote-tracking namespace exists for that no remote is configured for (the repository was a fork
+/// and is not one any more): the terminal UI's `leftover_names`. Empty until the remote list has been read.
+pub fn leftover_names(
+    refs: &[Ref],
+    configured: &[String],
+    loaded: bool,
+) -> std::collections::HashSet<String> {
+    if !loaded {
+        return Default::default();
+    }
+    refs.iter()
+        .filter_map(|r| match &r.kind {
+            RefKind::RemoteBranch { remote, .. } if !configured.contains(remote) => {
+                Some(remote.clone())
+            }
+            _ => None,
+        })
+        .collect()
 }
 
 /// The remote a branch pushes to and pulls from: its upstream's remote, else `origin`, else the only one.

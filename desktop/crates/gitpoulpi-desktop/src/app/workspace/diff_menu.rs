@@ -55,9 +55,9 @@ impl Workspace {
         let part = |this: &mut Self, op: PartOp, lines: bool, cx: &mut Context<Self>| {
             this.diff.update(cx, |d, cx| {
                 if lines {
-                    d.request_lines(op, cx)
+                    d.menu_lines(op, cx)
                 } else {
-                    d.request_hunk(op, cx)
+                    d.menu_hunk(op, cx)
                 }
             })
         };

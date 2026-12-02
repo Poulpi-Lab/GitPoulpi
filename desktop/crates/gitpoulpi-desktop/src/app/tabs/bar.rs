@@ -61,6 +61,8 @@ pub struct BarState {
     pub scroll: ScrollHandle,
     /// The tab to bring into view at the next frame.
     pub follow: Option<usize>,
+    /// The repository tab the pointer is on (the element under a popup is not hovered).
+    pub hovered: Option<usize>,
 }
 
 impl Default for BarState {
@@ -68,6 +70,7 @@ impl Default for BarState {
         Self {
             scroll: ScrollHandle::new(),
             follow: None,
+            hovered: None,
         }
     }
 }
@@ -99,6 +102,11 @@ impl BarState {
 }
 
 impl Shell {
+    /// The repository tab the pointer is on, if any.
+    pub fn hovered_tab(&self) -> Option<usize> {
+        self.bar.hovered
+    }
+
     /// The tab bar, for a row (`vertical == false`) or the left column.
     pub(super) fn tab_bar(&mut self, vertical: bool, cx: &mut Context<Self>) -> AnyElement {
         let skin = cx.global::<Skin>().clone();
@@ -139,6 +147,13 @@ impl Shell {
                 .when(!active, |d| d.text_color(muted))
                 .when(vertical, |d| d.w_full())
                 .hover(move |d| d.bg(hover))
+                .on_hover(cx.listener(move |this, over: &bool, _, _| {
+                    if *over {
+                        this.bar.hovered = Some(ix);
+                    } else if this.bar.hovered == Some(ix) {
+                        this.bar.hovered = None;
+                    }
+                }))
                 .child(
                     div()
                         .when(vertical, |d| d.flex_1().min_w_0().truncate())

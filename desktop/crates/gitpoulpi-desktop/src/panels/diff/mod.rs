@@ -8,6 +8,7 @@
 //! horizontal scroll, and the theme's diff colours.
 
 mod agent;
+mod conflict_card;
 mod gap;
 pub mod menu;
 mod minimap;
@@ -92,6 +93,8 @@ pub enum DiffPaneEvent {
     Part(PartRequest),
     /// A line for the status line (why a request did nothing).
     Say(String),
+    /// The conflicted file's card (or its Enter key) asked for the merge editor.
+    MergeEditor,
     /// The hunk menu of `row` was asked for (right click) at `at`: the window shows it.
     Menu {
         row: usize,
@@ -131,6 +134,10 @@ pub struct DiffPane {
     /// The row the keyboard is on, and where a line selection started (`v`).
     cursor: usize,
     anchor: Option<usize>,
+    /// The rows the open hunk menu acts on (`menu.rs`).
+    menu_rows: Option<(usize, usize)>,
+    /// The file is conflicted: a card offers the merge editor in place of its diff (`conflict_card.rs`).
+    conflicted: bool,
     /// Set by a refresh after a stage: the cursor row to restore once the rows are rebuilt.
     keep_cursor: Option<usize>,
     /// The row the pointer is on: its hunk shows the hunk's buttons, a changed row its own (`paint.rs`).
@@ -157,6 +164,9 @@ pub struct DiffPane {
     full_diff: Option<FileDiff>,
     /// Where the minimap was painted, and whether the button is down on it (`minimap.rs`).
     minimap_at: minimap::Placed,
+    minimap_cache: Rc<minimap::Cache>,
+    /// Where the body (the text and the minimap) was painted: the minimap needs room for itself.
+    outer_bounds: Rc<Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
     minimap_drag: bool,
     /// The band an agent tinted.
     agent_band: Option<Band>,
@@ -187,6 +197,8 @@ impl DiffPane {
             source: DiffSource::Commit,
             cursor: 0,
             anchor: None,
+            menu_rows: None,
+            conflicted: false,
             keep_cursor: None,
             hovered: None,
             text_sel: None,
@@ -203,6 +215,8 @@ impl DiffPane {
             full_lines: None,
             full_diff: None,
             minimap_at: Rc::default(),
+            minimap_cache: Rc::default(),
+            outer_bounds: Rc::default(),
             minimap_drag: false,
             agent_band: None,
             focus: cx.focus_handle(),
@@ -568,7 +582,9 @@ impl Render for DiffPane {
         } else {
             (content_w.max(view_w) - (self.scrolled_x() + view_w)).max(0.0)
         };
-        let body: AnyElement = if self.loading {
+        let body: AnyElement = if self.card_shown() {
+            self.conflict_card(&skin, cx)
+        } else if self.loading {
             v_flex()
                 .size_full()
                 .items_center()
@@ -621,10 +637,17 @@ impl Render for DiffPane {
                 .when(!self.wrap, |d| {
                     d.child(Scrollbar::horizontal(&self.hscroll))
                 });
+            let outer = self.outer_bounds.clone();
             h_flex()
+                .relative()
                 .size_full()
+                .child(
+                    gpui_kit::canvas(move |b, _, _| outer.set(b), |_, _, _, _| {})
+                        .absolute()
+                        .size_full(),
+                )
                 .child(text)
-                .when(Self::minimap_on(cx), |d| d.child(self.minimap(&skin, cx)))
+                .when(self.minimap_shown(cx), |d| d.child(self.minimap(&skin, cx)))
                 .into_any_element()
         };
         v_flex()

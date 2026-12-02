@@ -5,7 +5,7 @@ use std::sync::Arc;
 use gitpoulpi_config::theme::{self, ThemeColor, ThemeSpec};
 use gpui_kit::Hsla;
 
-use super::{hsla_of, DiffColors, Skin};
+use super::{hsla_of, DiffColors, MinimapColors, Skin};
 
 pub(super) fn build(spec: &ThemeSpec, fallback: Hsla, lane_choice: Option<&str>) -> Skin {
     let c = |t: ThemeColor| hsla_of(t, fallback);
@@ -92,6 +92,14 @@ pub(super) fn build(spec: &ThemeSpec, fallback: Hsla, lane_choice: Option<&str>)
             del_emph_bg: c(spec.diff.del_emph_bg),
             gutter_fg: c(spec.diff.gutter_fg),
             hunk_fg: c(spec.diff.hunk_fg),
+        },
+        minimap: MinimapColors {
+            bg: c(spec.minimap.bg),
+            view: c(spec.minimap.view),
+            ink: c(spec.minimap.ink),
+            add: c(spec.scrollbar.marks_add),
+            del: c(spec.scrollbar.marks_del),
+            modified: c(spec.scrollbar.marks_modified),
         },
     }
 }

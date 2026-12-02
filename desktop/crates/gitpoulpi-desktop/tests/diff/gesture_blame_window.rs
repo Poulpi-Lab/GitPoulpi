@@ -68,7 +68,7 @@ fn repo() -> FixtureRepo {
     repo
 }
 
-fn open_blame(
+pub(crate) fn open_blame(
     cx: &mut TestAppContext,
     repo: &FixtureRepo,
 ) -> (AnyWindowHandle, Entity<Workspace>, Entity<InsightPanel>) {

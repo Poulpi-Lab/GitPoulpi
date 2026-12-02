@@ -3,17 +3,12 @@
 //! is read in (`Shift+C`). The ids map to a [`DiffOp`] here; the work is the diff pane's
 //! (`panels/diff/source.rs`, `minimap.rs`).
 
-use std::rc::Rc;
-
 use gitpoulpi_app::keymap::Action;
 use gitpoulpi_app::palette::PaletteCommand;
-use gitpoulpi_core::textconv::{Charset, ALL as CHARSETS};
 use gitpoulpi_i18n::msg;
 use gpui_kit::{App, Window};
 
 use super::exec::with_workspace;
-use super::palette::{filtered, pick, simple_texts};
-use super::picker::{self, PickRow, Provider};
 use super::status;
 use crate::prefs::PrefsStore;
 
@@ -49,42 +44,6 @@ pub fn for_palette(command: PaletteCommand) -> Option<DiffOp> {
         PaletteCommand::DiffChooseEncoding => DiffOp::ChooseEncoding,
         _ => return None,
     })
-}
-
-/// The rows of the encoding list: Auto-detect, then every encoding the editor offers, the current marked.
-pub fn encoding_rows(current: Option<Charset>) -> Vec<PickRow> {
-    let mark = |on: bool| if on { "*" } else { "" }.to_string();
-    let mut rows = vec![pick(
-        msg::diff_view::ENC_AUTO_DETECT.get().to_string(),
-        mark(current.is_none()),
-        |cx| choose(None, cx),
-    )];
-    for &charset in CHARSETS {
-        rows.push(pick(
-            charset.name().to_string(),
-            mark(current == Some(charset)),
-            move |cx| choose(Some(charset), cx),
-        ));
-    }
-    rows
-}
-
-/// A pick of the encoding list: the open diff reads the file that way from now on.
-fn choose(charset: Option<Charset>, cx: &mut App) {
-    let Some(ws) = crate::app::workspace_of(cx) else {
-        return;
-    };
-    let text = ws.update(cx, |ws, cx| {
-        ws.diff.update(cx, |d, cx| d.set_encoding(charset, cx))
-    });
-    status::set(cx, text);
-}
-
-/// Opens the list of encodings on the diff's current one.
-pub fn open_encoding_picker(current: Option<Charset>, window: &mut Window, cx: &mut App) {
-    let title = msg::diff_view::B_ENCODING.get();
-    let provider: Provider = Rc::new(move |query, _| filtered(encoding_rows(current), query));
-    picker::open(window, cx, simple_texts(title, title), provider);
 }
 
 /// Runs a diff toggle.
@@ -140,8 +99,7 @@ pub fn run(op: DiffOp, window: &mut Window, cx: &mut App) {
                 );
             }
             DiffOp::ChooseEncoding => {
-                let current = ws.diff.read(cx).encoding();
-                open_encoding_picker(current, window, cx);
+                ws.open_encoding_menu(window, cx);
             }
             DiffOp::Minimap | DiffOp::Intraline => {}
         }
@@ -166,18 +124,5 @@ mod tests {
             for_action(Action::DiffToggleMinimap),
             for_palette(PaletteCommand::ToggleMinimap)
         );
-    }
-
-    #[test]
-    fn the_encoding_list_starts_with_auto_detect_and_marks_the_current_one() {
-        let rows = encoding_rows(Some(Charset::Windows1252));
-        assert_eq!(
-            rows[0].label.as_ref(),
-            msg::diff_view::ENC_AUTO_DETECT.get()
-        );
-        assert_eq!(rows.len(), CHARSETS.len() + 1);
-        let marked: Vec<_> = rows.iter().filter(|r| r.shortcut.as_ref() == "*").collect();
-        assert_eq!(marked.len(), 1);
-        assert_eq!(marked[0].label.as_ref(), Charset::Windows1252.name());
     }
 }

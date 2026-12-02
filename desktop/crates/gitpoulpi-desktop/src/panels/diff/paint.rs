@@ -231,7 +231,6 @@ impl Paint {
         h_flex()
             .items_start()
             .min_h(px(line_h()))
-            .when_some(bg, |d, bg| d.bg(bg))
             .when_some(gutter.zip(gutter_w), |d, (g, w)| {
                 d.child(
                     div()
@@ -241,14 +240,23 @@ impl Paint {
                         .child(text_of(std::slice::from_ref(g), &self.colors, self.skin.bg)),
                 )
             })
+            // The added or removed line's tint sits behind its marker and text only, as the terminal UI's does:
+            // not behind the gutter and not out to the edge of the pane.
             .child(if self.wrap {
-                div().flex_1().min_w_0().cursor_text().child(text)
+                div()
+                    .flex_initial()
+                    .min_w_0()
+                    .cursor_text()
+                    .debug_selector(move || format!("dtext-{ix}-{half}"))
+                    .when_some(bg, |d, bg| d.bg(bg))
+                    .child(text)
             } else if code {
                 div()
                     .flex_none()
-                    .w(px(self.text_w))
                     .whitespace_nowrap()
                     .cursor_text()
+                    .debug_selector(move || format!("dtext-{ix}-{half}"))
+                    .when_some(bg, |d, bg| d.bg(bg))
                     .child(text)
             } else {
                 // A header or a notice is as wide as its text, so the hunk's buttons sit right after

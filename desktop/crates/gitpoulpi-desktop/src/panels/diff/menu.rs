@@ -11,6 +11,7 @@ use gpui_kit::{Context, Pixels, Point};
 
 use super::{DiffPane, DiffPaneEvent, DiffSource};
 use crate::commands::refs_ops::RefOp;
+use crate::daemon::staging::PartOp;
 use crate::ref_menu::Item;
 
 /// What a row of the hunk menu does.
@@ -111,18 +112,15 @@ pub fn items(staging: Option<bool>, lines: usize, has_text_selection: bool) -> V
 
 impl DiffPane {
     /// The menu for row `row`: its caption and rows. The rows act on the open selection when the row is in
-    /// it (as in any editor), else on the row alone, which the cursor moves to so the rows' commands (the
-    /// same ones the keys run) act on it. `None` off every hunk.
-    pub fn menu_for(&mut self, row: usize, cx: &mut Context<Self>) -> Option<(String, Vec<Item>)> {
+    /// it (as in any editor), else on the row alone; which rows is kept in the menu's target, so opening the
+    /// menu moves nothing (not the cursor, not the selection), as in the terminal UI. `None` off every hunk.
+    pub fn menu_for(&mut self, row: usize, _cx: &mut Context<Self>) -> Option<(String, Vec<Item>)> {
         let hunk = hunk_at(&self.rows.meta, row)?;
         let range = match self.selection() {
             Some((a, b)) if (a..=b).contains(&row) => (a, b),
-            _ => {
-                self.anchor = None;
-                self.cursor = row;
-                (row, row)
-            }
+            _ => (row, row),
         };
+        self.menu_rows = Some(range);
         let lines = selected_lines(&self.rows.meta, range.0, range.1)
             .filter(|(h, _, _)| *h == hunk)
             .map_or(0, |(_, l, _)| l.len());
@@ -131,11 +129,28 @@ impl DiffPane {
             DiffSource::Unstaged => Some(true),
             DiffSource::Staged => Some(false),
         };
-        cx.notify();
         Some((
             msg::menu_title(hunk.0),
             items(staging, lines, self.text_sel.is_some_and(|t| !t.is_empty())),
         ))
+    }
+
+    /// The rows the open hunk menu was made for: the hunk its first row is in, and the rows its line entries act
+    /// on.
+    pub fn menu_target(&self) -> Option<(usize, usize)> {
+        self.menu_rows
+    }
+
+    /// The hunk menu's Stage / Unstage / Discard hunk row: the menu's own hunk, wherever the cursor is.
+    pub fn menu_hunk(&mut self, op: PartOp, cx: &mut Context<Self>) {
+        let row = self.menu_rows.map_or(self.cursor, |r| r.0);
+        self.request_hunk_at(row, op, cx);
+    }
+
+    /// The hunk menu's line rows: the menu's own rows, wherever the cursor is.
+    pub fn menu_lines(&mut self, op: PartOp, cx: &mut Context<Self>) {
+        let range = self.menu_rows.unwrap_or((self.cursor, self.cursor));
+        self.request_lines_in(range, op, cx);
     }
 
     /// The pointer asked for the menu of `row` at `at` (right click); the window shows it.

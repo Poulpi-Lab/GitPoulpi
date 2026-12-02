@@ -119,6 +119,16 @@ fn the_git_tab_lists_what_the_link_reported_filters_by_level_and_copies_an_entry
             || !first.1.is_empty()
     );
     assert!(first.2.len() >= 2, "details: {:?}", first.2);
+    // The terminal UI's header: who asked and the operation id close it (`[Desktop #12]`), and the
+    // expanded entry names the operation, the repository, the asker and the id before the raw message.
+    assert!(first.1.contains(" [Desktop #"), "header: {:?}", first.1);
+    let texts: Vec<&str> = first.2.iter().map(|(t, _)| t.as_str()).collect();
+    assert!(
+        texts[0].starts_with("Operation: ") || texts[2].starts_with("Operation: "),
+        "{texts:?}"
+    );
+    assert!(texts.contains(&"Requested by: Desktop"), "{texts:?}");
+    assert!(texts.iter().any(|t| t.starts_with("Operation id: ")));
     // The Git tab lists every level of the scope (the level boxes belong to the Application tab).
     assert!(
         view.read_with(cx, |v, _| v.expanded.len() == 1),

@@ -202,7 +202,9 @@ fn the_activity_log_is_laid_out_like_the_terminal_ui_on_both_tabs(cx: &mut TestA
     assert!(copied.contains("ERROR"), "{copied}");
     // Back to the header (a long error leaves only one of the two on screen).
     view.update(cx, |v, cx| v.select(at, cx));
-    // A second click on the header closes them; Enter and Space do the same.
+    // A second click on the header closes them; Enter and Space do the same. The header sits where the
+    // scroll left it (an entry with its context lines is taller than the list).
+    let header = centre(cx, window, &header_sel);
     click_at(cx, window, header, Modifiers::default());
     assert_eq!(view.read_with(cx, |v, _| v.expanded.len()), 0);
     press(cx, window, "enter");

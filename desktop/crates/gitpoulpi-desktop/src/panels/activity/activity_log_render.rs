@@ -233,7 +233,8 @@ impl ActivityView {
                 let i = *i;
                 let e = &self.git[i];
                 let open = self.expanded.contains(&e.id);
-                let (clock, title, rest) = entry_header_parts(e, &sc);
+                let h = entry_header_parts(e, &sc);
+                let (clock, title, args, rest) = (h.clock, h.title, h.args, h.rest);
                 let dot = match e.level {
                     Level::Error => skin.danger,
                     Level::Warn => skin.warning,
@@ -242,6 +243,8 @@ impl ActivityView {
                 h_flex()
                     .id(("activity-line", ix))
                     .debug_selector(move || format!("activity-header-{i}"))
+                    .w_full()
+                    .min_w_0()
                     .h(zpx(ROW_H))
                     .px_3()
                     .items_center()
@@ -265,6 +268,7 @@ impl ActivityView {
                                     .font_weight(gpui_kit::FontWeight::BOLD)
                                     .child(SharedString::from(title)),
                             )
+                            .child(div().text_color(skin.muted).child(SharedString::from(args)))
                             .child(div().text_color(skin.muted).child(SharedString::from(rest))),
                     )
                     .on_click(cx.listener(move |this, _, _, cx| this.toggle_entry(i, cx)))

@@ -1073,7 +1073,7 @@ impl Render for Workspace {
         let tabs_on_top =
             crate::app::tabs::Shell::tabs_position(cx) == gitpoulpi_config::TabsPosition::Top;
         let (status_first, status_last) = if status_top {
-            (Some(status).filter(|_| !tabs_on_top), None)
+            ((!tabs_on_top).then_some(status), None)
         } else {
             (None, Some(status))
         };

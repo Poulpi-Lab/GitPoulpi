@@ -39,7 +39,8 @@ pub use safety_model::Tab as SafetyTab;
 pub use safety_render::open as open_safety;
 
 /// Registers the palette rows this area generates. Call once from `app::init`.
-pub fn init(_cx: &mut App) {
+pub fn init(cx: &mut App) {
+    activity_log_render::init_keys(cx);
     families::install();
 }
 

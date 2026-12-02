@@ -9,6 +9,7 @@
 //! (a commit, a fetch, a checkout). It is shown only while the answer's HEAD is the HEAD now.
 
 use std::hash::{Hash, Hasher};
+use std::time::{Duration, Instant};
 
 use crate::zoom::zpx;
 use gitpoulpi_core::domain::conflict_prevention::{ConflictPrediction, PredictionStatus};
@@ -27,6 +28,10 @@ use crate::theme::Skin;
 
 /// What the daemon waits for before it merges: the repository must be quiet.
 const DEBOUNCE_MS: u64 = 2000;
+
+/// The room the words keep before a button is dropped to make some, in characters (the terminal UI's
+/// `MIN_TEXT_ROOM`).
+const MIN_TEXT_CELLS: usize = 24;
 
 /// How many strips the Log's two border rows have room for.
 const SLOTS: usize = 2;
@@ -48,16 +53,23 @@ pub(in crate::app) struct StripBtn {
 
 pub(in crate::app) struct Strip {
     pub id: &'static str,
-    pub text: String,
+    /// The words at every length they can be drawn at, longest first (the first that fits is drawn, the last
+    /// one cut with an ellipsis when none does).
+    pub texts: Vec<String>,
     pub buttons: Vec<StripBtn>,
 }
 
-/// The proactive badge's state: the last answer and the key it was asked for.
+/// A superseded request (another window asked) is asked again after this (the terminal UI's rule).
+const RETRY_AFTER: Duration = Duration::from_secs(3);
+
+/// The proactive badge's state: the last answer and the key it was asked for, the request in flight, a
+/// failed key and the wait before a superseded request is asked again (the terminal UI's `ConflictBadge`).
 #[derive(Default)]
 pub(in crate::app) struct ConflictBadge {
     known: Option<(u64, ConflictPrediction)>,
     asked: Option<u64>,
     failed: Option<u64>,
+    retry_at: Option<Instant>,
 }
 
 /// Hash of what a prediction depends on: every branch's target (a tag is nobody's base).
@@ -83,11 +95,44 @@ impl ConflictBadge {
             .then_some(p)
     }
 
-    /// Whether an answer for `key` is known, in flight or failed (nothing to ask).
-    fn settled(&self, key: u64) -> bool {
-        matches!(&self.known, Some((k, _)) if *k == key)
-            || self.asked == Some(key)
-            || self.failed == Some(key)
+    /// Whether a request for `key` must be sent now; when so it is marked in flight. Nothing is asked when
+    /// the answer is known, in flight or failed for this key, or while a superseded request waits to be
+    /// asked again.
+    pub(in crate::app) fn should_ask(&mut self, key: u64, now: Instant) -> bool {
+        let answered = matches!(&self.known, Some((k, _)) if *k == key);
+        let waiting = self.retry_at.is_some_and(|at| now < at);
+        if answered || self.asked == Some(key) || waiting || self.failed == Some(key) {
+            return false;
+        }
+        self.retry_at = None;
+        self.asked = Some(key);
+        true
+    }
+
+    /// The daemon answered the request for `asked`; `current` is the key of the branches now (`None` on
+    /// a detached HEAD). A superseded answer is asked again after [`RETRY_AFTER`]; an answer to a question
+    /// no longer asked is dropped; a failure is not asked again for the same key.
+    pub(in crate::app) fn answered(
+        &mut self,
+        asked: u64,
+        current: Option<u64>,
+        answer: Result<ConflictPrediction, ()>,
+        now: Instant,
+    ) {
+        self.asked = None;
+        match answer {
+            Ok(p) if p.status == PredictionStatus::Superseded => {
+                self.retry_at = Some(now + RETRY_AFTER);
+            }
+            Ok(p) if current == Some(asked) => self.known = Some((asked, p)),
+            Ok(_) => {}
+            Err(()) => self.failed = Some(asked),
+        }
+    }
+
+    /// What was answered may no longer apply (Settings changed: a switch or the Base branches may have).
+    pub(in crate::app) fn forget(&mut self) {
+        *self = Self::default();
     }
 }
 
@@ -106,24 +151,19 @@ impl Workspace {
             return;
         }
         let key = key_of(&refs);
-        if self.badge.settled(key) {
+        if !self.badge.should_ask(key, Instant::now()) {
             return;
         }
-        self.badge.asked = Some(key);
         let asked = self.backend.call_typed::<ConflictPrediction>(
             OperationKind::PredictConflicts,
             serde_json::json!({ "debounce_ms": DEBOUNCE_MS }),
         );
         cx.spawn(async move |this, cx| {
-            let answer = asked.await;
+            let answer = asked.await.map_err(|_| ());
             let _ = this.update(cx, |ws, cx| {
-                ws.badge.asked = None;
-                match answer {
-                    // Another window asked: the next refresh asks again.
-                    Ok(p) if p.status == PredictionStatus::Superseded => {}
-                    Ok(p) => ws.badge.known = Some((key, p)),
-                    Err(_) => ws.badge.failed = Some(key),
-                }
+                let refs = ws.refs.read(cx).snapshot().refs;
+                let current = gitpoulpi_app::ref_rules::head_oid(&refs).map(|_| key_of(&refs));
+                ws.badge.answered(key, current, answer, Instant::now());
                 cx.notify();
             });
         })
@@ -142,7 +182,7 @@ impl Workspace {
         let p = self.badge.shown(head)?;
         Some(Strip {
             id: "conflict-badge",
-            text: badge_text(p),
+            texts: vec![badge_text(p)],
             buttons: vec![StripBtn {
                 id: "conflict-badge-show",
                 label: t::BADGE_BUTTON.get().to_string(),
@@ -165,18 +205,19 @@ impl Workspace {
     pub(in crate::app) fn with_log_strips(
         &self,
         log: AnyElement,
+        window: &Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let mut strips: Vec<AnyElement> = Vec::new();
         if let Some(s) = self.operation_strip(cx) {
-            strips.push(self.paint_strip(s, cx));
+            strips.push(self.paint_strip(s, window, cx));
         }
         strips.extend(self.sequence_strip(cx));
         for s in self.stuck_strips(cx) {
-            strips.push(self.paint_strip(s, cx));
+            strips.push(self.paint_strip(s, window, cx));
         }
         if let Some(s) = self.badge_strip(cx) {
-            strips.push(self.paint_strip(s, cx));
+            strips.push(self.paint_strip(s, window, cx));
         }
         if strips.is_empty() {
             return log;
@@ -193,13 +234,82 @@ impl Workspace {
             .into_any_element()
     }
 
-    fn paint_strip(&self, strip: Strip, cx: &mut Context<Self>) -> AnyElement {
+    fn paint_strip(&self, strip: Strip, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let skin = cx.global::<Skin>().clone();
         let (fill, hover) = (skin.banner_bg, skin.button_hover);
         let strip_id = strip.id;
+        // What fits is decided from the row's real width, as the terminal UI does it from its columns: the
+        // buttons that leave less than a text's minimum room are dropped from the left (the last one, Abort
+        // or Drop, stays), then the first text that fits is drawn.
+        let measure = |text: &str, size: gpui_kit::Pixels| -> f32 {
+            let run = gpui_kit::TextRun {
+                len: text.len(),
+                font: window.text_style().font(),
+                color: gpui_kit::Hsla::default(),
+                background_color: None,
+                underline: None,
+                strikethrough: None,
+            };
+            window
+                .text_system()
+                .shape_line(text.to_string().into(), size, &[run], None)
+                .width
+                .as_f32()
+        };
+        let rem = window.rem_size();
+        let (text_size, button_size) = (rem * 0.875, rem * 0.75);
+        let (pad, gap) = (zpx(10.0).as_f32(), zpx(8.0).as_f32());
+        let widths: Vec<f32> = strip
+            .buttons
+            .iter()
+            .map(|b| measure(&b.label, button_size) + 2.0 * zpx(10.0).as_f32())
+            .collect();
+        let room = self.strip_room.get();
+        let min_text = measure(&"n".repeat(MIN_TEXT_CELLS), text_size);
+        let mut first = 0;
+        let buttons_width = |from: usize| -> f32 {
+            let n = widths.len() - from;
+            widths[from..].iter().sum::<f32>() + gap * n as f32
+        };
+        if room > 0.0 {
+            while first + 1 < widths.len()
+                && buttons_width(first) + min_text > room - 2.0 * pad
+            {
+                first += 1;
+            }
+        }
+        let text_room = room - 2.0 * pad - buttons_width(first);
+        let chosen = if room > 0.0 {
+            strip
+                .texts
+                .iter()
+                .position(|t| measure(t, text_size) <= text_room)
+                .unwrap_or(strip.texts.len().saturating_sub(1))
+        } else {
+            0
+        };
+        let text = strip.texts.get(chosen).cloned().unwrap_or_default();
+        let measured = self.strip_room.clone();
+        let me = cx.entity().downgrade();
+        let probe = gpui_kit::canvas(
+            move |b, _, cx| {
+                let w = b.size.width.as_f32();
+                if (measured.get() - w).abs() > 0.5 {
+                    measured.set(w);
+                    let me = me.clone();
+                    cx.defer(move |cx| {
+                        let _ = me.update(cx, |_, cx| cx.notify());
+                    });
+                }
+            },
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .size_full();
         h_flex()
             .id(strip.id)
             .debug_selector(move || strip_id.to_string())
+            .relative()
             .flex_none()
             .h(zpx(28.0))
             .px(zpx(10.0))
@@ -208,16 +318,18 @@ impl Workspace {
             .bg(fill)
             .text_sm()
             .text_color(skin.warning)
+            .child(probe)
             .child(
                 div()
+                    .debug_selector(move || format!("{strip_id}-text-{chosen}"))
                     .flex_1()
                     .min_w_0()
                     .overflow_hidden()
                     .text_ellipsis()
                     .whitespace_nowrap()
-                    .child(strip.text),
+                    .child(text),
             )
-            .children(strip.buttons.into_iter().map(|b| {
+            .children(strip.buttons.into_iter().skip(first).map(|b| {
                 let act = b.act;
                 let id = b.id;
                 let rest = if b.danger {

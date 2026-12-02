@@ -74,16 +74,9 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         let base = p.base_ref.clone().unwrap_or_default();
+        // The terminal UI's popup: the intro, then every file in a list of ten rows that scrolls.
         let mut lines = vec![t::popup_intro(&base)];
-        // The terminal UI's list: ten rows, the last one says more follow (the dialog does not scroll).
-        let shown = p.files.len().min(MAX_FILES);
-        lines.extend(p.files.iter().take(shown).enumerate().map(|(i, f)| {
-            if i + 1 == shown && p.files.len() > shown {
-                format!("{f}  ...")
-            } else {
-                f.clone()
-            }
-        }));
+        lines.extend(p.files.iter().cloned());
         let spec = Spec {
             title: t::POPUP_TITLE.get().to_string(),
             lines,
@@ -92,17 +85,16 @@ impl Workspace {
                 Choice::new(t::POPUP_REBASE.get()),
                 Choice::new(t::POPUP_CLOSE.get()),
             ],
-            hint: gitpoulpi_i18n::msg::footer::CONFIRM_HINT
-                .get()
-                .trim()
-                .to_string(),
-            highlight_first: true,
+            hint: String::new(),
+            highlight_first: false,
             yes_no_keys: false,
         };
-        dialogs::open(
+        dialogs::open_buttons_scrolling(
             window,
             cx,
             spec,
+            0,
+            MAX_FILES,
             move |ix, cx| {
                 if ix < 2 {
                     let base = base.clone();

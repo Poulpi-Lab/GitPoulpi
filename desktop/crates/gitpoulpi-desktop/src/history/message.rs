@@ -14,9 +14,6 @@ use gpui_kit::{
 
 use crate::theme::Skin;
 
-/// The length the summary counter warns at, as in the terminal UI.
-pub const SUMMARY_LIMIT: usize = 72;
-
 pub struct MessageFields {
     pub summary: Entity<InputState>,
     pub description: Entity<TextareaState>,
@@ -126,8 +123,13 @@ impl MessageFields {
         cx: &App,
     ) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
-        let count = self.summary.read(cx).value().chars().count();
-        let over = count > SUMMARY_LIMIT;
+        // The terminal UI's counter: the characters left of the 72, red past it, amber with few left.
+        let remaining = crate::daemon::staging::summary_remaining(self.summary.read(cx).value().chars().count());
+        let counter_color = match crate::panels::right::counter_tone(remaining) {
+            crate::panels::right::CounterTone::Danger => skin.danger,
+            crate::panels::right::CounterTone::Warning => skin.warning,
+            crate::panels::right::CounterTone::Muted => skin.muted,
+        };
         v_flex()
             .gap_2()
             .child(
@@ -142,8 +144,9 @@ impl MessageFields {
                             .child(
                                 div()
                                     .id("message-counter")
-                                    .text_color(if over { skin.warning } else { skin.muted })
-                                    .child(format!("{count} / {SUMMARY_LIMIT}")),
+                                    .debug_selector(move || format!("message-counter-{remaining}"))
+                                    .text_color(counter_color)
+                                    .child(remaining.to_string()),
                             ),
                     )
                     .child(Input::new(&self.summary)),

@@ -58,10 +58,14 @@ impl Work {
     }
 
     /// Waits for the log to hold a line, and returns the file the editor got.
-    fn launched(&self) -> PathBuf {
+    fn launched(&self, term: &Terminal) -> PathBuf {
         let deadline = Instant::now() + STEP;
         while self.launches().trim().is_empty() {
-            assert!(Instant::now() < deadline, "the editor never ran");
+            assert!(
+                Instant::now() < deadline,
+                "the editor never ran\n{}",
+                term.text()
+            );
             std::thread::sleep(Duration::from_millis(50));
         }
         let log = self.launches();
@@ -123,6 +127,12 @@ fn open_file_view(term: &mut Terminal, name: &str) {
         s.contains(&format!("File View - {name} @")) && s.contains("Edit in")
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    // The header ("Edit in") is up before the picture's bytes arrive, and a
+    // committed picture is handed over as a copy of those bytes: an editor
+    // picked earlier gets "the image is not loaded yet" and launches nothing.
+    // The half blocks of the drawn picture are the event to wait for.
+    term.wait_for("the picture drawn", STEP, |s| s.contains("\u{2580}"))
+        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
 }
 
 fn click_text(term: &mut Terminal, text: &str) {
@@ -138,6 +148,10 @@ fn palette(term: &mut Terminal, query: &str, entry: &str) {
     term.send_text(query).unwrap();
     term.wait_for("the entry", STEP, |s| s.contains(entry))
         .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    // The entry shows up while the query is still being typed (a prefix
+    // matches it too, under other rows): Enter runs the selected row, so let
+    // the filtering settle on the whole query first.
+    let _ = term.wait_for_stable(Duration::from_millis(300), STEP);
     term.send_keys("Enter").unwrap();
 }
 
@@ -176,9 +190,12 @@ fn a_working_tree_picture_is_edited_in_place_from_the_file_menu() {
         term.text()
     );
     click_text(&mut term, "Fake editor");
-    let got = work.launched();
+    let got = work.launched(&term);
     assert!(same_file(&got, &repo.root().join("pic.png")), "{got:?}");
-    assert!(!snap(&term).contains("Failing editor"), "{}", term.text());
+    // The list closes on the pick; the frame that shows it gone can come after
+    // the editor's first line in the log.
+    term.wait_for("the list closed", STEP, |s| !s.contains("Failing editor"))
+        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     term.stop().unwrap();
 }
 
@@ -272,7 +289,7 @@ fn a_committed_picture_is_handed_over_as_a_read_only_copy() {
     term.send_keys("S-o").unwrap();
     wait_popup(&term);
     click_text(&mut term, "Fake editor");
-    let got = work.launched();
+    let got = work.launched(&term);
     assert!(
         got.to_string_lossy().contains("gitpoulpi-image-"),
         "a temp copy, not the repository: {got:?}"
@@ -323,7 +340,7 @@ fn the_palette_runs_the_default_opens_the_list_and_configures() {
         "Edit in default",
         "Image: Edit in Default Editor",
     );
-    let got = work.launched();
+    let got = work.launched(&term);
     assert_eq!(std::fs::read(&got).unwrap(), png(RED));
 
     palette(&mut term, "Image: Edit In...", "Image: Edit In...");
@@ -364,7 +381,7 @@ fn the_commit_files_menu_offers_edit_in_on_pictures_only() {
         term.text()
     );
     click_text(&mut term, "Fake editor");
-    let got = work.launched();
+    let got = work.launched(&term);
     assert_eq!(std::fs::read(&got).unwrap(), png(RED));
     term.stop().unwrap();
 }

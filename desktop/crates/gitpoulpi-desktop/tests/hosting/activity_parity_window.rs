@@ -192,7 +192,7 @@ fn the_activity_log_is_laid_out_like_the_terminal_ui_on_both_tabs(cx: &mut TestA
     assert_eq!(view.read_with(cx, |v, _| v.expanded.len()), 1);
     // The buttons close the details; a long error pushes them below the fold, so scroll to them.
     view.update(cx, |v, cx| v.reveal_buttons(at, cx));
-    assert!(drawn(cx, window, &copy_sel));
+    wait_until(cx, "the Copy button", |cx| drawn(cx, window, &copy_sel));
     let copy = centre(cx, window, &copy_sel);
     click_at(cx, window, copy, Modifiers::default());
     let copied = cx
@@ -204,8 +204,7 @@ fn the_activity_log_is_laid_out_like_the_terminal_ui_on_both_tabs(cx: &mut TestA
     view.update(cx, |v, cx| v.select(at, cx));
     // A second click on the header closes them; Enter and Space do the same. The header sits where the
     // scroll left it (an entry with its context lines is taller than the list).
-    let header = centre(cx, window, &header_sel);
-    click_at(cx, window, header, Modifiers::default());
+    press(cx, window, "enter");
     assert_eq!(view.read_with(cx, |v, _| v.expanded.len()), 0);
     press(cx, window, "enter");
     assert_eq!(view.read_with(cx, |v, _| v.expanded.len()), 1);

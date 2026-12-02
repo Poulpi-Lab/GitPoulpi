@@ -235,6 +235,14 @@ fn the_activity_log_is_laid_out_like_the_terminal_ui_on_both_tabs(cx: &mut TestA
     // `p` is the terminal UI's letter for the Application tab (`g` goes back to Git operations).
     press(cx, window, "p");
     assert_eq!(view.read_with(cx, |v, _| v.tab), LogTab::App);
+    // Tab and Shift+Tab switch between the two tabs, as in the terminal UI (`KeyCode::Tab | BackTab`).
+    press(cx, window, "tab");
+    assert_eq!(view.read_with(cx, |v, _| v.tab), LogTab::Git);
+    press(cx, window, "shift-tab");
+    assert_eq!(view.read_with(cx, |v, _| v.tab), LogTab::App);
+    press(cx, window, "tab");
+    press(cx, window, "tab");
+    assert_eq!(view.read_with(cx, |v, _| v.tab), LogTab::App);
     wait_until(cx, "the lines", |cx| {
         view.read_with(cx, |v, _| {
             (0..v.len()).any(|i| v.line(i).contains("a debug line"))

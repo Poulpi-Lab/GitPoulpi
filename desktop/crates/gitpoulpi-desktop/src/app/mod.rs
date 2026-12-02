@@ -51,6 +51,9 @@ pub fn init(cx: &mut App, paths: Option<ConfigPaths>, overrides: &Overrides) -> 
     panels::item::init(cx);
     panels::review::init(cx);
     panels::board::init(cx);
+    #[cfg(feature = "ai")]
+    crate::ai::sent_view::init(cx);
+    crate::dialogs::init(cx);
     crate::form_dialog::init(cx);
     crate::folder_picker::init(cx);
     crate::clone_view::init(cx);

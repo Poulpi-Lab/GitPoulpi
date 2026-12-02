@@ -739,6 +739,12 @@ fn the_composer_with_conflicts_opens_the_resolve_first_box_and_sends_nothing(
     assert_eq!(labels, ["Resolve conflicts (R)", "Cancel (C)"]);
     assert_eq!(view.read_with(cx, |v, _| v.highlighted()), Some(0));
     assert!(fake.calls().is_empty(), "nothing is sent");
+    // Tab and Shift+Tab move the focus between the buttons (Left and Right do the same).
+    crate::gesture_common::settle(cx, window);
+    press(cx, window, "tab");
+    assert_eq!(view.read_with(cx, |v, _| v.highlighted()), Some(1));
+    press(cx, window, "shift-tab");
+    assert_eq!(view.read_with(cx, |v, _| v.highlighted()), Some(0));
     // Its letter opens the merge editor on the conflicted file.
     crate::gesture_common::settle(cx, window);
     press(cx, window, "r");

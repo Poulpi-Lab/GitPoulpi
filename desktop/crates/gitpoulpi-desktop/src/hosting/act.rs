@@ -15,6 +15,8 @@ use crate::meta::{MetaField, MetaTarget};
 /// What a menu entry or a command does.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HostingAct {
+    /// A submenu row: what each of its rows runs, in order.
+    Sub(Vec<Option<HostingAct>>),
     OpenUrl(String),
     CopyText {
         what: String,
@@ -35,6 +37,8 @@ pub enum HostingAct {
     },
     NewBranchFromIssue(String),
     Refresh,
+    /// Start a pull request for a branch (the dim toolbar chip).
+    StartPullRequest(String),
     UseProfile(String),
     /// Check out a request: its branch when it is here, else its head fetched into a local branch.
     CheckoutPullRequest {
@@ -129,6 +133,8 @@ pub enum Effect {
         remote: String,
         branch: String,
     },
+    /// Open the Create pull request form for this branch.
+    StartPullRequest(String),
     /// Open Settings on the integrations page (of this profile).
     Preferences(Option<String>),
 }
@@ -248,6 +254,8 @@ impl HostingUi {
     /// Runs a menu entry or command action.
     pub fn run(&mut self, act: HostingAct) -> Effect {
         match act {
+            HostingAct::Sub(_) => Effect::None,
+            HostingAct::StartPullRequest(branch) => Effect::StartPullRequest(branch),
             HostingAct::OpenUrl(url) => Effect::OpenUrl(url),
             HostingAct::CopyText { what, text } => Effect::Copy { what, text },
             HostingAct::Refresh => {

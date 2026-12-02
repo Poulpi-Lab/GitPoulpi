@@ -38,3 +38,4 @@ mod review_extra_window;
 mod review_link_window;
 mod review_patchset_window;
 mod review_window;
+mod toolbar_chip_window;

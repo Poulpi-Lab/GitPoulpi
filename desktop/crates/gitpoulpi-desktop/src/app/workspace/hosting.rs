@@ -188,6 +188,11 @@ impl Workspace {
                 cx.open_url(&link);
                 self.say(msg::local_issues::opening_obsidian(shown), cx);
             }
+            Effect::StartPullRequest(branch) => {
+                hosting.update(cx, |h, cx| {
+                    h.create_pull_request_for(Some(branch), window, cx)
+                });
+            }
             Effect::Preferences(profile) => {
                 crate::settings::open_integrations(profile.as_deref(), false, window, cx);
             }

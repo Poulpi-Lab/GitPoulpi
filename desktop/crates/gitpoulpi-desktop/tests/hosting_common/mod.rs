@@ -65,6 +65,8 @@ pub struct Host {
     pub options: gitpoulpi_hosting::IssueCreateOptions,
     /// The board's columns are labels (GitLab, GitHub): "Set Column Labels" applies.
     pub label_board: bool,
+    /// The request the host reports for the checked-out branch (the toolbar's chip).
+    pub head_pr: Option<PullRequestSummary>,
 }
 
 impl Host {
@@ -111,6 +113,7 @@ impl Host {
             hold_state: Arc::default(),
             options: Default::default(),
             label_board: false,
+            head_pr: None,
         }
     }
 
@@ -214,7 +217,7 @@ impl HostingClient for Client {
         _: &str,
         _: &str,
     ) -> gitpoulpi_hosting::Result<Option<PullRequestSummary>> {
-        Ok(None)
+        Ok(self.host.head_pr.clone())
     }
     async fn list_issues(
         &self,
@@ -535,10 +538,29 @@ pub fn open_with(
     linked: bool,
     profiles: Vec<Integration>,
 ) -> Opened {
+    open_with_ui(cx, repo, host, linked, profiles, "")
+}
+
+/// [`open_with`] with lines in the `[ui]` table of the window's `desktop.toml`.
+pub fn open_with_ui(
+    cx: &mut TestAppContext,
+    repo: &FixtureRepo,
+    host: &Host,
+    linked: bool,
+    profiles: Vec<Integration>,
+    ui_toml: &str,
+) -> Opened {
     if linked {
         link_both(repo);
     }
     let prefs = tempfile::tempdir().unwrap();
+    if !ui_toml.is_empty() {
+        std::fs::write(
+            prefs.path().join("desktop.toml"),
+            format!("[ui]\n{ui_toml}\n"),
+        )
+        .unwrap();
+    }
     let backend = gitpoulpi_desktop::daemon::Backend::start(repo.root()).unwrap();
     cx.executor().allow_parking();
     let factory: Arc<dyn ClientFactory> = Arc::new(host.clone());

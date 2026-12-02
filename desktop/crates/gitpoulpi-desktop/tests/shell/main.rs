@@ -15,6 +15,7 @@ mod tabs_common;
 
 mod about_poulpi_window;
 mod about_title_window;
+mod chrome_band_window;
 mod chrome_window;
 mod commit_details_window;
 mod commit_links_window;

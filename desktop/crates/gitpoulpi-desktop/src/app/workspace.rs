@@ -1055,9 +1055,13 @@ impl Render for Workspace {
         let toolbar = self.toolbar(window, cx);
         let status_top = crate::prefs::PrefsStore::get(cx).ui().statusbar_position
             == gitpoulpi_config::StatusbarPosition::Top;
-        let status = self.status_line(window, cx);
+        let status = self.status_line(status_top, window, cx);
+        // As in the terminal UI, a top status line is the window's first row, above the tab bar: with
+        // the tab bar on top the shell draws it (`Shell::render`), so it is not drawn here.
+        let tabs_on_top =
+            crate::app::tabs::Shell::tabs_position(cx) == gitpoulpi_config::TabsPosition::Top;
         let (status_first, status_last) = if status_top {
-            (Some(status), None)
+            (Some(status).filter(|_| !tabs_on_top), None)
         } else {
             (None, Some(status))
         };

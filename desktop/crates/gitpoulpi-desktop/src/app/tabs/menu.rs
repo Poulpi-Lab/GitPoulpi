@@ -397,6 +397,7 @@ impl Render for PopMenu {
         });
         v_flex()
             .id("pop-menu")
+            .debug_selector(|| "pop-menu".to_string())
             .key_context("GpMenu")
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, ev, _, cx| this.key(ev, cx)))

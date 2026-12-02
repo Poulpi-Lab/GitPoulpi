@@ -50,6 +50,8 @@ pub(super) fn build(spec: &ThemeSpec, fallback: Hsla, lane_choice: Option<&str>)
         on_accent: c(spec.ui.on_accent),
         disabled: c(spec.ui.disabled),
         ai: c(spec.status.ai),
+        merged: c(spec.hosting.merged),
+        chip_fg: c(spec.hosting.chip_fg),
         marker: c(spec.chrome.marker),
         on_bright: c(spec.chrome.on_bright),
         header_fg: c(spec.ui.header_fg),

@@ -23,6 +23,12 @@ use gitpoulpi_app::keymap::Action;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+/// Where the title bar's "Open in" button was last painted: the list hangs under it, as the terminal UI's
+/// popup does (`open_in_bar::set_anchor`).
+pub struct OpenInAnchor(pub gpui_kit::Bounds<gpui_kit::Pixels>);
+
+impl gpui_kit::Global for OpenInAnchor {}
+
 /// The short hash of a development build (`build.rs`; empty for a release build and without the checkout).
 const GIT_HASH: &str = match option_env!("GITPOULPI_GIT_HASH") {
     Some(hash) => hash,
@@ -131,19 +137,37 @@ pub(super) fn title_bar(path: String, cx: &gpui_kit::App) -> impl IntoElement {
                     d.child(
                         // The terminal UI's "Open in" combobox: the entries of `ui.open_in` (the default marked,
                         // "Configure..." last) for the open tab's folder, the same list `Alt+O` opens.
-                        div().debug_selector(|| "title-open-in".into()).child(
-                            Button::new("open-in")
-                                .ghost()
-                                .small()
-                                .label(format!("{} \u{25BE}", msg::open_in_bar::BUTTON.get()))
-                                .tooltip(open_in_tip(cx))
-                                .on_click(|_, window, cx| {
-                                    window.dispatch_action(
-                                        Box::new(RunCommand("palette.tab_open_in".into())),
-                                        cx,
-                                    )
-                                }),
-                        ),
+                        div()
+                            .relative()
+                            .debug_selector(|| "title-open-in".into())
+                            .child(
+                                gpui_kit::canvas(
+                                    |bounds, _, cx| {
+                                        // The popup hangs under this button (the terminal UI's anchor).
+                                        if cx.try_global::<OpenInAnchor>().map(|a| a.0)
+                                            != Some(bounds)
+                                        {
+                                            cx.set_global(OpenInAnchor(bounds));
+                                        }
+                                    },
+                                    |_, _, _, _| {},
+                                )
+                                .absolute()
+                                .size_full(),
+                            )
+                            .child(
+                                Button::new("open-in")
+                                    .ghost()
+                                    .small()
+                                    .label(format!("{} \u{25BE}", msg::open_in_bar::BUTTON.get()))
+                                    .tooltip(open_in_tip(cx))
+                                    .on_click(|_, window, cx| {
+                                        window.dispatch_action(
+                                            Box::new(RunCommand("palette.tab_open_in".into())),
+                                            cx,
+                                        )
+                                    }),
+                            ),
                     )
                 }),
         )
@@ -277,6 +301,7 @@ impl Workspace {
 
     pub(super) fn status_line(
         &self,
+        top: bool,
         window: &gpui_kit::Window,
         cx: &mut Context<Self>,
     ) -> gpui_kit::AnyElement {
@@ -293,7 +318,8 @@ impl Workspace {
                 .min_h(zpx(24.0))
                 .px(zpx(10.0))
                 .py(zpx(4.0))
-                .border_t_1()
+                .when(top, |d| d.border_b_1())
+                .when(!top, |d| d.border_t_1())
                 .border_color(skin.border)
                 .text_xs()
                 .text_color(skin.text)
@@ -331,7 +357,8 @@ impl Workspace {
             .px(zpx(10.0))
             .gap(zpx(8.0))
             .items_center()
-            .border_t_1()
+            .when(top, |d| d.border_b_1())
+            .when(!top, |d| d.border_t_1())
             .border_color(border)
             .text_xs()
             .text_color(muted)

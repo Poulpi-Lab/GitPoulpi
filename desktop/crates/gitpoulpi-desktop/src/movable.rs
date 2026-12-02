@@ -350,6 +350,11 @@ pub fn reset_top(window: &mut Window, cx: &mut App) -> bool {
     true
 }
 
+/// Whether a framed dialog is open.
+pub fn any_live(cx: &mut App) -> bool {
+    !store(cx).live.is_empty()
+}
+
 /// Whether the arrange mode is on.
 pub fn is_arranging(cx: &mut App) -> bool {
     store(cx).arrange.is_some()

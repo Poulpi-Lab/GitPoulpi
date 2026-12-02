@@ -156,3 +156,33 @@ fn the_safety_panes_have_draggable_dividers_with_a_floor_and_a_double_click_rese
     assert!((list_w(cx).as_f32() - w0.as_f32()).abs() < 2.0);
     assert!((files_h(cx).as_f32() - f0.as_f32()).abs() < 2.0);
 }
+
+/// A row says what the terminal's does: the words on the left, the age right-aligned in one column for the
+/// whole list and the tag (the committer, on the Reflog) after it, a column every row has.
+#[gpui_kit::test]
+fn the_reflog_rows_line_their_ages_up_and_name_the_committer_like_the_terminal(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo();
+    std::fs::write(repo.root().join("z.txt"), "z\n").unwrap();
+    repo.git(&["add", "-A"]);
+    repo.git(&["commit", "-q", "-m", "one file"]);
+    let (window, _ws) = open(cx, &repo);
+    let view = open_safety(cx, window, "palette.reflog_head", Tab::Reflog);
+    wait_until(cx, "the entries", |cx| {
+        view.read_with(cx, |v, _| v.line_count() >= 2)
+    });
+    g::settle(cx, window);
+    let (a0, a1) = (
+        g::bounds(cx, window, "safety-age-0"),
+        g::bounds(cx, window, "safety-age-1"),
+    );
+    assert!((a0.right().as_f32() - a1.right().as_f32()).abs() < 1.0, "one age column");
+    let (t0, t1) = (
+        g::bounds(cx, window, "safety-tag-0"),
+        g::bounds(cx, window, "safety-tag-1"),
+    );
+    assert!(a0.right() <= t0.left() + gpui_kit::px(1.0), "the tag follows the age");
+    assert!((t0.left().as_f32() - t1.left().as_f32()).abs() < 1.0, "one tag column");
+    assert!(t0.size.width > gpui_kit::px(20.0), "the committer has room");
+}

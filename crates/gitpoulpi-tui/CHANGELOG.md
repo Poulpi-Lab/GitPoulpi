@@ -7,6 +7,9 @@ IPC surfaces are stable within a major version).
 
 ## [Unreleased]
 
+### Fixed
+- **A status message set while an operation runs is no longer swept the moment it appears.** The status line shows the in-flight text ("staging all changes...") in place of the message, but the message kept aging behind it, so the refresh that ended the operation cleared it after about a tenth of a second (and the canceled sequence's "Backup canceled after step 1/3" was seen for a tenth of a second at the click, then a tenth of a second at the end of the step). The message's age now starts when it can be seen, so it keeps its full lifetime after the operation ends.
+
 ## [1.4.1] - 2026-12-02
 
 ### Fixed

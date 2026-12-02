@@ -914,14 +914,14 @@ fn open_on(mode: Mode, window: &mut Window, cx: &mut App) -> Entity<AboutView> {
     cx.set_global(OpenAbout(view.downgrade()));
     window.open_dialog(cx, {
         let view = view.clone();
-        move |dialog, _, cx| {
+        move |dialog, window, cx| {
             let view = view.clone();
             dialog
                 .close_button(true)
                 .overlay_closable(true)
                 .w(zpx(820.0))
                 .p_0()
-                .movable("about", view.clone(), cx)
+                .movable("about", view.clone(), window, cx)
         }
     });
     let focus = view.read(cx).focus.clone();

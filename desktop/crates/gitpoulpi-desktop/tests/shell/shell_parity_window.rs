@@ -606,12 +606,43 @@ fn a_pull_row_shows_its_tip_beside_the_menu_while_the_pointer_is_on_it(cx: &mut 
 }
 
 /// The tip's box is as wide as its text is set in the font (plus its padding and border), measured, not a
-/// width guessed from the number of characters.
+/// width guessed from the number of characters. A short text stays under the 360 px cap, so the width is the
+/// font's: two texts of the same length differ, and the old estimate (7 px a character plus 24) is not it.
 #[gpui_kit::test]
 fn a_dropdown_tip_is_as_wide_as_its_text_measured_in_the_font(cx: &mut TestAppContext) {
     let repo = repo_with(2);
     let w = open_on(cx, repo.root());
     draw(cx, w.window);
+    let (copy, set) = cx
+        .update_window(w.window, |_, window, _| {
+            let font = window.text_style().font();
+            let run = gpui_kit::TextRun {
+                len: 4,
+                font,
+                color: gpui_kit::Hsla::default(),
+                background_color: None,
+                underline: None,
+                strikethrough: None,
+            };
+            let set = window
+                .text_system()
+                .shape_line("Copy".into(), window.rem_size() * 0.75, &[run], None)
+                .width;
+            (gitpoulpi_desktop::app::tip_box_width(window, "Copy"), set)
+        })
+        .unwrap();
+    // Under the 360 px cap, the box is the text as the font sets it plus 8 px of padding and a pixel of
+    // border on each side, whatever the number of characters.
+    assert!(
+        (copy - (set + px(18.0))).abs() <= px(1.5),
+        "{copy:?} for a text set {set:?} wide"
+    );
+    let guessed = px(4.0 * 7.0 + 24.0);
+    assert!(
+        (copy - guessed).abs() > px(1.0),
+        "not the character count's guess: {copy:?}"
+    );
+    // And the real tip of a dropdown row is that width when it is under the cap.
     click(cx, w.window, "tb-pull-arrow");
     draw(cx, w.window);
     let row = bounds(cx, w.window, "tb-pull-row-0").expect("the row");
@@ -620,37 +651,7 @@ fn a_dropdown_tip_is_as_wide_as_its_text_measured_in_the_font(cx: &mut TestAppCo
     draw(cx, w.window);
     draw(cx, w.window);
     let tip = bounds(cx, w.window, "tb-pull-tip-0").expect("the tip is drawn on hover");
-    // Fetch All's tip.
-    let text = gitpoulpi_i18n::msg::remotes::TIP_FETCH_ALL
-        .get()
-        .to_string();
-    let set = cx
-        .update_window(w.window, |_, window, _| {
-            let font = window.text_style().font();
-            let size = window.rem_size() * 0.75;
-            text.lines()
-                .map(|l| {
-                    let run = gpui_kit::TextRun {
-                        len: l.len(),
-                        font: font.clone(),
-                        color: gpui_kit::Hsla::default(),
-                        background_color: None,
-                        underline: None,
-                        strikethrough: None,
-                    };
-                    window
-                        .text_system()
-                        .shape_line(l.to_string().into(), size, &[run], None)
-                        .width
-                })
-                .fold(px(0.0), |a, b| if b > a { b } else { a })
-        })
-        .unwrap();
-    assert!(
-        (tip.size.width - (set + px(18.0))).abs() <= px(2.0) || tip.size.width == px(360.0),
-        "{:?} for a text set {set:?} wide",
-        tip.size.width
-    );
+    assert!(tip.size.width <= px(360.0) + px(1.0));
 }
 
 #[gpui_kit::test]

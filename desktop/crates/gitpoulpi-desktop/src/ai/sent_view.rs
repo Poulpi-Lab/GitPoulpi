@@ -581,14 +581,19 @@ pub fn open(
     });
     cx.set_global(Open(view.downgrade()));
     let held = view.clone();
-    window.open_dialog(cx, move |dialog, _, cx| {
+    window.open_dialog(cx, move |dialog, window, cx| {
         let view = held.clone();
         dialog
             .close_button(true)
             .overlay_closable(true)
             .w(zpx(800.0))
             .p_0()
-            .movable("ai_sent", view.clone(), cx)
+            .framed(
+                crate::movable::Frame::resizable("ai_sent", 50, 12),
+                view.clone(),
+                window,
+                cx,
+            )
     });
     let focus = view.read(cx).focus_handle.clone();
     window.defer(cx, move |window, cx| focus.focus(window, cx));

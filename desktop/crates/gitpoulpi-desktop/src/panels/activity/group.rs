@@ -333,14 +333,14 @@ pub fn open(window: &mut Window, cx: &mut App) -> Option<Entity<GroupView>> {
     cx.set_global(OpenGroup(view.downgrade()));
     window.open_dialog(cx, {
         let view = view.clone();
-        move |dialog, _, cx| {
+        move |dialog, window, cx| {
             let view = view.clone();
             dialog
                 .close_button(true)
                 .overlay_closable(true)
                 .w(zpx(560.0))
                 .p_0()
-                .movable("group_run", view.clone(), cx)
+                .movable("group_run", view.clone(), window, cx)
         }
     });
     let focus = view.clone();

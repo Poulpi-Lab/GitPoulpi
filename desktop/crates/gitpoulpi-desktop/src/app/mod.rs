@@ -5,6 +5,7 @@ mod chrome;
 mod live;
 pub mod tabs;
 mod toolbar;
+pub use toolbar::tip_box_width;
 mod workspace;
 
 use gitpoulpi_config::ConfigPaths;

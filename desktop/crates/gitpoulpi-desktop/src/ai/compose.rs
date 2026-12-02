@@ -648,14 +648,14 @@ pub fn open(
     let view = cx.new(|cx| ComposeView::new(Plan::new(plan), Box::new(on_create), window, cx));
     cx.set_global(Open(view.downgrade()));
     let held = view.clone();
-    window.open_dialog(cx, move |dialog, _, cx| {
+    window.open_dialog(cx, move |dialog, window, cx| {
         let view = held.clone();
         dialog
             .close_button(true)
             .overlay_closable(true)
             .w(zpx(640.0))
             .p_0()
-            .movable("ai_popup", view.clone(), cx)
+            .movable("ai_popup", view.clone(), window, cx)
     });
     let focus = view.clone();
     window.defer(cx, move |window, cx| {

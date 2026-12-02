@@ -427,10 +427,11 @@ pub fn open(window: &mut Window, cx: &mut App, texts: Texts, provider: Provider)
             let picker = picker.clone();
             let dialog = dialog.close_button(true).overlay_closable(true);
             // The terminal UI's palette is its own movable window, the other pickers another.
-            let id = if picker.read(cx).is_palette() {
-                "palette"
+            use crate::movable::Frame;
+            let frame = if picker.read(cx).is_palette() {
+                Frame::resizable("palette", 40, 8).centered()
             } else {
-                "picker"
+                Frame::resizable("picker", 30, 10)
             };
             let dialog = if picker.read(cx).is_palette() {
                 dialog
@@ -439,7 +440,7 @@ pub fn open(window: &mut Window, cx: &mut App, texts: Texts, provider: Provider)
             } else {
                 dialog.w(zpx(680.0))
             };
-            dialog.p_0().movable(id, picker.clone(), cx)
+            dialog.p_0().framed(frame, picker.clone(), window, cx)
         }
     });
     let focus = host.clone();

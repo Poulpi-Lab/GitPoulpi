@@ -53,14 +53,14 @@ pub fn open(action: Action, window: &mut Window, cx: &mut App, done: Done) -> bo
     });
     cx.set_global(Open(view.downgrade()));
     let held = view.clone();
-    window.open_dialog(cx, move |dialog, _, cx| {
+    window.open_dialog(cx, move |dialog, window, cx| {
         let view = held.clone();
         dialog
             .close_button(true)
             .overlay_closable(true)
             .w(zpx(520.0))
             .p_0()
-            .movable("keys_capture", view.clone(), cx)
+            .movable("keys_capture", view.clone(), window, cx)
     });
     let focus = view.clone();
     window.defer(cx, move |window, cx| {

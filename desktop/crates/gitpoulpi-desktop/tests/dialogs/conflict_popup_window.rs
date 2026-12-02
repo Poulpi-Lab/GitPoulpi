@@ -211,6 +211,11 @@ fn dragging_the_title_bar_moves_the_popup_like_the_terminal_uis_movable_window(
     use gpui_kit::{px, Point};
     let repo = linear();
     let (window, _ws) = open_log(cx, &repo, 2);
+    {
+        let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+        v.simulate_resize(gpui_kit::size(px(1920.0), px(1200.0)));
+        v.run_until_parked();
+    }
     open_popup(cx, window);
     let before = bounds(cx, window, "dialog-0");
     let bar = bounds(cx, window, "dialog-bar-conflict_popup");

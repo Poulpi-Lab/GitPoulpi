@@ -638,14 +638,19 @@ pub fn open(
     cx.set_global(OpenSafety(view.downgrade()));
     window.open_dialog(cx, {
         let view = view.clone();
-        move |dialog, _, cx| {
+        move |dialog, window, cx| {
             let view = view.clone();
             dialog
                 .close_button(true)
                 .overlay_closable(true)
                 .w(zpx(880.0))
                 .p_0()
-                .movable("safety_panel", view.clone(), cx)
+                .framed(
+                    crate::movable::Frame::resizable("safety_panel", 60, 16),
+                    view.clone(),
+                    window,
+                    cx,
+                )
         }
     });
     let focus = view.clone();

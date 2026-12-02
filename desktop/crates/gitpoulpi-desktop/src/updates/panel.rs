@@ -217,14 +217,14 @@ pub fn open(window: &mut Window, cx: &mut App) {
     cx.set_global(Open(view.downgrade()));
     window.open_dialog(cx, {
         let view = view.clone();
-        move |dialog, _, cx| {
+        move |dialog, window, cx| {
             let view = view.clone();
             dialog
                 .close_button(true)
                 .overlay_closable(true)
                 .w(zpx(640.0))
                 .p_0()
-                .movable("updates", view.clone(), cx)
+                .movable("updates", view.clone(), window, cx)
         }
     });
     let focus = view.read(cx).focus.clone();

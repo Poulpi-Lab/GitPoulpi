@@ -664,7 +664,7 @@ pub fn open_form(
     let view = cx.new(|cx| RewordView::new(backend, seed, scope, window, cx));
     cx.set_global(Open(view.downgrade()));
     let held = view.clone();
-    window.open_dialog(cx, move |dialog, _, cx| {
+    window.open_dialog(cx, move |dialog, window, cx| {
         let view = held.clone();
         let guard = view.clone();
         let dialog = dialog
@@ -673,7 +673,13 @@ pub fn open_form(
             .on_cancel(move |_, window, cx| guard.update(cx, |v, cx| v.request_close(window, cx)))
             .w(zpx(520.0))
             .p_0();
-        crate::movable::attach(dialog, "reword", view, cx)
+        crate::movable::attach(
+            dialog,
+            crate::movable::Frame::resizable("reword", 50, 12),
+            view,
+            window,
+            cx,
+        )
     });
     let focus = view.clone();
     window.defer(cx, move |window, cx| {

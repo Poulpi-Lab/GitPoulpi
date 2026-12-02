@@ -682,14 +682,14 @@ fn open_inner(
     } else {
         "confirm"
     };
-    window.open_dialog(cx, move |dialog, _, cx| {
+    window.open_dialog(cx, move |dialog, window, cx| {
         let view = held.clone();
         let dialog = dialog
             .close_button(true)
             .overlay_closable(true)
             .w(zpx(560.0))
             .p_0();
-        crate::movable::attach(dialog, id, view, cx)
+        crate::movable::attach(dialog, crate::movable::Frame::movable(id), view, window, cx)
     });
     // The field focus follows once the dialog is drawn.
     let focus = view.read(cx).focus.clone();

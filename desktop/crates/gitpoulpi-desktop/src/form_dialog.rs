@@ -1781,7 +1781,7 @@ pub fn open(
     let view = cx.new(|cx| FormView::new(spec, Rc::new(validate), Box::new(on_submit), window, cx));
     cx.set_global(Open(view.downgrade()));
     let held = view.clone();
-    window.open_dialog(cx, move |dialog, _, cx| {
+    window.open_dialog(cx, move |dialog, window, cx| {
         let view = held.clone();
         let guard = view.clone();
         // A one-line form holding typed work ignores a click outside; Esc and the cross still close it.
@@ -1792,7 +1792,7 @@ pub fn open(
             .on_cancel(move |_, window, cx| guard.update(cx, |f, cx| f.try_dismiss(window, cx)))
             .w(zpx(460.0))
             .p_0()
-            .movable("form", view.clone(), cx)
+            .movable("form", view.clone(), window, cx)
     });
     let focus = view.clone();
     window.defer(cx, move |window, cx| {

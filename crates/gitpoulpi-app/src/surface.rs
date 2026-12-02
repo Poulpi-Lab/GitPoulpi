@@ -70,8 +70,6 @@ pub fn settings_surface(key: &str) -> Surface {
 
 const SCROLL_REASON: &str =
     "The terminal scrolls panes sideways; the desktop truncates text and resizes panes instead.";
-const ARRANGE_REASON: &str =
-    "The terminal arranges a dialog with its keyboard mode; the desktop moves a dialog by dragging its title bar.";
 const PANE_SCROLL_REASON: &str =
     "The terminal scrolls panes sideways; desktop panes ellipsize and resize instead.";
 const FOLDER_PICKER_REASON: &str =
@@ -89,7 +87,6 @@ pub const fn action_surface(id: &str) -> Surface {
         | b"refs.scroll_right"
         | b"status.scroll_left"
         | b"status.scroll_right" => Surface::TerminalOnly(PANE_SCROLL_REASON),
-        b"nav_prefix.arrange_dialog" | b"palette.arrange" => Surface::TerminalOnly(ARRANGE_REASON),
         b"folder_picker.choose"
         | b"folder_picker.new_folder"
         | b"folder_picker.filter"
@@ -102,10 +99,6 @@ pub const fn action_surface(id: &str) -> Surface {
 /// The reason the commit message's scroll palette commands are terminal-only.
 pub const MESSAGE_SCROLL_REASON: &str =
     "The desktop shows the whole message in a resizable pane instead of scrolling it.";
-
-/// The reason the dialog arrange / pane palette commands are terminal-only.
-pub const DIALOG_REASON: &str =
-    "The terminal resets a dialog to its own place and size; the desktop keeps a moved dialog where it was put for the session.";
 
 /// The reason `Quit and cd here` is terminal-only.
 pub const QUIT_CD_REASON: &str =

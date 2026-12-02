@@ -54,6 +54,10 @@ pub enum ActivityOp {
     CancelJob(u64),
     CancelAllJobs,
     ShowGroupedPush,
+    /// `Ctrl+N m`: the arrange mode on the dialog on top.
+    ArrangeDialog,
+    /// `Dialog: Reset Position and Size` of the dialog on top.
+    ResetDialog,
 }
 
 /// The op of a key action, if the desktop implements it here.
@@ -64,6 +68,7 @@ pub fn for_action(action: Action) -> Option<ActivityOp> {
         Action::NavOpenActivityLog => ActivityOp::OpenLog { global: false },
         Action::NavOpenGlobalLog => ActivityOp::OpenLog { global: true },
         Action::NavShowJobs => ActivityOp::ShowJobs,
+        Action::NavArrangeDialog | Action::PaletteArrange => ActivityOp::ArrangeDialog,
         Action::ActivityLogScrollLeft => ActivityOp::Level(LevelCmd::ScrollLeft),
         Action::ActivityLogScrollRight => ActivityOp::Level(LevelCmd::ScrollRight),
         Action::Palette(_) => return palette_entry(action).and_then(|e| for_palette(e.command)),
@@ -82,8 +87,9 @@ pub fn for_palette(command: PaletteCommand) -> Option<ActivityOp> {
         C::UndoOffer => ActivityOp::UndoOffer,
         C::UndoForget => ActivityOp::UndoForget,
         C::UndoSequence => ActivityOp::UndoSequence,
-        // The dialog frame (arrange, reset) is the terminal's.
-        C::Safety(SafetyCmd::ArrangeDialog | SafetyCmd::ResetDialog) => return None,
+        // The dialog frame (`crate::movable`): the arrange mode and the reset of the dialog on top.
+        C::Safety(SafetyCmd::ArrangeDialog) => ActivityOp::ArrangeDialog,
+        C::Safety(SafetyCmd::ResetDialog) => ActivityOp::ResetDialog,
         C::Safety(cmd) => ActivityOp::SafetyCmd(cmd),
         C::OpenActivityLog => ActivityOp::OpenLog { global: false },
         C::OpenGlobalLog => ActivityOp::OpenLog { global: true },
@@ -122,6 +128,26 @@ fn act_of(cmd: SafetyCmd) -> Option<Act> {
 
 /// Runs `op`.
 pub fn run(op: ActivityOp, window: &mut Window, cx: &mut App) {
+    use msg::dialog_frame as frame;
+    match op {
+        ActivityOp::ArrangeDialog => {
+            let said = if crate::movable::arrange_top(window, cx) {
+                frame::ARRANGING.get()
+            } else {
+                frame::WHY_NO_DIALOG.get()
+            };
+            return status::set(cx, said);
+        }
+        ActivityOp::ResetDialog => {
+            let said = if crate::movable::reset_top(window, cx) {
+                frame::RESET_DONE.get()
+            } else {
+                frame::WHY_NO_DIALOG.get()
+            };
+            return status::set(cx, said);
+        }
+        _ => {}
+    }
     let Some(ws) = workspace_of(cx) else {
         return;
     };
@@ -221,6 +247,7 @@ pub fn run(op: ActivityOp, window: &mut Window, cx: &mut App) {
                 status::set(cx, msg::jobs::PALETTE_NONE.get());
             }
         }
+        ActivityOp::ArrangeDialog | ActivityOp::ResetDialog => {}
         ActivityOp::ShowGroupedPush => {
             if group::open(window, cx).is_none() {
                 status::set(cx, msg::palette::WHY_NO_GROUPED_PUSH.get());
@@ -399,10 +426,14 @@ mod tests {
     }
 
     #[test]
-    fn the_dialog_frame_rows_have_no_op_and_the_panes_ones_do() {
+    fn the_dialog_frame_rows_have_an_op_like_the_panes_ones() {
         assert_eq!(
             for_palette(PaletteCommand::Safety(SafetyCmd::ArrangeDialog)),
-            None
+            Some(ActivityOp::ArrangeDialog)
+        );
+        assert_eq!(
+            for_palette(PaletteCommand::Safety(SafetyCmd::ResetDialog)),
+            Some(ActivityOp::ResetDialog)
         );
         assert!(for_palette(PaletteCommand::Safety(SafetyCmd::NextPane)).is_some());
         assert!(for_palette(PaletteCommand::Safety(SafetyCmd::PathTree)).is_some());

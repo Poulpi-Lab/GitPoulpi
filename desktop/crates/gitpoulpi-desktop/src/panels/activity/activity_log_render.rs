@@ -766,14 +766,19 @@ pub fn open(
     cx.set_global(OpenLog(view.downgrade()));
     window.open_dialog(cx, {
         let view = view.clone();
-        move |dialog, _, cx| {
+        move |dialog, window, cx| {
             let view = view.clone();
             dialog
                 .close_button(true)
                 .overlay_closable(true)
                 .w(zpx(920.0))
                 .p_0()
-                .movable("activity_log", view.clone(), cx)
+                .framed(
+                    crate::movable::Frame::resizable("activity_log", 60, 14),
+                    view.clone(),
+                    window,
+                    cx,
+                )
         }
     });
     let focus = view.clone();

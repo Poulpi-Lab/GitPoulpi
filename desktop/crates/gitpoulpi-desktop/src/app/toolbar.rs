@@ -1059,8 +1059,7 @@ fn menu_side_tip(
     // The menu's own padding sits between the row and the menu's edge.
     let gap = zpx(14.0);
     // The width of the text as the font sets it (its longest line), plus the box's padding and border.
-    let width =
-        (tip_text_width(win, text) + 2.0 * zpx(8.0).as_f32() + 2.0).min(zpx(360.0).as_f32());
+    let width = tip_box_width(win, text).as_f32();
     let fits = row.right() + gap + px(width) <= window.width - px(8.0);
     deferred(
         anchored().anchor(Anchor::TopLeft).child(
@@ -1085,6 +1084,14 @@ fn menu_side_tip(
     )
     .with_priority(8)
     .into_any_element()
+}
+
+/// The width of a dropdown tip's box for `text`: the text as the font sets it (its longest line), plus the
+/// box's padding and border, never more than 360 px (zoomed).
+pub fn tip_box_width(window: &Window, text: &str) -> gpui_kit::Pixels {
+    gpui_kit::px(
+        (tip_text_width(window, text) + 2.0 * zpx(8.0).as_f32() + 2.0).min(zpx(360.0).as_f32()),
+    )
 }
 
 /// The width of `text` set in the current font at the tip's size (`text_xs`): its longest line.

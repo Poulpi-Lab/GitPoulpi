@@ -992,14 +992,14 @@ pub fn open(
     let dialog = cx.new(|cx| FlowDialog::new(seed, actions, window, cx));
     cx.set_global(Open(dialog.downgrade()));
     let held = dialog.clone();
-    window.open_dialog(cx, move |d, _, cx| {
+    window.open_dialog(cx, move |d, window, cx| {
         let view = held.clone();
         d.close_button(true)
             .overlay_closable(false)
             .keyboard(false)
             .w(zpx(580.0))
             .p_0()
-            .movable("flow", view.clone(), cx)
+            .movable("flow", view.clone(), window, cx)
     });
     let focus = dialog.clone();
     window.defer(cx, move |window, cx| {

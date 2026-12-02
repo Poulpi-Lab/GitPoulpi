@@ -487,14 +487,19 @@ pub fn open(
     let view = cx.new(|cx| SearchView::new(backend, scope, state_dir, window, cx));
     cx.set_global(Active(view.downgrade()));
     let held = view.clone();
-    window.open_dialog(cx, move |dialog, _, cx| {
+    window.open_dialog(cx, move |dialog, window, cx| {
         let view = held.clone();
         dialog
             .close_button(true)
             .overlay_closable(true)
             .w(zpx(680.0))
             .p_0()
-            .movable("workspace_search", view.clone(), cx)
+            .framed(
+                crate::movable::Frame::resizable("workspace_search", 50, 12),
+                view.clone(),
+                window,
+                cx,
+            )
     });
     let focus = view.clone();
     window.defer(cx, move |window, cx| {

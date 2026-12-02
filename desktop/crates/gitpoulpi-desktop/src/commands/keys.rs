@@ -235,6 +235,11 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         cx.stop_propagation();
         return;
     }
+    // The dialog frame's arrange mode takes every key (the terminal's `frame::on_key`).
+    if crate::movable::on_key(&event.keystroke, window, cx) {
+        cx.stop_propagation();
+        return;
+    }
     // Ctrl+Plus / Ctrl+Minus / Ctrl+0 zoom the window wherever the focus is (a dialog, the palette,
     // Settings, a text field).
     if let Some(step) = crate::zoom::step_of(&event.keystroke) {

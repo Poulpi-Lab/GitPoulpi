@@ -410,7 +410,12 @@ pub fn open(window: &mut Window, cx: &mut App) -> Entity<HelpView> {
                 .centered()
                 .w(width)
                 .p_0()
-                .movable("help", view.clone(), cx)
+                .framed(
+                    crate::movable::Frame::resizable("help", 40, 10).centered(),
+                    view.clone(),
+                    window,
+                    cx,
+                )
         }
     });
     let focus = view.clone();

@@ -1748,7 +1748,7 @@ pub fn open(
     let view = cx.new(|cx| CloneView::new(shell, start, window, cx));
     cx.set_global(Open(view.downgrade()));
     let held = view.clone();
-    window.open_dialog(cx, move |dialog, _, cx| {
+    window.open_dialog(cx, move |dialog, window, cx| {
         let view = held.clone();
         // With typed work in it, a click outside is ignored (Esc and the cross still close).
         let outside = !view.read(cx).has_work(cx);
@@ -1757,7 +1757,12 @@ pub fn open(
             .overlay_closable(outside)
             .w(zpx(920.0))
             .p_0()
-            .movable("clone", view.clone(), cx)
+            .framed(
+                crate::movable::Frame::resizable("clone", 70, 24),
+                view.clone(),
+                window,
+                cx,
+            )
     });
     let focus = view.clone();
     window.defer(cx, move |window, cx| {

@@ -1636,14 +1636,19 @@ pub fn open(
     let view = cx.new(|cx| FolderPicker::new(spec, start, Box::new(on_choose), window, cx));
     cx.set_global(Open(view.downgrade()));
     let held = view.clone();
-    window.open_dialog(cx, move |dialog, _, cx| {
+    window.open_dialog(cx, move |dialog, window, cx| {
         let view = held.clone();
         dialog
             .close_button(true)
             .overlay_closable(true)
             .w(zpx(860.0))
             .p_0()
-            .movable("folder_picker", view.clone(), cx)
+            .framed(
+                crate::movable::Frame::resizable("folder_picker", 44, 12),
+                view.clone(),
+                window,
+                cx,
+            )
     });
     let focus = view.clone();
     window.defer(cx, move |window, cx| {

@@ -323,10 +323,6 @@ mod tests {
                                 | "refs.scroll_right"
                                 | "status.scroll_left"
                                 | "status.scroll_right"
-                                | "nav_prefix.arrange_dialog"
-                                | "palette.arrange"
-                                | "palette.safety_arrange_dialog"
-                                | "palette.safety_reset_dialog"
                                 | "palette.safety_next_pane"
                                 | "palette.safety_path_tree"
                                 | "palette.safety_reset_panes"
@@ -351,7 +347,6 @@ mod tests {
         assert!(terminal("folder_picker.choose"));
         assert!(terminal("refs.scroll_left"));
         assert!(terminal("palette.tab_dir_quit_cd"));
-        assert!(terminal("palette.safety_reset_dialog"));
         assert!(!terminal("log.scroll_left"));
     }
 }

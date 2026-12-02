@@ -352,7 +352,9 @@ fn clone_opens_the_clone_dialog_and_the_radar_finds_the_clone() {
         s.clone_root.path().join("billing").join(".git").exists()
     });
     s.term
-        .wait_for("the clone's tab", STARTUP, |s| s.contains("/billing -"))
+        .wait_for("the clone's tab", STARTUP, |s| {
+            s.contains("/billing -") || s.contains("\\billing -")
+        })
         .unwrap_or_else(|e| panic!("{e}"));
     // The mock clones from a local path; a real clone's remote names the
     // host, which is what the Radar places a row by.

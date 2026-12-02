@@ -111,7 +111,13 @@ impl OpContext {
             lines.push(format!("arguments: {}", self.args));
         }
         if let Some(repo) = &self.repo {
-            lines.push(format!("repository: {}", crate::redact(repo)));
+            // Never the Windows verbatim prefix (`\\?\C:\x`) a canonical
+            // path carries: it reads as noise in a report.
+            let plain = crate::paths::strip_verbatim_prefix(std::path::Path::new(repo));
+            lines.push(format!(
+                "repository: {}",
+                crate::redact(&plain.to_string_lossy())
+            ));
         }
         if let Some(frontend) = &self.frontend {
             lines.push(format!("requested by: {frontend}"));
@@ -403,6 +409,15 @@ mod tests {
         assert!(lines.contains(&"repository: /p/demo".to_string()));
         assert!(lines.contains(&"requested by: TUI".to_string()));
         assert!(lines.contains(&"operation id: 9 (job 4)".to_string()));
+    }
+
+    #[test]
+    fn the_report_shows_the_repository_without_the_verbatim_prefix() {
+        let mut ctx = remove_remote();
+        ctx.repo = Some(r"\\?\C:\repos\demo".into());
+        assert!(ctx
+            .report_lines()
+            .contains(&r"repository: C:\repos\demo".to_string()));
     }
 
     #[test]

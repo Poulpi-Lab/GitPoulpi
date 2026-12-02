@@ -9,7 +9,7 @@
 //! by the scope group; empty text means nothing there.
 
 use crate::zoom::zpx;
-use gitpoulpi_config::{AiAction, RepoAiInstructions, RepoInstructionsMode, WorkspaceAi};
+use gitpoulpi_config::WorkspaceAi;
 use gitpoulpi_i18n::msg::workspace_ai as ai_m;
 use gitpoulpi_i18n::msg::workspaces as m;
 use gitpoulpi_link::workspace_task::Draft;
@@ -66,31 +66,11 @@ pub struct WsForm {
     profile: Option<String>,
     /// Every listed repository, with whether it is checked.
     repos: Vec<(PathBuf, String, bool)>,
-    /// The AI instructions as edited so far (the scope on screen is written back by [`Self::ai_commit`]).
+    /// The AI instructions as edited so far: the "Edit..." popup writes its set back when it is applied.
     ai: Option<WorkspaceAi>,
-    /// `""`: every action, else an action key.
-    ai_scope: String,
-    ai_mode: RepoInstructionsMode,
-    ai_text: Entity<TextareaState>,
     error: Option<String>,
     on_save: Option<Saved>,
     _subs: Vec<Subscription>,
-}
-
-/// The actions the scope group lists, in the registry's order.
-fn ai_actions() -> Vec<(&'static str, &'static str)> {
-    #[cfg(feature = "ai")]
-    {
-        AiAction::ALL
-            .iter()
-            .map(|a| (a.key(), gitpoulpi_link::ai_request::action_label(*a)))
-            .collect()
-    }
-    #[cfg(not(feature = "ai"))]
-    {
-        let _ = AiAction::ALL;
-        Vec::new()
-    }
 }
 
 impl WsForm {
@@ -113,20 +93,7 @@ impl WsForm {
                 s
             })
         };
-        let ai_text = cx.new(|cx| {
-            TextareaState::new(window, cx)
-                .auto_grow(3, 8)
-                .placeholder(ai_m::PLACEHOLDER.get())
-        });
         let ai = seed.ai.clone();
-        let ai_mode = ai
-            .as_ref()
-            .map(|a| a.general.mode)
-            .unwrap_or(RepoInstructionsMode::Add);
-        if let Some(a) = &ai {
-            let text = a.general.text.clone();
-            ai_text.update(cx, |t, cx| t.set_value(text, window, cx));
-        }
         let subs = vec![
             cx.subscribe_in(
                 &name,
@@ -179,9 +146,6 @@ impl WsForm {
             description,
             repos,
             ai,
-            ai_scope: String::new(),
-            ai_mode,
-            ai_text,
             error: None,
             on_save: Some(on_save),
             _subs: subs,
@@ -247,68 +211,13 @@ impl WsForm {
 
     // ---- the AI instructions -------------------------------------------------------------------------
 
-    /// Writes the scope on screen (text and way of combining) back into the set.
-    fn ai_commit(&mut self, cx: &App) {
-        let text = self.ai_text.read(cx).value().to_string();
-        let mode = self.ai_mode;
-        let scope = self.ai_scope.clone();
-        if let Some(ai) = self.ai.as_mut() {
-            let entry = RepoAiInstructions { text, mode };
-            if scope.is_empty() {
-                ai.general = entry;
-            } else {
-                ai.actions.insert(scope, entry);
-            }
-        }
-    }
-
-    /// Shows the instructions of `scope` (`""`: every action).
-    pub fn set_ai_scope(&mut self, scope: &str, window: &mut Window, cx: &mut Context<Self>) {
-        if self.ai.is_none() {
-            return;
-        }
-        self.ai_commit(cx);
-        self.ai_scope = scope.to_string();
-        let entry = self
-            .ai
-            .as_ref()
-            .map(|a| {
-                if scope.is_empty() {
-                    a.general.clone()
-                } else {
-                    a.actions.get(scope).cloned().unwrap_or_default()
-                }
-            })
-            .unwrap_or_default();
-        self.ai_mode = entry.mode;
-        self.ai_text
-            .update(cx, |t, cx| t.set_value(entry.text, window, cx));
-        cx.notify();
-    }
-
-    pub fn set_ai_mode(&mut self, mode: RepoInstructionsMode, cx: &mut Context<Self>) {
-        self.ai_mode = mode;
-        cx.notify();
-    }
-
-    pub fn set_ai_text(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
-        self.ai_text
-            .update(cx, |t, cx| t.set_value(text.to_string(), window, cx));
-    }
-
-    /// The scope on screen: `""` for every action, else an action key.
-    pub fn ai_scope(&self) -> &str {
-        &self.ai_scope
-    }
-
     /// Whether the form shows the AI instructions (AI is on).
     pub fn has_ai(&self) -> bool {
         self.ai.is_some()
     }
 
-    /// How many instruction texts the form holds, the scope on screen included.
-    pub fn ai_sets(&mut self, cx: &App) -> usize {
-        self.ai_commit(cx);
+    /// How many instruction texts the form holds (the row's summary).
+    pub fn ai_sets(&self) -> usize {
         self.ai.as_ref().map_or(0, |a| {
             usize::from(!a.general.text.trim().is_empty())
                 + a.actions
@@ -316,6 +225,21 @@ impl WsForm {
                     .filter(|e| !e.text.trim().is_empty())
                     .count()
         })
+    }
+
+    /// The row's "Edit..." button: the popup with the scope and mode lists and the instructions text (the
+    /// terminal UI's `workspace_ui::ai_box`).
+    pub fn edit_ai(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(ai) = self.ai.clone() else {
+            return;
+        };
+        let me = cx.weak_entity();
+        super::ai_box::open(ai, window, cx, move |ai, _, cx| {
+            let _ = me.update(cx, |this, cx| {
+                this.ai = Some(ai);
+                cx.notify();
+            });
+        });
     }
 
     pub fn error(&self) -> Option<&str> {
@@ -333,7 +257,6 @@ impl WsForm {
         if let Some(why) = name_problem(&name, &self.seed.taken_names) {
             return Err(why);
         }
-        self.ai_commit(cx);
         Ok(Draft {
             id: self.seed.id.clone(),
             name,
@@ -499,67 +422,27 @@ impl Render for WsForm {
                 .child(text)
         };
         let ai_block = self.ai.is_some().then(|| {
-            let sets = self.ai_sets(cx);
-            let mut scopes: Vec<(String, String)> =
-                vec![(String::new(), ai_m::SCOPE_ALL.get().to_string())];
-            scopes.extend(
-                ai_actions()
-                    .into_iter()
-                    .map(|(key, name)| (key.to_string(), name.to_string())),
-            );
-            let scope_row =
-                h_flex()
-                    .gap_3()
-                    .flex_wrap()
-                    .children(scopes.into_iter().enumerate().map(|(ix, (key, name))| {
-                        let me = me.clone();
-                        let on = self.ai_scope == key;
-                        Radio::new(("ws-ai-scope", ix))
-                            .label(name)
-                            .checked(on)
-                            .on_click(move |_, window, cx| {
-                                let key = key.clone();
-                                let _ =
-                                    me.update(cx, |this, cx| this.set_ai_scope(&key, window, cx));
-                            })
-                    }));
-            let mode_row = h_flex().gap_3().flex_wrap().children(
-                [
-                    (RepoInstructionsMode::Add, ai_m::MODE_ADD.get()),
-                    (RepoInstructionsMode::Replace, ai_m::MODE_REPLACE.get()),
-                ]
-                .into_iter()
-                .enumerate()
-                .map(|(ix, (mode, name))| {
-                    let me = me.clone();
-                    Radio::new(("ws-ai-mode", ix))
-                        .label(name)
-                        .checked(self.ai_mode == mode)
-                        .on_click(move |_, _, cx| {
-                            let _ = me.update(cx, |this, cx| this.set_ai_mode(mode, cx));
-                        })
-                }),
-            );
-            v_flex()
-                .gap_1()
+            let sets = self.ai_sets();
+            let me = me.clone();
+            // The terminal UI's row: the sparkle and the field's name, the Edit... button, how many texts.
+            h_flex()
+                .gap_2()
+                .items_center()
+                .child(label(
+                    format!("{} {}", crate::agent_view::SPARK, ai_m::FIELD.get()).into(),
+                ))
                 .child(
-                    h_flex()
-                        .gap_2()
-                        .items_center()
-                        .child(label(ai_m::FIELD.get().into()))
-                        .child(div().flex_1())
-                        .child(label(if sets == 0 {
-                            ai_m::NONE.get().to_string().into()
-                        } else {
-                            ai_m::sets(sets as u64).into()
-                        })),
+                    button("ws-ai-edit", ai_m::EDIT.get().to_string(), false).on_click(
+                        move |_, window, cx| {
+                            let _ = me.update(cx, |this, cx| this.edit_ai(window, cx));
+                        },
+                    ),
                 )
-                .child(label(ai_m::BOX_HELP.get().into()))
-                .child(label(ai_m::SCOPE.get().into()))
-                .child(scope_row)
-                .child(label(ai_m::MODE.get().into()))
-                .child(mode_row)
-                .child(Textarea::new(&self.ai_text))
+                .child(label(if sets == 0 {
+                    ai_m::NONE.get().to_string().into()
+                } else {
+                    ai_m::sets(sets as u64).into()
+                }))
         });
         let (me_ok, me_cancel, me_add) = (me.clone(), me.clone(), me.clone());
         let title = if self.seed.id.is_some() {

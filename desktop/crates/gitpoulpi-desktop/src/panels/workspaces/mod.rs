@@ -9,6 +9,7 @@
 //! `gitpoulpi_link::workspace_task` (the save, the walks Fetch all / Pull all / Clone missing: threads of
 //! their own that report on a channel) and `workspaces_store`. A walk is also a job of the Jobs list.
 
+pub mod ai_box;
 pub mod data;
 pub mod form;
 pub mod search;

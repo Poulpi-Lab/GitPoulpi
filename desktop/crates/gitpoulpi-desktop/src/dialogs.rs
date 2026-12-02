@@ -476,7 +476,7 @@ pub fn dismissed_with(cx: &App, run: impl FnOnce(&mut App) + 'static) -> impl Fn
     let acx = cx.to_async();
     move || {
         acx.spawn(async move |acx: &mut gpui_kit::AsyncApp| {
-            let _ = acx.update(run);
+            acx.update(run);
         })
         .detach();
     }

@@ -68,10 +68,8 @@ impl RefsPanel {
         // A local branch with extra push targets carries the remotes badge: health in colour, the forms of the
         // terminal UI's `multi_remote_badge`, the tooltip in words.
         let badge = match (&row.kind, kind) {
-            (RowKind::Ref { full_name, .. }, Kind::Local) => view
-                .multi
-                .get(full_name)
-                .map(|targets| {
+            (RowKind::Ref { full_name, .. }, Kind::Local) => {
+                view.multi.get(full_name).and_then(|targets| {
                     use gitpoulpi_app::multi_remote as mr;
                     let color = match mr::health(targets) {
                         mr::Health::InSync => pal.success,
@@ -91,7 +89,7 @@ impl RefsPanel {
                         "refs.remotes",
                     ))
                 })
-                .flatten(),
+            }
             _ => None,
         };
         let (text, muted, accent) = (pal.text, pal.muted, pal.accent);

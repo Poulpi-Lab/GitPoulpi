@@ -115,6 +115,9 @@ fn the_safety_panes_have_draggable_dividers_with_a_floor_and_a_double_click_rese
     let list_w = |cx: &mut TestAppContext| g::size_of(cx, window, "safety-list-box").width;
     let files_h = |cx: &mut TestAppContext| g::size_of(cx, window, "safety-files").height;
     let diff_h = |cx: &mut TestAppContext| g::size_of(cx, window, "safety-diff").height;
+    // Two presses on a divider less than half a second apart are a double click (as the terminal's), so the
+    // gestures of this test wait for each other.
+    let apart = || std::thread::sleep(std::time::Duration::from_millis(560));
     let (w0, f0, d0) = (list_w(cx), files_h(cx), diff_h(cx));
     // The terminal's default: a half and a half for the columns, 35 : 65 for the files and the changes.
     let right = g::size_of(cx, window, "safety-right").width;
@@ -124,6 +127,7 @@ fn the_safety_panes_have_draggable_dividers_with_a_floor_and_a_double_click_rese
     );
     assert!(d0 > f0 * 1.5, "files {f0:?} changes {d0:?}");
     // A real drag of the vertical divider to the right widens the list.
+    apart();
     let from = g::centre(cx, window, "safety-divider-v");
     g::drag(
         cx,
@@ -134,6 +138,7 @@ fn the_safety_panes_have_draggable_dividers_with_a_floor_and_a_double_click_rese
     let w1 = list_w(cx);
     assert!(w1 > w0 + gpui_kit::px(80.0), "{w0:?} -> {w1:?}");
     // Far to the left: the list keeps its floor (14 cells), not nothing.
+    apart();
     let from = g::centre(cx, window, "safety-divider-v");
     g::drag(
         cx,
@@ -144,6 +149,7 @@ fn the_safety_panes_have_draggable_dividers_with_a_floor_and_a_double_click_rese
     let w2 = list_w(cx);
     assert!(w2 >= gpui_kit::px(90.0) && w2 < w0, "{w2:?}");
     // The right side keeps its floor too.
+    apart();
     let from = g::centre(cx, window, "safety-divider-v");
     g::drag(
         cx,
@@ -154,6 +160,7 @@ fn the_safety_panes_have_draggable_dividers_with_a_floor_and_a_double_click_rese
     let right = g::size_of(cx, window, "safety-right").width;
     assert!(right >= gpui_kit::px(90.0), "{right:?}");
     // A double click on the divider puts it back.
+    apart();
     let at = g::centre(cx, window, "safety-divider-v");
     g::double_click_at(cx, window, at);
     assert!(
@@ -162,6 +169,7 @@ fn the_safety_panes_have_draggable_dividers_with_a_floor_and_a_double_click_rese
         list_w(cx)
     );
     // The horizontal divider moves the files and the changes against each other, each keeping a floor.
+    apart();
     let from = g::centre(cx, window, "safety-divider-h");
     g::drag(
         cx,
@@ -171,6 +179,7 @@ fn the_safety_panes_have_draggable_dividers_with_a_floor_and_a_double_click_rese
     );
     assert!(files_h(cx) > f0 + gpui_kit::px(40.0));
     assert!(diff_h(cx) >= gpui_kit::px(60.0), "{:?}", diff_h(cx));
+    apart();
     let at = g::centre(cx, window, "safety-divider-h");
     g::double_click_at(cx, window, at);
     assert!((files_h(cx).as_f32() - f0.as_f32()).abs() < 2.0);

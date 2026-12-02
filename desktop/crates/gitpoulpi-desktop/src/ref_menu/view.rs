@@ -32,6 +32,8 @@ pub struct RefMenu {
     hosting: Vec<Vec<Option<crate::hosting::HostingAct>>>,
     pub position: Point<Pixels>,
     focus: FocusHandle,
+    /// What hovering a row explains, by the row's label (the terminal UI's `RemoteMenuRow` tooltips).
+    tips: std::collections::HashMap<String, String>,
 }
 
 impl RefMenu {
@@ -45,7 +47,19 @@ impl RefMenu {
             hosting: Vec::new(),
             position,
             focus: cx.focus_handle(),
+            tips: Default::default(),
         }
+    }
+
+    /// Gives rows a tooltip: `(label of the row, what hovering it says)`.
+    pub fn with_tips(mut self, tips: Vec<(String, String)>) -> Self {
+        self.tips = tips.into_iter().collect();
+        self
+    }
+
+    /// The tooltip of the row labelled `label`, if it has one.
+    pub fn tip_of(&self, label: &str) -> Option<&str> {
+        self.tips.get(label).map(String::as_str)
     }
 
     /// A caption over the rows (the terminal UI's menu title: a file's name, "N files").
@@ -290,10 +304,11 @@ impl Render for RefMenu {
                         ix == selected,
                         &skin,
                         me,
+                        self.tips.get(label.as_str()).cloned(),
                     )
                 }
                 Item::Submenu { label, .. } => {
-                    row(ix, label, None, true, skin.text, ix == selected, &skin, me)
+                    row(ix, label, None, true, skin.text, ix == selected, &skin, me, None)
                 }
             }
         });
@@ -346,6 +361,7 @@ fn row(
     selected: bool,
     skin: &Skin,
     me: gpui_kit::WeakEntity<RefMenu>,
+    tip: Option<String>,
 ) -> gpui_kit::AnyElement {
     let (hover, sel, muted) = (skin.hover, skin.selection, skin.muted);
     gpui_kit::component::h_flex()
@@ -370,6 +386,11 @@ fn row(
         })
         .when(submenu, |d| {
             d.child(div().flex_none().text_color(muted).child("\u{25B8}"))
+        })
+        .when_some(tip, |d, tip| {
+            d.tooltip(move |window, cx| {
+                gpui_kit::component::tooltip::Tooltip::new(tip.clone()).build(window, cx)
+            })
         })
         .on_click(move |_, _, cx| {
             let _ = me.update(cx, |this, cx| this.activate(ix, cx));

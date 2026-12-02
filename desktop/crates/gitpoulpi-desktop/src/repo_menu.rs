@@ -199,6 +199,16 @@ pub fn remote_items(name: &str, is_default: bool, hidden: bool, leftover: bool) 
     rows
 }
 
+/// What hovering the rows of a remote's menu says, by the row's label (the terminal UI's `tooltip` of
+/// `RemoteUiAction`: Fetch and Set as default have one, the other rows say it all).
+pub fn remote_tips(name: &str) -> Vec<(String, String)> {
+    use msg::remotes as m;
+    vec![
+        (m::fetch_remote(name), m::tip_fetch_remote(name)),
+        (m::SET_DEFAULT.get().to_string(), m::tip_set_default(name)),
+    ]
+}
+
 /// The LFS button's menu. `usable` is `Some(reason)` while git-lfs cannot run.
 pub fn lfs_items(status: Option<&LfsRepoStatus>, usable: Option<String>) -> Vec<Item> {
     use msg::lfs_ui as m;

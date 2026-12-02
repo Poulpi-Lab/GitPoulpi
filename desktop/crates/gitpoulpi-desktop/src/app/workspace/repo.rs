@@ -204,8 +204,13 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         let title = self.menu_title_of(&target, cx);
+        // A remote's Fetch and Set as default rows explain themselves on hover, as the terminal's do.
+        let tips = match &target {
+            RefTarget::RemoteNode(name) => repo_menu::remote_tips(name),
+            _ => Vec::new(),
+        };
         self.show_menu(
-            move |cx| RefMenu::new(items, at, cx).with_title(title),
+            move |cx| RefMenu::new(items, at, cx).with_title(title).with_tips(tips),
             target,
             None,
             window,

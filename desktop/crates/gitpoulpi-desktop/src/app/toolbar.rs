@@ -19,8 +19,8 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, AnyElement, InteractiveElement as _, IntoElement, ParentElement as _,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Window,
+    div, AnyElement, InteractiveElement as _, IntoElement, ParentElement as _, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Window,
 };
 
 use super::workspace::transfer_menu::Menu;
@@ -993,15 +993,23 @@ fn transfer_arrow(
                             // the side of the menu (the terminal's `RemoteMenuRow` tooltip), never over the
                             // rows, so it is drawn by the row itself on its own layer.
                             let hover = std::rc::Rc::new(std::cell::Cell::new(false));
-                            let at = std::rc::Rc::new(std::cell::Cell::new(
-                                gpui_kit::Bounds::<gpui_kit::Pixels>::default(),
-                            ));
+                            let at = std::rc::Rc::new(std::cell::Cell::new(gpui_kit::Bounds::<
+                                gpui_kit::Pixels,
+                            >::default(
+                            )));
                             popup.item(
                                 PopupMenuItem::element(move |window, cx| {
                                     let (tip, hover, at) = (tip.clone(), hover.clone(), at.clone());
                                     let skin = cx.global::<Skin>().clone();
                                     let beside = tip.as_ref().filter(|_| hover.get()).map(|text| {
-                                        menu_side_tip(text, at.get(), window.viewport_size(), &skin, id, ix)
+                                        menu_side_tip(
+                                            text,
+                                            at.get(),
+                                            window.viewport_size(),
+                                            &skin,
+                                            id,
+                                            ix,
+                                        )
                                     });
                                     let (probe, over) = (at.clone(), hover.clone());
                                     div()

@@ -52,7 +52,7 @@ impl ReviewView {
             format!("{} \u{2190} {}", s.target_branch, s.source_branch),
             skin.local,
         )];
-        facts.push((msg::by_author(&clean(&s.author)), skin.muted));
+        facts.push((msg::by_author(clean(&s.author)), skin.muted));
         match d.checks {
             Some(ChecksState::Passing) => facts.push((
                 format!("\u{2713} {}", msg::CHECKS_PASSING.get()),
@@ -73,9 +73,7 @@ impl ReviewView {
                 facts.push((format!("! {}", msg::MERGE_CONFLICTS.get()), skin.danger))
             }
             MergeState::Clean => facts.push((msg::MERGE_CLEAN.get().to_string(), skin.muted)),
-            MergeState::Blocked => {
-                facts.push((msg::MERGE_BLOCKED.get().to_string(), skin.warning))
-            }
+            MergeState::Blocked => facts.push((msg::MERGE_BLOCKED.get().to_string(), skin.warning)),
             MergeState::Unknown => {}
         }
         if let (Some(a), Some(b), Some(f)) = (adds, dels, files) {

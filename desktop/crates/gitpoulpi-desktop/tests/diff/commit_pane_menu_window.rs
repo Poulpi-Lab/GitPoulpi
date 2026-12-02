@@ -3,9 +3,9 @@
 //! mode, the empty area under the list, "Treat as" waiting for git's answer, and "Open with" / "Edit image
 //! in" in both a commit file's menu and the working-tree file's.
 
-use gpui_kit::AppContext as _;
 use crate::commit_ops_common;
 use crate::gesture_common;
+use gpui_kit::AppContext as _;
 
 use std::sync::Mutex;
 
@@ -652,7 +652,10 @@ fn every_rule_row_asks_which_file_it_goes_into_and_escape_writes_nothing(cx: &mu
                 .read(cx);
             (
                 p.title_text(),
-                p.rows().iter().map(|r| r.label.to_string()).collect::<Vec<_>>(),
+                p.rows()
+                    .iter()
+                    .map(|r| r.label.to_string())
+                    .collect::<Vec<_>>(),
                 p.footer_text().map(|t| t.to_string()),
             )
         })

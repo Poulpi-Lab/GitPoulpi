@@ -333,8 +333,10 @@ fn cancel_on_a_typed_comment_asks_first_and_discarding_gives_the_timeline_the_ke
         "half a thought",
         "Keep editing leaves the text"
     );
-    cx.update_window(window, |_, w, cx| v.update(cx, |v, cx| v.cancel_compose(w, cx)))
-        .unwrap();
+    cx.update_window(window, |_, w, cx| {
+        v.update(cx, |v, cx| v.cancel_compose(w, cx))
+    })
+    .unwrap();
     assert!(dialog_open(cx, window));
     answer(cx, window, 1);
     assert_eq!(v.read_with(cx, |v, cx| v.composer_text(cx)), "");

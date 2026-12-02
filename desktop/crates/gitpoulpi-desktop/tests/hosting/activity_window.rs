@@ -74,7 +74,12 @@ fn the_history_rows_have_one_icon_column_with_the_terminals_glyph_per_family(
     crate::gesture_common::settle(cx, window);
     let rows: Vec<usize> = view.read_with(cx, |v, _| {
         (0..v.line_count())
-            .filter(|ix| matches!(v.history.lines.get(*ix), Some(gitpoulpi_desktop::panels::activity::safety_model::Line::Row(_))))
+            .filter(|ix| {
+                matches!(
+                    v.history.lines.get(*ix),
+                    Some(gitpoulpi_desktop::panels::activity::safety_model::Line::Row(_))
+                )
+            })
             .collect()
     });
     assert!(rows.len() >= 2, "{rows:?}");

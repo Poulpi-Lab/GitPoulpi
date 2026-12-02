@@ -349,8 +349,6 @@ impl SafetyView {
         if row >= rows.len() {
             return;
         }
-        if self.panes.selected != row {
-        }
         self.panes.selected = row;
         if matches!(rows[row], TreeRow::Folder { .. }) {
             self.toggle_folder(row);

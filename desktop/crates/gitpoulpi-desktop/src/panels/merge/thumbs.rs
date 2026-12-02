@@ -75,14 +75,11 @@ impl MergePanel {
             return Vec::new();
         }
         let entry = &self.model().merge().entry;
-        let stages: Vec<(ConflictSide, Oid)> = [
-            ConflictSide::Ours,
-            ConflictSide::Theirs,
-            ConflictSide::Base,
-        ]
-        .into_iter()
-        .filter_map(|s| entry.stage(s).map(|st| (s, st.oid)))
-        .collect();
+        let stages: Vec<(ConflictSide, Oid)> =
+            [ConflictSide::Ours, ConflictSide::Theirs, ConflictSide::Base]
+                .into_iter()
+                .filter_map(|s| entry.stage(s).map(|st| (s, st.oid)))
+                .collect();
         let key = (self.path().to_path_buf(), stages.clone());
         if self.thumbs.key.as_ref() == Some(&key) {
             return Vec::new();
@@ -123,15 +120,23 @@ impl MergePanel {
         else {
             return Some(outcome);
         };
-        let max = u64::from(crate::prefs::PrefsStore::get(cx).common().ui.image_view_max_mib)
-            * 1024
+        let max = u64::from(
+            crate::prefs::PrefsStore::get(cx)
+                .common()
+                .ui
+                .image_view_max_mib,
+        ) * 1024
             * 1024;
         self.thumbs.slots[at].2 = match outcome.result {
             Err(e) => Slot::Note(gitpoulpi_i18n::msg::image_view::read_failed(e)),
             Ok(FileInsightPayload::ImageBytes(bytes)) => {
                 crate::panels::file_views::image::thumb_of(bytes.body, max)
             }
-            Ok(_) => Slot::Note(gitpoulpi_i18n::msg::image_view::NOT_AN_IMAGE.get().to_string()),
+            Ok(_) => Slot::Note(
+                gitpoulpi_i18n::msg::image_view::NOT_AN_IMAGE
+                    .get()
+                    .to_string(),
+            ),
         };
         cx.notify();
         None

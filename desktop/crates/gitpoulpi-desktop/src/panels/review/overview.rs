@@ -44,8 +44,7 @@ impl ReviewView {
                         self.target.iid_label,
                         clean(&d.summary.title)
                     ))),
-            )
-            ;
+            );
         if self.has_ai_draft() {
             col = col.child(self.draft_card(skin, cx));
         }

@@ -1707,27 +1707,29 @@ impl Render for FormView {
                                 .child(hint_line.clone()),
                         )
                     })
-                    .children(self.tools.iter().filter(|(t, _, _)| *t != Tool::Web).map(|(tool, label, run)| {
-                        let (tool, run, me) = (*tool, run.clone(), me.clone());
-                        let tip = self
-                            .tool_tips
-                            .iter()
-                            .find(|(t, _)| *t == tool)
-                            .map(|(_, tip)| SharedString::from(tip.clone()));
-                        button(tool.id(), label.clone(), false)
-                            .when_some(tip, |b, tip| {
-                                b.tooltip(move |window, cx| {
-                                    gpui_kit::component::tooltip::Tooltip::new(tip.clone())
-                                        .build(window, cx)
+                    .children(self.tools.iter().filter(|(t, _, _)| *t != Tool::Web).map(
+                        |(tool, label, run)| {
+                            let (tool, run, me) = (*tool, run.clone(), me.clone());
+                            let tip = self
+                                .tool_tips
+                                .iter()
+                                .find(|(t, _)| *t == tool)
+                                .map(|(_, tip)| SharedString::from(tip.clone()));
+                            button(tool.id(), label.clone(), false)
+                                .when_some(tip, |b, tip| {
+                                    b.tooltip(move |window, cx| {
+                                        gpui_kit::component::tooltip::Tooltip::new(tip.clone())
+                                            .build(window, cx)
+                                    })
                                 })
-                            })
-                            .on_click(move |_, window, cx| {
-                                let values = me.update(cx, |this, cx| this.values(cx));
-                                if let Ok(values) = values {
-                                    run(&values, window, cx);
-                                }
-                            })
-                    }))
+                                .on_click(move |_, window, cx| {
+                                    let values = me.update(cx, |this, cx| this.values(cx));
+                                    if let Ok(values) = values {
+                                        run(&values, window, cx);
+                                    }
+                                })
+                        },
+                    ))
                     .children(write_button)
                     .children(self.buttons.iter().enumerate().map(|(n, (label, run))| {
                         let run = run.clone();

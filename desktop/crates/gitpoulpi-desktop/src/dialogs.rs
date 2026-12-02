@@ -479,8 +479,12 @@ pub fn ask_discard(
     on_discard: impl FnOnce(&mut Window, &mut App) + 'static,
 ) {
     let spec = Spec {
-        title: gitpoulpi_i18n::msg::md_editor::DISCARD_TITLE.get().to_string(),
-        lines: vec![gitpoulpi_i18n::msg::md_editor::DISCARD_BODY.get().to_string()],
+        title: gitpoulpi_i18n::msg::md_editor::DISCARD_TITLE
+            .get()
+            .to_string(),
+        lines: vec![gitpoulpi_i18n::msg::md_editor::DISCARD_BODY
+            .get()
+            .to_string()],
         choices: vec![
             Choice::new(gitpoulpi_i18n::msg::discard_changes::KEEP.get().to_string()),
             Choice::destructive(
@@ -489,7 +493,9 @@ pub fn ask_discard(
                     .to_string(),
             ),
         ],
-        hint: gitpoulpi_i18n::msg::diff_actions::CONFIRM_HINT.get().to_string(),
+        hint: gitpoulpi_i18n::msg::diff_actions::CONFIRM_HINT
+            .get()
+            .to_string(),
         highlight_first: true,
         yes_no_keys: false,
     };

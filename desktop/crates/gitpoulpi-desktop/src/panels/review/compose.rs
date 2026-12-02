@@ -120,8 +120,8 @@ impl ReviewView {
     /// Esc, the cross and Cancel of the box: text that differs from what the box opened with asks first
     /// (the terminal's `ComposeBox::request_close` with `Guard::ConfirmWhenDirty`), else the box closes.
     pub fn cancel_compose(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let dirty = self.compose.is_some()
-            && self.composer_text(cx).trim() != self.compose_initial.trim();
+        let dirty =
+            self.compose.is_some() && self.composer_text(cx).trim() != self.compose_initial.trim();
         if !dirty {
             return self.close_compose(window, cx);
         }

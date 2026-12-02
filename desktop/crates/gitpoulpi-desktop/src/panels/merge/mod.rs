@@ -22,8 +22,8 @@ mod menu;
 mod propose;
 mod rows;
 mod save;
-mod toolbar;
 pub mod thumbs;
+mod toolbar;
 mod view;
 
 use crate::zoom::zpx;

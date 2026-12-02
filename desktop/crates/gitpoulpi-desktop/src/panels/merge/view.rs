@@ -659,29 +659,26 @@ impl MergePanel {
             .p(zpx(16.0))
             .gap(zpx(12.0))
             .child(card_headline(&card, skin))
-            .child(
-                h_flex()
-                    .gap(zpx(12.0))
-                    .items_start()
-                    .children(card.sides.iter().enumerate().map(|(n, side)| {
-                        v_flex()
-                            .flex_1()
-                            .min_w_0()
-                            .p(zpx(10.0))
-                            .gap(zpx(4.0))
-                            .rounded(zpx(4.0))
-                            .border_1()
-                            .border_color(side_color(side.side, skin))
-                            .child(
-                                div()
-                                    .font_weight(FontWeight::SEMIBOLD)
-                                    .text_color(side_color(side.side, skin))
-                                    .child(side.title.clone()),
-                            )
-                            .children(side.lines.iter().map(|l| div().text_sm().child(l.clone())))
-                            .children(thumbs.get_mut(n).and_then(Option::take))
-                    })),
-            )
+            .child(h_flex().gap(zpx(12.0)).items_start().children(
+                card.sides.iter().enumerate().map(|(n, side)| {
+                    v_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .p(zpx(10.0))
+                        .gap(zpx(4.0))
+                        .rounded(zpx(4.0))
+                        .border_1()
+                        .border_color(side_color(side.side, skin))
+                        .child(
+                            div()
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(side_color(side.side, skin))
+                                .child(side.title.clone()),
+                        )
+                        .children(side.lines.iter().map(|l| div().text_sm().child(l.clone())))
+                        .children(thumbs.get_mut(n).and_then(Option::take))
+                }),
+            ))
             .child(h_flex().gap(zpx(8.0)).flex_wrap().children(choices))
             .child(
                 div()

@@ -764,7 +764,7 @@ impl SettingsView {
     /// One text input per row that is typed into; they keep what is being typed while it has the keyboard.
     fn sync_inputs(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.inputs_stale = false;
-        let mut wanted: Vec<(String, String, Option<(usize, String)>)> = Vec::new();
+        let mut wanted: Vec<Wanted> = Vec::new();
         for m in &self.pages {
             for item in &m.items {
                 if let (Some(key), Some(text)) = (&item.key, typed_text(&item.row.control)) {
@@ -1043,6 +1043,10 @@ fn swatches_of(cx: &App) -> Vec<gitpoulpi_app::settings::Swatch> {
         .collect()
 }
 
+/// A typed row: its key, its text, and for a several-line row the rows of its text area and what it says
+/// when empty.
+type Wanted = (String, String, Option<(usize, String)>);
+
 /// Visible rows of the Namespaces text area (the terminal's `NS_ROWS`,
 /// `crates/gitpoulpi-tui/src/integrations_page/radar.rs`).
 pub const AREA_ROWS: usize = 4;
@@ -1063,7 +1067,9 @@ fn area_placeholder(row: &gitpoulpi_app::settings::Row) -> String {
                 first.to_string()
             }
         }
-        None => gitpoulpi_i18n::msg::settings_screen::EMPTY.get().to_string(),
+        None => gitpoulpi_i18n::msg::settings_screen::EMPTY
+            .get()
+            .to_string(),
     }
 }
 

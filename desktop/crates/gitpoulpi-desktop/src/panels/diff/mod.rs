@@ -117,11 +117,14 @@ fn text_px() -> f32 {
     crate::zoom::scale(TEXT_PX)
 }
 
+/// Makes row `k` of a [`Trailer`].
+pub type TrailerRow = Rc<dyn Fn(usize, &mut Window, &mut App) -> AnyElement>;
+
 /// What follows the last row of the file: `count` rows, each made by `render`.
 #[derive(Clone)]
 pub struct Trailer {
     pub count: usize,
-    pub render: Rc<dyn Fn(usize, &mut Window, &mut App) -> AnyElement>,
+    pub render: TrailerRow,
 }
 
 pub struct DiffPane {

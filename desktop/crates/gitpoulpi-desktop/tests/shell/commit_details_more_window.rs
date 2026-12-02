@@ -124,7 +124,11 @@ fn the_lfs_only_box_sits_at_the_end_of_the_filter_row_and_filters_the_commits_fi
         window,
         gpui_kit::point(gpui_kit::px(edge), gpui_kit::px(300.0)),
         gpui_kit::point(
-            gpui_kit::px(widths.iter().sum::<f32>() - gitpoulpi_desktop::prefs::LayoutPrefs::right_range().0 * 0.5 - 60.0),
+            gpui_kit::px(
+                widths.iter().sum::<f32>()
+                    - gitpoulpi_desktop::prefs::LayoutPrefs::right_range().0 * 0.5
+                    - 60.0,
+            ),
             gpui_kit::px(300.0),
         ),
     );

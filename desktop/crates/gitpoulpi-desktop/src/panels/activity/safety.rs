@@ -9,12 +9,12 @@
 //! name taken asks for another, a reflog restore that would overwrite local changes asks what happens to
 //! them. One action is one undo entry.
 
-use gpui_kit::AppContext as _;
 use gitpoulpi_core::domain::{JournalState, Oid};
 use gitpoulpi_core::Error as CoreError;
 use gitpoulpi_i18n::msg;
 use gitpoulpi_i18n::msg::undo_safety as m;
 use gitpoulpi_link::error_text::error_text;
+use gpui_kit::AppContext as _;
 use gpui_kit::{
     AnyWindowHandle, App, Context, Entity, FocusHandle, Global, Task, UniformListScrollHandle,
     WeakEntity, Window,

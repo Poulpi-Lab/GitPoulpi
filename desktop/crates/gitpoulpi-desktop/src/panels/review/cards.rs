@@ -121,7 +121,12 @@ impl ReviewView {
             Some(Loose::Note(ix, note)) => self.note_card(*ix, *note, &skin, cx),
             None => div().into_any_element(),
         };
-        div().w_full().px(zpx(8.0)).py(zpx(3.0)).child(inner).into_any_element()
+        div()
+            .w_full()
+            .px(zpx(8.0))
+            .py(zpx(3.0))
+            .child(inner)
+            .into_any_element()
     }
 
     fn note_card(&self, ix: usize, note: Note, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {

@@ -3088,7 +3088,15 @@ id = "palette.safety_lost_tag"
 status = "done"
 
 [[action]]
+id = "palette.safety_next_pane"
+status = "done"
+
+[[action]]
 id = "palette.safety_offer"
+status = "done"
+
+[[action]]
+id = "palette.safety_path_tree"
 status = "done"
 
 [[action]]
@@ -3125,6 +3133,10 @@ status = "done"
 
 [[action]]
 id = "palette.safety_reflog_tag"
+status = "done"
+
+[[action]]
+id = "palette.safety_reset_panes"
 status = "done"
 
 [[action]]

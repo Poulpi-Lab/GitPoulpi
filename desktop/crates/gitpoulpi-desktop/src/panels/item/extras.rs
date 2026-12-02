@@ -318,10 +318,10 @@ impl ItemView {
             if self.target.repo_root.is_some() && sha.len() >= 7 {
                 return cx.emit(super::ItemEvent::ShowCommit(sha.to_ascii_lowercase()));
             }
-            return match url.clone().filter(|u| !u.is_empty()) {
-                Some(u) => ask_open(u, window, cx),
-                None => {}
-            };
+            if let Some(u) = url.clone().filter(|u| !u.is_empty()) {
+                ask_open(u, window, cx);
+            }
+            return;
         }
         activate(link, window, cx);
     }

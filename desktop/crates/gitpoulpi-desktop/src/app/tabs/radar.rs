@@ -91,8 +91,12 @@ impl Shell {
                 self.open_path(&path, window, cx);
                 self.carry_to(&path, Some(then), cx);
             }
-            RadarEvent::Clone(url) => self.clone_dialog_with(&url, window, cx),
-            RadarEvent::CloneThen(url, then) => self.clone_dialog_then(&url, then, window, cx),
+            RadarEvent::Clone(url, integration, project) => {
+                self.clone_dialog_radar(&url, &integration, &project, window, cx)
+            }
+            RadarEvent::CloneThen(url, then, integration, project, note) => {
+                self.clone_dialog_then(&url, then, (&integration, &project, note), window, cx)
+            }
             RadarEvent::Back => self.activate(Which::Home, window, cx),
             RadarEvent::CloseTab => self.close_radar(window, cx),
             RadarEvent::Say(text) => status::set(cx, text),

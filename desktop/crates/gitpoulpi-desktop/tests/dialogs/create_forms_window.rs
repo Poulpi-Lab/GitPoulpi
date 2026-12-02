@@ -345,3 +345,65 @@ fn with_two_providers_the_form_has_tabs_and_switching_one_forgets_the_other_ones
         .iter()
         .any(|c| c.starts_with("pr_extra") && c.contains("assignees=[]")));
 }
+
+// -- The words the terminal's forms have around the fields -------------------------------------------------------
+
+#[gpui_kit::test]
+fn both_forms_have_the_create_on_provider_button_its_tip_and_the_footer_keys(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_i18n::msg;
+    let repo = repo();
+    let host = Host::new();
+    let (window, ws) = open(cx, &repo, &host, true);
+    let tip = head_oid(&repo);
+    wait_until(cx, "the tip in the Log", |cx| {
+        ws.read_with(cx, |ws, cx| ws.log.read(cx).subject_of(tip).is_some())
+    });
+    // The provider of the fixture is a self-managed GitLab.
+    let provider = gitpoulpi_link::hosting_rows::provider_name(profile().kind);
+    // New issue: "Create on <provider>", and `Tab next . create . web . preview` as the footer.
+    run(cx, window, "palette.hosting_create_issue");
+    assert!(gesture_common::drawn(cx, window, "form-tool-web"));
+    let hints = form(cx).read_with(cx, |f, _| f.hint_line());
+    for word in [
+        msg::issue_form::KEY_TAB.get(),
+        msg::issue_form::HINT_NEXT.get(),
+        msg::issue_form::HINT_CREATE.get(),
+        msg::issue_form::HINT_WEB.get(),
+        msg::md_editor::HINT_PREVIEW.get(),
+    ] {
+        assert!(hints.contains(word), "{word} in {hints}");
+    }
+    assert_eq!(
+        form(cx).read_with(cx, |f, _| f
+            .tool_label(gitpoulpi_desktop::form_dialog::Tool::Web)),
+        Some(msg::issue_form::create_on_host(provider))
+    );
+    assert_eq!(
+        form(cx).read_with(cx, |f, _| f
+            .tool_tip(gitpoulpi_desktop::form_dialog::Tool::Web)),
+        Some(msg::issue_form::tip_web(provider))
+    );
+    key(cx, window, "escape");
+    // Create pull request: the same, with the request's own tip, and the status line says the form opens.
+    run(cx, window, "palette.hosting_create_pull_request");
+    assert!(
+        notice(cx, &ws).contains(msg::pull_request::OPENING_FORM.get()),
+        "{}",
+        notice(cx, &ws)
+    );
+    assert_eq!(
+        form(cx).read_with(cx, |f, _| f
+            .tool_label(gitpoulpi_desktop::form_dialog::Tool::Web)),
+        Some(msg::issue_form::create_on_host(provider))
+    );
+    assert_eq!(
+        form(cx).read_with(cx, |f, _| f
+            .tool_tip(gitpoulpi_desktop::form_dialog::Tool::Web)),
+        Some(msg::pull_request::tip_web(provider))
+    );
+    assert!(form(cx)
+        .read_with(cx, |f, _| f.hint_line())
+        .contains(msg::pull_request::HINT_CREATE.get()));
+}

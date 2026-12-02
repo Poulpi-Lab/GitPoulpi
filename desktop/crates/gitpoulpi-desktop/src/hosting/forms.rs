@@ -356,20 +356,54 @@ pub fn open_web(url: Result<String, String>, provider: &str, cx: &mut gpui_kit::
     }
 }
 
-/// Gives a New issue / Create pull request form its Web tool (`Alt+W`).
+/// Gives a New issue / Create pull request form its Web tool (`Alt+W`): the "Create on <provider>" button
+/// with its hover tip, and the footer keys of the terminal's form (`Tab next . create . web . preview`).
 pub fn add_web_tool(
     form: &gpui_kit::Entity<crate::form_dialog::FormView>,
     provider: String,
+    pull: bool,
     url: impl Fn(&Values) -> Result<String, String> + 'static,
     cx: &mut gpui_kit::App,
 ) {
+    use gitpoulpi_app::keymap::Action;
+    let km = gitpoulpi_app::keymap::current();
+    let (tab, next, create, tip) = if pull {
+        (
+            msg::pull_request::KEY_TAB.get(),
+            msg::pull_request::HINT_NEXT.get(),
+            msg::pull_request::HINT_CREATE.get(),
+            msg::pull_request::tip_web(&provider),
+        )
+    } else {
+        (
+            msg::issue_form::KEY_TAB.get(),
+            msg::issue_form::HINT_NEXT.get(),
+            msg::issue_form::HINT_CREATE.get(),
+            msg::issue_form::tip_web(&provider),
+        )
+    };
+    let hints = vec![
+        (tab.to_string(), next.to_string()),
+        (km.shown(Action::DialogSubmit), create.to_string()),
+        (
+            km.shown(Action::DialogWeb),
+            msg::issue_form::HINT_WEB.get().to_string(),
+        ),
+        (
+            km.shown(Action::MdEditorPreview),
+            msg::md_editor::HINT_PREVIEW.get().to_string(),
+        ),
+    ];
+    let label = msg::issue_form::create_on_host(&provider);
     form.update(cx, |f, cx| {
         f.add_tool(
             crate::form_dialog::Tool::Web,
-            msg::issue_form::HINT_WEB.get().to_string(),
+            label,
             move |values, _, cx| open_web(url(values), &provider, cx),
             cx,
-        )
+        );
+        f.set_tool_tip(crate::form_dialog::Tool::Web, tip);
+        f.set_hints(hints, cx);
     });
 }
 

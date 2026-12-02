@@ -7,11 +7,14 @@
 use std::rc::Rc;
 
 use gitpoulpi_app::palette::vocab::item::CodeRef;
-use gitpoulpi_hosting::conversation::TimelineEntry;
+use gitpoulpi_hosting::conversation::{ItemKey, ItemKind, TimelineEntry};
+use gitpoulpi_hosting::refs::RefKind;
+use gitpoulpi_hosting::xrefs::{self, ItemTarget as XItem, XrefContext, XrefTarget};
 use gitpoulpi_i18n::msg;
 use gitpoulpi_link::conversation_unread as unread;
 use gpui_kit::{App, ClipboardItem, Context, Focusable as _, Window};
 
+use super::cards::clean;
 use super::ItemView;
 use crate::commands::palette::{filtered, simple_texts};
 use crate::commands::picker::{self, PickRow, Provider};
@@ -36,6 +39,8 @@ pub struct Link {
     /// Empty for a diagram.
     pub url: String,
     pub diagram: Option<String>,
+    /// What a reference meant: an item of the repository's linked sources opens in this view.
+    pub xref: Option<XrefTarget>,
 }
 
 /// The web addresses and the ```mermaid blocks of `markdown`, each once, in order of appearance.
@@ -53,6 +58,7 @@ pub fn links_of(markdown: &str) -> Vec<Link> {
                     ),
                     url: String::new(),
                     diagram: Some(source),
+                    xref: None,
                 });
                 fence = None;
             } else {
@@ -78,12 +84,26 @@ pub fn links_of(markdown: &str) -> Vec<Link> {
                     label: url.to_string(),
                     url: url.to_string(),
                     diagram: None,
+                    xref: None,
                 });
             }
             rest = &tail[end.max(1)..];
         }
     }
     out
+}
+
+/// The words an item reference shows in the links list (the terminal's `link_label`).
+fn link_label(item: &XItem) -> String {
+    let key = if item.key.is_empty() {
+        item.number.to_string()
+    } else {
+        item.key.clone()
+    };
+    match item.kind {
+        RefKind::Issue => msg::item_view::link_issue(clean(&key)),
+        RefKind::PullRequest => msg::item_view::link_request(clean(&key)),
+    }
 }
 
 /// The text of an entry that can hold links.
@@ -175,7 +195,180 @@ impl ItemView {
         let Some(entry) = self.cursor.and_then(|c| self.shown().get(c).copied()) else {
             return Vec::new();
         };
-        links_of(&entry_text(entry))
+        let text = entry_text(entry);
+        let mut links = links_of(&text);
+        // The references the repository's linked sources give a meaning to (`#7`, `ABC-12`).
+        let ctx = XrefContext {
+            family: Some(self.target.integration.kind.family()),
+            web_base: gitpoulpi_hosting::integration_web_base(&self.target.integration)
+                .unwrap_or_default(),
+            project: self.target.project.clone(),
+            repo_links: self.target.bases.clone(),
+            ..Default::default()
+        };
+        for x in xrefs::scan(&text, &ctx) {
+            let (label, url) = match &x.target {
+                XrefTarget::InApp(item) => (link_label(item), String::new()),
+                XrefTarget::Commit { sha, url: Some(u) } if !u.is_empty() => (
+                    msg::item_view::link_commit(sha.chars().take(10).collect::<String>()),
+                    u.clone(),
+                ),
+                _ => continue,
+            };
+            let fresh = if url.is_empty() {
+                !links.iter().any(|l| l.xref.as_ref() == Some(&x.target))
+            } else {
+                !links.iter().any(|l| l.url == url)
+            };
+            if fresh {
+                links.push(Link {
+                    label,
+                    url,
+                    diagram: None,
+                    xref: Some(x.target),
+                });
+            }
+        }
+        links
+    }
+
+    /// The item `x` of a reference, when this view can read it: the profile, the project and the key to
+    /// read (the terminal's `resolve`).
+    fn resolve(&self, x: &XItem) -> Option<gitpoulpi_link::item_target::ItemTarget> {
+        use gitpoulpi_config::ApiFamily;
+        let family = x.family;
+        if matches!(family, ApiFamily::LocalMarkdown | ApiFamily::Trello) {
+            return None;
+        }
+        let same_base = |a: &str, b: &str| {
+            let norm = |s: &str| s.trim().trim_end_matches('/').to_ascii_lowercase();
+            !a.trim().is_empty() && norm(a) == norm(b)
+        };
+        let integration = if self.target.integration.kind.family() == family
+            && (x.web_base.is_empty()
+                || same_base(
+                    &gitpoulpi_hosting::integration_web_base(&self.target.integration)
+                        .unwrap_or_default(),
+                    &x.web_base,
+                )) {
+            self.target.integration.clone()
+        } else {
+            self.target
+                .all
+                .iter()
+                .find(|i| {
+                    i.kind.family() == family
+                        && same_base(
+                            &gitpoulpi_hosting::integration_web_base(i).unwrap_or_default(),
+                            &x.web_base,
+                        )
+                })?
+                .clone()
+        };
+        let by_key = matches!(
+            family,
+            ApiFamily::Jira | ApiFamily::Linear | ApiFamily::YouTrack
+        );
+        let key_text = x.key.trim_start_matches(['#', '!']).to_string();
+        if !by_key && x.number == 0 {
+            return None;
+        }
+        let kind = match x.kind {
+            RefKind::Issue => ItemKind::Issue,
+            RefKind::PullRequest => ItemKind::PullRequest,
+        };
+        let key = ItemKey {
+            kind,
+            number: x.number,
+            id: if by_key { key_text } else { String::new() },
+        };
+        let reference = if x.key.is_empty() {
+            format!("#{}", x.number)
+        } else {
+            x.key.clone()
+        };
+        Some(gitpoulpi_link::item_target::ItemTarget {
+            integration,
+            all: self.target.all.clone(),
+            project: if x.project.is_empty() {
+                self.target.project.clone()
+            } else {
+                x.project.clone()
+            },
+            key,
+            reference,
+            title: String::new(),
+            web_url: String::new(),
+            repo_root: self.target.repo_root.clone(),
+            bases: self.target.bases.clone(),
+        })
+    }
+
+    /// A link was activated: an item of the linked sources opens here and this one waits on the Back
+    /// stack; a diagram opens in the viewer; an address is shown first and opens on a yes.
+    fn follow(&mut self, link: Link, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(XrefTarget::InApp(x)) = &link.xref {
+            if let Some(target) = self.resolve(x) {
+                return self.push_item(target, cx);
+            }
+        }
+        activate(link, window, cx);
+    }
+
+    // -- the Back stack -------------------------------------------------------------------------------------------
+
+    /// Leaves the item for another one: this one waits on the stack.
+    fn push_item(
+        &mut self,
+        target: gitpoulpi_link::item_target::ItemTarget,
+        cx: &mut Context<Self>,
+    ) {
+        self.mark_seen();
+        let seen_at = Self::load_seen(&target);
+        let frame = super::Frame {
+            target: std::mem::replace(&mut self.target, target),
+            request: self.request.take(),
+            phase: std::mem::replace(&mut self.phase, super::Phase::Loading),
+            page: self.page.take(),
+            caps: self.caps.take(),
+            identity: self.identity.take(),
+            cursor: self.cursor.take(),
+            seen_at: std::mem::replace(&mut self.seen_at, seen_at),
+        };
+        self.stack.push(frame);
+        self.reset_after_switch(cx);
+        self.read(super::Mode::Open);
+    }
+
+    /// Back to the item the view came from.
+    pub fn back(&mut self, cx: &mut Context<Self>) {
+        let Some(frame) = self.stack.pop() else {
+            return self.say(msg::item_view::WHY_NO_BACK.get().to_string(), cx);
+        };
+        self.mark_seen();
+        self.target = frame.target;
+        self.request = frame.request;
+        self.phase = frame.phase;
+        self.page = frame.page;
+        self.caps = frame.caps;
+        self.identity = frame.identity;
+        self.cursor = frame.cursor;
+        self.seen_at = frame.seen_at;
+        self.reset_after_switch(cx);
+        self.read(super::Mode::Refresh);
+    }
+
+    /// The comment box and the status start again for the item now shown.
+    fn reset_after_switch(&mut self, cx: &mut Context<Self>) {
+        self.compose = None;
+        self.ensure_composer();
+        self.clear_composer = true;
+        self.internal = false;
+        self.message = None;
+        self.loading_older = false;
+        self.read_rx = None;
+        self.dismiss_ai(cx);
+        cx.notify();
     }
 
     /// `l`: the entry's links in a list; the pick opens it.
@@ -271,15 +464,21 @@ impl ItemView {
     }
 
     fn pick_link(&mut self, links: Vec<Link>, window: &mut Window, cx: &mut Context<Self>) {
+        let me = cx.entity().downgrade();
         let rows: Vec<PickRow> = links
             .into_iter()
-            .map(|link| PickRow {
-                label: link.label.clone().into(),
-                shortcut: "".into(),
-                reason: None,
-                dim: false,
-                rule_above: false,
-                run: Rc::new(move |window, cx| activate(link.clone(), window, cx)),
+            .map(|link| {
+                let me = me.clone();
+                PickRow {
+                    label: link.label.clone().into(),
+                    shortcut: "".into(),
+                    reason: None,
+                    dim: false,
+                    rule_above: false,
+                    run: Rc::new(move |window, cx| {
+                        let _ = me.update(cx, |this, cx| this.follow(link.clone(), window, cx));
+                    }),
+                }
             })
             .collect();
         let title = msg::item_view::PALETTE_LINKS.get();

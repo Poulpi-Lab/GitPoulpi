@@ -103,9 +103,10 @@ pub enum Out {
     /// The same, then run this in that tab once its refs or lists are in.
     OpenRepoThen(PathBuf, Box<Pending>),
     /// The Clone dialog on this row's project.
-    Clone(String),
+    Clone(String, String, String),
     /// The Clone dialog, then this in the new repository's tab.
-    CloneThen(String, Box<Pending>),
+    /// url, what to do after, the account and project to choose, the note under the dialog.
+    CloneThen(String, Box<Pending>, String, String, String),
     OpenUrl(String),
     /// Ask how long to snooze item `index` of the board.
     Snooze(usize),
@@ -290,7 +291,11 @@ impl RadarModel {
             }
             Act::CloneRepo => match why_not(&item, Act::CloneRepo) {
                 Some(why) => self.say(why),
-                None => Out::Clone(item.clone_url.clone()),
+                None => Out::Clone(
+                    item.clone_url.clone(),
+                    item.integration.clone(),
+                    item.host_project.clone(),
+                ),
             },
             Act::Pin => {
                 let pinned = self.state.toggle_pin(&item.key);
@@ -412,6 +417,9 @@ impl RadarModel {
                     repo: None,
                     link: None,
                 }),
+                item.integration.clone(),
+                item.host_project.clone(),
+                msg::radar::msg_clone_review_note(&item.label),
             ),
         }
     }

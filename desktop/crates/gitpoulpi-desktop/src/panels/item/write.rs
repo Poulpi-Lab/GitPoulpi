@@ -4,7 +4,7 @@
 
 use gitpoulpi_hosting::conversation::Comment;
 use gitpoulpi_i18n::msg;
-use gpui_kit::{Context, Focusable as _, Window};
+use gpui_kit::{App, Context, Focusable as _, Window};
 
 use super::worker::{self, Write};
 use super::{Compose, ItemView};
@@ -27,12 +27,40 @@ impl ItemView {
             .update(cx, |c, cx| c.set_value(text.to_string(), window, cx));
     }
 
+    /// The box holds text that is not what it started with (an edit: not what the comment said).
+    fn composer_dirty(&self, cx: &App) -> bool {
+        let text = self.composer.read(cx).value().to_string();
+        match &self.compose {
+            Some(Compose::Edit { .. }) => text != self.edit_original,
+            _ => !text.trim().is_empty(),
+        }
+    }
+
+    /// Whether the box may be put in `mode`: never while sending, and never over unsent text of another
+    /// kind (the terminal's `start_compose`).
+    fn can_begin(&mut self, mode: &Compose, cx: &mut Context<Self>) -> bool {
+        if self.sending {
+            self.say(msg::item_view::WHY_SENDING.get().to_string(), cx);
+            return false;
+        }
+        if self.compose.as_ref() != Some(mode) && self.composer_dirty(cx) {
+            self.say(msg::item_view::WHY_COMPOSER_BUSY.get().to_string(), cx);
+            return false;
+        }
+        true
+    }
+
     pub fn start_new(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if !self.avail(cx).composer {
             return self.say(msg::item_view::WHY_NO_COMMENT.get().to_string(), cx);
         }
-        self.compose = Some(Compose::New);
-        self.set_composer("", window, cx);
+        if !self.can_begin(&Compose::New, cx) {
+            return;
+        }
+        if self.compose != Some(Compose::New) {
+            self.compose = Some(Compose::New);
+            self.set_composer("", window, cx);
+        }
         self.focus_composer(window, cx);
         cx.notify();
     }
@@ -47,7 +75,7 @@ impl ItemView {
             return;
         };
         let who = c.author.display.clone();
-        self.compose = Some(if quote {
+        let mode = if quote {
             Compose::New
         } else {
             Compose::Reply {
@@ -55,8 +83,22 @@ impl ItemView {
                 discussion: c.discussion_id.clone(),
                 who,
             }
-        });
-        let text = if quote { quoted(&c) } else { String::new() };
+        };
+        if !self.can_begin(&mode, cx) {
+            return;
+        }
+        let kept = if self.compose.as_ref() == Some(&mode) {
+            self.composer_text(cx)
+        } else {
+            String::new()
+        };
+        self.compose = Some(mode);
+        // A quote goes in after what is there.
+        let text = if quote {
+            format!("{kept}{}", quoted(&c))
+        } else {
+            kept
+        };
         self.set_composer(&text, window, cx);
         self.focus_composer(window, cx);
         cx.notify();
@@ -69,15 +111,63 @@ impl ItemView {
         let Some(c) = self.selected_comment().cloned() else {
             return;
         };
-        self.compose = Some(Compose::Edit { id: c.id.clone() });
-        self.set_composer(&c.body.text, window, cx);
+        let mode = Compose::Edit { id: c.id.clone() };
+        if !self.can_begin(&mode, cx) {
+            return;
+        }
+        if self.compose.as_ref() != Some(&mode) {
+            self.edit_original = c.body.text.clone();
+            self.compose = Some(mode);
+            self.set_composer(&c.body.text, window, cx);
+        }
         self.focus_composer(window, cx);
         cx.notify();
     }
 
+    /// Cancel: unsent text is asked about first (the terminal's discard question); else the box goes back
+    /// to an empty new comment and the timeline has the keyboard. The box stays docked.
     pub fn cancel_compose(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.composer_dirty(cx) {
+            return self.reset_composer(window, cx);
+        }
+        use crate::dialogs::{self, Choice, Spec};
+        let me = cx.entity().downgrade();
+        let spec = Spec {
+            title: msg::md_editor::DISCARD_TITLE.get().to_string(),
+            lines: vec![msg::md_editor::DISCARD_BODY.get().to_string()],
+            choices: vec![
+                Choice::new(msg::discard_changes::KEEP.get().to_string()),
+                Choice::destructive(msg::discard_changes::DISCARD.get().to_string()),
+            ],
+            hint: msg::diff_actions::CONFIRM_HINT.get().to_string(),
+            highlight_first: true,
+            yes_no_keys: false,
+        };
+        dialogs::open(
+            window,
+            cx,
+            spec,
+            move |ix, cx| {
+                if ix == 1 {
+                    let _ = me.update(cx, |this, cx| {
+                        this.clear_composer = true;
+                        this.compose = None;
+                        this.ensure_composer();
+                        this.internal = false;
+                        this.dismiss_ai(cx);
+                        cx.notify();
+                    });
+                }
+            },
+            || {},
+        );
+    }
+
+    fn reset_composer(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.compose = None;
+        self.ensure_composer();
         self.dismiss_ai(cx);
+        self.internal = false;
         self.set_composer("", window, cx);
         self.focus.focus(window, cx);
         cx.notify();

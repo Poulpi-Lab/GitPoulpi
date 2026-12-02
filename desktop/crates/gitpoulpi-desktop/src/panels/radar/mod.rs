@@ -81,9 +81,15 @@ pub enum RadarEvent {
     /// The same, then run the action in that tab once it is ready.
     OpenRepoThen(PathBuf, gitpoulpi_link::radar::pending::Pending),
     /// The Clone dialog, on this URL.
-    Clone(String),
+    Clone(String, String, String),
     /// The Clone dialog, on this URL, then the action in the new repository's tab.
-    CloneThen(String, gitpoulpi_link::radar::pending::Pending),
+    CloneThen(
+        String,
+        gitpoulpi_link::radar::pending::Pending,
+        String,
+        String,
+        String,
+    ),
     /// Back to the Home tab (`Esc`).
     Back,
     /// Close the Radar tab.
@@ -312,8 +318,12 @@ impl RadarView {
             Out::Say(text) => self.say(text, cx),
             Out::OpenRepo(path) => cx.emit(RadarEvent::OpenRepo(path)),
             Out::OpenRepoThen(path, then) => cx.emit(RadarEvent::OpenRepoThen(path, *then)),
-            Out::Clone(url) => cx.emit(RadarEvent::Clone(url)),
-            Out::CloneThen(url, then) => cx.emit(RadarEvent::CloneThen(url, *then)),
+            Out::Clone(url, integration, project) => {
+                cx.emit(RadarEvent::Clone(url, integration, project))
+            }
+            Out::CloneThen(url, then, integration, project, note) => cx.emit(
+                RadarEvent::CloneThen(url, *then, integration, project, note),
+            ),
             Out::OpenUrl(url) => self.open_url(&url, cx),
             Out::Review(target) => self.open_review(*target, window, cx),
             Out::AskReview(ask) => {

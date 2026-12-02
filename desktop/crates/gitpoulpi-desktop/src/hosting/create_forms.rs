@@ -120,6 +120,7 @@ pub fn open_issue_form(
     forms::add_web_tool(
         &form,
         provider,
+        false,
         {
             let (seed, state) = (seed.clone(), state.clone());
             move |v| forms::issue_web_url(&seed, v, &state.borrow())
@@ -258,6 +259,8 @@ pub fn open_pull_form(
     prefill: Option<(String, String)>,
     on_submit: impl FnOnce(NewPullRequest, Integration, &mut App) + 'static,
 ) -> Entity<FormView> {
+    // What the terminal says in its status line when the form is made.
+    crate::commands::status::set(cx, msg::pull_request::OPENING_FORM.get().to_string());
     let layout = forms::pull_layout(&seed);
     let mut seed = seed;
     let mut spec = forms::pull_spec(&seed);
@@ -286,6 +289,7 @@ pub fn open_pull_form(
     forms::add_web_tool(
         &form,
         provider,
+        true,
         {
             let (seed, state) = (seed.clone(), state.clone());
             move |v| forms::pull_web_url(&seed, v, &state.borrow())

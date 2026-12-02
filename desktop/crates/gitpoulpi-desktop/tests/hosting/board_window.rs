@@ -252,8 +252,8 @@ fn a_card_opens_its_conversation_and_back_returns_to_the_board(cx: &mut TestAppC
     let item = ws.read_with(cx, |ws, _| ws.item().cloned()).unwrap();
     assert_eq!(item.read_with(cx, |i, _| i.target().key.number), 10);
     assert!(ws.read_with(cx, |ws, _| ws.item_is_open()));
-    // Back is the conversation's own close: the parked board is on screen again.
-    run(cx, window, "palette.item_back");
+    // Closing the conversation shows the parked board again (Back is for links followed in the view).
+    run(cx, window, "palette.item_close");
     assert!(
         ws.read_with(cx, |ws, _| ws.board_is_open()),
         "back to the board"
@@ -454,4 +454,35 @@ fn a_card_edits_its_assignees_through_the_picker_and_the_board_reads_again(
         "{}",
         message(cx, &b)
     );
+}
+
+#[gpui_kit::test]
+fn the_board_ends_with_the_terminals_row_of_key_hints(cx: &mut TestAppContext) {
+    use crate::gesture_common as g;
+    use gitpoulpi_i18n::msg::board as msg;
+    let repo = repo();
+    let host = host();
+    let (window, ws) = open(cx, &repo, &host, true);
+    let b = open_board(cx, window, &ws);
+    g::settle(cx, window);
+    let pairs = b.read_with(cx, |b, _| b.footer_pairs());
+    let keys: Vec<&str> = pairs.iter().map(|(k, _)| k.as_str()).collect();
+    assert_eq!(
+        keys,
+        [
+            msg::KEY_SHIFT_ARROWS.get(),
+            "Enter",
+            "e",
+            "n",
+            "/",
+            msg::KEY_ESC.get()
+        ]
+    );
+    assert_eq!(pairs[1].1, msg::HINT_OPEN.get());
+    assert_eq!(pairs[5].1, msg::HINT_CLOSE.get());
+    // The row is the last one of the board, below the columns.
+    assert!(g::drawn(cx, window, "board-footer"));
+    let footer = g::bounds(cx, window, "board-footer");
+    let columns = g::bounds(cx, window, "board-scroll");
+    assert!(footer.origin.y >= columns.origin.y + columns.size.height);
 }

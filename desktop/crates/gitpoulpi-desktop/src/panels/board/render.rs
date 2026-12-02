@@ -397,6 +397,7 @@ impl BoardView {
         }
         let mut columns = h_flex()
             .id("board-columns")
+            .debug_selector(|| "board-scroll".into())
             .track_scroll(&self.h_scroll)
             .overflow_x_scroll()
             .size_full()
@@ -566,6 +567,47 @@ impl Render for BoardView {
                 )
             })
             .child(keyed)
+            .child(self.footer(&skin))
             .children(menu)
+    }
+}
+
+impl BoardView {
+    /// The keys of the board, in the terminal's order and words (`board_view/draw.rs` `footer`).
+    pub fn footer_pairs(&self) -> Vec<(String, String)> {
+        let t = |k: &str, w: &str| (k.to_string(), w.to_string());
+        vec![
+            t(msg::KEY_SHIFT_ARROWS.get(), msg::HINT_MOVE.get()),
+            t("Enter", msg::HINT_OPEN.get()),
+            t("e", msg::HINT_EDIT.get()),
+            t("n", msg::HINT_NEW.get()),
+            t("/", msg::HINT_FILTER.get()),
+            t(msg::KEY_ESC.get(), msg::HINT_CLOSE.get()),
+        ]
+    }
+
+    fn footer(&self, skin: &Skin) -> AnyElement {
+        let (accent, muted) = (skin.accent, skin.muted);
+        let mut row = h_flex()
+            .id("board-footer")
+            .debug_selector(|| "board-footer".into())
+            .flex_none()
+            .h(zpx(22.0))
+            .px(zpx(15.0))
+            .items_center()
+            .overflow_hidden()
+            .whitespace_nowrap();
+        for (i, (key, what)) in self.footer_pairs().into_iter().enumerate() {
+            let sep = if i == 0 { "" } else { " \u{00b7} " };
+            row = row
+                .child(div().text_color(muted).child(sep))
+                .child(
+                    div()
+                        .text_color(accent)
+                        .child(SharedString::from(format!("{key} "))),
+                )
+                .child(div().text_color(muted).child(SharedString::from(what)));
+        }
+        row.into_any_element()
     }
 }

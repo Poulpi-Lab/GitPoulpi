@@ -171,7 +171,7 @@ impl HostingUi {
             title: pr.title.clone(),
             web_url: pr.web_url.clone(),
             repo_root: Some(self.repo_root().to_path_buf()),
-            bases: Default::default(),
+            bases: self.ref_context(),
         })
     }
 
@@ -234,7 +234,7 @@ impl HostingUi {
             title: issue.title.clone(),
             web_url: issue.web_url.clone(),
             repo_root: Some(self.repo_root().to_path_buf()),
-            bases: Default::default(),
+            bases: self.ref_context(),
         })
     }
 

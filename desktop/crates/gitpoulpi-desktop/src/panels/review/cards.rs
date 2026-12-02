@@ -34,12 +34,59 @@ impl ReviewView {
             .max_h(zpx(260.0))
             .gap(zpx(6.0))
             .p(zpx(8.0));
-        for (ix, note) in notes.iter().enumerate() {
-            col = col.child(match note.kind {
-                NoteKind::Thread(t) => self.thread_card(ix, t, *note, skin, cx),
-                NoteKind::Pending(p) => self.pending_card(ix, p, *note, skin, cx),
-                NoteKind::Suggestion(s) => self.suggestion_card(ix, s, *note, skin, cx),
-            });
+        // The terminal's order: what sits on a line, by line; then the "outside the lines shown" heading with
+        // the threads that have no line in the diff (outdated); then the "whole file" heading with the
+        // suggestions that have no place.
+        let outdated = |n: &Note| matches!(n.kind, NoteKind::Thread(_)) && n.line == 0;
+        let file_level = |n: &Note| match n.kind {
+            NoteKind::Suggestion(s) => self.ai.items.get(s).is_some_and(|i| i.place.is_none()),
+            _ => false,
+        };
+        let heading = |id: &'static str, text: &str| {
+            div()
+                .id(id)
+                .debug_selector(move || id.to_string())
+                .pt(zpx(2.0))
+                .text_xs()
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(skin.muted)
+                .child(SharedString::from(text.to_string()))
+        };
+        let group_of = |n: &Note| -> usize {
+            if outdated(n) {
+                1
+            } else if file_level(n) {
+                2
+            } else {
+                0
+            }
+        };
+        let heads = [
+            None,
+            Some(("rv-outdated-heading", msg::OUTDATED_HEADING.get())),
+            Some((
+                "rv-file-level-heading",
+                gitpoulpi_i18n::msg::review_ai::FILE_LEVEL_HEADING.get(),
+            )),
+        ];
+        for (group, head) in heads.into_iter().enumerate() {
+            if let Some((id, text)) = head {
+                if !notes.iter().any(|n| group_of(n) == group) {
+                    continue;
+                }
+                col = col.child(heading(id, text));
+            }
+            for (ix, note) in notes
+                .iter()
+                .enumerate()
+                .filter(|(_, n)| group_of(n) == group)
+            {
+                col = col.child(match note.kind {
+                    NoteKind::Thread(t) => self.thread_card(ix, t, *note, skin, cx),
+                    NoteKind::Pending(p) => self.pending_card(ix, p, *note, skin, cx),
+                    NoteKind::Suggestion(s) => self.suggestion_card(ix, s, *note, skin, cx),
+                });
+            }
         }
         div()
             .flex_none()

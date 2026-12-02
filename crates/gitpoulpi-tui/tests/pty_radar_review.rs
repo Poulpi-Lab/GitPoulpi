@@ -521,13 +521,15 @@ fn hover_shape(term: &mut Terminal, what: &str, (col, row): (u16, u16), want: &s
     });
 }
 
-/// Where `needle` is on the request's own row.
+/// Where `needle` is on the request's own row: the table row that holds the
+/// title and the button. The selected request's title is also quoted on the
+/// summary line above the table (once the click that selected it has been
+/// drawn), so the first place the title shows is not necessarily the row.
 fn on_row(screen: &Screen, needle: &str) -> (u16, u16) {
-    let (_, row) = screen.find(ROW).expect("the request's row");
     screen
         .find_all(needle)
         .into_iter()
-        .find(|&(_, r)| r == row)
+        .find(|&(_, r)| screen.line(r).contains(ROW))
         .unwrap_or_else(|| panic!("{needle:?} on the row:\n{}", screen.text()))
 }
 

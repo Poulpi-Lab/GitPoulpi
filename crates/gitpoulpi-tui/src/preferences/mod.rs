@@ -838,8 +838,11 @@ impl PreferencesState {
                 && self.integrations.zone == crate::integrations_page::Zone::Body
     }
 
-    /// A bracketed paste (a token, usually). Only the Integrations page's
-    /// text fields take one.
+    /// A paste (a token, a path, a command): into the field being typed in,
+    /// or the Integrations page's text fields. Windows has no paste brackets:
+    /// typed text that queued up while a slow frame drew arrives as one paste
+    /// (`paste_burst`), so an inline field that ignored it lost half of what
+    /// was typed.
     pub(crate) fn paste(&mut self, text: &str) {
         if self.search.is_some() {
             self.search_paste(text);
@@ -877,6 +880,8 @@ impl PreferencesState {
             && !self.strip
         {
             self.integrations.paste(text, &self.config);
+        } else if self.edit.is_some() {
+            self.edit_paste(text);
         }
     }
 

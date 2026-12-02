@@ -150,18 +150,20 @@ impl WindowState {
             // sits over the fields -- a click inside a dialog must not
             // move the caret of the field drawn underneath it.
             self.sync_fields();
-            // A popup opened over Settings (palette, pickers, workspace
-            // search) has its own text field, which then is uncovered.
-            let fields_uncovered = (self.preferences.is_none()
-                || matches!(
-                    self.input_mode,
-                    InputMode::CommandPalette { .. }
-                        | InputMode::ThemePicker(_)
-                        | InputMode::LanguagePicker(_)
-                        | InputMode::AuthorFilter(_)
-                        | InputMode::WorkspaceSearch(_)
-                ))
-                && !self.repo_dialogs.is_open()
+            // A popup opened over Settings or over a dialog (palette, pickers,
+            // workspace search) has its own text field, which then is
+            // uncovered: the keys go to it, so must a paste (and on Windows
+            // typed text that queued up behind a slow frame arrives as one).
+            let own_popup = matches!(
+                self.input_mode,
+                InputMode::CommandPalette { .. }
+                    | InputMode::ThemePicker(_)
+                    | InputMode::LanguagePicker(_)
+                    | InputMode::AuthorFilter(_)
+                    | InputMode::WorkspaceSearch(_)
+            );
+            let fields_uncovered = (self.preferences.is_none() || own_popup)
+                && (!self.repo_dialogs.is_open() || own_popup)
                 && !self.remote_ui.is_open()
                 && !self.show_help
                 && !self.ai_ui.popup_open()

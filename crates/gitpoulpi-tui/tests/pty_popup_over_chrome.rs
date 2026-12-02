@@ -131,7 +131,10 @@ fn a_menu_entry_over_the_tab_bar_takes_the_click() {
     let (c, r) = at(&s, "Cherry-pick onto main");
     assert_eq!(
         r,
-        at(&s, TABS[0]).1,
+        // The tab bar's row, found by its Home tab: the window title above it
+        // holds the repository's path, which ends in the first tab's name
+        // (and, on Windows, is long enough to show it).
+        at(&s, "Radar").1,
         "the entry sits on the tab bar's row:\n{}",
         s.text()
     );

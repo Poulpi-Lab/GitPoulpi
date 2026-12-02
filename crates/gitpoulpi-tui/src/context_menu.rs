@@ -286,6 +286,11 @@ pub(crate) struct Menu<A> {
     /// last paint put it.
     closable: bool,
     cross: std::cell::Cell<Option<Rect>>,
+    /// The rows were swapped for a different number of rows since the last
+    /// paint (a late answer added or dropped one): the row a press or Enter
+    /// names was counted on the old rows and would run a neighbour. Cleared
+    /// by the next paint; until then [`Menu::activate`] does nothing.
+    reshaped: std::cell::Cell<bool>,
     /// Which menu this is, for the scroll state of a tall one (`scroll`).
     id: MenuId,
 }
@@ -307,6 +312,7 @@ impl<A: Clone> Menu<A> {
             notes: Vec::new(),
             closable: false,
             cross: std::cell::Cell::new(None),
+            reshaped: std::cell::Cell::new(false),
             id: MenuId::next(),
         };
         menu.selected = menu.edge(false);
@@ -351,7 +357,11 @@ impl<A: Clone> Menu<A> {
             }
             labels
         };
-        self.entries = tidy_separators(entries);
+        let entries = tidy_separators(entries);
+        if entries.len() != self.entries.len() {
+            self.reshaped.set(true);
+        }
+        self.entries = entries;
         let mut here = &self.entries;
         let still_open = self.path.len() == open.len()
             && self
@@ -549,6 +559,11 @@ impl<A: Clone> Menu<A> {
     /// Runs the row the *mouse* clicked or the *keyboard* selected. Both
     /// paths land here, which is what keeps them from disagreeing.
     pub(crate) fn activate(&mut self, row: usize) -> MenuOutcome<A> {
+        // Rows moved since the frame the pointer (or the cursor) was aimed
+        // at: wait for the repaint rather than run the row now at that index.
+        if self.reshaped.get() {
+            return MenuOutcome::Stay;
+        }
         if let Ok(mut p) = PAINTED.lock() {
             if let Some(p) = p.as_mut() {
                 p.row = row;
@@ -765,6 +780,7 @@ impl<A: Clone> Menu<A> {
         if let Some(track) = bar {
             crate::scrollbar::render(frame, track, true, false);
         }
+        self.reshaped.set(false);
         self.cross.set(if self.closable {
             crate::chrome::close_cross::paint(frame.buffer_mut(), popup, false)
         } else {
@@ -832,6 +848,27 @@ mod tests {
         assert_eq!(m.row_label(1), "soft");
         m.replace_entries(vec![Entry::action("One", A::One)]);
         assert!(!m.has_back(), "the submenu is gone: back to the top level");
+    }
+
+    /// A late answer that adds a row above the one aimed at shifts every row
+    /// below it: a press counted on the painted rows must not run the row now
+    /// at that index. It does nothing until the new rows are painted.
+    #[test]
+    fn a_row_added_since_the_last_paint_makes_activation_wait_for_the_repaint() {
+        use ratatui::backend::TestBackend;
+        let mut m = menu();
+        let mut terminal = ratatui::Terminal::new(TestBackend::new(60, 12)).unwrap();
+        terminal.draw(|f| drop(m.render(f, None))).unwrap();
+        assert_eq!(m.activate(1), MenuOutcome::Run(A::Two));
+        m.replace_entries(vec![
+            Entry::action("Zero", A::Soft),
+            Entry::action("One", A::One),
+            Entry::action("Two", A::Two),
+            Entry::action("Three", A::Hard),
+        ]);
+        assert_eq!(m.activate(1), MenuOutcome::Stay, "rows moved, not painted");
+        terminal.draw(|f| drop(m.render(f, None))).unwrap();
+        assert_eq!(m.activate(1), MenuOutcome::Run(A::One));
     }
 
     /// A grayed-out row shows its reason, is stepped over by the arrows

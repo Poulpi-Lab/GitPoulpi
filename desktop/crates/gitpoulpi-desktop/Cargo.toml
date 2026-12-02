@@ -32,6 +32,9 @@ ai = ["dep:gitpoulpi-ai", "dep:async-trait", "gitpoulpi-app/ai", "gitpoulpi-link
 [dependencies]
 # The shortcut icons (the pixel octopus in the installation's colour) are PNG files.
 png = "0.17"
+# The smooth octopus of the icons (title bar, shortcuts) is rasterised from the same geometry as the About
+# view. Already in the lock file through the toolkit's own SVG support (BSD-3-Clause, so no new crate).
+tiny-skia = "0.11"
 # Pinned exactly: the toolkit moves fast and its API changes between minors.
 gpui-kit = { version = "=0.11.0", features = ["tree-sitter-rust", "tree-sitter-toml", "tree-sitter-markdown", "tree-sitter-bash", "tree-sitter-yaml", "tree-sitter-javascript", "tree-sitter-typescript"] }
 

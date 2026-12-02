@@ -201,55 +201,16 @@ impl Default for HostJobs {
     }
 }
 
-/// The pixel octopus of colorway `slug` as the icon set shortcuts use: the 16 x 16 sprite scaled to the
-/// icon sizes, transparent where the sprite is empty.
+/// The smooth octopus of colorway `slug` as the icon set shortcuts use: the vector Poulpi of the About window
+/// (`poulpi.rs`) rasterised at the icon sizes, transparent around it.
 pub fn icon_set(slug: &str) -> IconSet {
     use gitpoulpi_link::logo_colors as logo;
-    let way = &logo::ways()[logo::index_of(slug)];
-    let rows = logo::grid();
-    let pal = |ch: char| -> Option<(u8, u8, u8)> {
-        Some(match ch {
-            'O' | 'K' => logo::hex(&way.ink),
-            'P' => logo::hex(&way.body),
-            'L' => logo::hex(&way.light),
-            'W' => (255, 255, 255),
-            'C' => logo::hex(&way.cheek),
-            'T' => logo::hex(&way.tips[0]),
-            'R' => logo::hex(&way.tips[1]),
-            'S' => logo::hex(&way.tips[2]),
-            'B' => logo::hex(&way.tips[3]),
-            _ => return None,
-        })
-    };
-    let mut pngs = Vec::new();
-    for side in [16u32, 32, 48, 256] {
-        let mut data = vec![0u8; (side * side * 4) as usize];
-        for y in 0..side {
-            let row: Vec<char> = rows
-                .get((y * 16 / side) as usize)
-                .map(|r| r.chars().collect())
-                .unwrap_or_default();
-            for x in 0..side {
-                if let Some((r, g, b)) = row.get((x * 16 / side) as usize).copied().and_then(pal) {
-                    let at = ((y * side + x) * 4) as usize;
-                    data[at..at + 4].copy_from_slice(&[r, g, b, 255]);
-                }
-            }
-        }
-        let mut out = Vec::new();
-        let written = {
-            let mut encoder = png::Encoder::new(&mut out, side, side);
-            encoder.set_color(png::ColorType::Rgba);
-            encoder.set_depth(png::BitDepth::Eight);
-            encoder
-                .write_header()
-                .and_then(|mut w| w.write_image_data(&data))
-                .is_ok()
-        };
-        if written {
-            pngs.push((side, out));
-        }
-    }
+    let palette = crate::poulpi::Palette::from_way(&logo::ways()[logo::index_of(slug)]);
+    let pngs = [16u32, 32, 48, 256]
+        .into_iter()
+        .map(|side| (side, crate::poulpi_paint::icon_png(palette, side)))
+        .filter(|(_, png)| !png.is_empty())
+        .collect();
     IconSet { pngs }
 }
 

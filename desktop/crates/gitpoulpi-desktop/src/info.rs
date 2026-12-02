@@ -1,6 +1,7 @@
 //! The About window, the terminal UI's (`crates/gitpoulpi-tui/src/about.rs`) in the same layout and with the
-//! same texts: the octopus at the left (the 16x16 sprite of the installation's colorway, drawn from the
-//! shared table, `gitpoulpi_link::logo_colors`), the lines of `gitpoulpi_app::about::rows` beside it (name,
+//! same texts: the octopus at the left (the installation's colorway, drawn from the shared table,
+//! `gitpoulpi_link::logo_colors`, as the smooth animated vector of `poulpi.rs`: the one deliberate
+//! difference from the terminal UI's 16x16 sprite), the lines of `gitpoulpi_app::about::rows` beside it (name,
 //! tagline, version, the license link, the build's features, the two addresses, the crates and licenses
 //! links, the trademark notice), a hint at the bottom and the close cross at the top right.
 //!
@@ -9,10 +10,11 @@
 //! opens the crate's page, Esc or `l` goes back); `t` reads the licenses and credits (the same keys scroll,
 //! Esc or `t` goes back); Space spins the logo onto the next colorway (saved), `c` opens the color list.
 //! Mouse: a click on the logo spins it, a right click on it opens the color list, a click on a link follows
-//! it, a click outside the window or on the cross closes it. The eyes follow the pointer.
+//! it, a click outside the window or on the cross closes it. The eyes follow the pointer; now and then
+//! the octopus blows bubbles.
 
 use crate::zoom::zpx;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
@@ -27,13 +29,14 @@ use gpui_kit::base::actions::Cancel;
 use gpui_kit::component::{h_flex, v_flex, WindowExt as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    canvas, div, img, uniform_list, App, AppContext as _, Bounds, Context, Entity, FocusHandle,
-    Focusable, FontWeight, Global, Image, ImageFormat, InteractiveElement as _, IntoElement,
-    KeyDownEvent, MouseButton, MouseDownEvent, ParentElement as _, Pixels, Render, ScrollStrategy,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Task, UniformListScrollHandle,
-    WeakEntity, Window,
+    canvas, div, uniform_list, App, AppContext as _, Bounds, Context, Entity, FocusHandle,
+    Focusable, FontWeight, Global, InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton,
+    MouseDownEvent, ParentElement as _, Pixels, Render, ScrollStrategy, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Task, UniformListScrollHandle, WeakEntity,
+    Window,
 };
 
+use crate::poulpi::{Palette, Poulpi, Scene};
 use crate::theme::Skin;
 
 /// The third-party crates this build uses directly: `name version url license` per line
@@ -42,9 +45,13 @@ const CRATES: &str = include_str!(concat!(env!("OUT_DIR"), "/third_party_crates.
 /// The notices of the desktop frontend (its fonts), which the shared notices do not carry.
 const DESKTOP_NOTICES: &str = include_str!("../../../THIRD-PARTY-NOTICES.md");
 
-/// Side of the logo, in logical pixels, and of the picture drawn for it.
+/// Side of the logo, in logical pixels.
 const LOGO: f32 = 128.0;
-const LOGO_PX: u32 = 128;
+/// One layer the logo's last paint drew: its colour and opacity.
+pub type Painted = ((u8, u8, u8), f32);
+
+/// The time between two frames of the logo's animation.
+const FRAME: Duration = Duration::from_millis(16);
 /// Rows of the crate list and of the licenses text.
 const ROW_H: f32 = 20.0;
 const CRATES_ROWS: usize = 14;
@@ -77,12 +84,6 @@ pub enum Mode {
     Licenses,
 }
 
-struct Spin {
-    started: Instant,
-    from: usize,
-    to: usize,
-}
-
 struct OpenAbout(WeakEntity<AboutView>);
 impl Global for OpenAbout {}
 
@@ -90,39 +91,59 @@ pub struct AboutView {
     mode: Mode,
     /// The colorway shown (index into `colors::ways()`).
     way: usize,
-    spin: Option<Spin>,
+    /// The animated octopus: spin, pupils, bubbles (`poulpi.rs`).
+    poulpi: Poulpi,
+    /// When the window opened: the animation's clock, unless a test sets its own.
+    origin: Instant,
+    clock: Option<f64>,
+    /// What the last paint drew: `(colour, opacity)` per layer.
+    painted: Rc<RefCell<Vec<Painted>>>,
     /// The open color list: the highlighted row.
     picker: Option<usize>,
     /// What was typed (or pasted) to narrow the color list: a substring of a name, any case.
     filter: String,
-    /// Where the pupils look: a step on each axis.
-    look: (i8, i8),
     logo: Rc<Cell<Bounds<Pixels>>>,
     crates_sel: usize,
     crates_scroll: UniformListScrollHandle,
     lic_scroll: UniformListScrollHandle,
     lic_top: usize,
     focus: FocusHandle,
-    _anim: Option<Task<()>>,
+    _anim: Task<()>,
 }
 
 impl AboutView {
     fn new(mode: Mode, cx: &mut Context<Self>) -> Self {
         let slug = crate::settings::installation_page::logo_color(cx);
+        let way = colors::index_of(&slug);
+        let seed = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos() as u64)
+            .unwrap_or(1);
+        let mut poulpi = Poulpi::new(way, 0.0, seed);
+        poulpi.frame(0.0, &palette_of);
+        // The animation runs while the window is open and ends with it (the task goes with the entity).
+        let anim = cx.spawn(async move |this, cx| loop {
+            cx.background_executor().timer(FRAME).await;
+            if this.update(cx, |v, cx| v.tick(cx)).is_err() {
+                break;
+            }
+        });
         Self {
             mode,
-            way: colors::index_of(&slug),
-            spin: None,
+            way,
+            poulpi,
+            origin: Instant::now(),
+            clock: None,
+            painted: Rc::new(RefCell::new(Vec::new())),
             picker: None,
             filter: String::new(),
-            look: (0, 0),
             logo: Rc::new(Cell::new(Bounds::default())),
             crates_sel: 0,
             crates_scroll: UniformListScrollHandle::new(),
             lic_scroll: UniformListScrollHandle::new(),
             lic_top: 0,
             focus: cx.focus_handle(),
-            _anim: None,
+            _anim: anim,
         }
     }
 
@@ -136,7 +157,53 @@ impl AboutView {
     }
 
     pub fn spinning(&self) -> bool {
-        self.spin.is_some()
+        self.poulpi.spinning()
+    }
+
+    /// The colorway on show now: the one of `way`, and during a spin the one the drawing shows (it swaps
+    /// at the half).
+    pub fn shown_way(&self) -> usize {
+        self.poulpi.way()
+    }
+
+    /// The animated octopus, for the tests.
+    pub fn poulpi(&self) -> &Poulpi {
+        &self.poulpi
+    }
+
+    /// The `(colour, opacity)` of the layers the last paint drew, back to front.
+    pub fn painted(&self) -> Vec<Painted> {
+        self.painted.borrow().clone()
+    }
+
+    /// The scene the next paint draws.
+    pub fn scene(&self) -> Option<Scene> {
+        self.poulpi.scene()
+    }
+
+    /// Takes the animation's clock (milliseconds since the window opened) from the caller instead of the
+    /// system, for the tests; `None` goes back to the system's.
+    pub fn set_clock(&mut self, ms: Option<f64>) {
+        self.clock = ms;
+    }
+
+    fn now_ms(&self) -> f64 {
+        self.clock
+            .unwrap_or_else(|| self.origin.elapsed().as_secs_f64() * 1000.0)
+    }
+
+    /// The pointer at window position `at`, as the octopus's eyes see it: in the drawing's own units.
+    pub fn look_at_window(&mut self, at: Option<(f32, f32)>) {
+        let b = self.logo.get();
+        let (w, h) = (b.size.width.as_f32(), b.size.height.as_f32());
+        let (vx, vy, vw, vh) = crate::poulpi::LIVE_VIEW;
+        let units = at.filter(|_| w > 0.0 && h > 0.0).map(|(x, y)| {
+            (
+                (x - b.origin.x.as_f32()) / w * vw + vx,
+                (y - b.origin.y.as_f32()) / h * vh + vy,
+            )
+        });
+        self.poulpi.look_at(units);
     }
 
     /// The row of the open color list that is highlighted.
@@ -190,9 +257,9 @@ impl AboutView {
         self.lic_top
     }
 
-    /// Where the pupils look.
-    pub fn looking(&self) -> (i8, i8) {
-        self.look
+    /// Where the pupils are, in the drawing's units.
+    pub fn pupils(&self) -> [(f32, f32); 2] {
+        self.poulpi.pupils()
     }
 
     fn go(&mut self, mode: Mode, cx: &mut Context<Self>) {
@@ -232,51 +299,40 @@ impl AboutView {
 
     /// Starts the spin towards the next colorway (no-op while one runs).
     pub fn start_spin(&mut self, cx: &mut Context<Self>) {
-        if self.spin.is_some() {
+        if self.poulpi.spinning() {
             return;
         }
-        let from = self.way;
-        let to = (from + 1) % colors::ways().len();
-        self.spin = Some(Spin {
-            started: Instant::now(),
-            from,
-            to,
-        });
-        self.look = (0, 0);
-        self._anim = Some(cx.spawn(async move |this, cx| loop {
-            cx.background_executor()
-                .timer(Duration::from_millis(16))
-                .await;
-            if this.update(cx, |v, cx| v.tick(cx)).is_err() {
-                break;
-            }
-        }));
+        let to = (self.way + 1) % colors::ways().len();
+        let now = self.now_ms();
+        self.poulpi.start_spin(now, to);
         cx.notify();
     }
 
-    /// A frame of the spin: lands (and saves) the colorway when it is over.
+    /// A frame of the animation: pupils, swim, bubbles, the spin; lands (and saves) the colorway when a
+    /// spin is over. Only the views that show the octopus redraw.
     pub fn tick(&mut self, cx: &mut Context<Self>) {
-        let Some(spin) = &self.spin else { return };
-        if spin.started.elapsed() >= Duration::from_millis(colors::SPIN_MS) {
-            let to = spin.to;
-            self.spin = None;
-            self._anim = None;
+        let now = self.now_ms();
+        let landed = self.poulpi.frame(now, &palette_of);
+        if let Some(to) = landed {
             self.way = to;
             self.persist(cx);
         }
-        cx.notify();
+        if self.mode != Mode::Licenses || landed.is_some() {
+            cx.notify();
+        }
     }
 
     fn persist(&self, cx: &mut Context<Self>) {
         let slug = colors::ways()[self.way].slug.clone();
         let _ = crate::settings::installation_page::write_logo_color(cx, &slug);
+        // The title bar's octopus wears the same colorway.
+        cx.refresh_windows();
     }
 
     /// Picks colorway `ix` outright and saves it.
     pub fn choose(&mut self, ix: usize, cx: &mut Context<Self>) {
         self.way = ix.min(colors::ways().len().saturating_sub(1));
-        self.spin = None;
-        self._anim = None;
+        self.poulpi.set_way(self.way);
         self.picker = None;
         self.filter.clear();
         self.persist(cx);
@@ -414,24 +470,12 @@ impl AboutView {
         }
         cx.stop_propagation();
     }
-
-    /// The picture of the logo now: the colorway, mid-spin the squashed, mirrored, swaying frame.
-    fn picture(&self) -> Arc<Image> {
-        let (way, scale, mirrored, wiggle, look) = match &self.spin {
-            Some(sp) => {
-                let ms = sp.started.elapsed().as_millis() as u64;
-                let (way, scale, mirrored, wiggle) = colors::spin_frame(ms, sp.from, sp.to);
-                (way, scale, mirrored, wiggle, (0, 0))
-            }
-            None => (self.way, 1.0, false, 0.0, self.look),
-        };
-        let rgba =
-            colors::sprite_rgba(&colors::ways()[way], LOGO_PX, scale, mirrored, wiggle, look);
-        Arc::new(Image::from_bytes(ImageFormat::Png, png_of(&rgba, LOGO_PX)))
-    }
 }
 
-use std::sync::Arc;
+/// The palette of colorway `i` of the shared table.
+fn palette_of(i: usize) -> Palette {
+    Palette::from_way(&colors::ways()[i])
+}
 
 /// Opens `url` in the browser the way the terminal UI's About does (`repo_menu::open_url`: the shared
 /// launcher, which honors `GITPOULPI_OPEN_LOG`); a failure is reported on the status line.
@@ -445,20 +489,6 @@ fn open_link(url: &'static str, cx: &mut App) {
             ),
         );
     }
-}
-
-/// `rgba` (`size` x `size`) as a PNG file.
-fn png_of(rgba: &[u8], size: u32) -> Vec<u8> {
-    let mut out = Vec::new();
-    {
-        let mut enc = png::Encoder::new(&mut out, size, size);
-        enc.set_color(png::ColorType::Rgba);
-        enc.set_depth(png::BitDepth::Eight);
-        if let Ok(mut w) = enc.write_header() {
-            let _ = w.write_image_data(rgba);
-        }
-    }
-    out
 }
 
 impl Focusable for AboutView {
@@ -668,7 +698,8 @@ impl Render for AboutView {
         let me = cx.entity();
         let logo_bounds = self.logo.clone();
         let with_logo = self.mode != Mode::Licenses;
-        let picture = self.picture();
+        let scene = self.poulpi.scene();
+        let painted = self.painted.clone();
         let body = match self.mode {
             Mode::Facts => facts(self, &skin, cx),
             Mode::Crates => crates_view(self, &skin, cx),
@@ -801,12 +832,16 @@ impl Render for AboutView {
                                                 },
                                                 {
                                                     let me = me.clone();
-                                                    let logo = logo_bounds.clone();
-                                                    move |_, _, window, _| {
-                                                        let me = me.clone();
-                                                        let logo = logo.clone();
+                                                    move |bounds, _, window, _| {
+                                                        if let Some(scene) = &scene {
+                                                            let drawn = crate::poulpi_paint::paint(
+                                                                window, scene, bounds,
+                                                            );
+                                                            *painted.borrow_mut() = drawn;
+                                                        }
                                                         // Window-level: the eyes follow the pointer anywhere.
-                                                        window.on_mouse_event(
+                                                        window.on_mouse_event({
+                                                            let me = me.clone();
                                                             move |e: &gpui_kit::MouseMoveEvent,
                                                                   phase,
                                                                   _,
@@ -814,29 +849,28 @@ impl Render for AboutView {
                                                                 if !phase.bubble() {
                                                                     return;
                                                                 }
-                                                                let b = logo.get();
-                                                                let look = colors::look_toward(
-                                                                    (
-                                                                        e.position.x.as_f32(),
-                                                                        e.position.y.as_f32(),
-                                                                    ),
-                                                                    (
-                                                                        b.origin.x.as_f32(),
-                                                                        b.origin.y.as_f32(),
-                                                                        b.size.width.as_f32(),
-                                                                        b.size.height.as_f32(),
-                                                                    ),
-                                                                    LOGO / 16.0,
+                                                                let at = (
+                                                                    e.position.x.as_f32(),
+                                                                    e.position.y.as_f32(),
                                                                 );
-                                                                me.update(cx, |v, cx| {
-                                                                    if v.look != look
-                                                                        && v.spin.is_none()
-                                                                        && v.picker.is_none()
-                                                                    {
-                                                                        v.look = look;
-                                                                        cx.notify();
+                                                                me.update(cx, |v, _| {
+                                                                    if v.picker.is_none() {
+                                                                        v.look_at_window(Some(at));
                                                                     }
                                                                 });
+                                                            }
+                                                        });
+                                                        // The pointer left the window: back to the bottom right.
+                                                        window.on_mouse_event(
+                                                            move |_: &gpui_kit::MouseExitEvent,
+                                                                  phase,
+                                                                  _,
+                                                                  cx| {
+                                                                if phase.bubble() {
+                                                                    me.update(cx, |v, _| {
+                                                                        v.look_at_window(None)
+                                                                    });
+                                                                }
                                                             },
                                                         );
                                                     }
@@ -845,7 +879,6 @@ impl Render for AboutView {
                                             .absolute()
                                             .size_full(),
                                         )
-                                        .child(img(picture).size(zpx(LOGO)))
                                         .on_click(cx.listener(|this, _, _, cx| this.start_spin(cx)))
                                         .on_mouse_down(
                                             MouseButton::Right,

@@ -88,11 +88,6 @@ use gitpoulpi_core::domain::Direction;
 /// How long the window size must stay unchanged before it is written to the preferences.
 const SAVE_WINDOW_AFTER: Duration = Duration::from_millis(600);
 
-pub(crate) const LOGO_PNG: &[u8] = include_bytes!(concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../../assets/logo/gitpoulpi.png"
-));
-
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Center {
     Log,

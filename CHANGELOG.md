@@ -7,6 +7,9 @@ IPC surfaces are stable within a major version).
 
 ## [Unreleased]
 
+### Fixed
+- **A menu drawn over the tab bar or the status line takes its own clicks.** A context menu or submenu that covered the tab bar (a short window pushes a tall menu up to the top) let the tab underneath answer a click on its first entry, so the click switched tab instead of running the entry, and the status line's Activity button did the same under a menu entry. The popup on top now owns every mouse event inside its rectangle: the press, the hover (no tab lights up under a menu) and the wheel go to the menu, whichever strip it covers.
+
 ## [1.4.0] - 2026-12-01
 
 ### Changed

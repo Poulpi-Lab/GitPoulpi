@@ -11029,6 +11029,7 @@ help_esc = "Largar o filtro de autor (quando nada mais próximo, como uma seleç
 # The desktop frontend's own wording (every other text of the desktop app is a key of the terminal UI's sections).
 [desktop]
 theme_system = "Sistema (segue o ambiente de trabalho)"
+theme_help = "Cores de toda a interface. Percorrer a lista pré-visualiza cada tema; Enter mantém-no, Esc volta atrás. Sistema segue o aspeto claro ou escuro do ambiente de trabalho e muda assim que este muda."
 # context: status line after an action finished; {title} is the label of the button that started it
 finished = "{title}: concluído"
 # context: status line while daemon jobs run

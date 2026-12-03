@@ -11030,6 +11030,7 @@ help_esc = "작성자 필터를 해제합니다 (선택처럼 더 가까운 대�
 # The desktop frontend's own wording (every other text of the desktop app is a key of the terminal UI's sections).
 [desktop]
 theme_system = "시스템(데스크톱을 따름)"
+theme_help = "전체 인터페이스의 색상입니다. 목록을 이동하면 각 테마가 바로 미리보기되며, Enter로 확정하고 Esc로 되돌립니다. 시스템은 데스크톱의 라이트/다크 모드를 따르며, 모드가 바뀌면 함께 바뀝니다."
 # context: status line after an action finished; {title} is the label of the button that started it
 finished = "{title}: 완료"
 # context: status line while daemon jobs run

@@ -10909,6 +10909,7 @@ help_esc = "Yazar filtresini kaldır (seçim gibi daha yakın bir şey Esc istem
 # The desktop frontend's own wording (every other text of the desktop app is a key of the terminal UI's sections).
 [desktop]
 theme_system = "Sistem (masaüstünü izler)"
+theme_help = "Tüm arayüzün renkleri. Listede gezinirken her tema canlı önizlenir; Enter korur, Esc geri döner. Sistem, masaüstünün açık veya koyu görünümünü izler ve o değiştiğinde birlikte değişir."
 # context: status line after an action finished; {title} is the label of the button that started it
 finished = "{title}: tamamlandı"
 # context: status line while daemon jobs run

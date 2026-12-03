@@ -10908,6 +10908,7 @@ help_esc = "Скинути фільтр авторів (коли Esc не пот
 # The desktop frontend's own wording (every other text of the desktop app is a key of the terminal UI's sections).
 [desktop]
 theme_system = "Системна (як на робочому столі)"
+theme_help = "Кольори всього інтерфейсу. Під час переходу списком кожна тема показується одразу; Enter зберігає, Esc повертає назад. «Системна» слідує світлому чи темному оформленню робочого столу й перемикається разом із ним."
 # context: status line after an action finished; {title} is the label of the button that started it
 finished = "{title}: готово"
 # context: status line while daemon jobs run

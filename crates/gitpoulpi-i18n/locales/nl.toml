@@ -10904,6 +10904,7 @@ help_esc = "Auteursfilter laten vallen (als niets dichterbij, zoals een selectie
 # The desktop frontend's own wording (every other text of the desktop app is a key of the terminal UI's sections).
 [desktop]
 theme_system = "Systeem (volgt het bureaublad)"
+theme_help = "Kleuren van de hele interface. Door de lijst bladeren toont elk thema meteen; Enter houdt het, Esc gaat terug. Systeem volgt de lichte of donkere modus van het bureaublad en wisselt mee zodra die verandert."
 # context: status line after an action finished; {title} is the label of the button that started it
 finished = "{title}: klaar"
 # context: status line while daemon jobs run

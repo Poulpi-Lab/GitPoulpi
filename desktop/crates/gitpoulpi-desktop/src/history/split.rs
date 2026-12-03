@@ -909,9 +909,10 @@ impl SplitView {
         let mut entries = vec![t::COMBO_UNASSIGNED.get().to_string()];
         entries.extend((0..n).map(|k| model.part_label(k)));
         entries.push(t::COMBO_NEW.get().to_string());
-        v_flex()
+        let list = v_flex()
             .id("split-combo")
             .debug_selector(|| "split-combo".to_string())
+            .occlude()
             .absolute()
             .top(zpx(22.0))
             .right_0()
@@ -937,7 +938,10 @@ impl SplitView {
                     .on_click(
                         cx.listener(move |this, _, window, cx| this.pick_combo(i, window, cx)),
                     )
-            }))
+            }));
+        // Painted after the rows below its own: in tree order they showed through it.
+        gpui_kit::deferred(list)
+            .with_priority(gpui_kit::base::POPUP_PRIORITY)
             .into_any_element()
     }
 }

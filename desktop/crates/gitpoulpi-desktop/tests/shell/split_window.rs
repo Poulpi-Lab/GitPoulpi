@@ -248,6 +248,13 @@ fn the_dropdown_of_a_row_lists_the_commits_and_picking_one_gives_the_change_to_i
     let at = centre(cx, window, "split-assign-1");
     click_at(cx, window, at, gpui_kit::Modifiers::default());
     assert!(drawn(cx, window, "split-combo"), "the list is open");
+    // Over the rows under its own row, opaque: they never show through.
+    // The pointer on its last row is over the rows below too: none of them lights through it.
+    let last = centre(cx, window, "split-combo-row-3");
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.simulate_mouse_move(last, None, gpui_kit::Modifiers::default());
+    v.run_until_parked();
+    crate::gesture_common::assert_opaque_on_top(cx, window, "split-combo");
     assert!(view.read_with(cx, |v, _| v.combo_open()));
     // Unassigned, commit 1, commit 2, a new commit.
     for i in 0..4 {

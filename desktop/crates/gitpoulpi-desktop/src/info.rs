@@ -716,16 +716,14 @@ impl Render for AboutView {
             self.filter.clone(),
             self.shown_ways(),
         );
-        let picker =
-            self.picker.map(|sel| {
-                let hover = skin.hover;
-                let ways = colors::ways();
+        let picker = self.picker.map(|sel| {
+            let hover = skin.hover;
+            let ways = colors::ways();
+            let list =
                 v_flex()
                     .id("about-picker")
                     .debug_selector(|| "about-picker".into())
-                    .absolute()
-                    .left(zpx(0.0))
-                    .top(zpx(LOGO))
+                    .occlude()
                     .w(zpx(200.0))
                     .max_h(zpx(300.0))
                     .overflow_y_scroll()
@@ -780,8 +778,20 @@ impl Render for AboutView {
                             )
                             .child(colors::name(&w.slug))
                             .on_click(cx.listener(move |this, _, _, cx| this.choose(ix, cx)))
-                    }))
-            });
+                    }));
+            // Under the logo, painted after the rest of the window (the facts beside the logo
+            // are drawn later in the tree and showed through a list painted in tree order).
+            div().absolute().left(zpx(0.0)).top(zpx(LOGO)).child(
+                gpui_kit::deferred(
+                    gpui_kit::anchored()
+                        .snap_to_window_with_margin(zpx(8.0))
+                        .child(list),
+                )
+                // Above the dialog it is in: dialogs are deferred at 10 and up, and every deferred
+                // element is painted by priority, nested or not.
+                .with_priority(gpui_kit::base::POPUP_PRIORITY),
+            )
+        });
         v_flex()
             .id("about")
             .key_context("GpAbout")

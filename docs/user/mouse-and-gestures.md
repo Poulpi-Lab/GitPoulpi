@@ -328,7 +328,11 @@ grayed with the reason (*diverged*, *already ahead*, *already contains*,
 A Log row with several refs shows one pill and a `+N` badge. Dropping on it
 first asks which of the row's refs you mean (the pill you dropped on is first
 and selected, so `Enter` takes it); the menu that follows names the ref you
-picked in its title.
+picked in its title. Carrying a ref over the `+N` badge opens that commit's
+popup of other refs under it at once: drop on one of its rows and the menu
+opens for that ref, with no "which ref?" step. The popup stays while the
+pointer is on the badge or inside the popup, and closes once the drag leaves
+both. A ref in the popup can also be dragged out of it, onto any other ref.
 
 When the action changes a branch that is not checked out, GitPoulpi checks it
 out first. A fast-forward of a branch that is not checked out only moves the
@@ -353,7 +357,10 @@ status line says where to go. Select another ref, in any section, and press
 `Shift+M` (palette: `Refs: Drop Marked Ref Here...`): the same menu a drag
 opens appears, and its rows run exactly as they do after a drag. The mark is
 spent once the menu is open; `Esc`, or `m` on the marked ref, clears it
-earlier. The palette command `Refs: Drop Selected Ref on Checked-Out
+earlier. While a Log row's popup of other refs is open (`Right` on the
+commit), `m` and `Shift+M` and their palette commands act on the popup's
+selected row instead: `m` marks that ref, `Shift+M` drops the marked ref on
+it and the drop menu replaces the popup. The palette command `Refs: Drop Selected Ref on Checked-Out
 Branch...` opens the menu for the selected ref and the current branch.
 
 ## The right pane

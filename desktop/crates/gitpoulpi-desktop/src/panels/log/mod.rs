@@ -573,14 +573,22 @@ impl Render for LogPanel {
             // While a column edge or a header is held, the pointer is followed window-wide.
             .when(self.columns.dragging(), |d| d.child(self.drag_tracker(cx)))
             .when(self.search.open, |d| d.child(self.search_bar(&skin, cx)))
-            .child(self.header(&skin, cx))
+            // The header and the list in one box, so the column edges' grab bands run over both.
             .child(
-                div()
+                gpui_kit::component::v_flex()
                     .relative()
                     .flex_1()
                     .min_h_0()
-                    .child(list)
-                    .child(Scrollbar::vertical(&self.scroll)),
+                    .child(self.header(&skin, cx))
+                    .child(
+                        div()
+                            .relative()
+                            .flex_1()
+                            .min_h_0()
+                            .child(list)
+                            .child(Scrollbar::vertical(&self.scroll)),
+                    )
+                    .children(self.edge_grips(&skin, cx)),
             )
             .children(self.menu.clone())
             .children(self.ref_popup_overlay(&skin, cx))

@@ -122,6 +122,78 @@ fn dragging_a_column_edge_sizes_the_column_and_never_crashes(cx: &mut TestAppCon
     let _ = (&win.prefs, shown(cx, &win));
 }
 
+/// Width of the line drawn in a column edge's band (1 px at rest, 2 px lit).
+fn line_w(win: &mut Win, handle: &'static str) -> f32 {
+    let sel: &'static str = Box::leak(format!("{handle}-line").into_boxed_str());
+    f32::from(bounds(win, sel).size.width)
+}
+
+/// The Graph column's edges run over the header and the whole list, above the rows' graph canvases: a
+/// real hover over a row lights the line, a press there grabs the edge (not the row), the drag sizes the
+/// column and the line stays lit while held.
+#[gpui_kit::test]
+fn the_graph_columns_edges_light_up_over_the_whole_list_and_drag_from_the_rows(
+    cx: &mut TestAppContext,
+) {
+    let mut win = open_drawn(cx);
+    let head = bounds(&mut win, "log-head-1");
+    let graph = bounds(&mut win, "log-graph-0");
+    let last_row = bounds(&mut win, "log-row-2");
+    for handle in ["log-handle-0", "log-handle-1"] {
+        let band = bounds(&mut win, handle);
+        assert!(
+            band.top() <= head.top(),
+            "{handle} starts at the header: {band:?}"
+        );
+        assert!(
+            band.bottom() >= last_row.bottom(),
+            "{handle} runs over the list: {band:?}"
+        );
+        assert!(
+            (f32::from(band.size.width) - 8.0).abs() < 0.5,
+            "an 8 px band: {band:?}"
+        );
+    }
+    // The Graph column's two edges: its left (the Ref column's right edge) and its right.
+    let left = bounds(&mut win, "log-handle-0");
+    let right = bounds(&mut win, "log-handle-1");
+    assert!((f32::from(left.center().x) - f32::from(graph.left())).abs() < 0.5);
+    assert!((f32::from(right.center().x) - f32::from(graph.right())).abs() < 0.5);
+
+    // A real hover over the first row's graph, on the right edge: the line lights up.
+    let on_row = point(right.center().x, graph.center().y);
+    assert_eq!(line_w(&mut win, "log-handle-1"), 1.0, "at rest");
+    win.v.simulate_mouse_move(on_row, None, Default::default());
+    redraw(cx, &mut win);
+    assert_eq!(line_w(&mut win, "log-handle-1"), 2.0, "lit on hover");
+
+    // Pressed there, over the row: the edge is grabbed (the row is not clicked), held it stays lit, and
+    // the drag widens the Graph column.
+    let selected = win
+        .ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).selected_row());
+    let before = graph_w(cx, &win);
+    win.v
+        .simulate_mouse_down(on_row, MouseButton::Left, Default::default());
+    redraw(cx, &mut win);
+    let moved = on_row + point(px(50.0), px(0.0));
+    win.v
+        .simulate_mouse_move(moved, Some(MouseButton::Left), Default::default());
+    redraw(cx, &mut win);
+    assert_eq!(line_w(&mut win, "log-handle-1"), 2.0, "lit while dragged");
+    win.v
+        .simulate_mouse_up(moved, MouseButton::Left, Default::default());
+    redraw(cx, &mut win);
+    let after = graph_w(cx, &win);
+    assert!(after > before + 30.0, "{before} -> {after}");
+    assert_eq!(
+        win.ws
+            .read_with(cx, |ws, cx| ws.log.read(cx).selected_row()),
+        selected,
+        "the press went to the edge, not the row"
+    );
+}
+
 /// What the settings file holds.
 fn stored(win: &Win) -> String {
     std::fs::read_to_string(win.prefs.join("desktop.toml")).unwrap_or_default()

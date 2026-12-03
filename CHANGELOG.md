@@ -7,6 +7,9 @@ IPC surfaces are stable within a major version).
 
 ## [Unreleased]
 
+### Changed
+- **The push menu says when the account comes from the integration default.** A repository with no sign-in setting of its own, whose https remote is on the host of an account with "Use this account for git over HTTPS" on, signs in with that account's token; the push menu now shows it as "Signs in as: work (token, integration default)", and the Activity Log entries of fetch, pull and push say the same. Before, that line was missing, as if the system helpers were used.
+
 ### Fixed
 - **A context menu whose rows change under the pointer no longer runs a neighbouring row.** A file menu rebuilds when a late answer lands (git's binary check, the Git LFS probe) and the row count can change; a click or `Enter` that was aimed at the painted rows ran the row now at that index (Open in default program instead of Edit in...). The menu now ignores that one press and waits for the repaint.
 - **Pasting into the command palette over a dialog or a hosted review lands in its search.** The window sent the paste to the dialog underneath, so the palette's query stayed empty. On Windows, where there are no paste brackets, text typed faster than a slow frame is drawn arrives as a paste, so typed palette text could be cut short.

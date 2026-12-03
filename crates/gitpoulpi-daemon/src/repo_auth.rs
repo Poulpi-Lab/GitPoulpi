@@ -732,13 +732,25 @@ pub(crate) async fn test(
 }
 
 /// Adds the identity (what the push line says) to a serialized status
-/// payload, from the file (no spawn). Nothing when everything is default or
-/// the file is not readable (the transfer itself says so then).
-pub(crate) fn add_summary(root: &Path, status: &mut Value) {
-    let identity = stored_profile(root)
-        .ok()
-        .flatten()
-        .and_then(|p| p.identity());
+/// payload: the profile transfers really use ([`effective`]: the stored one,
+/// its HTTPS part filled from the integration default when it names none),
+/// with the HTTPS account marked when it is that default. Reads the private
+/// file, the configuration and (only when a profile has git over HTTPS on)
+/// the remote list. Nothing when everything is default or the file is not
+/// readable (the transfer itself says so then).
+pub(crate) fn add_summary(backend: &dyn GitBackend, repo: &RepoRef, status: &mut Value) {
+    let Ok(stored) = stored_profile(&repo.root) else {
+        return;
+    };
+    let explicit_https = stored.as_ref().is_some_and(|p| p.https.is_some());
+    let (profile, default) = effective(backend, repo, stored);
+    let default_in_use = default.is_some() && !explicit_https;
+    let identity = profile.and_then(|p| p.identity()).map(|mut id| {
+        if let Some(https) = id.https.as_mut().filter(|_| default_in_use) {
+            https.integration_default = true;
+        }
+        id
+    });
     if let (Some(identity), Some(map)) = (identity, status.as_object_mut()) {
         if let Ok(value) = serde_json::to_value(identity) {
             map.insert(STATUS_KEY.to_string(), value);

@@ -3,7 +3,8 @@
 //! the entries of fetch, pull and push.
 //!
 //! The daemon puts the typed [`ActiveIdentity`] in the `Status` payload (from
-//! its private file, no spawn); the window notes it here when a refresh lands,
+//! its private file and the integrations' git over HTTPS default); the window
+//! notes it here when a refresh lands,
 //! so the link's worker threads and the render pass only read a map. Nothing
 //! here reads a file or runs a process.
 
@@ -54,10 +55,12 @@ pub(crate) fn get(repo: &Path) -> Option<ActiveIdentity> {
     with(|map| map.get(repo).cloned())
 }
 
-/// "Signs in as: github-corp (token)" / "SSH key: work_ed25519" / both
-/// joined.
+/// "Signs in as: github-corp (token)" (", integration default" inside the
+/// brackets when no repository setting chose the account) / "SSH key:
+/// work_ed25519" / both joined.
 pub(crate) fn text(identity: &ActiveIdentity) -> String {
     let https = identity.https.as_ref().map(|h| match h.via {
+        IdentityVia::Token if h.integration_default => t::identity_token_default(&h.name),
         IdentityVia::Token => t::identity_token(&h.name),
         IdentityVia::Username => t::identity_user(&h.name),
         IdentityVia::CredentialHelper => t::IDENTITY_HELPER.get().to_string(),
@@ -113,6 +116,7 @@ mod tests {
             https: Some(HttpsIdentity {
                 via: IdentityVia::Token,
                 name: "github-corp".into(),
+                integration_default: false,
             }),
             ssh: Some(SshIdentity {
                 name: "work_ed25519".into(),
@@ -129,6 +133,15 @@ mod tests {
             ..ActiveIdentity::default()
         };
         assert_eq!(text(&key), "SSH key: work_ed25519");
+        // The account no repository setting chose: the integration default.
+        let mut default = both.clone();
+        if let Some(https) = default.https.as_mut() {
+            https.integration_default = true;
+        }
+        assert_eq!(
+            text(&default),
+            "Signs in as: github-corp (token, integration default); SSH key: work_ed25519"
+        );
         let repo = Path::new("/r");
         assert_eq!(line_for(repo), None);
         note(repo, Some(&key));
@@ -156,6 +169,7 @@ mod tests {
             https: Some(HttpsIdentity {
                 via: IdentityVia::Token,
                 name: "github-corp".into(),
+                integration_default: false,
             }),
             ..ActiveIdentity::default()
         };

@@ -193,3 +193,96 @@ fn a_section_splitter_grabs_beside_its_line_and_lights_while_dragged(cx: &mut Te
     });
     assert_eq!(after, before + 2, "48 px is two rows: {before} -> {after}");
 }
+
+// -- a narrow or short window -------------------------------------------------------------------------------
+
+/// The widths the three panes are drawn at (Refs, centre, right pane).
+fn widths(cx: &mut TestAppContext, w: &Win) -> Vec<f32> {
+    settle(cx, w.window);
+    let mut out = Vec::new();
+    for sel in ["pane-refs", "pane-centre", "pane-right"] {
+        if crate::gesture_common::drawn(cx, w.window, sel) {
+            out.push(bounds(cx, w.window, sel).size.width.as_f32());
+        }
+    }
+    out
+}
+
+fn saved(cx: &mut TestAppContext) -> (f32, f32) {
+    cx.update(|cx| {
+        let l = gitpoulpi_desktop::prefs::PrefsStore::get(cx).layout();
+        (l.left_width, l.right_width)
+    })
+}
+
+#[gpui_kit::test]
+fn a_narrow_window_shrinks_the_side_panes_before_the_centre_and_hides_nothing(
+    cx: &mut TestAppContext,
+) {
+    let w = window_of(cx, 1400.0, 900.0);
+    let wide = widths(cx, &w);
+    let stored = saved(cx);
+    assert_eq!(wide.len(), 3, "Refs, centre, right pane: {wide:?}");
+    assert!((wide[0] - stored.0).abs() < 1.0 && (wide[2] - stored.1).abs() < 1.0);
+
+    for (width, height) in [(900.0, 600.0), (700.0, 500.0)] {
+        resize(cx, w.window, width, height);
+        let now = widths(cx, &w);
+        assert_eq!(now.len(), 3, "{width}: nothing hidden: {now:?}");
+        // The centre keeps its width first; the sides shrink, never below their floors.
+        assert!(now[1] >= 300.0, "{width}: the centre stays usable: {now:?}");
+        assert!(
+            now[0] >= 139.0 && now[2] >= 259.0,
+            "{width}: floors: {now:?}"
+        );
+        assert!(
+            now[0] < wide[0] && now[2] < wide[2],
+            "{width}: the sides yielded: {now:?}"
+        );
+        let total: f32 = now.iter().sum();
+        assert!(
+            total <= width,
+            "{width}: everything fits in the window: {now:?}"
+        );
+        // Both dividers are still on screen, apart, where a pointer can take them.
+        let refs = bounds(cx, w.window, "refs-collapse");
+        let status = bounds(cx, w.window, "status-collapse");
+        assert!(
+            refs.right() < status.left() && status.right() <= px(width),
+            "{width}: {refs:?} {status:?}"
+        );
+        // Short: the Log still shows rows, inside the window.
+        let row = bounds(cx, w.window, "log-row-0");
+        assert!(row.bottom() < px(height), "{height}: {row:?}");
+        // Nothing saved changed: the user's widths are the panes' wish, the window only caps them.
+        assert_eq!(saved(cx), stored, "{width}: the saved widths stay");
+    }
+
+    // Wide again: the chosen widths are back.
+    resize(cx, w.window, 1400.0, 900.0);
+    let back = widths(cx, &w);
+    assert!(
+        (back[0] - stored.0).abs() < 1.0 && (back[2] - stored.1).abs() < 1.0,
+        "{back:?} {stored:?}"
+    );
+}
+
+#[gpui_kit::test]
+fn in_a_narrow_window_a_side_pane_still_resizes_from_its_divider(cx: &mut TestAppContext) {
+    let w = window_of(cx, 900.0, 600.0);
+    let window = w.window;
+    let before = widths(cx, &w);
+    let refs = bounds(cx, window, "refs-collapse");
+    let x = refs.right() + px(6.0);
+    let y = refs.bottom() + px(150.0);
+    let from = Point::new(x, y);
+    let to = Point::new(x - px(40.0), y);
+    press_move(cx, window, from, to);
+    release(cx, window, to);
+    let after = widths(cx, &w);
+    assert!(
+        (before[0] - after[0] - 40.0).abs() <= 4.0,
+        "the Refs pane narrowed by the drag: {before:?} -> {after:?}"
+    );
+    assert!(after[1] > before[1], "the centre took the room: {after:?}");
+}

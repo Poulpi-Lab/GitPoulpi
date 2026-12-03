@@ -33,6 +33,7 @@ mod commit;
 mod commit_column;
 mod diff_menu;
 pub mod encoding_menu;
+mod narrow;
 mod strips;
 pub(in crate::app) mod transfer_menu;
 mod view_bar;
@@ -191,6 +192,9 @@ pub struct Workspace {
     pub(super) deferred: super::live::Drained,
     /// How many times the tab was drawn (tests: an inactive tab is never drawn).
     renders: std::cell::Cell<u64>,
+    /// What of the window's width is not the panes (strips, a toolbar at a side), and the window's width,
+    /// as last laid out: the panes' width now is the window's minus that (`narrow`).
+    pane_chrome: std::cell::Cell<(f32, f32)>,
 }
 
 /// What the tab bar marks on a repository tab.
@@ -497,6 +501,7 @@ impl Workspace {
             active: true,
             deferred: Default::default(),
             renders: std::cell::Cell::new(0),
+            pane_chrome: std::cell::Cell::new((0.0, 0.0)),
         };
         this.start_pump(cx);
         this.ask_flow_report(cx);
@@ -940,6 +945,33 @@ impl Workspace {
         .size_full()
     }
 
+    /// The side panes' size ranges for the window's width now: the schema's while there is room, else
+    /// narrower, so the centre keeps its width first (`narrow`).
+    fn side_ranges(
+        &self,
+        layout: &LayoutPrefs,
+        window: &Window,
+        cx: &App,
+    ) -> ((f32, f32), (f32, f32)) {
+        let viewport = window.viewport_size().width.as_f32();
+        let measured = self.panes.read(cx).container_size().as_f32();
+        let (_, last_viewport) = self.pane_chrome.get();
+        let chrome = if measured > 0.0 && last_viewport > 0.0 {
+            (last_viewport - measured).max(0.0)
+        } else {
+            self.pane_chrome.get().0
+        };
+        self.pane_chrome.set((chrome, viewport));
+        let (left, right) = (LayoutPrefs::left_range(), LayoutPrefs::right_range());
+        let (l, r) = narrow::side_ranges(
+            viewport - chrome,
+            self.show_left.then_some((layout.left_width, left)),
+            self.show_right.then_some((layout.right_width, right)),
+            crate::zoom::live_factor(),
+        );
+        (l.unwrap_or(left), r.unwrap_or(right))
+    }
+
     /// A press at `x` in a panes area `width` wide: the divider a drag from here holds is the Refs one on
     /// the left half, the right pane's on the right half (the drag only counts while a divider is held).
     fn note_press(&mut self, x: f32, width: f32) {
@@ -1083,6 +1115,7 @@ impl Render for Workspace {
         let log_badge = (self.column_state(window, cx) != ColumnState::Graph)
             .then(|| crate::commands::nav_badges::char_for(NavTarget::Log, cx))
             .flatten();
+        let (left_range, right_range) = self.side_ranges(&layout, window, cx);
         let mut panes = h_resizable("gp-panes")
             .with_state(&self.panes)
             .with_handle_appearance(crate::util::splitter::pane_handle());
@@ -1094,9 +1127,10 @@ impl Render for Workspace {
                     .visible(self.show_left)
                     .size(px(layout.left_width))
                     .fixed()
-                    .size_range(px(LayoutPrefs::left_range().0)..px(LayoutPrefs::left_range().1))
+                    .size_range(px(left_range.0)..px(left_range.1))
                     .child(
                         div()
+                            .debug_selector(|| "pane-refs".into())
                             .relative()
                             .size_full()
                             .child(self.refs.clone())
@@ -1106,6 +1140,7 @@ impl Render for Workspace {
             .child(
                 resizable_panel().child(
                     div()
+                        .debug_selector(|| "pane-centre".into())
                         .relative()
                         .size_full()
                         .p(zpx(4.0))
@@ -1118,9 +1153,10 @@ impl Render for Workspace {
                     .visible(self.show_right)
                     .size(px(layout.right_width))
                     .fixed()
-                    .size_range(px(LayoutPrefs::right_range().0)..px(LayoutPrefs::right_range().1))
+                    .size_range(px(right_range.0)..px(right_range.1))
                     .child(
                         div()
+                            .debug_selector(|| "pane-right".into())
                             .relative()
                             .size_full()
                             .child(self.right.clone())

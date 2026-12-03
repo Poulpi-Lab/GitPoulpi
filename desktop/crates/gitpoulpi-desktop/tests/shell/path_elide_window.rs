@@ -63,6 +63,8 @@ fn on_wip(
     (window, ws)
 }
 
+/// 1040 px is the narrowest window whose right pane keeps its default 380 px beside the centre (a
+/// narrower window shrinks the side panes, `app::workspace::narrow`): the pane these tests cut paths in.
 fn resize(cx: &mut TestAppContext, window: AnyWindowHandle, w: f32) {
     VisualTestContext::from_window(window, cx).simulate_resize(size(px(w), px(900.0)));
     settle(cx, window);
@@ -97,7 +99,7 @@ fn the_unstaged_list_cuts_a_long_path_in_the_middle_and_keeps_the_name(cx: &mut 
     let wide = unstaged_label(cx, &ws, LONG);
     assert!(wide.ends_with("commit.rs"), "{wide}");
     assert_eq!(unstaged_label(cx, &ws, "short.rs"), "short.rs");
-    resize(cx, window, 700.0);
+    resize(cx, window, 1040.0);
     let narrow = unstaged_label(cx, &ws, LONG);
     assert!(narrow.contains('\u{2026}'), "{narrow}");
     assert!(narrow.ends_with("commit.rs"), "{narrow}");
@@ -123,7 +125,7 @@ fn the_unstaged_list_cuts_a_long_path_in_the_middle_and_keeps_the_name(cx: &mut 
 fn the_directories_are_muted_and_the_file_name_is_not(cx: &mut TestAppContext) {
     let repo = repo();
     let (window, ws) = on_wip(cx, &repo);
-    resize(cx, window, 700.0);
+    resize(cx, window, 1040.0);
     let skin = skin(cx);
     assert_ne!(skin.text, skin.muted);
     let rows = ws.read_with(cx, |ws, cx| {
@@ -153,7 +155,7 @@ fn the_directories_are_muted_and_the_file_name_is_not(cx: &mut TestAppContext) {
 fn a_cut_row_shows_its_whole_path_in_a_tooltip(cx: &mut TestAppContext) {
     let repo = repo();
     let (window, ws) = on_wip(cx, &repo);
-    resize(cx, window, 700.0);
+    resize(cx, window, 1040.0);
     let rows = ws.read_with(cx, |ws, cx| {
         ws.right
             .read(cx)
@@ -188,7 +190,7 @@ fn a_commits_changed_files_cut_a_long_path_too(cx: &mut TestAppContext) {
             ws.right.read(cx).commit_file_paths().len() == 1
         })
     });
-    resize(cx, window, 700.0);
+    resize(cx, window, 1040.0);
     let shown = painted("cfiles-name-0").expect("painted");
     assert!(shown.ends_with("commit.rs"), "{shown}");
     assert!(shown.contains('\u{2026}'), "{shown}");

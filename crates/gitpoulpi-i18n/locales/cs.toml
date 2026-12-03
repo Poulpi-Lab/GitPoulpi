@@ -10160,7 +10160,7 @@ loading = "Načítání nastavení přihlášení..."
 # context: line saying which GitPoulpi account this repository signs in as over HTTPS; {account} is the account id
 identity_token = "Přihlášení jako: {account} (token)"
 # context: line saying which GitPoulpi account this repository signs in as over HTTPS when no repository setting chose it: the account's "use this account for git over HTTPS" setting in Settings > Integrations covers the remote's host; {account} is the account id
-identity_token_default = "Přihlášení jako: {account} (token, výchozí z integrace)"
+identity_token_default = "Přihlášení jako: {account} (token, výchozí účet z integrace)"
 # context: line saying which git user name this repository signs in as over HTTPS
 identity_user = "Přihlášení jako: {user}"
 # context: line saying HTTPS sign-in uses a credential helper chosen for this repository

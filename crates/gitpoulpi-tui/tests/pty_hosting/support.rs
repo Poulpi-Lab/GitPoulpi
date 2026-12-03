@@ -131,7 +131,7 @@ pub fn launch_issues(
     config: &str,
     cols: u16,
     wait_for: &str,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, crate::common::ConfigDir) {
     link_issues(repo);
     launch_unlinked(repo, session, config, cols, wait_for)
 }
@@ -143,7 +143,7 @@ pub fn launch(
     config: &str,
     cols: u16,
     wait_for: &str,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, crate::common::ConfigDir) {
     link_pulls(repo);
     launch_unlinked(repo, session, config, cols, wait_for)
 }
@@ -154,7 +154,7 @@ pub fn launch_unlinked(
     config: &str,
     cols: u16,
     wait_for: &str,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, crate::common::ConfigDir) {
     let dir = tempfile::tempdir().expect("temp config dir");
     std::fs::write(dir.path().join("config.toml"), config).expect("seed config.toml");
     let term = common::launch(repo.root())
@@ -169,7 +169,8 @@ pub fn launch_unlinked(
     let needle = wait_for.to_string();
     term.wait_for("the fixture loaded", STARTUP, move |s| s.contains(&needle))
         .unwrap_or_else(|e| panic!("{e}"));
-    (term, dir)
+    let shared = crate::common::share(&term, dir);
+    (term, shared)
 }
 
 /// The section is up: its header with a count, the search box, the

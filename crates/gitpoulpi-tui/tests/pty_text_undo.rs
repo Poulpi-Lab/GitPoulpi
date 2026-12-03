@@ -38,7 +38,7 @@ fn settled(term: &Terminal) -> xtask::pty::Screen {
 
 /// Settings > AI > Global "Custom instructions" editor, open.
 #[cfg(feature = "ai")]
-fn open_editor(session: &str) -> (Terminal, tempfile::TempDir, gitpoulpi_testkit::FixtureRepo) {
+fn open_editor(session: &str) -> (Terminal, common::ConfigDir, gitpoulpi_testkit::FixtureRepo) {
     let repo = FixtureRepoBuilder::new()
         .unwrap()
         .commit_file("a.txt", "one\n", "initial commit")
@@ -72,7 +72,8 @@ fn open_editor(session: &str) -> (Terminal, tempfile::TempDir, gitpoulpi_testkit
         s.contains("Save") && s.contains("Cancel")
     })
     .unwrap_or_else(|e| panic!("{e}"));
-    (term, config, repo)
+    let shared = common::share(&term, config);
+    (term, shared, repo)
 }
 
 /// A footer button of the editor (the row holding Save and Cancel).
@@ -165,7 +166,7 @@ fn dirty_fixture() -> gitpoulpi_testkit::FixtureRepo {
         .build()
 }
 
-fn launch(repo: &std::path::Path, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &std::path::Path, session: &str) -> (Terminal, common::ConfigDir) {
     common::launch(repo)
         .session(session)
         .size(200, 50)

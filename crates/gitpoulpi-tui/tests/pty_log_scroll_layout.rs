@@ -29,7 +29,7 @@ fn fixture() -> FixtureRepo {
 /// The scroll layout with widths wide enough to overflow a 200 column window.
 const SCROLL_TOML: &str = "[ui]\nlog_columns_layout = \"scroll\"\n\n[ui.log_column_widths_scroll]\nref = 20\ngraph = 8\nmessage = 150\nauthor = 14\ndate = 18\nsha = 8\n";
 
-fn launch(repo: &FixtureRepo, session: &str, toml: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &FixtureRepo, session: &str, toml: &str) -> (Terminal, common::ConfigDir) {
     common::launch(repo.root())
         .session(session)
         .config(toml)

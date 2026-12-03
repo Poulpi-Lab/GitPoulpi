@@ -16,7 +16,7 @@ const LOG_HEADER: &str = "SHA";
 /// Longer than the double-click window.
 const PAUSE: Duration = Duration::from_millis(700);
 
-fn launch(repo: &Path, session: &str, ready: &'static str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str, ready: &'static str) -> (Terminal, common::ConfigDir) {
     common::launch(repo)
         .session(session)
         .size(200, 40)

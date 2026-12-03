@@ -17,7 +17,7 @@ const STEP: Duration = Duration::from_secs(30);
 /// The column's title, with the spaces it is framed by.
 const TITLE: &str = " Commits ";
 
-fn launch(repo: &Path, session: &str, cols: u16) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str, cols: u16) -> (Terminal, common::ConfigDir) {
     common::launch(repo)
         .commit_list_all()
         .session(session)
@@ -34,7 +34,7 @@ fn launch(repo: &Path, session: &str, cols: u16) -> (Terminal, tempfile::TempDir
 /// the grab, no tick, no line.
 const HEADER_MODE: &str = "[ui]\ncolumn_resize = \"header\"\n";
 
-fn launch_header(repo: &Path, session: &str, cols: u16) -> (Terminal, tempfile::TempDir) {
+fn launch_header(repo: &Path, session: &str, cols: u16) -> (Terminal, common::ConfigDir) {
     common::launch(repo)
         .commit_list_all()
         .session(session)

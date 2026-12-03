@@ -267,6 +267,12 @@ fn the_list_pages_edit_and_write_their_arrays(cx: &mut TestAppContext) {
         )
     });
     let spawned = SPAWNED.lock().unwrap().clone();
+    // The sample copy goes with the test (the application removes it when it quits).
+    let _gone = spawned
+        .iter()
+        .flatten()
+        .find(|x| x.contains("gitpoulpi-sample"))
+        .map(|s| gitpoulpi_link::image_editor::CopyGuard(s.into()));
     assert!(
         spawned
             .iter()

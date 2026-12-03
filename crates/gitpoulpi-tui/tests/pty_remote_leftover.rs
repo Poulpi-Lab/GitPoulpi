@@ -43,7 +43,7 @@ fn leftover_repo() -> FixtureRepo {
     repo
 }
 
-fn launch(repo: &Path, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str) -> (Terminal, common::ConfigDir) {
     let config = tempfile::tempdir().expect("temp config dir");
     let term = common::launch(repo)
         .session(session)
@@ -55,7 +55,8 @@ fn launch(repo: &Path, session: &str) -> (Terminal, tempfile::TempDir) {
         s.contains(LEFTOVER) && s.contains(NOTE)
     })
     .unwrap_or_else(|e| panic!("{e}"));
-    (term, config)
+    let shared = common::share(&term, config);
+    (term, shared)
 }
 
 fn refs_of_leftover(repo: &FixtureRepo) -> String {

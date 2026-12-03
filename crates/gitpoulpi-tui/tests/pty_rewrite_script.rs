@@ -60,7 +60,7 @@ fn names(repo: &FixtureRepo) -> Vec<String> {
         .collect()
 }
 
-fn launch(repo: &FixtureRepo, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &FixtureRepo, session: &str) -> (Terminal, common::ConfigDir) {
     let config = tempfile::tempdir().expect("temp config dir");
     let term = common::launch(repo.root())
         .session(session)
@@ -71,7 +71,8 @@ fn launch(repo: &FixtureRepo, session: &str) -> (Terminal, tempfile::TempDir) {
         s.contains("second by old") && s.contains("first by old")
     })
     .unwrap_or_else(|e| panic!("{e}"));
-    (term, config)
+    let shared = common::share(&term, config);
+    (term, shared)
 }
 
 /// The palette row adds a Script rule and opens its editor on the starter

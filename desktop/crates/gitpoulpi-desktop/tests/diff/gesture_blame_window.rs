@@ -241,7 +241,7 @@ fn the_blame_title_names_the_enter_key_and_the_heat_legend_follows_it(cx: &mut T
 #[gpui_kit::test]
 fn a_narrow_annotation_column_keeps_its_text_inside_it(cx: &mut TestAppContext) {
     let repo = repo();
-    let prefs = tempfile::tempdir().unwrap();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     gitpoulpi_config::set_in_file(
         &gitpoulpi_config::ConfigPaths::for_dir(prefs.path()).config_file(),
         "ui.blame_width",

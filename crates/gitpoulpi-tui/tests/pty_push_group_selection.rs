@@ -56,7 +56,7 @@ fn open(repo: &FixtureRepo, session: &str) -> Terminal {
         .no_exit_pause()
         .ready("second commit")
         .start();
-    std::mem::forget(config);
+    term.hold(config);
     term.send_keys("C-p").unwrap();
     term.send_text("Push to Selected Remotes").unwrap();
     term.wait_for("the palette row", STEP, |s| {

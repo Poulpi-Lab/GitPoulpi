@@ -20,7 +20,7 @@ use xtask::pty::{Screen, Terminal};
 
 const STEP: Duration = Duration::from_secs(30);
 
-fn launch(repo: &Path, session: &str, cols: u16, rows: u16) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str, cols: u16, rows: u16) -> (Terminal, common::ConfigDir) {
     launch_with(repo, session, cols, rows, "")
 }
 
@@ -31,7 +31,7 @@ fn launch_with(
     cols: u16,
     rows: u16,
     config_toml: &str,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, common::ConfigDir) {
     common::launch(repo)
         .session(session)
         .config(config_toml)
@@ -1033,7 +1033,7 @@ fn open_with_config(
     cols: u16,
     rows: u16,
     config: &str,
-) -> (Terminal, ConflictFixture, tempfile::TempDir) {
+) -> (Terminal, ConflictFixture, common::ConfigDir) {
     let fixture = ConflictFixture::text();
     let (mut term, dir) = common::launch(fixture.root())
         .session(session)

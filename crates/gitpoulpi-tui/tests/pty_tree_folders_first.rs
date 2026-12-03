@@ -31,7 +31,7 @@ fn fixture() -> gitpoulpi_testkit::FixtureRepo {
         .build()
 }
 
-fn launch(repo: &Path, config_toml: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, config_toml: &str) -> (Terminal, common::ConfigDir) {
     let config = tempfile::tempdir().unwrap();
     if !config_toml.is_empty() {
         std::fs::write(config.path().join("config.toml"), config_toml).unwrap();
@@ -49,7 +49,8 @@ fn launch(repo: &Path, config_toml: &str) -> (Terminal, tempfile::TempDir) {
     term.click(col, row).unwrap();
     term.wait_for("the changed files", STEP, rows_shown)
         .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
-    (term, config)
+    let shared = common::share(&term, config);
+    (term, shared)
 }
 
 /// The rows of `alpha.txt`, `zeta/` and `beta/` in the right pane.

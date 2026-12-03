@@ -69,7 +69,7 @@ fn double_click_topic_until(term: &mut Terminal, what: &str, done: impl FnMut(&S
 }
 
 /// Launches, checks `topic` out (auto-stash `always`) and waits for the banner.
-fn launch_with_banner(repo: &Path, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch_with_banner(repo: &Path, session: &str) -> (Terminal, common::ConfigDir) {
     let (mut term, config) = common::launch(repo)
         .session(session)
         .config("[general]\nauto_stash = \"always\"\n")

@@ -33,7 +33,7 @@ fn dirty() -> FixtureRepo {
 }
 
 fn open_wip(cx: &mut TestAppContext, repo: &FixtureRepo) -> Opened {
-    let prefs = tempfile::tempdir().unwrap();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     let opened = open(cx, repo.root(), prefs.path());
     std::mem::forget(prefs);
     let ws = opened.1.clone();

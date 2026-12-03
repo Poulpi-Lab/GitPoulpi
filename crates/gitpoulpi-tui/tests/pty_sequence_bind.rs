@@ -37,7 +37,7 @@ scope = "machine"
 backup = "Alt+B"
 "#;
 
-fn launch(repo: &Path, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str) -> (Terminal, common::ConfigDir) {
     common::launch(repo)
         .session(session)
         .config(CONFIG)

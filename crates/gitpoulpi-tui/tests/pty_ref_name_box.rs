@@ -41,7 +41,7 @@ fn launch_in_a_diff(repo: &FixtureRepo, session: &str) -> Terminal {
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     // The temp config dir lives as long as the terminal does.
-    std::mem::forget(_config);
+    term.hold(_config);
     term
 }
 

@@ -52,7 +52,7 @@ fn open_diff(
     cx: &mut TestAppContext,
     repo: &FixtureRepo,
 ) -> (AnyWindowHandle, Entity<Workspace>, Entity<DiffPane>) {
-    let prefs = tempfile::tempdir().unwrap();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     gitpoulpi_config::DesktopConfig::set_in_file(
         &gitpoulpi_config::ConfigPaths::for_dir(prefs.path()),
         "ui.diff_layout",

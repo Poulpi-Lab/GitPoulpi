@@ -92,6 +92,15 @@ mod tests {
     }
 
     #[test]
+    fn the_launcher_flag_marks_a_start_from_a_shortcut() {
+        // The shortcuts the launcher writes pass it (Settings > Launcher, `gitpoulpi_config::desktop`).
+        assert!(!parse_strs(&[]).unwrap().launcher);
+        let a = parse_strs(&["--launcher"]).unwrap();
+        assert!(a.launcher);
+        assert!(!a.explicit_repo, "no folder: the start tab decides");
+    }
+
+    #[test]
     fn bad_input_is_reported() {
         assert!(parse_strs(&["--theme"]).is_err());
         assert!(parse_strs(&["--nope"]).is_err());

@@ -16,7 +16,12 @@ use gitpoulpi_desktop::theme;
 use gitpoulpi_i18n::{msg, Lang};
 use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, Keystroke, Modifiers, TestAppContext};
 
-type Opened = (AnyWindowHandle, Entity<Workspace>, tempfile::TempDir);
+type Opened = (
+    AnyWindowHandle,
+    Entity<Workspace>,
+    tempfile::TempDir,
+    gitpoulpi_testkit::FixtureRepo,
+);
 
 /// A window on a small repository (with a change in the working tree when `dirty`) and a temp config.
 fn window(cx: &mut TestAppContext, dirty: bool) -> Opened {
@@ -27,11 +32,10 @@ fn window(cx: &mut TestAppContext, dirty: bool) -> Opened {
     }
     let prefs = tempfile::tempdir().unwrap();
     let (window, ws) = open(cx, repo.root(), prefs.path());
-    std::mem::forget(repo);
     wait_until(cx, "the Log", |cx| {
         ws.read_with(cx, |ws, cx| ws.log.read(cx).row_count()) >= 3
     });
-    (window, ws, prefs)
+    (window, ws, prefs, repo)
 }
 
 fn view(cx: &mut TestAppContext) -> Entity<SettingsView> {
@@ -97,7 +101,7 @@ fn hints_in(lang: Lang) -> [String; 4] {
 #[gpui_kit::test]
 fn a_language_switch_puts_every_text_field_hint_in_the_new_language(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, ws, _prefs) = window(cx, false);
+    let (window, ws, _prefs, _repo) = window(cx, false);
     gitpoulpi_i18n::set(Lang::En);
     set(cx, window, "desktop.ui.language", "en");
     assert_eq!(hints(cx, &ws), hints_in(Lang::En));
@@ -160,7 +164,7 @@ fn a_language_switch_puts_every_text_field_hint_in_the_new_language(cx: &mut Tes
 #[gpui_kit::test]
 fn the_wip_counts_follow_their_setting_and_the_changes_column(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, ws, _prefs) = window(cx, true);
+    let (window, ws, _prefs, _repo) = window(cx, true);
     wait_until(cx, "the WIP row", |cx| {
         ws.read_with(cx, |ws, cx| ws.log.read(cx).has_wip_row())
     });
@@ -199,7 +203,7 @@ fn the_wip_counts_follow_their_setting_and_the_changes_column(cx: &mut TestAppCo
 #[gpui_kit::test]
 fn the_composer_opens_its_proposals_as_composer_files_says(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, _ws, _prefs) = window(cx, false);
+    let (window, _ws, _prefs, _repo) = window(cx, false);
     let plan = || {
         vec![
             (
@@ -246,7 +250,7 @@ fn the_composer_opens_its_proposals_as_composer_files_says(cx: &mut TestAppConte
 #[gpui_kit::test]
 fn the_system_theme_follows_the_desktops_appearance(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, _ws, _prefs) = window(cx, false);
+    let (window, _ws, _prefs, _repo) = window(cx, false);
     let current =
         |cx: &mut TestAppContext| cx.update(|cx| cx.global::<theme::CurrentTheme>().0.clone());
     // No theme chosen is `system`: the window opened in a light appearance (the test window's), so it is

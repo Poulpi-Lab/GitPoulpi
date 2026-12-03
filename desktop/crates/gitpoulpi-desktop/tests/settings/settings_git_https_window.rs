@@ -39,7 +39,12 @@ fn profile(id: &str, kind: IntegrationKind, url: &str, connected: bool, on: bool
 fn open(
     cx: &mut TestAppContext,
     list: Vec<Integration>,
-) -> (AnyWindowHandle, ConfigPaths, tempfile::TempDir) {
+) -> (
+    AnyWindowHandle,
+    ConfigPaths,
+    tempfile::TempDir,
+    gitpoulpi_testkit::FixtureRepo,
+) {
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()
@@ -69,13 +74,12 @@ fn open(
     let (window, _ws): (AnyWindowHandle, Entity<Workspace>) =
         cx.update(|cx| app::open_main_window(backend, cx).unwrap());
     cx.run_until_parked();
-    std::mem::forget(repo);
     cx.update_window(window, |_, w, cx| {
         settings::open(Some(Page::Integrations), w, cx);
     })
     .unwrap();
     settle(cx, window);
-    (window, paths, dir)
+    (window, paths, dir, repo)
 }
 
 fn on_view<R>(
@@ -149,7 +153,7 @@ fn the_row_sits_under_the_account_card_ticks_on_a_click_and_is_saved_at_once(
     cx: &mut TestAppContext,
 ) {
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, paths, _dir) = open(cx, vec![github("gh1", true, false)]);
+    let (window, paths, _dir, _repo) = open(cx, vec![github("gh1", true, false)]);
 
     // The terminal's order: account card, then this row (with its help), then the SSH key, then the Radar.
     let k = keys(cx, window);
@@ -188,7 +192,7 @@ fn a_second_profile_of_the_same_host_is_refused_with_the_reason_under_the_row(
     cx: &mut TestAppContext,
 ) {
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, paths, _dir) = open(
+    let (window, paths, _dir, _repo) = open(
         cx,
         vec![github("first", true, true), github("second", true, false)],
     );
@@ -229,7 +233,7 @@ fn a_second_profile_of_the_same_host_is_refused_with_the_reason_under_the_row(
 #[gpui_kit::test]
 fn a_profile_that_is_not_connected_has_no_row(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, _paths, _dir) = open(cx, vec![github("gh1", false, false)]);
+    let (window, _paths, _dir, _repo) = open(cx, vec![github("gh1", false, false)]);
     assert!(!keys(cx, window)
         .iter()
         .any(|k| k.starts_with("@git-https:")));

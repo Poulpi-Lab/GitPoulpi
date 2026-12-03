@@ -148,7 +148,7 @@ fn link_both(repo: &FixtureRepo) {
     .expect("seed repo-state.toml");
 }
 
-fn launch(repo: &FixtureRepo, port: u16, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &FixtureRepo, port: u16, session: &str) -> (Terminal, common::ConfigDir) {
     let dir = tempfile::tempdir().expect("temp config dir");
     std::fs::write(dir.path().join("config.toml"), config_toml(port)).expect("seed config.toml");
     let term = common::launch(repo.root())
@@ -158,7 +158,8 @@ fn launch(repo: &FixtureRepo, port: u16, session: &str) -> (Terminal, tempfile::
         .env("GITPOULPI_NO_BROWSER", "1")
         .env("GITPOULPI_TOKEN_CORP", "test-token")
         .spawn();
-    (term, dir)
+    let shared = common::share(&term, dir);
+    (term, shared)
 }
 
 /// The graph (and the refs beside it) paint while the host is still

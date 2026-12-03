@@ -28,7 +28,7 @@ static ROOT: OnceLock<PathBuf> = OnceLock::new();
 pub fn isolate_process_env() -> &'static Path {
     ROOT.get_or_init(|| {
         let base = std::env::temp_dir();
-        remove_stale(&base);
+        remove_stale(&base, "gitpoulpi-isolate-");
         let root = base.join(format!("gitpoulpi-isolate-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let sub = |name: &str| {
@@ -87,14 +87,14 @@ pub fn isolate_process_env() -> &'static Path {
 /// Statics are never dropped, so the directory is removed by an `atexit`
 /// hook on Unix. Where that is not available (Windows) or a run was killed,
 /// each run sweeps the ones an hour old or more.
-fn remove_stale(base: &Path) {
+fn remove_stale(base: &Path, prefix: &str) {
     let Ok(entries) = std::fs::read_dir(base) else {
         return;
     };
     let day = std::time::Duration::from_secs(3600);
     for entry in entries.flatten() {
         let name = entry.file_name();
-        if !name.to_string_lossy().starts_with("gitpoulpi-isolate-") {
+        if !name.to_string_lossy().starts_with(prefix) {
             continue;
         }
         let old = entry
@@ -129,4 +129,34 @@ macro_rules! isolate_binary {
             static INIT: extern "C" fn() = init;
         };
     };
+}
+
+static SCRATCH: OnceLock<PathBuf> = OnceLock::new();
+
+/// A fresh temp directory inside one per-process folder that is removed when
+/// the process exits, for a test binary's `static` (a `OnceLock<TempDir>` is
+/// never dropped, so a plain `tempfile::tempdir()` there stayed behind after
+/// every run). Same removal as [`isolate_process_env`]'s folder: an `atexit`
+/// hook on Unix, and every run sweeps the ones an hour old or more (Windows,
+/// or a run that was killed). Dropping the `TempDir` early still removes it.
+pub fn process_tempdir() -> std::io::Result<tempfile::TempDir> {
+    let root = SCRATCH.get_or_init(|| {
+        let base = std::env::temp_dir();
+        remove_stale(&base, "gitpoulpi-scratch-");
+        let root = base.join(format!("gitpoulpi-scratch-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        #[cfg(unix)]
+        {
+            extern "C" fn cleanup() {
+                if let Some(root) = SCRATCH.get() {
+                    let _ = std::fs::remove_dir_all(root);
+                }
+            }
+            // SAFETY: registers a plain `extern "C"` function.
+            unsafe { libc::atexit(cleanup) };
+        }
+        root
+    });
+    std::fs::create_dir_all(root)?;
+    tempfile::Builder::new().tempdir_in(root)
 }

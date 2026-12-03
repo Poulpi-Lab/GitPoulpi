@@ -73,7 +73,7 @@ pub struct Win {
 }
 
 pub fn open_drawn(cx: &mut TestAppContext, repo: FixtureRepo, rows: usize) -> Win {
-    let prefs = tempfile::tempdir().unwrap();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     let path = prefs.path().to_path_buf();
     std::mem::forget(prefs);
     open_drawn_in(cx, repo, rows, path)

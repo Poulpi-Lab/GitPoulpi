@@ -115,8 +115,47 @@ pub fn run_with(
 
 // ------------------------------------------------------------------ temp copies
 
+/// What every process's copies folder is named after, followed by its pid.
+const TEMP_PREFIX: &str = "gitpoulpi-image-";
+
 fn temp_root() -> PathBuf {
-    std::env::temp_dir().join(format!("gitpoulpi-image-{}", std::process::id()))
+    std::env::temp_dir().join(format!("{TEMP_PREFIX}{}", std::process::id()))
+}
+
+/// Every per-process temp folder a frontend writes copies into, each followed
+/// by its pid: these image copies, and the external diff and merge tools'
+/// files (`crate::external_tools`).
+const SWEPT_PREFIXES: [&str; 3] = [TEMP_PREFIX, "gitpoulpi-diff-", "gitpoulpi-merge-"];
+
+/// Removes the per-process temp folders ([`SWEPT_PREFIXES`]) of processes
+/// that are gone: a frontend that was killed (or crashed) never reached
+/// [`clean_temp`], and nothing else would ever remove its folder. Runs once
+/// per process, before its first copy.
+pub(crate) fn sweep_stale_once() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| sweep_stale(&std::env::temp_dir(), &gitpoulpi_ipc::discovery::pid_alive));
+}
+
+/// [`sweep_stale_once`] over `base`, with the liveness check given (the tests'
+/// own).
+fn sweep_stale(base: &Path, alive: &dyn Fn(u32) -> bool) {
+    let Ok(entries) = std::fs::read_dir(base) else {
+        return;
+    };
+    let own = std::process::id();
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let Some(pid) = name
+            .to_str()
+            .and_then(|n| SWEPT_PREFIXES.iter().find_map(|p| n.strip_prefix(p)))
+            .and_then(|pid| pid.parse::<u32>().ok())
+        else {
+            continue;
+        };
+        if pid != own && !alive(pid) {
+            remove_tree(&entry.path());
+        }
+    }
 }
 
 /// A path component that cannot climb out of its folder.
@@ -149,6 +188,7 @@ pub fn materialise(bytes: &[u8], rev: &str, name: &str) -> std::io::Result<PathB
         .file_name()
         .map(|n| n.to_string_lossy().to_string())
         .unwrap_or_default();
+    sweep_stale_once();
     let dir = temp_root().join(safe_component(rev, "rev"));
     std::fs::create_dir_all(&dir)?;
     let path = dir.join(safe_component(&base, "image"));
@@ -160,16 +200,56 @@ pub fn materialise(bytes: &[u8], rev: &str, name: &str) -> std::io::Result<PathB
         let _ = std::fs::set_permissions(&path, perms);
         std::fs::remove_file(&path)?;
     }
-    std::fs::write(&path, bytes)?;
+    if let Err(e) = std::fs::write(&path, bytes) {
+        // The folder went in between ([`remove_copy`] of the process's last
+        // other copy, on another thread): make it again, once.
+        if e.kind() != std::io::ErrorKind::NotFound {
+            return Err(e);
+        }
+        std::fs::create_dir_all(&dir)?;
+        std::fs::write(&path, bytes)?;
+    }
     let mut perms = std::fs::metadata(&path)?.permissions();
     perms.set_readonly(true);
     std::fs::set_permissions(&path, perms)?;
     Ok(path)
 }
 
-/// Removes this process's temp copies, best effort (read-only files first made
-/// writable, which Windows needs).
+/// Removes this process's temp copies, and the external diff tool's files,
+/// best effort (read-only files first made writable, which Windows needs).
 pub fn clean_temp() {
+    remove_tree(&temp_root());
+    remove_tree(&crate::external_tools::diff_temp_root());
+}
+
+/// Removes one copy [`materialise`] wrote: its revision folder, then this
+/// process's folder if nothing else is left in it. For a caller (a test) that
+/// is done with its copy while the process goes on.
+pub fn remove_copy(path: &Path) {
+    let root = temp_root();
+    if let Some(rev) = path
+        .parent()
+        .filter(|dir| dir.parent() == Some(root.as_path()))
+    {
+        remove_tree(rev);
+        // Not recursive: fails, as it should, while another copy is there.
+        let _ = std::fs::remove_dir(&root);
+    }
+}
+
+/// [`remove_copy`] when dropped: a test's copy goes even when an assertion
+/// fails first.
+pub struct CopyGuard(pub PathBuf);
+
+impl Drop for CopyGuard {
+    fn drop(&mut self) {
+        remove_copy(&self.0);
+    }
+}
+
+/// Removes `root` and everything in it, best effort (read-only files first
+/// made writable, which Windows needs).
+pub(crate) fn remove_tree(root: &Path) {
     fn unlock(dir: &Path) {
         let Ok(items) = std::fs::read_dir(dir) else {
             return;
@@ -186,8 +266,7 @@ pub fn clean_temp() {
             }
         }
     }
-    let root = temp_root();
-    unlock(&root);
+    unlock(root);
     let _ = std::fs::remove_dir_all(root);
 }
 
@@ -317,8 +396,8 @@ mod tests {
         // Another revision keeps its own copy.
         let other = materialise(&bytes, "index", "logo one.png").unwrap();
         assert_ne!(other, path);
-        std::fs::remove_dir_all(path.parent().unwrap()).ok();
-        std::fs::remove_dir_all(other.parent().unwrap()).ok();
+        remove_copy(&path);
+        remove_copy(&other);
     }
 
     #[cfg(unix)]
@@ -336,10 +415,10 @@ mod tests {
         let path = materialise(&[1], "../../etc", "../../evil.png").unwrap();
         assert!(path.starts_with(temp_root()), "{}", path.display());
         assert_eq!(path.file_name().unwrap(), "evil.png");
-        std::fs::remove_dir_all(path.parent().unwrap()).ok();
+        remove_copy(&path);
         let weird = materialise(&[1], "", "").unwrap();
         assert!(weird.starts_with(temp_root()));
-        std::fs::remove_dir_all(weird.parent().unwrap()).ok();
+        remove_copy(&weird);
     }
 
     #[test]
@@ -348,6 +427,60 @@ mod tests {
         let path = materialise(&[1, 2], "clean01", "x.png").unwrap();
         clean_temp();
         assert!(!path.exists());
+    }
+
+    #[test]
+    fn the_folders_of_dead_processes_are_swept_and_the_others_kept() {
+        let base = tempfile::tempdir().unwrap();
+        let own = std::process::id();
+        for name in [
+            "gitpoulpi-image-11".to_string(),
+            "gitpoulpi-image-22".to_string(),
+            format!("gitpoulpi-image-{own}"),
+            "gitpoulpi-image-notapid".to_string(),
+            "something-else-11".to_string(),
+            "gitpoulpi-diff-11".to_string(),
+            "gitpoulpi-merge-11".to_string(),
+        ] {
+            let rev = base.path().join(name).join("ab12cd3");
+            std::fs::create_dir_all(&rev).unwrap();
+            let file = rev.join("x.png");
+            std::fs::write(&file, [1]).unwrap();
+            let mut perms = std::fs::metadata(&file).unwrap().permissions();
+            perms.set_readonly(true);
+            std::fs::set_permissions(&file, perms).unwrap();
+        }
+        // 11 is gone, 22 still runs; this process is never asked about.
+        sweep_stale(base.path(), &|pid| {
+            assert_ne!(pid, own);
+            pid == 22
+        });
+        let mut left: Vec<String> = std::fs::read_dir(base.path())
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        left.sort();
+        let mut want = vec![
+            "gitpoulpi-image-22".to_string(),
+            format!("gitpoulpi-image-{own}"),
+            "gitpoulpi-image-notapid".to_string(),
+            "something-else-11".to_string(),
+        ];
+        want.sort();
+        assert_eq!(left, want);
+        remove_tree(base.path());
+    }
+
+    #[test]
+    fn remove_copy_takes_the_process_folder_once_empty() {
+        let _turn = turn();
+        let one = materialise(&[1], "rm01", "a.png").unwrap();
+        let two = materialise(&[2], "rm02", "b.png").unwrap();
+        remove_copy(&one);
+        assert!(!one.parent().unwrap().exists());
+        assert!(temp_root().exists(), "the other copy keeps the folder");
+        remove_copy(&two);
+        assert!(!temp_root().exists());
     }
 
     #[test]

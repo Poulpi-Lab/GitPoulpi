@@ -22,7 +22,7 @@ const PROFILES: &str = "[ui]\ngraph_renderer = \"text\"\n\
 fn start(
     session: &str,
     config: &str,
-) -> (Terminal, tempfile::TempDir, gitpoulpi_testkit::FixtureRepo) {
+) -> (Terminal, common::ConfigDir, gitpoulpi_testkit::FixtureRepo) {
     let repo = FixtureRepoBuilder::new()
         .unwrap()
         .commit_file("a.txt", "a\n", "first-commit")
@@ -37,7 +37,8 @@ fn start(
         .no_exit_pause()
         .ready("first-commit")
         .spawn();
-    (term, dir, repo)
+    let shared = common::share(&term, dir);
+    (term, shared, repo)
 }
 
 /// Clicks the octopus until the About window is up, then lets it be drawn

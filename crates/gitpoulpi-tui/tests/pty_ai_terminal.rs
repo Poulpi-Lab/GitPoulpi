@@ -49,7 +49,7 @@ fn config(env: &[(&str, &str)]) -> String {
     toml
 }
 
-fn launch(repo: &FixtureRepo, session: &str, config_toml: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &FixtureRepo, session: &str, config_toml: &str) -> (Terminal, common::ConfigDir) {
     common::launch(repo.root())
         .session(session)
         .config(config_toml)

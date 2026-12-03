@@ -105,7 +105,7 @@ fn fixture(cx: &mut TestAppContext) -> Fix {
     for r in &repos {
         store.open(r.root(), false);
     }
-    let outside = tempfile::tempdir().unwrap();
+    let outside = gitpoulpi_testkit::process_tempdir().unwrap();
     let w = launch_in(
         cx,
         Launch {

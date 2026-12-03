@@ -18,18 +18,22 @@ use gitpoulpi_desktop::theme::{self, Skin};
 use gitpoulpi_i18n::{msg, Lang};
 use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, Modifiers, TestAppContext};
 
-type Opened = (AnyWindowHandle, Entity<Workspace>, tempfile::TempDir);
+type Opened = (
+    AnyWindowHandle,
+    Entity<Workspace>,
+    tempfile::TempDir,
+    gitpoulpi_testkit::FixtureRepo,
+);
 
 /// A window on a small repository with a temp config folder; the Log has its rows.
 fn window(cx: &mut TestAppContext) -> Opened {
     let repo = repo_with_side();
     let prefs = tempfile::tempdir().unwrap();
     let (window, ws) = open(cx, repo.root(), prefs.path());
-    std::mem::forget(repo);
     wait_until(cx, "the Log", |cx| {
         ws.read_with(cx, |ws, cx| ws.log.read(cx).row_count()) >= 3
     });
-    (window, ws, prefs)
+    (window, ws, prefs, repo)
 }
 
 fn open_settings(cx: &mut TestAppContext, window: AnyWindowHandle) {
@@ -111,7 +115,7 @@ fn one_click_on_a_combo_entry_picks_it_and_a_long_list_keeps_its_scrollbar(
     cx: &mut TestAppContext,
 ) {
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, _ws, prefs) = window(cx);
+    let (window, _ws, prefs, _repo) = window(cx);
     open_settings(cx, window);
     // The Theme list is longer than the list shows: its scrollbar is drawn without a scroll or a hover.
     open_combo(cx, window, Page::Appearance, "desktop.ui.theme");
@@ -175,7 +179,7 @@ fn one_click_on_a_combo_entry_picks_it_and_a_long_list_keeps_its_scrollbar(
 #[gpui_kit::test]
 fn the_theme_is_previewed_while_browsing_and_esc_puts_the_stored_one_back(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, ws, _prefs) = window(cx);
+    let (window, ws, _prefs, _repo) = window(cx);
     let stored = cx.update(|cx| cx.global::<theme::CurrentTheme>().0.clone());
     let stored_bg = skin_bg(cx);
     // ---- The palette's theme picker: the highlight starts on the theme in force; a move repaints the
@@ -246,7 +250,7 @@ fn the_theme_is_previewed_while_browsing_and_esc_puts_the_stored_one_back(cx: &m
 #[gpui_kit::test]
 fn the_language_switches_every_text_at_once_without_a_restart(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, _ws, prefs) = window(cx);
+    let (window, _ws, prefs, _repo) = window(cx);
     back_to_english(cx);
     // ---- The palette's language picker previews the highlighted language; Esc puts English back.
     cx.update_window(window, |_, w, cx| {
@@ -295,7 +299,7 @@ fn the_language_switches_every_text_at_once_without_a_restart(cx: &mut TestAppCo
 #[gpui_kit::test]
 fn translate_git_terms_is_a_checkbox_that_switches_the_words_at_once(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, _ws, prefs) = window(cx);
+    let (window, _ws, prefs, _repo) = window(cx);
     back_to_english(cx);
     // French, as stored (every write reads the files again and installs the language they name).
     cx.update(|cx| PrefsStore::set_setting(cx, "desktop.ui.language", "fr"))
@@ -367,7 +371,7 @@ fn translate_git_terms_is_a_checkbox_that_switches_the_words_at_once(cx: &mut Te
 #[gpui_kit::test]
 fn reopening_settings_lands_on_the_last_section(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, _ws, _prefs) = window(cx);
+    let (window, _ws, _prefs, _repo) = window(cx);
     press(cx, window, "ctrl-,");
     settle(cx, window);
     assert_eq!(on_view(cx, window, |v, _, _| v.page()), Page::General);
@@ -407,7 +411,7 @@ fn reopening_settings_lands_on_the_last_section(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn the_row_tint_paints_the_log_rows(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, ws, _prefs) = window(cx);
+    let (window, ws, _prefs, _repo) = window(cx);
     // A row the cursor is not on (the selection paints over the band).
     let row = ws.read_with(cx, |ws, cx| {
         let log = ws.log.read(cx);

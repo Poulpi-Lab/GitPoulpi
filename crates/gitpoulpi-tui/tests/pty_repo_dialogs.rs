@@ -32,7 +32,7 @@ fn launch(
     session: &str,
     config_toml: &str,
     wait_for: &str,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, common::ConfigDir) {
     let config = tempfile::tempdir().expect("temp config dir");
     std::fs::write(config.path().join("config.toml"), config_toml).expect("seed config.toml");
     let term = common::launch(repo)
@@ -43,7 +43,8 @@ fn launch(
     let needle = wait_for.to_string();
     term.wait_for("the first window", STARTUP, move |s| s.contains(&needle))
         .unwrap_or_else(|e| panic!("{e}"));
-    (term, config)
+    let shared = common::share(&term, config);
+    (term, shared)
 }
 
 /// `Ctrl+O`, `i`: the Init dialog. Its folder is replaced (`Ctrl+U`,

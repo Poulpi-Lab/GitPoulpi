@@ -44,7 +44,7 @@ fn repo() -> FixtureRepo {
 }
 
 fn prefs_dir() -> std::path::PathBuf {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = gitpoulpi_testkit::process_tempdir().unwrap();
     let path = dir.path().to_path_buf();
     std::mem::forget(dir);
     path

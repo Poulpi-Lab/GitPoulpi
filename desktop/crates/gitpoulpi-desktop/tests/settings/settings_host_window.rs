@@ -210,15 +210,15 @@ fn the_launcher_alias_token_colour_and_primary_rows_act_on_a_temp_machine(cx: &m
         state_of(cx, window, Place::Launcher) == Some(State::Installed)
     });
     // The desktop build's own entry: it starts this program itself (no terminal), under its own name,
-    // class and icon, never the terminal launcher's `gitpoulpi.desktop`.
+    // class and icon, never the terminal launcher's `gitpoulpi.desktop`. `--launcher` gives the start the
+    // "Start tab from the launcher" (`general.startup_tab_launcher`), as the terminal entries do.
     let desktop_file = root.join("data/applications/gitpoulpi-desktop.desktop");
     let text = std::fs::read_to_string(&desktop_file).unwrap();
     let exe = gitpoulpi_desktop::settings::host_page::window_exe();
     assert!(
-        text.contains(&format!("\nExec={}\n", exe.display())),
+        text.contains(&format!("\nExec={} --launcher\n", exe.display())),
         "{text}"
     );
-    assert!(!text.contains("--launcher"), "{text}");
     assert!(
         text.contains("\nStartupWMClass=gitpoulpi-desktop\n"),
         "{text}"

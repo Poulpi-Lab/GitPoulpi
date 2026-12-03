@@ -12,7 +12,7 @@ use xtask::pty::{Screen, Terminal};
 
 const STEP: Duration = Duration::from_secs(30);
 
-fn launch(session: &str, log: Option<&std::path::Path>) -> (Terminal, tempfile::TempDir) {
+fn launch(session: &str, log: Option<&std::path::Path>) -> (Terminal, common::ConfigDir) {
     let repo = FixtureRepoBuilder::new()
         .unwrap()
         .commit("help tabs probe")
@@ -26,9 +26,10 @@ fn launch(session: &str, log: Option<&std::path::Path>) -> (Terminal, tempfile::
     if let Some(log) = log {
         builder = builder.env("GITPOULPI_OPEN_LOG", log);
     }
-    // The fixture repo has to outlive the app: leak it with the process.
-    std::mem::forget(repo);
-    builder.start()
+    // The fixture repo has to outlive the app: the terminal holds it.
+    let started = builder.start();
+    started.0.hold(repo);
+    started
 }
 
 /// Each tab's own marker (an entry title only that tab draws).

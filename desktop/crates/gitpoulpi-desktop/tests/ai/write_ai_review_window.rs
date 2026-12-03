@@ -32,7 +32,7 @@ fn comment_box(
     enabled: bool,
     fake: &std::sync::Arc<Fake>,
     text: &str,
-) -> (AnyWindowHandle, Ws, Host) {
+) -> (AnyWindowHandle, Ws, Host, gitpoulpi_testkit::FixtureRepo) {
     let host = Host::new();
     let repo = repo();
     configure(enabled, fake);
@@ -41,8 +41,7 @@ fn comment_box(
     go_to(cx, &ws, 3);
     key(cx, window, "c");
     type_composer(cx, window, &ws, text);
-    std::mem::forget(repo);
-    (window, ws, host)
+    (window, ws, host, repo)
 }
 
 fn draft_with(
@@ -65,7 +64,7 @@ fn with_ai_off_there_is_no_panel_and_nothing_runs(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     let fake = Fake::new("never asked");
-    let (window, ws, host) = comment_box(cx, false, &fake, "a draft");
+    let (window, ws, host, _repo) = comment_box(cx, false, &fake, "a draft");
     let v = view(cx, &ws);
     assert!(v.read_with(cx, |v, cx| v.composer_avail(cx).is_none()));
     key(cx, window, "alt-e");
@@ -84,7 +83,7 @@ fn alt_e_opens_the_panel_and_a_draft_fills_the_comment_in_one_undo_step(cx: &mut
     gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     let fake = Fake::new("Prefer a clearer name here.");
-    let (window, ws, host) = comment_box(cx, true, &fake, "my own draft");
+    let (window, ws, host, _repo) = comment_box(cx, true, &fake, "my own draft");
     assert!(view(cx, &ws).read_with(cx, |v, cx| v.composer_avail(cx).is_some()));
     key(cx, window, "alt-e");
     let p = panel(cx, &ws);
@@ -126,7 +125,7 @@ fn the_palette_rows_and_the_button_reach_the_same_panel_and_escape_stops_then_cl
     gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     let fake = Fake::hanging();
-    let (window, ws, _host) = comment_box(cx, true, &fake, "mine");
+    let (window, ws, _host, _repo) = comment_box(cx, true, &fake, "mine");
     run(cx, window, "palette.composer_write_with_ai");
     let p = panel(cx, &ws);
     assert!(
@@ -172,7 +171,7 @@ fn the_finish_summary_and_a_thread_reply_have_their_own_purpose_and_draft_into_t
     gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     let fake = Fake::new("Looks good overall.");
-    let (window, ws, host) = comment_box(cx, true, &fake, "");
+    let (window, ws, host, _repo) = comment_box(cx, true, &fake, "");
     // The Finish review panel: the summary of the review.
     key(cx, window, "escape");
     focus_review(cx, window, &ws);

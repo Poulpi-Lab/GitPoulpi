@@ -27,8 +27,11 @@ fn gitconfig(dir: &Path) -> PathBuf {
 }
 
 /// A clone of a repository with a submodule: the submodule is declared and
-/// recorded but not cloned. Returns the clone's root, with its holder.
-fn clone_with_uncloned_submodule(gitconfig: &Path) -> (tempfile::TempDir, PathBuf) {
+/// recorded but not cloned. Returns the clone's root, with its holder (the
+/// clone's folder and the source, which must outlive the submodule update).
+fn clone_with_uncloned_submodule(
+    gitconfig: &Path,
+) -> ((tempfile::TempDir, gitpoulpi_testkit::FixtureRepo), PathBuf) {
     let source = FixtureRepoBuilder::new()
         .unwrap()
         .commit("initial")
@@ -46,12 +49,10 @@ fn clone_with_uncloned_submodule(gitconfig: &Path) -> (tempfile::TempDir, PathBu
         .status()
         .unwrap();
     assert!(status.success());
-    // The source must outlive the clone's submodule update.
-    std::mem::forget(source);
-    (holder, clone)
+    ((holder, source), clone)
 }
 
-fn launch(repo: &Path, session: &str, gitconfig: &Path) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str, gitconfig: &Path) -> (Terminal, common::ConfigDir) {
     common::launch(repo)
         .session(session)
         .env("GIT_CONFIG_GLOBAL", gitconfig)

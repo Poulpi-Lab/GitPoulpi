@@ -215,7 +215,7 @@ fn the_last_error_commands_copy_and_open_the_failure_and_say_when_there_is_none(
 #[gpui_kit::test]
 fn the_application_tab_reads_the_log_files_and_clearing_asks_first(cx: &mut TestAppContext) {
     let repo = repo();
-    let dir = tempfile::tempdir().unwrap();
+    let dir = gitpoulpi_testkit::process_tempdir().unwrap();
     let logger = gitpoulpi_log::init(gitpoulpi_log::Options {
         dir: Some(dir.path().to_path_buf()),
         level: Level::Trace,
@@ -360,7 +360,7 @@ fn cancelling_with_no_job_running_says_so(cx: &mut TestAppContext) {
 // ---- the grouped push ------------------------------------------------------------------------------
 
 fn add_backup_remote(repo: &FixtureRepo) {
-    let temp = tempfile::tempdir().unwrap();
+    let temp = gitpoulpi_testkit::process_tempdir().unwrap();
     let dir = temp.path().to_path_buf();
     std::mem::forget(temp);
     let bare = dir.join("backup.git");

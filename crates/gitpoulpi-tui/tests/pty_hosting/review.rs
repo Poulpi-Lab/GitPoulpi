@@ -57,7 +57,7 @@ pub(crate) fn launch_review(
     mock: &MockHost,
     repo: &FixtureRepo,
     session: &str,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, crate::common::ConfigDir) {
     launch_review_with(mock, repo, session, "")
 }
 
@@ -67,7 +67,7 @@ pub(crate) fn launch_review_with(
     repo: &FixtureRepo,
     session: &str,
     extra: &str,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, crate::common::ConfigDir) {
     launch_unlinked(
         repo,
         session,

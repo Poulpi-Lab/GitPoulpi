@@ -17,7 +17,7 @@ use gitpoulpi_testkit::FixtureRepo;
 fn config_dir() -> PathBuf {
     static ONCE: Once = Once::new();
     static DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
-    let dir = DIR.get_or_init(|| tempfile::tempdir().unwrap().keep());
+    let dir = DIR.get_or_init(|| gitpoulpi_testkit::process_tempdir().unwrap().keep());
     ONCE.call_once(|| {
         std::env::set_var("GITPOULPI_CONFIG_DIR", dir);
         std::env::set_var("XDG_CONFIG_HOME", dir);

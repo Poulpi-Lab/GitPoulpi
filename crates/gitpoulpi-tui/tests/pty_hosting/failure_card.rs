@@ -21,7 +21,7 @@ fn create_and_fail(
     status: u16,
 ) -> (
     Terminal,
-    tempfile::TempDir,
+    crate::common::ConfigDir,
     Mock,
     gitpoulpi_testkit::FixtureRepo,
 ) {

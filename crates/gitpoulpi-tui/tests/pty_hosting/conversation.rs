@@ -18,7 +18,7 @@ fn launch(
     cols: u16,
 ) -> (
     Terminal,
-    tempfile::TempDir,
+    crate::common::ConfigDir,
     Mock,
     gitpoulpi_testkit::FixtureRepo,
 ) {

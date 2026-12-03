@@ -79,7 +79,7 @@ impl Work {
     }
 }
 
-fn launch(repo: &Path, session: &str, work: &Work) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str, work: &Work) -> (Terminal, common::ConfigDir) {
     common::launch(repo)
         .session(session)
         .config(work.config())

@@ -364,6 +364,10 @@ pub struct Terminal {
     rows: u16,
     /// When input was last written; `settle` skips deliberately paced input.
     last_input: Instant,
+    /// What must outlive the child (its config dir, the fixture repo it runs
+    /// in, a mock server), see [`Terminal::hold`]. Fields drop after `Drop`
+    /// has run, so these go only once the child is dead.
+    held: Mutex<Vec<Box<dyn std::any::Any + Send>>>,
 }
 
 impl Terminal {
@@ -612,6 +616,7 @@ impl Terminal {
             child: Mutex::new(child),
             writer,
             last_input: Instant::now(),
+            held: Mutex::new(Vec::new()),
             inner,
             reader: Some(handle),
             cols: builder.cols,
@@ -792,6 +797,17 @@ impl Terminal {
         } else {
             Err(Error::Pty(msg))
         }
+    }
+
+    /// Keeps `guard` (a `tempfile::TempDir`, a fixture repo, a mock server)
+    /// alive until the child is killed, then drops it: a test hands over what
+    /// the program under test uses instead of leaking it with
+    /// `std::mem::forget`, which left a temp dir behind for every test run.
+    pub fn hold(&self, guard: impl std::any::Any + Send) {
+        self.held
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push(Box::new(guard));
     }
 
     /// Kills the child but keeps the `Terminal`, so a test can watch what

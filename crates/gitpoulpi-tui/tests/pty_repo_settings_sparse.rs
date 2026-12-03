@@ -29,7 +29,7 @@ fn layered() -> FixtureRepo {
         .build()
 }
 
-fn open_page(repo: &Path, session: &str) -> (Terminal, tempfile::TempDir) {
+fn open_page(repo: &Path, session: &str) -> (Terminal, common::ConfigDir) {
     let (mut term, config) = common::launch(repo)
         .session(session)
         .size(200, 60)

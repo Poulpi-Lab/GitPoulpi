@@ -55,6 +55,8 @@ pub struct Win {
     pub shell: Entity<Shell>,
     pub prefs: PathBuf,
     pub _dir: tempfile::TempDir,
+    /// Fixture repositories the window works on, removed with it ([`Win::keeping`]).
+    pub _repos: Vec<gitpoulpi_testkit::FixtureRepo>,
 }
 
 fn init_app(cx: &mut TestAppContext, prefs: &Path) {
@@ -85,6 +87,7 @@ pub fn open_on_in(cx: &mut TestAppContext, repo: &Path, dir: tempfile::TempDir) 
         shell,
         prefs: dir.path().to_path_buf(),
         _dir: dir,
+        _repos: Vec::new(),
     }
 }
 
@@ -97,6 +100,7 @@ pub fn launch_in(cx: &mut TestAppContext, launch: Launch, dir: tempfile::TempDir
         shell,
         prefs: dir.path().to_path_buf(),
         _dir: dir,
+        _repos: Vec::new(),
     }
 }
 
@@ -111,6 +115,12 @@ pub fn relaunch(
 }
 
 impl Win {
+    /// This window, keeping `repo` alive as long as it is.
+    pub fn keeping(mut self, repo: gitpoulpi_testkit::FixtureRepo) -> Win {
+        self._repos.push(repo);
+        self
+    }
+
     /// Runs `f` on the shell with the window.
     pub fn with<R>(
         &self,

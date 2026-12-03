@@ -49,7 +49,7 @@ fn stage_edit(repo: &FixtureRepo) {
     repo.git(&["add", "a.txt"]);
 }
 
-fn launch(repo: &Path, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str) -> (Terminal, common::ConfigDir) {
     common::launch(repo)
         .session(session)
         .size(200, 60)

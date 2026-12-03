@@ -41,7 +41,7 @@ fn launch(
     repo: &FixtureRepo,
     session: &str,
     config_toml: Option<String>,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, common::ConfigDir) {
     common::launch(repo.root())
         .session(session)
         .config(config_toml.as_deref().unwrap_or_default())
@@ -598,7 +598,7 @@ fn launch_wip(
     repo: &FixtureRepo,
     session: &str,
     config_toml: Option<String>,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, common::ConfigDir) {
     common::launch(repo.root())
         .session(session)
         .config(config_toml.as_deref().unwrap_or_default())
@@ -736,7 +736,7 @@ fn launch_pr(
     repo: &FixtureRepo,
     session: &str,
     config_toml: String,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, common::ConfigDir) {
     let config = tempfile::tempdir().expect("temp config dir");
     std::fs::write(config.path().join("config.toml"), config_toml).unwrap();
     let empty_git_config = config.path().join("empty.gitconfig");
@@ -754,7 +754,8 @@ fn launch_pr(
         s.contains("add b file") && s.contains("initial commit")
     })
     .unwrap_or_else(|e| panic!("{e}"));
-    (term, config)
+    let shared = common::share(&term, config);
+    (term, shared)
 }
 
 /// Settings > AI, one action's block end to end: pick a profile for

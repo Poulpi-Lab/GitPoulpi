@@ -75,7 +75,7 @@ pub fn open(cx: &mut TestAppContext, repo: &FixtureRepo) -> Opened {
 
 /// Like [`open`] for a fixture whose local branch to wait for is `branch`.
 pub fn open_waiting(cx: &mut TestAppContext, repo: &FixtureRepo, branch: &str) -> Opened {
-    let prefs = tempfile::tempdir().unwrap();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     let backend = Backend::start(repo.root()).unwrap();
     cx.executor().allow_parking();
     cx.update(|cx| {

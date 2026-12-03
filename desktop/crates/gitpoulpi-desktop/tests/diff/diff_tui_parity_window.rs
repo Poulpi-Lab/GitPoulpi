@@ -52,7 +52,7 @@ fn open_diff(
     repo: &FixtureRepo,
     minimap: bool,
 ) -> (AnyWindowHandle, Entity<Workspace>, Entity<DiffPane>) {
-    let prefs = tempfile::tempdir().unwrap();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     let paths = gitpoulpi_config::ConfigPaths::for_dir(prefs.path());
     gitpoulpi_config::DesktopConfig::set_in_file(&paths, "ui.diff_layout", "inline").unwrap();
     if minimap {

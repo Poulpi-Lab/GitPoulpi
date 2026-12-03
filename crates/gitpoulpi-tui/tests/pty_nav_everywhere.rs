@@ -22,7 +22,7 @@ fn repo() -> FixtureRepo {
         .build()
 }
 
-fn launch_in(repo: &FixtureRepo, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch_in(repo: &FixtureRepo, session: &str) -> (Terminal, common::ConfigDir) {
     let config = tempfile::tempdir().unwrap();
     let term = common::launch(repo.root())
         .session(session)
@@ -32,7 +32,8 @@ fn launch_in(repo: &FixtureRepo, session: &str) -> (Terminal, tempfile::TempDir)
         .ready("nav-everywhere-commit")
         .mouse_capture()
         .spawn();
-    (term, config)
+    let shared = common::share(&term, config);
+    (term, shared)
 }
 
 fn wait(term: &mut Terminal, what: &str, f: impl FnMut(&Screen) -> bool) -> Screen {

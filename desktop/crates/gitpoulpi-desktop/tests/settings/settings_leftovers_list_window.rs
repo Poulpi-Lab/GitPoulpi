@@ -13,7 +13,13 @@ use gpui_kit::{
     px, AnyWindowHandle, AppContext as _, Entity, Keystroke, Modifiers, TestAppContext,
 };
 
-fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, tempfile::TempDir) {
+fn open(
+    cx: &mut TestAppContext,
+) -> (
+    AnyWindowHandle,
+    tempfile::TempDir,
+    gitpoulpi_testkit::FixtureRepo,
+) {
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()
@@ -28,13 +34,12 @@ fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, tempfile::TempDir) {
     let (window, _ws): (AnyWindowHandle, Entity<Workspace>) =
         cx.update(|cx| app::open_main_window(backend, cx).unwrap());
     cx.run_until_parked();
-    std::mem::forget(repo);
     cx.update_window(window, |_, w, cx| {
         settings::open(Some(Page::Profiles), w, cx);
     })
     .unwrap();
     settle(cx, window);
-    (window, dir)
+    (window, dir, repo)
 }
 
 fn on_view<R>(
@@ -61,7 +66,7 @@ fn press(cx: &mut TestAppContext, window: AnyWindowHandle, key: &'static str) {
 #[gpui_kit::test]
 fn a_list_title_is_drawn_in_the_top_border_of_its_box(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, _dir) = open(cx);
+    let (window, _dir, _repo) = open(cx);
     on_view(cx, window, |v, w, cx| v.set_sub_tab(SubTab::List, w, cx));
     assert!(
         drawn(cx, window, "set-list-title"),
@@ -88,7 +93,7 @@ fn a_list_title_is_drawn_in_the_top_border_of_its_box(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn a_search_jump_flashes_its_row_until_the_next_key_or_click(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, _dir) = open(cx);
+    let (window, _dir, _repo) = open(cx);
     assert_eq!(on_view(cx, window, |v, _, _| v.flashing()), None);
     on_view(cx, window, |v, w, cx| v.set_query("minimap", w, cx));
     let at = bounds(cx, window, "set-popup-row-0").center();

@@ -82,8 +82,8 @@ fn launch(repo: &FixtureRepo, session: &str) -> Terminal {
         .env("GITPOULPI_OPEN_LOG", opened_log(repo))
         .mouse_capture()
         .spawn();
-    // The config dir lives as long as the test: leak it with the terminal.
-    std::mem::forget(config);
+    // The config dir lives as long as the app: the terminal holds it.
+    term.hold(config);
     term.wait_for("the Flow button", STEP, |s| s.contains("Flow \u{25BE}"))
         .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     term

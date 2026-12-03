@@ -42,7 +42,7 @@ fn fixture() -> gitpoulpi_testkit::FixtureRepo {
         .build()
 }
 
-fn launch(repo: &Path, session: &str, config: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str, config: &str) -> (Terminal, common::ConfigDir) {
     common::launch(repo)
         .session(session)
         .config(config)

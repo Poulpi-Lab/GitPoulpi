@@ -19,9 +19,13 @@ fn open_with(
     cx: &mut TestAppContext,
     placement: &str,
     fallback: &str,
-) -> (gpui_kit::AnyWindowHandle, VisualTestContext) {
-    let (w, v, _, _) = open_full(cx, placement, fallback, None, "");
-    (w, v)
+) -> (
+    gpui_kit::AnyWindowHandle,
+    VisualTestContext,
+    gitpoulpi_testkit::FixtureRepo,
+) {
+    let (w, v, _, _, repo) = open_full(cx, placement, fallback, None, "");
+    (w, v, repo)
 }
 
 /// The window over a canned network (none when `canned` is `None`: every lookup fails) and a temporary
@@ -37,6 +41,7 @@ fn open_full(
     VisualTestContext,
     gpui_kit::Entity<LogPanel>,
     Arc<Canned>,
+    gitpoulpi_testkit::FixtureRepo,
 ) {
     open_repo(cx, repo_with_side(), placement, fallback, canned, sources)
 }
@@ -54,17 +59,18 @@ fn open_repo(
     VisualTestContext,
     gpui_kit::Entity<LogPanel>,
     Arc<Canned>,
+    gitpoulpi_testkit::FixtureRepo,
 ) {
     isolate_process_env();
     let canned = canned.unwrap_or_default();
-    let cache = tempfile::tempdir().unwrap();
+    let cache = gitpoulpi_testkit::process_tempdir().unwrap();
     let setup = AvatarSetup {
         fetch: canned.clone(),
         cache_dir: Some(cache.path().to_path_buf()),
     };
     cx.update(|cx| cx.set_global(setup));
     std::mem::forget(cache);
-    let prefs = tempfile::tempdir().unwrap();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     let paths = gitpoulpi_config::ConfigPaths::for_dir(prefs.path());
     for (k, v) in [("ui.avatars", placement), ("ui.avatar_fallback", fallback)] {
         gitpoulpi_config::DesktopConfig::set_in_file(&paths, k, v).unwrap();
@@ -74,7 +80,6 @@ fn open_repo(
     }
     let (window, ws) = open(cx, repo.root(), prefs.path());
     std::mem::forget(prefs);
-    std::mem::forget(repo);
     wait_until(cx, "the Log", |cx| {
         ws.read_with(cx, |ws, cx| ws.log.read(cx).row_count()) >= 3
     });
@@ -88,7 +93,7 @@ fn open_repo(
     }
     let v = VisualTestContext::from_window(window, cx);
     let log = ws.read_with(cx, |ws, _| ws.log.clone());
-    (window, v, log, canned)
+    (window, v, log, canned, repo)
 }
 
 fn redraw(cx: &mut TestAppContext, window: gpui_kit::AnyWindowHandle) {
@@ -138,7 +143,7 @@ fn bounds(
 #[gpui_kit::test]
 fn avatars_sit_in_the_commit_circles_with_the_graph_placement(cx: &mut TestAppContext) {
     for fallback in ["identicon", "initials"] {
-        let (_w, mut v) = open_with(cx, "graph", fallback);
+        let (_w, mut v, _repo) = open_with(cx, "graph", fallback);
         let b = bounds(&mut v, "log-avatar-graph-0").expect("an avatar in the first circle");
         assert!(
             b.size.width > px(8.0) && b.size.width < px(2.0 * AVATAR_NODE_R),
@@ -154,7 +159,7 @@ fn avatars_sit_in_the_commit_circles_with_the_graph_placement(cx: &mut TestAppCo
 
 #[gpui_kit::test]
 fn the_author_placement_puts_a_round_picture_at_the_start_of_the_column(cx: &mut TestAppContext) {
-    let (_w, mut v) = open_with(cx, "author", "initials");
+    let (_w, mut v, _repo) = open_with(cx, "author", "initials");
     let b = bounds(&mut v, "log-avatar-author-0").expect("an avatar in the Author column");
     assert!(b.size.height <= px(CH) && b.size.width == b.size.height);
     assert!(
@@ -165,7 +170,7 @@ fn the_author_placement_puts_a_round_picture_at_the_start_of_the_column(cx: &mut
 
 #[gpui_kit::test]
 fn no_avatar_is_drawn_when_they_are_off(cx: &mut TestAppContext) {
-    let (_w, mut v) = open_with(cx, "off", "identicon");
+    let (_w, mut v, _repo) = open_with(cx, "off", "identicon");
     assert!(bounds(&mut v, "log-avatar-graph-0").is_none());
     assert!(bounds(&mut v, "log-avatar-author-0").is_none());
 }
@@ -180,7 +185,7 @@ fn a_merge_keeps_its_double_ring_and_has_no_avatar(cx: &mut TestAppContext) {
     use gitpoulpi_desktop::graph::Mark;
     let repo = repo_with_side();
     repo.git(&["merge", "-q", "--no-ff", "side", "-m", "merge side"]);
-    let (window, mut v, log, _) = open_repo(cx, repo, "graph", "initials", None, "");
+    let (window, mut v, log, _, _repo) = open_repo(cx, repo, "graph", "initials", None, "");
     redraw(cx, window);
     let parents = log.read_with(&v, |l, _| l.graph().nodes[0].parents.len());
     assert_eq!(parents, 2, "row 0 is the merge");
@@ -227,7 +232,8 @@ fn assert_red(image: &gpui_kit::Image) {
 
 #[gpui_kit::test]
 fn a_found_picture_replaces_the_fallback_in_the_graph_circle(cx: &mut TestAppContext) {
-    let (w, mut v, log, canned) = open_full(cx, "graph", "identicon", Some(gravatar_red()), "");
+    let (w, mut v, log, canned, _repo) =
+        open_full(cx, "graph", "identicon", Some(gravatar_red()), "");
     wait_for_selector(cx, w, &mut v, "log-avatar-picture-0");
     assert!(canned.calls_to("gravatar") >= 1);
     let pictures = log.read_with(cx, |l, _| l.pictures());
@@ -240,7 +246,7 @@ fn a_found_picture_replaces_the_fallback_in_the_graph_circle(cx: &mut TestAppCon
 
 #[gpui_kit::test]
 fn a_found_picture_replaces_the_fallback_in_the_author_column(cx: &mut TestAppContext) {
-    let (w, mut v, _log, _) = open_full(cx, "author", "initials", Some(gravatar_red()), "");
+    let (w, mut v, _log, _, _repo) = open_full(cx, "author", "initials", Some(gravatar_red()), "");
     let b = wait_for_selector(cx, w, &mut v, "log-avatar-picture-0");
     assert!(b.size.width == b.size.height && b.size.height <= px(CH));
     assert!(v.debug_bounds("log-avatar-initials-0").is_none());
@@ -250,7 +256,7 @@ fn a_found_picture_replaces_the_fallback_in_the_author_column(cx: &mut TestAppCo
 #[gpui_kit::test]
 fn the_identicon_is_the_shared_one_while_no_picture_is_known(cx: &mut TestAppContext) {
     // No rule on the canned network: every lookup fails, the fallback stays.
-    let (w, mut v, log, _) = open_full(cx, "graph", "identicon", None, "");
+    let (w, mut v, log, _, _repo) = open_full(cx, "graph", "identicon", None, "");
     wait_for_selector(cx, w, &mut v, "log-avatar-identicon-0");
     let pictures = log.read_with(cx, |l, _| l.pictures());
     let Shown::Identicon(image) =
@@ -267,7 +273,7 @@ fn the_identicon_is_the_shared_one_while_no_picture_is_known(cx: &mut TestAppCon
 #[gpui_kit::test]
 fn sources_without_a_connected_host_ask_nobody_and_show_the_fallback(cx: &mut TestAppContext) {
     // `hosting` only, and no code host is connected: Gravatar is not asked, the picture never comes.
-    let (w, mut v, _log, canned) =
+    let (w, mut v, _log, canned, _repo) =
         open_full(cx, "graph", "identicon", Some(gravatar_red()), "hosting");
     wait_for_selector(cx, w, &mut v, "log-avatar-identicon-0");
     for _ in 0..20 {
@@ -286,7 +292,8 @@ fn sources_without_a_connected_host_ask_nobody_and_show_the_fallback(cx: &mut Te
 
 #[gpui_kit::test]
 fn off_fetches_nothing(cx: &mut TestAppContext) {
-    let (w, mut v, _log, canned) = open_full(cx, "off", "identicon", Some(gravatar_red()), "");
+    let (w, mut v, _log, canned, _repo) =
+        open_full(cx, "off", "identicon", Some(gravatar_red()), "");
     for _ in 0..10 {
         redraw(cx, w);
         std::thread::sleep(Duration::from_millis(25));
@@ -319,7 +326,7 @@ fn tip_on(
 
 #[gpui_kit::test]
 fn the_avatar_in_a_commit_circle_says_its_author_on_hover(cx: &mut TestAppContext) {
-    let (w, mut v) = open_with(cx, "graph", "initials");
+    let (w, mut v, _repo) = open_with(cx, "graph", "initials");
     let tip = tip_on(cx, w, &mut v, "log-avatar-graph-0").expect("a tooltip on the graph avatar");
     assert!(
         tip.contains(EMAIL) && tip.contains('<'),
@@ -329,7 +336,7 @@ fn the_avatar_in_a_commit_circle_says_its_author_on_hover(cx: &mut TestAppContex
 
 #[gpui_kit::test]
 fn the_avatar_in_the_author_column_says_its_author_on_hover(cx: &mut TestAppContext) {
-    let (w, mut v) = open_with(cx, "author", "initials");
+    let (w, mut v, _repo) = open_with(cx, "author", "initials");
     let tip = tip_on(cx, w, &mut v, "log-avatar-author-0").expect("a tooltip on the author avatar");
     assert!(
         tip.contains(EMAIL) && tip.contains('<'),

@@ -28,7 +28,7 @@ fn fixture() -> FixtureRepo {
         .build()
 }
 
-fn launch(repo: &FixtureRepo, session: &str, ui: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &FixtureRepo, session: &str, ui: &str) -> (Terminal, common::ConfigDir) {
     let toml = format!("[ui]\ngraph_renderer = \"text\"\n{ui}");
     common::launch(repo.root())
         .session(session)

@@ -46,7 +46,7 @@ fn project() -> FixtureRepo {
 }
 
 fn open_project(cx: &mut TestAppContext, repo: &FixtureRepo) -> Opened {
-    let prefs = tempfile::tempdir().unwrap();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     let opened = open(cx, repo.root(), prefs.path());
     std::mem::forget(prefs);
     let ws = opened.1.clone();
@@ -763,7 +763,7 @@ fn staging_a_secret_with_the_hover_button_asks_first_cancel_stages_nothing_stage
 ) {
     let repo = project();
     std::fs::write(repo.root().join(".env"), "TOKEN=abc\n").unwrap();
-    let prefs = tempfile::tempdir().unwrap();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     let (window, ws) = open(cx, repo.root(), prefs.path());
     std::mem::forget(prefs);
     wait_until(cx, "the working changes", |cx| {

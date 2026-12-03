@@ -70,7 +70,7 @@ struct LogWin {
 
 fn open_log_window(cx: &mut TestAppContext) -> LogWin {
     let repo = log_repo();
-    let prefs = tempfile::tempdir().unwrap();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     let path = prefs.path().to_path_buf();
     std::mem::forget(prefs);
     let (window, ws) = open(cx, repo.root(), &path);
@@ -230,7 +230,7 @@ fn diff_repo() -> FixtureRepo {
 }
 
 fn open_diff(cx: &mut TestAppContext, repo: &FixtureRepo) -> (AnyWindowHandle, Entity<DiffPane>) {
-    let prefs = tempfile::tempdir().unwrap();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     gitpoulpi_config::DesktopConfig::set_in_file(
         &gitpoulpi_config::ConfigPaths::for_dir(prefs.path()),
         "ui.diff_layout",

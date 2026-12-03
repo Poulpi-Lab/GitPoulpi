@@ -39,7 +39,7 @@ fn launch(
     session: &str,
     config_toml: &str,
     ready: &str,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, common::ConfigDir) {
     let config = tempfile::tempdir().expect("temp config dir");
     if !config_toml.is_empty() {
         std::fs::write(config.path().join("config.toml"), config_toml).unwrap();
@@ -52,7 +52,8 @@ fn launch(
     let ready = ready.to_string();
     term.wait_for("the first window", STARTUP, move |s| s.contains(&ready))
         .unwrap_or_else(|e| panic!("{e}"));
-    (term, config)
+    let shared = common::share(&term, config);
+    (term, shared)
 }
 
 /// Forward slashes: typing a literal `\` through ConPTY's synthetic input

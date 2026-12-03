@@ -15,7 +15,7 @@ use crate::refs_ops_common::{run_op, wait_until, Opened};
 
 /// Opens the window on a fixture that has no `topic` branch, once the Refs sidebar lists its branch.
 pub fn open_plain(cx: &mut TestAppContext, repo: &FixtureRepo) -> Opened {
-    let prefs = tempfile::tempdir().unwrap();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     let backend = Backend::start(repo.root()).unwrap();
     cx.executor().allow_parking();
     cx.update(|cx| {

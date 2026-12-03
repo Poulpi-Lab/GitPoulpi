@@ -81,6 +81,7 @@ pub fn open_session_with_config(cx: &mut TestAppContext, root: &Path, config: Op
         shell,
         prefs: dir.path().to_path_buf(),
         _dir: dir,
+        _repos: Vec::new(),
     }
 }
 

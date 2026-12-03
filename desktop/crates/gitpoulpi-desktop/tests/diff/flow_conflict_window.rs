@@ -78,7 +78,7 @@ fn finish_until_conflict(cx: &mut TestAppContext, window: AnyWindowHandle) {
 #[gpui_kit::test]
 fn a_conflict_stops_the_run_and_continue_or_abort_answers(cx: &mut TestAppContext) {
     let repo = conflict_repo();
-    let prefs = tempfile::tempdir().unwrap();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     let backend = Backend::start(repo.root()).unwrap();
     cx.executor().allow_parking();
     cx.update(|cx| {

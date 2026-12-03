@@ -27,7 +27,7 @@ const ROWS: u16 = 50;
 /// REMOTE section (and in menus about it).
 const REMOTE: &str = "zeta-fork";
 
-fn launch(repo: &Path, session: &str, wait_for: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str, wait_for: &str) -> (Terminal, common::ConfigDir) {
     let config = tempfile::tempdir().expect("temp config dir");
     let term = common::launch(repo)
         .session(session)
@@ -37,7 +37,8 @@ fn launch(repo: &Path, session: &str, wait_for: &str) -> (Terminal, tempfile::Te
     let needle = wait_for.to_string();
     term.wait_for("the fixture loaded", STARTUP, move |s| s.contains(&needle))
         .unwrap_or_else(|e| panic!("{e}"));
-    (term, config)
+    let shared = common::share(&term, config);
+    (term, shared)
 }
 
 /// A repository with two remotes, both holding `main` and both fetched,

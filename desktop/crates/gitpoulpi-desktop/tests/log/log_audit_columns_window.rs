@@ -33,7 +33,7 @@ fn shown(cx: &mut TestAppContext, win: &Win) -> Vec<C> {
 
 #[gpui_kit::test]
 fn hidden_and_added_columns_survive_a_restart(cx: &mut TestAppContext) {
-    let prefs = tempfile::tempdir().unwrap();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     let path = prefs.path().to_path_buf();
     std::mem::forget(prefs);
     let mut win = open_drawn_in(cx, repo(), 5, path.clone());

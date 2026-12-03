@@ -9,7 +9,8 @@ use serde_json::Value;
 
 fn config_dir() -> &'static Path {
     static DIR: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
-    DIR.get_or_init(|| tempfile::tempdir().unwrap()).path()
+    DIR.get_or_init(|| gitpoulpi_testkit::process_tempdir().unwrap())
+        .path()
 }
 
 /// A gitconfig that lets the daemon clone local submodules (git >= 2.38.1
@@ -17,7 +18,9 @@ fn config_dir() -> &'static Path {
 fn global_gitconfig() -> &'static Path {
     static FILE: std::sync::OnceLock<tempfile::NamedTempFile> = std::sync::OnceLock::new();
     FILE.get_or_init(|| {
-        let file = tempfile::NamedTempFile::new().unwrap();
+        // In the per-process folder removed at exit: a `static` is never dropped.
+        let dir = gitpoulpi_testkit::process_tempdir().unwrap().keep();
+        let file = tempfile::NamedTempFile::new_in(dir).unwrap();
         std::fs::write(file.path(), "[protocol \"file\"]\n\tallow = always\n").unwrap();
         file
     })

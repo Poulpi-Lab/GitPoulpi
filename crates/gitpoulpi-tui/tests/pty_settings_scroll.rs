@@ -15,7 +15,7 @@ const STEP: Duration = Duration::from_secs(30);
 const UP: &str = "\u{2191}";
 const DOWN: &str = "\u{2193}";
 
-fn open_settings() -> (Terminal, tempfile::TempDir, gitpoulpi_testkit::FixtureRepo) {
+fn open_settings() -> (Terminal, common::ConfigDir, gitpoulpi_testkit::FixtureRepo) {
     let repo = FixtureRepoBuilder::new()
         .unwrap()
         .commit_file("a.txt", "x\n", "one")

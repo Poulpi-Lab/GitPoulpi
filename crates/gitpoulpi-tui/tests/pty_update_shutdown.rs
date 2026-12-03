@@ -14,7 +14,7 @@ use gitpoulpi_testkit::FixtureRepoBuilder;
 
 const STEP: Duration = Duration::from_secs(40);
 
-fn launch(session: &str) -> (xtask::pty::Terminal, tempfile::TempDir) {
+fn launch(session: &str) -> (xtask::pty::Terminal, common::ConfigDir) {
     let repo = FixtureRepoBuilder::new()
         .unwrap()
         .commit("update shutdown probe")
@@ -26,7 +26,7 @@ fn launch(session: &str) -> (xtask::pty::Terminal, tempfile::TempDir) {
         .no_exit_pause()
         .ready("update shutdown probe")
         .start();
-    std::mem::forget(repo);
+    term.hold(repo);
     common::wait_for_viewer(config.path(), session);
     (term, config)
 }

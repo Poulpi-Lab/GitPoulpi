@@ -39,7 +39,7 @@ fn blocked_fixture() -> FixtureRepo {
     repo
 }
 
-fn launch(repo: &Path, session: &str, config_toml: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str, config_toml: &str) -> (Terminal, common::ConfigDir) {
     let (term, config) = common::launch(repo)
         .session(session)
         .config(config_toml)

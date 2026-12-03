@@ -53,7 +53,7 @@ fn write_workflow(repo: &FixtureRepo, workflow: &Workflow) {
 }
 
 fn open(cx: &mut TestAppContext, repo: &FixtureRepo, configured: bool) -> Opened {
-    let prefs = tempfile::tempdir().unwrap();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     let backend = Backend::start(repo.root()).unwrap();
     cx.executor().allow_parking();
     cx.update(|cx| {

@@ -149,7 +149,7 @@ fn rewrite_fixture() -> FixtureRepo {
         .build()
 }
 
-fn open_workbench(repo: &FixtureRepo, session: &str) -> (Terminal, tempfile::TempDir) {
+fn open_workbench(repo: &FixtureRepo, session: &str) -> (Terminal, common::ConfigDir) {
     let config = tempfile::tempdir().expect("temp config dir");
     let mut term = common::launch(repo.root())
         .session(session)
@@ -165,7 +165,8 @@ fn open_workbench(repo: &FixtureRepo, session: &str) -> (Terminal, tempfile::Tem
     wait(&mut term, "the workbench", |s| {
         s.contains("Rewrite history") && s.contains("Add a rule to start")
     });
-    (term, config)
+    let shared = common::share(&term, config);
+    (term, shared)
 }
 
 #[test]

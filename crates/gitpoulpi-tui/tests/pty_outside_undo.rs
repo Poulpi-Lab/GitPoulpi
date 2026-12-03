@@ -18,7 +18,7 @@ const STEP: Duration = Duration::from_secs(40);
 
 struct Rig {
     term: Terminal,
-    _config: tempfile::TempDir,
+    _config: common::ConfigDir,
 }
 
 fn launch(repo: &FixtureRepo, session: &str) -> Rig {

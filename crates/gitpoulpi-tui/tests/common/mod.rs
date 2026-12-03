@@ -42,6 +42,18 @@ const STARTUP: Duration = Duration::from_secs(60);
 
 type Ready = Box<dyn FnMut(&Screen) -> bool>;
 
+/// The config directory [`Launch::start`] made, shared with the terminal.
+pub type ConfigDir = std::sync::Arc<tempfile::TempDir>;
+
+/// Shares a config directory a test made itself (for [`Launch::spawn`]) with
+/// the terminal, as [`Launch::start`] does: removed once both are dropped,
+/// so never under the running app.
+pub fn share(term: &Terminal, dir: tempfile::TempDir) -> ConfigDir {
+    let dir = std::sync::Arc::new(dir);
+    term.hold(dir.clone());
+    dir
+}
+
 /// A pty launch of the TUI. Start with [`launch`].
 pub struct Launch {
     repo: PathBuf,
@@ -282,13 +294,19 @@ impl Launch {
         self.run(&dir)
     }
 
-    /// Spawns against a fresh config directory, returned so it outlives the run.
-    pub fn start(self) -> (Terminal, tempfile::TempDir) {
+    /// Spawns against a fresh config directory. The terminal holds one share
+    /// of it ([`Terminal::hold`]) and the test gets the other, so the
+    /// directory is removed once both are gone: never while the program
+    /// under test still runs (it would write `recent.toml` back into a
+    /// recreated folder that nothing removes), and never leaked.
+    pub fn start(self) -> (Terminal, ConfigDir) {
         let dir = tempfile::tempdir().expect("temp config dir");
         if let Some(toml) = self.config.as_ref().filter(|t| !t.is_empty()) {
             std::fs::write(dir.path().join("config.toml"), toml).expect("seed config.toml");
         }
+        let dir = std::sync::Arc::new(dir);
         let term = self.run(dir.path());
+        term.hold(dir.clone());
         (term, dir)
     }
 
@@ -367,6 +385,15 @@ impl Launch {
             // developer's own terminal emulator.
             .env("TERMINAL", "")
             .env("GITPOULPI_DESKTOP_NO_HOOKS", "1");
+        // The app's own temp files (the "Edit in" image copies, the external
+        // diff tool's sides) go in the config dir, removed with it: the pty
+        // driver ends the app with a signal, so its exit cleanup never runs.
+        // Unix only: Git for Windows' shell is touchy about its temp dir.
+        if cfg!(unix) {
+            let tmp = config.join("tmp");
+            std::fs::create_dir_all(&tmp).expect("temp dir in the config dir");
+            builder = builder.env("TMPDIR", tmp);
+        }
         // The "What is sent" dialog stands between an AI action and its
         // request: every test about an AI answer would stop at it. Only
         // `pty_ai_sent_dialog` turns it back on, with `.env(..)` of these

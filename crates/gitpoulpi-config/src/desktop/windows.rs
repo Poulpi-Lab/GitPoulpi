@@ -86,7 +86,8 @@ pub(super) fn target(req: &Request) -> Result<(String, String), String> {
 pub(super) fn inner(req: &Request) -> Result<(String, String), String> {
     let exe = req.exe.to_string_lossy().to_string();
     if req.ctx.app == super::App::Window {
-        return Ok((exe, String::new()));
+        // Started from a shortcut: the start tab of a start from the launcher.
+        return Ok((exe, terminals::LAUNCHER_FLAG.to_string()));
     }
     if req.terminal == "console" {
         return Ok((exe, terminals::LAUNCHER_FLAG.to_string()));
@@ -1283,14 +1284,47 @@ mod tests {
             launch_exe: Some(&launch),
             ..req(&exe, "", &icons)
         };
+        // No launch helper, and `--launcher` for the start tab of a start from a shortcut.
         assert_eq!(
             target(&r).unwrap(),
-            (exe.to_string_lossy().to_string(), String::new())
+            (
+                exe.to_string_lossy().to_string(),
+                terminals::LAUNCHER_FLAG.to_string()
+            )
         );
         assert_eq!(file_name(&ctx), "GitPoulpi Desktop.lnk");
         assert_ne!(file_name(&ctx), FILE);
         assert!(description(&ctx).contains(&format!("{OWNER_TAG}=d-")));
         assert!(!description(&ctx).contains(MARKER));
+    }
+
+    #[test]
+    fn a_windowed_program_shortcut_without_the_launcher_flag_reads_outdated() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut dirs = pinned_dirs(tmp.path());
+        dirs.start_menu = Some(tmp.path().join("Programs"));
+        std::fs::create_dir_all(dirs.start_menu.as_ref().unwrap()).unwrap();
+        let ctx = crate::desktop::InstallCtx::legacy().for_window();
+        let exe = PathBuf::from(r"C:\gp\gitpoulpi-desktop.exe");
+        let icons = IconSet::default();
+        let r = Request {
+            ctx: &ctx,
+            ..req(&exe, "", &icons)
+        };
+        let (program, args) = target(&r).unwrap();
+        let path = dirs.start_menu.as_ref().unwrap().join(file_name(&ctx));
+        let lnk = |args: &str| {
+            utf16(&format!(
+                "{program} {args} {} {}",
+                terminals::aumid_for(&ctx),
+                description(&ctx)
+            ))
+        };
+        // Written by an older version: the sync rewrites it.
+        std::fs::write(&path, lnk("")).unwrap();
+        assert_eq!(status(Place::StartMenu, &dirs, &r).state, State::Outdated);
+        std::fs::write(&path, lnk(&args)).unwrap();
+        assert_eq!(status(Place::StartMenu, &dirs, &r).state, State::Installed);
     }
 
     #[test]

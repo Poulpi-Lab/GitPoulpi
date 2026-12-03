@@ -23,7 +23,7 @@ use xtask::pty::Terminal;
 const STEP: Duration = Duration::from_secs(30);
 const LOG_HEADER: &str = "Message";
 
-fn launch(repo: &Path, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str) -> (Terminal, common::ConfigDir) {
     common::launch(repo)
         .no_commit_column()
         .session(session)
@@ -38,7 +38,7 @@ fn launch(repo: &Path, session: &str) -> (Terminal, tempfile::TempDir) {
 
 /// Same launch, but waits for the commit-detail pane (the right panel
 /// defaults to it regardless of a dirty tree).
-fn launch_commit_detail(repo: &Path, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch_commit_detail(repo: &Path, session: &str) -> (Terminal, common::ConfigDir) {
     common::launch(repo)
         .no_commit_column()
         .session(session)

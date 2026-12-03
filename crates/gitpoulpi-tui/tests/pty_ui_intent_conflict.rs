@@ -20,7 +20,7 @@ const STEP: Duration = Duration::from_secs(30);
 
 struct Rig {
     term: Terminal,
-    config: tempfile::TempDir,
+    config: common::ConfigDir,
     session: String,
     fixture: ConflictFixture,
 }

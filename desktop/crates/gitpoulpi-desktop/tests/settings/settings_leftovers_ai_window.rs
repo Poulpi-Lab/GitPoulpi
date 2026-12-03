@@ -31,7 +31,14 @@ profile = ""
 system_prompt = "Write a short message\nthen the body"
 "#;
 
-fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, ConfigPaths, tempfile::TempDir) {
+fn open(
+    cx: &mut TestAppContext,
+) -> (
+    AnyWindowHandle,
+    ConfigPaths,
+    tempfile::TempDir,
+    gitpoulpi_testkit::FixtureRepo,
+) {
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()
@@ -47,13 +54,12 @@ fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, ConfigPaths, tempfile::Tem
     let (window, _ws): (AnyWindowHandle, Entity<Workspace>) =
         cx.update(|cx| app::open_main_window(backend, cx).unwrap());
     cx.run_until_parked();
-    std::mem::forget(repo);
     cx.update_window(window, |_, w, cx| {
         settings::open(Some(Page::Ai), w, cx);
     })
     .unwrap();
     settle(cx, window);
-    (window, paths, dir)
+    (window, paths, dir, repo)
 }
 
 fn on_view<R>(
@@ -114,7 +120,7 @@ fn the_ai_general_tab_has_the_review_rows_the_show_all_button_and_the_old_preset
     cx: &mut TestAppContext,
 ) {
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, paths, _dir) = open(cx);
+    let (window, paths, _dir, _repo) = open(cx);
     cx.update_window(window, |_, w, cx| {
         settings::current(cx).unwrap().update(cx, |v, cx| {
             v.set_sub_tab(settings::SubTab::General, w, cx);

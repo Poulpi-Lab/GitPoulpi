@@ -36,7 +36,7 @@ fn fixture() -> FixtureRepo {
         .build()
 }
 
-fn launch(repo: &Path, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str) -> (Terminal, common::ConfigDir) {
     common::launch(repo)
         .commit_list_all()
         .session(session)

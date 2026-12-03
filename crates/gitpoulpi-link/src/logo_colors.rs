@@ -292,4 +292,97 @@ mod tests {
             assert!(!name(&w.slug).is_empty(), "{}", w.slug);
         }
     }
+
+    /// The pixel at `(x, y)` of a 128-pixel frame, as RGBA.
+    fn px(frame: &[u8], x: usize, y: usize) -> [u8; 4] {
+        let at = (y * 128 + x) * 4;
+        [frame[at], frame[at + 1], frame[at + 2], frame[at + 3]]
+    }
+
+    #[test]
+    fn a_squashed_frame_is_narrower_and_a_mirrored_one_swaps_the_tips() {
+        let w = &ways()[index_of("lavender")];
+        let full = sprite_rgba(w, 128, 1.0, false, 0.0, (0, 0));
+        let thin = sprite_rgba(w, 128, 0.25, false, 0.0, (0, 0));
+        let count = |f: &[u8]| (0..128).filter(|x| px(f, *x, 64)[3] > 0).count();
+        assert!(count(&thin) < count(&full) / 2);
+        assert_eq!(
+            px(&sprite_rgba(w, 128, 0.0, false, 0.0, (0, 0)), 64, 64)[3],
+            0
+        );
+        // The bottom row has four tips, left teal and right blue; mirrored it is the reverse.
+        assert_eq!(px(&full, 8 + 4, 116), [0x14, 0xB8, 0xA6, 255]);
+        let flipped = sprite_rgba(w, 128, 1.0, true, 0.0, (0, 0));
+        assert_eq!(px(&flipped, 128 - 8 - 4, 116), [0x14, 0xB8, 0xA6, 255]);
+    }
+
+    /// The dark pixel of each eye, as sprite (column, row) pairs.
+    fn pupils(look: (i8, i8)) -> Vec<(usize, usize)> {
+        let mut out = Vec::new();
+        for (r, row) in grid_looking(look).iter().enumerate() {
+            for (c, ch) in row.iter().enumerate() {
+                if *ch == 'K' {
+                    out.push((c, r));
+                }
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn the_pupils_move_inside_their_eyes() {
+        assert_eq!(pupils((0, 0)), vec![(5, 6), (11, 6)]);
+        assert_eq!(pupils((-1, -1)), vec![(4, 5), (10, 5)]);
+        assert_eq!(pupils((1, -1)), vec![(5, 5), (11, 5)]);
+        assert_eq!(pupils((-1, 1)), vec![(4, 6), (10, 6)]);
+        // The eye stays white around the pupil.
+        assert_eq!(grid_looking((-1, -1))[6][5], 'W');
+        // And the picture follows: the pixel the pupil left is white now.
+        let w = &ways()[0];
+        let rest = sprite_rgba(w, 128, 1.0, false, 0.0, (0, 0));
+        let up = sprite_rgba(w, 128, 1.0, false, 0.0, (-1, -1));
+        assert_ne!(
+            px(&rest, 5 * 8 + 4, 6 * 8 + 4),
+            px(&up, 5 * 8 + 4, 6 * 8 + 4)
+        );
+    }
+
+    #[test]
+    fn the_tentacles_sway_while_the_head_stays_put() {
+        let w = &ways()[0];
+        let rest = sprite_rgba(w, 128, 1.0, false, 0.0, (0, 0));
+        let mut legs_moved = false;
+        for wiggle in [0.1, 0.25, 0.4, 0.6, 0.75, 0.9] {
+            let moved = sprite_rgba(w, 128, 1.0, false, wiggle, (0, 0));
+            for y in 0..128 {
+                for x in 0..128 {
+                    let differs = px(&rest, x, y) != px(&moved, x, y);
+                    if y * 16 / 128 < LEGS_FROM {
+                        assert!(!differs, "the head moved at {x},{y} (wiggle {wiggle})");
+                    } else if differs {
+                        legs_moved = true;
+                    }
+                }
+            }
+        }
+        assert!(legs_moved, "the tentacles never moved");
+    }
+
+    #[test]
+    fn a_spin_shows_the_old_way_then_the_new_one_mirrored() {
+        assert_eq!(spin_frame(0, 1, 2), (1, 1.0, false, f32::EPSILON));
+        let (way, scale, mirrored, _) = spin_frame(SPIN_MS * 3 / 4, 1, 2);
+        assert!(way == 2 && mirrored && scale < 1.0);
+        assert_eq!(spin_frame(SPIN_MS * 2, 1, 2).0, 2);
+    }
+
+    #[test]
+    fn the_eyes_look_toward_the_pointer_beyond_the_slack() {
+        let logo = (0.0, 0.0, 32.0, 16.0);
+        // The eyes sit at (16, 6).
+        assert_eq!(look_toward((16.0, 6.0), logo, 1.0), (0, 0));
+        assert_eq!(look_toward((0.0, 0.0), logo, 1.0), (-1, -1));
+        assert_eq!(look_toward((40.0, 30.0), logo, 1.0), (1, 1));
+        assert_eq!(look_toward((1.0, 1.0), (0.0, 0.0, 0.0, 0.0), 1.0), (0, 0));
+    }
 }

@@ -50,7 +50,16 @@ impl LogPanel {
         self._load = Some(cx.spawn(async move |this, cx| {
             let refs: Vec<Ref> = refs.await.unwrap_or_default();
             let stashes: Vec<Stash> = stashes.await.unwrap_or_default();
-            let status = status.await.map(|w| w.files).unwrap_or_default();
+            let status = match status.await {
+                Ok(tree) => {
+                    // Who the repository signs in as: the Push dropdown's line and the Activity Log's.
+                    backend
+                        .host()
+                        .note_identity(&backend.repo_root(), tree.repo_auth.as_ref());
+                    tree.files
+                }
+                Err(_) => Vec::new(),
+            };
             let head = head.await.ok();
             // Where the authors' pictures may be asked of a code host.
             let remotes: Vec<gitpoulpi_core::domain::Remote> = remotes.await.unwrap_or_default();

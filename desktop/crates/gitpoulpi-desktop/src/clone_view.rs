@@ -11,7 +11,7 @@
 //! field, `Esc` cancels (or goes back from the destination question).
 
 use crate::commands::dialog_badges::NavSpot as _;
-use crate::movable::Movable as _;
+use crate::movable::{FrameFill as _, Movable as _};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -1205,9 +1205,12 @@ impl Render for CloneView {
                 )
                 .nav_spot()
         };
+        let sized = crate::movable::is_sized(cx, "clone");
         let mut right = v_flex()
             .flex_1()
             .min_w_0()
+            // Sized by the user, the column is as tall as the row so the repository list takes the room.
+            .when(sized, |d| d.self_stretch().min_h_0())
             .gap_2()
             .child(
                 div()
@@ -1432,6 +1435,7 @@ impl Render for CloneView {
             .child(crate::commands::dialog_badges::no_cross_badge())
             .relative()
             .w_full()
+            .fills_frame()
             .p_3()
             .gap_3()
             .on_key_down(cx.listener(|this, ev, window, cx| this.key(ev, window, cx)))
@@ -1472,6 +1476,7 @@ impl Render for CloneView {
             )
             .child(
                 h_flex()
+                    .fills_frame()
                     .items_start()
                     .gap_3()
                     .child(sources)
@@ -1643,6 +1648,7 @@ impl CloneView {
                 .into_any_element(),
         };
         v_flex()
+            .fills_frame()
             .gap_1()
             .child(
                 h_flex()
@@ -1678,6 +1684,7 @@ impl CloneView {
             .child(
                 div()
                     .id("clone-repo-list")
+                    .debug_selector(|| "clone-repo-list".into())
                     .track_focus(&self.repos_focus)
                     .tab_stop(true)
                     .key_context("GpCloneRepos")
@@ -1686,7 +1693,7 @@ impl CloneView {
                             cx.stop_propagation();
                         }
                     }))
-                    .h(zpx(ROW_H * 7.0))
+                    .frame_body(zpx(ROW_H * 7.0))
                     .border_1()
                     .border_color(skin.border)
                     .rounded(zpx(3.0))

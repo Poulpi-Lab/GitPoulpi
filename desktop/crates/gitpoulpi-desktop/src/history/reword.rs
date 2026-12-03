@@ -29,6 +29,7 @@ use crate::agent_view::proposal::Mark;
 use crate::commands::status;
 use crate::daemon::Shared;
 use crate::dialogs::{self, Choice, Spec};
+use crate::movable::FrameFill as _;
 use crate::theme::Skin;
 use gitpoulpi_app::reword::AmendSeed;
 
@@ -548,6 +549,7 @@ impl Render for RewordView {
                 }
             }))
             .w_full()
+            .fills_frame()
             .p_3()
             .gap_3()
             .child(

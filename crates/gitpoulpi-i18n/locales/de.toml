@@ -10169,6 +10169,8 @@ scope_excess = "mehr als nötig: {list}"
 loading = "Anmeldeeinstellungen werden gelesen..."
 # context: line saying which GitPoulpi account this repository signs in as over HTTPS; {account} is the account id
 identity_token = "Anmeldung als: {account} (Token)"
+# context: line saying which GitPoulpi account this repository signs in as over HTTPS when no repository setting chose it: the account's "use this account for git over HTTPS" setting in Settings > Integrations covers the remote's host; {account} is the account id
+identity_token_default = "Anmeldung als: {account} (Token, Standardkonto der Integration)"
 # context: line saying which git user name this repository signs in as over HTTPS
 identity_user = "Anmeldung als: {user}"
 # context: line saying HTTPS sign-in uses a credential helper chosen for this repository

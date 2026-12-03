@@ -3,19 +3,20 @@
 //! the entries of fetch, pull and push.
 //!
 //! The daemon puts the typed [`ActiveIdentity`] in the `Status` payload (from
-//! its private file, no spawn); the window notes it here when a refresh lands,
+//! its private file and the integrations' git over HTTPS default); the window
+//! notes it here when a refresh lands,
 //! so the link's worker threads and the render pass only read a map. Nothing
-//! here reads a file or runs a process.
+//! here reads a file or runs a process. The wording and the map are
+//! `gitpoulpi_link::identity`, shared with the desktop.
 
-use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use gitpoulpi_core::domain::{ActiveIdentity, IdentityVia};
-use gitpoulpi_i18n::msg::repo_auth as t;
+use gitpoulpi_core::domain::ActiveIdentity;
+#[cfg(test)]
+use gitpoulpi_link::identity::text;
+pub(crate) use gitpoulpi_link::identity::uses_network;
 
-use crate::daemon_link::Action;
-
-type Map = HashMap<PathBuf, ActiveIdentity>;
+type Map = gitpoulpi_link::identity::Identities;
 
 #[cfg(not(test))]
 static IDENTITIES: std::sync::Mutex<Option<Map>> = std::sync::Mutex::new(None);
@@ -28,84 +29,35 @@ thread_local! {
 #[cfg(not(test))]
 fn with<R>(f: impl FnOnce(&mut Map) -> R) -> R {
     let mut guard = IDENTITIES.lock().unwrap_or_else(|e| e.into_inner());
-    f(guard.get_or_insert_with(Map::new))
+    f(guard.get_or_insert_with(Map::default))
 }
 
 #[cfg(test)]
 fn with<R>(f: impl FnOnce(&mut Map) -> R) -> R {
-    IDENTITIES.with(|cell| f(cell.borrow_mut().get_or_insert_with(Map::new)))
+    IDENTITIES.with(|cell| f(cell.borrow_mut().get_or_insert_with(Map::default)))
 }
 
 /// Remembers the identity of `repo` as the last status said it (`None`:
 /// everything default).
 pub(crate) fn note(repo: &Path, identity: Option<&ActiveIdentity>) {
-    with(|map| match identity {
-        Some(id) => {
-            map.insert(repo.to_path_buf(), id.clone());
-        }
-        None => {
-            map.remove(repo);
-        }
-    });
+    with(|map| map.note(repo, identity));
 }
 
 /// The identity of `repo`, when its profile is not all default.
 pub(crate) fn get(repo: &Path) -> Option<ActiveIdentity> {
-    with(|map| map.get(repo).cloned())
-}
-
-/// "Signs in as: github-corp (token)" / "SSH key: work_ed25519" / both
-/// joined.
-pub(crate) fn text(identity: &ActiveIdentity) -> String {
-    let https = identity.https.as_ref().map(|h| match h.via {
-        IdentityVia::Token => t::identity_token(&h.name),
-        IdentityVia::Username => t::identity_user(&h.name),
-        IdentityVia::CredentialHelper => t::IDENTITY_HELPER.get().to_string(),
-        IdentityVia::TokenCommand => t::IDENTITY_COMMAND.get().to_string(),
-        IdentityVia::HelpersIgnored => t::IDENTITY_IGNORED.get().to_string(),
-    });
-    let ssh = identity.ssh.as_ref().map(|s| {
-        if s.of_account {
-            t::identity_ssh_account(&s.name)
-        } else {
-            t::identity_ssh(&s.name)
-        }
-    });
-    match (https, ssh) {
-        (Some(h), Some(s)) => t::identity_both(h, s),
-        (Some(line), None) | (None, Some(line)) => line,
-        (None, None) => String::new(),
-    }
+    with(|map| map.get(repo))
 }
 
 /// The line for `repo`, when there is one.
 pub(crate) fn line_for(repo: &Path) -> Option<String> {
-    get(repo).map(|id| text(&id)).filter(|s| !s.is_empty())
-}
-
-/// Whether `action` is a fetch, pull or push: the operations that sign in.
-pub(crate) fn uses_network(action: &Action) -> bool {
-    let action = match action {
-        Action::AutoStashed(inner) | Action::AllowSensitive(inner) => inner,
-        other => other,
-    };
-    matches!(
-        action,
-        Action::Fetch(_)
-            | Action::FetchAll
-            | Action::Pull(_)
-            | Action::PullAllBranches(_)
-            | Action::Push { .. }
-            | Action::PushForReview { .. }
-            | Action::PullThenPush { .. }
-            | Action::FetchThenForcePush { .. }
-    )
+    with(|map| map.line_for(repo))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gitpoulpi_core::domain::{HttpsIdentity, SshIdentity};
+    use crate::daemon_link::Action;
+    use gitpoulpi_core::domain::{HttpsIdentity, IdentityVia, SshIdentity};
 
     #[test]
     fn the_line_names_the_account_and_the_key() {
@@ -113,6 +65,7 @@ mod tests {
             https: Some(HttpsIdentity {
                 via: IdentityVia::Token,
                 name: "github-corp".into(),
+                integration_default: false,
             }),
             ssh: Some(SshIdentity {
                 name: "work_ed25519".into(),
@@ -129,6 +82,15 @@ mod tests {
             ..ActiveIdentity::default()
         };
         assert_eq!(text(&key), "SSH key: work_ed25519");
+        // The account no repository setting chose: the integration default.
+        let mut default = both.clone();
+        if let Some(https) = default.https.as_mut() {
+            https.integration_default = true;
+        }
+        assert_eq!(
+            text(&default),
+            "Signs in as: github-corp (token, integration default); SSH key: work_ed25519"
+        );
         let repo = Path::new("/r");
         assert_eq!(line_for(repo), None);
         note(repo, Some(&key));
@@ -156,6 +118,7 @@ mod tests {
             https: Some(HttpsIdentity {
                 via: IdentityVia::Token,
                 name: "github-corp".into(),
+                integration_default: false,
             }),
             ..ActiveIdentity::default()
         };

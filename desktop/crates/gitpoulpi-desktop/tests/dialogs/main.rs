@@ -35,6 +35,7 @@ mod extra_window;
 mod flow_window;
 mod git_sync_window;
 mod help_window;
+mod identity_window;
 mod operation_banner_window;
 mod palette_size_window;
 mod paste_form_window;

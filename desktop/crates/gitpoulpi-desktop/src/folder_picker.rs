@@ -11,7 +11,7 @@
 //! the UI thread (`gitpoulpi_link::folder_listing::read_folder`), the newest request wins.
 
 use crate::commands::dialog_badges::NavSpot as _;
-use crate::movable::Movable as _;
+use crate::movable::{FrameFill as _, Movable as _};
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -1306,6 +1306,7 @@ impl Render for FolderPicker {
             // The terminal's own `Ctrl+N` list of this dialog leaves the close cross out.
             .child(crate::commands::dialog_badges::no_cross_badge())
             .w_full()
+            .fills_frame()
             .p_3()
             .gap_2()
             .on_key_down(cx.listener(|this, ev, window, cx| this.key(ev, window, cx)))
@@ -1452,8 +1453,9 @@ impl Render for FolderPicker {
             )
             .child(
                 h_flex()
+                    .debug_selector(|| "picker-panes".into())
                     .relative()
-                    .h(zpx(ROW_H * 12.0))
+                    .frame_body(zpx(ROW_H * 12.0))
                     .child(
                         gpui_kit::canvas(
                             {

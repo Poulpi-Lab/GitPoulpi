@@ -30,12 +30,20 @@ pub(in crate::app) enum Act {
     PullMode(PullButtonMode),
     PullAllBranches(Option<PullButtonMode>),
     PullAllSources,
-    PullOne { remote: String, branch: String },
+    PullOne {
+        remote: String,
+        branch: String,
+    },
     PushAllTargets,
-    PushOne { remote: String, branch: String },
+    PushOne {
+        remote: String,
+        branch: String,
+    },
     PushTo(String),
     PushSelected,
     RemotesOf(String),
+    /// The identity line: opens the SSH & credentials page that chose it.
+    OpenRepoAuth,
 }
 
 impl Act {
@@ -205,8 +213,13 @@ pub(in crate::app) fn pull_rows(refs: &[Ref], current: PullButtonMode) -> Vec<Ro
 
 /// The rows of the Push dropdown, or why there is none: with extra targets "Push to all (...)" and "Push to
 /// <r> only" per remote, else every remote of the repository with the default first; whatever the branch
-/// "Push to selected remotes..." and the branch's Remotes dialog.
-pub(in crate::app) fn push_rows(refs: &[Ref], remotes: &[String]) -> Result<Vec<Row>, String> {
+/// "Push to selected remotes..." and the branch's Remotes dialog; last, who the push signs in as when the
+/// repository's profile is not all default (`identity`, a row that opens the page that chose it).
+pub(in crate::app) fn push_rows(
+    refs: &[Ref],
+    remotes: &[String],
+    identity: Option<String>,
+) -> Result<Vec<Row>, String> {
     let Some(head) = head_branch(refs) else {
         return Err(m::DETACHED_PUSH.get().to_string());
     };
@@ -260,6 +273,10 @@ pub(in crate::app) fn push_rows(refs: &[Ref], remotes: &[String]) -> Result<Vec<
         m::remotes_of(&head.name),
         Act::RemotesOf(head.name),
     ));
+    if let Some(line) = identity {
+        rows.push(Row::Separator);
+        rows.push(Row::Item(line, Act::OpenRepoAuth));
+    }
     Ok(rows)
 }
 
@@ -281,7 +298,8 @@ impl Workspace {
                     .iter()
                     .map(|r| r.name.clone())
                     .collect();
-                push_rows(&refs, &names)
+                let identity = self.backend.host().identity_line(&self.backend.repo_root());
+                push_rows(&refs, &names, identity)
             }
         }
     }
@@ -381,6 +399,14 @@ impl Workspace {
                 }
                 None => self.say(m::DETACHED_PUSH.get(), cx),
             },
+            // Settings reads the window's workspace, which this row's click is updating: opened after.
+            Act::OpenRepoAuth => window.defer(cx, |window, cx| {
+                let _ = crate::settings::open(
+                    Some(gitpoulpi_app::settings::Page::RepoAuth),
+                    window,
+                    cx,
+                );
+            }),
             Act::RemotesOf(name) => self.run_ref_op(
                 crate::commands::refs_ops::RefOp::SetUpstream,
                 Some(crate::ref_target::RefTarget::Local(name)),
@@ -477,7 +503,7 @@ mod tests {
     #[test]
     fn the_push_menu_lists_the_default_remote_first_and_always_the_selected_and_remotes_rows() {
         let refs = [head(Some("origin/feature"), None)];
-        let rows = push_rows(&refs, &["backup".into(), "origin".into()]).unwrap();
+        let rows = push_rows(&refs, &["backup".into(), "origin".into()], None).unwrap();
         match &rows[0] {
             Row::Item(l, Act::PushTo(r)) => {
                 assert_eq!(r, "origin");
@@ -502,6 +528,7 @@ mod tests {
         let rows = push_rows(
             &[head(Some("origin/feature"), Some(group))],
             &["origin".into(), "gitlab".into()],
+            None,
         )
         .unwrap();
         let l = labels(&rows);
@@ -517,11 +544,24 @@ mod tests {
     }
 
     #[test]
+    fn the_identity_line_closes_the_push_menu_and_opens_the_credentials_page() {
+        let refs = [head(Some("origin/feature"), None)];
+        let line = "Signs in as: work (token, integration default)".to_string();
+        let rows = push_rows(&refs, &["origin".into()], Some(line.clone())).unwrap();
+        assert_eq!(rows[rows.len() - 2], Row::Separator);
+        assert_eq!(rows[rows.len() - 1], Row::Item(line, Act::OpenRepoAuth));
+        let plain = push_rows(&refs, &["origin".into()], None).unwrap();
+        assert!(!plain
+            .iter()
+            .any(|r| matches!(r, Row::Item(_, Act::OpenRepoAuth))));
+    }
+
+    #[test]
     fn no_remote_and_a_detached_head_give_a_reason_instead_of_a_menu() {
-        assert!(push_rows(&[head(None, None)], &[]).is_err());
+        assert!(push_rows(&[head(None, None)], &[], None).is_err());
         let mut detached = head(None, None);
         detached.is_head = false;
-        assert!(push_rows(&[detached], &["origin".into()]).is_err());
+        assert!(push_rows(&[detached], &["origin".into()], None).is_err());
     }
 }
 

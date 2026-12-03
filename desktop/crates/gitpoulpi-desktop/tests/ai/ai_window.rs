@@ -258,6 +258,51 @@ fn shown_in_pane(cx: &mut TestAppContext) -> String {
     })
 }
 
+/// The pane of "What is sent" follows the dialog's frame once the user sizes it (the terminal's pane grows
+/// with the window rect): a real drag on the bottom right grip makes it taller, then smaller.
+#[gpui_kit::test]
+fn what_is_sent_pane_follows_a_grip_drag(cx: &mut TestAppContext) {
+    use crate::gesture_common::{bounds, centre, drag};
+    gitpoulpi_desktop::process_lock::exclusive();
+    let _g = serial();
+    config_on(&[]);
+    let fake = Fake::agent("fix: shown first");
+    use_client(&fake);
+    let repo = dirty();
+    let (window, _ws) = open_log(cx, &repo, 3);
+    {
+        let v = gpui_kit::VisualTestContext::from_window(window, cx);
+        v.simulate_resize(gpui_kit::size(gpui_kit::px(1920.0), gpui_kit::px(1200.0)));
+        v.run_until_parked();
+    }
+    run(cx, window, "palette.ai_generate_commit_message");
+    wait_sent(cx);
+    press(cx, window, "alt-w");
+    let px = gpui_kit::px;
+    for (dx, dy) in [(60.0, 240.0), (-20.0, -80.0)] {
+        let s0 = bounds(cx, window, "dialog-0");
+        let b0 = bounds(cx, window, "sent-body");
+        let corner = centre(cx, window, "dialog-grip-bottom-right-ai_sent");
+        drag(
+            cx,
+            window,
+            corner,
+            gpui_kit::Point::new(corner.x + px(dx), corner.y + px(dy)),
+        );
+        let s1 = bounds(cx, window, "dialog-0");
+        let b1 = bounds(cx, window, "sent-body");
+        let dh = s1.size.height - s0.size.height;
+        assert!((dh - px(dy)).abs() <= px(2.0), "{s0:?} {s1:?}");
+        assert!(
+            ((b1.size.height - b0.size.height) - dh).abs() <= px(3.0),
+            "the pane's height follows: {b0:?} {b1:?}"
+        );
+    }
+    press(cx, window, "escape");
+    wait_idle(cx);
+    assert!(fake.calls().is_empty(), "nothing was sent");
+}
+
 #[gpui_kit::test]
 fn what_is_sent_shows_the_real_prompt_and_cancel_sends_nothing(cx: &mut TestAppContext) {
     use crate::gesture_common::{bounds, centre, click_at, drawn};

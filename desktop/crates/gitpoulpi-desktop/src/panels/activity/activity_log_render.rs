@@ -4,7 +4,7 @@
 //! and the hint row. The keys are the terminal UI's (`panel::on_key`), so the hint line is true.
 
 use crate::commands::dialog_badges::NavSpot as _;
-use crate::movable::Movable as _;
+use crate::movable::{FrameFill as _, Movable as _};
 use crate::zoom::zpx;
 use gitpoulpi_i18n::msg::activity_log as m;
 use gitpoulpi_log::Level;
@@ -732,7 +732,7 @@ impl Render for ActivityView {
             .on_action(cx.listener(|this, _: &Cancel, window, cx| this.escape(window, cx)))
             .relative()
             .w_full()
-            .h(zpx(600.0))
+            .frame_body(zpx(600.0))
             .gap_1()
             .child(
                 div()

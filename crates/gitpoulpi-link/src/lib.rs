@@ -116,6 +116,7 @@ pub mod hosting_notify;
 pub mod hosting_rows;
 #[cfg(feature = "hosting")]
 pub mod hosting_task;
+pub mod identity;
 pub mod image_editor;
 #[cfg(feature = "hosting")]
 pub mod integrations_ssh;

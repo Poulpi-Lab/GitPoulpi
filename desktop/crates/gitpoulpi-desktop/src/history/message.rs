@@ -3,6 +3,7 @@
 //! same pair, so a message is edited the same way everywhere (the terminal UI embeds one form in the other).
 
 use crate::commands::dialog_badges::NavSpot as _;
+use crate::movable::FrameFill as _;
 use crate::zoom::zpx;
 use gitpoulpi_app::reword::split_message;
 use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
@@ -133,7 +134,9 @@ impl MessageFields {
             crate::panels::right::CounterTone::Warning => skin.warning,
             crate::panels::right::CounterTone::Muted => skin.muted,
         };
+        // In a dialog the user sized, the description takes the room (the terminal's body follows the rect).
         v_flex()
+            .fills_frame()
             .gap_2()
             .child(
                 v_flex()
@@ -156,6 +159,7 @@ impl MessageFields {
             )
             .child(
                 v_flex()
+                    .fills_frame()
                     .gap_1()
                     .child(
                         div()
@@ -165,7 +169,11 @@ impl MessageFields {
                     )
                     .child(
                         div()
-                            .child(Textarea::new(&self.description).h(zpx(110.0)))
+                            .debug_selector(|| "message-description".into())
+                            .frame_body(zpx(110.0))
+                            .flex()
+                            .flex_col()
+                            .child(Textarea::new(&self.description).h(gpui_kit::relative(1.0)))
                             .nav_spot(),
                     ),
             )

@@ -137,6 +137,8 @@ struct State {
     feed: Feed,
     /// The grouped push (or pull) the link last reported.
     group: Option<GroupRun>,
+    /// Who each repository signs in as, as its last status said (the terminal UI's `identity` map).
+    identities: gitpoulpi_link::identity::Identities,
 }
 
 /// A stage the guard refused because some files look like secrets: nothing was staged. The answer is
@@ -246,6 +248,22 @@ impl DesktopHost {
     /// The grouped push the link last reported, if any.
     pub fn group_run(&self) -> Option<GroupRun> {
         self.lock().group.clone()
+    }
+
+    /// Remembers who `repo` signs in as, from the `repo_auth` of a status that just landed (`None`: its
+    /// SSH & credentials profile is all default).
+    pub fn note_identity(
+        &self,
+        repo: &Path,
+        identity: Option<&gitpoulpi_core::domain::ActiveIdentity>,
+    ) {
+        self.lock().identities.note(repo, identity);
+    }
+
+    /// "Signs in as: work (token)" and the like for `repo`, when its profile is not all default: the
+    /// line of the Push dropdown and of the Activity Log entries of fetch, pull and push.
+    pub fn identity_line(&self, repo: &Path) -> Option<String> {
+        self.lock().identities.line_for(repo)
     }
 
     /// What was reported since the last call.
@@ -402,10 +420,15 @@ impl LinkHost for DesktopHost {
                 elapsed,
             } => {
                 let mut s = self.lock();
+                // Who it signed in as, for the operations that sign in (the terminal UI's entry line).
+                let signs_in = s
+                    .identities
+                    .line_for(repo)
+                    .filter(|_| gitpoulpi_link::identity::uses_network(action));
                 s.feed.push(
                     Level::Info,
                     name(action),
-                    Vec::new(),
+                    signs_in.into_iter().collect(),
                     Some(repo.to_path_buf()),
                     ms(elapsed),
                 );
@@ -436,6 +459,7 @@ impl LinkHost for DesktopHost {
                     None if error.typed().is_some() => (Some(error_text(error)), None),
                     None => (None, None),
                 };
+                let identity = self.lock().identities.get(repo);
                 let failure = super::activity::Failure {
                     summary,
                     hint,
@@ -445,7 +469,7 @@ impl LinkHost for DesktopHost {
                         kind,
                         gitpoulpi_link::friendly::is_repo_auth_error(error),
                         true,
-                        None,
+                        identity.as_ref(),
                     ),
                 };
                 let mut s = self.lock();

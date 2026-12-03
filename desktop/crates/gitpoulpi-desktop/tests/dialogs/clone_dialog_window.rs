@@ -545,6 +545,58 @@ fn a_project_missing_from_the_list_leaves_the_search_on_it_and_says_so(cx: &mut 
     assert_eq!(v.read_with(cx, |v, _| v.chosen().map(str::to_string)), None);
 }
 
+/// The repository list follows the dialog's frame (the terminal's list grows with the window rect): a real
+/// drag on the bottom right grip makes it smaller, then taller, by what the dialog lost or gained.
+#[gpui_kit::test]
+fn the_repository_list_follows_a_grip_drag(cx: &mut TestAppContext) {
+    use gitpoulpi_link::hosting_task::fake::{project, FakeFactory};
+    let (w, _o) = home(cx);
+    {
+        let v = VisualTestContext::from_window(w.window, cx);
+        v.simulate_resize(gpui_kit::size(gpui_kit::px(1920.0), gpui_kit::px(1200.0)));
+        v.run_until_parked();
+    }
+    let mut factory = FakeFactory::new();
+    factory.projects = vec![project("g/alpha"), project("g/beta")];
+    install_account(cx, factory);
+    let parent = tempfile::tempdir().unwrap();
+    w.run(cx, "global.clone");
+    set_where(cx, &w, parent.path());
+    click(cx, &w, "clone-source-1");
+    let v = view(cx);
+    wait_until(cx, "the repositories", |cx| {
+        v.update(cx, |_, cx| cx.notify());
+        !v.read_with(cx, |v, cx| v.repos(cx)).is_empty()
+    });
+    let px = gpui_kit::px;
+    for (dx, dy) in [(-20.0, -60.0), (80.0, 200.0)] {
+        let s0 = bounds(cx, w.window, "dialog-0");
+        let l0 = bounds(cx, w.window, "clone-repo-list");
+        let corner = bounds(cx, w.window, "dialog-grip-bottom-right-clone").center();
+        drag(
+            cx,
+            w.window,
+            corner,
+            gpui_kit::Point::new(corner.x + px(dx), corner.y + px(dy)),
+        );
+        let s1 = bounds(cx, w.window, "dialog-0");
+        let l1 = bounds(cx, w.window, "clone-repo-list");
+        let (dw, dh) = (
+            s1.size.width - s0.size.width,
+            s1.size.height - s0.size.height,
+        );
+        assert!((dh - px(dy)).abs() <= px(2.0), "{s0:?} {s1:?}");
+        assert!(
+            ((l1.size.height - l0.size.height) - dh).abs() <= px(3.0),
+            "the list's height follows: {l0:?} {l1:?}"
+        );
+        assert!(
+            ((l1.size.width - l0.size.width) - dw).abs() <= px(3.0),
+            "the list's width follows: {l0:?} {l1:?}"
+        );
+    }
+}
+
 /// `Ctrl+N` over the clone dialog badges its own controls and not the close cross, as the terminal's
 /// `CloneDialog::nav_targets` does.
 #[gpui_kit::test]

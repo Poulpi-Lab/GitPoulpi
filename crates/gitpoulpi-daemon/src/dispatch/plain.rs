@@ -69,8 +69,9 @@ pub(super) fn dispatch_plain(backend: &dyn GitBackend, request: &Request) -> Dis
 
     let outcome: Result<Value, Failure> = match request.command {
         OperationKind::Status => to_json!(backend.status(&repo)).map(|mut status| {
-            // The push indicator's label, from the private file (no spawn).
-            crate::repo_auth::add_summary(&repo.root, &mut status);
+            // The push indicator's label: the private file, the configuration
+            // and, with a git over HTTPS account set, the remote list.
+            crate::repo_auth::add_summary(backend, &repo, &mut status);
             status
         }),
         OperationKind::ConflictEntries => to_json!(backend.conflict_entries(&repo)),

@@ -105,10 +105,15 @@ pub(super) fn launcher_script(terminal: &str, exe: &str) -> Result<String, Strin
 }
 
 /// The bundle's `Contents/MacOS/GitPoulpi` for `req`: a windowed program is
-/// run as is, GitPoulpi in a terminal through [`launcher_script`].
+/// run as is (with `--launcher`: the start tab of a start from the launcher),
+/// GitPoulpi in a terminal through [`launcher_script`].
 fn bundle_script(req: &Request, exe: &str) -> Result<String, String> {
     if req.ctx.app == super::App::Window {
-        return Ok(format!("#!/bin/sh\nexec {}\n", sh_quote(exe)));
+        return Ok(format!(
+            "#!/bin/sh\nexec {} {}\n",
+            sh_quote(exe),
+            super::terminals::LAUNCHER_FLAG
+        ));
     }
     launcher_script(req.terminal, exe)
 }
@@ -398,6 +403,31 @@ mod tests {
             ctx,
             ..req(exe, term, icons)
         }
+    }
+
+    #[test]
+    fn the_windowed_programs_bundle_starts_it_with_the_launcher_flag() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dirs = Dirs {
+            mac_apps: tmp.path().join("Applications"),
+            ..Dirs::default()
+        };
+        let icons = IconSet {
+            pngs: vec![(256, vec![7])],
+        };
+        let exe = PathBuf::from("/opt/gp/gitpoulpi-desktop");
+        let ctx = ctx_of(A, Some(A), "GitPoulpi").for_window();
+        let r = req_ctx(&exe, "", &icons, &ctx);
+        let root = install(Place::Launcher, &dirs, &r).unwrap();
+        let script = root.join("Contents/MacOS/GitPoulpi");
+        assert_eq!(
+            std::fs::read_to_string(&script).unwrap(),
+            "#!/bin/sh\nexec '/opt/gp/gitpoulpi-desktop' --launcher\n"
+        );
+        assert_eq!(status(Place::Launcher, &dirs, &r).state, State::Installed);
+        // A bundle written by an older version, without the flag, is outdated: the sync rewrites it.
+        std::fs::write(&script, "#!/bin/sh\nexec '/opt/gp/gitpoulpi-desktop'\n").unwrap();
+        assert_eq!(status(Place::Launcher, &dirs, &r).state, State::Outdated);
     }
 
     #[test]

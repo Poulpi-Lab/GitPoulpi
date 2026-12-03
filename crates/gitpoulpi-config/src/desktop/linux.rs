@@ -176,8 +176,12 @@ fn swap_class(token: &str, base: &str, class: &str) -> String {
 fn argv(req: &Request) -> Result<(Vec<String>, Option<Vec<String>>), String> {
     let exe = req.exe.to_string_lossy();
     if req.ctx.app == App::Window {
-        // The windowed program opens its own window: no terminal, no launch helper.
-        return Ok((vec![exe.to_string()], None));
+        // The windowed program opens its own window: no terminal, no launch helper. `--launcher`
+        // gives it the start tab of a start from the launcher, as the terminal entries do.
+        return Ok((
+            vec![exe.to_string(), terminals::LAUNCHER_FLAG.to_string()],
+            None,
+        ));
     }
     let mut inner = terminals::argv(Os::Linux, req.terminal, &exe)
         .ok_or_else(|| format!("no terminal to start GitPoulpi in ({})", req.terminal))?;
@@ -1081,17 +1085,15 @@ mod tests {
         let l = lines(&text);
         for want in [
             "Name=GitPoulpi Desktop",
-            "Exec=/opt/gp/gitpoulpi-desktop",
+            // `--launcher`: the start tab of a start from the launcher.
+            "Exec=/opt/gp/gitpoulpi-desktop --launcher",
             "Terminal=false",
             "Comment=Git client",
             "StartupWMClass=gitpoulpi-desktop",
         ] {
             assert!(l.contains(&want), "{want}: {text}");
         }
-        assert!(
-            !text.contains("--launcher") && !text.contains("Actions="),
-            "{text}"
-        );
+        assert!(!text.contains("Actions="), "{text}");
         assert!(l.contains(&format!("{OWNER_TAG}=d-{A}").as_str()), "{text}");
         assert!(
             !l.contains(&MARKER),
@@ -1102,8 +1104,14 @@ mod tests {
         assert_eq!(entry_icon(&text), Some(icon.as_str()));
         assert!(icon_path(&d, &icon).is_file());
         assert_eq!(status(Place::Launcher, &d, &r).state, State::Installed);
+        // An entry written by an older version, without the flag, is outdated: the sync rewrites it.
+        let old = text.replace(" --launcher\n", "\n");
+        assert_ne!(old, text);
+        std::fs::write(&path, &old).unwrap();
+        assert_eq!(status(Place::Launcher, &d, &r).state, State::Outdated);
         // Installing again rewrites its own file.
         assert_eq!(install(Place::Launcher, &d, &r).unwrap(), path);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), text);
 
         // The terminal launcher and its icon are untouched, and removing the
         // windowed entry leaves them.

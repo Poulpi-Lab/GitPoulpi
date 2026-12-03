@@ -667,7 +667,7 @@ mod tests {
             std::fs::read_to_string(tmp.path().join("applications/gitpoulpi-desktop.desktop"))
                 .unwrap();
         assert!(
-            text.contains(&format!("\nExec={}\n", gui.display())),
+            text.contains(&format!("\nExec={} --launcher\n", gui.display())),
             "{text}"
         );
         assert!(
@@ -677,5 +677,28 @@ mod tests {
         assert!(!tmp.path().join("applications/gitpoulpi.desktop").exists());
         let snap = snapshot(&env, "auto", "violet");
         assert_eq!(snap.rows[0].status.state, desktop::State::Installed);
+    }
+
+    #[test]
+    fn the_sync_gives_a_windowed_launcher_of_an_older_version_the_launcher_flag() {
+        let tmp = tempfile::tempdir().unwrap();
+        let gui = tmp.path().join("bin/gitpoulpi-desktop");
+        let env = temp_env(tmp.path(), |_| false).windowed(gui.clone());
+        assert!(matches!(
+            run(&env, "auto", "violet", Op::Install(Place::Launcher)),
+            Done::Installed(Place::Launcher)
+        ));
+        let entry = tmp.path().join("applications/gitpoulpi-desktop.desktop");
+        let current = std::fs::read_to_string(&entry).unwrap();
+        // What an older version wrote: the same entry with no `--launcher`.
+        let old = current.replace(" --launcher\n", "\n");
+        assert_ne!(old, current);
+        std::fs::write(&entry, &old).unwrap();
+        assert!(sync_shortcuts(&env, "auto", "violet"), "rewritten");
+        assert_eq!(std::fs::read_to_string(&entry).unwrap(), current);
+        assert!(
+            !sync_shortcuts(&env, "auto", "violet"),
+            "nothing left to do"
+        );
     }
 }

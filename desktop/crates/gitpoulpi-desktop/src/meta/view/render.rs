@@ -1,5 +1,6 @@
 //! Drawing the metadata picker: the title, the filter, the rows and the Apply / Cancel buttons.
 
+use crate::commands::dialog_badges::NavSpot as _;
 use crate::movable::FrameFill as _;
 use crate::zoom::zpx;
 use gitpoulpi_i18n::msg;
@@ -85,6 +86,7 @@ impl Render for MetaView {
                             .on_click(move |_, _, cx| {
                                 let _ = me.update(cx, |this, cx| this.toggle(ix, cx));
                             })
+                            .nav_spot()
                     })
                     .collect()
             }
@@ -126,6 +128,7 @@ impl Render for MetaView {
                 .cursor_pointer()
                 .hover(|d| d.bg(skin.hover))
                 .child(label)
+                .nav_spot()
         };
         let (me_ok, me_cancel) = (me.clone(), me);
         // The keys the focus answers to, said while the footer has no message: Space only toggles in the list.
@@ -164,11 +167,11 @@ impl Render for MetaView {
                     ))),
             )
             .child(
-                div()
-                    .p_2()
-                    .border_b_1()
-                    .border_color(skin.border)
-                    .child(Input::new(&self.filter).cleanable(true)),
+                div().p_2().border_b_1().border_color(skin.border).child(
+                    div()
+                        .child(Input::new(&self.filter).cleanable(true))
+                        .nav_spot(),
+                ),
             )
             .child(
                 div()

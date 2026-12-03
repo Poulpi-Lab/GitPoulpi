@@ -4,6 +4,7 @@
 //! Keyboard: type to filter, Up / Down / PageUp / PageDown move, Enter runs, Escape (or the close
 //! button) closes. A row can be dimmed: it still runs, but its reason is shown under the list.
 
+use super::dialog_badges::NavSpot as _;
 use crate::movable::{FrameFill as _, Movable as _};
 use crate::zoom::zpx;
 use std::rc::Rc;
@@ -331,6 +332,7 @@ impl Render for Picker {
             let skin = skin.clone();
             let rows = rows.clone();
             move |range, _window, _cx| {
+                let first = range.start;
                 range
                     .map(|ix| {
                         let row = &rows[ix];
@@ -404,6 +406,8 @@ impl Render for Picker {
                             .on_click(move |_, window, cx| {
                                 let _ = me.update(cx, |this, cx| this.choose(ix, window, cx));
                             })
+                            // The `Ctrl+N` badges offer the first row shown, as the terminal's list popups do.
+                            .when(ix == first, |d| d.nav_spot())
                     })
                     .collect()
             }
@@ -446,11 +450,11 @@ impl Render for Picker {
                     .child(title),
             )
             .child(
-                div()
-                    .p_2()
-                    .border_b_1()
-                    .border_color(skin.border)
-                    .child(Input::new(&self.input).cleanable(true)),
+                div().p_2().border_b_1().border_color(skin.border).child(
+                    div()
+                        .child(Input::new(&self.input).cleanable(true))
+                        .nav_spot(),
+                ),
             )
             .child(
                 if palette {

@@ -7,6 +7,7 @@
 //! submitted until the validation passes.
 
 use crate::check::Checkbox;
+use crate::commands::dialog_badges::NavSpot as _;
 use crate::movable::Movable as _;
 use crate::zoom::zpx;
 use std::rc::Rc;
@@ -1218,6 +1219,7 @@ impl FormView {
                 .cursor_pointer()
                 .hover(|d| d.bg(skin.hover))
                 .child(label)
+                .nav_spot()
         };
         let status = if b.running {
             Some((
@@ -1339,6 +1341,7 @@ impl Render for FormView {
                             run_tool(&form, Tool::Web, window, cx);
                         }
                     })
+                    .nav_spot()
             }
         };
         for (ix, field) in self.spec.fields.iter().enumerate() {
@@ -1380,7 +1383,7 @@ impl Render for FormView {
                                         .text_color(skin.muted)
                                         .child(SharedString::from(label.clone())),
                                 )
-                                .child(editor)
+                                .child(div().child(editor).nav_spot())
                                 .children(self.box_row(ix, &skin, &me))
                                 .children(notes.into_iter().enumerate().map(|(n, note)| {
                                     div()
@@ -1434,7 +1437,8 @@ impl Render for FormView {
                                     let _ = me.update(cx, |this, cx| {
                                         this.pick_combo(ix, option, window, cx)
                                     });
-                                }),
+                                })
+                                .nav_spot(),
                         );
                     }
                     body = body.child(
@@ -1449,7 +1453,8 @@ impl Render for FormView {
                             .child(
                                 div()
                                     .key_context("GpCombo")
-                                    .child(Input::new(input).cleanable(true)),
+                                    .child(Input::new(input).cleanable(true))
+                                    .nav_spot(),
                             )
                             .when(!rows.is_empty(), |d| d.child(list))
                             .children(
@@ -1474,6 +1479,7 @@ impl Render for FormView {
                         row = row.child(
                             div()
                                 .debug_selector(move || format!("form-choice-{ix}-{o}"))
+                                .nav_spot()
                                 .child(
                                     Checkbox::new(("form-choice", ix * 16 + o))
                                         .label(text.clone())
@@ -1511,13 +1517,18 @@ impl Render for FormView {
                 Field::Check { label, .. } => {
                     let me = me.clone();
                     body = body.child(
-                        Checkbox::new(("form-check", ix))
-                            .label(label.clone())
-                            .checked(self.checks[ix])
-                            .on_click(move |on, _, cx| {
-                                let on = *on;
-                                let _ = me.update(cx, |this, cx| this.set_check(ix, on, cx));
-                            }),
+                        div()
+                            .child(
+                                Checkbox::new(("form-check", ix))
+                                    .label(label.clone())
+                                    .checked(self.checks[ix])
+                                    .on_click(move |on, _, cx| {
+                                        let on = *on;
+                                        let _ =
+                                            me.update(cx, |this, cx| this.set_check(ix, on, cx));
+                                    }),
+                            )
+                            .nav_spot(),
                     );
                 }
             }
@@ -1538,6 +1549,7 @@ impl Render for FormView {
                 .cursor_pointer()
                 .hover(|d| d.bg(skin.hover))
                 .child(label)
+                .nav_spot()
         };
         let (me_ok, me_cancel) = (me.clone(), me.clone());
         let extra = self.extra.clone();
@@ -1655,6 +1667,7 @@ impl Render for FormView {
                                 .hover(|d| d.bg(skin.hover))
                                 .child(label.clone())
                                 .on_click(move |_, window, cx| run(window, cx))
+                                .nav_spot()
                         })),
                 )
             })

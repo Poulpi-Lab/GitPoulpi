@@ -11,6 +11,7 @@
 //! the UI thread (`gitpoulpi_link::folder_listing::read_folder`), the newest request wins.
 
 use crate::check::Checkbox;
+use crate::commands::dialog_badges::NavSpot as _;
 use crate::movable::{FrameFill as _, Movable as _};
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
@@ -986,6 +987,16 @@ impl FolderPicker {
         self.path_in.read(cx).value().to_string()
     }
 
+    /// The row of the folder list the cursor is on.
+    pub fn selected_row(&self) -> Option<usize> {
+        self.sel
+    }
+
+    /// Whether the folder list has the keyboard.
+    pub fn list_has_keyboard(&self, window: &Window) -> bool {
+        self.content_focus.is_focused(window)
+    }
+
     pub fn hidden_shown(&self) -> bool {
         self.show_hidden
     }
@@ -1292,6 +1303,8 @@ impl Render for FolderPicker {
         });
         v_flex()
             .key_context("GpFolderPicker")
+            // The terminal's own `Ctrl+N` list of this dialog leaves the close cross out.
+            .child(crate::commands::dialog_badges::no_cross_badge())
             .w_full()
             .fills_frame()
             .p_3()
@@ -1368,14 +1381,14 @@ impl Render for FolderPicker {
                     .gap_2()
                     .child(
                         div().debug_selector(|| "picker-up".into()).child(
-                            Button::new("picker-up")
+                            div().child(Button::new("picker-up")
                                 .small()
                                 .label("\u{2191}")
                                 .tooltip(msg::folder_picker::UP_ONE_LEVEL.get())
                                 .disabled(at_top)
                                 .on_click(move |_, window, cx| {
                                     let _ = me_up.update(cx, |this, cx| this.go_up(window, cx));
-                                }),
+                                })).nav_spot(),
                         ),
                     )
                     .child(
@@ -1383,7 +1396,7 @@ impl Render for FolderPicker {
                             .flex_1()
                             .debug_selector(|| "picker-path".into())
                             .key_context("GpPathBox")
-                            .child(Input::new(&self.path_in).cleanable(true)),
+                            .child(div().child(Input::new(&self.path_in).cleanable(true)).nav_spot()),
                     ),
             )
             .children(dropdown)
@@ -1393,23 +1406,23 @@ impl Render for FolderPicker {
                     .items_center()
                     .child(
                         div().debug_selector(|| "picker-hidden".into()).child(
-                            Checkbox::new("picker-hidden")
+                            div().child(Checkbox::new("picker-hidden")
                                 .label(msg::folder_picker::SHOW_HIDDEN.get().to_string())
                                 .checked(self.show_hidden)
                                 .on_click(move |_, _, cx| {
                                     let _ = me_hidden.update(cx, |this, cx| this.toggle_hidden(cx));
-                                }),
+                                })).nav_spot(),
                         ),
                     )
                     .child(
                         div().debug_selector(|| "picker-siblings".into()).child(
-                            Checkbox::new("picker-siblings")
+                            div().child(Checkbox::new("picker-siblings")
                                 .label(msg::folder_picker::SHOW_SIBLINGS.get().to_string())
                                 .checked(self.show_siblings)
                                 .on_click(move |_, _, cx| {
                                     let _ = me_siblings
                                         .update(cx, |this, cx| this.toggle_siblings(cx));
-                                }),
+                                })).nav_spot(),
                         ),
                     )
                     .child(div().flex_1())
@@ -1418,24 +1431,24 @@ impl Render for FolderPicker {
                             div()
                                 .w(zpx(200.0))
                                 .debug_selector(|| "picker-new-field".into())
-                                .child(Input::new(&self.new_in)),
+                                .child(div().child(Input::new(&self.new_in)).nav_spot()),
                         )
                     })
                     .when(!self.new_folder, |d| {
                         d.child(
-                            Button::new("picker-new")
+                            div().child(Button::new("picker-new")
                                 .small()
                                 .label(msg::folder_picker::NEW_FOLDER_BUTTON.get())
                                 .on_click(move |_, window, cx| {
                                     let _ = me_new.update(cx, |this, cx| this.open_new_folder(window, cx));
-                                }),
+                                })).nav_spot(),
                         )
                     })
                     .child(
                         div()
                             .w(zpx(160.0))
                             .debug_selector(|| "picker-filter".into())
-                            .child(Input::new(&self.filter_in).cleanable(true)),
+                            .child(div().child(Input::new(&self.filter_in).cleanable(true)).nav_spot()),
                     ),
             )
             .child(
@@ -1472,7 +1485,13 @@ impl Render for FolderPicker {
                     .child(
                         div()
                             .id("picker-left-list")
+                            .debug_selector(|| "picker-left-list".into())
                             .track_focus(&self.left_focus)
+                            // One badge for the list, as the terminal's: a press focuses it, it picks no row.
+                            .nav_spot_press({
+                                let list = self.left_focus.clone();
+                                std::rc::Rc::new(move |window, cx| list.focus(window, cx))
+                            })
                             .tab_stop(true)
                             .on_key_down(cx.listener(|this, ev, window, cx| {
                                 if this.list_key(true, ev, window, cx) {
@@ -1516,7 +1535,12 @@ impl Render for FolderPicker {
                     .child(
                         div()
                             .id("picker-content-list")
+                            .debug_selector(|| "picker-content-list".into())
                             .track_focus(&self.content_focus)
+                            .nav_spot_press({
+                                let list = self.content_focus.clone();
+                                std::rc::Rc::new(move |window, cx| list.focus(window, cx))
+                            })
                             .tab_stop(true)
                             .on_key_down(cx.listener(|this, ev, window, cx| {
                                 if this.list_key(false, ev, window, cx) {
@@ -1606,21 +1630,21 @@ impl Render for FolderPicker {
                     )
                     .child(
                         div().debug_selector(|| "picker-cancel".into()).child(
-                            Button::new("picker-cancel")
+                            div().child(Button::new("picker-cancel")
                                 .small()
                                 .label(msg::dialog::CANCEL.get())
-                                .on_click(|_, window, cx| window.close_dialog(cx)),
+                                .on_click(|_, window, cx| window.close_dialog(cx))).nav_spot(),
                         ),
                     )
                     .child(
                         div().debug_selector(|| "picker-choose".into()).child(
-                            Button::new("picker-choose")
+                            div().child(Button::new("picker-choose")
                                 .small()
                                 .primary()
                                 .label(self.spec.confirm.clone())
                                 .on_click(move |_, window, cx| {
                                     let _ = me_ok.update(cx, |this, cx| this.choose(window, cx));
-                                }),
+                                })).nav_spot(),
                         ),
                     ),
             )

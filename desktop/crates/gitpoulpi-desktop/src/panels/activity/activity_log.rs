@@ -188,7 +188,15 @@ impl ActivityView {
     pub fn refilter(&mut self) {
         let feed = self.backend.host().feed();
         let sc = self.scoping();
+        // The selection follows its entry: a new operation lands on top and must not move it to another.
+        let kept = self.git.get(self.selected).map(|e| e.id);
         self.git = git_entries(&feed, &sc);
+        if let Some(ix) = kept
+            .filter(|_| self.tab == LogTab::Git)
+            .and_then(|id| self.git.iter().position(|e| e.id == id))
+        {
+            self.selected = ix;
+        }
         let filter = self.filter_cache.clone();
         self.app = app_records(&self.app_all, &sc, self.view_level, &self.levels, &filter);
         let len = self.len();
@@ -479,6 +487,11 @@ impl ActivityView {
                 cx.notify();
             }
         }
+    }
+
+    /// Where the Git entry `id` is in the list now.
+    pub fn git_index(&self, id: u64) -> Option<usize> {
+        self.git.iter().position(|e| e.id == id)
     }
 
     /// Opens or closes the details of the Git entry at `ix` (a click on its header, Enter, Space).

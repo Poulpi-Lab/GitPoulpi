@@ -13,6 +13,7 @@
 //! Keyboard: type, Up / Down (Ctrl+J / Ctrl+K) move, Enter goes there, Alt+1 to Alt+8 toggle the kinds,
 //! Alt+0 turns them all on, Escape and the close control close it.
 
+use crate::commands::dialog_badges::NavSpot as _;
 use crate::movable::{FrameFill as _, Movable as _};
 use crate::zoom::zpx;
 use std::path::PathBuf;
@@ -350,6 +351,7 @@ impl Render for SearchView {
                     .cursor_pointer()
                     .hover(move |d| d.bg(hover))
                     .child(format!("{} {}", slot + 1, kind_label(*kind)))
+                    .nav_spot()
                     .on_click(move |_, _, cx| {
                         let _ = me.update(cx, |this, cx| this.toggle_chip(slot, cx));
                     })
@@ -414,6 +416,7 @@ impl Render for SearchView {
                                     .text_color(skin.muted)
                                     .child(repo),
                             )
+                            .nav_spot_row("ws-search-rows")
                             .on_click(move |ev, _, cx| {
                                 let double = ev.click_count() >= 2;
                                 let _ = me.update(cx, |this, cx| this.click(ix, double, cx));
@@ -450,7 +453,11 @@ impl Render for SearchView {
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                     .child(title),
             )
-            .child(Input::new(&self.input).cleanable(true))
+            .child(
+                div()
+                    .child(Input::new(&self.input).cleanable(true))
+                    .nav_spot(),
+            )
             .child(chips)
             .child(
                 div()

@@ -9,6 +9,7 @@
 //! by the scope group; empty text means nothing there.
 
 use crate::check::Checkbox;
+use crate::commands::dialog_badges::NavSpot as _;
 use crate::movable::Movable as _;
 use crate::zoom::zpx;
 use gitpoulpi_config::WorkspaceAi;
@@ -341,6 +342,7 @@ impl Render for WsForm {
                 ))
                 .label(name.get())
                 .checked(on)
+                .nav_spot()
                 .on_click(move |_, _, cx| {
                     let _ = me.update(cx, |this, cx| this.set_color(Some(key), cx));
                 })
@@ -366,6 +368,7 @@ impl Render for WsForm {
                     Radio::new(("ws-profile", ix))
                         .label(name)
                         .checked(on)
+                        .nav_spot()
                         .on_click(move |_, _, cx| {
                             let id = id.clone();
                             let _ = me.update(cx, |this, cx| {
@@ -385,13 +388,18 @@ impl Render for WsForm {
                     .gap_2()
                     .items_center()
                     .child(
-                        Checkbox::new(("ws-repo", ix))
-                            .label(name.clone())
-                            .checked(*on)
-                            .on_click(move |on, _, cx| {
-                                let (on, p) = (*on, p.clone());
-                                let _ = me.update(cx, |this, cx| this.set_member(&p, on, cx));
-                            }),
+                        div()
+                            .child(
+                                Checkbox::new(("ws-repo", ix))
+                                    .label(name.clone())
+                                    .checked(*on)
+                                    .on_click(move |on, _, cx| {
+                                        let (on, p) = (*on, p.clone());
+                                        let _ =
+                                            me.update(cx, |this, cx| this.set_member(&p, on, cx));
+                                    }),
+                            )
+                            .nav_spot_row("ws-repos"),
                     )
                     .child(
                         div()
@@ -453,6 +461,8 @@ impl Render for WsForm {
         };
         v_flex()
             .key_context("GpForm")
+            // The terminal's own `Ctrl+N` list of this dialog leaves the close cross out.
+            .child(crate::commands::dialog_badges::no_cross_badge())
             .on_action(
                 cx.listener(|this, _: &crate::form_dialog::Submit, window, cx| {
                     this.save(window, cx)
@@ -472,13 +482,17 @@ impl Render for WsForm {
                 v_flex()
                     .gap_1()
                     .child(label(m::FIELD_NAME.get().into()))
-                    .child(Input::new(&self.name).cleanable(true)),
+                    .child(
+                        div()
+                            .child(Input::new(&self.name).cleanable(true))
+                            .nav_spot(),
+                    ),
             )
             .child(
                 v_flex()
                     .gap_1()
                     .child(label(m::FIELD_DESCRIPTION.get().into()))
-                    .child(Textarea::new(&self.description)),
+                    .child(div().child(Textarea::new(&self.description)).nav_spot()),
             )
             .child(
                 v_flex()
@@ -509,6 +523,7 @@ impl Render for WsForm {
                             .child(label(m::selected_count(checked as u64).into()))
                             .child(
                                 button("ws-add-folder", m::BROWSE_ADD.get().to_string(), false)
+                                    .nav_spot()
                                     .on_click(move |_, window, cx| {
                                         let _ = me_add
                                             .update(cx, |this, cx| this.add_folder(window, cx));
@@ -551,6 +566,7 @@ impl Render for WsForm {
                             gitpoulpi_i18n::msg::dialog::CANCEL.get().to_string(),
                             false,
                         )
+                        .nav_spot()
                         .on_click(move |_, window, cx| {
                             let _ = me_cancel.update(cx, |this, cx| this.cancel(window, cx));
                         }),

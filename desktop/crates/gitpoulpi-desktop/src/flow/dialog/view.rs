@@ -3,6 +3,7 @@
 //! the same labels, the same step marks, the same buttons.
 
 use crate::check::Checkbox;
+use crate::commands::dialog_badges::NavSpot as _;
 use crate::zoom::zpx;
 use gitpoulpi_app::flow::form::label_of;
 use gitpoulpi_app::flow::hook_trust::{LineKind, Pick};
@@ -56,10 +57,16 @@ impl FlowDialog {
         for (o, label) in options.iter().enumerate() {
             let pick = pick.clone();
             row = row.child(
-                Checkbox::new((id, o))
-                    .label(label.clone())
-                    .checked(selected == o)
-                    .on_click(cx.listener(move |this, _, window, cx| pick(this, o, window, cx))),
+                div()
+                    .child(
+                        Checkbox::new((id, o))
+                            .label(label.clone())
+                            .checked(selected == o)
+                            .on_click(
+                                cx.listener(move |this, _, window, cx| pick(this, o, window, cx)),
+                            ),
+                    )
+                    .nav_spot(),
             );
         }
         v_flex().gap_1().child(Self::label(skin, label)).child(row)
@@ -103,7 +110,7 @@ impl FlowDialog {
                         v_flex()
                             .gap_1()
                             .child(Self::label(skin, label_of(token)))
-                            .child(Input::new(input).cleanable(true)),
+                            .child(div().child(Input::new(input).cleanable(true)).nav_spot()),
                     );
                 }
                 if let Some(point) = &self.inputs.point {
@@ -111,14 +118,18 @@ impl FlowDialog {
                         v_flex()
                             .gap_1()
                             .child(Self::label(skin, msg::FIELD_START_FROM.get()))
-                            .child(Input::new(point).cleanable(true)),
+                            .child(div().child(Input::new(point).cleanable(true)).nav_spot()),
                     );
                 }
                 body = body.child(
-                    Checkbox::new("flow-publish")
-                        .label(msg::PUBLISH.get())
-                        .checked(self.publish)
-                        .on_click(cx.listener(|this, _, _, cx| this.toggle_publish(cx))),
+                    div()
+                        .child(
+                            Checkbox::new("flow-publish")
+                                .label(msg::PUBLISH.get())
+                                .checked(self.publish)
+                                .on_click(cx.listener(|this, _, _, cx| this.toggle_publish(cx))),
+                        )
+                        .nav_spot(),
                 );
                 let (name, color) = match self.name() {
                     Ok(name) => (name, skin.success),
@@ -140,10 +151,16 @@ impl FlowDialog {
                 body = body
                     .child(Self::value_row(skin, msg::FIELD_BRANCH.get(), &self.branch))
                     .child(
-                        Checkbox::new("flow-children")
-                            .label(msg::WITH_CHILDREN.get())
-                            .checked(self.with_children)
-                            .on_click(cx.listener(|this, _, _, cx| this.toggle_children(cx))),
+                        div()
+                            .child(
+                                Checkbox::new("flow-children")
+                                    .label(msg::WITH_CHILDREN.get())
+                                    .checked(self.with_children)
+                                    .on_click(
+                                        cx.listener(|this, _, _, cx| this.toggle_children(cx)),
+                                    ),
+                            )
+                            .nav_spot(),
                     );
             }
             FlowKind::Promote => {
@@ -165,7 +182,7 @@ impl FlowDialog {
                         v_flex()
                             .gap_1()
                             .child(Self::label(skin, msg::FIELD_PARENT.get()))
-                            .child(Input::new(point).cleanable(true)),
+                            .child(div().child(Input::new(point).cleanable(true)).nav_spot()),
                     );
                 }
             }
@@ -248,10 +265,14 @@ impl FlowDialog {
                 body = body.child(text(trust_msg::UNTRUSTED_NOTE.get()).text_color(skin.muted));
             } else {
                 body = body.child(
-                    Checkbox::new("flow-hooks")
-                        .label(msg::RUN_HOOKS.get())
-                        .checked(self.run_hooks)
-                        .on_click(cx.listener(|this, _, _, cx| this.toggle_hooks(cx))),
+                    div()
+                        .child(
+                            Checkbox::new("flow-hooks")
+                                .label(msg::RUN_HOOKS.get())
+                                .checked(self.run_hooks)
+                                .on_click(cx.listener(|this, _, _, cx| this.toggle_hooks(cx))),
+                        )
+                        .nav_spot(),
                 );
             }
         }
@@ -371,6 +392,7 @@ impl FlowDialog {
                 .cursor_pointer()
                 .hover(|d| d.bg(skin.hover))
                 .child(SharedString::from(format!("{n}. {label}")))
+                .nav_spot()
                 .on_click(cx.listener(move |this, _, window, cx| {
                     if !waiting {
                         this.hook_trust_pick(pick, window, cx);
@@ -522,6 +544,7 @@ impl Render for FlowDialog {
         let button = |id: &'static str, label: &str, primary: bool| {
             div()
                 .id(id)
+                .debug_selector(move || id.to_string())
                 .px_3()
                 .h(zpx(28.0))
                 .flex()
@@ -539,18 +562,21 @@ impl Render for FlowDialog {
         if let Some(label) = self.secondary_label() {
             buttons = buttons.child(
                 button("flow-secondary", label, false)
+                    .nav_spot()
                     .on_click(cx.listener(|this, _, window, cx| this.secondary(window, cx))),
             );
         }
         if self.is_conflict() {
             buttons = buttons.child(
                 button("flow-abort", msg::BTN_ABORT.get(), false)
+                    .nav_spot()
                     .on_click(cx.listener(|this, _, window, cx| this.abort(window, cx))),
             );
         }
         if let Some(label) = self.primary_label() {
             buttons = buttons.child(
                 button("flow-primary", label, true)
+                    .nav_spot()
                     .on_click(cx.listener(|this, _, window, cx| this.primary(window, cx))),
             );
         }
@@ -561,6 +587,8 @@ impl Render for FlowDialog {
             .child(body);
         v_flex()
             .key_context("GpFlow")
+            // The terminal's own `Ctrl+N` list of this dialog leaves the close cross out.
+            .child(crate::commands::dialog_badges::no_cross_badge())
             .track_focus(&self.focus)
             .on_key_down(
                 cx.listener(|this, ev: &gpui_kit::KeyDownEvent, window, cx| {

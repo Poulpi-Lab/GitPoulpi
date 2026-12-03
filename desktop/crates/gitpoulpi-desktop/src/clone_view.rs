@@ -11,6 +11,7 @@
 //! field, `Esc` cancels (or goes back from the destination question).
 
 use crate::check::Checkbox;
+use crate::commands::dialog_badges::NavSpot as _;
 use crate::movable::{FrameFill as _, Movable as _};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -1165,6 +1166,7 @@ impl Render for CloneView {
                     .when(selected && !sources_focused, |d| d.bg(skin.hover))
                     .hover(|d| d.bg(skin.hover))
                     .child(self.source_label(i))
+                    .nav_spot()
                     .on_click(move |_, window, cx| {
                         let _ = me.update(cx, |this, cx| this.pick_source(i, window, cx));
                     }),
@@ -1182,6 +1184,7 @@ impl Render for CloneView {
                     .cursor_pointer()
                     .hover(|d| d.text_color(skin.accent).underline())
                     .child(msg::clone::CONNECT.get().to_string())
+                    .nav_spot()
                     .on_click(move |_, window, cx| {
                         let _ = me.update(cx, |this, cx| this.open_integrations(window, cx));
                     }),
@@ -1191,12 +1194,16 @@ impl Render for CloneView {
         // -- the right pane ----------------------------------------------------------------------------
         let browse = {
             let me = me.clone();
-            Button::new("clone-browse")
-                .small()
-                .label(msg::dialog::BROWSE.get())
-                .on_click(move |_, window, cx| {
-                    let _ = me.update(cx, |this, cx| this.browse(window, cx));
-                })
+            div()
+                .child(
+                    Button::new("clone-browse")
+                        .small()
+                        .label(msg::dialog::BROWSE.get())
+                        .on_click(move |_, window, cx| {
+                            let _ = me.update(cx, |this, cx| this.browse(window, cx));
+                        }),
+                )
+                .nav_spot()
         };
         let sized = crate::movable::is_sized(cx, "clone");
         let mut right = v_flex()
@@ -1222,7 +1229,11 @@ impl Render for CloneView {
                                 div()
                                     .flex_1()
                                     .debug_selector(|| "clone-where".into())
-                                    .child(Input::new(&self.where_in).cleanable(true)),
+                                    .child(
+                                        div()
+                                            .child(Input::new(&self.where_in).cleanable(true))
+                                            .nav_spot(),
+                                    ),
                             )
                             .child(div().debug_selector(|| "clone-browse".into()).child(browse)),
                     ),
@@ -1235,9 +1246,11 @@ impl Render for CloneView {
                     .gap_1()
                     .child(label(msg::clone::URL.get(), &skin))
                     .child(
-                        div()
-                            .debug_selector(|| "clone-url".into())
-                            .child(Input::new(&self.url_in).cleanable(true)),
+                        div().debug_selector(|| "clone-url".into()).child(
+                            div()
+                                .child(Input::new(&self.url_in).cleanable(true))
+                                .nav_spot(),
+                        ),
                     ),
             );
         }
@@ -1249,9 +1262,11 @@ impl Render for CloneView {
                     .gap_1()
                     .child(label(msg::clone::FOLDER_NAME.get(), &skin))
                     .child(
-                        div()
-                            .debug_selector(|| "clone-name".into())
-                            .child(Input::new(&self.name_in).cleanable(true)),
+                        div().debug_selector(|| "clone-name".into()).child(
+                            div()
+                                .child(Input::new(&self.name_in).cleanable(true))
+                                .nav_spot(),
+                        ),
                     ),
             )
             .child(
@@ -1291,36 +1306,44 @@ impl Render for CloneView {
         right = right
             .child(
                 div().debug_selector(|| "clone-shallow".into()).child(
-                    Checkbox::new("clone-shallow")
-                        .label(msg::clone::SHALLOW.get().to_string())
-                        .checked(self.shallow)
-                        .on_click(move |on, _, cx| {
-                            let on = *on;
-                            let _ = me_shallow.update(cx, |this, cx| {
-                                this.shallow = on;
-                                cx.notify();
-                            });
-                        }),
+                    div()
+                        .child(
+                            Checkbox::new("clone-shallow")
+                                .label(msg::clone::SHALLOW.get().to_string())
+                                .checked(self.shallow)
+                                .on_click(move |on, _, cx| {
+                                    let on = *on;
+                                    let _ = me_shallow.update(cx, |this, cx| {
+                                        this.shallow = on;
+                                        cx.notify();
+                                    });
+                                }),
+                        )
+                        .nav_spot(),
                 ),
             )
             .child(
                 div().debug_selector(|| "clone-sparse".into()).child(
-                    Checkbox::new("clone-sparse")
-                        .label(msg::sparse::CLONE_CHECK.get().to_string())
-                        .checked(self.sparse)
-                        .on_click(move |on, window, cx| {
-                            let on = *on;
-                            let _ = me_sparse.update(cx, |this, cx| {
-                                this.sparse = on;
-                                this.message = None;
-                                // Checked: the directories are what to type next.
-                                if on {
-                                    let handle = this.dirs_in.read(cx).focus_handle(cx);
-                                    handle.focus(window, cx);
-                                }
-                                cx.notify();
-                            });
-                        }),
+                    div()
+                        .child(
+                            Checkbox::new("clone-sparse")
+                                .label(msg::sparse::CLONE_CHECK.get().to_string())
+                                .checked(self.sparse)
+                                .on_click(move |on, window, cx| {
+                                    let on = *on;
+                                    let _ = me_sparse.update(cx, |this, cx| {
+                                        this.sparse = on;
+                                        this.message = None;
+                                        // Checked: the directories are what to type next.
+                                        if on {
+                                            let handle = this.dirs_in.read(cx).focus_handle(cx);
+                                            handle.focus(window, cx);
+                                        }
+                                        cx.notify();
+                                    });
+                                }),
+                        )
+                        .nav_spot(),
                 ),
             )
             .when(self.sparse, |d| {
@@ -1328,7 +1351,11 @@ impl Render for CloneView {
                     div()
                         .pl(zpx(24.0))
                         .debug_selector(|| "clone-dirs".into())
-                        .child(Input::new(&self.dirs_in).cleanable(true)),
+                        .child(
+                            div()
+                                .child(Input::new(&self.dirs_in).cleanable(true))
+                                .nav_spot(),
+                        ),
                 )
             });
 
@@ -1369,33 +1396,43 @@ impl Render for CloneView {
             )
             .child(
                 div().debug_selector(|| "clone-cancel".into()).child(
-                    Button::new("clone-cancel")
-                        .small()
-                        .tab_index(2)
-                        .label(msg::dialog::CANCEL.get())
-                        .on_click(move |_, window, cx| {
-                            window.close_dialog(cx);
-                        }),
+                    div()
+                        .child(
+                            Button::new("clone-cancel")
+                                .small()
+                                .tab_index(2)
+                                .label(msg::dialog::CANCEL.get())
+                                .on_click(move |_, window, cx| {
+                                    window.close_dialog(cx);
+                                }),
+                        )
+                        .nav_spot(),
                 ),
             )
             .child(
                 div().debug_selector(|| "clone-go".into()).child(
-                    Button::new("clone-go")
-                        .small()
-                        .primary()
-                        .tab_index(1)
-                        .track_focus(&self.clone_focus)
-                        .disabled(plan.is_err())
-                        .label(msg::clone::GO.get())
-                        .on_click(move |_, window, cx| {
-                            let _ = me_ok.update(cx, |this, cx| this.submit(window, cx));
-                        }),
+                    div()
+                        .child(
+                            Button::new("clone-go")
+                                .small()
+                                .primary()
+                                .tab_index(1)
+                                .track_focus(&self.clone_focus)
+                                .disabled(plan.is_err())
+                                .label(msg::clone::GO.get())
+                                .on_click(move |_, window, cx| {
+                                    let _ = me_ok.update(cx, |this, cx| this.submit(window, cx));
+                                }),
+                        )
+                        .nav_spot(),
                 ),
             );
 
         let ask = self.confirm.clone();
         v_flex()
             .key_context("GpClone")
+            // The terminal's own `Ctrl+N` list of this dialog leaves the close cross out.
+            .child(crate::commands::dialog_badges::no_cross_badge())
             .relative()
             .w_full()
             .fills_frame()
@@ -1504,6 +1541,10 @@ impl CloneView {
                     let rows = rows.clone();
                     let flat = flat.clone();
                     move |range, _window, _cx| {
+                        // One repository row wears a badge (the terminal's): the first one shown.
+                        let first = range
+                            .clone()
+                            .find(|ix| matches!(rows[*ix], ListRow::Repo(_)));
                         range
                             .map(|ix| match &rows[ix] {
                                 ListRow::Header { owner, count } => {
@@ -1576,6 +1617,7 @@ impl CloneView {
                                                 ),
                                             )
                                         })
+                                        .when(first == Some(ix), |d| d.nav_spot())
                                         .on_click(move |_, window, cx| {
                                             let _ = me.update(cx, |this, cx| {
                                                 this.repos_focus.focus(window, cx);
@@ -1633,7 +1675,11 @@ impl CloneView {
                             cx.stop_propagation();
                         }
                     }))
-                    .child(Input::new(&self.search_in).cleanable(true)),
+                    .child(
+                        div()
+                            .child(Input::new(&self.search_in).cleanable(true))
+                            .nav_spot(),
+                    ),
             )
             .child(
                 div()
@@ -1715,24 +1761,33 @@ impl CloneView {
                             .justify_end()
                             .child(
                                 div().debug_selector(|| "clone-ask-go".into()).child(
-                                    Button::new("clone-ask-go")
-                                        .small()
-                                        .primary()
-                                        .label(go_label)
-                                        .on_click(move |_, window, cx| {
-                                            let _ = me_go
-                                                .update(cx, |this, cx| this.confirm_go(window, cx));
-                                        }),
+                                    div()
+                                        .child(
+                                            Button::new("clone-ask-go")
+                                                .small()
+                                                .primary()
+                                                .label(go_label)
+                                                .on_click(move |_, window, cx| {
+                                                    let _ = me_go.update(cx, |this, cx| {
+                                                        this.confirm_go(window, cx)
+                                                    });
+                                                }),
+                                        )
+                                        .nav_spot(),
                                 ),
                             )
                             .child(
-                                Button::new("clone-ask-back")
-                                    .small()
-                                    .label(msg::clone::BTN_BACK.get())
-                                    .on_click(move |_, _, cx| {
-                                        let _ =
-                                            me_back.update(cx, |this, cx| this.confirm_back(cx));
-                                    }),
+                                div()
+                                    .child(
+                                        Button::new("clone-ask-back")
+                                            .small()
+                                            .label(msg::clone::BTN_BACK.get())
+                                            .on_click(move |_, _, cx| {
+                                                let _ = me_back
+                                                    .update(cx, |this, cx| this.confirm_back(cx));
+                                            }),
+                                    )
+                                    .nav_spot(),
                             ),
                     )
                     .child(

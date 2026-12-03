@@ -11,6 +11,9 @@ IPC surfaces are stable within a major version).
 - **A ref carried over a Log row's `+N` badge opens its popup of other refs.** While you drag a branch, the popup of the refs the Ref column hides opens under the badge at once; a drop on one of its rows opens the drop menu for that ref, with no "which ref?" step. The popup stays while the pointer is on the badge or inside it and closes once the drag leaves both; its rows can still be dragged out onto any other ref.
 - **Mark and drop work on the `+N` popup from the keyboard.** With a Log row's popup of other refs open (`Right` on the commit), `m` marks its selected ref as the drop source and `Shift+M` drops the marked ref on it (the drop menu replaces the popup); the palette's `Refs: Mark as Drop Source` and `Refs: Drop Marked Ref Here...` act on that row too.
 
+### Fixed
+- **A picture opened from a commit's file list stays loaded.** With the File list remembered, opening a picture at a commit that did not change it (View all files) read it three times in its first second: the click, the History it turns into asking for it again, then the History's row once the cursor settled. Each read dropped the picture, so a click on its header (Edit in, zoom) in that moment did nothing or said the picture was not loaded yet. The picture is now read once; the same file at the same commit answered again keeps the bytes already shown, and moving to another commit of the History still reads that one.
+
 ## [1.4.3] - 2026-12-03
 
 ### Changed

@@ -467,6 +467,32 @@ impl HistoryModel {
         })
     }
 
+    /// Whether `shown` (the File View / Blame on the right side) already is
+    /// what the cursor row asks for in `mode`, so following the row would
+    /// only read the same file again. The row's own request, or the file at
+    /// the commit the walk started from while the cursor is on the newest
+    /// row: a commit that did not touch the file (View all files on it) has
+    /// the same file as the newest commit that did, so re-pointing there
+    /// would drop and re-read identical content (a picture's pane included).
+    pub fn stands_for_cursor(&self, shown: &FileInsightRequest, mode: ViewMode) -> bool {
+        let Some(wanted) = self.insight_request(mode) else {
+            return false;
+        };
+        if *shown == wanted {
+            return true;
+        }
+        let Some(entry) = self.current() else {
+            return false;
+        };
+        self.cursor == 0
+            && self.anchor.is_none()
+            && entry.change != FileChangeKind::Deleted
+            && shown.kind == wanted.kind
+            && !shown.worktree
+            && shown.path == wanted.path
+            && shown.at == self.start
+    }
+
     /// Whether a File View / Blame request is this view's own right side
     /// (one of the file's commits), not some other file opened meanwhile.
     pub fn owns_insight(&self, request: &FileInsightRequest) -> bool {
@@ -679,6 +705,43 @@ mod tests {
         assert!(v.offer(page_outcome(0, three(), false)).is_none());
         assert_eq!(v.cursor, 2);
         assert!(v.want.is_none());
+    }
+
+    /// A file opened at a commit that did not touch it (View all files on
+    /// HEAD) becomes a History whose newest row is an older commit: the
+    /// File View already shows that row's file, so following the row must
+    /// not re-read it (a picture's pane was dropped and read again). Any
+    /// other row, or a range, still re-points.
+    #[test]
+    fn the_newest_row_stands_for_the_file_at_the_start_and_other_rows_do_not() {
+        let mut v = view(three(), false);
+        let at_start = FileInsightRequest {
+            kind: FileInsightKind::Content,
+            ..request()
+        };
+        assert!(v.stands_for_cursor(&at_start, ViewMode::File));
+        let row = v.insight_request(ViewMode::File).unwrap();
+        assert_eq!(row.at, oid(3));
+        assert!(v.stands_for_cursor(&row, ViewMode::File));
+        // Another mode, another file, the working tree: not the same read.
+        assert!(!v.stands_for_cursor(&at_start, ViewMode::Blame));
+        let other = FileInsightRequest {
+            path: PathBuf::from("else.txt"),
+            ..at_start.clone()
+        };
+        assert!(!v.stands_for_cursor(&other, ViewMode::File));
+        let wip = FileInsightRequest {
+            worktree: true,
+            ..at_start.clone()
+        };
+        assert!(!v.stands_for_cursor(&wip, ViewMode::File));
+        // Another row (another commit) re-points.
+        v.set_cursor(1, false);
+        assert!(!v.stands_for_cursor(&at_start, ViewMode::File));
+        // A newest row that deleted the file: the start has no such file.
+        let mut gone = view(vec![entry(3, "new.txt", FileChangeKind::Deleted)], false);
+        gone.cursor = 0;
+        assert!(!gone.stands_for_cursor(&at_start, ViewMode::File));
     }
 
     #[test]

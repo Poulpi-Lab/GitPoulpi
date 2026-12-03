@@ -39,9 +39,14 @@ impl WindowState {
         if history.mode == HistoryViewMode::Diff {
             history.sync_diff(&mut self.diff_view_state, now);
         } else if now >= history.changed_at() + crate::history_view::DEBOUNCE {
-            // Follow the cursor row, once it has stood still a moment.
-            if let Some(request) = history.insight_request(history.mode) {
-                if self.file_insight.as_ref().map(|f| &f.request) != Some(&request) {
+            // Follow the cursor row, once it has stood still a moment. A
+            // row the File View already shows is not read again: that would
+            // drop what is on screen (a picture's loaded bytes) for the same
+            // file.
+            let mode = history.mode;
+            let shown = self.file_insight.as_ref().map(|f| &f.request);
+            if let Some(request) = history.insight_request(mode) {
+                if !shown.is_some_and(|s| history.stands_for_cursor(s, mode)) {
                     self.link.request_file_insight(request.clone());
                     self.file_insight = Some(FileInsight::loading(request));
                 }
@@ -73,15 +78,10 @@ impl WindowState {
         }
         let refs = self.refs_result.as_deref().unwrap_or(&[]);
         let request = match (self.central_view, &self.file_insight, &self.diff_view_state) {
-            (CentralView::File, Some(f), _) => {
-                // The file's content (or blame) was asked for: the History
-                // keeps that mode instead of starting on the diff.
-                self.history_origin = Some(f.request.clone());
-                FileInsightRequest {
-                    kind: FileInsightKind::History,
-                    ..f.request.clone()
-                }
-            }
+            (CentralView::File, Some(f), _) => FileInsightRequest {
+                kind: FileInsightKind::History,
+                ..f.request.clone()
+            },
             (CentralView::Diff, _, Some(s)) => {
                 self.history_origin = None;
                 crate::diff_actions::diff_insight_request(s, FileInsightKind::History, refs)
@@ -93,7 +93,17 @@ impl WindowState {
             return;
         }
         self.list_applied_to = Some(key);
-        crate::diff_actions::open_insight_request(request, &self.link, &mut self.file_insight);
+        // The file's content (or blame) was asked for: the History keeps
+        // that mode instead of starting on the diff, and keeps the view
+        // itself (its read in flight, or what it already shows), so the file
+        // is not read a second time.
+        self.history_origin = match self.central_view {
+            CentralView::File => self.file_insight.take(),
+            _ => None,
+        };
+        // The History intent is promoted at once (`promote_history_intent`)
+        // and never sent to the daemon.
+        self.file_insight = Some(FileInsight::loading(request));
     }
 
     /// Every place that opens a History creates a `FileInsightKind::History`
@@ -111,12 +121,7 @@ impl WindowState {
         self.file_insight = None;
         // The mode the file was opened in (File View, Blame), when this History
         // is the remembered File list's answer to that very open.
-        let origin = self.history_origin.take().filter(|o| {
-            matches!(o.kind, FileInsightKind::Content | FileInsightKind::Blame)
-                && !o.worktree
-                && o.path == request.path
-                && o.at == request.at
-        });
+        let origin = handed_over(self.history_origin.take(), &request);
         let same = self
             .history
             .as_ref()
@@ -125,14 +130,17 @@ impl WindowState {
             let pct = crate::session_store::layout(&self.session).history_split_pct;
             let mut view = HistoryView::promote(&request, pct);
             if let Some(o) = &origin {
-                view.want = Some(o.at);
+                view.want = Some(o.request.at);
             }
             self.diff_view_state = Some(view.initial_state());
             self.history = Some(view);
         }
         self.central_view = CentralView::Diff;
+        // The File View the History was opened from goes back on the right
+        // side as it is: re-asking for it was a second read whose answer
+        // replaced the first one and reset a picture's pane.
         if let Some(o) = origin {
-            crate::diff_actions::open_insight_request(o, &self.link, &mut self.file_insight);
+            self.file_insight = Some(o);
         }
     }
 
@@ -151,5 +159,85 @@ impl WindowState {
         self.central_view = CentralView::Log;
         self.focus = Focus::Log;
         self.right_panel = RightPanel::CommitDetail;
+    }
+}
+
+/// The File View / Blame a History was opened from, when it is that very
+/// file at that very commit: it goes on the History's right side as it is
+/// (its read in flight, or the data it shows), never read again.
+fn handed_over(origin: Option<FileInsight>, history: &FileInsightRequest) -> Option<FileInsight> {
+    origin.filter(|o| {
+        let o = &o.request;
+        matches!(o.kind, FileInsightKind::Content | FileInsightKind::Blame)
+            && !o.worktree
+            && o.path == history.path
+            && o.at == history.at
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gitpoulpi_core::domain::{Blob, BlobContent, BlobSource};
+
+    fn content_at(path: &str, at: u8) -> FileInsightRequest {
+        FileInsightRequest {
+            path: path.into(),
+            at: Oid([at; 20]),
+            kind: FileInsightKind::Content,
+            worktree: false,
+            staged: false,
+        }
+    }
+
+    /// The remembered File list turns a File View into its History: the
+    /// view itself is handed over, with what it already shows and the same
+    /// load (the image pane keys on it), instead of a second read whose
+    /// answer replaced the first and reset a picture's pane.
+    #[test]
+    fn the_file_view_a_history_opens_from_is_handed_over_as_it_is() {
+        let request = content_at("pic.png", 1);
+        let mut shown = FileInsight::loading(request.clone());
+        shown.accept(
+            &request,
+            daemon_link::FileInsightPayload::Content(Blob {
+                path: "pic.png".into(),
+                source: BlobSource::Commit(Oid([1; 20])),
+                size: 3,
+                content: BlobContent::Binary,
+                image: None,
+            }),
+        );
+        let load = shown.load_id;
+        assert_ne!(load, 0);
+        let history = FileInsightRequest {
+            kind: FileInsightKind::History,
+            ..request.clone()
+        };
+        let kept = handed_over(Some(shown), &history).expect("the same file");
+        assert_eq!(kept.request, request);
+        assert_eq!(kept.load_id, load, "not read again");
+        assert!(matches!(
+            kept.data,
+            crate::file_view::FileInsightData::Content(_)
+        ));
+        // A read still in flight is handed over too: its answer lands there.
+        let pending = FileInsight::loading(request.clone());
+        let kept = handed_over(Some(pending), &history).expect("in flight");
+        assert!(matches!(
+            kept.data,
+            crate::file_view::FileInsightData::Loading
+        ));
+        // Another file, another commit, the working tree: not this History's.
+        for other in [
+            content_at("else.png", 1),
+            content_at("pic.png", 2),
+            FileInsightRequest {
+                worktree: true,
+                ..request.clone()
+            },
+        ] {
+            assert!(handed_over(Some(FileInsight::loading(other)), &history).is_none());
+        }
     }
 }

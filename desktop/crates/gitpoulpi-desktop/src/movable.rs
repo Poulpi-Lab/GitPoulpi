@@ -12,6 +12,14 @@
 //! The toolkit's dialog only has a top margin and a width, so the place is the surface's margins, its size
 //! the dialog's width and height. A dialog adopts the frame with `.movable(..)` / `.resizable(..)` in its
 //! `open_dialog` closure in place of `.content(..)`.
+//!
+//! * **The body follows the size** (the terminal's body follows the window rect): a resizable dialog's view
+//!   takes [`FrameFill::fills_frame`] on its root (or [`FrameFill::frame_body`] when the root has a height
+//!   of its own) and its scrolling body [`FrameFill::frame_body`] in place of a fixed height. At the
+//!   dialog's own size nothing changes; once the user sizes it, the body takes the room given or taken.
+//! * **The grips lie outside the content**: over the border and just past it, painted above the dialog
+//!   (deferred, so the surface's clip does not cut them), so a scrollbar at the dialog's edge keeps its
+//!   press. Only the dialog on top has them; a dialog flush with the window's edge has that grip moved in.
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -20,9 +28,9 @@ use crate::zoom::zpx;
 use gitpoulpi_config::DialogGeometry;
 use gpui_kit::component::dialog::Dialog;
 use gpui_kit::{
-    canvas, div, px, App, AppContext as _, Bounds, Context, Global, InteractiveElement as _,
-    IntoElement, MouseButton, ParentElement as _, Pixels, Point, Render, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Window,
+    canvas, deferred, div, px, App, AppContext as _, Bounds, Context, Global,
+    InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Pixels, Point, Render,
+    SharedString, StatefulInteractiveElement as _, Styled, Window,
 };
 
 /// A terminal cell in pixels at zoom 1: the unit of the terminal's minimum sizes and arrange steps.
@@ -148,6 +156,10 @@ struct Store {
     /// (the toolkit snaps a tall dialog to the window's edge margin, so the default is read, not computed).
     applied_top: HashMap<&'static str, f32>,
     top0: HashMap<&'static str, f32>,
+    /// The framed dialogs this render built, in the toolkit's layer order (the one on top last). The
+    /// toolkit calls every builder before it lays any dialog out, so a dialog's content reads here whether
+    /// it is on top; the first paint clears it for the next render.
+    pass: Vec<&'static str>,
 }
 
 impl Global for Store {}
@@ -281,6 +293,12 @@ const KNOWN: &[&str] = &[
 ];
 
 // -- what is kept ----------------------------------------------------------------------------------------
+
+/// Whether the user gave dialog `id` its size (a grip or Shift+arrows): its body then fills the frame
+/// (a body with no fixed height, such as a pane that is as tall as its text, reads it to grow).
+pub fn is_sized(cx: &mut App, id: &'static str) -> bool {
+    geo_of(cx, id).is_some_and(|g| g.sized)
+}
 
 /// Where dialog `id` was put, `None` until it is moved or resized.
 pub fn geo_of(cx: &mut App, id: &'static str) -> Option<Geo> {
@@ -439,6 +457,14 @@ where
 {
     let id = frame.id;
     let mut dialog = dialog;
+    {
+        let s = store(cx);
+        // A render that was never painted leaves its list behind: keep it from growing.
+        if s.pass.len() > 64 {
+            s.pass.clear();
+        }
+        s.pass.push(id);
+    }
     store(cx).applied_top.remove(id);
     if let Some(g) = geo_of(cx, id) {
         let (vw, vh) = view_of(window);
@@ -473,8 +499,12 @@ where
         let arranging = store(cx).arrange == Some(id);
         let skin = cx.global::<crate::theme::Skin>().clone();
         let resizable = frame.min.is_some();
+        let on_top = store(cx).pass.last() == Some(&id);
+        let room = room_outside(cx, id, window);
         content
             .relative()
+            // The view below may be squeezed under its content's height once the user sizes the dialog.
+            .min_h_0()
             .child(
                 canvas(move |b, _, cx| record(cx, frame, b), |_, _, _, _| {})
                     .absolute()
@@ -482,7 +512,7 @@ where
             )
             .child(grip(id, Grip::Title))
             .child(view.clone())
-            .when_resizable(resizable, id)
+            .when_resizable(resizable && on_top, id, room)
             .when(arranging, |d| {
                 let hint = gitpoulpi_i18n::msg::dialog_frame::arrange_hint("Enter");
                 d.child(
@@ -510,21 +540,73 @@ where
 
 use gpui_kit::prelude::FluentBuilder as _;
 
+/// The shrink factor of a body that follows the frame (and of the parts around it), against the fixed
+/// rows' 1.
+const BODY_SHRINK: f32 = 10_000.0;
+
+/// How a resizable dialog's view follows the frame's size (the terminal's body follows the window rect).
+pub trait FrameFill: Styled + Sized {
+    /// The view's root, or a part between it and the body: as tall as its content at the dialog's own size,
+    /// as tall as the room it is given once the user sized the dialog (squeezed, it gives the room before
+    /// the fixed rows beside it, as [`FrameFill::frame_body`]).
+    fn fills_frame(self) -> Self {
+        self.flex_grow(1.0).flex_shrink(BODY_SHRINK).min_h_0()
+    }
+
+    /// A part that scrolls (a list, a text area, a preview), or a root with a height of its own: `height`
+    /// at the dialog's own size, then it takes whatever room the user gives or takes. Squeezed, it gives
+    /// the room alone: a flex item gives in proportion to its shrink factor times its height, so the
+    /// fixed rows beside it (a title, a footer) keep theirs.
+    ///
+    /// The height is the item's own (not only its flex basis): the dialog at its own size is then measured
+    /// with it, never with the whole content of what scrolls inside.
+    fn frame_body(self, height: impl Into<gpui_kit::Length>) -> Self {
+        let mut me = self;
+        me.style().size.height = Some(height.into());
+        me.flex_grow(1.0).flex_shrink(BODY_SHRINK).min_h_0()
+    }
+}
+
+impl<T: Styled> FrameFill for T {}
+
+/// How far each edge grip is moved in, `(left, right, bottom)`: by what the window lacks outside the dialog,
+/// so a dialog flush with the window's edge can still be taken by that edge.
+fn room_outside(cx: &mut App, id: &'static str, window: &Window) -> (f32, f32, f32) {
+    let Some(live) = store(cx).live.iter().find(|l| l.id == id).copied() else {
+        return (0.0, 0.0, 0.0);
+    };
+    let (vw, vh) = view_of(window);
+    let edge = zpx(EDGE).as_f32();
+    let r = live.rect;
+    (
+        (edge - r.x).max(0.0),
+        (edge - (vw - r.x - r.w)).max(0.0),
+        (edge - (vh - r.y - r.h)).max(0.0),
+    )
+}
+
 /// A small extension so the grips read as one step of the chain.
 trait ResizeGrips: Sized {
-    fn when_resizable(self, resizable: bool, id: &'static str) -> Self;
+    fn when_resizable(self, resizable: bool, id: &'static str, room: (f32, f32, f32)) -> Self;
 }
 
 impl ResizeGrips for gpui_kit::component::dialog::DialogContent {
-    fn when_resizable(self, resizable: bool, id: &'static str) -> Self {
+    fn when_resizable(self, resizable: bool, id: &'static str, room: (f32, f32, f32)) -> Self {
         if !resizable {
             return self;
         }
-        self.child(grip(id, Grip::Left))
-            .child(grip(id, Grip::Right))
-            .child(grip(id, Grip::Bottom))
-            .child(grip(id, Grip::BottomLeft))
-            .child(grip(id, Grip::BottomRight))
+        // Painted after every dialog: the surface's clip would cut what lies past the border, and the grips
+        // stay out of the content so a scrollbar at the edge keeps its press.
+        self.child(deferred(
+            div()
+                .absolute()
+                .inset_0()
+                .child(edge_grip(id, Grip::Left, room))
+                .child(edge_grip(id, Grip::Right, room))
+                .child(edge_grip(id, Grip::Bottom, room))
+                .child(edge_grip(id, Grip::BottomLeft, room))
+                .child(edge_grip(id, Grip::BottomRight, room)),
+        ))
     }
 }
 
@@ -544,6 +626,8 @@ fn record(cx: &mut App, frame: Frame, b: Bounds<Pixels>) {
         min: frame.min.map(|_| frame.min_px()),
     };
     let s = store(cx);
+    // The layout of this render is done: the next render builds its own list.
+    s.pass.clear();
     let applied = s.applied_top.get(frame.id).copied().unwrap_or(0.0);
     s.top0.insert(frame.id, rect.y - applied);
     match s.live.iter_mut().find(|l| l.id == frame.id) {
@@ -552,50 +636,72 @@ fn record(cx: &mut App, frame: Frame, b: Bounds<Pixels>) {
     }
 }
 
-/// One grip of the frame: the title bar along the top (left of the close cross) or an edge or corner.
-fn grip(id: &'static str, which: Grip) -> impl IntoElement {
-    let edge = zpx(EDGE);
-    let name = format!("dialog-{}-{id}", grip_name(which));
-    let el = div()
-        .id(SharedString::from(name.clone()))
-        .debug_selector(move || name.clone())
-        .absolute();
+/// An edge or corner grip, laid against the content: over the border and `EDGE` past it, moved in by what
+/// the window lacks (`room`, from [`room_outside`]). It takes the press from what lies under it (the
+/// backdrop would close the dialog).
+fn edge_grip(id: &'static str, which: Grip, room: (f32, f32, f32)) -> impl IntoElement {
+    let out = zpx(EDGE).as_f32() + BORDER;
+    let (l, r, b) = room;
+    let el = grip_el(id, which).occlude();
     let el = match which {
-        Grip::Title => el
-            .top_0()
-            .left_0()
-            .right(zpx(CLOSE_W))
-            .h(zpx(BAR_H))
-            .cursor_move(),
+        Grip::Title => el,
         Grip::Left => el
             .top(zpx(BAR_H))
-            .bottom(edge)
-            .left_0()
-            .w(edge)
+            .bottom_0()
+            .left(px(l - out))
+            .w(px(out))
             .cursor_col_resize(),
         Grip::Right => el
             .top(zpx(BAR_H))
-            .bottom(edge)
-            .right_0()
-            .w(edge)
+            .bottom_0()
+            .right(px(r - out))
+            .w(px(out))
             .cursor_col_resize(),
         Grip::Bottom => el
-            .left(edge)
-            .right(edge)
-            .bottom_0()
-            .h(edge)
+            .left_0()
+            .right_0()
+            .bottom(px(b - out))
+            .h(px(out))
             .cursor_row_resize(),
         Grip::BottomLeft => el
-            .left_0()
-            .bottom_0()
-            .size(edge)
+            .left(px(l - out))
+            .bottom(px(b - out))
+            .size(px(out))
             .cursor(gpui_kit::CursorStyle::ResizeUpRightDownLeft),
         Grip::BottomRight => el
-            .right_0()
-            .bottom_0()
-            .size(edge)
+            .right(px(r - out))
+            .bottom(px(b - out))
+            .size(px(out))
             .cursor(gpui_kit::CursorStyle::ResizeUpLeftDownRight),
     };
+    with_gesture(el, id, which)
+}
+
+/// The title bar along the top, left of the close cross.
+fn grip(id: &'static str, which: Grip) -> impl IntoElement {
+    let el = grip_el(id, which)
+        .top_0()
+        .left_0()
+        .right(zpx(CLOSE_W))
+        .h(zpx(BAR_H))
+        .cursor_move();
+    with_gesture(el, id, which)
+}
+
+fn grip_el(id: &'static str, which: Grip) -> gpui_kit::Stateful<gpui_kit::Div> {
+    let name = format!("dialog-{}-{id}", grip_name(which));
+    div()
+        .id(SharedString::from(name.clone()))
+        .debug_selector(move || name.clone())
+        .absolute()
+}
+
+/// The press and the drag of a grip.
+fn with_gesture(
+    el: gpui_kit::Stateful<gpui_kit::Div>,
+    id: &'static str,
+    which: Grip,
+) -> impl IntoElement {
     el.on_mouse_down(MouseButton::Left, move |ev, _, cx| {
         let s = store(cx);
         s.arrange = None;

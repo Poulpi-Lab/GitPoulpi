@@ -4,7 +4,7 @@
 //! Keyboard: type to filter, Up / Down / PageUp / PageDown move, Enter runs, Escape (or the close
 //! button) closes. A row can be dimmed: it still runs, but its reason is shown under the list.
 
-use crate::movable::Movable as _;
+use crate::movable::{FrameFill as _, Movable as _};
 use crate::zoom::zpx;
 use std::rc::Rc;
 
@@ -377,9 +377,11 @@ impl Render for Picker {
             .debug_selector(|| "picker-popup".into())
             .w_full()
             // The command palette is tall, as in the terminal UI (`centered_rect(62, 72)`).
+            // Resized by the user, it takes the frame's height instead.
             .when(palette, |d| {
-                d.h(window.viewport_size().height * PALETTE_HEIGHT_PERCENT)
+                d.frame_body(window.viewport_size().height * PALETTE_HEIGHT_PERCENT)
             })
+            .when(!palette, |d| d.fills_frame())
             .child(
                 div()
                     .px_3()
@@ -396,11 +398,14 @@ impl Render for Picker {
                     .border_color(skin.border)
                     .child(Input::new(&self.input).cleanable(true)),
             )
-            .child(if palette {
-                div().flex_1().min_h_0().flex().child(body)
-            } else {
-                div().h(zpx(360.0)).flex().child(body)
-            })
+            .child(
+                if palette {
+                    div().flex_1().min_h_0().flex().child(body)
+                } else {
+                    div().frame_body(zpx(360.0)).flex().child(body)
+                }
+                .debug_selector(|| "picker-body".into()),
+            )
             .child(
                 div()
                     .h(zpx(24.0))

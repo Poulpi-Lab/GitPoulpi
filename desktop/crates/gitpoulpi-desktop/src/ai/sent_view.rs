@@ -8,7 +8,7 @@
 //! the buttons, Space toggles the box, Enter presses a button, PageUp / PageDown / Home / End scroll the pane
 //! from anywhere (and the arrows while it has the focus), Alt+W shows or hides it.
 
-use crate::movable::Movable as _;
+use crate::movable::{FrameFill as _, Movable as _};
 use gitpoulpi_ai::Prepared;
 use gitpoulpi_config::AiAction;
 use gitpoulpi_i18n::msg::ai_privacy as m;
@@ -368,6 +368,7 @@ impl Render for SentView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
         let me = cx.entity().downgrade();
+        let sized = crate::movable::is_sized(cx, "ai_sent");
         let focus = self.focus;
         let ring = |on: bool| if on { skin.accent } else { skin.border };
         let summary = self.summary();
@@ -480,6 +481,7 @@ impl Render for SentView {
                 this.press(this.focus, window, cx);
             }))
             .w_full()
+            .fills_frame()
             .p_3()
             .gap_2()
             .child(
@@ -514,7 +516,14 @@ impl Render for SentView {
                         .id("sent-body")
                         .debug_selector(|| "sent-body".into())
                         .track_scroll(&self.scroll)
-                        .max_h(zpx(320.0))
+                        // As tall as its text up to 320 px; sized by the user, it takes the frame's room.
+                        .map(|d| {
+                            if sized {
+                                d.flex_1()
+                            } else {
+                                d.max_h(zpx(320.0))
+                            }
+                        })
                         .min_h(zpx(4.0 * ROW_PX))
                         .overflow_y_scroll()
                         .p_1()

@@ -335,3 +335,29 @@ fn the_filter_has_the_focus_first_a_space_types_and_down_enters_the_list(cx: &mu
     press_key(cx, window, "shift-tab", None);
     assert_eq!(p.read_with(cx, |p, _| p.focus()), view::Focus::Cancel);
 }
+
+/// The picker is movable only, as the terminal's `Win::movable("meta_picker")`: no edge grip, and its list
+/// keeps the terminal-sized 300 px.
+#[gpui_kit::test]
+fn the_picker_is_movable_only_with_its_fixed_list(cx: &mut TestAppContext) {
+    use crate::gesture_common as g;
+    gitpoulpi_desktop::process_lock::exclusive();
+    let repo = repo();
+    let host = Host::new();
+    let (window, _ws) = open(cx, &repo, &host, true);
+    run(cx, window, "palette.hosting_edit_reviewers");
+    choose(cx, window, "!1");
+    wait_loaded(cx);
+    let list = g::bounds(cx, window, "meta-body");
+    assert!(
+        (list.size.height - gpui_kit::px(300.0)).abs() <= gpui_kit::px(1.0),
+        "{list:?}"
+    );
+    assert!(g::drawn(cx, window, "dialog-bar-meta_picker"), "it moves");
+    for grip in ["right", "left", "bottom", "bottom-right", "bottom-left"] {
+        assert!(
+            !g::drawn(cx, window, &format!("dialog-grip-{grip}-meta_picker")),
+            "no {grip} grip"
+        );
+    }
+}

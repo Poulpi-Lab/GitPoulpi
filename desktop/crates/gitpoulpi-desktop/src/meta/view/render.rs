@@ -1,5 +1,6 @@
 //! Drawing the metadata picker: the title, the filter, the rows and the Apply / Cancel buttons.
 
+use crate::movable::FrameFill as _;
 use crate::zoom::zpx;
 use gitpoulpi_i18n::msg;
 use gpui_kit::component::{h_flex, input::Input, v_flex, WindowExt as _};
@@ -148,6 +149,7 @@ impl Render for MetaView {
             .key_context(CONTEXT)
             .track_focus(&self.keys)
             .w_full()
+            .fills_frame()
             .child(
                 div()
                     .px_3()
@@ -168,7 +170,13 @@ impl Render for MetaView {
                     .border_color(skin.border)
                     .child(Input::new(&self.filter).cleanable(true)),
             )
-            .child(div().h(zpx(300.0)).flex().child(body))
+            .child(
+                div()
+                    .debug_selector(|| "meta-body".to_string())
+                    .frame_body(zpx(300.0))
+                    .flex()
+                    .child(body),
+            )
             .child(
                 h_flex()
                     .px_3()

@@ -12,7 +12,9 @@ use commit_ops_common::*;
 use gitpoulpi_desktop::prefs::PrefsStore;
 use gitpoulpi_i18n::msg::dialog_frame as frame_msg;
 use gitpoulpi_testkit::{FixtureRepo, FixtureRepoBuilder};
-use gpui_kit::{px, AnyWindowHandle, Bounds, Entity, Pixels, Point, TestAppContext};
+use gpui_kit::{
+    px, AnyWindowHandle, AppContext as _, Bounds, Entity, Pixels, Point, TestAppContext,
+};
 
 fn linear() -> FixtureRepo {
     gitpoulpi_testkit::isolate_process_env();
@@ -358,5 +360,187 @@ fn dragging_the_palette_title_strip_moves_it(cx: &mut TestAppContext) {
     assert!(
         (moved.top() - (start.top() + px(50.0))).abs() <= px(2.0),
         "{start:?} {moved:?}"
+    );
+}
+
+// -- the body follows the frame ------------------------------------------------------------------------------
+
+type Rect = Bounds<Pixels>;
+
+/// Drags dialog `id`'s bottom right grip by `(dx, dy)`: the surface and the body `body`, before and after.
+fn corner_drag(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    id: &str,
+    body: &str,
+    dx: f32,
+    dy: f32,
+) -> ((Rect, Rect), (Rect, Rect)) {
+    let (s0, b0) = (surface(cx, window), bounds(cx, window, body));
+    let corner = centre_of(cx, window, &format!("dialog-grip-bottom-right-{id}"));
+    drag(
+        cx,
+        window,
+        corner,
+        Point::new(corner.x + px(dx), corner.y + px(dy)),
+    );
+    ((s0, surface(cx, window)), (b0, bounds(cx, window, body)))
+}
+
+/// The body took what the surface was given (or lost): its height, and its width when it spans the dialog.
+fn assert_body_follows(id: &str, s: (Rect, Rect), b: (Rect, Rect), width: bool) {
+    let ds_h = s.1.size.height - s.0.size.height;
+    let db_h = b.1.size.height - b.0.size.height;
+    assert!(
+        ds_h.abs() > px(30.0),
+        "{id}: the surface was resized: {s:?}"
+    );
+    assert!(
+        (db_h - ds_h).abs() <= px(3.0),
+        "{id}: the body's height follows the surface's ({ds_h:?} / {db_h:?}): {b:?}"
+    );
+    if width {
+        let ds_w = s.1.size.width - s.0.size.width;
+        let db_w = b.1.size.width - b.0.size.width;
+        assert!(
+            (db_w - ds_w).abs() <= px(3.0),
+            "{id}: the body's width follows the surface's ({ds_w:?} / {db_w:?}): {b:?}"
+        );
+    }
+}
+
+/// Shrinks the dialog on top by its corner, then grows it: its scrolling body takes the room both ways.
+fn shrink_then_grow(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    id: &str,
+    body: &str,
+    width: bool,
+) {
+    let (s, b) = corner_drag(cx, window, id, body, -40.0, -80.0);
+    assert_body_follows(id, s, b, width);
+    let (s, b) = corner_drag(cx, window, id, body, 90.0, 140.0);
+    assert_body_follows(id, s, b, width);
+}
+
+fn in_window(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    f: impl FnOnce(&mut gpui_kit::Window, &mut gpui_kit::App),
+) {
+    cx.update_window(window, |_, w, cx| f(w, cx)).unwrap();
+    cx.run_until_parked();
+}
+
+/// The terminal's body follows the window rect: in every resizable dialog the scrolling part (the list, the
+/// text area, the panes) grows with a real drag on a grip and shrinks back with it.
+#[gpui_kit::test]
+fn the_body_of_every_resizable_dialog_follows_a_grip_drag(cx: &mut TestAppContext) {
+    let repo = linear();
+    // The reword popup: the description box.
+    let (window, _ws) = open_reword(cx, &repo);
+    shrink_then_grow(cx, window, "reword", "message-description", true);
+    press(cx, window, "escape");
+    assert!(!dialog_open(cx, window));
+    // The command palette and another picker (the theme picker): their lists.
+    press(cx, window, "ctrl-p");
+    assert!(dialog_open(cx, window));
+    shrink_then_grow(cx, window, "palette", "picker-body", true);
+    press(cx, window, "escape");
+    in_window(
+        cx,
+        window,
+        gitpoulpi_desktop::commands::palette::open_theme_picker,
+    );
+    shrink_then_grow(cx, window, "picker", "picker-body", true);
+    press(cx, window, "escape");
+    // The help: its text.
+    in_window(cx, window, |w, cx| {
+        gitpoulpi_desktop::help::open(w, cx);
+    });
+    shrink_then_grow(cx, window, "help", "help-body", false);
+    press(cx, window, "escape");
+    // The jobs and the activity log: their lists.
+    run(cx, window, "nav_prefix.jobs");
+    shrink_then_grow(cx, window, "jobs", "jobs-list", true);
+    press(cx, window, "escape");
+    run(cx, window, "nav_prefix.activity_log");
+    shrink_then_grow(cx, window, "activity_log", "activity-list", true);
+    press(cx, window, "escape");
+    // The folder picker: its two panes.
+    let start = format!("{}/", repo.root().display());
+    in_window(cx, window, |w, cx| {
+        gitpoulpi_desktop::folder_picker::open(
+            w,
+            cx,
+            gitpoulpi_desktop::folder_picker::Spec::open_repository(),
+            &start,
+            |_, _, _| {},
+        );
+    });
+    shrink_then_grow(cx, window, "folder_picker", "picker-panes", true);
+    press(cx, window, "escape");
+    crate::gesture_common::settle(cx, window);
+    assert!(!dialog_open(cx, window), "every dialog closed");
+}
+
+/// A dialog left at its own size keeps its body's own height (a picker's list is 360 px).
+#[gpui_kit::test]
+fn a_dialog_at_its_own_size_keeps_its_bodys_height(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, _ws) = open_log(cx, &repo, 3);
+    roomy(cx, window);
+    in_window(
+        cx,
+        window,
+        gitpoulpi_desktop::commands::palette::open_theme_picker,
+    );
+    let body = bounds(cx, window, "picker-body");
+    assert!((body.size.height - px(360.0)).abs() <= px(1.0), "{body:?}");
+}
+
+/// The edge grips lie over the border and past it, never over the content: a scrollbar at the dialog's
+/// edge keeps its press.
+#[gpui_kit::test]
+fn the_edge_grips_lie_outside_the_dialogs_content(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, _ws) = open_reword(cx, &repo);
+    let s = surface(cx, window);
+    let right = bounds(cx, window, "dialog-grip-right-reword");
+    let left = bounds(cx, window, "dialog-grip-left-reword");
+    let bottom = bounds(cx, window, "dialog-grip-bottom-reword");
+    // The content starts one border inside the surface.
+    assert!(right.left() >= s.right() - px(1.5), "{s:?} {right:?}");
+    assert!(right.right() > s.right() + px(4.0), "{s:?} {right:?}");
+    assert!(left.right() <= s.left() + px(1.5), "{s:?} {left:?}");
+    assert!(bottom.top() >= s.bottom() - px(1.5), "{s:?} {bottom:?}");
+}
+
+/// The grips are painted above every dialog, so only the dialog on top has them: a dialog opened over
+/// another takes the presses by the lower one's edges.
+#[gpui_kit::test]
+fn only_the_dialog_on_top_has_edge_grips(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, _ws) = open_log(cx, &repo, 3);
+    roomy(cx, window);
+    in_window(
+        cx,
+        window,
+        gitpoulpi_desktop::commands::palette::open_theme_picker,
+    );
+    assert!(drawn(cx, window, "dialog-grip-right-picker"));
+    in_window(cx, window, |w, cx| {
+        gitpoulpi_desktop::help::open(w, cx);
+    });
+    assert!(drawn(cx, window, "dialog-grip-right-help"));
+    assert!(
+        !drawn(cx, window, "dialog-grip-right-picker"),
+        "the picker below has no grips"
+    );
+    press(cx, window, "escape");
+    crate::gesture_common::settle(cx, window);
+    assert!(
+        drawn(cx, window, "dialog-grip-right-picker"),
+        "on top again, it has them back"
     );
 }

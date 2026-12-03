@@ -321,3 +321,113 @@ fn the_changes_box_draws_the_diff_with_its_syntax_colours_and_keeps_the_panels_k
     key(cx, window, "tab");
     assert_eq!(view.read_with(cx, |v, _| v.panes.focus), Pane::List);
 }
+
+/// A commit of `n` files, so the Reflog's files box has a list that scrolls.
+fn many_files(repo: &gitpoulpi_testkit::FixtureRepo, n: usize) {
+    for i in 0..n {
+        std::fs::write(repo.root().join(format!("f{i:03}.txt")), "x\n").unwrap();
+    }
+    repo.git(&["add", "-A"]);
+    repo.git(&["commit", "-q", "-m", "many files"]);
+}
+
+fn roomy(cx: &mut TestAppContext, window: gpui_kit::AnyWindowHandle) {
+    let v = VisualTestContext::from_window(window, cx);
+    v.simulate_resize(gpui_kit::size(gpui_kit::px(1920.0), gpui_kit::px(1200.0)));
+    v.run_until_parked();
+}
+
+/// The panel's panes follow its frame (the terminal's body follows the window rect): a real drag on the
+/// bottom right grip makes the list and the files box smaller, then taller.
+#[gpui_kit::test]
+fn the_safety_panes_follow_a_grip_drag(cx: &mut TestAppContext) {
+    let repo = repo();
+    many_files(&repo, 3);
+    let (window, _ws) = open(cx, &repo);
+    roomy(cx, window);
+    let view = open_safety(cx, window, "palette.reflog_head", Tab::Reflog);
+    wait_until(cx, "the commit's files", |cx| {
+        view.read_with(cx, |v, _| v.pane_paths().len() == 3)
+    });
+    g::settle(cx, window);
+    let px = gpui_kit::px;
+    for (dx, dy) in [(-40.0, -100.0), (80.0, 160.0)] {
+        let (s0, l0, f0) = (
+            g::bounds(cx, window, "dialog-0"),
+            g::bounds(cx, window, "safety-list-box"),
+            g::bounds(cx, window, "safety-files"),
+        );
+        let corner = g::centre(cx, window, "dialog-grip-bottom-right-safety_panel");
+        g::drag(
+            cx,
+            window,
+            corner,
+            gpui_kit::Point::new(corner.x + px(dx), corner.y + px(dy)),
+        );
+        let (s1, l1, f1) = (
+            g::bounds(cx, window, "dialog-0"),
+            g::bounds(cx, window, "safety-list-box"),
+            g::bounds(cx, window, "safety-files"),
+        );
+        let ds = s1.size.height - s0.size.height;
+        assert!((ds - px(dy)).abs() <= px(2.0), "{s0:?} {s1:?}");
+        let dl = l1.size.height - l0.size.height;
+        assert!(
+            (dl - ds).abs() <= px(3.0),
+            "the list follows: {l0:?} {l1:?}"
+        );
+        let df = f1.size.height - f0.size.height;
+        assert!(
+            (dy > 0.0 && df > px(10.0)) || (dy < 0.0 && df < px(-10.0)),
+            "the files box takes its share: {f0:?} {f1:?}"
+        );
+    }
+}
+
+/// The scrollbar of the files box, at the panel's right edge, keeps its press: a drag of its thumb scrolls
+/// the files and leaves the panel's size alone (the edge grips lie outside the content).
+#[gpui_kit::test]
+fn the_scrollbar_at_the_panels_edge_scrolls_and_does_not_resize(cx: &mut TestAppContext) {
+    let repo = repo();
+    many_files(&repo, 80);
+    let (window, _ws) = open(cx, &repo);
+    roomy(cx, window);
+    let view = open_safety(cx, window, "palette.reflog_head", Tab::Reflog);
+    wait_until(cx, "the commit's files", |cx| {
+        view.read_with(cx, |v, _| v.pane_paths().len() == 80)
+    });
+    g::settle(cx, window);
+    let px = gpui_kit::px;
+    let surface = g::bounds(cx, window, "dialog-0");
+    let files = g::bounds(cx, window, "safety-files");
+    // The files box reaches the content's right edge: one border inside the surface.
+    assert!(
+        (files.right() - (surface.right() - px(1.0))).abs() <= px(1.0),
+        "{surface:?} {files:?}"
+    );
+    let row0 = g::bounds(cx, window, "safety-file-row-0");
+    // The thumb: 4 px in from the box's inner edge, 6 px wide, at the top of the list. Pressed by its outer
+    // part, within what a 6 px grip inside the content's edge would cover.
+    let at = gpui_kit::Point::new(files.right() - px(1.0 + 4.5), row0.top() + px(8.0));
+    let m = Modifiers::default();
+    {
+        let mut v = VisualTestContext::from_window(window, cx);
+        // Hovered first: the bar shows (and takes presses) once the pointer is over it.
+        v.simulate_mouse_move(at, None, m);
+        v.run_until_parked();
+    }
+    g::settle(cx, window);
+    // A little to the right too: a grip under the press would widen the panel.
+    g::drag(
+        cx,
+        window,
+        at,
+        gpui_kit::Point::new(at.x + px(30.0), at.y + px(120.0)),
+    );
+    let after = g::bounds(cx, window, "dialog-0");
+    assert_eq!(after.size, surface.size, "the panel kept its size");
+    assert_eq!(after.origin, surface.origin, "the panel kept its place");
+    let scrolled = !g::drawn(cx, window, "safety-file-row-0")
+        || g::bounds(cx, window, "safety-file-row-0").top() < row0.top() - px(40.0);
+    assert!(scrolled, "the files scrolled");
+}

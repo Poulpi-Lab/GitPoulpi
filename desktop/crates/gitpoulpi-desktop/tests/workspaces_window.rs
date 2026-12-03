@@ -3,6 +3,7 @@
 //! remotes, Locate, the tab list following the active workspace and the commands that share the Home keys.
 //! Fixture repositories and a temporary config directory; no visible window, no network.
 
+mod gesture_common;
 mod tabs_common;
 
 use std::path::{Path, PathBuf};
@@ -713,6 +714,49 @@ fn the_search_scope_is_the_active_workspace_and_a_kind_chip_narrows_it(cx: &mut 
     wait_clock(cx, "all kinds", |cx| {
         labels(cx).iter().any(|l| l.contains("feature-beta"))
     });
+}
+
+/// The search's list follows the dialog's frame (the terminal's list grows with the window rect): a real
+/// drag on the bottom right grip makes it smaller, then taller, by what the dialog lost or gained.
+#[gpui_kit::test]
+fn the_search_list_follows_a_grip_drag(cx: &mut TestAppContext) {
+    use gesture_common as g;
+    let a = repo_with_origin();
+    let (w, _o) = window_with(cx, &[a.root()]);
+    {
+        let v = gpui_kit::VisualTestContext::from_window(w.window, cx);
+        v.simulate_resize(gpui_kit::size(gpui_kit::px(1920.0), gpui_kit::px(1200.0)));
+        v.run_until_parked();
+    }
+    w.run(cx, "global.workspace_search");
+    let _ = search_view(cx);
+    let px = gpui_kit::px;
+    for (dx, dy) in [(-20.0, -60.0), (80.0, 200.0)] {
+        let s0 = g::bounds(cx, w.window, "dialog-0");
+        let l0 = g::bounds(cx, w.window, "ws-search-list");
+        let corner = g::centre(cx, w.window, "dialog-grip-bottom-right-workspace_search");
+        g::drag(
+            cx,
+            w.window,
+            corner,
+            gpui_kit::Point::new(corner.x + px(dx), corner.y + px(dy)),
+        );
+        let s1 = g::bounds(cx, w.window, "dialog-0");
+        let l1 = g::bounds(cx, w.window, "ws-search-list");
+        let (dw, dh) = (
+            s1.size.width - s0.size.width,
+            s1.size.height - s0.size.height,
+        );
+        assert!((dh - px(dy)).abs() <= px(2.0), "{s0:?} {s1:?}");
+        assert!(
+            ((l1.size.height - l0.size.height) - dh).abs() <= px(3.0),
+            "the list's height follows: {l0:?} {l1:?}"
+        );
+        assert!(
+            ((l1.size.width - l0.size.width) - dw).abs() <= px(3.0),
+            "the list's width follows: {l0:?} {l1:?}"
+        );
+    }
 }
 
 // ---- the Jobs list and the AI instructions ----------------------------------------------------

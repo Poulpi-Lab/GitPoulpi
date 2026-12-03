@@ -31,16 +31,25 @@ pub struct Item {
     pub files: Vec<String>,
     /// Left out: its files stay uncommitted.
     pub dropped: bool,
+    /// Its files are listed under it (`ui.composer_files` sets how proposals open).
+    pub expanded: bool,
 }
 
 /// The plan under review (the pure part: the messages live in the view's fields while it is open).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Plan {
     pub items: Vec<Item>,
+    /// How a proposal opens, new ones included (`ui.composer_files`, the terminal UI's `default_expanded`).
+    pub default_expanded: bool,
 }
 
 impl Plan {
     pub fn new(plan: Vec<(String, Vec<String>)>) -> Self {
+        Self::with_expanded(plan, true)
+    }
+
+    /// The plan with every proposal open (`expanded`) or folded to its commit row.
+    pub fn with_expanded(plan: Vec<(String, Vec<String>)>, expanded: bool) -> Self {
         Self {
             items: plan
                 .into_iter()
@@ -48,8 +57,25 @@ impl Plan {
                     message,
                     files,
                     dropped: false,
+                    expanded,
                 })
                 .collect(),
+            default_expanded: expanded,
+        }
+    }
+
+    /// Opens or folds proposal `i` (`None` flips it).
+    pub fn toggle_expanded(&mut self, i: usize, on: Option<bool>) {
+        if let Some(item) = self.items.get_mut(i) {
+            item.expanded = on.unwrap_or(!item.expanded);
+        }
+    }
+
+    /// `*`: opens every proposal, or folds them all when all are open.
+    pub fn toggle_all(&mut self) {
+        let on = !self.items.iter().all(|i| i.expanded);
+        for item in &mut self.items {
+            item.expanded = on;
         }
     }
 
@@ -108,6 +134,8 @@ impl Plan {
         }
         let file = self.items[i].files.remove(f);
         self.items[to].files.push(file);
+        // The file stays in sight where it went.
+        self.items[to].expanded = true;
         if self.items[i].files.is_empty() {
             self.items.remove(i);
             let at = if to > i { to - 1 } else { to };
@@ -129,6 +157,7 @@ impl Plan {
                 message: msg::NEW_COMMIT_MESSAGE.get().to_string(),
                 files: vec![file],
                 dropped: false,
+                expanded: self.default_expanded,
             },
         );
         Some(i + 1)
@@ -220,6 +249,23 @@ impl ComposeView {
         cx.notify();
     }
 
+    /// Opens or folds proposal `i` (`None` flips it); folding the proposal of the selected file drops the
+    /// selection.
+    pub fn toggle_expanded(&mut self, i: usize, on: Option<bool>, cx: &mut Context<Self>) {
+        self.plan.toggle_expanded(i, on);
+        if self.selected.is_some_and(|(k, _)| k == i)
+            && !self.plan.items.get(i).is_some_and(|c| c.expanded)
+        {
+            self.selected = None;
+        }
+        cx.notify();
+    }
+
+    /// Whether proposal `i` lists its files.
+    pub fn expanded(&self, i: usize) -> bool {
+        self.plan.items.get(i).is_some_and(|c| c.expanded)
+    }
+
     pub fn move_file(&mut self, i: usize, f: usize, delta: isize, cx: &mut Context<Self>) {
         self.sync(cx);
         if let Some((_, removed)) = self.plan.move_file(i, f, delta) {
@@ -258,6 +304,7 @@ impl ComposeView {
             .items
             .iter()
             .enumerate()
+            .filter(|(_, c)| c.expanded)
             .flat_map(|(i, c)| (0..c.files.len()).map(move |f| (i, f)))
             .collect();
         if all.is_empty() {
@@ -492,6 +539,8 @@ impl Render for ComposeView {
                 );
             }
             let (m_up, m_down, m_drop) = (me.clone(), me.clone(), me.clone());
+            let m_fold = me.clone();
+            let expanded = item.expanded;
             let drop_label = if item.dropped {
                 msg::CTL_RESTORE.get().to_string()
             } else {
@@ -509,6 +558,19 @@ impl Render for ComposeView {
                         h_flex()
                             .gap_2()
                             .items_center()
+                            .child(
+                                div()
+                                    .id(SharedString::from(format!("fold-{i}")))
+                                    .debug_selector(move || format!("compose-fold-{i}"))
+                                    .flex_none()
+                                    .cursor_pointer()
+                                    .text_color(skin.muted)
+                                    .child(if expanded { "\u{25BE}" } else { "\u{25B8}" })
+                                    .on_click(move |_, _, cx| {
+                                        let _ = m_fold
+                                            .update(cx, |v, cx| v.toggle_expanded(i, None, cx));
+                                    }),
+                            )
                             .child(div().flex_1().text_xs().text_color(skin.muted).child(
                                 if item.dropped {
                                     msg::row_files_dropped(item.files.len() as u64)
@@ -544,7 +606,9 @@ impl Render for ComposeView {
                             ),
                     )
                     .child(Textarea::new(&self.fields[i]))
-                    .child(files_col),
+                    .when(expanded, |d| {
+                        d.child(files_col.debug_selector(move || format!("compose-files-{i}")))
+                    }),
             );
         }
         let (m_ok, m_cancel) = (me.clone(), me.clone());
@@ -570,6 +634,17 @@ impl Render for ComposeView {
                             "m" => this.start_move(window, cx),
                             "up" => this.step_selection(-1, cx),
                             "down" => this.step_selection(1, cx),
+                            // The terminal UI's keys: Right opens the selected file's proposal (the
+                            // first one without a selection), Left folds it, `*` opens or folds them all.
+                            "right" | "left" => {
+                                let i = this.selected.map_or(0, |(i, _)| i);
+                                this.toggle_expanded(i, Some(ks.key == "right"), cx);
+                            }
+                            "*" => {
+                                this.plan.toggle_all();
+                                this.selected = None;
+                                cx.notify();
+                            }
                             _ => return,
                         }
                         cx.stop_propagation();
@@ -645,7 +720,11 @@ pub fn open(
     cx: &mut App,
     on_create: impl FnOnce(Vec<(String, Vec<String>)>, &mut Window, &mut App) + 'static,
 ) -> Entity<ComposeView> {
-    let view = cx.new(|cx| ComposeView::new(Plan::new(plan), Box::new(on_create), window, cx));
+    // `ui.composer_files`: the proposals open listing their files, or folded to their commit rows.
+    let expanded = crate::prefs::PrefsStore::get(cx).ui().composer_files
+        == gitpoulpi_config::ComposerFiles::Expanded;
+    let plan = Plan::with_expanded(plan, expanded);
+    let view = cx.new(|cx| ComposeView::new(plan, Box::new(on_create), window, cx));
     cx.set_global(Open(view.downgrade()));
     let held = view.clone();
     window.open_dialog(cx, move |dialog, window, cx| {

@@ -231,9 +231,19 @@ struct Palette {
 }
 
 impl RefsPanel {
+    /// The filter field's hint (it follows the interface language).
+    pub fn filter_hint(&self, cx: &App) -> String {
+        self.filter
+            .read(cx)
+            .presentation()
+            .placeholder()
+            .to_string()
+    }
+
     pub fn new(backend: Shared, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let filter =
             cx.new(|cx| InputState::new(window, cx).placeholder(msg::sidebar::FILTER_HINT.get()));
+        crate::hints::follow(&filter, || msg::sidebar::FILTER_HINT.get().to_string(), cx);
         let subs = vec![cx.subscribe(&filter, |this, input, ev: &InputEvent, cx| {
             if matches!(ev, InputEvent::Change) {
                 this.query = input.read(cx).value().to_string();

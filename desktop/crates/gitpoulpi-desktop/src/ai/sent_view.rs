@@ -459,10 +459,7 @@ impl Render for SentView {
             .border_color(ring(focus == Focus::Dont))
             .cursor_pointer()
             .text_sm()
-            .child(
-                gpui_kit::component::checkbox::Checkbox::new("sent-dont-box")
-                    .checked(self.dont_show),
-            )
+            .child(crate::check::Checkbox::new("sent-dont-box").checked(self.dont_show))
             .child(m::dont_show(&self.label))
             .on_click(move |_, window, cx| {
                 let _ = me_dont.update(cx, |this, cx| this.press(Focus::Dont, window, cx));

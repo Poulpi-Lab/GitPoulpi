@@ -169,6 +169,7 @@ impl BoardView {
     ) -> Self {
         let search =
             cx.new(|cx| InputState::new(window, cx).placeholder(msg::SEARCH_PLACEHOLDER.get()));
+        crate::hints::follow(&search, || msg::SEARCH_PLACEHOLDER.get().to_string(), cx);
         let subs = vec![cx.subscribe_in(
             &search,
             window,

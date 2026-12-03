@@ -7,13 +7,14 @@
 //! footer) and its keys. Rows are shown newest first. Every key is a `rebase.*` registry action run through
 //! the dispatcher (`commands::history_ops`); the arrows, Space, Enter and Esc are the popup's own.
 
+use crate::check::Checkbox;
 use crate::zoom::zpx;
 use gitpoulpi_app::keymap::chord::{Key, KeyChord};
 use gitpoulpi_app::keymap::{self, Action as Bind, Ctx};
 use gitpoulpi_core::domain::{Oid, RebaseAction};
 use gitpoulpi_i18n::msg::{self, rebase_ui as t};
 use gitpoulpi_link::rebase_plan::{RebasePlan, RebaseRow};
-use gpui_kit::component::{checkbox::Checkbox, h_flex, v_flex};
+use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable, Global,

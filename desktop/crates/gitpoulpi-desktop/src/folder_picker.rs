@@ -10,6 +10,7 @@
 //! `Alt+H` shows hidden folders; `Ctrl+F` or `/` goes to the filter; `Esc` cancels. The folders are read off
 //! the UI thread (`gitpoulpi_link::folder_listing::read_folder`), the newest request wins.
 
+use crate::check::Checkbox;
 use crate::commands::dialog_badges::NavSpot as _;
 use crate::movable::{FrameFill as _, Movable as _};
 use std::cell::Cell;
@@ -25,7 +26,6 @@ use gitpoulpi_link::folder_listing::{
 use gpui_kit::base::actions::Confirm;
 use gpui_kit::component::{
     button::{Button, ButtonVariants as _},
-    checkbox::Checkbox,
     h_flex,
     input::{Input, InputEvent, InputState},
     v_flex, Disableable as _, Sizable as _, WindowExt as _,

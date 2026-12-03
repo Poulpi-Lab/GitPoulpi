@@ -14,13 +14,13 @@
 //! (`split.move_up` / `split.move_down`) move the selected commit, `Shift+R` (`split.reset`) starts over,
 //! `s` signs, `Ctrl+S` / `Ctrl+Enter` split and `Esc` leaves.
 
+use crate::check::Checkbox;
 use crate::zoom::zpx;
 use gitpoulpi_app::keymap::{self, Action as Bind, Ctx};
 use gitpoulpi_app::split::{RowOwner as Owner, SplitModel, SplitPane, SplitRow as Row};
 use gitpoulpi_core::domain::{Oid, OperationKind, SplitRefusal, SplitSource};
 use gitpoulpi_i18n::msg::{self, split_ui as t};
 use gitpoulpi_link::Action;
-use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{

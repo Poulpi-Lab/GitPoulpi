@@ -204,22 +204,60 @@ pub fn lane_rows() -> Vec<PickRow> {
     rows
 }
 
+/// The value a theme, language or palette row carries: its shortcut column without the current mark.
+fn row_value(row: &PickRow) -> String {
+    row.shortcut
+        .trim_start()
+        .trim_start_matches('*')
+        .trim()
+        .to_string()
+}
+
+/// Opens a picker whose highlighted row is shown live (the terminal UI's theme, language and graph colour
+/// pickers): Esc, the cross or a click away put back what was in force.
+fn open_previewing(
+    title: &str,
+    provider: Provider,
+    preview: picker::PreviewFn,
+    restore: picker::RestoreFn,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let picker = picker::open(window, cx, simple_texts(title, title), provider);
+    picker.update(cx, |p, cx| p.set_preview(preview, restore, cx));
+}
+
 pub fn open_theme_picker(window: &mut Window, cx: &mut App) {
     let title = msg::settings_ui::THEME.get();
     let provider: Provider = Rc::new(|query, cx| filtered(theme_rows(cx), query));
-    picker::open(window, cx, simple_texts(title, title), provider);
+    let preview: picker::PreviewFn = Rc::new(|row, cx| {
+        crate::app::preview_theme(&row_value(row), cx);
+    });
+    let restore: picker::RestoreFn = Rc::new(crate::app::restore_theme);
+    open_previewing(title, provider, preview, restore, window, cx);
 }
 
 pub fn open_language_picker(window: &mut Window, cx: &mut App) {
     let title = msg::settings::LANGUAGE.get();
     let provider: Provider = Rc::new(|query, _| filtered(language_rows(), query));
-    picker::open(window, cx, simple_texts(title, title), provider);
+    let preview: picker::PreviewFn = Rc::new(|row, cx| {
+        if let Some(lang) = gitpoulpi_i18n::Lang::parse(&row_value(row)) {
+            crate::app::preview_language(lang, cx);
+        }
+    });
+    let restore: picker::RestoreFn = Rc::new(crate::app::restore_language);
+    open_previewing(title, provider, preview, restore, window, cx);
 }
 
 pub fn open_lane_picker(window: &mut Window, cx: &mut App) {
     let title = msg::footer_hint::GRAPH_COLORS.get();
     let provider: Provider = Rc::new(|query, _| filtered(lane_rows(), query));
-    picker::open(window, cx, simple_texts(title, title), provider);
+    let preview: picker::PreviewFn = Rc::new(|row, cx| {
+        let slug = row_value(row);
+        crate::app::preview_lane_theme((!slug.is_empty()).then_some(slug.as_str()), cx);
+    });
+    let restore: picker::RestoreFn = Rc::new(crate::app::restore_lane_theme);
+    open_previewing(title, provider, preview, restore, window, cx);
 }
 
 #[cfg(test)]

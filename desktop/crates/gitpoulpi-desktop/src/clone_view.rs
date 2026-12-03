@@ -10,6 +10,7 @@
 //! chooses a repository, then clones; `Ctrl+B` browses, `Alt+S` goes to the sources, `Ctrl+U` clears the
 //! field, `Esc` cancels (or goes back from the destination question).
 
+use crate::check::Checkbox;
 use crate::commands::dialog_badges::NavSpot as _;
 use crate::movable::{FrameFill as _, Movable as _};
 use std::collections::{HashMap, HashSet};
@@ -39,7 +40,6 @@ pub fn init(cx: &mut App) {
 }
 use gpui_kit::component::{
     button::{Button, ButtonVariants as _},
-    checkbox::Checkbox,
     h_flex,
     input::{Input, InputEvent, InputState},
     v_flex, Disableable as _, Sizable as _, WindowExt as _,

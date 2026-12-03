@@ -225,6 +225,9 @@ fn show_sibling_folders_lists_the_levels_above_and_is_remembered(cx: &mut TestAp
         "{:?}",
         tree_names(cx)
     );
+    // The shared box (`crate::check`), with an edge that shows unticked too.
+    let box_size = gesture_common::size_of(cx, w.window, "check-picker-siblings");
+    assert!(box_size.width >= gpui_kit::px(14.0), "{box_size:?}");
     click_sel(cx, &w, "picker-siblings");
     wait_until(cx, "the siblings", |cx| {
         let names = tree_names(cx);

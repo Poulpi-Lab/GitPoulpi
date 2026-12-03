@@ -3,6 +3,7 @@
 //! the footer with Preview, Apply and Cancel. Nothing here decides anything: every control calls a method
 //! of the model, the same one a `rewrite.*` key reaches.
 
+use crate::check::Checkbox;
 use crate::zoom::zpx;
 use gitpoulpi_app::keymap::{self, Action as Bind};
 use gitpoulpi_app::palette::vocab::rewrite_view::RuleTemplate;
@@ -10,7 +11,6 @@ use gitpoulpi_core::domain::rewrite::{PushState, RewriteWarning};
 use gitpoulpi_i18n::msg::{self, rewrite_view as t};
 use gitpoulpi_link::rewrite_rules::{RuleGroup, RuleTemplateKit as _, Validation};
 use gitpoulpi_session::RecipePlace;
-use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::Input;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;

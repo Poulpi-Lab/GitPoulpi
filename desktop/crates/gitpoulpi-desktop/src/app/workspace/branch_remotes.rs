@@ -8,6 +8,7 @@
 //! The rules are the terminal UI's `branch_remotes_dialog`; the daemon's `RemoteGroupStatus` fills the rows
 //! once it answers, the dialog is up meanwhile.
 
+use crate::check::Checkbox;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -17,7 +18,7 @@ use gitpoulpi_core::domain::{
 use gitpoulpi_i18n::msg::branch_remotes as m;
 use gitpoulpi_i18n::msg::prompt_dialog as p;
 use gitpoulpi_link::Action;
-use gpui_kit::component::{checkbox::Checkbox, h_flex, v_flex};
+use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, App, AppContext as _, Context, Entity, FocusHandle, Focusable, InteractiveElement as _,

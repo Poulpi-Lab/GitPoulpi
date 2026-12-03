@@ -24,8 +24,11 @@ pub fn is_host_key(key: &str) -> bool {
 }
 
 /// The rows built here: the virtual ones, and the plain keys whose options or buttons need the machine.
+/// `ui.launch_terminal` (the terminal the terminal UI's launcher opens) is not one: it means nothing to a
+/// desktop window, so the desktop leaves it out like every terminal-only key (the shortcut jobs still read
+/// it from `config.toml` for the terminal UI's launchers).
 fn is_host_row(key: &str) -> bool {
-    is_host_key(key) || matches!(key, "ui.launch_terminal" | "mcp.token" | "mcp.suggest_port")
+    is_host_key(key) || matches!(key, "mcp.token" | "mcp.suggest_port")
 }
 
 /// The effective settings of the installation this window is.
@@ -154,14 +157,6 @@ pub fn host_item(
             if let Some(w) = warning {
                 row = row.with_warning(&w);
             }
-        }
-        "ui.launch_terminal" => {
-            row.control = Control::Combo {
-                options: hp::terminal_options(host),
-                value: store.common().ui.launch_terminal.clone(),
-                custom: false,
-            };
-            row = row.with_help(t::TERMINAL_HELP.get());
         }
         "mcp.token" => row = hp::token_row(&row, host),
         "mcp.suggest_port" => {

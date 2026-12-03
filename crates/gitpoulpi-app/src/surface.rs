@@ -58,6 +58,10 @@ pub const TERMINAL_ONLY_SETTINGS: &[(&str, &str)] = &[
         "ui.relaunch_in_terminal",
         "Restarting the terminal UI inside another terminal window.",
     ),
+    (
+        "ui.tab_dir_follow",
+        "Following the active tab's folder is the shell wrapper's cd on quit and a terminal pane; a desktop window has neither.",
+    ),
 ];
 
 /// The surface of the generated Settings row for `key`.

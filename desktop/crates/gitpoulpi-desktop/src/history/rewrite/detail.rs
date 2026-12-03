@@ -6,9 +6,9 @@
 //! fields); typing never rebuilds them, so the caret stays where it is. A text the rule did not accept stays
 //! on screen with the reason under it.
 
+use crate::check::Checkbox;
 use crate::zoom::zpx;
 use gitpoulpi_app::rewrite_rules::form::{FieldId, FieldInput, FieldValue};
-use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::{

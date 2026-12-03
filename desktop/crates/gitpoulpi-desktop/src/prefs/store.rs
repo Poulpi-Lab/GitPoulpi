@@ -42,6 +42,8 @@ pub struct PrefsStore {
     /// every frontend writes them (the primary to `desktop.toml`, another installation to its entry).
     real_identity: bool,
     overrides: Overrides,
+    /// The desktop is in a dark appearance (what `system` follows); dark until a window says otherwise.
+    system_dark: bool,
     loaded: Loaded,
     dates: DateSettings,
     watch: Watch,
@@ -76,6 +78,7 @@ impl PrefsStore {
             identity,
             real_identity,
             overrides,
+            system_dark: true,
             loaded,
             dates,
             watch,
@@ -156,10 +159,31 @@ impl PrefsStore {
     pub fn theme_slug(&self) -> String {
         let stored = self.loaded.look.get("theme").map_or("", String::as_str);
         let slug = self.overrides.theme.as_deref().unwrap_or(stored);
+        self.resolve_theme(slug)
+    }
+
+    /// The preset a theme slug stands for here: `system` (or nothing) is GitPoulpi Dark or Light, as the
+    /// desktop's appearance is.
+    pub fn resolve_theme(&self, slug: &str) -> String {
         match gitpoulpi_config::theme::canonical_slug(slug) {
-            "" | gitpoulpi_config::THEME_SYSTEM => theme::DEFAULT_THEME.to_string(),
+            "" | gitpoulpi_config::THEME_SYSTEM => theme::system_slug(self.system_dark).to_string(),
             slug => slug.to_string(),
         }
+    }
+
+    /// The desktop switched between its light and dark appearance (the window says so): a `system` theme
+    /// follows at once.
+    pub fn set_system_dark(cx: &mut App, dark: bool) {
+        if Self::get(cx).system_dark == dark {
+            return;
+        }
+        cx.global_mut::<PrefsStore>().system_dark = dark;
+        let slug = Self::get(cx).theme_slug();
+        let current = cx.try_global::<theme::CurrentTheme>().map(|c| c.0.clone());
+        if current.as_deref() != Some(slug.as_str()) {
+            theme::apply(&theme::find_preset(&slug), cx);
+        }
+        Self::touch(cx);
     }
 
     /// The graph's colour palette: `None` follows the theme's own.
@@ -174,6 +198,26 @@ impl PrefsStore {
             "" | FOLLOW_THEME => None,
             slug => Some(slug.to_string()),
         }
+    }
+
+    /// The Log's row tints as this installation shows them: `ui.graph_lane_background` and
+    /// `ui.graph_row_tint_strength` are colour keys, so an installation that is not the primary keeps them
+    /// in its own entry of `config.toml`, not in `desktop.toml`'s `[ui]` (reading `ui()` there always gave
+    /// the defaults, and the setting did nothing).
+    pub fn row_tints(
+        &self,
+    ) -> (
+        gitpoulpi_config::GraphLaneBackground,
+        gitpoulpi_config::GraphRowTintStrength,
+    ) {
+        fn look<T: serde::de::DeserializeOwned>(store: &PrefsStore, key: &str) -> Option<T> {
+            let v = store.loaded.look.get(key)?;
+            serde_json::from_value(serde_json::Value::String(v.clone())).ok()
+        }
+        (
+            look(self, "graph_lane_background").unwrap_or(self.ui().graph_lane_background),
+            look(self, "graph_row_tint_strength").unwrap_or(self.ui().graph_row_tint_strength),
+        )
     }
 
     /// The interface language: the command line, then `GITPOULPI_LANG`, then `ui.language` (`auto`
@@ -207,6 +251,8 @@ impl PrefsStore {
         gitpoulpi_i18n::set(lang);
         gitpoulpi_i18n::set_translate_git_terms(translate);
         gitpoulpi_i18n::set_english_git_terms(english);
+        // The text fields' hints are strings the toolkit keeps: they are put in the new language too.
+        crate::hints::refresh(cx);
         cx.set_global(LaneTheme(lane));
         cx.set_global(theme::InputColor(input));
         theme::apply(&theme::find_preset(&slug), cx);
@@ -268,6 +314,16 @@ impl PrefsStore {
         if let Some(shell) = crate::app::tabs::shell_of(cx) {
             shell.update(cx, |s, cx| s.settings_changed(cx));
         }
+        cx.refresh_windows();
+    }
+
+    /// What is shown changed without a fresh read (a theme or language picked, or previewed): the views that
+    /// keep texts or colours from the settings take them again (the Settings rows, the palette's values),
+    /// and every window repaints. Cheap enough for a preview that follows the highlight.
+    pub fn touch(cx: &mut App) {
+        cx.global_mut::<PrefsStore>().epoch += 1;
+        crate::settings::values::refresh(Self::get(cx));
+        crate::hints::refresh(cx);
         cx.refresh_windows();
     }
 
@@ -485,6 +541,38 @@ impl PrefsStore {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// An installation that is not the primary keeps its colour keys (the row tints among them) in its
+    /// own entry of `config.toml`: the Log reads them there, not in `desktop.toml`'s `[ui]`.
+    #[test]
+    fn the_row_tints_of_an_installation_that_is_not_the_primary_come_from_its_entry() {
+        use gitpoulpi_config::{GraphLaneBackground, GraphRowTintStrength};
+        let dir = tempfile::tempdir().unwrap();
+        let paths = ConfigPaths::for_dir(dir.path());
+        let mine = Identity {
+            id: "mine".to_string(),
+            ..anonymous()
+        };
+        installation::set_installation_in_file(&paths.config_file(), |i| {
+            i.primary = Some("other".to_string());
+        })
+        .unwrap();
+        installation::set_desktop_look_in_file(&paths, &mine, "graph_lane_background", "row_tint")
+            .unwrap();
+        installation::set_desktop_look_in_file(&paths, &mine, "graph_row_tint_strength", "strong")
+            .unwrap();
+        let mut store = PrefsStore::open(None, Overrides::default());
+        store.loaded = Loaded::read(&paths, &mine);
+        assert_eq!(
+            store.ui().graph_lane_background,
+            GraphLaneBackground::Off,
+            "desktop.toml was not written"
+        );
+        assert_eq!(
+            store.row_tints(),
+            (GraphLaneBackground::RowTint, GraphRowTintStrength::Strong)
+        );
+    }
 
     #[test]
     fn a_missing_config_directory_gives_the_defaults() {

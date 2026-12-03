@@ -37,6 +37,8 @@ mod settings_leftovers_keys_window;
 mod settings_leftovers_list_window;
 mod settings_leftovers_repo_ai_window;
 mod settings_lists_window;
+mod settings_live_more_window;
+mod settings_live_window;
 mod settings_nav_window;
 mod settings_reload_window;
 mod settings_repo_ai_window;

@@ -203,15 +203,14 @@ fn load_settings(cx: &gpui_kit::App) -> (LogLoadSettings, CommitCountMethod) {
 }
 
 /// How much of the lane colour a row's band keeps (the terminal UI's levels), `None` with the tints off.
-fn tint_share(ui: &gitpoulpi_config::DesktopUiConfig) -> Option<f32> {
+fn tint_share(store: &crate::prefs::PrefsStore) -> Option<f32> {
     use gitpoulpi_config::{GraphLaneBackground, GraphRowTintStrength as S};
-    (ui.graph_lane_background == GraphLaneBackground::RowTint).then_some(
-        match ui.graph_row_tint_strength {
-            S::Strong => 0.22,
-            S::Medium => 0.14,
-            S::Subtle => 0.09,
-        },
-    )
+    let (background, strength) = store.row_tints();
+    (background == GraphLaneBackground::RowTint).then_some(match strength {
+        S::Strong => 0.22,
+        S::Medium => 0.14,
+        S::Subtle => 0.09,
+    })
 }
 
 impl EventEmitter<LogEvent> for LogPanel {}
@@ -373,6 +372,16 @@ impl LogPanel {
     }
 
     /// Number of rows shown, WIP and stash rows included.
+    /// The search field's hint (it follows the interface language).
+    pub fn search_hint(&self, cx: &App) -> String {
+        self.search
+            .input
+            .read(cx)
+            .presentation()
+            .placeholder()
+            .to_string()
+    }
+
     pub fn row_count(&self) -> usize {
         self.data.entry_count()
     }
@@ -381,6 +390,24 @@ impl LogPanel {
     pub fn row_graphic(&self, ix: usize) -> Option<crate::graph::RowGraphic> {
         let entry = *self.data.layout.entries().get(ix)?;
         self.data.layout.graphic(entry)
+    }
+
+    /// The background band row `ix` is painted with when it is not selected (the row tint), as the row
+    /// draws it.
+    pub fn row_band(&self, ix: usize, cx: &App) -> Option<gpui_kit::Hsla> {
+        let skin = cx.global::<Skin>();
+        let palette = crate::graph::Palette {
+            lanes: skin.lanes.clone(),
+            wip: skin.wip,
+            stash: skin.stash,
+        };
+        let entry = *self.data.layout.entries().get(ix)?;
+        let graphic = self.data.layout.graphic(entry);
+        rows::band_of(
+            tint_share(crate::prefs::PrefsStore::get(cx)),
+            graphic.as_ref(),
+            &palette,
+        )
     }
 
     /// The column widths drawn for the pane as last measured.
@@ -593,7 +620,10 @@ impl LogPanel {
             more: !self.lazy.is_exhausted() && !self.lazy.is_at_ceiling(),
             total: self.data.entry_count(),
             dates: crate::prefs::PrefsStore::get(cx).dates().clone(),
-            tint: tint_share(crate::prefs::PrefsStore::get(cx).ui()),
+            tint: tint_share(crate::prefs::PrefsStore::get(cx)),
+            wip_counts_in_message: crate::prefs::PrefsStore::get(cx)
+                .ui()
+                .log_wip_counts_in_message,
             avatars: avatar::placement(crate::prefs::PrefsStore::get(cx).ui()),
             avatar_fallback: crate::prefs::PrefsStore::get(cx).ui().avatar_fallback,
             pictures: self.sync_pictures(cx),

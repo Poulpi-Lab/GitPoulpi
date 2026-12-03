@@ -2,6 +2,7 @@
 //! question, with the buttons of the phase. The rows and words are the terminal UI's (`flow/dialog.rs`):
 //! the same labels, the same step marks, the same buttons.
 
+use crate::check::Checkbox;
 use crate::commands::dialog_badges::NavSpot as _;
 use crate::zoom::zpx;
 use gitpoulpi_app::flow::form::label_of;
@@ -11,7 +12,7 @@ use gitpoulpi_i18n::msg::flow as msg;
 use gitpoulpi_i18n::msg::flow_hook_trust as trust_msg;
 use gitpoulpi_link::flow::actions::StepKind;
 use gitpoulpi_link::flow::dialog_model::{step_text, untrusted, StepState};
-use gpui_kit::component::{checkbox::Checkbox, h_flex, input::Input, v_flex};
+use gpui_kit::component::{h_flex, input::Input, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, Render,

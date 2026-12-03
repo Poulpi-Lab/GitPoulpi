@@ -14,7 +14,10 @@ use gpui_kit::{point, px, size, App, AppContext as _, Bounds, WindowBounds, Wind
 
 pub use crate::commands::status::Notice;
 pub(crate) use actions::workspace as workspace_of;
-pub use actions::{set_lane_theme, set_language, set_theme};
+pub use actions::{
+    preview_lane_theme, preview_language, preview_theme, restore_lane_theme, restore_language,
+    restore_theme, set_lane_theme, set_language, set_theme,
+};
 pub use chrome::version_label;
 pub use tabs::{Launch, Shell};
 pub use workspace::agent::DiffWant;
@@ -152,7 +155,13 @@ fn open_shell(
     crate::folder_picker::install_session(store.clone());
     let opened = gpui_kit::open_window(window_options(cx), cx, move |window, cx| {
         window.set_window_title("GitPoulpi");
+        // A `system` theme is GitPoulpi Dark or Light as the desktop's appearance is, and follows it live.
+        PrefsStore::set_system_dark(cx, crate::theme::is_dark(window.appearance()));
         cx.new(|cx| {
+            cx.observe_window_appearance(window, |_, window, cx| {
+                PrefsStore::set_system_dark(cx, crate::theme::is_dark(window.appearance()));
+            })
+            .detach();
             let mut shell = Shell::new(session, store, window, cx);
             shell.start_agent(window, cx);
             fill(&mut shell, window, cx);

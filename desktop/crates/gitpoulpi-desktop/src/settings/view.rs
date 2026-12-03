@@ -60,6 +60,11 @@ pub enum SubTab {
 struct LastTabs(Vec<Page>);
 impl Global for LastTabs {}
 
+/// The section Settings was last left on, kept for the process like the terminal's `LAST_SECTION`
+/// (`crates/gitpoulpi-tui/src/preferences/mod.rs`): opening Settings without naming a section lands there.
+struct LastPage(Page);
+impl Global for LastPage {}
+
 /// What a line of the list is.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Vis {
@@ -93,6 +98,9 @@ pub struct SettingsView {
     /// The open dropdown of a choice row.
     pub(super) dropdown: Option<super::dropdown::Dropdown>,
     pub(super) dropdown_scroll: ScrollHandle,
+    /// Where each dropdown band was last drawn (by row key), and the window's height: a list opens above
+    /// its band when there is no room below.
+    pub(super) dropdown_anchor: DropdownAnchors,
     /// When a click away last closed a dropdown (the click that closes it must not reopen it).
     pub(super) dropdown_closed_at: Option<std::time::Instant>,
     pub(super) selected: usize,
@@ -153,6 +161,7 @@ impl SettingsView {
         };
         let pages = model::pages_with(PrefsStore::get(cx), &extras);
         let first = page
+            .or_else(|| cx.try_global::<LastPage>().map(|l| l.0))
             .filter(|p| pages.iter().any(|m| m.page == *p))
             .or_else(|| pages.first().map(|m| m.page))
             .unwrap_or(Page::General);
@@ -173,6 +182,7 @@ impl SettingsView {
             search_bounds: Default::default(),
             dropdown: None,
             dropdown_scroll: ScrollHandle::new(),
+            dropdown_anchor: Default::default(),
             dropdown_closed_at: None,
             selected: 0,
             keys: super::keys_ui::KeysUi {
@@ -511,6 +521,7 @@ impl SettingsView {
         self.clear_query(window, cx);
         self.popup = None;
         self.page = page;
+        cx.set_global(LastPage(page));
         // Choosing a page moves the keyboard to its rows.
         self.focus.focus(window, cx);
         if self.zone == Zone::List && !self.list_shown() {
@@ -739,6 +750,17 @@ impl SettingsView {
     pub fn reload(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.host_prepare(cx);
         self.build_pages(cx);
+        // The language may have changed: the search fields' hints follow it like every other text.
+        self.search.update(cx, |i, cx| {
+            i.set_placeholder(screen::SEARCH_PLACEHOLDER.get(), window, cx)
+        });
+        self.keys.search.update(cx, |i, cx| {
+            i.set_placeholder(
+                gitpoulpi_i18n::msg::keys_page::SEARCH_PLACEHOLDER.get(),
+                window,
+                cx,
+            )
+        });
         self.bindings = keys_page::rows();
         self.keys_refresh();
         if self.page_ix(self.page).is_none() {
@@ -1042,6 +1064,11 @@ fn swatches_of(cx: &App) -> Vec<gitpoulpi_app::settings::Swatch> {
         })
         .collect()
 }
+
+/// Where each dropdown band was drawn, by row key, with the window's height then.
+pub(super) type DropdownAnchors = std::rc::Rc<
+    std::cell::RefCell<HashMap<String, (gpui_kit::Bounds<gpui_kit::Pixels>, gpui_kit::Pixels)>>,
+>;
 
 /// A typed row: its key, its text, and for a several-line row the rows of its text area and what it says
 /// when empty.

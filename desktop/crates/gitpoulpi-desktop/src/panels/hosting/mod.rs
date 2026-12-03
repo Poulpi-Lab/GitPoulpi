@@ -132,6 +132,7 @@ impl HostingSections {
         let mut searches = HashMap::new();
         for list in [HostingList::Pulls, HostingList::Issues] {
             let input = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder(list)));
+            crate::hints::follow(&input, move || placeholder(list).to_string(), cx);
             subs.push(
                 cx.subscribe(&input, move |this, input, ev: &InputEvent, cx| {
                     if matches!(ev, InputEvent::Change) {

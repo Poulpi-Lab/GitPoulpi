@@ -221,6 +221,9 @@ fn shallow_and_sparse_are_boxes_and_sparse_needs_directories(cx: &mut TestAppCon
     type_text(cx, &w, "clone-url", bare.to_str().unwrap());
     let v = view(cx);
     assert!(!drawn(cx, w.window, "clone-dirs"));
+    // The shared box (`crate::check`), with an edge that shows unticked too.
+    let box_size = gesture_common::size_of(cx, w.window, "check-clone-shallow");
+    assert!(box_size.width >= gpui_kit::px(14.0), "{box_size:?}");
     click(cx, &w, "clone-shallow");
     assert!(v.read_with(cx, |v, _| v.is_shallow()));
     click(cx, &w, "clone-sparse");

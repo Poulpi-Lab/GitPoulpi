@@ -13532,6 +13532,8 @@ help_esc = "Drop the author filter (when nothing nearer, like a selection, wants
 
 # The desktop frontend's own wording (every other text of the desktop app is a key of the terminal UI's sections).
 [desktop]
+# context: the Theme choice of the desktop Settings that follows the desktop's light or dark appearance (GitPoulpi Dark or GitPoulpi Light)
+theme_system = "System (follows the desktop)"
 # context: status line after an action finished; {title} is the label of the button that started it
 finished = "{title}: done"
 # context: status line while daemon jobs run

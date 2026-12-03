@@ -72,6 +72,11 @@ pub struct PickRow {
 /// Rows for a query (already trimmed of nothing: the raw text of the field).
 pub type Provider = Rc<dyn Fn(&str, &App) -> Vec<PickRow>>;
 
+/// What the highlighted row shows before it is chosen (a theme, a language): the terminal UI's live preview.
+pub type PreviewFn = Rc<dyn Fn(&PickRow, &mut App)>;
+/// Puts back what was in force when the picker closes without a choice (Esc, the cross, a click away).
+pub type RestoreFn = Rc<dyn Fn(&mut App)>;
+
 /// The share of the window the command palette takes: the terminal UI's `centered_rect(62, 72)`.
 pub const PALETTE_WIDTH_PERCENT: f32 = 0.62;
 /// See [`PALETTE_WIDTH_PERCENT`].
@@ -102,6 +107,12 @@ pub struct Picker {
     palette: bool,
     /// A band under the list (the terminal UI's picker hint), shown when no row has a reason to show.
     hint: Option<SharedString>,
+    /// The live preview of the highlighted row, and what puts the stored value back.
+    preview: Option<(PreviewFn, RestoreFn)>,
+    /// A preview is on screen.
+    previewing: bool,
+    /// A row was chosen: closing keeps what it did.
+    chosen: bool,
     _subs: Vec<Subscription>,
 }
 
@@ -138,6 +149,9 @@ impl Picker {
             scroll: UniformListScrollHandle::new(),
             palette: false,
             hint: None,
+            preview: None,
+            previewing: false,
+            chosen: false,
             _subs: subs,
         };
         this.refresh(cx);
@@ -150,7 +164,42 @@ impl Picker {
         self.rows = Rc::new((self.provider)(&query, cx));
         self.selected = 0;
         self.scroll.scroll_to_item(0, ScrollStrategy::Top);
+        // Typing moves the highlight to the first match: it is previewed, as a move is.
+        if !query.is_empty() {
+            self.show_preview(cx);
+        }
         cx.notify();
+    }
+
+    /// Previews the highlighted row while it moves (a theme repaints the window, a language its texts);
+    /// closing without a choice runs `restore`. The highlight starts on the row marked current (`*`).
+    pub fn set_preview(&mut self, preview: PreviewFn, restore: RestoreFn, cx: &mut Context<Self>) {
+        self.preview = Some((preview, restore));
+        if let Some(at) = self
+            .rows
+            .iter()
+            .position(|r| r.shortcut.trim_start().starts_with('*'))
+        {
+            self.selected = at;
+            self.scroll.scroll_to_item(at, ScrollStrategy::Center);
+        }
+        self._subs.push(cx.on_release(|this: &mut Picker, cx| {
+            if let (false, true, Some((_, restore))) = (this.chosen, this.previewing, &this.preview)
+            {
+                restore(cx);
+            }
+        }));
+        cx.notify();
+    }
+
+    fn show_preview(&mut self, cx: &mut Context<Self>) {
+        let Some((preview, _)) = self.preview.clone() else {
+            return;
+        };
+        if let Some(row) = self.rows.get(self.selected).cloned() {
+            self.previewing = true;
+            preview(&row, cx);
+        }
     }
 
     /// Types `text` into the field (tests and "open the palette with a query").
@@ -237,9 +286,13 @@ impl Picker {
             return;
         }
         let last = self.rows.len() - 1;
+        let before = self.selected;
         self.selected = self.selected.saturating_add_signed(delta).min(last);
         self.scroll
             .scroll_to_item(self.selected, ScrollStrategy::Nearest);
+        if self.selected != before {
+            self.show_preview(cx);
+        }
         cx.notify();
     }
 
@@ -253,6 +306,7 @@ impl Picker {
             return;
         };
         let run = row.run.clone();
+        self.chosen = true;
         cx.emit(Chosen);
         // After the dialog is gone: the row may open another one.
         window.defer(cx, move |window, cx| run(window, cx));

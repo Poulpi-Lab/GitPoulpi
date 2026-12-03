@@ -16,6 +16,25 @@ use gpui_kit::{hsla, rgb, App, Global, Hsla};
 
 /// Slug of the theme used when the preferences name none (or an unknown one).
 pub const DEFAULT_THEME: &str = "dark";
+/// Slug of the light theme `system` stands for while the desktop is in its light appearance.
+pub const LIGHT_THEME: &str = "light";
+
+/// The theme `system` (or no theme) stands for: GitPoulpi Dark or Light, as the desktop's appearance is.
+pub fn system_slug(dark: bool) -> &'static str {
+    if dark {
+        DEFAULT_THEME
+    } else {
+        LIGHT_THEME
+    }
+}
+
+/// Whether a window appearance is a dark one.
+pub fn is_dark(appearance: gpui_kit::WindowAppearance) -> bool {
+    matches!(
+        appearance,
+        gpui_kit::WindowAppearance::Dark | gpui_kit::WindowAppearance::VibrantDark
+    )
+}
 
 /// Everything the GitPoulpi-specific widgets (graph, pills, toolbar, refs) read from the theme.
 #[derive(Clone)]

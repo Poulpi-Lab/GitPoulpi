@@ -159,6 +159,11 @@ impl Picker {
         self.refresh(cx);
     }
 
+    /// The text in the search field.
+    pub fn query_text(&self, cx: &gpui_kit::App) -> String {
+        self.input.read(cx).value().to_string()
+    }
+
     /// The header: `Command Palette (shown/total)`.
     pub fn title_text(&self) -> String {
         (self.texts.title)(self.rows.len(), self.total)

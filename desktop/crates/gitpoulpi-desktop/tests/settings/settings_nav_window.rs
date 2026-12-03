@@ -485,3 +485,28 @@ fn the_integrations_page_lists_the_products_left_and_shows_the_selected_one_righ
     on_view(cx, window, |v, w, cx| v.integration_op(IntOp::Add, w, cx));
     assert!(cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx).is_some()));
 }
+
+/// da9260755: a paste into an inline Settings field being edited (a name, a path, the AI profile's Command)
+/// inserts the text at the caret on one line, newlines dropped. Real Ctrl+V on the real window.
+#[gpui_kit::test]
+fn a_paste_into_an_inline_settings_field_inserts_it_on_one_line(cx: &mut TestAppContext) {
+    use gpui_kit::Focusable as _;
+    gitpoulpi_desktop::process_lock::exclusive();
+    let (window, _dir) = open(cx);
+    on_view(cx, window, |v, w, cx| v.set_page(Page::General, w, cx));
+    let input = on_view(cx, window, |v, w, cx| {
+        let input = v
+            .input_of("general.default_branch_name")
+            .expect("the default branch name row is a text field")
+            .clone();
+        let handle = input.read(cx).focus_handle(cx);
+        handle.focus(w, cx);
+        input
+    });
+    let value = |cx: &mut TestAppContext| input.read_with(cx, |i, _| i.value().to_string());
+    let before = value(cx);
+    cx.update(|cx| cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string("-one\ntwo".into())));
+    press(cx, window, "ctrl-v");
+    let after = value(cx);
+    assert_eq!(after, format!("{before}-onetwo"), "{after:?}");
+}

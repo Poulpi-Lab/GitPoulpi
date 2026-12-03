@@ -183,3 +183,43 @@ fn dragging_a_splitter_resizes_the_section_above_it_a_row_at_a_time(cx: &mut Tes
     });
     assert_eq!(least, 1);
 }
+
+/// da9260755: the keyboard section resize starts from the height the section is drawn at, so `Ctrl+N -`
+/// and `Ctrl+N +` move it by one row whether the hint is waited for or not, and nothing jumps once the
+/// hint is gone. A section with far more rows than it shows (its automatic height is capped) used to start
+/// from its row count and jump to it.
+#[gpui_kit::test]
+fn ctrl_n_minus_and_plus_move_a_capped_section_by_one_drawn_row(cx: &mut TestAppContext) {
+    let repo = repo();
+    for i in 0..30 {
+        repo.git(&["branch", &format!("feature-{i:02}")]);
+    }
+    let (window, ws) = open(cx, &repo);
+    VisualTestContext::from_window(window, cx).simulate_resize(size(px(1920.0), px(1200.0)));
+    draw(cx, window);
+    run(cx, window, "palette.focus_refs_section_local");
+    draw(cx, window);
+    let shown = |cx: &mut TestAppContext| {
+        ws.read_with(cx, |ws, cx| {
+            ws.refs.read(cx).section_rows_shown(SectionKind::Local)
+        })
+    };
+    let rows_drawn = |cx: &mut TestAppContext| {
+        let body = bounds(cx, window, "sec-body-0").expect("the Local body is drawn");
+        (body.size.height.as_f32() / 24.0).round() as u16
+    };
+    let start = shown(cx);
+    assert!(start >= 5, "{start}");
+    // Hint waited for (drawn), then `-`.
+    press(cx, window, "ctrl-n");
+    draw(cx, window);
+    press(cx, window, "-");
+    draw(cx, window);
+    assert_eq!(shown(cx), start - 1, "one row less from the drawn height");
+    assert_eq!(rows_drawn(cx), start - 1, "and drawn so");
+    // Straight after the prefix (no frame between), `+` gives the row back.
+    press(cx, window, "ctrl-n +");
+    draw(cx, window);
+    assert_eq!(shown(cx), start);
+    assert_eq!(rows_drawn(cx), start);
+}

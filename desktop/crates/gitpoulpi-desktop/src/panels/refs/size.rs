@@ -168,9 +168,9 @@ impl RefsPanel {
         if !open || shown == 0 {
             return msg::input::section_not_expanded(title);
         }
-        let base = self
-            .user_rows(kind)
-            .unwrap_or_else(|| shown.clamp(1, usize::from(MAX_ROWS)) as u16);
+        // Measured from the height the section is drawn at (the terminal UI's `current`), not from its
+        // row count: an automatic height is capped, so counting rows made the section jump.
+        let base = self.shown_rows(kind);
         let rows = (i32::from(base) + delta).clamp(i32::from(MIN_ROWS), i32::from(MAX_ROWS)) as u16;
         let index = kind.section().index();
         if self.heights.len() <= index {

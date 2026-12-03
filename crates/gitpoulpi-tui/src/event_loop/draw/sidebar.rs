@@ -354,7 +354,7 @@ pub(in crate::event_loop) fn draw_sidebar(frame: &mut Frame, ctx: &mut SidebarDr
     // Each section's height: its own content by default, or what the
     // user dragged it to (`sidebar_layout`); a section that gets less
     // than its content scrolls (its own scrollbar, drawn below).
-    *sidebar_layout_specs = sections
+    let specs: Vec<sidebar_layout::SectionSpec> = sections
         .iter()
         .map(|s| sidebar_layout::SectionSpec {
             expanded: !collapsed_ref_sections.contains(s.title()),
@@ -366,10 +366,9 @@ pub(in crate::event_loop) fn draw_sidebar(frame: &mut Frame, ctx: &mut SidebarDr
             },
         })
         .collect();
-    *sidebar_layout_avail = refs_inner.height;
-    let heights = sidebar_layout::section_heights(refs_inner.height, sidebar_layout_specs);
+    let heights = sidebar_layout::section_heights(refs_inner.height, &specs);
     let mut section_y = refs_inner.y;
-    *sidebar_section_areas = sections
+    let areas: Vec<(SidebarSection, Rect)> = sections
         .iter()
         .copied()
         .zip(heights.iter().copied())
@@ -385,8 +384,18 @@ pub(in crate::event_loop) fn draw_sidebar(frame: &mut Frame, ctx: &mut SidebarDr
             (s, Rect::new(refs_inner.x, y, refs_inner.width, h))
         })
         .collect();
+    // What the keyboard and palette resizes measure from. While the Ctrl+N or
+    // Ctrl+G hint is up the footer is taller and the sidebar a few rows
+    // shorter: a resize pressed from the hint would start from that squeezed
+    // layout and, once the hint closes, jump by those rows as well. Keep the
+    // last layout drawn without the hint.
+    if !matches!(input_mode, InputMode::Navigation | InputMode::Leader) {
+        *sidebar_layout_specs = specs;
+        *sidebar_layout_avail = refs_inner.height;
+        *sidebar_section_areas = areas.clone();
+    }
 
-    for (section, area) in sidebar_section_areas.clone() {
+    for (section, area) in areas {
         // Where this section's hit targets start: its sideways bar, drawn
         // last, goes in here so it wins the bottom border over the resize
         // handle below (`hscroll::paint_bar`).

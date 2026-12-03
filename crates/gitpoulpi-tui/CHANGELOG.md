@@ -7,6 +7,12 @@ IPC surfaces are stable within a major version).
 
 ## [Unreleased]
 
+### Fixed
+- **A context menu whose rows change under the pointer no longer runs a neighbouring row.** A file menu rebuilds when a late answer lands (git's binary check, the Git LFS probe) and the row count can change; a click or `Enter` that was aimed at the painted rows ran the row now at that index (Open in default program instead of Edit in...). The menu now ignores that one press and waits for the repaint.
+- **Pasting into the command palette over a dialog or a hosted review lands in its search.** The window sent the paste to the dialog underneath, so the palette's query stayed empty. On Windows, where there are no paste brackets, text typed faster than a slow frame is drawn arrives as a paste, so typed palette text could be cut short.
+- **Pasting into a Settings field being edited inserts the text.** Only the Integrations page's fields took a paste; every other inline field (the AI profile's Command, a path, a name) dropped it.
+- **The keyboard section resize measures the sidebar without the `Ctrl+N` hint.** The hint makes the footer taller and the sidebar shorter; a `Ctrl+N -` or `Ctrl+N +` pressed after waiting for the hint started from that squeezed height and moved the section by about three rows when the hint closed. It now moves it by one.
+
 ## [1.4.2] - 2026-12-02
 
 ### Fixed

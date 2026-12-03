@@ -243,6 +243,19 @@ impl PreferencesState {
         true
     }
 
+    /// Pasted text into the inline field being typed in: one line, inserted
+    /// at the caret (replacing the selection).
+    pub(super) fn edit_paste(&mut self, text: &str) {
+        let Some((index, draft, _)) = self.edit.as_mut() else {
+            return;
+        };
+        self.edit_invalid = None;
+        self.inline_error = None;
+        self.caret_edit.sync(Some(*index));
+        let clean: String = text.chars().filter(|c| !c.is_control()).collect();
+        self.caret_edit.caret_mut(*index).insert(draft, &clean);
+    }
+
     pub(super) fn edit_key(&mut self, key: KeyEvent) -> bool {
         let Some((index, draft, masked)) = self.edit.as_mut() else {
             return true;

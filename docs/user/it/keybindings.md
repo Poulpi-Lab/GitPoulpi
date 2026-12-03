@@ -1666,7 +1666,7 @@ dall'host*) e le loro finestre, la card di attesa e la card «è comparso un bra
 | `Enter` / `l` | Entra nell'elenco dei file modificati del commit selezionato |
 | `Enter` / `l` su una riga di file | Apre il diff del file al centro |
 | `Esc` / `h` | Torna ai commit |
-| `Destra` | (commit con più di un ref) Apre l'elenco dei suoi altri ref: `Su` / `Giù` si spostano, `Enter` fa il checkout, `Esc` chiude |
+| `Destra` | (commit con più di un ref) Apre l'elenco dei suoi altri ref: `Su` / `Giù` si spostano, `Enter` fa il checkout, `m` segna il ref selezionato come origine del rilascio, `Shift+M` vi rilascia il ref segnato, `Esc` chiude |
 | `f` | Apre la barra di ricerca (vedi [Ricerca](#ricerca)) |
 | `c` | (con modifiche non committate) Seleziona la riga WIP e mette il cursore nel suo campo del messaggio |
 | `Enter` sulla riga WIP | Mette il cursore nel campo del messaggio della riga WIP |

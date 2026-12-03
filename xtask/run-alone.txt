@@ -45,9 +45,21 @@ gitpoulpi-tui::pty_text_select_help::a_drag_over_the_help_selects_it_ctrl_c_copi
 
 # Reads the discovery file of a daemon another link started; under load the file
 # can lag the check. Seen red twice in a loaded gitpoulpi-link run, green alone.
-gitpoulpi-link::lib::client::link_lifetime_tests::the_embedded_daemon_outlives_the_window_that_started_it
+gitpoulpi-link::gitpoulpi_link::client::link_lifetime_tests::the_embedded_daemon_outlives_the_window_that_started_it
 
 # Green alone, red under load (seen in a loaded full run).
 gitpoulpi-tui::pty_refs_reveal::reveal_in_graph_in_the_menu_works_with_the_click_setting_off
 gitpoulpi-tui::pty_sequence_ai_draft::with_ai_off_nothing_offers_it
 gitpoulpi-tui::pty_sequence_settings::the_backup_preset_is_added_reordered_paused_and_bound_by_keyboard_alone
+
+# Measure time or pace a gesture by the clock, so a loaded machine makes them
+# miss: a wall-clock budget, a 1.5 s "repaints by itself" window, a hand-paced
+# double click that must stay inside the double-click interval. Green in 10
+# alone and 10 loaded local runs, red in loaded full gates.
+gitpoulpi-tui::gitpoulpi_tui::diff_view::tests::intraline::a_large_hunk_is_emphasised_within_budget
+gitpoulpi-tui::pty_installation_settings::a_slow_primary_job_repaints_the_rows_without_a_key_press
+gitpoulpi-tui::pty_log_column_autofit::a_hand_paced_double_click_on_a_boundary_fits_the_column_and_starts_no_drag
+
+# Waits on the file watcher for a commit made outside the TUI; red only in a
+# loaded full gate, never reproduced in 10 alone and 10 loaded runs.
+gitpoulpi-tui::pty_log_cache::a_new_commit_and_a_resize_reach_the_cached_log_and_its_search

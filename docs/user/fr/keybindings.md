@@ -1657,7 +1657,7 @@ Sur une ligne de pull request ou de ticket des sections de la barre latérale, `
 | `Enter` / `l` | Entrer dans la liste des fichiers modifiés du commit sélectionné |
 | `Enter` / `l` sur une ligne de fichier | Ouvrir le diff du fichier au centre |
 | `Esc` / `h` | Revenir aux commits |
-| `Right` | (commit avec plus d'une ref) Ouvrir la liste de ses autres refs : `Up` / `Down` déplacent, `Enter` extrait, `Esc` ferme |
+| `Right` | (commit avec plus d'une ref) Ouvrir la liste de ses autres refs : `Up` / `Down` déplacent, `Enter` extrait, `m` marque la ref sélectionnée comme source de dépôt, `Shift+M` y dépose la ref marquée, `Esc` ferme |
 | `f` | Ouvrir la barre de recherche (voir [Recherche](#recherche)) ; ce n'a jamais été `/`, la recherche du Log est donc inchangée |
 | `/` | Mettre le focus sur le champ de filtre des Refs (la même touche le fait quand le volet Refs a le focus) ; tapé comme un caractère quand un champ de texte a le focus |
 | `c` | (avec des modifications non commitées) Sélectionner la ligne WIP et placer le curseur dans son champ de message |

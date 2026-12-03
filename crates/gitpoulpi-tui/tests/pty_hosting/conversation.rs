@@ -47,6 +47,15 @@ fn open_with_enter(term: &mut Terminal) {
     wait_open(term);
 }
 
+/// The comment box has the keyboard: it is drawn (its title) and its
+/// placeholder is gone, which an empty box shows only while unfocused.
+fn wait_box_focused(term: &mut Terminal) {
+    term.wait_for("the box has the keyboard", STEP, |s| {
+        s.contains("New comment") && !s.contains("Write a comment (Markdown)")
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+}
+
 fn wait_open(term: &mut Terminal) -> Screen {
     term.wait_for("the conversation", STEP, |s| {
         s.contains(TITLE_12) && s.contains("freezes") && s.contains("Bo Brandt")
@@ -270,15 +279,19 @@ fn at_70_columns_split_is_refused_and_preview_works() {
     let (mut term, _config, _mock, _repo) = launch("pty-conv-narrow", COLS);
     open_with_enter(&mut term);
     term.resize(70, ROWS).expect("shrink the window");
+    // The wide frame cut to 70 columns has these words too: the 70-column
+    // frame is the one whose top-right corner is in the last column. Keys sent
+    // before it reach the wide layout, where Split is allowed.
     term.wait_for("the narrow view", STEP, |s| {
-        s.contains("Posting as") && s.contains("New comment")
+        s.contains("Posting as")
+            && s.contains("New comment")
+            && s.cell(69, 0).is_some_and(|c| c.text == "┐")
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
 
     // New comment, then Alt+L: refused with the reason.
     term.send_keys("c").unwrap();
-    term.wait_for_stable(Duration::from_millis(400), STEP)
-        .unwrap();
+    wait_box_focused(&mut term);
     term.send_keys("M-l").unwrap();
     term.wait_for_stable(Duration::from_millis(400), STEP)
         .unwrap();
@@ -453,6 +466,9 @@ fn a_typed_draft_asks_before_closing_and_is_restored() {
     let (mut term, config, _mock, _repo) = launch("pty-conv-draft", COLS);
     open_with_enter(&mut term);
     term.send_keys("c").unwrap();
+    // The box takes the keyboard first: on Windows `c` and the text queued at
+    // once read as one paste (`paste_burst`), which the timeline drops.
+    wait_box_focused(&mut term);
     term.send_text("half a thought").unwrap();
     term.wait_for("the text", STEP, |s| s.contains("half a thought"))
         .unwrap_or_else(|e| panic!("{e}"));

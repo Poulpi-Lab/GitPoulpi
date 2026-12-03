@@ -1651,7 +1651,7 @@ workflow). Řádky řízené hostitelem (*Nové issue: <typ>*, *Převzít větev
 | `Enter` / `l` | Vstoupit do seznamu změněných souborů vybraného commitu |
 | `Enter` / `l` na řádku souboru | Otevřít diff souboru uprostřed |
 | `Esc` / `h` | Vrátit se na commity |
-| `Right` | (commit s více než jedním refem) Otevřít seznam jeho dalších refs: `Up` / `Down` se pohybují, `Enter` provede checkout, `Esc` zavře |
+| `Right` | (commit s více než jedním refem) Otevřít seznam jeho dalších refs: `Up` / `Down` se pohybují, `Enter` provede checkout, `m` označí vybraný ref jako zdroj přetažení, `Shift+M` na něj pustí označený ref, `Esc` zavře |
 | `f` | Otevřít lištu hledání (viz [Hledání](#hledání)); nikdy to nebylo `/`, takže hledání v Logu se nemění |
 | `/` | Přejít do pole filtru Refs (totéž dělá ta klávesa, když má fokus panel Refs); píše se jako znak, když má fokus textové pole |
 | `c` | (s necommitnutými změnami) Vybrat řádek WIP a dát kurzor do jeho pole zprávy |

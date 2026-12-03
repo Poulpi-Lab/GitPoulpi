@@ -310,6 +310,15 @@ pustění a pak ref zvednout.
 | Tag T na libovolnou větev, vzdálenou větev nebo tag | **Přesunout tag T sem**; označeno *(není fast-forward: T by už nebyl předkem)*, když cíl nevychází z commitu tagu (je to vaše volba); zašedlé *už tam je*, když už na tom commitu je |
 | Tag T na lokální větev Y | také **Merge tag T do Y** a pod čarou vzácnější **Merge Y do tagu T a přesunout tag** (merge commit z commitu tagu a Y, detached, pak se tag přesune na něj) |
 
+Řádek Logu s více refs ukazuje jednu pilulku a odznak `+N`. Po puštění na něj se
+GitPoulpi nejdřív zeptá, který z refs řádku myslíte (pilulka, na kterou jste pustili,
+je první a vybraná, takže ji `Enter` vezme); následující nabídka uvádí vybraný ref v
+titulku. Když nesete ref nad odznak `+N`, hned se pod ním otevře vyskakovací okno s
+dalšími refs tohoto commitu: pusťte ref na jeden z jeho řádků a nabídka se otevře pro
+tento ref, bez kroku „který ref?“. Vyskakovací okno zůstane otevřené, dokud je
+ukazatel na odznaku nebo uvnitř okna, a zavře se, jakmile tažení opustí obojí. Ref z
+vyskakovacího okna lze také vytáhnout ven a pustit na libovolný jiný ref.
+
 Když akce mění větev, která není přepnutá, GitPoulpi ji nejdřív přepne (checkout).
 Pokud git checkout odmítne, nic se nezmění. Na tag lze pustit jen tagy a větev na něj
 pustit nelze.
@@ -324,15 +333,18 @@ Paleta: `Refs: Přesunout vybraný Tag na vybraný Commit...` přesune tag z pan
 commit vybraný v Logu (zeptá se předem, když to není fast-forward); každý jiný cíl jde
 přes označit a pustit níže.
 
-Klávesnice: „označit a pustit“ udělá totéž co tažení, pro libovolnou dvojici refs.
-V panelu Refs stiskněte `m` na větvi (paleta: `Refs: Označit jako zdroj přetažení`).
+Klávesnice: „označit a pustit“ udělá totéž co tažení, pro libovolnou dvojici refs. V
+panelu Refs stiskněte `m` na větvi (paleta: `Refs: Označit jako zdroj přetažení`).
 Ref ukáže `◆` a je podtržený, také na svých štítcích v Logu, a stavový řádek řekne,
-kam jít. Vyberte jiný ref v libovolné sekci a stiskněte `Shift+M` (paleta:
-`Refs: Pustit sem označený ref...`): objeví se stejná nabídka jako po tažení a její
-řádky se provedou přesně jako po tažení. Značka se spotřebuje, jakmile se nabídka
-otevře; dřív ji zruší `Esc`, nebo `m` na označeném refu. Příkaz palety
-`Refs: Pustit vybraný ref na přepnutou větev...` otevře nabídku pro vybraný ref
-a aktuální větev.
+kam jít. Vyberte jiný ref v libovolné sekci a stiskněte `Shift+M` (paleta: `Refs:
+Pustit sem označený ref...`): objeví se stejná nabídka jako po tažení a její řádky se
+provedou přesně jako po tažení. Značka se spotřebuje, jakmile se nabídka otevře; dřív
+ji zruší `Esc`, nebo `m` na označeném refu. Když je otevřené vyskakovací okno s
+dalšími refs řádku Logu (`Right` na commitu), `m`, `Shift+M` a jejich příkazy palety
+místo toho působí na vybraný řádek okna: `m` označí tento ref, `Shift+M` na něj pustí
+označený ref a místo vyskakovacího okna se otevře nabídka puštění. Příkaz palety
+`Refs: Pustit vybraný ref na přepnutou větev...` otevře nabídku pro vybraný ref a
+aktuální větev.
 
 ## Pravý panel
 

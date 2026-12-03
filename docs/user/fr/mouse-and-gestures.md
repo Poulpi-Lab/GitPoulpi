@@ -312,6 +312,15 @@ quand le bouton remonte), vous pouvez donc d'abord défiler jusqu'à la cible pu
 | Tag T sur n'importe quelle branche, branche distante ou tag | **Déplacer le tag T ici** ; marqué *(pas un fast-forward : T ne serait plus un ancêtre)* quand la cible ne descend pas du commit du tag (à vous de choisir) ; grisé *déjà là* quand il est déjà sur ce commit |
 | Tag T sur la branche locale Y | aussi **Merge du tag T dans Y** et, sous un trait, le plus rare **Merge de Y dans le tag T et déplacer le tag** (un commit de merge du commit du tag et de Y, en HEAD détaché, puis le tag se déplace dessus) |
 
+Une ligne du Log avec plusieurs refs affiche une seule pastille et un badge `+N`. Déposer sur cette
+ligne demande d'abord de quelle ref il s'agit (la pastille sur laquelle vous avez déposé vient en
+premier, sélectionnée, donc `Enter` la prend) ; le menu qui suit nomme la ref choisie dans son
+titre. Porter une ref au-dessus du badge `+N` ouvre aussitôt, sous le badge, la fenêtre des autres
+refs de ce commit : déposez sur l'une de ses lignes et le menu s'ouvre pour cette ref, sans l'étape
+« quelle ref ? ». La fenêtre reste ouverte tant que le pointeur est sur le badge ou dans la fenêtre,
+et se ferme dès que le glissement quitte les deux. Une ref de la fenêtre peut aussi en être tirée,
+pour être déposée sur n'importe quelle autre ref.
+
 Quand l'action change une branche qui n'est pas extraite, GitPoulpi l'extrait
 d'abord. Si git refuse le checkout, rien ne change. Seuls les tags peuvent être
 déposés sur un tag, et une branche ne peut pas l'être.
@@ -328,12 +337,15 @@ demande d'abord quand ce n'est pas un fast-forward) ; toute autre cible passe p
 puis déposer ci-dessous.
 
 Clavier : « marquer puis déposer » fait ce que fait un glissement, pour n'importe quelle paire de
-refs. Dans le volet Refs, appuyez sur `m` sur une branche (palette : `Refs : Marquer comme source de dépôt`).
-La ref affiche un `◆` et est soulignée, y compris sur ses pastilles dans le Log, et la ligne d'état
-indique où aller. Sélectionnez une autre ref, dans n'importe quelle section, et appuyez sur
-`Shift+M` (palette : `Refs : Déposer ici la ref marquée...`) : le même menu qu'un glissement
-s'ouvre, et ses lignes s'exécutent exactement comme après un glissement. La marque est consommée
-dès que le menu est ouvert ; `Échap`, ou `m` sur la ref marquée, l'efface avant. La commande de
+refs. Dans le volet Refs, appuyez sur `m` sur une branche (palette : `Refs : Marquer comme source de
+dépôt`). La ref affiche un `◆` et est soulignée, y compris sur ses pastilles dans le Log, et la
+ligne d'état indique où aller. Sélectionnez une autre ref, dans n'importe quelle section, et appuyez
+sur `Shift+M` (palette : `Refs : Déposer ici la ref marquée...`) : le même menu qu'un glissement
+s'ouvre, et ses lignes s'exécutent exactement comme après un glissement. La marque est consommée dès
+que le menu est ouvert ; `Échap`, ou `m` sur la ref marquée, l'efface avant. Tant que la fenêtre des
+autres refs d'une ligne du Log est ouverte (`Right` sur le commit), `m`, `Shift+M` et leurs
+commandes de palette agissent plutôt sur la ligne sélectionnée de cette fenêtre : `m` marque cette
+ref, `Shift+M` y dépose la ref marquée, et le menu de dépôt remplace la fenêtre. La commande de
 palette `Refs : Déposer la ref sélectionnée sur la branche courante...` ouvre le menu pour la ref
 sélectionnée et la branche courante.
 

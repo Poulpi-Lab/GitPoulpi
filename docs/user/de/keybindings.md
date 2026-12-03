@@ -1650,7 +1650,7 @@ Dialoge, die Wartekarte und die Karte „Ein Branch ist erschienen“ sind in
 | `Enter` / `l` | In die Liste der geänderten Dateien des ausgewählten Commits gehen |
 | `Enter` / `l` auf einer Dateizeile | Den Diff der Datei in der Mitte öffnen |
 | `Esc` / `h` | Zurück zu den Commits |
-| `Right` | (Commit mit mehr als einer Ref) Die Liste seiner anderen Refs öffnen: `Up` / `Down` bewegen, `Enter` checkt aus, `Esc` schließt |
+| `Right` | (Commit mit mehr als einer Ref) Die Liste seiner anderen Refs öffnen: `Up` / `Down` bewegen, `Enter` checkt aus, `m` markiert die ausgewählte Ref als Ablagequelle, `Shift+M` legt die markierte Ref darauf ab, `Esc` schließt |
 | `f` | Die Suchleiste öffnen (siehe [Suche](#suche)); das war nie `/`, die Suche des Logs ändert sich also nicht |
 | `/` | Das Filterfeld der Refs fokussieren (dieselbe Taste tut es, wenn der Bereich Refs den Fokus hat); wird als Zeichen getippt, wenn ein Textfeld den Fokus hat |
 | `c` | (mit nicht committeten Änderungen) Die WIP-Zeile auswählen und den Cursor in ihr Nachrichtenfeld setzen |

@@ -1657,7 +1657,7 @@ de espera e o cartão «apareceu uma branch» estão descritos em [fluxos de tra
 | `Enter` / `l` | Entrar na lista de ficheiros alterados do commit selecionado |
 | `Enter` / `l` numa linha de ficheiro | Abrir o diff do ficheiro no centro |
 | `Esc` / `h` | Voltar aos commits |
-| `Right` | (commit com mais de uma ref) Abrir a lista das suas outras refs: `Up` / `Down` movem, `Enter` faz checkout, `Esc` fecha |
+| `Right` | (commit com mais de uma ref) Abrir a lista das suas outras refs: `Up` / `Down` movem, `Enter` faz checkout, `m` marca a ref selecionada como origem do largar, `Shift+M` larga nela a ref marcada, `Esc` fecha |
 | `f` | Abrir a barra de pesquisa (consulte [Pesquisa](#pesquisa)); nunca foi `/`, pelo que a pesquisa do Log não muda |
 | `/` | Pôr o foco no campo de filtro das Refs (a mesma tecla faz o mesmo quando o painel Refs tem o foco); escrita como caráter quando um campo de texto tem o foco |
 | `c` | (com alterações por commitar) Selecionar a linha WIP e pôr o cursor no seu campo de mensagem |

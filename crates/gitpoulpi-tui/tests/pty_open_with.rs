@@ -513,6 +513,12 @@ fn a_pictures_edit_in_list_gets_the_os_apps_after_the_configured_ones() {
          [[ui.image_editors]]\nlabel = \"Mine\"\ncommand = \"true ${file}\"\n";
     let (mut term, _config) = launch(repo.root(), "pty-open-with-image", &desktop, editors);
     open_file_view(&mut term, "pic.png");
+    // The picture first: the list edits the picture the pane holds, and a
+    // pick made while the pane still reads it launches nothing.
+    term.wait_for("the picture in the pane", STEP, |s| {
+        s.contains("PNG 4×4") && !s.contains("reading...")
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     click_text(&mut term, "Edit in");
     term.wait_for("the Edit in list with the OS app", STEP, |s| {
         s.contains("Mine") && s.contains("GP Painter") && s.contains("Configure")

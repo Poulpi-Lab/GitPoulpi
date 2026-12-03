@@ -905,6 +905,18 @@ without the fix; keep it that way.
   `replace_items` keeps its one-press guard. Its "Open with" list opens at once while the OS lookup runs (one
   "looking up apps..." row, filled in by `open_with::when_found`), like the terminal UI's popup.
 
+### A view handed over is not read again
+
+- The remembered File list turns a File View into a History in the same tick (`apply_remembered_list`, then
+  `promote_history_intent`): the File View is moved over (`history_origin` holds the `FileInsight` itself, with
+  its read in flight or its data), never re-asked. Re-asking sent a second identical read whose answer was
+  accepted too, and the History's follow then re-pointed the view at its newest row, an older commit with the
+  same file (`HistoryModel::stands_for_cursor` now says that row is already shown). Each read reset the image
+  pane, so a click on the picture's header fell through (`pty_open_with`, about one run in four under load).
+  The image pane also keeps its bytes when the same commit's file is answered again (`State::follow`); only a
+  working-tree file (a saved edit) or a failed read starts over. A PTY wait for "no reading..." proves nothing
+  in the first 150 ms (`SPINNER_AFTER`): wait for the header's zoom percentage instead.
+
 ### Every scrollbar drags (no bespoke bar handlers)
 
 - A bar drawn with `scrollbar::render` must be pressable the same way: thumb

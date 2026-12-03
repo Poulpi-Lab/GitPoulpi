@@ -399,41 +399,66 @@ pub(crate) fn sync(insight: Option<&FileInsight>, link: &DaemonLink) {
                 }
             }
             Some((insight, info)) => {
-                let key = Key {
-                    request: insight.request.clone(),
-                    load: insight.load_id,
-                };
-                if s.key.as_ref() == Some(&key) {
-                    return;
+                if let Some(read) = s.follow(insight, info) {
+                    link.request_file_insight(read);
                 }
-                s.reset();
-                s.name = insight
-                    .request
-                    .path
-                    .file_name()
-                    .map(|n| n.to_string_lossy().into_owned())
-                    .unwrap_or_default();
-                // The OS's apps for this picture's type, for its "Edit in" list.
-                crate::open_with::warm(&s.name);
-                s.key = Some(key);
-                let cap = live_settings::image_view_max_bytes();
-                if info.size > cap {
-                    s.phase = Phase::Card(vec![msg::over_cap(gitpoulpi_core::domain::human_size(
-                        info.size,
-                    ))]);
-                } else {
-                    s.phase = Phase::Fetching {
-                        since: Instant::now(),
-                    };
-                    link.request_file_insight(FileInsightRequest {
-                        kind: FileInsightKind::ImageBytes(side_of(&insight.request)),
-                        ..insight.request.clone()
-                    });
-                }
-                s.info = Some(info);
             }
         }
     });
+}
+
+impl State {
+    /// [`sync`] for a File View showing a picture: the read to send, if the
+    /// pane starts over on it.
+    fn follow(&mut self, insight: &FileInsight, info: Info) -> Option<FileInsightRequest> {
+        let key = Key {
+            request: insight.request.clone(),
+            load: insight.load_id,
+        };
+        if self.key.as_ref() == Some(&key) {
+            return None;
+        }
+        // The same file at the same commit answered again: its bytes cannot
+        // have changed, so the pane keeps them (and its zoom), or keeps
+        // waiting for the read already out. Starting over dropped the picture
+        // for a moment, and a click on it then fell through. A working-tree
+        // file is read again (a new answer there is a saved edit), and so is a
+        // card (a failed read).
+        let kept = !matches!(self.phase, Phase::Card(_));
+        if let Some(k) = self.key.as_mut() {
+            if kept && k.request == key.request && !key.request.worktree {
+                k.load = key.load;
+                return None;
+            }
+        }
+        self.reset();
+        self.name = insight
+            .request
+            .path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        // The OS's apps for this picture's type, for its "Edit in" list.
+        crate::open_with::warm(&self.name);
+        self.key = Some(key);
+        let cap = live_settings::image_view_max_bytes();
+        let read = if info.size > cap {
+            self.phase = Phase::Card(vec![msg::over_cap(gitpoulpi_core::domain::human_size(
+                info.size,
+            ))]);
+            None
+        } else {
+            self.phase = Phase::Fetching {
+                since: Instant::now(),
+            };
+            Some(FileInsightRequest {
+                kind: FileInsightKind::ImageBytes(side_of(&insight.request)),
+                ..insight.request.clone()
+            })
+        };
+        self.info = Some(info);
+        read
+    }
 }
 
 /// Takes the image bytes' answer off the File Insight channel; anything
@@ -1101,6 +1126,65 @@ mod tests {
         // A pixel protocol: cells of 10x20 pixels.
         let r = place(pane, (50.0, 40.0, 100.0, 80.0), (10.0, 20.0), true);
         assert_eq!(r, Rect::new(15, 6, 10, 4));
+    }
+
+    fn picture_info() -> Info {
+        Info {
+            format: None,
+            width: 4,
+            height: 4,
+            size: 100,
+            lfs: false,
+            frames: None,
+        }
+    }
+
+    fn picture_at(at: u8, worktree: bool, load: u64) -> FileInsight {
+        let mut insight = FileInsight::loading(FileInsightRequest {
+            path: "pic.png".into(),
+            at: gitpoulpi_core::domain::Oid([at; 20]),
+            kind: FileInsightKind::Content,
+            worktree,
+            staged: false,
+        });
+        insight.load_id = load;
+        insight
+    }
+
+    /// The same file at the same commit answered again (the History the
+    /// remembered File list opens re-asked for it): the pane keeps its bytes
+    /// and is still what the File View shows, instead of starting over with
+    /// a second read. Another commit, a working-tree file (a saved edit) and
+    /// a failed read start over.
+    #[test]
+    fn a_second_answer_for_the_same_commit_keeps_the_picture() {
+        let mut s = State::new();
+        let first = picture_at(1, false, 1);
+        let read = s.follow(&first, picture_info()).expect("the first read");
+        assert_eq!(
+            read.kind,
+            FileInsightKind::ImageBytes(DiffContentSide::Commit)
+        );
+        s.phase = Phase::Ready;
+        s.raw = Some(Arc::new(vec![1, 2, 3]));
+        let again = picture_at(1, false, 2);
+        assert!(s.follow(&again, picture_info()).is_none(), "no second read");
+        assert!(s.raw.is_some(), "the bytes stay");
+        assert!(matches!(s.phase, Phase::Ready));
+        assert!(
+            s.key.as_ref().is_some_and(|k| k.load == 2),
+            "it shows the new answer"
+        );
+        // Another commit: a new picture.
+        assert!(s.follow(&picture_at(2, false, 3), picture_info()).is_some());
+        assert!(s.raw.is_none());
+        // A failed read is tried again.
+        s.phase = Phase::Card(vec!["read failed".into()]);
+        assert!(s.follow(&picture_at(2, false, 4), picture_info()).is_some());
+        // The working tree: every answer is read again.
+        assert!(s.follow(&picture_at(2, true, 5), picture_info()).is_some());
+        s.phase = Phase::Ready;
+        assert!(s.follow(&picture_at(2, true, 6), picture_info()).is_some());
     }
 
     // --- a forced pixel-protocol capability -----------------------------

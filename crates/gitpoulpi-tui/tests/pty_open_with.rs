@@ -520,11 +520,10 @@ fn a_pictures_edit_in_list_gets_the_os_apps_after_the_configured_ones() {
     let (mut term, _config) = launch(repo.root(), "pty-open-with-image", &desktop, editors);
     open_file_view(&mut term, "pic.png");
     // The picture first: the list edits the picture the pane holds, and a
-    // pick made while the pane still reads it launches nothing.
-    term.wait_for("the picture in the pane", STEP, |s| {
-        s.contains("PNG 4×4") && !s.contains("reading...")
-    })
-    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    // pick made while the pane still reads it launches nothing. "reading..."
+    // proves nothing (it shows only after 150 ms): the zoom percentage is
+    // there once the picture is decoded.
+    wait_picture(&mut term);
     click_text(&mut term, "Edit in");
     term.wait_for("the Edit in list with the OS app", STEP, |s| {
         s.contains("Mine") && s.contains("GP Painter") && s.contains("Configure")
@@ -538,6 +537,54 @@ fn a_pictures_edit_in_list_gets_the_os_apps_after_the_configured_ones() {
     let line = desktop.launched();
     let copy = path_of(&line, "--painter");
     assert_eq!(std::fs::read(&copy).unwrap(), png());
+    term.stop().unwrap();
+}
+
+/// The pane's header names a zoom percentage once the picture is decoded
+/// and placed (" 0% " until then).
+fn picture_ready(s: &str) -> bool {
+    s.contains("PNG 4×4")
+        && s.split_whitespace().any(|w| {
+            w.strip_suffix('%')
+                .and_then(|n| n.parse::<u32>().ok())
+                .is_some_and(|n| n > 0)
+        })
+}
+
+fn wait_picture(term: &mut Terminal) {
+    term.wait_for("the picture in the pane", STEP, |s| {
+        picture_ready(&s.text())
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+}
+
+/// A picture opened from a commit that did not touch it (View all files on
+/// HEAD) turns into its History (the remembered File list) whose only row
+/// is an older commit: the File View is read once and stays as it is. It
+/// was read three times in its first second (the click, the History
+/// re-asking for it, then the row's commit after the debounce), and each
+/// read dropped the picture, so a click on its header could fall through.
+#[test]
+fn a_picture_opened_at_head_is_read_once_and_stays_loaded() {
+    let desktop = Desktop::new();
+    let repo = repo(false);
+    let head = repo.git(&["rev-parse", "HEAD"]);
+    let title = format!("File View - pic.png @ {}", &head.trim()[..8]);
+    let (mut term, _config) = launch(repo.root(), "pty-open-with-image-once", &desktop, "");
+    open_file_view(&mut term, "pic.png");
+    wait_picture(&mut term);
+    // The History's first page and its 40 ms debounce land well inside this
+    // watch: the view stays on HEAD's read and the picture never drops.
+    let end = Instant::now() + Duration::from_millis(1500);
+    while Instant::now() < end {
+        let screen = term.text();
+        assert!(
+            screen.contains(&title),
+            "the File View moved off HEAD's read:\n{screen}"
+        );
+        assert!(picture_ready(&screen), "the picture was dropped:\n{screen}");
+        std::thread::sleep(Duration::from_millis(20));
+    }
     term.stop().unwrap();
 }
 

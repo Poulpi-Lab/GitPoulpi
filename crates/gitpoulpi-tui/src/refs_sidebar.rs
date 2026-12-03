@@ -488,15 +488,7 @@ pub(crate) fn ref_drop_is_valid(
     candidate: &str,
     kind: RefRowKind,
 ) -> bool {
-    if candidate == source && kind == source_kind {
-        return false;
-    }
-    matches!(
-        (source_kind, kind),
-        (RefRowKind::Local, RefRowKind::Local | RefRowKind::Remote)
-            | (RefRowKind::Remote, RefRowKind::Local | RefRowKind::Remote)
-            | (RefRowKind::Tag, _)
-    )
+    gitpoulpi_link::ref_drop::drop_is_valid(source, source_kind, candidate, kind)
 }
 
 /// The name a drag carries for a Log pill. A remote branch's pill shows the
@@ -531,7 +523,7 @@ pub(crate) fn pill_is_combined(
     name: &str,
     kind: RefRowKind,
 ) -> bool {
-    kind == RefRowKind::Local && gitpoulpi_link::ref_drop::pill_twin(refs, kind, name).is_some()
+    gitpoulpi_link::ref_drop::pill_is_combined(refs, name, kind)
 }
 
 /// [`ref_drop_is_valid`] for pills that may be combined: valid when any
@@ -541,26 +533,7 @@ pub(crate) fn ref_drop_is_valid_combined(
     source: (&str, RefRowKind, bool),
     candidate: (&str, RefRowKind, bool),
 ) -> bool {
-    let ((s, sk, sc), (c, ck, cc)) = (source, candidate);
-    if s == c && sk == ck {
-        return false;
-    }
-    let twin = |n: &str, k, combined: bool| {
-        combined
-            .then(|| gitpoulpi_link::ref_drop::pill_twin(refs, k, n))
-            .flatten()
-    };
-    let (st, ct) = (twin(s, sk, sc), twin(c, ck, cc));
-    ref_drop_is_valid(s, sk, c, ck)
-        || st
-            .as_ref()
-            .is_some_and(|(n, k)| ref_drop_is_valid(n, *k, c, ck))
-        || ct
-            .as_ref()
-            .is_some_and(|(n, k)| ref_drop_is_valid(s, sk, n, *k))
-        || st
-            .zip(ct)
-            .is_some_and(|((sn, sk2), (cn, ck2))| ref_drop_is_valid(&sn, sk2, &cn, ck2))
+    gitpoulpi_link::ref_drop::drop_is_valid_combined(refs, source, candidate)
 }
 
 /// The ref under the pointer during a drag, and whether it can take the

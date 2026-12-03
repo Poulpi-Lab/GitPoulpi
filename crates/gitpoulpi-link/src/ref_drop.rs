@@ -382,6 +382,140 @@ pub fn pill_twin(refs: &[Ref], kind: RefRowKind, name: &str) -> Option<(String, 
     }
 }
 
+/// Whether a ref drag that started on `source` (of kind `source_kind`) may
+/// be dropped on the ref `candidate` of kind `kind`: a **local branch** on
+/// another local branch (merge, rebase, interactive rebase, fast-forward
+/// either way) or on a remote branch (push, pull request, catch up); a
+/// **remote branch** on a local branch (merge, fast-forward, rebase, pull)
+/// or another remote branch (pull request); a **tag** on any ref (move it
+/// there, and for a local branch the two merges). Nothing can be dropped on
+/// itself.
+pub fn drop_is_valid(
+    source: &str,
+    source_kind: RefRowKind,
+    candidate: &str,
+    kind: RefRowKind,
+) -> bool {
+    if candidate == source && kind == source_kind {
+        return false;
+    }
+    matches!(
+        (source_kind, kind),
+        (RefRowKind::Local, RefRowKind::Local | RefRowKind::Remote)
+            | (RefRowKind::Remote, RefRowKind::Local | RefRowKind::Remote)
+            | (RefRowKind::Tag, _)
+    )
+}
+
+/// Whether a Log pill for `name` is the combined one (a local branch and its
+/// remote-tracking branch at the same commit, one pill with both marks).
+pub fn pill_is_combined(refs: &[Ref], name: &str, kind: RefRowKind) -> bool {
+    kind == RefRowKind::Local && pill_twin(refs, kind, name).is_some()
+}
+
+/// [`drop_is_valid`] for pills that may be combined (`(name, kind,
+/// combined)` each): valid when any pair the two pills stand for is, but
+/// never a pill on itself.
+pub fn drop_is_valid_combined(
+    refs: &[Ref],
+    source: (&str, RefRowKind, bool),
+    candidate: (&str, RefRowKind, bool),
+) -> bool {
+    let ((s, sk, sc), (c, ck, cc)) = (source, candidate);
+    if s == c && sk == ck {
+        return false;
+    }
+    let twin = |n: &str, k, combined: bool| combined.then(|| pill_twin(refs, k, n)).flatten();
+    let (st, ct) = (twin(s, sk, sc), twin(c, ck, cc));
+    drop_is_valid(s, sk, c, ck)
+        || st
+            .as_ref()
+            .is_some_and(|(n, k)| drop_is_valid(n, *k, c, ck))
+        || ct
+            .as_ref()
+            .is_some_and(|(n, k)| drop_is_valid(s, sk, n, *k))
+        || st
+            .zip(ct)
+            .is_some_and(|((sn, sk2), (cn, ck2))| drop_is_valid(&sn, sk2, &cn, ck2))
+}
+
+/// One ref a drop on a Log row can land on: what [`row_drop_targets`]
+/// lists when the row carries several.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DropTarget {
+    /// The sidebar name (`master`, `origin/master`, `v1.0`).
+    pub name: String,
+    pub kind: RefRowKind,
+    /// A local branch and its remote-tracking twin at this commit, drawn
+    /// as one pill: the drop stands for both.
+    pub combined: bool,
+    pub checked_out: bool,
+}
+
+/// The refs of the commit that the Log pill `primary` sits on, as drop
+/// targets for `source` (name, kind, combined pill): only those that can
+/// take the drop, the pill dropped on first, then the Log's own pill order
+/// (checked-out branch, branches, remote branches, tags). A combined pill
+/// is one entry. More than one entry means the drop must ask which ref it
+/// meant: the row shows one name and a `+N` badge.
+pub fn row_drop_targets(
+    refs: &[Ref],
+    primary: (&str, RefRowKind),
+    source: (&str, RefRowKind, bool),
+) -> Vec<DropTarget> {
+    use gitpoulpi_app::ref_rules::find_ref;
+    let Some(commit) = find_ref(refs, primary.1, primary.0).map(|r| r.target) else {
+        return Vec::new();
+    };
+    let twins: Vec<String> = refs
+        .iter()
+        .filter(|r| r.target == commit)
+        .filter_map(|r| match &r.kind {
+            RefKind::LocalBranch { name } => pill_twin(refs, RefRowKind::Local, name).map(|t| t.0),
+            _ => None,
+        })
+        .collect();
+    let mut out: Vec<DropTarget> = refs
+        .iter()
+        .filter(|r| r.target == commit)
+        .filter_map(|r| match &r.kind {
+            RefKind::LocalBranch { name } => Some(DropTarget {
+                combined: pill_is_combined(refs, name, RefRowKind::Local),
+                name: name.clone(),
+                kind: RefRowKind::Local,
+                checked_out: r.is_head,
+            }),
+            RefKind::RemoteBranch { remote, name } => {
+                let full = format!("{remote}/{name}");
+                (!twins.contains(&full) && name != "HEAD").then_some(DropTarget {
+                    name: full,
+                    kind: RefRowKind::Remote,
+                    combined: false,
+                    checked_out: false,
+                })
+            }
+            RefKind::Tag { name } => Some(DropTarget {
+                name: name.clone(),
+                kind: RefRowKind::Tag,
+                combined: false,
+                checked_out: false,
+            }),
+        })
+        .filter(|t| drop_is_valid_combined(refs, source, (&t.name, t.kind, t.combined)))
+        .collect();
+    let rank = |t: &DropTarget| match (t.kind, t.checked_out) {
+        (RefRowKind::Local, true) => 0u8,
+        (RefRowKind::Local, false) => 1,
+        (RefRowKind::Remote, _) => 2,
+        (RefRowKind::Tag, _) => 3,
+    };
+    out.sort_by(|a, b| {
+        let first = |t: &DropTarget| !(t.name == primary.0 && t.kind == primary.1);
+        (first(a), rank(a), &a.name).cmp(&(first(b), rank(b), &b.name))
+    });
+    out
+}
+
 /// `op` and the kinds it needs: the target's kind, and the source's kind when
 /// the op fixes it. A drop on a combined pill names one of its two refs; the
 /// row picked says which one it meant.
@@ -603,6 +737,54 @@ mod tests {
             &[],
             PullButtonMode::Merge,
         )
+    }
+
+    fn at(kind: RefKind, n: u8) -> Ref {
+        Ref {
+            kind,
+            ..branch("x", n, false)
+        }
+    }
+
+    /// The refs of a multi-ref Log row a drop can land on: the dropped-on
+    /// pill first, the rest in pill order, a combined pill once, refs that
+    /// cannot take the drop (the dragged ref itself) left out.
+    #[test]
+    fn a_multi_ref_row_lists_its_drop_targets_dropped_on_pill_first() {
+        let remote = |r: &str, n: &str| RefKind::RemoteBranch {
+            remote: r.into(),
+            name: n.into(),
+        };
+        let mut refs = vec![
+            branch("fix_mentions", 5, false),
+            branch("master", 5, false),
+            branch("test", 4, false),
+            at(remote("origin", "master"), 5),
+            at(remote("origin", "other"), 5),
+            at(RefKind::Tag { name: "v1".into() }, 5),
+        ];
+        refs[1].upstream = Some("origin/master".into());
+        let names = |source: (&str, RefRowKind, bool)| -> Vec<(String, RefRowKind, bool)> {
+            row_drop_targets(&refs, ("fix_mentions", RefRowKind::Local), source)
+                .into_iter()
+                .map(|t| (t.name, t.kind, t.combined))
+                .collect()
+        };
+        assert_eq!(
+            names(("test", RefRowKind::Local, false)),
+            vec![
+                ("fix_mentions".to_string(), RefRowKind::Local, false),
+                ("master".to_string(), RefRowKind::Local, true),
+                ("origin/other".to_string(), RefRowKind::Remote, false),
+            ],
+            "a branch cannot drop on a tag; origin/master is master's pill"
+        );
+        // A tag can land on every one of them, the other tag included.
+        assert_eq!(names(("v0", RefRowKind::Tag, false)).len(), 4);
+        // Dragging one of the row's own refs: never a target of itself.
+        assert!(!names(("master", RefRowKind::Local, false))
+            .iter()
+            .any(|(n, k, _)| n == "master" && *k == RefRowKind::Local));
     }
 
     #[test]

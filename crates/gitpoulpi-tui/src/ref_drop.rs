@@ -450,103 +450,19 @@ pub(crate) fn drop_menu_entries_combined(
     out
 }
 
-/// One ref a drop on a Log row can land on: what [`row_drop_targets`]
-/// lists when the row carries several.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct DropTarget {
-    /// The sidebar name (`master`, `origin/master`, `v1.0`).
-    pub(crate) name: String,
-    pub(crate) kind: RefRowKind,
-    /// A local branch and its remote-tracking twin at this commit, drawn
-    /// as one pill: the drop stands for both.
-    pub(crate) combined: bool,
-    pub(crate) checked_out: bool,
-}
+pub(crate) use gitpoulpi_link::ref_drop::{row_drop_targets, DropTarget};
 
-impl DropTarget {
-    /// The picker row: the checkout mark, the name, then the pill's icons.
-    pub(crate) fn label(&self) -> String {
-        let marker = if self.checked_out { "\u{2713} " } else { "" };
-        let (_, icon) = ref_style(self.kind);
-        let icons = if self.combined {
-            format!("{icon} {REMOTE_ICON}")
-        } else {
-            icon.to_string()
-        };
-        format!("{marker}{} {icons}", self.name)
-    }
-}
-
-/// The refs of the commit that the Log pill `primary` sits on, as drop
-/// targets for `source` (name, kind, combined pill): only those that can
-/// take the drop, the pill dropped on first, then the Log's own pill order
-/// (checked-out branch, branches, remote branches, tags). A combined pill
-/// is one entry. More than one entry means the drop must ask which ref it
-/// meant: the row shows one name and a `+N` badge.
-pub(crate) fn row_drop_targets(
-    refs: &[Ref],
-    primary: (&str, RefRowKind),
-    source: (&str, RefRowKind, bool),
-) -> Vec<DropTarget> {
-    use gitpoulpi_core::domain::RefKind;
-    let Some(commit) = find_ref(refs, primary.1, primary.0).map(|r| r.target) else {
-        return Vec::new();
+/// The picker row of a drop target: the checkout mark, the name, then the
+/// pill's icons.
+pub(crate) fn drop_target_label(t: &DropTarget) -> String {
+    let marker = if t.checked_out { "\u{2713} " } else { "" };
+    let (_, icon) = ref_style(t.kind);
+    let icons = if t.combined {
+        format!("{icon} {REMOTE_ICON}")
+    } else {
+        icon.to_string()
     };
-    let twins: Vec<String> = refs
-        .iter()
-        .filter(|r| r.target == commit)
-        .filter_map(|r| match &r.kind {
-            RefKind::LocalBranch { name } => {
-                gitpoulpi_link::ref_drop::pill_twin(refs, RefRowKind::Local, name).map(|t| t.0)
-            }
-            _ => None,
-        })
-        .collect();
-    let mut out: Vec<DropTarget> = refs
-        .iter()
-        .filter(|r| r.target == commit)
-        .filter_map(|r| match &r.kind {
-            RefKind::LocalBranch { name } => Some(DropTarget {
-                combined: crate::refs_sidebar::pill_is_combined(refs, name, RefRowKind::Local),
-                name: name.clone(),
-                kind: RefRowKind::Local,
-                checked_out: r.is_head,
-            }),
-            RefKind::RemoteBranch { remote, name } => {
-                let full = format!("{remote}/{name}");
-                (!twins.contains(&full) && name != "HEAD").then_some(DropTarget {
-                    name: full,
-                    kind: RefRowKind::Remote,
-                    combined: false,
-                    checked_out: false,
-                })
-            }
-            RefKind::Tag { name } => Some(DropTarget {
-                name: name.clone(),
-                kind: RefRowKind::Tag,
-                combined: false,
-                checked_out: false,
-            }),
-        })
-        .filter(|t| {
-            crate::refs_sidebar::ref_drop_is_valid_combined(
-                refs,
-                source,
-                (&t.name, t.kind, t.combined),
-            )
-        })
-        .collect();
-    let rank = |t: &DropTarget| match (t.kind, t.checked_out) {
-        (RefRowKind::Local, true) => 0u8,
-        (RefRowKind::Local, false) => 1,
-        (RefRowKind::Remote, _) => 2,
-        (RefRowKind::Tag, _) => 3,
-    };
-    out.sort_by(|a, b| {
-        let first = |t: &DropTarget| !(t.name == primary.0 && t.kind == primary.1);
-        (first(a), rank(a), &a.name).cmp(&(first(b), rank(b), &b.name))
-    });
-    out
+    format!("{marker}{} {icons}", t.name)
 }
 
 /// A drop waiting for its target to be picked (the first step's menu is
@@ -568,7 +484,9 @@ pub(crate) fn pick_target_entries(
         .iter()
         .enumerate()
         .take(usize::from(u8::MAX))
-        .map(|(i, t)| context_menu::Entry::action(t.label(), RefContextAction::DropPick(i as u8)))
+        .map(|(i, t)| {
+            context_menu::Entry::action(drop_target_label(t), RefContextAction::DropPick(i as u8))
+        })
         .collect()
 }
 
@@ -860,43 +778,6 @@ mod tests {
                 "\u{21E7} Push main to origin/feature",
             ]
         );
-    }
-
-    /// The refs of a multi-ref Log row a drop can land on: the dropped-on
-    /// pill first, the rest in pill order, a combined pill once, refs that
-    /// cannot take the drop (the dragged ref itself) left out.
-    #[test]
-    fn a_multi_ref_row_lists_its_drop_targets_dropped_on_pill_first() {
-        let mut refs = vec![
-            local_branch_at("fix_mentions", oid(5)),
-            local_branch_at("master", oid(5)),
-            local_branch_at("test", oid(4)),
-            remote_at("origin", "master", oid(5)),
-            remote_at("origin", "other", oid(5)),
-            tag_at("v1", oid(5)),
-        ];
-        refs[1].upstream = Some("origin/master".into());
-        let names = |source: (&str, RefRowKind, bool)| -> Vec<(String, RefRowKind, bool)> {
-            row_drop_targets(&refs, ("fix_mentions", RefRowKind::Local), source)
-                .into_iter()
-                .map(|t| (t.name, t.kind, t.combined))
-                .collect()
-        };
-        assert_eq!(
-            names(("test", RefRowKind::Local, false)),
-            vec![
-                ("fix_mentions".to_string(), RefRowKind::Local, false),
-                ("master".to_string(), RefRowKind::Local, true),
-                ("origin/other".to_string(), RefRowKind::Remote, false),
-            ],
-            "a branch cannot drop on a tag; origin/master is master's pill"
-        );
-        // A tag can land on every one of them, the other tag included.
-        assert_eq!(names(("v0", RefRowKind::Tag, false)).len(), 4);
-        // Dragging one of the row's own refs: never a target of itself.
-        assert!(!names(("master", RefRowKind::Local, false))
-            .iter()
-            .any(|(n, k, _)| n == "master" && *k == RefRowKind::Local));
     }
 
     #[cfg(feature = "github")]

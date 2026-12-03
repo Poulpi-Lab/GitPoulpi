@@ -68,22 +68,11 @@ impl Fake {
     /// The same answer from a fake agent program (or never, with `hang`).
     fn make_agent(answer: &str, hang: bool) -> Arc<Self> {
         let dir = tempfile::tempdir().unwrap();
-        let script = dir.path().join("agent.sh");
-        let mut body = String::from(
-            "#!/bin/sh\nd=$(dirname \"$0\")\nn=$(( $(ls \"$d\" | grep -c '^prompt\\.') + 1 ))\ncat > \"$d/prompt.$n\"\n",
-        );
-        if hang {
-            body.push_str("sleep 600\n");
-        }
-        for line in answer.lines() {
-            body.push_str(&format!(
-                "printf '%s\\n' '{}'\n",
-                line.replace('\'', "'\\''")
-            ));
-        }
-        std::fs::write(&script, body).unwrap();
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let script = gitpoulpi_testkit::fake_program::FakeProgram::new("agent")
+            .answer(answer)
+            .keep_prompts()
+            .sleep_secs(if hang { 600 } else { 0 })
+            .write(dir.path());
         Arc::new(Self {
             answer: String::new(),
             seen: Mutex::default(),
@@ -432,9 +421,12 @@ fn wait_sent(cx: &mut TestAppContext) {
 }
 
 /// A question other than `old` (a closing dialog stays reachable until its exit transition ends).
+/// Waits for a question other than `old`: an open one (no question at all, the moment after `old` was
+/// answered, is not the new question yet).
 fn wait_new_question(cx: &mut TestAppContext, old: Option<gpui_kit::EntityId>) {
     wait_until(cx, "a new question", |cx| {
-        cx.update(|cx| dialogs::current(cx)).map(|v| v.entity_id()) != old
+        let now = cx.update(|cx| dialogs::current(cx)).map(|v| v.entity_id());
+        now.is_some() && now != old
     });
     cx.run_until_parked();
 }

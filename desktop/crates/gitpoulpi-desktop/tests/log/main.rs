@@ -6,6 +6,8 @@
 mod commit_ops_common;
 #[path = "../gesture_common/mod.rs"]
 mod gesture_common;
+#[path = "../locale_common/mod.rs"]
+mod locale_common;
 #[path = "../log_audit_common/mod.rs"]
 mod log_audit_common;
 

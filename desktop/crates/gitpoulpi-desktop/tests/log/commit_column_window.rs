@@ -205,8 +205,12 @@ fn the_three_states_the_toggle_and_the_cross(cx: &mut TestAppContext) {
     assert_eq!(state(cx, window, &ws), ColumnState::Graph);
     // File: the open file's own commits are the File History.
     run(cx, window, "palette.commit_column_set_file");
+    // Loaded, not only open: leaving it for the Log needs its current row.
     wait_until(cx, "the file history", |cx| {
-        ws.read_with(cx, |ws, _| ws.history_view().is_some())
+        ws.read_with(cx, |ws, cx| {
+            ws.history_view()
+                .is_some_and(|h| h.read(cx).model().current().is_some())
+        })
     });
     assert_eq!(state(cx, window, &ws), ColumnState::File);
     // And All leaves it for the Log's commits beside the file's diff.

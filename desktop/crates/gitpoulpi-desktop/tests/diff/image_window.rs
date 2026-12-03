@@ -96,17 +96,23 @@ fn image_repo() -> FixtureRepo {
 
 fn record_spawns() {
     file_ops::set_spawner(|argv, _| {
-        SPAWNED.lock().unwrap().push(argv.to_vec());
+        SPAWNED
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push(argv.to_vec());
         Ok(())
     });
 }
 
+/// Whether an argument of a recorded start contains `needle`, either separator matching the other
+/// (Windows paths have `\`).
 fn spawned_with(needle: &str) -> bool {
+    let needle = needle.replace('\\', "/");
     SPAWNED
         .lock()
-        .unwrap()
+        .unwrap_or_else(|e| e.into_inner())
         .iter()
-        .any(|argv| argv.iter().any(|a| a.contains(needle)))
+        .any(|argv| argv.iter().any(|a| a.replace('\\', "/").contains(&needle)))
 }
 
 fn paint(cx: &mut TestAppContext, window: AnyWindowHandle) {
@@ -215,12 +221,20 @@ fn the_unstaged_diff_of_a_picture_shows_the_index_and_the_disk_side_by_side(
     // `o` opens the file on disk in the default program: the real file, not a copy.
     press(cx, window, "o");
     let on_disk = repo.root().join("pic.png").to_string_lossy().into_owned();
-    assert!(spawned_with(&on_disk), "{:?}", SPAWNED.lock().unwrap());
+    assert!(
+        spawned_with(&on_disk),
+        "{:?}",
+        SPAWNED.lock().unwrap_or_else(|e| e.into_inner())
+    );
     // Shift+O lists the editors; an answer runs one.
     press(cx, window, "shift-o");
     assert!(dialog_open(cx, window), "the editor list opens");
     answer(cx, window, 0);
-    assert!(spawned_with(&on_disk), "{:?}", SPAWNED.lock().unwrap());
+    assert!(
+        spawned_with(&on_disk),
+        "{:?}",
+        SPAWNED.lock().unwrap_or_else(|e| e.into_inner())
+    );
 
     // Esc closes the view.
     press(cx, window, "escape");
@@ -254,7 +268,7 @@ fn a_new_picture_has_one_pane_and_the_staged_half_reads_head_and_the_index(
     assert!(
         spawned_with("/index/pic.png"),
         "{:?}",
-        SPAWNED.lock().unwrap()
+        SPAWNED.lock().unwrap_or_else(|e| e.into_inner())
     );
     let _ = ws;
 }
@@ -288,7 +302,7 @@ fn the_file_view_of_a_picture_is_one_pane_at_the_revision(cx: &mut TestAppContex
     assert!(
         spawned_with(&format!("/{rev}/pic.png")),
         "{:?}",
-        SPAWNED.lock().unwrap()
+        SPAWNED.lock().unwrap_or_else(|e| e.into_inner())
     );
     press(cx, window, "escape");
     assert!(ws.read_with(cx, |ws, _| ws.image_view().is_none()));

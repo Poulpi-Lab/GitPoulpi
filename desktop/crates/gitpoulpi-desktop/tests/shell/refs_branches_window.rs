@@ -74,7 +74,9 @@ fn a_double_click_checks_a_branch_out_and_a_remote_branch_goes_through_a_trackin
     run(cx, window, "palette.checkout_selected_ref");
     wait_until(cx, "topic checked out", |_| head(&repo) == "topic");
     undo(cx, window, &ws);
-    wait_until(cx, "back on main", |_| head(&repo) == "main");
+    wait_until(cx, "back on main", |cx| {
+        head(&repo) == "main" && shown_head(cx, &ws).as_deref() == Some("main")
+    });
 
     // A remote branch no local branch tracks: offer to create one, never a detached checkout.
     run_op(
@@ -101,8 +103,11 @@ fn a_double_click_checks_a_branch_out_and_a_remote_branch_goes_through_a_trackin
         repo.git(&["config", "branch.remote-only.remote"]).trim(),
         "origin"
     );
-    undo(cx, window, &ws);
-    wait_until(cx, "back on main", |_| head(&repo) == "main");
+    // Its "undid" line lands after the checkout, and the next command's answer must not be covered by it.
+    undo_latest(cx, window, &ws);
+    wait_until(cx, "back on main", |cx| {
+        head(&repo) == "main" && shown_head(cx, &ws).as_deref() == Some("main")
+    });
 
     // A remote branch whose local name is taken by an unrelated branch says so and does nothing.
     run_op(
@@ -113,7 +118,7 @@ fn a_double_click_checks_a_branch_out_and_a_remote_branch_goes_through_a_trackin
         Some(RefTarget::Remote("origin/topic".into())),
     );
     assert!(!dialog_open(cx, window));
-    assert!(notice(cx, &ws).contains("topic"), "{}", notice(cx, &ws));
+    wait_until(cx, "the refusal", |cx| notice(cx, &ws).contains("topic"));
     assert_eq!(head(&repo), "main");
 }
 
@@ -253,7 +258,7 @@ fn merge_rebase_and_fast_forward_act_on_the_selected_branch_and_each_undoes_as_o
     select(cx, &ws, local("topic"));
     run(cx, window, "palette.merge_selected_ref");
     wait_until(cx, "merged", |_| is_ancestor(&repo, "topic", "main"));
-    undo(cx, window, &ws);
+    undo_latest(cx, window, &ws);
     wait_until(cx, "merge undone", |_| {
         repo.git(&["rev-parse", "main"]) == main_before
     });
@@ -263,9 +268,17 @@ fn merge_rebase_and_fast_forward_act_on_the_selected_branch_and_each_undoes_as_o
     wait_until(cx, "fast-forwarded", |_| {
         repo.git(&["rev-parse", "main"]) == topic
     });
-    undo(cx, window, &ws);
-    wait_until(cx, "fast-forward undone", |_| {
+    undo_latest(cx, window, &ws);
+    // The next row reads where main is from the sidebar: wait until it follows.
+    wait_until(cx, "fast-forward undone", |cx| {
         repo.git(&["rev-parse", "main"]) == main_before
+            && ws.read_with(cx, |ws, cx| {
+                ws.refs
+                    .read(cx)
+                    .snapshot()
+                    .head()
+                    .is_some_and(|(_, at)| at.to_hex() == main_before.trim())
+            })
     });
 
     // Fast-forward the selected branch to the checked-out one: topic is ahead, so it is refused by the
@@ -292,7 +305,7 @@ fn rebasing_onto_the_selected_branch_replays_the_commits_and_a_conflict_is_repor
     select(cx, &ws, local("main"));
     run(cx, window, "git_prefix.rebase_onto");
     wait_until(cx, "rebased", |_| is_ancestor(&repo, "main", "topic"));
-    undo(cx, window, &ws);
+    undo_latest(cx, window, &ws);
     wait_until(cx, "rebase undone", |_| {
         !is_ancestor(&repo, "main", "topic")
     });

@@ -1,16 +1,13 @@
 //! The steps a run executes through the shared sequence code (`gitpoulpi_link::sequence_exec`): a
 //! commit step's `message` template, a push with the step's `remote`, a silent worktree from a `name`
 //! template, and the terminal, the Open in entry and the AI agent on the run's folder, which honour the
-//! user's `ui.terminal_launch` template. Every launcher is a script of a temp dir that records its
+//! user's `ui.terminal_launch` template. Every launcher is a fake program of a temp dir that records its
 //! arguments; nothing real opens, no socket is used, the AI is a fake agent that never runs.
 //!
 //! The keymap and the run slot are process-wide: this binary holds one test.
 
-#![cfg(unix)]
-
 use crate::commit_ops_common;
 
-use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -23,14 +20,11 @@ use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
 use gpui_kit::{AnyWindowHandle, AppContext as _, TestAppContext};
 
 fn script(dir: &Path, name: &str, log: &Path) -> String {
-    let path = dir.join(name);
-    std::fs::write(
-        &path,
-        format!("#!/bin/sh\necho \"{name} $@\" >> '{}'\n", log.display()),
-    )
-    .unwrap();
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
-    path.display().to_string()
+    gitpoulpi_testkit::fake_program::FakeProgram::new(name)
+        .log_args(log, name)
+        .write(dir)
+        .display()
+        .to_string()
 }
 
 fn config(dir: &Path, log: &Path) -> String {
@@ -41,11 +35,11 @@ fn config(dir: &Path, log: &Path) -> String {
         r#"
 [ui]
 terminal_launch = "custom"
-terminal_launch_command = "{term} here {{repo}}"
+terminal_launch_command = '{term} here {{repo}}'
 
 [[ui.open_in]]
 label = "Marker"
-command = "{editor} ${{cwd}}"
+command = '{editor} ${{cwd}}'
 
 [ai]
 enabled = true

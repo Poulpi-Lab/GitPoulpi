@@ -261,7 +261,7 @@ impl Workspace {
             .read(cx)
             .worktrees()
             .iter()
-            .find(|w| w.path.to_string_lossy() == path.as_str())
+            .find(|w| crate::ref_target::same_folder_text(&w.path.to_string_lossy(), path))
             .cloned()
     }
 

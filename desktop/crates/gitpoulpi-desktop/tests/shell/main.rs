@@ -8,6 +8,8 @@ mod badges_common;
 mod commit_ops_common;
 #[path = "../gesture_common/mod.rs"]
 mod gesture_common;
+#[path = "../locale_common/mod.rs"]
+mod locale_common;
 #[path = "../refs_ops_common/mod.rs"]
 mod refs_ops_common;
 #[path = "../repo_ops_common/mod.rs"]

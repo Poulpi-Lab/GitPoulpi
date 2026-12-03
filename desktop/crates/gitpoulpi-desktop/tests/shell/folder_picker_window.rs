@@ -320,7 +320,12 @@ fn typing_a_path_lists_the_folders_that_continue_it(cx: &mut TestAppContext) {
     let typed = p.read_with(cx, |p, cx| p.path_text(cx));
     assert_eq!(
         typed,
-        format!("{}/project-two/", t.path().display()),
+        // The field takes the platform's separator (a typed `/` becomes `\` on Windows).
+        format!(
+            "{}{sep}",
+            t.path().join("project-two").display(),
+            sep = std::path::MAIN_SEPARATOR
+        ),
         "Enter on a completion goes into the field, it does not open the folder"
     );
     // A click on a row does the same.
@@ -330,7 +335,11 @@ fn typing_a_path_lists_the_folders_that_continue_it(cx: &mut TestAppContext) {
     click_sel(cx, &w, "picker-completion-0");
     assert_eq!(
         p.read_with(cx, |p, cx| p.path_text(cx)),
-        format!("{}/alpha/", t.path().display())
+        format!(
+            "{}{sep}",
+            t.path().join("alpha").display(),
+            sep = std::path::MAIN_SEPARATOR
+        )
     );
 }
 

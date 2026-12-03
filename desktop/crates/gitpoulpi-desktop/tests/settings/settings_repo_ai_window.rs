@@ -136,20 +136,22 @@ fn the_repo_ai_page_writes_overrides_to_the_repository_state(cx: &mut TestAppCon
         .contains_key("commit_message"));
 
     // ---- "Open the agent..." starts the profile's agent in a terminal (recorded, nothing runs).
-    // The terminal is a script of a temp dir that records its arguments ($TERMINAL, as on Linux).
+    // The terminal is a fake program of a temp dir that records its arguments: `$TERMINAL` on Linux,
+    // `wt` first on PATH on Windows (the platform terminal there when it is on PATH).
     let tools = tempfile::tempdir().unwrap();
     let log = tools.path().join("launch.log");
-    let term = tools.path().join("term");
-    std::fs::write(
-        &term,
-        format!("#!/bin/sh\necho \"$@\" >> '{}'\n", log.display()),
-    )
-    .unwrap();
-    {
-        use std::os::unix::fs::PermissionsExt as _;
-        std::fs::set_permissions(&term, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let name = if cfg!(windows) { "wt" } else { "term" };
+    let term = gitpoulpi_testkit::fake_program::FakeProgram::new(name)
+        .log_args(&log, "")
+        .write(tools.path());
+    let old_path = std::env::var_os("PATH");
+    if cfg!(windows) {
+        let mut dirs = vec![tools.path().to_path_buf()];
+        dirs.extend(std::env::split_paths(&old_path.clone().unwrap_or_default()));
+        std::env::set_var("PATH", std::env::join_paths(dirs).unwrap());
+    } else {
+        std::env::set_var("TERMINAL", &term);
     }
-    std::env::set_var("TERMINAL", &term);
     cx.update_window(window, |_, w, cx| {
         let view = settings::open(Some(Page::Ai), w, cx);
         view.update(cx, |v, cx| v.set_sub_tab(settings::SubTab::List, w, cx));
@@ -168,6 +170,9 @@ fn the_repo_ai_page_writes_overrides_to_the_repository_state(cx: &mut TestAppCon
         }
         std::thread::sleep(std::time::Duration::from_millis(25));
     };
+    if let Some(path) = old_path {
+        std::env::set_var("PATH", path);
+    }
     assert_eq!(text.lines().count(), 1, "one launch: {text:?}");
     assert!(
         text.contains("/bin/true"),

@@ -553,16 +553,19 @@ fn the_button_says_why_it_cannot_commit_and_nothing_is_sent(cx: &mut TestAppCont
     assert_eq!(repo.git(&["log", "-1", "--format=%s"]).trim(), "add b");
 }
 
-#[cfg(unix)]
+/// A `sh` hook on every platform: git for Windows runs hooks through its own `sh` and needs no exec bit.
 #[gpui_kit::test]
 fn a_failing_hook_keeps_the_message_and_shows_the_daemons_text(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();
-    use std::os::unix::fs::PermissionsExt;
     let repo = dirty();
     repo.git(&["add", "b.txt"]);
     let hook = repo.root().join(".git/hooks/pre-commit");
     std::fs::write(&hook, "#!/bin/sh\necho 'lint says no' >&2\nexit 1\n").unwrap();
-    std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
     let (window, ws) = open_dirty(cx, &repo, 2, 1);
     stage_and_message(cx, window, &ws, "Blocked by hook", "");
     run(cx, window, "composer.commit");

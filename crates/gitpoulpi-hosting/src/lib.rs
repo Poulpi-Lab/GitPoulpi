@@ -300,10 +300,12 @@ pub fn match_integration<'a>(
 ///
 /// Three shapes in the wild: `https://host/path`, `ssh://git@host/path`
 /// and the scp-like `git@host:path`, which is not a URL at all and is
-/// the one a naive `Url::parse` drops on the floor.
+/// the one a naive `Url::parse` drops on the floor. A Windows path
+/// (`D:\\repos\\x.git`, `D:/repos/x.git`) is a local remote, not the
+/// scp-like host `D`, as git itself reads it.
 fn host_of_remote(remote_url: &str) -> Option<String> {
     let remote = remote_url.trim();
-    if remote.is_empty() {
+    if remote.is_empty() || is_drive_path(remote) {
         return None;
     }
     let after_scheme = remote.split_once("://").map(|(_, r)| r).unwrap_or(remote);
@@ -317,6 +319,12 @@ fn host_of_remote(remote_url: &str) -> Option<String> {
     let end = after_user.find(['/', ':']).unwrap_or(after_user.len());
     let host = after_user[..end].trim();
     (!host.is_empty()).then(|| host.to_ascii_lowercase())
+}
+
+/// `X:\\...` or `X:/...`: a path on a Windows drive.
+fn is_drive_path(remote: &str) -> bool {
+    let b = remote.as_bytes();
+    b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && matches!(b[2], b'/' | b'\\')
 }
 
 /// Splits a git remote URL into the host's *web* base (`https://host`,
@@ -544,6 +552,13 @@ mod tests {
         );
         assert_eq!(remote_web_base(""), None);
         assert_eq!(remote_web_base("not a url"), None);
+        // A Windows path is a local remote, never the host `d`.
+        assert_eq!(remote_web_base("D:\\tmp\\repo\\origin.git"), None);
+        assert_eq!(remote_web_base("d:/tmp/repo/origin.git"), None);
+        assert_eq!(
+            remote_web_base("git@d:acme/widget.git"),
+            Some(("https://d".to_string(), "acme/widget".to_string()))
+        );
     }
 
     /// A self-hosted server is often plain http on a port (a Docker

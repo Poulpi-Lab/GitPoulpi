@@ -4,6 +4,8 @@
 //!
 //! The keymap and the language are process-wide, so this binary holds one test.
 
+// Unix only: it simulates a Linux machine (`Os::Linux`, `.desktop` entries, Unix paths such as
+// `/opt/gp/gitpoulpi`), and on Windows Create writes no such entry, so the run cannot get past it.
 #![cfg(unix)]
 
 use std::path::{Path, PathBuf};

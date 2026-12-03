@@ -268,7 +268,12 @@ fn stash_push_message_pop_apply_and_drop_each_undo(cx: &mut TestAppContext) {
     run(cx, window, "git_prefix.stash_pop");
     wait_until(cx, "popped", |_| stashes(&repo) == 0);
     undo(cx, window, &ws);
-    wait_until(cx, "pop undone", |_| stashes(&repo) == 1);
+    wait_until(cx, "pop undone", |cx| {
+        stashes(&repo) == 1
+            && ws.read_with(cx, |ws, cx| {
+                !ws.refs.read(cx).row_labels(SectionKind::Stashes).is_empty()
+            })
+    });
 
     // Dropping asks first and undo restores the stash.
     run(cx, window, "palette.stash_drop");

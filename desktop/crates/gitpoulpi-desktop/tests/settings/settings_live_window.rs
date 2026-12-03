@@ -387,6 +387,21 @@ fn reopening_settings_lands_on_the_last_section(cx: &mut TestAppContext) {
         Page::Appearance,
         "Settings opened again on the section it was left on"
     );
+    // The terminal the terminal UI's launcher opens is not a desktop row: not listed, not found.
+    assert!(on_view(cx, window, |v, _, _| v
+        .item_of("ui.launch_terminal")
+        .is_none()));
+    let label = msg::launcher::TERMINAL.get().to_string();
+    let hits = on_view(cx, window, |v, w, cx| {
+        v.set_query(&label, w, cx);
+        v.popup()
+            .map(|p| p.hits.iter().map(|h| h.label.clone()).collect::<Vec<_>>())
+            .unwrap_or_default()
+    });
+    assert!(
+        !hits.contains(&label),
+        "the search finds no {label}: {hits:?}"
+    );
 }
 
 #[gpui_kit::test]

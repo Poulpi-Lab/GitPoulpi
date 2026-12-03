@@ -13,6 +13,14 @@ use crate::daemon::refs_ops as rules;
 use crate::ref_menu::{self, MenuFacts, RefMenu, RefMenuEvent};
 use crate::ref_target::RefTarget;
 
+/// A drop waiting for its target to be picked (the first step's menu is open): the dragged ref and the refs
+/// of the Log row it was released on.
+pub(in crate::app) struct DropPick {
+    source: RefTarget,
+    source_combined: bool,
+    targets: Vec<gitpoulpi_link::ref_drop::DropTarget>,
+}
+
 /// An open ref menu: what it acts on, where the keyboard goes back to, and its subscription.
 pub(in crate::app) struct OpenMenu {
     pub(super) view: Entity<RefMenu>,
@@ -203,6 +211,69 @@ impl Workspace {
         );
     }
 
+    /// A drop released on a Log pill (the terminal UI's `drop_on_log_pill`): when the pill's commit carries
+    /// several refs that can take it, the first step asks which one (the pill shows one name and a `+N`
+    /// chip); otherwise the drop menu opens for the pill. A Refs row or a row of the `+N` popup is exact and
+    /// goes straight to [`Self::open_drop_menu`].
+    pub fn drop_on_log_pill(
+        &mut self,
+        source: RefTarget,
+        target: RefTarget,
+        combined: rules::Combined,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let snap = self.snapshot(cx);
+        let targets = match (source.kind(), target.kind()) {
+            (Some(sk), Some(tk)) => gitpoulpi_link::ref_drop::row_drop_targets(
+                &snap.refs,
+                (&target.name(), tk),
+                (&source.name(), sk, combined.source),
+            ),
+            _ => Vec::new(),
+        };
+        if targets.len() < 2 {
+            return self.open_drop_menu(source, target, combined, at, window, cx);
+        }
+        let items = ref_menu::pick_target_items(&targets);
+        let title = msg::menu_drop::pick_target(&source.name());
+        self.pending_drop_pick = Some(DropPick {
+            source,
+            source_combined: combined.source,
+            targets,
+        });
+        self.show_menu(
+            move |cx| RefMenu::new(items, at, cx).with_title(title),
+            target,
+            None,
+            window,
+            cx,
+        );
+    }
+
+    /// The first step's row `index`: the drop menu for that target, where the first step was.
+    pub(in crate::app) fn pick_drop_target(
+        &mut self,
+        index: u8,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(pick) = self.pending_drop_pick.take() else {
+            return;
+        };
+        let Some(t) = pick.targets.get(usize::from(index)) else {
+            return;
+        };
+        let combined = rules::Combined {
+            source: pick.source_combined,
+            target: t.combined,
+        };
+        let target = RefTarget::of_kind(t.kind, &t.name);
+        self.open_drop_menu(pick.source, target, combined, at, window, cx);
+    }
+
     pub(in crate::app) fn show_menu(
         &mut self,
         build: impl FnOnce(&mut Context<RefMenu>) -> RefMenu,
@@ -257,6 +328,13 @@ impl Workspace {
                 self.close_ref_menu(window, cx);
                 let at = at.unwrap_or_else(|| self.menu_origin(cx));
                 self.open_sections_menu(at, window, cx);
+            }
+            // The first step of a drop on a multi-ref Log row: the drop menu opens where it was.
+            RefMenuEvent::Run(crate::commands::refs_ops::RefOp::DropPick(i)) => {
+                let at = self.ref_menu.as_ref().map(|m| m.view.read(cx).position);
+                self.close_ref_menu(window, cx);
+                let at = at.unwrap_or_else(|| self.menu_origin(cx));
+                self.pick_drop_target(*i, at, window, cx);
             }
             RefMenuEvent::Run(op) => {
                 let target = self.ref_menu.as_ref().map(|m| m.target.clone());

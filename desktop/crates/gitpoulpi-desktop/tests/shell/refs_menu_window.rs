@@ -116,7 +116,8 @@ fn dropping_a_branch_on_the_checked_out_one_offers_merge_rebase_and_fast_forward
         .read_with(cx, |ws, _| ws.ref_menu().cloned())
         .expect("the drop menu");
     let labels = menu.read_with(cx, |m, _| m.labels());
-    assert_eq!(labels.len(), 4, "{labels:?}");
+    // topic is ahead of main: the rows that move main lead; those that would move topic follow, grayed.
+    assert_eq!(labels.len(), 7, "{labels:?}");
     assert!(
         labels[0].contains("Merge")
             && labels[1].contains("Rebase")
@@ -446,5 +447,5 @@ fn a_right_click_opens_the_menu_a_double_click_checks_out_and_a_drag_opens_the_d
         .read_with(cx, |ws, _| ws.ref_menu().cloned())
         .expect("a drop opens the menu");
     let labels = menu.read_with(cx, |m, _| m.labels());
-    assert_eq!(labels.len(), 4, "{labels:?}");
+    assert_eq!(labels.len(), 7, "{labels:?}");
 }

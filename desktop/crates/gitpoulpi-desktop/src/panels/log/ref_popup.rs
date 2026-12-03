@@ -212,6 +212,8 @@ impl LogPanel {
                     commit,
                     &pill,
                     vec![pill.full.clone()],
+                    // A popup row names its ref exactly: a drop on it needs no picking.
+                    false,
                     div()
                         .rounded(px(4.0))
                         .border_1()

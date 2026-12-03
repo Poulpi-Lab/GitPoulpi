@@ -102,6 +102,9 @@ pub enum RefOp {
     BarButton(&'static str),
     /// A row of a toolbar arrow's menu shown from the `...` menu: the `i`th of the rows last offered.
     TransferRow(u8),
+    /// A row of the first step of a drop on a Log row carrying several refs ("Drop X on which ref?"): the
+    /// `i`th target the step offered; opens the drop menu for it.
+    DropPick(u8),
 }
 
 /// The op of a key action, if the desktop implements it as a ref op.

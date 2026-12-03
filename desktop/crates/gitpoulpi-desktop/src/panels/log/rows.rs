@@ -439,6 +439,7 @@ impl RowsContext {
                     node.id,
                     p,
                     pills.iter().map(|p| p.full.clone()).collect(),
+                    true,
                     div()
                         .rounded(zpx(4.0))
                         .border_1()

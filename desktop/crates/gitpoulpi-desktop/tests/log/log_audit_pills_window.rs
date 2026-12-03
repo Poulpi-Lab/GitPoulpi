@@ -64,14 +64,24 @@ fn dragging_a_pill_onto_another_opens_the_drop_menu_and_a_row_runs(cx: &mut Test
         .read_with(cx, |ws, _| ws.ref_menu().cloned())
         .expect("the drop menu opened");
     let labels = menu.read_with(cx, |m, _| m.labels());
-    assert_eq!(labels.len(), 4, "{labels:?}");
+    // `side` is behind the checked-out branch: the rows that move `side` lead, those that would move the
+    // checked-out branch follow below a rule.
+    assert_eq!(labels.len(), 7, "{labels:?}");
     assert!(
-        labels[0].contains(&menu_drop::merge_into("side", &head)),
+        labels[0].contains(&gitpoulpi_i18n::msg::menu_ref::fast_forward("side", &head)),
         "{labels:?}"
     );
-    assert!(labels[1].contains("Rebase"), "{labels:?}");
-    assert!(labels[2].contains("Interactive rebase"), "{labels:?}");
-    assert!(labels[3].contains("Fast-forward"), "{labels:?}");
+    assert!(
+        labels[1].contains(&format!("Merge {head} into side")),
+        "{labels:?}"
+    );
+    assert!(labels[2].contains("Rebase"), "{labels:?}");
+    assert!(labels[3].contains("Interactive rebase"), "{labels:?}");
+    assert!(
+        labels[5].contains(&menu_drop::merge_into("side", &head)),
+        "{labels:?}"
+    );
+    assert!(labels[6].contains("Fast-forward"), "{labels:?}");
 }
 
 #[gpui_kit::test]

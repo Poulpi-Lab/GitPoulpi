@@ -278,6 +278,10 @@ impl Workspace {
                     self.run_transfer(act, window, cx);
                 }
             }
+            RefOp::DropPick(i) => {
+                let at = self.menu_origin(cx);
+                self.pick_drop_target(i, at, window, cx);
+            }
             RefOp::DropOnCurrent => match (selected, snap.head()) {
                 (Some(source), Some((head, _))) => {
                     let at = self.menu_origin(cx);

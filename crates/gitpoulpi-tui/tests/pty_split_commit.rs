@@ -69,7 +69,7 @@ fn wait_for_subjects(repo: &FixtureRepo, wanted: &[&str]) {
     }
 }
 
-fn launch(repo: &FixtureRepo, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &FixtureRepo, session: &str) -> (Terminal, common::ConfigDir) {
     let config = tempfile::tempdir().expect("temp config dir");
     let term = common::launch(repo.root())
         .session(session)
@@ -80,7 +80,8 @@ fn launch(repo: &FixtureRepo, session: &str) -> (Terminal, tempfile::TempDir) {
         s.contains("tip on top") && s.contains("parser and flag")
     })
     .unwrap_or_else(|e| panic!("{e}"));
-    (term, config)
+    let shared = common::share(&term, config);
+    (term, shared)
 }
 
 /// Right-click `parser and flag` -> Split commit...

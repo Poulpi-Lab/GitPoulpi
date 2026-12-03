@@ -31,7 +31,7 @@ fn fixture() -> FixtureRepo {
 
 struct Rig {
     term: Terminal,
-    _config: tempfile::TempDir,
+    _config: common::ConfigDir,
 }
 
 fn launch(repo: &FixtureRepo, session: &str, config_toml: &str, delay_ms: Option<&str>) -> Rig {

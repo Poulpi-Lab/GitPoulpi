@@ -149,7 +149,7 @@ fn ctrl_n_t_opens_the_picker_and_escape_closes_it() {
     let _ = term.stop();
 }
 
-fn launch_with_themes(session: &str, custom: bool) -> (Terminal, tempfile::TempDir, FixtureRepo) {
+fn launch_with_themes(session: &str, custom: bool) -> (Terminal, common::ConfigDir, FixtureRepo) {
     let repo = fixture();
     let config = tempfile::tempdir().unwrap();
     if custom {
@@ -167,7 +167,8 @@ fn launch_with_themes(session: &str, custom: bool) -> (Terminal, tempfile::TempD
         .spawn();
     term.wait_for("the fixture loaded", STARTUP, |s| s.contains(MESSAGE))
         .unwrap_or_else(|e| panic!("{e}"));
-    (term, config, repo)
+    let shared = common::share(&term, config);
+    (term, shared, repo)
 }
 
 #[test]

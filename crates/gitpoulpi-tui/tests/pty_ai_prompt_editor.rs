@@ -19,7 +19,7 @@ fn settled(term: &Terminal) -> Screen {
 }
 
 /// Opens Settings > AI > Global "Custom instructions" editor.
-fn open_editor(session: &str) -> (Terminal, tempfile::TempDir, gitpoulpi_testkit::FixtureRepo) {
+fn open_editor(session: &str) -> (Terminal, common::ConfigDir, gitpoulpi_testkit::FixtureRepo) {
     let repo = FixtureRepoBuilder::new()
         .unwrap()
         .commit_file("a.txt", "one\n", "initial commit")
@@ -53,7 +53,8 @@ fn open_editor(session: &str) -> (Terminal, tempfile::TempDir, gitpoulpi_testkit
         s.contains("Save") && s.contains("Cancel")
     })
     .unwrap_or_else(|e| panic!("{e}"));
-    (term, config, repo)
+    let shared = common::share(&term, config);
+    (term, shared, repo)
 }
 
 /// The button's label position on the footer row (the row holding both).

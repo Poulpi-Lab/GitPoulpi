@@ -12,7 +12,7 @@ use xtask::pty::Terminal;
 
 const STEP: Duration = Duration::from_secs(30);
 
-fn open_settings(session: &str) -> (Terminal, tempfile::TempDir, gitpoulpi_testkit::FixtureRepo) {
+fn open_settings(session: &str) -> (Terminal, common::ConfigDir, gitpoulpi_testkit::FixtureRepo) {
     let repo = FixtureRepoBuilder::new()
         .unwrap()
         .commit("settings pages probe")

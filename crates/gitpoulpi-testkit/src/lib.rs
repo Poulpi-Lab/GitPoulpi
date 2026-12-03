@@ -18,7 +18,7 @@ mod test_builder;
 pub use auth_remote::AuthHttpRemote;
 pub use conflict_fixture::{ConflictFixture, FixtureOperation};
 pub use fixture::{allow_file_submodules, png_bytes, FixtureRepo, FixtureRepoBuilder};
-pub use isolate::isolate_process_env;
+pub use isolate::{isolate_process_env, process_tempdir};
 pub use slow_remote::SlowRemote;
 pub use spawn_budget::SpawnBudget;
 pub use stub_ssh::StubSsh;

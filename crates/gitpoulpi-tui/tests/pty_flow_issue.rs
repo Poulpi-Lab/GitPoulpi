@@ -44,9 +44,10 @@ timeout_secs = 60
 "#;
 
 struct Rig {
+    // First: fields drop in order, so the app is killed before what it uses goes.
+    term: Terminal,
     repo: FixtureRepo,
     host: FlowHost,
-    term: Terminal,
 }
 
 fn rig(session: &str, bot_delay_ms: u64) -> Rig {
@@ -98,8 +99,8 @@ fn rig(session: &str, bot_delay_ms: u64) -> Rig {
         .env("GITPOULPI_FLOW_POLL_MS", "200")
         .mouse_capture()
         .spawn();
-    // The config dir lives as long as the test: leak it with the terminal.
-    std::mem::forget(config);
+    // The config dir lives as long as the app: the terminal holds it.
+    term.hold(config);
     Rig { repo, host, term }
 }
 

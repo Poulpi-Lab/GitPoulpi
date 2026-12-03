@@ -69,7 +69,7 @@ fn terminal() -> Terminal<TestBackend> {
 /// The process-wide log, started once for every test that needs one.
 fn logger() -> std::sync::Arc<gitpoulpi_log::Logger> {
     static DIR: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
-    let dir = DIR.get_or_init(|| tempfile::tempdir().unwrap());
+    let dir = DIR.get_or_init(|| gitpoulpi_testkit::process_tempdir().unwrap());
     gitpoulpi_log::init(gitpoulpi_log::Options {
         dir: Some(dir.path().to_path_buf()),
         level: Level::Info,

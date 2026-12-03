@@ -51,7 +51,7 @@ fn fixture(wip: bool) -> FixtureRepo {
     repo
 }
 
-fn launch_with(repo: &FixtureRepo, session: &str, config: &str) -> (Terminal, tempfile::TempDir) {
+fn launch_with(repo: &FixtureRepo, session: &str, config: &str) -> (Terminal, common::ConfigDir) {
     common::launch(repo.root())
         .session(session)
         .config(config)
@@ -63,7 +63,7 @@ fn launch_with(repo: &FixtureRepo, session: &str, config: &str) -> (Terminal, te
         .start()
 }
 
-fn launch(repo: &FixtureRepo, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &FixtureRepo, session: &str) -> (Terminal, common::ConfigDir) {
     launch_with(repo, session, "")
 }
 
@@ -277,7 +277,7 @@ fn lfs_fixture() -> FixtureRepo {
         .build()
 }
 
-fn launch_lfs(repo: &FixtureRepo, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch_lfs(repo: &FixtureRepo, session: &str) -> (Terminal, common::ConfigDir) {
     let (term, config) = common::launch(repo.root())
         .session(session)
         .size(160, 50)

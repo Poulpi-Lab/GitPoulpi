@@ -99,9 +99,10 @@ fn launch(repo: &FixtureRepo, session: &str, fake_log: Option<&Path>) -> Termina
     if let Some(log) = fake_log {
         l = l.env("GITPOULPI_FLOW_FAKE", log);
     }
-    // The config dir lives as long as the test: leak it with the terminal.
-    std::mem::forget(config);
-    l.spawn()
+    // The config dir lives as long as the app: the terminal holds it.
+    let term = l.spawn();
+    term.hold(config);
+    term
 }
 
 fn palette(term: &mut Terminal, query: &str, entry: &str) {

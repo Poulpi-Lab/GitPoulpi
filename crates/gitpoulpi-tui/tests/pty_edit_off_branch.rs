@@ -37,7 +37,7 @@ fn repo(two_branches: bool) -> FixtureRepo {
         .build()
 }
 
-fn launch(repo: &FixtureRepo, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &FixtureRepo, session: &str) -> (Terminal, common::ConfigDir) {
     let config = tempfile::tempdir().expect("temp config dir");
     let term = common::launch(repo.root())
         .session(session)
@@ -49,7 +49,8 @@ fn launch(repo: &FixtureRepo, session: &str) -> (Terminal, tempfile::TempDir) {
         s.contains("main tip") && s.contains("topic work")
     })
     .unwrap_or_else(|e| panic!("{e}"));
-    (term, config)
+    let shared = common::share(&term, config);
+    (term, shared)
 }
 
 /// Right-click `topic work` -> Edit commit message... -> the question.

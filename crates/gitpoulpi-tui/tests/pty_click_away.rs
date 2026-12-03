@@ -31,7 +31,7 @@ fn repo_with(file: &str, base: &[u8], bytes: &[u8]) -> gitpoulpi_testkit::Fixtur
         .build()
 }
 
-fn launch(repo: &Path, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str) -> (Terminal, common::ConfigDir) {
     common::launch(repo)
         .session(session)
         .size(180, 40)

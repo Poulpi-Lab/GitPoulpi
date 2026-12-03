@@ -266,6 +266,13 @@ pub fn run_git(root: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
     }
 }
 
+/// Where [`open_external_diff_blocking`] writes the sides it compares: the
+/// tool is detached and outlives the call, so the folder goes at exit
+/// (`image_editor::clean_temp`) or, after a crash, at the next start's sweep.
+pub(crate) fn diff_temp_root() -> PathBuf {
+    std::env::temp_dir().join(format!("gitpoulpi-diff-{}", std::process::id()))
+}
+
 /// Opens the file's change in the external diff tool and waits for what it
 /// needs to start (it reads blobs with git first): with no template,
 /// `git difftool`; with one, the blobs go to temp files and the template runs
@@ -293,7 +300,8 @@ pub fn open_external_diff_blocking(
             cwd: Some(root.to_path_buf()),
         });
     }
-    let dir = std::env::temp_dir().join(format!("gitpoulpi-diff-{}", std::process::id()));
+    crate::image_editor::sweep_stale_once();
+    let dir = diff_temp_root();
     std::fs::create_dir_all(&dir).map_err(gitpoulpi_i18n::msg::tool_error::temp_dir)?;
     let name = path
         .file_name()
@@ -347,8 +355,18 @@ pub fn open_external_merge_blocking(
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| "file".into());
+    crate::image_editor::sweep_stale_once();
     let dir = std::env::temp_dir().join(format!("gitpoulpi-merge-{}", std::process::id()));
     std::fs::create_dir_all(&dir).map_err(gitpoulpi_i18n::msg::merge::ext_prepare_failed)?;
+    // The stages are only needed while the tool runs: gone on every way out,
+    // a failed or cancelled merge included.
+    struct RemoveOnDrop<'a>(&'a Path);
+    impl Drop for RemoveOnDrop<'_> {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(self.0);
+        }
+    }
+    let _cleanup = RemoveOnDrop(&dir);
     // A stage that does not exist (added on one side only) is an empty
     // file, as `git mergetool` does.
     let stage = |n: u8, prefix: &str| -> Result<PathBuf, String> {
@@ -380,7 +398,6 @@ pub fn open_external_merge_blocking(
     }
     std::fs::copy(&merged, &worktree).map_err(gitpoulpi_i18n::msg::merge::ext_prepare_failed)?;
     run_git(root, &["add", "--", &rel])?;
-    let _ = std::fs::remove_dir_all(&dir);
     Ok(())
 }
 

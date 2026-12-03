@@ -47,7 +47,7 @@ fn launch(repo: &FixtureRepo, session: &str, dump: &std::path::Path) -> Terminal
         .ready("third link work")
         .mouse_capture()
         .start();
-    std::mem::forget(config);
+    term.hold(config);
     let (col, row) = term.wait_for_text("third link work", STEP).unwrap();
     term.click(col + 1, row).unwrap();
     term

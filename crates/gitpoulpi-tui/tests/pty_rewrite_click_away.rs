@@ -33,7 +33,7 @@ fn fixture() -> FixtureRepo {
     repo
 }
 
-fn launch(repo: &FixtureRepo, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &FixtureRepo, session: &str) -> (Terminal, common::ConfigDir) {
     let config = tempfile::tempdir().expect("temp config dir");
     let term = common::launch(repo.root())
         .session(session)
@@ -45,7 +45,8 @@ fn launch(repo: &FixtureRepo, session: &str) -> (Terminal, tempfile::TempDir) {
         s.contains("second by old") && s.contains("first by old")
     })
     .unwrap_or_else(|e| panic!("{e}"));
-    (term, config)
+    let shared = common::share(&term, config);
+    (term, shared)
 }
 
 fn open_workbench(term: &mut Terminal) {

@@ -20,7 +20,7 @@ const WHY: &str = "Window too small";
 /// the dialog cannot carry its form.
 fn open_init_then_shrink(
     session: &str,
-) -> (Terminal, tempfile::TempDir, gitpoulpi_testkit::FixtureRepo) {
+) -> (Terminal, common::ConfigDir, gitpoulpi_testkit::FixtureRepo) {
     let start = FixtureRepoBuilder::new()
         .unwrap()
         .commit_file("a.txt", "a\n", "too-small-start-commit")
@@ -50,7 +50,8 @@ fn open_init_then_shrink(
     term.resize(60, 9).expect("shrink the window");
     term.wait_for("the too-small frame", STEP, |s| s.contains(WHY))
         .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
-    (term, config, start)
+    let shared = common::share(&term, config);
+    (term, shared, start)
 }
 
 #[test]

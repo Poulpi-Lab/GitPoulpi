@@ -215,8 +215,8 @@ fn launch_with(
         launch = launch.env("GITPOULPI_UPDATER_EXE", updater);
     }
     let (term, config) = launch.start();
-    std::mem::forget(repo);
-    std::mem::forget(config);
+    term.hold(repo);
+    term.hold(config);
     term
 }
 

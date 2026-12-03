@@ -16,7 +16,7 @@ use xtask::pty::{Screen, Terminal};
 const STEP: Duration = Duration::from_secs(30);
 const ATTEMPT: Duration = Duration::from_secs(5);
 
-fn launch_in(repo: &FixtureRepo, session: &str, ready: &str) -> (Terminal, tempfile::TempDir) {
+fn launch_in(repo: &FixtureRepo, session: &str, ready: &str) -> (Terminal, common::ConfigDir) {
     let config = tempfile::tempdir().unwrap();
     let term = common::launch(repo.root())
         .session(session)
@@ -26,7 +26,8 @@ fn launch_in(repo: &FixtureRepo, session: &str, ready: &str) -> (Terminal, tempf
         .ready(ready)
         .mouse_capture()
         .spawn();
-    (term, config)
+    let shared = common::share(&term, config);
+    (term, shared)
 }
 
 fn wait(term: &mut Terminal, what: &str, f: impl FnMut(&Screen) -> bool) -> Screen {

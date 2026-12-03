@@ -17,7 +17,7 @@ use xtask::pty::Terminal;
 const STEP: Duration = Duration::from_secs(30);
 const LOG_HEADER: &str = "Message";
 
-fn launch(repo: &Path, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str) -> (Terminal, common::ConfigDir) {
     common::launch(repo)
         .session(session)
         .size(200, 40)
@@ -190,7 +190,7 @@ fn launch_with_config(
     repo: &Path,
     session: &str,
     config_toml: &str,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, common::ConfigDir) {
     common::launch(repo)
         .session(session)
         .config(config_toml)

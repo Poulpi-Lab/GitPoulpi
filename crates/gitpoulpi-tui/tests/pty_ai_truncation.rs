@@ -42,7 +42,7 @@ fn launch(
     session: &str,
     config: &str,
     preview: bool,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, common::ConfigDir) {
     let mut launch = common::launch(repo.root())
         .session(session)
         .config(config)

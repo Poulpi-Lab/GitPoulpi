@@ -43,8 +43,8 @@ fn launch(repo: &FixtureRepo, session: &str) -> Terminal {
         .ready_when("the log", |s| s.contains("c4 add c"))
         .mouse_capture()
         .start();
-    // The config dir lives as long as the process; keep it for the test.
-    std::mem::forget(config);
+    // The config dir lives as long as the app: the terminal holds it.
+    term.hold(config);
     term
 }
 

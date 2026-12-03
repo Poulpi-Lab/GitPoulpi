@@ -33,7 +33,7 @@ struct Rig {
     session: String,
     port_file: PathBuf,
     rt: tokio::runtime::Runtime,
-    _config: tempfile::TempDir,
+    _config: common::ConfigDir,
     _repo: FixtureRepo,
 }
 

@@ -79,7 +79,7 @@ fn launch(repo: &FixtureRepo, session: &str) -> Terminal {
         .no_exit_pause()
         .ready("base commit")
         .start();
-    std::mem::forget(config);
+    term.hold(config);
     term
 }
 

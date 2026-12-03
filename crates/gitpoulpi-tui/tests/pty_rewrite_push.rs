@@ -68,8 +68,8 @@ fn launch(repo: &FixtureRepo, session: &str, dump: &std::path::Path) -> Terminal
         .env("GITPOULPI_CLIPBOARD_DUMP", dump)
         .size(200, 50)
         .spawn();
-    // The config dir lives as long as the process: keep it for the test.
-    std::mem::forget(config);
+    // The config dir lives as long as the app: the terminal holds it.
+    term.hold(config);
     term.wait_for("the fixture loaded", STARTUP, |s| {
         s.contains("second by old") && s.contains("first by old")
     })

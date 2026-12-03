@@ -69,7 +69,7 @@ fn fixture(state: State) -> FixtureRepo {
     repo
 }
 
-fn launch(repo: &FixtureRepo, session: &str, rows: u16) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &FixtureRepo, session: &str, rows: u16) -> (Terminal, common::ConfigDir) {
     let config = tempfile::tempdir().unwrap();
     std::fs::write(
         config.path().join("config.toml"),
@@ -84,7 +84,8 @@ fn launch(repo: &FixtureRepo, session: &str, rows: u16) -> (Terminal, tempfile::
         .no_exit_pause()
         .ready("base commit")
         .spawn();
-    (term, config)
+    let shared = common::share(&term, config);
+    (term, shared)
 }
 
 fn rgb(c: ThemeColor) -> Color {

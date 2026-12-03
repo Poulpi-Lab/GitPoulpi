@@ -15,7 +15,7 @@ use xtask::pty::Terminal;
 const STEP: Duration = Duration::from_secs(30);
 const LOG_HEADER: &str = "Message";
 
-fn launch(repo: &Path, session: &str, cols: u16, rows: u16) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str, cols: u16, rows: u16) -> (Terminal, common::ConfigDir) {
     common::launch(repo)
         .no_commit_column()
         .session(session)

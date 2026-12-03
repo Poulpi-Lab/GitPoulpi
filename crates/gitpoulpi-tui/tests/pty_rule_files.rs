@@ -18,7 +18,7 @@ use xtask::pty::Terminal;
 const STARTUP: Duration = Duration::from_secs(60);
 const STEP: Duration = Duration::from_secs(20);
 
-fn launch(repo: &Path, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str) -> (Terminal, common::ConfigDir) {
     common::launch(repo)
         .session(session)
         .size(200, 50)

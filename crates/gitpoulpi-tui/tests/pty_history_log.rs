@@ -60,7 +60,7 @@ fn long_repo(count: usize, every: bool) -> tempfile::TempDir {
     dir
 }
 
-fn launch(repo: &Path, session: &str, config: Option<&str>) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str, config: Option<&str>) -> (Terminal, common::ConfigDir) {
     let mut launch = common::launch(repo)
         .no_commit_column()
         .session(session)

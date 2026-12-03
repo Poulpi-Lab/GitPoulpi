@@ -130,7 +130,7 @@ fn install_dir(channel: InstallChannel) -> (tempfile::TempDir, PathBuf) {
 
 struct Run {
     term: Terminal,
-    config: tempfile::TempDir,
+    config: common::ConfigDir,
     _repo: gitpoulpi_testkit::FixtureRepo,
 }
 

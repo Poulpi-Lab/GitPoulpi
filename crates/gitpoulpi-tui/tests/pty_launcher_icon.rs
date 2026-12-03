@@ -41,7 +41,7 @@ fn start(
     ours: bool,
 ) -> (
     xtask::pty::Terminal,
-    tempfile::TempDir,
+    common::ConfigDir,
     std::path::PathBuf,
     std::path::PathBuf,
 ) {
@@ -75,6 +75,8 @@ fn start(
         .no_exit_pause()
         .ready("first-commit")
         .spawn();
+    term.hold(repo);
+    let dir = common::share(&term, dir);
     (term, dir, icon, data)
 }
 

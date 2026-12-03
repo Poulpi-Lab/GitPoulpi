@@ -32,7 +32,7 @@ fn bar_ends(s: &Screen) -> Option<(u16, u16, u16)> {
     Some((first, last, col))
 }
 
-fn open_picker_in(dir: &std::path::Path) -> (Terminal, tempfile::TempDir) {
+fn open_picker_in(dir: &std::path::Path) -> (Terminal, common::ConfigDir) {
     let repo = FixtureRepoBuilder::new()
         .unwrap()
         .commit_file("one.txt", "1\n", "the only commit")
@@ -45,7 +45,7 @@ fn open_picker_in(dir: &std::path::Path) -> (Terminal, tempfile::TempDir) {
         .mouse_capture()
         .start();
     // The fixture must outlive the terminal.
-    std::mem::forget(repo);
+    term.hold(repo);
     term.send_keys("C-o").unwrap();
     term.wait_for("the Repository Management tab", STEP, |s| {
         s.contains("Repository Management") && s.contains("Browse")

@@ -20,7 +20,7 @@ fn take_ours(fx: &ConflictFixture) {
     common::git_ok(fx.root(), &["add", "notes.txt"]);
 }
 
-fn launch(repo: &Path, session: &str, banner: &'static str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str, banner: &'static str) -> (Terminal, common::ConfigDir) {
     let (term, config) = common::launch(repo)
         .session(session)
         .size(200, 50)

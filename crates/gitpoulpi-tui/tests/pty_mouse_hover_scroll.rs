@@ -18,7 +18,7 @@ fn launch(
     session: &str,
     config: &str,
     ready: &str,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, common::ConfigDir) {
     let ready = ready.to_string();
     common::launch(repo.root())
         .session(session)

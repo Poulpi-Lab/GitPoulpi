@@ -13,7 +13,7 @@ use serde_json::Value;
 
 fn config_dir() -> &'static Path {
     static DIR: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
-    DIR.get_or_init(|| tempfile::tempdir().expect("temp config dir"))
+    DIR.get_or_init(|| gitpoulpi_testkit::process_tempdir().expect("temp config dir"))
         .path()
 }
 

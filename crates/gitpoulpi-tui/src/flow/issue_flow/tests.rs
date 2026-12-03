@@ -80,13 +80,35 @@ fn mr(iid: u64, source: &str) -> String {
     )
 }
 
+/// The seed's repository folder. A picked-up issue leaves the watch list on a
+/// thread of its own: dropping this waits for it, or the late write would
+/// recreate the folder after its removal and nothing would remove it again.
+struct SeedDir(tempfile::TempDir);
+
+impl SeedDir {
+    fn path(&self) -> &std::path::Path {
+        self.0.path()
+    }
+}
+
+impl Drop for SeedDir {
+    fn drop(&mut self) {
+        let give_up = std::time::Instant::now() + Duration::from_secs(5);
+        while super::PENDING_WATCHES.load(std::sync::atomic::Ordering::SeqCst) > 0
+            && std::time::Instant::now() < give_up
+        {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+}
+
 fn seed(
     kind: IssueFlowKind,
     mode: IssueFlowMode,
     transport: Arc<RecordedTransport>,
     picker: Arc<FakePick>,
-) -> (IssueFlowSeed, tempfile::TempDir) {
-    let dir = tempfile::tempdir().unwrap();
+) -> (IssueFlowSeed, SeedDir) {
+    let dir = SeedDir(tempfile::tempdir().unwrap());
     (
         IssueFlowSeed {
             view: view(mode),

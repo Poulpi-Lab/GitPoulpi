@@ -27,7 +27,7 @@ fn fixture() -> FixtureRepo {
         .build()
 }
 
-fn launch(repo: &FixtureRepo, session: &str, setting: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &FixtureRepo, session: &str, setting: &str) -> (Terminal, common::ConfigDir) {
     common::launch(repo.root())
         .session(session)
         .config(format!("[ui]\ngraph_lane_background = {setting}\n"))

@@ -49,7 +49,7 @@ fn rig() -> Rig {
     }
 }
 
-fn launch(rig: &Rig, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(rig: &Rig, session: &str) -> (Terminal, common::ConfigDir) {
     common::launch(rig.repo.root())
         .session(session)
         .size(180, 48)

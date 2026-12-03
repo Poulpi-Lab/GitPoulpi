@@ -30,7 +30,7 @@ fn five_commits() -> FixtureRepo {
         .build()
 }
 
-fn open(repo: &FixtureRepo, session: &str) -> (Terminal, tempfile::TempDir) {
+fn open(repo: &FixtureRepo, session: &str) -> (Terminal, common::ConfigDir) {
     common::launch(repo.root())
         .session(session)
         .size(200, 50)

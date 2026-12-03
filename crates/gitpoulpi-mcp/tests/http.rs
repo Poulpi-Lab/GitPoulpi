@@ -15,8 +15,10 @@ use tokio_util::sync::CancellationToken;
 
 fn isolated_config_dir() -> &'static std::path::Path {
     static DIR: OnceLock<TempDir> = OnceLock::new();
-    DIR.get_or_init(|| tempfile::tempdir().expect("could not create a temp config dir"))
-        .path()
+    DIR.get_or_init(|| {
+        gitpoulpi_testkit::process_tempdir().expect("could not create a temp config dir")
+    })
+    .path()
 }
 
 /// POSTs one JSON-RPC message to `/mcp` and returns (status line, JSON body).

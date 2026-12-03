@@ -28,7 +28,7 @@ fn branch_of(repo: &FixtureRepo) -> String {
     repo.git(&["branch", "--show-current"]).trim().to_string()
 }
 
-fn launch(repo: &FixtureRepo, session: &str, config: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &FixtureRepo, session: &str, config: &str) -> (Terminal, common::ConfigDir) {
     common::launch(repo.root())
         .session(session)
         .config(config)

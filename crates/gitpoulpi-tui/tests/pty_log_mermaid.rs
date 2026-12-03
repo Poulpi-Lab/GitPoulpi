@@ -52,7 +52,7 @@ fn three_commits_with_a_merge_copy_as_a_gitgraph_at_two_detail_levels() {
         .ready_when("the log", |s| s.contains("c4 merge feature"))
         .mouse_capture()
         .start();
-    std::mem::forget(config);
+    term.hold(config);
 
     let s = term
         .wait_for("all rows", STEP, |s| s.contains("c1 base"))

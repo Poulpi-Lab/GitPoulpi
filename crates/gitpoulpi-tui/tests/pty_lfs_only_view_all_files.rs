@@ -44,7 +44,7 @@ fn open(repo: &FixtureRepo, session: &str, cols: u16) -> Terminal {
         .ready("drop the media")
         .mouse_capture()
         .start();
-    std::mem::forget(config);
+    term.hold(config);
     let (c, r) = term
         .screen()
         .find("add source")

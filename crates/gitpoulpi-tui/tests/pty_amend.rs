@@ -42,7 +42,7 @@ fn fixture() -> (FixtureRepo, String) {
     (repo, author)
 }
 
-fn start(repo: &FixtureRepo, session: &str) -> (Terminal, tempfile::TempDir) {
+fn start(repo: &FixtureRepo, session: &str) -> (Terminal, common::ConfigDir) {
     common::launch(repo.root())
         .session(session)
         .size(200, 50)

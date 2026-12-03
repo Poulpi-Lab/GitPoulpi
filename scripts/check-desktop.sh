@@ -20,8 +20,12 @@ echo "== cargo check -p gitpoulpi-desktop --no-default-features (every optional 
 cargo check -p gitpoulpi-desktop --no-default-features
 
 echo "== cargo test --workspace --no-fail-fast"
-log=$(mktemp)
-trap 'rm -f "$log"' EXIT
+# The run gets its own temp folder, removed at exit: whatever a test (or the program under test) leaves in
+# the temp folder goes with it, the reruns below included.
+run_tmp=$(mktemp -d "${TMPDIR:-/tmp}/gp-desktop-check.XXXXXX")
+trap 'rm -rf "$run_tmp"' EXIT
+log=$run_tmp/test.log
+export TMPDIR=$run_tmp TMP=$run_tmp TEMP=$run_tmp
 if cargo test --workspace --no-fail-fast 2>&1 | tee "$log"; then
     echo "desktop checks passed"
     exit 0

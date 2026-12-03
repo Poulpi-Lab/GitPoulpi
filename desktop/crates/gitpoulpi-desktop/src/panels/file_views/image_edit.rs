@@ -80,46 +80,10 @@ fn configure(cx: &mut gpui_kit::App) {
     });
 }
 
-/// Writes `bytes` to a read-only copy in the temporary folder: `.../gitpoulpi-image-<pid>/<rev>/<name>`.
+/// Writes `bytes` to a read-only copy in the temporary folder: `.../gitpoulpi-image-<pid>/<rev>/<name>`, the
+/// terminal UI's copy (`gitpoulpi_link::image_editor`), removed when the application quits.
 pub fn materialise(bytes: &[u8], rev: &str, name: &str) -> std::io::Result<PathBuf> {
-    let part = |t: &str, fallback: &str| {
-        let clean: String = t
-            .chars()
-            .map(|c| {
-                if c.is_alphanumeric() || "._-".contains(c) {
-                    c
-                } else {
-                    '_'
-                }
-            })
-            .collect();
-        if clean.is_empty() || clean.chars().all(|c| c == '.') {
-            fallback.to_string()
-        } else {
-            clean
-        }
-    };
-    let base = Path::new(name)
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    let dir = std::env::temp_dir()
-        .join(format!("gitpoulpi-image-{}", std::process::id()))
-        .join(part(rev, "rev"));
-    std::fs::create_dir_all(&dir)?;
-    let path = dir.join(part(&base, "image"));
-    if path.exists() {
-        let mut perms = std::fs::metadata(&path)?.permissions();
-        #[allow(clippy::permissions_set_readonly_false)]
-        perms.set_readonly(false);
-        let _ = std::fs::set_permissions(&path, perms);
-        std::fs::remove_file(&path)?;
-    }
-    std::fs::write(&path, bytes)?;
-    let mut perms = std::fs::metadata(&path)?.permissions();
-    perms.set_readonly(true);
-    std::fs::set_permissions(&path, perms)?;
-    Ok(path)
+    gitpoulpi_link::image_editor::materialise(bytes, rev, name)
 }
 
 impl ImagePanel {

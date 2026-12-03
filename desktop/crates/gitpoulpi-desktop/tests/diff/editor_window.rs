@@ -351,7 +351,7 @@ fn open_working_diff(
     gpui_kit::AnyWindowHandle,
     Entity<gitpoulpi_desktop::app::Workspace>,
 ) {
-    let prefs = tempfile::tempdir().unwrap();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     let (window, ws) = open(cx, repo.root(), prefs.path());
     std::mem::forget(prefs);
     select_changed_file(cx, &ws);
@@ -374,7 +374,7 @@ fn open_with_builtin_editor(
     gpui_kit::AnyWindowHandle,
     Entity<gitpoulpi_desktop::app::Workspace>,
 ) {
-    let prefs = tempfile::tempdir().unwrap();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     std::fs::write(
         prefs.path().join("config.toml"),
         "[general]\nexternal_editor = \"builtin\"\n",

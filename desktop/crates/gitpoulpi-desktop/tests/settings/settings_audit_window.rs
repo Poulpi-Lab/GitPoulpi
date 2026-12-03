@@ -19,7 +19,13 @@ use gitpoulpi_desktop::settings::{self, repo_pages, SettingsView};
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepoBuilder};
 use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, Modifiers, TestAppContext};
 
-fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, tempfile::TempDir) {
+fn open(
+    cx: &mut TestAppContext,
+) -> (
+    AnyWindowHandle,
+    tempfile::TempDir,
+    gitpoulpi_testkit::FixtureRepo,
+) {
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()
@@ -34,13 +40,12 @@ fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, tempfile::TempDir) {
     let (window, _ws): (AnyWindowHandle, Entity<Workspace>) =
         cx.update(|cx| app::open_main_window(backend, cx).unwrap());
     cx.run_until_parked();
-    std::mem::forget(repo);
     cx.update_window(window, |_, w, cx| {
         settings::open(Some(Page::General), w, cx);
     })
     .unwrap();
     settle(cx, window);
-    (window, dir)
+    (window, dir, repo)
 }
 
 fn on_view<R>(
@@ -123,7 +128,7 @@ fn tidy(rows: Vec<Row>, keep_tail: bool) -> Vec<Row> {
 #[gpui_kit::test]
 fn every_page_shows_the_terminals_row_model(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, _dir) = open(cx);
+    let (window, _dir, _repo) = open(cx);
     let pages_listed = on_view(cx, window, |v, _, _| v.pages());
     assert!(pages_listed.len() >= 20, "{pages_listed:?}");
     let mut audited = Vec::new();

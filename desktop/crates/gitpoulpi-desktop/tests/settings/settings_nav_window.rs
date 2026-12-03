@@ -10,7 +10,13 @@ use gitpoulpi_desktop::settings::{self, SettingsView, SubTab, Zone};
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepoBuilder};
 use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, Keystroke, Modifiers, TestAppContext};
 
-fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, tempfile::TempDir) {
+fn open(
+    cx: &mut TestAppContext,
+) -> (
+    AnyWindowHandle,
+    tempfile::TempDir,
+    gitpoulpi_testkit::FixtureRepo,
+) {
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()
@@ -25,14 +31,12 @@ fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, tempfile::TempDir) {
     let (window, _ws): (AnyWindowHandle, Entity<Workspace>) =
         cx.update(|cx| app::open_main_window(backend, cx).unwrap());
     cx.run_until_parked();
-    // Keep the fixture repository alive for the whole test.
-    std::mem::forget(repo);
     cx.update_window(window, |_, w, cx| {
         settings::open(None, w, cx);
     })
     .unwrap();
     settle(cx, window);
-    (window, dir)
+    (window, dir, repo)
 }
 
 fn view(cx: &mut TestAppContext) -> Entity<SettingsView> {
@@ -72,7 +76,7 @@ fn the_strip_switches_tabs_by_click_and_by_alt_arrows_and_the_list_sits_beside_t
     cx: &mut TestAppContext,
 ) {
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, _dir) = open(cx);
+    let (window, _dir, _repo) = open(cx);
     // A page without tabs shows no strip.
     on_view(cx, window, |v, w, cx| v.set_page(Page::General, w, cx));
     assert!(!drawn(cx, window, "settings-tabs"));
@@ -124,7 +128,7 @@ fn the_strip_switches_tabs_by_click_and_by_alt_arrows_and_the_list_sits_beside_t
 #[gpui_kit::test]
 fn tab_walks_sections_list_and_rows_on_a_list_tab_and_two_stops_elsewhere(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, _dir) = open(cx);
+    let (window, _dir, _repo) = open(cx);
     on_view(cx, window, |v, w, cx| {
         v.set_page(Page::General, w, cx);
         v.leave_rows(cx);
@@ -165,7 +169,7 @@ fn the_search_popup_lists_label_and_page_and_a_double_click_jumps_to_the_row(
     cx: &mut TestAppContext,
 ) {
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, _dir) = open(cx);
+    let (window, _dir, _repo) = open(cx);
     on_view(cx, window, |v, w, cx| v.set_query("minimap", w, cx));
     assert!(
         drawn(cx, window, "settings-popup"),
@@ -198,7 +202,7 @@ fn the_search_popup_lists_label_and_page_and_a_double_click_jumps_to_the_row(
 #[gpui_kit::test]
 fn settings_covers_the_tab_bar_and_the_page_runs_from_below_the_title_bar(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, _dir) = open(cx);
+    let (window, _dir, _repo) = open(cx);
     assert!(
         !drawn(cx, window, "tab-radar"),
         "the tab bar is hidden while Settings is open"
@@ -212,7 +216,7 @@ fn settings_covers_the_tab_bar_and_the_page_runs_from_below_the_title_bar(cx: &m
 fn the_input_color_rows_write_desktop_toml_and_recolour_the_inputs_live(cx: &mut TestAppContext) {
     use gitpoulpi_desktop::settings::edit::Edit;
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, dir) = open(cx);
+    let (window, dir, _repo) = open(cx);
     let paths = ConfigPaths::for_dir(dir.path());
     let input_bg = |cx: &mut TestAppContext| {
         cx.update(|cx| {
@@ -277,7 +281,7 @@ fn a_long_dropdown_has_a_search_line_that_narrows_it_and_enter_picks_the_first_m
     cx: &mut TestAppContext,
 ) {
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, _dir) = open(cx);
+    let (window, _dir, _repo) = open(cx);
     on_view(cx, window, |v, w, cx| v.set_page(Page::Appearance, w, cx));
     // The Theme row lists every preset: more than seven, so it is searchable.
     click(cx, window, "set-pick-0");
@@ -332,7 +336,7 @@ fn a_long_dropdown_has_a_search_line_that_narrows_it_and_enter_picks_the_first_m
 #[gpui_kit::test]
 fn a_dropdown_search_and_the_settings_search_take_a_paste_on_one_line(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, _dir) = open(cx);
+    let (window, _dir, _repo) = open(cx);
     on_view(cx, window, |v, w, cx| v.set_page(Page::Appearance, w, cx));
     click(cx, window, "set-pick-0");
     let total = on_view(cx, window, |v, _, _| v.dropdown().map(|d| d.entries.len())).unwrap();
@@ -375,7 +379,7 @@ fn the_ai_general_tab_has_the_terminals_rows_and_writes_config_toml(cx: &mut Tes
     use gitpoulpi_desktop::settings::edit::Edit;
     use gitpoulpi_desktop::settings::Vis;
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, dir) = open(cx);
+    let (window, dir, _repo) = open(cx);
     let paths = ConfigPaths::for_dir(dir.path());
     on_view(cx, window, |v, w, cx| v.set_page(Page::Ai, w, cx));
     assert_eq!(on_view(cx, window, |v, _, _| v.sub_tab()), SubTab::General);
@@ -433,7 +437,7 @@ fn the_integrations_page_lists_the_products_left_and_shows_the_selected_one_righ
     use gitpoulpi_config::IntegrationKind;
     use gitpoulpi_desktop::settings::{IntOp, Vis};
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, _dir) = open(cx);
+    let (window, _dir, _repo) = open(cx);
     on_view(cx, window, |v, w, cx| v.set_page(Page::Integrations, w, cx));
     // The generic rows on top, then the products' list and the selected product's view side by side.
     let top = bounds(cx, window, "set-label-0");
@@ -492,7 +496,7 @@ fn the_integrations_page_lists_the_products_left_and_shows_the_selected_one_righ
 fn a_paste_into_an_inline_settings_field_inserts_it_on_one_line(cx: &mut TestAppContext) {
     use gpui_kit::Focusable as _;
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, _dir) = open(cx);
+    let (window, _dir, _repo) = open(cx);
     on_view(cx, window, |v, w, cx| v.set_page(Page::General, w, cx));
     let input = on_view(cx, window, |v, w, cx| {
         let input = v

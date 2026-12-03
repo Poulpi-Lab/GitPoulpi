@@ -47,8 +47,14 @@ fn main() {
                 cx.quit();
                 return;
             }
+            // The read-only copies "Edit in" made for an image editor go with the application, as in the
+            // terminal UI (a run that crashed leaves them to the next one's sweep).
+            cx.on_app_quit(|_| async { gitpoulpi_link::image_editor::clean_temp() })
+                .detach();
             // The authors' pictures may be fetched (never in a test).
             gitpoulpi_desktop::panels::log::pictures::install_network(cx);
+            // The shortcuts made by an older version follow this one (never in a test: it writes them).
+            gitpoulpi_desktop::settings::host_page::sync_at_start(cx);
             // The once-a-day check (never in a test: it asks the network).
             gitpoulpi_link::updates::start_background_check();
             if let Err(e) = app::start(&launch, cx) {
@@ -56,6 +62,8 @@ fn main() {
                 cx.quit();
             }
         });
+    // Also when the event loop ends without the quit callbacks (best effort, nothing left is fine).
+    gitpoulpi_link::image_editor::clean_temp();
     // An update that asked the window to end: the updater starts now that the files are free.
     gitpoulpi_link::updates::auto::launch_if_requested();
 }

@@ -572,7 +572,7 @@ pub type Opened = (AnyWindowHandle, Entity<Workspace>);
 /// Opens the window over `host` and waits until the pull request list shows request 1.
 pub fn open(cx: &mut TestAppContext, repo: &FixtureRepo, host: &Host) -> Opened {
     link_both(repo);
-    let prefs = tempfile::tempdir().unwrap();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     let backend = gitpoulpi_desktop::daemon::Backend::start(repo.root()).unwrap();
     cx.executor().allow_parking();
     let factory: Arc<dyn ClientFactory> = Arc::new(host.clone());

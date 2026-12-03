@@ -14,7 +14,13 @@ use gitpoulpi_i18n::msg::keys_page as msg;
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepoBuilder};
 use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, Keystroke, Modifiers, TestAppContext};
 
-fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, tempfile::TempDir) {
+fn open(
+    cx: &mut TestAppContext,
+) -> (
+    AnyWindowHandle,
+    tempfile::TempDir,
+    gitpoulpi_testkit::FixtureRepo,
+) {
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()
@@ -29,14 +35,13 @@ fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, tempfile::TempDir) {
     let (window, _ws): (AnyWindowHandle, Entity<Workspace>) =
         cx.update(|cx| app::open_main_window(backend, cx).unwrap());
     cx.run_until_parked();
-    std::mem::forget(repo);
     cx.update_window(window, |_, w, cx| {
         let v = settings::open(Some(Page::Keybindings), w, cx);
         v.update(cx, |v, cx| v.set_sub_tab(SubTab::List, w, cx));
     })
     .unwrap();
     settle(cx, window);
-    (window, dir)
+    (window, dir, repo)
 }
 
 fn on_view<R>(
@@ -91,7 +96,7 @@ fn line_of(cx: &mut TestAppContext, window: AnyWindowHandle, b: usize) -> usize 
 #[gpui_kit::test]
 fn the_keybindings_page_has_the_terminals_controls_hints_groups_and_keys(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, _dir) = open(cx);
+    let (window, _dir, _repo) = open(cx);
 
     // ---- The controls: search, then Context / Show / Reset all on one line, then the hints, then the list.
     let search = bounds(cx, window, "keys-search-row");

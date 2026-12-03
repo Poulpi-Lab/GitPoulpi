@@ -39,7 +39,7 @@ fn dirty() -> FixtureRepo {
 
 /// The window on `repo`, then a real click on the changed file's row: its diff opens.
 fn open_diff_by_click(cx: &mut TestAppContext, repo: &FixtureRepo) -> Opened {
-    let prefs = tempfile::tempdir().unwrap();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     let (window, ws) = open(cx, repo.root(), prefs.path());
     std::mem::forget(prefs);
     wait_until(cx, "the working changes", |cx| {

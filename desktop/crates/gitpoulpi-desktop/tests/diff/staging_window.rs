@@ -85,7 +85,7 @@ fn open_dirty(
     unstaged: usize,
     staged: usize,
 ) -> Opened {
-    let prefs = tempfile::tempdir().unwrap();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     let opened = open(cx, repo.root(), prefs.path());
     // The preferences directory must outlive the window: leak it for the test's lifetime.
     std::mem::forget(prefs);

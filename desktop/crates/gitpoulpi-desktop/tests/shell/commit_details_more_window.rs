@@ -242,7 +242,7 @@ fn a_squash_merge_fills_the_empty_form_with_gits_message(cx: &mut TestAppContext
     repo.git(&["add", "notes.txt"]);
     repo.git(&["commit", "-q", "-m", "feat: add notes\n\nthe body of it"]);
     repo.git(&["checkout", "-q", &main]);
-    let prefs = tempfile::tempdir().unwrap();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     let (window, ws) = open(cx, repo.root(), prefs.path());
     std::mem::forget(prefs);
     settle(cx, window);

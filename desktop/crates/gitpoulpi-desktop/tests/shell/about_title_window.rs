@@ -80,7 +80,10 @@ fn the_about_window_is_the_terminal_uis_with_its_logo_links_keys_and_views(
     cx: &mut TestAppContext,
 ) {
     let repo = repo();
-    let log = tempfile::tempdir().unwrap().keep().join("opened.txt");
+    let log = gitpoulpi_testkit::process_tempdir()
+        .unwrap()
+        .keep()
+        .join("opened.txt");
     std::env::set_var("GITPOULPI_OPEN_LOG", &log);
     let (window, _ws) = open(cx, &repo);
 

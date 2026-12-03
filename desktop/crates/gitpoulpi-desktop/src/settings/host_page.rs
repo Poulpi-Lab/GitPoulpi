@@ -202,6 +202,19 @@ pub fn window_exe() -> std::path::PathBuf {
     std::env::current_exe().unwrap_or_default()
 }
 
+/// At start: the shortcuts this program made are brought up to date on a thread (an older version's get
+/// `--launcher`, a moved exe or a new colour is followed), as the terminal UI does at its start. Never
+/// creates one. Settings > Launcher runs the same sync whenever it reads the machine.
+pub fn sync_at_start(cx: &gpui_kit::App) {
+    let store = PrefsStore::get(cx);
+    let setting = store.common().ui.launch_terminal.clone();
+    let logo = this_view(store).logo_color;
+    std::thread::spawn(move || {
+        let env = Env::real(icon_set).windowed(window_exe());
+        launcher::sync_shortcuts(&env, &setting, &logo);
+    });
+}
+
 /// The smooth octopus of colorway `slug` as the icon set shortcuts use: the vector Poulpi of the About window
 /// (`poulpi.rs`) rasterised at the icon sizes, transparent around it.
 pub fn icon_set(slug: &str) -> IconSet {

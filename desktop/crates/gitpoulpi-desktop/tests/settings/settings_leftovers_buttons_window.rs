@@ -17,7 +17,14 @@ use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, Modifiers, TestAppConte
 
 static SPAWNED: Mutex<Vec<Vec<String>>> = Mutex::new(Vec::new());
 
-fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, ConfigPaths, tempfile::TempDir) {
+fn open(
+    cx: &mut TestAppContext,
+) -> (
+    AnyWindowHandle,
+    ConfigPaths,
+    tempfile::TempDir,
+    gitpoulpi_testkit::FixtureRepo,
+) {
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()
@@ -41,8 +48,7 @@ fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, ConfigPaths, tempfile::Tem
     let (window, _ws): (AnyWindowHandle, Entity<Workspace>) =
         cx.update(|cx| app::open_main_window(backend, cx).unwrap());
     cx.run_until_parked();
-    std::mem::forget(repo);
-    (window, paths, dir)
+    (window, paths, dir, repo)
 }
 
 fn on_view<R>(
@@ -96,7 +102,7 @@ fn config(paths: &ConfigPaths) -> Config {
 #[gpui_kit::test]
 fn open_in_and_images_keep_restore_in_general_and_test_in_the_entries_tab(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, paths, _dir) = open(cx);
+    let (window, paths, _dir, _repo) = open(cx);
 
     // ---- Open in, Entries tab: the entry's rows end with "Test on current tab"; a click runs it on the
     // folder of the active tab.
@@ -157,7 +163,7 @@ fn the_workflow_save_bar_saves_to_the_shared_file_and_discards_by_click(cx: &mut
     use gitpoulpi_app::settings::lists::ListOp;
     use gitpoulpi_i18n::msg::settings_workflow as wf;
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, paths, _dir) = open(cx);
+    let (window, paths, _dir, _repo) = open(cx);
     let config = config(&paths);
     go(cx, window, Page::Workflow);
     let root = on_view(cx, window, |v, _, _| {

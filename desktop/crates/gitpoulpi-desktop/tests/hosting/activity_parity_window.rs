@@ -117,7 +117,7 @@ fn the_jobs_panel_is_laid_out_like_the_terminal_ui_and_its_keys_work(cx: &mut Te
 #[gpui_kit::test]
 fn the_activity_log_is_laid_out_like_the_terminal_ui_on_both_tabs(cx: &mut TestAppContext) {
     let repo = repo();
-    let dir = tempfile::tempdir().unwrap();
+    let dir = gitpoulpi_testkit::process_tempdir().unwrap();
     let logger = gitpoulpi_log::init(gitpoulpi_log::Options {
         dir: Some(dir.path().to_path_buf()),
         level: Level::Trace,

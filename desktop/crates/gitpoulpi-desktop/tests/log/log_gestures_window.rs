@@ -36,7 +36,7 @@ struct Win {
 
 fn open_drawn(cx: &mut TestAppContext) -> Win {
     let repo = repo();
-    let prefs = tempfile::tempdir().unwrap();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     let path = prefs.path().to_path_buf();
     std::mem::forget(prefs);
     let (window, ws) = open(cx, repo.root(), &path);

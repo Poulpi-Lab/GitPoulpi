@@ -183,8 +183,7 @@ fn with_toolbar_setting(cx: &mut TestAppContext, line: &str) -> Win {
     let repo = repo_with(2);
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("desktop.toml"), format!("[ui]\n{line}\n")).unwrap();
-    let w = open_on_in(cx, repo.root(), dir);
-    std::mem::forget(repo);
+    let w = open_on_in(cx, repo.root(), dir).keeping(repo);
     resize(cx, w.window, 1600.0, 900.0);
     w
 }

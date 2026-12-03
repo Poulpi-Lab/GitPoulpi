@@ -96,7 +96,7 @@ pub fn wait_until(
 
 /// Opens the window on `repo` and waits for the Log's rows.
 pub fn open_log(cx: &mut TestAppContext, repo: &FixtureRepo, rows: usize) -> Opened {
-    let prefs = tempfile::tempdir().unwrap();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     let opened = open(cx, repo.root(), prefs.path());
     std::mem::forget(prefs);
     let ws = opened.1.clone();

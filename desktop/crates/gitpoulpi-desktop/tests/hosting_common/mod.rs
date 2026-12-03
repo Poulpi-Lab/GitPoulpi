@@ -553,7 +553,7 @@ pub fn open_with_ui(
     if linked {
         link_both(repo);
     }
-    let prefs = tempfile::tempdir().unwrap();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     if !ui_toml.is_empty() {
         std::fs::write(
             prefs.path().join("desktop.toml"),

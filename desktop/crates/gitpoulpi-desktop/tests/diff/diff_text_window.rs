@@ -60,7 +60,7 @@ fn open_working_diff(
     Entity<gitpoulpi_desktop::app::Workspace>,
     Entity<DiffPane>,
 ) {
-    let prefs = tempfile::tempdir().unwrap();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     gitpoulpi_config::DesktopConfig::set_in_file(
         &gitpoulpi_config::ConfigPaths::for_dir(prefs.path()),
         "ui.diff_layout",
@@ -205,7 +205,7 @@ impl Distinct for Vec<(String, Hsla, Hsla)> {
 fn a_plain_text_diff_has_no_syntax_colours(cx: &mut TestAppContext) {
     let repo = repo();
     std::fs::write(repo.root().join("notes.txt"), "one\nTWO\nthree\n").unwrap();
-    let prefs = tempfile::tempdir().unwrap();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     let (window, ws) = open(cx, repo.root(), prefs.path());
     std::mem::forget(prefs);
     wait_until(cx, "the working changes", |cx| {

@@ -44,7 +44,7 @@ fn dirty() -> FixtureRepo {
 }
 
 fn on_changes(cx: &mut TestAppContext, repo: &FixtureRepo) -> Opened {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = gitpoulpi_testkit::process_tempdir().unwrap();
     let opened = open(cx, repo.root(), dir.path());
     std::mem::forget(dir);
     let ws = opened.1.clone();
@@ -190,7 +190,7 @@ fn a_staged_folder_unstages_and_has_neither_discard_nor_ignore(cx: &mut TestAppC
     let repo = dirty();
     repo.git(&["add", "src"]);
     let (window, ws) = {
-        let dir = tempfile::tempdir().unwrap();
+        let dir = gitpoulpi_testkit::process_tempdir().unwrap();
         let opened = open(cx, repo.root(), dir.path());
         std::mem::forget(dir);
         opened

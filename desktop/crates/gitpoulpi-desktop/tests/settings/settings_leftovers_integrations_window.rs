@@ -32,7 +32,14 @@ fn connected(id: &str, login: &str, name: &str, kind: IntegrationKind, url: &str
     i
 }
 
-fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, ConfigPaths, tempfile::TempDir) {
+fn open(
+    cx: &mut TestAppContext,
+) -> (
+    AnyWindowHandle,
+    ConfigPaths,
+    tempfile::TempDir,
+    gitpoulpi_testkit::FixtureRepo,
+) {
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()
@@ -77,13 +84,12 @@ fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, ConfigPaths, tempfile::Tem
     let (window, _ws): (AnyWindowHandle, Entity<Workspace>) =
         cx.update(|cx| app::open_main_window(backend, cx).unwrap());
     cx.run_until_parked();
-    std::mem::forget(repo);
     cx.update_window(window, |_, w, cx| {
         settings::open(Some(Page::Integrations), w, cx);
     })
     .unwrap();
     settle(cx, window);
-    (window, paths, dir)
+    (window, paths, dir, repo)
 }
 
 fn on_view<R>(
@@ -143,7 +149,7 @@ fn the_integrations_view_has_the_chip_strip_the_account_card_the_ssh_and_radar_b
     cx: &mut TestAppContext,
 ) {
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, paths, _dir) = open(cx);
+    let (window, paths, _dir, _repo) = open(cx);
 
     // ---- The strip: one chip per profile of the product, then `+ Add profile`, on one line.
     let c0 = bounds(cx, window, "int-chip-0");
@@ -285,7 +291,7 @@ fn the_integrations_view_has_the_chip_strip_the_account_card_the_ssh_and_radar_b
 /// pasted newline is kept, and the lines are written when the keyboard leaves the area.
 #[gpui_kit::test]
 fn the_radar_namespaces_row_is_a_several_line_area(cx: &mut TestAppContext) {
-    let (window, paths, _dir) = open(cx);
+    let (window, paths, _dir, _repo) = open(cx);
     reveal(cx, window, "int-field-namespaces");
     let ns = bounds(cx, window, "int-field-namespaces");
     // The area shows the terminal's four rows, not one.

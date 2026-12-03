@@ -16,8 +16,7 @@ fn resize(cx: &mut TestAppContext, window: AnyWindowHandle, w: f32, h: f32) {
 
 fn window_of(cx: &mut TestAppContext, w: f32, h: f32) -> Win {
     let repo = repo_with(2);
-    let win = open_on(cx, repo.root());
-    std::mem::forget(repo);
+    let win = open_on(cx, repo.root()).keeping(repo);
     resize(cx, win.window, w, h);
     win
 }

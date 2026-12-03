@@ -20,7 +20,7 @@ use gpui_kit::{ClipboardItem, TestAppContext};
 const SENTENCE: &str = "Folder legacy left in place: in use by another program";
 
 fn open_locked(cx: &mut TestAppContext, repo: &gitpoulpi_testkit::FixtureRepo) -> Opened {
-    let prefs = tempfile::tempdir().unwrap();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     let backend = Backend::start(repo.root()).unwrap();
     cx.executor().allow_parking();
     cx.update(|cx| {

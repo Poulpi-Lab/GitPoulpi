@@ -37,7 +37,7 @@ fn len(cx: &mut TestAppContext, ws: &Entity<Workspace>, s: StatusSection) -> usi
 }
 
 fn open_dirty(cx: &mut TestAppContext, repo: &FixtureRepo, un: usize, st: usize) -> Opened {
-    let prefs = tempfile::tempdir().unwrap();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     let opened = open(cx, repo.root(), prefs.path());
     std::mem::forget(prefs);
     let ws = opened.1.clone();

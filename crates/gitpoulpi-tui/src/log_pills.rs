@@ -23,6 +23,64 @@ pub(crate) struct RefPopupState {
     pub(crate) opened_via_keyboard: bool,
     pub(crate) anchor_col: u16,
     pub(crate) anchor_row: u16,
+    /// Opened by a ref carried over the row's `+n` chip: the chip's cells.
+    /// Such a popup closes once the drag has left both the chip and the
+    /// popup (`drag_popup_step`); `None` for a hover or keyboard popup.
+    pub(crate) drag_anchor: Option<Rect>,
+}
+
+/// Where the `+n` chip of a Log row's Ref cell sits, as (first cell, width)
+/// inside a cell of `max_width` columns: the last span [`ref_pill_spans`]
+/// draws, laid out from the cell's left edge. `None` when the commit has no
+/// overflow (one pill or none).
+pub(crate) fn overflow_chip_span(pills: &[RefPill], max_width: usize) -> Option<(u16, u16)> {
+    if pills.len() < 2 {
+        return None;
+    }
+    let spans = ref_pill_spans(pills, max_width, Color::Reset, None);
+    let (chip, before) = spans.split_last()?;
+    let start: usize = before.iter().map(|s| display_width(&s.content)).sum();
+    let width = display_width(&chip.content);
+    // Clipped to the cell, like the column clips the drawn spans.
+    let width = width.min(max_width.saturating_sub(start));
+    (width > 0).then_some((start as u16, width as u16))
+}
+
+/// What a move of a carried ref does to the `+n` popup.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum DragPopupStep {
+    /// Leave it as it is (open or closed).
+    Keep,
+    /// Open (or retarget to) the popup of `commit`, hung from the chip.
+    Open { commit: Oid, chip: Rect },
+    /// Close the popup a drag opened: the pointer left its chip and it.
+    Close,
+}
+
+/// The rule behind a ref carried over the Log: over a row's `+n` chip, that
+/// commit's popup opens (a row of it then takes an exact drop); a popup a
+/// drag opened stays while the pointer is on its chip or inside it and
+/// closes once the drag has left both. A hover or keyboard popup is left to
+/// its own rules, except that a chip of another commit replaces it.
+///
+/// `open` is the open popup's commit and drag anchor, `popup_rect` where it
+/// is drawn, `chip_under` the chip under the pointer (commit, cells).
+pub(crate) fn drag_popup_step(
+    open: Option<(Oid, Option<Rect>)>,
+    popup_rect: Option<Rect>,
+    chip_under: Option<(Oid, Rect)>,
+    at: (u16, u16),
+) -> DragPopupStep {
+    let inside_popup = open.is_some() && popup_rect.is_some_and(|r| r.contains(at.into()));
+    if inside_popup {
+        return DragPopupStep::Keep;
+    }
+    match (open, chip_under) {
+        (Some((commit, _)), Some((under, _))) if commit == under => DragPopupStep::Keep,
+        (_, Some((commit, chip))) => DragPopupStep::Open { commit, chip },
+        (Some((_, Some(anchor))), None) if !anchor.contains(at.into()) => DragPopupStep::Close,
+        _ => DragPopupStep::Keep,
+    }
 }
 
 /// A gh-dash-style ref badge: an icon+name pill, colored by
@@ -743,5 +801,79 @@ mod tests {
         let (text, filled) = render_spans(&ref_pill_spans(&pills, 40, LANE_PALETTE[0], Some(40)));
         assert!(!text.contains('\u{21c9}'), "{text}");
         assert!(filled.len() <= 40);
+    }
+
+    #[test]
+    fn the_overflow_chip_is_the_last_span_of_the_cell() {
+        let pills = vec![
+            pill("fix_mentions", RefRowKind::Local, false),
+            pill("main", RefRowKind::Local, false),
+            pill("master", RefRowKind::Local, false),
+        ];
+        let (text, _) = render_spans(&ref_pill_spans(&pills, 30, LANE_PALETTE[0], None));
+        let (start, width) = overflow_chip_span(&pills, 30).expect("a chip");
+        // In display columns: the icon before it is a wide glyph.
+        let at = text.rfind(" +2 ").expect("the badge");
+        assert_eq!(
+            (start as usize, width),
+            (display_width(&text[..at]), 4),
+            "{text:?}"
+        );
+        assert_eq!(
+            overflow_chip_span(&pills[..1], 30),
+            None,
+            "one pill: no chip"
+        );
+    }
+
+    fn oid(n: u8) -> Oid {
+        Oid([n; 20])
+    }
+
+    #[test]
+    fn a_carried_ref_opens_the_popup_over_a_chip_and_closes_it_off_both() {
+        let chip = Rect::new(20, 5, 4, 1);
+        let popup = Rect::new(10, 6, 30, 2);
+        let (a, b) = (oid(1), oid(2));
+        // Over a chip, nothing open: that commit's popup opens.
+        assert_eq!(
+            drag_popup_step(None, None, Some((a, chip)), (21, 5)),
+            DragPopupStep::Open { commit: a, chip }
+        );
+        // Still on its chip, or inside the popup: it stays.
+        let open = Some((a, Some(chip)));
+        assert_eq!(
+            drag_popup_step(open, Some(popup), Some((a, chip)), (21, 5)),
+            DragPopupStep::Keep
+        );
+        assert_eq!(
+            drag_popup_step(open, Some(popup), None, (21, 5)),
+            DragPopupStep::Keep,
+            "the chip's cells keep it after the badge hides"
+        );
+        assert_eq!(
+            drag_popup_step(open, Some(popup), Some((b, chip)), (15, 7)),
+            DragPopupStep::Keep,
+            "inside the popup, over a chip it covers"
+        );
+        // Off both: it closes.
+        assert_eq!(
+            drag_popup_step(open, Some(popup), None, (60, 20)),
+            DragPopupStep::Close
+        );
+        // Another commit's chip retargets.
+        let other = Rect::new(20, 12, 4, 1);
+        assert_eq!(
+            drag_popup_step(open, Some(popup), Some((b, other)), (21, 12)),
+            DragPopupStep::Open {
+                commit: b,
+                chip: other
+            }
+        );
+        // A hover or keyboard popup is not closed by a drag.
+        assert_eq!(
+            drag_popup_step(Some((a, None)), Some(popup), None, (60, 20)),
+            DragPopupStep::Keep
+        );
     }
 }

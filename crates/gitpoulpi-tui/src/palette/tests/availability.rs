@@ -309,6 +309,35 @@ fn rebase_onto_a_ref_is_available_exactly_when_merge_is() {
     }
 }
 
+/// The Log's `+N` popup stands in for the Refs pane's selection: with it
+/// open, mark and drop act on its selected row, so they are offered even
+/// when the Refs pane has nothing selected.
+#[test]
+fn mark_and_drop_are_offered_on_the_open_ref_popup() {
+    let idle = PaletteContext::default();
+    assert!(unavailable_reason(PaletteCommand::MarkRefAsDropSource, idle).is_some());
+    let popup = PaletteContext {
+        ref_popup_row: true,
+        ..PaletteContext::default()
+    };
+    assert_eq!(
+        unavailable_reason(PaletteCommand::MarkRefAsDropSource, popup),
+        None
+    );
+    assert!(
+        unavailable_reason(PaletteCommand::DropMarkedRefHere, popup).is_some(),
+        "nothing marked yet"
+    );
+    let marked = PaletteContext {
+        ref_marked: true,
+        ..popup
+    };
+    assert_eq!(
+        unavailable_reason(PaletteCommand::DropMarkedRefHere, marked),
+        None
+    );
+}
+
 /// Availability is contextual, and the reason is always populated when
 /// a command is unavailable - a grayed row with no explanation would
 /// be worse than hiding it.

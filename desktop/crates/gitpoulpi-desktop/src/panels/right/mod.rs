@@ -234,11 +234,17 @@ impl RightPanel {
         let filter = cx.new(|cx| InputState::new(window, cx));
         let summary =
             cx.new(|cx| InputState::new(window, cx).placeholder(msg::composer::SUMMARY.get()));
+        crate::hints::follow(&summary, || msg::composer::SUMMARY.get().to_string(), cx);
         let description = cx.new(|cx| {
             TextareaState::new(window, cx)
                 .auto_grow(3, 3)
                 .placeholder(msg::composer::DESCRIPTION.get())
         });
+        crate::hints::follow_area(
+            &description,
+            || msg::composer::DESCRIPTION.get().to_string(),
+            cx,
+        );
         let subs = vec![
             cx.subscribe(&filter, |this, _, ev: &InputEvent, cx| {
                 if matches!(ev, InputEvent::Change) {

@@ -128,6 +128,22 @@ impl RightPanel {
         }
     }
 
+    /// The hints of the summary and description fields (they follow the interface language).
+    pub fn composer_hints(&self, cx: &gpui_kit::App) -> (String, String) {
+        (
+            self.summary
+                .read(cx)
+                .presentation()
+                .placeholder()
+                .to_string(),
+            self.description
+                .read(cx)
+                .presentation()
+                .placeholder()
+                .to_string(),
+        )
+    }
+
     pub fn summary_text(&self, cx: &gpui_kit::App) -> String {
         self.summary.read(cx).value().to_string()
     }

@@ -50,6 +50,9 @@ pub(super) struct RowsContext {
     pub total: usize,
     /// The Date column's pattern (`date_time_format`).
     pub dates: gitpoulpi_app::dates::DateSettings,
+    /// `ui.log_wip_counts_in_message`: the WIP row's counts go in its message while the Changes column is
+    /// hidden.
+    pub wip_counts_in_message: bool,
     /// The share of the lane colour a row is tinted with (`graph_lane_background = row_tint`), or none.
     pub tint: Option<f32>,
     /// `ui.avatars` and `ui.avatar_fallback`: where author avatars are drawn, and what stands in for a picture.
@@ -73,8 +76,30 @@ struct Cells {
     sha: String,
     /// The commit the Changes cell describes (none on the WIP and stash rows).
     commit: Option<gitpoulpi_core::domain::Oid>,
+    /// The WIP row's change counts, when they go in the Changes column.
+    changes: Option<gpui_kit::Div>,
     /// What each cell says on hover (empty on the WIP and stash rows).
     tips: super::tips::CellTips,
+}
+
+/// Where the WIP row's change counts go (the terminal UI's `log_table::wip::WipCountsAt`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WipCountsAt {
+    Message,
+    ChangesColumn,
+    Nowhere,
+}
+
+/// The Changes column, when shown, owns the WIP counts; otherwise they ride in the message when
+/// `ui.log_wip_counts_in_message` is on (`crates/gitpoulpi-tui/src/log_table/wip.rs`, `wip_counts_at`).
+pub fn wip_counts_at(order: &[LogColumn], in_message_setting: bool) -> WipCountsAt {
+    if order.contains(&LogColumn::Changes) {
+        WipCountsAt::ChangesColumn
+    } else if in_message_setting {
+        WipCountsAt::Message
+    } else {
+        WipCountsAt::Nowhere
+    }
 }
 
 /// The band a row is tinted with (`graph_lane_background = row_tint`): its lane colour at the strength's
@@ -220,13 +245,20 @@ impl RowsContext {
         };
         let (selection, hover) = (skin.selection, skin.hover);
         // Each column's cell, laid out in the order the user chose (a hidden column has none).
-        let changes_cell = match cells.commit {
-            Some(oid) => super::stats::cell(
+        let changes_cell = match (cells.commit, cells.changes) {
+            (Some(oid), _) => super::stats::cell(
                 self.stats.get(&oid),
                 crate::zoom::scale(super::columns::CHANGES_W),
                 skin,
             ),
-            None => div().w(zpx(super::columns::CHANGES_W)).flex_none(),
+            (None, Some(counts)) => div()
+                .w(zpx(super::columns::CHANGES_W))
+                .flex_none()
+                .px_2()
+                .flex()
+                .items_center()
+                .child(counts.debug_selector(|| "log-wip-counts-changes".into())),
+            (None, None) => div().w(zpx(super::columns::CHANGES_W)).flex_none(),
         };
         let changes_cell = {
             let cell = changes_cell.id(("log-changes-tip", ix));
@@ -479,6 +511,7 @@ impl RowsContext {
             },
             sha: node.id.to_hex()[..7].to_string(),
             commit: Some(node.id),
+            changes: None,
             tips: super::tips::for_commit(node, &self.dates, self.stats.get(&node.id)),
         }
     }
@@ -512,6 +545,14 @@ impl RowsContext {
                     .child("+")
                     .child(format!("{added}")),
             );
+        // The terminal UI's rule (`log_table::wip_counts_at`): the Changes column, when shown, owns the
+        // counts; else they ride in the message while `ui.log_wip_counts_in_message` is on.
+        let at = wip_counts_at(&self.order, self.wip_counts_in_message);
+        let (in_message, wip_changes) = match at {
+            WipCountsAt::Message => (Some(counts), None),
+            WipCountsAt::ChangesColumn => (None, Some(counts)),
+            WipCountsAt::Nowhere => (None, None),
+        };
         let message = h_flex()
             .flex_1()
             .min_w_0()
@@ -524,7 +565,9 @@ impl RowsContext {
                     .child(strings::WIP_PLACEHOLDER),
             )
             .child(div().flex_1())
-            .child(counts);
+            .when_some(in_message, |d, counts| {
+                d.child(counts.debug_selector(|| "log-wip-counts-message".into()))
+            });
         Cells {
             ref_cell: h_flex(),
             graphic: self.data.layout.graphic(entry).map(|g| (g, false)),
@@ -534,6 +577,7 @@ impl RowsContext {
             date: String::new(),
             sha: String::new(),
             commit: None,
+            changes: wip_changes,
             tips: Default::default(),
         }
     }
@@ -567,6 +611,7 @@ impl RowsContext {
             date,
             sha,
             commit: None,
+            changes: None,
             tips: Default::default(),
         }
     }

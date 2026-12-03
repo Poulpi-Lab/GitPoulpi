@@ -6,12 +6,12 @@
 //! control cancel. A refused entry keeps the dialog open with the reason under the fields; nothing is
 //! submitted until the validation passes.
 
+use crate::check::Checkbox;
 use crate::movable::Movable as _;
 use crate::zoom::zpx;
 use std::rc::Rc;
 
 use gpui_kit::component::{
-    checkbox::Checkbox,
     h_flex,
     input::{Input, InputEvent, InputState, Textarea, TextareaState},
     v_flex, WindowExt as _,

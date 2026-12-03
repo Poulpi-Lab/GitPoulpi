@@ -39,6 +39,7 @@ pub mod agent_view;
 #[cfg(feature = "ai")]
 pub mod ai;
 pub mod app;
+pub mod check;
 pub mod cli;
 pub mod clone_view;
 pub mod commands;
@@ -51,6 +52,7 @@ pub mod fonts;
 pub mod form_dialog;
 pub mod graph;
 pub mod help;
+pub mod hints;
 pub mod history;
 pub mod hosting;
 pub mod info;

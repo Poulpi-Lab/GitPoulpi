@@ -148,6 +148,7 @@ impl WriteAi {
         let dir = gitpoulpi_config::ConfigPaths::discover().map(|p| p.config_dir().to_path_buf());
         let recent = dir.as_deref().map(load_recent).unwrap_or_default();
         let hint = cx.new(|cx| InputState::new(window, cx).placeholder(msg::AI_PLACEHOLDER.get()));
+        crate::hints::follow(&hint, || msg::AI_PLACEHOLDER.get().to_string(), cx);
         let subs = vec![cx.subscribe_in(
             &hint,
             window,

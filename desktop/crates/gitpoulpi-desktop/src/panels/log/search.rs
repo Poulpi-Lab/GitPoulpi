@@ -35,6 +35,11 @@ impl SearchState {
         let input = cx.new(|cx| {
             InputState::new(window, cx).placeholder(msg::search::EMPTY_NOTHING_YET.get())
         });
+        crate::hints::follow(
+            &input,
+            || msg::search::EMPTY_NOTHING_YET.get().to_string(),
+            cx,
+        );
         let subs = vec![cx.subscribe_in(
             &input,
             window,

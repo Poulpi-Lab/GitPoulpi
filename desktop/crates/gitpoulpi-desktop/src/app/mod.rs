@@ -150,7 +150,13 @@ fn open_shell(
     crate::folder_picker::install_session(store.clone());
     let opened = gpui_kit::open_window(window_options(cx), cx, move |window, cx| {
         window.set_window_title("GitPoulpi");
+        // A `system` theme is GitPoulpi Dark or Light as the desktop's appearance is, and follows it live.
+        PrefsStore::set_system_dark(cx, crate::theme::is_dark(window.appearance()));
         cx.new(|cx| {
+            cx.observe_window_appearance(window, |_, window, cx| {
+                PrefsStore::set_system_dark(cx, crate::theme::is_dark(window.appearance()));
+            })
+            .detach();
             let mut shell = Shell::new(session, store, window, cx);
             shell.start_agent(window, cx);
             fill(&mut shell, window, cx);

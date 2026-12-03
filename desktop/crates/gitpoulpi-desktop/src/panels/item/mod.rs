@@ -230,6 +230,11 @@ impl ItemView {
                 .auto_grow(3, 8)
                 .placeholder(msg::item_view::COMPOSER_PLACEHOLDER.get())
         });
+        crate::hints::follow_area(
+            &composer,
+            || msg::item_view::COMPOSER_PLACEHOLDER.get().to_string(),
+            cx,
+        );
         let subs = vec![cx.subscribe_in(
             &composer,
             window,

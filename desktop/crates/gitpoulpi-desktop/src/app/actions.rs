@@ -71,10 +71,7 @@ fn reapply_theme(cx: &mut App) {
 
 /// Shows a theme without keeping it (a picker's highlight): the whole window repaints in it.
 pub fn preview_theme(slug: &str, cx: &mut App) {
-    let slug = match gitpoulpi_config::theme::canonical_slug(slug) {
-        "" | gitpoulpi_config::THEME_SYSTEM => theme::DEFAULT_THEME.to_string(),
-        s => s.to_string(),
-    };
+    let slug = PrefsStore::get(cx).resolve_theme(slug);
     theme::apply(&theme::find_preset(&slug), cx);
     PrefsStore::touch(cx);
 }

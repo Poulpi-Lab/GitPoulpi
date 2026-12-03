@@ -9,6 +9,7 @@
 //! `FlowRun` request of action `pick_up` (`gitpoulpi_link::flow::issue::PickUp`), journaled like every
 //! flow action.
 
+use crate::check::Checkbox;
 use crate::movable::Movable as _;
 use crate::zoom::zpx;
 use std::path::PathBuf;
@@ -28,7 +29,6 @@ use gitpoulpi_link::flow::issue::{
 };
 use gitpoulpi_link::hosting_task::ClientFactory;
 use gpui_kit::component::{
-    checkbox::Checkbox,
     h_flex,
     input::{Input, InputEvent, InputState},
     v_flex, WindowExt as _,
@@ -174,6 +174,11 @@ impl IssueFlowDialog {
         let title = cx.new(|cx| InputState::new(window, cx));
         let reference =
             cx.new(|cx| InputState::new(window, cx).placeholder(msg::ISSUE_HINT_REFERENCE.get()));
+        crate::hints::follow(
+            &reference,
+            || msg::ISSUE_HINT_REFERENCE.get().to_string(),
+            cx,
+        );
         let subs = vec![
             cx.subscribe_in(
                 &title,

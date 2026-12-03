@@ -42,6 +42,8 @@ pub struct PrefsStore {
     /// every frontend writes them (the primary to `desktop.toml`, another installation to its entry).
     real_identity: bool,
     overrides: Overrides,
+    /// The desktop is in a dark appearance (what `system` follows); dark until a window says otherwise.
+    system_dark: bool,
     loaded: Loaded,
     dates: DateSettings,
     watch: Watch,
@@ -76,6 +78,7 @@ impl PrefsStore {
             identity,
             real_identity,
             overrides,
+            system_dark: true,
             loaded,
             dates,
             watch,
@@ -156,10 +159,31 @@ impl PrefsStore {
     pub fn theme_slug(&self) -> String {
         let stored = self.loaded.look.get("theme").map_or("", String::as_str);
         let slug = self.overrides.theme.as_deref().unwrap_or(stored);
+        self.resolve_theme(slug)
+    }
+
+    /// The preset a theme slug stands for here: `system` (or nothing) is GitPoulpi Dark or Light, as the
+    /// desktop's appearance is.
+    pub fn resolve_theme(&self, slug: &str) -> String {
         match gitpoulpi_config::theme::canonical_slug(slug) {
-            "" | gitpoulpi_config::THEME_SYSTEM => theme::DEFAULT_THEME.to_string(),
+            "" | gitpoulpi_config::THEME_SYSTEM => theme::system_slug(self.system_dark).to_string(),
             slug => slug.to_string(),
         }
+    }
+
+    /// The desktop switched between its light and dark appearance (the window says so): a `system` theme
+    /// follows at once.
+    pub fn set_system_dark(cx: &mut App, dark: bool) {
+        if Self::get(cx).system_dark == dark {
+            return;
+        }
+        cx.global_mut::<PrefsStore>().system_dark = dark;
+        let slug = Self::get(cx).theme_slug();
+        let current = cx.try_global::<theme::CurrentTheme>().map(|c| c.0.clone());
+        if current.as_deref() != Some(slug.as_str()) {
+            theme::apply(&theme::find_preset(&slug), cx);
+        }
+        Self::touch(cx);
     }
 
     /// The graph's colour palette: `None` follows the theme's own.
@@ -226,6 +250,8 @@ impl PrefsStore {
         gitpoulpi_i18n::set(lang);
         gitpoulpi_i18n::set_translate_git_terms(translate);
         gitpoulpi_i18n::set_english_git_terms(english);
+        // The text fields' hints are strings the toolkit keeps: they are put in the new language too.
+        crate::hints::refresh(cx);
         cx.set_global(LaneTheme(lane));
         cx.set_global(theme::InputColor(input));
         theme::apply(&theme::find_preset(&slug), cx);
@@ -296,6 +322,7 @@ impl PrefsStore {
     pub fn touch(cx: &mut App) {
         cx.global_mut::<PrefsStore>().epoch += 1;
         crate::settings::values::refresh(Self::get(cx));
+        crate::hints::refresh(cx);
         cx.refresh_windows();
     }
 

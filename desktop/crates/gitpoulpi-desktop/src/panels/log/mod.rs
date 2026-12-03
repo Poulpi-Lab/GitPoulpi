@@ -372,6 +372,16 @@ impl LogPanel {
     }
 
     /// Number of rows shown, WIP and stash rows included.
+    /// The search field's hint (it follows the interface language).
+    pub fn search_hint(&self, cx: &App) -> String {
+        self.search
+            .input
+            .read(cx)
+            .presentation()
+            .placeholder()
+            .to_string()
+    }
+
     pub fn row_count(&self) -> usize {
         self.data.entry_count()
     }
@@ -605,6 +615,9 @@ impl LogPanel {
             total: self.data.entry_count(),
             dates: crate::prefs::PrefsStore::get(cx).dates().clone(),
             tint: tint_share(crate::prefs::PrefsStore::get(cx)),
+            wip_counts_in_message: crate::prefs::PrefsStore::get(cx)
+                .ui()
+                .log_wip_counts_in_message,
             avatars: avatar::placement(crate::prefs::PrefsStore::get(cx).ui()),
             avatar_fallback: crate::prefs::PrefsStore::get(cx).ui().avatar_fallback,
             pictures: self.sync_pictures(cx),

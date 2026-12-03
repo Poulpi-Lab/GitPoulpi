@@ -506,6 +506,7 @@ impl InsightPanel {
 
     pub(super) fn open_goto(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let input = cx.new(|cx| InputState::new(window, cx).placeholder(bv::GOTO_PROMPT.get()));
+        crate::hints::follow(&input, || bv::GOTO_PROMPT.get().to_string(), cx);
         // A paste into the prompt keeps its digits (at most nine, like the terminal UI's).
         crate::paste::set_rule(&input, crate::paste::Rule::Digits(9), cx);
         self._subs.push(cx.subscribe_in(

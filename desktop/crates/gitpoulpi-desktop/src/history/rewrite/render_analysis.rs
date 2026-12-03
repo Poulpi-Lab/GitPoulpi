@@ -1,6 +1,7 @@
 //! The screens of the Secrets, Identities and Size tabs. Nothing here decides anything: every control calls
 //! a method of `analysis.rs`, the one its key reaches too.
 
+use crate::check::Checkbox;
 use crate::zoom::zpx;
 use gitpoulpi_app::rewrite_analysis::identities as ident_model;
 use gitpoulpi_app::rewrite_analysis::secrets::rule_text;
@@ -9,7 +10,6 @@ use gitpoulpi_core::domain::rewrite::{human_size, BlobState};
 use gitpoulpi_i18n::msg::{
     rewrite_identities as m, rewrite_secrets as s, rewrite_size as z, rewrite_view as t,
 };
-use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{

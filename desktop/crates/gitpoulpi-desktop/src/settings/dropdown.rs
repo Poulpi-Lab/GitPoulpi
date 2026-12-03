@@ -254,10 +254,7 @@ impl SettingsView {
             return;
         };
         d.previewing = true;
-        let slug = match gitpoulpi_config::theme::canonical_slug(&slug) {
-            "" | gitpoulpi_config::THEME_SYSTEM => theme::DEFAULT_THEME.to_string(),
-            s => s.to_string(),
-        };
+        let slug = PrefsStore::get(cx).resolve_theme(&slug);
         theme::apply(&theme::find_preset(&slug), cx);
         // The Colors row follows the preview, and the whole window repaints in it (not only this view).
         self.build_pages(cx);

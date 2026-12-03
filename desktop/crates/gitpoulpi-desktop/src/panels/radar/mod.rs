@@ -160,6 +160,7 @@ impl RadarView {
         let input = cx.new(|cx| {
             InputState::new(window, cx).placeholder(msg::radar::FILTER_PROMPT.get().to_string())
         });
+        crate::hints::follow(&input, || msg::radar::FILTER_PROMPT.get().to_string(), cx);
         let subs = vec![cx.subscribe_in(
             &input,
             window,

@@ -265,6 +265,15 @@ impl ReviewView {
                 .auto_grow(3, 8)
                 .placeholder(gitpoulpi_i18n::msg::review_view::COMPOSE_PLACEHOLDER.get())
         });
+        crate::hints::follow_area(
+            &composer,
+            || {
+                gitpoulpi_i18n::msg::review_view::COMPOSE_PLACEHOLDER
+                    .get()
+                    .to_string()
+            },
+            cx,
+        );
         let diff = cx.new(|cx| DiffPane::new(window, cx));
         let commit_diff = cx.new(|cx| DiffPane::new(window, cx));
         let subs = vec![

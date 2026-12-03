@@ -104,6 +104,14 @@ impl HomeView {
         let km = gitpoulpi_app::keymap::current();
         let hint = msg::home::search_prompt(format!(" ({})", km.shown(Action::HomeSearch)));
         let input = cx.new(|cx| InputState::new(window, cx).placeholder(hint));
+        crate::hints::follow(
+            &input,
+            || {
+                let km = gitpoulpi_app::keymap::current();
+                msg::home::search_prompt(format!(" ({})", km.shown(Action::HomeSearch)))
+            },
+            cx,
+        );
         let subs = vec![cx.subscribe_in(
             &input,
             window,

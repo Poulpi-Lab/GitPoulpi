@@ -103,6 +103,7 @@ impl ActivityView {
     ) -> Self {
         let filter =
             cx.new(|cx| InputState::new(window, cx).placeholder(m::FILTER_PLACEHOLDER.get()));
+        crate::hints::follow(&filter, || m::FILTER_PLACEHOLDER.get().to_string(), cx);
         let subs = vec![cx.subscribe_in(
             &filter,
             window,

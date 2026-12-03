@@ -8,6 +8,7 @@
 //! repositories check boxes. The AI text is one text area switched between "every action" and each action
 //! by the scope group; empty text means nothing there.
 
+use crate::check::Checkbox;
 use crate::movable::Movable as _;
 use crate::zoom::zpx;
 use gitpoulpi_config::WorkspaceAi;
@@ -15,7 +16,6 @@ use gitpoulpi_i18n::msg::workspace_ai as ai_m;
 use gitpoulpi_i18n::msg::workspaces as m;
 use gitpoulpi_link::workspace_task::Draft;
 use gpui_kit::component::{
-    checkbox::Checkbox,
     h_flex,
     input::{Input, InputEvent, InputState, Textarea, TextareaState},
     radio::Radio,

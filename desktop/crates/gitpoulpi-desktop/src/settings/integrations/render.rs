@@ -5,11 +5,11 @@
 //! block (inline checkboxes, then the Namespaces field and the review mode choice stacked under their
 //! labels). The rows are the page model's ([`super::rows`]); a row only gets another look here.
 
+use crate::check::Checkbox;
 use gitpoulpi_app::settings::{Btn, Control};
 use gitpoulpi_config::{Integration, SshMode};
 use gitpoulpi_i18n::msg::{integrations as msg, integrations_page as msg2, local_issues as lmsg};
 use gpui_kit::component::{
-    checkbox::Checkbox,
     h_flex,
     input::{Input, Textarea},
     v_flex,

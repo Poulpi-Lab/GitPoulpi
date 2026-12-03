@@ -324,26 +324,11 @@ impl SettingsView {
         match &row.control {
             Control::Toggle(on) => {
                 let (me, key, on) = (me.clone(), key, *on);
-                // The terminal UI's `[x]` / `[ ]`: a box whose edge always shows, filled when on. The kit's
-                // checkbox draws an unchecked box in the input colour, which a dark theme hides (a switch
-                // that is off, Translate git terms for one, then looked like a row without a control).
-                let (edge, fill) = toggle_colors(on, skin);
-                div()
+                // The shared box (`crate::check`): its edge shows in every theme, unticked included.
+                crate::check::mark(on, skin)
                     .id(("set-toggle", ix))
                     .debug_selector(move || format!("set-toggle-{ix}"))
-                    .flex_none()
-                    .size(zpx(16.0))
-                    .rounded(zpx(3.0))
-                    .border_1()
-                    .border_color(edge)
-                    .bg(fill)
-                    .flex()
-                    .items_center()
-                    .justify_center()
                     .cursor_pointer()
-                    .text_xs()
-                    .text_color(skin.on_accent)
-                    .when(on, |d| d.child("\u{2713}"))
                     .on_click(move |_, window, cx| {
                         let key = key.clone();
                         let _ = me.update(cx, |v, cx| v.edit(&key, Edit::Toggle(!on), window, cx));
@@ -655,14 +640,9 @@ impl SettingsView {
     }
 }
 
-/// The edge and the fill of a Settings checkbox: the accent when it is on; off, the input fill inside an
-/// edge in the muted text colour, which every theme keeps readable on its background.
+/// The edge and the fill of a Settings checkbox: the shared box's (`crate::check::colors`).
 pub fn toggle_colors(on: bool, skin: &Skin) -> (gpui_kit::Hsla, gpui_kit::Hsla) {
-    if on {
-        (skin.accent, skin.accent)
-    } else {
-        (skin.muted, skin.input_bg)
-    }
+    crate::check::colors(on, skin)
 }
 
 fn muted(text: String, skin: &Skin) -> AnyElement {

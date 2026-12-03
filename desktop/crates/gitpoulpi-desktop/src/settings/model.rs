@@ -102,7 +102,8 @@ impl Facts for DesktopFacts<'_> {
 
     fn theme_options(&self) -> Vec<(String, String)> {
         let mut out = vec![(
-            settings_ui::THEME_SYSTEM.get().to_string(),
+            // The desktop's own word: `system` follows the desktop's light or dark appearance.
+            gitpoulpi_i18n::msg::desktop::THEME_SYSTEM.get().to_string(),
             gitpoulpi_config::THEME_SYSTEM.to_string(),
         )];
         out.extend(theme::all_presets().into_iter().map(|t| (t.name, t.slug)));

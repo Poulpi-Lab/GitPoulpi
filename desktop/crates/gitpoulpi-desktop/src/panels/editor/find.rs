@@ -19,6 +19,7 @@ impl EditorPanel {
             .filter(|s| !s.contains('\n') && !s.is_empty());
         if self.find.is_none() {
             let input = cx.new(|cx| InputState::new(window, cx).placeholder(msg::FIND.get()));
+            crate::hints::follow(&input, || msg::FIND.get().to_string(), cx);
             self._subs.push(cx.subscribe_in(
                 &input,
                 window,
@@ -144,6 +145,15 @@ impl EditorPanel {
             InputState::new(window, cx)
                 .placeholder(gitpoulpi_i18n::msg::desktop::GO_TO_LINE_PLACEHOLDER.get())
         });
+        crate::hints::follow(
+            &input,
+            || {
+                gitpoulpi_i18n::msg::desktop::GO_TO_LINE_PLACEHOLDER
+                    .get()
+                    .to_string()
+            },
+            cx,
+        );
         self._subs.push(cx.subscribe_in(
             &input,
             window,

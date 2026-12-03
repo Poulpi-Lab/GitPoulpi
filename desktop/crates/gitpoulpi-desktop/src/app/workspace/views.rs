@@ -600,17 +600,23 @@ impl Workspace {
     ) {
         use crate::commands::editor_ops::EditorOp as E;
         if let E::Open = op {
-            // The terminal UI's order: the file the centre shows (the diff's, a commit's diff included:
-            // its working-tree copy), else the selected working-tree file, else a diff under a view.
-            let shown = (self.center == Center::Diff)
-                .then(|| self.diff.read(cx).current_path())
-                .flatten();
+            // The terminal UI's order (`PaletteCommand::EditInWorkingDirectory`): the file the centre shows
+            // (the File View's, else the diff's, a commit's diff included), else the file the Status pane or
+            // the commit points at, else a diff under a view. Always the working-tree copy of that path.
+            let shown = match self.center {
+                Center::Diff => self.diff.read(cx).current_path(),
+                Center::Insight => self
+                    .views
+                    .insight
+                    .as_ref()
+                    .map(|i| i.read(cx).target().path.clone()),
+                _ => None,
+            };
             let path = shown
                 .or_else(|| {
                     self.right
                         .read(cx)
                         .current_file()
-                        .filter(|(_, side)| *side != crate::ref_target::FileSide::Commit)
                         .map(|(p, _)| PathBuf::from(p))
                 })
                 .or_else(|| {

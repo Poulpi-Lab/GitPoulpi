@@ -13,8 +13,8 @@ mod repo_ops_common;
 
 mod blame_window;
 mod commit_pane_menu_window;
-mod diff_text_window;
 mod diff_edit_window;
+mod diff_text_window;
 mod diff_toggles_window;
 mod diff_tui_parity_window;
 mod editor_window;

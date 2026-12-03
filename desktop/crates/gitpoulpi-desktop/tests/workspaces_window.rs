@@ -734,12 +734,19 @@ fn the_search_opens_on_every_kind_and_unticking_a_chip_leaves_that_kind_out(
     wait_commits(cx, &ws, 2);
     press(cx, w.window, "ctrl-alt-f");
     let v = search_view(cx);
-    assert_eq!(v.read_with(cx, |v, _| v.chips()), [true; 8], "every kind is searched");
+    assert_eq!(
+        v.read_with(cx, |v, _| v.chips()),
+        [true; 8],
+        "every kind is searched"
+    );
     let (on, off) = cx.update(|cx| {
         let skin = cx.global::<gitpoulpi_desktop::theme::Skin>();
         (chip_look(true, skin), chip_look(false, skin))
     });
-    assert!(on.fill.is_some() && off.fill.is_none(), "a ticked chip is filled");
+    assert!(
+        on.fill.is_some() && off.fill.is_none(),
+        "a ticked chip is filled"
+    );
     type_query(cx, &w, "feature");
     wait_clock(cx, "a branch and a tag", |cx| {
         let l = labels(cx);

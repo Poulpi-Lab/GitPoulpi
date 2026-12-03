@@ -29,7 +29,11 @@ fn dirty() -> FixtureRepo {
         .commit_file("notes.txt", SOURCE, "add notes")
         .unwrap()
         .build();
-    std::fs::write(repo.root().join("notes.txt"), "alpha\nbeta changed\ngamma\n").unwrap();
+    std::fs::write(
+        repo.root().join("notes.txt"),
+        "alpha\nbeta changed\ngamma\n",
+    )
+    .unwrap();
     repo
 }
 
@@ -65,7 +69,12 @@ fn wait_editor(cx: &mut TestAppContext, ws: &Entity<Workspace>) -> Entity<Editor
 }
 
 /// Types `text` the way the platform delivers it: through the focused input handler.
-fn type_text(cx: &mut TestAppContext, window: AnyWindowHandle, ed: &Entity<EditorPanel>, text: &str) {
+fn type_text(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    ed: &Entity<EditorPanel>,
+    text: &str,
+) {
     cx.update_window(window, |_, w, cx| {
         ed.update(cx, |e, cx| e.replace_text_in_range(None, text, w, cx))
     })
@@ -191,12 +200,120 @@ fn a_file_deleted_from_the_working_tree_is_refused(cx: &mut TestAppContext) {
     let (window, ws) = open_diff_by_click(cx, &repo);
     press(cx, window, "e");
     assert!(editor(cx, &ws).is_none(), "nothing to edit");
-    let said = cx.update(|cx| {
-        gitpoulpi_desktop::commands::status::current(cx).map(|s| s.to_string())
-    });
+    let said =
+        cx.update(|cx| gitpoulpi_desktop::commands::status::current(cx).map(|s| s.to_string()));
     assert_eq!(
         said.as_deref(),
         Some(gitpoulpi_i18n::msg::editor::not_in_tree("notes.txt").as_str())
     );
-    assert!(ws.read_with(cx, |ws, _| ws.diff_is_open()), "the diff stays");
+    assert!(
+        ws.read_with(cx, |ws, _| ws.diff_is_open()),
+        "the diff stays"
+    );
+}
+
+/// The palette's Edit in Working Directory, typed and run with Enter as a person would.
+fn palette_edit(cx: &mut TestAppContext, window: AnyWindowHandle) {
+    use gitpoulpi_desktop::commands::{context, palette};
+    // The window's own state, as Ctrl+P reads it.
+    let picker = cx
+        .update_window(window, |_, w, cx| {
+            let state = context::window_state(w, cx);
+            palette::open_with_state(state, w, cx)
+        })
+        .unwrap();
+    cx.run_until_parked();
+    let label = gitpoulpi_i18n::msg::palette::FILE_EDIT_IN_WORKING_DIRECTORY.get();
+    cx.update_window(window, |_, w, cx| {
+        picker.update(cx, |p, cx| p.set_query(label, w, cx))
+    })
+    .unwrap();
+    cx.run_until_parked();
+    let dim = picker.read_with(cx, |p, _| p.rows().first().map(|r| r.dim));
+    assert_eq!(dim, Some(false), "the row is offered");
+    press(cx, window, "enter");
+}
+
+/// a.txt and b.txt committed together (HEAD, with the fixture's message file), both edited in the working tree.
+fn two_files() -> FixtureRepo {
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .write_worktree("a.txt", b"a\n")
+        .unwrap()
+        .stage("a.txt")
+        .unwrap()
+        .write_worktree("b.txt", b"b\n")
+        .unwrap()
+        .stage("b.txt")
+        .unwrap()
+        .commit("add a and b")
+        .unwrap()
+        .build();
+    std::fs::write(repo.root().join("a.txt"), "a on disk\n").unwrap();
+    std::fs::write(repo.root().join("b.txt"), "b on disk\n").unwrap();
+    repo
+}
+
+fn select_commit_file(cx: &mut TestAppContext, ws: &Entity<Workspace>, path: &'static str) {
+    ws.update(cx, |ws, cx| {
+        ws.right.update(cx, |r, cx| {
+            r.select_file(path, gitpoulpi_desktop::ref_target::FileSide::Commit, cx)
+        })
+    });
+    cx.run_until_parked();
+}
+
+/// From the Log, with a commit's file selected and no view open, the palette edits that file's working-tree
+/// copy (the terminal UI's `insight_target_path` includes the commit's file).
+#[gpui_kit::test]
+fn the_palette_edits_the_working_copy_of_the_commit_file_selected(cx: &mut TestAppContext) {
+    let repo = two_files();
+    let (window, ws) = commit_ops_common::open_log(cx, &repo, 2);
+    commit_ops_common::remember_all(cx, &ws);
+    commit_ops_common::select(cx, &ws, commit_ops_common::oid(&repo, "HEAD"));
+    wait_until(cx, "the commit's files", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.right.read(cx).commit_file_paths().len() >= 2
+        })
+    });
+    select_commit_file(cx, &ws, "b.txt");
+    assert!(!ws.read_with(cx, |ws, _| ws.diff_is_open()));
+    palette_edit(cx, window);
+    let ed = wait_editor(cx, &ws);
+    assert_eq!(
+        ed.read_with(cx, |e, _| e.path.clone()),
+        std::path::PathBuf::from("b.txt")
+    );
+    assert_eq!(ed.read_with(cx, |e, _| e.text().to_string()), "b on disk\n");
+}
+
+/// The File View's file wins over the file the pane has selected, as in the terminal UI.
+#[gpui_kit::test]
+fn the_palette_edits_the_file_views_file_first(cx: &mut TestAppContext) {
+    let repo = two_files();
+    let (window, ws) = commit_ops_common::open_log(cx, &repo, 2);
+    commit_ops_common::remember_all(cx, &ws);
+    commit_ops_common::select(cx, &ws, commit_ops_common::oid(&repo, "HEAD"));
+    wait_until(cx, "the commit's files", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.right.read(cx).commit_file_paths().len() >= 2
+        })
+    });
+    select_commit_file(cx, &ws, "a.txt");
+    commit_ops_common::run(cx, window, "palette.file_view");
+    wait_until(cx, "the File View", |cx| {
+        ws.read_with(cx, |ws, _| ws.insight_view().is_some())
+    });
+    // The pane's selection moves on; the File View still shows a.txt.
+    select_commit_file(cx, &ws, "b.txt");
+    assert!(ws.read_with(cx, |ws, _| ws.insight_view().is_some()));
+    palette_edit(cx, window);
+    let ed = wait_editor(cx, &ws);
+    assert_eq!(
+        ed.read_with(cx, |e, _| e.path.clone()),
+        std::path::PathBuf::from("a.txt")
+    );
 }

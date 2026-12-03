@@ -40,7 +40,9 @@ pub(crate) fn open_file_menu(
 }
 
 /// Rebuilds the rows of an open file menu in place (cursor kept): git's
-/// binary answer landed after the menu opened.
+/// binary answer landed after the menu opened. Only the rows that answer
+/// decides change; the others keep their place even when the state behind
+/// them moved on (LFS status landing adds an LFS row only to the next menu).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn refresh_file_menu(
     menu: &mut ContextMenu<FileContextAction>,
@@ -61,7 +63,7 @@ pub(crate) fn refresh_file_menu(
         menu.anchor_col,
         menu.anchor_row,
     );
-    menu.replace_entries(fresh.into_entries());
+    menu.refresh_rows(fresh.into_entries(), crate::pane_menu::binary_row);
 }
 
 /// Opens the "which file?" picker for a rule about `path` (a file or, with

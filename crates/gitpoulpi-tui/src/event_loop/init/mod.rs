@@ -221,6 +221,7 @@ pub(super) fn init(
     );
     let mut hosting = hosting;
     let restored_folds = crate::fold_state::load(&repo.root);
+    let restored_file_views = crate::file_views::load(&repo.root);
     hosting.restore_folded_groups(restored_folds.pr_groups.clone());
 
     let backend = crate::quiet_backend::QuietBackend::new(stdout);
@@ -677,8 +678,10 @@ pub(super) fn init(
         // --- third pane, presentation state ---
         // The Path/Tree toggle is per-mode: which layout suits the working
         // tree isn't necessarily what suits one commit's handful of files.
-        status_list_mode: FileListMode::Tree,
-        commit_list_mode: FileListMode::Path,
+        // Both, the sort and View all files are remembered per repository
+        // (`file_views`).
+        status_list_mode: restored_file_views.status_mode,
+        commit_list_mode: restored_file_views.commit_mode,
         collapsed_status_folders: restored_folds.status_set(),
         collapsed_status_sections,
         collapsed_commit_folders: restored_folds.commit_set(),
@@ -739,12 +742,13 @@ pub(super) fn init(
         commit_detail_status_height: 0,
         dragging_commit_message: false,
         // Descending path order for the commit's file list (the sort button).
-        commit_sort_desc: false,
+        commit_sort_desc: restored_file_views.commit_sort_desc,
         // `View all files`: show the commit's whole tree rather than the
         // paths it changed. Off by default -- "what did this commit do" is
         // the question the pane exists to answer, and listing a large
         // repository's entire tree is work nobody asked for until they ask.
-        view_all_files: false,
+        // Once asked, the choice is remembered for the repository.
+        view_all_files: restored_file_views.view_all_files,
         compare: None,
         compare_swapped: false,
         compare_keys: Vec::new(),
@@ -841,6 +845,7 @@ pub(super) fn init(
         // its `RefContextAction::Drop` rows act on. Only ever read by those
         // rows, which only that menu has.
         ref_drop_source: None,
+        ref_drop_pick: None,
         ref_drop_mark: None,
         // The "other refs on this commit" reveal popup. Not derived from
         // `hovered_commit` (see `RefPopupState`): it has its own
@@ -866,6 +871,7 @@ pub(super) fn init(
         hidden_sidebar_sections,
         sidebar_scope,
         last_saved_folds,
+        last_saved_file_views: restored_file_views,
         merge_layout_applied: false,
         merge_layout_saved: (None, 0),
         log_column_order,

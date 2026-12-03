@@ -219,8 +219,11 @@ fn view_all_files_on_the_wip_row_lists_the_working_tree() {
 /// clicks open - never ends the process.
 #[test]
 fn hammering_view_all_files_never_ends_the_process() {
-    let repo = many_files(300);
     for (cols, rows) in [(160u16, 40u16), (130, 30)] {
+        // A repository per launch: View all files is remembered per
+        // repository (`file_views`), so a shared one would start the second
+        // launch with it on and the click below would turn it off.
+        let repo = many_files(300);
         let (mut term, config) = launch(repo.root(), &format!("pty-vaf-hammer-{cols}"), cols, rows);
         let (c, r) = term.wait_for_text("View all files", STEP).unwrap();
         term.click(c + 6, r).unwrap();

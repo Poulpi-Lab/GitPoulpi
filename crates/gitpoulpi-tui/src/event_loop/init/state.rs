@@ -221,6 +221,9 @@ pub(in crate::event_loop) struct WindowState {
     /// Reveal in graph: the pending request and the flashing row.
     pub(in crate::event_loop) reveal: crate::ref_reveal::RevealState,
     pub(in crate::event_loop) ref_drop_source: Option<(String, RefRowKind)>,
+    /// A drop on a multi-ref Log row whose target is being picked
+    /// (`RefContextAction::DropPick`).
+    pub(in crate::event_loop) ref_drop_pick: Option<crate::ref_drop::DropPick>,
     /// The ref marked as the source of a keyboard "mark then drop" (`Refs: Mark as Drop Source`).
     pub(in crate::event_loop) ref_drop_mark: Option<(String, RefRowKind)>,
     pub(in crate::event_loop) ref_popup: Option<RefPopupState>,
@@ -246,6 +249,9 @@ pub(in crate::event_loop) struct WindowState {
     /// the content once the Log has painted rows (`tick`), then save.
     pub(in crate::event_loop) log_widths_autofit: bool,
     pub(in crate::event_loop) last_saved_folds: crate::fold_state::Folds,
+    /// The file lists' Path/Tree, sort and View all files as last saved
+    /// (`file_views`): the tick writes only when they changed.
+    pub(in crate::event_loop) last_saved_file_views: crate::file_views::FileViews,
     pub(in crate::event_loop) log_column_order: Vec<LogColumn>,
     /// The Log column the keyboard has picked (`Shift+C`, then `Tab`, `<` / `>`,
     /// `[` / `]`): `Some` while that mode is on.

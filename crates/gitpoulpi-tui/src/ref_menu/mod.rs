@@ -139,6 +139,10 @@ pub(crate) enum RefContextAction {
     /// dragged ref travels beside the menu (`RefActionCtx::drop_source`),
     /// the row's own `full_name` is the target it was dropped on.
     Drop(DropOp),
+    /// The first step of a drop on a Log row carrying several refs: the
+    /// `n`th ref of `ref_drop::row_drop_targets` is the target; opens the
+    /// drop menu for it (`DropPick` in the window's state holds the list).
+    DropPick(u8),
     /// A row of the left pane's section checklist (`sections_menu`): check
     /// or uncheck one section. Runs without closing the menu.
     ToggleSidebarSection(SidebarSection),

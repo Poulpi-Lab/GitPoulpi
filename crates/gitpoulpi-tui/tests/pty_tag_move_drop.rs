@@ -136,6 +136,13 @@ fn dropping_a_tag_on_a_descendant_offers_a_plain_move_and_both_merges() {
     let old_object = git(&root, &["rev-parse", "refs/tags/v1"]);
 
     drop_tag_on(&mut term, "v1", "third", "main");
+    // `third` also carries the tag `late`: the drop asks which ref is meant,
+    // the dropped-on pill first and selected, so Enter takes main.
+    term.wait_for("the target picker", STEP, |s| {
+        s.contains("Drop v1 on which ref?")
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    term.send_keys("Enter").unwrap();
     let menu = term
         .wait_for("the drop menu", STEP, |s| s.contains("Move tag v1 here"))
         .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));

@@ -618,15 +618,26 @@ fn the_theme_dropdown_previews_while_moving_and_esc_restores(cx: &mut TestAppCon
         .expect("the Theme band is the first row");
     v.simulate_click(pick.center(), gpui_kit::Modifiers::none());
     assert!(on_view(cx, window, |v, _, _| v.dropdown().is_some()));
-    // "System" and the first preset are both the default theme: step past it.
-    press(cx, window, "down down");
+    // "System" stands for GitPoulpi Dark or Light as the desktop is (the test window is light): Down until
+    // the highlight is another theme.
+    for _ in 0..4 {
+        if active(cx) != original {
+            break;
+        }
+        press(cx, window, "down");
+    }
     let moved = active(cx);
     assert_ne!(moved, original, "Down previews the next theme at once");
     press(cx, window, "escape");
     assert_eq!(active(cx), original, "Esc puts the previous theme back");
     let pick = v.debug_bounds("set-pick-0").unwrap();
     v.simulate_click(pick.center(), gpui_kit::Modifiers::none());
-    press(cx, window, "down down");
+    for _ in 0..4 {
+        if active(cx) != original {
+            break;
+        }
+        press(cx, window, "down");
+    }
     let again = active(cx);
     press(cx, window, "enter");
     assert!(!on_view(cx, window, |v, _, _| v.dropdown().is_some()));

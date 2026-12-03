@@ -41,6 +41,7 @@ pub fn mark(on: bool, skin: &Skin) -> gpui_kit::Div {
 }
 
 type ClickFn = Box<dyn Fn(&bool, &mut Window, &mut App) + 'static>;
+type SharedClick = std::rc::Rc<dyn Fn(&bool, &mut Window, &mut App)>;
 
 /// A checkbox with an optional label; a click anywhere on it flips it (`on_click` gets the new state).
 #[derive(IntoElement)]
@@ -85,13 +86,26 @@ impl Checkbox {
 }
 
 impl RenderOnce for Checkbox {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
         let next = !self.checked;
+        // Like the toolkit's box, it takes the keyboard when clicked (a text area left that way writes what
+        // it holds) and Space flips it while it has the keyboard.
+        let focus = window
+            .use_keyed_state(self.id.clone(), cx, |_, cx| cx.focus_handle())
+            .read(cx)
+            .clone();
         // `check-<id>`: where the box itself is drawn (tests aim at it).
         let selector = format!("check-{}", self.id);
+        let on_click: Option<SharedClick> = self
+            .on_click
+            .filter(|_| !self.disabled)
+            .map(|f| std::rc::Rc::from(f));
+        let on_key = on_click.clone();
+        let key_focus = focus.clone();
         div()
             .id(self.id)
+            .track_focus(&focus)
             .flex()
             .flex_row()
             .items_center()
@@ -101,10 +115,28 @@ impl RenderOnce for Checkbox {
             .when(self.disabled, |d| d.opacity(0.5))
             .child(mark(self.checked, &skin).debug_selector(move || selector.clone()))
             .when_some(self.label, |d, label| d.child(label))
-            .when_some(self.on_click.filter(|_| !self.disabled), |d, f| {
+            .when(on_click.is_some(), |d| {
+                // As the toolkit's box: the press does not take the keyboard from a field (which would
+                // leave without writing what it holds); the click hands it over after the flip.
+                d.on_mouse_down(gpui_kit::MouseButton::Left, |_, window, _| {
+                    window.prevent_default()
+                })
+            })
+            .when_some(on_click, |d, f| {
                 d.on_click(move |_, window, cx| {
                     cx.stop_propagation();
-                    f(&next, window, cx)
+                    // The flip first, then the keyboard: a field that still had it writes what it holds
+                    // before the flip is applied (Settings does so for its text areas).
+                    f(&next, window, cx);
+                    focus.focus(window, cx);
+                })
+            })
+            .when_some(on_key, |d, f| {
+                d.on_key_down(move |ev: &gpui_kit::KeyDownEvent, window, cx| {
+                    if ev.keystroke.key == "space" && key_focus.is_focused(window) {
+                        cx.stop_propagation();
+                        f(&next, window, cx)
+                    }
                 })
             })
     }

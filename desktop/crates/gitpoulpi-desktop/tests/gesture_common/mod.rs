@@ -223,6 +223,119 @@ pub fn fills(cx: &mut TestAppContext, window: AnyWindowHandle) -> Vec<Painted> {
     .unwrap()
 }
 
+/// The border lines of the last frame (fully transparent ones left out): one rect per painted edge of a
+/// bordered quad (its top edge is `bounds.top()` down by the top width, and so on), cut to its clip.
+pub fn border_lines(cx: &mut TestAppContext, window: AnyWindowHandle) -> Vec<Painted> {
+    settle(cx, window);
+    cx.update_window(window, |_, w, _| {
+        let s = w.scale_factor();
+        let mut out = Vec::new();
+        for (index, q) in w.painted_quads().into_iter().enumerate() {
+            if q.border_color.a <= 0.05 {
+                continue;
+            }
+            let b = logical(q.bounds, s);
+            let clip = logical(q.content_mask.bounds, s);
+            let e = &q.border_widths;
+            let (t, r, bo, l) = (e.top.0 / s, e.right.0 / s, e.bottom.0 / s, e.left.0 / s);
+            let px = gpui_kit::px;
+            let edges = [
+                (
+                    t,
+                    gpui_kit::Bounds::new(b.origin, gpui_kit::size(b.size.width, px(t))),
+                ),
+                (
+                    bo,
+                    gpui_kit::Bounds::new(
+                        Point::new(b.left(), b.bottom() - px(bo)),
+                        gpui_kit::size(b.size.width, px(bo)),
+                    ),
+                ),
+                (
+                    l,
+                    gpui_kit::Bounds::new(b.origin, gpui_kit::size(px(l), b.size.height)),
+                ),
+                (
+                    r,
+                    gpui_kit::Bounds::new(
+                        Point::new(b.right() - px(r), b.top()),
+                        gpui_kit::size(px(r), b.size.height),
+                    ),
+                ),
+            ];
+            for (width, rect) in edges {
+                let rect = rect.intersect(&clip);
+                if width > 0.0 && rect.size.width > px(0.0) && rect.size.height > px(0.0) {
+                    out.push(Painted {
+                        bounds: rect,
+                        color: q.border_color,
+                        order: q.order,
+                        index,
+                    });
+                }
+            }
+        }
+        out
+    })
+    .unwrap()
+}
+
+/// A box titled on its border, as the terminal UI draws one: no border line passes under the title
+/// `title_sel`, and the line of the top edge runs on both sides of it, up to it. Only what is painted
+/// after the last opaque fill under the whole title counts (the ground the box stands on: a pane, a
+/// dialog), so the panes behind a dialog are left out.
+pub fn assert_title_notched(cx: &mut TestAppContext, window: AnyWindowHandle, title_sel: &str) {
+    let title = bounds(cx, window, title_sel);
+    let ground = fills(cx, window)
+        .into_iter()
+        .filter(|p| p.color.a > 0.99 && within(&title, &p.bounds))
+        .map(|p| p.index)
+        .max()
+        .unwrap_or(0);
+    let lines: Vec<Painted> = border_lines(cx, window)
+        .into_iter()
+        .filter(|p| p.index > ground)
+        .collect();
+    let half = gpui_kit::px(0.5);
+    let inner = gpui_kit::Bounds::new(
+        Point::new(title.left() + half, title.top() + half),
+        gpui_kit::size(
+            title.size.width - half * 2.0,
+            title.size.height - half * 2.0,
+        ),
+    );
+    let under: Vec<_> = lines
+        .iter()
+        .filter(|p| p.bounds.intersects(&inner))
+        .collect();
+    assert!(
+        under.is_empty(),
+        "a border line under the title `{title_sel}` {title:?}: {under:?}"
+    );
+    // The top line, on the title's middle row, on either side.
+    let mid = title.center().y;
+    let near = gpui_kit::px(2.0);
+    let on_row = |p: &&Painted| p.bounds.top() <= mid + near && p.bounds.bottom() >= mid - near;
+    let left = lines.iter().filter(on_row).any(|p| {
+        p.bounds.right() <= title.left() + half && p.bounds.right() >= title.left() - near
+    });
+    let right = lines.iter().filter(on_row).any(|p| {
+        p.bounds.left() >= title.right() - half && p.bounds.left() <= title.right() + near
+    });
+    let near_title: Vec<_> = lines
+        .iter()
+        .filter(|p| (p.bounds.top() - mid).abs() < gpui_kit::px(12.0))
+        .collect();
+    assert!(
+        left,
+        "the top line runs up to the left of `{title_sel}` {title:?}: {near_title:?}"
+    );
+    assert!(
+        right,
+        "the top line runs on from the right of `{title_sel}` {title:?}: {near_title:?}"
+    );
+}
+
 /// The underlines of the last frame (text cannot be read back, an underlined link can).
 pub fn underlines(cx: &mut TestAppContext, window: AnyWindowHandle) -> Vec<Painted> {
     cx.update_window(window, |_, w, _| {

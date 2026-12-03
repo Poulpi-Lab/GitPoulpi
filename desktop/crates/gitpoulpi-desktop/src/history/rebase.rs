@@ -17,7 +17,7 @@ use gitpoulpi_link::rebase_plan::{RebasePlan, RebaseRow};
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable, Global,
+    div, px, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable, Global,
     InteractiveElement as _, IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
     StatefulInteractiveElement as _, Styled as _, WeakEntity, Window,
 };
@@ -902,14 +902,29 @@ impl Render for RebaseView {
             .size_full()
             .child(
                 v_flex()
+                    .relative()
                     .size_full()
-                    .px(zpx(12.0))
-                    .py(zpx(10.0))
+                    // One pixel more on every side: the border is the titled frame's overlay.
+                    .px(zpx(12.0) + px(1.0))
+                    .py(zpx(10.0) + px(1.0))
                     .gap(zpx(4.0))
                     .rounded(zpx(6.0))
-                    .border_1()
-                    .border_color(skin.accent)
                     .bg(skin.bg)
+                    // The rounded frame, the title in a notch of its top line.
+                    .child(crate::util::titled_frame::border(
+                        "rebase-frame",
+                        div()
+                            .debug_selector(|| "rebase-title".to_string())
+                            .h(zpx(18.0))
+                            .px(zpx(6.0))
+                            .text_xs()
+                            .text_color(skin.accent)
+                            .child(title),
+                        zpx(18.0),
+                        zpx(16.0),
+                        skin.accent,
+                        zpx(6.0),
+                    ))
                     .child(self.header_row(&skin, cx))
                     .child(
                         div()
@@ -990,17 +1005,6 @@ impl Render for RebaseView {
                             )),
                     )
                     .child(div().flex_none().child(self.mnemonics(&skin))),
-            )
-            .child(
-                div()
-                    .absolute()
-                    .top(zpx(-9.0))
-                    .left(zpx(16.0))
-                    .px(zpx(6.0))
-                    .bg(skin.bg)
-                    .text_xs()
-                    .text_color(skin.accent)
-                    .child(title),
             )
     }
 }

@@ -424,6 +424,11 @@ impl LogPanel {
         self.columns.layout()
     }
 
+    /// Whether a column edge or a header is held (a resize or a carry in flight, started or not).
+    pub fn column_gesture_held(&self) -> bool {
+        self.columns.dragging()
+    }
+
     pub fn select(&mut self, ix: usize, cx: &mut Context<Self>) {
         let total = self.data.entry_count();
         if total == 0 {

@@ -63,6 +63,9 @@ fn the_refs_title_row_has_one_chevron_and_the_filter_title_sits_on_the_border(
         "the title leaves the field alone: {title:?} {field:?}"
     );
     assert!(field.bottom() <= frame.bottom());
+    // The title sits in a notch of the top line, as the terminal UI's title replaces the border
+    // characters: no line runs through the text, the line goes on either side of it.
+    crate::gesture_common::assert_title_notched(cx, window, "refs-filter-title");
 }
 
 // -- the splitters ------------------------------------------------------------------------------------------

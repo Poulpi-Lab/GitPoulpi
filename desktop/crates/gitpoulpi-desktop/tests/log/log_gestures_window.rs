@@ -418,3 +418,196 @@ fn the_changes_column_is_shown_from_the_menu_with_the_files_and_lines_of_each_co
     click_pick_row(cx, &mut win, ix);
     assert!(!shown(cx, &win).contains(&C::Changes));
 }
+
+// -- the controls inside the header and the column edges at rest ------------------------------------------
+
+fn held(cx: &mut TestAppContext, win: &Win) -> bool {
+    win.ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).column_gesture_held())
+}
+
+/// Whether the author list (the funnel's filter) is open.
+fn author_list_open(cx: &mut TestAppContext) -> bool {
+    let Some(list) = cx.update(|cx| gitpoulpi_desktop::commands::picker::current(cx)) else {
+        return false;
+    };
+    list.read_with(cx, |p, _| {
+        p.rows().first().map(|r| r.label.to_string())
+            == Some(gitpoulpi_i18n::msg::author_filter::CLEAR.get().to_string())
+    })
+}
+
+/// A press on the Author header's funnel is the funnel's: released where it was pressed, it opens the
+/// author filter; moved past the carry distance first, it still carries nothing. No column is picked,
+/// moved or sized, and no header or edge gesture is ever held.
+#[gpui_kit::test]
+fn a_press_on_the_author_funnel_opens_the_filter_and_never_drags_the_column(
+    cx: &mut TestAppContext,
+) {
+    let mut win = open_drawn(cx);
+    let order = shown(cx, &win);
+    let widths = win
+        .ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).column_layout());
+    let at = bounds(&mut win, "author-funnel").center();
+
+    // Press and release on the funnel.
+    win.v
+        .simulate_mouse_down(at, MouseButton::Left, Default::default());
+    redraw(cx, &mut win);
+    assert!(!held(cx, &win), "a press on the funnel holds no header");
+    win.v
+        .simulate_mouse_up(at, MouseButton::Left, Default::default());
+    redraw(cx, &mut win);
+    assert!(author_list_open(cx), "the funnel opens the author filter");
+    assert!(!held(cx, &win));
+    assert_eq!(shown(cx, &win), order);
+    let picked = win
+        .ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).picked_column());
+    assert_eq!(picked, None, "the funnel does not pick the column");
+    win.v.simulate_keystrokes("escape");
+    redraw(cx, &mut win);
+    assert!(!author_list_open(cx), "Esc closes the list");
+
+    // Pressed, then moved a few pixels (past the carry distance) with the button down: nothing is carried.
+    let at = bounds(&mut win, "author-funnel").center();
+    win.v
+        .simulate_mouse_down(at, MouseButton::Left, Default::default());
+    redraw(cx, &mut win);
+    for dx in [3.0, 6.0, 12.0, 30.0] {
+        win.v.simulate_mouse_move(
+            at + point(px(dx), px(0.0)),
+            Some(MouseButton::Left),
+            Default::default(),
+        );
+        redraw(cx, &mut win);
+        assert!(!held(cx, &win), "moved {dx} px: no header held");
+        assert!(win.v.debug_bounds("log-head-marker").is_none(), "no marker");
+        assert!(win.v.debug_bounds("log-head-ghost").is_none(), "no ghost");
+    }
+    win.v.simulate_mouse_up(
+        at + point(px(30.0), px(0.0)),
+        MouseButton::Left,
+        Default::default(),
+    );
+    redraw(cx, &mut win);
+    assert_eq!(shown(cx, &win), order, "the column order is unchanged");
+    let after = win
+        .ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).column_layout());
+    assert_eq!(after, widths, "the column widths are unchanged");
+    assert!(!stored(&win).contains("log_columns_order"), "nothing saved");
+}
+
+/// The thin solid fills (at most 2.5 px wide, a few rows tall) of the last frame that cross `area`: the
+/// vertical lines drawn there.
+fn vertical_lines_in(
+    cx: &mut TestAppContext,
+    win: &Win,
+    area: Bounds<Pixels>,
+) -> Vec<crate::gesture_common::Painted> {
+    crate::gesture_common::fills(cx, win.window)
+        .into_iter()
+        .filter(|p| {
+            p.bounds.size.width <= px(2.5)
+                && p.bounds.size.height >= px(6.0)
+                && p.bounds.intersects(&area)
+        })
+        .collect()
+}
+
+/// The handles of the column edges drawn, with their bands.
+fn handles(win: &mut Win) -> Vec<(&'static str, Bounds<Pixels>)> {
+    (0..6)
+        .filter_map(|i| {
+            let sel: &'static str = Box::leak(format!("log-handle-{i}").into_boxed_str());
+            win.v.debug_bounds(sel).map(|b| (sel, b))
+        })
+        .collect()
+}
+
+/// A 3 px strip down the middle of a band, from `top` to `bottom`.
+fn line_strip(band: Bounds<Pixels>, top: Pixels, bottom: Pixels) -> Bounds<Pixels> {
+    Bounds::new(
+        point(band.center().x - px(1.5), top),
+        gpui_kit::size(px(3.0), bottom - top),
+    )
+}
+
+/// The terminal UI's column edges (`ui.column_resize = "line"`): at rest a muted tick in the header's gap
+/// cell and nothing down the body rows; the hovered edge lit as an accent line down the whole table. So
+/// the idle Log shows each edge on the header row only, hovering a header (not an edge) changes nothing,
+/// and the edge under the pointer lights over the list too.
+#[gpui_kit::test]
+fn the_column_edges_rest_as_header_ticks_and_light_down_the_list_only_when_hovered(
+    cx: &mut TestAppContext,
+) {
+    let mut win = open_drawn(cx);
+    let head = bounds(&mut win, "log-head-0");
+    let last_row = bounds(&mut win, "log-row-2");
+    let list_top = head.bottom() + px(2.0);
+    let edges = handles(&mut win);
+    assert!(edges.len() >= 3, "{edges:?}");
+    let accent = cx.update(|cx| cx.global::<gitpoulpi_desktop::theme::Skin>().accent);
+    let is_accent = move |c: gpui_kit::Hsla| {
+        (c.h - accent.h).abs() < 0.01
+            && (c.s - accent.s).abs() < 0.01
+            && (c.l - accent.l).abs() < 0.01
+    };
+
+    let check_rest = |cx: &mut TestAppContext, win: &mut Win, when: &str| {
+        for (sel, band) in &edges {
+            let in_list = line_strip(*band, list_top, last_row.bottom());
+            let lines = vertical_lines_in(cx, win, in_list);
+            assert!(
+                lines.is_empty(),
+                "{when}: {sel} draws a line down the list: {lines:?}"
+            );
+            let in_head = line_strip(*band, head.top() + px(2.0), head.bottom() - px(2.0));
+            let ticks = vertical_lines_in(cx, win, in_head);
+            assert!(
+                !ticks.is_empty(),
+                "{when}: {sel} has its tick on the header row"
+            );
+            assert!(
+                ticks.iter().all(|t| !is_accent(t.color)),
+                "{when}: {sel}'s resting tick is not lit: {ticks:?}"
+            );
+        }
+    };
+    check_rest(cx, &mut win, "idle");
+
+    // The pointer over the middle of the widest header (no edge there): still no line down the list.
+    let widest = (0..8)
+        .filter_map(|i| {
+            let sel: &'static str = Box::leak(format!("log-head-{i}").into_boxed_str());
+            win.v.debug_bounds(sel)
+        })
+        .max_by(|a, b| a.size.width.partial_cmp(&b.size.width).unwrap())
+        .unwrap();
+    win.v
+        .simulate_mouse_move(widest.center(), None, Default::default());
+    redraw(cx, &mut win);
+    check_rest(cx, &mut win, "header hovered");
+
+    // The pointer on an edge, over a row: that edge lights down the whole list, the others stay at rest.
+    let (sel, band) = edges[1];
+    let on_row = point(band.center().x, bounds(&mut win, "log-row-1").center().y);
+    win.v.simulate_mouse_move(on_row, None, Default::default());
+    redraw(cx, &mut win);
+    let lit = vertical_lines_in(cx, &win, line_strip(band, list_top, last_row.bottom()));
+    assert!(
+        lit.iter().any(|p| is_accent(p.color)
+            && p.bounds.top() <= list_top
+            && p.bounds.bottom() >= last_row.bottom() - px(1.0)),
+        "{sel} lights down the list: {lit:?}"
+    );
+    for (other, band) in edges.iter().filter(|(s, _)| *s != sel) {
+        let lines = vertical_lines_in(cx, &win, line_strip(*band, list_top, last_row.bottom()));
+        assert!(
+            lines.is_empty(),
+            "{other} stays dark while {sel} is hovered: {lines:?}"
+        );
+    }
+}

@@ -62,6 +62,9 @@ pub(super) struct HeadDrag {
 /// How far the pointer must travel before a pressed header counts as carried.
 const CARRY_PX: f32 = 4.0;
 
+/// The header row's height, in pixels at 100 %.
+const HEADER_H: f32 = 26.0;
+
 pub(super) struct ColumnState {
     /// The user's preferred widths.
     pub widths: ColumnWidths,
@@ -438,7 +441,10 @@ impl LogPanel {
     /// Every column edge's grab band, over the header and the whole list (the Graph column's edges
     /// included): drawn above the header and the rows' graph canvases, lit in the accent colour on hover
     /// and while dragged (`util::splitter`). The bands are placed in the box that holds the header and
-    /// the list.
+    /// the list. At rest only the header shows the edge (a thin tick on the header row), the list shows
+    /// none: the terminal UI's resting tick sits in the header's gap cell and its body rows show the cells
+    /// through the gap (`column_resize::paint_tick`), the accent line runs down the whole table only while
+    /// the edge is hovered or dragged (`column_resize::paint_grab`).
     pub(super) fn edge_grips(
         &self,
         skin: &Skin,
@@ -476,13 +482,30 @@ impl LogPanel {
         // paint-time hover style, so the line is lit in the layout too).
         let lit = self.columns.drag.is_some_and(|d| d.col == col)
             || self.columns.hovered_edge == Some(col);
+        let name = format!("log-handle-{}", col as usize);
+        let tick_selector = format!("{name}-tick");
         let handle = crate::util::splitter::grip(
-            format!("log-handle-{}", col as usize),
+            name,
             crate::util::splitter::Line::Vertical,
             lit,
-            Some(skin.border),
+            None,
             skin,
         )
+        // The resting tick: the header row only, the line's 1 px centred in the band.
+        .when(!lit, |band| {
+            band.child(
+                div()
+                    .debug_selector(move || tick_selector.clone())
+                    .absolute()
+                    .top_0()
+                    .h(zpx(HEADER_H))
+                    .w(px(1.0))
+                    .left(px(
+                        (crate::zoom::scale(crate::util::splitter::GRIP) - 1.0) / 2.0
+                    ))
+                    .bg(skin.border),
+            )
+        })
         .absolute()
         .top_0()
         .bottom_0()
@@ -599,7 +622,7 @@ impl LogPanel {
         h_flex()
             .relative()
             .flex_none()
-            .h(zpx(26.0))
+            .h(zpx(HEADER_H))
             .w_full()
             .items_center()
             .overflow_hidden()

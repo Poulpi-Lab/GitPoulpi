@@ -16,7 +16,7 @@ use gitpoulpi_core::domain::CommitNode;
 use gitpoulpi_i18n::msg::author_filter as m;
 use gitpoulpi_session::RepoState;
 use gpui_kit::{
-    div, Context, InteractiveElement as _, IntoElement, ParentElement as _,
+    div, Context, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _,
     StatefulInteractiveElement as _, Styled as _, WeakEntity, Window,
 };
 
@@ -328,12 +328,15 @@ impl LogPanel {
     /// The funnel in the Author header: filled while a filter is on.
     pub(super) fn funnel(&self, skin: &Skin, cx: &mut Context<Self>) -> impl IntoElement {
         let colors = (skin.accent, skin.muted, skin.hover);
-        funnel_button(self.author_filter_on(), colors).on_click(cx.listener(
-            |this, _, window, cx| {
+        funnel_button(self.author_filter_on(), colors)
+            // The press stays on the funnel: the header around it would take it as the start of a column
+            // carry (and its click as picking the column). The funnel's own click still fires: gpui
+            // records the pending click before the element's mouse-down listeners run.
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .on_click(cx.listener(|this, _, window, cx| {
                 cx.stop_propagation();
                 this.open_author_filter(window, cx);
-            },
-        ))
+            }))
     }
 }
 
@@ -344,6 +347,7 @@ fn funnel_button(
 ) -> gpui_kit::Stateful<gpui_kit::Div> {
     div()
         .id("author-funnel")
+        .debug_selector(|| "author-funnel".into())
         .ml_1()
         .px_1()
         .py(zpx(2.0))

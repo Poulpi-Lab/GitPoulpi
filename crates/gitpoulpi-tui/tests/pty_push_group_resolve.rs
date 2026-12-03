@@ -99,7 +99,7 @@ fn a_diverged_remote_merges_stops_on_the_conflict_and_continue_finishes_the_push
         .no_exit_pause()
         .ready("local clash")
         .start();
-    std::mem::forget(config);
+    term.hold(config);
     term.send_keys("C-p").unwrap();
     term.send_text("Push to Selected Remotes").unwrap();
     term.wait_for("the palette row", STEP, |s| {
@@ -259,7 +259,7 @@ fn abort_group_asks_first_then_drops_the_merge_and_the_strip() {
         .no_exit_pause()
         .ready("local clash")
         .start();
-    std::mem::forget(config);
+    term.hold(config);
     term.send_keys("C-p").unwrap();
     term.send_text("Push to Selected Remotes").unwrap();
     term.wait_for("the palette row", STEP, |s| {

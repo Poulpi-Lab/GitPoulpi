@@ -25,7 +25,7 @@ fn fixture() -> FixtureRepo {
         .build()
 }
 
-fn launch(repo: &FixtureRepo, session: &str, toml: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &FixtureRepo, session: &str, toml: &str) -> (Terminal, common::ConfigDir) {
     common::launch(repo.root())
         .session(session)
         .config(toml)

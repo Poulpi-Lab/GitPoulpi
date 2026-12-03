@@ -18,10 +18,11 @@ const STEP: Duration = Duration::from_secs(30);
 const SESSION: &str = "wsearch";
 
 struct Rig {
+    // First: fields drop in order, so the app is killed before what it uses goes.
+    term: Terminal,
     alpha: FixtureRepo,
     bravo: FixtureRepo,
     config: tempfile::TempDir,
-    term: Terminal,
 }
 
 /// `alpha` (active) and `bravo` as two tabs of one session. `bravo` has a

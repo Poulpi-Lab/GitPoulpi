@@ -194,6 +194,7 @@ fn the_test_button_runs_the_entry_on_a_read_only_sample_png() {
         .join(format!("gitpoulpi-image-{}", std::process::id()))
         .join("settings-test")
         .join("gitpoulpi-sample.png");
+    let _gone = gitpoulpi_link::image_editor::CopyGuard(sample.clone());
     let bytes = std::fs::read(&sample).expect("the sample was written");
     assert_eq!(&bytes[..8], b"\x89PNG\r\n\x1a\n");
     assert!(std::fs::metadata(&sample).unwrap().permissions().readonly());

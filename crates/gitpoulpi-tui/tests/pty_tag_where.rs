@@ -43,7 +43,7 @@ fn fixture() -> FixtureRepo {
         .build()
 }
 
-fn launch(repo: &Path, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str) -> (Terminal, common::ConfigDir) {
     let config = tempfile::tempdir().expect("temp config dir");
     let term = common::launch(repo)
         .session(session)
@@ -52,12 +52,13 @@ fn launch(repo: &Path, session: &str) -> (Terminal, tempfile::TempDir) {
         .spawn();
     term.wait_for("the fixture loaded", STARTUP, |s| s.contains("base commit"))
         .unwrap_or_else(|e| panic!("{e}"));
-    (term, config)
+    let shared = common::share(&term, config);
+    (term, shared)
 }
 
 /// The app learns a remote's tags from a fetch (there are no remote-tracking
 /// refs for tags), so every test starts by fetching.
-fn launch_fetched(repo: &Path, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch_fetched(repo: &Path, session: &str) -> (Terminal, common::ConfigDir) {
     let (mut term, config) = launch(repo, session);
     fetch_all(&mut term);
     (term, config)

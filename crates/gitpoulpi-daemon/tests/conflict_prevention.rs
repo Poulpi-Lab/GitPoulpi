@@ -21,7 +21,7 @@ use gitpoulpi_testkit::FixtureRepo;
 fn scratch_config() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
-        let dir = tempfile::tempdir().unwrap().keep();
+        let dir = gitpoulpi_testkit::process_tempdir().unwrap().keep();
         std::env::set_var("GITPOULPI_CONFIG_DIR", &dir);
         std::env::set_var("XDG_CONFIG_HOME", &dir);
         std::env::set_var("HOME", &dir);

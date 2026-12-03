@@ -23,7 +23,7 @@ const PROFILE: &str = "[[integrations]]\nid = \"work\"\nkind = \"github\"\n\
 
 fn open_radar_block(
     session: &str,
-) -> (Terminal, tempfile::TempDir, gitpoulpi_testkit::FixtureRepo) {
+) -> (Terminal, common::ConfigDir, gitpoulpi_testkit::FixtureRepo) {
     let repo = FixtureRepoBuilder::new()
         .unwrap()
         .commit("integrations scroll fixture")

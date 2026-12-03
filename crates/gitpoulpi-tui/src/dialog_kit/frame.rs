@@ -1136,9 +1136,8 @@ mod tests {
     #[test]
     fn saved_keeps_every_dialog_in_one_file_and_restores_each() {
         fresh();
-        let dir = std::env::temp_dir().join(format!("gp-geo-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let file = dir.join("dialog_geometry.txt");
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("dialog_geometry.txt");
         let _ = std::fs::remove_file(&file);
         TEST_PATH.with(|p| *p.borrow_mut() = Some(file.clone()));
         crate::live_settings::install_dialog_geometry(DialogGeometry::Saved);
@@ -1166,7 +1165,7 @@ mod tests {
             text.contains("t_big ") && !text.contains("t_other "),
             "{text}"
         );
-        let _ = std::fs::remove_dir_all(&dir);
+        drop(dir);
         fresh();
     }
 

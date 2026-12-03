@@ -42,7 +42,7 @@ fn launch_with(
     config_toml: &str,
     size: (u16, u16),
     ready: &str,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, common::ConfigDir) {
     let ready = ready.to_string();
     common::launch(repo)
         .no_commit_column()

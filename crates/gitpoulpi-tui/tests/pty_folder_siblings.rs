@@ -15,7 +15,7 @@ use xtask::pty::Terminal;
 const STEP: Duration = Duration::from_secs(30);
 const COLLAPSED: &str = "\u{25B8} alpha-dir";
 
-fn open_picker_in(dir: &std::path::Path) -> (Terminal, tempfile::TempDir) {
+fn open_picker_in(dir: &std::path::Path) -> (Terminal, common::ConfigDir) {
     let repo = FixtureRepoBuilder::new()
         .unwrap()
         .commit_file("one.txt", "1\n", "the only commit")
@@ -28,7 +28,7 @@ fn open_picker_in(dir: &std::path::Path) -> (Terminal, tempfile::TempDir) {
         .mouse_capture()
         .start();
     // The fixture must outlive the terminal.
-    std::mem::forget(repo);
+    term.hold(repo);
     term.send_keys("C-o").unwrap();
     term.wait_for("the Repository Management tab", STEP, |s| {
         s.contains("Repository Management") && s.contains("Browse")

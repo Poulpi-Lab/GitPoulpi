@@ -41,7 +41,7 @@ fn open_review(
     repo: &FixtureRepo,
     session: &str,
     extra_config: &str,
-) -> (Terminal, tempfile::TempDir, tempfile::TempDir) {
+) -> (Terminal, common::ConfigDir, tempfile::TempDir) {
     let tools = tempfile::tempdir().unwrap();
     let agent = write_fake_agent(tools.path(), &[PLAN]);
     let config = tempfile::tempdir().expect("temp config dir");
@@ -70,7 +70,8 @@ fn open_review(
         s.contains("feat: a") && s.contains("fix: bc") && s.contains("Create 2 commits")
     })
     .unwrap_or_else(|e| panic!("{e}"));
-    (term, config, tools)
+    let shared = common::share(&term, config);
+    (term, shared, tools)
 }
 
 fn wait_for_head_subject(repo: &FixtureRepo, subject: &str) {

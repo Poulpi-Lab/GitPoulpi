@@ -14,7 +14,7 @@ use xtask::pty::Terminal;
 
 const STEP: Duration = Duration::from_secs(40);
 
-fn launch(repo: &Path, home: &Path) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, home: &Path) -> (Terminal, common::ConfigDir) {
     common::launch(repo)
         .session("pty-repo-auth-hosting")
         .size(200, 60)

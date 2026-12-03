@@ -35,7 +35,7 @@ fn launch(
     session: &str,
     lang_env: &str,
     config: &str,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, common::ConfigDir) {
     launch_sized(repo, session, lang_env, config, 200)
 }
 
@@ -45,7 +45,7 @@ fn launch_sized(
     lang_env: &str,
     config: &str,
     cols: u16,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, common::ConfigDir) {
     common::launch(repo.root())
         .session(session)
         .size(cols, 50)

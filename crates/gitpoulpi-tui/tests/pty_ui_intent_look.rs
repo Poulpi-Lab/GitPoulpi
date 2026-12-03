@@ -23,7 +23,7 @@ const HIGHLIGHT: Color = Color::Rgb(92, 74, 18);
 
 struct Rig {
     term: Terminal,
-    config: tempfile::TempDir,
+    config: common::ConfigDir,
     session: String,
     root: PathBuf,
     _repo: tempfile::TempDir,

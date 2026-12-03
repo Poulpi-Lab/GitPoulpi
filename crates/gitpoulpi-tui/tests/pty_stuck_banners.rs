@@ -20,9 +20,9 @@ fn launch(repo: &std::path::Path, session: &str, ready: &'static str) -> Termina
         .no_exit_pause()
         .ready_when("the fixture's log", move |s| s.contains(ready))
         .start();
-    // The temp config dir lives as long as the process: leak it with the
-    // terminal's lifetime rather than dropping it under the daemon.
-    std::mem::forget(_config);
+    // The temp config dir lives as long as the app: the terminal holds it
+    // rather than dropping it under the daemon.
+    term.hold(_config);
     term
 }
 

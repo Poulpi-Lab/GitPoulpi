@@ -28,7 +28,7 @@ fn fixture(file: &str, message: &str) -> FixtureRepo {
 
 struct Rig {
     term: Terminal,
-    config: tempfile::TempDir,
+    config: common::ConfigDir,
     session: String,
     rt: tokio::runtime::Runtime,
     _repo: FixtureRepo,

@@ -166,9 +166,16 @@ fn the_working_tree_card_opens_the_real_file_in_the_default_program() {
     assert_eq!(std::fs::read(&file).unwrap(), vec![2u8; 4000]);
 
     // The list button, right of the default one on the card's row.
-    let (c, r) = term
-        .screen()
-        .find("Open in \u{25BE}")
+    // Not the first "Open in ▾" on screen: the title bar has one too (the
+    // folder's), which lists other programs.
+    let screen = term.screen();
+    let (_, card_row) = screen
+        .find("Open in default program")
+        .unwrap_or_else(|| panic!("the default button\n{}", term.text()));
+    let (c, r) = screen
+        .find_all("Open in \u{25BE}")
+        .into_iter()
+        .find(|&(_, row)| row == card_row)
         .unwrap_or_else(|| panic!("the list button\n{}", term.text()));
     term.click(c + 1, r).unwrap();
     term.wait_for("the program list", STEP, |s| {

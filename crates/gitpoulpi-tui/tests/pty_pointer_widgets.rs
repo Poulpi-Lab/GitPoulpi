@@ -49,10 +49,11 @@ fn hover(term: &mut Terminal, what: &str, (col, row): (u16, u16), want: &str) {
 }
 
 struct Rig {
+    // First: fields drop in order, so the app is killed before what it uses goes.
+    term: Terminal,
     _repo: FixtureRepo,
     _host: FlowHost,
     _config: tempfile::TempDir,
-    term: Terminal,
 }
 
 /// A repository whose PULL REQUESTS and ISSUES sources are the mock host.

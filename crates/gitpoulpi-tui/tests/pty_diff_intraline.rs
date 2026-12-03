@@ -38,7 +38,7 @@ fn rgb(c: ThemeColor) -> Color {
     Color::Rgb(r, g, b)
 }
 
-fn launch(repo: &Path, config_toml: &str, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, config_toml: &str, session: &str) -> (Terminal, common::ConfigDir) {
     let config = tempfile::tempdir().unwrap();
     std::fs::write(config.path().join("config.toml"), config_toml).unwrap();
     let term = common::launch(repo)
@@ -55,7 +55,8 @@ fn launch(repo: &Path, config_toml: &str, session: &str) -> (Terminal, tempfile:
     .unwrap_or_else(|e| panic!("{e}"));
     term.wait_for_mouse_capture(STEP)
         .unwrap_or_else(|e| panic!("{e}"));
-    (term, config)
+    let shared = common::share(&term, config);
+    (term, shared)
 }
 
 fn open_the_diff(term: &mut Terminal) {

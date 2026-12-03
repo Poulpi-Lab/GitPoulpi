@@ -50,7 +50,7 @@ fn open_card(
     profiles: &str,
 ) -> (
     xtask::pty::Terminal,
-    tempfile::TempDir,
+    common::ConfigDir,
     gitpoulpi_testkit::FixtureRepo,
 ) {
     let repo = FixtureRepoBuilder::new()

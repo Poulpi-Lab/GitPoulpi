@@ -25,11 +25,11 @@ const ROWS: u16 = 30;
 
 const OVERFLOW: &str = "\u{22EF}";
 
-fn launch(repo: &Path, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str) -> (Terminal, common::ConfigDir) {
     launch_with(repo, session, "")
 }
 
-fn launch_with(repo: &Path, session: &str, config: &str) -> (Terminal, tempfile::TempDir) {
+fn launch_with(repo: &Path, session: &str, config: &str) -> (Terminal, common::ConfigDir) {
     common::launch(repo)
         .session(session)
         .config(config)

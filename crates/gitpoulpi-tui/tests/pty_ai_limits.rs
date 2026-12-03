@@ -30,7 +30,7 @@ fn open_editor(
     session: &str,
     config: &str,
     preview: bool,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, common::ConfigDir) {
     let mut launch = common::launch(fixture.root())
         .session(session)
         .size(200, 50)
@@ -210,7 +210,7 @@ fn a_raised_limit_sends_without_asking() {
     term.stop().unwrap();
 }
 
-fn start_conflicted(session: &str, config: &str) -> (Terminal, tempfile::TempDir, ConflictFixture) {
+fn start_conflicted(session: &str, config: &str) -> (Terminal, common::ConfigDir, ConflictFixture) {
     let fixture = ConflictFixture::text();
     let (term, dir) = common::launch(fixture.root())
         .session(session)

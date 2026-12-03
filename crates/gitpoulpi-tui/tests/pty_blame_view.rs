@@ -46,7 +46,7 @@ fn repo() -> FixtureRepo {
     repo
 }
 
-fn launch(repo: &Path, session: &str, config: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str, config: &str) -> (Terminal, common::ConfigDir) {
     common::launch(repo)
         .no_commit_column()
         .session(session)

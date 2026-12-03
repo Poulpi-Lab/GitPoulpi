@@ -35,7 +35,7 @@ fn launch_forge(
     repo: &gitpoulpi_testkit::FixtureRepo,
     session: &str,
     port: u16,
-) -> (xtask::pty::Terminal, tempfile::TempDir) {
+) -> (xtask::pty::Terminal, crate::common::ConfigDir) {
     let dir = tempfile::tempdir().expect("temp config dir");
     std::fs::write(dir.path().join("config.toml"), config(port)).expect("seed config.toml");
     let term = crate::common::launch(repo.root())
@@ -49,7 +49,8 @@ fn launch_forge(
         s.contains("Add the feature")
     })
     .unwrap_or_else(|e| panic!("{e}"));
-    (term, dir)
+    let shared = crate::common::share(&term, dir);
+    (term, shared)
 }
 
 #[test]

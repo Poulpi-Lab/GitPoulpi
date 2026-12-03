@@ -16,7 +16,7 @@ const SPARK: &str = "\u{2726}";
 fn launch(
     session: &str,
     ai_on: bool,
-) -> (Terminal, tempfile::TempDir, gitpoulpi_testkit::FixtureRepo) {
+) -> (Terminal, common::ConfigDir, gitpoulpi_testkit::FixtureRepo) {
     let repo = FixtureRepoBuilder::new()
         .unwrap()
         .commit_file("a.txt", "one\n", "initial commit")
@@ -39,7 +39,8 @@ fn launch(
         s.contains("initial commit") && s.contains("// WIP") && s.contains("Amend previous commit")
     })
     .unwrap_or_else(|e| panic!("{e}"));
-    (term, config, repo)
+    let shared = common::share(&term, config);
+    (term, shared, repo)
 }
 
 /// Every spark glyph on the screen.

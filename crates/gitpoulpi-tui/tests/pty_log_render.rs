@@ -45,7 +45,7 @@ fn fixture() -> FixtureRepo {
     repo
 }
 
-fn launch(repo: &FixtureRepo, session: &str, cols: u16) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &FixtureRepo, session: &str, cols: u16) -> (Terminal, common::ConfigDir) {
     common::launch(repo.root())
         .session(session)
         .config("[ui]\ngraph_renderer = \"text\"\n")

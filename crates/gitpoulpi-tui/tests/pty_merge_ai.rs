@@ -25,7 +25,7 @@ fn open_editor(
     fixture: &ConflictFixture,
     session: &str,
     config: &str,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, common::ConfigDir) {
     let (mut term, dir) = common::launch(fixture.root())
         .session(session)
         .size(200, 50)

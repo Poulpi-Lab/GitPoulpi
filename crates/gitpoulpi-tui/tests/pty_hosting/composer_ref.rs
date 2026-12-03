@@ -41,7 +41,7 @@ fn branch_fixture(port: u16) -> FixtureRepo {
 
 /// Linked: waits for the ISSUES rows, then puts the keyboard in the
 /// Summary (the Log's `c`).
-fn linked(session: &str) -> (Terminal, tempfile::TempDir, FixtureRepo, Mock) {
+fn linked(session: &str) -> (Terminal, crate::common::ConfigDir, FixtureRepo, Mock) {
     let mock = start_mock();
     let repo = branch_fixture(mock.port);
     let (mut term, config) =

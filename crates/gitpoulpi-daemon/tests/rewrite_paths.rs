@@ -34,7 +34,7 @@ fn backends() -> Vec<(&'static str, Arc<dyn GitBackend>)> {
 
 fn isolated_config() {
     static DIR: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
-    let dir = DIR.get_or_init(|| tempfile::tempdir().unwrap());
+    let dir = DIR.get_or_init(|| gitpoulpi_testkit::process_tempdir().unwrap());
     std::env::set_var("GITPOULPI_CONFIG_DIR", dir.path());
 }
 

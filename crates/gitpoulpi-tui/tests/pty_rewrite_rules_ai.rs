@@ -56,7 +56,7 @@ fn refs(repo: &FixtureRepo) -> String {
     repo.git(&["for-each-ref", "--format=%(refname) %(objectname)"])
 }
 
-fn launch(repo: &FixtureRepo, session: &str, config: String) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &FixtureRepo, session: &str, config: String) -> (Terminal, common::ConfigDir) {
     common::launch(repo.root())
         .session(session)
         .config(config)

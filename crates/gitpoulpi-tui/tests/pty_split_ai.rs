@@ -70,7 +70,7 @@ fn wait_for_subjects(repo: &FixtureRepo, wanted: &[&str]) {
     }
 }
 
-fn launch(repo: &FixtureRepo, session: &str, agent: &Path) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &FixtureRepo, session: &str, agent: &Path) -> (Terminal, common::ConfigDir) {
     common::launch(repo.root())
         .session(session)
         .config(ai_config_toml(agent))

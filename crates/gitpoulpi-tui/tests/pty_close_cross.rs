@@ -30,7 +30,7 @@ fn start(session: &str) -> (Terminal, gitpoulpi_testkit::FixtureRepo) {
         .ready("change row 5")
         .start();
     // Keep the temp config dir alive for the whole test.
-    std::mem::forget(config);
+    term.hold(config);
     (term, repo)
 }
 

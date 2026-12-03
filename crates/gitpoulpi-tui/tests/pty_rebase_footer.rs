@@ -13,7 +13,7 @@ use xtask::pty::{Screen, Terminal};
 
 const STEP: Duration = Duration::from_secs(30);
 
-fn launch(repo: &FixtureRepo, session: &str, ready: &[&str]) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &FixtureRepo, session: &str, ready: &[&str]) -> (Terminal, common::ConfigDir) {
     common::launch(repo.root())
         .session(session)
         .size(200, 50)

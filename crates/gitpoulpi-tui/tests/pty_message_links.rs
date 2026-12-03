@@ -16,7 +16,7 @@ const STEP: Duration = Duration::from_secs(30);
 const FLATE: &str = "https://example.test/rust-lang/flate2-rs";
 const OTHER: &str = "https://example.test/other/path";
 
-fn start(session: &str, log: &std::path::Path) -> (Terminal, tempfile::TempDir) {
+fn start(session: &str, log: &std::path::Path) -> (Terminal, common::ConfigDir) {
     let repo = FixtureRepoBuilder::new()
         .unwrap()
         .commit_with_body(
@@ -34,8 +34,8 @@ fn start(session: &str, log: &std::path::Path) -> (Terminal, tempfile::TempDir) 
         .mouse_capture()
         .env("GITPOULPI_OPEN_LOG", log)
         .start();
-    // The fixture repo has to outlive the app: leak it with the process.
-    std::mem::forget(repo);
+    // The fixture repo has to outlive the app: the terminal holds it.
+    started.0.hold(repo);
     started
 }
 

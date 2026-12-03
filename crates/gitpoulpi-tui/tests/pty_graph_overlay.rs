@@ -42,7 +42,7 @@ impl Wire {
     }
 }
 
-fn launch(repo: &FixtureRepo, wire: Wire, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &FixtureRepo, wire: Wire, session: &str) -> (Terminal, common::ConfigDir) {
     let protocol = match wire {
         Wire::Iterm2 | Wire::Wezterm => "iterm2",
         Wire::Kitty => "kitty",

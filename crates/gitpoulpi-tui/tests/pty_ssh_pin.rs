@@ -29,7 +29,7 @@ const PIN: &str = "ssh -i \"/keys/work_ed25519\" -o IdentitiesOnly=yes";
 const PAGE: &str = "SSH & credentials - repo-specific";
 
 /// A repository that carries the old pin, launched with a fresh config.
-fn pinned_repo(session: &str) -> (gitpoulpi_testkit::FixtureRepo, Terminal, tempfile::TempDir) {
+fn pinned_repo(session: &str) -> (gitpoulpi_testkit::FixtureRepo, Terminal, common::ConfigDir) {
     let repo = FixtureRepoBuilder::new()
         .unwrap()
         .commit("ssh pin fixture")

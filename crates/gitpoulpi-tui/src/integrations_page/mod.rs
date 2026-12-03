@@ -409,11 +409,14 @@ fn default_trust_paths() -> Option<gitpoulpi_config::ConfigPaths> {
     {
         // One parent per test process, a fresh child per page: a kept
         // `tempdir()` per page left ~1700 empty folders in the system temp
-        // dir on every run of the unit tests.
+        // dir on every run of the unit tests. The parent is a `static`, never
+        // dropped: `process_tempdir` removes it when the process exits.
         use std::sync::atomic::{AtomicUsize, Ordering};
         static ROOT: std::sync::OnceLock<Option<tempfile::TempDir>> = std::sync::OnceLock::new();
         static NEXT: AtomicUsize = AtomicUsize::new(0);
-        let root = ROOT.get_or_init(|| tempfile::tempdir().ok()).as_ref()?;
+        let root = ROOT
+            .get_or_init(|| gitpoulpi_testkit::process_tempdir().ok())
+            .as_ref()?;
         let dir = root
             .path()
             .join(NEXT.fetch_add(1, Ordering::Relaxed).to_string());

@@ -47,7 +47,7 @@ fn launch_ai(
     tools: &Path,
     seconds: u32,
     answer: &str,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, common::ConfigDir) {
     let agent = write_slow_fake_agent(tools, seconds, &[answer]);
     let config = tempfile::tempdir().expect("temp config dir");
     std::fs::write(config.path().join("config.toml"), ai_config_toml(&agent)).unwrap();
@@ -68,7 +68,8 @@ fn launch_ai(
         s.contains("initial commit") && s.contains("// WIP")
     })
     .unwrap_or_else(|e| panic!("{e}"));
-    (term, config)
+    let shared = common::share(&term, config);
+    (term, shared)
 }
 
 /// Clicks the `nth` (0-based) repository tab on the tab bar.

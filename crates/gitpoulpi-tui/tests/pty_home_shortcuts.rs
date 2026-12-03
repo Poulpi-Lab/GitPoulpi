@@ -18,7 +18,7 @@ fn launch_home(
     repo: &Path,
     session: &str,
     recent: &[(&Path, &str)],
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, common::ConfigDir) {
     let config = tempfile::tempdir().expect("temp config dir");
     let mut toml = String::new();
     for (path, name) in recent {
@@ -40,7 +40,8 @@ fn launch_home(
     term.send_keys("C-o").expect("go Home");
     term.wait_for("Home", STEP, |s| s.contains("Repository Management"))
         .unwrap_or_else(|e| panic!("{e}"));
-    (term, config)
+    let shared = common::share(&term, config);
+    (term, shared)
 }
 
 fn fixtures() -> (
@@ -64,7 +65,7 @@ const SELECTION_BG: Color = Color::Rgb(52, 58, 90);
 
 fn setup() -> (
     Terminal,
-    tempfile::TempDir,
+    common::ConfigDir,
     (
         gitpoulpi_testkit::FixtureRepo,
         gitpoulpi_testkit::FixtureRepo,

@@ -77,7 +77,7 @@ fn fixture() -> gitpoulpi_testkit::FixtureRepo {
 /// Launches the TUI binary in a pty against `repo` and waits until it has
 /// drawn. The config dir and session name are per test, so tests never
 /// share a daemon port file or the developer's live session.
-fn launch(repo: &Path, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str) -> (Terminal, common::ConfigDir) {
     let config = tempfile::tempdir().expect("temp config dir");
     let term = common::launch(repo)
         .session(session)
@@ -97,7 +97,8 @@ fn launch(repo: &Path, session: &str) -> (Terminal, tempfile::TempDir) {
         s.contains("add many") && s.contains("initial")
     })
     .unwrap_or_else(|e| panic!("{e}"));
-    (term, config)
+    let shared = common::share(&term, config);
+    (term, shared)
 }
 
 /// Clicks the label `needle`, wherever it currently is.

@@ -23,7 +23,7 @@ fn fixture(commits: usize) -> FixtureRepo {
     builder.build()
 }
 
-fn launch(repo: &FixtureRepo, session: &str, last: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &FixtureRepo, session: &str, last: &str) -> (Terminal, common::ConfigDir) {
     let last = last.to_string();
     common::launch(repo.root())
         .session(session)

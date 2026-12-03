@@ -15,7 +15,7 @@ use xtask::pty::Terminal;
 const STEP: Duration = Duration::from_secs(40);
 const BADGE: &str = "Conflicts with origin/main in 1 file";
 
-fn launch(repo: &Path, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str) -> (Terminal, common::ConfigDir) {
     common::launch(repo)
         .session(session)
         .size(200, 60)

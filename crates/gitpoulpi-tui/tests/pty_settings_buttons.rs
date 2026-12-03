@@ -12,7 +12,7 @@ use xtask::pty::Terminal;
 const STEP: Duration = Duration::from_secs(30);
 const MESSAGE: &str = "buttons probe commit";
 
-fn open_settings(page: &str, session: &str) -> (Terminal, tempfile::TempDir, tempfile::TempDir) {
+fn open_settings(page: &str, session: &str) -> (Terminal, common::ConfigDir, tempfile::TempDir) {
     let repo = FixtureRepoBuilder::new()
         .unwrap()
         .commit(MESSAGE)
@@ -43,9 +43,10 @@ fn open_settings(page: &str, session: &str) -> (Terminal, tempfile::TempDir, tem
     })
     .unwrap_or_else(|e| panic!("{e}"));
     common::settings_page(&mut term, page);
-    // Keep the repo alive as long as the terminal: leak it into the tempdirs.
-    std::mem::forget(repo);
-    (term, config, home)
+    // Keep the repo alive as long as the app: the terminal holds it.
+    term.hold(repo);
+    let shared = common::share(&term, config);
+    (term, shared, home)
 }
 
 /// Scrolls the page body until `text` is on screen.

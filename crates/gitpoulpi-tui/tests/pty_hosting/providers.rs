@@ -64,7 +64,7 @@ fn start(
     session: &str,
     config: &str,
     state: Option<&str>,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, crate::common::ConfigDir) {
     if let Some(state) = state {
         let dir = repo.state_dir();
         std::fs::create_dir_all(&dir).expect("state dir");
@@ -89,7 +89,8 @@ fn start(
         s.contains("Add the feature")
     })
     .unwrap_or_else(|e| panic!("{e}"));
-    (term, dir)
+    let shared = crate::common::share(&term, dir);
+    (term, shared)
 }
 
 /// `feature` pushed to a real (local) origin, so a checkout can fetch.

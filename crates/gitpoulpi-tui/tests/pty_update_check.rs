@@ -112,7 +112,8 @@ fn serve_with(notices: Option<Notices>) -> FakeReleases {
 }
 
 /// A copy of the built TUI next to the marker of an archive install.
-fn installed_exe() -> std::path::PathBuf {
+/// Returns the install folder (it must outlive the app) and the program in it.
+fn installed_exe() -> (tempfile::TempDir, std::path::PathBuf) {
     let dir = tempfile::tempdir().unwrap();
     let exe = dir.path().join("gitpoulpi-tui");
     let built = env!("CARGO_BIN_EXE_gitpoulpi-tui");
@@ -121,9 +122,7 @@ fn installed_exe() -> std::path::PathBuf {
     }
     let marker = Marker::new(env!("CARGO_PKG_VERSION"), release::host_target());
     std::fs::write(dir.path().join(MARKER_FILE), marker.render()).unwrap();
-    // The install folder must outlive the app.
-    std::mem::forget(dir);
-    exe
+    (dir, exe)
 }
 
 fn launch(session: &str, server: &FakeReleases, mode: &str, log: &std::path::Path) -> Terminal {
@@ -132,12 +131,13 @@ fn launch(session: &str, server: &FakeReleases, mode: &str, log: &std::path::Pat
         .commit("update check probe")
         .unwrap()
         .build();
+    let (install, exe) = installed_exe();
     let (term, config) = common::launch(repo.root())
         .session(session)
         .size(200, 50)
         .ready("update check probe")
         .mouse_capture()
-        .binary(installed_exe())
+        .binary(&exe)
         .env("GITPOULPI_UPDATES_MODE", mode)
         .env(
             common::RELEASE_KEY_ENV,
@@ -149,9 +149,10 @@ fn launch(session: &str, server: &FakeReleases, mode: &str, log: &std::path::Pat
         )
         .env("GITPOULPI_OPEN_LOG", log)
         .start();
-    // The fixture and the config dir must outlive the app.
-    std::mem::forget(repo);
-    std::mem::forget(config);
+    // The fixture, the install folder and the config dir must outlive the app.
+    term.hold(repo);
+    term.hold(install);
+    term.hold(config);
     term
 }
 

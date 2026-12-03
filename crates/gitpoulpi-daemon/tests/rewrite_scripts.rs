@@ -27,7 +27,7 @@ const SESSION: &str = "rewrite-scripts-test";
 fn config() {
     static DIR: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
     let dir = DIR.get_or_init(|| {
-        let dir = tempfile::tempdir().unwrap();
+        let dir = gitpoulpi_testkit::process_tempdir().unwrap();
         std::fs::write(
             dir.path().join("config.toml"),
             "[rewrite]\nexternal_scripts = [\"shell\", \"python\"]\n",

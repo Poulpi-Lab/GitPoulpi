@@ -80,13 +80,20 @@ fn launch() -> Terminal {
 fn a_drag_over_the_help_selects_it_ctrl_c_copies_it_and_the_tabs_keep_the_hand() {
     let mut term = launch();
     term.send_text("?").unwrap();
-    let screen = term
-        .wait_for("the help popup", STEP, |s| {
-            s.contains("AI & CLI") && s.contains("Ctrl+P")
-        })
-        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    // The whole popup, down to the docs link on its bottom band: a frame
+    // reaches the pty in pieces, and a screen read while the popup was
+    // painted only down to its first body rows has no Alt+C and no link
+    // (every position below is taken from this screen).
+    term.wait_for("the whole help popup", STEP, |s| {
+        s.contains("AI & CLI")
+            && s.contains("Ctrl+P")
+            && s.contains("Alt+C")
+            && s.contains("User docs on GitHub")
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     term.wait_for_stable(Duration::from_millis(300), STEP)
         .unwrap_or_else(|e| panic!("{e}"));
+    let screen = term.screen();
     let tab_row = screen.find_all("AI & CLI").first().expect("the tab row").1;
     let (col, row) = screen
         .find_all("Ctrl+P")

@@ -356,9 +356,9 @@ pub(in crate::event_loop) struct WindowState {
     pub(in crate::event_loop) file_insight: Option<FileInsight>,
     /// The File History split view; its diff is `diff_view_state`.
     pub(in crate::event_loop) history: Option<crate::history_view::HistoryView>,
-    /// The File View / Blame request a file was opened with, while the
-    /// remembered File list turns it into a History (which keeps its mode).
-    pub(in crate::event_loop) history_origin: Option<FileInsightRequest>,
+    /// The File View / Blame a file was opened in, while the remembered File
+    /// list turns it into a History (which keeps its mode and the view).
+    pub(in crate::event_loop) history_origin: Option<FileInsight>,
     /// The file view the remembered `File` list was last applied to (so a
     /// History that cannot open does not retry every tick); cleared while no
     /// commit's file is open. See `WindowState::apply_remembered_list`.

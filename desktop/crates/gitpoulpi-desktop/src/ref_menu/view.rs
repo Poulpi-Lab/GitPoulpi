@@ -34,6 +34,10 @@ pub struct RefMenu {
     focus: FocusHandle,
     /// What hovering a row explains, by the row's label (the terminal UI's `RemoteMenuRow` tooltips).
     tips: std::collections::HashMap<String, String>,
+    /// The rows were swapped for a different number of rows since the last paint (a late answer added or
+    /// dropped one): the row a click or Enter names was counted on the old rows and would run a neighbour.
+    /// The next paint clears it; until then `activate` does nothing (the terminal UI's `Menu::reshaped`).
+    reshaped: bool,
 }
 
 impl RefMenu {
@@ -48,6 +52,7 @@ impl RefMenu {
             position,
             focus: cx.focus_handle(),
             tips: Default::default(),
+            reshaped: false,
         }
     }
 
@@ -71,6 +76,9 @@ impl RefMenu {
     /// The first level's rows are replaced, the cursor and the open submenus kept where they still are (the
     /// terminal UI rebuilds an open menu in place when git's binary answer lands).
     pub fn replace_items(&mut self, items: Vec<Item>, cx: &mut Context<Self>) {
+        if self.levels.first().map_or(0, Vec::len) != items.len() {
+            self.reshaped = true;
+        }
         let mut levels = vec![items];
         for depth in 1..self.levels.len() {
             let ix = self.selected.get(depth - 1).copied().unwrap_or(0);
@@ -169,6 +177,11 @@ impl RefMenu {
 
     /// Enter, Right or a click on the `ix`th row.
     pub fn activate(&mut self, ix: usize, cx: &mut Context<Self>) {
+        // Rows moved since the frame the pointer (or the cursor) was aimed at: wait for the repaint rather
+        // than run the row now at that index.
+        if self.reshaped {
+            return;
+        }
         let Some(item) = self.items().get(ix).cloned() else {
             return;
         };
@@ -269,6 +282,7 @@ impl Focusable for RefMenu {
 
 impl Render for RefMenu {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.reshaped = false;
         let skin = cx.global::<Skin>().clone();
         let me = cx.entity().downgrade();
         let selected = self.selected();

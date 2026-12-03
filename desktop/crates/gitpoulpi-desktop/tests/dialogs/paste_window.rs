@@ -133,6 +133,37 @@ fn the_palette_query_takes_a_paste_on_one_line(cx: &mut TestAppContext) {
     );
 }
 
+/// The terminal sent a paste to the dialog underneath a palette opened over it (da9260755): the palette's
+/// query stayed empty. Here a real Ctrl+V and typed keys must land in the palette's query and never in the
+/// dialog's field drawn below.
+#[gpui_kit::test]
+fn a_paste_and_typed_keys_over_a_dialog_go_to_the_palette_not_the_dialog(cx: &mut TestAppContext) {
+    let (w, _o) = home(cx);
+    w.run(cx, "global.clone");
+    click_on(cx, &w, "clone-url");
+    let v: Entity<CloneView> = cx.update(|cx| clone_view::current(cx)).unwrap();
+    let url = |cx: &mut TestAppContext| v.read_with(cx, |v, cx| v.values(cx).0);
+    let picker = cx
+        .update_window(w.window, |_, win, cx| {
+            palette::open_with_state(WindowState::default(), win, cx)
+        })
+        .unwrap();
+    cx.run_until_parked();
+    let all = picker.read_with(cx, |p, _| p.rows().len());
+    let query = |cx: &mut TestAppContext| picker.read_with(cx, |p, cx| p.query_text(cx));
+    clip(cx, "sta\nsh");
+    press(cx, w.window, "ctrl-v");
+    assert_eq!(query(cx), "stash", "the paste reached the palette");
+    assert_eq!(url(cx), "", "and not the dialog under it");
+    let rows = picker.read_with(cx, |p, _| p.rows().len());
+    assert!(rows > 0 && rows < all, "{rows} of {all}");
+    press(cx, w.window, "ctrl-a");
+    cx.simulate_input(w.window, "pul");
+    cx.run_until_parked();
+    assert_eq!(query(cx), "pul", "typed keys reach the palette");
+    assert_eq!(url(cx), "", "typed keys stay out of the dialog");
+}
+
 #[gpui_kit::test]
 fn the_commit_message_takes_a_paste_one_line_for_the_summary_and_lines_for_the_description(
     cx: &mut TestAppContext,

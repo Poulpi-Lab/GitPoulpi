@@ -840,3 +840,63 @@ fn the_edit_image_list_marks_the_default_and_ends_with_configure_which_opens_set
         gitpoulpi_app::settings::Page::Images
     );
 }
+
+fn clipboard(cx: &mut TestAppContext) -> Option<String> {
+    cx.read_from_clipboard().and_then(|c| c.text())
+}
+
+/// da9260755: a late answer that adds a row above the one aimed at shifts every row below it. A click or an
+/// Enter that was aimed at the painted rows must not run the row now at that index: it does nothing until the
+/// new rows are painted, then works. A real right click opens the menu; before the repaint the row's own
+/// click handler (`activate`) and the real Enter key are used; after it, a real click.
+#[gpui_kit::test]
+fn a_menu_that_gains_a_row_ignores_one_press_until_the_repaint(cx: &mut TestAppContext) {
+    use gitpoulpi_desktop::ref_menu::Item;
+    use gitpoulpi_i18n::msg::status_pane as sp;
+    let repo = repo();
+    let (window, ws) = on_commit(cx, &repo);
+    let sel = row_of(cx, &ws, "src/a.txt");
+    right_click_row(cx, window, &sel);
+    let menu = ws.read_with(cx, |ws, _| ws.ref_menu().cloned()).unwrap();
+    let copy = rows(cx, &ws)
+        .iter()
+        .position(|l| l == sp::FA_COPY_PATH.get())
+        .expect("a Copy path row");
+    // The pointer is aimed at the row after Copy path; a row then appears above everything.
+    let aimed = copy + 1;
+    let mut items = menu.read_with(cx, |m, _| m.items().to_vec());
+    items.insert(
+        0,
+        Item::Action {
+            label: "Edit in...".into(),
+            op: None,
+            disabled: None,
+            danger: false,
+            key: None,
+        },
+    );
+    cx.update(|cx| cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string("sentinel".into())));
+    // All inside one update, so no frame is painted between the answer and the press.
+    cx.update_window(window, |_, w, cx| {
+        menu.update(cx, |m, cx| m.replace_items(items, cx));
+        // Not painted yet: the click handler and the Enter key do nothing.
+        menu.update(cx, |m, cx| m.activate(aimed, cx));
+        menu.update(cx, |m, cx| m.select(aimed, cx));
+        // What the Enter key calls (a test window repaints before it delivers a key).
+        menu.update(cx, |m, cx| m.activate_selected(cx));
+        let _ = w;
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert!(menu_open(cx, &ws), "the menu stays");
+    assert_eq!(
+        clipboard(cx).as_deref(),
+        Some("sentinel"),
+        "no neighbour ran"
+    );
+    // After the repaint the same click runs the row that is there now.
+    settle(cx, window);
+    let p = centre(cx, window, &format!("ref-menu-row-{aimed}"));
+    click_at(cx, window, p, NONE);
+    assert_eq!(clipboard(cx).as_deref(), Some("src/a.txt"));
+}

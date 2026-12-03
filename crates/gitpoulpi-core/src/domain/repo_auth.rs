@@ -196,6 +196,10 @@ pub struct HttpsIdentity {
     /// An account id or a user name; empty when `via` has none.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub name: String,
+    /// The account is the integration default of the remote's host (its
+    /// "use for git over HTTPS" setting), not a choice of this repository.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub integration_default: bool,
 }
 
 /// Who a repository's SSH remotes sign in as.
@@ -241,10 +245,12 @@ impl RepoAuthProfile {
                 (Some(u), _) => Some(HttpsIdentity {
                     via: IdentityVia::Username,
                     name: u.to_string(),
+                    integration_default: false,
                 }),
                 (None, true) => Some(HttpsIdentity {
                     via: IdentityVia::HelpersIgnored,
                     name: String::new(),
+                    integration_default: false,
                 }),
                 (None, false) => None,
             },
@@ -253,15 +259,18 @@ impl RepoAuthProfile {
                 Some(HttpsIdentity {
                     via: IdentityVia::Token,
                     name: integration.clone(),
+                    integration_default: false,
                 })
             }
             Some(HttpsAuth::Helper { .. }) => Some(HttpsIdentity {
                 via: IdentityVia::CredentialHelper,
                 name: String::new(),
+                integration_default: false,
             }),
             Some(HttpsAuth::TokenCommand { .. }) => Some(HttpsIdentity {
                 via: IdentityVia::TokenCommand,
                 name: String::new(),
+                integration_default: false,
             }),
         };
         id.ssh = match &self.ssh {

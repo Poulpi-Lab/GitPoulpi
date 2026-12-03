@@ -149,28 +149,28 @@ impl CommitColumn {
 
     /// The splitter on the right edge: a drag widens or narrows the column.
     fn splitter(&self, skin: &Skin, cx: &mut Context<Self>) -> impl IntoElement {
-        let hover = skin.border_focused;
         let width = self.width();
-        div()
-            .id("commit-column-splitter")
-            .absolute()
-            .top_0()
-            .right(zpx(-3.0))
-            .h_full()
-            .w(zpx(6.0))
-            .cursor_col_resize()
-            .hover(move |s| s.bg(hover.opacity(0.35)))
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
-                    this.drag = Some(Drag {
-                        start_x: ev.position.x.as_f32(),
-                        // Screen pixels: the width is kept at 100 %.
-                        start_w: crate::zoom::scale(width),
-                    });
-                    cx.stop_propagation();
-                }),
-            )
+        crate::util::splitter::grip(
+            "commit-column-splitter",
+            crate::util::splitter::Line::Vertical,
+            self.drag.is_some(),
+            None,
+            skin,
+        )
+        .absolute()
+        .top_0()
+        .right(zpx(-crate::util::splitter::GRIP / 2.0))
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
+                this.drag = Some(Drag {
+                    start_x: ev.position.x.as_f32(),
+                    // Screen pixels: the width is kept at 100 %.
+                    start_w: crate::zoom::scale(width),
+                });
+                cx.stop_propagation();
+            }),
+        )
     }
 }
 
@@ -281,7 +281,9 @@ impl Render for CommitColumn {
                     .child(list)
                     .child(Scrollbar::vertical(&self.scroll)),
             )
-            .child(self.splitter(&skin, cx))
+            // Deferred: the half of its band past the edge is over the view beside the column, painted
+            // later in the tree.
+            .child(gpui_kit::deferred(self.splitter(&skin, cx)))
             .children(self.log.read(cx).menu().cloned())
     }
 }

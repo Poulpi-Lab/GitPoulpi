@@ -377,6 +377,12 @@ impl LogPanel {
         self.data.entry_count()
     }
 
+    /// The graph cells of row `ix` as they are painted (tests).
+    pub fn row_graphic(&self, ix: usize) -> Option<crate::graph::RowGraphic> {
+        let entry = *self.data.layout.entries().get(ix)?;
+        self.data.layout.graphic(entry)
+    }
+
     /// The column widths drawn for the pane as last measured.
     /// The preferred widths (before the pane squeezes them), at 100 % zoom.
     pub fn column_prefs(&self) -> crate::prefs::ColumnWidths {

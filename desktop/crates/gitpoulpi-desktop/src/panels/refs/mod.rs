@@ -496,8 +496,12 @@ impl Render for RefsPanel {
             .gap(zpx(6.0))
             .child(
                 h_flex()
+                    .debug_selector(|| "refs-header".into())
                     .flex_none()
                     .h(zpx(22.0))
+                    // The pane's collapse button (the workspace's, at the top right corner like the
+                    // terminal UI's) sits at the end of this row: the row's own content stops before it.
+                    .pr(zpx(16.0))
                     .items_center()
                     .justify_between()
                     .gap(zpx(6.0))
@@ -512,6 +516,7 @@ impl Render for RefsPanel {
                     )
                     .child(
                         h_flex()
+                            .debug_selector(|| "refs-header-end".into())
                             .flex_none()
                             .gap(zpx(6.0))
                             .items_center()
@@ -538,12 +543,7 @@ impl Render for RefsPanel {
                                             }
                                         })),
                                 )
-                            })
-                            .child(
-                                Icon::new(AssetIcon::ChevronLeft)
-                                    .size(zpx(14.0))
-                                    .text_color(skin.muted),
-                            ),
+                            }),
                     ),
             )
             .when_some(self.note.clone(), |d, note| {
@@ -562,10 +562,13 @@ impl Render for RefsPanel {
                 let editing = self.filter.focus_handle(cx).is_focused(window);
                 let lit = editing || !self.query.is_empty();
                 v_flex()
+                    .debug_selector(|| "refs-filter-box".into())
                     .relative()
                     .flex_none()
                     .mt(zpx(7.0))
-                    .h(zpx(32.0))
+                    // Room above the field for the title on the border: the title never covers it.
+                    .pt(zpx(8.0))
+                    .pb(zpx(3.0))
                     .px(zpx(6.0))
                     .justify_center()
                     .border_1()
@@ -573,8 +576,13 @@ impl Render for RefsPanel {
                     .rounded(zpx(6.0))
                     .child(
                         div()
+                            .debug_selector(|| "refs-filter-title".into())
                             .absolute()
-                            .top(zpx(-8.0))
+                            // Centred on the top border: a line box as tall as the text, not the
+                            // default one (half as tall again), which reached down over the field.
+                            .top(zpx(-7.0))
+                            .h(zpx(14.0))
+                            .line_height(zpx(14.0))
                             .left(zpx(10.0))
                             .px(zpx(3.0))
                             .bg(skin.side_bg)
@@ -594,13 +602,17 @@ impl Render for RefsPanel {
                                     .child("/"),
                             )
                             .child(
-                                div().flex_1().min_w_0().child(
-                                    Input::new(&self.filter)
-                                        .small()
-                                        .appearance(false)
-                                        .bordered(false)
-                                        .cleanable(true),
-                                ),
+                                div()
+                                    .debug_selector(|| "refs-filter-field".into())
+                                    .flex_1()
+                                    .min_w_0()
+                                    .child(
+                                        Input::new(&self.filter)
+                                            .small()
+                                            .appearance(false)
+                                            .bordered(false)
+                                            .cleanable(true),
+                                    ),
                             ),
                     )
                     .children(

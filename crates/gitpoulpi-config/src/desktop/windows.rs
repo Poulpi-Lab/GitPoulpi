@@ -66,6 +66,10 @@ pub fn quote_arg(arg: &str) -> String {
 /// (`-- <program> <args>`, [`inner`]); without it, [`inner`] itself.
 pub(super) fn target(req: &Request) -> Result<(String, String), String> {
     let (program, args) = inner(req)?;
+    if req.ctx.app == super::App::Window {
+        // The windowed program shows its own window: no launch helper.
+        return Ok((program, args));
+    }
     Ok(match req.launch_exe {
         Some(launch) => (
             launch.to_string_lossy().to_string(),
@@ -81,6 +85,9 @@ pub(super) fn target(req: &Request) -> Result<(String, String), String> {
 /// the terminal's program with the exe as its command.
 pub(super) fn inner(req: &Request) -> Result<(String, String), String> {
     let exe = req.exe.to_string_lossy().to_string();
+    if req.ctx.app == super::App::Window {
+        return Ok((exe, String::new()));
+    }
     if req.terminal == "console" {
         return Ok((exe, terminals::LAUNCHER_FLAG.to_string()));
     }
@@ -1266,6 +1273,27 @@ mod tests {
     }
 
     #[test]
+    fn the_windowed_program_shortcut_targets_its_exe_alone_under_its_own_name() {
+        let icons = IconSet::default();
+        let exe = PathBuf::from(r"C:\Program Files\GitPoulpi\gitpoulpi-desktop.exe");
+        let launch = PathBuf::from(r"C:\Program Files\GitPoulpi\gitpoulpi-launch.exe");
+        let ctx = crate::desktop::InstallCtx::legacy().for_window();
+        let r = Request {
+            ctx: &ctx,
+            launch_exe: Some(&launch),
+            ..req(&exe, "", &icons)
+        };
+        assert_eq!(
+            target(&r).unwrap(),
+            (exe.to_string_lossy().to_string(), String::new())
+        );
+        assert_eq!(file_name(&ctx), "GitPoulpi Desktop.lnk");
+        assert_ne!(file_name(&ctx), FILE);
+        assert!(description(&ctx).contains(&format!("{OWNER_TAG}=d-")));
+        assert!(!description(&ctx).contains(MARKER));
+    }
+
+    #[test]
     fn the_console_shortcut_targets_the_exe_and_a_terminal_wraps_it() {
         let icons = IconSet::default();
         let exe = PathBuf::from(r"C:\Program Files\GitPoulpi\gitpoulpi.exe");
@@ -2099,6 +2127,7 @@ otepad.exe",
             name: name.to_string(),
             primary: primary.map(str::to_string),
             alias_claims: Vec::new(),
+            app: Default::default(),
             known: vec![exists(ID_A), exists(ID_B)],
         }
     }

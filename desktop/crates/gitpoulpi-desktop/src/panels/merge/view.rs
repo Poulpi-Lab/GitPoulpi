@@ -369,31 +369,31 @@ impl MergePanel {
             .enumerate()
             .map(|(i, s)| {
                 cum += self.weights[slot(*s)] / total.max(0.001);
-                div()
-                    .debug_selector(move || format!("merge-divider-{i}"))
-                    .id(("merge-divider", i))
-                    .absolute()
-                    .top_0()
-                    .h_full()
-                    .w(zpx(6.0))
-                    .left(relative(cum))
-                    .ml(zpx(-3.0))
-                    .cursor_col_resize()
-                    .hover(|d| d.bg(skin.hover))
-                    .on_mouse_down(
-                        MouseButton::Left,
-                        cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
-                            cx.stop_propagation();
-                            if ev.click_count >= 2 {
-                                // A second press: back to the equal share, no drag.
-                                this.weights = [1.0; 3];
-                                this.drag = None;
-                            } else {
-                                this.drag = Some(Drag::Divider(i));
-                            }
-                            cx.notify();
-                        }),
-                    )
+                crate::util::splitter::grip(
+                    format!("merge-divider-{i}"),
+                    crate::util::splitter::Line::Vertical,
+                    matches!(self.drag, Some(Drag::Divider(d)) if d == i),
+                    None,
+                    skin,
+                )
+                .absolute()
+                .top_0()
+                .left(relative(cum))
+                .ml(zpx(-crate::util::splitter::GRIP / 2.0))
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
+                        cx.stop_propagation();
+                        if ev.click_count >= 2 {
+                            // A second press: back to the equal share, no drag.
+                            this.weights = [1.0; 3];
+                            this.drag = None;
+                        } else {
+                            this.drag = Some(Drag::Divider(i));
+                        }
+                        cx.notify();
+                    }),
+                )
             })
             .collect();
         let titles = h_flex()
@@ -777,29 +777,29 @@ impl Render for MergePanel {
                         .child(output)
                         .child(
                             // The rule above the Output: drag to resize, press twice for the default.
-                            div()
-                                .debug_selector(|| "merge-splitter".to_string())
-                                .id("merge-splitter")
-                                .absolute()
-                                .top(zpx(-3.0))
-                                .left_0()
-                                .w_full()
-                                .h(zpx(6.0))
-                                .cursor_row_resize()
-                                .hover(|d| d.bg(skin.hover))
-                                .on_mouse_down(
-                                    MouseButton::Left,
-                                    cx.listener(|this, ev: &gpui_kit::MouseDownEvent, _, cx| {
-                                        cx.stop_propagation();
-                                        if ev.click_count >= 2 {
-                                            this.out_pct = super::DEFAULT_OUT_PCT;
-                                            this.drag = None;
-                                        } else {
-                                            this.drag = Some(Drag::Splitter);
-                                        }
-                                        cx.notify();
-                                    }),
-                                ),
+                            crate::util::splitter::grip(
+                                "merge-splitter",
+                                crate::util::splitter::Line::Horizontal,
+                                matches!(self.drag, Some(Drag::Splitter)),
+                                None,
+                                &skin,
+                            )
+                            .absolute()
+                            .top(zpx(-crate::util::splitter::GRIP / 2.0))
+                            .left_0()
+                            .on_mouse_down(
+                                MouseButton::Left,
+                                cx.listener(|this, ev: &gpui_kit::MouseDownEvent, _, cx| {
+                                    cx.stop_propagation();
+                                    if ev.click_count >= 2 {
+                                        this.out_pct = super::DEFAULT_OUT_PCT;
+                                        this.drag = None;
+                                    } else {
+                                        this.drag = Some(Drag::Splitter);
+                                    }
+                                    cx.notify();
+                                }),
+                            ),
                         ),
                 )
                 .into_any_element()

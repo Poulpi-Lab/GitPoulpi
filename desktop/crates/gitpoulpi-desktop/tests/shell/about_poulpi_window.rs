@@ -308,6 +308,32 @@ fn bubbles_come_after_two_and_a_half_seconds_the_mouth_rounds_and_none_start_in_
 }
 
 #[gpui_kit::test]
+fn the_colour_list_is_an_opaque_popup_over_the_facts(cx: &mut TestAppContext) {
+    let (window, _view) = open_about(cx);
+    // The dialog's fade-in runs on the wall clock: let it end, so the facts are painted as they stay.
+    cx.executor()
+        .advance_clock(std::time::Duration::from_secs(2));
+    draw(cx, window);
+    // A right click on the octopus opens the colour list; it hangs over the facts beside the logo.
+    let logo = center(cx, window, "about-logo");
+    let mut v = VisualTestContext::from_window(window, cx);
+    v.simulate_mouse_move(logo, None, Modifiers::default());
+    v.simulate_mouse_down(logo, MouseButton::Right, Modifiers::default());
+    v.simulate_mouse_up(logo, MouseButton::Right, Modifiers::default());
+    v.run_until_parked();
+    draw(cx, window);
+    let list = crate::gesture_common::bounds(cx, window, "about-picker");
+    // The pointer rests on the list where the facts are under it.
+    move_to(
+        cx,
+        window,
+        Point::new(list.right() - gpui_kit::px(6.0), list.center().y),
+    );
+    draw(cx, window);
+    crate::gesture_common::assert_opaque_on_top(cx, window, "about-picker");
+}
+
+#[gpui_kit::test]
 fn the_animation_ends_with_the_window(cx: &mut TestAppContext) {
     let (window, view) = open_about(cx);
     assert_eq!(view.read_with(cx, |v, _| v.mode()), Mode::Facts);

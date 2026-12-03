@@ -175,3 +175,113 @@ pub fn refs_row_centre(
         &format!("ref-label-{}", (ki + 1) * 1_000_000 + ix),
     )
 }
+
+/// One thing painted in the last frame: where (logical pixels, cut to its clip), its colour, its draw
+/// order and its place among the primitives of its kind (the drawing order inside one draw order).
+#[derive(Debug, Clone, Copy)]
+pub struct Painted {
+    pub bounds: gpui_kit::Bounds<Pixels>,
+    pub color: gpui_kit::Hsla,
+    pub order: u32,
+    pub index: usize,
+}
+
+fn logical(b: gpui_kit::Bounds<gpui_kit::ScaledPixels>, s: f32) -> gpui_kit::Bounds<Pixels> {
+    gpui_kit::Bounds::new(
+        Point::new(
+            gpui_kit::px(b.origin.x.0 / s),
+            gpui_kit::px(b.origin.y.0 / s),
+        ),
+        gpui_kit::size(
+            gpui_kit::px(b.size.width.0 / s),
+            gpui_kit::px(b.size.height.0 / s),
+        ),
+    )
+}
+
+/// The solid fills of the last frame (fully transparent ones left out), in drawing order.
+pub fn fills(cx: &mut TestAppContext, window: AnyWindowHandle) -> Vec<Painted> {
+    settle(cx, window);
+    cx.update_window(window, |_, w, _| {
+        let s = w.scale_factor();
+        w.painted_quads()
+            .into_iter()
+            .enumerate()
+            .filter_map(|(index, q)| {
+                let color = q.background.as_solid().filter(|c| c.a > 0.05)?;
+                let bounds = logical(q.bounds, s).intersect(&logical(q.content_mask.bounds, s));
+                (bounds.size.width > gpui_kit::px(0.0) && bounds.size.height > gpui_kit::px(0.0))
+                    .then_some(Painted {
+                        bounds,
+                        color,
+                        order: q.order,
+                        index,
+                    })
+            })
+            .collect()
+    })
+    .unwrap()
+}
+
+/// The underlines of the last frame (text cannot be read back, an underlined link can).
+pub fn underlines(cx: &mut TestAppContext, window: AnyWindowHandle) -> Vec<Painted> {
+    cx.update_window(window, |_, w, _| {
+        let s = w.scale_factor();
+        w.painted_underlines()
+            .into_iter()
+            .enumerate()
+            .map(|(index, u)| Painted {
+                bounds: logical(u.bounds, s),
+                color: u.color,
+                order: u.order,
+                index,
+            })
+            .collect()
+    })
+    .unwrap()
+}
+
+/// Whether `b` lies inside `outer` (a pixel of slack).
+pub fn within(b: &gpui_kit::Bounds<Pixels>, outer: &gpui_kit::Bounds<Pixels>) -> bool {
+    let one = gpui_kit::px(1.0);
+    b.left() >= outer.left() - one
+        && b.top() >= outer.top() - one
+        && b.right() <= outer.right() + one
+        && b.bottom() <= outer.bottom() + one
+}
+
+/// The popup drawn with `debug_selector` `sel` is opaque and on top: an opaque fill of its own covers its
+/// rectangle, and nothing outside the popup is painted over it afterwards (a popup drawn in tree order lets
+/// whatever comes later in the tree show through it).
+pub fn assert_opaque_on_top(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &str) {
+    let popup = bounds(cx, window, sel);
+    let all = fills(cx, window);
+    let area = |b: &gpui_kit::Bounds<Pixels>| (b.size.width * b.size.height.as_f32()).as_f32();
+    // A rounded fill is painted as pieces: its body is the big one inside the rectangle.
+    let ground = all
+        .iter()
+        .filter(|p| {
+            p.color.a >= 0.99 && within(&p.bounds, &popup) && area(&p.bounds) >= 0.9 * area(&popup)
+        })
+        .max_by_key(|p| p.index)
+        .copied()
+        .unwrap_or_else(|| panic!("`{sel}` has no opaque fill of its own: {popup:?}"));
+    let mut over: Vec<Painted> = all
+        .iter()
+        .filter(|p| {
+            p.index > ground.index && !within(&p.bounds, &popup) && p.bounds.intersects(&popup)
+        })
+        .copied()
+        .collect();
+    // Another kind in the same draw order is drawn after the quads.
+    over.extend(underlines(cx, window).into_iter().filter(|u| {
+        u.color.a > 0.05
+            && u.order >= ground.order
+            && !within(&u.bounds, &popup)
+            && u.bounds.intersects(&popup)
+    }));
+    assert!(
+        over.is_empty(),
+        "painted over `{sel}` {popup:?} after its fill {ground:?}: {over:?}"
+    );
+}

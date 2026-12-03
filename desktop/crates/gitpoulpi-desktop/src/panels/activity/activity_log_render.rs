@@ -684,9 +684,10 @@ impl Render for ActivityView {
                 Popup::Scope => 96.0,
                 Popup::Level => 128.0,
             };
-            v_flex()
+            let list = v_flex()
                 .id("log-popup")
                 .debug_selector(|| "log-popup".into())
+                .occlude()
                 .absolute()
                 .top(zpx(top))
                 .left(match which {
@@ -714,7 +715,9 @@ impl Render for ActivityView {
                         .hover(|d| d.bg(skin.hover))
                         .child(SharedString::from(label))
                         .on_click(cx.listener(move |this, _, _, cx| this.pick(ix, cx)))
-                }))
+                }));
+            // Above everything of the dialog it is in (dialogs are deferred at 10 and up).
+            gpui_kit::deferred(list).with_priority(gpui_kit::base::POPUP_PRIORITY)
         });
         v_flex()
             .key_context("GpActivity")

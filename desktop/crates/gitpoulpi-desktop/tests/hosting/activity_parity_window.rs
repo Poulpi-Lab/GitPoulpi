@@ -236,6 +236,7 @@ fn the_activity_log_is_laid_out_like_the_terminal_ui_on_both_tabs(cx: &mut TestA
     let scope = centre(cx, window, "log-scope");
     click_at(cx, window, scope, Modifiers::default());
     assert!(drawn(cx, window, "log-popup"));
+    crate::gesture_common::assert_opaque_on_top(cx, window, "log-popup");
     assert_eq!(view.read_with(cx, |v, _| v.scope.clone()), Scope::ThisRepo);
     let all = centre(cx, window, "log-popup-row-1");
     click_at(cx, window, all, Modifiers::default());

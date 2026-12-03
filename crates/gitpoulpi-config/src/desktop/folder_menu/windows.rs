@@ -886,6 +886,7 @@ mod tests {
                 primary: primary.map(str::to_string),
                 known: Vec::new(),
                 alias_claims: Vec::new(),
+                app: Default::default(),
             },
             ico: ico.map(PathBuf::from),
             submenu: submenu.to_string(),

@@ -215,9 +215,26 @@ fn the_launcher_alias_token_colour_and_primary_rows_act_on_a_temp_machine(cx: &m
     until(cx, "the shortcut", |cx| {
         state_of(cx, window, Place::Launcher) == Some(State::Installed)
     });
-    let desktop_file = root.join("data/applications/gitpoulpi.desktop");
+    // The desktop build's own entry: it starts this program itself (no terminal), under its own name,
+    // class and icon, never the terminal launcher's `gitpoulpi.desktop`.
+    let desktop_file = root.join("data/applications/gitpoulpi-desktop.desktop");
     let text = std::fs::read_to_string(&desktop_file).unwrap();
-    assert!(text.contains("--launcher"), "{text}");
+    let exe = gitpoulpi_desktop::settings::host_page::window_exe();
+    assert!(
+        text.contains(&format!("\nExec={}\n", exe.display())),
+        "{text}"
+    );
+    assert!(!text.contains("--launcher"), "{text}");
+    assert!(
+        text.contains("\nStartupWMClass=gitpoulpi-desktop\n"),
+        "{text}"
+    );
+    assert!(
+        text.contains(" Desktop\n"),
+        "the name says which program: {text}"
+    );
+    assert!(text.contains("\nIcon=gitpoulpi-desktop-"), "{text}");
+    assert!(!root.join("data/applications/gitpoulpi.desktop").exists());
     // The icon is the octopus in the installation's colour.
     assert!(root.join("data/icons/hicolor").exists());
     on_view(cx, window, |v, w, cx| {

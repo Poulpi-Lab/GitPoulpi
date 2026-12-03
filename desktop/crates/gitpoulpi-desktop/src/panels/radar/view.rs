@@ -519,33 +519,27 @@ impl RadarView {
         if let Some((x, _)) = g.age {
             edges.push((Col::Age, x as f32 - 0.5));
         }
-        let (accent, hover) = (skin.accent, skin.hover);
         for (col, x) in edges {
             let sizing = self.col_drag.is_some_and(|d| d.0 == col) || picked == Some(col);
             row = row.child(
-                div()
-                    .id(("radar-divider", col as usize))
-                    .debug_selector(move || format!("radar-divider-{}", col as usize))
-                    .absolute()
-                    .top_0()
-                    .h(zpx(ROW_H))
-                    .left(cell(x) - zpx(4.0))
-                    .w(zpx(8.0))
-                    .cursor_col_resize()
-                    .hover(move |d| d.bg(hover))
-                    .when(sizing, move |d| d.bg(accent))
-                    .on_mouse_down(
-                        MouseButton::Left,
-                        cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
-                            this.divider_press(
-                                col,
-                                f32::from(ev.position.x),
-                                ev.click_count >= 2,
-                                cx,
-                            );
-                            cx.stop_propagation();
-                        }),
-                    ),
+                crate::util::splitter::grip(
+                    format!("radar-divider-{}", col as usize),
+                    crate::util::splitter::Line::Vertical,
+                    sizing,
+                    None,
+                    skin,
+                )
+                .absolute()
+                .top_0()
+                .h(zpx(ROW_H))
+                .left(cell(x) - zpx(crate::util::splitter::GRIP / 2.0))
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
+                        this.divider_press(col, f32::from(ev.position.x), ev.click_count >= 2, cx);
+                        cx.stop_propagation();
+                    }),
+                ),
             );
         }
         row.id("radar-columns")

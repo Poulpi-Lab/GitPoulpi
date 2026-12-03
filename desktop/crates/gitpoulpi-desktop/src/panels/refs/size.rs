@@ -60,30 +60,35 @@ impl RefsPanel {
         let kind = section.kind;
         let resizable = !self.closed.contains(&kind) && !section.rows.is_empty();
         if !resizable {
-            return div().flex_none().h(zpx(6.0)).into_any_element();
+            return div()
+                .flex_none()
+                .h(zpx(crate::util::splitter::GRIP))
+                .into_any_element();
         }
-        div()
-            .id(("sec-split", si))
-            .debug_selector(move || format!("sec-split-{si}"))
-            .flex_none()
-            .w_full()
-            .h(zpx(6.0))
-            .cursor_row_resize()
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
-                    cx.stop_propagation();
-                    // Dragging a border puts the layout back first, then resizes as before.
-                    this.restore_sections(cx);
-                    this.split = Some(SplitDrag {
-                        kind,
-                        start_y: ev.position.y.as_f32(),
-                        start_rows: this.shown_rows(kind),
-                        start_set: true,
-                    });
-                }),
-            )
-            .into_any_element()
+        let skin = cx.global::<crate::theme::Skin>().clone();
+        let held = self.split.is_some_and(|d| d.kind == kind);
+        crate::util::splitter::grip(
+            format!("sec-split-{si}"),
+            crate::util::splitter::Line::Horizontal,
+            held,
+            None,
+            &skin,
+        )
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
+                cx.stop_propagation();
+                // Dragging a border puts the layout back first, then resizes as before.
+                this.restore_sections(cx);
+                this.split = Some(SplitDrag {
+                    kind,
+                    start_y: ev.position.y.as_f32(),
+                    start_rows: this.shown_rows(kind),
+                    start_set: true,
+                });
+            }),
+        )
+        .into_any_element()
     }
 
     /// The pointer moved with the splitter held: the section follows, a row at a time, inside 1..=60 rows.

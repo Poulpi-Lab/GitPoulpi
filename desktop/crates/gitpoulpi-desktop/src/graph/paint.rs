@@ -69,9 +69,51 @@ pub const EDGE_PAD: f32 = 2.0;
 /// plus [`EDGE_PAD`] inside the column instead of being clipped by it.
 pub const PAD_X: f32 = AVATAR_NODE_R + EDGE_PAD - CW / 2.0;
 
-/// Commits carry an author; the work-in-progress and stash markers do not.
+/// The nodes that hold their author's picture: a commit and a ref. A merge keeps its double ring (the
+/// bullseye, at the plain node size) and has no picture nor its hover, as the terminal UI's
+/// (`takes_avatar`); the work-in-progress and stash markers carry no author.
 pub(super) fn avatarable(kind: NodeKind) -> bool {
-    matches!(kind, NodeKind::Commit | NodeKind::Ref | NodeKind::Merge)
+    matches!(kind, NodeKind::Commit | NodeKind::Ref)
+}
+
+/// One circle of a commit node: a ring (its centre line's radius and half its width) or a filled disc.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Mark {
+    Ring { r: f32, half_w: f32 },
+    Disc { r: f32 },
+}
+
+/// The node's radius: large to hold a picture (`big`, a node that takes one), else the plain size.
+fn node_radius(kind: NodeKind, big: bool) -> f32 {
+    if big && avatarable(kind) {
+        avatar_r()
+    } else {
+        node_r()
+    }
+}
+
+/// The circles of a commit, ref or merge node (the work-in-progress and stash markers are drawn apart):
+/// a commit is a ring, a ref a disc (a ring around its picture when it holds one), a merge the
+/// bullseye of the terminal UI's raster (`NodeKind::Merge`): the ring and a centre dot that leaves air
+/// inside it.
+pub(super) fn node_marks(kind: NodeKind, big: bool) -> Vec<Mark> {
+    let (r, rhw) = (node_radius(kind, big), ring_hw());
+    let ring = Mark::Ring {
+        r: r - rhw,
+        half_w: rhw,
+    };
+    match kind {
+        NodeKind::Commit => vec![ring],
+        NodeKind::Ref if big && avatarable(kind) => vec![ring],
+        NodeKind::Ref => vec![Mark::Disc { r }],
+        NodeKind::Merge => vec![
+            ring,
+            Mark::Disc {
+                r: ((r - rhw * 2.0) * 0.55).max(0.6),
+            },
+        ],
+        NodeKind::Wip | NodeKind::Stash => Vec::new(),
+    }
 }
 
 /// Where the avatar of a row sits inside its graph cell: the centre of the node and the diameter of
@@ -409,11 +451,7 @@ fn paint_cell(ctx: &mut Ctx, cell: &TreeCell, x0: f32, color: Hsla, (left, right
             ctx.elbow(color, &e, (dv, dh));
         }
         TreePart::Node { kind, sides } => {
-            let r = if ctx.big && avatarable(kind) {
-                avatar_r()
-            } else {
-                node_r()
-            };
+            let r = node_radius(kind, ctx.big);
             let rhw = ring_hw();
             let stop = r - rhw * 0.5;
             if sides.up {
@@ -430,14 +468,13 @@ fn paint_cell(ctx: &mut Ctx, cell: &TreeCell, x0: f32, color: Hsla, (left, right
                 ctx.hrun(right, (cx + stop, x0 + cw), cy, d.right);
             }
             match kind {
-                NodeKind::Commit => ctx.ring(color, (cx, cy), r - rhw, rhw),
-                NodeKind::Ref if avatarable(kind) && ctx.big => {
-                    ctx.ring(color, (cx, cy), r - rhw, rhw)
-                }
-                NodeKind::Ref => ctx.disc(color, (cx, cy), r),
-                NodeKind::Merge => {
-                    ctx.ring(color, (cx, cy), r - rhw, rhw);
-                    ctx.disc(color, (cx, cy), ((r - rhw * 2.0) * 0.55).max(0.6));
+                NodeKind::Commit | NodeKind::Ref | NodeKind::Merge => {
+                    for mark in node_marks(kind, ctx.big) {
+                        match mark {
+                            Mark::Ring { r, half_w } => ctx.ring(color, (cx, cy), r, half_w),
+                            Mark::Disc { r } => ctx.disc(color, (cx, cy), r),
+                        }
+                    }
                 }
                 NodeKind::Wip => {
                     let step = std::f32::consts::TAU / 8.0;
@@ -494,11 +531,7 @@ pub(super) fn paint_row(
     let mut link: Option<(Hsla, Vec<(f32, f32)>)> = None;
     if let Some(cell) = row.cells.get(node_ix) {
         if let TreePart::Node { kind, .. } = cell.part {
-            let r = if big && avatarable(kind) {
-                avatar_r()
-            } else {
-                node_r()
-            };
+            let r = node_radius(kind, big);
             let cx = node_ix as f32 * cw() + cw() / 2.0;
             ctx.hole = Some((cx - r + ring_hw() * 0.5, cx + r - ring_hw() * 0.5));
             if connector {

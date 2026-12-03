@@ -27,7 +27,7 @@ pub use workspace::{
 use crate::commands;
 use crate::daemon::Shared;
 pub use crate::prefs::Overrides;
-use crate::prefs::{PrefsStore, WindowPrefs};
+use crate::prefs::PrefsStore;
 use crate::{fonts, panels};
 
 /// Application id the window manager groups the windows under.
@@ -68,10 +68,15 @@ pub fn init(cx: &mut App, paths: Option<ConfigPaths>, overrides: &Overrides) -> 
     Ok(())
 }
 
+/// The smallest the main window may be made. Below the remembered size's own minimum
+/// (`WindowPrefs::min`, the size a new window opens at): a window tiled beside another on a laptop screen
+/// is narrower, and the layout degrades for it like the terminal UI's in a small terminal (`narrow`).
+pub const WINDOW_MIN: (f32, f32) = (560.0, 400.0);
+
 /// Options of the main window: the remembered size, centred, with the app's own title bar.
 pub fn window_options(cx: &App) -> WindowOptions {
     let saved = PrefsStore::get(cx).window();
-    let (min_w, min_h) = WindowPrefs::min();
+    let (min_w, min_h) = WINDOW_MIN;
     let bounds = match saved.position {
         Some((x, y)) => Bounds::new(point(px(x), px(y)), size(px(saved.width), px(saved.height))),
         None => Bounds::centered(None, size(px(saved.width), px(saved.height)), cx),

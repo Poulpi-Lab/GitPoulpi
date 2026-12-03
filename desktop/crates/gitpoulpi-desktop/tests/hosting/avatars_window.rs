@@ -38,6 +38,23 @@ fn open_full(
     gpui_kit::Entity<LogPanel>,
     Arc<Canned>,
 ) {
+    open_repo(cx, repo_with_side(), placement, fallback, canned, sources)
+}
+
+/// [`open_full`] on `repo`.
+fn open_repo(
+    cx: &mut TestAppContext,
+    repo: gitpoulpi_testkit::FixtureRepo,
+    placement: &str,
+    fallback: &str,
+    canned: Option<Arc<Canned>>,
+    sources: &str,
+) -> (
+    gpui_kit::AnyWindowHandle,
+    VisualTestContext,
+    gpui_kit::Entity<LogPanel>,
+    Arc<Canned>,
+) {
     isolate_process_env();
     let canned = canned.unwrap_or_default();
     let cache = tempfile::tempdir().unwrap();
@@ -47,7 +64,6 @@ fn open_full(
     };
     cx.update(|cx| cx.set_global(setup));
     std::mem::forget(cache);
-    let repo = repo_with_side();
     let prefs = tempfile::tempdir().unwrap();
     let paths = gitpoulpi_config::ConfigPaths::for_dir(prefs.path());
     for (k, v) in [("ui.avatars", placement), ("ui.avatar_fallback", fallback)] {
@@ -152,6 +168,49 @@ fn no_avatar_is_drawn_when_they_are_off(cx: &mut TestAppContext) {
     let (_w, mut v) = open_with(cx, "off", "identicon");
     assert!(bounds(&mut v, "log-avatar-graph-0").is_none());
     assert!(bounds(&mut v, "log-avatar-author-0").is_none());
+}
+
+/// A merge has no picture in its circle (nor the author's hover the picture carries): it keeps the
+/// double ring at the plain node size, as the terminal UI's bullseye (`takes_avatar`). The commits around
+/// it keep theirs.
+///
+/// Falsified: letting a merge take an avatar again (`avatarable`) puts a picture in row 0 (red).
+#[gpui_kit::test]
+fn a_merge_keeps_its_double_ring_and_has_no_avatar(cx: &mut TestAppContext) {
+    use gitpoulpi_desktop::graph::Mark;
+    let repo = repo_with_side();
+    repo.git(&["merge", "-q", "--no-ff", "side", "-m", "merge side"]);
+    let (window, mut v, log, _) = open_repo(cx, repo, "graph", "initials", None, "");
+    redraw(cx, window);
+    let parents = log.read_with(&v, |l, _| l.graph().nodes[0].parents.len());
+    assert_eq!(parents, 2, "row 0 is the merge");
+    assert!(
+        bounds(&mut v, "log-avatar-graph-0").is_none(),
+        "no picture in the merge's circle"
+    );
+    assert!(
+        bounds(&mut v, "log-avatar-graph-1").is_some(),
+        "the commit under it keeps its picture"
+    );
+    let marks = |v: &mut VisualTestContext, ix: usize| {
+        log.read_with(v, |l, _| {
+            l.row_graphic(ix).expect("a graph row").node_marks(true)
+        })
+    };
+    let (merge, commit) = (marks(&mut v, 0), marks(&mut v, 1));
+    match merge.as_slice() {
+        [Mark::Ring { r: ring, .. }, Mark::Disc { r: dot }] => {
+            assert!(dot < ring, "the dot sits inside the ring: {merge:?}");
+            let Some(Mark::Ring { r: big, .. }) = commit.first() else {
+                panic!("a commit is a ring: {commit:?}")
+            };
+            assert!(
+                ring < big,
+                "plain size, not grown for a picture: {merge:?} {commit:?}"
+            );
+        }
+        other => panic!("a merge is the ring and its centre dot: {other:?}"),
+    }
 }
 
 const EMAIL: &str = "testkit@gitpoulpi.local";

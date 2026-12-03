@@ -620,19 +620,22 @@ impl Render for HistoryPanel {
                             .child(div().flex_1().min_h_0().w_full().child(left)),
                     )
                     .child(
-                        div()
-                            .id("history-divider")
-                            .w(zpx(5.0))
-                            .h_full()
-                            .flex_none()
-                            .cursor_col_resize()
-                            .bg(skin.border)
-                            .on_mouse_down(MouseButton::Left, move |_, _, cx| {
+                        crate::util::splitter::grip(
+                            "history-divider",
+                            crate::util::splitter::Line::Vertical,
+                            self.model.dragging_split,
+                            Some(skin.border),
+                            &skin,
+                        )
+                        .on_mouse_down(
+                            MouseButton::Left,
+                            move |_, _, cx| {
                                 let _ = handle.update(cx, |p, cx| {
                                     p.model.dragging_split = true;
                                     cx.notify();
                                 });
-                            }),
+                            },
+                        ),
                     )
                     .child(
                         div()

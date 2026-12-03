@@ -80,6 +80,8 @@ pub struct InsightPanel {
     pub(super) ann_left: bool,
     /// The border of the annotation column is held: the pointer sets its width.
     pub(super) dragging_handle: bool,
+    /// The pointer is on the border of the annotation column (it is lit).
+    pub(super) handle_hot: bool,
     /// Where the lines were last painted (the drag's reference).
     pub(super) body_area: std::rc::Rc<std::cell::Cell<gpui_kit::Bounds<Pixels>>>,
     pub(super) menu: Option<Entity<CommitMenu>>,
@@ -125,6 +127,7 @@ impl InsightPanel {
             ann_cols,
             ann_left,
             dragging_handle: false,
+            handle_hot: false,
             body_area: Default::default(),
             menu: None,
             _menu_sub: None,
@@ -747,6 +750,7 @@ impl Render for InsightPanel {
                     avatars: Avatars::of(&self.log, cx),
                     hover_hunk: self.hover_hunk,
                     selected_hunk: self.blame().and_then(|b| b.hunk_index(self.cursor)),
+                    handle_lit: self.dragging_handle || self.handle_hot,
                     me: cx.weak_entity(),
                 };
                 let items = list(self.list.clone(), move |ix, _w, cx| rows.row(ix, cx)).size_full();

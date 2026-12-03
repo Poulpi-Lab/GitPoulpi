@@ -17,7 +17,7 @@ use gitpoulpi_core::domain::{CommitNode, Oid, Ref, Stash};
 use gpui_kit::{Bounds, Hsla, Pixels, Window};
 
 pub use paint::{
-    avatar_r, ch, connector_y, cw, pad_x, Palette, AVATAR_NODE_R, CH, CONNECTOR_Y, CW, PAD_X,
+    avatar_r, ch, connector_y, cw, pad_x, Mark, Palette, AVATAR_NODE_R, CH, CONNECTOR_Y, CW, PAD_X,
 };
 
 /// One row of the Log, in display order.
@@ -145,6 +145,15 @@ impl RowGraphic {
     /// Where the avatar goes in the row's graph cell (centre x, centre y, diameter), for a commit row.
     pub fn avatar_circle(&self) -> Option<(f32, f32, f32)> {
         paint::avatar_circle(&self.0)
+    }
+
+    /// The circles the row's commit node is drawn with (`big`: avatars in the circles); empty for the
+    /// work-in-progress and stash rows.
+    pub fn node_marks(&self, big: bool) -> Vec<Mark> {
+        match self.0.cells.get(self.0.lane * 2).map(|c| c.part) {
+            Some(app::TreePart::Node { kind, .. }) => paint::node_marks(kind, big),
+            _ => Vec::new(),
+        }
     }
 
     /// Paints the row into `bounds`. With `connector`, the line from the Ref column's pill to the

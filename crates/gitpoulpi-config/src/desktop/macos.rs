@@ -104,6 +104,15 @@ pub(super) fn launcher_script(terminal: &str, exe: &str) -> Result<String, Strin
     Ok(format!("#!/bin/sh\nHERE=\"$(dirname \"$0\")\"\n{body}\n"))
 }
 
+/// The bundle's `Contents/MacOS/GitPoulpi` for `req`: a windowed program is
+/// run as is, GitPoulpi in a terminal through [`launcher_script`].
+fn bundle_script(req: &Request, exe: &str) -> Result<String, String> {
+    if req.ctx.app == super::App::Window {
+        return Ok(format!("#!/bin/sh\nexec {}\n", sh_quote(exe)));
+    }
+    launcher_script(req.terminal, exe)
+}
+
 fn command_file(exe: &str) -> String {
     format!(
         "#!/bin/sh\nexec {} {}\n",
@@ -180,7 +189,7 @@ pub(super) fn status(place: Place, dirs: &Dirs, req: &Request) -> Status {
     let exe = req.exe.to_string_lossy();
     let current = root == bundle(dirs, req.ctx)
         && plist_of(&root).as_deref() == Some(info_plist(req.ctx).as_str())
-        && launcher_script(req.terminal, &exe).is_ok_and(|s| {
+        && bundle_script(req, &exe).is_ok_and(|s| {
             std::fs::read_to_string(root.join("Contents/MacOS/GitPoulpi")).ok() == Some(s)
         })
         && std::fs::read_to_string(root.join("Contents/Resources/launch.command")).ok()
@@ -248,7 +257,7 @@ pub(super) fn install(place: Place, dirs: &Dirs, req: &Request) -> Result<PathBu
     }
     let root = wanted;
     let exe = req.exe.to_string_lossy();
-    let script = launcher_script(req.terminal, &exe)?;
+    let script = bundle_script(req, &exe)?;
     super::write_file(
         &root.join("Contents/Info.plist"),
         info_plist(req.ctx).as_bytes(),
@@ -368,6 +377,7 @@ mod tests {
             name: name.into(),
             primary: primary.map(str::to_string),
             alias_claims: Vec::new(),
+            app: Default::default(),
             known: [A, B]
                 .iter()
                 .map(|i| KnownInstall {

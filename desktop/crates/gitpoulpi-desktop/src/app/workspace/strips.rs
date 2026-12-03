@@ -58,9 +58,10 @@ impl Workspace {
             .id(id)
             .debug_selector(move || id.to_string())
             .absolute()
-            .top(zpx(2.0))
-            .when(right, |d| d.left(zpx(4.0)))
-            .when(!right, |d| d.right(zpx(4.0)))
+            .when(right, |d| d.top(zpx(2.0)).left(zpx(4.0)))
+            // The Refs pane's one chevron: at the end of its title row (6 px of padding, a 22 px row),
+            // centred on it; the row leaves it the room.
+            .when(!right, |d| d.top(zpx(10.0)).right(zpx(6.0)))
             .w(zpx(14.0))
             .h(zpx(14.0))
             .flex()

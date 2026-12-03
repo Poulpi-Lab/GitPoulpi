@@ -50,7 +50,7 @@ pub const DEFAULT_ROWS: [u16; 2] = [3_500, 6_500];
 /// Two presses on a divider this close in time reset it.
 const DOUBLE_CLICK: Duration = Duration::from_millis(500);
 /// The gap the vertical divider takes between the panes, and the one of the horizontal one.
-const GAP: f32 = 6.0;
+const GAP: f32 = crate::util::splitter::GRIP;
 /// The least a pane keeps: the terminal's `MIN_PANE_W` (14 cells) and `MIN_BOX_H` (4 rows), in pixels.
 pub(super) fn min_col_px() -> f32 {
     min_col() as f32
@@ -756,42 +756,22 @@ impl SafetyView {
         skin: &Skin,
         cx: &mut Context<Self>,
     ) -> gpui_kit::AnyElement {
-        use gpui_kit::{CursorStyle, MouseButton};
-        let (id, sel) = match which {
-            Divider::Vertical => ("safety-divider-v", "safety-divider-v"),
-            Divider::Horizontal => ("safety-divider-h", "safety-divider-h"),
+        use crate::util::splitter::{grip, Line};
+        use gpui_kit::MouseButton;
+        let (name, line) = match which {
+            Divider::Vertical => ("safety-divider-v", Line::Vertical),
+            Divider::Horizontal => ("safety-divider-h", Line::Horizontal),
         };
         let lit = self.panes.drag == Some(which);
-        let (accent, border, hover) = (skin.accent, skin.border, skin.hover);
-        let rule = div().bg(if lit { accent } else { border });
-        let cell = div()
-            .id(id)
-            .debug_selector(move || sel.to_string())
-            .flex_none()
-            .flex()
-            .items_center()
-            .justify_center()
-            .hover(move |d| d.bg(hover))
+        grip(name, line, lit, Some(skin.border), skin)
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |this, _, _, cx| {
                     cx.stop_propagation();
                     this.press_divider(which, cx);
                 }),
-            );
-        match which {
-            Divider::Vertical => cell
-                .w(zpx(GAP))
-                .h_full()
-                .cursor(CursorStyle::ResizeLeftRight)
-                .child(rule.w(zpx(1.0)).h_full()),
-            Divider::Horizontal => cell
-                .h(zpx(GAP))
-                .w_full()
-                .cursor(CursorStyle::ResizeUpDown)
-                .child(rule.h(zpx(1.0)).w_full()),
-        }
-        .into_any_element()
+            )
+            .into_any_element()
     }
 
     /// A press on a divider: grabs it; the second press of a double click puts it back to its default.

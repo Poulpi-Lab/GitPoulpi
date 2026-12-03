@@ -43,6 +43,8 @@ pub(super) struct Rows {
     pub(super) avatars: Option<super::avatars::Avatars>,
     pub(super) hover_hunk: Option<usize>,
     pub(super) selected_hunk: Option<usize>,
+    /// The border of the annotation column is under the pointer or held.
+    pub(super) handle_lit: bool,
     pub(super) me: WeakEntity<InsightPanel>,
 }
 
@@ -132,22 +134,30 @@ impl Rows {
                 };
                 // The border of the annotation column: a wider grip around its 1 px line, dragged to
                 // size the column (the terminal UI's handle).
-                let line_color = skin.border;
+                // The line is one splitter made of a piece per row: the pointer on any piece lights
+                // them all.
                 let me = self.me.clone();
-                let handle = div()
-                    .debug_selector(move || format!("blame-handle-{ix}"))
-                    .id(("blame-handle", ix))
-                    .flex_none()
-                    .w(zpx(5.0))
-                    .h_full()
-                    .flex()
-                    .justify_center()
-                    .cursor_col_resize()
-                    .on_mouse_down(MouseButton::Left, move |_, _, cx| {
-                        cx.stop_propagation();
-                        let _ = me.update(cx, |p, cx| p.begin_handle_drag(cx));
-                    })
-                    .child(div().w(zpx(1.0)).h_full().bg(line_color));
+                let hover_me = self.me.clone();
+                let handle = crate::util::splitter::grip(
+                    format!("blame-handle-{ix}"),
+                    crate::util::splitter::Line::Vertical,
+                    self.handle_lit,
+                    Some(skin.border),
+                    skin,
+                )
+                .on_hover(move |on, _, cx| {
+                    let on = *on;
+                    let _ = hover_me.update(cx, |p, cx| {
+                        if p.handle_hot != on {
+                            p.handle_hot = on;
+                            cx.notify();
+                        }
+                    });
+                })
+                .on_mouse_down(MouseButton::Left, move |_, _, cx| {
+                    cx.stop_propagation();
+                    let _ = me.update(cx, |p, cx| p.begin_handle_drag(cx));
+                });
                 let ann = self.annotation(ix, hi, hunk, b);
                 if self.ann_left {
                     row.child(ann)

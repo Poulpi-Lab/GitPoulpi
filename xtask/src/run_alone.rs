@@ -67,10 +67,13 @@ pub fn parse(text: &str) -> Result<Vec<Entry>, String> {
     Ok(out)
 }
 
+/// Any test target: an integration binary (`pty_hosting`) or a crate's own
+/// unit tests, named by its lib target (`gitpoulpi_tui`) as the end-of-run
+/// report prints them.
 fn matches(job: &Job, e: &Entry) -> bool {
     job.target
         .as_ref()
-        .is_some_and(|t| t.package == e.package && t.name == e.binary && t.kind == "test")
+        .is_some_and(|t| t.package == e.package && t.name == e.binary)
 }
 
 /// Splits the queue: the jobs for the parallel pool (single-test entries
@@ -244,6 +247,16 @@ mod tests {
             alone[0].envs,
             [("RUST_TEST_THREADS".to_string(), "2".to_string())]
         );
+    }
+
+    #[test]
+    fn a_unit_test_of_a_lib_target_runs_alone_too() {
+        let entries = parse("p::p_lib::m::t\n").unwrap();
+        let mut lib = job("p", "p_lib", &[]);
+        lib.target.as_mut().unwrap().kind = "lib".into();
+        let (pool, alone) = split(vec![lib], &entries);
+        assert_eq!(pool[0].args, ["--skip", "m::t", "--exact"]);
+        assert_eq!(alone[0].args, ["m::t", "--exact"]);
     }
 
     #[test]

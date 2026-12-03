@@ -1028,7 +1028,7 @@ history_scrolled = "historia między tamtym a tym miejscem wypadła z wczytanej 
 shares_no_history = "{source} nie ma wspólnej historii z celem"
 nothing_to_replay = "{source} nie ma niczego, czego brakuje celowi: nie ma czego odtwarzać"
 already_merged = "{target} zawiera już {source}"
-pick_target = "Upuścić {source} na którą referencję?"
+pick_target = "Na który ref upuścić {source}?"
 move_tag_here = "Przenieś {$tag} {name} tutaj"
 move_tag_not_ff = "Przenieś {$tag} {name} tutaj (to nie fast-forward: {name} przestałby być przodkiem)"
 merge_tag_into = { git = "Merge {$tag} {name} do {branch}", local = "Scal {$tag} {name} do {branch}" }

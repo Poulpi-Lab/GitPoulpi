@@ -70,31 +70,23 @@ fn a_ref_pill_shows_the_open_hand_on_hover_and_the_closed_hand_only_while_carrie
     let pill = bounds(&mut win, "log-pill-1").center();
     assert_eq!(shown(cx, &win), None, "nothing carried, nothing hovered");
     hover(cx, &mut win, pill);
-    assert_eq!(
-        shown(cx, &win),
-        Some(CursorStyle::OpenHand),
-        "hovered: the open hand"
-    );
+    assert_eq!(shown(cx, &win), Some(grab::HOVER), "hovered: the open hand");
     // Carried down the Log, over other rows: the closed hand all the way.
     let away = point(pill.x + px(260.0), pill.y + px(70.0));
     press_and_carry(cx, &mut win, pill, away);
     assert!(dragging(cx), "the pill is really carried");
     assert_eq!(
         shown(cx, &win),
-        Some(CursorStyle::ClosedHand),
+        Some(grab::HELD),
         "carried: the closed hand"
     );
     release(cx, &mut win, away);
     assert!(!dragging(cx));
-    assert_ne!(
-        shown(cx, &win),
-        Some(CursorStyle::ClosedHand),
-        "let go: no closed hand"
-    );
+    assert_ne!(shown(cx, &win), Some(grab::HELD), "let go: no closed hand");
     // Whatever the drop opened goes; back on the pill, the open hand again.
     commit_ops_common::press(cx, win.window, "escape");
     hover(cx, &mut win, pill);
-    assert_eq!(shown(cx, &win), Some(CursorStyle::OpenHand));
+    assert_eq!(shown(cx, &win), Some(grab::HOVER));
 }
 
 #[gpui_kit::test]
@@ -117,25 +109,17 @@ fn a_dialog_title_bar_shows_the_open_hand_and_the_closed_hand_while_it_moves(
     hover(cx, &mut win, at);
     assert_eq!(
         shown(cx, &win),
-        Some(CursorStyle::OpenHand),
+        Some(grab::HOVER),
         "the title bar: the open hand"
     );
     let to = point(at.x + px(40.0), at.y + px(30.0));
     press_and_carry(cx, &mut win, at, to);
     assert!(dragging(cx));
-    assert_eq!(
-        shown(cx, &win),
-        Some(CursorStyle::ClosedHand),
-        "moving: the closed hand"
-    );
+    assert_eq!(shown(cx, &win), Some(grab::HELD), "moving: the closed hand");
     release(cx, &mut win, to);
     assert!(!dragging(cx));
     // The dialog came along, so the pointer is still on its title bar: the open hand again.
-    assert_eq!(
-        shown(cx, &win),
-        Some(CursorStyle::OpenHand),
-        "let go: the open hand"
-    );
+    assert_eq!(shown(cx, &win), Some(grab::HOVER), "let go: the open hand");
 
     // A corner grip resizes: its arrow stays during the drag, never a hand.
     let corner = bounds(&mut win, "dialog-grip-bottom-right-reword").center();
@@ -148,5 +132,21 @@ fn a_dialog_title_bar_shows_the_open_hand_and_the_closed_hand_while_it_moves(
         "a resize keeps its arrow"
     );
     release(cx, &mut win, out);
-    assert_ne!(shown(cx, &win), Some(CursorStyle::ClosedHand));
+    assert_ne!(shown(cx, &win), Some(grab::HELD));
+}
+
+/// The shapes GPUI is asked for: the hands themselves, except on Windows, whose toolkit platform shows both
+/// hands as the arrow: there they are stand-ins the window turns into our own hand cursors.
+#[test]
+fn the_carried_shapes_are_the_hands_or_their_windows_stand_ins() {
+    #[cfg(not(windows))]
+    assert_eq!(
+        (grab::HOVER, grab::HELD),
+        (CursorStyle::OpenHand, CursorStyle::ClosedHand)
+    );
+    #[cfg(windows)]
+    assert_eq!(
+        (grab::HOVER, grab::HELD),
+        (CursorStyle::Crosshair, CursorStyle::OperationNotAllowed)
+    );
 }

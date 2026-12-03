@@ -63,6 +63,12 @@ toml = "1.2"
 anyhow = "1"
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "time", "sync", "macros"] }
 
+# Windows: the toolkit shows both hands as the arrow, so the window draws its own (`util/grab/win_cursor.rs`).
+# Both crates are already in the lock file through the toolkit's Windows platform.
+[target.'cfg(windows)'.dependencies]
+raw-window-handle = "0.6"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
 [dev-dependencies]
 # The headless window test needs GPUI's test platform; the feature is only on for test builds.
 gpui-kit = { version = "=0.11.0", features = ["test-support"] }

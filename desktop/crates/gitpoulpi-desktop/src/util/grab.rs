@@ -15,6 +15,9 @@
 //!   [`carrying`] in its tree while the thing is carried.
 //!
 //! [`shown`] answers which of these shapes the window asks for now (tests).
+//!
+//! On Windows the toolkit shows both hands as the plain arrow: [`HOVER`] and [`HELD`] are stand-in styles
+//! there, which `win_cursor` turns into our own hand cursors (see that module).
 
 use std::cell::RefCell;
 use std::collections::{HashMap, VecDeque};
@@ -25,9 +28,27 @@ use gpui_kit::{
 };
 
 /// The shape over a thing that can be carried.
+#[cfg(not(windows))]
 pub const HOVER: CursorStyle = CursorStyle::OpenHand;
 /// The shape while it is carried.
+#[cfg(not(windows))]
 pub const HELD: CursorStyle = CursorStyle::ClosedHand;
+
+/// The shape over a thing that can be carried: a stand-in the window shows as our open hand.
+#[cfg(windows)]
+pub const HOVER: CursorStyle = CursorStyle::Crosshair;
+/// The shape while it is carried: a stand-in the window shows as our closed hand.
+#[cfg(windows)]
+pub const HELD: CursorStyle = CursorStyle::OperationNotAllowed;
+
+#[cfg(windows)]
+mod win_cursor;
+
+/// Makes the window show our hands for [`HOVER`] and [`HELD`] (Windows only, once per window).
+fn watch(_window: &Window) {
+    #[cfg(windows)]
+    win_cursor::watch(_window);
+}
 
 /// The last hover hands painted (newest last), so [`shown`] can tell which one is under the pointer. Bounded:
 /// a hitbox of an older frame is never hovered again, so the oldest entries only age out.
@@ -44,7 +65,8 @@ pub trait Grab: ParentElement + Styled + Sized {
         self.cursor(HOVER).child(
             canvas(
                 |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
-                |_, hitbox, _, _| {
+                |_, hitbox, window, _| {
+                    watch(window);
                     PAINTED.with(|p| {
                         let mut p = p.borrow_mut();
                         if p.len() >= KEPT {
@@ -84,6 +106,7 @@ impl<E: ParentElement + Styled + Sized> Grab for E {}
 /// takes the source's hover cursor as the drag's and only sets the drag once the constructor has returned,
 /// hence the deferral.
 pub fn held(window: &mut Window, cx: &mut App) {
+    watch(window);
     window.defer(cx, |window, cx| {
         cx.set_active_drag_cursor_style(HELD, window);
     });
@@ -98,6 +121,7 @@ pub fn carrying(key: impl Into<SharedString>, on: bool) -> impl IntoElement {
         move |_, _, window, _| {
             CARRIED.with(|c| c.borrow_mut().insert(key, on));
             if on {
+                watch(window);
                 window.set_window_cursor_style(HELD);
             }
         },

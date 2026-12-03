@@ -316,11 +316,16 @@ und dann die Ref aufnehmen können.
 
 | Ziehen | Menü |
 |---|---|
-| Lokaler Branch X auf lokalen Branch Y | **Merge von X in Y**, **Rebase von X auf Y**, **Interaktiver Rebase von X auf Y...**, **Fast-Forward von Y auf X** |
-| Lokaler Branch auf einen Remote-Branch | **Push X** zu diesem Remote |
+| Lokaler Branch X auf lokalen Branch Y | **Merge von X in Y**, **Rebase von X auf Y**, **Interaktiver Rebase von X auf Y...**, **Fast-Forward von Y auf X**, **Merge von Y in X**, **Fast-Forward von X auf Y** |
+| Lokaler Branch X auf einen Remote-Branch R | **Push X** zu diesem Remote, **Merge von R in X**, **Fast-Forward von X auf R** |
 | Remote-Branch auf lokalen Branch Y | **Merge**, **Rebase von Y darauf**, **Fast-Forward von Y darauf** und **Pull**, wenn er der Upstream von Y ist |
 | Tag T auf einen beliebigen Branch, Remote-Branch oder Tag | **Tag T hierher verschieben**; markiert mit *(kein Fast-Forward: T wäre dann kein Vorfahre mehr)*, wenn das Ziel nicht vom Commit des Tags abstammt (Ihre Entscheidung); abgedunkelt *bereits dort*, wenn er schon auf diesem Commit liegt |
 | Tag T auf lokalen Branch Y | zusätzlich **Tag T in Y mergen** und, unter einer Linie, das seltenere **Y in Tag T mergen und den Tag verschieben** (ein Merge-Commit aus dem Commit des Tags und Y, detached, dann wandert der Tag darauf) |
+
+Die Reihenfolge richtet sich danach, welcher Branch zurückliegt: Liegt X hinter dem Ziel, stehen
+die Zeilen oben, die X bewegen (**Fast-Forward von X auf Y**, **Merge von Y in X**); sonst die,
+die das Ziel bewegen. Eine Zeile, die nicht anwendbar ist, bleibt stehen, abgedunkelt und mit
+dem Grund (*auseinandergelaufen*, *schon weiter*, *enthält bereits*, *nichts zu übertragen*).
 
 Eine Log-Zeile mit mehreren Refs zeigt eine Pille und ein Badge `+N`. Beim Ablegen darauf wird
 zuerst gefragt, welche Ref der Zeile Sie meinen (die Pille, auf der Sie abgelegt haben, steht
@@ -332,8 +337,9 @@ dem Badge oder im Popup ist, und schließt sich, sobald das Ziehen beide verläs
 Popup lässt sich auch herausziehen und auf jeder anderen Ref ablegen.
 
 Ändert die Aktion einen Branch, der nicht ausgecheckt ist, checkt GitPoulpi ihn zuerst
-aus. Lehnt git den Checkout ab, ändert sich nichts. Nur Tags lassen sich auf einem Tag
-ablegen, ein Branch nicht.
+aus. Ein Fast-Forward eines nicht ausgecheckten Branches verschiebt nur den Branch, ohne
+Checkout. Lehnt git den Checkout ab, ändert sich nichts. Nur Tags lassen sich auf einem
+Tag ablegen, ein Branch nicht.
 
 Das Verschieben eines Tags behält seine Art: Ein leichtgewichtiger Tag bleibt leichtgewichtig,
 ein annotierter Tag wird annotiert neu erstellt, wobei Nachricht und Tagger-Zeile unverändert

@@ -2033,7 +2033,8 @@ Terminals senden `Ctrl+Enter` gleich, daher committen auch `Alt+Enter` und `Ctrl
 
 Manche Konsolen senden `Ctrl+Buchstabe` als Steuerzeichen (`Ctrl+A` als `0x01`). GitPoulpi
 versteht beide Formen. `AltGr`-Zeichen (`@`, `#`, `€` auf Schweizer oder französischen
-Tastaturen) werden getippt.
+Tastaturen) werden getippt und erreichen auch jede Taste einer Liste oder Ansicht
+(`[`, `]`, `\`, `{`), obwohl Windows `AltGr` als `Ctrl+Alt` meldet.
 
 ## Tooltips
 

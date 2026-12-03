@@ -281,11 +281,16 @@ het doel scrollen en dan de ref oppakken.
 
 | Slepen | Menu |
 |---|---|
-| Lokale branch X op lokale branch Y | **Merge X in Y**, **Rebase X op Y**, **Interactief rebasen X op Y...**, **Fast-forward Y naar X** |
-| Lokale branch op een remote branch | **Push X naar** die remote |
+| Lokale branch X op lokale branch Y | **Merge X in Y**, **Rebase X op Y**, **Interactief rebasen X op Y...**, **Fast-forward Y naar X**, **Merge Y in X**, **Fast-forward X naar Y** |
+| Lokale branch X op een remote branch R | **Push X naar** die remote, **Merge R in X**, **Fast-forward X naar R** |
 | Remote branch op lokale branch Y | **Merge**, **Rebase Y op** die branch, **Fast-forward Y naar** die branch, en **Pull** als hij de upstream van Y is |
 | Tag T op een willekeurige branch, remote branch of tag | **Tag T hierheen verplaatsen**; gemarkeerd *(geen fast-forward: T zou geen voorouder meer zijn)* als het doel niet afstamt van de commit van de tag (jouw keuze); grijs *staat er al* als hij al op die commit staat |
 | Tag T op lokale branch Y | ook **Tag T mergen in Y**, en onder een lijn de zeldzamere **Y mergen in tag T en de tag verplaatsen** (een merge-commit van de commit van de tag en Y, detached, waarna de tag erheen verplaatst) |
+
+De volgorde hangt af van welke branch achterloopt: loopt X achter op het doel, dan staan de
+rijen die X verplaatsen (**Fast-forward X naar Y**, **Merge Y in X**) bovenaan; anders die welke
+het doel verplaatsen. Een rij die niet van toepassing is, blijft staan, grijs en met de reden
+(*uiteengelopen*, *loopt al voor*, *bevat al*, *niets om opnieuw af te spelen*).
 
 Een Log-rij met meerdere refs toont één pil en een badge `+N`. Droppen erop vraagt eerst welke ref van
 de rij je bedoelt (de pil waarop je dropte staat bovenaan en is geselecteerd, dus `Enter` neemt hem);
@@ -296,8 +301,9 @@ of in de pop-up staat, en sluit zodra het slepen beide verlaat. Een ref in de po
 worden gesleept, naar elke andere ref.
 
 Wijzigt de actie een branch die niet is uitgecheckt, dan checkt GitPoulpi hem eerst uit.
-Weigert git de checkout, dan verandert er niets. Alleen tags kunnen op een tag worden
-gedropt, en een branch kan er niet op.
+Een fast-forward van een branch die niet is uitgecheckt verplaatst alleen de branch,
+zonder checkout. Weigert git de checkout, dan verandert er niets. Alleen tags kunnen op
+een tag worden gedropt, en een branch kan er niet op.
 
 Een tag verplaatsen behoudt zijn soort: een lichte tag blijft licht, een geannoteerde tag
 wordt geannoteerd opnieuw gemaakt met zijn bericht en tagger-regel ongewijzigd overgenomen

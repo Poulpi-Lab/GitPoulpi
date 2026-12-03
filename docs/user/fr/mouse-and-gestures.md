@@ -306,11 +306,16 @@ quand le bouton remonte), vous pouvez donc d'abord défiler jusqu'à la cible pu
 
 | Glissement | Menu |
 |---|---|
-| Branche locale X sur la branche locale Y | **Merge X dans Y**, **Rebase X sur Y**, **Rebase interactif X sur Y...**, **Fast-forward Y vers X** |
-| Branche locale sur une branche distante | **Push X** vers ce distant |
+| Branche locale X sur la branche locale Y | **Merge X dans Y**, **Rebase X sur Y**, **Rebase interactif X sur Y...**, **Fast-forward Y vers X**, **Merge Y dans X**, **Fast-forward X vers Y** |
+| Branche locale X sur une branche distante R | **Push X** vers ce distant, **Merge R dans X**, **Fast-forward X vers R** |
 | Branche distante sur la branche locale Y | **Merge**, **Rebase Y sur elle**, **Fast-forward Y vers elle**, et **Pull** quand c'est l'amont de Y |
 | Tag T sur n'importe quelle branche, branche distante ou tag | **Déplacer le tag T ici** ; marqué *(pas un fast-forward : T ne serait plus un ancêtre)* quand la cible ne descend pas du commit du tag (à vous de choisir) ; grisé *déjà là* quand il est déjà sur ce commit |
 | Tag T sur la branche locale Y | aussi **Merge du tag T dans Y** et, sous un trait, le plus rare **Merge de Y dans le tag T et déplacer le tag** (un commit de merge du commit du tag et de Y, en HEAD détaché, puis le tag se déplace dessus) |
+
+L'ordre dépend de la branche en retard : quand X est en retard sur la cible, les lignes qui
+déplacent X (**Fast-forward X vers Y**, **Merge Y dans X**) viennent en premier ; sinon,
+ce sont celles qui déplacent la cible. Une ligne qui ne peut pas s'appliquer reste affichée,
+grisée avec la raison (*divergence*, *déjà en avance*, *contient déjà*, *rien à rejouer*).
 
 Une ligne du Log avec plusieurs refs affiche une seule pastille et un badge `+N`. Déposer sur cette
 ligne demande d'abord de quelle ref il s'agit (la pastille sur laquelle vous avez déposé vient en
@@ -322,8 +327,9 @@ et se ferme dès que le glissement quitte les deux. Une ref de la fenêtre peut 
 pour être déposée sur n'importe quelle autre ref.
 
 Quand l'action change une branche qui n'est pas extraite, GitPoulpi l'extrait
-d'abord. Si git refuse le checkout, rien ne change. Seuls les tags peuvent être
-déposés sur un tag, et une branche ne peut pas l'être.
+d'abord. Un fast-forward d'une branche qui n'est pas extraite déplace seulement la
+branche, sans checkout. Si git refuse le checkout, rien ne change. Seuls les tags
+peuvent être déposés sur un tag, et une branche ne peut pas l'être.
 
 Déplacer un tag garde son type : un tag léger reste léger, un tag annoté est recréé annoté
 avec son message et sa ligne d'auteur repris tels quels (un tag signé est refusé, sa

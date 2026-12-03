@@ -1575,7 +1575,6 @@ tiene una sección ISSUES. Consulta
 | Tecla | Acción |
 |---|---|
 | `Enter` | Abrir la fila seleccionada: un issue (y una request de Azure DevOps o Bitbucket) como [conversación](conversations.md), una pull request en la [revisión](review.md) en los hosts que la tienen, cualquier otra cosa en el navegador. En una fila `Reconectar`: abrir los Ajustes en ese perfil |
-| `o` | Abrir la fila seleccionada en el navegador |
 | `Space` | Expandir o contraer la sección |
 | `v` | Abrir el filtro de la sección. Pull requests: Abiertas, Merged / cerradas, Todas. Issues: Abiertos, Asignados a mí, Cerrados, Todos |
 | `n` | Sección de pull requests: crear una pull request. Sección ISSUES: issue nuevo. (El botón `+` del encabezado) |
@@ -2059,7 +2058,8 @@ así que `Alt+Enter` y `Ctrl+J` también hacen el commit.
 
 Algunas consolas envían `Ctrl+letra` como un carácter de control (`Ctrl+A` como
 `0x01`). GitPoulpi entiende las dos formas. Los caracteres de `AltGr` (`@`, `#`,
-`€` en teclados suizos o franceses) se escriben.
+`€` en teclados suizos o franceses) se escriben, y llegan también a cualquier tecla de una lista o de una
+vista (`[`, `]`, `\`, `{`), aunque Windows informe de `AltGr` como `Ctrl+Alt`.
 
 ## Descripciones emergentes
 

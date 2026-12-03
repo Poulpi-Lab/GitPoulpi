@@ -2044,7 +2044,8 @@ Nem todos os terminais enviam `Ctrl+Enter` da mesma forma, por isso `Alt+Enter` 
 
 Algumas consolas enviam `Ctrl+letra` como um carácter de controlo (`Ctrl+A` como `0x01`).
 O GitPoulpi compreende ambas as formas. Os carateres `AltGr` (`@`, `#`, `€` em teclados
-suíços ou franceses) são escritos.
+suíços ou franceses) são escritos e chegam também a qualquer tecla de uma lista ou de uma vista
+(`[`, `]`, `\`, `{`), mesmo que o Windows comunique `AltGr` como `Ctrl+Alt`.
 
 ## Dicas
 

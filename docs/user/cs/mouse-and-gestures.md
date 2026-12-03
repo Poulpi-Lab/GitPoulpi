@@ -304,11 +304,16 @@ pustění a pak ref zvednout.
 
 | Přetažení | Nabídka |
 |---|---|
-| Lokální větev X na lokální větev Y | **Merge X do Y**, **Rebase X na Y**, **Interaktivní rebase X na Y...**, **Fast-forward Y na X** |
-| Lokální větev na vzdálenou větev | **Push X** do tohoto remote |
+| Lokální větev X na lokální větev Y | **Merge X do Y**, **Rebase X na Y**, **Interaktivní rebase X na Y...**, **Fast-forward Y na X**, **Merge Y do X**, **Fast-forward X na Y** |
+| Lokální větev X na vzdálenou větev R | **Push X** do tohoto remote, **Merge R do X**, **Fast-forward X na R** |
 | Vzdálená větev na lokální větev Y | **Merge**, **Rebase Y na ni**, **Fast-forward Y na ni** a **Pull**, když je to upstream větve Y |
 | Tag T na libovolnou větev, vzdálenou větev nebo tag | **Přesunout tag T sem**; označeno *(není fast-forward: T by už nebyl předkem)*, když cíl nevychází z commitu tagu (je to vaše volba); zašedlé *už tam je*, když už na tom commitu je |
 | Tag T na lokální větev Y | také **Merge tag T do Y** a pod čarou vzácnější **Merge Y do tagu T a přesunout tag** (merge commit z commitu tagu a Y, detached, pak se tag přesune na něj) |
+
+Pořadí se řídí tím, která větev zaostává: když X zaostává za cílem, jsou nahoře
+řádky, které posouvají X (**Fast-forward X na Y**, **Merge Y do X**); jinak řádky,
+které posouvají cíl. Řádek, který nelze použít, zůstane v nabídce, zašedlý a s
+důvodem (*rozešlo se*, *už je napřed*, *už obsahuje*, *není co přehrát*).
 
 Řádek Logu s více refs ukazuje jednu pilulku a odznak `+N`. Po puštění na něj se
 GitPoulpi nejdřív zeptá, který z refs řádku myslíte (pilulka, na kterou jste pustili,
@@ -320,8 +325,9 @@ ukazatel na odznaku nebo uvnitř okna, a zavře se, jakmile tažení opustí obo
 vyskakovacího okna lze také vytáhnout ven a pustit na libovolný jiný ref.
 
 Když akce mění větev, která není přepnutá, GitPoulpi ji nejdřív přepne (checkout).
-Pokud git checkout odmítne, nic se nezmění. Na tag lze pustit jen tagy a větev na něj
-pustit nelze.
+Fast-forward větve, která není přepnutá, jen posune větev, bez checkoutu. Pokud git
+checkout odmítne, nic se nezmění. Na tag lze pustit jen tagy a větev na něj pustit
+nelze.
 
 Přesun tagu zachová jeho druh: lightweight tag zůstane lightweight, anotovaný tag se
 vytvoří znovu anotovaný se zprávou a řádkem autora převzatými beze změny (podepsaný tag

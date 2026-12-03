@@ -1417,10 +1417,10 @@ Další klávesa provede akci, nebo zruší.
 |---|---|
 | `Ctrl+N`, poté odznak | Zaostřit část okna, která ukazuje tento odznak |
 | `Ctrl+N Shift+H` / `Ctrl+N Shift+L` | Sbalit nebo obnovit panel Refs / pravý panel |
-| `Ctrl+N +` / `Ctrl+N -` | Zvětšit / zmenšit aktivní sekci Refs o jeden řádek |
-| `Ctrl+N ]` / `Ctrl+N [` | Zvětšit / zmenšit blok zprávy commitu v pravém panelu o jeden řádek |
 | `Ctrl+N Left` / `Ctrl+N Right` | Posunout dělič mezi panelem Refs a Logem o krok doleva / doprava (sbalený panel Refs se nejdřív vrátí) |
 | `Ctrl+N Shift+Left` / `Ctrl+N Shift+Right` | Posunout dělič mezi Logem a pravým panelem o krok doleva / doprava |
+| `Ctrl+N +` / `Ctrl+N -` | Zvětšit / zmenšit aktivní sekci Refs o jeden řádek |
+| `Ctrl+N ]` / `Ctrl+N [` | Zvětšit / zmenšit blok zprávy commitu v pravém panelu o jeden řádek |
 | `Ctrl+N Tab` | Zvolit kartu (výběr karty; samotné `t` dělá totéž) |
 | `Ctrl+N t` / `Ctrl+N l` / `Ctrl+N Shift+T` | Změnit motiv / jazyk / barevný motiv grafu |
 | `Ctrl+N Shift+Y` | Zapnout nebo vypnout zbarvení řádků grafu |
@@ -2036,7 +2036,8 @@ terminály posílají `Ctrl+Enter` stejně, takže commitují i `Alt+Enter` a
 
 Některé konzole posílají `Ctrl+písmeno` jako řídicí znak (`Ctrl+A` jako
 `0x01`). GitPoulpi rozumí oběma tvarům. Znaky `AltGr` (`@`, `#`, `€` na
-švýcarských nebo francouzských klávesnicích) se píší.
+švýcarských nebo francouzských klávesnicích) se píší a dostanou se i ke každé klávese seznamu nebo
+zobrazení (`[`, `]`, `\`, `{`), přestože Windows hlásí `AltGr` jako `Ctrl+Alt`.
 
 ## Tooltipy
 

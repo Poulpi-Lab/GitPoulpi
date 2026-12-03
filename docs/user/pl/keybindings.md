@@ -2042,7 +2042,8 @@ robią też `Alt+Enter` i `Ctrl+J`.
 
 Niektóre konsole wysyłają `Ctrl+litera` jako znak sterujący (`Ctrl+A` jako
 `0x01`). GitPoulpi rozumie obie formy. Znaki `AltGr` (`@`, `#`, `€` na
-szwajcarskich lub francuskich klawiaturach) są wpisywane.
+szwajcarskich lub francuskich klawiaturach) są wpisywane i docierają też do każdego klawisza listy lub widoku
+(`[`, `]`, `\`, `{`), choć Windows zgłasza `AltGr` jako `Ctrl+Alt`.
 
 ## Podpowiedzi
 

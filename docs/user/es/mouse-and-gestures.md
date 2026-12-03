@@ -324,11 +324,17 @@ coger la ref.
 
 | Arrastre | Menú |
 |---|---|
-| Rama local X sobre la rama local Y | **Merge X en Y**, **Rebase X sobre Y**, **Rebase interactivo de X sobre Y...**, **Fast-forward de Y a X** |
-| Rama local sobre una rama remota | **Push X a Y** (la rama remota de destino) |
+| Rama local X sobre la rama local Y | **Merge X en Y**, **Rebase X sobre Y**, **Rebase interactivo de X sobre Y...**, **Fast-forward de Y a X**, **Merge Y en X**, **Fast-forward de X a Y** |
+| Rama local X sobre una rama remota R | **Push X** a ese remoto, **Merge R en X**, **Fast-forward de X a R** |
 | Rama remota sobre la rama local Y | **Merge**, **Rebase Y sobre ella**, **Fast-forward de Y a ella**, y **Pull** cuando es el upstream de Y |
 | Tag T sobre cualquier rama, rama remota o tag | **Mover el tag T aquí**; marcado *(no es un fast-forward: T dejaría de ser un ancestro)* cuando el destino no desciende del commit del tag (decides tú); atenuado *ya está ahí* cuando ya está en ese commit |
 | Tag T sobre la rama local Y | además **Merge del tag T en Y** y, bajo una línea, el más raro **Merge de Y en el tag T y mover el tag** (un commit de merge del commit del tag e Y, detached, y luego el tag se mueve a él) |
+
+El orden depende de qué rama va por detrás: cuando X va por detrás del destino,
+primero aparecen las filas que mueven X (**Fast-forward de X a Y**, **Merge de Y en
+X**); si no, las que mueven el destino. Una fila que no se puede aplicar sigue ahí,
+atenuada y con el motivo (*divergen*, *ya va por delante*, *ya contiene*, *nada que
+reaplicar*).
 
 Una fila del Log con varias refs muestra un solo chip de ref y un chip `+N`. Al
 soltar sobre ella, primero se pregunta a qué ref de la fila te refieres (el chip
@@ -342,7 +348,8 @@ ventana emergente también se puede arrastrar fuera de ella, sobre cualquier otr
 ref.
 
 Cuando la acción cambia una rama que no tiene checkout, GitPoulpi hace primero
-checkout de ella. Si git rechaza el checkout, no cambia nada. Solo se puede soltar
+checkout de ella. Un fast-forward de una rama que no tiene checkout solo mueve la
+rama, sin checkout. Si git rechaza el checkout, no cambia nada. Solo se puede soltar
 un tag sobre un tag, y una rama no se puede soltar sobre uno.
 
 Mover un tag conserva su tipo: un tag ligero sigue siendo ligero, un tag anotado se

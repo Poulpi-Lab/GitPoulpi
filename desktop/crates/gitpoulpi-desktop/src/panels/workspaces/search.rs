@@ -150,7 +150,7 @@ impl SearchView {
             }
             let _ = this.update(cx, |t, cx| t.kick(cx));
         });
-        Self {
+        let mut view = Self {
             search: WorkspaceSearch::with_parts(scope, backend.requester(), caches),
             input,
             scroll: ScrollHandle::new(),
@@ -158,7 +158,11 @@ impl SearchView {
             pump: None,
             _loading: Some(loading),
             _subs: subs,
-        }
+        };
+        // The terminal UI's `WorkspaceSearch::open`: the empty query goes out at once (after the debounce),
+        // so every kind's results are listed on opening, not only the repositories matched in memory.
+        view.edited(cx);
+        view
     }
 
     pub fn scope(&self) -> &Scope {

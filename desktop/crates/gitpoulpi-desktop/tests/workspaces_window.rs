@@ -773,6 +773,65 @@ fn the_search_opens_on_every_kind_and_unticking_a_chip_leaves_that_kind_out(
     assert_eq!(search_view(cx).read_with(cx, |v, _| v.chips()), [true; 8]);
 }
 
+/// The terminal UI's search lists every kind as soon as it opens (`WorkspaceSearch::open` sends the empty
+/// query after the debounce): opened with the real `Ctrl+Alt+F` and no other gesture (no typing, no chip),
+/// the repository, its branches, its tag and its commits are listed under their headings, in the chip order,
+/// at most `PER_GROUP` each, as the shared controller groups them for the terminal popup.
+#[gpui_kit::test]
+fn the_search_lists_every_kind_on_opening_with_no_other_gesture(cx: &mut TestAppContext) {
+    use gitpoulpi_core::domain::SearchKind;
+    use gitpoulpi_link::workspace_search::model::{slot, Row, PER_GROUP};
+    let a = repo_with_origin();
+    a.git(&["branch", "feature-open"]);
+    a.git(&["tag", "v-open"]);
+    let (w, _o) = window_with(cx, &[a.root()]);
+    w.activate(cx, Which::Repo(0));
+    let ws = w.ws(cx, 0);
+    wait_commits(cx, &ws, 2);
+    press(cx, w.window, "ctrl-alt-f");
+    let headings = |cx: &mut TestAppContext| -> Vec<(SearchKind, usize)> {
+        search_view(cx).read_with(cx, |v, _| {
+            v.rows()
+                .iter()
+                .filter_map(|r| match r {
+                    Row::Heading(k, n) => Some((*k, *n)),
+                    Row::Item(_) => None,
+                })
+                .collect()
+        })
+    };
+    let wanted = [
+        SearchKind::Repo,
+        SearchKind::Branch,
+        SearchKind::Tag,
+        SearchKind::Commit,
+    ];
+    wait_clock(cx, "every kind listed on opening", |cx| {
+        let h = headings(cx);
+        wanted.iter().all(|k| h.iter().any(|(kind, _)| kind == k))
+    });
+    assert_eq!(
+        search_view(cx).read_with(cx, |v, _| v.query().to_string()),
+        ""
+    );
+    let h = headings(cx);
+    assert!(
+        h.windows(2).all(|p| slot(p[0].0) < slot(p[1].0)),
+        "the groups follow the chip order: {h:?}"
+    );
+    assert!(h.iter().all(|(_, n)| (1..=PER_GROUP).contains(n)), "{h:?}");
+    let l = labels(cx);
+    for want in [
+        dir_name(a.root()).as_str(),
+        "feature-open",
+        "main",
+        "v-open",
+        "add a",
+    ] {
+        assert!(l.iter().any(|x| x == want), "`{want}` listed: {l:?}");
+    }
+}
+
 /// The search's list follows the dialog's frame (the terminal's list grows with the window rect): a real
 /// drag on the bottom right grip makes it smaller, then taller, by what the dialog lost or gained.
 #[gpui_kit::test]

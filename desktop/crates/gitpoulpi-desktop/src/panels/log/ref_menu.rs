@@ -1,6 +1,7 @@
 //! Ref pills as a place for the ref menu: a right click opens it, a double click checks the branch out,
 //! and a click picks the pill, so the menu key opens the same menu from the keyboard (`picked_pill`).
 
+use crate::util::grab::Grab as _;
 use crate::zoom::zpx;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::AppContext as _;
@@ -64,7 +65,7 @@ pub(super) fn interactive(
         // A ref pill is picked up like a Refs sidebar row and dropped on another pill or a sidebar row:
         // the drop opens the menu of what to do with the pair.
         .when(draggable, |d| {
-            d.on_drag(DraggedRef(dragged, combined), move |_, _, _, cx| {
+            d.grab_drag(DraggedRef(dragged, combined), move |_, _, _, cx| {
                 cx.new(|_| DragPreview(preview.clone()))
             })
         })

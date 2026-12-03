@@ -1,0 +1,122 @@
+//! The pointer over everything that can be carried (a dialog's title bar, a ref pill or a Refs row, a tab,
+//! a Log column header, a WIP file row, a rebase line, a board card, a reorderable Settings row, a panned
+//! picture): the open hand while it is only hovered, the closed hand while it is carried, and back to the
+//! open hand (or whatever is under the pointer) once it is let go. The terminal UI's `CursorShape::Grab` is
+//! the open hand; a native window can also show the closed one during the drag, so it does.
+//!
+//! Splitters and the dialogs' edge grips keep their resize arrows: they resize, they are not carried.
+//!
+//! GPUI's `cursor_move()` is the closed hand (CSS `move` has no native shape there), which is why every
+//! carried thing used to show a closed hand on hover. Never use it: go through [`Grab`].
+//!
+//! - A drag through `on_drag` uses [`Grab::grab_drag`]: the open hand on the element (inner controls with a
+//!   cursor of their own keep theirs) and the closed hand as the drag's cursor from the moment it starts.
+//! - A drag tracked by hand (mouse down / move / up) puts [`Grab::grab_hover`] on the element and
+//!   [`carrying`] in its tree while the thing is carried.
+//!
+//! [`shown`] answers which of these shapes the window asks for now (tests).
+
+use std::cell::RefCell;
+use std::collections::{HashMap, VecDeque};
+
+use gpui_kit::{
+    canvas, App, CursorStyle, Entity, HitboxBehavior, HitboxId, IntoElement, ParentElement, Pixels,
+    Point, Render, SharedString, StatefulInteractiveElement, Styled, Window,
+};
+
+/// The shape over a thing that can be carried.
+pub const HOVER: CursorStyle = CursorStyle::OpenHand;
+/// The shape while it is carried.
+pub const HELD: CursorStyle = CursorStyle::ClosedHand;
+
+/// The last hover hands painted (newest last), so [`shown`] can tell which one is under the pointer. Bounded:
+/// a hitbox of an older frame is never hovered again, so the oldest entries only age out.
+const KEPT: usize = 2048;
+
+thread_local! {
+    static PAINTED: RefCell<VecDeque<HitboxId>> = const { RefCell::new(VecDeque::new()) };
+    static CARRIED: RefCell<HashMap<SharedString, bool>> = RefCell::new(HashMap::new());
+}
+
+pub trait Grab: ParentElement + Styled + Sized {
+    /// The open hand while the pointer is on this element.
+    fn grab_hover(self) -> Self {
+        self.cursor(HOVER).child(
+            canvas(
+                |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
+                |_, hitbox, _, _| {
+                    PAINTED.with(|p| {
+                        let mut p = p.borrow_mut();
+                        if p.len() >= KEPT {
+                            p.pop_front();
+                        }
+                        p.push_back(hitbox.id);
+                    })
+                },
+            )
+            .absolute()
+            .top_0()
+            .left_0()
+            .size_full(),
+        )
+    }
+
+    /// `on_drag` with the open hand on hover and the closed hand while the drag is on.
+    fn grab_drag<T: 'static, W: 'static + Render>(
+        self,
+        value: T,
+        constructor: impl Fn(&T, Point<Pixels>, &mut Window, &mut App) -> Entity<W> + 'static,
+    ) -> Self
+    where
+        Self: StatefulInteractiveElement,
+    {
+        self.grab_hover()
+            .on_drag(value, move |value, at, window, cx| {
+                held(window, cx);
+                constructor(value, at, window, cx)
+            })
+    }
+}
+
+impl<E: ParentElement + Styled + Sized> Grab for E {}
+
+/// Called as a drag starts (in its `on_drag` constructor): the drag's cursor becomes the closed hand. GPUI
+/// takes the source's hover cursor as the drag's and only sets the drag once the constructor has returned,
+/// hence the deferral.
+pub fn held(window: &mut Window, cx: &mut App) {
+    window.defer(cx, |window, cx| {
+        cx.set_active_drag_cursor_style(HELD, window);
+    });
+}
+
+/// For a drag tracked by hand: while `on`, the closed hand over the whole window (the pointer leaves the
+/// thing it carries). `key` names the drag (one entry per carrier, so two of them never undo each other).
+pub fn carrying(key: impl Into<SharedString>, on: bool) -> impl IntoElement {
+    let key = key.into();
+    canvas(
+        |_, _, _| (),
+        move |_, _, window, _| {
+            CARRIED.with(|c| c.borrow_mut().insert(key, on));
+            if on {
+                window.set_window_cursor_style(HELD);
+            }
+        },
+    )
+    .absolute()
+    .size_0()
+}
+
+/// The carried-thing shape the window asks for now, in GPUI's order: a drag's cursor first, then a drag
+/// tracked by hand, then the open hand of the thing under the pointer. `None`: the pointer is over nothing
+/// that can be carried and nothing is carried.
+pub fn shown(window: &Window, cx: &App) -> Option<CursorStyle> {
+    if let Some(style) = cx.active_drag_cursor_style() {
+        return Some(style);
+    }
+    if CARRIED.with(|c| c.borrow().values().any(|on| *on)) {
+        return Some(HELD);
+    }
+    PAINTED
+        .with(|p| p.borrow().iter().rev().any(|id| id.is_hovered(window)))
+        .then_some(HOVER)
+}

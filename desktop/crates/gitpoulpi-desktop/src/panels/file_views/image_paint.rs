@@ -1,6 +1,7 @@
 //! Painting the image view: one pane (caption, the picture in its viewport over a checkerboard, the pointer
 //! handling: drag, wheel, Ctrl+wheel zoom).
 
+use crate::util::grab::Grab as _;
 use crate::zoom::zpx;
 use gitpoulpi_app::image_view::viewport::{Size, View, ZOOM_STEP};
 use gitpoulpi_i18n::msg::image_view as iv;
@@ -147,7 +148,11 @@ impl ImagePanel {
                     .flex_1()
                     .min_h_0()
                     .overflow_hidden()
-                    .cursor_grab()
+                    .grab_hover()
+                    .child(crate::util::grab::carrying(
+                        "image-view",
+                        self.last_drag.is_some(),
+                    ))
                     .child(
                         canvas(
                             {
@@ -174,6 +179,7 @@ impl ImagePanel {
                         let _ = down.update(cx, |p, cx| {
                             p.last_drag = Some(at);
                             p.focus.focus(window, cx);
+                            cx.notify();
                         });
                     })
                     .on_mouse_move(move |ev, _, cx| {
@@ -187,8 +193,22 @@ impl ImagePanel {
                             }
                         });
                     })
-                    .on_mouse_up(MouseButton::Left, move |_, _, cx| {
-                        let _ = up.update(cx, |p, _| p.last_drag = None);
+                    .on_mouse_up(MouseButton::Left, {
+                        let up = up.clone();
+                        move |_, _, cx| {
+                            let _ = up.update(cx, |p, cx| {
+                                p.last_drag = None;
+                                cx.notify();
+                            });
+                        }
+                    })
+                    // Let go outside the picture: the pan (and its closed hand) ends too.
+                    .on_mouse_up_out(MouseButton::Left, move |_, _, cx| {
+                        let _ = up.update(cx, |p, cx| {
+                            if p.last_drag.take().is_some() {
+                                cx.notify();
+                            }
+                        });
                     })
                     .on_scroll(move |ev, _, cx| {
                         let delta = ev.delta.pixel_delta(px(KEY_PAN / 3.0));

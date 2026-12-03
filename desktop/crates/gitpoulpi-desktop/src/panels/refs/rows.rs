@@ -1,6 +1,7 @@
 //! Drawing the Refs sidebar's rows and section boxes.
 
 use super::*;
+use crate::util::grab::Grab as _;
 use crate::zoom::zpx;
 use gpui_kit::px;
 
@@ -305,7 +306,7 @@ impl RefsPanel {
             })
             .when_some(target.clone().filter(|_| draggable), |d, t| {
                 let name = t.name();
-                d.on_drag(DraggedRef(t, false), move |_, _, _, cx| {
+                d.grab_drag(DraggedRef(t, false), move |_, _, _, cx| {
                     cx.new(|_| DragPreview(name.clone()))
                 })
             })

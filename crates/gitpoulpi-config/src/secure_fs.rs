@@ -81,12 +81,32 @@ pub fn write_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
         file.write_all(bytes)?;
         file.flush()?;
         drop(file);
-        std::fs::rename(&tmp, &target)
+        replace_file(&tmp, &target)
     })();
     if result.is_err() {
         let _ = std::fs::remove_file(&tmp);
     }
     result
+}
+
+/// `rename(from, to)` over an existing `to`. On Windows the rename is refused
+/// ("Access is denied") while another handle has `to` open without delete
+/// sharing, which a reader of the same file (a settings watcher, another
+/// process loading it) does for a moment: a few short retries, under 100 ms
+/// in all, before giving up.
+fn replace_file(from: &Path, to: &Path) -> io::Result<()> {
+    #[cfg(windows)]
+    {
+        for wait_ms in [5, 10, 20, 40] {
+            match std::fs::rename(from, to) {
+                Err(e) if e.kind() == io::ErrorKind::PermissionDenied => {
+                    std::thread::sleep(std::time::Duration::from_millis(wait_ms));
+                }
+                other => return other,
+            }
+        }
+    }
+    std::fs::rename(from, to)
 }
 
 /// Clears the group and other permission bits of `path` when it is owned by

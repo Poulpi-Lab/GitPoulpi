@@ -851,7 +851,7 @@ fn a_pushed_local_branch_on_a_remote_one_offers_both_request_rows_and_the_push_o
     // A host nothing can address grays both rows, with the same reason.
     s.remotes = Some(hosted("https://host.example.invalid/acme/app.git"));
     let rows = drop_rows(&s, &src, &dst);
-    for row in &rows[2..] {
+    for row in &rows[2..4] {
         assert_eq!(
             row.why.as_deref(),
             Some(gitpoulpi_i18n::msg::pull_request::HOST_UNKNOWN.get()),

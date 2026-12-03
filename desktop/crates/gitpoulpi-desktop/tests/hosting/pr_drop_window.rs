@@ -167,6 +167,16 @@ fn a_pushed_local_branch_on_a_remote_one_offers_the_request_and_push_then_reques
                 "\u{21E7}  {}",
                 menu_drop::push_start_pr("topic", "origin/main")
             ),
+            // Below a rule, the rows that bring topic up to origin/main (the terminal UI's 1.4.3 rows).
+            String::new(),
+            format!(
+                "\u{21C6}  {}",
+                menu_drop::merge_into("origin/main", "topic")
+            ),
+            format!(
+                "\u{21A0}  {}",
+                gitpoulpi_i18n::msg::menu_ref::fast_forward("topic", "origin/main")
+            ),
         ]
     );
     // Push and start: it pushes first, the form opens once the push succeeded.

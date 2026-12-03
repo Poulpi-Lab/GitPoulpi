@@ -310,11 +310,17 @@ böylece önce bırakma hedefine kaydırıp sonra ref'i alabilirsiniz.
 
 | Sürükleme | Menü |
 |---|---|
-| Yerel X dalını yerel Y dalının üstüne | **Merge: X → Y**, **Rebase: X → Y üstüne**, **Etkileşimli rebase: X → Y üstüne...**, **Fast-forward: Y → X** |
-| Bir yerel dalı bir uzak dalın üstüne | O uzak depoya **Push: X** |
+| Yerel X dalını yerel Y dalının üstüne | **Merge: X → Y**, **Rebase: X → Y üstüne**, **Etkileşimli rebase: X → Y üstüne...**, **Fast-forward: Y → X**, **Merge: Y → X**, **Fast-forward: X → Y** |
+| Yerel X dalını bir uzak R dalının üstüne | O uzak depoya **Push: X**, **Merge: R → X**, **Fast-forward: X → R** |
 | Bir uzak dalı yerel Y dalının üstüne | **Merge**, **Rebase: Y → onun üstüne**, **Fast-forward: Y → ona** ve Y'nin upstream'i ise **Pull** |
 | T tag'ini herhangi bir dalın, uzak dalın veya tag'in üstüne | **Tag T buraya taşı**; hedef tag'in commit'inin soyundan değilse *(fast-forward değil: T artık bir ata olmayacak)* olarak işaretlenir (seçim sizin); zaten o commit'teyse *zaten orada* diye gri görünür |
 | T tag'ini yerel Y dalının üstüne | ayrıca **Merge: tag T → Y** ve bir çizginin altında daha seyrek olan **Merge: Y → tag T ve tag taşınır** (tag'in commit'i ile Y'nin bir merge commit'i, detached, sonra tag onun üzerine taşınır) |
+
+Sıra, hangi dalın geride olduğuna göre belirlenir: X hedefin gerisindeyse X'i
+taşıyan satırlar (**Fast-forward: X → Y**, **Merge: Y → X**) önce gelir; değilse
+hedefi taşıyanlar önce gelir. Uygulanamayan bir satır menüde kalır, gri görünür ve
+nedenini söyler (*ayrışmış*, *zaten önde*, *zaten içeriyor*, *yeniden oynatılacak
+bir şey yok*).
 
 Birden fazla ref'i olan bir Log satırı tek bir hap ve bir `+N` rozeti gösterir. Bu
 satırın üzerine bırakmak önce satırdaki hangi ref'i kastettiğinizi sorar (üzerine
@@ -328,8 +334,9 @@ penceredeki bir ref de dışarı sürüklenip başka herhangi bir ref'in üzerin
 bırakılabilir.
 
 Eylem, checkout yapılmamış bir dalı değiştirdiğinde GitPoulpi önce onda checkout
-yapar. Git checkout'u reddederse hiçbir şey değişmez. Bir tag'in üstüne yalnızca tag'ler
-bırakılabilir, bir dal bırakılamaz.
+yapar. Checkout yapılmamış bir dalın fast-forward'ı yalnızca dalı taşır, checkout
+yapılmaz. Git checkout'u reddederse hiçbir şey değişmez. Bir tag'in üstüne yalnızca
+tag'ler bırakılabilir, bir dal bırakılamaz.
 
 Bir tag'i taşımak türünü korur: hafif bir tag hafif kalır, açıklamalı bir tag mesajı ve
 tag'i oluşturan satırı değişmeden taşınarak açıklamalı olarak yeniden oluşturulur (imzalı bir

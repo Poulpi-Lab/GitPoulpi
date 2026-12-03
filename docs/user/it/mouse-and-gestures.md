@@ -317,11 +317,17 @@ bersaglio del rilascio e poi prendere il ref.
 
 | Trascinamento | Menu |
 |---|---|
-| Branch locale X su branch locale Y | **Merge di X in Y**, **Rebase di X su Y**, **Rebase interattivo di X su Y...**, **Fast-forward di Y a X** |
-| Branch locale su un branch remoto | **Push di X** verso quel remoto |
+| Branch locale X su branch locale Y | **Merge di X in Y**, **Rebase di X su Y**, **Rebase interattivo di X su Y...**, **Fast-forward di Y a X**, **Merge di Y in X**, **Fast-forward di X a Y** |
+| Branch locale X su un branch remoto R | **Push di X** verso quel remoto, **Merge di R in X**, **Fast-forward di X a R** |
 | Branch remoto su branch locale Y | **Merge**, **Rebase di Y su di esso**, **Fast-forward di Y a esso**, e **Pull** quando è l'upstream di Y |
 | Tag T su qualsiasi branch, branch remoto o tag | **Sposta il tag T qui**; marcato *(non è un fast-forward: T non sarebbe più un antenato)* quando la destinazione non discende dal commit del tag (a tua scelta); disattivato *già lì* quando è già su quel commit |
 | Tag T su un branch locale Y | anche **Merge del tag T in Y**, e sotto una linea il più raro **Merge di Y nel tag T e sposta il tag** (un commit di merge del commit del tag e di Y, detached, poi il tag si sposta su di esso) |
+
+L'ordine dipende da quale branch è indietro: quando X è indietro rispetto alla
+destinazione, vengono prima le voci che spostano X (**Fast-forward di X a Y**,
+**Merge di Y in X**); altrimenti quelle che spostano la destinazione. Una voce che
+non si può applicare resta, disattivata e con il motivo (*divergente*, *già avanti*,
+*contiene già*, *niente da riapplicare*).
 
 Una riga del Log con più ref mostra una sola pillola e un badge `+N`. Rilasciando
 su di essa, prima viene chiesto quale ref della riga intendi (la pillola su cui
@@ -334,8 +340,10 @@ si chiude appena il trascinamento lascia entrambi. Un ref del popup si può anch
 trascinare fuori, su qualsiasi altro ref.
 
 Quando l'azione cambia un branch di cui non è stato fatto il checkout, GitPoulpi ne
-fa prima il checkout. Se git rifiuta il checkout, non cambia nulla. Solo i tag
-possono essere rilasciati su un tag, e un branch non può essere rilasciato su uno.
+fa prima il checkout. Un fast-forward di un branch di cui non è stato fatto il
+checkout sposta solo il branch, senza checkout. Se git rifiuta il checkout, non
+cambia nulla. Solo i tag possono essere rilasciati su un tag, e un branch non può
+essere rilasciato su uno.
 
 Spostare un tag ne mantiene il tipo: un tag leggero resta leggero, un tag annotato
 viene ricreato annotato con il suo messaggio e la riga dell'autore del tag riportati

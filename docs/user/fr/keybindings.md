@@ -1598,23 +1598,6 @@ ci-dessous est aussi une commande de palette (**Tableau : ...**).
 Souris : glissez une carte sur une autre colonne pour la déplacer, cliquez sur une carte pour la sélectionner, double-cliquez pour l'ouvrir,
 clic droit pour le menu de la carte, molette pour faire défiler une colonne, `Shift`+molette (ou la barre sous le tableau) pour faire défiler les colonnes.
 
-### Flow (workflows de branches)
-
-Quand un workflow est défini pour le dépôt (voir les [workflows de branches](branching-workflows.md)), la barre d'outils a un
-bouton **Flow** et la barre latérale groupe LOCALES et DISTANTES par type de branche. Chaque ligne du menu est une commande de palette
-(**Flow : ...** ; **Flow : Démarrer Feature...** et **Flow : Nouveau ticket Feature...** sont générées pour chaque type de branche du
-workflow). Les lignes pilotées par l'hôte (*Nouveau ticket <Type>*, *Reprendre une branche créée par l'hôte*), leurs fenêtres, la carte d'attente et la
-carte « une branche est apparue » sont décrites dans les [workflows de branches](branching-workflows.md#flux-pilotés-par-lhôte-dans-lapplication) ;
-`Enter` lance le bouton qui a le focus (*Créer le ticket*, *Reprendre*), `Esc` arrête l'attente ou ferme.
-
-| Touche | Action |
-|---|---|
-| `Ctrl+G Shift+W` | Ouvrir le menu Flow (le bouton de la barre d'outils) |
-| `Enter`, `Tab`, `Shift+Tab` | Dans la fenêtre Démarrer / Terminer / Synchroniser / Promouvoir / Définir le parent : aperçu ou exécution, champ suivant, champ précédent |
-| `Space` | Cocher une case (*Publier*, *Exécuter les hooks*, *Mettre aussi à jour les branches empilées dessus*) |
-| `Esc` | Fermer une liste déroulante, revenir de l'aperçu au formulaire, fermer la fenêtre (pas pendant une exécution) |
-| Survoler une branche | Son type, son parent, et de combien elle est en retard sur le parent |
-
 ### L'éditeur Markdown et la vue de conversation
 
 Chaque zone dont le texte part vers un hébergeur (un commentaire, une réponse, un résumé de revue, la description d'un nouveau ticket ou d'une pull request) est le même éditeur. Ses touches sont dans le tableau `md_editor` plus haut et peuvent être réaffectées.
@@ -1649,6 +1632,23 @@ Dans la [vue de conversation](conversations.md) d'un ticket ou d'une demande (li
 Dans le Radar, `i` ouvre la conversation d'une ligne de ticket.
 
 Sur une ligne de pull request ou de ticket des sections de la barre latérale, `Enter` ouvre la conversation et `o` ouvre la ligne dans le navigateur.
+
+### Flow (workflows de branches)
+
+Quand un workflow est défini pour le dépôt (voir les [workflows de branches](branching-workflows.md)), la barre d'outils a un
+bouton **Flow** et la barre latérale groupe LOCALES et DISTANTES par type de branche. Chaque ligne du menu est une commande de palette
+(**Flow : ...** ; **Flow : Démarrer Feature...** et **Flow : Nouveau ticket Feature...** sont générées pour chaque type de branche du
+workflow). Les lignes pilotées par l'hôte (*Nouveau ticket <Type>*, *Reprendre une branche créée par l'hôte*), leurs fenêtres, la carte d'attente et la
+carte « une branche est apparue » sont décrites dans les [workflows de branches](branching-workflows.md#flux-pilotés-par-lhôte-dans-lapplication) ;
+`Enter` lance le bouton qui a le focus (*Créer le ticket*, *Reprendre*), `Esc` arrête l'attente ou ferme.
+
+| Touche | Action |
+|---|---|
+| `Ctrl+G Shift+W` | Ouvrir le menu Flow (le bouton de la barre d'outils) |
+| `Enter`, `Tab`, `Shift+Tab` | Dans la fenêtre Démarrer / Terminer / Synchroniser / Promouvoir / Définir le parent : aperçu ou exécution, champ suivant, champ précédent |
+| `Space` | Cocher une case (*Publier*, *Exécuter les hooks*, *Mettre aussi à jour les branches empilées dessus*) |
+| `Esc` | Fermer une liste déroulante, revenir de l'aperçu au formulaire, fermer la fenêtre (pas pendant une exécution) |
+| Survoler une branche | Son type, son parent, et de combien elle est en retard sur le parent |
 
 ## Volet Log
 
@@ -2043,7 +2043,8 @@ Les terminaux n'envoient pas tous `Ctrl+Enter` de la même façon, donc `Alt+Ent
 
 Certaines consoles envoient `Ctrl+lettre` comme un caractère de contrôle (`Ctrl+A` comme
 `0x01`). GitPoulpi comprend les deux formes. Les caractères `AltGr` (`@`, `#`, `€` sur les
-claviers suisses ou français) sont tapés.
+claviers suisses ou français) sont tapés, et ils atteignent aussi chaque touche d'une liste ou d'une vue
+(`[`, `]`, `\`, `{`), bien que Windows signale `AltGr` comme `Ctrl+Alt`.
 
 ## Infobulles
 

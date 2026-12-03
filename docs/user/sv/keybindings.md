@@ -2040,7 +2040,8 @@ Alla terminaler skickar inte `Ctrl+Enter` på samma sätt, så `Alt+Enter` och
 
 Vissa konsoler skickar `Ctrl+bokstav` som ett kontrolltecken (`Ctrl+A` som
 `0x01`). GitPoulpi förstår båda formerna. `AltGr`-tecken (`@`, `#`, `€` på
-schweiziska eller franska tangentbord) skrivs in.
+schweiziska eller franska tangentbord) skrivs in, och de når även varje tangent i en lista eller vy
+(`[`, `]`, `\`, `{`), fast Windows rapporterar `AltGr` som `Ctrl+Alt`.
 
 ## Tooltips
 

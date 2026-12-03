@@ -303,11 +303,17 @@ refen.
 
 | Dra | Meny |
 |---|---|
-| Lokal gren X till lokal gren Y | **Merge X i Y**, **Rebase X på Y**, **Interaktiv rebase av X på Y...**, **Fast-forward Y till X** |
-| Lokal gren till en remote-gren | **Push X** till den remoten |
+| Lokal gren X till lokal gren Y | **Merge X i Y**, **Rebase X på Y**, **Interaktiv rebase av X på Y...**, **Fast-forward Y till X**, **Merge Y i X**, **Fast-forward X till Y** |
+| Lokal gren X till en remote-gren R | **Push X** till den remoten, **Merge R i X**, **Fast-forward X till R** |
 | Remote-gren till lokal gren Y | **Merge**, **Rebase Y på den**, **Fast-forward Y till den**, och **Pull** när den är upstream för Y |
 | Tag T till valfri gren, remote-gren eller tag | **Flytta tag T hit**; markerad *(inte en fast-forward: T skulle inte längre vara en förfader)* när målet inte härstammar från taggens commit (ditt val); nedtonad *redan där* när den redan ligger på den commiten |
 | Tag T till lokal gren Y | även **Merge tag T i Y**, och längre ned den mer sällsynta **Merge Y i tag T och flytta taggen** (en merge-commit av taggens commit och Y, frånkopplad, sedan flyttas taggen till den) |
+
+Ordningen beror på vilken gren som ligger efter: när X ligger efter målet kommer
+raderna som flyttar X (**Fast-forward X till Y**, **Merge Y i X**) först; annars
+kommer de som flyttar målet först. En rad som inte kan användas ligger kvar,
+nedtonad och med skälet (*divergerat*, *ligger redan före*, *innehåller redan*,
+*inget att spela upp*).
 
 En Log-rad med flera refs visar en pill och ett `+N`-märke. Släpper du på den
 frågar GitPoulpi först vilken av radens refs du menar (pillen du släppte på står
@@ -319,7 +325,8 @@ i popupen, och stängs när dragningen lämnar båda. En ref i popupen kan ocks�
 dras ut ur den, till vilken annan ref som helst.
 
 När åtgärden ändrar en gren som inte är utcheckad checkar GitPoulpi ut den
-först. Om git vägrar checkouten ändras ingenting. Bara taggar kan släppas på en
+först. En fast-forward av en gren som inte är utcheckad flyttar bara grenen, utan
+checkout. Om git vägrar checkouten ändras ingenting. Bara taggar kan släppas på en
 tag, och en gren kan inte släppas på en.
 
 Att flytta en tag behåller dess typ: en lättviktig tag förblir lättviktig, en

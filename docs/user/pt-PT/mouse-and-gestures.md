@@ -327,11 +327,17 @@ deslocar-se primeiro até ao alvo e só depois pegar na ref.
 
 | Arrastar | Menu |
 |---|---|
-| Branch local X para a branch local Y | **Merge de X em Y**, **Rebase de X sobre Y**, **Rebase interativo de X sobre Y...**, **Fast-forward de Y até X** |
-| Branch local para uma branch remota | **Push de X** para esse remoto |
+| Branch local X para a branch local Y | **Merge de X em Y**, **Rebase de X sobre Y**, **Rebase interativo de X sobre Y...**, **Fast-forward de Y até X**, **Merge de Y em X**, **Fast-forward de X até Y** |
+| Branch local X para uma branch remota R | **Push de X** para esse remoto, **Merge de R em X**, **Fast-forward de X até R** |
 | Branch remota para a branch local Y | **Merge**, **Rebase de Y sobre ela**, **Fast-forward de Y até ela**, e **Pull** quando é o upstream de Y |
 | Tag T para qualquer branch, branch remota ou tag | **Mover a tag T para aqui**; marcado *(não é um fast-forward: T deixaria de ser um antecessor)* quando o destino não descende do commit da tag (a escolha é sua); a cinzento *já está lá* quando já está nesse commit |
 | Tag T para a branch local Y | também **Merge da tag T em Y**, e abaixo de uma linha o mais raro **Merge de Y na tag T e mover a tag** (um commit de merge do commit da tag e de Y, destacado, e depois a tag move-se para ele) |
+
+A ordem depende de qual branch está atrás: quando X está atrás do destino, as linhas
+que movem X (**Fast-forward de X até Y**, **Merge de Y em X**) aparecem primeiro;
+caso contrário, aparecem as que movem o destino. Uma linha que não se pode aplicar
+mantém-se, a cinzento e com o motivo (*divergiram*, *já está à frente*, *já contém*,
+*nada a reaplicar*).
 
 Uma linha do Log com várias refs mostra uma pílula e um emblema `+N`. Largar sobre ela
 pergunta primeiro a que ref da linha se refere (a pílula onde largou vem primeiro e
@@ -343,8 +349,9 @@ estiver no emblema ou dentro do popup, e fecha-se assim que o arrasto sai de amb
 Uma ref do popup também pode ser arrastada para fora dele, para qualquer outra ref.
 
 Quando a ação altera uma branch que não está em checkout, o GitPoulpi faz
-primeiro checkout dela. Se o git recusar o checkout, nada muda. Só as tags podem
-ser largadas numa tag, e uma branch não pode ser largada numa.
+primeiro checkout dela. Um fast-forward de uma branch que não está em checkout
+apenas move a branch, sem checkout. Se o git recusar o checkout, nada muda. Só as
+tags podem ser largadas numa tag, e uma branch não pode ser largada numa.
 
 Mover uma tag mantém o seu tipo: uma tag leve continua leve, uma tag anotada é recriada
 anotada com a mensagem e a linha do autor da tag transportadas sem alteração (uma tag

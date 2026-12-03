@@ -1424,10 +1424,10 @@ accepteert. De volgende toets voert een actie uit, of annuleert.
 |---|---|
 | `Ctrl+N` dan een badge | Focus op het deel van het venster dat deze badge toont |
 | `Ctrl+N Shift+H` / `Ctrl+N Shift+L` | Het Refs-paneel / het rechterpaneel inklappen of herstellen |
-| `Ctrl+N +` / `Ctrl+N -` | De actieve Refs-sectie met één rij laten groeien / krimpen |
-| `Ctrl+N ]` / `Ctrl+N [` | Het commit-berichtblok van het rechterpaneel met één rij laten groeien / krimpen |
 | `Ctrl+N Left` / `Ctrl+N Right` | De scheiding tussen het Refs-paneel en de Log een stap naar links / rechts verplaatsen (een ingeklapt Refs-paneel komt eerst terug) |
 | `Ctrl+N Shift+Left` / `Ctrl+N Shift+Right` | De scheiding tussen de Log en het rechterpaneel een stap naar links / rechts verplaatsen |
+| `Ctrl+N +` / `Ctrl+N -` | De actieve Refs-sectie met één rij laten groeien / krimpen |
+| `Ctrl+N ]` / `Ctrl+N [` | Het commit-berichtblok van het rechterpaneel met één rij laten groeien / krimpen |
 | `Ctrl+N Tab` | Een tabblad kiezen (de tabbladkiezer; `t` alleen doet hetzelfde) |
 | `Ctrl+N t` / `Ctrl+N l` / `Ctrl+N Shift+T` | Het thema / de taal / het grafiekkleurenthema wijzigen |
 | `Ctrl+N Shift+Y` | De rijkleuring van de grafiek aan- of uitzetten |
@@ -2054,7 +2054,8 @@ Niet alle terminals sturen `Ctrl+Enter` op dezelfde manier, dus `Alt+Enter` en
 
 Sommige consoles sturen `Ctrl+letter` als besturingsteken (`Ctrl+A` als `0x01`).
 GitPoulpi begrijpt beide vormen. `AltGr`-tekens (`@`, `#`, `€` op Zwitserse of
-Franse toetsenborden) worden getypt.
+Franse toetsenborden) worden getypt, en ze bereiken ook elke toets van een lijst of weergave
+(`[`, `]`, `\`, `{`), ook al meldt Windows `AltGr` als `Ctrl+Alt`.
 
 ## Tooltips
 

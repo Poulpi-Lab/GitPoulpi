@@ -1876,7 +1876,7 @@ AI 按键仅在 AI 开启时有效（参见 [AI 辅助](ai.md)）。`Esc` 取消
 
 在 commit 描述中，`Enter` 输入换行，`Ctrl+Enter` commit。不同终端发送 `Ctrl+Enter` 的方式并不相同，因此 `Alt+Enter` 和 `Ctrl+J` 也可以 commit。
 
-有些控制台会将 `Ctrl+字母` 作为控制字符发送（`Ctrl+A` 发送为 `0x01`）。GitPoulpi 两种形式都能识别。`AltGr` 字符（瑞士或法语键盘上的 `@`、`#`、`€`）可以正常输入。
+有些控制台会将 `Ctrl+字母` 作为控制字符发送（`Ctrl+A` 发送为 `0x01`）。GitPoulpi 两种形式都能识别。`AltGr` 字符（瑞士或法语键盘上的 `@`、`#`、`€`）可以正常输入，也能送达列表或视图的每个按键（`[`、`]`、`\`、`{`），即使 Windows 把 `AltGr` 报告为 `Ctrl+Alt`。
 
 ## 工具提示
 

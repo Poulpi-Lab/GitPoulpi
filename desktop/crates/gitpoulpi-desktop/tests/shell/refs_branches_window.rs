@@ -74,7 +74,9 @@ fn a_double_click_checks_a_branch_out_and_a_remote_branch_goes_through_a_trackin
     run(cx, window, "palette.checkout_selected_ref");
     wait_until(cx, "topic checked out", |_| head(&repo) == "topic");
     undo(cx, window, &ws);
-    wait_until(cx, "back on main", |_| head(&repo) == "main");
+    wait_until(cx, "back on main", |cx| {
+        head(&repo) == "main" && shown_head(cx, &ws).as_deref() == Some("main")
+    });
 
     // A remote branch no local branch tracks: offer to create one, never a detached checkout.
     run_op(

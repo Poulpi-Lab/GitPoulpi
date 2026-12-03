@@ -196,6 +196,18 @@ pub fn head(repo: &FixtureRepo) -> String {
     repo.git(&["branch", "--show-current"]).trim().to_string()
 }
 
+/// The checked-out branch as the Refs sidebar knows it. It follows the repository a moment later: a
+/// command that reads the sidebar right after git moved HEAD would act on the old state.
+pub fn shown_head(cx: &mut TestAppContext, ws: &Entity<Workspace>) -> Option<String> {
+    ws.read_with(cx, |ws, cx| {
+        ws.refs
+            .read(cx)
+            .snapshot()
+            .head()
+            .map(|(name, _)| name.to_string())
+    })
+}
+
 pub fn branches(repo: &FixtureRepo) -> Vec<String> {
     repo.git(&["branch", "--format=%(refname:short)"])
         .lines()

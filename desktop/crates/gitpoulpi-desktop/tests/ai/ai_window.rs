@@ -421,9 +421,12 @@ fn wait_sent(cx: &mut TestAppContext) {
 }
 
 /// A question other than `old` (a closing dialog stays reachable until its exit transition ends).
+/// Waits for a question other than `old`: an open one (no question at all, the moment after `old` was
+/// answered, is not the new question yet).
 fn wait_new_question(cx: &mut TestAppContext, old: Option<gpui_kit::EntityId>) {
     wait_until(cx, "a new question", |cx| {
-        cx.update(|cx| dialogs::current(cx)).map(|v| v.entity_id()) != old
+        let now = cx.update(|cx| dialogs::current(cx)).map(|v| v.entity_id());
+        now.is_some() && now != old
     });
     cx.run_until_parked();
 }

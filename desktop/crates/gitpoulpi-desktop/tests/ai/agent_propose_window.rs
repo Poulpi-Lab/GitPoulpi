@@ -84,6 +84,16 @@ fn wait_status(cx: &mut TestAppContext, root: &Path, pid: &str, want: ProposalSt
     });
 }
 
+/// Waits until the merge editor is the central view with the proposal loaded: it reads the conflict's
+/// stages first, so it fills a moment after the proposal is accepted (longer on a slower machine).
+fn wait_proposal_in_editor(cx: &mut TestAppContext, root: &Path) {
+    wait_until(cx, "the proposal in the merge editor", |cx| {
+        let state = ui_state(cx, root);
+        state.central.as_deref() == Some("merge")
+            && state.merge.as_ref().is_some_and(|m| m["proposed"] == true)
+    });
+}
+
 fn expect_proposed(out: &UiOutcome, pid: &str) -> UiState {
     match out {
         UiOutcome::Proposed { id, state } => {
@@ -860,6 +870,7 @@ fn a_resolution_proposal_fills_the_merge_editor_and_writes_nothing_until_save_an
     let out = propose(cx, repo.root(), "p-res", resolution(&repo), auto());
     let state = expect_proposed(&out, "p-res");
     assert_eq!(status_of(&state, "p-res"), Some(ProposalStatus::Open));
+    wait_proposal_in_editor(cx, repo.root());
     let state = ui_state(cx, repo.root());
     assert_eq!(state.central.as_deref(), Some("merge"));
     let merge = state.merge.expect("the merge state");
@@ -918,6 +929,7 @@ fn a_resolution_proposal_is_rejected_when_the_user_discards_it_and_refused_when_
 
     let out = propose(cx, repo.root(), "p-res", resolution(&repo), auto());
     expect_proposed(&out, "p-res");
+    wait_proposal_in_editor(cx, repo.root());
     // Close the editor and discard its picks: the proposal is rejected and the file stays conflicted.
     run(cx, w.window, "palette.merge_close");
     assert!(dialog_open(cx, w.window), "unsaved picks ask first");

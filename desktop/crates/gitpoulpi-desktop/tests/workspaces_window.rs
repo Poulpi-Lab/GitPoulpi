@@ -293,8 +293,8 @@ fn the_form_creates_a_workspace_with_its_repositories_and_their_origins(cx: &mut
         })
     })
     .unwrap();
-    cx.run_until_parked();
-    assert_eq!(names(cx, &w), ["Acme"]);
+    // The save asks the daemon for the origins first: the row comes a moment later.
+    wait_until(cx, "the saved workspace", |cx| names(cx, &w) == ["Acme"]);
     let all = store::load_in(&config(&w));
     let acme = all.get("acme").unwrap();
     assert_eq!(acme.description, "the stack");
@@ -342,7 +342,7 @@ fn from_open_tabs_checks_the_open_tabs_and_edit_renames_and_drops_a_repository(
         })
     })
     .unwrap();
-    cx.run_until_parked();
+    wait_until(cx, "the saved workspace", |cx| names(cx, &w) == ["Stack"]);
     select_workspace(cx, &w, "Stack");
     w.run(cx, "home.workspace_edit");
     let f = current_form(cx);
@@ -355,7 +355,7 @@ fn from_open_tabs_checks_the_open_tabs_and_edit_renames_and_drops_a_repository(
         })
     })
     .unwrap();
-    cx.run_until_parked();
+    wait_until(cx, "the edit saved", |cx| names(cx, &w) == ["Stack 2"]);
     let all = store::load_in(&config(&w));
     let ws = all.get("stack").expect("the id stays");
     assert_eq!(ws.name, "Stack 2");

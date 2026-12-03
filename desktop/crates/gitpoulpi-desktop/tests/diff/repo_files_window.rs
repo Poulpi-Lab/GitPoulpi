@@ -199,6 +199,17 @@ fn the_unstaged_file_menu_shows_the_stage_key_and_a_convert_row_rewrites_the_fil
     })
     .unwrap();
     cx.run_until_parked();
+    // Convert waits for git's binary answer (a disabled placeholder until then): wait for it.
+    wait_until(cx, "git's binary answer", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.ref_menu().is_some_and(|m| {
+                m.read(cx)
+                    .items()
+                    .iter()
+                    .any(|i| i.label().ends_with("Convert") && matches!(i, Item::Submenu { .. }))
+            })
+        })
+    });
     let menu = ws.read_with(cx, |ws, _| ws.ref_menu().cloned()).unwrap();
     let items = menu.read_with(cx, |m, _| m.items().to_vec());
     // Stage leads with the key the terminal UI shows next to it.
@@ -327,11 +338,11 @@ fn stashing_one_file_leaves_the_others_and_undo_brings_it_back(cx: &mut TestAppC
         "a.txt",
         FileSide::Unstaged,
     );
-    wait_until(cx, "the stash", |_| stashes(&repo) == 1);
-    assert_eq!(
-        std::fs::read_to_string(repo.root().join("a.txt")).unwrap(),
-        "a\n"
-    );
+    // git writes the stash before it puts the file back: wait for both (a slower machine sees the gap).
+    wait_until(cx, "the stash", |_| {
+        stashes(&repo) == 1
+            && std::fs::read_to_string(repo.root().join("a.txt")).is_ok_and(|t| t == "a\n")
+    });
     assert!(
         repo.git(&["status", "--short"]).contains("other.txt"),
         "the other file stays"

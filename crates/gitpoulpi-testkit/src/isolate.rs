@@ -22,8 +22,8 @@ static ROOT: OnceLock<PathBuf> = OnceLock::new();
 /// the same directory) and returns the directory it lives in.
 ///
 /// `GITPOULPI_CONFIG_DIR`, `HOME`, `USERPROFILE`, `APPDATA`, `LOCALAPPDATA` (not on Windows, see below)
-/// and the `XDG_*` dirs become subdirectories of it, the system git config is
-/// ignored, and the global one is a file whose credential helper is
+/// and the `XDG_*` dirs become subdirectories of it, the system git config and
+/// attributes are ignored, and the global one is a file whose credential helper is
 /// `store --file <dir>/git-credentials`.
 pub fn isolate_process_env() -> &'static Path {
     ROOT.get_or_init(|| {
@@ -69,6 +69,10 @@ pub fn isolate_process_env() -> &'static Path {
         std::env::set_var("XDG_CACHE_HOME", sub("xdg-cache"));
         std::env::set_var("GIT_CONFIG_GLOBAL", &gitconfig);
         std::env::set_var("GIT_CONFIG_NOSYSTEM", "1");
+        // Git for Windows' system attributes give `*.pdf`, `*.doc`, ... a text
+        // diff driver (`diff=astextplain`), so such a file stopped diffing as
+        // binary on Windows only.
+        std::env::set_var("GIT_ATTR_NOSYSTEM", "1");
         std::env::set_var("GITPOULPI_DESKTOP_NO_HOOKS", "1");
         #[cfg(unix)]
         {

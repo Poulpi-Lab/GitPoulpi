@@ -207,7 +207,10 @@ fn up_to_date_is_the_plain_checkout_and_the_keyboard_routes_do_the_same(cx: &mut
         notice(cx, &ws),
         g::checking_out_tracks("topic", "origin/topic")
     );
-    // Already on it, nothing to move: it says so.
+    // Already on it, nothing to move: it says so (once the sidebar knows it).
+    wait_until(cx, "the sidebar on topic", |cx| {
+        shown_head(cx, &ws).as_deref() == Some("topic")
+    });
     select(cx, &ws, remote("origin/topic"));
     run(cx, window, "palette.checkout_selected_ref");
     assert_eq!(notice(cx, &ws), g::already_on("topic", "origin/topic"));

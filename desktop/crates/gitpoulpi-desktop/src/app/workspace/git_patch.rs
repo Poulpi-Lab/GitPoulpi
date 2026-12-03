@@ -306,7 +306,7 @@ impl Workspace {
         let worktrees = self.refs.read(cx).worktrees().to_vec();
         let Some(wt) = worktrees
             .iter()
-            .find(|w| w.path.to_string_lossy() == path.as_str())
+            .find(|w| crate::ref_target::same_folder_text(&w.path.to_string_lossy(), &path))
             .cloned()
         else {
             return self.say(m::SELECT_A_WORKTREE.get(), cx);

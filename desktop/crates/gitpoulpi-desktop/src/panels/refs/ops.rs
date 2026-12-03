@@ -188,7 +188,7 @@ impl RefsPanel {
         let found = self.sections.iter().find_map(|s| {
             s.rows
                 .iter()
-                .position(|r| target_of(s, r).as_ref() == Some(target))
+                .position(|r| target_of(s, r).is_some_and(|t| t.same_as(target)))
                 .map(|ix| (s.kind, ix))
         });
         match found {

@@ -33,6 +33,15 @@ pub enum FileSide {
 }
 
 impl RefTarget {
+    /// Whether `self` and `other` name the same row: equal, or two spellings of one worktree folder
+    /// ([`same_folder_text`]).
+    pub fn same_as(&self, other: &RefTarget) -> bool {
+        match (self, other) {
+            (RefTarget::Worktree(a), RefTarget::Worktree(b)) => same_folder_text(a, b),
+            _ => self == other,
+        }
+    }
+
     /// The kind of ref, `None` for a stash.
     pub fn kind(&self) -> Option<RefRowKind> {
         match self {
@@ -84,6 +93,24 @@ pub struct SelectionFacts {
     pub has_remotes: bool,
 }
 
+/// Whether two folder paths, as text, name the same folder, without touching the disk: equal, or on
+/// Windows equal up to the separator, the letter case and a trailing separator. git lists worktrees as
+/// `D:/src/wt` while a path from the file system, a command line or an agent reads `D:\src\wt`.
+pub fn same_folder_text(a: &str, b: &str) -> bool {
+    if a == b {
+        return true;
+    }
+    if !cfg!(windows) {
+        return false;
+    }
+    let plain = |s: &str| {
+        s.replace('\\', "/")
+            .trim_end_matches('/')
+            .to_ascii_lowercase()
+    };
+    plain(a) == plain(b)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -97,5 +124,15 @@ mod tests {
             RefTarget::of_kind(RefRowKind::Remote, "origin/x"),
             RefTarget::Remote("origin/x".into())
         );
+    }
+
+    #[test]
+    fn a_worktree_folder_matches_its_other_spelling_on_windows_only() {
+        let git = RefTarget::Worktree("D:/src/wt".into());
+        let native = RefTarget::Worktree("d:\\src\\wt\\".into());
+        assert!(git.same_as(&git.clone()));
+        assert_eq!(git.same_as(&native), cfg!(windows));
+        assert!(!git.same_as(&RefTarget::Worktree("D:/src/other".into())));
+        assert!(!git.same_as(&RefTarget::Local("D:/src/wt".into())));
     }
 }

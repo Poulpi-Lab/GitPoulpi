@@ -173,6 +173,9 @@ pub(super) fn drag(cx: &mut CommandCtx<'_>, g: &Geo, _mouse: MouseEvent) -> io::
             }
         }
     }
+    if cx.ref_drag.as_ref().is_some_and(|d| d.started) {
+        carried_over_chips(cx, g);
+    }
     // Dragging inside the diff sweeps a line selection from where the button
     // went down. The row comes from the body rect and the live scroll, not a
     // hit target, because a drag past the bottom edge must still extend the
@@ -401,6 +404,64 @@ pub(super) fn drag(cx: &mut CommandCtx<'_>, g: &Geo, _mouse: MouseEvent) -> io::
     Ok(Flow::Continue)
 }
 
+/// A carried ref and the Log's `+n` popup (`drag_popup_step`): over a row's
+/// chip that commit's popup opens under it, so a row of it can take an exact
+/// drop; a popup opened that way closes once the drag has left both the chip
+/// and the popup. Only this arm can do it: a held button reports `Drag`,
+/// never `Moved`, so the hover rules of `mouse_moved` do not run.
+fn carried_over_chips(cx: &mut CommandCtx<'_>, g: &Geo) {
+    let Geo {
+        col, row, in_log, ..
+    } = *g;
+    let chip_under = in_log
+        .then(|| chip_at(cx, col, row))
+        .flatten()
+        .map(|(commit, chip, _, _)| (commit, chip));
+    let open = cx.ref_popup.as_ref().map(|p| (p.commit_id, p.drag_anchor));
+    match drag_popup_step(open, *cx.ref_popup_rect, chip_under, (col, row)) {
+        DragPopupStep::Keep => {}
+        DragPopupStep::Close => *cx.ref_popup = None,
+        DragPopupStep::Open { commit, chip } => {
+            let Some((_, _, ref_x, count)) = chip_at(cx, col, row) else {
+                return;
+            };
+            *cx.ref_popup = Some(RefPopupState {
+                commit_id: commit,
+                selected: 0,
+                opened_via_keyboard: false,
+                anchor_col: ref_x,
+                anchor_row: chip.y,
+                drag_anchor: Some(chip),
+            });
+            // The same generous estimate the hover path writes, so the next
+            // events of the burst see "inside" before the draw puts the
+            // exact rect there.
+            *cx.ref_popup_rect = Some(Rect::new(ref_x, chip.y + 1, 60, (count as u16).max(1)));
+        }
+    }
+}
+
+/// The `+n` chip under `(col, row)` in the Log: its commit, its cells, the
+/// Ref column's left edge (where the popup hangs from, as on hover) and how
+/// many refs the popup lists. Laid out by `overflow_chip_span`, the very
+/// spans the row draws, from the Log's one row arithmetic.
+fn chip_at(cx: &CommandCtx<'_>, col: u16, row: u16) -> Option<(Oid, Rect, u16, usize)> {
+    let index = log_row_to_index(*cx.log_area, cx.log_state.offset(), row, *cx.log_len)?;
+    let commit = log_commit_at(&*cx.log_result, &*cx.stashes_result, &*cx.log_order, index)?;
+    let geo = cx.log_geo();
+    let ref_x = geo
+        .offsets
+        .iter()
+        .find(|(c, _, _)| *c == LogColumn::Ref)
+        .map(|(_, x, _)| *x)?;
+    let pills = ref_pills_for_commit(commit, cx.refs_result.as_deref().ok()?);
+    let (start, width) =
+        overflow_chip_span(&pills, usize::from(geo.widths.width_of(LogColumn::Ref)))?;
+    let chip = Rect::new(ref_x.saturating_add(start), row, width, 1);
+    chip.contains((col, row).into())
+        .then_some((commit, chip, ref_x, pills.len() - 1))
+}
+
 /// The left button released: ends a drag and drops what it carried.
 pub(super) fn up(cx: &mut CommandCtx<'_>, g: &Geo, _mouse: MouseEvent) -> io::Result<Flow> {
     let Geo {
@@ -460,6 +521,15 @@ pub(super) fn up(cx: &mut CommandCtx<'_>, g: &Geo, _mouse: MouseEvent) -> io::Re
                 _ => {
                     *cx.last_message = Some(msg::input::drag_canceled(&drag.source));
                 }
+            }
+            // A popup the drag opened over a `+n` chip was there for the
+            // drop: the drop menu (or the cancel) takes over from it.
+            if cx
+                .ref_popup
+                .as_ref()
+                .is_some_and(|p| p.drag_anchor.is_some())
+            {
+                *cx.ref_popup = None;
             }
             // A release produces no `Moved`, so
             // nothing else would ever take the

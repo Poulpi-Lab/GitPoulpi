@@ -68,6 +68,9 @@ pub struct PaletteContext {
     pub selected_tag: bool,
     /// A ref is marked as the source of a keyboard drop (`ref_drop_mark`).
     pub ref_marked: bool,
+    /// The Log's `+N` popup is open from the keyboard: the mark and drop
+    /// commands act on its selected row instead of the Refs pane's selection.
+    pub ref_popup_row: bool,
     /// The selected tag is one no remote is known to have - the same
     /// state the sidebar draws its marker from, so a grayed-out
     /// `Push Selected Tag` and an unmarked row always agree.
@@ -580,12 +583,12 @@ fn base_reason(command: PaletteCommand, ctx: PaletteContext) -> Option<&'static 
             .then_some(msg::palette::WHY_SELECT_A_LOCAL_BRANCH_IN_THE_REFS_PANE_FIRST.get()),
         C::RenameSelectedBranch | C::FastForwardSelectedToCurrent => (!ctx.selected_local_branch)
             .then_some(msg::palette::WHY_SELECT_A_LOCAL_BRANCH_IN_THE_REFS_PANE_FIRST.get()),
-        C::MarkRefAsDropSource => (!ctx.selected_any_ref())
+        C::MarkRefAsDropSource => (!(ctx.selected_any_ref() || ctx.ref_popup_row))
             .then_some(msg::palette::WHY_SELECT_A_REF_IN_THE_REFS_PANE_FIRST.get()),
         C::DropMarkedRefHere => {
             if !ctx.ref_marked {
                 Some(msg::palette::WHY_MARK_A_REF_AS_A_DROP_SOURCE_FIRST.get())
-            } else if !ctx.selected_any_ref() {
+            } else if !(ctx.selected_any_ref() || ctx.ref_popup_row) {
                 Some(msg::palette::WHY_SELECT_A_REF_IN_THE_REFS_PANE_FIRST.get())
             } else {
                 None

@@ -68,6 +68,18 @@ pub(super) fn handle(cx: &mut CommandCtx<'_>, env: &KeyEnv<'_>, key: KeyEvent) -
                 }
             }
         }
+        // The Refs keys that mark a drop source and drop the marked ref act
+        // on the popup's selected row while it is open (`m` is the Log's own
+        // file-mode key otherwise): the row names one of the refs the Ref
+        // column hides, so the drop needs no "which ref?" step. Only a popup
+        // the keyboard opened (its row is highlighted): a hover popup under
+        // the pointer must not steal `m` from the Refs pane.
+        _ if keyboard_popup(cx) && km.is(Bind::RefsMarkDrop, &key) => {
+            commands::run_command(cx, PaletteCommand::MarkRefAsDropSource);
+        }
+        _ if keyboard_popup(cx) && km.is(Bind::RefsDropMarked, &key) => {
+            commands::run_command(cx, PaletteCommand::DropMarkedRefHere);
+        }
         // Opens the same popup the mouse-hover path opens
         // ("au survol on affiche les autres [...] double
         // clicable" plus the later keyboard-parity ask) --
@@ -181,6 +193,7 @@ pub(super) fn handle(cx: &mut CommandCtx<'_>, env: &KeyEnv<'_>, key: KeyEvent) -
                         opened_via_keyboard: true,
                         anchor_col,
                         anchor_row,
+                        drag_anchor: None,
                     });
                 } else {
                     *cx.last_message = Some(msg::input::NO_OTHER_REFS.get().into());
@@ -836,6 +849,12 @@ fn stage_selection(cx: &mut CommandCtx<'_>) -> bool {
     }
     cx.file_sel.clear();
     true
+}
+
+/// The `+N` popup is open and driven by the keyboard (`Right` on the commit):
+/// its highlighted row is what the mark and drop keys act on.
+fn keyboard_popup(cx: &CommandCtx<'_>) -> bool {
+    cx.ref_popup.as_ref().is_some_and(|p| p.opened_via_keyboard)
 }
 
 /// Whether a bare `Esc` in the Log drops the author filter: the Log has the

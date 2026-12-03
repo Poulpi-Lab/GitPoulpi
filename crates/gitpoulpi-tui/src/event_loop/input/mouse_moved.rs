@@ -293,6 +293,7 @@ pub(super) fn handle(cx: &mut CommandCtx<'_>, g: &Geo, _mouse: MouseEvent) -> io
                         opened_via_keyboard: false,
                         anchor_col: acol,
                         anchor_row: arow,
+                        drag_anchor: None,
                     });
                     opened_or_retargeted = Some((acol, arow, count));
                 }
@@ -308,6 +309,7 @@ pub(super) fn handle(cx: &mut CommandCtx<'_>, g: &Geo, _mouse: MouseEvent) -> io
                     opened_via_keyboard: false,
                     anchor_col: acol,
                     anchor_row: arow,
+                    drag_anchor: None,
                 });
                 opened_or_retargeted = Some((acol, arow, count));
             }

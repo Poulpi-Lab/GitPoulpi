@@ -7,6 +7,10 @@ IPC surfaces are stable within a major version).
 
 ## [Unreleased]
 
+### Added
+- **A ref carried over a Log row's `+N` badge opens its popup of other refs.** While you drag a branch, the popup of the refs the Ref column hides opens under the badge at once; a drop on one of its rows opens the drop menu for that ref, with no "which ref?" step. The popup stays while the pointer is on the badge or inside it and closes once the drag leaves both; its rows can still be dragged out onto any other ref.
+- **Mark and drop work on the `+N` popup from the keyboard.** With a Log row's popup of other refs open (`Right` on the commit), `m` marks its selected ref as the drop source and `Shift+M` drops the marked ref on it (the drop menu replaces the popup); the palette's `Refs: Mark as Drop Source` and `Refs: Drop Marked Ref Here...` act on that row too.
+
 ## [1.4.3] - 2026-12-03
 
 ### Changed

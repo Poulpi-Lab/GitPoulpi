@@ -187,7 +187,12 @@ pub(super) fn run(cx: &mut CommandCtx<'_>, cmd: PaletteCommand, sel_ref: &Option
                 _ => *cx.last_message = Some(msg::input::SELECT_BRANCH_REFS.get().into()),
             }
         }
-        PaletteCommand::MarkRefAsDropSource => match (sel_ref, cx.active_ref_section.ref_kind()) {
+        // While the Log's `+N` popup is open, its selected row is the ref
+        // (`popup_target`), else the Refs pane's selection.
+        PaletteCommand::MarkRefAsDropSource => match popup_target(cx)
+            .map(|(n, k, _)| (Some(n), Some(k)))
+            .unwrap_or((sel_ref, cx.active_ref_section.ref_kind()))
+        {
             (Some(n), Some(kind)) => {
                 let same = cx
                     .ref_drop_mark
@@ -210,7 +215,18 @@ pub(super) fn run(cx: &mut CommandCtx<'_>, cmd: PaletteCommand, sel_ref: &Option
         // nothing keeps it so another target can be tried.
         PaletteCommand::DropMarkedRefHere => {
             let marked = cx.ref_drop_mark.clone();
-            match (marked, sel_ref, cx.active_ref_section.ref_kind()) {
+            // A row of the Log's `+N` popup is the target while it is open:
+            // the menu hangs from that row and replaces the popup.
+            let on_popup = popup_target(cx);
+            let (section, anchor) = match &on_popup {
+                Some((_, kind, at)) => (SidebarSection::from_ref_kind(*kind), *at),
+                None => (*cx.active_ref_section, (0, 1)),
+            };
+            let (sel_ref, target_kind) = match on_popup {
+                Some((n, k, _)) => (Some(n), Some(k)),
+                None => (sel_ref, cx.active_ref_section.ref_kind()),
+            };
+            match (marked, sel_ref, target_kind) {
                 (None, _, _) => {
                     *cx.last_message = Some(msg::input::NO_REF_MARKED.get().into());
                 }
@@ -256,10 +272,11 @@ pub(super) fn run(cx: &mut CommandCtx<'_>, cmd: PaletteCommand, sel_ref: &Option
                         *cx.ref_drop_source = Some((source, source_kind));
                         *cx.ref_drop_mark = None;
                         *cx.open_menu = OpenMenu::Ref((
-                            *cx.active_ref_section,
+                            section,
                             target,
-                            ContextMenu::new(title, entries, 0, 1),
+                            ContextMenu::new(title, entries, anchor.0, anchor.1),
                         ));
+                        *cx.ref_popup = None;
                     }
                 }
             }
@@ -635,6 +652,24 @@ pub(super) fn run(cx: &mut CommandCtx<'_>, cmd: PaletteCommand, sel_ref: &Option
 /// the drag's release, a picked row of the multi-ref first step. Says so on
 /// the status line when the pair offers nothing.
 #[allow(clippy::too_many_arguments)]
+/// The ref of the Log `+N` popup's selected row while the keyboard drives
+/// the popup (a hover popup has no highlighted row to act on):
+/// its name as the drop code knows it (`pill_ref_name`, as a drag from the
+/// row carries it), its kind and the row's cell (where a drop menu hangs).
+fn popup_target(cx: &CommandCtx<'_>) -> Option<(String, RefRowKind, (u16, u16))> {
+    let state = cx.ref_popup.as_ref().filter(|p| p.opened_via_keyboard)?;
+    let refs = cx.refs_result.as_deref().ok()?;
+    let pill = popup_pills(state.commit_id, refs)
+        .into_iter()
+        .nth(state.selected)?;
+    let name = crate::refs_sidebar::pill_ref_name(refs, &pill.name, pill.kind);
+    let at = cx
+        .ref_popup_rect
+        .map(|r| (r.x, r.y.saturating_add(state.selected as u16)))
+        .unwrap_or((state.anchor_col, state.anchor_row.saturating_add(1)));
+    Some((name, pill.kind, at))
+}
+
 pub(in crate::event_loop) fn open_drop_menu(
     cx: &mut CommandCtx<'_>,
     source: (&str, RefRowKind, bool),

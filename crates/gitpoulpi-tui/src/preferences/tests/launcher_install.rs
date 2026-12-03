@@ -502,6 +502,8 @@ fn windows_machine(root: &Path) -> crate::launcher::Env {
     std::fs::create_dir_all(&start).unwrap();
     env.os = gitpoulpi_config::open_in::Os::Windows;
     env.dirs.start_menu = Some(start);
+    // The handover rewrites the `.ico` here: left empty, it would be the cwd.
+    env.dirs.assets = root.join("assets");
     env.exe = PathBuf::from("/opt/gp/gitpoulpi.exe");
     env
 }
@@ -540,6 +542,12 @@ fn becoming_the_primary_renames_the_shortcuts_in_place() {
         assert!(!dir.join(own).exists(), "{dir:?}: old name is gone");
     }
     assert!(start.join("GitPoulpi (dev).lnk").exists());
+    // The icon went to the machine's assets folder, nowhere else.
+    let icos: Vec<_> = std::fs::read_dir(machine.join("assets"))
+        .unwrap()
+        .map(|e| e.unwrap().file_name())
+        .collect();
+    assert!(!icos.is_empty(), "the handover writes the primary's .ico");
     // The Launcher page no longer reads "not created".
     let mut env = windows_machine(&machine);
     env.ctx = crate::launcher::ctx_in(&st.config, &st.this().identity, &st.this().config);

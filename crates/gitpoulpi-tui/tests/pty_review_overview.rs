@@ -282,6 +282,18 @@ fn a_comment_posted_in_the_overview_is_announced_to_the_other_windows() {
     );
 }
 
+/// The Files page opened on the thread's line, read from its own rows: the
+/// Overview shows "Why a Vec here" too, and a frame read half drawn (the new
+/// top border, the Overview's body still below, or the diff still fetching,
+/// so no cursor on the line yet) holds both. A frame is written top down: the
+/// line under the hunk means the rows above it are drawn.
+fn files_page_on_the_line(s: &xtask::pty::Screen) -> bool {
+    s.contains("Back to Overview")
+        && s.contains("Why a Vec here")
+        && s.contains("+c")
+        && s.contains("Comments outside the lines shown")
+}
+
 /// The `path:line` of an inline thread of the Overview reaches its code: a
 /// click and the `G` key both open the Files page with the cursor on the
 /// commented line (the thread is answered from there, which only works with
@@ -301,9 +313,7 @@ fn a_code_thread_of_the_overview_opens_its_line_and_back_returns() {
     let (col, row) = screen.find("src/planets.rs:12").unwrap();
     s.term.click(col + 3, row).expect("the code link");
     s.term
-        .wait_for("the Files page on the line", STEP, |s| {
-            s.contains("Back to Overview") && s.contains("Why a Vec here")
-        })
+        .wait_for("the Files page on the line", STEP, files_page_on_the_line)
         .unwrap_or_else(|e| panic!("{e}"));
     // The cursor is on the commented line: `r` answers the thread.
     s.term.send_keys("r").expect("reply");
@@ -326,9 +336,7 @@ fn a_code_thread_of_the_overview_opens_its_line_and_back_returns() {
     // Keyboard: the thread is still the selected entry; `G` goes there again.
     s.term.send_keys("G").expect("open the code");
     s.term
-        .wait_for("the Files page again", STEP, |s| {
-            s.contains("Back to Overview") && s.contains("Why a Vec here")
-        })
+        .wait_for("the Files page again", STEP, files_page_on_the_line)
         .unwrap_or_else(|e| panic!("{e}"));
     s.term.send_keys("r").expect("reply");
     s.term

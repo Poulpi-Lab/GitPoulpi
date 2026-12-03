@@ -193,11 +193,20 @@ fn the_review_diff_code_is_an_i_beam_and_its_gutter_is_not() {
         .unwrap_or_else(|e| panic!("{e}"));
     let (col, row) = screen.find("src/planets.rs:12").unwrap();
     term.click(col + 3, row).expect("the code link");
-    term.wait_for("the Files page on the line", STEP, |s| {
-        s.contains("Back to Overview") && s.contains("Why a Vec here")
-    })
-    .unwrap_or_else(|e| panic!("{e}"));
-    let screen = term.screen();
+    // The Files page's own rows. "Why a Vec here" is no proof: the Overview
+    // shows it two rows higher, and a frame read half drawn (the new top
+    // border with "Back to Overview", the Overview's body still below, or
+    // the page still fetching its diff) holds both. A frame is written top
+    // down, so the line under the hunk being there means `+b` above it is
+    // where it stays.
+    let screen = term
+        .wait_for("the Files page on the line", STEP, |s| {
+            s.contains("Back to Overview")
+                && s.contains("+b")
+                && s.contains("+c")
+                && s.contains("Comments outside the lines shown")
+        })
+        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     // The added line `+b`: its marker, then the code.
     let line = screen.find("+b").expect("the added line");
     hover(&mut term, "the review code", (line.0 + 2, line.1), "text");

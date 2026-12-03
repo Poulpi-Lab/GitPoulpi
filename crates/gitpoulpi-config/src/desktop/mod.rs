@@ -550,7 +550,15 @@ pub fn ensure_ico(dirs: &Dirs, icons: &IconSet) -> Option<PathBuf> {
 }
 
 /// Writes `bytes`, creating parents; `executable` sets mode 755 on Unix.
+///
+/// Refuses a relative path: every folder [`Dirs::discover`] returns is
+/// absolute, so a relative one is an empty field (`Dirs::default()`) or a
+/// missing home, and writing it would drop shortcuts and icons into whatever
+/// folder the process was started in.
 fn write_file(path: &Path, bytes: &[u8], executable: bool) -> Result<(), String> {
+    if !path.is_absolute() {
+        return Err(format!("{}: not an absolute path", path.display()));
+    }
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
     }
@@ -568,6 +576,37 @@ fn write_file(path: &Path, bytes: &[u8], executable: bool) -> Result<(), String>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_empty_assets_folder_writes_no_icon_into_the_current_directory() {
+        // `Dirs::default()` leaves `assets` empty, so the `.ico` path is a
+        // bare file name: written as is, it would land in the cwd.
+        let icons = IconSet {
+            pngs: vec![(16, vec![1; 5])],
+        };
+        let ctx = InstallCtx::legacy();
+        let path = ico_path_for(&Dirs::default(), &icons, &ctx);
+        assert!(path.is_relative(), "{path:?}");
+        let ensured = ensure_ico_for(&Dirs::default(), &icons, &ctx);
+        let req = Request {
+            os: Os::Windows,
+            exe: Path::new("/opt/gp/gitpoulpi.exe"),
+            terminal: "console",
+            terminal_exe: None,
+            launch_exe: None,
+            newest: false,
+            icons: &icons,
+            ctx: &ctx,
+            refresh_icon_cache: false,
+        };
+        let refreshed = refresh_icon(&Dirs::default(), &req);
+        // Should it fail, it still leaves nothing behind in the cwd.
+        let written = path.exists();
+        let _ = std::fs::remove_file(&path);
+        assert!(!written, "{path:?} was written into the cwd");
+        assert_eq!(ensured, None);
+        assert!(refreshed.is_err());
+    }
 
     #[test]
     fn linux_dirs_honour_xdg_data_home_and_need_a_real_desktop_folder() {

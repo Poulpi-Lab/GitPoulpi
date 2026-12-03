@@ -983,6 +983,10 @@ impl WindowState {
                 selected_remote_branch: has_ref && ref_kind == Some(RefRowKind::Remote),
                 selected_tag: has_ref && ref_kind == Some(RefRowKind::Tag),
                 ref_marked: self.ref_drop_mark.is_some(),
+                ref_popup_row: self
+                    .ref_popup
+                    .as_ref()
+                    .is_some_and(|p| p.opened_via_keyboard),
                 selected_tag_is_unpushed: ref_kind == Some(RefRowKind::Tag)
                     && selected_ref
                         .as_deref()

@@ -250,12 +250,27 @@ fn the_palette_installs_and_removes_the_folder_menu_removes_legacy_launchers_and
     });
     assert!(walk(&root.join("folder/data")).is_empty());
 
-    // ---- Legacy launchers: found while nobody is the primary, removed after a question.
+    // ---- Legacy launchers: found while nobody is the primary, removed after a question. An older build
+    // left one under the plain name (the legacy marker, no owner tag); Create here makes the desktop
+    // build's own entry, which is not a legacy one.
+    let desktop_file = root.join("data/applications/gitpoulpi.desktop");
+    std::fs::create_dir_all(desktop_file.parent().unwrap()).unwrap();
+    std::fs::write(
+        &desktop_file,
+        gitpoulpi_config::desktop::entry_text(
+            &["kitty".to_string(), "/opt/gp/gitpoulpi".to_string()],
+            "gitpoulpi",
+            None,
+        ),
+    )
+    .unwrap();
     palette(cx, window, "palette.launcher_create");
     until(cx, "the legacy launcher", |cx| {
         on_view(cx, window, |v, _, cx| !v.host_facts(cx).legacy.is_empty())
     });
-    let desktop_file = root.join("data/applications/gitpoulpi.desktop");
+    assert!(root
+        .join("data/applications/gitpoulpi-desktop.desktop")
+        .exists());
     assert!(desktop_file.exists());
     palette(cx, window, "palette.launcher_remove_legacy");
     assert!(desktop_file.exists(), "asked first");

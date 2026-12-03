@@ -201,6 +201,11 @@ impl Default for HostJobs {
     }
 }
 
+/// The program the launcher shortcuts start: this desktop build itself.
+pub fn window_exe() -> std::path::PathBuf {
+    std::env::current_exe().unwrap_or_default()
+}
+
 /// The smooth octopus of colorway `slug` as the icon set shortcuts use: the vector Poulpi of the About window
 /// (`poulpi.rs`) rasterised at the icon sizes, transparent around it.
 pub fn icon_set(slug: &str) -> IconSet {
@@ -814,8 +819,15 @@ impl SettingsView {
                         }
                     });
                     // The role or the colour may have changed in the file: the shortcuts read it fresh.
-                    let (snapshot, launcher_done) =
-                        launcher::run_job(env(), &config, &setting, &logo, request.launcher);
+                    // The shortcuts made from here start this windowed program, under its own names
+                    // (`gitpoulpi-desktop.desktop`, `GitPoulpi Desktop.lnk`): never the terminal's.
+                    let (snapshot, launcher_done) = launcher::run_job(
+                        env().windowed(window_exe()),
+                        &config,
+                        &setting,
+                        &logo,
+                        request.launcher,
+                    );
                     let machine = machine();
                     let tools_done = request.tools.map(|op| tools::run(&machine, op));
                     let tools_snapshot = tools::read(&machine, &name, &name_add);

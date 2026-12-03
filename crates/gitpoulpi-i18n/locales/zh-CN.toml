@@ -1028,7 +1028,7 @@ history_scrolled = "从那里到这里之间的历史已滚出已加载的页面
 shares_no_history = "{source} 与目标没有共同历史"
 nothing_to_replay = "{source} 没有目标所缺少的内容：无需重放"
 already_merged = "{target} 已包含 {source}"
-pick_target = "将 {source} 放到哪个引用上?"
+pick_target = "将 {source} 放到哪个引用上？"
 move_tag_here = { git = "将 {$tag} {name} 移到此处", local = "将{$tag} {name} 移到此处" }
 move_tag_not_ff = { git = "将 {$tag} {name} 移到此处（不是快进：{name} 将不再是祖先）", local = "将{$tag} {name} 移到此处（不是快进：{name} 将不再是祖先）" }
 merge_tag_into = { git = "将 {$tag} {name} {$merge} 到 {branch}", local = "将{$tag} {name} {$merge}到 {branch}" }

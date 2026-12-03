@@ -162,6 +162,34 @@ fn wait_popup(term: &Terminal) {
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
 }
 
+/// Clicks the "Edit in..." row of the open file menu until the list shows,
+/// and returns where the row was when the last click went out.
+///
+/// The menu's rows can change under the pointer: git's answers (the binary
+/// check, the LFS probe) land after the menu opened and rebuild it, a row
+/// more or less moving the ones below. The menu then ignores a press aimed at
+/// the old rows (`Menu::activate` waits for the repaint), so the click is
+/// repeated on the row where it now is, until the list opens.
+fn click_edit_in_row(term: &mut Terminal) -> (u16, u16) {
+    let at = std::cell::Cell::new((0, 0));
+    common::retry_until(
+        term,
+        "the Edit in list",
+        6,
+        Duration::from_secs(8),
+        |t| {
+            // Let a rebuilt menu be painted before aiming at its rows.
+            let _ = t.wait_for_stable(Duration::from_millis(250), STEP);
+            if let Some((col, row)) = t.screen().find("Edit in...") {
+                at.set((col, row));
+                t.click(col + 1, row).unwrap();
+            }
+        },
+        |s| s.contains("Fake editor") && s.contains("Failing editor") && s.contains("Configure"),
+    );
+    at.get()
+}
+
 fn same_file(a: &Path, b: &Path) -> bool {
     std::fs::canonicalize(a).unwrap() == std::fs::canonicalize(b).unwrap()
 }
@@ -181,8 +209,7 @@ fn a_working_tree_picture_is_edited_in_place_from_the_file_menu() {
     common::right_click_text_until(&mut term, "\u{270E} pic.png", "the file menu", |s| {
         s.contains("Edit in...")
     });
-    click_text(&mut term, "Edit in...");
-    wait_popup(&term);
+    click_edit_in_row(&mut term);
     // The default is marked.
     assert!(
         snap(&term).contains("\u{2022} Fake editor"),
@@ -216,7 +243,7 @@ fn the_edit_in_list_hangs_beside_the_menu_it_was_opened_from() {
             s.contains("Edit in...")
         });
         let screen = term.screen();
-        let (menu_col, menu_row) = screen.find("Edit in...").unwrap();
+        let (mut menu_col, mut menu_row) = screen.find("Edit in...").unwrap();
         if keyboard {
             let band = |s: &xtask::pty::Screen| s.cell(menu_col + 1, menu_row).unwrap().bg;
             let plain = band(&screen);
@@ -242,7 +269,7 @@ fn the_edit_in_list_hangs_beside_the_menu_it_was_opened_from() {
             assert_ne!(band(&term.screen()), plain, "{}", term.text());
             term.send_keys("Enter").unwrap();
         } else {
-            term.click(menu_col + 1, menu_row).unwrap();
+            (menu_col, menu_row) = click_edit_in_row(&mut term);
         }
         wait_popup(&term);
         let screen = term.screen();

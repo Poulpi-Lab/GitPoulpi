@@ -40,6 +40,25 @@ fn the_section_list_walks_every_page_and_stops_at_both_ends() {
     assert_eq!(state.current_section(), *last);
 }
 
+/// Typed text that queued up behind a slow frame reaches the window as one
+/// paste (Windows has no paste brackets): the field being typed in takes it
+/// at the caret, on one line, instead of losing it.
+#[test]
+fn a_paste_goes_into_the_open_editor_on_one_line() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut state = state(dir.path());
+    state.focus = PrefFocus::Fields;
+    state.field = state
+        .general_fields()
+        .iter()
+        .position(|f| f.label == "Default branch name")
+        .unwrap();
+    state.activate();
+    assert!(state.edit.is_some());
+    state.paste("-one\ntwo");
+    assert_eq!(state.edit.as_ref().unwrap().1, "main-onetwo");
+}
+
 /// Typing into a field must not be interpreted as navigation: `j`
 /// belongs in a branch name.
 #[test]

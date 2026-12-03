@@ -97,13 +97,9 @@ fn dragging_a_sections_bottom_border_resizes_it_and_the_size_survives_a_restart(
     term.stop().unwrap();
 }
 
-// Windows: the first `Ctrl+N -` moves REMOTE's header up three rows instead of
-// one (the next ones move it by one); the drag test above and the palette
-// rows pass, so the harness is not at fault. Not understood yet.
-#[cfg_attr(
-    windows,
-    ignore = "the first Ctrl+N - shrinks by three rows on a ConPTY (open)"
-)]
+/// The Ctrl+N hint is up (and the footer taller, the sidebar shorter) when
+/// the key that resizes arrives, as it is for a person who waits for the hint:
+/// the resize still moves the section by one row of the layout without it.
 #[test]
 fn the_keyboard_and_the_palette_resize_the_active_section() {
     let repo = fixture();
@@ -120,10 +116,14 @@ fn the_keyboard_and_the_palette_resize_the_active_section() {
     .unwrap_or_else(|e| panic!("{e}"));
 
     term.send_keys("C-n").unwrap();
+    term.wait_for("the Ctrl+N hint", STEP, |s| s.contains("Esc to cancel"))
+        .unwrap_or_else(|e| panic!("{e}"));
     term.send_keys("-").unwrap();
     wait_header_at(&term, "REMOTE (", remote - 1);
 
     term.send_keys("C-n").unwrap();
+    term.wait_for("the Ctrl+N hint", STEP, |s| s.contains("Esc to cancel"))
+        .unwrap_or_else(|e| panic!("{e}"));
     term.send_keys("+").unwrap();
     wait_header_at(&term, "REMOTE (", remote);
 

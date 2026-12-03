@@ -356,6 +356,34 @@ fn enter_on_a_row_and_the_palette_twins_open_and_drive_the_review() {
     .unwrap_or_else(|e| panic!("{e}"));
 }
 
+/// A paste into the palette opened over the hosted review lands in the
+/// palette's query (on Windows, typed text that queued up behind a slow frame
+/// reaches the window as one paste, and the hosted review's window has a
+/// dialog open under the palette).
+#[cfg(unix)]
+#[test]
+fn a_paste_into_the_palette_over_the_hosted_review_lands_in_its_query() {
+    let mock = mock_host::start(Options::default()).expect("the mock host");
+    let repo = review_fixture();
+    let (mut term, _config) = launch_review(&mock, &repo, "pty-review-palette-paste");
+    let (c, r) = row_of_58(&mut term);
+    term.click(c + 1, r).expect("select the row");
+    term.send_keys("Enter").expect("activate");
+    term.wait_for("the review view", STEP, |s| s.contains("Review !58"))
+        .unwrap_or_else(|e| panic!("{e}"));
+    term.send_keys("C-p").expect("the palette");
+    term.wait_for("the palette", STEP, |s| s.contains("Command Palette"))
+        .unwrap_or_else(|e| panic!("{e}"));
+    term.send_text("\x1b[200~Review: Show Files\x1b[201~")
+        .unwrap();
+    // The query line shows the text with the caret after it.
+    term.wait_for("the pasted query", STEP, |s| {
+        s.contains("Review: Show Files_")
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    term.send_keys("Escape").unwrap();
+}
+
 /// PTY 8: the Overview's comment box is the shared composer (Write, Preview
 /// and Split; `Ctrl+S` sends) and the host gets exactly the typed text.
 #[test]

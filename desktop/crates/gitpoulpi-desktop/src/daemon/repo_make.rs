@@ -133,16 +133,18 @@ mod tests {
 
     #[test]
     fn the_destination_joins_the_folder_and_the_name_and_refuses_a_bad_name() {
+        // A full path of this platform: `/srv` has no drive on Windows.
+        let srv = if cfg!(windows) { "C:\\srv" } else { "/srv" };
         assert_eq!(
-            clone_dest("/srv", "tools").unwrap(),
-            PathBuf::from("/srv/tools")
+            clone_dest(srv, "tools").unwrap(),
+            Path::new(srv).join("tools")
         );
         assert!(clone_dest("rel", "tools").is_err(), "a full path is needed");
         assert!(clone_dest("", "x").is_err());
-        assert!(clone_dest("/srv", "").is_err());
-        assert!(clone_dest("/srv", "a/b").is_err());
-        assert!(clone_dest("/srv", "..").is_err());
-        assert!(clone_dest("/srv", "x.").is_err());
+        assert!(clone_dest(srv, "").is_err());
+        assert!(clone_dest(srv, "a/b").is_err());
+        assert!(clone_dest(srv, "..").is_err());
+        assert!(clone_dest(srv, "x.").is_err());
     }
 
     #[test]

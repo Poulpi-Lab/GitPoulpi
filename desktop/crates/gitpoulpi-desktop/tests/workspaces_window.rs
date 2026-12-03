@@ -4,6 +4,8 @@
 //! Fixture repositories and a temporary config directory; no visible window, no network.
 
 mod gesture_common;
+#[path = "locale_common/mod.rs"]
+mod locale_common;
 mod tabs_common;
 
 use std::path::{Path, PathBuf};

@@ -10,6 +10,8 @@ mod commit_ops_common;
 mod gesture_common;
 #[path = "../hosting_common/mod.rs"]
 mod hosting_common;
+#[path = "../locale_common/mod.rs"]
+mod locale_common;
 #[path = "../refs_ops_common/mod.rs"]
 mod refs_ops_common;
 #[path = "../review_common/mod.rs"]

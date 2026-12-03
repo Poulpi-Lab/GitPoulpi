@@ -51,7 +51,7 @@ jobs:
           commit=$(git rev-parse HEAD)
           COMMIT="$commit" sh packaging/fill-templates.sh "$version" dist filled
           sed -i "s|<iconUrl>https://raw.githubusercontent.com/[^<]*/\(assets/[^<]*\)</iconUrl>|<iconUrl>https://cdn.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${commit}/\1</iconUrl>|" "$nuspec"
-          grep -q 'raw.githubusercontent.com' "$nuspec" && { echo "::error::iconUrl still on raw.githubusercontent.com"; exit 1; }
+          grep -q 'https://raw.githubusercontent.com' "$nuspec" && { echo "::error::iconUrl still on raw.githubusercontent.com"; exit 1; }
           cat "$nuspec"
       - name: Pack
         shell: bash

@@ -4,6 +4,7 @@ pub mod bar_fit;
 pub mod patch;
 pub mod path_label;
 pub mod splitter;
+pub mod titled_frame;
 
 #[cfg(test)]
 mod tests {

@@ -577,29 +577,29 @@ impl Render for RefsPanel {
                     .flex_none()
                     .mt(zpx(7.0))
                     // Room above the field for the title on the border: the title never covers it.
-                    .pt(zpx(8.0))
-                    .pb(zpx(3.0))
-                    .px(zpx(6.0))
+                    // (One pixel more on every side than the paddings: the border is the overlay's.)
+                    .pt(zpx(8.0) + gpui_kit::px(1.0))
+                    .pb(zpx(3.0) + gpui_kit::px(1.0))
+                    .px(zpx(6.0) + gpui_kit::px(1.0))
                     .justify_center()
-                    .border_1()
-                    .border_color(if editing { skin.accent } else { skin.border })
-                    .rounded(zpx(6.0))
-                    .child(
+                    // The rounded frame, the title in a notch of its top line.
+                    .child(crate::util::titled_frame::border(
+                        "refs-filter-frame",
                         div()
                             .debug_selector(|| "refs-filter-title".into())
-                            .absolute()
-                            // Centred on the top border: a line box as tall as the text, not the
-                            // default one (half as tall again), which reached down over the field.
-                            .top(zpx(-7.0))
+                            // A line box as tall as the text, not the default one (half as tall
+                            // again), which reached down over the field.
                             .h(zpx(14.0))
                             .line_height(zpx(14.0))
-                            .left(zpx(10.0))
                             .px(zpx(3.0))
-                            .bg(skin.side_bg)
                             .text_xs()
                             .text_color(if editing { skin.accent } else { skin.muted })
                             .child(msg::sidebar::FILTER_TITLE.get()),
-                    )
+                        zpx(14.0),
+                        zpx(10.0),
+                        if editing { skin.accent } else { skin.border },
+                        zpx(6.0),
+                    ))
                     .child(
                         h_flex()
                             .items_center()

@@ -192,27 +192,31 @@ impl SettingsView {
                             .p_1()
                             .pt(zpx(10.0))
                             .rounded(zpx(3.0))
+                            // The room of the border, which the titled frame beside the box draws (so it
+                            // does not scroll with the rows).
                             .border_1()
-                            .border_color(if cursor {
-                                skin.border_focused
-                            } else {
-                                skin.muted
-                            })
+                            .border_color(gpui_kit::transparent_black())
                             .child(rows),
                     )
-                    .child(
+                    .child(crate::util::titled_frame::border(
+                        "set-list-frame",
                         div()
                             .debug_selector(|| "set-list-title".into())
-                            .absolute()
-                            .top(zpx(-9.0))
-                            .left(cells(1))
+                            .h(zpx(18.0))
                             .px(cells(1))
-                            .bg(skin.bg)
                             .text_sm()
                             .font_weight(gpui_kit::FontWeight::BOLD)
                             .text_color(skin.text)
                             .child(SharedString::from(spec.title.clone())),
-                    ),
+                        zpx(18.0),
+                        cells(1),
+                        if cursor {
+                            skin.border_focused
+                        } else {
+                            skin.muted
+                        },
+                        zpx(3.0),
+                    )),
             )
             .child(
                 h_flex()

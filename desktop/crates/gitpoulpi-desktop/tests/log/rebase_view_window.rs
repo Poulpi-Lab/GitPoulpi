@@ -95,6 +95,13 @@ fn the_view_takes_the_logs_column_and_lays_out_header_rows_footer_and_buttons_li
     let split = bounds(cx, window, "rebase-split-0");
     assert!(split.left() > a.right() && split.right() <= r0.right());
     assert_eq!(summaries(cx), ["three", "two", "one"]);
+    // The title on the frame's top border, in a notch of the line (no line through the text).
+    let title = bounds(cx, window, "rebase-title");
+    assert!(
+        title.top() < panel.top() && title.bottom() > panel.top(),
+        "{title:?} {panel:?}"
+    );
+    assert_title_notched(cx, window, "rebase-title");
 }
 
 #[gpui_kit::test]

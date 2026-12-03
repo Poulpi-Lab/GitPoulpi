@@ -88,6 +88,8 @@ fn a_list_title_is_drawn_in_the_top_border_of_its_box(cx: &mut TestAppContext) {
         pane.top() + px(24.0) > title.top(),
         "no title line of its own above the border"
     );
+    // No line runs through the title: it sits in a notch of the top line.
+    crate::gesture_common::assert_title_notched(cx, window, "set-list-title");
 }
 
 #[gpui_kit::test]

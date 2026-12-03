@@ -137,6 +137,12 @@ fn the_help_key_opens_the_terminal_uis_help_and_the_key_closes_it(cx: &mut TestA
     assert!(VisualTestContext::from_window(window, cx)
         .debug_bounds("help-title")
         .is_some());
+    // On the search box's top border, in a notch of the line (no line through the text).
+    // Past the dialog's opening fade, so its frame is painted.
+    cx.executor()
+        .advance_clock(std::time::Duration::from_millis(600));
+    draw(cx, window);
+    crate::gesture_common::assert_title_notched(cx, window, "help-title");
     press(cx, window, "?");
     assert!(
         !dialog_open(cx, window),

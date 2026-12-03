@@ -362,24 +362,24 @@ impl Render for HelpView {
                     .mx(zpx(8.0))
                     .mt(zpx(14.0))
                     .mb(zpx(4.0))
-                    .px(zpx(6.0))
-                    .py(zpx(2.0))
-                    .border_1()
-                    .border_color(skin.accent)
-                    .rounded(zpx(4.0))
-                    .child(
+                    // One pixel more on every side: the border is the titled frame's overlay.
+                    .px(zpx(6.0) + px(1.0))
+                    .py(zpx(2.0) + px(1.0))
+                    .child(crate::util::titled_frame::border(
+                        "help-frame",
                         div()
                             .id("help-title")
                             .debug_selector(|| "help-title".into())
-                            .absolute()
-                            .top(zpx(-10.0))
-                            .left(zpx(8.0))
+                            .h(zpx(20.0))
                             .px(zpx(4.0))
-                            .bg(skin.bg)
                             .text_xs()
                             .text_color(skin.accent)
                             .child(SharedString::from(title)),
-                    )
+                        zpx(20.0),
+                        zpx(8.0),
+                        skin.accent,
+                        zpx(4.0),
+                    ))
                     .child(
                         div()
                             .child(Input::new(&self.input).appearance(false))

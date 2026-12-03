@@ -1384,6 +1384,9 @@ mod render_tests {
     #[test]
     fn the_window_paints_its_facts_and_closes_with_the_state() {
         let mut term = Terminal::new(TestBackend::new(100, 30)).unwrap();
+        // Byte for byte the window it was before it drew from the shared
+        // `about::rows` and `logo_colors` (same test: the state is process-wide).
+        the_window_and_the_logo_match_the_golden_dump();
         open();
         assert!(is_open());
         on_key(crossterm::event::KeyEvent::from(
@@ -1447,6 +1450,128 @@ mod render_tests {
             big.draw(render).unwrap();
         });
         close();
+    }
+
+    /// The golden dump of the About window (every cell's symbol and style, at
+    /// several sizes and pointer positions, logo as half-blocks) and of the
+    /// logo's pixels, recorded before the window drew from the shared
+    /// `gitpoulpi_app::about::rows` and `gitpoulpi_link::logo_colors`. The
+    /// running version and the crate count are placeholders, so a release or
+    /// a new dependency does not change it. `GITPOULPI_WRITE_GOLDEN=1`
+    /// rewrites it.
+    const GOLDEN: &str = include_str!("about_golden.txt");
+
+    fn golden_dump() -> String {
+        use std::collections::HashMap;
+        use std::fmt::Write as _;
+        let mut styles: HashMap<String, char> = HashMap::new();
+        let mut legend = String::new();
+        let mut out = String::new();
+        let needles = [
+            (VERSION.to_string(), "VERSION"),
+            (msg::crates(crates().count()), "CRATES"),
+        ];
+        for (w, h, pointer) in [
+            (100u16, 30u16, None),
+            (100, 30, Some((0u16, 0u16))),
+            (100, 30, Some((99, 29))),
+            (60, 30, Some((30, 2))),
+            (40, 34, None),
+        ] {
+            let mut term = Terminal::new(TestBackend::new(w, h)).unwrap();
+            open();
+            with(|s| s.pointer = pointer);
+            term.draw(render).unwrap();
+            close();
+            let buf = term.backend().buffer();
+            writeln!(out, "== {w}x{h} pointer {pointer:?}").unwrap();
+            for y in 0..h {
+                let mut cells: Vec<(String, String)> = (0..w)
+                    .map(|x| {
+                        let c = &buf[(x, y)];
+                        let key = format!("{:?}/{:?}/{:?}", c.fg, c.bg, c.modifier);
+                        let next = char::from_u32(0x100 + styles.len() as u32).unwrap();
+                        let letter = *styles.entry(key.clone()).or_insert_with(|| {
+                            writeln!(legend, "{next} {key}").unwrap();
+                            next
+                        });
+                        (c.symbol().to_string(), letter.to_string())
+                    })
+                    .collect();
+                for (needle, tag) in &needles {
+                    let chars: Vec<String> = needle.chars().map(|c| c.to_string()).collect();
+                    let n = chars.len();
+                    if let Some(at) = (0..cells.len().saturating_sub(n - 1))
+                        .find(|&i| cells[i..i + n].iter().map(|c| &c.0).eq(chars.iter()))
+                    {
+                        let style = cells[at].1.clone();
+                        assert!(cells[at..at + n].iter().all(|c| c.1 == style));
+                        cells.splice(
+                            at..at + n,
+                            [(format!("{{{tag}}}"), format!("{{{tag}:{style}}}"))],
+                        );
+                    }
+                }
+                let text: String = cells.iter().map(|c| c.0.as_str()).collect();
+                let style: String = cells.iter().map(|c| c.1.as_str()).collect();
+                writeln!(out, "{text}\n{style}").unwrap();
+            }
+        }
+        writeln!(out, "== styles\n{legend}== logo").unwrap();
+        let fnv = |data: &[u8]| {
+            data.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
+                (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3)
+            })
+        };
+        for (i, way) in logo_colors::ways().iter().enumerate() {
+            for (scale, mirrored, wiggle, look) in [
+                (1.0, false, 0.0, (0, 0)),
+                (0.6, true, 0.3, (-1, 1)),
+                (0.2, false, 0.85, (1, -1)),
+                (0.0, false, 0.5, (0, 0)),
+                (1.0, true, f32::EPSILON, (-1, -1)),
+            ] {
+                let b = logo_colors::bitmap(way, scale, mirrored, wiggle, look);
+                writeln!(
+                    out,
+                    "{i} {} {scale} {mirrored} {wiggle} {look:?} {}x{} {:016x}",
+                    way.slug,
+                    b.width,
+                    b.height,
+                    fnv(&b.data)
+                )
+                .unwrap();
+            }
+            for px in [16, 32, 48] {
+                let b = logo_colors::sprite_bitmap(way, px);
+                writeln!(out, "{i} sprite {px} {:016x}", fnv(&b.data)).unwrap();
+            }
+        }
+        out
+    }
+
+    fn the_window_and_the_logo_match_the_golden_dump() {
+        let dump = golden_dump();
+        if std::env::var_os("GITPOULPI_WRITE_GOLDEN").is_some() {
+            std::fs::write(
+                concat!(env!("CARGO_MANIFEST_DIR"), "/src/about_golden.txt"),
+                &dump,
+            )
+            .unwrap();
+            return;
+        }
+        if dump != GOLDEN {
+            let first = dump
+                .lines()
+                .zip(GOLDEN.lines())
+                .position(|(a, b)| a != b)
+                .unwrap_or(0);
+            panic!(
+                "the About window changed at dump line {first} (GITPOULPI_WRITE_GOLDEN=1 rewrites the dump, only for an intended change):\n now:    {:?}\n golden: {:?}",
+                dump.lines().nth(first),
+                GOLDEN.lines().nth(first)
+            );
+        }
     }
 
     /// One frame as the event loop runs it: the window, then `over`

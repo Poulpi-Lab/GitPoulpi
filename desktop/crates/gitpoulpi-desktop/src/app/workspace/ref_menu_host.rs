@@ -237,7 +237,7 @@ impl Workspace {
             return self.open_drop_menu(source, target, combined, at, window, cx);
         }
         let items = ref_menu::pick_target_items(&targets);
-        let title = msg::menu_drop::pick_target(&source.name());
+        let title = msg::menu_drop::pick_target(source.name());
         self.pending_drop_pick = Some(DropPick {
             source,
             source_combined: combined.source,

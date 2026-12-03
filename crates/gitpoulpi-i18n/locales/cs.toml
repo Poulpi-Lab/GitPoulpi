@@ -1027,6 +1027,8 @@ cannot_drop = "{source} nelze takto pustit na {target}"
 history_scrolled = "historie mezi tím a tímto místem se posunula mimo načtenou stránku"
 shares_no_history = "{source} nesdílí s cílem žádnou historii"
 nothing_to_replay = "{source} nemá nic, co cíli chybí: není co přehrát"
+already_merged = "{target} už obsahuje {source}"
+pick_target = "Pustit {source} na kterou referenci?"
 move_tag_here = { git = "Přesunout {$tag} {name} sem", local = "Přesunout značku {name} sem" }
 move_tag_not_ff = { git = "Přesunout {$tag} {name} sem (není fast-forward: {name} by už nebyl předkem)", local = "Přesunout značku {name} sem (není fast-forward: {name} by už nebyla předkem)" }
 merge_tag_into = { git = "{$Merge} {$tag} {name} do {branch}", local = "{$Merge} značku {name} do {branch}" }

@@ -438,35 +438,19 @@ pub(super) fn up(cx: &mut CommandCtx<'_>, g: &Geo, _mouse: MouseEvent) -> io::Re
                 // it through the ref menu's own
                 // `apply_ref_context_action`.
                 Some(candidate) if candidate.valid => {
-                    let entries = crate::ref_drop::drop_menu_entries_combined(
-                        &drag.source,
-                        drag.source_kind,
-                        &candidate.name,
-                        candidate.kind,
-                        cx.refs_result.as_deref().unwrap_or(&[]),
-                        cx.log_result.as_ref().ok(),
-                        cx.commit_settings.merge_ff,
-                        &crate::ref_drop::DropHosting::load(&cx.remote_ui.remotes),
-                        crate::ref_drop::Combined {
-                            source: drag.combined,
-                            target: candidate.combined,
-                        },
+                    let source = (drag.source.as_str(), drag.source_kind, drag.combined);
+                    let target = (candidate.name.as_str(), candidate.kind, candidate.combined);
+                    // A Log pill names one ref of its commit (`+N` hides the
+                    // rest): the drop asks which one when several can take it.
+                    // A sidebar row or a row of the `+N` popup is exact.
+                    let on_pill = matches!(
+                        find_hit_target(&*cx.hit_targets, col, row),
+                        Some(HitTarget::LogRefPill { .. })
                     );
-                    if entries.is_empty() {
-                        *cx.last_message =
-                            Some(msg::input::nothing_to_do(&drag.source, &candidate.name));
+                    if on_pill {
+                        super::commands::drop_on_log_pill(cx, source, target, col, row);
                     } else {
-                        *cx.ref_drop_source = Some((drag.source.clone(), drag.source_kind));
-                        *cx.open_menu = OpenMenu::Ref((
-                            SidebarSection::from_ref_kind(candidate.kind),
-                            candidate.name.clone(),
-                            ContextMenu::new(
-                                drop_menu_title(&drag.source, &candidate.name),
-                                entries,
-                                col,
-                                row,
-                            ),
-                        ));
+                        super::commands::open_drop_menu(cx, source, target, col, row);
                     }
                 }
                 // Released on nothing that can

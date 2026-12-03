@@ -39,6 +39,7 @@ pub(in crate::event_loop) use guides::{
 pub(in crate::event_loop) use hscroll::{hscroll_key, scroll_focused_pane};
 pub(in crate::event_loop) use nav::{clear_author_filter, go_to_parent};
 pub(in crate::event_loop) use pane::*;
+pub(in crate::event_loop) use refs::{drop_on_log_pill, open_drop_menu};
 pub(in crate::event_loop) use shared::*;
 #[allow(unused_imports)]
 pub(in crate::event_loop) use sidebar_sections::{

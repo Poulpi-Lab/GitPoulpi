@@ -208,6 +208,27 @@ pub struct FoldState {
     pub commit_folders: Vec<String>,
 }
 
+/// How the right pane's file lists are shown in this repository: Path or
+/// Tree for the working changes and for a commit's files, the commit list's
+/// sort direction and "View all files". Every field is optional so a value
+/// the user never touched keeps following the built-in default.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct FileViewState {
+    /// `true` for Tree, `false` for Path: the Unstaged/Staged lists.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub status_tree: Option<bool>,
+    /// The same for a commit's file list.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub commit_tree: Option<bool>,
+    /// A commit's file list sorted Z-A.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub commit_sort_desc: Option<bool>,
+    /// "View all files": the whole tree instead of the changed paths.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub view_all_files: Option<bool>,
+}
+
 /// One repository's Log column widths, by column name, in cells: `fit` is the
 /// `fit` layout's (never holds `message`), `scroll` the `scroll` layout's.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -216,6 +237,10 @@ pub struct LogColumnWidths {
     pub fit: BTreeMap<String, u16>,
     #[serde(default)]
     pub scroll: BTreeMap<String, u16>,
+}
+
+fn is_default_file_views(v: &FileViewState) -> bool {
+    *v == FileViewState::default()
 }
 
 /// Per-repo state, gitignored under `.gitpoulpi/repo-state.toml` (§5),
@@ -237,6 +262,9 @@ pub struct RepoState {
     /// Collapsed/expanded state of the foldable panes.
     #[serde(default)]
     pub folds: FoldState,
+    /// The file lists' Path/Tree, sort and "View all files" choices.
+    #[serde(default, skip_serializing_if = "is_default_file_views")]
+    pub file_views: FileViewState,
     /// The left-pane sections this repository hides (stable lowercase
     /// names: `tags`, `pull_requests`, ...). `None` means no choice of its
     /// own: the global `[ui] sidebar_sections_hidden` default applies;

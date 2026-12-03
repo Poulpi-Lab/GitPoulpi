@@ -173,6 +173,11 @@ pub enum DropOp {
     InteractiveRebase,
     /// Move the target branch forward to the dragged ref.
     FastForward,
+    /// Move the dragged local branch forward to the target's commit (the
+    /// dragged branch is behind the target).
+    FastForwardSource,
+    /// Merge the target into the dragged local branch.
+    MergeIntoSource,
     /// Push the dragged local branch to the target's remote.
     Push,
     /// Pull the dragged remote branch into the (local) target.
@@ -384,6 +389,7 @@ fn needed_kinds(op: DropOp) -> (Option<RefRowKind>, Option<RefRowKind>) {
     use RefRowKind::{Local, Remote};
     match op {
         DropOp::Merge | DropOp::Rebase | DropOp::FastForward => (Some(Local), None),
+        DropOp::FastForwardSource | DropOp::MergeIntoSource => (None, Some(Local)),
         DropOp::InteractiveRebase => (Some(Local), Some(Local)),
         DropOp::Pull => (Some(Local), Some(Remote)),
         DropOp::MergeTagIntoBranch | DropOp::MergeBranchIntoTag => (Some(Local), None),
@@ -505,6 +511,24 @@ pub fn plan_drop(
             },
             gitpoulpi_i18n::msg::menu_ref::fast_forwarding(target, source),
         )),
+        (DropOp::FastForwardSource, RefRowKind::Local, RefRowKind::Local | RefRowKind::Remote) => {
+            Ok(DropPlan::Submit(
+                Action::FastForward {
+                    branch: source.to_string(),
+                    target: tgt.target,
+                    target_label: target.to_string(),
+                    checkout: false,
+                    commits: 0,
+                },
+                gitpoulpi_i18n::msg::menu_ref::fast_forwarding(source, target),
+            ))
+        }
+        (DropOp::MergeIntoSource, RefRowKind::Local, RefRowKind::Local | RefRowKind::Remote) => {
+            Ok(DropPlan::Submit(
+                after_checkout(source, head.as_ref(), Action::Merge(tgt.clone())),
+                msg::merging(target, source),
+            ))
+        }
         (DropOp::PullRequest, _, RefRowKind::Remote) => {
             pull_request_drop(source, source_kind, target, target_kind, refs, remotes)
                 .ok_or_else(|| msg::cannot_drop(source, target))?
@@ -594,6 +618,44 @@ mod tests {
             panic!("feat is not checked out: a checkout first");
         };
         assert_eq!(branch, "feat");
+    }
+
+    /// The dragged branch moves: fast-forwarded to the target without a
+    /// checkout, or the target merged into it after checking it out.
+    #[test]
+    fn the_source_side_ops_move_the_dragged_branch() {
+        let refs = vec![branch("main", 1, true), branch("test", 2, false)];
+        let Ok(DropPlan::Submit(
+            Action::FastForward {
+                branch,
+                target,
+                target_label,
+                checkout,
+                ..
+            },
+            _,
+        )) = plan(DropOp::FastForwardSource, "test", "main", &refs)
+        else {
+            panic!("a fast-forward of the dragged branch");
+        };
+        assert_eq!(
+            (branch.as_str(), target, target_label.as_str(), checkout),
+            ("test", Oid([1; 20]), "main", false)
+        );
+        let Ok(DropPlan::Submit(Action::CheckoutThen { branch, then }, _)) =
+            plan(DropOp::MergeIntoSource, "test", "main", &refs)
+        else {
+            panic!("test is not checked out: a checkout first");
+        };
+        assert_eq!(branch, "test");
+        assert!(matches!(*then, Action::Merge(r) if r.target == Oid([1; 20])));
+        // The dragged branch checked out: a plain merge into it.
+        let Ok(DropPlan::Submit(Action::Merge(r), _)) =
+            plan(DropOp::MergeIntoSource, "main", "test", &refs)
+        else {
+            panic!("main is checked out: a plain merge");
+        };
+        assert_eq!(r.target, Oid([2; 20]));
     }
 
     #[test]

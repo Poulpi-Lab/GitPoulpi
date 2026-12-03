@@ -155,6 +155,7 @@ mod external_tools;
 mod file_browse;
 pub(crate) use gitpoulpi_app::file_selection;
 mod file_view;
+mod file_views;
 mod flow;
 mod fold_mark;
 mod fold_state;

@@ -1032,6 +1032,8 @@ cannot_drop = "{source} ne peut pas être déposé sur {target} ainsi"
 history_scrolled = "l'historique entre ici et là est sorti de la page chargée"
 shares_no_history = "{source} ne partage aucun historique avec la cible"
 nothing_to_replay = "{source} n'a rien que la cible n'ait déjà : rien à rejouer"
+already_merged = "{target} contient déjà {source}"
+pick_target = "Déposer {source} sur quelle référence ?"
 move_tag_here = { git = "Déplacer le {$tag} {name} ici", local = "Déplacer l'{$tag} {name} ici" }
 move_tag_not_ff = { git = "Déplacer le {$tag} {name} ici (pas un fast-forward : {name} ne serait plus un ancêtre)", local = "Déplacer l'{$tag} {name} ici (pas une avance rapide : {name} ne serait plus un ancêtre)" }
 merge_tag_into = { git = "{$Merge} le {$tag} {name} dans {branch}", local = "{$Merge} l'{$tag} {name} dans {branch}" }

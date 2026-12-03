@@ -7,16 +7,16 @@ use crate::support::*;
 fn launch_with_merged_head(
     ui_extra: &str,
     session: &str,
-) -> (xtask::pty::Terminal, tempfile::TempDir) {
+) -> (xtask::pty::Terminal, crate::common::ConfigDir) {
     let mock = start_mock();
     MERGED_HEAD_PORTS.lock().unwrap().push(mock.port);
     let repo = fixture(mock.port);
     let config =
         config_toml_ui(mock.port, "", "auto").replace("[ui]\n", &format!("[ui]\n{ui_extra}"));
     let launched = launch(&repo, session, &config, COLS, "Add the feature");
-    // The mock and the repo live as long as the process: leak them for the test.
-    std::mem::forget(mock);
-    std::mem::forget(repo);
+    // The mock and the repo live as long as the app: the terminal holds them.
+    launched.0.hold(mock);
+    launched.0.hold(repo);
     launched
 }
 

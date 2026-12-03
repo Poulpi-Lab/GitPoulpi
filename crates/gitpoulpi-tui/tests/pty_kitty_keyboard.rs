@@ -36,7 +36,7 @@ fn launch(
     session: &str,
     config_toml: &str,
     kitty_answers: bool,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, common::ConfigDir) {
     let mut launch = common::launch(repo)
         .session(session)
         .config(config_toml)

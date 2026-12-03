@@ -36,7 +36,7 @@ fn fixture() -> (gitpoulpi_testkit::FixtureRepo, Vec<String>) {
     (repo, edited)
 }
 
-fn launch(repo: &Path, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str) -> (Terminal, common::ConfigDir) {
     common::launch(repo)
         .session(session)
         .size(200, 50)

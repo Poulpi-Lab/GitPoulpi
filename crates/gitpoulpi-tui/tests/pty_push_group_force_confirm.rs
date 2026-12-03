@@ -55,7 +55,7 @@ fn plan(repo: &FixtureRepo, session: &str) -> (Terminal, Screen) {
         .no_exit_pause()
         .ready("amended commit")
         .start();
-    std::mem::forget(config);
+    term.hold(config);
     term.send_keys("C-p").unwrap();
     term.send_text("Push to Selected Remotes").unwrap();
     term.wait_for("the palette row", STEP, |s| {

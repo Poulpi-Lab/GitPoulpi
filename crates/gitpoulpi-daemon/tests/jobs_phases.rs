@@ -32,7 +32,7 @@ fn setup() {
         std::env::set_var("GITPOULPI_TEST_PULL_FETCH_DELAY_MS", "4000");
         std::env::set_var("GITPOULPI_TEST_INTEGRATE_DELAY_MS", "3000");
         std::env::set_var("GITPOULPI_TEST_STEP_DELAY_MS", "800");
-        let dir = CONFIG.get_or_init(|| tempfile::tempdir().unwrap());
+        let dir = CONFIG.get_or_init(|| gitpoulpi_testkit::process_tempdir().unwrap());
         std::env::set_var("GITPOULPI_CONFIG_DIR", dir.path());
         std::env::set_var("GITPOULPI_DESKTOP_NO_HOOKS", "1");
         std::env::set_var("GITPOULPI_GENERAL_JOURNAL_OUTSIDE", "false");

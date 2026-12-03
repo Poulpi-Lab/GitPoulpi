@@ -30,8 +30,10 @@ use serde_json::Value;
 /// own `--session`.
 fn isolated_config_dir() -> &'static Path {
     static DIR: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
-    DIR.get_or_init(|| tempfile::tempdir().expect("could not create a temp config dir"))
-        .path()
+    DIR.get_or_init(|| {
+        gitpoulpi_testkit::process_tempdir().expect("could not create a temp config dir")
+    })
+    .path()
 }
 
 /// Runs `gitpoulpi --json ...` against the repo at `root` and returns the

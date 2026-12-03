@@ -16,7 +16,7 @@ const CROSS: &str = "\u{2715}";
 const TITLE: &str = "Initialize a repository";
 
 /// The management tab with the Init dialog open.
-fn open_init(session: &str) -> (Terminal, tempfile::TempDir, gitpoulpi_testkit::FixtureRepo) {
+fn open_init(session: &str) -> (Terminal, common::ConfigDir, gitpoulpi_testkit::FixtureRepo) {
     let start = FixtureRepoBuilder::new()
         .unwrap()
         .commit_file("a.txt", "a\n", "close-test-start-commit")
@@ -43,7 +43,8 @@ fn open_init(session: &str) -> (Terminal, tempfile::TempDir, gitpoulpi_testkit::
     term.send_keys("i").expect("Init");
     term.wait_for("the Init dialog", STEP, |s| s.contains(TITLE))
         .unwrap_or_else(|e| panic!("{e}"));
-    (term, config, start)
+    let shared = common::share(&term, config);
+    (term, shared, start)
 }
 
 fn init_is_gone(term: &Terminal) {

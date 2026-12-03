@@ -54,7 +54,11 @@ fn gerrit_fixture() -> FixtureRepo {
     repo
 }
 
-fn launch_gerrit(repo: &FixtureRepo, session: &str, port: u16) -> (Terminal, tempfile::TempDir) {
+fn launch_gerrit(
+    repo: &FixtureRepo,
+    session: &str,
+    port: u16,
+) -> (Terminal, crate::common::ConfigDir) {
     let dir = tempfile::tempdir().expect("temp config dir");
     std::fs::write(dir.path().join("config.toml"), config(port)).expect("seed config.toml");
     let term = crate::common::launch(repo.root())
@@ -68,7 +72,8 @@ fn launch_gerrit(repo: &FixtureRepo, session: &str, port: u16) -> (Terminal, tem
         s.contains("PULL REQUESTS (1)")
     })
     .unwrap_or_else(|e| panic!("{e}"));
-    (term, dir)
+    let shared = crate::common::share(&term, dir);
+    (term, shared)
 }
 
 /// Opens the review of `#7` with Enter on its row.

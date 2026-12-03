@@ -17,7 +17,7 @@ const STEP: Duration = Duration::from_secs(30);
 /// The column's title, with the spaces it is framed by.
 const TITLE: &str = " Commits ";
 
-fn launch(repo: &Path, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str) -> (Terminal, common::ConfigDir) {
     common::launch(repo)
         .commit_list_all()
         .session(session)

@@ -10,7 +10,8 @@ use serde_json::{json, Value};
 
 fn config_dir() -> &'static Path {
     static DIR: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
-    DIR.get_or_init(|| tempfile::tempdir().unwrap()).path()
+    DIR.get_or_init(|| gitpoulpi_testkit::process_tempdir().unwrap())
+        .path()
 }
 
 /// Runs the CLI; returns (exit code, parsed stdout).

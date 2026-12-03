@@ -50,7 +50,7 @@ fn toml_string(value: &str) -> String {
     toml::Value::String(value.to_string()).to_string()
 }
 
-fn launch(repo: &Path, session: &str, config_toml: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str, config_toml: &str) -> (Terminal, common::ConfigDir) {
     common::launch(repo)
         .session(session)
         .config(config_toml)

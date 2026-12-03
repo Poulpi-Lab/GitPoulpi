@@ -12,7 +12,7 @@ use xtask::pty::Terminal;
 
 const STEP: Duration = Duration::from_secs(30);
 
-fn start(session: &str) -> (Terminal, tempfile::TempDir, gitpoulpi_testkit::FixtureRepo) {
+fn start(session: &str) -> (Terminal, common::ConfigDir, gitpoulpi_testkit::FixtureRepo) {
     let repo = FixtureRepoBuilder::new()
         .unwrap()
         .commit_file("a.txt", "a\n", "first-commit")
@@ -31,7 +31,8 @@ fn start(session: &str) -> (Terminal, tempfile::TempDir, gitpoulpi_testkit::Fixt
         .no_exit_pause()
         .ready("first-commit")
         .spawn();
-    (term, dir, repo)
+    let shared = common::share(&term, dir);
+    (term, shared, repo)
 }
 
 /// Pages down until `needle` is on screen.

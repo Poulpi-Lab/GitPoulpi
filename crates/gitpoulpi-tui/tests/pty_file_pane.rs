@@ -41,7 +41,7 @@ fn launch(
     repo: &Path,
     session: &str,
     newest_subject: &'static str,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, common::ConfigDir) {
     common::launch(repo)
         .session(session)
         .size(200, 50)

@@ -417,6 +417,7 @@ fn a_commit_version_is_handed_over_as_a_read_only_copy_and_a_failed_launch_is_re
     // The copy was written before the launch: read-only, under the temp root.
     let copy =
         crate::image_editor::materialise(&[1, 2, 3, 4, 5], &subject.rev(), "logo.pdf").unwrap();
+    let _gone = gitpoulpi_link::image_editor::CopyGuard(copy.clone());
     assert!(std::fs::metadata(&copy).unwrap().permissions().readonly());
     assert_eq!(std::fs::read(&copy).unwrap(), [1, 2, 3, 4, 5]);
     assert!(!copy.starts_with("art"));

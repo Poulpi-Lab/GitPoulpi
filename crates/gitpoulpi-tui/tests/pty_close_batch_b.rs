@@ -161,9 +161,10 @@ fn the_ai_popup_survives_a_click_inside_and_closes_on_a_click_outside() {
 // ---- issue form -----------------------------------------------------------
 
 struct Rig {
+    // First: fields drop in order, so the app is killed before what it uses goes.
+    term: Terminal,
     _repo: FixtureRepo,
     _host: FlowHost,
-    term: Terminal,
 }
 
 /// A repository whose ISSUES source is the mock host (no network).
@@ -207,7 +208,7 @@ fn issue_rig(session: &str) -> Rig {
         .env("GITPOULPI_TOKEN_H", "test-token")
         .mouse_capture()
         .spawn();
-    std::mem::forget(config);
+    term.hold(config);
     Rig {
         _repo: repo,
         _host: host,

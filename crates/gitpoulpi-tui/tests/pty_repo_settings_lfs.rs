@@ -79,7 +79,7 @@ fn launch(repo: &Path, fake: &FakeLfs) -> Terminal {
         .mouse_capture()
         .start();
     // The config dir lives as long as the terminal.
-    std::mem::forget(_config);
+    term.hold(_config);
     term
 }
 

@@ -84,9 +84,10 @@ fn launch(repo: &FixtureRepo, session: &str) -> Terminal {
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .mouse_capture();
-    // The config dir lives as long as the test: leak it with the terminal.
-    std::mem::forget(config);
-    l.spawn()
+    // The config dir lives as long as the app: the terminal holds it.
+    let term = l.spawn();
+    term.hold(config);
+    term
 }
 
 /// Opens Start Feature through the palette, types a slug, previews, and

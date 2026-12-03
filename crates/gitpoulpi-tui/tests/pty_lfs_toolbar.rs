@@ -108,7 +108,7 @@ fn launch(
     session: &str,
     fake: &FakeLfs,
     config: &str,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, common::ConfigDir) {
     let path = common::path_with_first(&fake.bin);
     common::launch(repo)
         .session(session)

@@ -277,6 +277,21 @@ fn a_childs_own_bytes_are_counted_exactly() {
 /// write end until this process lets go of the master, so joining first
 /// deadlocks. Six seconds is past `READER_GRACE`, so this fails rather
 /// than hangs if the ordering regresses.
+/// What a test hands the terminal with `hold` (its config dir, say) stays
+/// while the child runs and goes with the terminal: nothing left behind in
+/// the temp dir, and nothing removed under the running program.
+#[test]
+fn a_held_temp_dir_lives_as_long_as_the_terminal() {
+    let term = emitting(b"alive", 20, 2);
+    term.wait_for_text("alive", PATIENCE).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().to_path_buf();
+    term.hold(dir);
+    assert!(path.exists(), "held while the child runs");
+    drop(term);
+    assert!(!path.exists(), "removed with the terminal");
+}
+
 #[test]
 fn stop_returns_promptly_even_for_a_child_that_never_wrote() {
     let term = emitting(b"", WIDE_ENOUGH, 2);

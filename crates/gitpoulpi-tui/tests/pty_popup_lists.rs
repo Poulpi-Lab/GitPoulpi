@@ -16,7 +16,7 @@ use xtask::pty::{Screen, Terminal};
 const STEP: Duration = Duration::from_secs(30);
 const ARROW_UP: &str = "\u{2191}";
 
-fn launch(session: &str) -> (Terminal, tempfile::TempDir, gitpoulpi_testkit::FixtureRepo) {
+fn launch(session: &str) -> (Terminal, common::ConfigDir, gitpoulpi_testkit::FixtureRepo) {
     let repo = FixtureRepoBuilder::new()
         .unwrap()
         .commit("popup list probe")

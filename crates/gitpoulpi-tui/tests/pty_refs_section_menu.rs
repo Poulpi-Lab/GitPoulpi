@@ -51,8 +51,8 @@ fn launch(repo: &FixtureRepo, session: &str) -> Terminal {
             s.contains("alpha work") && s.contains("beta work") && sidebar_has(s, "release-one")
         })
         .spawn();
-    // The config directory lives as long as the process; keep it around.
-    std::mem::forget(config);
+    // The config directory lives as long as the app: the terminal holds it.
+    term.hold(config);
     term
 }
 

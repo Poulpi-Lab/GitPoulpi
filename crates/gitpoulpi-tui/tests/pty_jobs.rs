@@ -38,7 +38,7 @@ fn fixture() -> FixtureRepo {
         .build()
 }
 
-fn launch(repo: &FixtureRepo, session: &str, delay_ms: u32) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &FixtureRepo, session: &str, delay_ms: u32) -> (Terminal, common::ConfigDir) {
     launch_with(repo, session, delay_ms, None)
 }
 
@@ -50,7 +50,7 @@ fn launch_with(
     session: &str,
     delay_ms: u32,
     integrate_ms: Option<u32>,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, common::ConfigDir) {
     let config = tempfile::tempdir().expect("temp config dir");
     let mut builder = common::launch(repo.root())
         .session(session)
@@ -66,7 +66,8 @@ fn launch_with(
         s.contains("ahead commit")
     })
     .unwrap_or_else(|e| panic!("{e}"));
-    (term, config)
+    let shared = common::share(&term, config);
+    (term, shared)
 }
 
 /// The indicator's text on the footer rows: `Push: <repo>` with its `[x]`.
@@ -152,7 +153,7 @@ fn launch_with_second_tab(
     other: &FixtureRepo,
     session: &str,
     delay_ms: u32,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, common::ConfigDir) {
     let config = tempfile::tempdir().expect("temp config dir");
     let dir = config.path().join("sessions");
     std::fs::create_dir_all(&dir).unwrap();
@@ -171,7 +172,8 @@ fn launch_with_second_tab(
         s.contains("ahead commit")
     })
     .unwrap_or_else(|e| panic!("{e}"));
-    (term, config)
+    let shared = common::share(&term, config);
+    (term, shared)
 }
 
 /// Switches to the second repository's tab: the first name on the tab bar

@@ -143,7 +143,7 @@ fn launch(
     session: &str,
     desktop: &Desktop,
     config: &str,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, common::ConfigDir) {
     let root = desktop.dir.path();
     common::launch(repo)
         .session(session)

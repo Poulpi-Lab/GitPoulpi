@@ -28,7 +28,7 @@ fn launch(
     session: &str,
     recent: &[(&Path, &str)],
     wait_for: &str,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, common::ConfigDir) {
     let config = tempfile::tempdir().expect("temp config dir");
     let mut toml = String::new();
     for (path, name) in recent {
@@ -46,7 +46,8 @@ fn launch(
     let needle = wait_for.to_string();
     term.wait_for("the first window", STARTUP, move |s| s.contains(&needle))
         .unwrap_or_else(|e| panic!("{e}"));
-    (term, config)
+    let shared = common::share(&term, config);
+    (term, shared)
 }
 
 /// `Ctrl+O` goes to the management tab, which lists the open repository

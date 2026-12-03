@@ -17,7 +17,7 @@ const ATTEMPT: Duration = Duration::from_secs(5);
 struct Rig {
     term: Terminal,
     _repo: FixtureRepo,
-    _config: tempfile::TempDir,
+    _config: common::ConfigDir,
 }
 
 fn launch(repo: FixtureRepo, session: &str, config: &str) -> Rig {

@@ -31,7 +31,7 @@ fn solid(w: u32, h: u32, c: (u8, u8, u8)) -> Vec<u8> {
     gitpoulpi_testkit::png_bytes(w, h, &rgba)
 }
 
-fn launch(repo: &Path, session: &str, cols: u16) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str, cols: u16) -> (Terminal, common::ConfigDir) {
     common::launch(repo)
         .no_commit_column()
         .session(session)

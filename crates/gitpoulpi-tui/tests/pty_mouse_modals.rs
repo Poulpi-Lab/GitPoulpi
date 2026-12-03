@@ -19,7 +19,7 @@ const STEP: Duration = Duration::from_secs(30);
 
 /// Two repositories whose tabs have names of their own (a fixture's root
 /// is always `<tempdir>/repo`), the second already open as a tab.
-fn two_tabs(session: &str) -> (Terminal, tempfile::TempDir, [FixtureRepo; 2], [PathBuf; 2]) {
+fn two_tabs(session: &str) -> (Terminal, common::ConfigDir, [FixtureRepo; 2], [PathBuf; 2]) {
     let first = FixtureRepoBuilder::new()
         .unwrap()
         .commit_file("one.txt", "1\n", "the first repositorys own commit")

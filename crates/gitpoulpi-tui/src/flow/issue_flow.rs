@@ -30,6 +30,12 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::Style;
 
+/// Watch-list writes still running on their own thread (tests only): a test
+/// waits for them before its temp dir goes, or a late write recreates it.
+#[cfg(test)]
+pub(crate) static PENDING_WATCHES: std::sync::atomic::AtomicUsize =
+    std::sync::atomic::AtomicUsize::new(0);
+
 use super::view::FlowView;
 use crate::combo::{Combo, ComboOption, ComboOutcome};
 use crate::dialog_kit::{self, ButtonState, CheckState};
@@ -618,7 +624,13 @@ impl IssueFlowDialog {
                     self.pick_rx = None;
                     if let Some(n) = self.pick_number.take() {
                         let path = self.seed.state_path.clone();
-                        std::thread::spawn(move || watch(&path, None, Some(n)));
+                        #[cfg(test)]
+                        PENDING_WATCHES.fetch_add(1, Ordering::SeqCst);
+                        std::thread::spawn(move || {
+                            watch(&path, None, Some(n));
+                            #[cfg(test)]
+                            PENDING_WATCHES.fetch_sub(1, Ordering::SeqCst);
+                        });
                     }
                     said = Some(line.clone());
                     self.phase = Phase::Done(line);

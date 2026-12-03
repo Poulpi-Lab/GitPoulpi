@@ -71,8 +71,8 @@ fn launch() -> Terminal {
         .mouse_capture()
         .start();
     // The fixture repo and the config dir have to outlive the app.
-    std::mem::forget(repo);
-    std::mem::forget(_config);
+    term.hold(repo);
+    term.hold(_config);
     term
 }
 

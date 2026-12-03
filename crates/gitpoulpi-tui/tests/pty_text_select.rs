@@ -19,7 +19,7 @@ const LOG_HEADER: &str = "Message";
 /// `text_field::SELECTED_TEXT_BG`, the text fields' own selection fill.
 const SELECTED: Color = Color::Rgb(64, 156, 255);
 
-fn launch(repo: &Path, session: &str) -> (Terminal, tempfile::TempDir) {
+fn launch(repo: &Path, session: &str) -> (Terminal, common::ConfigDir) {
     common::launch(repo)
         .no_commit_column()
         .session(session)

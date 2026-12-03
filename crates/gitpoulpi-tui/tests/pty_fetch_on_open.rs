@@ -41,7 +41,7 @@ fn launch(
     session: &str,
     config: &Path,
     fetch_on_open: Option<&str>,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, common::ConfigDir) {
     let mut l = common::launch(repo)
         .session(session)
         .config_dir(config)
@@ -52,7 +52,8 @@ fn launch(
     let term = l.spawn();
     term.wait_for("the fixture loaded", STARTUP, |s| s.contains("base commit"))
         .unwrap_or_else(|e| panic!("{e}"));
-    (term, tempfile::tempdir().unwrap())
+    let shared = common::share(&term, tempfile::tempdir().unwrap());
+    (term, shared)
 }
 
 #[test]

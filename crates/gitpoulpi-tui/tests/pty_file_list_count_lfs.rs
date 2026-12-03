@@ -53,7 +53,7 @@ fn open_tree(repo: &FixtureRepo, session: &str) -> Terminal {
         .mouse_capture()
         .start();
     // Kept alive until the test ends (the config dir is the app's).
-    std::mem::forget(config);
+    term.hold(config);
     let (c, r) = term
         .wait_for("the files header", STEP, |s| s.contains("Tree [m]"))
         .unwrap_or_else(|e| panic!("{e}\n{}", term.text()))

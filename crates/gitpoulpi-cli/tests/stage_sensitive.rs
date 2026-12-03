@@ -12,7 +12,8 @@ const BODY: &str = "q7Xk2LmZp9RtV4bN8wYcJ3hGfD5sAe6U1oIx";
 
 fn isolated_config_dir() -> &'static Path {
     static DIR: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
-    DIR.get_or_init(|| tempfile::tempdir().unwrap()).path()
+    DIR.get_or_init(|| gitpoulpi_testkit::process_tempdir().unwrap())
+        .path()
 }
 
 fn run(root: &Path, session: &str, args: &[&str]) -> (Option<i32>, Value, String) {

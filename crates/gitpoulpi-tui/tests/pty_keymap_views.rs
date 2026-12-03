@@ -23,7 +23,7 @@ fn launch(
     session: &str,
     config_toml: &str,
     ready: &str,
-) -> (Terminal, tempfile::TempDir) {
+) -> (Terminal, common::ConfigDir) {
     let config = tempfile::tempdir().expect("temp config dir");
     std::fs::write(config.path().join("config.toml"), config_toml).unwrap();
     let term = common::launch(repo)
@@ -38,7 +38,8 @@ fn launch(
     .unwrap_or_else(|e| panic!("{e}"));
     term.wait_for_mouse_capture(STEP)
         .unwrap_or_else(|e| panic!("{e}"));
-    (term, config)
+    let shared = common::share(&term, config);
+    (term, shared)
 }
 
 /// `many.txt`: 30 lines, three changed far enough apart to be three hunks.

@@ -24,7 +24,7 @@ const SIDEBAR_RIGHT: u16 = 40;
 
 struct Rig {
     term: Terminal,
-    config: tempfile::TempDir,
+    config: common::ConfigDir,
     session: String,
     root: PathBuf,
     _keep: Box<dyn std::any::Any>,

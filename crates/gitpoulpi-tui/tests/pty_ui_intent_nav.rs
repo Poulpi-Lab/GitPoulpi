@@ -44,7 +44,7 @@ fn dirty_fixture() -> FixtureRepo {
 
 struct Rig {
     term: Terminal,
-    config: tempfile::TempDir,
+    config: common::ConfigDir,
     session: String,
     _repo: FixtureRepo,
 }

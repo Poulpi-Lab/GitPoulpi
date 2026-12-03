@@ -38,7 +38,7 @@ fn launch(repo: &FixtureRepo, session: &str) -> Terminal {
             s.contains("initial commit") && s.contains("// WIP")
         })
         .start();
-    std::mem::forget(config);
+    term.hold(config);
     term
 }
 

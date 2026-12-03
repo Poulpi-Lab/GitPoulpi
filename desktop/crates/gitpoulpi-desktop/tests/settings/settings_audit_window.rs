@@ -90,10 +90,7 @@ fn table_rows(page: Page) -> Vec<Row> {
             Row::heading,
         ));
     }
-    // `ui.launch_terminal` is the one key the desktop shows although it is not a plain setting for it:
-    // the Launcher page builds the row itself.
     out.retain(|r| match r.key() {
-        Some("ui.launch_terminal") => true,
         Some(key) => offered_to(Interface::Desktop, key),
         None => true,
     });

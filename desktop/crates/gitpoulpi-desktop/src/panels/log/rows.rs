@@ -77,6 +77,17 @@ struct Cells {
     tips: super::tips::CellTips,
 }
 
+/// The band a row is tinted with (`graph_lane_background = row_tint`): its lane colour at the strength's
+/// share; `None` with the tints off or on a row without a graph.
+pub(super) fn band_of(
+    tint: Option<f32>,
+    graphic: Option<&RowGraphic>,
+    palette: &Palette,
+) -> Option<gpui_kit::Hsla> {
+    tint.zip(graphic)
+        .map(|(k, g)| g.lane_color(palette).opacity(k))
+}
+
 impl RowsContext {
     pub fn render(&self, range: Range<usize>, cx: &mut App) -> Vec<AnyElement> {
         let below = self.total.saturating_sub(range.end);
@@ -126,10 +137,11 @@ impl RowsContext {
             Entry::Stash(si) => self.stash_cells(entry, si, skin),
         };
         // A faint band of the row's own lane colour, under the selection and the hover.
-        let band = self
-            .tint
-            .zip(cells.graphic.as_ref())
-            .map(|(k, (g, _))| g.lane_color(&self.palette).opacity(k));
+        let band = band_of(
+            self.tint,
+            cells.graphic.as_ref().map(|(g, _)| g),
+            &self.palette,
+        );
         let in_graph = self.avatars == gitpoulpi_config::AvatarPlacement::Graph;
         let in_author = self.avatars == gitpoulpi_config::AvatarPlacement::Author;
         let graph_cell = {

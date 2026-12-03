@@ -187,22 +187,16 @@ fn the_launcher_alias_token_colour_and_primary_rows_act_on_a_temp_machine(cx: &m
         state_of(cx, window, Place::Launcher) == Some(State::NotInstalled)
     });
     let labels = row_labels(cx, window);
-    for wanted in [
-        "Terminal",
-        "Octopus colour",
-        "Command alias",
-        "Become the primary",
-    ] {
+    for wanted in ["Octopus colour", "Command alias", "Become the primary"] {
         assert!(
             labels.iter().any(|l| l.contains(wanted)),
             "{wanted} in {labels:?}"
         );
     }
-    // The terminal choice lists what is installed on the (temp) machine.
-    let terminals = on_view(cx, window, |v, _, cx| v.host_facts(cx).terminals);
+    // The terminal the terminal UI's launcher opens means nothing to a desktop window: no row for it.
     assert!(
-        terminals.iter().any(|(id, _)| id == "kitty"),
-        "{terminals:?}"
+        on_view(cx, window, |v, _, _| v.item_of("ui.launch_terminal")).is_none(),
+        "no terminal row in {labels:?}"
     );
 
     // ---- Create and Remove a shortcut: files in the temp applications folder, never the real one.

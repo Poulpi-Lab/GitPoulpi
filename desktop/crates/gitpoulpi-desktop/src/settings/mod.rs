@@ -54,6 +54,7 @@ pub mod workflow_page;
 pub use input::on_keystroke;
 pub use integrations::IntOp;
 pub use own::ListCmd;
+pub use render::toggle_colors;
 
 /// Opens Settings on the Integrations page with the keyboard on profile `id` (its Radar block when
 /// `radar`); without an id, on the first connected profile that has Radar lists, else the page.

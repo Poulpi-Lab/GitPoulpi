@@ -176,6 +176,26 @@ impl PrefsStore {
         }
     }
 
+    /// The Log's row tints as this installation shows them: `ui.graph_lane_background` and
+    /// `ui.graph_row_tint_strength` are colour keys, so an installation that is not the primary keeps them
+    /// in its own entry of `config.toml`, not in `desktop.toml`'s `[ui]` (reading `ui()` there always gave
+    /// the defaults, and the setting did nothing).
+    pub fn row_tints(
+        &self,
+    ) -> (
+        gitpoulpi_config::GraphLaneBackground,
+        gitpoulpi_config::GraphRowTintStrength,
+    ) {
+        fn look<T: serde::de::DeserializeOwned>(store: &PrefsStore, key: &str) -> Option<T> {
+            let v = store.loaded.look.get(key)?;
+            serde_json::from_value(serde_json::Value::String(v.clone())).ok()
+        }
+        (
+            look(self, "graph_lane_background").unwrap_or(self.ui().graph_lane_background),
+            look(self, "graph_row_tint_strength").unwrap_or(self.ui().graph_row_tint_strength),
+        )
+    }
+
     /// The interface language: the command line, then `GITPOULPI_LANG`, then `ui.language` (`auto`
     /// follows the system).
     pub fn language(&self) -> Lang {
@@ -267,6 +287,15 @@ impl PrefsStore {
         if let Some(shell) = crate::app::tabs::shell_of(cx) {
             shell.update(cx, |s, cx| s.settings_changed(cx));
         }
+        cx.refresh_windows();
+    }
+
+    /// What is shown changed without a fresh read (a theme or language picked, or previewed): the views that
+    /// keep texts or colours from the settings take them again (the Settings rows, the palette's values),
+    /// and every window repaints. Cheap enough for a preview that follows the highlight.
+    pub fn touch(cx: &mut App) {
+        cx.global_mut::<PrefsStore>().epoch += 1;
+        crate::settings::values::refresh(Self::get(cx));
         cx.refresh_windows();
     }
 
@@ -484,6 +513,38 @@ impl PrefsStore {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// An installation that is not the primary keeps its colour keys (the row tints among them) in its
+    /// own entry of `config.toml`: the Log reads them there, not in `desktop.toml`'s `[ui]`.
+    #[test]
+    fn the_row_tints_of_an_installation_that_is_not_the_primary_come_from_its_entry() {
+        use gitpoulpi_config::{GraphLaneBackground, GraphRowTintStrength};
+        let dir = tempfile::tempdir().unwrap();
+        let paths = ConfigPaths::for_dir(dir.path());
+        let mine = Identity {
+            id: "mine".to_string(),
+            ..anonymous()
+        };
+        installation::set_installation_in_file(&paths.config_file(), |i| {
+            i.primary = Some("other".to_string());
+        })
+        .unwrap();
+        installation::set_desktop_look_in_file(&paths, &mine, "graph_lane_background", "row_tint")
+            .unwrap();
+        installation::set_desktop_look_in_file(&paths, &mine, "graph_row_tint_strength", "strong")
+            .unwrap();
+        let mut store = PrefsStore::open(None, Overrides::default());
+        store.loaded = Loaded::read(&paths, &mine);
+        assert_eq!(
+            store.ui().graph_lane_background,
+            GraphLaneBackground::Off,
+            "desktop.toml was not written"
+        );
+        assert_eq!(
+            store.row_tints(),
+            (GraphLaneBackground::RowTint, GraphRowTintStrength::Strong)
+        );
+    }
 
     #[test]
     fn a_missing_config_directory_gives_the_defaults() {

@@ -81,7 +81,7 @@ pub fn for_palette(command: PaletteCommand) -> Option<NavOp> {
 
 /// Flips the graph row tints between off and the lane-coloured row, and says which it is now.
 pub fn toggle_tints(cx: &mut App) -> String {
-    let now = PrefsStore::get(cx).ui().graph_lane_background;
+    let now = PrefsStore::get(cx).row_tints().0;
     let next = if now == GraphLaneBackground::Off {
         GraphLaneBackground::RowTint
     } else {

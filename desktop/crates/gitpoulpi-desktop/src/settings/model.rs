@@ -316,6 +316,15 @@ fn item_of(mut row: Row, store: &PrefsStore, host: &super::host_page::HostFacts)
             apply_value(&mut row.control, &json, store);
         }
     }
+    // The shared row greys the strength out from the terminal UI's tints; here it follows this window's.
+    if shared_key == "ui.graph_row_tint_strength" {
+        row.coming =
+            (store.row_tints().0 == gitpoulpi_config::GraphLaneBackground::Off).then(|| {
+                settings_ui::GRAPH_ROW_TINT_STRENGTH_COMING
+                    .get()
+                    .to_string()
+            });
+    }
     Some(Item {
         row,
         key: Some(key),

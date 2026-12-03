@@ -69,19 +69,62 @@ fn reapply_theme(cx: &mut App) {
     theme::apply(&theme::find_preset(&slug), cx);
 }
 
+/// Shows a theme without keeping it (a picker's highlight): the whole window repaints in it.
+pub fn preview_theme(slug: &str, cx: &mut App) {
+    let slug = match gitpoulpi_config::theme::canonical_slug(slug) {
+        "" | gitpoulpi_config::THEME_SYSTEM => theme::DEFAULT_THEME.to_string(),
+        s => s.to_string(),
+    };
+    theme::apply(&theme::find_preset(&slug), cx);
+    PrefsStore::touch(cx);
+}
+
+/// Puts the stored theme back after a preview.
+pub fn restore_theme(cx: &mut App) {
+    let slug = PrefsStore::get(cx).theme_slug();
+    preview_theme(&slug, cx);
+}
+
+/// Shows the interface in a language without keeping it (a picker's highlight): every text is drawn again.
+pub fn preview_language(lang: Lang, cx: &mut App) {
+    gitpoulpi_i18n::set(lang);
+    PrefsStore::touch(cx);
+}
+
+/// Puts the stored language back after a preview.
+pub fn restore_language(cx: &mut App) {
+    let lang = PrefsStore::get(cx).language();
+    preview_language(lang, cx);
+}
+
+/// Shows a graph colour palette without keeping it (`None` follows the theme).
+pub fn preview_lane_theme(slug: Option<&str>, cx: &mut App) {
+    let choice = slug.filter(|s| *s != "theme").map(str::to_string);
+    cx.set_global(LaneTheme(choice));
+    reapply_theme(cx);
+    PrefsStore::touch(cx);
+}
+
+/// Puts the stored graph colour palette back after a preview.
+pub fn restore_lane_theme(cx: &mut App) {
+    let lane = PrefsStore::get(cx).lane_theme();
+    preview_lane_theme(lane.as_deref(), cx);
+}
+
 /// Switches to a theme and remembers the choice.
 pub fn set_theme(slug: &str, cx: &mut App) {
     let spec = theme::find_preset(slug);
     theme::apply(&spec, cx);
     PrefsStore::set_theme(cx, &spec.slug);
-    cx.refresh_windows();
+    PrefsStore::touch(cx);
 }
 
 /// Switches the UI language and remembers the choice.
 pub fn set_language(lang: Lang, cx: &mut App) {
     gitpoulpi_i18n::set(lang);
     PrefsStore::set_language(cx, lang);
-    cx.refresh_windows();
+    // Every view that keeps texts (the Settings rows, the palette's values) takes them again.
+    PrefsStore::touch(cx);
 }
 
 /// Switches the graph colour palette (`"theme"` follows the theme) and remembers the choice.
@@ -95,7 +138,7 @@ pub fn set_lane_theme(slug: &str, cx: &mut App) {
     PrefsStore::set_lane_theme(cx, choice.as_deref());
     reapply_theme(cx);
     // The lane colour indices come from the layout, so a repaint is all that is needed.
-    cx.refresh_windows();
+    PrefsStore::touch(cx);
 }
 
 /// Registers the global handlers. Call once at startup.

@@ -96,10 +96,6 @@ pub struct HostFacts {
     pub busy: bool,
     /// The shortcuts were read.
     pub read: bool,
-    /// Installed terminals as `(id, label)`.
-    pub terminals: Vec<(String, String)>,
-    /// What `auto` stands for here (a terminal's label).
-    pub auto_label: Option<String>,
     /// The state of every place the OS offers.
     pub places: Vec<(Place, Option<State>)>,
     /// The aliases and PATH were read.
@@ -377,29 +373,6 @@ pub fn launcher_items(facts: &HostFacts) -> Vec<Item> {
     rows.into_iter().map(own_item).collect()
 }
 
-/// The `ui.launch_terminal` row's options: the automatic choice (with what it resolves to), the OS
-/// default and every installed terminal.
-pub fn terminal_options(facts: &HostFacts) -> Vec<(String, String)> {
-    let auto = match &facts.auto_label {
-        Some(name) => t::terminal_auto_is(name),
-        None => t::TERMINAL_AUTO.get().to_string(),
-    };
-    let mut options = vec![
-        (auto, "auto".to_string()),
-        (
-            t::TERMINAL_OS_DEFAULT.get().to_string(),
-            "default".to_string(),
-        ),
-    ];
-    options.extend(
-        facts
-            .terminals
-            .iter()
-            .map(|(id, label)| (label.clone(), id.clone())),
-    );
-    options
-}
-
 /// The alias combobox's options: none, the suggestion for this installation.
 pub fn alias_options(facts: &HostFacts, add: bool, main: &str) -> Vec<(String, String)> {
     let mut options = vec![(t::ALIAS_NONE.get().to_string(), String::new())];
@@ -568,18 +541,6 @@ impl SettingsView {
         match &jobs.launcher {
             Some(snap) => {
                 facts.read = true;
-                facts.terminals = snap
-                    .terminals
-                    .iter()
-                    .map(|(i, l)| (i.to_string(), l.to_string()))
-                    .collect();
-                facts.auto_label = snap.resolved.map(|id| {
-                    snap.terminals
-                        .iter()
-                        .find(|(i, _)| *i == id)
-                        .map_or(id, |(_, label)| *label)
-                        .to_string()
-                });
                 facts.places = snap
                     .rows
                     .iter()

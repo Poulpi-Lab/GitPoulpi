@@ -4,9 +4,9 @@ use crate::zoom::zpx;
 use gitpoulpi_app::settings::{Control, Page};
 use gitpoulpi_i18n::msg::settings_screen as screen;
 use gpui_kit::component::{
-    checkbox::Checkbox,
     h_flex,
     input::{Input, Textarea},
+    scroll::{Scrollbar, ScrollbarMode},
     v_flex,
 };
 use gpui_kit::prelude::FluentBuilder as _;
@@ -113,6 +113,8 @@ impl SettingsView {
         let width = cells(cells_wide);
         let (m_click, m_out) = (me.clone(), me.clone());
         let k = key.to_string();
+        // Where the band is, every frame: the list knows on its first frame whether it fits below.
+        let (anchors, anchor_key) = (self.dropdown_anchor.clone(), key.to_string());
         let mut shell = div()
             .id(("set-pick", ix))
             .debug_selector(move || format!("set-pick-{ix}"))
@@ -126,6 +128,18 @@ impl SettingsView {
                     .child(div().truncate().child(SharedString::from(text)))
                     .child(div().flex_none().child("\u{25BE}")),
             )
+            .child(
+                gpui_kit::canvas(
+                    move |b, window, _| {
+                        anchors
+                            .borrow_mut()
+                            .insert(anchor_key.clone(), (b, window.viewport_size().height));
+                    },
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .size_full(),
+            )
             .on_click(move |_, window, cx| {
                 let k = k.clone();
                 let _ = m_click.update(cx, |v, cx| {
@@ -137,23 +151,14 @@ impl SettingsView {
             });
         if let (true, Some(d)) = (open, self.dropdown()) {
             let me2 = me.clone();
+            let max_h = zpx(22.0 * (super::dropdown::VISIBLE_ROWS + 1) as f32);
+
             let mut list = v_flex()
-                .id("set-dropdown")
-                .debug_selector(|| "set-dropdown".into())
-                .absolute()
-                .top(zpx(22.0))
-                .left_0()
-                .min_w(width)
-                .max_h(zpx(22.0 * (super::dropdown::VISIBLE_ROWS + 1) as f32))
+                .id("set-dropdown-rows")
+                .w_full()
+                .max_h(max_h)
                 .overflow_y_scroll()
-                .track_scroll(&self.dropdown_scroll)
-                .occlude()
-                .bg(skin.bg)
-                .border_1()
-                .border_color(skin.accent)
-                .on_mouse_down_out(move |_, _, cx| {
-                    let _ = m_out.update(cx, |v, cx| v.dropdown_dismiss(cx));
-                });
+                .track_scroll(&self.dropdown_scroll);
             // A long (or editable) list opens with its search line: what is typed narrows the rows.
             if d.searchable() {
                 let line = if d.filter.is_empty() {
@@ -196,8 +201,18 @@ impl SettingsView {
                         .child(gitpoulpi_i18n::msg::combo::NO_MATCH.get()),
                 );
             }
-            // A long list selects on the first click and picks on the second.
-            let confirm = d.searchable() && d.entries.len() > 12;
+            // More lines than the list shows: its scrollbar stays drawn, so the overflow is plain.
+            let lines = rows.len().max(1) + usize::from(d.searchable());
+            let overflow = lines > super::dropdown::VISIBLE_ROWS + 1;
+            // Under the band when it fits in the window, else above it (a row near the bottom).
+            let tall = zpx(22.0 * lines.min(super::dropdown::VISIBLE_ROWS + 1) as f32) + px(2.0);
+            let above =
+                self.dropdown_anchor
+                    .borrow()
+                    .get(key)
+                    .is_some_and(|(band_at, window_h)| {
+                        band_at.bottom() + tall > *window_h && band_at.top() - tall >= px(0.0)
+                    });
             for i in rows {
                 let me = me2.clone();
                 let label = match d.entries.get(i) {
@@ -230,17 +245,45 @@ impl SettingsView {
                                 let _ = me.update(cx, |v, cx| v.dropdown_highlight(i, cx));
                             }
                         })
-                        .on_click(move |ev, window, cx| {
+                        // One click picks the entry and applies it, as a desktop list does.
+                        .on_click(move |_, window, cx| {
                             let _ = me.update(cx, |v, cx| {
                                 v.dropdown_highlight(i, cx);
-                                if !confirm || ev.click_count() >= 2 {
-                                    v.dropdown_commit(window, cx);
-                                }
+                                v.dropdown_commit(window, cx);
                             });
                         }),
                 );
             }
-            shell = shell.child(deferred(list));
+            let frame = div()
+                .id("set-dropdown")
+                .debug_selector(|| "set-dropdown".into())
+                .absolute()
+                .when(!above, |d| d.top(zpx(22.0)))
+                .when(above, |d| d.bottom(zpx(22.0)))
+                .left_0()
+                .min_w(width)
+                .max_h(max_h + px(2.0))
+                .occlude()
+                .bg(skin.bg)
+                .border_1()
+                .border_color(skin.accent)
+                .on_mouse_down_out(move |_, _, cx| {
+                    let _ = m_out.update(cx, |v, cx| v.dropdown_dismiss(cx));
+                })
+                .child(list)
+                .when(overflow, |d| {
+                    d.child(
+                        div()
+                            .debug_selector(|| "set-dd-scrollbar".into())
+                            .absolute()
+                            .inset_0()
+                            .child(
+                                Scrollbar::vertical(&self.dropdown_scroll)
+                                    .mode(ScrollbarMode::Always),
+                            ),
+                    )
+                });
+            shell = shell.child(deferred(frame));
         }
         shell.into_any_element()
     }
@@ -281,8 +324,26 @@ impl SettingsView {
         match &row.control {
             Control::Toggle(on) => {
                 let (me, key, on) = (me.clone(), key, *on);
-                Checkbox::new(("set-toggle", ix))
-                    .checked(on)
+                // The terminal UI's `[x]` / `[ ]`: a box whose edge always shows, filled when on. The kit's
+                // checkbox draws an unchecked box in the input colour, which a dark theme hides (a switch
+                // that is off, Translate git terms for one, then looked like a row without a control).
+                let (edge, fill) = toggle_colors(on, skin);
+                div()
+                    .id(("set-toggle", ix))
+                    .debug_selector(move || format!("set-toggle-{ix}"))
+                    .flex_none()
+                    .size(zpx(16.0))
+                    .rounded(zpx(3.0))
+                    .border_1()
+                    .border_color(edge)
+                    .bg(fill)
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .cursor_pointer()
+                    .text_xs()
+                    .text_color(skin.on_accent)
+                    .when(on, |d| d.child("\u{2713}"))
                     .on_click(move |_, window, cx| {
                         let key = key.clone();
                         let _ = me.update(cx, |v, cx| v.edit(&key, Edit::Toggle(!on), window, cx));
@@ -591,6 +652,16 @@ impl SettingsView {
         .child(body)
         .on_click(select)
         .into_any_element()
+    }
+}
+
+/// The edge and the fill of a Settings checkbox: the accent when it is on; off, the input fill inside an
+/// edge in the muted text colour, which every theme keeps readable on its background.
+pub fn toggle_colors(on: bool, skin: &Skin) -> (gpui_kit::Hsla, gpui_kit::Hsla) {
+    if on {
+        (skin.accent, skin.accent)
+    } else {
+        (skin.muted, skin.input_bg)
     }
 }
 

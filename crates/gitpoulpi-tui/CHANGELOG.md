@@ -7,6 +7,8 @@ IPC surfaces are stable within a major version).
 
 ## [Unreleased]
 
+## [1.4.3] - 2026-12-03
+
 ### Changed
 - **The push menu says when the account comes from the integration default.** A repository with no sign-in setting of its own, whose https remote is on the host of an account with "Use this account for git over HTTPS" on, signs in with that account's token; the push menu now shows it as "Signs in as: work (token, integration default)", and the Activity Log entries of fetch, pull and push say the same. Before, that line was missing, as if the system helpers were used.
 

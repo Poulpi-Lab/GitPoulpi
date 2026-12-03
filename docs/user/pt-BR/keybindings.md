@@ -1356,7 +1356,7 @@ movem o destaque:
 
 | Tecla | Ação |
 |---|---|
-| `Up` / `Down` | Movem uma linha |
+| `Up` / `Down`, `Ctrl+K` / `Ctrl+J` | Movem uma linha para cima / para baixo |
 | `Home` / `End` | Primeira / última linha |
 | `PageUp` / `PageDown` | Movem uma página visível |
 | `Enter` | Escolhe a linha destacada |
@@ -1655,8 +1655,9 @@ cartão "uma branch apareceu" estão descritos em [fluxos de trabalho de branche
 | `Enter` / `l` | Entra na lista de arquivos alterados do commit selecionado |
 | `Enter` / `l` em uma linha de arquivo | Abre o diff do arquivo no centro |
 | `Esc` / `h` | Volta aos commits |
-| `Right` | (commit com mais de uma ref) Abre a lista das outras refs: `Up` / `Down` movem, `Enter` faz checkout, `Esc` fecha |
-| `f` | Abre a barra de busca (veja [Busca](#busca)) |
+| `Right` | (commit com mais de uma ref) Abre a lista das outras refs: `Up` / `Down` movem, `Enter` faz checkout, `m` marca a ref selecionada como origem do soltar, `Shift+M` solta a ref marcada sobre ela, `Esc` fecha |
+| `f` | Abre a barra de busca (veja [Busca](#busca)); nunca foi `/`, então a busca do Log não muda |
+| `/` | Põe o foco no campo de filtro das Refs (a mesma tecla faz isso quando o painel Refs tem o foco); é digitada como caractere quando um campo de texto tem o foco |
 | `c` | (com alterações não commitadas) Seleciona a linha WIP e põe o cursor no campo de mensagem dela |
 | `Enter` na linha WIP | Põe o cursor no campo de mensagem da linha WIP |
 | `.`, `Menu`, `Shift+F10` | O menu do commit. `Up` / `Down` movem, `Right` / `l` / `Enter` abrem um submenu, `Left` / `h` / `Esc` voltam |
@@ -2039,7 +2040,8 @@ Nem todos os terminais enviam `Ctrl+Enter` do mesmo jeito, então `Alt+Enter` e
 
 Alguns consoles enviam `Ctrl+letra` como um caractere de controle (`Ctrl+A` como `0x01`).
 O GitPoulpi entende as duas formas. Os caracteres `AltGr` (`@`, `#`, `€` em teclados suíços
-ou franceses) são digitados.
+ou franceses) são digitados e também chegam a qualquer tecla de uma lista ou de uma
+visualização (`[`, `]`, `\`, `{`), mesmo que o Windows informe `AltGr` como `Ctrl+Alt`.
 
 ## Dicas
 

@@ -310,15 +310,33 @@ böylece önce bırakma hedefine kaydırıp sonra ref'i alabilirsiniz.
 
 | Sürükleme | Menü |
 |---|---|
-| Yerel X dalını yerel Y dalının üstüne | **Merge: X → Y**, **Rebase: X → Y üstüne**, **Etkileşimli rebase: X → Y üstüne...**, **Fast-forward: Y → X** |
-| Bir yerel dalı bir uzak dalın üstüne | O uzak depoya **Push: X** |
+| Yerel X dalını yerel Y dalının üstüne | **Merge: X → Y**, **Rebase: X → Y üstüne**, **Etkileşimli rebase: X → Y üstüne...**, **Fast-forward: Y → X**, **Merge: Y → X**, **Fast-forward: X → Y** |
+| Yerel X dalını bir uzak R dalının üstüne | O uzak depoya **Push: X**, **Merge: R → X**, **Fast-forward: X → R** |
 | Bir uzak dalı yerel Y dalının üstüne | **Merge**, **Rebase: Y → onun üstüne**, **Fast-forward: Y → ona** ve Y'nin upstream'i ise **Pull** |
 | T tag'ini herhangi bir dalın, uzak dalın veya tag'in üstüne | **Tag T buraya taşı**; hedef tag'in commit'inin soyundan değilse *(fast-forward değil: T artık bir ata olmayacak)* olarak işaretlenir (seçim sizin); zaten o commit'teyse *zaten orada* diye gri görünür |
 | T tag'ini yerel Y dalının üstüne | ayrıca **Merge: tag T → Y** ve bir çizginin altında daha seyrek olan **Merge: Y → tag T ve tag taşınır** (tag'in commit'i ile Y'nin bir merge commit'i, detached, sonra tag onun üzerine taşınır) |
 
+Sıra, hangi dalın geride olduğuna göre belirlenir: X hedefin gerisindeyse X'i
+taşıyan satırlar (**Fast-forward: X → Y**, **Merge: Y → X**) önce gelir; değilse
+hedefi taşıyanlar önce gelir. Uygulanamayan bir satır menüde kalır, gri görünür ve
+nedenini söyler (*ayrışmış*, *zaten önde*, *zaten içeriyor*, *yeniden oynatılacak
+bir şey yok*).
+
+Birden fazla ref'i olan bir Log satırı tek bir hap ve bir `+N` rozeti gösterir. Bu
+satırın üzerine bırakmak önce satırdaki hangi ref'i kastettiğinizi sorar (üzerine
+bıraktığınız hap ilk sıradadır ve seçilidir, yani `Enter` onu alır); ardından açılan
+menü, seçtiğiniz ref'in adını başlığında verir. Bir ref'i `+N` rozetinin üzerine
+taşımak, o commit'in diğer ref'lerini gösteren açılır pencereyi hemen rozetin
+altında açar: satırlarından birine bırakın, menü "hangi ref?" adımı olmadan o ref
+için açılır. Açılır pencere, işaretçi rozetin üzerinde ya da pencerenin içinde
+olduğu sürece açık kalır ve sürükleme ikisinden de çıkınca kapanır. Açılır
+penceredeki bir ref de dışarı sürüklenip başka herhangi bir ref'in üzerine
+bırakılabilir.
+
 Eylem, checkout yapılmamış bir dalı değiştirdiğinde GitPoulpi önce onda checkout
-yapar. Git checkout'u reddederse hiçbir şey değişmez. Bir tag'in üstüne yalnızca tag'ler
-bırakılabilir, bir dal bırakılamaz.
+yapar. Checkout yapılmamış bir dalın fast-forward'ı yalnızca dalı taşır, checkout
+yapılmaz. Git checkout'u reddederse hiçbir şey değişmez. Bir tag'in üstüne yalnızca
+tag'ler bırakılabilir, bir dal bırakılamaz.
 
 Bir tag'i taşımak türünü korur: hafif bir tag hafif kalır, açıklamalı bir tag mesajı ve
 tag'i oluşturan satırı değişmeden taşınarak açıklamalı olarak yeniden oluşturulur (imzalı bir
@@ -337,8 +355,12 @@ durum çubuğu nereye gideceğinizi söyler. Herhangi bir bölümden başka bir 
 ve `Shift+M` tuşuna basın (palet: `Refs: İşaretli Ref'i Buraya Bırak...`): bir
 sürüklemenin açtığı menünün aynısı açılır ve satırları tıpkı sürüklemeden sonra
 olduğu gibi çalışır. Menü açılınca işaret harcanmış olur; `Esc` ya da işaretli ref
-üzerinde `m` onu daha önce kaldırır. `Refs: Seçili Ref'i Checkout Yapılmış Dala
-Bırak...` palet komutu, seçili ref ve geçerli dal için menüyü açar.
+üzerinde `m` onu daha önce kaldırır. Bir Log satırının diğer ref'lerini gösteren
+açılır pencere açıkken (commit üzerinde `Right`), `m`, `Shift+M` ve bunların palet
+komutları bunun yerine pencerenin seçili satırına etki eder: `m` o ref'i işaretler,
+`Shift+M` işaretli ref'i onun üzerine bırakır ve açılır pencerenin yerini bırakma
+menüsü alır. `Refs: Seçili Ref'i Checkout Yapılmış Dala Bırak...` palet komutu,
+seçili ref ve geçerli dal için menüyü açar.
 
 ## Sağ panel
 

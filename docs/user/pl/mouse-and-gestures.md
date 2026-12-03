@@ -303,15 +303,32 @@ dopiero potem podnieść ref.
 
 | Przeciągnięcie | Menu |
 |---|---|
-| Lokalna gałąź X na lokalną gałąź Y | **Merge X do Y**, **Rebase X na Y**, **Interaktywny rebase X na Y...**, **Fast-forward Y do X** |
-| Lokalna gałąź na zdalną gałąź | **Push X** do tego zdalnego repozytorium |
+| Lokalna gałąź X na lokalną gałąź Y | **Merge X do Y**, **Rebase X na Y**, **Interaktywny rebase X na Y...**, **Fast-forward Y do X**, **Merge Y do X**, **Fast-forward X do Y** |
+| Lokalna gałąź X na zdalną gałąź R | **Push X** do tego zdalnego repozytorium, **Merge R do X**, **Fast-forward X do R** |
 | Zdalna gałąź na lokalną gałąź Y | **Merge**, **Rebase Y na nią**, **Fast-forward Y do niej** oraz **Pull**, gdy jest upstreamem Y |
 | Tag T na dowolną gałąź, zdalną gałąź lub tag | **Przenieś tag T tutaj**; oznaczone *(to nie fast-forward: T przestałby być przodkiem)*, gdy cel nie wywodzi się z commita taga (twój wybór); wyszarzone *już tam jest*, gdy jest już na tym commicie |
 | Tag T na lokalną gałąź Y | także **Merge tag T do Y** oraz, pod kreską, rzadsze **Merge Y do tag T i przenieś tag** (merge commit z commita taga i Y, detached, potem tag przechodzi na niego) |
 
+Kolejność zależy od tego, która gałąź jest w tyle: gdy X jest w tyle za celem,
+najpierw pojawiają się wiersze, które przesuwają X (**Fast-forward X do Y**, **Merge
+Y do X**); w przeciwnym razie te, które przesuwają cel. Wiersz, którego nie da się
+zastosować, zostaje, wyszarzony i z powodem (*rozbieżne*, *już na przedzie*,
+*zawiera już*, *nie ma czego odtwarzać*).
+
+Wiersz Logu z kilkoma refami pokazuje jedną plakietkę i plakietkę `+N`. Po
+upuszczeniu na niego GitPoulpi najpierw pyta, o który ref wiersza chodzi
+(plakietka, na którą upuszczono, jest pierwsza i zaznaczona, więc `Enter` ją
+wybiera); menu, które się potem otwiera, podaje wybrany ref w tytule.
+Przeniesienie refa nad plakietkę `+N` od razu otwiera pod nią okno podręczne z
+pozostałymi refami tego commita: upuść na jednym z jego wierszy, a menu otworzy
+się dla tego refa, bez pytania „który ref?”. Okno zostaje otwarte, dopóki
+wskaźnik jest na plakietce lub w oknie, i zamyka się, gdy przeciąganie opuści
+oba. Ref z okna można też z niego wyciągnąć i upuścić na dowolnym innym refie.
+
 Gdy akcja zmienia gałąź, która nie jest wybrana, GitPoulpi najpierw robi jej
-checkout. Jeśli git odmówi checkoutu, nic się nie zmienia. Na tag można upuścić tylko tagi, a gałęzi
-upuścić na niego nie można.
+checkout. Fast-forward gałęzi, która nie jest wybrana, tylko przesuwa gałąź, bez
+checkoutu. Jeśli git odmówi checkoutu, nic się nie zmienia. Na tag można upuścić
+tylko tagi, a gałęzi upuścić na niego nie można.
 
 Przeniesienie taga zachowuje jego rodzaj: lekki tag zostaje lekki, tag opisany
 jest tworzony ponownie jako opisany, z opisem i linią autora przeniesionymi bez
@@ -327,13 +344,17 @@ upuść, poniżej.
 
 Klawiatura: „oznacz, potem upuść” działa jak przeciągnięcie, dla dowolnej pary
 refów. W panelu Refs naciśnij `m` na gałęzi (paleta: `Refs: Oznacz jako źródło
-upuszczenia`). Ref dostaje `◆` i jest podkreślony, także na swoich plakietkach
-w Logu, a pasek stanu mówi, dokąd iść. Zaznacz inny ref, w dowolnej sekcji, i
-naciśnij `Shift+M` (paleta: `Refs: Upuść tutaj oznaczony ref...`): pojawia się
-to samo menu co po przeciągnięciu, a jego wiersze działają dokładnie tak samo.
+upuszczenia`). Ref dostaje `◆` i jest podkreślony, także na swoich plakietkach w
+Logu, a pasek stanu mówi, dokąd iść. Zaznacz inny ref, w dowolnej sekcji, i
+naciśnij `Shift+M` (paleta: `Refs: Upuść tutaj oznaczony ref...`): pojawia się to
+samo menu co po przeciągnięciu, a jego wiersze działają dokładnie tak samo.
 Oznaczenie jest zużywane, gdy menu się otworzy; `Esc` albo `m` na oznaczonym
-refie usuwa je wcześniej. Polecenie palety `Refs: Upuść zaznaczony ref na
-bieżącą gałąź...` otwiera menu dla zaznaczonego refa i bieżącej gałęzi.
+refie usuwa je wcześniej. Gdy okno podręczne z pozostałymi refami wiersza Logu
+jest otwarte (`Right` na commicie), `m`, `Shift+M` i ich polecenia palety
+działają zamiast tego na zaznaczonym wierszu okna: `m` oznacza ten ref, `Shift+M`
+upuszcza na nim oznaczony ref, a okno zastępuje menu upuszczenia. Polecenie
+palety `Refs: Upuść zaznaczony ref na bieżącą gałąź...` otwiera menu dla
+zaznaczonego refa i bieżącej gałęzi.
 
 ## Prawy panel
 

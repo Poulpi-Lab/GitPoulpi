@@ -317,15 +317,33 @@ bersaglio del rilascio e poi prendere il ref.
 
 | Trascinamento | Menu |
 |---|---|
-| Branch locale X su branch locale Y | **Merge di X in Y**, **Rebase di X su Y**, **Rebase interattivo di X su Y...**, **Fast-forward di Y a X** |
-| Branch locale su un branch remoto | **Push di X** verso quel remoto |
+| Branch locale X su branch locale Y | **Merge di X in Y**, **Rebase di X su Y**, **Rebase interattivo di X su Y...**, **Fast-forward di Y a X**, **Merge di Y in X**, **Fast-forward di X a Y** |
+| Branch locale X su un branch remoto R | **Push di X** verso quel remoto, **Merge di R in X**, **Fast-forward di X a R** |
 | Branch remoto su branch locale Y | **Merge**, **Rebase di Y su di esso**, **Fast-forward di Y a esso**, e **Pull** quando è l'upstream di Y |
 | Tag T su qualsiasi branch, branch remoto o tag | **Sposta il tag T qui**; marcato *(non è un fast-forward: T non sarebbe più un antenato)* quando la destinazione non discende dal commit del tag (a tua scelta); disattivato *già lì* quando è già su quel commit |
 | Tag T su un branch locale Y | anche **Merge del tag T in Y**, e sotto una linea il più raro **Merge di Y nel tag T e sposta il tag** (un commit di merge del commit del tag e di Y, detached, poi il tag si sposta su di esso) |
 
+L'ordine dipende da quale branch è indietro: quando X è indietro rispetto alla
+destinazione, vengono prima le voci che spostano X (**Fast-forward di X a Y**,
+**Merge di Y in X**); altrimenti quelle che spostano la destinazione. Una voce che
+non si può applicare resta, disattivata e con il motivo (*divergente*, *già avanti*,
+*contiene già*, *niente da riapplicare*).
+
+Una riga del Log con più ref mostra una sola pillola e un badge `+N`. Rilasciando
+su di essa, prima viene chiesto quale ref della riga intendi (la pillola su cui
+hai rilasciato è la prima ed è selezionata, quindi `Enter` la sceglie); il menu
+che segue riporta nel titolo il ref scelto. Portare un ref sopra il badge `+N`
+apre subito, sotto di esso, il popup con gli altri ref di quel commit: rilascia su
+una delle sue righe e il menu si apre per quel ref, senza il passaggio «quale
+ref?». Il popup resta aperto finché il puntatore è sul badge o dentro il popup, e
+si chiude appena il trascinamento lascia entrambi. Un ref del popup si può anche
+trascinare fuori, su qualsiasi altro ref.
+
 Quando l'azione cambia un branch di cui non è stato fatto il checkout, GitPoulpi ne
-fa prima il checkout. Se git rifiuta il checkout, non cambia nulla. Solo i tag
-possono essere rilasciati su un tag, e un branch non può essere rilasciato su uno.
+fa prima il checkout. Un fast-forward di un branch di cui non è stato fatto il
+checkout sposta solo il branch, senza checkout. Se git rifiuta il checkout, non
+cambia nulla. Solo i tag possono essere rilasciati su un tag, e un branch non può
+essere rilasciato su uno.
 
 Spostare un tag ne mantiene il tipo: un tag leggero resta leggero, un tag annotato
 viene ricreato annotato con il suo messaggio e la riga dell'autore del tag riportati
@@ -339,15 +357,18 @@ commit selezionato nel Log (chiede prima quando non è un
 fast-forward); ogni altra destinazione passa da segna poi rilascia, più sotto.
 
 Da tastiera: «segna poi rilascia» fa ciò che fa un trascinamento, per qualsiasi
-coppia di ref. Nel pannello Refs premi `m` su un branch (palette: `Refs: Segna come
-origine del rilascio`). Il ref mostra un `◆` ed è sottolineato, anche sulle sue
-pillole nel Log, e la barra di stato dice dove andare. Seleziona un altro ref, in
-qualsiasi sezione, e premi `Shift+M` (palette: `Refs: Rilascia qui il ref
+coppia di ref. Nel pannello Refs premi `m` su un branch (palette: `Refs: Segna
+come origine del rilascio`). Il ref mostra un `◆` ed è sottolineato, anche sulle
+sue pillole nel Log, e la barra di stato dice dove andare. Seleziona un altro ref,
+in qualsiasi sezione, e premi `Shift+M` (palette: `Refs: Rilascia qui il ref
 segnato...`): compare lo stesso menu di un trascinamento, e le sue voci si
 eseguono esattamente come dopo un trascinamento. Il segno si esaurisce quando il
-menu è aperto; `Esc`, o `m` sul ref segnato, lo toglie prima. Il comando della
-palette `Refs: Rilascia il ref selezionato sul branch attivo...` apre il menu per
-il ref selezionato e il branch corrente.
+menu è aperto; `Esc`, o `m` sul ref segnato, lo toglie prima. Mentre il popup con
+gli altri ref di una riga del Log è aperto (`Right` sul commit), `m`, `Shift+M` e
+i loro comandi della palette agiscono invece sulla riga selezionata del popup: `m`
+segna quel ref, `Shift+M` vi rilascia il ref segnato e il menu di rilascio
+sostituisce il popup. Il comando della palette `Refs: Rilascia il ref selezionato
+sul branch attivo...` apre il menu per il ref selezionato e il branch corrente.
 
 ## Il pannello destro
 

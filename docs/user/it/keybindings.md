@@ -1363,7 +1363,7 @@ l'evidenziazione:
 
 | Tasto | Azione |
 |---|---|
-| `Su` / `Giù` | Spostano di una riga |
+| `Su` / `Giù`, `Ctrl+K` / `Ctrl+J` | Spostano di una riga in su / in giù |
 | `Home` / `End` | Prima / ultima riga |
 | `PageUp` / `PageDown` | Spostano di una pagina visibile |
 | `Enter` | Sceglie la riga evidenziata |
@@ -1425,10 +1425,10 @@ tasto successivo esegue un'azione, oppure annulla.
 |---|---|
 | `Ctrl+N` poi un badge | Porta il focus sulla parte della finestra che mostra quel badge |
 | `Ctrl+N Shift+H` / `Ctrl+N Shift+L` | Comprimono o ripristinano il pannello Refs / il pannello destro |
-| `Ctrl+N +` / `Ctrl+N -` | Ingrandiscono / riducono di una riga la sezione Refs attiva |
-| `Ctrl+N ]` / `Ctrl+N [` | Ingrandiscono / riducono di una riga il blocco del messaggio di commit del pannello destro |
 | `Ctrl+N Left` / `Ctrl+N Right` | Spostano di un passo a sinistra / a destra il divisore tra il pannello Refs e il Log (un pannello Refs compresso torna prima) |
 | `Ctrl+N Shift+Left` / `Ctrl+N Shift+Right` | Spostano di un passo a sinistra / a destra il divisore tra il Log e il pannello destro |
+| `Ctrl+N +` / `Ctrl+N -` | Ingrandiscono / riducono di una riga la sezione Refs attiva |
+| `Ctrl+N ]` / `Ctrl+N [` | Ingrandiscono / riducono di una riga il blocco del messaggio di commit del pannello destro |
 | `Ctrl+N Tab` | Sceglie una scheda (il selettore di schede; `t` da solo fa lo stesso) |
 | `Ctrl+N t` / `Ctrl+N l` / `Ctrl+N Shift+T` | Cambiano il tema / la lingua / il tema colori del grafo |
 | `Ctrl+N Shift+Y` | Attiva o disattiva la tinta delle righe del grafo |
@@ -1666,7 +1666,7 @@ dall'host*) e le loro finestre, la card di attesa e la card «è comparso un bra
 | `Enter` / `l` | Entra nell'elenco dei file modificati del commit selezionato |
 | `Enter` / `l` su una riga di file | Apre il diff del file al centro |
 | `Esc` / `h` | Torna ai commit |
-| `Destra` | (commit con più di un ref) Apre l'elenco dei suoi altri ref: `Su` / `Giù` si spostano, `Enter` fa il checkout, `Esc` chiude |
+| `Destra` | (commit con più di un ref) Apre l'elenco dei suoi altri ref: `Su` / `Giù` si spostano, `Enter` fa il checkout, `m` segna il ref selezionato come origine del rilascio, `Shift+M` vi rilascia il ref segnato, `Esc` chiude |
 | `f` | Apre la barra di ricerca (vedi [Ricerca](#ricerca)) |
 | `c` | (con modifiche non committate) Seleziona la riga WIP e mette il cursore nel suo campo del messaggio |
 | `Enter` sulla riga WIP | Mette il cursore nel campo del messaggio della riga WIP |
@@ -2057,7 +2057,8 @@ anche `Alt+Enter` e `Ctrl+J` fanno il commit.
 
 Alcune console inviano `Ctrl+lettera` come carattere di controllo (`Ctrl+A` come
 `0x01`). GitPoulpi capisce entrambe le forme. I caratteri `AltGr` (`@`, `#`, `€`
-sulle tastiere svizzere o francesi) vengono digitati.
+sulle tastiere svizzere o francesi) vengono digitati, e raggiungono anche ogni tasto di un elenco o di una vista
+(`[`, `]`, `\`, `{`), anche se Windows segnala `AltGr` come `Ctrl+Alt`.
 
 ## Tooltip
 

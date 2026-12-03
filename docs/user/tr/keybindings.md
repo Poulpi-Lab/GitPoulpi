@@ -1654,7 +1654,7 @@ oluşturduğu dalı devral*) ve iletişim kutuları, bekleme kartı ve "bir dal 
 | `Enter` / `l` | Seçili commit'in değişen dosyalar listesine gir |
 | Bir dosya satırında `Enter` / `l` | Dosyanın diff'ini ortada aç |
 | `Esc` / `h` | Commit'lere geri dön |
-| `Right` | (birden fazla ref'i olan commit) Diğer ref'lerinin listesini aç: `Up` / `Down` taşır, `Enter` checkout eder, `Esc` kapatır |
+| `Right` | (birden fazla ref'i olan commit) Diğer ref'lerinin listesini aç: `Up` / `Down` taşır, `Enter` checkout eder, `m` seçili ref'i bırakma kaynağı olarak işaretler, `Shift+M` işaretli ref'i onun üzerine bırakır, `Esc` kapatır |
 | `f` | Arama çubuğunu aç (bkz. [Arama](#arama)); bu hiçbir zaman `/` değildi, bu yüzden Log'un araması değişmedi |
 | `/` | Refs filtre alanına odaklan (Refs paneli odaktayken aynı tuş bunu yapar); bir metin alanı odaktayken karakter olarak yazılır |
 | `c` | (commit'lenmemiş değişiklik varken) WIP satırını seç ve imleci mesaj alanına koy |
@@ -2040,7 +2040,8 @@ ve `Ctrl+J` de commit'ler.
 
 Bazı konsollar `Ctrl+harf` tuşunu denetim karakteri olarak gönderir (`Ctrl+A`
 `0x01` olarak). GitPoulpi iki biçimi de anlar. `AltGr` karakterleri (İsviçre veya
-Fransız klavyelerinde `@`, `#`, `€`) yazılır.
+Fransız klavyelerinde `@`, `#`, `€`) yazılır; Windows `AltGr`'yi `Ctrl+Alt` olarak bildirse de bir listenin veya
+görünümün her tuşuna (`[`, `]`, `\`, `{`) ulaşırlar.
 
 ## İpuçları
 

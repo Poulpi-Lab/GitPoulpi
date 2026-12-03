@@ -1656,7 +1656,7 @@ kortet ”en gren dök upp” beskrivs i [grenarbetsflöden](branching-workflows
 | `Enter` / `l` | Gå in i den markerade commitens lista över ändrade filer |
 | `Enter` / `l` på en filrad | Öppna filens diff i mitten |
 | `Esc` / `h` | Gå tillbaka till commits |
-| `Right` | (commit med mer än en ref) Öppna listan med dess andra refs: `Up` / `Down` flyttar, `Enter` checkar ut, `Esc` stänger |
+| `Right` | (commit med mer än en ref) Öppna listan med dess andra refs: `Up` / `Down` flyttar, `Enter` checkar ut, `m` markerar den valda refen som släppkälla, `Shift+M` släpper den markerade refen på den, `Esc` stänger |
 | `f` | Öppna sökfältet (se [Sök](#sök)); det var aldrig `/`, så Logs sökning är oförändrad |
 | `/` | Fokusera Refs-filtret (samma tangent gör det när Refs-rutan har fokus); skrivs som ett tecken när ett textfält har fokus |
 | `c` | (med ocommittade ändringar) Markera WIP-raden och placera markören i dess meddelandefält |
@@ -2040,7 +2040,8 @@ Alla terminaler skickar inte `Ctrl+Enter` på samma sätt, så `Alt+Enter` och
 
 Vissa konsoler skickar `Ctrl+bokstav` som ett kontrolltecken (`Ctrl+A` som
 `0x01`). GitPoulpi förstår båda formerna. `AltGr`-tecken (`@`, `#`, `€` på
-schweiziska eller franska tangentbord) skrivs in.
+schweiziska eller franska tangentbord) skrivs in, och de når även varje tangent i en lista eller vy
+(`[`, `]`, `\`, `{`), fast Windows rapporterar `AltGr` som `Ctrl+Alt`.
 
 ## Tooltips
 

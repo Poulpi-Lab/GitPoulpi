@@ -427,8 +427,11 @@ fn the_file_context_menus_offer_open_with() {
 }
 
 /// The program list opened from a menu row is a continuation of that menu:
-/// drawn to its right on the row's line (never at the screen's corner), from
-/// a mouse click and from the keyboard alike.
+/// drawn beside it on the row's line (never at the screen's corner), from a
+/// mouse click and from the keyboard alike. Beside is the right, or the left
+/// when the right has no room: the menu is wider while git's binary answer is
+/// pending ("Treat as binary or text (checking...)"), and a press made then
+/// hangs the list on the left.
 #[test]
 fn the_list_hangs_beside_the_menu_it_was_opened_from() {
     for keyboard in [false, true] {
@@ -488,9 +491,12 @@ fn the_list_hangs_beside_the_menu_it_was_opened_from() {
         }
         let screen = term.screen();
         let (list_col, list_row) = screen.find("Zeta Viewer").unwrap();
-        // Beside the menu, to its right, on or below the activated row.
+        // Beside the menu (its text never overlaps the menu's columns), on or
+        // below the activated row.
+        let right = list_col > menu_col + "Open with...".len() as u16;
+        let left = list_col + ("Zeta Viewer".len() as u16) < menu_col;
         assert!(
-            list_col > menu_col + "Open with...".len() as u16 && list_row >= menu_row,
+            (right || left) && list_row >= menu_row,
             "keyboard={keyboard}: menu at ({menu_col},{menu_row}), list at ({list_col},{list_row})\n{}",
             term.text()
         );
@@ -513,6 +519,12 @@ fn a_pictures_edit_in_list_gets_the_os_apps_after_the_configured_ones() {
          [[ui.image_editors]]\nlabel = \"Mine\"\ncommand = \"true ${file}\"\n";
     let (mut term, _config) = launch(repo.root(), "pty-open-with-image", &desktop, editors);
     open_file_view(&mut term, "pic.png");
+    // The picture first: the list edits the picture the pane holds, and a
+    // pick made while the pane still reads it launches nothing.
+    term.wait_for("the picture in the pane", STEP, |s| {
+        s.contains("PNG 4×4") && !s.contains("reading...")
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     click_text(&mut term, "Edit in");
     term.wait_for("the Edit in list with the OS app", STEP, |s| {
         s.contains("Mine") && s.contains("GP Painter") && s.contains("Configure")

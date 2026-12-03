@@ -198,8 +198,20 @@ fn short_rows_get_no_bar() {
         .unwrap()
         .build();
     let mut term = launch(&repo, "hscroll-none");
-    let (c, r) = snap(&term).find("base").unwrap();
+    // The working tree's status first (the WIP row, the Status listing
+    // b.txt): a click made before it has landed is undone when it does, the
+    // Status replacing the commit's details between the two snapshots.
+    let s = term
+        .wait_for("the WIP row and its Status", STEP, |s| {
+            s.contains("WIP") && region(s, RIGHT, 3..30).contains("b.txt")
+        })
+        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    let (c, r) = s.find("base").unwrap();
     term.click(c, r).unwrap();
+    term.wait_for("the commit's details", STEP, |s| {
+        s.contains("Changed files") && region(s, RIGHT, 3..30).contains("a.txt")
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     let s = snap(&term);
     assert!(bars(&s).is_empty(), "no bar: {:?}\n{}", bars(&s), s.text());
     let before = region(&s, 0..119, 3..30);

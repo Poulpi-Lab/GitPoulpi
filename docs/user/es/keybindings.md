@@ -1575,7 +1575,6 @@ tiene una sección ISSUES. Consulta
 | Tecla | Acción |
 |---|---|
 | `Enter` | Abrir la fila seleccionada: un issue (y una request de Azure DevOps o Bitbucket) como [conversación](conversations.md), una pull request en la [revisión](review.md) en los hosts que la tienen, cualquier otra cosa en el navegador. En una fila `Reconectar`: abrir los Ajustes en ese perfil |
-| `o` | Abrir la fila seleccionada en el navegador |
 | `Space` | Expandir o contraer la sección |
 | `v` | Abrir el filtro de la sección. Pull requests: Abiertas, Merged / cerradas, Todas. Issues: Abiertos, Asignados a mí, Cerrados, Todos |
 | `n` | Sección de pull requests: crear una pull request. Sección ISSUES: issue nuevo. (El botón `+` del encabezado) |
@@ -1668,7 +1667,7 @@ tarjeta «ha aparecido una rama» se describen en [Flujos de trabajo de ramas](b
 | `Enter` / `l` | Entrar en la lista de archivos modificados del commit seleccionado |
 | `Enter` / `l` en una fila de archivo | Abrir el diff del archivo en el centro |
 | `Esc` / `h` | Volver a los commits |
-| `Right` | (commit con más de una ref) Abrir la lista de sus otras refs: `Up` / `Down` mueven, `Enter` hace checkout, `Esc` cierra |
+| `Right` | (commit con más de una ref) Abrir la lista de sus otras refs: `Up` / `Down` mueven, `Enter` hace checkout, `m` marca la ref seleccionada como origen de arrastre, `Shift+M` suelta sobre ella la ref marcada, `Esc` cierra |
 | `f` | Abrir la barra de búsqueda (consulta [Búsqueda](#búsqueda)); nunca fue `/`, así que la búsqueda del Log no cambia |
 | `/` | Dar el foco al campo de filtro de Refs (la misma tecla lo hace cuando el panel Refs tiene el foco); se escribe como carácter cuando un campo de texto tiene el foco |
 | `c` | (con cambios sin commit) Seleccionar la fila WIP y poner el cursor en su campo de mensaje |
@@ -2059,7 +2058,8 @@ así que `Alt+Enter` y `Ctrl+J` también hacen el commit.
 
 Algunas consolas envían `Ctrl+letra` como un carácter de control (`Ctrl+A` como
 `0x01`). GitPoulpi entiende las dos formas. Los caracteres de `AltGr` (`@`, `#`,
-`€` en teclados suizos o franceses) se escriben.
+`€` en teclados suizos o franceses) se escriben, y llegan también a cualquier tecla de una lista o de una
+vista (`[`, `]`, `\`, `{`), aunque Windows informe de `AltGr` como `Ctrl+Alt`.
 
 ## Descripciones emergentes
 

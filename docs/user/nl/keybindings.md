@@ -1424,10 +1424,10 @@ accepteert. De volgende toets voert een actie uit, of annuleert.
 |---|---|
 | `Ctrl+N` dan een badge | Focus op het deel van het venster dat deze badge toont |
 | `Ctrl+N Shift+H` / `Ctrl+N Shift+L` | Het Refs-paneel / het rechterpaneel inklappen of herstellen |
-| `Ctrl+N +` / `Ctrl+N -` | De actieve Refs-sectie met één rij laten groeien / krimpen |
-| `Ctrl+N ]` / `Ctrl+N [` | Het commit-berichtblok van het rechterpaneel met één rij laten groeien / krimpen |
 | `Ctrl+N Left` / `Ctrl+N Right` | De scheiding tussen het Refs-paneel en de Log een stap naar links / rechts verplaatsen (een ingeklapt Refs-paneel komt eerst terug) |
 | `Ctrl+N Shift+Left` / `Ctrl+N Shift+Right` | De scheiding tussen de Log en het rechterpaneel een stap naar links / rechts verplaatsen |
+| `Ctrl+N +` / `Ctrl+N -` | De actieve Refs-sectie met één rij laten groeien / krimpen |
+| `Ctrl+N ]` / `Ctrl+N [` | Het commit-berichtblok van het rechterpaneel met één rij laten groeien / krimpen |
 | `Ctrl+N Tab` | Een tabblad kiezen (de tabbladkiezer; `t` alleen doet hetzelfde) |
 | `Ctrl+N t` / `Ctrl+N l` / `Ctrl+N Shift+T` | Het thema / de taal / het grafiekkleurenthema wijzigen |
 | `Ctrl+N Shift+Y` | De rijkleuring van de grafiek aan- of uitzetten |
@@ -1665,7 +1665,7 @@ en hun dialogen, de wachtkaart en de kaart "er is een branch verschenen" worden 
 | `Enter` / `l` | De lijst met gewijzigde bestanden van de geselecteerde commit ingaan |
 | `Enter` / `l` op een bestandsrij | De diff van het bestand in het midden openen |
 | `Esc` / `h` | Terug naar de commits |
-| `Right` | (commit met meer dan één ref) De lijst van zijn andere refs openen: `Up` / `Down` verplaatsen, `Enter` checkt uit, `Esc` sluit |
+| `Right` | (commit met meer dan één ref) De lijst van zijn andere refs openen: `Up` / `Down` verplaatsen, `Enter` checkt uit, `m` markeert de geselecteerde ref als dropbron, `Shift+M` dropt de gemarkeerde ref erop, `Esc` sluit |
 | `f` | De zoekbalk openen (zie [Zoeken](#zoeken)); dit was nooit `/`, dus het zoeken van de Log is ongewijzigd |
 | `/` | Het filterveld van Refs focussen (dezelfde toets doet het als het paneel Refs de focus heeft); als teken getypt als een tekstveld de focus heeft |
 | `c` | (met niet-gecommitte wijzigingen) De WIP-rij selecteren en de cursor in haar berichtveld zetten |
@@ -2054,7 +2054,8 @@ Niet alle terminals sturen `Ctrl+Enter` op dezelfde manier, dus `Alt+Enter` en
 
 Sommige consoles sturen `Ctrl+letter` als besturingsteken (`Ctrl+A` als `0x01`).
 GitPoulpi begrijpt beide vormen. `AltGr`-tekens (`@`, `#`, `€` op Zwitserse of
-Franse toetsenborden) worden getypt.
+Franse toetsenborden) worden getypt, en ze bereiken ook elke toets van een lijst of weergave
+(`[`, `]`, `\`, `{`), ook al meldt Windows `AltGr` als `Ctrl+Alt`.
 
 ## Tooltips
 

@@ -171,7 +171,9 @@ fn a_drop_on_a_multi_ref_row_picks_the_target_and_fast_forwards_the_dragged_bran
     // branch's fast-forward first and offered.
     let menu = term
         .wait_for("the drop menu for master", STEP, |s| {
-            s.contains("test \u{25B8} master") && s.contains("Fast-forward test to master")
+            s.contains("test \u{25B8} master")
+                && s.contains("Fast-forward test to master")
+                && s.contains("(master is already ahead)")
         })
         .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     assert!(
@@ -237,9 +239,13 @@ fn a_drop_on_a_branch_behind_offers_to_move_the_target() {
     let from = wait_local(&term, "fix_mentions");
     let to = wait_local(&term, "test");
     carry(&mut term, from, to, "test");
+    // The whole menu: a frame read while the popup is still being written
+    // has its first rows and not the last ones (seen under load).
     let menu = term
         .wait_for("the drop menu", STEP, |s| {
             s.contains("Rebase fix_mentions onto test")
+                && s.contains("(fix_mentions is already ahead)")
+                && s.contains("(fix_mentions already contains test)")
         })
         .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     let title = menu.find("fix_mentions \u{25B8} test").unwrap().1;
@@ -280,6 +286,9 @@ fn a_drop_between_diverged_branches_offers_both_merges() {
     let menu = term
         .wait_for("the drop menu", STEP, |s| {
             s.contains("Rebase side onto master")
+                && s.contains("Merge master into side")
+                && s.contains("Fast-forward master to side (diverged")
+                && s.contains("Fast-forward side to master (diverged")
         })
         .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     for row in [

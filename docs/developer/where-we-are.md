@@ -892,6 +892,15 @@ without the fix; keep it that way.
   alone in its pty console the exe relaunches itself in Windows Terminal and
   exits.
 
+### An open menu's rows never move
+
+- A late answer that rebuilds an open menu (git's binary check landing on a file menu) goes through
+  `Menu::refresh_rows` with `pane_menu::binary_row`: only the rows that answer decides are swapped, every other
+  row stays. A plain `replace_entries` rebuilt the menu from the current state, so a Git LFS row that had
+  appeared since the menu opened pushed "Open with..." down a line just before the click, which then ran
+  "Open file in default program" (`pty_open_with`, about one run in six under load). `replace_entries`
+  still ignores one press after a row-count change until the next paint, as a last guard.
+
 ### Every scrollbar drags (no bespoke bar handlers)
 
 - A bar drawn with `scrollbar::render` must be pressable the same way: thumb

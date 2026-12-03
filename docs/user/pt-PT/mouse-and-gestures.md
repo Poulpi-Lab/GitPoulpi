@@ -327,15 +327,31 @@ deslocar-se primeiro até ao alvo e só depois pegar na ref.
 
 | Arrastar | Menu |
 |---|---|
-| Branch local X para a branch local Y | **Merge de X em Y**, **Rebase de X sobre Y**, **Rebase interativo de X sobre Y...**, **Fast-forward de Y até X** |
-| Branch local para uma branch remota | **Push de X** para esse remoto |
+| Branch local X para a branch local Y | **Merge de X em Y**, **Rebase de X sobre Y**, **Rebase interativo de X sobre Y...**, **Fast-forward de Y até X**, **Merge de Y em X**, **Fast-forward de X até Y** |
+| Branch local X para uma branch remota R | **Push de X** para esse remoto, **Merge de R em X**, **Fast-forward de X até R** |
 | Branch remota para a branch local Y | **Merge**, **Rebase de Y sobre ela**, **Fast-forward de Y até ela**, e **Pull** quando é o upstream de Y |
 | Tag T para qualquer branch, branch remota ou tag | **Mover a tag T para aqui**; marcado *(não é um fast-forward: T deixaria de ser um antecessor)* quando o destino não descende do commit da tag (a escolha é sua); a cinzento *já está lá* quando já está nesse commit |
 | Tag T para a branch local Y | também **Merge da tag T em Y**, e abaixo de uma linha o mais raro **Merge de Y na tag T e mover a tag** (um commit de merge do commit da tag e de Y, destacado, e depois a tag move-se para ele) |
 
+A ordem depende de qual branch está atrás: quando X está atrás do destino, as linhas
+que movem X (**Fast-forward de X até Y**, **Merge de Y em X**) aparecem primeiro;
+caso contrário, aparecem as que movem o destino. Uma linha que não se pode aplicar
+mantém-se, a cinzento e com o motivo (*divergiram*, *já está à frente*, *já contém*,
+*nada a reaplicar*).
+
+Uma linha do Log com várias refs mostra uma pílula e um emblema `+N`. Largar sobre ela
+pergunta primeiro a que ref da linha se refere (a pílula onde largou vem primeiro e
+está selecionada, por isso `Enter` escolhe-a); o menu seguinte indica no título a ref
+escolhida. Levar uma ref sobre o emblema `+N` abre de imediato, por baixo dele, o
+popup com as outras refs desse commit: largue numa das suas linhas e o menu abre para
+essa ref, sem o passo «qual ref?». O popup mantém-se aberto enquanto o ponteiro
+estiver no emblema ou dentro do popup, e fecha-se assim que o arrasto sai de ambos.
+Uma ref do popup também pode ser arrastada para fora dele, para qualquer outra ref.
+
 Quando a ação altera uma branch que não está em checkout, o GitPoulpi faz
-primeiro checkout dela. Se o git recusar o checkout, nada muda. Só as tags podem
-ser largadas numa tag, e uma branch não pode ser largada numa.
+primeiro checkout dela. Um fast-forward de uma branch que não está em checkout
+apenas move a branch, sem checkout. Se o git recusar o checkout, nada muda. Só as
+tags podem ser largadas numa tag, e uma branch não pode ser largada numa.
 
 Mover uma tag mantém o seu tipo: uma tag leve continua leve, uma tag anotada é recriada
 anotada com a mensagem e a linha do autor da tag transportadas sem alteração (uma tag
@@ -348,15 +364,18 @@ selecionado...` move a tag do painel Refs para o commit selecionado no Log (perg
 primeiro quando não é um fast-forward); todos os outros destinos passam por marcar e
 largar, abaixo.
 
-Teclado: «marcar e depois largar» faz o que um arrasto faz, para qualquer par de
-refs. No painel Refs, prima `m` numa branch (paleta: `Refs: Marcar como origem do largar`).
+Teclado: «marcar e depois largar» faz o que um arrasto faz, para qualquer par de refs.
+No painel Refs, prima `m` numa branch (paleta: `Refs: Marcar como origem do largar`).
 A ref mostra um `◆` e fica sublinhada, também nas suas etiquetas no Log, e a barra de
 estado diz para onde ir. Selecione outra ref, em qualquer secção, e prima `Shift+M`
 (paleta: `Refs: Largar aqui a ref marcada...`): aparece o mesmo menu que um arrasto
-abre, e as suas linhas correm exatamente como depois de um arrasto. A marca
-gasta-se quando o menu abre; `Esc`, ou `m` na ref marcada, limpa-a antes. O comando
-da paleta `Refs: largar a ref selecionada na branch em checkout...` abre o menu para
-a ref selecionada e a branch atual.
+abre, e as suas linhas correm exatamente como depois de um arrasto. A marca gasta-se
+quando o menu abre; `Esc`, ou `m` na ref marcada, limpa-a antes. Enquanto o popup com
+as outras refs de uma linha do Log estiver aberto (`Right` no commit), `m`, `Shift+M`
+e os respetivos comandos da paleta atuam antes sobre a linha selecionada do popup: `m`
+marca essa ref, `Shift+M` larga nela a ref marcada e o menu de largar substitui o
+popup. O comando da paleta `Refs: largar a ref selecionada na branch em checkout...`
+abre o menu para a ref selecionada e a branch atual.
 
 ## O painel direito
 

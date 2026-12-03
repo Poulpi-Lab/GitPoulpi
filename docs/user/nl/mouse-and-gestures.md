@@ -281,15 +281,29 @@ het doel scrollen en dan de ref oppakken.
 
 | Slepen | Menu |
 |---|---|
-| Lokale branch X op lokale branch Y | **Merge X in Y**, **Rebase X op Y**, **Interactief rebasen X op Y...**, **Fast-forward Y naar X** |
-| Lokale branch op een remote branch | **Push X naar** die remote |
+| Lokale branch X op lokale branch Y | **Merge X in Y**, **Rebase X op Y**, **Interactief rebasen X op Y...**, **Fast-forward Y naar X**, **Merge Y in X**, **Fast-forward X naar Y** |
+| Lokale branch X op een remote branch R | **Push X naar** die remote, **Merge R in X**, **Fast-forward X naar R** |
 | Remote branch op lokale branch Y | **Merge**, **Rebase Y op** die branch, **Fast-forward Y naar** die branch, en **Pull** als hij de upstream van Y is |
 | Tag T op een willekeurige branch, remote branch of tag | **Tag T hierheen verplaatsen**; gemarkeerd *(geen fast-forward: T zou geen voorouder meer zijn)* als het doel niet afstamt van de commit van de tag (jouw keuze); grijs *staat er al* als hij al op die commit staat |
 | Tag T op lokale branch Y | ook **Tag T mergen in Y**, en onder een lijn de zeldzamere **Y mergen in tag T en de tag verplaatsen** (een merge-commit van de commit van de tag en Y, detached, waarna de tag erheen verplaatst) |
 
+De volgorde hangt af van welke branch achterloopt: loopt X achter op het doel, dan staan de
+rijen die X verplaatsen (**Fast-forward X naar Y**, **Merge Y in X**) bovenaan; anders die welke
+het doel verplaatsen. Een rij die niet van toepassing is, blijft staan, grijs en met de reden
+(*uiteengelopen*, *loopt al voor*, *bevat al*, *niets om opnieuw af te spelen*).
+
+Een Log-rij met meerdere refs toont één pil en een badge `+N`. Droppen erop vraagt eerst welke ref van
+de rij je bedoelt (de pil waarop je dropte staat bovenaan en is geselecteerd, dus `Enter` neemt hem);
+het menu dat volgt noemt de gekozen ref in zijn titel. Sleep je een ref over de badge `+N`, dan opent
+daaronder meteen de pop-up met de andere refs van die commit: drop op een van zijn rijen en het menu
+opent voor die ref, zonder de stap "welke ref?". De pop-up blijft open zolang de aanwijzer op de badge
+of in de pop-up staat, en sluit zodra het slepen beide verlaat. Een ref in de pop-up kan er ook uit
+worden gesleept, naar elke andere ref.
+
 Wijzigt de actie een branch die niet is uitgecheckt, dan checkt GitPoulpi hem eerst uit.
-Weigert git de checkout, dan verandert er niets. Alleen tags kunnen op een tag worden
-gedropt, en een branch kan er niet op.
+Een fast-forward van een branch die niet is uitgecheckt verplaatst alleen de branch,
+zonder checkout. Weigert git de checkout, dan verandert er niets. Alleen tags kunnen op
+een tag worden gedropt, en een branch kan er niet op.
 
 Een tag verplaatsen behoudt zijn soort: een lichte tag blijft licht, een geannoteerde tag
 wordt geannoteerd opnieuw gemaakt met zijn bericht en tagger-regel ongewijzigd overgenomen
@@ -305,11 +319,14 @@ gaat via markeren en dan droppen hieronder.
 Toetsenbord: "markeren en dan droppen" doet wat slepen doet, voor elk paar refs. Druk in het
 Refs-paneel op `m` op een branch (palet: `Refs: Markeren als dropbron`). De ref toont een `◆` en is
 onderstreept, ook op zijn labels in de Log, en de statusbalk zegt waar je heen moet. Selecteer een
-andere ref, in welke sectie ook, en druk op `Shift+M` (palet: `Refs: Gemarkeerde ref hier droppen...`):
-het menu dat slepen opent verschijnt, en zijn rijen werken precies zoals na een sleepbeweging. De
-markering is verbruikt zodra het menu open is; `Esc`, of `m` op de gemarkeerde ref, wist haar eerder.
-De opdracht `Refs: Geselecteerde ref droppen op uitgecheckte branch...` van het palet opent het menu
-voor de geselecteerde ref en de huidige branch.
+andere ref, in welke sectie ook, en druk op `Shift+M` (palet: `Refs: Gemarkeerde ref hier
+droppen...`): het menu dat slepen opent verschijnt, en zijn rijen werken precies zoals na een
+sleepbeweging. De markering is verbruikt zodra het menu open is; `Esc`, of `m` op de gemarkeerde ref,
+wist haar eerder. Zolang de pop-up met de andere refs van een Log-rij open is (`Right` op de commit),
+werken `m`, `Shift+M` en hun opdrachten van het palet in plaats daarvan op de geselecteerde rij van de
+pop-up: `m` markeert die ref, `Shift+M` dropt de gemarkeerde ref erop en het dropmenu vervangt de
+pop-up. De opdracht `Refs: Geselecteerde ref droppen op uitgecheckte branch...` van het palet opent
+het menu voor de geselecteerde ref en de huidige branch.
 
 ## Het rechterpaneel
 

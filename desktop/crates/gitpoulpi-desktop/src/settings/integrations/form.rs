@@ -96,7 +96,7 @@ pub(super) fn form_spec(
         layout.token = Some(fields.len());
         fields.push(Field::secret(
             msg::TOKEN_LABEL.get(),
-            msg::TOKEN_PLACEHOLDER.get(),
+            msg::TOKEN_PLACEHOLDER,
         ));
         if editing.is_some() {
             intro.push(msg::TOKEN_KEPT.get().to_string());

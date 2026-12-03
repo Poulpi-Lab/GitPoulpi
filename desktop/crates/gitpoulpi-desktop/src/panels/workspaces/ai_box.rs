@@ -118,7 +118,7 @@ pub fn open(
         fields: vec![
             Field::combo(m::SCOPE.get(), "", scopes, "", false),
             Field::combo(m::MODE.get(), "", modes, mode_value(first.mode), false),
-            Field::area("", m::PLACEHOLDER.get(), &first.text),
+            Field::area("", m::PLACEHOLDER, &first.text),
         ],
         submit: m::APPLY.get().to_string(),
         cancel: m::CANCEL.get().to_string(),

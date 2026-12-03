@@ -716,6 +716,38 @@ pub fn diverged_items(local: &str, upstream: &str) -> Vec<(Item, Option<rules::D
     ]
 }
 
+/// The first step of a drop on a Log row carrying several refs (the terminal UI's `pick_target_entries`):
+/// one row per target, the checkout mark, the name, then the pill's icons, each running
+/// `RefOp::DropPick(i)` (`i` into `targets`).
+pub fn pick_target_items(targets: &[gitpoulpi_link::ref_drop::DropTarget]) -> Vec<Item> {
+    use gitpoulpi_app::refs_tree::RefRowKind;
+    const LOCAL: &str = "\u{1F4BB}";
+    const REMOTE: &str = "\u{1F310}";
+    const TAG: &str = "\u{1F516}";
+    targets
+        .iter()
+        .enumerate()
+        .take(usize::from(u8::MAX))
+        .map(|(i, t)| {
+            let marker = if t.checked_out { "\u{2713} " } else { "" };
+            let icon = match t.kind {
+                RefRowKind::Local => LOCAL,
+                RefRowKind::Remote => REMOTE,
+                RefRowKind::Tag => TAG,
+            };
+            let icons = if t.combined {
+                format!("{icon} {REMOTE}")
+            } else {
+                icon.to_string()
+            };
+            Item::act(
+                format!("{marker}{} {icons}", t.name),
+                RefOp::DropPick(i as u8),
+            )
+        })
+        .collect()
+}
+
 /// The rows the drop of `source` on `target` opens (the terminal UI's table, `rules::drop_rows`).
 pub fn drop_items(
     snap: &Snapshot,

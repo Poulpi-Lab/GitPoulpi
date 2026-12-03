@@ -229,9 +229,9 @@ pub fn form_spec(defaults: &Defaults) -> FormSpec {
     fields.push(Field::text(
         msg::EXTRA_LABEL.get(),
         if no_extra {
-            msg::EXTRA_NONE.get()
+            msg::EXTRA_NONE
         } else {
-            msg::EXTRA_PLACEHOLDER.get()
+            msg::EXTRA_PLACEHOLDER
         },
         if no_extra { "" } else { &shown.extra_file },
     ));

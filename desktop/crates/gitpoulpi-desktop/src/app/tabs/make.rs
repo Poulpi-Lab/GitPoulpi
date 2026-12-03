@@ -154,13 +154,13 @@ impl Shell {
             fields: vec![
                 Field::text(
                     msg::init::INITIALIZE_IN.get(),
-                    msg::init::PARENT_HINT.get(),
+                    msg::init::PARENT_HINT,
                     &root,
                 ),
-                Field::text(msg::init::NAME.get(), msg::init::NAME_HINT.get(), ""),
+                Field::text(msg::init::NAME.get(), msg::init::NAME_HINT, ""),
                 Field::text(
                     msg::init::INITIAL_BRANCH.get(),
-                    msg::init::BRANCH_HINT.get(),
+                    msg::init::BRANCH_HINT,
                     &branch,
                 ),
             ],
@@ -186,7 +186,7 @@ impl Shell {
                 cx,
             );
             f.set_hints(
-                form_dialog::keys_hint(msg::dialog::HINT_CREATE.get(), true),
+                || form_dialog::keys_hint(msg::dialog::HINT_CREATE.get(), true),
                 cx,
             );
             f.add_note(2, msg::init::BRANCH_NOTE.get().to_string(), cx);

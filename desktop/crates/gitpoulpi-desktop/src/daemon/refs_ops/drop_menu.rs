@@ -3,12 +3,17 @@
 //!
 //! | dragged -> target | rows |
 //! |---|---|
-//! | local X -> local Y | Merge X into Y, Rebase X onto Y, Interactive rebase X onto Y, Fast-forward Y to X |
-//! | local X -> remote R | Push X to R's remote; Start a pull request into R from X (R on X's remote); Push X and start a pull request |
+//! | local X -> local Y | Merge X into Y, Rebase X onto Y, Interactive rebase X onto Y, Fast-forward Y to X, Merge Y into X, Fast-forward X to Y |
+//! | local X -> remote R | Push X to R's remote; Start a pull request into R from X (R on X's remote); Push X and start a pull request; Merge R into X, Fast-forward X to R |
 //! | remote A -> remote B (one remote) | Start a pull request into B from A |
 //! | remote R -> local Y | Merge R into Y, Rebase Y onto R, Fast-forward Y to R, Pull (when R is Y's upstream) |
 //! | tag T -> any ref | Move T here (or the same row marked "not a fast-forward") |
 //! | tag T -> local Y | also Merge T into Y, and (below a rule) Merge Y into T and move T |
+//!
+//! Which side moves comes from the ancestry of the pair: when the dragged branch is behind the target, the
+//! rows that move the *dragged* branch (Fast-forward X to Y, Merge Y into X) come first; otherwise the rows
+//! that move the target do. A row that cannot apply stays, grayed out with its reason (diverged, already
+//! ahead, already contains, nothing to replay), never hidden.
 
 use gitpoulpi_app::ref_rules::{ff_verdict, FfVerdict, MergeLabel};
 use gitpoulpi_config::PullButtonMode;
@@ -58,18 +63,10 @@ impl DropRow {
 /// Whether `source` dropped on `target` offers anything: a local branch on a local or remote one, a
 /// remote branch on a local one or (to start a pull request) on another remote one, a tag on any ref; never a ref on itself.
 pub fn drop_is_valid(source: &RefTarget, target: &RefTarget) -> bool {
-    if source == target {
-        return false;
-    }
     let (Some(from), Some(to)) = (source.kind(), target.kind()) else {
         return false;
     };
-    matches!(
-        (from, to),
-        (RefRowKind::Local, RefRowKind::Local | RefRowKind::Remote)
-            | (RefRowKind::Remote, RefRowKind::Local | RefRowKind::Remote)
-            | (RefRowKind::Tag, _)
-    )
+    gitpoulpi_link::ref_drop::drop_is_valid(&source.name(), from, &target.name(), to)
 }
 
 /// The rows a drop offers, in the terminal UI's order; empty when the pair is not a valid drop.
@@ -85,29 +82,36 @@ pub fn drop_rows(snap: &Snapshot, source: &RefTarget, target: &RefTarget) -> Vec
     let (src, tgt) = (snap.find(source), snap.find(target));
     let graph = snap.graph.as_ref();
     let policy = snap.merge_ff;
-    // Fast-forward grays out with the reason, like the ref menu's rows.
-    let verdict = match (graph, tgt, src) {
-        (Some(g), Some(t), Some(s)) => ff_verdict(g, t.target, s.target),
-        _ => FfVerdict::Unknown,
+    // Fast-forward grays out with the reason, like the ref menu's rows. `verdict`: can the target move
+    // forward to the dragged ref; `back`: can the dragged ref move forward to the target.
+    let (verdict, back) = match (graph, tgt, src) {
+        (Some(g), Some(t), Some(s)) => (
+            ff_verdict(g, t.target, s.target),
+            ff_verdict(g, s.target, t.target),
+        ),
+        _ => (FfVerdict::Unknown, FfVerdict::Unknown),
     };
-    // The Merge row says what the fast-forward policy will make of this pair.
-    let merge_row = || {
-        let label = match MergeLabel::of(policy, verdict) {
-            MergeLabel::Plain => m::merge_into(&s, &t),
-            MergeLabel::NewCommit => m::merge_into_commit(&s, &t),
-            MergeLabel::FastForwards => m::merge_into_ff(&s, &t),
-            MergeLabel::FastForwardOnly => m::merge_into_ff_only(&s, &t),
+    // A Merge row into `into` of `from`, worded for what the fast-forward policy makes of it (`v`: can
+    // `into` move forward to `from`), grayed out when `into` already has every commit of `from`.
+    let merge_entry = |from: &str, into: &str, v: FfVerdict, op: DropOp| {
+        let label = match MergeLabel::of(policy, v) {
+            MergeLabel::Plain => m::merge_into(from, into),
+            MergeLabel::NewCommit => m::merge_into_commit(from, into),
+            MergeLabel::FastForwards => m::merge_into_ff(from, into),
+            MergeLabel::FastForwardOnly => m::merge_into_ff_only(from, into),
         };
-        match verdict {
-            FfVerdict::Diverged if policy == MergeFastForward::Only => DropRow::refused(
-                DropOp::Merge,
-                "\u{21C6}",
-                label,
-                verdict.refusal(&t).unwrap_or_default(),
-            ),
-            _ => DropRow::offer(DropOp::Merge, "\u{21C6}", label),
+        match v {
+            FfVerdict::Ahead | FfVerdict::AlreadyThere => {
+                DropRow::refused(op, "\u{21C6}", label, m::already_merged(into, from))
+            }
+            FfVerdict::Diverged if policy == MergeFastForward::Only => {
+                DropRow::refused(op, "\u{21C6}", label, v.refusal(into).unwrap_or_default())
+            }
+            _ => DropRow::offer(op, "\u{21C6}", label),
         }
     };
+    // The Merge row says what the fast-forward policy will make of this pair.
+    let merge_row = || merge_entry(&s, &t, verdict, DropOp::Merge);
     let fast_forward = || {
         let label = msg::menu_ref::fast_forward(&t, &s);
         match verdict.refusal(&t) {
@@ -115,15 +119,23 @@ pub fn drop_rows(snap: &Snapshot, source: &RefTarget, target: &RefTarget) -> Vec
             None => DropRow::offer(DropOp::FastForward, "\u{21A0}", label),
         }
     };
+    // The rows that move the dragged local branch instead of the target.
+    let merge_into_source = || merge_entry(&t, &s, back, DropOp::MergeIntoSource);
+    let ff_source = || {
+        let label = msg::menu_ref::fast_forward(&s, &t);
+        match back.refusal(&s) {
+            Some(why) => DropRow::refused(DropOp::FastForwardSource, "\u{21A0}", label, why),
+            None => DropRow::offer(DropOp::FastForwardSource, "\u{21A0}", label),
+        }
+    };
+    // The dragged branch is behind the target: moving it is the point.
+    let source_behind = back == FfVerdict::Possible;
     match (from, to) {
         (RefRowKind::Tag, _) => {
             // Is the tag's commit an ancestor of the target? Then moving it is a fast-forward and the row is
             // plain; otherwise the row is still there, flagged, because moving it anyway is the owner's call.
             // A tag already on the target's commit has nothing to move.
-            let move_verdict = match (graph, tgt, src) {
-                (Some(g), Some(t), Some(s)) => ff_verdict(g, s.target, t.target),
-                _ => FfVerdict::Unknown,
-            };
+            let move_verdict = back;
             let mut rows = vec![match move_verdict {
                 FfVerdict::AlreadyThere => DropRow::refused(
                     DropOp::MoveTag,
@@ -153,16 +165,41 @@ pub fn drop_rows(snap: &Snapshot, source: &RefTarget, target: &RefTarget) -> Vec
             }
             rows
         }
-        (RefRowKind::Local, RefRowKind::Local) => vec![
-            merge_row(),
-            DropRow::offer(DropOp::Rebase, "\u{27F3}", m::rebase_onto(&s, &t)),
-            DropRow::offer(
-                DropOp::InteractiveRebase,
-                "\u{2261}",
-                m::rebase_interactive(&s, &t),
-            ),
-            fast_forward(),
-        ],
+        (RefRowKind::Local, RefRowKind::Local) => {
+            let rebase = DropRow::offer(DropOp::Rebase, "\u{27F3}", m::rebase_onto(&s, &t));
+            let interactive_label = m::rebase_interactive(&s, &t);
+            // Nothing of the dragged branch is missing from the target.
+            let interactive = match back {
+                FfVerdict::Possible | FfVerdict::AlreadyThere => DropRow::refused(
+                    DropOp::InteractiveRebase,
+                    "\u{2261}",
+                    interactive_label,
+                    m::nothing_to_replay(&s),
+                ),
+                _ => DropRow::offer(DropOp::InteractiveRebase, "\u{2261}", interactive_label),
+            };
+            if source_behind {
+                vec![
+                    ff_source(),
+                    merge_into_source(),
+                    rebase,
+                    interactive,
+                    DropRow::rule(),
+                    merge_row(),
+                    fast_forward(),
+                ]
+            } else {
+                vec![
+                    merge_row(),
+                    rebase,
+                    interactive,
+                    fast_forward(),
+                    DropRow::rule(),
+                    merge_into_source(),
+                    ff_source(),
+                ]
+            }
+        }
         (RefRowKind::Local, RefRowKind::Remote) => {
             let mut rows = vec![DropRow::offer(DropOp::Push, "\u{21E7}", m::push_to(&s, &t))];
             let mut requests: Vec<DropRow> =
@@ -182,6 +219,15 @@ pub fn drop_rows(snap: &Snapshot, source: &RefTarget, target: &RefTarget) -> Vec
             if !requests.is_empty() {
                 rows.push(DropRow::rule());
                 rows.extend(requests);
+            }
+            // Bring the dragged branch up to the remote one: first when it is behind, after the push and
+            // requests otherwise.
+            let moves = [ff_source(), merge_into_source()];
+            if source_behind {
+                rows.splice(0..0, moves.into_iter().chain([DropRow::rule()]));
+            } else {
+                rows.push(DropRow::rule());
+                rows.extend(moves.into_iter().rev());
             }
             rows
         }

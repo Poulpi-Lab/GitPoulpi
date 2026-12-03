@@ -131,7 +131,7 @@ impl Workspace {
             intro: Vec::new(),
             fields: vec![Field::text(
                 msg::menu_inline::BOX_NEW_FILE_ROOT.get(),
-                msg::menu_inline::PLACEHOLDER_FILE.get(),
+                msg::menu_inline::PLACEHOLDER_FILE,
                 "",
             )],
             submit: msg::menu_inline::CREATE_BUTTON.get().to_string(),

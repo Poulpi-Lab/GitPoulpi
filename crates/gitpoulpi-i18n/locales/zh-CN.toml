@@ -10906,6 +10906,7 @@ help_esc = "取消作者筛选（当没有更近的对象，如选区，需要 E
 # The desktop frontend's own wording (every other text of the desktop app is a key of the terminal UI's sections).
 [desktop]
 theme_system = "系统（跟随桌面）"
+theme_help = "整个界面的配色。在列表中移动即可实时预览各主题；按 Enter 保留，按 Esc 返回。“系统”跟随桌面的浅色或深色外观，并随之自动切换。"
 # context: status line after an action finished; {title} is the label of the button that started it
 finished = "{title}：完成"
 # context: status line while daemon jobs run

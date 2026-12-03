@@ -18,6 +18,7 @@ mod commit_sel;
 mod compare;
 mod composer;
 mod file_menu;
+mod file_views;
 mod files;
 mod folds;
 mod message;
@@ -152,6 +153,9 @@ pub struct RightPanel {
     status_tree: bool,
     sort_az: bool,
     view_all: bool,
+    /// The four choices above as last saved for the repository (`file_views`): written again only on a
+    /// change.
+    saved_file_views: file_views::FileViews,
     /// "View all files": the whole tree of the commit on show, with the commit it was listed at.
     tree_paths: Option<(Oid, Arc<Vec<std::path::PathBuf>>)>,
     filter: Entity<InputState>,
@@ -286,6 +290,8 @@ impl RightPanel {
         let message_rows =
             gitpoulpi_link::session_store::layout(backend.session()).commit_message_rows;
         let (folded, folded_sections) = folds::load(&backend.repo_root());
+        // Path / Tree, the sort and View all files as this repository last had them.
+        let views = file_views::load(&backend.repo_root());
         Self {
             backend,
             mode: Mode::Empty,
@@ -296,10 +302,11 @@ impl RightPanel {
             raw_status: WorkingTree::default(),
             lfs_only: None,
             branch: String::new(),
-            tree: false,
-            status_tree: true,
-            sort_az: true,
-            view_all: false,
+            tree: views.commit_tree,
+            status_tree: views.status_tree,
+            sort_az: views.sort_az,
+            view_all: views.view_all,
+            saved_file_views: views,
             tree_paths: None,
             filter,
             summary,
@@ -409,6 +416,10 @@ impl RightPanel {
             LogSelection::Wip => {
                 self.mode = Mode::Wip;
                 self.files = Arc::default();
+                // "View all files" on (toggled on a commit, or remembered): the whole working tree.
+                if self.view_all {
+                    self.load_head_tree(cx);
+                }
                 self.rebuild_rows(cx);
                 self.load_commit_context(cx);
             }
@@ -664,6 +675,7 @@ impl Focusable for RightPanel {
 impl Render for RightPanel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
+        self.persist_file_views();
         self.composer_has_focus = self.composer_focused(window, cx);
         self.files_focused = self.focus.contains_focused(window, cx) && !self.composer_has_focus;
         let body = match &self.mode {

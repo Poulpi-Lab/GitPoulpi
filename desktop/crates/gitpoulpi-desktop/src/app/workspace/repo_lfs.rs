@@ -349,13 +349,13 @@ impl Workspace {
         let (title, placeholder, button) = if track {
             (
                 m::LFS_TRACK_TITLE.get(),
-                m::LFS_TRACK_PLACEHOLDER.get(),
+                m::LFS_TRACK_PLACEHOLDER,
                 m::TRACK_BUTTON.get(),
             )
         } else {
             (
                 m::LFS_UNTRACK_TITLE.get(),
-                m::LFS_UNTRACK_PLACEHOLDER.get(),
+                m::LFS_UNTRACK_PLACEHOLDER,
                 m::UNTRACK_BUTTON.get(),
             )
         };

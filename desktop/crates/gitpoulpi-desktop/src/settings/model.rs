@@ -158,6 +158,15 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
             items.extend(page_items(table, pool.clone(), store, &extras.host));
         }
         let mut items = tidy(items, ListKind::of(page).is_some());
+        // The Theme row's help in the desktop's own words: `system` follows the desktop's appearance (not a
+        // terminal's background), and there are no theme files to list.
+        for item in items.iter_mut().filter(|i| {
+            i.key
+                .as_deref()
+                .is_some_and(|k| k.strip_prefix("desktop.").unwrap_or(k) == "ui.theme")
+        }) {
+            item.row.help = Some(gitpoulpi_i18n::msg::desktop::THEME_HELP.get().to_string());
+        }
         // The rows only this window has (`desktop.ui.menu_bar`), on the page the shared model names.
         for only in gitpoulpi_app::settings::desktop_only::desktop_only_rows(
             store.ui().menu_bar,

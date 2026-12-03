@@ -58,11 +58,7 @@ impl RewriteView {
         self.add_menu = None;
         self.load_menu = None;
         let sample = self.scope_ctx.sample.len().min(SAMPLE_MAX);
-        let mut fields = vec![Field::area(
-            t::DLG_PROMPT_LABEL.get(),
-            t::DLG_EXAMPLE.get(),
-            "",
-        )];
+        let mut fields = vec![Field::area(t::DLG_PROMPT_LABEL.get(), t::DLG_EXAMPLE, "")];
         let mut intro = vec![if sample == 0 {
             t::DLG_SAMPLE_NONE.get().to_string()
         } else {

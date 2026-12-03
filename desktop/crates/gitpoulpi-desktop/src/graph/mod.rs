@@ -143,6 +143,17 @@ impl RowGraphic {
         palette.color(self.0.color)
     }
 
+    /// The x of the centre of the row's node inside its graph cell, `None` on a row without one (only
+    /// lanes passing through). The `row_tint` band starts there (the terminal UI's raster, `node_column`).
+    pub fn node_x(&self) -> Option<f32> {
+        let ix = self
+            .0
+            .cells
+            .iter()
+            .position(|c| matches!(c.part, app::TreePart::Node { .. }))?;
+        Some(paint::pad_x() + ix as f32 * paint::cw() + paint::cw() / 2.0)
+    }
+
     /// Where the avatar goes in the row's graph cell (centre x, centre y, diameter), for a commit row.
     pub fn avatar_circle(&self) -> Option<(f32, f32, f32)> {
         paint::avatar_circle(&self.0)
@@ -172,9 +183,40 @@ impl RowGraphic {
     }
 }
 
+/// A row of graph cells for tests: `node` puts a commit node at that cell, the others are lanes.
+#[cfg(test)]
+pub(crate) fn test_row(cells: usize, node: Option<usize>) -> RowGraphic {
+    let cell = |i: usize| app::TreeCell {
+        part: if Some(i) == node {
+            app::TreePart::Node {
+                kind: app::NodeKind::Commit,
+                sides: app::Sides::NONE,
+            }
+        } else {
+            app::TreePart::Vertical
+        },
+        color: app::ColorRef::Lane(0),
+        ..app::TreeCell::empty()
+    };
+    RowGraphic(app::GraphRow {
+        cells: (0..cells).map(cell).collect(),
+        lane: node.unwrap_or(0) / 2,
+        color: app::ColorRef::Lane(0),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The `row_tint` band starts at the centre of the row's node (the terminal UI's raster); a row with
+    /// lanes only has none.
+    #[test]
+    fn the_node_x_is_the_centre_of_the_node_cell_and_lanes_only_have_none() {
+        assert_eq!(test_row(4, None).node_x(), None);
+        let x = test_row(4, Some(2)).node_x().unwrap();
+        assert_eq!(x, paint::pad_x() + 2.0 * paint::cw() + paint::cw() / 2.0);
+    }
 
     #[test]
     fn empty_input_has_no_rows() {

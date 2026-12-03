@@ -11030,6 +11030,7 @@ help_esc = "Zruší filtr autora (když Esc nepotřebuje nic bližšího, třeba
 # The desktop frontend's own wording (every other text of the desktop app is a key of the terminal UI's sections).
 [desktop]
 theme_system = "Systém (podle plochy)"
+theme_help = "Barvy celého rozhraní. Procházení seznamem zobrazuje náhled každého motivu; Enter ho ponechá, Esc se vrátí. Systém se řídí světlým nebo tmavým režimem plochy a přepne se spolu s ním."
 # context: status line after an action finished; {title} is the label of the button that started it
 finished = "{title}: hotovo"
 # context: status line while daemon jobs run

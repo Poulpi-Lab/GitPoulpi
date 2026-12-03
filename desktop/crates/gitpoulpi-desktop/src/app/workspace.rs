@@ -167,6 +167,8 @@ pub struct Workspace {
     pub(super) strip_room: std::rc::Rc<std::cell::Cell<f32>>,
     /// The rows of the toolbar arrow menu the `...` menu last offered (`RefOp::TransferRow` picks one).
     pub(super) pending_transfer: Vec<transfer_menu::Act>,
+    /// A drop on a multi-ref Log row whose target is being picked (`RefOp::DropPick` picks one).
+    pub(super) pending_drop_pick: Option<ref_menu_host::DropPick>,
     /// What the worktree, remote, LFS and file commands remember (`workspace/repo.rs`).
     pub(super) repo: repo::RepoState,
     pub(super) summary: Option<Summary>,
@@ -486,6 +488,7 @@ impl Workspace {
             toolbar_room: Default::default(),
             strip_room: Default::default(),
             pending_transfer: Vec::new(),
+            pending_drop_pick: None,
             repo: Default::default(),
             summary: None,
             live: LiveState::default(),

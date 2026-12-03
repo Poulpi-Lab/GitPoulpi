@@ -220,24 +220,24 @@ impl Workspace {
         let mut fields = vec![
             Field::text(
                 msg::worktree::NAME.get(),
-                msg::worktree::NAME_HINT.get(),
+                msg::worktree::NAME_HINT,
                 &generated,
             ),
             Field::text(
                 msg::worktree::FOLDER.get(),
-                msg::worktree::FOLDER_HINT.get(),
+                msg::worktree::FOLDER_HINT,
                 &folder,
             ),
             Field::combo(
                 msg::worktree::REF_FIELD.get(),
-                msg::worktree::REF_HINT.get(),
+                msg::worktree::REF_HINT,
                 ref_opts,
                 &ref_value(&seed.start),
                 false,
             ),
             Field::combo(
                 msg::worktree::BRANCH_FIELD.get(),
-                msg::worktree::BRANCH_FIELD.get(),
+                msg::worktree::BRANCH_FIELD,
                 branch_opts,
                 &branch,
                 true,
@@ -247,7 +247,7 @@ impl Workspace {
             // Several lines like the terminal's box: Enter adds one.
             fields.push(Field::area(
                 msg::worktree::AI_DESCRIBE.get(),
-                msg::worktree::AI_DESCRIBE_HINT.get(),
+                msg::worktree::AI_DESCRIBE_HINT,
                 "",
             ));
         }
@@ -283,13 +283,18 @@ impl Workspace {
                 cx,
             );
             // The terminal UI's footer: Tab next, Enter create, Browse, Space toggles the box.
-            let mut hints = form_dialog::keys_hint(msg::dialog::HINT_CREATE.get(), true);
-            hints.retain(|(k, _)| k != "Ctrl+U");
-            hints.push((
-                "Space".to_string(),
-                msg::dialog::HINT_TOGGLE.get().to_string(),
-            ));
-            f.set_hints(hints, cx);
+            f.set_hints(
+                || {
+                    let mut hints = form_dialog::keys_hint(msg::dialog::HINT_CREATE.get(), true);
+                    hints.retain(|(k, _)| k != "Ctrl+U");
+                    hints.push((
+                        "Space".to_string(),
+                        msg::dialog::HINT_TOGGLE.get().to_string(),
+                    ));
+                    hints
+                },
+                cx,
+            );
             let preview_state = state.clone();
             f.set_preview(
                 Rc::new(move |v: &Values| {

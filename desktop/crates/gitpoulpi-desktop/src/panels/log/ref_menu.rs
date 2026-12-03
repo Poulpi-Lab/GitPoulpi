@@ -27,12 +27,15 @@ pub fn target_of(p: &Pill) -> RefTarget {
     }
 }
 
-/// Wraps a pill so it answers the mouse: right click for the menu, double click to check out.
+/// Wraps a pill so it answers the mouse: right click for the menu, double click to check out. `on_row`: the
+/// pill is the one a Log row shows for all its refs, so a drop on it first asks which ref is meant when
+/// several can take it (a row of the `+N` popup is exact).
 pub(super) fn interactive(
     ix: usize,
     commit: Oid,
     pill: &Pill,
     all: Vec<String>,
+    on_row: bool,
     element: impl IntoElement,
 ) -> impl IntoElement {
     let target = target_of(pill);
@@ -74,7 +77,11 @@ pub(super) fn interactive(
                         source: from_pill,
                         target: combined,
                     };
-                    ws.open_drop_menu(source, target, combined, at, window, cx)
+                    if on_row {
+                        ws.drop_on_log_pill(source, target, combined, at, window, cx)
+                    } else {
+                        ws.open_drop_menu(source, target, combined, at, window, cx)
+                    }
                 });
             }
         })

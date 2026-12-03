@@ -203,29 +203,25 @@ impl CloneView {
         let config_dir = crate::prefs::PrefsStore::get(cx)
             .paths()
             .map(|p| p.config_dir().to_path_buf());
-        let field = |placeholder: SharedString,
-                     value: &str,
-                     window: &mut Window,
-                     cx: &mut Context<Self>| {
-            let value = value.to_string();
-            cx.new(|cx| {
-                let mut s = InputState::new(window, cx).placeholder(placeholder);
-                if !value.is_empty() {
-                    s.set_value(value, window, cx);
-                }
-                s
-            })
-        };
-        let where_in = field(
-            msg::clone::WHERE_HINT.get().into(),
-            &start.where_to,
-            window,
-            cx,
-        );
-        let url_in = field(msg::clone::URL_HINT.get().into(), &start.url, window, cx);
-        let search_in = field(msg::clone::SEARCH_HINT.get().into(), "", window, cx);
-        let name_in = field(msg::clone::FOLDER_NAME_HINT.get().into(), "", window, cx);
-        let dirs_in = field(msg::sparse::CLONE_HINT.get().into(), "", window, cx);
+        // The hint follows the language: a picker left open during a switch reads in the new one.
+        let field =
+            |hint: gitpoulpi_i18n::M, value: &str, window: &mut Window, cx: &mut Context<Self>| {
+                let value = value.to_string();
+                let input = cx.new(|cx| {
+                    let mut s = InputState::new(window, cx).placeholder(hint.get());
+                    if !value.is_empty() {
+                        s.set_value(value, window, cx);
+                    }
+                    s
+                });
+                crate::hints::follow(&input, move || hint.get().to_string(), cx);
+                input
+            };
+        let where_in = field(msg::clone::WHERE_HINT, &start.where_to, window, cx);
+        let url_in = field(msg::clone::URL_HINT, &start.url, window, cx);
+        let search_in = field(msg::clone::SEARCH_HINT, "", window, cx);
+        let name_in = field(msg::clone::FOLDER_NAME_HINT, "", window, cx);
+        let dirs_in = field(msg::sparse::CLONE_HINT, "", window, cx);
         let mut subs = Vec::new();
         for input in [&where_in, &url_in, &search_in, &name_in, &dirs_in] {
             let which = input.entity_id();
@@ -1089,6 +1085,11 @@ impl CloneView {
 
     pub fn is_shallow(&self) -> bool {
         self.shallow
+    }
+
+    /// The hints of the Where and URL fields, as drawn now (tests).
+    pub fn field_hints(&self, cx: &App) -> [String; 2] {
+        [&self.where_in, &self.url_in].map(|i| i.read(cx).presentation().placeholder().to_string())
     }
 
     /// The footer's keys, as the dialog draws them.

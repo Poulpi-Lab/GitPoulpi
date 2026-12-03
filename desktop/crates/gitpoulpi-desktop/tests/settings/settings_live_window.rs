@@ -440,7 +440,8 @@ fn the_row_tint_paints_the_log_rows(cx: &mut TestAppContext) {
     assert_eq!(coming, Some(None), "the strength can be set now");
     press(cx, window, "escape");
     settle(cx, window);
-    let painted = band(cx).expect("the row is tinted");
+    let tint = band(cx).expect("the row is tinted");
+    let painted = tint.band;
     let lane_colours = cx.update(|cx| cx.global::<Skin>().lanes.clone());
     assert!(
         lane_colours
@@ -449,4 +450,40 @@ fn the_row_tint_paints_the_log_rows(cx: &mut TestAppContext) {
         "the band is a lane colour: {painted:?}"
     );
     assert!(painted.a < 0.5, "faint: {painted:?}");
+    // The edge bar is the same lane colour, at the terminal UI's alpha, which the strength never fades.
+    let bar = tint.bar;
+    assert!(
+        (bar.h, bar.s, bar.l) == (painted.h, painted.s, painted.l) && bar.a >= 0.9,
+        "the bar: {bar:?}"
+    );
+
+    // Where it is drawn (the terminal UI's raster): only inside the Graph column, from the node's centre
+    // to the column's right edge; the lanes left of the node and the message, author and other columns
+    // keep the plain background.
+    let graph = bounds(cx, window, &format!("log-graph-{row}"));
+    let band_at = bounds(cx, window, &format!("log-tint-{row}"));
+    let bar_at = bounds(cx, window, &format!("log-tint-bar-{row}"));
+    let near = |a: gpui_kit::Pixels, b: gpui_kit::Pixels| (f32::from(a) - f32::from(b)).abs() < 0.5;
+    assert!(
+        near(band_at.left(), graph.left() + gpui_kit::px(tint.from_x)),
+        "the band starts at the node: {band_at:?} in {graph:?} from {}",
+        tint.from_x
+    );
+    assert!(
+        tint.from_x > 0.0,
+        "the lanes left of the node keep the plain background"
+    );
+    assert!(
+        near(band_at.right(), graph.right()),
+        "{band_at:?} {graph:?}"
+    );
+    assert!(near(bar_at.right(), graph.right()), "{bar_at:?} {graph:?}");
+    assert!(near(bar_at.size.width, gpui_kit::px(tint.bar_w)));
+    let message = bounds(cx, window, &format!("log-message-tip-{row}"));
+    assert!(
+        band_at.right() <= message.left() + gpui_kit::px(0.5),
+        "no band behind the message: {band_at:?} {message:?}"
+    );
+    let row_at = bounds(cx, window, &format!("log-row-{row}"));
+    assert!(band_at.right() < row_at.right(), "not across the whole row");
 }

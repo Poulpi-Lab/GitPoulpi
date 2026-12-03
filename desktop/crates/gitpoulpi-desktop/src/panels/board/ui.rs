@@ -123,7 +123,7 @@ impl BoardView {
             intro,
             fields: vec![Field::text(
                 msg::COLUMNS_TITLE.get(),
-                msg::COLUMNS_PLACEHOLDER.get(),
+                msg::COLUMNS_PLACEHOLDER,
                 &self.target.labels.join(", "),
             )],
             submit: msg::COLUMNS_SAVE.get().to_string(),

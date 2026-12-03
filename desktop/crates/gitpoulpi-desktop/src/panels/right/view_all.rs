@@ -23,6 +23,11 @@ impl RightPanel {
         matches!(&self.mode, Mode::Commit(node, _) if node.id == oid)
     }
 
+    /// The pane shows the working changes.
+    pub fn is_wip(&self) -> bool {
+        matches!(self.mode, Mode::Wip)
+    }
+
     /// The whole tree of the commit on show, once it was listed.
     pub(super) fn tree_on_show(&self) -> Option<Arc<Vec<std::path::PathBuf>>> {
         let Mode::Commit(node, _) = &self.mode else {

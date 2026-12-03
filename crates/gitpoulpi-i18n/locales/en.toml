@@ -13538,6 +13538,8 @@ help_esc = "Drop the author filter (when nothing nearer, like a selection, wants
 [desktop]
 # context: the Theme choice of the desktop Settings that follows the desktop's light or dark appearance (GitPoulpi Dark or GitPoulpi Light)
 theme_system = "System (follows the desktop)"
+# context: help of the Theme row in the desktop Settings: the desktop's own wording of [settings_ui] theme_help (the desktop lists no theme files of its own); System follows the desktop's light or dark appearance, live
+theme_help = "Colors of the whole interface. Moving through the list previews each theme; Enter keeps it, Esc goes back. System follows the desktop's light or dark appearance and switches when it does."
 # context: status line after an action finished; {title} is the label of the button that started it
 finished = "{title}: done"
 # context: status line while daemon jobs run

@@ -68,6 +68,8 @@ pub(super) struct ColumnState {
     /// Width of the header row as last measured; read by the next render.
     avail: Rc<Cell<f32>>,
     pub drag: Option<Drag>,
+    /// The column edge under the pointer: its line is lit (`util::splitter`).
+    pub hovered_edge: Option<Col>,
     pub head: Option<HeadDrag>,
     /// Left edge of the header row as last measured (window coordinates).
     origin: Rc<Cell<f32>>,
@@ -88,6 +90,7 @@ impl ColumnState {
             widths: PrefsStore::get(cx).columns_for(repo),
             avail: Rc::new(Cell::new(ASSUMED_WIDTH)),
             drag: None,
+            hovered_edge: None,
             head: None,
             origin: Rc::new(Cell::new(0.0)),
             order: Order::default().drawing_changes(),
@@ -432,25 +435,70 @@ impl LogPanel {
         }
     }
 
-    /// A drag handle on a column edge: right edge for columns left of Message, left edge for those
-    /// right of it (so the Message column always absorbs the change).
+    /// Every column edge's grab band, over the header and the whole list (the Graph column's edges
+    /// included): drawn above the header and the rows' graph canvases, lit in the accent colour on hover
+    /// and while dragged (`util::splitter`). The bands are placed in the box that holds the header and
+    /// the list.
+    pub(super) fn edge_grips(
+        &self,
+        skin: &Skin,
+        cx: &mut Context<Self>,
+    ) -> Vec<gpui_kit::AnyElement> {
+        let spans = self.columns.spans();
+        let message_at = spans.iter().position(|(c, ..)| *c == LogColumn::Message);
+        spans
+            .iter()
+            .enumerate()
+            .filter_map(|(i, (col, at, w))| {
+                let sized = order::sized(*col)?;
+                // Columns after Message hold their handle on the left edge: Message absorbs the change.
+                let left_edge = message_at.is_some_and(|m| i > m);
+                let x = if left_edge { *at } else { at + w } - self.columns.hscroll;
+                Some(
+                    self.handle(sized, left_edge, x, skin, cx)
+                        .into_any_element(),
+                )
+            })
+            .collect()
+    }
+
+    /// A drag handle on a column edge, `x` pixels into the Log: right edge for columns left of Message,
+    /// left edge for those right of it (so the Message column always absorbs the change).
     fn handle(
         &self,
         col: Col,
         left_edge: bool,
+        x: f32,
         skin: &Skin,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
-        let held = self.columns.drag.is_some_and(|d| d.col == col);
+        // Lit while dragged, and while the pointer is on the band (tracked here rather than left to a
+        // paint-time hover style, so the line is lit in the layout too).
+        let lit = self.columns.drag.is_some_and(|d| d.col == col)
+            || self.columns.hovered_edge == Some(col);
         let handle = crate::util::splitter::grip(
             format!("log-handle-{}", col as usize),
             crate::util::splitter::Line::Vertical,
-            held,
+            lit,
             Some(skin.border),
             skin,
         )
         .absolute()
         .top_0()
+        .bottom_0()
+        .h_auto()
+        .left(px(x - crate::zoom::scale(crate::util::splitter::GRIP) / 2.0))
+        .on_hover(cx.listener(move |this, over: &bool, _, cx| {
+            let now = if *over {
+                Some(col)
+            } else {
+                this.columns.hovered_edge.filter(|c| *c != col)
+            };
+            if this.columns.hovered_edge != now {
+                this.columns.hovered_edge = now;
+                cx.notify();
+            }
+        }))
         .on_mouse_down(
             MouseButton::Left,
             cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, window, cx| {
@@ -470,14 +518,9 @@ impl LogPanel {
                 cx.stop_propagation();
             }),
         );
-        let half = zpx(-crate::util::splitter::GRIP / 2.0);
-        // Over the header cell beside it too (painted later in the tree, it took the half of the band
-        // past the edge): deferred, the band is on top of both cells.
-        gpui_kit::deferred(if left_edge {
-            handle.left(half)
-        } else {
-            handle.right(half)
-        })
+        // Over the cells on both sides of the edge, the header and the rows' graph canvases (painted later
+        // in the tree): deferred, the band is on top of them all.
+        gpui_kit::deferred(handle).with_priority(1)
     }
 
     /// Records the header's width after layout and asks for one more frame when it changed, so the
@@ -507,7 +550,6 @@ impl LogPanel {
     pub(super) fn header(&self, skin: &Skin, cx: &mut Context<Self>) -> impl IntoElement {
         let l = self.columns.layout();
         let shown = self.columns.order.shown();
-        let message_at = shown.iter().position(|c| *c == LogColumn::Message);
         let mut cells = h_flex().h_full().flex_none();
         for (i, col) in shown.iter().copied().enumerate() {
             let sized = order::sized(col);
@@ -521,11 +563,6 @@ impl LogPanel {
                 self.columns.picked == Some(col),
                 skin,
             );
-            if let Some(c) = sized {
-                // Columns after Message hold their handle on the left edge: Message absorbs the change.
-                let left_edge = message_at.is_some_and(|m| i > m);
-                cell = cell.child(self.handle(c, left_edge, skin, cx));
-            }
             if col == LogColumn::Author {
                 cell = cell.child(self.funnel(skin, cx));
             }
@@ -673,6 +710,7 @@ mod tests {
             widths: ColumnWidths::default(),
             avail: Rc::new(Cell::new(1200.0)),
             drag: None,
+            hovered_edge: None,
             head: None,
             origin: Rc::new(Cell::new(0.0)),
             order: Order::default().drawing_changes(),

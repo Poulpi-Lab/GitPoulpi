@@ -23,6 +23,7 @@ mod log_audit_rows_window;
 mod log_audit_search_window;
 mod log_columns_window;
 mod log_commands_window;
+mod log_drop_pick_window;
 mod log_gestures_window;
 mod log_pr_drop_window;
 mod rebase_view_window;

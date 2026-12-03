@@ -434,7 +434,7 @@ impl Workspace {
             }],
             fields: vec![Field::text(
                 m::DIRECTORIES.get(),
-                m::DIRECTORIES_HINT.get(),
+                m::DIRECTORIES_HINT,
                 &if state.enabled {
                     state.dirs.join(" ")
                 } else {
@@ -461,14 +461,16 @@ impl Workspace {
         form.update(cx, |f, cx| {
             f.add_note(0, m::NOTE.get().to_string(), cx);
             f.set_hints(
-                vec![
-                    ("Tab".to_string(), msg::dialog::HINT_NEXT.get().to_string()),
-                    ("Enter".to_string(), m::HINT_APPLY.get().to_string()),
-                    (
-                        "Ctrl+U".to_string(),
-                        msg::dialog::HINT_CLEAR_FIELD.get().to_string(),
-                    ),
-                ],
+                || {
+                    vec![
+                        ("Tab".to_string(), msg::dialog::HINT_NEXT.get().to_string()),
+                        ("Enter".to_string(), m::HINT_APPLY.get().to_string()),
+                        (
+                            "Ctrl+U".to_string(),
+                            msg::dialog::HINT_CLEAR_FIELD.get().to_string(),
+                        ),
+                    ]
+                },
                 cx,
             );
             // Back to a full checkout: only offered while the checkout is sparse.
@@ -625,7 +627,7 @@ impl Workspace {
                     ),
                     Field::text(
                         msg::remotes::FORM_PUSH_URL.get(),
-                        m::FORM_PUSH_PLACEHOLDER.get(),
+                        m::FORM_PUSH_PLACEHOLDER,
                         "",
                     ),
                 ],
@@ -707,7 +709,7 @@ impl Workspace {
                     ),
                     Field::text(
                         msg::remotes::FORM_PUSH_URL.get(),
-                        m::FORM_PUSH_PLACEHOLDER.get(),
+                        m::FORM_PUSH_PLACEHOLDER,
                         // Empty when the remote pushes where it fetches (the terminal UI's rule).
                         old.push_url
                             .as_deref()

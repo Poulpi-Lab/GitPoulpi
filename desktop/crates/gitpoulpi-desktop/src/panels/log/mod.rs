@@ -30,6 +30,7 @@ mod pill_menu;
 mod pills;
 mod ref_menu;
 mod rows;
+pub use rows::Tint;
 mod search;
 mod stats;
 pub mod tips;
@@ -392,9 +393,8 @@ impl LogPanel {
         self.data.layout.graphic(entry)
     }
 
-    /// The background band row `ix` is painted with when it is not selected (the row tint), as the row
-    /// draws it.
-    pub fn row_band(&self, ix: usize, cx: &App) -> Option<gpui_kit::Hsla> {
+    /// The row tint of row `ix` inside its Graph cell (band and edge bar), as the row draws it.
+    pub fn row_band(&self, ix: usize, cx: &App) -> Option<rows::Tint> {
         let skin = cx.global::<Skin>();
         let palette = crate::graph::Palette {
             lanes: skin.lanes.clone(),
@@ -407,6 +407,7 @@ impl LogPanel {
             tint_share(crate::prefs::PrefsStore::get(cx)),
             graphic.as_ref(),
             &palette,
+            self.columns.layout().graph_w,
         )
     }
 
@@ -572,14 +573,22 @@ impl Render for LogPanel {
             // While a column edge or a header is held, the pointer is followed window-wide.
             .when(self.columns.dragging(), |d| d.child(self.drag_tracker(cx)))
             .when(self.search.open, |d| d.child(self.search_bar(&skin, cx)))
-            .child(self.header(&skin, cx))
+            // The header and the list in one box, so the column edges' grab bands run over both.
             .child(
-                div()
+                gpui_kit::component::v_flex()
                     .relative()
                     .flex_1()
                     .min_h_0()
-                    .child(list)
-                    .child(Scrollbar::vertical(&self.scroll)),
+                    .child(self.header(&skin, cx))
+                    .child(
+                        div()
+                            .relative()
+                            .flex_1()
+                            .min_h_0()
+                            .child(list)
+                            .child(Scrollbar::vertical(&self.scroll)),
+                    )
+                    .children(self.edge_grips(&skin, cx)),
             )
             .children(self.menu.clone())
             .children(self.ref_popup_overlay(&skin, cx))

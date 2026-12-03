@@ -34,8 +34,8 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, uniform_list, App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global,
     InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Render, ScrollStrategy,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Task,
-    UniformListScrollHandle, WeakEntity, Window,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Task, UniformListScrollHandle,
+    WeakEntity, Window,
 };
 
 use crate::theme::Skin;
@@ -232,32 +232,28 @@ impl FolderPicker {
             let repos = &crate::prefs::PrefsStore::get(cx).common().repos;
             (repos.show_hidden, repos.show_siblings)
         };
-        let field = |placeholder: SharedString,
-                     value: &str,
-                     window: &mut Window,
-                     cx: &mut Context<Self>| {
-            let value = value.to_string();
-            cx.new(|cx| {
-                let mut s = InputState::new(window, cx).placeholder(placeholder);
-                if !value.is_empty() {
-                    s.set_value(value, window, cx);
-                }
-                s
-            })
-        };
+        // The hint follows the language: a picker left open during a switch reads in the new one.
+        let field =
+            |hint: gitpoulpi_i18n::M, value: &str, window: &mut Window, cx: &mut Context<Self>| {
+                let value = value.to_string();
+                let input = cx.new(|cx| {
+                    let mut s = InputState::new(window, cx).placeholder(hint.get());
+                    if !value.is_empty() {
+                        s.set_value(value, window, cx);
+                    }
+                    s
+                });
+                crate::hints::follow(&input, move || hint.get().to_string(), cx);
+                input
+            };
         let path_in = field(
-            msg::folder_picker::PATH_HINT.get().into(),
+            msg::folder_picker::PATH_HINT,
             &dir.display().to_string(),
             window,
             cx,
         );
-        let filter_in = field(msg::folder_picker::FILTER_HINT.get().into(), "", window, cx);
-        let new_in = field(
-            msg::folder_picker::NEW_FOLDER_HINT.get().into(),
-            "",
-            window,
-            cx,
-        );
+        let filter_in = field(msg::folder_picker::FILTER_HINT, "", window, cx);
+        let new_in = field(msg::folder_picker::NEW_FOLDER_HINT, "", window, cx);
         let subs = vec![
             cx.subscribe_in(
                 &path_in,
@@ -406,6 +402,12 @@ impl FolderPicker {
     }
 
     /// The folders that could continue what was typed, best first.
+    /// The hints of the path and filter fields, as drawn now (tests).
+    pub fn field_hints(&self, cx: &App) -> [String; 2] {
+        [&self.path_in, &self.filter_in]
+            .map(|i| i.read(cx).presentation().placeholder().to_string())
+    }
+
     pub fn completions(&self, cx: &App) -> Vec<DirEntryInfo> {
         if !self.typing {
             return Vec::new();

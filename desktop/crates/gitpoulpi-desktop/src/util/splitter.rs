@@ -1,0 +1,104 @@
+//! Every splitter of the desktop looks and grabs the same: a band [`GRIP`] pixels thick centred on the line
+//! it moves (easy to aim, and narrow enough to leave the content and the scrollbars beside it their
+//! presses), the resize cursor of its axis, and the line lit in the accent colour while the pointer is on
+//! the band or while it is dragged (the terminal UI lights a grab strip the same way,
+//! `pane_layout::paint_resize_strip`). The panes' own dividers are the kit's resize handles: they get the
+//! same lit line through [`pane_handle`].
+
+use crate::theme::Skin;
+use crate::zoom::zpx;
+use gpui_kit::base::{ResizeHandleContext, ResizeHandleRenderer, ResizeHandleState};
+use gpui_kit::prelude::FluentBuilder as _;
+use gpui_kit::{
+    div, px, AnyElement, App, Axis, Div, Hsla, InteractiveElement as _, IntoElement as _,
+    ParentElement as _, SharedString, Stateful, Styled as _, Window,
+};
+
+/// How thick a splitter's grab band is, in pixels at 100 %.
+pub const GRIP: f32 = 8.0;
+
+/// The line a splitter moves: `Vertical` sits between side-by-side boxes (it resizes widths),
+/// `Horizontal` between stacked ones.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Line {
+    Vertical,
+    Horizontal,
+}
+
+/// The splitter `name` (its element id, its `debug_selector` and its hover group): a band [`GRIP`] thick
+/// across the whole length of its parent, the line centred in it. `rest` is the line's colour while
+/// nothing touches it (`None`: not drawn), `held` lights it while it is dragged. The caller places the
+/// band (in the flow, or `absolute` with half of [`GRIP`] on either side of the boundary) and adds the
+/// press.
+pub fn grip(
+    name: impl Into<SharedString>,
+    line: Line,
+    held: bool,
+    rest: Option<Hsla>,
+    skin: &Skin,
+) -> Stateful<Div> {
+    let name: SharedString = name.into();
+    let accent = skin.accent;
+    let selector = name.clone();
+    let group = name.clone();
+    let rest = rest.unwrap_or(gpui_kit::transparent_black());
+    let mark = div()
+        .debug_selector({
+            let selector = selector.clone();
+            move || format!("{selector}-line")
+        })
+        .flex_none()
+        .when(held, |d| d.bg(accent))
+        .when(!held, |d| d.bg(rest));
+    let band = div()
+        .id(gpui_kit::ElementId::Name(name.clone()))
+        .debug_selector(move || selector.to_string())
+        .group(group.clone())
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center();
+    match line {
+        Line::Vertical => band.w(zpx(GRIP)).h_full().cursor_col_resize().child(
+            mark.h_full()
+                .w(px(if held { 2.0 } else { 1.0 }))
+                .group_hover(group, move |s| s.bg(accent).w(px(2.0))),
+        ),
+        Line::Horizontal => band.h(zpx(GRIP)).w_full().cursor_row_resize().child(
+            mark.w_full()
+                .h(px(if held { 2.0 } else { 1.0 }))
+                .group_hover(group, move |s| s.bg(accent).h(px(2.0))),
+        ),
+    }
+}
+
+/// The look of the panes' dividers (the kit's resize handles, whose band is already about [`GRIP`] wide):
+/// the hairline at rest, the accent line under the pointer, pressed and dragged.
+pub fn pane_handle() -> ResizeHandleRenderer {
+    std::rc::Rc::new(|handle, window, cx| Some(pane_line(handle, window, cx)))
+}
+
+fn pane_line(handle: &ResizeHandleContext, _: &mut Window, cx: &mut App) -> AnyElement {
+    let skin = cx.global::<Skin>();
+    let lit = handle.state() != ResizeHandleState::Idle;
+    let (color, thick) = if lit {
+        (skin.accent, 2.0)
+    } else {
+        (skin.border, 1.0)
+    };
+    let tag = if lit {
+        "pane-divider-lit"
+    } else {
+        "pane-divider-rest"
+    };
+    let line = div()
+        .debug_selector(move || tag.to_string())
+        .flex_none()
+        .bg(color);
+    match handle.axis() {
+        // The handle's content box is the 1 px line: a 2 px one hangs half a pixel on either side.
+        Axis::Horizontal => line.h_full().w(px(thick)).ml(px((1.0 - thick) / 2.0)),
+        _ => line.w_full().h(px(thick)).mt(px((1.0 - thick) / 2.0)),
+    }
+    .into_any_element()
+}

@@ -3,6 +3,7 @@
 pub mod bar_fit;
 pub mod patch;
 pub mod path_label;
+pub mod splitter;
 
 #[cfg(test)]
 mod tests {

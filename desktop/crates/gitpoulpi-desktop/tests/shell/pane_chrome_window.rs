@@ -1,0 +1,195 @@
+//! The panes' chrome with real gestures on the headless window: the Refs pane's title row (one chevron, the
+//! Filter box's title on its border), the pane dividers (a wide grab zone lit under the pointer and while
+//! dragged) and the layout of a narrow or short window (the side panes yield before the centre).
+
+use crate::gesture_common::{bounds, fills, settle};
+use crate::tabs_common::*;
+
+use gpui_kit::{px, AnyWindowHandle, Modifiers, Pixels, Point, TestAppContext, VisualTestContext};
+
+fn resize(cx: &mut TestAppContext, window: AnyWindowHandle, w: f32, h: f32) {
+    let v = VisualTestContext::from_window(window, cx);
+    v.simulate_resize(gpui_kit::size(px(w), px(h)));
+    v.run_until_parked();
+    settle(cx, window);
+}
+
+fn window_of(cx: &mut TestAppContext, w: f32, h: f32) -> Win {
+    let repo = repo_with(2);
+    let win = open_on(cx, repo.root());
+    std::mem::forget(repo);
+    resize(cx, win.window, w, h);
+    win
+}
+
+fn hover(cx: &mut TestAppContext, window: AnyWindowHandle, at: Point<Pixels>) {
+    let mut v = VisualTestContext::from_window(window, cx);
+    v.simulate_mouse_move(at, None, Modifiers::default());
+    v.run_until_parked();
+    settle(cx, window);
+}
+
+// -- the Refs pane's title row ------------------------------------------------------------------------------
+
+#[gpui_kit::test]
+fn the_refs_title_row_has_one_chevron_and_the_filter_title_sits_on_the_border(
+    cx: &mut TestAppContext,
+) {
+    let w = window_of(cx, 1400.0, 900.0);
+    let window = w.window;
+    // One chevron: the pane's collapse button at the end of the title row, centred on it, and nothing of
+    // the row itself drawn where it is (the row used to end with a second, dead chevron).
+    let header = bounds(cx, window, "refs-header");
+    let end = bounds(cx, window, "refs-header-end");
+    let chevron = bounds(cx, window, "refs-collapse");
+    assert!(
+        end.right() <= chevron.left(),
+        "the row's content stops before the chevron: {end:?} {chevron:?}"
+    );
+    assert!(
+        (chevron.center().y - header.center().y).abs() <= px(1.5),
+        "centred on the title row: {chevron:?} {header:?}"
+    );
+    assert!(chevron.right() <= header.right() + px(1.0) && chevron.left() > header.left());
+    // The Filter box: its title straddles the top border and never reaches down over the field.
+    let frame = bounds(cx, window, "refs-filter-box");
+    let title = bounds(cx, window, "refs-filter-title");
+    let field = bounds(cx, window, "refs-filter-field");
+    assert!(
+        title.top() < frame.top() && title.bottom() > frame.top(),
+        "on the border: {title:?} {frame:?}"
+    );
+    assert!(
+        title.bottom() <= field.top(),
+        "the title leaves the field alone: {title:?} {field:?}"
+    );
+    assert!(field.bottom() <= frame.bottom());
+}
+
+// -- the splitters ------------------------------------------------------------------------------------------
+
+fn accent(cx: &mut TestAppContext) -> gpui_kit::Hsla {
+    cx.update(|cx| cx.global::<gitpoulpi_desktop::theme::Skin>().accent)
+}
+
+/// Whether an accent fill is painted inside `area` (a lit splitter line).
+fn lit_in(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    area: gpui_kit::Bounds<Pixels>,
+) -> bool {
+    let accent = accent(cx);
+    fills(cx, window).iter().any(|p| {
+        p.bounds.intersects(&area)
+            && (p.color.h - accent.h).abs() < 0.01
+            && (p.color.s - accent.s).abs() < 0.01
+            && (p.color.l - accent.l).abs() < 0.01
+    })
+}
+
+/// A thin strip of `width` around the vertical line at `x`, `top..bottom`.
+fn strip_at(x: Pixels, top: Pixels, bottom: Pixels, width: f32) -> gpui_kit::Bounds<Pixels> {
+    gpui_kit::Bounds::new(
+        Point::new(x - px(width / 2.0), top),
+        gpui_kit::size(px(width), bottom - top),
+    )
+}
+
+fn press_move(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    from: Point<Pixels>,
+    to: Point<Pixels>,
+) {
+    let mut v = VisualTestContext::from_window(window, cx);
+    let m = Modifiers::default();
+    v.simulate_mouse_move(from, None, m);
+    v.simulate_mouse_down(from, gpui_kit::MouseButton::Left, m);
+    for i in 1..=6 {
+        let t = i as f32 / 6.0;
+        let p = Point::new(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t);
+        v.simulate_mouse_move(p, gpui_kit::MouseButton::Left, m);
+    }
+    v.run_until_parked();
+    settle(cx, window);
+}
+
+fn release(cx: &mut TestAppContext, window: AnyWindowHandle, at: Point<Pixels>) {
+    let mut v = VisualTestContext::from_window(window, cx);
+    v.simulate_mouse_up(at, gpui_kit::MouseButton::Left, Modifiers::default());
+    v.run_until_parked();
+    settle(cx, window);
+}
+
+#[gpui_kit::test]
+fn a_pane_divider_lights_under_the_pointer_and_while_dragged_from_beside_its_line(
+    cx: &mut TestAppContext,
+) {
+    let w = window_of(cx, 1400.0, 900.0);
+    let window = w.window;
+    let ws = w.ws(cx, 0);
+    // The Refs / centre divider: the Refs pane's right edge (its collapse button sits 6 px inside it).
+    let refs = bounds(cx, window, "refs-collapse");
+    let x = refs.right() + px(6.0);
+    let y = refs.bottom() + px(200.0);
+    let line = strip_at(x, y - px(20.0), y + px(20.0), 4.0);
+    assert!(
+        !lit_in(cx, window, line),
+        "at rest the divider is the hairline"
+    );
+    // 3 px beside the line is still the divider: lit, with the pointer anywhere along it.
+    let beside = Point::new(x + px(3.0), y);
+    hover(cx, window, beside);
+    assert!(lit_in(cx, window, line), "lit under the pointer");
+    // Dragged from there: the Refs pane follows and the line stays lit while held.
+    let before = ws.read_with(cx, |ws, cx| ws.pane_widths(cx))[0];
+    let to = Point::new(beside.x + px(60.0), y);
+    press_move(cx, window, beside, to);
+    let held = strip_at(x + px(60.0), y - px(20.0), y + px(20.0), 6.0);
+    assert!(lit_in(cx, window, held), "lit while dragged");
+    release(cx, window, to);
+    let after = ws.read_with(cx, |ws, cx| ws.pane_widths(cx))[0];
+    assert!(
+        (after - before - 60.0).abs() <= 4.0,
+        "the drag from beside the line moved it: {before} -> {after}"
+    );
+    // The pointer gone, back to the hairline.
+    hover(cx, window, Point::new(x + px(300.0), y));
+    let rest = strip_at(x + px(60.0), y - px(20.0), y + px(20.0), 4.0);
+    assert!(!lit_in(cx, window, rest), "unlit once the pointer left");
+}
+
+#[gpui_kit::test]
+fn a_section_splitter_grabs_beside_its_line_and_lights_while_dragged(cx: &mut TestAppContext) {
+    let w = window_of(cx, 1400.0, 900.0);
+    let window = w.window;
+    let ws = w.ws(cx, 0);
+    let band = bounds(cx, window, "sec-split-0");
+    assert!(
+        band.size.height >= px(8.0),
+        "the band is wide enough to aim at: {band:?}"
+    );
+    let line = bounds(cx, window, "sec-split-0-line");
+    assert!(!lit_in(cx, window, line), "nothing drawn at rest");
+    // 3.5 px below the line's centre: the band (8 px, centred) still holds it.
+    let at = Point::new(band.center().x, band.center().y + px(3.5));
+    hover(cx, window, at);
+    let line = bounds(cx, window, "sec-split-0-line");
+    assert!(lit_in(cx, window, line), "lit under the pointer");
+    let before = ws.read_with(cx, |ws, cx| {
+        ws.refs
+            .read(cx)
+            .section_rows_shown(gitpoulpi_desktop::panels::refs::SectionKind::Local)
+    });
+    let to = Point::new(at.x, at.y + px(48.0));
+    press_move(cx, window, at, to);
+    let line = bounds(cx, window, "sec-split-0-line");
+    assert!(lit_in(cx, window, line), "lit while dragged");
+    release(cx, window, to);
+    let after = ws.read_with(cx, |ws, cx| {
+        ws.refs
+            .read(cx)
+            .section_rows_shown(gitpoulpi_desktop::panels::refs::SectionKind::Local)
+    });
+    assert_eq!(after, before + 2, "48 px is two rows: {before} -> {after}");
+}

@@ -441,45 +441,43 @@ impl LogPanel {
         skin: &Skin,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
-        let border = skin.border;
-        let hover = skin.border_focused;
-        let id: SharedString = format!("col-handle-{}", col as usize).into();
-        let handle = div()
-            .id(id)
-            .debug_selector(move || format!("log-handle-{}", col as usize))
-            .absolute()
-            .top_0()
-            .h_full()
-            .w(zpx(7.0))
-            .cursor_col_resize()
-            .flex()
-            .justify_center()
-            .child(div().w(zpx(1.0)).h_full().bg(border))
-            .hover(move |s| s.bg(hover.opacity(0.35)))
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, window, cx| {
-                    if ev.click_count >= 2 {
-                        this.fit(col, window, cx);
-                        this.persist_columns(cx);
-                        cx.notify();
-                    } else {
-                        let start_w = this.columns.layout().get(col);
-                        this.columns.drag = Some(Drag {
-                            col,
-                            start_x: ev.position.x.as_f32(),
-                            start_w,
-                            left_edge,
-                        });
-                    }
-                    cx.stop_propagation();
-                }),
-            );
-        if left_edge {
-            handle.left(zpx(-3.0))
+        let held = self.columns.drag.is_some_and(|d| d.col == col);
+        let handle = crate::util::splitter::grip(
+            format!("log-handle-{}", col as usize),
+            crate::util::splitter::Line::Vertical,
+            held,
+            Some(skin.border),
+            skin,
+        )
+        .absolute()
+        .top_0()
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, window, cx| {
+                if ev.click_count >= 2 {
+                    this.fit(col, window, cx);
+                    this.persist_columns(cx);
+                    cx.notify();
+                } else {
+                    let start_w = this.columns.layout().get(col);
+                    this.columns.drag = Some(Drag {
+                        col,
+                        start_x: ev.position.x.as_f32(),
+                        start_w,
+                        left_edge,
+                    });
+                }
+                cx.stop_propagation();
+            }),
+        );
+        let half = zpx(-crate::util::splitter::GRIP / 2.0);
+        // Over the header cell beside it too (painted later in the tree, it took the half of the band
+        // past the edge): deferred, the band is on top of both cells.
+        gpui_kit::deferred(if left_edge {
+            handle.left(half)
         } else {
-            handle.right(zpx(-3.0))
-        }
+            handle.right(half)
+        })
     }
 
     /// Records the header's width after layout and asks for one more frame when it changed, so the

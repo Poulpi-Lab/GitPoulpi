@@ -1488,15 +1488,14 @@ impl Render for FolderPicker {
                             .child(left_list),
                     )
                     .child(
-                        div()
-                            .id("picker-splitter")
-                            .debug_selector(|| "picker-splitter".into())
-                            .w(zpx(6.0))
-                            .h_full()
-                            .flex_none()
-                            .cursor_col_resize()
-                            .hover(|d| d.bg(skin.hover))
-                            .on_mouse_down(
+                        crate::util::splitter::grip(
+                            "picker-splitter",
+                            crate::util::splitter::Line::Vertical,
+                            self.dragging,
+                            None,
+                            &skin,
+                        )
+                        .on_mouse_down(
                                 gpui_kit::MouseButton::Left,
                                 cx.listener(|this, ev: &gpui_kit::MouseDownEvent, _, cx| {
                                     cx.stop_propagation();

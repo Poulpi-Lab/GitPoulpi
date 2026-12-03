@@ -1083,7 +1083,9 @@ impl Render for Workspace {
         let log_badge = (self.column_state(window, cx) != ColumnState::Graph)
             .then(|| crate::commands::nav_badges::char_for(NavTarget::Log, cx))
             .flatten();
-        let mut panes = h_resizable("gp-panes").with_state(&self.panes);
+        let mut panes = h_resizable("gp-panes")
+            .with_state(&self.panes)
+            .with_handle_appearance(crate::util::splitter::pane_handle());
         // The side panes keep their slot when hidden (the group gives a hidden panel no room and keeps
         // its size), so the centre does not inherit a neighbour's width when one is collapsed.
         panes = panes

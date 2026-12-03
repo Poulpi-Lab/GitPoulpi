@@ -350,6 +350,11 @@ pub fn reset_top(window: &mut Window, cx: &mut App) -> bool {
     true
 }
 
+/// The id of the dialog on top.
+pub fn top_id(cx: &mut App) -> Option<&'static str> {
+    store(cx).live.last().map(|l| l.id)
+}
+
 /// Whether a framed dialog is open.
 pub fn any_live(cx: &mut App) -> bool {
     !store(cx).live.is_empty()
@@ -482,6 +487,7 @@ where
             )
             .child(grip(id, Grip::Title))
             .child(view.clone())
+            .children(crate::commands::dialog_badges::overlay(id, cx))
             .when_resizable(resizable, id)
             .when(arranging, |d| {
                 let hint = gitpoulpi_i18n::msg::dialog_frame::arrange_hint("Enter");
@@ -543,6 +549,12 @@ fn record(cx: &mut App, frame: Frame, b: Bounds<Pixels>) {
         rect,
         min: frame.min.map(|_| frame.min_px()),
     };
+    // The `Ctrl+N` badges: the controls the content records from here on are this dialog's.
+    let surface = Bounds::new(
+        Point::new(px(rect.x), px(rect.y)),
+        gpui_kit::size(px(rect.w), px(rect.h)),
+    );
+    crate::commands::dialog_badges::begin(frame.id, b, surface, cx);
     let s = store(cx);
     let applied = s.applied_top.get(frame.id).copied().unwrap_or(0.0);
     s.top0.insert(frame.id, rect.y - applied);

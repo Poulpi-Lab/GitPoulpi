@@ -2,6 +2,7 @@
 //! description of several lines. The reword and amend popup and the interactive rebase's Reword row use the
 //! same pair, so a message is edited the same way everywhere (the terminal UI embeds one form in the other).
 
+use crate::commands::dialog_badges::NavSpot as _;
 use crate::zoom::zpx;
 use gitpoulpi_app::reword::split_message;
 use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
@@ -151,7 +152,7 @@ impl MessageFields {
                                     .child(remaining.to_string()),
                             ),
                     )
-                    .child(Input::new(&self.summary)),
+                    .child(div().child(Input::new(&self.summary)).nav_spot()),
             )
             .child(
                 v_flex()
@@ -162,7 +163,11 @@ impl MessageFields {
                             .text_color(skin.muted)
                             .child(SharedString::from(description_label)),
                     )
-                    .child(Textarea::new(&self.description).h(zpx(110.0))),
+                    .child(
+                        div()
+                            .child(Textarea::new(&self.description).h(zpx(110.0)))
+                            .nav_spot(),
+                    ),
             )
     }
 }

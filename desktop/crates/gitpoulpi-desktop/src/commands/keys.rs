@@ -118,6 +118,9 @@ pub fn begin_prefix(ctx: Ctx, cx: &mut App) {
 /// The hint strip of the pending prefix chord: the terminal UI's own list, every key of the mode with what
 /// it does and Esc to cancel. `None` while no prefix waits.
 pub fn pending_hint(cx: &App) -> Option<String> {
+    if super::dialog_badges::armed(cx) {
+        return Some(super::dialog_badges::hint());
+    }
     let ctx = cx.try_global::<PendingPrefix>().and_then(|p| p.0)?;
     #[cfg(feature = "ai")]
     let ai_on = crate::ai::enabled();
@@ -133,6 +136,12 @@ pub fn pending_hint(cx: &App) -> Option<String> {
 /// The pending hint as the terminal UI's footer rows: wrapped to `cols` columns, at most four, a `Ctrl+N` line
 /// that left keys out closing with `?=all keys`. `None` while no prefix waits.
 pub fn pending_hint_rows(cols: usize, cx: &App) -> Option<Vec<String>> {
+    if super::dialog_badges::armed(cx) {
+        return Some(super::prefix_hint::wrap_hint(
+            &super::dialog_badges::hint(),
+            cols.max(1),
+        ));
+    }
     let ctx = cx.try_global::<PendingPrefix>().and_then(|p| p.0)?;
     #[cfg(feature = "ai")]
     let ai_on = crate::ai::enabled();
@@ -232,38 +241,52 @@ fn in_popup(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -> bool {
 }
 
 /// The keyboard twin of the dialog frame (the terminal's `dialog_frame_key`), before any dialog or picker
-/// reads the key: `Alt+G` (`palette.arrange`) arranges the dialog on top, `Ctrl+N` over a dialog waits for
-/// `m` (`nav_prefix.arrange_dialog`), anything else cancels it.
+/// reads the key: `Alt+G` (`palette.arrange`) arranges the dialog on top; `Ctrl+N` over a dialog puts a
+/// badge on each of its controls (`dialog_badges`), and the key after it presses that control, `m`
+/// (`nav_prefix.arrange_dialog`) arranges the dialog, anything else (Esc included) cancels.
 fn dialog_frame_key(ks: &Keystroke, window: &mut Window, cx: &mut App) -> bool {
+    use super::dialog_badges;
     use gitpoulpi_i18n::msg::dialog_frame as frame;
+    use gitpoulpi_i18n::msg::input as input_msg;
     if !crate::movable::any_live(cx) {
+        dialog_badges::disarm(window, cx);
         return false;
     }
     let Some(chord) = chord_of(ks) else {
         return false;
     };
     let km = keymap::current();
-    if cx
-        .try_global::<PendingPrefix>()
-        .and_then(|p| p.0)
-        .is_some_and(|c| c == Ctx::NavPrefix)
-    {
-        cx.set_global(PendingPrefix(None));
-        status::clear(cx);
-        if km.action_for(Ctx::NavPrefix, chord) == Some(Action::NavArrangeDialog) {
-            crate::movable::arrange_top(window, cx);
-            status::set(cx, frame::ARRANGING.get());
-        }
-        cx.refresh_windows();
-        return true;
-    }
     if km.action_exact(Ctx::Palette, chord) == Some(Action::PaletteArrange) {
+        dialog_badges::disarm(window, cx);
         crate::movable::arrange_top(window, cx);
         status::set(cx, frame::ARRANGING.get());
         return true;
     }
+    if dialog_badges::armed(cx) {
+        dialog_badges::disarm(window, cx);
+        status::clear(cx);
+        match km.action_for(Ctx::NavPrefix, chord) {
+            Some(Action::NavArrangeDialog) => {
+                status::set(cx, frame::ARRANGING.get());
+                crate::movable::arrange_top(window, cx);
+            }
+            // Another key of the mode means nothing over a dialog.
+            Some(_) => status::set(cx, input_msg::CANCELED.get()),
+            None => match chord.key {
+                Key::Char(c) if !chord.mods.alt => {
+                    if !dialog_badges::press(c, window, cx) {
+                        status::set(cx, input_msg::NAVIGATION_CANCELED.get());
+                    }
+                }
+                _ => status::set(cx, input_msg::CANCELED.get()),
+            },
+        }
+        cx.refresh_windows();
+        return true;
+    }
     if km.action_exact(Ctx::Global, chord) == Some(Action::GlobalNavPrefix) {
-        cx.set_global(PendingPrefix(Some(Ctx::NavPrefix)));
+        status::clear(cx);
+        dialog_badges::arm(window, cx);
         cx.refresh_windows();
         return true;
     }

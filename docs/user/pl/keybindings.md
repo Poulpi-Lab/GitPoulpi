@@ -1656,7 +1656,7 @@ i ich okna, karta oczekiwania i karta „pojawiła się gałąź” są opisane 
 | `Enter` / `l` | Wchodzi do listy zmienionych plików zaznaczonego commita |
 | `Enter` / `l` na wierszu pliku | Otwiera diff pliku pośrodku |
 | `Esc` / `h` | Wraca do commitów |
-| `Right` | (commit z więcej niż jednym refem) Otwiera listę jego pozostałych refów: `Up` / `Down` przesuwają, `Enter` robi checkout, `Esc` zamyka |
+| `Right` | (commit z więcej niż jednym refem) Otwiera listę jego pozostałych refów: `Up` / `Down` przesuwają, `Enter` robi checkout, `m` oznacza zaznaczony ref jako źródło upuszczenia, `Shift+M` upuszcza na nim oznaczony ref, `Esc` zamyka |
 | `f` | Otwiera pasek wyszukiwania (zob. [Wyszukiwanie](#wyszukiwanie)); to nigdy nie było `/`, więc wyszukiwanie w Logu się nie zmienia |
 | `/` | Przenosi fokus na pole filtra Refs (ten sam klawisz działa, gdy fokus ma panel Refs); wpisywany jako znak, gdy fokus ma pole tekstowe |
 | `c` | (przy niezatwierdzonych zmianach) Zaznacza wiersz WIP i ustawia kursor w jego polu opisu |

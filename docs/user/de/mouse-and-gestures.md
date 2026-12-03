@@ -322,6 +322,15 @@ und dann die Ref aufnehmen können.
 | Tag T auf einen beliebigen Branch, Remote-Branch oder Tag | **Tag T hierher verschieben**; markiert mit *(kein Fast-Forward: T wäre dann kein Vorfahre mehr)*, wenn das Ziel nicht vom Commit des Tags abstammt (Ihre Entscheidung); abgedunkelt *bereits dort*, wenn er schon auf diesem Commit liegt |
 | Tag T auf lokalen Branch Y | zusätzlich **Tag T in Y mergen** und, unter einer Linie, das seltenere **Y in Tag T mergen und den Tag verschieben** (ein Merge-Commit aus dem Commit des Tags und Y, detached, dann wandert der Tag darauf) |
 
+Eine Log-Zeile mit mehreren Refs zeigt eine Pille und ein Badge `+N`. Beim Ablegen darauf wird
+zuerst gefragt, welche Ref der Zeile Sie meinen (die Pille, auf der Sie abgelegt haben, steht
+oben und ist ausgewählt, `Enter` nimmt sie also); das folgende Menü nennt die gewählte Ref im
+Titel. Tragen Sie eine Ref über das Badge `+N`, öffnet sich darunter sofort das Popup mit den
+anderen Refs dieses Commits: Legen Sie sie auf einer seiner Zeilen ab, öffnet sich das Menü für
+genau diese Ref, ohne den Schritt „Welche Ref?“. Das Popup bleibt offen, solange der Zeiger auf
+dem Badge oder im Popup ist, und schließt sich, sobald das Ziehen beide verlässt. Eine Ref im
+Popup lässt sich auch herausziehen und auf jeder anderen Ref ablegen.
+
 Ändert die Aktion einen Branch, der nicht ausgecheckt ist, checkt GitPoulpi ihn zuerst
 aus. Lehnt git den Checkout ab, ändert sich nichts. Nur Tags lassen sich auf einem Tag
 ablegen, ein Branch nicht.
@@ -344,7 +353,10 @@ sagt, wohin Sie gehen müssen. Wählen Sie eine andere Ref in einem beliebigen A
 drücken Sie `Shift+M` (Palette: `Refs: Markierte Ref hier ablegen...`): Es erscheint dasselbe
 Menü wie beim Ziehen, und seine Zeilen laufen genau wie nach einem Ziehen. Die Markierung ist
 verbraucht, sobald das Menü offen ist; `Esc` oder `m` auf der markierten Ref entfernt sie
-früher. Der Palettenbefehl `Refs: Ausgewählte Ref auf dem ausgecheckten Branch ablegen...`
+früher. Ist das Popup mit den anderen Refs einer Log-Zeile offen (`Right` auf dem Commit),
+wirken `m`, `Shift+M` und ihre Palettenbefehle stattdessen auf die ausgewählte Zeile des Popups:
+`m` markiert diese Ref, `Shift+M` legt die markierte Ref darauf ab, und das Ablagemenü ersetzt
+das Popup. Der Palettenbefehl `Refs: Ausgewählte Ref auf dem ausgecheckten Branch ablegen...`
 öffnet das Menü für die ausgewählte Ref und den aktuellen Branch.
 
 ## Der rechte Bereich

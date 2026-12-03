@@ -1655,7 +1655,7 @@ cartão "uma branch apareceu" estão descritos em [fluxos de trabalho de branche
 | `Enter` / `l` | Entra na lista de arquivos alterados do commit selecionado |
 | `Enter` / `l` em uma linha de arquivo | Abre o diff do arquivo no centro |
 | `Esc` / `h` | Volta aos commits |
-| `Right` | (commit com mais de uma ref) Abre a lista das outras refs: `Up` / `Down` movem, `Enter` faz checkout, `Esc` fecha |
+| `Right` | (commit com mais de uma ref) Abre a lista das outras refs: `Up` / `Down` movem, `Enter` faz checkout, `m` marca a ref selecionada como origem do soltar, `Shift+M` solta a ref marcada sobre ela, `Esc` fecha |
 | `f` | Abre a barra de busca (veja [Busca](#busca)) |
 | `c` | (com alterações não commitadas) Seleciona a linha WIP e põe o cursor no campo de mensagem dela |
 | `Enter` na linha WIP | Põe o cursor no campo de mensagem da linha WIP |

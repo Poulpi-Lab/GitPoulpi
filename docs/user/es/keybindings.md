@@ -1668,7 +1668,7 @@ tarjeta «ha aparecido una rama» se describen en [Flujos de trabajo de ramas](b
 | `Enter` / `l` | Entrar en la lista de archivos modificados del commit seleccionado |
 | `Enter` / `l` en una fila de archivo | Abrir el diff del archivo en el centro |
 | `Esc` / `h` | Volver a los commits |
-| `Right` | (commit con más de una ref) Abrir la lista de sus otras refs: `Up` / `Down` mueven, `Enter` hace checkout, `Esc` cierra |
+| `Right` | (commit con más de una ref) Abrir la lista de sus otras refs: `Up` / `Down` mueven, `Enter` hace checkout, `m` marca la ref seleccionada como origen de arrastre, `Shift+M` suelta sobre ella la ref marcada, `Esc` cierra |
 | `f` | Abrir la barra de búsqueda (consulta [Búsqueda](#búsqueda)); nunca fue `/`, así que la búsqueda del Log no cambia |
 | `/` | Dar el foco al campo de filtro de Refs (la misma tecla lo hace cuando el panel Refs tiene el foco); se escribe como carácter cuando un campo de texto tiene el foco |
 | `c` | (con cambios sin commit) Seleccionar la fila WIP y poner el cursor en su campo de mensaje |

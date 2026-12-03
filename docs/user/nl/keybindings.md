@@ -1665,7 +1665,7 @@ en hun dialogen, de wachtkaart en de kaart "er is een branch verschenen" worden 
 | `Enter` / `l` | De lijst met gewijzigde bestanden van de geselecteerde commit ingaan |
 | `Enter` / `l` op een bestandsrij | De diff van het bestand in het midden openen |
 | `Esc` / `h` | Terug naar de commits |
-| `Right` | (commit met meer dan één ref) De lijst van zijn andere refs openen: `Up` / `Down` verplaatsen, `Enter` checkt uit, `Esc` sluit |
+| `Right` | (commit met meer dan één ref) De lijst van zijn andere refs openen: `Up` / `Down` verplaatsen, `Enter` checkt uit, `m` markeert de geselecteerde ref als dropbron, `Shift+M` dropt de gemarkeerde ref erop, `Esc` sluit |
 | `f` | De zoekbalk openen (zie [Zoeken](#zoeken)); dit was nooit `/`, dus het zoeken van de Log is ongewijzigd |
 | `/` | Het filterveld van Refs focussen (dezelfde toets doet het als het paneel Refs de focus heeft); als teken getypt als een tekstveld de focus heeft |
 | `c` | (met niet-gecommitte wijzigingen) De WIP-rij selecteren en de cursor in haar berichtveld zetten |

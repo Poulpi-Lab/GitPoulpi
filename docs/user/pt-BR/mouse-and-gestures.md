@@ -326,6 +326,15 @@ e só então pegar a ref.
 | Tag T sobre qualquer branch, branch remota ou tag | **Mover a tag T para aqui**; marcado *(não é fast-forward: T deixaria de ser ancestral)* quando o destino não descende do commit da tag (a escolha é sua); esmaecido *já está lá* quando ela já está nesse commit |
 | Tag T sobre a branch local Y | também **Merge da tag T em Y** e, abaixo de uma linha, o mais raro **Merge de Y na tag T e mover a tag** (um commit de merge do commit da tag com Y, detached, e então a tag se move para ele) |
 
+Uma linha do Log com várias refs mostra uma pílula e um selo `+N`. Soltar sobre ela
+primeiro pergunta qual ref da linha você quer (a pílula em que você soltou vem
+primeiro e já selecionada, então `Enter` a escolhe); o menu seguinte mostra no título
+a ref escolhida. Levar uma ref sobre o selo `+N` abre na hora, logo abaixo, o popup
+com as outras refs desse commit: solte em uma das linhas dele e o menu abre para essa
+ref, sem a etapa “qual ref?”. O popup fica aberto enquanto o ponteiro estiver no selo
+ou dentro do popup, e fecha assim que o arrasto sai dos dois. Uma ref do popup também
+pode ser arrastada para fora dele, sobre qualquer outra ref.
+
 Quando a ação altera uma branch que não está em checkout, o GitPoulpi faz checkout
 dela primeiro. Se o git recusar o checkout, nada muda. Só tags podem ser
 soltas sobre uma tag, e uma branch não pode ser solta sobre uma.
@@ -341,15 +350,18 @@ objeto de tag antigo). Um merge em uma tag que gera conflito não altera nada. P
 o commit selecionado no Log (pergunta antes quando isso não é um
 fast-forward); todos os outros destinos passam por marcar e depois soltar, abaixo.
 
-Teclado: “marcar e soltar” faz o que um arrasto faz, para qualquer par de refs.
-No painel Refs, pressione `m` em uma branch (paleta: `Refs: marcar como origem do
+Teclado: “marcar e soltar” faz o que um arrasto faz, para qualquer par de refs. No
+painel Refs, pressione `m` em uma branch (paleta: `Refs: marcar como origem do
 soltar`). A ref mostra um `◆` e fica sublinhada, também nas pílulas dela no Log, e a
 linha de status diz aonde ir. Selecione outra ref, em qualquer seção, e pressione
 `Shift+M` (paleta: `Refs: soltar aqui a ref marcada...`): aparece o mesmo menu que um
-arrasto abre, e as linhas dele rodam exatamente como depois de um arrasto. A marca
-é gasta quando o menu abre; `Esc`, ou `m` na ref marcada, a remove antes. O comando
-da paleta `Refs: soltar a ref selecionada na branch em checkout...` abre o menu para
-a ref selecionada e a branch atual.
+arrasto abre, e as linhas dele rodam exatamente como depois de um arrasto. A marca é
+gasta quando o menu abre; `Esc`, ou `m` na ref marcada, a remove antes. Enquanto o
+popup com as outras refs de uma linha do Log está aberto (`Right` no commit), `m`,
+`Shift+M` e os comandos da paleta correspondentes agem na linha selecionada do popup:
+`m` marca essa ref, `Shift+M` solta a ref marcada sobre ela e o menu de soltar
+substitui o popup. O comando da paleta `Refs: soltar a ref selecionada na branch em
+checkout...` abre o menu para a ref selecionada e a branch atual.
 
 ## O painel da direita
 

@@ -330,6 +330,17 @@ coger la ref.
 | Tag T sobre cualquier rama, rama remota o tag | **Mover el tag T aquí**; marcado *(no es un fast-forward: T dejaría de ser un ancestro)* cuando el destino no desciende del commit del tag (decides tú); atenuado *ya está ahí* cuando ya está en ese commit |
 | Tag T sobre la rama local Y | además **Merge del tag T en Y** y, bajo una línea, el más raro **Merge de Y en el tag T y mover el tag** (un commit de merge del commit del tag e Y, detached, y luego el tag se mueve a él) |
 
+Una fila del Log con varias refs muestra un solo chip de ref y un chip `+N`. Al
+soltar sobre ella, primero se pregunta a qué ref de la fila te refieres (el chip
+sobre el que soltaste va primero y está seleccionado, así que `Enter` lo elige); el
+menú que sigue nombra en su título la ref elegida. Llevar una ref sobre el chip `+N`
+abre al momento, debajo, la ventana emergente con las demás refs de ese commit:
+suelta sobre una de sus filas y el menú se abre para esa ref, sin el paso «¿qué
+ref?». La ventana emergente sigue abierta mientras el puntero esté sobre el chip o
+dentro de ella, y se cierra en cuanto el arrastre sale de ambos. Una ref de la
+ventana emergente también se puede arrastrar fuera de ella, sobre cualquier otra
+ref.
+
 Cuando la acción cambia una rama que no tiene checkout, GitPoulpi hace primero
 checkout de ella. Si git rechaza el checkout, no cambia nada. Solo se puede soltar
 un tag sobre un tag, y una rama no se puede soltar sobre uno.
@@ -352,7 +363,11 @@ del Log, y la barra de estado dice adónde ir. Selecciona otra ref, en cualquier
 sección, y pulsa `Shift+M` (paleta: `Refs: Soltar aquí la ref marcada...`): aparece
 el mismo menú que abre un arrastre, y sus filas se ejecutan exactamente igual que
 tras un arrastre. La marca se gasta en cuanto el menú está abierto; `Esc`, o `m`
-sobre la ref marcada, la quita antes. El comando de la paleta `Refs: Soltar la ref
+sobre la ref marcada, la quita antes. Mientras está abierta la ventana emergente con
+las demás refs de una fila del Log (`Right` sobre el commit), `m`, `Shift+M` y sus
+comandos de la paleta actúan en cambio sobre la fila seleccionada de esa ventana:
+`m` marca esa ref, `Shift+M` suelta sobre ella la ref marcada y el menú de soltar
+sustituye a la ventana emergente. El comando de la paleta `Refs: Soltar la ref
 seleccionada sobre la rama activa...` abre el menú para la ref seleccionada y la
 rama actual.
 

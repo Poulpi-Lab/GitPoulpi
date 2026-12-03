@@ -10,6 +10,7 @@
 //! uses). A press is a click, so a badge and the mouse can never disagree.
 
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use gitpoulpi_app::keymap::{self, Action};
 use gitpoulpi_app::prefix_hint::assign_navigation_badges;
@@ -29,8 +30,21 @@ const CLICK_IN: f32 = 20.0;
 /// And how far down: the middle of a one-line control, the title row of a pane.
 const CLICK_DOWN: f32 = 12.0;
 
-/// A control as its paint recorded it, and the list it is a row of.
-type Spot = (Bounds<Pixels>, Option<&'static str>);
+/// What a badge does instead of a click (a list's badge focuses the list, as the terminal's press beside
+/// its first row does).
+pub type Press = Rc<dyn Fn(&mut Window, &mut App)>;
+
+/// A control as its paint recorded it.
+#[derive(Clone)]
+struct Spot {
+    bounds: Bounds<Pixels>,
+    /// The list it is a row of (a list wears one badge, on its first row shown).
+    list: Option<&'static str>,
+    /// What its badge does, `None`: a left click on it.
+    press: Option<Press>,
+    /// The frame's close cross.
+    cross: bool,
+}
 
 #[derive(Default)]
 struct Store {
@@ -69,12 +83,21 @@ pub fn begin(id: &'static str, content: Bounds<Pixels>, surface: Bounds<Pixels>,
         ),
         gpui_kit::size(px(CLOSE_SIZE), px(CLOSE_SIZE)),
     );
-    s.spots.insert(id, vec![(close, None)]);
+    s.spots.insert(
+        id,
+        vec![Spot {
+            bounds: close,
+            list: None,
+            press: None,
+            cross: true,
+        }],
+    );
 }
 
 fn record_spot(
     bounds: Bounds<Pixels>,
     list: Option<&'static str>,
+    press: Option<Press>,
     window: &mut Window,
     cx: &mut App,
 ) {
@@ -85,14 +108,19 @@ fn record_spot(
     }
     let s = store(cx);
     let Some(id) = s.painting else { return };
-    s.spots.entry(id).or_default().push((seen, list));
+    s.spots.entry(id).or_default().push(Spot {
+        bounds: seen,
+        list,
+        press,
+        cross: false,
+    });
 }
 
 /// The recorder laid over a control (`list`: the list the row belongs to): it takes no room and no
 /// pointer.
-pub fn spot(list: Option<&'static str>) -> impl IntoElement {
+pub fn spot(list: Option<&'static str>, press: Option<Press>) -> impl IntoElement {
     canvas(
-        move |b, window, cx| record_spot(b, list, window, cx),
+        move |b, window, cx| record_spot(b, list, press, window, cx),
         |_, _, _, _| {},
     )
     .absolute()
@@ -105,47 +133,85 @@ pub fn spot(list: Option<&'static str>) -> impl IntoElement {
 /// positioned box its recorder is laid in).
 pub trait NavSpot: ParentElement + Styled + Sized {
     fn nav_spot(self) -> Self {
-        self.relative().child(spot(None))
+        self.relative().child(spot(None, None))
     }
 
     /// A row of list `list`: the list wears one badge, on its first row shown (the terminal's lists).
     fn nav_spot_row(self, list: &'static str) -> Self {
-        self.relative().child(spot(Some(list)))
+        self.relative().child(spot(Some(list), None))
     }
+
+    /// A badge that runs `press` instead of clicking (a list's badge that focuses the list).
+    fn nav_spot_press(self, press: Press) -> Self {
+        self.relative().child(spot(None, Some(press)))
+    }
+}
+
+/// Laid in a dialog whose own `Ctrl+N` list leaves its close cross out (the terminal's flow, clone and
+/// workspace forms list their controls only): the cross wears no badge.
+pub fn no_cross_badge() -> impl IntoElement {
+    canvas(
+        |_, _, cx| {
+            let s = store(cx);
+            if let Some(id) = s.painting {
+                if let Some(spots) = s.spots.get_mut(id) {
+                    spots.retain(|sp| !sp.cross);
+                }
+            }
+        },
+        |_, _, _, _| {},
+    )
+    .absolute()
+    .size_0()
 }
 
 impl<T: ParentElement + Styled> NavSpot for T {}
 
-/// The badges of the dialog on top: each control with its character, in reading order.
-fn badges(cx: &mut App) -> Vec<(char, Bounds<Pixels>)> {
+/// The badges of the dialog on top: each control with its character, in reading order, and what its press
+/// runs instead of a click.
+fn badges(cx: &mut App) -> Vec<(char, Bounds<Pixels>, Option<Press>)> {
     let Some(id) = crate::movable::top_id(cx) else {
         return Vec::new();
     };
     let s = store(cx);
     let surface = s.surface.get(id).copied();
-    let mut spots: Vec<Bounds<Pixels>> = Vec::new();
-    let mut lists: Vec<(&'static str, Bounds<Pixels>)> = Vec::new();
+    let mut spots: Vec<Spot> = Vec::new();
+    let mut lists: Vec<(&'static str, Spot)> = Vec::new();
     // Inside the dialog only (a list's open popup paints outside it).
-    for (b, list) in s.spots.get(id).cloned().unwrap_or_default() {
-        if surface.is_some_and(|sf| !sf.intersects(&b)) {
+    for sp in s.spots.get(id).cloned().unwrap_or_default() {
+        if surface.is_some_and(|sf| !sf.intersects(&sp.bounds)) {
             continue;
         }
-        match list {
-            None => spots.push(b),
+        match sp.list {
+            None => spots.push(sp),
             Some(name) => match lists.iter_mut().find(|(n, _)| *n == name) {
                 Some((_, first)) => {
                     let key = |r: &Bounds<Pixels>| (r.top().as_f32(), r.left().as_f32());
-                    if key(&b) < key(first) {
-                        *first = b;
+                    if key(&sp.bounds) < key(&first.bounds) {
+                        *first = sp;
                     }
                 }
-                None => lists.push((name, b)),
+                None => lists.push((name, sp)),
             },
         }
     }
-    spots.extend(lists.into_iter().map(|(_, b)| b));
-    reading_order(&mut spots);
-    assign_navigation_badges(&spots)
+    spots.extend(lists.into_iter().map(|(_, sp)| sp));
+    let mut order: Vec<Bounds<Pixels>> = spots.iter().map(|sp| sp.bounds).collect();
+    reading_order(&mut order);
+    let ordered: Vec<Spot> = order
+        .iter()
+        .filter_map(|b| {
+            spots
+                .iter()
+                .find(|sp| sp.bounds.origin == b.origin)
+                .cloned()
+        })
+        .collect();
+    let ixs: Vec<usize> = (0..ordered.len()).collect();
+    assign_navigation_badges(&ixs)
+        .into_iter()
+        .map(|(c, i)| (c, ordered[i].bounds, ordered[i].press.clone()))
+        .collect()
 }
 
 /// Rows top to bottom (controls whose middles are within a few pixels share a row), each row left to right;
@@ -209,14 +275,17 @@ pub fn hint() -> String {
 /// Presses the control that wears badge `c`: a left click on it once the key is handled. `false`: no
 /// control wears it.
 pub fn press(c: char, window: &mut Window, cx: &mut App) -> bool {
-    let Some(at) = badges(cx).into_iter().find(|(b, _)| *b == c).map(|(_, r)| {
-        Point::new(
-            r.left() + px(CLICK_IN.min(r.size.width.as_f32() / 2.0)),
-            r.top() + px(CLICK_DOWN.min(r.size.height.as_f32() / 2.0)),
-        )
-    }) else {
+    let Some((_, r, run)) = badges(cx).into_iter().find(|(b, _, _)| *b == c) else {
         return false;
     };
+    if let Some(run) = run {
+        window.defer(cx, move |window, cx| run(window, cx));
+        return true;
+    }
+    let at = Point::new(
+        r.left() + px(CLICK_IN.min(r.size.width.as_f32() / 2.0)),
+        r.top() + px(CLICK_DOWN.min(r.size.height.as_f32() / 2.0)),
+    );
     window.defer(cx, move |window, cx| click(at, window, cx));
     true
 }
@@ -266,7 +335,7 @@ pub fn overlay(id: &'static str, cx: &mut App) -> Option<impl IntoElement> {
     let origin = store(cx).content.get(id).map(|b| b.origin);
     if let (true, Some(origin)) = (armed(cx) && crate::movable::top_id(cx) == Some(id), origin) {
         let skin = cx.global::<crate::theme::Skin>().clone();
-        let chips = badges(cx).into_iter().map(move |(c, r)| {
+        let chips = badges(cx).into_iter().map(move |(c, r, _)| {
             div()
                 .absolute()
                 .left((r.left() - origin.x).max(px(0.)))

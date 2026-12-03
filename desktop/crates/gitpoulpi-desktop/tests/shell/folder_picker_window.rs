@@ -400,6 +400,10 @@ fn ctrl_n_badges_the_pickers_controls_and_one_row_per_list(cx: &mut TestAppConte
     wait_until(cx, "the places", |cx| {
         !p.read_with(cx, |p, _| p.places().to_vec()).is_empty()
     });
+    // The cursor on the third row of the folders (a click), then the keyboard in the path field.
+    let third = gesture_common::centre(cx, w.window, "picker-row-2");
+    click_at(cx, w.window, third, gpui_kit::Modifiers::default());
+    assert_eq!(p.read_with(cx, |p, _| p.selected_row()), Some(2));
     keys_in(cx, w.window, "ctrl-n");
     for sel in [
         "picker-up",
@@ -407,17 +411,41 @@ fn ctrl_n_badges_the_pickers_controls_and_one_row_per_list(cx: &mut TestAppConte
         "picker-siblings",
         "picker-cancel",
         "picker-choose",
-        "picker-row-0",
+        "picker-left-list",
+        "picker-content-list",
     ] {
         assert!(
             badge_at(cx, w.window, sel).is_some(),
             "`{sel}` wears a badge"
         );
     }
+    for row in ["picker-row-0", "picker-row-1", "picker-row-2"] {
+        assert!(
+            badge_at(cx, w.window, row).is_none(),
+            "one badge for the list, not one per row (`{row}`)"
+        );
+    }
+    let path = badge_on(cx, w.window, "picker-path");
+    press_char(cx, w.window, path);
+    assert!(!cx
+        .update_window(w.window, |_, win, cx| p.read(cx).list_has_keyboard(win))
+        .unwrap());
+    // The list's badge gives it the keyboard and picks nothing: the cursor stays on the third row.
+    keys_in(cx, w.window, "ctrl-n");
+    let list = badge_on(cx, w.window, "picker-content-list");
+    press_char(cx, w.window, list);
     assert!(
-        badge_at(cx, w.window, "picker-row-1").is_none(),
-        "one badge for the list, not one per row"
+        cx.update_window(w.window, |_, win, cx| p.read(cx).list_has_keyboard(win))
+            .unwrap(),
+        "the list has the keyboard"
     );
+    assert_eq!(
+        p.read_with(cx, |p, _| p.selected_row()),
+        Some(2),
+        "no row was picked"
+    );
+    assert_eq!(p.read_with(cx, |p, _| p.dir().to_path_buf()), t.path());
+    keys_in(cx, w.window, "ctrl-n");
     let hidden = badge_on(cx, w.window, "picker-hidden");
     press_char(cx, w.window, hidden);
     assert!(

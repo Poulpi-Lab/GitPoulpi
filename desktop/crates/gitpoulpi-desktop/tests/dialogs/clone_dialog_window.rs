@@ -544,3 +544,20 @@ fn a_project_missing_from_the_list_leaves_the_search_on_it_and_says_so(cx: &mut 
     });
     assert_eq!(v.read_with(cx, |v, _| v.chosen().map(str::to_string)), None);
 }
+
+/// `Ctrl+N` over the clone dialog badges its own controls and not the close cross, as the terminal's
+/// `CloneDialog::nav_targets` does.
+#[gpui_kit::test]
+fn ctrl_n_badges_the_clone_dialogs_controls_but_not_its_cross(cx: &mut TestAppContext) {
+    use crate::badges_common::{badge_at, cross_badged, keys_in, shown};
+    let (w, _o) = home(cx);
+    w.run(cx, "global.clone");
+    assert!(dialog_open(cx));
+    keys_in(cx, w.window, "ctrl-n");
+    assert!(!shown(cx, w.window).is_empty(), "the controls wear badges");
+    assert!(badge_at(cx, w.window, "clone-cancel").is_some());
+    assert!(
+        !cross_badged(cx, w.window),
+        "the close cross wears no badge"
+    );
+}

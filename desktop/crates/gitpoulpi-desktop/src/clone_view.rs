@@ -1428,6 +1428,8 @@ impl Render for CloneView {
         let ask = self.confirm.clone();
         v_flex()
             .key_context("GpClone")
+            // The terminal's own `Ctrl+N` list of this dialog leaves the close cross out.
+            .child(crate::commands::dialog_badges::no_cross_badge())
             .relative()
             .w_full()
             .p_3()

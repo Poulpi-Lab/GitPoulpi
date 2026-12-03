@@ -987,6 +987,16 @@ impl FolderPicker {
         self.path_in.read(cx).value().to_string()
     }
 
+    /// The row of the folder list the cursor is on.
+    pub fn selected_row(&self) -> Option<usize> {
+        self.sel
+    }
+
+    /// Whether the folder list has the keyboard.
+    pub fn list_has_keyboard(&self, window: &Window) -> bool {
+        self.content_focus.is_focused(window)
+    }
+
     pub fn hidden_shown(&self) -> bool {
         self.show_hidden
     }
@@ -1049,10 +1059,6 @@ impl Render for FolderPicker {
                 self.left_sel,
             );
             uniform_list("picker-left", left.len(), move |range, _w, _c| {
-                // One badge for the list (the terminal's), on its first row shown that is not a heading.
-                let first = range
-                    .clone()
-                    .find(|ix| !matches!(left[*ix], LeftRow::Heading(_)));
                 range
                     .map(|ix| match &left[ix] {
                         LeftRow::Heading(text) => div()
@@ -1084,7 +1090,6 @@ impl Render for FolderPicker {
                                 .when(dir == path, |d| d.bg(skin.hover))
                                 .hover(|d| d.bg(skin.hover))
                                 .child(place.label)
-                                .when(first == Some(ix), |d| d.nav_spot())
                                 .on_click(move |_, window, cx| {
                                     let path = path.clone();
                                     let _ = me.update(cx, |this, cx| this.go(path, window, cx));
@@ -1117,7 +1122,6 @@ impl Render for FolderPicker {
                                 })
                                 .hover(|d| d.bg(skin.hover))
                                 .child(name.clone())
-                                .when(first == Some(ix), |d| d.nav_spot())
                                 .on_click(move |_, window, cx| {
                                     let path = path.clone();
                                     let _ = me.update(cx, |this, cx| this.go(path, window, cx));
@@ -1157,7 +1161,6 @@ impl Render for FolderPicker {
                     self.spec.mode,
                 );
                 uniform_list("picker-content", rows.len(), move |range, _w, _c| {
-                    let first = range.start;
                     range
                         .map(|ix| {
                             let (name, dim, repo, folder) = match &rows[ix] {
@@ -1200,7 +1203,6 @@ impl Render for FolderPicker {
                                             .child(msg::folder_picker::REPO_TAG.get().to_string()),
                                     )
                                 })
-                                .when(ix == first, |d| d.nav_spot())
                                 .on_click(move |ev, window, cx| {
                                     let double = ev.click_count() >= 2;
                                     let _ = me.update(cx, |this, cx| {
@@ -1301,6 +1303,8 @@ impl Render for FolderPicker {
         });
         v_flex()
             .key_context("GpFolderPicker")
+            // The terminal's own `Ctrl+N` list of this dialog leaves the close cross out.
+            .child(crate::commands::dialog_badges::no_cross_badge())
             .w_full()
             .p_3()
             .gap_2()
@@ -1479,7 +1483,13 @@ impl Render for FolderPicker {
                     .child(
                         div()
                             .id("picker-left-list")
+                            .debug_selector(|| "picker-left-list".into())
                             .track_focus(&self.left_focus)
+                            // One badge for the list, as the terminal's: a press focuses it, it picks no row.
+                            .nav_spot_press({
+                                let list = self.left_focus.clone();
+                                std::rc::Rc::new(move |window, cx| list.focus(window, cx))
+                            })
                             .tab_stop(true)
                             .on_key_down(cx.listener(|this, ev, window, cx| {
                                 if this.list_key(true, ev, window, cx) {
@@ -1523,7 +1533,12 @@ impl Render for FolderPicker {
                     .child(
                         div()
                             .id("picker-content-list")
+                            .debug_selector(|| "picker-content-list".into())
                             .track_focus(&self.content_focus)
+                            .nav_spot_press({
+                                let list = self.content_focus.clone();
+                                std::rc::Rc::new(move |window, cx| list.focus(window, cx))
+                            })
                             .tab_stop(true)
                             .on_key_down(cx.listener(|this, ev, window, cx| {
                                 if this.list_key(false, ev, window, cx) {

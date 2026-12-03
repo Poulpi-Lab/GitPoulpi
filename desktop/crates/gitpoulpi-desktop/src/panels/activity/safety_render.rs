@@ -521,6 +521,8 @@ impl Render for SafetyView {
         let detail = self.detail_lines(&state);
         v_flex()
             .key_context(CONTEXT)
+            // The terminal's own `Ctrl+N` list of this dialog leaves the close cross out.
+            .child(crate::commands::dialog_badges::no_cross_badge())
             .on_action(cx.listener(|this, _: &PaneNext, _, cx| this.cycle_focus(true, cx)))
             .on_action(cx.listener(|this, _: &PanePrev, _, cx| this.cycle_focus(false, cx)))
             .on_action(cx.listener(|this, _: &ViewNext, _, cx| this.cycle_tab(true, cx)))

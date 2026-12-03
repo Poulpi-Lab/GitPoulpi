@@ -543,6 +543,7 @@ impl Render for FlowDialog {
         let button = |id: &'static str, label: &str, primary: bool| {
             div()
                 .id(id)
+                .debug_selector(move || id.to_string())
                 .px_3()
                 .h(zpx(28.0))
                 .flex()
@@ -585,6 +586,8 @@ impl Render for FlowDialog {
             .child(body);
         v_flex()
             .key_context("GpFlow")
+            // The terminal's own `Ctrl+N` list of this dialog leaves the close cross out.
+            .child(crate::commands::dialog_badges::no_cross_badge())
             .track_focus(&self.focus)
             .on_key_down(
                 cx.listener(|this, ev: &gpui_kit::KeyDownEvent, window, cx| {

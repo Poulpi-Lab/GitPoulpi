@@ -1037,6 +1037,8 @@ impl Render for IssueFlowDialog {
         let in_form = matches!(self.phase, Phase::Form);
         v_flex()
             .key_context("GpFlow")
+            // The terminal's own `Ctrl+N` list of this dialog leaves the close cross out.
+            .child(crate::commands::dialog_badges::no_cross_badge())
             .track_focus(&self.focus)
             .on_key_down(
                 cx.listener(move |this, ev: &gpui_kit::KeyDownEvent, window, cx| {

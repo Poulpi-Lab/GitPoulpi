@@ -461,6 +461,8 @@ impl Render for WsForm {
         };
         v_flex()
             .key_context("GpForm")
+            // The terminal's own `Ctrl+N` list of this dialog leaves the close cross out.
+            .child(crate::commands::dialog_badges::no_cross_badge())
             .on_action(
                 cx.listener(|this, _: &crate::form_dialog::Submit, window, cx| {
                     this.save(window, cx)

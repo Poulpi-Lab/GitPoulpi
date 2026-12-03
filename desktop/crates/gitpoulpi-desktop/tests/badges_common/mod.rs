@@ -66,3 +66,13 @@ pub fn press_char(cx: &mut TestAppContext, window: AnyWindowHandle, c: char) {
     let key: &'static str = Box::leak(c.to_string().into_boxed_str());
     keys_in(cx, window, key);
 }
+
+/// Whether a badge stands on the dialog's close cross (the top right corner of the surface on top).
+pub fn cross_badged(cx: &mut TestAppContext, window: AnyWindowHandle) -> bool {
+    let surface = crate::gesture_common::bounds(cx, window, "dialog-0");
+    shown(cx, window).into_iter().any(|c| {
+        badge_bounds(cx, window, c).is_some_and(|b| {
+            b.origin.x > surface.right() - px(60.0) && b.origin.y < surface.top() + px(30.0)
+        })
+    })
+}

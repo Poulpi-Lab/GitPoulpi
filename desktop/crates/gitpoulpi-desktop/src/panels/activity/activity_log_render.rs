@@ -718,6 +718,8 @@ impl Render for ActivityView {
         });
         v_flex()
             .key_context("GpActivity")
+            // The terminal's own `Ctrl+N` list of this dialog leaves the close cross out.
+            .child(crate::commands::dialog_badges::no_cross_badge())
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, ev, window, cx| this.key(ev, window, cx)))
             // Tab is the framework's focus walk unless the panel binds it: here it switches the tab (or

@@ -1029,6 +1029,8 @@ cannot_drop = "{source} kan zo niet op {target} worden gedropt"
 history_scrolled = "de geschiedenis tussen daar en hier is uit de geladen pagina gescrold"
 shares_no_history = "{source} deelt geen geschiedenis met het doel"
 nothing_to_replay = "{source} heeft niets wat het doel mist: niets om opnieuw af te spelen"
+already_merged = "{target} bevat {source} al"
+pick_target = "Op welke ref {source} droppen?"
 move_tag_here = "{$Tag} {name} hierheen verplaatsen"
 move_tag_not_ff = "{$Tag} {name} hierheen verplaatsen (geen fast-forward: {name} zou geen voorouder meer zijn)"
 merge_tag_into = { git = "{$Tag} {name} mergen in {branch}", local = "{$Tag} {name} samenvoegen in {branch}" }

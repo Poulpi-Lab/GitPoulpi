@@ -36,9 +36,9 @@ pub use repo_auth::{
 };
 pub use repo_sequences::{inspect_repo_sequences, RepoSequences, SequencesTrust};
 pub use repo_state::{
-    conversation_key, resolve_default_remote, ConversationSeen, FoldState, HookLine, IssuesSource,
-    LogColumnWidths, PendingAutoStash, PendingAutoStashState, RepoPreferences, RepoState,
-    TrustedHooks, TrustedScript, TrustedSequences, WatchedIssue,
+    conversation_key, resolve_default_remote, ConversationSeen, FileViewState, FoldState, HookLine,
+    IssuesSource, LogColumnWidths, PendingAutoStash, PendingAutoStashState, RepoPreferences,
+    RepoState, TrustedHooks, TrustedScript, TrustedSequences, WatchedIssue,
 };
 pub use review_draft::{
     AiDraft, AiItem, AiPlace, DraftComment, DraftSide, ResumePos, ReviewDraft, ReviewResume,

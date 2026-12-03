@@ -193,6 +193,7 @@ impl WindowState {
             tab_drag: &mut self.tab_drag,
             reveal: &mut self.reveal,
             ref_drop_source: &mut self.ref_drop_source,
+            ref_drop_pick: &mut self.ref_drop_pick,
             ref_drop_mark: &mut self.ref_drop_mark,
             ref_name_error: &mut self.ref_name_error,
             ref_popup: &mut self.ref_popup,

@@ -630,3 +630,102 @@ pub(super) fn run(cx: &mut CommandCtx<'_>, cmd: PaletteCommand, sel_ref: &Option
     }
     true
 }
+
+/// Opens the menu a drop of `source` on `target` offers, at (`col`, `row`):
+/// the drag's release, a picked row of the multi-ref first step. Says so on
+/// the status line when the pair offers nothing.
+#[allow(clippy::too_many_arguments)]
+pub(in crate::event_loop) fn open_drop_menu(
+    cx: &mut CommandCtx<'_>,
+    source: (&str, RefRowKind, bool),
+    target: (&str, RefRowKind, bool),
+    col: u16,
+    row: u16,
+) {
+    let ((s, sk, sc), (t, tk, tc)) = (source, target);
+    let entries = crate::ref_drop::drop_menu_entries_combined(
+        s,
+        sk,
+        t,
+        tk,
+        cx.refs_result.as_deref().unwrap_or(&[]),
+        cx.log_result.as_ref().ok(),
+        cx.commit_settings.merge_ff,
+        &crate::ref_drop::DropHosting::load(&cx.remote_ui.remotes),
+        crate::ref_drop::Combined {
+            source: sc,
+            target: tc,
+        },
+    );
+    if entries.is_empty() {
+        *cx.last_message = Some(msg::input::nothing_to_do(s, t));
+        return;
+    }
+    *cx.ref_drop_source = Some((s.to_string(), sk));
+    *cx.open_menu = OpenMenu::Ref((
+        SidebarSection::from_ref_kind(tk),
+        t.to_string(),
+        ContextMenu::new(drop_menu_title(s, t), entries, col, row),
+    ));
+}
+
+/// A drop released on a Log pill: when the pill's commit carries several
+/// refs that can take it, the first step asks which one (the pill shows
+/// one name and a `+N` badge); otherwise the drop menu opens for the pill.
+pub(in crate::event_loop) fn drop_on_log_pill(
+    cx: &mut CommandCtx<'_>,
+    source: (&str, RefRowKind, bool),
+    target: (&str, RefRowKind, bool),
+    col: u16,
+    row: u16,
+) {
+    let targets = crate::ref_drop::row_drop_targets(
+        cx.refs_result.as_deref().unwrap_or(&[]),
+        (target.0, target.1),
+        source,
+    );
+    if targets.len() < 2 {
+        open_drop_menu(cx, source, target, col, row);
+        return;
+    }
+    let entries = crate::ref_drop::pick_target_entries(&targets);
+    *cx.ref_drop_pick = Some(crate::ref_drop::DropPick {
+        source: source.0.to_string(),
+        source_kind: source.1,
+        source_combined: source.2,
+        targets,
+    });
+    *cx.open_menu = OpenMenu::Ref((
+        SidebarSection::from_ref_kind(target.1),
+        target.0.to_string(),
+        ContextMenu::new(
+            crate::ref_drop::pick_target_title(source.0),
+            entries,
+            col,
+            row,
+        ),
+    ));
+}
+
+/// The first step's row `index`: the drop menu for that target, where the
+/// first step was.
+pub(in crate::event_loop) fn pick_drop_target(
+    cx: &mut CommandCtx<'_>,
+    index: u8,
+    col: u16,
+    row: u16,
+) {
+    let Some(pick) = cx.ref_drop_pick.take() else {
+        return;
+    };
+    let Some(t) = pick.targets.get(usize::from(index)) else {
+        return;
+    };
+    open_drop_menu(
+        cx,
+        (&pick.source, pick.source_kind, pick.source_combined),
+        (&t.name, t.kind, t.combined),
+        col,
+        row,
+    );
+}

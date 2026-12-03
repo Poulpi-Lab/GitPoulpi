@@ -207,6 +207,17 @@ impl WindowState {
             crate::fold_state::save(&self.repo_root, &folds);
             self.last_saved_folds = folds;
         }
+        // The file lists' Path/Tree, sort and View all files, the same way.
+        let file_views = crate::file_views::FileViews {
+            status_mode: self.status_list_mode,
+            commit_mode: self.commit_list_mode,
+            commit_sort_desc: self.commit_sort_desc,
+            view_all_files: self.view_all_files,
+        };
+        if file_views != self.last_saved_file_views && !self.no_repository {
+            crate::file_views::save(&self.repo_root, file_views);
+            self.last_saved_file_views = file_views;
+        }
         self.persist_sizes();
         // `general.auto_fetch_interval_minutes`. Fired through `submit_action`,
         // the seam the toolbar's Fetch button uses, so auto-fetch cannot disagree

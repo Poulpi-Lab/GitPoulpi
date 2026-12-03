@@ -157,6 +157,7 @@ pub(in crate::event_loop) struct CommandCtx<'a> {
     pub(in crate::event_loop) tab_drag: &'a mut Option<crate::tab_drag::TabDrag>,
     pub(in crate::event_loop) reveal: &'a mut crate::ref_reveal::RevealState,
     pub(in crate::event_loop) ref_drop_source: &'a mut Option<(String, RefRowKind)>,
+    pub(in crate::event_loop) ref_drop_pick: &'a mut Option<crate::ref_drop::DropPick>,
     pub(in crate::event_loop) ref_drop_mark: &'a mut Option<(String, RefRowKind)>,
     pub(in crate::event_loop) ref_name_error: &'a mut Option<String>,
     pub(in crate::event_loop) ref_popup: &'a mut Option<RefPopupState>,

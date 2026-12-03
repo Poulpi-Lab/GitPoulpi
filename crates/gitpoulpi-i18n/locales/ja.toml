@@ -10903,6 +10903,7 @@ help_esc = "作成者の絞り込みを解除します（選択など、より�
 
 # The desktop frontend's own wording (every other text of the desktop app is a key of the terminal UI's sections).
 [desktop]
+theme_system = "システム（デスクトップに従う）"
 # context: status line after an action finished; {title} is the label of the button that started it
 finished = "{title}：完了"
 # context: status line while daemon jobs run

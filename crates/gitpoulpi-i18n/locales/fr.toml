@@ -10919,6 +10919,7 @@ help_esc = "Abandonner le filtre d'auteur (quand rien de plus proche, comme une 
 
 # The desktop frontend's own wording (every other text of the desktop app is a key of the terminal UI's sections).
 [desktop]
+theme_system = "Système (suit le bureau)"
 # context: status line after an action finished; {title} is the label of the button that started it
 finished = "{title} : terminé"
 # context: status line while daemon jobs run

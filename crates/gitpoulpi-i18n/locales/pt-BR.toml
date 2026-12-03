@@ -11163,6 +11163,7 @@ help_esc = "Descarta o filtro de autor (quando nada mais próximo, como uma sele
 
 # The desktop frontend's own wording (every other text of the desktop app is a key of the terminal UI's sections).
 [desktop]
+theme_system = "Sistema (segue a área de trabalho)"
 # context: status line after an action finished; {title} is the label of the button that started it
 finished = "{title}: concluído"
 # context: status line while daemon jobs run

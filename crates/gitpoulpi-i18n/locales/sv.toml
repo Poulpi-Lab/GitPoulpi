@@ -10907,6 +10907,7 @@ help_esc = "Ta bort författarfilter (när inget närmare, som en markering, vil
 
 # The desktop frontend's own wording (every other text of the desktop app is a key of the terminal UI's sections).
 [desktop]
+theme_system = "System (följer skrivbordet)"
 # context: status line after an action finished; {title} is the label of the button that started it
 finished = "{title}: klart"
 # context: status line while daemon jobs run

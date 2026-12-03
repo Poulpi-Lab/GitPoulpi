@@ -1,6 +1,7 @@
 //! Drawing the board: the bar (close, title, new, columns, refresh, clear), the filter row, the columns of
 //! cards and the card menu.
 
+use crate::util::grab::Grab as _;
 use crate::zoom::zpx;
 use gitpoulpi_app::palette::vocab::board::BoardCmd;
 use gitpoulpi_hosting::IssueState;
@@ -283,7 +284,7 @@ impl BoardView {
                     this.open_menu(false, Some(ev.position), window, cx);
                 }),
             )
-            .on_drag(DraggedCard { number }, move |_, _, _, cx| {
+            .grab_drag(DraggedCard { number }, move |_, _, _, cx| {
                 let g = drag_caption.clone();
                 cx.new(|_| Ghost(g))
             })

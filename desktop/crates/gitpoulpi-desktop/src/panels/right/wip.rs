@@ -8,6 +8,7 @@
 //! dragged onto the other box. A click on a box's title folds the box. The keyboard does all of it too
 //! (see `stage`).
 
+use crate::util::grab::Grab as _;
 use crate::zoom::zpx;
 use std::sync::Arc;
 
@@ -331,7 +332,7 @@ impl RightPanel {
                                             });
                                         }),
                                 )
-                                .on_drag(v.drag.clone(), {
+                                .grab_drag(v.drag.clone(), {
                                     let label = if v.drag.paths.len() > 1 {
                                         format!("{} files", v.drag.paths.len())
                                     } else {

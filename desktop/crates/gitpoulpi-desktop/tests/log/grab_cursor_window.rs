@@ -1,0 +1,152 @@
+//! The pointer over things that can be carried (`util::grab`): the open hand while a dialog's title bar or
+//! a Log ref pill is only hovered, the closed hand while it is really dragged (press, move in steps), and
+//! no closed hand once the button is up. A resize grip keeps its arrow during its drag. Real mouse events on
+//! the headless window.
+
+use crate::commit_ops_common;
+use crate::log_audit_common;
+
+use gitpoulpi_desktop::util::grab;
+use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
+use gpui_kit::{
+    point, px, AppContext as _, CursorStyle, MouseButton, Pixels, Point, TestAppContext,
+};
+use log_audit_common::*;
+
+/// Two commits, `side` on the first, `main` on the second: the Log shows a pill on each row.
+fn two_pills() -> FixtureRepo {
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("a.txt", "a\n", "add a")
+        .unwrap()
+        .commit_file("b.txt", "b\n", "add b")
+        .unwrap()
+        .build();
+    repo.git(&["branch", "side", "HEAD~1"]);
+    repo
+}
+
+/// The carried-thing shape the window asks for now.
+fn shown(cx: &mut TestAppContext, win: &Win) -> Option<CursorStyle> {
+    cx.update_window(win.window, |_, w, cx| grab::shown(w, cx))
+        .unwrap()
+}
+
+fn hover(cx: &mut TestAppContext, win: &mut Win, at: Point<Pixels>) {
+    win.v.simulate_mouse_move(at, None, NO_MODS);
+    redraw(cx, win);
+}
+
+/// Presses at `from` and moves to `to` in steps with the button held, without letting go.
+fn press_and_carry(cx: &mut TestAppContext, win: &mut Win, from: Point<Pixels>, to: Point<Pixels>) {
+    win.v.simulate_mouse_down(from, MouseButton::Left, NO_MODS);
+    redraw(cx, win);
+    for i in 1..=8 {
+        let t = i as f32 / 8.0;
+        let p = point(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t);
+        win.v
+            .simulate_mouse_move(p, Some(MouseButton::Left), NO_MODS);
+        redraw(cx, win);
+    }
+}
+
+fn release(cx: &mut TestAppContext, win: &mut Win, at: Point<Pixels>) {
+    win.v.simulate_mouse_up(at, MouseButton::Left, NO_MODS);
+    redraw(cx, win);
+}
+
+fn dragging(cx: &mut TestAppContext) -> bool {
+    cx.update(|cx| cx.has_active_drag())
+}
+
+#[gpui_kit::test]
+fn a_ref_pill_shows_the_open_hand_on_hover_and_the_closed_hand_only_while_carried(
+    cx: &mut TestAppContext,
+) {
+    let mut win = open_drawn(cx, two_pills(), 3);
+    let pill = bounds(&mut win, "log-pill-1").center();
+    assert_eq!(shown(cx, &win), None, "nothing carried, nothing hovered");
+    hover(cx, &mut win, pill);
+    assert_eq!(
+        shown(cx, &win),
+        Some(CursorStyle::OpenHand),
+        "hovered: the open hand"
+    );
+    // Carried down the Log, over other rows: the closed hand all the way.
+    let away = point(pill.x + px(260.0), pill.y + px(70.0));
+    press_and_carry(cx, &mut win, pill, away);
+    assert!(dragging(cx), "the pill is really carried");
+    assert_eq!(
+        shown(cx, &win),
+        Some(CursorStyle::ClosedHand),
+        "carried: the closed hand"
+    );
+    release(cx, &mut win, away);
+    assert!(!dragging(cx));
+    assert_ne!(
+        shown(cx, &win),
+        Some(CursorStyle::ClosedHand),
+        "let go: no closed hand"
+    );
+    // Whatever the drop opened goes; back on the pill, the open hand again.
+    commit_ops_common::press(cx, win.window, "escape");
+    hover(cx, &mut win, pill);
+    assert_eq!(shown(cx, &win), Some(CursorStyle::OpenHand));
+}
+
+#[gpui_kit::test]
+fn a_dialog_title_bar_shows_the_open_hand_and_the_closed_hand_while_it_moves(
+    cx: &mut TestAppContext,
+) {
+    let mut win = open_drawn(cx, two_pills(), 3);
+    {
+        win.v
+            .simulate_resize(gpui_kit::size(px(1920.0), px(1200.0)));
+        redraw(cx, &mut win);
+    }
+    let head = commit_ops_common::oid_of_head(&win.repo);
+    commit_ops_common::select(cx, &win.ws, head);
+    commit_ops_common::run(cx, win.window, "git_prefix.edit_message");
+    assert!(commit_ops_common::dialog_open(cx, win.window));
+    redraw(cx, &mut win);
+    let bar = bounds(&mut win, "dialog-bar-reword");
+    let at = point(bar.left() + px(120.0), bar.top() + px(10.0));
+    hover(cx, &mut win, at);
+    assert_eq!(
+        shown(cx, &win),
+        Some(CursorStyle::OpenHand),
+        "the title bar: the open hand"
+    );
+    let to = point(at.x + px(40.0), at.y + px(30.0));
+    press_and_carry(cx, &mut win, at, to);
+    assert!(dragging(cx));
+    assert_eq!(
+        shown(cx, &win),
+        Some(CursorStyle::ClosedHand),
+        "moving: the closed hand"
+    );
+    release(cx, &mut win, to);
+    assert!(!dragging(cx));
+    // The dialog came along, so the pointer is still on its title bar: the open hand again.
+    assert_eq!(
+        shown(cx, &win),
+        Some(CursorStyle::OpenHand),
+        "let go: the open hand"
+    );
+
+    // A corner grip resizes: its arrow stays during the drag, never a hand.
+    let corner = bounds(&mut win, "dialog-grip-bottom-right-reword").center();
+    let out = point(corner.x + px(30.0), corner.y + px(20.0));
+    press_and_carry(cx, &mut win, corner, out);
+    assert!(dragging(cx));
+    assert_eq!(
+        shown(cx, &win),
+        Some(CursorStyle::ResizeUpLeftDownRight),
+        "a resize keeps its arrow"
+    );
+    release(cx, &mut win, out);
+    assert_ne!(shown(cx, &win), Some(CursorStyle::ClosedHand));
+}

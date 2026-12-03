@@ -24,6 +24,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
+use crate::util::grab::Grab as _;
 use crate::zoom::zpx;
 use gitpoulpi_config::DialogGeometry;
 use gpui_kit::component::dialog::Dialog;
@@ -696,7 +697,7 @@ fn grip(id: &'static str, which: Grip) -> impl IntoElement {
         .left_0()
         .right(zpx(CLOSE_W))
         .h(zpx(BAR_H))
-        .cursor_move();
+        .grab_hover();
     with_gesture(el, id, which)
 }
 
@@ -728,7 +729,12 @@ fn with_gesture(
             start,
         });
     })
-    .on_drag(Held, |_, _, _, cx| {
+    .on_drag(Held, move |_, _, window, cx| {
+        // The title bar carries the dialog (the closed hand while it moves); the edges and corners resize it
+        // and keep their arrows.
+        if which == Grip::Title {
+            crate::util::grab::held(window, cx);
+        }
         cx.new(|cx: &mut Context<Ghost>| {
             // The ghost goes away when the drag ends: the gesture ends, and `saved` writes the file.
             cx.on_release(|_: &mut Ghost, cx| end_drag(cx)).detach();

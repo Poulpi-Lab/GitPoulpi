@@ -6,6 +6,7 @@
 //! on its side, the wheel scrolls too, and the current tab is brought into view whenever it changes); the
 //! list button opens the searchable tab list, so no tab ever disappears. The column scrolls the same way.
 
+use crate::util::grab::Grab as _;
 use crate::zoom::zpx;
 use gitpoulpi_i18n::msg;
 use gpui_kit::assets::IconName as AssetIcon;
@@ -189,7 +190,7 @@ impl Shell {
                         this.request_close(vec![ix], window, cx)
                     }),
                 )
-                .on_drag(
+                .grab_drag(
                     DraggedTab {
                         from: ix,
                         name: name.clone(),

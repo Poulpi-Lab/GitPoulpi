@@ -1,6 +1,7 @@
 //! Drawing the pieces of the list pages: the master list with its buttons (a click selects, a drag
 //! reorders), and the button and chip rows of the detail.
 
+use crate::util::grab::Grab as _;
 use crate::zoom::zpx;
 use gitpoulpi_app::settings::lists::{AddKind, Mark};
 use gitpoulpi_app::settings::Btn;
@@ -122,7 +123,7 @@ impl SettingsView {
                     })
                     .when(pane.spec.reorder, |d| {
                         let accent = skin.accent;
-                        d.on_drag(
+                        d.grab_drag(
                             DragItem {
                                 from: i,
                                 label: ghost.clone(),

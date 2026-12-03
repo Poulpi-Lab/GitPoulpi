@@ -6,6 +6,7 @@
 //! starts from the width currently drawn and writes the preference of that one column. In the `scroll`
 //! layout every shown column keeps its preferred width and the row is scrolled sideways instead.
 
+use crate::util::grab::Grab as _;
 use crate::zoom::zpx;
 use std::cell::Cell;
 use std::collections::HashSet;
@@ -419,7 +420,8 @@ impl LogPanel {
             .items_center()
             .px_2()
             .relative()
-            .cursor_pointer()
+            // A header is carried to another place (the open hand; the closed one while carried).
+            .grab_hover()
             .font_weight(FontWeight::SEMIBOLD)
             .text_color(if picked { accent } else { skin.header_fg })
             .hover(move |s| s.bg(hover))
@@ -606,6 +608,7 @@ impl LogPanel {
             .border_b_1()
             .border_color(skin.border)
             .child(self.width_probe(cx))
+            .child(crate::util::grab::carrying("log-head", carried.is_some()))
             .child(strip)
             // The accent insertion bar where the carried header would land, and its ghost.
             .children(carried.and_then(|h| h.slot).map(|slot| {

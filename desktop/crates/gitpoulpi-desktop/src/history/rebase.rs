@@ -8,6 +8,7 @@
 //! the dispatcher (`commands::history_ops`); the arrows, Space, Enter and Esc are the popup's own.
 
 use crate::check::Checkbox;
+use crate::util::grab::Grab as _;
 use crate::zoom::zpx;
 use gitpoulpi_app::keymap::chord::{Key, KeyChord};
 use gitpoulpi_app::keymap::{self, Action as Bind, Ctx};
@@ -733,7 +734,7 @@ impl RebaseView {
                     }
                 }),
             )
-            .on_drag(
+            .grab_drag(
                 DragRow {
                     from: ix,
                     label: ghost.clone(),

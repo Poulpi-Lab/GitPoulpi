@@ -32,6 +32,7 @@ use gpui_kit::{
 
 use crate::commands::status;
 use crate::theme::Skin;
+use crate::util::select_text;
 
 /// Key context of the overlay: the filter field would take Left / Right / Tab / Up / Down for itself, so
 /// the keystroke interceptor ([`on_keystroke`]) gives them their popup meaning (the tabs, the scroll).
@@ -228,20 +229,31 @@ impl HelpView {
         status::set(cx, msg::help_page::opened_docs(&url));
     }
 
-    fn render_line(line: &Line, skin: &Skin) -> gpui_kit::AnyElement {
+    /// Row `ix` of the body. Its words are selectable (a drag, then `Ctrl+C`, as in the terminal UI's
+    /// popup): each column is one run, in reading order.
+    fn render_line(ix: usize, line: &Line, skin: &Skin) -> gpui_kit::AnyElement {
+        let run = |col: u64, text: &str| {
+            let id = format!("help-text-{ix}-{col}");
+            div()
+                .debug_selector({
+                    let id = id.clone();
+                    move || id
+                })
+                .child(select_text::line(id, text.to_string()).order(ix as u64 * 2 + col))
+        };
         match line {
             Line::Gap => div().h(zpx(10.0)).into_any_element(),
             Line::Section(t) => div()
                 .text_sm()
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(skin.text)
-                .child(SharedString::from(t.clone()))
+                .child(run(0, t))
                 .into_any_element(),
             Line::Lead(t) => div()
                 .pl(zpx(8.0))
                 .text_sm()
                 .text_color(skin.text)
-                .child(SharedString::from(t.clone()))
+                .child(run(0, t))
                 .into_any_element(),
             Line::Item { keys, text, nested } => h_flex()
                 .items_start()
@@ -253,27 +265,22 @@ impl HelpView {
                     div()
                         .flex_none()
                         .w(zpx(if *nested { 150.0 } else { 166.0 }))
-                        .child(SharedString::from(keys.clone())),
+                        .child(run(0, keys)),
                 )
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .child(SharedString::from(text.clone())),
-                )
+                .child(div().flex_1().min_w_0().child(run(1, text)))
                 .into_any_element(),
             Line::GuideTitle(t) => div()
                 .pl(zpx(8.0))
                 .text_sm()
                 .font_weight(FontWeight::BOLD)
                 .text_color(skin.accent)
-                .child(SharedString::from(t.clone()))
+                .child(run(0, t))
                 .into_any_element(),
             Line::GuideText(t) => div()
                 .pl(zpx(24.0))
                 .text_sm()
                 .text_color(skin.text)
-                .child(SharedString::from(t.clone()))
+                .child(run(0, t))
                 .into_any_element(),
         }
     }
@@ -327,7 +334,12 @@ impl Render for HelpView {
             .track_scroll(&self.scroll)
             .px(zpx(10.0))
             .py(zpx(4.0))
-            .children(self.lines.iter().map(|l| Self::render_line(l, &skin)));
+            .children(
+                self.lines
+                    .iter()
+                    .enumerate()
+                    .map(|(ix, l)| Self::render_line(ix, l, &skin)),
+            );
 
         let link = {
             let me = me.clone();

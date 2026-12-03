@@ -16,6 +16,7 @@ use gpui_kit::{ClipboardItem, Context, Pixels, Point};
 
 use super::rows::{Line, Rows};
 use super::DiffPane;
+use crate::util::select_text::preview;
 
 /// Which text a copy takes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -129,21 +130,6 @@ impl Rows {
         }
         let joined = lines.join("\n");
         (!joined.is_empty()).then_some(joined)
-    }
-}
-
-/// A one-line echo of what was copied.
-fn preview(text: &str) -> String {
-    const MAX: usize = 40;
-    let flat: String = text
-        .chars()
-        .map(|c| if c.is_control() { ' ' } else { c })
-        .collect();
-    let flat = flat.trim();
-    if flat.chars().count() > MAX {
-        format!("{}...", flat.chars().take(MAX).collect::<String>())
-    } else {
-        flat.to_string()
     }
 }
 

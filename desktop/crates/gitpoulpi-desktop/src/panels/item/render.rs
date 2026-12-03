@@ -375,8 +375,11 @@ impl ItemView {
                     .child(msg::item_view::NO_DESCRIPTION.get())
                     .into_any_element()
             } else {
-                TextView::markdown("item-description", h.body.text.clone())
-                    .selectable(true)
+                crate::util::select_text::conversation(div())
+                    .child(
+                        TextView::markdown("item-description", h.body.text.clone())
+                            .selectable(true),
+                    )
                     .into_any_element()
             }))
             .into_any_element()
@@ -514,8 +517,8 @@ impl ItemView {
                     .child(msg::md_editor::PREVIEW_EMPTY.get())
                     .into_any_element()
             } else {
-                TextView::markdown("item-preview", text.clone())
-                    .selectable(true)
+                crate::util::select_text::keep_focus(div())
+                    .child(TextView::markdown("item-preview", text.clone()).selectable(true))
                     .into_any_element()
             };
             div()

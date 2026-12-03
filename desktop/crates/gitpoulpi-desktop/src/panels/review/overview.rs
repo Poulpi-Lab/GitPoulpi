@@ -55,8 +55,8 @@ impl ReviewView {
                 .child(gitpoulpi_i18n::msg::item_view::NO_DESCRIPTION.get())
                 .into_any_element()
         } else {
-            TextView::markdown("rv-description", clean(&d.body))
-                .selectable(true)
+            crate::util::select_text::conversation(div())
+                .child(TextView::markdown("rv-description", clean(&d.body)).selectable(true))
                 .into_any_element()
         }));
         col = col.child(
@@ -79,7 +79,13 @@ impl ReviewView {
                         format!("{}  {}", clean(&c.author), when(&c.created_at)),
                         skin.muted,
                     ))
-                    .child(TextView::markdown(("rv-conv", i), clean(&c.body)).selectable(true)),
+                    .child(
+                        crate::util::select_text::conversation(div())
+                            .debug_selector(move || format!("rv-conv-text-{i}"))
+                            .child(
+                                TextView::markdown(("rv-conv", i), clean(&c.body)).selectable(true),
+                            ),
+                    ),
             );
         }
         col.child(
@@ -147,7 +153,11 @@ impl ReviewView {
                             super::render::verdict_label(d.verdict)
                         ))),
                 )
-                .child(TextView::markdown("rv-draft-body", clean(&d.body)).selectable(true));
+                .child(
+                    crate::util::select_text::keep_focus(div()).child(
+                        TextView::markdown("rv-draft-body", clean(&d.body)).selectable(true),
+                    ),
+                );
         }
         if !d.items.is_empty() {
             card = card.child(

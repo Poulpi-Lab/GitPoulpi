@@ -36,6 +36,7 @@ pub(super) fn build(spec: &ThemeSpec, fallback: Hsla, lane_choice: Option<&str>)
         border: c(spec.ui.border),
         border_focused: c(spec.ui.border_focused),
         selection: c(spec.ui.selection),
+        text_selection: c(spec.ui.text_selection_bg),
         hover: c(spec.ui.hover),
         accent: c(spec.ui.accent),
         success: c(spec.status.success),

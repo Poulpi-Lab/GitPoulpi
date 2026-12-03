@@ -52,6 +52,8 @@ pub struct Skin {
     pub border: Hsla,
     pub border_focused: Hsla,
     pub selection: Hsla,
+    /// Selected text (`ui.text_selection_bg`): a drag over text, as the terminal UI paints it.
+    pub text_selection: Hsla,
     pub hover: Hsla,
     pub accent: Hsla,
     pub success: Hsla,

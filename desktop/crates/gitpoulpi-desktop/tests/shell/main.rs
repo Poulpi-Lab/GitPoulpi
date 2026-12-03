@@ -12,6 +12,8 @@ mod gesture_common;
 mod refs_ops_common;
 #[path = "../repo_ops_common/mod.rs"]
 mod repo_ops_common;
+#[path = "../select_common/mod.rs"]
+mod select_common;
 #[path = "../tabs_common/mod.rs"]
 mod tabs_common;
 
@@ -52,6 +54,7 @@ mod single_window_window;
 mod split_window;
 mod tabs_gesture_window;
 mod tabs_window;
+mod text_select_commit_window;
 mod toolbar_window;
 mod undo_entries_window;
 mod view_all_window;

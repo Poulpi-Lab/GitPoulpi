@@ -22,6 +22,7 @@ use super::activity_log::{current, ActivityView, OpenLog, Popup};
 use super::log_model::{entry_details, entry_header_parts, level_name, Levels, LogTab, Scope};
 use super::widgets::{chip, tab_chip};
 use crate::theme::Skin;
+use crate::util::select_text;
 
 /// How far one Left / Right press scrolls the lines sideways (the terminal UI scrolls 8 columns).
 const HSTEP: f32 = 64.0;
@@ -292,25 +293,20 @@ impl ActivityView {
                     .cursor_pointer()
                     .hover(|d| d.bg(skin.hover))
                     .child(
-                        h_flex()
+                        div()
                             .flex_none()
                             .whitespace_nowrap()
                             .ml(px(-self.hscroll))
-                            .child(div().text_color(skin.muted).child(format!(
-                                "{} {clock}  ",
-                                if open { "\u{25BE}" } else { "\u{25B8}" }
-                            )))
-                            .child(div().text_color(dot).child("\u{25CF} "))
-                            .child(
-                                div()
-                                    .font_weight(gpui_kit::FontWeight::BOLD)
-                                    .child(SharedString::from(title)),
-                            )
-                            .child(div().text_color(skin.muted).child(SharedString::from(args)))
-                            .child(div().text_color(skin.muted).child(SharedString::from(rest))),
+                            .child(header_text(
+                                ix, open, &clock, dot, &title, &args, &rest, skin,
+                            )),
                     )
                     .when(badged, |d| d.nav_spot())
-                    .on_click(cx.listener(move |this, _, _, cx| {
+                    // A drag over the words selects them: it is not a click (the terminal UI's rule).
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        if select_text::dragged(window, cx) {
+                            return;
+                        }
                         if let Some(i) = this.git_index(id) {
                             this.toggle_entry(i, cx);
                         }
@@ -329,7 +325,7 @@ impl ActivityView {
                         .flex_none()
                         .whitespace_nowrap()
                         .ml(px(-self.hscroll))
-                        .child(SharedString::from(text.clone())),
+                        .child(select_text::line(text_id(ix), text.clone()).order(ix as u64)),
                 )
                 .into_any_element(),
             Row::Buttons(i) => {
@@ -395,10 +391,14 @@ impl ActivityView {
                             .flex_none()
                             .whitespace_nowrap()
                             .ml(px(-self.hscroll))
-                            .child(SharedString::from(text.clone())),
+                            .child(select_text::line(text_id(ix), text.clone()).order(ix as u64)),
                     )
                     .when(badged, |d| d.nav_spot())
-                    .on_click(cx.listener(move |this, _, _, cx| this.click_app(record, cx)))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        if !select_text::dragged(window, cx) {
+                            this.click_app(record, cx)
+                        }
+                    }))
                     .into_any_element()
             }
         }
@@ -855,4 +855,50 @@ pub(super) fn remember(cx: &mut App, home: bool, scope: Scope) {
         cx.set_global(Remembered::default());
     }
     cx.global_mut::<Remembered>().0[usize::from(home)] = Some(scope);
+}
+
+/// The id of the selectable text of list row `ix` (tests drag over it).
+pub fn text_id(ix: usize) -> String {
+    format!("activity-text-{ix}")
+}
+
+/// A Git operations header as one selectable run, in the terminal UI's colours: the fold arrow and the
+/// clock muted, the level dot, the operation in bold, its arguments and the rest muted.
+#[allow(clippy::too_many_arguments)]
+fn header_text(
+    ix: usize,
+    open: bool,
+    clock: &str,
+    dot: gpui_kit::Hsla,
+    title: &str,
+    args: &str,
+    rest: &str,
+    skin: &Skin,
+) -> select_text::SelectLine {
+    let lead = format!("{} {clock}  ", if open { "\u{25BE}" } else { "\u{25B8}" });
+    let bullet = "\u{25CF} ";
+    let text = format!("{lead}{bullet}{title}{args}{rest}");
+    let colour = |c: gpui_kit::Hsla| gpui_kit::HighlightStyle {
+        color: Some(c),
+        ..Default::default()
+    };
+    let a = lead.len();
+    let b = a + bullet.len();
+    let c = b + title.len();
+    let mut runs = vec![(0..a, colour(skin.muted)), (a..b, colour(dot))];
+    if c > b {
+        runs.push((
+            b..c,
+            gpui_kit::HighlightStyle {
+                font_weight: Some(gpui_kit::FontWeight::BOLD),
+                ..Default::default()
+            },
+        ));
+    }
+    if text.len() > c {
+        runs.push((c..text.len(), colour(skin.muted)));
+    }
+    select_text::line(text_id(ix), text)
+        .order(ix as u64)
+        .highlights(runs)
 }

@@ -105,6 +105,27 @@ impl Env {
     pub fn resolve(&self, setting: &str) -> Option<&'static str> {
         terminals::resolve(setting, self.os, &*self.has)
     }
+
+    /// The terminal the shortcuts are written for: the resolved one, or none
+    /// needed (`""`) when they start a windowed program ([`Env::windowed`]).
+    fn shortcut_terminal(&self, setting: &str) -> Option<&'static str> {
+        match self.ctx.app {
+            desktop::App::Window => Some(""),
+            desktop::App::Terminal => self.resolve(setting),
+        }
+    }
+
+    /// This environment for the shortcuts of the windowed program `exe` (the
+    /// desktop build): they start `exe` itself, with no terminal and no launch
+    /// helper, under that program's own names and owner tag
+    /// ([`InstallCtx::for_window`]), so the terminal shortcuts stay untouched.
+    pub fn windowed(mut self, exe: PathBuf) -> Env {
+        self.ctx = self.ctx.for_window();
+        self.exe = exe;
+        self.launch_exe = None;
+        self.newest = false;
+        self
+    }
 }
 
 fn mac_app_exists(app: &str, home: &std::path::Path) -> bool {
@@ -270,7 +291,7 @@ pub fn snapshot_with(env: &Env, setting: &str, logo: &str, heal: bool) -> Snapsh
     let icons = (env.icons)(logo);
     let mut rows = Vec::new();
     for place in env.dirs.places(env.os) {
-        let status = match resolved {
+        let status = match env.shortcut_terminal(setting) {
             Some(terminal) => {
                 let terminal_exe = terminal_exe(env, terminal);
                 let req = request(env, terminal, terminal_exe.as_deref(), &icons);
@@ -327,7 +348,7 @@ pub fn refresh_icons(env: &Env, setting: &str, logo: &str) -> bool {
 /// creates. Blocking.
 pub fn sync_shortcuts(env: &Env, setting: &str, logo: &str) -> bool {
     let mut changed = false;
-    if let Some(terminal) = env.resolve(setting) {
+    if let Some(terminal) = env.shortcut_terminal(setting) {
         let terminal_exe = terminal_exe(env, terminal);
         let icons = (env.icons)(logo);
         let req = request(env, terminal, terminal_exe.as_deref(), &icons);
@@ -545,7 +566,7 @@ pub fn run(env: &Env, setting: &str, logo: &str, op: Op) -> Done {
             Err(e) => Done::Failed(e),
         },
         Op::Install(place) => {
-            let Some(terminal) = env.resolve(setting) else {
+            let Some(terminal) = env.shortcut_terminal(setting) else {
                 return Done::NoTerminal;
             };
             let icons = (env.icons)(logo);
@@ -593,8 +614,68 @@ pub fn run_job(
     logo: &str,
     op: Option<Op>,
 ) -> (Snapshot, Option<Done>) {
-    env.newest = gitpoulpi_config::dev_mode::launcher_newest(config, &env.exe);
+    env.newest = env.ctx.app == desktop::App::Terminal
+        && gitpoulpi_config::dev_mode::launcher_newest(config, &env.exe);
     let done = op.map(|op| run(&env, setting, logo, op));
     sync_shortcuts(&env, setting, logo);
     (snapshot(&env, setting, logo), done)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_env(root: &std::path::Path, has: fn(&str) -> bool) -> Env {
+        Env {
+            os: Os::Linux,
+            dirs: Dirs {
+                applications: root.join("applications"),
+                icon_root: root.join("icons/hicolor"),
+                desktop: None,
+                ..Dirs::default()
+            },
+            exe: root.join("bin/gitpoulpi"),
+            launch_exe: Some(root.join("bin/gitpoulpi")),
+            newest: false,
+            has: Arc::new(has),
+            which: Arc::new(|_| None),
+            refresh_icon_cache: false,
+            ctx: InstallCtx::legacy(),
+            submenu: String::new(),
+            icons: |_| IconSet {
+                pngs: vec![(256, vec![1, 2, 3])],
+            },
+        }
+    }
+
+    #[test]
+    fn a_windowed_env_writes_the_programs_own_launcher_with_no_terminal_installed() {
+        let tmp = tempfile::tempdir().unwrap();
+        let gui = tmp.path().join("bin/gitpoulpi-desktop");
+        // No terminal at all: the terminal launcher cannot be made.
+        let tui = temp_env(tmp.path(), |_| false);
+        assert!(matches!(
+            run(&tui, "auto", "violet", Op::Install(Place::Launcher)),
+            Done::NoTerminal
+        ));
+        let env = temp_env(tmp.path(), |_| false).windowed(gui.clone());
+        assert!(matches!(
+            run(&env, "auto", "violet", Op::Install(Place::Launcher)),
+            Done::Installed(Place::Launcher)
+        ));
+        let text =
+            std::fs::read_to_string(tmp.path().join("applications/gitpoulpi-desktop.desktop"))
+                .unwrap();
+        assert!(
+            text.contains(&format!("\nExec={}\n", gui.display())),
+            "{text}"
+        );
+        assert!(
+            text.contains("\nStartupWMClass=gitpoulpi-desktop\n"),
+            "{text}"
+        );
+        assert!(!tmp.path().join("applications/gitpoulpi.desktop").exists());
+        let snap = snapshot(&env, "auto", "violet");
+        assert_eq!(snap.rows[0].status.state, desktop::State::Installed);
+    }
 }

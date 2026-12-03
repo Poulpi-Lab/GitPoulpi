@@ -690,6 +690,7 @@ mod tests {
             name: "n".into(),
             primary: primary.map(str::to_string),
             alias_claims: Vec::new(),
+            app: Default::default(),
             known: Vec::new(),
         }
     }

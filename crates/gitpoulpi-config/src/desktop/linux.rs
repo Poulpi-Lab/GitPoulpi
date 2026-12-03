@@ -5,7 +5,10 @@
 use std::path::{Path, PathBuf};
 
 use super::owner::{self, Facts, Owner};
-use super::{terminals, Dirs, InstallCtx, Place, Request, State, Status, MARKER, OWNER_TAG};
+use super::{
+    terminals, App, Dirs, InstallCtx, Place, Request, State, Status, MARKER, OWNER_TAG,
+    WINDOW_CLASS,
+};
 use crate::open_in::Os;
 
 pub(super) const FILE: &str = "gitpoulpi.desktop";
@@ -92,6 +95,7 @@ pub fn entry_text_with_action(
 ) -> String {
     entry_text_owned(
         "GitPoulpi",
+        TERMINAL_COMMENT,
         argv,
         new_window,
         icon,
@@ -114,8 +118,14 @@ fn owner_lines(ctx: &InstallCtx) -> String {
     out
 }
 
+/// The `Comment=` of a terminal entry and of a windowed program's entry.
+const TERMINAL_COMMENT: &str = "Git client for the terminal";
+const WINDOW_COMMENT: &str = "Git client";
+
+#[allow(clippy::too_many_arguments)]
 fn entry_text_owned(
     name: &str,
+    comment: &str,
     argv: &[String],
     new_window: Option<&[String]>,
     icon: &str,
@@ -139,7 +149,7 @@ fn entry_text_owned(
     });
     format!(
         "[Desktop Entry]\nVersion=1.0\nType=Application\nName={name}\n\
-         Comment=Git client for the terminal\nExec={exec}\nTerminal=false\n\
+         Comment={comment}\nExec={exec}\nTerminal=false\n\
          Icon={icon}\nCategories=Development;RevisionControl;\nStartupNotify=true\n{actions}{class}{owner}{section}"
     )
 }
@@ -165,6 +175,10 @@ fn swap_class(token: &str, base: &str, class: &str) -> String {
 /// ([`terminals::wm_class_for`]), so its windows group apart in a dock.
 fn argv(req: &Request) -> Result<(Vec<String>, Option<Vec<String>>), String> {
     let exe = req.exe.to_string_lossy();
+    if req.ctx.app == App::Window {
+        // The windowed program opens its own window: no terminal, no launch helper.
+        return Ok((vec![exe.to_string()], None));
+    }
     let mut inner = terminals::argv(Os::Linux, req.terminal, &exe)
         .ok_or_else(|| format!("no terminal to start GitPoulpi in ({})", req.terminal))?;
     if let (Some(base), Some(class)) = (
@@ -198,12 +212,20 @@ fn argv(req: &Request) -> Result<(Vec<String>, Option<Vec<String>>), String> {
 
 fn entry(req: &Request, icon: &str) -> Result<String, String> {
     let (argv, new_window) = argv(req)?;
+    let (comment, class) = match req.ctx.app {
+        App::Window => (WINDOW_COMMENT, Some(WINDOW_CLASS.to_string())),
+        App::Terminal => (
+            TERMINAL_COMMENT,
+            terminals::wm_class_for(Os::Linux, req.terminal, req.ctx),
+        ),
+    };
     Ok(entry_text_owned(
         &req.ctx.name,
+        comment,
         &argv,
         new_window.as_deref(),
         icon,
-        terminals::wm_class_for(Os::Linux, req.terminal, req.ctx).as_deref(),
+        class.as_deref(),
         &owner_lines(req.ctx),
     ))
 }
@@ -827,6 +849,7 @@ mod tests {
             name: name.into(),
             primary: primary.map(str::to_string),
             alias_claims: Vec::new(),
+            app: Default::default(),
             known: [A, B]
                 .iter()
                 .map(|i| KnownInstall {
@@ -1034,5 +1057,77 @@ mod tests {
         assert_eq!(old.lines().count(), new.lines().count());
         assert_eq!(files(&d.applications).len(), 1);
         assert_eq!(files(&icon_dir(&d)).len(), 1);
+    }
+
+    #[test]
+    fn the_windowed_program_has_its_own_entry_that_runs_it_without_a_terminal() {
+        let tmp = tempfile::tempdir().unwrap();
+        let d = dirs(tmp.path());
+        let icons = icon_set(7);
+        let tui = PathBuf::from("/opt/gp/gitpoulpi");
+        let gui = PathBuf::from("/opt/gp/gitpoulpi-desktop");
+        // The terminal launcher of the same installation is there first.
+        let tctx = ctx_of(A, Some(A), "GitPoulpi");
+        let tpath = install(Place::Launcher, &d, &req_ctx(&tui, "kitty", &icons, &tctx)).unwrap();
+        let ttext = std::fs::read_to_string(&tpath).unwrap();
+
+        let wctx = tctx.for_window();
+        // No terminal is needed: the windowed program opens its own window.
+        let r = req_ctx(&gui, "", &icons, &wctx);
+        assert_eq!(status(Place::Launcher, &d, &r).state, State::NotInstalled);
+        let path = install(Place::Launcher, &d, &r).unwrap();
+        assert_eq!(path, d.applications.join("gitpoulpi-desktop.desktop"));
+        let text = std::fs::read_to_string(&path).unwrap();
+        let l = lines(&text);
+        for want in [
+            "Name=GitPoulpi Desktop",
+            "Exec=/opt/gp/gitpoulpi-desktop",
+            "Terminal=false",
+            "Comment=Git client",
+            "StartupWMClass=gitpoulpi-desktop",
+        ] {
+            assert!(l.contains(&want), "{want}: {text}");
+        }
+        assert!(
+            !text.contains("--launcher") && !text.contains("Actions="),
+            "{text}"
+        );
+        assert!(l.contains(&format!("{OWNER_TAG}=d-{A}").as_str()), "{text}");
+        assert!(
+            !l.contains(&MARKER),
+            "only the terminal primary writes it: {text}"
+        );
+        let icon = icon_name(&r);
+        assert!(icon.starts_with("gitpoulpi-desktop-"), "{icon}");
+        assert_eq!(entry_icon(&text), Some(icon.as_str()));
+        assert!(icon_path(&d, &icon).is_file());
+        assert_eq!(status(Place::Launcher, &d, &r).state, State::Installed);
+        // Installing again rewrites its own file.
+        assert_eq!(install(Place::Launcher, &d, &r).unwrap(), path);
+
+        // The terminal launcher and its icon are untouched, and removing the
+        // windowed entry leaves them.
+        assert_eq!(std::fs::read_to_string(&tpath).unwrap(), ttext);
+        assert!(remove(Place::Launcher, &d, &wctx).unwrap());
+        assert!(!path.exists() && !icon_path(&d, &icon).exists());
+        assert_eq!(std::fs::read_to_string(&tpath).unwrap(), ttext);
+        let ticon = entry_icon(&ttext).unwrap().to_string();
+        assert!(icon_path(&d, &ticon).is_file());
+        // And the terminal launcher's removal never takes the windowed entry.
+        install(Place::Launcher, &d, &r).unwrap();
+        assert!(remove(Place::Launcher, &d, &tctx).unwrap());
+        assert!(path.is_file() && icon_path(&d, &icon).is_file());
+
+        // A non-primary installation's windowed entry has its own names too.
+        let other = ctx_of(B, Some(A), "GitPoulpi (dev)").for_window();
+        let opath = install(Place::Launcher, &d, &req_ctx(&gui, "", &icons, &other)).unwrap();
+        assert_eq!(
+            opath,
+            d.applications
+                .join(format!("gitpoulpi-desktop-i{}.desktop", &B[..8]))
+        );
+        assert!(std::fs::read_to_string(&opath)
+            .unwrap()
+            .contains("Name=GitPoulpi (dev) Desktop\n"));
     }
 }

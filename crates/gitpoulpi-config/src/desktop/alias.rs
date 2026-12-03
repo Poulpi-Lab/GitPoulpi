@@ -955,6 +955,7 @@ mod tests {
             name: format!("GitPoulpi ({id})"),
             primary: primary.map(str::to_string),
             alias_claims: Vec::new(),
+            app: Default::default(),
             known: known
                 .iter()
                 .map(|(id, exists)| crate::desktop::KnownInstall {

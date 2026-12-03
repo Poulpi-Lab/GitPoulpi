@@ -96,6 +96,36 @@ fn the_reflog_shows_the_commit_header_its_files_and_the_selected_files_changes(
     assert_eq!(view.read_with(cx, |v, _| v.tab), Tab::Lost);
 }
 
+/// A real double click on `sel` whose two presses arrive more than half a second apart, as they can on a
+/// loaded machine: the system still counts the second press as a double click (`click_count` 2), and that is
+/// what resets a divider, not the wall clock between the two presses.
+fn slow_double_click(cx: &mut TestAppContext, window: gpui_kit::AnyWindowHandle, sel: &str) {
+    use gpui_kit::{Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, VisualTestContext};
+    std::thread::sleep(std::time::Duration::from_millis(560));
+    let at = g::centre(cx, window, sel);
+    let mut v = VisualTestContext::from_window(window, cx);
+    v.simulate_mouse_move(at, None, Modifiers::default());
+    for count in [1, 2] {
+        v.simulate_event(MouseDownEvent {
+            position: at,
+            modifiers: Modifiers::default(),
+            button: MouseButton::Left,
+            click_count: count,
+            first_mouse: false,
+        });
+        v.simulate_event(MouseUpEvent {
+            position: at,
+            modifiers: Modifiers::default(),
+            button: MouseButton::Left,
+            click_count: count,
+        });
+        v.run_until_parked();
+        if count == 1 {
+            std::thread::sleep(std::time::Duration::from_millis(600));
+        }
+    }
+}
+
 /// The panes' two dividers as the terminal's: a drag moves one (with a floor on each side), a double click
 /// puts it back, `Alt+arrows` step it and `Alt+0` resets both.
 #[gpui_kit::test]
@@ -160,9 +190,7 @@ fn the_safety_panes_have_draggable_dividers_with_a_floor_and_a_double_click_rese
     let right = g::size_of(cx, window, "safety-right").width;
     assert!(right >= gpui_kit::px(90.0), "{right:?}");
     // A double click on the divider puts it back.
-    apart();
-    let at = g::centre(cx, window, "safety-divider-v");
-    g::double_click_at(cx, window, at);
+    slow_double_click(cx, window, "safety-divider-v");
     assert!(
         (list_w(cx).as_f32() - w0.as_f32()).abs() < 2.0,
         "{:?} vs {w0:?}",
@@ -179,9 +207,7 @@ fn the_safety_panes_have_draggable_dividers_with_a_floor_and_a_double_click_rese
     );
     assert!(files_h(cx) > f0 + gpui_kit::px(40.0));
     assert!(diff_h(cx) >= gpui_kit::px(60.0), "{:?}", diff_h(cx));
-    apart();
-    let at = g::centre(cx, window, "safety-divider-h");
-    g::double_click_at(cx, window, at);
+    slow_double_click(cx, window, "safety-divider-h");
     assert!((files_h(cx).as_f32() - f0.as_f32()).abs() < 2.0);
     // The keyboard twins: `Alt+Right` steps the vertical divider, `Alt+0` resets both.
     key(cx, window, "alt-right");

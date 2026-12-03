@@ -766,9 +766,9 @@ impl SafetyView {
         grip(name, line, lit, Some(skin.border), skin)
             .on_mouse_down(
                 MouseButton::Left,
-                cx.listener(move |this, _, _, cx| {
+                cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
                     cx.stop_propagation();
-                    this.press_divider(which, cx);
+                    this.press_divider_counted(which, ev.click_count, cx);
                 }),
             )
             .into_any_element()
@@ -776,11 +776,25 @@ impl SafetyView {
 
     /// A press on a divider: grabs it; the second press of a double click puts it back to its default.
     pub fn press_divider(&mut self, which: Divider, cx: &mut Context<Self>) -> bool {
+        self.press_divider_counted(which, 1, cx)
+    }
+
+    /// [`press_divider`](Self::press_divider) with the platform's click count: a press the system counts as
+    /// the second of a double click resets the divider whatever the time between the two presses says (on a
+    /// loaded machine they can arrive further apart than [`DOUBLE_CLICK`]). Two presses closer than that
+    /// still make one, as in the terminal UI, which has no click count.
+    pub fn press_divider_counted(
+        &mut self,
+        which: Divider,
+        clicks: usize,
+        cx: &mut Context<Self>,
+    ) -> bool {
         let now = Instant::now();
-        let double = self
-            .panes
-            .last_press
-            .is_some_and(|(t, d)| d == which && now.duration_since(t) < DOUBLE_CLICK);
+        let double = clicks >= 2
+            || self
+                .panes
+                .last_press
+                .is_some_and(|(t, d)| d == which && now.duration_since(t) < DOUBLE_CLICK);
         self.panes.last_press = (!double).then_some((now, which));
         if double {
             self.reset_divider(which);

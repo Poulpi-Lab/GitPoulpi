@@ -7,6 +7,7 @@
 //! list), so it survives a restart and both frontends agree.
 
 use crate::zoom::zpx;
+use gpui_kit::{px, Hsla};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::rc::Rc;
@@ -23,9 +24,70 @@ use super::LogPanel;
 use crate::commands::picker::{self, PickRow, Provider, RunFn};
 use crate::theme::Skin;
 
-/// The funnel glyph of the Author header (outline: no filter; filled: active).
-const FUNNEL: &str = "\u{25BD}";
-const FUNNEL_ACTIVE: &str = "\u{25BC}";
+/// The funnel of the Author header, as fractions of its square: a wide rim, the cone, the spout. The
+/// terminal UI can only print a triangle (`\u{25BD}` / `\u{25BC}`); here it is drawn as a real funnel,
+/// so it never reads as a sort arrow. Outline: no filter; filled: active, as the terminal glyphs.
+const FUNNEL: [(f32, f32); 6] = [
+    (0.06, 0.14),
+    (0.94, 0.14),
+    (0.59, 0.54),
+    (0.59, 0.80),
+    (0.41, 0.92),
+    (0.41, 0.54),
+];
+/// The funnel's side, before the zoom.
+const FUNNEL_SIDE: f32 = 10.0;
+
+/// A painted funnel: `(filled, the outline's points relative to its square, the side)`.
+#[cfg(test)]
+type Painted = (bool, Vec<(f32, f32)>, f32);
+
+#[cfg(test)]
+thread_local! {
+    /// The funnels painted, for the tests.
+    static PAINTED: std::cell::RefCell<Vec<Painted>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The funnel icon: [`FUNNEL`] stroked (no filter) or filled (`on`) in `color`.
+fn funnel_icon(on: bool, color: Hsla) -> impl IntoElement {
+    let side = zpx(FUNNEL_SIDE);
+    gpui_kit::canvas(
+        |_, _, _| (),
+        move |bounds, _, window, _| {
+            let s = bounds.size.width.min(bounds.size.height).as_f32();
+            let at = |(x, y): (f32, f32)| bounds.origin + gpui_kit::point(px(x * s), px(y * s));
+            let mut b = if on {
+                gpui_kit::PathBuilder::fill()
+            } else {
+                gpui_kit::PathBuilder::stroke(px((s * 0.1).max(1.0)))
+            };
+            b.move_to(at(FUNNEL[0]));
+            for p in &FUNNEL[1..] {
+                b.line_to(at(*p));
+            }
+            b.close();
+            #[cfg(test)]
+            PAINTED.with(|v| {
+                v.borrow_mut().push((
+                    on,
+                    FUNNEL
+                        .iter()
+                        .map(|p| {
+                            let q = at(*p) - bounds.origin;
+                            (q.x.as_f32(), q.y.as_f32())
+                        })
+                        .collect(),
+                    s,
+                ))
+            });
+            if let Ok(path) = b.build() {
+                window.paint_path(path, color);
+            }
+        },
+    )
+    .flex_none()
+    .size(side)
+}
 
 /// One author of the loaded history.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -265,23 +327,32 @@ impl LogPanel {
 
     /// The funnel in the Author header: filled while a filter is on.
     pub(super) fn funnel(&self, skin: &Skin, cx: &mut Context<Self>) -> impl IntoElement {
-        let on = self.author_filter_on();
-        let (accent, muted, hover) = (skin.accent, skin.muted, skin.hover);
-        div()
-            .id("author-funnel")
-            .ml_1()
-            .px_1()
-            .text_xs()
-            .rounded(zpx(2.0))
-            .cursor_pointer()
-            .text_color(if on { accent } else { muted })
-            .hover(move |d| d.bg(hover))
-            .child(if on { FUNNEL_ACTIVE } else { FUNNEL })
-            .on_click(cx.listener(|this, _, window, cx| {
+        let colors = (skin.accent, skin.muted, skin.hover);
+        funnel_button(self.author_filter_on(), colors).on_click(cx.listener(
+            |this, _, window, cx| {
                 cx.stop_propagation();
                 this.open_author_filter(window, cx);
-            }))
+            },
+        ))
     }
+}
+
+/// The Author header's filter button: the funnel, in `accent` while a filter is on, else `muted`.
+fn funnel_button(
+    on: bool,
+    (accent, muted, hover): (Hsla, Hsla, Hsla),
+) -> gpui_kit::Stateful<gpui_kit::Div> {
+    div()
+        .id("author-funnel")
+        .ml_1()
+        .px_1()
+        .py(zpx(2.0))
+        .flex()
+        .items_center()
+        .rounded(zpx(2.0))
+        .cursor_pointer()
+        .hover(move |d| d.bg(hover))
+        .child(funnel_icon(on, if on { accent } else { muted }))
 }
 
 #[cfg(test)]
@@ -332,5 +403,45 @@ mod tests {
             m::note_many("Ada", 2)
         );
         assert!(note_text(&[]).is_empty());
+    }
+
+    /// The Author header's filter is a funnel (rim, cone and spout: six points, a spout with two
+    /// parallel sides), never the triangle a sort arrow is drawn with; outline when off, filled when on.
+    #[gpui_kit::test]
+    fn the_filter_icon_is_a_funnel_not_a_triangle(cx: &mut gpui_kit::TestAppContext) {
+        use gpui_kit::{div, ParentElement as _, Styled as _};
+        struct Header;
+        impl gpui_kit::Render for Header {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                let c = Hsla::default();
+                div()
+                    .flex()
+                    .child(funnel_button(false, (c, c, c)))
+                    .child(funnel_button(true, (c, c, c)))
+            }
+        }
+        PAINTED.with(|v| v.borrow_mut().clear());
+        let _ = cx.add_window_view(|_, _| Header);
+        let painted = PAINTED.with(|v| v.borrow().clone());
+        assert_eq!(
+            painted.iter().map(|p| p.0).collect::<Vec<_>>(),
+            [false, true],
+            "outline, then filled"
+        );
+        for (_, pts, s) in &painted {
+            assert_eq!(*s, FUNNEL_SIDE);
+            assert_eq!(pts.len(), 6, "a triangle has three corners: {pts:?}");
+            let top = pts[1].0 - pts[0].0;
+            let spout = pts[3].0 - pts[5].0;
+            assert!(top > 0.8 * s, "a wide rim: {top}");
+            assert!(
+                spout > 0.1 * s && spout < 0.3 * top,
+                "a narrow spout: {spout}"
+            );
+            // The spout's sides are vertical and have length: a stem, not a point.
+            assert_eq!(pts[2].0, pts[3].0);
+            assert_eq!(pts[4].0, pts[5].0);
+            assert!(pts[3].1 - pts[2].1 > 0.2 * s && pts[4].1 - pts[5].1 > 0.2 * s);
+        }
     }
 }

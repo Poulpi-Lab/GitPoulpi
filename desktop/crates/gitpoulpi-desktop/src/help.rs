@@ -8,7 +8,7 @@
 //! the same entries to its cells, this view lets the window wrap them. The keybinding *editor* is a Settings
 //! page, as in the terminal UI.
 
-use crate::movable::Movable as _;
+use crate::movable::{FrameFill as _, Movable as _};
 use crate::zoom::zpx;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -346,7 +346,7 @@ impl Render for HelpView {
             .id("help-popup")
             .debug_selector(|| "help-popup".into())
             .w_full()
-            .h(height)
+            .frame_body(height)
             .border_1()
             .border_color(skin.accent)
             .rounded(zpx(4.0))

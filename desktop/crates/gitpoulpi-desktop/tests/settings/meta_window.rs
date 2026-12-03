@@ -335,3 +335,54 @@ fn the_filter_has_the_focus_first_a_space_types_and_down_enters_the_list(cx: &mu
     press_key(cx, window, "shift-tab", None);
     assert_eq!(p.read_with(cx, |p, _| p.focus()), view::Focus::Cancel);
 }
+
+/// The picker is resizable and its list follows the frame (it kept a fixed 300 px before): a real drag on the
+/// bottom right grip makes the list smaller, then taller, by what the dialog lost or gained.
+#[gpui_kit::test]
+fn the_pickers_list_follows_a_grip_drag(cx: &mut TestAppContext) {
+    use crate::gesture_common as g;
+    gitpoulpi_desktop::process_lock::exclusive();
+    let repo = repo();
+    let host = Host::new();
+    let (window, _ws) = open(cx, &repo, &host, true);
+    {
+        let v = gpui_kit::VisualTestContext::from_window(window, cx);
+        v.simulate_resize(gpui_kit::size(gpui_kit::px(1920.0), gpui_kit::px(1200.0)));
+        v.run_until_parked();
+    }
+    run(cx, window, "palette.hosting_edit_reviewers");
+    choose(cx, window, "!1");
+    wait_loaded(cx);
+    let px = gpui_kit::px;
+    let at_own = g::bounds(cx, window, "meta-body");
+    assert!(
+        (at_own.size.height - px(300.0)).abs() <= px(1.0),
+        "{at_own:?}"
+    );
+    for (dx, dy) in [(-30.0, -80.0), (90.0, 200.0)] {
+        let s0 = g::bounds(cx, window, "dialog-0");
+        let b0 = g::bounds(cx, window, "meta-body");
+        let corner = g::centre(cx, window, "dialog-grip-bottom-right-meta_picker");
+        g::drag(
+            cx,
+            window,
+            corner,
+            gpui_kit::Point::new(corner.x + px(dx), corner.y + px(dy)),
+        );
+        let s1 = g::bounds(cx, window, "dialog-0");
+        let b1 = g::bounds(cx, window, "meta-body");
+        let (dw, dh) = (
+            s1.size.width - s0.size.width,
+            s1.size.height - s0.size.height,
+        );
+        assert!((dh - px(dy)).abs() <= px(2.0), "{s0:?} {s1:?}");
+        assert!(
+            ((b1.size.height - b0.size.height) - dh).abs() <= px(3.0),
+            "the list's height follows: {b0:?} {b1:?}"
+        );
+        assert!(
+            ((b1.size.width - b0.size.width) - dw).abs() <= px(3.0),
+            "the list's width follows: {b0:?} {b1:?}"
+        );
+    }
+}

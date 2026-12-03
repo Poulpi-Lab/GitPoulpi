@@ -13,7 +13,7 @@
 //! Keyboard: type, Up / Down (Ctrl+J / Ctrl+K) move, Enter goes there, Alt+1 to Alt+8 toggle the kinds,
 //! Alt+0 turns them all on, Escape and the close control close it.
 
-use crate::movable::Movable as _;
+use crate::movable::{FrameFill as _, Movable as _};
 use crate::zoom::zpx;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -435,6 +435,7 @@ impl Render for SearchView {
         v_flex()
             .key_context(CONTEXT)
             .w_full()
+            .fills_frame()
             .p_3()
             .gap_2()
             .child(
@@ -449,7 +450,8 @@ impl Render for SearchView {
             .child(
                 div()
                     .id("ws-search-list")
-                    .h(zpx(280.0))
+                    .debug_selector(|| "ws-search-list".into())
+                    .frame_body(zpx(280.0))
                     .overflow_y_scroll()
                     .track_scroll(&self.scroll)
                     .border_1()

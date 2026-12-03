@@ -1,6 +1,6 @@
 //! Painting the undo-safety panel and taking its keys.
 
-use crate::movable::Movable as _;
+use crate::movable::{FrameFill as _, Movable as _};
 use crate::zoom::zpx;
 use gitpoulpi_core::domain::{short, JournalState};
 use gitpoulpi_i18n::msg::undo_safety as m;
@@ -534,7 +534,7 @@ impl Render for SafetyView {
                 cx.listener(|this, _, _, cx| this.release_divider(cx)),
             )
             .w_full()
-            .h(zpx(if self.tab == Tab::History {
+            .frame_body(zpx(if self.tab == Tab::History {
                 560.0
             } else {
                 680.0

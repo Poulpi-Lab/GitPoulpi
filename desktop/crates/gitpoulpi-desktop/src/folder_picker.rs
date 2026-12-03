@@ -10,7 +10,7 @@
 //! `Alt+H` shows hidden folders; `Ctrl+F` or `/` goes to the filter; `Esc` cancels. The folders are read off
 //! the UI thread (`gitpoulpi_link::folder_listing::read_folder`), the newest request wins.
 
-use crate::movable::Movable as _;
+use crate::movable::{FrameFill as _, Movable as _};
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -1293,6 +1293,7 @@ impl Render for FolderPicker {
         v_flex()
             .key_context("GpFolderPicker")
             .w_full()
+            .fills_frame()
             .p_3()
             .gap_2()
             .on_key_down(cx.listener(|this, ev, window, cx| this.key(ev, window, cx)))
@@ -1439,8 +1440,9 @@ impl Render for FolderPicker {
             )
             .child(
                 h_flex()
+                    .debug_selector(|| "picker-panes".into())
                     .relative()
-                    .h(zpx(ROW_H * 12.0))
+                    .frame_body(zpx(ROW_H * 12.0))
                     .child(
                         gpui_kit::canvas(
                             {

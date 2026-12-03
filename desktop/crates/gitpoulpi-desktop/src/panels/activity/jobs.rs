@@ -6,7 +6,7 @@
 //! shows here too. Cancelling is not an undoable mutation: a cancelled push, fetch or clone leaves the
 //! repository as it was.
 
-use crate::movable::Movable as _;
+use crate::movable::{FrameFill as _, Movable as _};
 use crate::zoom::zpx;
 use gitpoulpi_i18n::msg::jobs as m;
 use gitpoulpi_ipc::{JobInfo, JobState};
@@ -359,7 +359,7 @@ impl Render for JobsView {
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, ev, window, cx| this.key(ev, window, cx)))
             .w_full()
-            .h(zpx(420.0))
+            .frame_body(zpx(420.0))
             .child(
                 div()
                     .debug_selector(|| "jobs-title".into())
@@ -389,6 +389,7 @@ impl Render for JobsView {
             .child(
                 v_flex()
                     .id("jobs-list")
+                    .debug_selector(|| "jobs-list".into())
                     .flex_1()
                     .min_h_0()
                     .overflow_y_scroll()

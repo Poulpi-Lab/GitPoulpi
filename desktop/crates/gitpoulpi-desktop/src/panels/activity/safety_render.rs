@@ -1,5 +1,6 @@
 //! Painting the undo-safety panel and taking its keys.
 
+use crate::commands::dialog_badges::NavSpot as _;
 use crate::movable::Movable as _;
 use crate::zoom::zpx;
 use gitpoulpi_core::domain::{short, JournalState};
@@ -447,6 +448,7 @@ impl Render for SafetyView {
                     self.tab == Tab::History,
                     &skin,
                 )
+                .nav_spot()
                 .on_click(cx.listener(|this, _, _, cx| this.set_tab(Tab::History, cx))),
             )
             .child(
@@ -456,6 +458,7 @@ impl Render for SafetyView {
                     self.tab == Tab::Reflog,
                     &skin,
                 )
+                .nav_spot()
                 .on_click(cx.listener(|this, _, _, cx| this.set_tab(Tab::Reflog, cx))),
             )
             .child(
@@ -465,6 +468,7 @@ impl Render for SafetyView {
                     self.tab == Tab::Lost,
                     &skin,
                 )
+                .nav_spot()
                 .on_click(cx.listener(|this, _, _, cx| this.set_tab(Tab::Lost, cx))),
             );
         let list: AnyElement = match self.empty_text() {

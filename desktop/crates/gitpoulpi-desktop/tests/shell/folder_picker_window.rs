@@ -387,3 +387,49 @@ fn the_splitter_width_is_saved_in_the_session_file_and_comes_back_in_the_next_pi
     double_click_at(cx, w.window, at);
     assert_eq!(saved_split(&w), 0);
 }
+
+/// `Ctrl+N` over the folder picker: a badge on each field, check box and button, and one for each list (on
+/// its first row shown, never one per row), as the terminal's `FolderPicker::nav_targets`; the "show hidden"
+/// badge ticks it and Cancel's closes the picker.
+#[gpui_kit::test]
+fn ctrl_n_badges_the_pickers_controls_and_one_row_per_list(cx: &mut TestAppContext) {
+    use crate::badges_common::{badge_at, badge_on, keys_in, press_char};
+    let (w, _o) = home(cx);
+    let t = tree();
+    let p = browse(cx, &w, t.path());
+    wait_until(cx, "the places", |cx| {
+        !p.read_with(cx, |p, _| p.places().to_vec()).is_empty()
+    });
+    keys_in(cx, w.window, "ctrl-n");
+    for sel in [
+        "picker-up",
+        "picker-hidden",
+        "picker-siblings",
+        "picker-cancel",
+        "picker-choose",
+        "picker-row-0",
+    ] {
+        assert!(
+            badge_at(cx, w.window, sel).is_some(),
+            "`{sel}` wears a badge"
+        );
+    }
+    assert!(
+        badge_at(cx, w.window, "picker-row-1").is_none(),
+        "one badge for the list, not one per row"
+    );
+    let hidden = badge_on(cx, w.window, "picker-hidden");
+    press_char(cx, w.window, hidden);
+    assert!(
+        p.read_with(cx, |p, _| p.hidden_shown()),
+        "the badge ticked it"
+    );
+    assert_eq!(names(cx), ["..", ".secret", "alpha", "proj", "notes.txt"]);
+    keys_in(cx, w.window, "ctrl-n");
+    let cancel = badge_on(cx, w.window, "picker-cancel");
+    press_char(cx, w.window, cancel);
+    assert!(
+        cx.update(|cx| folder_picker::current(cx)).is_none() || !drawn(cx, w.window, "picker-path"),
+        "Cancel's badge closed the picker"
+    );
+}

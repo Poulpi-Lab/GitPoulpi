@@ -9,6 +9,7 @@
 //! `FlowRun` request of action `pick_up` (`gitpoulpi_link::flow::issue::PickUp`), journaled like every
 //! flow action.
 
+use crate::commands::dialog_badges::NavSpot as _;
 use crate::movable::Movable as _;
 use crate::zoom::zpx;
 use std::path::PathBuf;
@@ -860,12 +861,16 @@ impl Render for IssueFlowDialog {
                     let mut types = h_flex().gap_3().flex_wrap();
                     for (i, t) in self.seed.view.topics().iter().enumerate() {
                         types = types.child(
-                            Checkbox::new(("issue-type", i))
-                                .label(t.display_label().to_string())
-                                .checked(self.topic == i)
-                                .on_click(
-                                    cx.listener(move |this, _, _, cx| this.pick_topic(i, cx)),
-                                ),
+                            div()
+                                .child(
+                                    Checkbox::new(("issue-type", i))
+                                        .label(t.display_label().to_string())
+                                        .checked(self.topic == i)
+                                        .on_click(cx.listener(move |this, _, _, cx| {
+                                            this.pick_topic(i, cx)
+                                        })),
+                                )
+                                .nav_spot(),
                         );
                     }
                     let description = match flow.description_template.as_deref() {
@@ -888,7 +893,11 @@ impl Render for IssueFlowDialog {
                             v_flex()
                                 .gap_1()
                                 .child(label(msg::ISSUE_FIELD_TITLE.get()))
-                                .child(Input::new(&self.title).cleanable(true)),
+                                .child(
+                                    div()
+                                        .child(Input::new(&self.title).cleanable(true))
+                                        .nav_spot(),
+                                ),
                         )
                         .child(
                             v_flex()
@@ -904,12 +913,16 @@ impl Render for IssueFlowDialog {
                         )
                         .when(flow.mode != IssueFlowMode::Local, |d| {
                             d.child(
-                                Checkbox::new("issue-pick-after")
-                                    .label(msg::ISSUE_PICK_AFTER.get())
-                                    .checked(self.pick_after)
-                                    .on_click(cx.listener(|this, on: &bool, _, cx| {
-                                        this.set_pick_after(*on, cx)
-                                    })),
+                                div()
+                                    .child(
+                                        Checkbox::new("issue-pick-after")
+                                            .label(msg::ISSUE_PICK_AFTER.get())
+                                            .checked(self.pick_after)
+                                            .on_click(cx.listener(|this, on: &bool, _, cx| {
+                                                this.set_pick_after(*on, cx)
+                                            })),
+                                    )
+                                    .nav_spot(),
                             )
                         });
                 }
@@ -918,7 +931,11 @@ impl Render for IssueFlowDialog {
                         v_flex()
                             .gap_1()
                             .child(label(msg::ISSUE_FIELD_REFERENCE.get()))
-                            .child(Input::new(&self.reference).cleanable(true)),
+                            .child(
+                                div()
+                                    .child(Input::new(&self.reference).cleanable(true))
+                                    .nav_spot(),
+                            ),
                     );
                 }
             },
@@ -1006,12 +1023,14 @@ impl Render for IssueFlowDialog {
         if let Some(l) = self.secondary_label() {
             buttons = buttons.child(
                 button("issue-secondary", l, false)
+                    .nav_spot()
                     .on_click(cx.listener(|this, _, window, cx| this.secondary(window, cx))),
             );
         }
         if let Some(l) = self.primary_label() {
             buttons = buttons.child(
                 button("issue-primary", l, true)
+                    .nav_spot()
                     .on_click(cx.listener(|this, _, window, cx| this.primary(window, cx))),
             );
         }

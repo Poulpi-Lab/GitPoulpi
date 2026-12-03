@@ -8,6 +8,7 @@
 //! the same entries to its cells, this view lets the window wrap them. The keybinding *editor* is a Settings
 //! page, as in the terminal UI.
 
+use crate::commands::dialog_badges::NavSpot as _;
 use crate::movable::Movable as _;
 use crate::zoom::zpx;
 use std::cell::Cell;
@@ -309,6 +310,7 @@ impl Render for HelpView {
                         d.text_color(skin.muted).hover(|h| h.bg(skin.hover))
                     })
                     .child(SharedString::from(t.label.get()))
+                    .nav_spot()
                     .on_click(move |_, _, cx| {
                         let _ = me.update(cx, |this, cx| this.select_tab(i, cx));
                     })
@@ -317,6 +319,8 @@ impl Render for HelpView {
         let body = div()
             .id("help-body")
             .debug_selector(|| "help-body".into())
+            // The terminal's help offers its body to the `Ctrl+N` badges, as every list popup does.
+            .nav_spot()
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()
@@ -336,6 +340,7 @@ impl Render for HelpView {
                 .text_color(skin.accent)
                 .cursor_pointer()
                 .child(SharedString::from(link_text(active)))
+                .nav_spot()
                 .on_click(move |_, _, cx| {
                     let _ = me.update(cx, |this, cx| this.open_docs(cx));
                 })
@@ -375,7 +380,11 @@ impl Render for HelpView {
                             .text_color(skin.accent)
                             .child(SharedString::from(title)),
                     )
-                    .child(Input::new(&self.input).appearance(false)),
+                    .child(
+                        div()
+                            .child(Input::new(&self.input).appearance(false))
+                            .nav_spot(),
+                    ),
             )
             .child(tabs)
             .child(body)

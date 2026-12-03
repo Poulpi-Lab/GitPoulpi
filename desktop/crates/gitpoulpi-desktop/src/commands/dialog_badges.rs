@@ -26,6 +26,11 @@ const CLOSE_SIZE: f32 = 24.0;
 /// How far into a control the click lands: near its start, as the terminal clicks a control's first cell
 /// (past a field's own padding, on a check box's box or label).
 const CLICK_IN: f32 = 20.0;
+/// And how far down: the middle of a one-line control, the title row of a pane.
+const CLICK_DOWN: f32 = 12.0;
+
+/// A control as its paint recorded it, and the list it is a row of.
+type Spot = (Bounds<Pixels>, Option<&'static str>);
 
 #[derive(Default)]
 struct Store {
@@ -33,8 +38,9 @@ struct Store {
     armed: bool,
     /// The dialog whose content is painting: where the spots that follow belong.
     painting: Option<&'static str>,
-    /// Each dialog's controls as its last paint recorded them (window pixels).
-    spots: HashMap<&'static str, Vec<Bounds<Pixels>>>,
+    /// Each dialog's controls as its last paint recorded them (window pixels), with the list each row
+    /// belongs to (a list wears one badge, on its first row shown).
+    spots: HashMap<&'static str, Vec<Spot>>,
     /// Each dialog's content box (the badges are laid inside it) and surface.
     content: HashMap<&'static str, Bounds<Pixels>>,
     surface: HashMap<&'static str, Bounds<Pixels>>,
@@ -63,10 +69,15 @@ pub fn begin(id: &'static str, content: Bounds<Pixels>, surface: Bounds<Pixels>,
         ),
         gpui_kit::size(px(CLOSE_SIZE), px(CLOSE_SIZE)),
     );
-    s.spots.insert(id, vec![close]);
+    s.spots.insert(id, vec![(close, None)]);
 }
 
-fn record_spot(bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
+fn record_spot(
+    bounds: Bounds<Pixels>,
+    list: Option<&'static str>,
+    window: &mut Window,
+    cx: &mut App,
+) {
     // Only what is on screen: the part a scrolled body or the window's edge leaves visible.
     let seen = bounds.intersect(&window.content_mask().bounds);
     if seen.size.width <= px(0.) || seen.size.height <= px(0.) {
@@ -74,23 +85,32 @@ fn record_spot(bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
     }
     let s = store(cx);
     let Some(id) = s.painting else { return };
-    s.spots.entry(id).or_default().push(seen);
+    s.spots.entry(id).or_default().push((seen, list));
 }
 
-/// The recorder laid over a control: it takes no room and no pointer.
-pub fn spot() -> impl IntoElement {
-    canvas(record_spot, |_, _, _, _| {})
-        .absolute()
-        .top_0()
-        .left_0()
-        .size_full()
+/// The recorder laid over a control (`list`: the list the row belongs to): it takes no room and no
+/// pointer.
+pub fn spot(list: Option<&'static str>) -> impl IntoElement {
+    canvas(
+        move |b, window, cx| record_spot(b, list, window, cx),
+        |_, _, _, _| {},
+    )
+    .absolute()
+    .top_0()
+    .left_0()
+    .size_full()
 }
 
 /// `.nav_spot()` on a control: it wears a `Ctrl+N` badge in its dialog (the control becomes the
 /// positioned box its recorder is laid in).
 pub trait NavSpot: ParentElement + Styled + Sized {
     fn nav_spot(self) -> Self {
-        self.relative().child(spot())
+        self.relative().child(spot(None))
+    }
+
+    /// A row of list `list`: the list wears one badge, on its first row shown (the terminal's lists).
+    fn nav_spot_row(self, list: &'static str) -> Self {
+        self.relative().child(spot(Some(list)))
     }
 }
 
@@ -103,15 +123,27 @@ fn badges(cx: &mut App) -> Vec<(char, Bounds<Pixels>)> {
     };
     let s = store(cx);
     let surface = s.surface.get(id).copied();
-    let mut spots: Vec<Bounds<Pixels>> = s
-        .spots
-        .get(id)
-        .cloned()
-        .unwrap_or_default()
-        .into_iter()
-        // Inside the dialog only (a list's open popup paints outside it).
-        .filter(|b| surface.is_none_or(|sf| sf.intersects(b)))
-        .collect();
+    let mut spots: Vec<Bounds<Pixels>> = Vec::new();
+    let mut lists: Vec<(&'static str, Bounds<Pixels>)> = Vec::new();
+    // Inside the dialog only (a list's open popup paints outside it).
+    for (b, list) in s.spots.get(id).cloned().unwrap_or_default() {
+        if surface.is_some_and(|sf| !sf.intersects(&b)) {
+            continue;
+        }
+        match list {
+            None => spots.push(b),
+            Some(name) => match lists.iter_mut().find(|(n, _)| *n == name) {
+                Some((_, first)) => {
+                    let key = |r: &Bounds<Pixels>| (r.top().as_f32(), r.left().as_f32());
+                    if key(&b) < key(first) {
+                        *first = b;
+                    }
+                }
+                None => lists.push((name, b)),
+            },
+        }
+    }
+    spots.extend(lists.into_iter().map(|(_, b)| b));
     reading_order(&mut spots);
     assign_navigation_badges(&spots)
 }
@@ -180,7 +212,7 @@ pub fn press(c: char, window: &mut Window, cx: &mut App) -> bool {
     let Some(at) = badges(cx).into_iter().find(|(b, _)| *b == c).map(|(_, r)| {
         Point::new(
             r.left() + px(CLICK_IN.min(r.size.width.as_f32() / 2.0)),
-            r.top() + r.size.height / 2.0,
+            r.top() + px(CLICK_DOWN.min(r.size.height.as_f32() / 2.0)),
         )
     }) else {
         return false;
@@ -222,27 +254,26 @@ fn click(at: Point<Pixels>, window: &mut Window, cx: &mut App) {
     );
 }
 
-/// The badges laid over dialog `id`'s content while they are up and it is on top; a press of the mouse
-/// anywhere takes them away (the terminal's `cancel_pending_prefix`) and goes on to what it presses.
+/// Laid after dialog `id`'s content: it ends the dialog's list of spots (a control painted after it, in
+/// the window or a popup, is not the dialog's), and while the badges are up and the dialog is on top it
+/// carries them; a press of the mouse anywhere then takes them away (the terminal's
+/// `cancel_pending_prefix`) and goes on to what it presses.
 pub fn overlay(id: &'static str, cx: &mut App) -> Option<impl IntoElement> {
-    if !armed(cx) || crate::movable::top_id(cx) != Some(id) {
-        return None;
-    }
-    let origin = store(cx).content.get(id)?.origin;
-    let skin = cx.global::<crate::theme::Skin>().clone();
-    let chips = badges(cx).into_iter().map(move |(c, r)| {
-        div()
-            .absolute()
-            .left((r.left() - origin.x).max(px(0.)))
-            .top((r.top() - origin.y).max(px(0.)))
-            .child(super::nav_badges::chip(c, &skin))
-    });
-    Some(
-        div()
-            .absolute()
-            .top_0()
-            .left_0()
-            .size_full()
+    let end = canvas(|_, _, cx| store(cx).painting = None, |_, _, _, _| {})
+        .absolute()
+        .size_0();
+    let mut layer = div().absolute().top_0().left_0().size_full().child(end);
+    let origin = store(cx).content.get(id).map(|b| b.origin);
+    if let (true, Some(origin)) = (armed(cx) && crate::movable::top_id(cx) == Some(id), origin) {
+        let skin = cx.global::<crate::theme::Skin>().clone();
+        let chips = badges(cx).into_iter().map(move |(c, r)| {
+            div()
+                .absolute()
+                .left((r.left() - origin.x).max(px(0.)))
+                .top((r.top() - origin.y).max(px(0.)))
+                .child(super::nav_badges::chip(c, &skin))
+        });
+        layer = layer
             .child(
                 canvas(
                     |_, _, _| {},
@@ -258,8 +289,9 @@ pub fn overlay(id: &'static str, cx: &mut App) -> Option<impl IntoElement> {
                 .absolute()
                 .size_full(),
             )
-            .children(chips),
-    )
+            .children(chips);
+    }
+    Some(layer)
 }
 
 #[cfg(test)]

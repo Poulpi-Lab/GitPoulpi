@@ -4,6 +4,8 @@
 #![allow(clippy::duplicate_mod)]
 #[path = "../activity_common/mod.rs"]
 mod activity_common;
+#[path = "../badges_common/mod.rs"]
+mod badges_common;
 #[path = "../commit_ops_common/mod.rs"]
 mod commit_ops_common;
 #[path = "../gesture_common/mod.rs"]

@@ -4,6 +4,7 @@
 //! run off the render thread (one log entry and one diff per commit) and are kept for the life of the
 //! panel, so moving the selection costs nothing twice.
 
+use crate::commands::dialog_badges::NavSpot as _;
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -427,6 +428,8 @@ impl SafetyView {
         let focused = self.panes.focus == pane;
         v_flex()
             .debug_selector(move || id.to_string())
+            // The pane is a `Ctrl+N` badge of the panel (the terminal's `Hit::Pane`): a press focuses it.
+            .nav_spot()
             .w_full()
             .min_h_0()
             .border_1()

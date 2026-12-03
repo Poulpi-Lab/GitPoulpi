@@ -4,66 +4,13 @@
 //! `m` arranges the dialog, Esc and any other key cancel; and the arrange mode of a picker that is not the
 //! palette, from `Alt+G` and from `Ctrl+N m`. Real keys on the headless window.
 
-use crate::gesture_common::{bounds, drawn, settle};
+use crate::badges_common::*;
+use crate::gesture_common::{bounds, drawn};
 use crate::refs_ops_common::*;
 
 use gitpoulpi_desktop::commands::{dialog_badges, keys, status};
 use gitpoulpi_i18n::msg;
-use gpui_kit::{px, AnyWindowHandle, Bounds, Pixels, TestAppContext, VisualTestContext};
-
-/// Every character a badge can carry, in the order they are handed out.
-const BADGES: &str = "123456789abcdefghijklmnopqrstuvwxyz";
-
-/// Real keystrokes, as the platform sends them.
-fn keys_in(cx: &mut TestAppContext, window: AnyWindowHandle, keys: &str) {
-    let mut v = VisualTestContext::from_window(window, cx);
-    v.simulate_keystrokes(keys);
-    v.run_until_parked();
-}
-
-fn roomy(cx: &mut TestAppContext, window: AnyWindowHandle) {
-    let v = VisualTestContext::from_window(window, cx);
-    v.simulate_resize(gpui_kit::size(px(1920.0), px(1200.0)));
-    v.run_until_parked();
-}
-
-fn badge_bounds(
-    cx: &mut TestAppContext,
-    window: AnyWindowHandle,
-    c: char,
-) -> Option<Bounds<Pixels>> {
-    settle(cx, window);
-    let mut v = VisualTestContext::from_window(window, cx);
-    let sel: &'static str = Box::leak(format!("nav-badge-{c}").into_boxed_str());
-    v.debug_bounds(sel)
-}
-
-/// The badges drawn, in order.
-fn shown(cx: &mut TestAppContext, window: AnyWindowHandle) -> Vec<char> {
-    BADGES
-        .chars()
-        .filter(|c| badge_bounds(cx, window, *c).is_some())
-        .collect()
-}
-
-/// The badge that stands on the control drawn as `sel` (on its top left corner).
-fn badge_on(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &str) -> char {
-    let target = bounds(cx, window, sel);
-    BADGES
-        .chars()
-        .find(|c| {
-            badge_bounds(cx, window, *c).is_some_and(|b| {
-                (b.origin.x - target.origin.x).abs() <= px(1.0)
-                    && (b.origin.y - target.origin.y).abs() <= px(1.0)
-            })
-        })
-        .unwrap_or_else(|| panic!("no badge on `{sel}`"))
-}
-
-fn press_badge(cx: &mut TestAppContext, window: AnyWindowHandle, c: char) {
-    let key: &'static str = Box::leak(c.to_string().into_boxed_str());
-    keys_in(cx, window, key);
-}
+use gpui_kit::{px, AnyWindowHandle, Bounds, Pixels, TestAppContext};
 
 fn status_text(cx: &mut TestAppContext) -> String {
     cx.update(|cx| {
@@ -162,12 +109,12 @@ fn a_badge_presses_the_forms_fields_and_buttons_and_the_questions_answers(cx: &m
     // Cancel's badge: the form asks before throwing the typed name away.
     keys_in(cx, window, "ctrl-n");
     let cancel = badge_on(cx, window, "form-cancel");
-    press_badge(cx, window, cancel);
+    press_char(cx, window, cancel);
     assert_eq!(question_title(cx), "Discard changes?");
     // The question on top wears its own badges; "Discard" closes everything.
     keys_in(cx, window, "ctrl-n");
     let discard = badge_on(cx, window, "choice-1");
-    press_badge(cx, window, discard);
+    press_char(cx, window, discard);
     wait_until(cx, "the dialogs to close", |cx| !dialog_open(cx, window));
     assert!(repo.git(&["tag", "--list", "v2x"]).trim().is_empty());
 }

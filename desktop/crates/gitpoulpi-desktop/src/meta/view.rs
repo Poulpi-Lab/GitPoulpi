@@ -557,13 +557,7 @@ pub fn open(
             .overlay_closable(true)
             .w(zpx(520.0))
             .p_0()
-            // Resizable here (the terminal's picker is a fixed size): the list follows the frame.
-            .framed(
-                crate::movable::Frame::resizable("meta_picker", 50, 14),
-                view.clone(),
-                window,
-                cx,
-            )
+            .movable("meta_picker", view.clone(), window, cx)
     });
     let focus = view.clone();
     window.defer(cx, move |window, cx| {

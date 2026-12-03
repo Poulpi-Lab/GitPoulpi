@@ -336,53 +336,28 @@ fn the_filter_has_the_focus_first_a_space_types_and_down_enters_the_list(cx: &mu
     assert_eq!(p.read_with(cx, |p, _| p.focus()), view::Focus::Cancel);
 }
 
-/// The picker is resizable and its list follows the frame (it kept a fixed 300 px before): a real drag on the
-/// bottom right grip makes the list smaller, then taller, by what the dialog lost or gained.
+/// The picker is movable only, as the terminal's `Win::movable("meta_picker")`: no edge grip, and its list
+/// keeps the terminal-sized 300 px.
 #[gpui_kit::test]
-fn the_pickers_list_follows_a_grip_drag(cx: &mut TestAppContext) {
+fn the_picker_is_movable_only_with_its_fixed_list(cx: &mut TestAppContext) {
     use crate::gesture_common as g;
     gitpoulpi_desktop::process_lock::exclusive();
     let repo = repo();
     let host = Host::new();
     let (window, _ws) = open(cx, &repo, &host, true);
-    {
-        let v = gpui_kit::VisualTestContext::from_window(window, cx);
-        v.simulate_resize(gpui_kit::size(gpui_kit::px(1920.0), gpui_kit::px(1200.0)));
-        v.run_until_parked();
-    }
     run(cx, window, "palette.hosting_edit_reviewers");
     choose(cx, window, "!1");
     wait_loaded(cx);
-    let px = gpui_kit::px;
-    let at_own = g::bounds(cx, window, "meta-body");
+    let list = g::bounds(cx, window, "meta-body");
     assert!(
-        (at_own.size.height - px(300.0)).abs() <= px(1.0),
-        "{at_own:?}"
+        (list.size.height - gpui_kit::px(300.0)).abs() <= gpui_kit::px(1.0),
+        "{list:?}"
     );
-    for (dx, dy) in [(-30.0, -80.0), (90.0, 200.0)] {
-        let s0 = g::bounds(cx, window, "dialog-0");
-        let b0 = g::bounds(cx, window, "meta-body");
-        let corner = g::centre(cx, window, "dialog-grip-bottom-right-meta_picker");
-        g::drag(
-            cx,
-            window,
-            corner,
-            gpui_kit::Point::new(corner.x + px(dx), corner.y + px(dy)),
-        );
-        let s1 = g::bounds(cx, window, "dialog-0");
-        let b1 = g::bounds(cx, window, "meta-body");
-        let (dw, dh) = (
-            s1.size.width - s0.size.width,
-            s1.size.height - s0.size.height,
-        );
-        assert!((dh - px(dy)).abs() <= px(2.0), "{s0:?} {s1:?}");
+    assert!(g::drawn(cx, window, "dialog-bar-meta_picker"), "it moves");
+    for grip in ["right", "left", "bottom", "bottom-right", "bottom-left"] {
         assert!(
-            ((b1.size.height - b0.size.height) - dh).abs() <= px(3.0),
-            "the list's height follows: {b0:?} {b1:?}"
-        );
-        assert!(
-            ((b1.size.width - b0.size.width) - dw).abs() <= px(3.0),
-            "the list's width follows: {b0:?} {b1:?}"
+            !g::drawn(cx, window, &format!("dialog-grip-{grip}-meta_picker")),
+            "no {grip} grip"
         );
     }
 }

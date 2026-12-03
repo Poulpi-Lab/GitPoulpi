@@ -332,7 +332,7 @@ fn a_language_switch_reaches_the_hints_of_an_open_form_clone_dialog_and_folder_p
 ) {
     use gitpoulpi_desktop::{clone_view, folder_picker, form_dialog};
     gitpoulpi_desktop::process_lock::exclusive();
-    let (window, _ws, prefs) = window(cx, false);
+    let (window, _ws, prefs, _repo) = window(cx, false);
     gitpoulpi_i18n::set(Lang::En);
     set(cx, window, "desktop.ui.language", "en");
 

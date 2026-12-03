@@ -503,7 +503,7 @@ impl LogPanel {
                     .left(px(
                         (crate::zoom::scale(crate::util::splitter::GRIP) - 1.0) / 2.0
                     ))
-                    .bg(skin.border),
+                    .bg(skin.muted), // the terminal UI's resting tick is muted
             )
         })
         .absolute()

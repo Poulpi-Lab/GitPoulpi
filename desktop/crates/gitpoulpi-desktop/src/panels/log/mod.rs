@@ -81,7 +81,7 @@ actions!(
 );
 
 mod ref_popup;
-pub use ref_popup::{RefPopup, POPUP_ROW_BASE};
+pub use ref_popup::{RefPopup, POPUP_CONTEXT, POPUP_ROW_BASE};
 
 /// Key context of the Log; shortcuts below only apply while it has focus.
 const CONTEXT: &str = "GpLog";
@@ -149,6 +149,8 @@ pub struct LogPanel {
     ref_popup: Option<RefPopup>,
     /// The popup a click outside it just closed: the click on its own chip must not open it again.
     ref_popup_closed: Option<(Oid, std::time::Instant)>,
+    /// Where the popup was last drawn (`None` until it is): a ref carried inside it keeps it open.
+    ref_popup_bounds: std::rc::Rc<std::cell::Cell<Option<gpui_kit::Bounds<gpui_kit::Pixels>>>>,
     /// The open commit menu.
     menu: Option<Entity<menu::CommitMenu>>,
     _menu_sub: Option<Subscription>,
@@ -241,6 +243,7 @@ impl LogPanel {
             pill_ix: None,
             ref_popup: None,
             ref_popup_closed: None,
+            ref_popup_bounds: Default::default(),
             menu: None,
             _menu_sub: None,
             scroll: UniformListScrollHandle::new(),
@@ -525,6 +528,12 @@ impl Render for LogPanel {
                 CONTEXT
             })
             .track_focus(&self.focus)
+            // A popup a carried ref opened closes once the drag has left its chip and itself.
+            .on_drag_move::<crate::panels::refs::DraggedRef>(cx.listener(
+                |this, ev: &gpui_kit::DragMoveEvent<crate::panels::refs::DraggedRef>, _, cx| {
+                    this.drag_moved(ev.event.position, cx)
+                },
+            ))
             .on_action(cx.listener(|this, _: &ref_popup::OpenRefPopup, _, cx| {
                 this.open_ref_popup_selected(cx)
             }))

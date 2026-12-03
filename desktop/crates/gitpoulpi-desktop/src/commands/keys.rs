@@ -527,6 +527,21 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         cx.stop_propagation();
         return;
     }
+    // The Log's `+N` popup: the Refs keys that mark a drop source and drop the marked ref act on its
+    // selected row (`m` is the Log's own file-mode key otherwise).
+    if event
+        .context_stack
+        .iter()
+        .any(|c| c.contains(crate::panels::log::POPUP_CONTEXT))
+    {
+        if let Some(action @ (Action::RefsMarkDrop | Action::RefsDropMarked)) =
+            km.action_exact(Ctx::Refs, chord)
+        {
+            cx.stop_propagation();
+            exec::run(Command::Action(action), window, cx);
+            return;
+        }
+    }
     let mut found = resolve(&km, pane, chord);
     // The File History's right half: Tab and the splitter keys still belong to the History.
     if found == Resolved::Nothing && pane == Ctx::Diff && state.files.history {

@@ -2,12 +2,18 @@
 //! a click on the chip, or Right on the selected commit, lists the refs the column has no room for. Every
 //! row is a pill like the column's own (right click: its menu, drag: drop it, double click: check it out);
 //! Up / Down move, Enter checks the selected one out, Escape or a click elsewhere closes.
+//!
+//! A ref carried over a chip opens that commit's popup (`drag_over_chip`), so a drop can name one of the
+//! refs the column hides exactly; that popup closes again once the drag has left both the chip and the
+//! popup (the terminal UI's hover popup, which only stays while the pointer is on its row or in it). With
+//! the popup open, the Refs keys `m` / `Shift+M` mark its selected row as the drop source or drop the marked
+//! ref on it (`popup_target`).
 
 use gitpoulpi_core::domain::Oid;
 use gitpoulpi_i18n::msg;
 use gpui_kit::component::v_flex;
 use gpui_kit::{
-    actions, anchored, deferred, div, px, Anchor, AnyElement, Context, Hsla,
+    actions, anchored, canvas, deferred, div, px, Anchor, AnyElement, Bounds, Context, Hsla,
     InteractiveElement as _, IntoElement, KeyBinding, ParentElement as _, Pixels, Point,
     Styled as _, Window,
 };
@@ -25,7 +31,7 @@ actions!(
 );
 
 /// The key context the Log adds while the popup is open: its keys win over the Log's own.
-pub(super) const POPUP_CONTEXT: &str = "GpLogRefPopup";
+pub const POPUP_CONTEXT: &str = "GpLogRefPopup";
 
 /// The Log's key bindings for the popup. Bound after the Log's own, so while the popup is open they win.
 pub(super) fn init(cx: &mut gpui_kit::App) {
@@ -52,6 +58,9 @@ pub struct RefPopup {
     pub selected: usize,
     /// The pill the Ref column shows itself: the popup lists the others.
     pub shown: usize,
+    /// Opened by a ref carried over the chip: the chip's bounds. The popup closes once the drag leaves
+    /// both the chip and the popup.
+    pub drag_anchor: Option<Bounds<Pixels>>,
 }
 
 impl LogPanel {
@@ -120,6 +129,7 @@ impl LogPanel {
             lane,
             selected: 0,
             shown,
+            drag_anchor: None,
         });
         cx.notify();
     }
@@ -143,8 +153,75 @@ impl LogPanel {
             lane: None,
             selected: 0,
             shown,
+            drag_anchor: None,
         });
         cx.notify();
+    }
+
+    /// A ref carried over `commit`'s `+N` chip (`chip` its bounds, `at` the pointer): the popup of its other
+    /// refs opens under the chip, so a row of it can take the drop. A popup already open stays while the
+    /// pointer is inside it (it is drawn over the chips below its own).
+    pub fn drag_over_chip(
+        &mut self,
+        commit: Oid,
+        chip: Bounds<Pixels>,
+        at: Point<Pixels>,
+        lane: Option<Hsla>,
+        cx: &mut Context<Self>,
+    ) {
+        if !chip.contains(&at) {
+            return;
+        }
+        if let Some(p) = self.ref_popup.as_ref() {
+            if p.commit == commit || self.inside_ref_popup(at) {
+                return;
+            }
+        }
+        let shown = self
+            .pill_cursor()
+            .filter(|(oid, _)| *oid == commit)
+            .map_or(0, |(_, i)| i);
+        if self.popup_pills(commit, shown).is_empty() {
+            return;
+        }
+        self.ref_popup = Some(RefPopup {
+            commit,
+            at: chip.bottom_left(),
+            lane,
+            selected: 0,
+            shown,
+            drag_anchor: Some(chip),
+        });
+        self.ref_popup_bounds.set(None);
+        cx.notify();
+    }
+
+    /// Any move of a carried ref: a popup a drag opened closes once the pointer has left both its chip and
+    /// the popup.
+    pub(super) fn drag_moved(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
+        let Some(anchor) = self.ref_popup.as_ref().and_then(|p| p.drag_anchor) else {
+            return;
+        };
+        // Not drawn yet: where it is is not known.
+        if self.ref_popup_bounds.get().is_none() {
+            return;
+        }
+        if anchor.dilate(px(2.0)).contains(&at) || self.inside_ref_popup(at) {
+            return;
+        }
+        self.close_ref_popup(cx);
+    }
+
+    fn inside_ref_popup(&self, at: Point<Pixels>) -> bool {
+        self.ref_popup_bounds.get().is_some_and(|b| b.contains(&at))
+    }
+
+    /// The ref of the popup's selected row, while the popup is open (the target of the Refs keys there).
+    pub fn popup_target(&self) -> Option<crate::ref_target::RefTarget> {
+        let p = self.ref_popup.as_ref()?;
+        self.popup_pills(p.commit, p.shown)
+            .get(p.selected)
+            .map(target_of)
     }
 
     pub fn close_ref_popup(&mut self, cx: &mut Context<Self>) {
@@ -228,6 +305,7 @@ impl LogPanel {
             })
             .collect();
         let me = cx.entity().downgrade();
+        let where_drawn = self.ref_popup_bounds.clone();
         let panel = v_flex()
             .id("log-ref-popup")
             .debug_selector(|| "log-ref-popup".to_string())
@@ -248,7 +326,18 @@ impl LogPanel {
                     this.close_ref_popup(cx)
                 });
             })
-            .children(rows);
+            .children(rows)
+            // Where the popup was drawn: a carried ref inside it keeps it open (`drag_moved`).
+            .child(
+                canvas(
+                    move |bounds, _, _| where_drawn.set(Some(bounds)),
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .top_0()
+                .left_0()
+                .size_full(),
+            );
         Some(
             deferred(
                 anchored()

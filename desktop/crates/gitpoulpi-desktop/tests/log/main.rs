@@ -25,6 +25,7 @@ mod log_columns_window;
 mod log_commands_window;
 mod log_drop_pick_window;
 mod log_gestures_window;
+mod log_popup_drop_window;
 mod log_pr_drop_window;
 mod rebase_view_window;
 mod rebase_window;

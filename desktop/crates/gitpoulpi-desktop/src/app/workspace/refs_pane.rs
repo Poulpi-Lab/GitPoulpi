@@ -120,8 +120,17 @@ impl Workspace {
 
     // -- mark and drop ---------------------------------------------------------------------------------
 
+    /// The ref the mark and drop commands act on: the selected row of the Log's `+N` popup while it is
+    /// open (it names one of the refs the Ref column hides), else the Refs pane's selection.
+    fn mark_drop_target(&self, cx: &gpui_kit::App) -> Option<crate::ref_target::RefTarget> {
+        self.log
+            .read(cx)
+            .popup_target()
+            .or_else(|| self.refs.read(cx).selected_target())
+    }
+
     fn mark_drop(&mut self, cx: &mut Context<Self>) {
-        let Some(selected) = self.refs.read(cx).selected_target() else {
+        let Some(selected) = self.mark_drop_target(cx) else {
             return self.say(msg::input::SELECT_REF_REFS.get(), cx);
         };
         let name = selected.name().to_string();
@@ -140,7 +149,8 @@ impl Workspace {
         let Some(source) = self.repo.ref_mark.clone() else {
             return self.say(msg::input::NO_REF_MARKED.get(), cx);
         };
-        let Some(target) = self.refs.read(cx).selected_target() else {
+        let on_popup = self.log.read(cx).popup_target().is_some();
+        let Some(target) = self.mark_drop_target(cx) else {
             return self.say(msg::input::SELECT_REF_REFS.get(), cx);
         };
         // A branch whose remote-tracking twin sits on the same commit is the combined pill of the Log: the
@@ -162,6 +172,10 @@ impl Workspace {
         self.open_drop_menu(source, target, combined, at, window, cx);
         if self.ref_menu().is_some() {
             self.repo.ref_mark = None;
+            // The popup row was the target: the drop menu takes over from the popup.
+            if on_popup {
+                self.log.update(cx, |l, cx| l.close_ref_popup(cx));
+            }
         }
     }
 

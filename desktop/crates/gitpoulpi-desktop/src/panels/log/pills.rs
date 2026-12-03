@@ -115,6 +115,16 @@ pub fn icons_width(p: &Pill) -> f32 {
 /// What a click on the `+N` chip does.
 pub type ChipClick = std::rc::Rc<dyn Fn(&mut gpui_kit::Window, &mut gpui_kit::App)>;
 
+/// What a ref carried over the `+N` chip does: the chip's bounds and the pointer.
+pub type ChipDragOver = std::rc::Rc<
+    dyn Fn(
+        gpui_kit::Bounds<gpui_kit::Pixels>,
+        gpui_kit::Point<gpui_kit::Pixels>,
+        &mut gpui_kit::Window,
+        &mut gpui_kit::App,
+    ),
+>;
+
 /// The remotes badge text (`⇉N`) of a pill when it fits `cells` of the Ref column, as the terminal UI's
 /// `ref_pill_spans` decides: the name keeps its room first, the badge is the first thing dropped.
 pub fn remotes_badge(p: &Pill, overflow: usize, cells: usize) -> Option<String> {
@@ -134,14 +144,15 @@ pub fn remotes_badge(p: &Pill, overflow: usize, cells: usize) -> Option<String> 
     (base + width(&badge) + 3 + width(&p.name) <= cells).then_some(badge)
 }
 
-/// A pill; `chip` is the `+N` chip's row number and click (`None`: the chip is only a label); `badge` the
+/// A pill; `chip` is the `+N` chip's row number, click and what a ref carried over it does (`None`: the chip
+/// is only a label); `badge` the
 /// remotes badge (`⇉N`) drawn after it, in the colour of the branch's remotes health.
 pub fn pill_element(
     p: &Pill,
     overflow: usize,
     lane: Hsla,
     skin: &Skin,
-    chip: Option<(usize, ChipClick)>,
+    chip: Option<(usize, ChipClick, ChipDragOver)>,
     badge: Option<String>,
 ) -> impl IntoElement {
     use gitpoulpi_app::multi_remote as mr;
@@ -223,11 +234,15 @@ pub fn pill_element(
                 .child(format!("+{overflow}"));
             match chip {
                 // A click opens the popup of the other refs (and is not a click on the pill under it).
-                Some((ix, click)) => d.child(
+                Some((ix, click, over)) => d.child(
                     chip_el
                         .id(("log-chip", ix))
                         .debug_selector(move || format!("log-chip-{ix}"))
                         .cursor_pointer()
+                        // A ref carried over the chip opens the popup, so its rows can take the drop.
+                        .on_drag_move::<crate::panels::refs::DraggedRef>(move |ev, window, cx| {
+                            over(ev.bounds, ev.event.position, window, cx)
+                        })
                         .on_click(move |_, window, cx| {
                             cx.stop_propagation();
                             click(window, cx)

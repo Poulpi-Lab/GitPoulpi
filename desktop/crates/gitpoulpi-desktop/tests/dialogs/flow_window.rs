@@ -441,3 +441,17 @@ fn the_grouping_toggle_switches_the_sidebar_between_types_and_plain_lists(cx: &m
     run(cx, window, "palette.flow_toggle_grouping");
     assert_eq!(labels(cx), grouped);
 }
+
+/// `Ctrl+N` over a Flow dialog badges its fields and buttons and not the close cross, as the terminal's
+/// `FlowDialog::nav_targets` does.
+#[gpui_kit::test]
+fn ctrl_n_badges_the_flow_dialogs_controls_but_not_its_cross(cx: &mut TestAppContext) {
+    use crate::badges_common::{badge_at, cross_badged, keys_in};
+    let repo = flow_repo(Some(&git_flow()));
+    let (window, _ws) = open(cx, &repo, true);
+    run(cx, window, "palette.flow_start_any");
+    assert!(dialog_open(cx, window));
+    keys_in(cx, window, "ctrl-n");
+    assert!(badge_at(cx, window, "flow-primary").is_some());
+    assert!(!cross_badged(cx, window), "the close cross wears no badge");
+}

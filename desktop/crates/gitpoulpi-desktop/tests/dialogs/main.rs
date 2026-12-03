@@ -2,6 +2,8 @@
 
 // A helper that another one includes by `#[path]` is also a root module of the binary.
 #![allow(clippy::duplicate_mod)]
+#[path = "../badges_common/mod.rs"]
+mod badges_common;
 #[path = "../commit_ops_common/mod.rs"]
 mod commit_ops_common;
 #[path = "../gesture_common/mod.rs"]
@@ -26,6 +28,7 @@ mod conflict_popup_window;
 mod create_forms_leftovers_window;
 mod create_forms_window;
 mod dialog_audit_window;
+mod dialog_badges_window;
 mod dialog_parity_window;
 mod extra_ops_window;
 mod extra_window;

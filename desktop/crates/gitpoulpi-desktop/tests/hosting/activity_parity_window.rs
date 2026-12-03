@@ -177,22 +177,41 @@ fn the_activity_log_is_laid_out_like_the_terminal_ui_on_both_tabs(cx: &mut TestA
                 .into_owned()
         )
     );
-    // A click on the header opens its details with the Copy button (and the failure's remedies).
-    let at = view
+    // A click on the header opens its details with the Copy button (and the failure's remedies). The
+    // failure is found by its id each time: the window's refreshes keep landing on top of the list (one
+    // every few seconds), which moves it down a row.
+    let failure = view
         .read_with(cx, |v, _| {
-            v.git.iter().position(|e| e.level == Level::Error)
+            v.git.iter().find(|e| e.level == Level::Error).map(|e| e.id)
         })
         .expect("the failure is listed");
-    let (header_sel, copy_sel) = (
-        format!("activity-header-{at}"),
-        format!("activity-copy-{at}"),
-    );
-    let header = centre(cx, window, &header_sel);
-    click_at(cx, window, header, Modifiers::default());
-    assert_eq!(view.read_with(cx, |v, _| v.expanded.len()), 1);
-    // The buttons close the details; a long error pushes them below the fold, so scroll to them.
-    view.update(cx, |v, cx| v.reveal_buttons(at, cx));
-    wait_until(cx, "the Copy button", |cx| drawn(cx, window, &copy_sel));
+    // A refresh can land between reading where the header is and the click: the click then opens the
+    // entry that took its place, which is closed again before the next try.
+    let mut tries = 0;
+    loop {
+        let header_sel = format!("activity-header-{}", git_ix(cx, &view, failure));
+        let header = centre(cx, window, &header_sel);
+        click_at(cx, window, header, Modifiers::default());
+        let open = view.read_with(cx, |v, _| v.expanded.clone());
+        if open == vec![failure] {
+            break;
+        }
+        tries += 1;
+        assert!(tries < 5, "the click kept missing the failure: {open:?}");
+        view.update(cx, |v, cx| {
+            v.expanded.clear();
+            cx.notify();
+        });
+    }
+    // The buttons close the details; a long error pushes them below the fold, so scroll to them (again
+    // whenever a refresh moved them).
+    let mut copy_sel = String::new();
+    wait_until(cx, "the Copy button", |cx| {
+        let at = git_ix(cx, &view, failure);
+        view.update(cx, |v, cx| v.reveal_buttons(at, cx));
+        copy_sel = format!("activity-copy-{at}");
+        drawn(cx, window, &copy_sel)
+    });
     let copy = centre(cx, window, &copy_sel);
     click_at(cx, window, copy, Modifiers::default());
     let copied = cx
@@ -200,7 +219,9 @@ fn the_activity_log_is_laid_out_like_the_terminal_ui_on_both_tabs(cx: &mut TestA
         .and_then(|c| c.text())
         .unwrap_or_default();
     assert!(copied.contains("ERROR"), "{copied}");
-    // Back to the header (a long error leaves only one of the two on screen).
+    // Back to the header (a long error leaves only one of the two on screen); the selection stays on it
+    // when a refresh lands.
+    let at = git_ix(cx, &view, failure);
     view.update(cx, |v, cx| v.select(at, cx));
     // A second click on the header closes them; Enter and Space do the same. The header sits where the
     // scroll left it (an entry with its context lines is taller than the list).
@@ -307,4 +328,156 @@ fn the_activity_log_is_laid_out_like_the_terminal_ui_on_both_tabs(cx: &mut TestA
     // `q` closes.
     press(cx, window, "q");
     assert!(!drawn(cx, window, "log-title"));
+}
+
+/// Where the Git entry `id` is in the list now.
+fn git_ix(
+    cx: &mut TestAppContext,
+    view: &gpui_kit::Entity<gitpoulpi_desktop::panels::activity::activity_log::ActivityView>,
+    id: u64,
+) -> usize {
+    view.read_with(cx, |v, _| v.git.iter().position(|e| e.id == id))
+        .expect("the entry is listed")
+}
+
+/// `Ctrl+N` over the Activity Log (the terminal's `activity_log::nav_targets`): the tabs, the boxes and
+/// buttons, and the list's first entry only; an open entry's Copy button wears none. The Application tab's
+/// badge switches to it.
+#[gpui_kit::test]
+fn ctrl_n_badges_the_activity_logs_tabs_and_first_entry_only(cx: &mut TestAppContext) {
+    use crate::badges_common::{badge_at, badge_on, keys_in, press_char};
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    let at = head_oid(&repo);
+    // Two failures: two entries in the list.
+    for _ in 0..2 {
+        ws.read_with(cx, |ws, _| {
+            ws.backend().submit(Action::BranchCreate {
+                name: "main".into(),
+                at,
+            })
+        });
+    }
+    wait_until(cx, "the failures", |cx| {
+        ws.read_with(cx, |ws, _| ws.backend().host().unread_errors() > 1)
+    });
+    run(cx, window, "nav_prefix.activity_log");
+    let view = activity_view(cx);
+    wait_until(cx, "two entries", |cx| {
+        view.read_with(cx, |v, _| v.git.len() >= 2)
+    });
+    // Open the failure: its Copy button is drawn.
+    let failure = view
+        .read_with(cx, |v, _| {
+            v.git.iter().position(|e| e.level == Level::Error)
+        })
+        .expect("the failure is listed");
+    view.update(cx, |v, cx| v.toggle_entry(failure, cx));
+    wait_until(cx, "the Copy button", |cx| {
+        let at = view
+            .read_with(cx, |v, _| {
+                v.git.iter().position(|e| e.level == Level::Error)
+            })
+            .unwrap();
+        view.update(cx, |v, cx| v.reveal_buttons(at, cx));
+        drawn(cx, window, &format!("activity-copy-{at}"))
+    });
+    keys_in(cx, window, "ctrl-n");
+    for sel in ["log-tab-git", "log-tab-app", "log-scope"] {
+        assert!(badge_at(cx, window, sel).is_some(), "`{sel}` wears a badge");
+    }
+    // No Copy button wears a badge (found by what is drawn: a refresh can move the open entry).
+    for i in 0..view.read_with(cx, |v, _| v.git.len()) {
+        let sel = format!("activity-copy-{i}");
+        if drawn(cx, window, &sel) {
+            assert!(
+                badge_at(cx, window, &sel).is_none(),
+                "an entry's Copy wears no badge"
+            );
+        }
+    }
+    // One entry wears a badge: the first header shown.
+    let mut headers = 0;
+    for i in 0..view.read_with(cx, |v, _| v.git.len()) {
+        let sel = format!("activity-header-{i}");
+        if drawn(cx, window, &sel) && badge_at(cx, window, &sel).is_some() {
+            headers += 1;
+        }
+    }
+    assert_eq!(headers, 1, "one badge for the list");
+    let app = badge_on(cx, window, "log-tab-app");
+    press_char(cx, window, app);
+    assert_eq!(view.read_with(cx, |v, _| v.tab), LogTab::App);
+}
+
+/// The selection follows its entry: a new operation landing on top of the list (a refresh, another
+/// failure) leaves the selected entry selected instead of moving the selection to its neighbour.
+#[gpui_kit::test]
+fn the_selected_entry_stays_selected_when_a_new_one_lands_on_top(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    let fail = |cx: &mut TestAppContext| {
+        let at = head_oid(&repo);
+        ws.read_with(cx, |ws, _| {
+            ws.backend().submit(Action::BranchCreate {
+                name: "main".into(),
+                at,
+            })
+        });
+    };
+    fail(cx);
+    wait_until(cx, "the failure", |cx| {
+        ws.read_with(cx, |ws, _| ws.backend().host().unread_errors() > 0)
+    });
+    run(cx, window, "nav_prefix.activity_log");
+    let view = activity_view(cx);
+    let (at, id) = view
+        .read_with(cx, |v, _| {
+            v.git
+                .iter()
+                .enumerate()
+                .find(|(_, e)| e.level == Level::Error)
+                .map(|(i, e)| (i, e.id))
+        })
+        .expect("the failure is listed");
+    view.update(cx, |v, cx| v.select(at, cx));
+    let before = view.read_with(cx, |v, _| v.git.len());
+    fail(cx);
+    wait_until(cx, "a new entry", |cx| {
+        view.read_with(cx, |v, _| v.git.len() > before)
+    });
+    let selected = view.read_with(cx, |v, _| v.git.get(v.selected).map(|e| e.id));
+    assert_eq!(selected, Some(id), "the selection stayed on its entry");
+}
+
+/// The background refreshes get no line of the Git operations tab unless "use extended logging" is on
+/// (`log.extended`, off by default), as in the terminal UI: the polls are not operations anyone ran.
+#[gpui_kit::test]
+fn the_background_refreshes_are_not_listed_by_default(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    let at = head_oid(&repo);
+    ws.read_with(cx, |ws, _| {
+        ws.backend().submit(Action::BranchCreate {
+            name: "main".into(),
+            at,
+        })
+    });
+    wait_until(cx, "the failure", |cx| {
+        ws.read_with(cx, |ws, _| ws.backend().host().unread_errors() > 0)
+    });
+    run(cx, window, "nav_prefix.activity_log");
+    let view = activity_view(cx);
+    // The window polls the repository every few seconds: long enough for a few polls.
+    for _ in 0..12 {
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        cx.run_until_parked();
+    }
+    let refresh = msg::activity_log::OP_REFRESH.get();
+    let titles: Vec<String> =
+        view.read_with(cx, |v, _| v.git.iter().map(|e| e.title.clone()).collect());
+    assert!(
+        !titles.iter().any(|t| t == refresh),
+        "no background refresh is listed: {titles:?}"
+    );
 }

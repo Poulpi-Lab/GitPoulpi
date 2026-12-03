@@ -3,6 +3,7 @@
 //! the Level box and the filter, the level toggles with their counts, the buttons), the list, the notice row
 //! and the hint row. The keys are the terminal UI's (`panel::on_key`), so the hint line is true.
 
+use crate::commands::dialog_badges::NavSpot as _;
 use crate::movable::{FrameFill as _, Movable as _};
 use crate::zoom::zpx;
 use gitpoulpi_i18n::msg::activity_log as m;
@@ -252,12 +253,23 @@ impl ActivityView {
         }
     }
 
-    fn render_row(&self, ix: usize, row: &Row, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+    /// `badged`: the row wears the list's one `Ctrl+N` badge (the first entry shown, as in the terminal).
+    fn render_row(
+        &self,
+        ix: usize,
+        row: &Row,
+        skin: &Skin,
+        badged: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let sc = self.scoping();
         match row {
             Row::Header(i) => {
                 let i = *i;
                 let e = &self.git[i];
+                // The click names the entry, not its row: an operation landing on top before the next frame
+                // moves the rows.
+                let id = e.id;
                 let open = self.expanded.contains(&e.id);
                 let h = entry_header_parts(e, &sc);
                 let (clock, title, args, rest) = (h.clock, h.title, h.args, h.rest);
@@ -297,7 +309,12 @@ impl ActivityView {
                             .child(div().text_color(skin.muted).child(SharedString::from(args)))
                             .child(div().text_color(skin.muted).child(SharedString::from(rest))),
                     )
-                    .on_click(cx.listener(move |this, _, _, cx| this.toggle_entry(i, cx)))
+                    .when(badged, |d| d.nav_spot())
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        if let Some(i) = this.git_index(id) {
+                            this.toggle_entry(i, cx);
+                        }
+                    }))
                     .into_any_element()
             }
             Row::Detail(text, muted) => div()
@@ -317,6 +334,7 @@ impl ActivityView {
                 .into_any_element(),
             Row::Buttons(i) => {
                 let i = *i;
+                let id = self.git[i].id;
                 let remedies = self.git[i].remedies();
                 h_flex()
                     .h(zpx(ROW_H))
@@ -326,7 +344,11 @@ impl ActivityView {
                     .child(
                         chip(("activity-copy", i), m::COPY.get(), "", true, false, skin)
                             .debug_selector(move || format!("activity-copy-{i}"))
-                            .on_click(cx.listener(move |this, _, _, cx| this.copy_entry(i, cx))),
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                if let Some(i) = this.git_index(id) {
+                                    this.copy_entry(i, cx);
+                                }
+                            })),
                     )
                     .children(remedies.into_iter().enumerate().map(|(nth, r)| {
                         chip(
@@ -339,7 +361,11 @@ impl ActivityView {
                         )
                         .debug_selector(move || format!("activity-remedy-{i}-{nth}"))
                         .on_click(cx.listener(
-                            move |this, _, window, cx| this.run_remedy(i, nth, window, cx),
+                            move |this, _, window, cx| {
+                                if let Some(i) = this.git_index(id) {
+                                    this.run_remedy(i, nth, window, cx);
+                                }
+                            },
                         ))
                     }))
                     .into_any_element()
@@ -371,6 +397,7 @@ impl ActivityView {
                             .ml(px(-self.hscroll))
                             .child(SharedString::from(text.clone())),
                     )
+                    .when(badged, |d| d.nav_spot())
                     .on_click(cx.listener(move |this, _, _, cx| this.click_app(record, cx)))
                     .into_any_element()
             }
@@ -403,6 +430,7 @@ impl ActivityView {
             .hover(|d| d.bg(skin.hover))
             .child(div().truncate().child(SharedString::from(text)))
             .child(div().text_color(skin.muted).child("\u{25BE}"))
+            .nav_spot()
             .on_click(cx.listener(move |this, _, _, cx| match which {
                 Popup::Scope => this.open_scope_list(cx),
                 Popup::Level => this.open_level_list(cx),
@@ -423,6 +451,7 @@ impl Render for ActivityView {
                     &skin,
                 )
                 .debug_selector(|| "log-tab-git".into())
+                .nav_spot()
                 .on_click(cx.listener(|this, _, _, cx| this.set_tab(LogTab::Git, cx))),
             )
             .child(
@@ -433,6 +462,7 @@ impl Render for ActivityView {
                     &skin,
                 )
                 .debug_selector(|| "log-tab-app".into())
+                .nav_spot()
                 .on_click(cx.listener(|this, _, _, cx| this.set_tab(LogTab::App, cx))),
             );
         let scope_row = h_flex()
@@ -468,6 +498,7 @@ impl Render for ActivityView {
                         &skin,
                     )
                     .debug_selector(|| "log-diagnostics".into())
+                    .nav_spot()
                     .on_click(cx.listener(|this, _, window, cx| {
                         let backend = this.backend.clone();
                         crate::commands::activity_ops::copy_diagnostics(&backend, window, cx);
@@ -499,6 +530,7 @@ impl Render for ActivityView {
                         };
                         chip(("log-level", i), text, "", enabled, false, &skin)
                             .debug_selector(move || format!("log-level-{i}"))
+                            .nav_spot()
                             .on_click(
                                 cx.listener(move |this, _, _, cx| this.toggle_level(level, cx)),
                             )
@@ -506,6 +538,7 @@ impl Render for ActivityView {
                     .child(
                         chip("log-all", m::SHOW_ALL.get(), "", true, false, &skin)
                             .debug_selector(|| "log-all".into())
+                            .nav_spot()
                             .on_click(
                                 cx.listener(|this, _, _, cx| this.set_levels(Levels::all(), cx)),
                             ),
@@ -513,6 +546,7 @@ impl Render for ActivityView {
                     .child(
                         chip("log-none", m::SHOW_NONE.get(), "", true, false, &skin)
                             .debug_selector(|| "log-none".into())
+                            .nav_spot()
                             .on_click(
                                 cx.listener(|this, _, _, cx| this.set_levels(Levels::none(), cx)),
                             ),
@@ -548,7 +582,11 @@ impl Render for ActivityView {
                                 div()
                                     .debug_selector(|| "log-filter".into())
                                     .w(zpx(240.0))
-                                    .child(Input::new(&self.filter).cleanable(true)),
+                                    .child(
+                                        div()
+                                            .child(Input::new(&self.filter).cleanable(true))
+                                            .nav_spot(),
+                                    ),
                             ),
                     )
                     .child(h_flex().px_3().child(toggles))
@@ -559,11 +597,13 @@ impl Render for ActivityView {
                             .child(
                                 chip("log-copy-all", m::COPY_ALL.get(), "", true, false, &skin)
                                     .debug_selector(|| "log-copy-all".into())
+                                    .nav_spot()
                                     .on_click(cx.listener(|this, _, _, cx| this.copy_all(cx))),
                             )
                             .child(
                                 chip("log-folder", m::OPEN_FOLDER.get(), "", true, false, &skin)
                                     .debug_selector(|| "log-folder".into())
+                                    .nav_spot()
                                     .on_click(cx.listener(|this, _, _, cx| this.open_folder(cx))),
                             )
                             .child(
@@ -576,6 +616,7 @@ impl Render for ActivityView {
                                     &skin,
                                 )
                                 .debug_selector(|| "log-diagnostics".into())
+                                .nav_spot()
                                 .on_click(cx.listener(
                                     |this, _, window, cx| {
                                         let backend = this.backend.clone();
@@ -588,6 +629,7 @@ impl Render for ActivityView {
                             .child(
                                 chip("log-clear", m::CLEAR_LOG.get(), "", true, false, &skin)
                                     .debug_selector(|| "log-clear".into())
+                                    .nav_spot()
                                     .on_click(cx.listener(|this, _, _, cx| this.ask_clear(cx))),
                             ),
                     )
@@ -615,8 +657,11 @@ impl Render for ActivityView {
                 count,
                 cx.processor(move |this, range: std::ops::Range<usize>, _window, cx| {
                     let skin = cx.global::<Skin>().clone();
+                    let first = range
+                        .clone()
+                        .find(|ix| matches!(rows[*ix], Row::Header(_) | Row::Line(..)));
                     range
-                        .map(|ix| this.render_row(ix, &rows[ix], &skin, cx))
+                        .map(|ix| this.render_row(ix, &rows[ix], &skin, first == Some(ix), cx))
                         .collect::<Vec<_>>()
                 }),
             )
@@ -676,6 +721,8 @@ impl Render for ActivityView {
         });
         v_flex()
             .key_context("GpActivity")
+            // The terminal's own `Ctrl+N` list of this dialog leaves the close cross out.
+            .child(crate::commands::dialog_badges::no_cross_badge())
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, ev, window, cx| this.key(ev, window, cx)))
             // Tab is the framework's focus walk unless the panel binds it: here it switches the tab (or

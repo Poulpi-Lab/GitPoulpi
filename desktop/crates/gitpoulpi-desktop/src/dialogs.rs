@@ -8,6 +8,7 @@
 //! arrow key or a digit is pressed, so a stray Enter answers nothing (the sensitive-files rule of the
 //! terminal UI).
 
+use crate::commands::dialog_badges::NavSpot as _;
 use crate::zoom::zpx;
 use gpui_kit::base::actions::Confirm;
 use gpui_kit::component::{h_flex, scroll::Scrollbar, v_flex, WindowExt as _};
@@ -408,6 +409,7 @@ impl Render for ChoiceView {
                 .on_click(move |_, window, cx| {
                     let _ = me.update(cx, |this, cx| this.answer(ix, window, cx));
                 })
+                .nav_spot()
         });
         v_flex()
             .key_context("GpChoice")

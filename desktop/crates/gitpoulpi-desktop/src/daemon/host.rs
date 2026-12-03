@@ -15,6 +15,22 @@ use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::{Arc, Mutex, MutexGuard};
+
+/// `log.timings` and `log.extended` of `config.toml` (the terminal UI's two switches), published by
+/// [`install_timings`].
+static TIMINGS: AtomicBool = AtomicBool::new(true);
+static EXTENDED: AtomicBool = AtomicBool::new(false);
+
+/// Publishes the two log switches the link's thread reads (start-up, and when the settings change).
+pub fn install_timings(log: &gitpoulpi_config::LogConfig) {
+    TIMINGS.store(log.timings, Ordering::Relaxed);
+    EXTENDED.store(log.extended, Ordering::Relaxed);
+}
+
+/// Whether the background operations get a line of the Git operations tab.
+fn background_listed() -> bool {
+    TIMINGS.load(Ordering::Relaxed) && EXTENDED.load(Ordering::Relaxed)
+}
 use std::task::{Context, Poll, Waker};
 
 use gitpoulpi_core::domain::RefFilter;
@@ -26,6 +42,7 @@ use gitpoulpi_link::{
     Action, JobEvent, LinkContext, LinkHost, PushGroupEvent, Report, Requester, StepOutcome,
     Ticket, TimingKind, UndoKey,
 };
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::activity::{Feed, FeedEntry, GroupRun};
 use crate::strings;
@@ -504,8 +521,10 @@ impl LinkHost for DesktopHost {
 
     fn timing(&self, _link: &LinkContext, kind: TimingKind, repo: &Path, label: String, ms: u64) {
         // What the person waited for is already a line of its own (`report`); the background polls
-        // are kept at the Debug level, which the Activity Log hides by default.
-        if kind == TimingKind::Background {
+        // (the refresh after a change, the status poll) are listed only with "use extended logging" and the
+        // timings on, as in the terminal UI (`timing::record_background`): else a refresh every few seconds
+        // filled the list and pushed the operations out of it.
+        if kind == TimingKind::Background && background_listed() {
             self.lock().feed.push(
                 gitpoulpi_log::Level::Debug,
                 label,

@@ -203,6 +203,7 @@ impl PrefsStore {
         // `git.lfs_enabled`: the global default of the toolbar's LFS button and the banners, as the terminal UI
         // installs it; a repository's own choice still wins (`lfs_ui::resolved_enabled`).
         gitpoulpi_link::lfs_ui::install_default(store.common().git.lfs_enabled);
+        crate::daemon::host::install_timings(&store.common().log);
         gitpoulpi_i18n::set(lang);
         gitpoulpi_i18n::set_translate_git_terms(translate);
         gitpoulpi_i18n::set_english_git_terms(english);

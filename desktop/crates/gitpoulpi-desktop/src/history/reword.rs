@@ -8,6 +8,7 @@
 //! checked-out branch asks what to do instead of refusing: check out a branch that holds it, rewrite the
 //! history, or make a branch.
 
+use crate::commands::dialog_badges::NavSpot as _;
 use crate::zoom::zpx;
 use gitpoulpi_app::palette::vocab::reword_ui::AmendScope;
 use gitpoulpi_core::domain::{normalize_reword_message, CommitAmend, Oid, RewordRefusal};
@@ -466,6 +467,7 @@ impl Render for RewordView {
                 .cursor_pointer()
                 .hover(|d| d.bg(skin.hover))
                 .child(label)
+                .nav_spot()
         };
         // The labels share one column, as wide as the longest (the terminal UI's author block).
         let label_w = {
@@ -505,7 +507,7 @@ impl Render for RewordView {
                         .text_color(skin.muted)
                         .child(label),
                 )
-                .child(div().flex_1().min_w_0().child(Input::new(input)))
+                .child(div().flex_1().min_w_0().child(Input::new(input)).nav_spot())
         };
         // The status line, one row as in the terminal UI: the discard question, an error, the force-push
         // confirmation, or the keys.

@@ -1,5 +1,6 @@
 //! Painting the undo-safety panel and taking its keys.
 
+use crate::commands::dialog_badges::NavSpot as _;
 use crate::movable::{FrameFill as _, Movable as _};
 use crate::zoom::zpx;
 use gitpoulpi_core::domain::{short, JournalState};
@@ -447,6 +448,7 @@ impl Render for SafetyView {
                     self.tab == Tab::History,
                     &skin,
                 )
+                .nav_spot()
                 .on_click(cx.listener(|this, _, _, cx| this.set_tab(Tab::History, cx))),
             )
             .child(
@@ -456,6 +458,7 @@ impl Render for SafetyView {
                     self.tab == Tab::Reflog,
                     &skin,
                 )
+                .nav_spot()
                 .on_click(cx.listener(|this, _, _, cx| this.set_tab(Tab::Reflog, cx))),
             )
             .child(
@@ -465,6 +468,7 @@ impl Render for SafetyView {
                     self.tab == Tab::Lost,
                     &skin,
                 )
+                .nav_spot()
                 .on_click(cx.listener(|this, _, _, cx| this.set_tab(Tab::Lost, cx))),
             );
         let list: AnyElement = match self.empty_text() {
@@ -517,6 +521,8 @@ impl Render for SafetyView {
         let detail = self.detail_lines(&state);
         v_flex()
             .key_context(CONTEXT)
+            // The terminal's own `Ctrl+N` list of this dialog leaves the close cross out.
+            .child(crate::commands::dialog_badges::no_cross_badge())
             .on_action(cx.listener(|this, _: &PaneNext, _, cx| this.cycle_focus(true, cx)))
             .on_action(cx.listener(|this, _: &PanePrev, _, cx| this.cycle_focus(false, cx)))
             .on_action(cx.listener(|this, _: &ViewNext, _, cx| this.cycle_tab(true, cx)))

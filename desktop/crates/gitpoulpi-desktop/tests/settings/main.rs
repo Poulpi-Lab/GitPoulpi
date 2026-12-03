@@ -2,6 +2,8 @@
 
 // A helper that another one includes by `#[path]` is also a root module of the binary.
 #![allow(clippy::duplicate_mod)]
+#[path = "../badges_common/mod.rs"]
+mod badges_common;
 #[path = "../commit_ops_common/mod.rs"]
 mod commit_ops_common;
 #[path = "../gesture_common/mod.rs"]
@@ -17,6 +19,7 @@ mod keymap_config;
 mod lang_window;
 mod lfs_default_window;
 mod link;
+mod meta_frame_window;
 mod meta_window;
 mod settings_ai_window;
 mod settings_audit_window;

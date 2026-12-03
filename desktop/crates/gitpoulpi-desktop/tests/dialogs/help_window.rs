@@ -208,3 +208,22 @@ fn the_body_scrolls_with_the_keys(cx: &mut TestAppContext) {
     press(cx, window, "pageup");
     assert_eq!(at(cx), 0.0, "PgUp comes back");
 }
+
+/// `Ctrl+N` over the help: badges on its cross, filter, tabs, body and link (the terminal's
+/// `offer_list_popup` plus the tabs and the link); a tab's badge selects that tab.
+#[gpui_kit::test]
+fn ctrl_n_badges_the_helps_tabs_and_a_badge_selects_one(cx: &mut TestAppContext) {
+    use crate::badges_common::{badge_at, badge_on, keys_in, press_char, shown};
+    let (window, _dir, _repo) = setup(cx);
+    press(cx, window, "?");
+    assert_eq!(tab(cx), 0);
+    keys_in(cx, window, "ctrl-n");
+    // The cross, the filter, the eight tabs, the body, the link.
+    assert_eq!(shown(cx, window).len(), 12, "{:?}", shown(cx, window));
+    assert!(badge_at(cx, window, "help-link").is_some());
+    assert!(badge_at(cx, window, "help-body").is_some());
+    let third = badge_on(cx, window, "help-tab-3");
+    press_char(cx, window, third);
+    assert_eq!(tab(cx), 3, "the tab's badge selected it");
+    assert!(dialog_open(cx, window), "the help stays");
+}

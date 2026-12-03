@@ -222,6 +222,38 @@ fn convert_row(input: &PaneMenuInput<'_>) -> Item {
     crate::repo_menu::convert_submenu_with(|op| RepoOp::Pane(PaneOp::Convert(op)))
 }
 
+/// The rows of a file menu that git's binary answer decides: "Treat as binary or text" and "Convert" (the
+/// terminal UI's `pane_menu::BinaryRow`). An open menu rebuilt when that answer lands takes only these from
+/// the new rows ([`crate::ref_menu::RefMenu::refresh_rows`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BinaryRow {
+    Treat,
+    Convert,
+}
+
+/// Which [`BinaryRow`] `item` is, by its label (the working-changes file menu and the file lists' menus build
+/// them from the same strings).
+pub fn binary_row(item: &Item) -> Option<BinaryRow> {
+    let label = match item {
+        Item::Action { label, .. } | Item::Submenu { label, .. } => label.as_str(),
+        Item::Separator => return None,
+    };
+    let convert = pm::CONVERT.get();
+    if [
+        sp::FM_TREAT_PENDING.get(),
+        sp::FM_TREAT_TEXT.get(),
+        sp::FM_TREAT_BINARY.get(),
+    ]
+    .contains(&label)
+    {
+        Some(BinaryRow::Treat)
+    } else if label == convert {
+        Some(BinaryRow::Convert)
+    } else {
+        None
+    }
+}
+
 /// The folder as the `.gitignore` line `dir/`, with forward slashes.
 pub fn folder_ignore_pattern(folder: &str) -> String {
     format!("{}/", folder.replace('\\', "/"))
@@ -512,4 +544,63 @@ fn file_items(input: &PaneMenuInput<'_>) -> Vec<Item> {
         )
     });
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ref_target::FileSide;
+    use crate::repo_menu::{file_items, FileMenuInput};
+    use gitpoulpi_core::domain::FileStatus;
+
+    fn labels(items: &[Item]) -> Vec<String> {
+        items.iter().map(|i| i.label().to_string()).collect()
+    }
+
+    /// LFS status landed between the menu opening and git's binary answer: the rebuilt rows have an LFS
+    /// row the open menu has not, and every row below it would move one down under a pointer already aimed
+    /// at a row (a click on "Open with..." ran "Open in default program"). Only the rows the answer decides
+    /// change; the rest keep their place, the LFS row waits for the next menu.
+    #[test]
+    fn a_late_binary_answer_moves_no_row_when_lfs_status_landed_meanwhile() {
+        // A picture: its apps row is "Edit image in...", decided by the name alone (no OS lookup).
+        let input = |lfs: Vec<RepoOp>, binary: Option<bool>| FileMenuInput {
+            path: "art/pic.png",
+            side: FileSide::Unstaged,
+            status: Some(FileStatus::Modified),
+            lfs,
+            editor_name: None,
+            binary,
+        };
+        let open = file_items(&input(Vec::new(), None));
+        let fresh = file_items(&input(
+            vec![RepoOp::LfsTrackFile, RepoOp::LfsTrackExtension],
+            Some(true),
+        ));
+        assert_eq!(fresh.len(), open.len() + 1, "the state grew an LFS row");
+        let before = labels(&open);
+        let kept = crate::ref_menu::keep_rows(open, &fresh, binary_row);
+        let after = labels(&kept);
+        assert_eq!(after.len(), before.len(), "{before:?}\n{after:?}");
+        for (row, (was, now)) in before.iter().zip(&after).enumerate() {
+            if was == sp::FM_TREAT_PENDING.get() || was == pm::CONVERT.get() {
+                continue;
+            }
+            assert_eq!(was, now, "row {row} moved");
+        }
+        assert!(!after.iter().any(|l| l == "LFS"), "{after:?}");
+        // The answer's own rows did change: Treat as text, Convert grayed for a binary file.
+        assert!(
+            after.iter().any(|l| l == sp::FM_TREAT_TEXT.get()),
+            "{after:?}"
+        );
+        let convert = kept
+            .iter()
+            .find(|i| i.label() == pm::CONVERT.get())
+            .unwrap();
+        assert!(
+            matches!(convert, Item::Action { disabled: Some(why), .. } if why == pm::BINARY_FILE.get()),
+            "{convert:?}"
+        );
+    }
 }

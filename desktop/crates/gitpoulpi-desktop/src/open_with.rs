@@ -6,13 +6,14 @@
 //! name alone before and after the OS answers (a text file never gets it), so no row appears late and shifts
 //! the ones under a click aimed below it.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use gitpoulpi_app::image_view::info::has_image_extension;
 use gitpoulpi_config::os_apps::{self, Found};
 use gitpoulpi_i18n::msg;
+use tokio::sync::oneshot;
 
 /// Which row the apps of a file's type are offered by.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70,9 +71,28 @@ pub fn is_lfs_pointer(file: &Path) -> bool {
 
 type Discover = fn(&str) -> Found;
 
+/// The answers by lookup key (`None` while the lookup runs), and who waits for one.
+#[derive(Default)]
+struct Slots {
+    found: BTreeMap<String, Option<Arc<Found>>>,
+    waiters: BTreeMap<String, Vec<oneshot::Sender<Arc<Found>>>>,
+    /// Keys whose lookup a test holds pending until it hands the answer over ([`hold`], [`release`]).
+    held: BTreeSet<String>,
+}
+
+impl Slots {
+    /// Keeps `found` for `key` and hands it to everyone waiting for it.
+    fn land(&mut self, key: String, found: Arc<Found>) {
+        for tx in self.waiters.remove(&key).unwrap_or_default() {
+            let _ = tx.send(Arc::clone(&found));
+        }
+        self.found.insert(key, Some(found));
+    }
+}
+
 #[derive(Default)]
 struct Cache {
-    slots: Arc<Mutex<BTreeMap<String, Option<Arc<Found>>>>>,
+    slots: Arc<Mutex<Slots>>,
 }
 
 fn cache() -> &'static Cache {
@@ -89,7 +109,27 @@ pub fn set_discover(fake: Discover) {
         *slot = Some(fake);
     }
     if let Ok(mut slots) = cache().slots.lock() {
-        slots.clear();
+        let held = std::mem::take(&mut slots.held);
+        slots.found.retain(|key, _| held.contains(key));
+        slots.held = held;
+    }
+}
+
+/// Tests: the lookup for `name`'s type stays pending (no thread asks the OS) until [`release`].
+pub fn hold(name: &str) {
+    let key = os_apps::lookup_key(name);
+    if let Ok(mut slots) = cache().slots.lock() {
+        slots.found.insert(key.clone(), None);
+        slots.held.insert(key);
+    }
+}
+
+/// Tests: the held lookup for `name`'s type answers `found`, as the OS lookup landing would.
+pub fn release(name: &str, found: Found) {
+    let key = os_apps::lookup_key(name);
+    if let Ok(mut slots) = cache().slots.lock() {
+        slots.held.remove(&key);
+        slots.land(key, Arc::new(found));
     }
 }
 
@@ -177,14 +217,39 @@ mod reg_exe {
 
 /// The answer for `name`'s type, `None` while the lookup runs (the first ask starts it on a thread).
 pub fn lookup(name: &str) -> Option<Arc<Found>> {
-    let key = os_apps::lookup_key(name);
     let Ok(mut slots) = cache().slots.lock() else {
         return Some(Arc::new(Found::default()));
     };
-    if let Some(found) = slots.get(&key) {
+    lookup_in(&mut slots, name)
+}
+
+/// The answer for `name`'s type as soon as there is one: at once when it is known, else when the lookup
+/// lands (an "Open with" list opened before fills itself in, the terminal UI's popup).
+pub fn when_found(name: &str) -> oneshot::Receiver<Arc<Found>> {
+    let (tx, rx) = oneshot::channel();
+    let Ok(mut slots) = cache().slots.lock() else {
+        let _ = tx.send(Arc::new(Found::default()));
+        return rx;
+    };
+    match lookup_in(&mut slots, name) {
+        Some(found) => {
+            let _ = tx.send(found);
+        }
+        None => slots
+            .waiters
+            .entry(os_apps::lookup_key(name))
+            .or_default()
+            .push(tx),
+    }
+    rx
+}
+
+fn lookup_in(slots: &mut Slots, name: &str) -> Option<Arc<Found>> {
+    let key = os_apps::lookup_key(name);
+    if let Some(found) = slots.found.get(&key) {
         return found.clone();
     }
-    slots.insert(key.clone(), None);
+    slots.found.insert(key.clone(), None);
     // The name the discovery sees keeps the extension (a `Makefile` has none).
     let probe = if os_apps::extension_of(name).is_empty() {
         key.clone()
@@ -195,7 +260,9 @@ pub fn lookup(name: &str) -> Option<Arc<Found>> {
     std::thread::spawn(move || {
         let found = Arc::new(discover(&probe));
         if let Ok(mut slots) = shared.lock() {
-            slots.insert(key, Some(found));
+            if !slots.held.contains(&key) {
+                slots.land(key, found);
+            }
         }
     });
     None

@@ -44,13 +44,18 @@ fn dirty() -> FixtureRepo {
 }
 
 fn on_changes(cx: &mut TestAppContext, repo: &FixtureRepo) -> Opened {
+    on_changes_n(cx, repo, 4)
+}
+
+/// The window once the Unstaged list shows `files` files.
+fn on_changes_n(cx: &mut TestAppContext, repo: &FixtureRepo, files: usize) -> Opened {
     let dir = gitpoulpi_testkit::process_tempdir().unwrap();
     let opened = open(cx, repo.root(), dir.path());
     std::mem::forget(dir);
     let ws = opened.1.clone();
     wait_until(cx, "the working changes", |cx| {
         ws.read_with(cx, |ws, cx| {
-            ws.right.read(cx).section_len(StatusSection::Unstaged) == 4
+            ws.right.read(cx).section_len(StatusSection::Unstaged) == files
                 && ws.right.read(cx).shows_working_changes()
         })
     });
@@ -361,4 +366,154 @@ fn the_working_file_menu_waits_for_gits_binary_answer_in_place(cx: &mut TestAppC
         menu.read_with(cx, |m, _| m.refusal(convert)).as_deref(),
         Some(pm::BINARY_FILE.get())
     );
+}
+
+/// LFS status ready to offer "Track in LFS" rows: git-lfs installed, nothing tracked yet.
+fn lfs_installed() -> gitpoulpi_link::lfs_ui::LfsSnapshot {
+    use gitpoulpi_core::domain::{LfsBinary, LfsRepoStatus};
+    gitpoulpi_link::lfs_ui::LfsSnapshot {
+        status: Some(LfsRepoStatus {
+            binary: LfsBinary::Installed {
+                version: "3.4.0".into(),
+            },
+            uses_lfs: false,
+            filters_configured: true,
+            hooks_installed: true,
+            patterns: Vec::new(),
+        }),
+        files: Vec::new(),
+        locks: None,
+    }
+}
+
+/// LFS status landed after the menu opened, then git's binary answer: the answer swaps in the Treat and
+/// Convert rows only, so the late LFS row does not push "Open with..." down. A real click at the place the row
+/// was drawn opens the list of programs, not "Open in default program" (the row that moved under it).
+#[gpui_kit::test]
+fn a_late_binary_answer_after_lfs_status_leaves_open_with_under_the_pointer(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_i18n::msg::open_with;
+    file_ops::set_spawner(|argv, _| {
+        SPAWNED.lock().unwrap().push(argv.to_vec());
+        Ok(())
+    });
+    gitpoulpi_desktop::open_with::set_discover(fake_apps);
+    let repo = dirty();
+    let (window, ws) = on_changes(cx, &repo);
+    // The menu opens before LFS status is known: the opening read lands first, then is forgotten.
+    wait_until(cx, "the opening LFS read", |cx| {
+        ws.read_with(cx, |ws, _| ws.lfs_view().is_some())
+    });
+    ws.update(cx, |ws, cx| {
+        ws.set_lfs_snapshot(
+            gitpoulpi_link::lfs_ui::LfsSnapshot {
+                status: None,
+                files: Vec::new(),
+                locks: None,
+            },
+            cx,
+        )
+    });
+    right_click_path(cx, window, &ws, "doc.pdf");
+    settle(cx, window);
+    let before = rows(cx, &ws);
+    assert!(!before.iter().any(|l| l == "LFS"), "{before:?}");
+    let ix = before
+        .iter()
+        .position(|l| l == open_with::MENU.get())
+        .unwrap_or_else(|| panic!("no Open with row in {before:?}"));
+    // Where the pointer is aimed: the row as drawn now.
+    let aimed = centre(cx, window, &format!("ref-menu-row-{ix}"));
+    let spawned_before = SPAWNED.lock().unwrap().len();
+    let rel = std::path::Path::new("doc.pdf");
+    // One update: no paint between the LFS status and the answer.
+    ws.update(cx, |ws, cx| {
+        ws.set_lfs_snapshot(lfs_installed(), cx);
+        let root = ws.backend().repo_root();
+        gitpoulpi_link::binary_hint::record(&root, rel, true);
+        ws.refresh_menu_hint(rel, cx);
+    });
+    // The next menu would have the LFS row: the state behind the open one did grow.
+    assert!(
+        ws.read_with(cx, |ws, _| ws
+            .lfs_view()
+            .is_some_and(|v| !v.file_rows("doc.pdf").is_empty())),
+        "LFS rows are due"
+    );
+    settle(cx, window);
+    let after = rows(cx, &ws);
+    // The click first: what it runs is the point; the rows explain it below.
+    click_at(cx, window, aimed, NONE);
+    cx.run_until_parked();
+    assert_eq!(
+        SPAWNED.lock().unwrap()[spawned_before..],
+        [] as [Vec<String>; 0],
+        "nothing was opened in the default program ({before:?} then {after:?})"
+    );
+    wait_until(cx, "the list of programs", |cx| dialog_open(cx, window));
+    let title = cx.update(|cx| {
+        gitpoulpi_desktop::dialogs::current(cx).map(|d| d.read(cx).spec().title.clone())
+    });
+    assert_eq!(title.as_deref(), Some(open_with::BUTTON.get()));
+    assert_eq!(after.len(), before.len(), "{before:?}\n{after:?}");
+    assert_eq!(after[ix], open_with::MENU.get(), "{after:?}");
+}
+
+/// "Open with..." while the OS lookup for the type is still running: the list opens at once with one
+/// "looking up apps..." row, then fills itself in when the answer lands, and the pick runs.
+#[gpui_kit::test]
+fn open_with_before_the_lookup_lands_opens_the_list_and_fills_it_in(cx: &mut TestAppContext) {
+    use gitpoulpi_i18n::msg::open_with;
+    file_ops::set_spawner(|argv, _| {
+        SPAWNED.lock().unwrap().push(argv.to_vec());
+        Ok(())
+    });
+    let name = "notes.slowtype";
+    gitpoulpi_desktop::open_with::hold(name);
+    let repo = dirty();
+    std::fs::write(repo.root().join(name), b"\0\x01slow").unwrap();
+    let (window, ws) = on_changes_n(cx, &repo, 5);
+    right_click_path(cx, window, &ws, name);
+    click_menu_row(cx, window, &ws, open_with::MENU.get());
+    wait_until(cx, "the list", |cx| dialog_open(cx, window));
+    let choices = |cx: &mut TestAppContext| -> Vec<String> {
+        cx.update(|cx| {
+            gitpoulpi_desktop::dialogs::current(cx)
+                .map(|d| {
+                    d.read(cx)
+                        .spec()
+                        .choices
+                        .iter()
+                        .map(|c| c.label.trim().to_string())
+                        .collect()
+                })
+                .unwrap_or_default()
+        })
+    };
+    assert_eq!(choices(cx), vec![open_with::LOOKING_UP.get().to_string()]);
+    // Its own program, so the other tests' "viewer" starts never stand in for this one.
+    gitpoulpi_desktop::open_with::release(
+        name,
+        gitpoulpi_config::os_apps::Found {
+            apps: vec![gitpoulpi_config::os_apps::OsApp {
+                name: "Slow viewer".into(),
+                command: "slowviewer ${file}".into(),
+                key: "slowviewer".into(),
+                default: true,
+            }],
+            textual: false,
+        },
+    );
+    wait_until(cx, "the apps", |cx| {
+        choices(cx) == vec!["\u{2022} Slow viewer".to_string()]
+    });
+    answer(cx, window, 0);
+    wait_until(cx, "the program started", |_| {
+        SPAWNED
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|a| a.first().map(String::as_str) == Some("slowviewer") && a[1].ends_with(name))
+    });
 }

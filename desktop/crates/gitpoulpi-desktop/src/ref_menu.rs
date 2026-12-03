@@ -26,7 +26,7 @@ use crate::ref_target::RefTarget;
 use crate::theme::Skin;
 
 mod view;
-pub use view::{RefMenu, RefMenuEvent};
+pub use view::{keep_rows, RefMenu, RefMenuEvent};
 
 /// One row of a ref menu.
 #[derive(Clone, Debug, PartialEq)]

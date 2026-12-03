@@ -261,6 +261,19 @@ impl ChoiceView {
         &self.spec
     }
 
+    /// The answers are replaced while the dialog is open (an "Open with" list whose lookup landed after it
+    /// opened fills itself in), `highlighted` the one focused now.
+    pub fn set_choices(
+        &mut self,
+        choices: Vec<Choice>,
+        highlighted: Option<usize>,
+        cx: &mut Context<Self>,
+    ) {
+        self.spec.choices = choices;
+        self.highlighted = highlighted;
+        cx.notify();
+    }
+
     /// The first row of a scrolling body that is shown (tests).
     pub fn scroll_top(&self) -> Option<usize> {
         self.scrolling.as_ref().map(Scrolling::top)

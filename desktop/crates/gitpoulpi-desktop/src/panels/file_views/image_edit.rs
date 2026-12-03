@@ -232,7 +232,12 @@ pub fn choose_and_run(
 }
 
 /// Runs entry `ix` on `file`: the label on success.
-fn run(entries: &[OpenInEntry], ix: usize, file: &Path, root: &Path) -> Result<String, String> {
+pub(crate) fn run(
+    entries: &[OpenInEntry],
+    ix: usize,
+    file: &Path,
+    root: &Path,
+) -> Result<String, String> {
     let entry = entries
         .get(ix)
         .ok_or_else(|| gitpoulpi_i18n::msg::open_in_run::no_entry(ix + 1))?;

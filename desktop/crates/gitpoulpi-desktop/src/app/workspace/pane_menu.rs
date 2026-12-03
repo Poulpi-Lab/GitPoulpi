@@ -6,7 +6,7 @@
 //!
 //! "Treat as binary / text" and "Convert" read git's own answer to "is this file binary" (`binary_hint`, one
 //! `BinaryState` request to the daemon per file): until it arrives the row is a placeholder, and the open
-//! menu is rebuilt in place when it does ([`Workspace::refresh_menu_hint`]).
+//! menu swaps in those rows, and only those, when it does ([`Workspace::refresh_menu_hint`]).
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -401,9 +401,12 @@ impl Workspace {
         }
     }
 
-    /// Git's answer for `rel` landed: the open menu about that file rebuilds its rows in place (cursor
-    /// kept), so the placeholder row becomes the right one without reopening the menu.
-    pub(in crate::app) fn refresh_menu_hint(&mut self, rel: &Path, cx: &mut Context<Self>) {
+    /// Git's answer for `rel` landed: the open menu about that file swaps in the rows that answer decides
+    /// (Treat as, Convert), cursor kept, so the placeholder row becomes the right one without reopening the
+    /// menu. Every other row stays where it was drawn even when the state behind it moved on (LFS status
+    /// landing meanwhile adds its row only to the next menu): a click already aimed at "Open with..." must
+    /// not run the row that a late LFS row pushed under it.
+    pub fn refresh_menu_hint(&mut self, rel: &Path, cx: &mut Context<Self>) {
         let root = self.backend.repo_root();
         if self.menu_hint_file().as_deref() != Some(rel) || !binary_hint::take_landed(&root, rel) {
             return;
@@ -417,7 +420,7 @@ impl Workspace {
             _ => return,
         };
         let view = open.view.clone();
-        view.update(cx, |m, cx| m.replace_items(items, cx));
+        view.update(cx, |m, cx| m.refresh_rows(items, pane_menu::binary_row, cx));
     }
 
     /// Hands the link's reads that are about "binary or text" or an "Open with" copy their answer.
@@ -584,19 +587,12 @@ impl Workspace {
             }
             crate::open_with::Row::OpenWith => {
                 let Some(found) = crate::open_with::lookup(&name) else {
-                    return self.say(msg::open_with::still_looking(&name), cx);
+                    return self.choose_app_when_found(file, name, note, window, cx);
                 };
                 if found.apps.is_empty() {
                     return self.say(msg::open_with::no_app(&name), cx);
                 }
-                let labels = found
-                    .apps
-                    .iter()
-                    .map(|a| {
-                        let mark = if a.default { "\u{2022} " } else { "  " };
-                        format!("{mark}{}", a.name)
-                    })
-                    .collect();
+                let labels = app_labels(&found);
                 let entries = found.apps.iter().map(|a| a.entry()).collect();
                 (msg::open_with::BUTTON.get().to_string(), entries, labels, 0)
             }
@@ -618,6 +614,92 @@ impl Workspace {
                 crate::app::actions::with_workspace(cx, move |ws, _, cx| ws.say(said, cx));
             },
         );
+    }
+
+    /// "Open with..." before the OS has said which apps open `name`'s type: the list opens at once with
+    /// one "looking up apps..." row and fills itself in when the lookup lands (the terminal UI's popup). A
+    /// pick runs the app of the rows shown when it was made: the waiting row runs nothing.
+    fn choose_app_when_found(
+        &mut self,
+        file: PathBuf,
+        name: String,
+        note: Option<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use std::cell::RefCell;
+        use std::rc::Rc;
+        let root = self.backend.repo_root();
+        let shown: Rc<RefCell<Option<Arc<gitpoulpi_config::os_apps::Found>>>> = Rc::default();
+        let picked = Rc::clone(&shown);
+        let spec = crate::dialogs::Spec {
+            title: msg::open_with::BUTTON.get().to_string(),
+            lines: vec![file.to_string_lossy().into_owned()],
+            choices: vec![crate::dialogs::Choice::new(format!(
+                "  {}",
+                msg::open_with::LOOKING_UP.get()
+            ))],
+            hint: String::new(),
+            highlight_first: false,
+            yes_no_keys: false,
+        };
+        crate::dialogs::open_list(
+            window,
+            cx,
+            spec,
+            0,
+            move |ix, cx| {
+                let Some(found) = picked.borrow().clone() else {
+                    return;
+                };
+                let entries: Vec<_> = found.apps.iter().map(|a| a.entry()).collect();
+                if ix >= entries.len() {
+                    return;
+                }
+                let said =
+                    match crate::panels::file_views::image_edit::run(&entries, ix, &file, &root) {
+                        Ok(label) => note.unwrap_or_else(|| msg::open_in_run::opening(&label)),
+                        Err(why) => why,
+                    };
+                crate::app::actions::with_workspace(cx, move |ws, _, cx| ws.say(said, cx));
+            },
+            || {},
+        );
+        let Some(dialog) = crate::dialogs::current(cx).map(|d| d.downgrade()) else {
+            return;
+        };
+        let answer = crate::open_with::when_found(&name);
+        cx.spawn(async move |_, cx| {
+            let Ok(found) = answer.await else {
+                return;
+            };
+            cx.update(|cx| {
+                // Closed meanwhile: nothing to fill in.
+                let Some(dialog) = dialog.upgrade() else {
+                    return;
+                };
+                let (choices, highlighted) = if found.apps.is_empty() {
+                    (
+                        vec![format!("  {}", msg::open_with::NONE_FOUND.get())],
+                        None,
+                    )
+                } else {
+                    (app_labels(&found), Some(0))
+                };
+                *shown.borrow_mut() = Some(found);
+                dialog.update(cx, |d, cx| {
+                    d.set_choices(
+                        choices
+                            .into_iter()
+                            .map(crate::dialogs::Choice::new)
+                            .collect(),
+                        highlighted,
+                        cx,
+                    )
+                });
+            });
+        })
+        .detach();
     }
 
     // -- running a row ---------------------------------------------------------------------------------
@@ -865,4 +947,16 @@ impl Workspace {
         })
         .detach();
     }
+}
+
+/// The rows of the "Open with" list: every app the OS registers for the type, the default marked `\u{2022}`.
+fn app_labels(found: &gitpoulpi_config::os_apps::Found) -> Vec<String> {
+    found
+        .apps
+        .iter()
+        .map(|a| {
+            let mark = if a.default { "\u{2022} " } else { "  " };
+            format!("{mark}{}", a.name)
+        })
+        .collect()
 }

@@ -95,11 +95,7 @@ impl Workspace {
     }
 
     /// Takes a snapshot the daemon pushed.
-    pub(in crate::app) fn set_lfs_snapshot(
-        &mut self,
-        snapshot: LfsSnapshot,
-        cx: &mut Context<Self>,
-    ) {
+    pub fn set_lfs_snapshot(&mut self, snapshot: LfsSnapshot, cx: &mut Context<Self>) {
         let keep = self
             .repo
             .lfs

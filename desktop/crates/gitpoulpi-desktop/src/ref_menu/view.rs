@@ -5,6 +5,22 @@ use crate::zoom::zpx;
 
 // -- the view ---------------------------------------------------------------------------------------
 
+/// `open` with each row `slot` names swapped for the row of `fresh` with the same slot; every other row of
+/// `open` kept, in place ([`RefMenu::refresh_rows`]).
+pub fn keep_rows<K: PartialEq>(
+    mut open: Vec<Item>,
+    fresh: &[Item],
+    slot: impl Fn(&Item) -> Option<K>,
+) -> Vec<Item> {
+    for row in &mut open {
+        let Some(key) = slot(row) else { continue };
+        if let Some(new) = fresh.iter().find(|f| slot(f).as_ref() == Some(&key)) {
+            *row = new.clone();
+        }
+    }
+    open
+}
+
 /// What the menu tells its owner.
 pub enum RefMenuEvent {
     /// Run `op` on the menu's target, and close.
@@ -90,6 +106,26 @@ impl RefMenu {
         self.levels = levels;
         self.selected.truncate(self.levels.len());
         cx.notify();
+    }
+
+    /// Takes from `fresh` only the first-level rows `slot` names, each into the open row with the same slot;
+    /// every other row stays exactly as it was (the terminal UI's `Menu::refresh_rows`). A late answer (git's
+    /// binary verdict) rebuilds an open menu from the current state, and that state may have grown or lost a
+    /// row meanwhile (the LFS submenu once LFS status lands): a plain [`RefMenu::replace_items`] would move
+    /// every row below it, under a pointer already aimed at the row the user read. Such a row waits for the
+    /// next menu.
+    pub fn refresh_rows<K: PartialEq>(
+        &mut self,
+        fresh: Vec<Item>,
+        slot: impl Fn(&Item) -> Option<K>,
+        cx: &mut Context<Self>,
+    ) {
+        let rows = keep_rows(
+            self.levels.first().cloned().unwrap_or_default(),
+            &fresh,
+            slot,
+        );
+        self.replace_items(rows, cx);
     }
 
     /// A drop menu: `title` names the pair, `rows` are the offers.

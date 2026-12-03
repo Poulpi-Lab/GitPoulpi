@@ -900,6 +900,10 @@ without the fix; keep it that way.
   appeared since the menu opened pushed "Open with..." down a line just before the click, which then ran
   "Open file in default program" (`pty_open_with`, about one run in six under load). `replace_entries`
   still ignores one press after a row-count change until the next paint, as a last guard.
+- The desktop does the same: `RefMenu::refresh_rows` (built on `ref_menu::keep_rows`) with
+  `pane_menu::binary_row`, from `Workspace::refresh_menu_hint` for the file menu and the file lists' menus;
+  `replace_items` keeps its one-press guard. Its "Open with" list opens at once while the OS lookup runs (one
+  "looking up apps..." row, filled in by `open_with::when_found`), like the terminal UI's popup.
 
 ### Every scrollbar drags (no bespoke bar handlers)
 

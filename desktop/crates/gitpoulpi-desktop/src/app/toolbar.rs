@@ -1026,7 +1026,13 @@ fn transfer_arrow(
                                                 }
                                             })
                                         })
-                                        .child(label.clone())
+                                        .child({
+                                            // The tests find a row by what it says.
+                                            let text = label.clone();
+                                            div()
+                                                .debug_selector(move || format!("{id}-text-{text}"))
+                                                .child(label.clone())
+                                        })
                                         .children(beside)
                                 })
                                 .on_click(move |_, window, cx| {

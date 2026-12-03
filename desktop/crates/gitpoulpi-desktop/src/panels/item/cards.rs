@@ -122,7 +122,12 @@ impl ItemView {
             .border_color(skin.border)
             .cursor_pointer()
             .when(selected, |d| d.bg(skin.selection))
-            .on_click(cx.listener(move |this, _, _, cx| this.select(ix, cx)))
+            .on_click(cx.listener(move |this, _, window, cx| {
+                // A drag over the words selects them: it is not the click that picks the entry.
+                if !crate::util::select_text::dragged(window, cx) {
+                    this.select(ix, cx)
+                }
+            }))
             .child(
                 div()
                     .text_xs()
@@ -131,11 +136,15 @@ impl ItemView {
                     .child(SharedString::from(head)),
             )
             .child(
-                TextView::markdown(
-                    SharedString::from(format!("item-body-{ix}-{sub}")),
-                    c.body.text.clone(),
-                )
-                .selectable(true),
+                crate::util::select_text::conversation(div())
+                    .debug_selector(move || format!("item-body-text-{ix}-{sub}"))
+                    .child(
+                        TextView::markdown(
+                            SharedString::from(format!("item-body-{ix}-{sub}")),
+                            c.body.text.clone(),
+                        )
+                        .selectable(true),
+                    ),
             )
             .when(selected, |d| {
                 d.child(
@@ -206,7 +215,12 @@ impl ItemView {
                 .border_color(skin.border)
                 .cursor_pointer()
                 .when(selected, |d| d.bg(skin.selection))
-                .on_click(cx.listener(move |this, _, _, cx| this.select(ix, cx)))
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    // A drag over the words selects them: it is not the click that picks the entry.
+                    if !crate::util::select_text::dragged(window, cx) {
+                        this.select(ix, cx)
+                    }
+                }))
                 .child(
                     div()
                         .text_xs()
@@ -226,11 +240,13 @@ impl ItemView {
                 )
                 .when(!r.body.text.trim().is_empty(), |d| {
                     d.child(
-                        TextView::markdown(
-                            SharedString::from(format!("item-review-{ix}")),
-                            r.body.text.clone(),
-                        )
-                        .selectable(true),
+                        crate::util::select_text::conversation(div()).child(
+                            TextView::markdown(
+                                SharedString::from(format!("item-review-{ix}")),
+                                r.body.text.clone(),
+                            )
+                            .selectable(true),
+                        ),
                     )
                 })
                 .into_any_element(),
@@ -303,7 +319,12 @@ impl ItemView {
             .text_color(skin.muted)
             .cursor_pointer()
             .when(selected, |d| d.bg(skin.selection))
-            .on_click(cx.listener(move |this, _, _, cx| this.select(ix, cx)))
+            .on_click(cx.listener(move |this, _, window, cx| {
+                // A drag over the words selects them: it is not the click that picks the entry.
+                if !crate::util::select_text::dragged(window, cx) {
+                    this.select(ix, cx)
+                }
+            }))
             .child(SharedString::from(format!(
                 "{who} {}  {}",
                 event_label(&e.kind),

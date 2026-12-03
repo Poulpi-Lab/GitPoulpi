@@ -4,6 +4,7 @@ pub mod bar_fit;
 pub mod grab;
 pub mod patch;
 pub mod path_label;
+pub mod select_text;
 pub mod splitter;
 pub mod titled_frame;
 

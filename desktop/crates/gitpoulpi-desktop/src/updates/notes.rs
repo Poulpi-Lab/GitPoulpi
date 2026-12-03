@@ -432,7 +432,10 @@ impl Render for NotesView {
                     .min_h_0()
                     .overflow_y_scroll()
                     .track_scroll(&self.scroll)
-                    .child(TextView::markdown("release-notes", text).selectable(true)),
+                    .child(
+                        crate::util::select_text::keep_focus(div())
+                            .child(TextView::markdown("release-notes", text).selectable(true)),
+                    ),
             )
             .child(
                 div()

@@ -18,6 +18,8 @@ mod locale_common;
 mod refs_ops_common;
 #[path = "../review_common/mod.rs"]
 mod review_common;
+#[path = "../select_common/mod.rs"]
+mod select_common;
 #[path = "../tabs_common/mod.rs"]
 mod tabs_common;
 
@@ -46,4 +48,6 @@ mod review_inline_notes_window;
 mod review_link_window;
 mod review_patchset_window;
 mod review_window;
+mod text_select_activity_window;
+mod text_select_review_window;
 mod toolbar_chip_window;

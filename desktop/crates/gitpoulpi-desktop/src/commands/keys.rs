@@ -303,6 +303,12 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         cx.stop_propagation();
         return;
     }
+    // Text dragged in a read-only view: Ctrl+C copies it, Esc drops it first (the terminal UI's
+    // `screen_text`), wherever the keyboard is.
+    if crate::util::select_text::on_key(event, window, cx) {
+        cx.stop_propagation();
+        return;
+    }
     // The dialog frame's arrange mode takes every key (the terminal's `frame::on_key`).
     if crate::movable::on_key(&event.keystroke, window, cx) {
         cx.stop_propagation();

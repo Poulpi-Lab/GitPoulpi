@@ -905,6 +905,17 @@ without the fix; keep it that way.
   `replace_items` keeps its one-press guard. Its "Open with" list opens at once while the OS lookup runs (one
   "looking up apps..." row, filled in by `open_with::when_found`), like the terminal UI's popup.
 
+### Desktop text selection never moves the keyboard
+
+- The desktop's read-only text (help, Activity Log, commit message, conversations, review notes, release
+  notes) selects through the toolkit's window selection: plain runs are `util::select_text::line`, rich text
+  stays a `TextView`. A `TextView` focuses itself on a press and again when the press becomes a drag, so a
+  drag over the commit message took the keys from the Log; every selectable `TextView` sits in
+  `select_text::keep_focus` (or `conversation`, which also names the copy "text"), which gives the focus
+  back on each move and at the release. `Ctrl+C` and `Esc` are served from the window selection in
+  `commands::keys` before anything else, so they need no focus. A click handler on a selectable surface
+  asks `select_text::dragged` first: a drag ends with a mouse-up the toolkit reports as a click.
+
 ### A view handed over is not read again
 
 - The remembered File list turns a File View into a History in the same tick (`apply_remembered_list`, then

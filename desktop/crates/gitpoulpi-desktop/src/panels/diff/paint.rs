@@ -226,7 +226,7 @@ impl Paint {
         let text = styled_text(
             &pieces_of(&spans, &self.colors, self.skin.bg),
             selected,
-            self.skin.selection,
+            self.skin.text_selection,
         );
         h_flex()
             .items_start()

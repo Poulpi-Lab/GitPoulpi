@@ -18,6 +18,8 @@ mod log_audit_common;
 mod refs_ops_common;
 #[path = "../repo_ops_common/mod.rs"]
 mod repo_ops_common;
+#[path = "../select_common/mod.rs"]
+mod select_common;
 #[path = "../tabs_common/mod.rs"]
 mod tabs_common;
 #[path = "../write_ai_common/mod.rs"]
@@ -46,3 +48,4 @@ mod placeholders_window;
 mod repo_ops_window;
 mod small_ops_window;
 mod stuck_window;
+mod text_select_window;

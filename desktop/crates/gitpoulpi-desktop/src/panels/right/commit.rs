@@ -171,7 +171,8 @@ impl RightPanel {
                         )
                 })
         };
-        div()
+        // A press or a drag on the message (a selection, then `Ctrl+C`) leaves the keyboard where it was.
+        crate::util::select_text::keep_focus(div())
             .debug_selector(|| "detail-message".to_string())
             .id("commit-message")
             // The one box of the message, as the terminal UI draws it: a single border on the pane's

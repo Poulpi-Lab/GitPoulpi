@@ -18,6 +18,7 @@ use super::ReviewView;
 use crate::panels::item::cards::{clean, when};
 use crate::panels::item::render::button;
 use crate::theme::Skin;
+use crate::util::select_text;
 
 /// What the diff's own row list carries after the hunks.
 pub(super) enum Loose {
@@ -203,7 +204,11 @@ impl ReviewView {
                 skin.border
             })
             .cursor_pointer()
-            .on_click(cx.listener(move |this, _, _, cx| this.select_note(kind, cx)))
+            .on_click(cx.listener(move |this, _, window, cx| {
+                if !select_text::dragged(window, cx) {
+                    this.select_note(kind, cx)
+                }
+            }))
     }
 
     fn thread_card(
@@ -219,34 +224,40 @@ impl ReviewView {
         };
         let folded = self.is_folded(&thread.id);
         let mut card = self.card_frame(("rv-thread", ix), note, skin, cx);
-        card = card.child(thread_head(thread, note, skin));
+        card = card.child(thread_head(ix, thread, note, skin));
         let shown = if folded { 1 } else { thread.comments.len() };
         for (i, c) in thread.comments.iter().take(shown).enumerate() {
             card = card.child(
                 v_flex()
                     .gap(zpx(2.0))
                     .child(
-                        div()
-                            .text_xs()
-                            .text_color(skin.muted)
-                            .child(SharedString::from(format!(
-                                "{}  {}",
-                                clean(&c.author),
-                                when(&c.created_at)
-                            ))),
+                        div().text_xs().text_color(skin.muted).child(
+                            select_text::line(
+                                format!("rv-note-text-{ix}-{i}-who"),
+                                format!("{}  {}", clean(&c.author), when(&c.created_at)),
+                            )
+                            .order(ix as u64 * 1000 + i as u64 * 2 + 1),
+                        ),
                     )
                     .child(if folded {
                         div()
                             .text_sm()
                             .truncate()
                             .text_color(skin.text)
-                            .child(SharedString::from(clean(
-                                c.body.lines().next().unwrap_or(""),
-                            )))
+                            .child(
+                                select_text::line(
+                                    format!("rv-note-text-{ix}-{i}-first"),
+                                    clean(c.body.lines().next().unwrap_or("")),
+                                )
+                                .order(ix as u64 * 1000 + i as u64 * 2 + 2),
+                            )
                             .into_any_element()
                     } else {
-                        TextView::markdown(("rv-comment", ix * 1000 + i), clean(&c.body))
-                            .selectable(true)
+                        crate::util::select_text::keep_focus(div())
+                            .child(
+                                TextView::markdown(("rv-comment", ix * 1000 + i), clean(&c.body))
+                                    .selectable(true),
+                            )
                             .into_any_element()
                     }),
             );
@@ -317,13 +328,19 @@ impl ReviewView {
                     .text_xs()
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(skin.accent)
-                    .child(SharedString::from(msg::pending_head(model::range_label(c)))),
+                    .child(
+                        select_text::line(
+                            format!("rv-note-text-{ix}-head"),
+                            msg::pending_head(model::range_label(c)),
+                        )
+                        .order(ix as u64 * 1000),
+                    ),
             )
             .child(
-                div()
-                    .text_sm()
-                    .text_color(skin.text)
-                    .child(SharedString::from(clean(&c.body))),
+                div().text_sm().text_color(skin.text).child(
+                    select_text::line(format!("rv-note-text-{ix}-body"), clean(&c.body))
+                        .order(ix as u64 * 1000 + 1),
+                ),
             )
             .child(
                 h_flex()
@@ -371,20 +388,26 @@ impl ReviewView {
                     .text_xs()
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(skin.accent)
-                    .child(SharedString::from(format!(
-                        "\u{2726} {sev}  {}",
-                        if note.line > 0 {
-                            note.line.to_string()
-                        } else {
-                            String::new()
-                        }
-                    ))),
+                    .child(
+                        select_text::line(
+                            format!("rv-note-text-{ix}-head"),
+                            format!(
+                                "\u{2726} {sev}  {}",
+                                if note.line > 0 {
+                                    note.line.to_string()
+                                } else {
+                                    String::new()
+                                }
+                            ),
+                        )
+                        .order(ix as u64 * 1000),
+                    ),
             )
             .child(
-                div()
-                    .text_sm()
-                    .text_color(skin.text)
-                    .child(SharedString::from(clean(&item.body))),
+                div().text_sm().text_color(skin.text).child(
+                    select_text::line(format!("rv-note-text-{ix}-body"), clean(&item.body))
+                        .order(ix as u64 * 1000 + 1),
+                ),
             )
             .child(
                 h_flex()
@@ -429,7 +452,7 @@ impl ReviewView {
 }
 
 /// `line 12`, the chips (resolved, outdated) and nothing else: the head of a thread.
-fn thread_head(t: &ReviewThread, note: Note, skin: &Skin) -> AnyElement {
+fn thread_head(ix: usize, t: &ReviewThread, note: Note, skin: &Skin) -> AnyElement {
     let range = match t.start_line {
         Some(s) if Some(s) != t.line => format!("{s}-{}", t.line.unwrap_or(note.line)),
         _ => note.line.to_string(),
@@ -442,7 +465,13 @@ fn thread_head(t: &ReviewThread, note: Note, skin: &Skin) -> AnyElement {
                 .text_xs()
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(skin.text)
-                .child(SharedString::from(format!("{}:{range}", clean(&t.path)))),
+                .child(
+                    select_text::line(
+                        format!("rv-note-text-{ix}-head"),
+                        format!("{}:{range}", clean(&t.path)),
+                    )
+                    .order(ix as u64 * 1000),
+                ),
         )
         .when(t.resolved, |d| {
             d.child(

@@ -1519,6 +1519,11 @@ mod render_tests {
     }
 
     fn the_window_and_the_logo_match_the_golden_dump() {
+        // The dump was taken from the default (full) build: a build with a
+        // feature off lists fewer features, so the window wraps differently.
+        if crate::build_features::FLAGS.iter().any(|(_, on)| !on) {
+            return;
+        }
         let dump = golden_dump();
         if std::env::var_os("GITPOULPI_WRITE_GOLDEN").is_some() {
             std::fs::write(

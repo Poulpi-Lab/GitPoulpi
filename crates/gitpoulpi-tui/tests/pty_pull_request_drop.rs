@@ -353,7 +353,16 @@ fn a_drop_on_a_combined_pill_offers_the_local_and_the_remote_rows() {
         &menu,
         "Push topic and start a pull request to origin/main...",
     );
-    assert!(merge < rebase && rebase + 1 < push, "{}", term.text());
+    // topic is behind main: the rows that move topic lead, the merge into
+    // main stays below them, grayed (main already contains topic).
+    let ff_topic = row_of(&menu, "Fast-forward topic to main");
+    assert!(ff_topic < rebase, "{}", term.text());
+    assert!(
+        menu.contains("Merge topic into main (main already contains topic)"),
+        "{}",
+        term.text()
+    );
+    assert!(rebase < merge && merge + 1 < push, "{}", term.text());
     assert!(push < grayed && grayed < push_pr, "{}", term.text());
     // The remote rows are set apart from the local ones by a rule.
     assert!(

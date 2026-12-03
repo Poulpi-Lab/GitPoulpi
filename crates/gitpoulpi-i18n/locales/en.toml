@@ -1390,6 +1390,10 @@ cannot_drop = "{source} can't be dropped on {target} that way"
 history_scrolled = "the history between there and here has scrolled out of the loaded page"
 shares_no_history = "{source} shares no history with the target"
 nothing_to_replay = "{source} has nothing the target lacks: nothing to replay"
+# context: grayed-out reason of a drag-and-drop Merge row: {target} already has every commit of {source}, there is nothing to merge
+already_merged = "{target} already contains {source}"
+# context: title of the first step of a drop on a Log row that carries several refs: the user picks which ref {source} is dropped on
+pick_target = "Drop {source} on which ref?"
 # context: drag-and-drop menu row for a tag dropped on another ref; {name} is the tag. The tag is moved to the target's commit
 move_tag_here = "Move {$tag} {name} here"
 # context: same row when the move is not a fast-forward (the target does not descend from the tag's commit): the owner may still choose it; keep the warning

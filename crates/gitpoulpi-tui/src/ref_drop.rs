@@ -14,12 +14,23 @@
 //!
 //! | dragged -> target | rows |
 //! |---|---|
-//! | local X -> local Y | Merge X into Y, Rebase X onto Y, Interactive rebase X onto Y, Fast-forward Y to X |
-//! | local X -> remote R | Push X to R's remote; Start a pull request into R from X (R on X's remote) |
+//! | local X -> local Y | Merge X into Y, Rebase X onto Y, Interactive rebase X onto Y, Fast-forward Y to X, Merge Y into X, Fast-forward X to Y |
+//! | local X -> remote R | Push X to R's remote; Start a pull request into R from X (R on X's remote); Merge R into X, Fast-forward X to R |
 //! | remote A -> remote B (one remote) | Start a pull request into B from A |
 //! | remote R -> local Y | Merge R into Y, Rebase Y onto R, Fast-forward Y to R, Pull (when R is Y's upstream) |
 //! | tag T -> any ref | Move T here (or the same row marked "not a fast-forward") |
 //! | tag T -> local Y | also Merge T into Y, and (rarer, below a rule) Merge Y into T and move T |
+//!
+//! Which side moves comes from the ancestry of the pair: when the dragged
+//! branch is behind the target, the rows that move the *dragged* branch
+//! (Fast-forward X to Y, Merge Y into X) come first; otherwise the rows
+//! that move the target do. A row that cannot apply stays, grayed out with
+//! its reason (diverged, already ahead, already contains, nothing to
+//! replay), never hidden.
+//!
+//! A drop on a Log pill whose commit carries several refs (the `+N` badge)
+//! first asks which of them is the target ([`row_drop_targets`]): the pill
+//! only shows one name, and the drop must not silently pick it.
 //!
 //! Anything that changes a branch other than the checked-out one first
 //! checks it out (`Action::CheckoutThen`, which stops if the checkout is
@@ -133,40 +144,60 @@ pub(crate) fn drop_menu_entries(
     let tgt = find_ref(refs, target_kind, target);
     let row = |label: String, op: DropOp| Entry::action(label, RefContextAction::Drop(op));
     // Fast-forward grays out with the reason, like the ref menu's rows.
-    let verdict = match (graph, tgt, src) {
-        (Some(g), Some(t), Some(s)) => ff_verdict(g, t.target, s.target),
-        _ => FfVerdict::Unknown,
+    // `verdict`: can the target move forward to the dragged ref;
+    // `back`: can the dragged ref move forward to the target.
+    let (verdict, back) = match (graph, tgt, src) {
+        (Some(g), Some(t), Some(s)) => (
+            ff_verdict(g, t.target, s.target),
+            ff_verdict(g, s.target, t.target),
+        ),
+        _ => (FfVerdict::Unknown, FfVerdict::Unknown),
     };
-    // The Merge row says what the fast-forward policy will make of this pair.
-    let merge_row = || {
-        let text = match crate::log_menu::MergeLabel::of(merge_ff, verdict) {
-            crate::log_menu::MergeLabel::Plain => msg::merge_into(source, target),
-            crate::log_menu::MergeLabel::NewCommit => msg::merge_into_commit(source, target),
-            crate::log_menu::MergeLabel::FastForwards => msg::merge_into_ff(source, target),
-            crate::log_menu::MergeLabel::FastForwardOnly => msg::merge_into_ff_only(source, target),
+    // A Merge row into `into` of `from`, worded for what the fast-forward
+    // policy makes of it (`v`: can `into` move forward to `from`), grayed
+    // out when `into` already has every commit of `from`.
+    let merge_entry = |from: &str, into: &str, v: FfVerdict, op: DropOp| {
+        let text = match crate::log_menu::MergeLabel::of(merge_ff, v) {
+            crate::log_menu::MergeLabel::Plain => msg::merge_into(from, into),
+            crate::log_menu::MergeLabel::NewCommit => msg::merge_into_commit(from, into),
+            crate::log_menu::MergeLabel::FastForwards => msg::merge_into_ff(from, into),
+            crate::log_menu::MergeLabel::FastForwardOnly => msg::merge_into_ff_only(from, into),
         };
         let label = glyph_label("\u{21C6}", text);
-        match verdict {
-            FfVerdict::Diverged if merge_ff == gitpoulpi_core::domain::MergeFastForward::Only => {
-                Entry::disabled(label, &verdict.refusal(target).unwrap_or_default())
+        match v {
+            FfVerdict::Ahead | FfVerdict::AlreadyThere => {
+                Entry::disabled(label, &msg::already_merged(into, from))
             }
-            _ => row(label, DropOp::Merge),
+            FfVerdict::Diverged if merge_ff == gitpoulpi_core::domain::MergeFastForward::Only => {
+                Entry::disabled(label, &v.refusal(into).unwrap_or_default())
+            }
+            _ => row(label, op),
         }
     };
+    // The Merge row says what the fast-forward policy will make of this pair.
+    let merge_row = || merge_entry(source, target, verdict, DropOp::Merge);
     let ff = |label: String| match verdict.refusal(target) {
         Some(why) => Entry::disabled(label, &why),
         None => row(label, DropOp::FastForward),
     };
+    // The rows that move the dragged local branch instead of the target.
+    let merge_into_source = || merge_entry(target, source, back, DropOp::MergeIntoSource);
+    let ff_source = || {
+        let label = glyph_label("\u{21A0}", menu_ref::fast_forward(source, target));
+        match back.refusal(source) {
+            Some(why) => Entry::disabled(label, &why),
+            None => row(label, DropOp::FastForwardSource),
+        }
+    };
+    // The dragged branch is behind the target: moving it is the point.
+    let source_behind = back == FfVerdict::Possible;
     match (source_kind, target_kind) {
         (RefRowKind::Tag, _) => {
             // Is the tag's commit an ancestor of the target? Then moving it
             // is a fast-forward and the row is plain; otherwise the row is
             // still there, flagged, because moving it anyway is the owner's
             // call. A tag already on the target's commit has nothing to move.
-            let move_verdict = match (graph, tgt, src) {
-                (Some(g), Some(t), Some(s)) => ff_verdict(g, s.target, t.target),
-                _ => FfVerdict::Unknown,
-            };
+            let move_verdict = back;
             let move_label = |text: String| glyph_label("\u{21A0}", text);
             let mut rows = vec![match move_verdict {
                 FfVerdict::AlreadyThere => Entry::disabled(
@@ -194,21 +225,46 @@ pub(crate) fn drop_menu_entries(
             }
             rows
         }
-        (RefRowKind::Local, RefRowKind::Local) => vec![
-            merge_row(),
-            row(
+        (RefRowKind::Local, RefRowKind::Local) => {
+            let rebase = row(
                 glyph_label("\u{27F3}", msg::rebase_onto(source, target)),
                 DropOp::Rebase,
-            ),
-            row(
-                glyph_label("\u{2261}", msg::rebase_interactive(source, target)),
-                DropOp::InteractiveRebase,
-            ),
-            ff(glyph_label(
+            );
+            let interactive_label =
+                glyph_label("\u{2261}", msg::rebase_interactive(source, target));
+            // Nothing of the dragged branch is missing from the target.
+            let interactive = match back {
+                FfVerdict::Possible | FfVerdict::AlreadyThere => {
+                    Entry::disabled(interactive_label, &msg::nothing_to_replay(source))
+                }
+                _ => row(interactive_label, DropOp::InteractiveRebase),
+            };
+            let ff_target = ff(glyph_label(
                 "\u{21A0}",
                 menu_ref::fast_forward(target, source),
-            )),
-        ],
+            ));
+            if source_behind {
+                vec![
+                    ff_source(),
+                    merge_into_source(),
+                    rebase,
+                    interactive,
+                    Entry::Separator,
+                    merge_row(),
+                    ff_target,
+                ]
+            } else {
+                vec![
+                    merge_row(),
+                    rebase,
+                    interactive,
+                    ff_target,
+                    Entry::Separator,
+                    merge_into_source(),
+                    ff_source(),
+                ]
+            }
+        }
         (RefRowKind::Local, RefRowKind::Remote) => {
             let mut rows = vec![row(
                 glyph_label("\u{21E7}", msg::push_to(source, target)),
@@ -238,6 +294,15 @@ pub(crate) fn drop_menu_entries(
             if !requests.is_empty() {
                 rows.push(Entry::Separator);
                 rows.extend(requests);
+            }
+            // Bring the dragged branch up to the remote one: first when it
+            // is behind, after the push and requests otherwise.
+            let moves = vec![ff_source(), merge_into_source()];
+            if source_behind {
+                rows.splice(0..0, moves.into_iter().chain([Entry::Separator]));
+            } else {
+                rows.push(Entry::Separator);
+                rows.extend(moves.into_iter().rev());
             }
             rows
         }
@@ -383,6 +448,133 @@ pub(crate) fn drop_menu_entries_combined(
         }
     }
     out
+}
+
+/// One ref a drop on a Log row can land on: what [`row_drop_targets`]
+/// lists when the row carries several.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct DropTarget {
+    /// The sidebar name (`master`, `origin/master`, `v1.0`).
+    pub(crate) name: String,
+    pub(crate) kind: RefRowKind,
+    /// A local branch and its remote-tracking twin at this commit, drawn
+    /// as one pill: the drop stands for both.
+    pub(crate) combined: bool,
+    pub(crate) checked_out: bool,
+}
+
+impl DropTarget {
+    /// The picker row: the checkout mark, the name, then the pill's icons.
+    pub(crate) fn label(&self) -> String {
+        let marker = if self.checked_out { "\u{2713} " } else { "" };
+        let (_, icon) = ref_style(self.kind);
+        let icons = if self.combined {
+            format!("{icon} {REMOTE_ICON}")
+        } else {
+            icon.to_string()
+        };
+        format!("{marker}{} {icons}", self.name)
+    }
+}
+
+/// The refs of the commit that the Log pill `primary` sits on, as drop
+/// targets for `source` (name, kind, combined pill): only those that can
+/// take the drop, the pill dropped on first, then the Log's own pill order
+/// (checked-out branch, branches, remote branches, tags). A combined pill
+/// is one entry. More than one entry means the drop must ask which ref it
+/// meant: the row shows one name and a `+N` badge.
+pub(crate) fn row_drop_targets(
+    refs: &[Ref],
+    primary: (&str, RefRowKind),
+    source: (&str, RefRowKind, bool),
+) -> Vec<DropTarget> {
+    use gitpoulpi_core::domain::RefKind;
+    let Some(commit) = find_ref(refs, primary.1, primary.0).map(|r| r.target) else {
+        return Vec::new();
+    };
+    let twins: Vec<String> = refs
+        .iter()
+        .filter(|r| r.target == commit)
+        .filter_map(|r| match &r.kind {
+            RefKind::LocalBranch { name } => {
+                gitpoulpi_link::ref_drop::pill_twin(refs, RefRowKind::Local, name).map(|t| t.0)
+            }
+            _ => None,
+        })
+        .collect();
+    let mut out: Vec<DropTarget> = refs
+        .iter()
+        .filter(|r| r.target == commit)
+        .filter_map(|r| match &r.kind {
+            RefKind::LocalBranch { name } => Some(DropTarget {
+                combined: crate::refs_sidebar::pill_is_combined(refs, name, RefRowKind::Local),
+                name: name.clone(),
+                kind: RefRowKind::Local,
+                checked_out: r.is_head,
+            }),
+            RefKind::RemoteBranch { remote, name } => {
+                let full = format!("{remote}/{name}");
+                (!twins.contains(&full) && name != "HEAD").then_some(DropTarget {
+                    name: full,
+                    kind: RefRowKind::Remote,
+                    combined: false,
+                    checked_out: false,
+                })
+            }
+            RefKind::Tag { name } => Some(DropTarget {
+                name: name.clone(),
+                kind: RefRowKind::Tag,
+                combined: false,
+                checked_out: false,
+            }),
+        })
+        .filter(|t| {
+            crate::refs_sidebar::ref_drop_is_valid_combined(
+                refs,
+                source,
+                (&t.name, t.kind, t.combined),
+            )
+        })
+        .collect();
+    let rank = |t: &DropTarget| match (t.kind, t.checked_out) {
+        (RefRowKind::Local, true) => 0u8,
+        (RefRowKind::Local, false) => 1,
+        (RefRowKind::Remote, _) => 2,
+        (RefRowKind::Tag, _) => 3,
+    };
+    out.sort_by(|a, b| {
+        let first = |t: &DropTarget| !(t.name == primary.0 && t.kind == primary.1);
+        (first(a), rank(a), &a.name).cmp(&(first(b), rank(b), &b.name))
+    });
+    out
+}
+
+/// A drop waiting for its target to be picked (the first step's menu is
+/// open): the dragged ref and the refs of the row it was released on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct DropPick {
+    pub(crate) source: String,
+    pub(crate) source_kind: RefRowKind,
+    pub(crate) source_combined: bool,
+    pub(crate) targets: Vec<DropTarget>,
+}
+
+/// The first step of a drop on a multi-ref Log row: one row per target,
+/// each running `RefContextAction::DropPick(i)` (`i` into `targets`).
+pub(crate) fn pick_target_entries(
+    targets: &[DropTarget],
+) -> Vec<context_menu::Entry<RefContextAction>> {
+    targets
+        .iter()
+        .enumerate()
+        .take(usize::from(u8::MAX))
+        .map(|(i, t)| context_menu::Entry::action(t.label(), RefContextAction::DropPick(i as u8)))
+        .collect()
+}
+
+/// The first step's title: "Drop test on which ref?".
+pub(crate) fn pick_target_title(source: &str) -> String {
+    msg::pick_target(source)
 }
 
 /// The menu's title.
@@ -538,6 +730,173 @@ mod tests {
 
     fn entries_text(entries: &[context_menu::Entry<RefContextAction>]) -> String {
         format!("{entries:?}")
+    }
+
+    /// What each row of a local-on-local drop is: its op when offered, its
+    /// text either way, in menu order (separators left out).
+    fn rows_of(source: &str, target: &str) -> Vec<(String, Option<DropOp>)> {
+        let (refs, graph) = fixture();
+        drop_menu_entries(
+            source,
+            RefRowKind::Local,
+            target,
+            RefRowKind::Local,
+            &refs,
+            Some(&graph),
+            Default::default(),
+            &no_hosting(),
+        )
+        .into_iter()
+        .filter_map(|e| match e {
+            context_menu::Entry::Action {
+                label,
+                action: RefContextAction::Drop(op),
+                ..
+            } => Some((label, Some(op))),
+            context_menu::Entry::Disabled { label } => Some((label, None)),
+            _ => None,
+        })
+        .collect()
+    }
+
+    /// `main` (2) is behind `feature` (3): dragging main onto feature moves
+    /// main. The rows that do it come first and are offered; the ones that
+    /// would move feature stay, grayed with the reason.
+    #[test]
+    fn a_branch_dragged_onto_one_it_is_behind_offers_to_move_the_dragged_branch() {
+        let rows = rows_of("main", "feature");
+        assert_eq!(
+            rows[0],
+            (
+                "\u{21A0} Fast-forward main to feature".to_string(),
+                Some(DropOp::FastForwardSource)
+            ),
+            "{rows:?}"
+        );
+        assert_eq!(rows[1].1, Some(DropOp::MergeIntoSource), "{rows:?}");
+        assert!(rows[1].0.contains("Merge feature into main"), "{rows:?}");
+        assert!(rows.iter().any(|r| r.1 == Some(DropOp::Rebase)), "{rows:?}");
+        let grayed: Vec<&str> = rows
+            .iter()
+            .filter(|r| r.1.is_none())
+            .map(|r| r.0.as_str())
+            .collect();
+        assert!(
+            grayed.contains(&"\u{21A0} Fast-forward feature to main (feature is already ahead)"),
+            "{grayed:?}"
+        );
+        assert!(
+            grayed.contains(&"\u{21C6} Merge main into feature (feature already contains main)"),
+            "{grayed:?}"
+        );
+        assert!(
+            grayed.iter().any(
+                |l| l.starts_with("\u{2261} Interactive rebase main onto feature")
+                    && l.contains("nothing to replay")
+            ),
+            "{grayed:?}"
+        );
+    }
+
+    /// The other way round (`feature` ahead of `main`): the rows that move
+    /// the target lead, the dragged branch's own moves are grayed.
+    #[test]
+    fn a_branch_dragged_onto_one_behind_it_offers_to_move_the_target() {
+        let rows = rows_of("feature", "main");
+        assert_eq!(rows[0].1, Some(DropOp::Merge), "{rows:?}");
+        assert!(rows
+            .iter()
+            .any(|r| r.1 == Some(DropOp::FastForward)
+                && r.0.ends_with("Fast-forward main to feature")));
+        assert!(rows.iter().any(|r| r.1.is_none()
+            && r.0
+                .ends_with("Fast-forward feature to main (feature is already ahead)")));
+        assert!(rows.iter().any(|r| r.1.is_none()
+            && r.0
+                .contains("Merge main into feature (feature already contains main)")));
+    }
+
+    /// Diverged (`side` vs `main`): both merges and both rebases are
+    /// offered, both fast-forwards grayed as diverged.
+    #[test]
+    fn diverged_branches_offer_both_merges_and_gray_both_fast_forwards() {
+        let rows = rows_of("side", "main");
+        for op in [
+            DropOp::Merge,
+            DropOp::MergeIntoSource,
+            DropOp::Rebase,
+            DropOp::InteractiveRebase,
+        ] {
+            assert!(rows.iter().any(|r| r.1 == Some(op)), "{op:?}: {rows:?}");
+        }
+        let diverged = rows
+            .iter()
+            .filter(|r| r.1.is_none() && r.0.contains("Fast-forward") && r.0.contains("diverged"))
+            .count();
+        assert_eq!(diverged, 2, "{rows:?}");
+    }
+
+    /// A local branch behind a remote one: fast-forward and merge into the
+    /// dragged branch first, then the push.
+    #[test]
+    fn a_local_branch_behind_a_remote_one_offers_its_fast_forward_first() {
+        let (mut refs, graph) = fixture();
+        refs.push(remote_at("origin", "feature", oid(3)));
+        let entries = drop_menu_entries(
+            "main",
+            RefRowKind::Local,
+            "origin/feature",
+            RefRowKind::Remote,
+            &refs,
+            Some(&graph),
+            Default::default(),
+            &no_hosting(),
+        );
+        assert_eq!(
+            labels(&entries),
+            vec![
+                "\u{21A0} Fast-forward main to origin/feature",
+                "\u{21C6} Merge origin/feature into main (merge commit)",
+                "\u{21E7} Push main to origin/feature",
+            ]
+        );
+    }
+
+    /// The refs of a multi-ref Log row a drop can land on: the dropped-on
+    /// pill first, the rest in pill order, a combined pill once, refs that
+    /// cannot take the drop (the dragged ref itself) left out.
+    #[test]
+    fn a_multi_ref_row_lists_its_drop_targets_dropped_on_pill_first() {
+        let mut refs = vec![
+            local_branch_at("fix_mentions", oid(5)),
+            local_branch_at("master", oid(5)),
+            local_branch_at("test", oid(4)),
+            remote_at("origin", "master", oid(5)),
+            remote_at("origin", "other", oid(5)),
+            tag_at("v1", oid(5)),
+        ];
+        refs[1].upstream = Some("origin/master".into());
+        let names = |source: (&str, RefRowKind, bool)| -> Vec<(String, RefRowKind, bool)> {
+            row_drop_targets(&refs, ("fix_mentions", RefRowKind::Local), source)
+                .into_iter()
+                .map(|t| (t.name, t.kind, t.combined))
+                .collect()
+        };
+        assert_eq!(
+            names(("test", RefRowKind::Local, false)),
+            vec![
+                ("fix_mentions".to_string(), RefRowKind::Local, false),
+                ("master".to_string(), RefRowKind::Local, true),
+                ("origin/other".to_string(), RefRowKind::Remote, false),
+            ],
+            "a branch cannot drop on a tag; origin/master is master's pill"
+        );
+        // A tag can land on every one of them, the other tag included.
+        assert_eq!(names(("v0", RefRowKind::Tag, false)).len(), 4);
+        // Dragging one of the row's own refs: never a target of itself.
+        assert!(!names(("master", RefRowKind::Local, false))
+            .iter()
+            .any(|(n, k, _)| n == "master" && *k == RefRowKind::Local));
     }
 
     #[cfg(feature = "github")]
@@ -761,7 +1120,22 @@ mod tests {
             &no_hosting(),
         ));
         assert!(onto_main.iter().any(|l| l.contains("Pull origin/main")));
-        assert!(onto_main.iter().any(|l| l.contains("Merge origin/main")));
+        // main (2) already has origin/main (1): the Merge row stays, grayed.
+        assert!(!onto_main.iter().any(|l| l.contains("Merge origin/main")));
+        let all = entries_text(&drop_menu_entries(
+            "origin/main",
+            RefRowKind::Remote,
+            "main",
+            RefRowKind::Local,
+            &refs,
+            Some(&graph),
+            Default::default(),
+            &no_hosting(),
+        ));
+        assert!(
+            all.contains("Merge origin/main into main (main already contains origin/main)"),
+            "{all}"
+        );
         let onto_feature = labels(&drop_menu_entries(
             "origin/main",
             RefRowKind::Remote,

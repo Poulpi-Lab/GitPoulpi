@@ -313,14 +313,26 @@ and then pick the ref up.
 
 | Drag | Menu |
 |---|---|
-| Local branch X onto local branch Y | **Merge X into Y**, **Rebase X onto Y**, **Interactive rebase X onto Y...**, **Fast-forward Y to X** |
-| Local branch onto a remote branch | **Push X** to that remote |
+| Local branch X onto local branch Y | **Merge X into Y**, **Rebase X onto Y**, **Interactive rebase X onto Y...**, **Fast-forward Y to X**, **Merge Y into X**, **Fast-forward X to Y** |
+| Local branch X onto a remote branch R | **Push X** to that remote, **Merge R into X**, **Fast-forward X to R** |
 | Remote branch onto local branch Y | **Merge**, **Rebase Y onto it**, **Fast-forward Y to it**, and **Pull** when it is the upstream of Y |
 | Tag T onto any branch, remote branch or tag | **Move tag T here**; marked *(not a fast-forward: T would no longer be an ancestor)* when the target does not descend from the tag's commit (your choice); grayed *already there* when it is already on that commit |
 | Tag T onto local branch Y | also **Merge tag T into Y**, and below a rule the rarer **Merge Y into tag T and move the tag** (a merge commit of the tag's commit and Y, detached, then the tag moves onto it) |
 
+The order follows which branch is behind: when X is behind the target, the
+rows that move X (**Fast-forward X to Y**, **Merge Y into X**) come first;
+otherwise the rows that move the target do. A row that cannot apply stays,
+grayed with the reason (*diverged*, *already ahead*, *already contains*,
+*nothing to replay*).
+
+A Log row with several refs shows one pill and a `+N` badge. Dropping on it
+first asks which of the row's refs you mean (the pill you dropped on is first
+and selected, so `Enter` takes it); the menu that follows names the ref you
+picked in its title.
+
 When the action changes a branch that is not checked out, GitPoulpi checks it
-out first. If git refuses the checkout, nothing changes. Only tags can be
+out first. A fast-forward of a branch that is not checked out only moves the
+branch, no checkout. If git refuses the checkout, nothing changes. Only tags can be
 dropped on a tag, and a branch cannot be dropped on one.
 
 Moving a tag keeps its kind: a lightweight tag stays lightweight, an annotated

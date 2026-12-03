@@ -1027,6 +1027,8 @@ cannot_drop = "{source} não pode ser solto em {target} dessa forma"
 history_scrolled = "o histórico entre lá e aqui saiu da página carregada"
 shares_no_history = "{source} não compartilha histórico com o destino"
 nothing_to_replay = "{source} não tem nada que falte ao destino: nada a reaplicar"
+already_merged = "{target} já contém {source}"
+pick_target = "Em qual ref soltar {source}?"
 move_tag_here = "Mover a {$tag} {name} para aqui"
 move_tag_not_ff = "Mover a {$tag} {name} para aqui (não é fast-forward: {name} deixaria de ser ancestral)"
 merge_tag_into = { git = "{$Merge} da {$tag} {name} em {branch}", local = "Mesclar a {$tag} {name} em {branch}" }

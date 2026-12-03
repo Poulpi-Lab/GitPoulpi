@@ -103,6 +103,9 @@ fn every_mouse_affordance_maps_to_a_palette_command() {
             RefContextAction::WorktreeNewChoose => PaletteCommand::CreateWorktreeChooseBranch,
             RefContextAction::Reflog => PaletteCommand::ReflogSelectedBranch,
             RefContextAction::Drop(_) => PaletteCommand::DropSelectedRefOnCurrent,
+            // The keyboard twin picks the exact ref in the sidebar: mark
+            // the source, select the target row, drop the mark there.
+            RefContextAction::DropPick(_) => PaletteCommand::DropMarkedRefHere,
             RefContextAction::ToggleSidebarSection(s) => PaletteCommand::ToggleSidebarSection(s),
             RefContextAction::ResetSidebarSections => PaletteCommand::ResetSidebarSections,
             RefContextAction::Fold(op) => PaletteCommand::RefsFold(op),

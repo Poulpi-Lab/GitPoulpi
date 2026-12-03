@@ -7,10 +7,15 @@ IPC surfaces are stable within a major version).
 
 ## [Unreleased]
 
+## [1.4.3] - 2026-12-03
+
 ### Changed
 - **The push menu says when the account comes from the integration default.** A repository with no sign-in setting of its own, whose https remote is on the host of an account with "Use this account for git over HTTPS" on, signs in with that account's token; the push menu now shows it as "Signs in as: work (token, integration default)", and the Activity Log entries of fetch, pull and push say the same. Before, that line was missing, as if the system helpers were used.
 
 ### Fixed
+- **Dropping a branch on a Log row with several refs asks which one you mean.** The row shows one pill and a `+N` badge, and the drop always went to that first ref, so the others (`master` behind `fix_mentions +2`) could not be targeted. The drop now lists the row's refs first (the pill you dropped on first and selected); the menu that follows names the ref picked.
+- **The drop menu offers to move the dragged branch when it is behind the target.** Dragging `test` onto `master` when `test` is behind offered only "Fast-forward master to test", grayed. It now leads with "Fast-forward test to master" and "Merge master into test", for a local or a remote target, checked out or not, each one undo step; the rows that move the target follow, and every row that cannot apply stays grayed with the reason (diverged, already ahead, already contains, nothing to replay).
+- **Path / Tree, the file sort and View all files are remembered.** The working changes and the commit's file list came back as Path (or Tree), A-Z and only the changed files at every start and tab switch. The choices are now kept per repository.
 - **A context menu whose rows change under the pointer no longer runs a neighbouring row.** A file menu rebuilds when a late answer lands (git's binary check, the Git LFS probe) and the row count can change; a click or `Enter` that was aimed at the painted rows ran the row now at that index (Open in default program instead of Edit in...). The menu now ignores that one press and waits for the repaint.
 - **Pasting into the command palette over a dialog or a hosted review lands in its search.** The window sent the paste to the dialog underneath, so the palette's query stayed empty. On Windows, where there are no paste brackets, text typed faster than a slow frame is drawn arrives as a paste, so typed palette text could be cut short.
 - **Pasting into a Settings field being edited inserts the text.** Only the Integrations page's fields took a paste; every other inline field (the AI profile's Command, a path, a name) dropped it.

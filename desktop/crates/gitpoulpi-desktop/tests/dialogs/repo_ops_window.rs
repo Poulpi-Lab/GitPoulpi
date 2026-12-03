@@ -223,7 +223,7 @@ fn a_worktree_opens_in_the_window_and_the_main_one_cannot_be_removed(cx: &mut Te
         Some(RefTarget::Worktree(linked.clone())),
     );
     wait_until(cx, "the worktree's tab", |cx| {
-        active_root(cx).to_string_lossy() == linked.as_str()
+        gitpoulpi_desktop::ref_target::same_folder_text(&active_root(cx).to_string_lossy(), &linked)
     });
     assert_eq!(tab_count(cx), 2);
     drop(wt);
@@ -518,7 +518,7 @@ fn a_remote_is_added_edited_fetched_and_removed_after_asking(cx: &mut TestAppCon
     wait_until(cx, "the remote", |_| {
         remote_names(&repo).contains(&"second".to_string())
     });
-    undo(cx, window, &ws);
+    undo_latest(cx, window, &ws);
     wait_until(cx, "the remote gone", |_| {
         !remote_names(&repo).contains(&"second".to_string())
     });
@@ -544,7 +544,7 @@ fn a_remote_is_added_edited_fetched_and_removed_after_asking(cx: &mut TestAppCon
     wait_until(cx, "renamed", |_| {
         remote_names(&repo).contains(&"renamed".to_string())
     });
-    undo(cx, window, &ws);
+    undo_latest(cx, window, &ws);
     wait_until(cx, "the old name back", |_| {
         remote_names(&repo).contains(&"second".to_string())
     });
@@ -590,7 +590,7 @@ fn a_remote_is_added_edited_fetched_and_removed_after_asking(cx: &mut TestAppCon
     wait_until(cx, "removed", |_| {
         !remote_names(&repo).contains(&"second".to_string())
     });
-    undo(cx, window, &ws);
+    undo_latest(cx, window, &ws);
     wait_until(cx, "restored", |_| {
         remote_names(&repo).contains(&"second".to_string())
     });

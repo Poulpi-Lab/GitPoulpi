@@ -143,6 +143,27 @@ pub fn undo(cx: &mut TestAppContext, window: AnyWindowHandle, ws: &Entity<Worksp
     run(cx, window, "global.undo");
 }
 
+/// [`undo`] of the operation that just ran. The window learns about a new journal entry a moment after
+/// the operation, and an Undo pressed in between names the entry before it, which the daemon refuses
+/// ("no longer the latest"): press again until the window has caught up (a slower machine sees the gap).
+pub fn undo_latest(cx: &mut TestAppContext, window: AnyWindowHandle, ws: &Entity<Workspace>) {
+    let stale = |text: &str| text.contains("is no longer the latest");
+    for _ in 0..40 {
+        let before = notice(cx, ws);
+        undo(cx, window, ws);
+        let mut said = String::new();
+        wait_until(cx, "the undo's answer", |cx| {
+            said = notice(cx, ws);
+            said != before && (said.starts_with("undid") || stale(&said))
+        });
+        if !stale(&said) {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    panic!("the window never caught up with the journal");
+}
+
 pub fn dialog_open(cx: &mut TestAppContext, window: AnyWindowHandle) -> bool {
     cx.update_window(window, |_, w, cx| w.has_active_dialog(cx))
         .unwrap()

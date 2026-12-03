@@ -115,7 +115,7 @@ fn a_double_click_checks_a_branch_out_and_a_remote_branch_goes_through_a_trackin
         Some(RefTarget::Remote("origin/topic".into())),
     );
     assert!(!dialog_open(cx, window));
-    assert!(notice(cx, &ws).contains("topic"), "{}", notice(cx, &ws));
+    wait_until(cx, "the refusal", |cx| notice(cx, &ws).contains("topic"));
     assert_eq!(head(&repo), "main");
 }
 

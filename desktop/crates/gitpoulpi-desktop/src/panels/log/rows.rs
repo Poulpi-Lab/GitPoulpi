@@ -102,15 +102,42 @@ pub fn wip_counts_at(order: &[LogColumn], in_message_setting: bool) -> WipCounts
     }
 }
 
-/// The band a row is tinted with (`graph_lane_background = row_tint`): its lane colour at the strength's
-/// share; `None` with the tints off or on a row without a graph.
+/// The marker bar at the Graph column's right edge of a tinted row, at 100 % zoom (the terminal UI's
+/// raster `ROW_BAR_PX`); thin in pixels like the lanes.
+const ROW_BAR_PX: f32 = 2.0;
+/// The bar's alpha (the raster's `ROW_BAR_ALPHA`): the strength never fades it.
+const ROW_BAR_ALPHA: f32 = 0.9;
+
+/// The `row_tint` band of one row, inside its Graph cell (the terminal UI's raster): from the centre of
+/// the row's node to the column's right edge in the lane colour at the strength's share, and a thin bar
+/// at that edge in the lane colour. The lanes left of the node keep the plain background.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Tint {
+    /// Where the band starts, from the Graph cell's left edge.
+    pub from_x: f32,
+    pub band: gpui_kit::Hsla,
+    pub bar: gpui_kit::Hsla,
+    /// The bar's width.
+    pub bar_w: f32,
+}
+
+/// The tint of a row (`graph_lane_background = row_tint`); `None` with the tints off, on a row without a
+/// graph, on a row without a node (lanes only) or when the node is past the column's width (`graph_w`).
 pub(super) fn band_of(
     tint: Option<f32>,
     graphic: Option<&RowGraphic>,
     palette: &Palette,
-) -> Option<gpui_kit::Hsla> {
-    tint.zip(graphic)
-        .map(|(k, g)| g.lane_color(palette).opacity(k))
+    graph_w: f32,
+) -> Option<Tint> {
+    let (k, g) = tint.zip(graphic)?;
+    let from_x = g.node_x().filter(|x| *x < graph_w)?;
+    let lane = g.lane_color(palette);
+    Some(Tint {
+        from_x,
+        band: lane.opacity(k),
+        bar: lane.opacity(ROW_BAR_ALPHA),
+        bar_w: crate::zoom::scale(ROW_BAR_PX).round().max(1.0),
+    })
 }
 
 impl RowsContext {
@@ -161,21 +188,46 @@ impl RowsContext {
             Entry::Wip => self.wip_cells(entry, skin),
             Entry::Stash(si) => self.stash_cells(entry, si, skin),
         };
-        // A faint band of the row's own lane colour, under the selection and the hover.
-        let band = band_of(
+        // A faint band of the row's own lane colour inside the Graph column only, from the node to the
+        // column's right edge, with the edge bar (the terminal UI's raster); the lanes are drawn over it.
+        let tint = band_of(
             self.tint,
             cells.graphic.as_ref().map(|(g, _)| g),
             &self.palette,
+            l.graph_w,
         );
         let in_graph = self.avatars == gitpoulpi_config::AvatarPlacement::Graph;
         let in_author = self.avatars == gitpoulpi_config::AvatarPlacement::Author;
         let graph_cell = {
             let el = div()
+                .debug_selector(move || format!("log-graph-{ix}"))
                 .w(px(l.graph_w))
                 .flex_none()
                 .h_full()
                 .overflow_hidden()
-                .relative();
+                .relative()
+                .when_some(tint, |d, t| {
+                    d.child(
+                        div()
+                            .debug_selector(move || format!("log-tint-{ix}"))
+                            .absolute()
+                            .top_0()
+                            .bottom_0()
+                            .left(px(t.from_x))
+                            .right_0()
+                            .bg(t.band),
+                    )
+                    .child(
+                        div()
+                            .debug_selector(move || format!("log-tint-bar-{ix}"))
+                            .absolute()
+                            .top_0()
+                            .bottom_0()
+                            .right_0()
+                            .w(px(t.bar_w))
+                            .bg(t.bar),
+                    )
+                });
             match cells.graphic {
                 Some((graphic, connector)) => {
                     let palette = self.palette.clone();
@@ -379,7 +431,6 @@ impl RowsContext {
             .h(px(ch()))
             .flex_none()
             .items_center()
-            .when_some(band.filter(|_| !selected), |d, b| d.bg(b))
             .when(selected, |d| d.bg(selection))
             .hover(move |d| if selected { d } else { d.bg(hover) })
             .on_click({
@@ -631,6 +682,44 @@ fn short_column_date(full: &str) -> String {
         full[5..].to_string()
     } else {
         full.to_string()
+    }
+}
+
+#[cfg(test)]
+mod tint_tests {
+    use super::*;
+    use crate::graph::test_row;
+
+    fn palette() -> Palette {
+        let c = gpui_kit::hsla(0.6, 0.7, 0.5, 1.0);
+        Palette {
+            lanes: Arc::new(vec![c]),
+            wip: c,
+            stash: c,
+        }
+    }
+
+    /// The terminal UI's raster rule: a band only from a node, faded by the strength, the edge bar not;
+    /// nothing on a lanes-only row, with the tints off, or when the node is past the column.
+    #[test]
+    fn a_row_is_tinted_from_its_node_and_only_when_it_has_one() {
+        let p = palette();
+        let with_node = test_row(6, Some(2));
+        let t = band_of(Some(0.14), Some(&with_node), &p, 200.0).expect("tinted");
+        assert_eq!(Some(t.from_x), with_node.node_x());
+        assert!((t.band.a - 0.14).abs() < 1e-6, "{t:?}");
+        assert!((t.bar.a - ROW_BAR_ALPHA).abs() < 1e-6, "{t:?}");
+        let subtle = band_of(Some(0.09), Some(&with_node), &p, 200.0).unwrap();
+        assert_eq!(
+            subtle.bar, t.bar,
+            "the strength fades the band, not the bar"
+        );
+        assert_eq!(
+            band_of(Some(0.14), Some(&test_row(6, None)), &p, 200.0),
+            None
+        );
+        assert_eq!(band_of(None, Some(&with_node), &p, 200.0), None);
+        assert_eq!(band_of(Some(0.14), Some(&with_node), &p, 1.0), None);
     }
 }
 

@@ -30,6 +30,7 @@ mod pill_menu;
 mod pills;
 mod ref_menu;
 mod rows;
+pub use rows::Tint;
 mod search;
 mod stats;
 pub mod tips;
@@ -392,9 +393,8 @@ impl LogPanel {
         self.data.layout.graphic(entry)
     }
 
-    /// The background band row `ix` is painted with when it is not selected (the row tint), as the row
-    /// draws it.
-    pub fn row_band(&self, ix: usize, cx: &App) -> Option<gpui_kit::Hsla> {
+    /// The row tint of row `ix` inside its Graph cell (band and edge bar), as the row draws it.
+    pub fn row_band(&self, ix: usize, cx: &App) -> Option<rows::Tint> {
         let skin = cx.global::<Skin>();
         let palette = crate::graph::Palette {
             lanes: skin.lanes.clone(),
@@ -407,6 +407,7 @@ impl LogPanel {
             tint_share(crate::prefs::PrefsStore::get(cx)),
             graphic.as_ref(),
             &palette,
+            self.columns.layout().graph_w,
         )
     }
 

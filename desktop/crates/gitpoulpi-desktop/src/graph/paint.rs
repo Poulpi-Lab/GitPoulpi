@@ -4,7 +4,7 @@
 //! with the cell size (9 x 22 px here) standing where the terminal's cell pixels stood. A lane takes
 //! two cells (glyph + connector), exactly as in the TUI.
 
-use crate::zoom::{live_factor, scale, zpx};
+use crate::zoom::{live_factor, scale};
 use std::sync::Arc;
 
 use gpui_kit::{fill, point, px, size, Bounds, Hsla, PathBuilder, Pixels, Point, Window};
@@ -41,8 +41,10 @@ pub fn cw() -> f32 {
 pub fn ch() -> f32 {
     scale(CH)
 }
+/// The centre line of the ref-to-commit connector inside a row: the row's middle, where the lanes'
+/// horizontal runs are stroked, so the connector is one of those lines.
 pub fn connector_y() -> f32 {
-    (ch() / 2.0).floor()
+    ch() / 2.0
 }
 pub fn avatar_r() -> f32 {
     AVATAR_NODE_R * live_factor()
@@ -59,8 +61,8 @@ fn node_r() -> f32 {
     let ceil_w = cw() * 0.44;
     from_h.min(ceil_w).max(hw() * 2.4)
 }
-/// Top of the one-pixel ref connector inside a row; the Ref column's half starts at the same y.
-pub const CONNECTOR_Y: f32 = 11.0;
+/// [`connector_y`] at 100 %: the centre line of the ref connector, in the Graph and the Ref column.
+pub const CONNECTOR_Y: f32 = CH / 2.0;
 /// Node radius when the node holds an author avatar (a lane is two cells, 18 px, wide).
 pub const AVATAR_NODE_R: f32 = 8.5;
 /// Breathing room between the Graph column's edge and the first lane's node.
@@ -148,10 +150,28 @@ pub(super) fn lane_w() -> f32 {
 
 type P = (f32, f32);
 
+/// One straight line handed to the window, as the tests read it back.
+#[cfg(test)]
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Line {
+    /// A piece of the ref-to-commit connector (else a lane line or run).
+    pub connector: bool,
+    /// The stroke width the path was built with.
+    pub width: f32,
+    pub a: (f32, f32),
+    pub b: (f32, f32),
+}
+
 #[cfg(test)]
 thread_local! {
-    /// The connector quads `paint_row` handed to the window: `(x, y, width, height)`.
-    static QUADS: std::cell::RefCell<Vec<(f32, f32, f32, f32)>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// Every straight line `paint_row` and [`paint_ref_link`] handed to the window, in absolute pixels.
+    static LINES: std::cell::RefCell<Vec<Line>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// Takes the lines painted since the last call (see [`Line`]).
+#[cfg(test)]
+pub(crate) fn take_lines() -> Vec<Line> {
+    LINES.with(|l| std::mem::take(&mut *l.borrow_mut()))
 }
 
 struct Ctx<'a> {
@@ -187,7 +207,28 @@ impl Ctx<'_> {
     }
 
     fn segment(&mut self, color: Hsla, a: P, b: P) {
-        self.stroke(color, lane_w(), |pb, m| {
+        self.line(color, a, b, lane_w(), false);
+    }
+
+    /// A straight stroked line: a lane's piece, or (`connector`) a piece of the ref-to-commit
+    /// connector. Both go through here with [`lane_w`], so they share width, anti-aliasing and
+    /// (no) snapping.
+    fn line(&mut self, color: Hsla, a: P, b: P, width: f32, connector: bool) {
+        #[cfg(test)]
+        {
+            let (pa, pb) = (self.pt(a), self.pt(b));
+            LINES.with(|l| {
+                l.borrow_mut().push(Line {
+                    connector,
+                    width,
+                    a: (pa.x.as_f32(), pa.y.as_f32()),
+                    b: (pb.x.as_f32(), pb.y.as_f32()),
+                })
+            });
+        }
+        #[cfg(not(test))]
+        let _ = connector;
+        self.stroke(color, width, |pb, m| {
             pb.move_to(m(a));
             pb.line_to(m(b));
         });
@@ -274,24 +315,14 @@ impl Ctx<'_> {
         self.window.paint_quad(fill(b, color).corner_radii(px(r)));
     }
 
-    /// The ref-to-commit connector: one pixel, on the row's centre pixel row, from `x0` to `x1`.
-    /// Painted as a pixel-aligned quad, exactly as the Ref column draws its half
-    /// (see [`CONNECTOR_Y`]), so the two halves are one straight line.
+    /// The ref-to-commit connector from `x0` to `x1`: a lane line (same stroke, width and centre
+    /// line as a horizontal run), exactly as the Ref column draws its half ([`paint_ref_link`]), so
+    /// the whole line from the pill to the node is one width at every zoom.
     fn connector(&mut self, color: Hsla, x0: f32, x1: f32) {
-        let b = Bounds::new(
-            self.pt((x0, connector_y())),
-            size(px((x1 - x0).max(0.0)), zpx(1.0)),
-        );
-        #[cfg(test)]
-        QUADS.with(|q| {
-            q.borrow_mut().push((
-                b.origin.x.as_f32(),
-                b.origin.y.as_f32(),
-                b.size.width.as_f32(),
-                b.size.height.as_f32(),
-            ))
-        });
-        self.window.paint_quad(fill(b, color));
+        if x1 > x0 {
+            let y = connector_y();
+            self.line(color, (x0, y), (x1, y), lane_w(), true);
+        }
     }
 
     /// A horizontal run from `x0` to `x1` at `y`, solid or dashed, minus the row's node circle.
@@ -505,9 +536,23 @@ fn paint_cell(ctx: &mut Ctx, cell: &TreeCell, x0: f32, color: Hsla, (left, right
     }
 }
 
+/// The Ref column's half of the ref-to-commit connector: from the pill to the column's right edge,
+/// across `bounds` (whose top is the row's top), stroked as the Graph column's half is.
+pub fn paint_ref_link(window: &mut Window, bounds: Bounds<Pixels>, color: Hsla) {
+    let mut ctx = Ctx {
+        ox: bounds.origin.x.as_f32(),
+        oy: bounds.origin.y.as_f32(),
+        phase_y: 0.0,
+        hole: None,
+        big: false,
+        window,
+    };
+    ctx.connector(color, 0.0, bounds.size.width.as_f32());
+}
+
 /// Paints one row's graph into `bounds` (clipped by the caller's overflow). With `connector`, the
-/// ref-to-commit connector is laid first: a one-pixel line in the node's lane colour from the left
-/// edge (where the Ref column's pill ends) to the node, as `draw_ref_connector` does.
+/// ref-to-commit connector is laid after the cells: a lane-wide line in the node's lane colour from
+/// the left edge (where the Ref column's pill ends) to the node, as `draw_ref_connector` does.
 pub(super) fn paint_row(
     window: &mut Window,
     bounds: Bounds<Pixels>,
@@ -650,36 +695,86 @@ mod tests {
         assert_eq!(free, [(-PAD_X, 30.0)]);
     }
 
-    /// The quads the window is really handed: one pixel tall, on one pixel row, none overlapping a lane's
-    /// stroke, ending at the dot.
-    #[gpui_kit::test]
-    fn the_painted_connector_quads_keep_one_height_on_one_row(cx: &mut gpui_kit::TestAppContext) {
-        use gpui_kit::{canvas, point as pt, size as sz, Styled as _};
-        let row = crossed_row();
-        let pal = Palette {
+    fn palette() -> Palette {
+        Palette {
             lanes: Arc::new(vec![Hsla::default(); 4]),
             wip: Hsla::default(),
             stash: Hsla::default(),
-        };
-        QUADS.with(|q| q.borrow_mut().clear());
-        let cx = cx.add_empty_window();
-        cx.draw(pt(zpx(0.0), zpx(0.0)), sz(zpx(200.0), px(CH)), |_, _| {
-            canvas(
-                |_, _, _| (),
-                move |bounds, _, window, _| paint_row(window, bounds, &row, 0, true, false, &pal),
-            )
-            .size_full()
-        });
-        let quads = QUADS.with(|q| q.borrow().clone());
-        assert_eq!(quads.len(), 3, "{quads:?}");
-        for (x, y, w, h) in &quads {
-            assert_eq!(*h, 1.0, "constant thickness");
-            assert_eq!(*y, CONNECTOR_Y, "the Ref column's pixel row");
-            assert!(*w > 0.0 && x + w <= 200.0, "{x} {w}");
         }
-        // Between two pieces there is a gap exactly as wide as a lane's stroke, and nothing else.
-        let gap = quads[1].0 - (quads[0].0 + quads[0].2);
-        assert!((gap - lane_w()).abs() < 1e-3, "{gap}");
+    }
+
+    /// Paints `crossed_row` with its connector, and a Ref column half beside it, at the zoom `f`;
+    /// returns the lines the window was handed.
+    fn painted_lines(cx: &mut gpui_kit::TestAppContext, f: f32) -> Vec<Line> {
+        use gpui_kit::{canvas, div, point as pt, size as sz, ParentElement as _, Styled as _};
+        crate::zoom::set_factor_for_tests(f);
+        let row = crossed_row();
+        let pal = palette();
+        take_lines();
+        let cx = cx.add_empty_window();
+        cx.draw(pt(px(0.0), px(0.0)), sz(px(400.0), px(ch())), |_, _| {
+            div()
+                .flex()
+                .size_full()
+                .child(
+                    canvas(
+                        |_, _, _| (),
+                        |bounds, _, window, _| paint_ref_link(window, bounds, Hsla::default()),
+                    )
+                    .w(px(100.0))
+                    .h_full(),
+                )
+                .child(
+                    canvas(
+                        |_, _, _| (),
+                        move |bounds, _, window, _| {
+                            paint_row(window, bounds, &row, 0, true, false, &pal)
+                        },
+                    )
+                    .flex_1()
+                    .h_full(),
+                )
+        });
+        let lines = take_lines();
+        crate::zoom::set_factor_for_tests(1.0);
+        lines
+    }
+
+    /// The owner's rule: the line from the pill to the node is exactly as wide as the lane lines it
+    /// meets, at every zoom, in the Ref column and in the Graph column, on the lanes' centre line.
+    #[gpui_kit::test]
+    fn the_ref_connector_is_stroked_as_wide_as_the_lanes_at_every_zoom(
+        cx: &mut gpui_kit::TestAppContext,
+    ) {
+        for f in [1.0, 1.5, 2.0] {
+            let lines = painted_lines(cx, f);
+            crate::zoom::set_factor_for_tests(f);
+            let (lane, y_mid) = (lane_w(), ch() / 2.0);
+            crate::zoom::set_factor_for_tests(1.0);
+            let lanes: Vec<_> = lines.iter().filter(|l| !l.connector).collect();
+            let links: Vec<_> = lines.iter().filter(|l| l.connector).collect();
+            assert!(!lanes.is_empty(), "lanes painted at {f}");
+            // The Ref column's half plus the Graph column's three pieces.
+            assert_eq!(links.len(), 4, "connector pieces at {f}: {links:?}");
+            for l in &lanes {
+                assert!((l.width - lane).abs() < 1e-4, "lane width at {f}: {l:?}");
+            }
+            for l in &links {
+                assert!(
+                    (l.width - lane).abs() < 1e-4,
+                    "connector width {} vs lane {lane} at {f}",
+                    l.width
+                );
+                assert_eq!(l.a.1, y_mid, "the row's centre line at {f}");
+                assert_eq!(l.b.1, y_mid, "the row's centre line at {f}");
+                assert!(l.b.0 > l.a.0);
+            }
+            // The Ref column's half ends where the Graph column starts.
+            assert_eq!((links[0].a.0, links[0].b.0), (0.0, 100.0));
+            // Between two Graph pieces there is a gap exactly as wide as a lane's stroke.
+            let gap = links[2].a.0 - links[1].b.0;
+            assert!((gap - lane).abs() < 1e-3, "{gap} at {f}");
+        }
     }
 
     #[test]
@@ -738,10 +833,10 @@ mod tests {
     }
 
     #[test]
-    fn the_ref_connector_is_on_the_pixel_row_the_ref_column_uses() {
-        // The Ref column's half is a 1 px div whose top is CONNECTOR_Y; both are integers.
-        assert_eq!(CONNECTOR_Y.fract(), 0.0);
-        assert_eq!(CONNECTOR_Y, (CH / 2.0).floor());
+    fn the_ref_connector_is_on_the_lanes_centre_line() {
+        // Horizontal runs are stroked at the cell's middle; the connector is one of them.
+        assert_eq!(CONNECTOR_Y, CH / 2.0);
+        assert_eq!(connector_y(), ch() / 2.0);
     }
 
     /// The zoom scales the whole picture uniformly: the cell, the lane width, the node and the
@@ -776,8 +871,8 @@ mod tests {
             assert!((z.4 - one.4 * f).abs() <= 1.0, "left pad at {f}");
             assert_eq!(
                 z.5,
-                (z.1 / 2.0).floor(),
-                "the connector row is the row's middle at {f}"
+                z.1 / 2.0,
+                "the connector line is the row's middle at {f}"
             );
             assert!((z.6 - one.6 * f).abs() < 1e-3, "ring width at {f}");
         }

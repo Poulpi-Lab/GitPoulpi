@@ -473,16 +473,17 @@ impl RowsContext {
                         )),
                 ))
                 .child(
-                    div()
-                        .flex_1()
-                        .min_w(zpx(4.0))
-                        .h(zpx(1.0))
-                        .bg(lane)
-                        .ml(zpx(2.0))
-                        // Not centred: its top is the graph connector's pixel row, so both halves
-                        // are one straight line.
-                        .self_start()
-                        .mt(px(crate::graph::connector_y())),
+                    // Stroked by the graph painter, as the Graph column's half: one line, one width.
+                    gpui_kit::canvas(
+                        |_, _, _| (),
+                        move |bounds, _, window, _| {
+                            crate::graph::paint_ref_link(window, bounds, lane)
+                        },
+                    )
+                    .flex_1()
+                    .min_w(zpx(4.0))
+                    .ml(zpx(2.0))
+                    .self_stretch(),
                 )
             });
         // The terminal UI draws every Message cell bold, muted when the row is dimmed by a search.

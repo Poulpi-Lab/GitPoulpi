@@ -427,8 +427,11 @@ fn the_file_context_menus_offer_open_with() {
 }
 
 /// The program list opened from a menu row is a continuation of that menu:
-/// drawn to its right on the row's line (never at the screen's corner), from
-/// a mouse click and from the keyboard alike.
+/// drawn beside it on the row's line (never at the screen's corner), from a
+/// mouse click and from the keyboard alike. Beside is the right, or the left
+/// when the right has no room: the menu is wider while git's binary answer is
+/// pending ("Treat as binary or text (checking...)"), and a press made then
+/// hangs the list on the left.
 #[test]
 fn the_list_hangs_beside_the_menu_it_was_opened_from() {
     for keyboard in [false, true] {
@@ -488,9 +491,12 @@ fn the_list_hangs_beside_the_menu_it_was_opened_from() {
         }
         let screen = term.screen();
         let (list_col, list_row) = screen.find("Zeta Viewer").unwrap();
-        // Beside the menu, to its right, on or below the activated row.
+        // Beside the menu (its text never overlaps the menu's columns), on or
+        // below the activated row.
+        let right = list_col > menu_col + "Open with...".len() as u16;
+        let left = list_col + ("Zeta Viewer".len() as u16) < menu_col;
         assert!(
-            list_col > menu_col + "Open with...".len() as u16 && list_row >= menu_row,
+            (right || left) && list_row >= menu_row,
             "keyboard={keyboard}: menu at ({menu_col},{menu_row}), list at ({list_col},{list_row})\n{}",
             term.text()
         );

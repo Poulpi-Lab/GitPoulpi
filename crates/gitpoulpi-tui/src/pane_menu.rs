@@ -208,6 +208,44 @@ pub(crate) fn convert_submenu<A: Clone>(wrap: impl Fn(ConvertOp) -> A) -> Entry<
     )
 }
 
+/// The rows of a file menu that git's binary answer decides: "Treat as
+/// binary or text" and "Convert". An open menu rebuilt when that answer lands
+/// takes only these from the new rows ([`crate::context_menu::Menu::refresh_rows`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum BinaryRow {
+    Treat,
+    Convert,
+}
+
+/// Which [`BinaryRow`] `entry` is, by its label (the file menus of the
+/// Status list and of the file lists build them from the same strings).
+pub(crate) fn binary_row<A>(entry: &Entry<A>) -> Option<BinaryRow> {
+    let label = match entry {
+        Entry::Action { label, .. } | Entry::Submenu { label, .. } | Entry::Disabled { label } => {
+            label.as_str()
+        }
+        Entry::Separator => return None,
+    };
+    let convert = pm::CONVERT.get();
+    if [
+        sp::FM_TREAT_PENDING.get(),
+        sp::FM_TREAT_TEXT.get(),
+        sp::FM_TREAT_BINARY.get(),
+    ]
+    .contains(&label)
+    {
+        Some(BinaryRow::Treat)
+    } else if label == convert
+        || label
+            .strip_prefix(convert)
+            .is_some_and(|rest| rest.starts_with(" ("))
+    {
+        Some(BinaryRow::Convert)
+    } else {
+        None
+    }
+}
+
 fn convert_entry(input: &PaneMenuInput<'_>) -> Entry<PaneAction> {
     let t = input.target;
     // A single file known to be on disk and binary cannot be converted.

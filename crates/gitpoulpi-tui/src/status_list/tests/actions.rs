@@ -164,3 +164,79 @@ fn a_file_menu_opened_before_gits_answer_corrects_itself_in_place() {
     assert!(after.contains("Treat as text"), "{after}");
     assert!(!after.contains("(checking...)"));
 }
+
+/// LFS status landed between the menu opening and git's binary answer: the
+/// rebuilt menu would have an LFS row the open one has not, and every row
+/// below it would move one down under a pointer already aimed at "Open
+/// with..." (a click on it ran "Open file in default program"). Only the
+/// rows the answer decides change; the rest keep their place.
+#[test]
+fn a_late_binary_answer_moves_no_row_when_lfs_status_landed_meanwhile() {
+    use gitpoulpi_core::domain::{FileStatus, LfsBinary, LfsRepoStatus};
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("doc.gpdoc"), b"\0bin").unwrap();
+    let rel = Path::new("doc.gpdoc");
+    let tree = Ok(WorkingTree {
+        files: vec![entry("doc.gpdoc", Some(FileStatus::Modified))],
+        ..WorkingTree::default()
+    });
+    let mut lfs = crate::lfs_ui::LfsUi::new(true);
+    let mut menu = open_file_menu(
+        StatusSection::Unstaged,
+        rel,
+        &tree,
+        &[],
+        &lfs,
+        dir.path(),
+        2,
+        2,
+    );
+    let labels = |menu: &ContextMenu<FileContextAction>| -> Vec<String> {
+        (0..menu.row_count()).map(|r| menu.row_label(r)).collect()
+    };
+    let before = labels(&menu);
+    assert!(!before.iter().any(|l| l.starts_with("LFS")), "{before:?}");
+    let open_with = before.iter().position(|l| l == "Open with...");
+    assert!(open_with.is_some(), "{before:?}");
+
+    lfs.apply(Some(crate::lfs_ui::LfsSnapshot {
+        status: Some(LfsRepoStatus {
+            binary: LfsBinary::Installed {
+                version: "3.4.0".into(),
+            },
+            uses_lfs: false,
+            filters_configured: true,
+            hooks_installed: true,
+            patterns: Vec::new(),
+        }),
+        files: Vec::new(),
+        locks: None,
+    }));
+    assert!(
+        !lfs.file_menu_actions(rel).is_empty(),
+        "the state behind the menu now has an LFS row"
+    );
+    crate::binary_hint::record(dir.path(), rel, true);
+    refresh_file_menu(
+        &mut menu,
+        StatusSection::Unstaged,
+        rel,
+        &tree,
+        &[],
+        &lfs,
+        dir.path(),
+    );
+    let after = labels(&menu);
+    assert_eq!(after.len(), before.len(), "{before:?}\n{after:?}");
+    for (row, (was, now)) in before.iter().zip(&after).enumerate() {
+        if was.starts_with("Treat as") || was.starts_with("Convert") {
+            continue;
+        }
+        assert_eq!(was, now, "row {row} moved");
+    }
+    assert_eq!(after.iter().position(|l| l == "Open with..."), open_with);
+    assert!(
+        after.iter().any(|l| l.starts_with("Treat as text")),
+        "{after:?}"
+    );
+}

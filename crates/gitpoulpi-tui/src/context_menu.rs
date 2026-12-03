@@ -381,6 +381,28 @@ impl<A: Clone> Menu<A> {
         self.selected = self.selected.min(self.row_count().saturating_sub(1));
     }
 
+    /// Takes from `fresh` only the rows `slot` names, each into the open
+    /// row with the same slot; every other row stays exactly as it was. A
+    /// late answer (git's binary verdict) rebuilds an open menu from the
+    /// current state, and that state may have grown or lost a row meanwhile
+    /// (the LFS submenu once LFS status lands): a plain
+    /// [`Menu::replace_entries`] would move every row below it, under a
+    /// pointer already aimed at the row the user read.
+    pub(crate) fn refresh_rows<K: PartialEq>(
+        &mut self,
+        fresh: Vec<Entry<A>>,
+        slot: impl Fn(&Entry<A>) -> Option<K>,
+    ) {
+        let mut entries = self.entries.clone();
+        for row in &mut entries {
+            let Some(key) = slot(row) else { continue };
+            if let Some(new) = fresh.iter().find(|f| slot(f).as_ref() == Some(&key)) {
+                *row = new.clone();
+            }
+        }
+        self.replace_entries(entries);
+    }
+
     /// Explains the grayed-out rows whose label starts with `label_start`
     /// in full: [`Menu::disabled_note`] hands the text to the status line
     /// when such a row is clicked.

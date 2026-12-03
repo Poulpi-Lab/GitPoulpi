@@ -91,10 +91,10 @@ impl WindowState {
                 );
             }
             OpenMenu::Pane((target, menu)) => {
-                menu.replace_entries(crate::event_loop::input::commands::pane_menu_entries(
-                    &self.repo.root,
-                    target,
-                ));
+                menu.refresh_rows(
+                    crate::event_loop::input::commands::pane_menu_entries(&self.repo.root, target),
+                    crate::pane_menu::binary_row,
+                );
             }
             _ => {}
         }

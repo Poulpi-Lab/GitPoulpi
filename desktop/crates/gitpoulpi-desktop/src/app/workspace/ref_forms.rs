@@ -97,11 +97,7 @@ impl Workspace {
             title,
             intro: Vec::new(),
             fields: vec![
-                Field::text(
-                    msg::desktop::NAME_LABEL.get(),
-                    m::PLACEHOLDER_BRANCH.get(),
-                    name,
-                ),
+                Field::text(msg::desktop::NAME_LABEL.get(), m::PLACEHOLDER_BRANCH, name),
                 Field::check(msg::desktop::CHECKOUT_AFTER_CREATE.get(), true),
             ],
             submit: m::CREATE_BUTTON.get().to_string(),
@@ -207,11 +203,7 @@ impl Workspace {
             title,
             intro: Vec::new(),
             fields: vec![
-                Field::text(
-                    msg::desktop::NAME_LABEL.get(),
-                    m::PLACEHOLDER_TAG.get(),
-                    typed.0,
-                ),
+                Field::text(msg::desktop::NAME_LABEL.get(), m::PLACEHOLDER_TAG, typed.0),
                 // The tag's message is several lines, as in the terminal UI's message area.
                 Field::area(
                     if annotated {
@@ -219,7 +211,7 @@ impl Workspace {
                     } else {
                         msg::desktop::TAG_MESSAGE_OPTIONAL.get()
                     },
-                    msg::prompt_dialog::TAG_PLACEHOLDER.get(),
+                    msg::prompt_dialog::TAG_PLACEHOLDER,
                     typed.1,
                 ),
             ],
@@ -267,7 +259,7 @@ impl Workspace {
             intro: Vec::new(),
             fields: vec![Field::area(
                 msg::desktop::TAG_MESSAGE.get(),
-                msg::prompt_dialog::TAG_PLACEHOLDER.get(),
+                msg::prompt_dialog::TAG_PLACEHOLDER,
                 "",
             )],
             submit: msg::prompt_dialog::TAG_ANNOTATE_BUTTON.get().to_string(),
@@ -303,7 +295,7 @@ impl Workspace {
             intro: Vec::new(),
             fields: vec![Field::text(
                 msg::desktop::STASH_MESSAGE_LABEL.get(),
-                msg::prompt_dialog::STASH_PLACEHOLDER.get(),
+                msg::prompt_dialog::STASH_PLACEHOLDER,
                 "",
             )],
             submit: msg::prompt_dialog::STASH_BUTTON.get().to_string(),
@@ -342,7 +334,7 @@ impl Workspace {
             intro: Vec::new(),
             fields: vec![Field::text(
                 msg::desktop::NAME_LABEL.get(),
-                m::PLACEHOLDER_BRANCH.get(),
+                m::PLACEHOLDER_BRANCH,
                 &old,
             )],
             submit: m::RENAME_BUTTON.get().to_string(),

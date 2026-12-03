@@ -316,8 +316,29 @@ fn lines_not_committed_yet_are_marked_and_have_no_commit_to_show(cx: &mut TestAp
         ws.read_with(cx, |ws, _| ws.insight_view().is_some()),
         "there is no commit to go to"
     );
-    // `e` edits the working copy in the built-in editor.
+    // `e` and the palette's Edit are refused on Blame (the terminal UI's rule): Edit opens the file's own
+    // bytes, not this view.
+    let overlay = gitpoulpi_i18n::msg::file_panel::EDIT_OVERLAY.get();
     press(cx, window, "e");
+    assert!(ws.read_with(cx, |ws, _| ws.editor_view().is_none()));
+    assert_eq!(notice(cx, &ws), overlay);
+    run(cx, window, "palette.edit_in_working_directory");
+    assert!(ws.read_with(cx, |ws, _| ws.editor_view().is_none()));
+    assert_eq!(notice(cx, &ws), overlay);
+    // On the File View, `e` edits the working copy in the built-in editor.
+    panel.update(cx, |p, cx| {
+        let target = p.target().clone();
+        p.retarget(target, Mode::File, cx)
+    });
+    cx.run_until_parked();
+    press(cx, window, "e");
+    assert!(ws.read_with(cx, |ws, _| ws.editor_view().is_some()));
+    // With the editor open, the palette's Edit is refused: the editor already has the centre.
+    run(cx, window, "palette.edit_in_working_directory");
+    assert_eq!(
+        notice(cx, &ws),
+        gitpoulpi_i18n::msg::file_panel::EDITOR_OPEN.get()
+    );
     assert!(ws.read_with(cx, |ws, _| ws.editor_view().is_some()));
 }
 

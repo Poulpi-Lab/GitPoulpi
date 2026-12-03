@@ -289,6 +289,17 @@ fn the_system_theme_follows_the_desktops_appearance(cx: &mut TestAppContext) {
         labels.first().map(String::as_str),
         Some(msg::desktop::THEME_SYSTEM.get())
     );
+    // Its help says what `system` follows here: the desktop's appearance, not a terminal's background.
+    let help = on_view(cx, window, |v, _, _| {
+        v.item_of("desktop.ui.theme")
+            .and_then(|(p, i)| v.item(p, i))
+            .and_then(|it| it.row.help.clone())
+    });
+    assert_eq!(help.as_deref(), Some(msg::desktop::THEME_HELP.get()));
+    assert!(
+        !help.unwrap_or_default().contains("terminal"),
+        "the desktop's theme help names no terminal"
+    );
     assert!(on_view(cx, window, |v, _, _| v
         .item_of("desktop.ui.tab_dir_follow")
         .is_none()));
@@ -300,4 +311,95 @@ fn the_system_theme_follows_the_desktops_appearance(cx: &mut TestAppContext) {
             .unwrap_or_default()
     });
     assert!(!hits.contains(&label), "{hits:?}");
+}
+
+/// Runs a command by id in the window.
+fn run(cx: &mut TestAppContext, window: AnyWindowHandle, id: &'static str) {
+    cx.update_window(window, |_, w, cx| {
+        gitpoulpi_desktop::commands::run_id(id, w, cx)
+    })
+    .unwrap();
+    settle(cx, window);
+}
+
+#[gpui_kit::test]
+fn a_language_switch_reaches_the_hints_of_an_open_form_clone_dialog_and_folder_picker(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_desktop::{clone_view, folder_picker, form_dialog};
+    gitpoulpi_desktop::process_lock::exclusive();
+    let (window, _ws, prefs) = window(cx, false);
+    gitpoulpi_i18n::set(Lang::En);
+    set(cx, window, "desktop.ui.language", "en");
+
+    // A form: the field hints and the footer keys.
+    run(cx, window, "palette.create_repository");
+    let form = cx
+        .update(|cx| form_dialog::current(cx))
+        .expect("the Init form is open");
+    let form_texts =
+        |cx: &mut TestAppContext| form.read_with(cx, |f, cx| (f.field_hints(cx), f.hint_line()));
+    let (hints, footer) = form_texts(cx);
+    assert_eq!(hints[1], msg::init::NAME_HINT.get_in(Lang::En));
+    assert!(
+        footer.contains(msg::dialog::HINT_CREATE.get_in(Lang::En)),
+        "{footer}"
+    );
+    set(cx, window, "desktop.ui.language", "fr");
+    let (hints, footer) = form_texts(cx);
+    assert_eq!(
+        hints[1],
+        msg::init::NAME_HINT.get_in(Lang::Fr),
+        "the field hint"
+    );
+    assert!(
+        footer.contains(msg::dialog::HINT_CREATE.get_in(Lang::Fr)),
+        "the footer keys: {footer}"
+    );
+    press(cx, window, "escape");
+    set(cx, window, "desktop.ui.language", "en");
+
+    // The clone dialog.
+    run(cx, window, "global.clone");
+    let clone = cx
+        .update(|cx| clone_view::current(cx))
+        .expect("the clone dialog is open");
+    let url_hint =
+        |cx: &mut TestAppContext| clone.read_with(cx, |v, cx| v.field_hints(cx)[1].clone());
+    assert_eq!(url_hint(cx), msg::clone::URL_HINT.get_in(Lang::En));
+    set(cx, window, "desktop.ui.language", "fr");
+    assert_eq!(url_hint(cx), msg::clone::URL_HINT.get_in(Lang::Fr));
+    press(cx, window, "escape");
+    set(cx, window, "desktop.ui.language", "en");
+
+    // The folder picker (in the test's own temp folder).
+    let start = format!("{}/", prefs.path().display());
+    cx.update_window(window, |_, w, cx| {
+        folder_picker::open(
+            w,
+            cx,
+            folder_picker::Spec::open_repository(),
+            &start,
+            |_, _, _| {},
+        );
+    })
+    .unwrap();
+    settle(cx, window);
+    let picker = cx
+        .update(|cx| folder_picker::current(cx))
+        .expect("the folder picker is open");
+    let filter_hint =
+        |cx: &mut TestAppContext| picker.read_with(cx, |v, cx| v.field_hints(cx)[1].clone());
+    assert_eq!(
+        filter_hint(cx),
+        msg::folder_picker::FILTER_HINT.get_in(Lang::En)
+    );
+    set(cx, window, "desktop.ui.language", "fr");
+    assert_eq!(
+        filter_hint(cx),
+        msg::folder_picker::FILTER_HINT.get_in(Lang::Fr)
+    );
+    press(cx, window, "escape");
+    set(cx, window, "desktop.ui.language", "en");
+    gitpoulpi_i18n::set(Lang::En);
 }

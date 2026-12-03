@@ -186,7 +186,7 @@ impl Workspace {
                 });
             },
         );
-        form.update(cx, |f, cx| f.set_hints(remove_hints(), cx));
+        form.update(cx, |f, cx| f.set_hints(remove_hints, cx));
         // A branch can be merged somewhere first, then the worktree goes.
         if s.wt.branch.is_some() {
             let subject = s.clone();
@@ -224,9 +224,9 @@ impl Workspace {
         if s.changes.len() > LISTED {
             intro.push(format!("  ... {}", s.changes.len() - LISTED));
         }
-        let mut fields = vec![Field::text(m::COMMIT_FIELD.get(), m::COMMIT_HINT.get(), "")];
+        let mut fields = vec![Field::text(m::COMMIT_FIELD.get(), m::COMMIT_HINT, "")];
         let branch_ix = detached.then(|| {
-            fields.push(Field::text(m::BRANCH_FIELD.get(), m::BRANCH_HINT.get(), ""));
+            fields.push(Field::text(m::BRANCH_FIELD.get(), m::BRANCH_HINT, ""));
             fields.len() - 1
         });
         let stash_ix = fields.len();
@@ -295,7 +295,7 @@ impl Workspace {
             }
         });
         form.update(cx, |f, cx| {
-            f.set_hints(remove_hints(), cx);
+            f.set_hints(remove_hints, cx);
             f.add_note(stash_ix, m::STASH_NOTE.get().to_string(), cx);
             // Stash and remove.
             f.add_button(

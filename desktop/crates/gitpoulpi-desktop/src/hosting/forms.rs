@@ -268,13 +268,13 @@ pub fn issue_spec(seed: &IssueSeed) -> FormSpec {
     };
     let mut fields = vec![Field::text(
         msg::issue_form::FIELD_TITLE.get(),
-        msg::issue_form::TITLE_PLACEHOLDER.get(),
+        msg::issue_form::TITLE_PLACEHOLDER,
         "",
     )];
     if let Some((_, kind)) = layout.choice {
         fields.push(Field::combo(
             kind.label(),
-            msg::issue_form::OPTIONS_LOADING.get(),
+            msg::issue_form::OPTIONS_LOADING,
             Vec::new(),
             "",
             false,
@@ -282,13 +282,13 @@ pub fn issue_spec(seed: &IssueSeed) -> FormSpec {
     }
     fields.push(Field::area(
         msg::issue_form::FIELD_DESCRIPTION.get(),
-        msg::issue_form::DESCRIPTION_PLACEHOLDER.get(),
+        msg::issue_form::DESCRIPTION_PLACEHOLDER,
         "",
     ));
     if layout.labels.is_some() {
         fields.push(Field::text(
             msg::issue_form::FIELD_LABELS.get(),
-            msg::issue_form::LABELS_PLACEHOLDER.get(),
+            msg::issue_form::LABELS_PLACEHOLDER,
             "",
         ));
     }
@@ -365,35 +365,41 @@ pub fn add_web_tool(
     url: impl Fn(&Values) -> Result<String, String> + 'static,
     cx: &mut gpui_kit::App,
 ) {
-    use gitpoulpi_app::keymap::Action;
-    let km = gitpoulpi_app::keymap::current();
-    let (tab, next, create, tip) = if pull {
-        (
-            msg::pull_request::KEY_TAB.get(),
-            msg::pull_request::HINT_NEXT.get(),
-            msg::pull_request::HINT_CREATE.get(),
-            msg::pull_request::tip_web(&provider),
-        )
+    let tip = if pull {
+        msg::pull_request::tip_web(&provider)
     } else {
-        (
-            msg::issue_form::KEY_TAB.get(),
-            msg::issue_form::HINT_NEXT.get(),
-            msg::issue_form::HINT_CREATE.get(),
-            msg::issue_form::tip_web(&provider),
-        )
+        msg::issue_form::tip_web(&provider)
     };
-    let hints = vec![
-        (tab.to_string(), next.to_string()),
-        (km.shown(Action::DialogSubmit), create.to_string()),
-        (
-            km.shown(Action::DialogWeb),
-            msg::issue_form::HINT_WEB.get().to_string(),
-        ),
-        (
-            km.shown(Action::MdEditorPreview),
-            msg::md_editor::HINT_PREVIEW.get().to_string(),
-        ),
-    ];
+    // Asked at each paint: the footer follows a language switch while the form is open.
+    let hints = move || {
+        use gitpoulpi_app::keymap::Action;
+        let km = gitpoulpi_app::keymap::current();
+        let (tab, next, create) = if pull {
+            (
+                msg::pull_request::KEY_TAB.get(),
+                msg::pull_request::HINT_NEXT.get(),
+                msg::pull_request::HINT_CREATE.get(),
+            )
+        } else {
+            (
+                msg::issue_form::KEY_TAB.get(),
+                msg::issue_form::HINT_NEXT.get(),
+                msg::issue_form::HINT_CREATE.get(),
+            )
+        };
+        vec![
+            (tab.to_string(), next.to_string()),
+            (km.shown(Action::DialogSubmit), create.to_string()),
+            (
+                km.shown(Action::DialogWeb),
+                msg::issue_form::HINT_WEB.get().to_string(),
+            ),
+            (
+                km.shown(Action::MdEditorPreview),
+                msg::md_editor::HINT_PREVIEW.get().to_string(),
+            ),
+        ]
+    };
     let label = msg::issue_form::create_on_host(&provider);
     form.update(cx, |f, cx| {
         f.add_tool(
@@ -561,7 +567,7 @@ pub fn pull_spec(seed: &PullSeed) -> FormSpec {
             .map(|b| ComboOption::new(b.clone(), b.clone()))
             .collect::<Vec<_>>()
     };
-    let select = msg::pull_request::SELECT.get();
+    let select = msg::pull_request::SELECT;
     let mut fields = Vec::new();
     if layout.tab.is_some() {
         fields.push(Field::choice(
@@ -601,12 +607,12 @@ pub fn pull_spec(seed: &PullSeed) -> FormSpec {
         ),
         Field::text(
             msg::pull_request::FIELD_TITLE.get(),
-            msg::pull_request::TITLE_PLACEHOLDER.get(),
+            msg::pull_request::TITLE_PLACEHOLDER,
             "",
         ),
         Field::area(
             msg::pull_request::FIELD_DESCRIPTION.get(),
-            msg::pull_request::DESCRIPTION_PLACEHOLDER.get(),
+            msg::pull_request::DESCRIPTION_PLACEHOLDER,
             "",
         ),
         Field::check(msg::pull_request::DRAFT.get(), false),

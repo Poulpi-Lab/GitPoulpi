@@ -70,7 +70,7 @@ impl RewriteView {
         self.load_menu = None;
         let replace_row = !self.recipe.rules.is_empty();
         let mut fields = vec![
-            Field::area(r::DLG_PROMPT_LABEL.get(), r::DLG_EXAMPLE.get(), ""),
+            Field::area(r::DLG_PROMPT_LABEL.get(), r::DLG_EXAMPLE, ""),
             Field::check(r::DLG_CONTEXT.get(), false),
         ];
         if replace_row {

@@ -579,12 +579,12 @@ fn worktree_form(
         fields: vec![
             Field::text(
                 msg::worktree::FOLDER.get(),
-                msg::worktree::FOLDER_HINT.get(),
+                msg::worktree::FOLDER_HINT,
                 &path.to_string_lossy(),
             ),
             Field::text(
                 msg::desktop::WORKTREE_BRANCH_LABEL.get(),
-                msg::worktree::NEED_BRANCH.get(),
+                msg::worktree::NEED_BRANCH,
                 &branch,
             ),
         ],

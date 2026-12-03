@@ -46,18 +46,68 @@ pub fn init(cx: &mut App) {
     ]);
 }
 
+/// A field's hint: fixed text, or a catalog message read again in the language in force, so the hint of a
+/// form left open during a language switch switches too (`crate::hints`).
+#[derive(Clone, PartialEq, Eq)]
+pub enum Hint {
+    Text(String),
+    Msg(gitpoulpi_i18n::M),
+}
+
+impl Hint {
+    /// The hint in the language in force.
+    pub fn text(&self) -> String {
+        match self {
+            Hint::Text(t) => t.clone(),
+            Hint::Msg(m) => m.get().to_string(),
+        }
+    }
+
+    /// The message, when the hint follows the language.
+    fn live(&self) -> Option<gitpoulpi_i18n::M> {
+        match self {
+            Hint::Msg(m) => Some(*m),
+            Hint::Text(_) => None,
+        }
+    }
+}
+
+impl std::fmt::Debug for Hint {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{:?}", self.text())
+    }
+}
+
+impl From<&str> for Hint {
+    fn from(t: &str) -> Self {
+        Hint::Text(t.to_string())
+    }
+}
+
+impl From<String> for Hint {
+    fn from(t: String) -> Self {
+        Hint::Text(t)
+    }
+}
+
+impl From<gitpoulpi_i18n::M> for Hint {
+    fn from(m: gitpoulpi_i18n::M) -> Self {
+        Hint::Msg(m)
+    }
+}
+
 /// One field of a form.
 #[derive(Clone, Debug)]
 pub enum Field {
     Text {
         label: String,
-        placeholder: String,
+        placeholder: Hint,
         value: String,
     },
     /// A multi-line text field (a description): Enter adds a line, Ctrl+Enter submits.
     Area {
         label: String,
-        placeholder: String,
+        placeholder: Hint,
         value: String,
     },
     Check {
@@ -67,7 +117,7 @@ pub enum Field {
     /// A secret (a token): masked as it is typed, with a button that shows it while pressed.
     Secret {
         label: String,
-        placeholder: String,
+        placeholder: Hint,
     },
     /// One of a few answers, drawn as exclusive check boxes (Tab and Space reach them).
     Choice {
@@ -80,12 +130,19 @@ pub enum Field {
     /// itself; without it only a row is.
     Combo {
         label: String,
-        placeholder: String,
+        placeholder: Hint,
         options: Vec<ComboOption>,
         /// The value the field starts on (an option's value, or the custom text).
         value: String,
         custom: bool,
     },
+}
+
+/// A one-line field whose hint follows the language when it is a catalog message.
+fn follow_line(input: &Entity<InputState>, hint: &Hint, cx: &mut App) {
+    if let Some(m) = hint.live() {
+        crate::hints::follow(input, move || m.get().to_string(), cx);
+    }
 }
 
 /// One row of a [`Field::Combo`]: what it shows and the value it stands for.
@@ -151,14 +208,14 @@ impl ComboState {
 }
 
 impl Field {
-    pub fn secret(label: impl Into<String>, placeholder: impl Into<String>) -> Self {
+    pub fn secret(label: impl Into<String>, placeholder: impl Into<Hint>) -> Self {
         Field::Secret {
             label: label.into(),
             placeholder: placeholder.into(),
         }
     }
 
-    pub fn area(label: impl Into<String>, placeholder: impl Into<String>, value: &str) -> Self {
+    pub fn area(label: impl Into<String>, placeholder: impl Into<Hint>, value: &str) -> Self {
         Field::Area {
             label: label.into(),
             placeholder: placeholder.into(),
@@ -166,7 +223,7 @@ impl Field {
         }
     }
 
-    pub fn text(label: impl Into<String>, placeholder: impl Into<String>, value: &str) -> Self {
+    pub fn text(label: impl Into<String>, placeholder: impl Into<Hint>, value: &str) -> Self {
         Field::Text {
             label: label.into(),
             placeholder: placeholder.into(),
@@ -185,7 +242,7 @@ impl Field {
     /// A searchable list; `value` is the option (or custom text) it starts on.
     pub fn combo(
         label: impl Into<String>,
-        placeholder: impl Into<String>,
+        placeholder: impl Into<Hint>,
         options: Vec<ComboOption>,
         value: &str,
         custom: bool,
@@ -337,8 +394,9 @@ pub struct FormView {
     buttons: Vec<(String, ExtraRun)>,
     /// Choosers under the fields (the pickers of assignees, labels, milestone): a row of small buttons.
     chips: Vec<(String, ExtraRun)>,
-    /// The footer keys (`key`, what it does), left of the buttons.
-    hints: Vec<(String, String)>,
+    /// The footer keys (`key`, what it does), left of the buttons: read again at each paint, so they follow
+    /// a language switch while the form is open.
+    hints: Rc<dyn Fn() -> Vec<(String, String)>>,
     /// What the text fields held when the form opened.
     initial: Vec<String>,
     /// A view under the fields (the table of the Remotes dialog).
@@ -424,12 +482,13 @@ impl FormView {
                 Field::Text {
                     placeholder, value, ..
                 } => {
-                    let (placeholder, value) = (placeholder.clone(), value.clone());
+                    let (hint, value) = (placeholder.clone(), value.clone());
                     let input = cx.new(|cx| {
-                        let mut s = InputState::new(window, cx).placeholder(placeholder);
+                        let mut s = InputState::new(window, cx).placeholder(hint.text());
                         s.set_value(value, window, cx);
                         s
                     });
+                    follow_line(&input, &hint, cx);
                     let at = combos.len() - 1;
                     subs.push(cx.subscribe_in(
                         &input,
@@ -448,12 +507,13 @@ impl FormView {
                     checks.push(false);
                 }
                 Field::Secret { placeholder, .. } => {
-                    let placeholder = placeholder.clone();
+                    let hint = placeholder.clone();
                     let input = cx.new(|cx| {
                         InputState::new(window, cx)
-                            .placeholder(placeholder)
+                            .placeholder(hint.text())
                             .masked(true)
                     });
+                    follow_line(&input, &hint, cx);
                     // A pasted token is one trimmed line, as the terminal UI's field takes it.
                     crate::paste::set_rule(&input, crate::paste::Rule::Token, cx);
                     subs.push(cx.subscribe_in(
@@ -474,14 +534,17 @@ impl FormView {
                 Field::Area {
                     placeholder, value, ..
                 } => {
-                    let (placeholder, value) = (placeholder.clone(), value.clone());
+                    let (hint, value) = (placeholder.clone(), value.clone());
                     let area = cx.new(|cx| {
                         let mut s = TextareaState::new(window, cx)
                             .auto_grow(3, 8)
-                            .placeholder(placeholder);
+                            .placeholder(hint.text());
                         s.set_value(value, window, cx);
                         s
                     });
+                    if let Some(m) = hint.live() {
+                        crate::hints::follow_area(&area, move || m.get().to_string(), cx);
+                    }
                     subs.push(cx.subscribe_in(
                         &area,
                         window,
@@ -525,13 +588,14 @@ impl FormView {
                                 String::new()
                             }
                         });
-                    let placeholder = placeholder.clone();
+                    let hint = placeholder.clone();
                     let shown_is_empty = shown.is_empty();
                     let input = cx.new(|cx| {
-                        let mut s = InputState::new(window, cx).placeholder(placeholder);
+                        let mut s = InputState::new(window, cx).placeholder(hint.text());
                         s.set_value(shown, window, cx);
                         s
                     });
+                    follow_line(&input, &hint, cx);
                     let at = combos.len() - 1;
                     // Nothing chosen yet: the list opens with the form (the pick is the point).
                     let mut state = state;
@@ -594,7 +658,7 @@ impl FormView {
             buttons: Vec::new(),
             chips: Vec::new(),
             tool_tips: Vec::new(),
-            hints: Vec::new(),
+            hints: Rc::new(Vec::new),
             body: None,
             on_edit: None,
             esc_closes: false,
@@ -906,9 +970,13 @@ impl FormView {
         cx.notify();
     }
 
-    /// Sets the footer keys.
-    pub fn set_hints(&mut self, hints: Vec<(String, String)>, cx: &mut Context<Self>) {
-        self.hints = hints;
+    /// Sets the footer keys: `hints` is asked at each paint, in the language in force.
+    pub fn set_hints(
+        &mut self,
+        hints: impl Fn() -> Vec<(String, String)> + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        self.hints = Rc::new(hints);
         cx.notify();
     }
 
@@ -947,9 +1015,21 @@ impl FormView {
         self.extra.as_ref().map(|(l, _)| l.clone())
     }
 
+    /// The text fields' hints, as drawn now (tests); `""` for a field without a text box.
+    pub fn field_hints(&self, cx: &App) -> Vec<String> {
+        self.inputs
+            .iter()
+            .map(|slot| match slot {
+                Slot::Line(e) => e.read(cx).presentation().placeholder().to_string(),
+                Slot::Area(e) => e.read(cx).presentation().placeholder().to_string(),
+                Slot::None => String::new(),
+            })
+            .collect()
+    }
+
     /// The footer keys as one line (tests).
     pub fn hint_line(&self) -> String {
-        hint_text(&self.hints)
+        hint_text(&(self.hints)())
     }
 
     fn revalidate(&mut self, cx: &mut Context<Self>) {
@@ -1557,7 +1637,7 @@ impl Render for FormView {
         let me_keys = me.clone();
         let write_button = self.write_button(&skin, cx);
         let preview = self.message_line(cx);
-        let hint_line = hint_text(&self.hints);
+        let hint_line = hint_text(&(self.hints)());
         // A preview that already says why the entry is refused is not repeated as the error line.
         let shown_error = self
             .error

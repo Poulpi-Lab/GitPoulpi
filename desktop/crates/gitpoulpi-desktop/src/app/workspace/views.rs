@@ -600,6 +600,20 @@ impl Workspace {
     ) {
         use crate::commands::editor_ops::EditorOp as E;
         if let E::Open = op {
+            // The terminal UI's refusals (`edit_target`): the editor (or the merge editor) already has the
+            // centre, or the File View shows Blame (Edit opens the file's own bytes, not that view).
+            use gitpoulpi_i18n::msg::file_panel as fp;
+            match self.center {
+                Center::Editor | Center::Merge => return self.say(fp::EDITOR_OPEN.get(), cx),
+                Center::Insight
+                    if self.views.insight.as_ref().is_some_and(|i| {
+                        i.read(cx).mode() != crate::panels::file_views::insight::Mode::File
+                    }) =>
+                {
+                    return self.say(fp::EDIT_OVERLAY.get(), cx);
+                }
+                _ => {}
+            }
             // The terminal UI's order (`PaletteCommand::EditInWorkingDirectory`): the file the centre shows
             // (the File View's, else the diff's, a commit's diff included), else the file the Status pane or
             // the commit points at, else a diff under a view. Always the working-tree copy of that path.

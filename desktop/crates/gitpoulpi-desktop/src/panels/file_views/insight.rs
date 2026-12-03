@@ -318,8 +318,12 @@ impl InsightPanel {
         commit
     }
 
-    /// Edit the working copy in the built-in editor.
+    /// Edit the working copy in the built-in editor. Refused while Blame is shown (the terminal UI's
+    /// `edit_target`): Edit opens the file's own bytes, not that view.
     pub fn edit(&mut self, cx: &mut Context<Self>) {
+        if self.mode != Mode::File {
+            return self.say(gitpoulpi_i18n::msg::file_panel::EDIT_OVERLAY.get(), cx);
+        }
         cx.emit(ViewEvent::Edit(self.target.path.clone()));
     }
 

@@ -670,7 +670,7 @@ impl Workspace {
             intro: Vec::new(),
             fields: vec![Field::combo(
                 m::UPSTREAM_LABEL.get(),
-                p::UPSTREAM_PLACEHOLDER.get(),
+                p::UPSTREAM_PLACEHOLDER,
                 options.clone(),
                 current.as_deref().unwrap_or(""),
                 true,
@@ -786,7 +786,7 @@ fn ask_dest(
         intro: Vec::new(),
         fields: vec![Field::text(
             m::RENAME_PLACEHOLDER.get(),
-            m::RENAME_PLACEHOLDER.get(),
+            m::RENAME_PLACEHOLDER,
             &dest,
         )],
         submit: m::RENAME_SET.get().to_string(),

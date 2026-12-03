@@ -857,6 +857,12 @@ fn a_menu_that_gains_a_row_ignores_one_press_until_the_repaint(cx: &mut TestAppC
     let (window, ws) = on_commit(cx, &repo);
     let sel = row_of(cx, &ws, "src/a.txt");
     right_click_row(cx, window, &sel);
+    // git's own late answer (the binary row) would replace the rows this test puts in: let it land first.
+    wait_until(cx, "git's binary answer", |cx| {
+        !rows(cx, &ws)
+            .iter()
+            .any(|l| l == sp::FM_TREAT_PENDING.get())
+    });
     let menu = ws.read_with(cx, |ws, _| ws.ref_menu().cloned()).unwrap();
     let copy = rows(cx, &ws)
         .iter()

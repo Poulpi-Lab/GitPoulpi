@@ -258,7 +258,7 @@ fn merge_rebase_and_fast_forward_act_on_the_selected_branch_and_each_undoes_as_o
     select(cx, &ws, local("topic"));
     run(cx, window, "palette.merge_selected_ref");
     wait_until(cx, "merged", |_| is_ancestor(&repo, "topic", "main"));
-    undo(cx, window, &ws);
+    undo_latest(cx, window, &ws);
     wait_until(cx, "merge undone", |_| {
         repo.git(&["rev-parse", "main"]) == main_before
     });
@@ -268,9 +268,17 @@ fn merge_rebase_and_fast_forward_act_on_the_selected_branch_and_each_undoes_as_o
     wait_until(cx, "fast-forwarded", |_| {
         repo.git(&["rev-parse", "main"]) == topic
     });
-    undo(cx, window, &ws);
-    wait_until(cx, "fast-forward undone", |_| {
+    undo_latest(cx, window, &ws);
+    // The next row reads where main is from the sidebar: wait until it follows.
+    wait_until(cx, "fast-forward undone", |cx| {
         repo.git(&["rev-parse", "main"]) == main_before
+            && ws.read_with(cx, |ws, cx| {
+                ws.refs
+                    .read(cx)
+                    .snapshot()
+                    .head()
+                    .is_some_and(|(_, at)| at.to_hex() == main_before.trim())
+            })
     });
 
     // Fast-forward the selected branch to the checked-out one: topic is ahead, so it is refused by the

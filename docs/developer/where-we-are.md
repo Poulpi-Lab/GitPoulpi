@@ -916,6 +916,9 @@ without the fix; keep it that way.
   The image pane also keeps its bytes when the same commit's file is answered again (`State::follow`); only a
   working-tree file (a saved edit) or a failed read starts over. A PTY wait for "no reading..." proves nothing
   in the first 150 ms (`SPINNER_AFTER`): wait for the header's zoom percentage instead.
+- The desktop does the same: `Workspace::open_history_in` hands the open `InsightPanel` (same file, same
+  commit, same mode) to `HistoryPanel::adopting`, and `HistoryPanel::sync_insight` skips a row the panel already
+  stands for. `InsightPanel::reads` counts its reads (`gesture_column_window`).
 
 ### Every scrollbar drags (no bespoke bar handlers)
 

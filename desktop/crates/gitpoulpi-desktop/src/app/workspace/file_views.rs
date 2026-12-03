@@ -133,12 +133,13 @@ impl Workspace {
         let backend = self.backend.clone();
         let diff = self.diff.clone();
         let log = self.log.clone();
+        let origin = self.handed_over(&path, at, mode, cx);
         let panel = cx.new(|cx| {
             let panel = HistoryPanel::new(backend, path, at, want, diff, log, cx);
-            if mode == ViewMode::Diff {
-                panel
-            } else {
-                panel.starting_in(mode)
+            match (mode, origin) {
+                (ViewMode::Diff, _) => panel,
+                (mode, None) => panel.starting_in(mode),
+                (mode, Some(origin)) => panel.starting_in(mode).adopting(origin, cx),
             }
         });
         self.views.subs.clear();
@@ -154,6 +155,27 @@ impl Workspace {
         self.views.history = Some(panel);
         self.enter(Center::FileHistory);
         cx.notify();
+    }
+
+    /// The File View or Blame open on `path` at `at` in `mode`, which a History opened on that very file at
+    /// that very commit takes over as it is (the terminal UI's `handed_over`): reading it again was a
+    /// second read, and the History then re-pointed to its newest row, an older commit with the same file.
+    fn handed_over(
+        &self,
+        path: &std::path::Path,
+        at: Oid,
+        mode: ViewMode,
+        cx: &gpui_kit::App,
+    ) -> Option<gpui_kit::Entity<InsightPanel>> {
+        let wanted = match mode {
+            ViewMode::File => Mode::File,
+            ViewMode::Blame => Mode::Blame,
+            ViewMode::Diff => return None,
+        };
+        let panel = self.views.insight.clone()?;
+        let p = panel.read(cx);
+        let t = p.target();
+        (!t.worktree && t.path == path && t.at == at && p.mode() == wanted).then_some(panel)
     }
 
     /// The File View or Blame of `target`: a picture opens in the image view instead.

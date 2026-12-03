@@ -96,6 +96,8 @@ pub struct InsightPanel {
     /// The hunk whose card opened after the pointer rested on it.
     pub(super) hover_card: Option<usize>,
     pub(super) _hover_task: Option<gpui_kit::Task<()>>,
+    /// How many times the file was asked of the link (a view handed over to a History is not read again).
+    pub(super) reads: usize,
 }
 
 impl EventEmitter<ViewEvent> for InsightPanel {}
@@ -138,6 +140,7 @@ impl InsightPanel {
             hover_hunk: None,
             hover_card: None,
             _hover_task: None,
+            reads: 0,
         };
         this.load(cx);
         this
@@ -145,7 +148,8 @@ impl InsightPanel {
 
     // -- reading ---------------------------------------------------------------------------------------
 
-    pub(super) fn request(&self) -> FileInsightRequest {
+    /// The read this view stands for (its file, revision and mode).
+    pub fn request(&self) -> FileInsightRequest {
         FileInsightRequest {
             path: self.target.path.clone(),
             at: self.target.at,
@@ -166,7 +170,19 @@ impl InsightPanel {
         self.highlight = None;
         self.list.reset(0);
         self.asked = Some(request.clone());
+        self.reads += 1;
         self.backend.with_link(|l| l.request_file_insight(request));
+        cx.notify();
+    }
+
+    /// How many times this view asked the link for its file.
+    pub fn reads(&self) -> usize {
+        self.reads
+    }
+
+    /// Shown inside the File History (no close cross, Esc does not close it), or on its own.
+    pub fn set_embedded(&mut self, embedded: bool, cx: &mut Context<Self>) {
+        self.embedded = embedded;
         cx.notify();
     }
 

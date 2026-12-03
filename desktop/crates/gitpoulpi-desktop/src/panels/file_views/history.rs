@@ -105,6 +105,19 @@ impl HistoryPanel {
         self
     }
 
+    /// Takes over `panel`, the File View or Blame the History was opened from (the remembered File list),
+    /// as its right side: its read in flight or the lines it shows stay, the file is not read a second time
+    /// (the terminal UI's `handed_over`).
+    pub fn adopting(mut self, panel: Entity<InsightPanel>, cx: &mut Context<Self>) -> Self {
+        panel.update(cx, |p, cx| p.set_embedded(true, cx));
+        self._subs
+            .push(cx.subscribe(&panel, |_, _, ev: &ViewEvent, cx| {
+                cx.emit(ev.clone());
+            }));
+        self.insight = Some(panel);
+        self
+    }
+
     pub fn model(&self) -> &HistoryModel {
         &self.model
     }
@@ -244,6 +257,16 @@ impl HistoryPanel {
         let Some(request) = self.model.insight_request(mode) else {
             return;
         };
+        // A row the right side already shows is not read again: the file opened at a commit that did not
+        // touch it is the newest row's file (`HistoryModel::stands_for_cursor`).
+        if let Some(panel) = &self.insight {
+            if self
+                .model
+                .stands_for_cursor(&panel.read(cx).request(), mode)
+            {
+                return;
+            }
+        }
         let target = Target {
             path: request.path,
             at: request.at,

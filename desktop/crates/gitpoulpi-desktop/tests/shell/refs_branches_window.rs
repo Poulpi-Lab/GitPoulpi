@@ -103,8 +103,11 @@ fn a_double_click_checks_a_branch_out_and_a_remote_branch_goes_through_a_trackin
         repo.git(&["config", "branch.remote-only.remote"]).trim(),
         "origin"
     );
-    undo(cx, window, &ws);
-    wait_until(cx, "back on main", |_| head(&repo) == "main");
+    // Its "undid" line lands after the checkout, and the next command's answer must not be covered by it.
+    undo_latest(cx, window, &ws);
+    wait_until(cx, "back on main", |cx| {
+        head(&repo) == "main" && shown_head(cx, &ws).as_deref() == Some("main")
+    });
 
     // A remote branch whose local name is taken by an unrelated branch says so and does nothing.
     run_op(
@@ -294,7 +297,7 @@ fn rebasing_onto_the_selected_branch_replays_the_commits_and_a_conflict_is_repor
     select(cx, &ws, local("main"));
     run(cx, window, "git_prefix.rebase_onto");
     wait_until(cx, "rebased", |_| is_ancestor(&repo, "main", "topic"));
-    undo(cx, window, &ws);
+    undo_latest(cx, window, &ws);
     wait_until(cx, "rebase undone", |_| {
         !is_ancestor(&repo, "main", "topic")
     });

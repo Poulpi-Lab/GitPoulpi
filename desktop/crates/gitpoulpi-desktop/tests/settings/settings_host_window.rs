@@ -6,6 +6,8 @@
 //!
 //! The keymap and the language are process-wide, so this binary holds one test.
 
+// Unix only: the machine it simulates is a Linux one, whose command alias is a symlink
+// (`~/.local/bin/gitpoulpi`), and the product makes that symlink only on Unix.
 #![cfg(unix)]
 
 use std::path::{Path, PathBuf};

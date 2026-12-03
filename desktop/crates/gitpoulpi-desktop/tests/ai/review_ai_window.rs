@@ -310,28 +310,15 @@ struct Agent {
 impl Agent {
     fn new() -> Self {
         let dir = tempfile::tempdir().unwrap();
-        let script = dir.path().join("agent.sh");
-        let body = concat!(
-            "#!/bin/sh\n",
-            "d=$(dirname \"$0\")\n",
-            "n=$(( $(ls \"$d\" | grep -c '^prompt\\.') + 1 ))\n",
-            "cat > \"$d/prompt.$n\"\n",
-            "printf '%s\\n' '{\"verdict\": \"comment\", \"body\": \"Looks fine.\", \"suggestions\": [{\"path\": \"src/lib.rs\", \"line\": 2, \"body\": \"check this\"}]}'\n",
-        );
-        std::fs::write(&script, body).unwrap();
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let script = gitpoulpi_testkit::fake_program::FakeProgram::new("agent")
+            .answer(r#"{"verdict": "comment", "body": "Looks fine.", "suggestions": [{"path": "src/lib.rs", "line": 2, "body": "check this"}]}"#)
+            .keep_prompts()
+            .write(dir.path());
         Self { dir, script }
     }
 
     fn prompts(&self) -> Vec<String> {
-        let mut out = Vec::new();
-        while let Ok(t) =
-            std::fs::read_to_string(self.dir.path().join(format!("prompt.{}", out.len() + 1)))
-        {
-            out.push(t);
-        }
-        out
+        gitpoulpi_testkit::fake_program::kept_prompts(self.dir.path())
     }
 }
 

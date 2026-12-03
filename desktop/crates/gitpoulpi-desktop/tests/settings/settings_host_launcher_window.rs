@@ -4,8 +4,6 @@
 //!
 //! The keymap and the language are process-wide, so this binary holds one test.
 
-#![cfg(unix)]
-
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};

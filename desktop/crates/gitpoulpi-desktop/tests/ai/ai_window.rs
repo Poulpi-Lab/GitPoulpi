@@ -68,22 +68,11 @@ impl Fake {
     /// The same answer from a fake agent program (or never, with `hang`).
     fn make_agent(answer: &str, hang: bool) -> Arc<Self> {
         let dir = tempfile::tempdir().unwrap();
-        let script = dir.path().join("agent.sh");
-        let mut body = String::from(
-            "#!/bin/sh\nd=$(dirname \"$0\")\nn=$(( $(ls \"$d\" | grep -c '^prompt\\.') + 1 ))\ncat > \"$d/prompt.$n\"\n",
-        );
-        if hang {
-            body.push_str("sleep 600\n");
-        }
-        for line in answer.lines() {
-            body.push_str(&format!(
-                "printf '%s\\n' '{}'\n",
-                line.replace('\'', "'\\''")
-            ));
-        }
-        std::fs::write(&script, body).unwrap();
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let script = gitpoulpi_testkit::fake_program::FakeProgram::new("agent")
+            .answer(answer)
+            .keep_prompts()
+            .sleep_secs(if hang { 600 } else { 0 })
+            .write(dir.path());
         Arc::new(Self {
             answer: String::new(),
             seen: Mutex::default(),

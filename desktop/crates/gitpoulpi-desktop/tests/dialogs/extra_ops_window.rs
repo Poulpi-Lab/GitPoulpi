@@ -118,31 +118,27 @@ fn composer_move_file_lists_the_other_commits_and_a_new_one_and_the_key_m_opens_
     );
 }
 
-#[cfg(all(unix, feature = "ai"))]
+#[cfg(feature = "ai")]
 #[gpui_kit::test]
 fn open_the_agent_starts_the_default_profiles_agent_through_the_users_terminal(
     cx: &mut TestAppContext,
 ) {
-    use std::os::unix::fs::PermissionsExt as _;
     let _lock = guard();
     let prefs = tempfile::tempdir().unwrap();
     let log = prefs.path().join("launched.txt");
     let script = |name: &str| {
-        let path = prefs.path().join(name);
-        std::fs::write(
-            &path,
-            format!("#!/bin/sh\necho \"{name} $@\" >> '{}'\n", log.display()),
-        )
-        .unwrap();
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
-        path.display().to_string()
+        gitpoulpi_testkit::fake_program::FakeProgram::new(name)
+            .log_args(&log, name)
+            .write(prefs.path())
+            .display()
+            .to_string()
     };
     let (term, agent) = (script("term"), script("agent"));
     // A default local agent profile, and a terminal template that records what it is asked to run.
     std::fs::write(
         prefs.path().join("config.toml"),
         format!(
-            "[ui]\nterminal_launch = \"custom\"\nterminal_launch_command = \"{term} here {{{{repo}}}}\"\n\n\
+            "[ui]\nterminal_launch = \"custom\"\nterminal_launch_command = '{term} here {{{{repo}}}}'\n\n\
 [ai]\nenabled = true\ndefault_profile = \"fake\"\n\n\
 [[ai.profiles]]\nid = \"fake\"\nname = \"Fake agent\"\nkind = \"local_agent\"\ncommand = '{agent}'\nargs = []\n"
         ),

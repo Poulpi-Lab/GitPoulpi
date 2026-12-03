@@ -5,9 +5,6 @@
 //! Nothing here touches the real `~/.ssh`: the keys are files of a temporary folder.
 //!
 //! The keymap and the language are process-wide, so this binary holds one test.
-#![cfg(unix)]
-
-use std::os::unix::fs::PermissionsExt;
 
 use gitpoulpi_app::settings::repo_auth::{RaButton, RaTarget};
 use gitpoulpi_app::settings::{Action, Page, Target};
@@ -85,7 +82,8 @@ fn the_key_file_is_restricted_and_the_pin_moves_into_the_profile(cx: &mut TestAp
     let keys = tempfile::tempdir().unwrap();
     let key = keys.path().join("id_test");
     std::fs::write(&key, "not a real key\n").unwrap();
-    std::fs::set_permissions(&key, std::fs::Permissions::from_mode(0o644)).unwrap();
+    expose_to_other_accounts(&key);
+    assert!(gitpoulpi_config::secure_fs::readable_by_others(&key));
     let key_text = key.display().to_string();
     // The repository pins that key in its own git config.
     repo.git(&["config", "core.sshCommand", &format!("ssh -i {key_text}")]);
@@ -127,8 +125,16 @@ fn the_key_file_is_restricted_and_the_pin_moves_into_the_profile(cx: &mut TestAp
         v.press_action(Action::RepoAuth(RaButton::RestrictKey), w, cx)
     });
     settle(cx, 8);
-    let mode = std::fs::metadata(&key).unwrap().permissions().mode() & 0o777;
-    assert_eq!(mode, 0o600, "the file is private to the user now");
+    assert!(
+        !gitpoulpi_config::secure_fs::readable_by_others(&key),
+        "the file is private to the user now"
+    );
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = std::fs::metadata(&key).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
+    }
     assert!(
         !has_button(cx, window, RaButton::RestrictKey),
         "the warning goes with the fix"
@@ -158,4 +164,23 @@ fn the_key_file_is_restricted_and_the_pin_moves_into_the_profile(cx: &mut TestAp
         !has_button(cx, window, RaButton::MovePin),
         "no pin, no Move button"
     );
+}
+
+/// Lets other accounts read `key`: `chmod 644` on Unix, a read grant for Users on Windows (by SID, so it
+/// works in any display language).
+fn expose_to_other_accounts(key: &std::path::Path) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(key, std::fs::Permissions::from_mode(0o644)).unwrap();
+    }
+    #[cfg(windows)]
+    {
+        let granted = std::process::Command::new("icacls")
+            .arg(key)
+            .args(["/grant", "*S-1-5-32-545:(R)"])
+            .output()
+            .unwrap();
+        assert!(granted.status.success(), "{granted:?}");
+    }
 }

@@ -2,6 +2,7 @@ mod auth_remote;
 pub mod conflict_fixture;
 pub mod contract;
 pub mod fake_agent;
+pub mod fake_program;
 mod fixture;
 mod isolate;
 pub mod lfs;

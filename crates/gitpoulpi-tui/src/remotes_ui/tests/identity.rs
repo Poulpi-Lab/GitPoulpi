@@ -42,6 +42,7 @@ fn account() -> ActiveIdentity {
         https: Some(HttpsIdentity {
             via: IdentityVia::Token,
             name: "github-corp".into(),
+            integration_default: false,
         }),
         ssh: None,
         integration: true,

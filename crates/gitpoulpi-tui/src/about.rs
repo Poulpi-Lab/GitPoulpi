@@ -29,9 +29,9 @@ use crate::logo_colors;
 use crate::{display_width, th};
 use gitpoulpi_i18n::msg::about as msg;
 
-pub(crate) use gitpoulpi_app::about::{
-    short_url, split_crate, DOCS_URL, LICENSE, LICENSE_URL, REPOSITORY_URL, VERSION,
-};
+#[cfg(test)]
+use gitpoulpi_app::about::VERSION;
+use gitpoulpi_app::about::{short_url, split_crate, Target, DOCS_URL, LICENSE_URL, REPOSITORY_URL};
 /// `name version url license` per line: the external crates the build uses directly
 /// (`build_crates.rs`).
 const CRATES: &str = include_str!(concat!(env!("OUT_DIR"), "/third_party_crates.txt"));
@@ -46,10 +46,8 @@ const LOGO_COLS: u16 = 16;
 
 static OPEN: AtomicBool = AtomicBool::new(false);
 
-/// How long one spin takes.
-const SPIN: Duration = Duration::from_millis(800);
-/// Tentacle waves during one spin.
-const WAVES: f32 = 2.0;
+/// How long one spin takes (`logo_colors::SPIN_MS`).
+const SPIN: Duration = Duration::from_millis(gitpoulpi_link::logo_colors::SPIN_MS);
 /// The text column's width: wide enough for the links on one line each,
 /// never narrower than this.
 const TEXT_MIN: u16 = 62;
@@ -124,16 +122,6 @@ static STATE: Mutex<State> = Mutex::new(State {
     lic_body: Rect::new(0, 0, 0, 0),
     lic_grab: None,
 });
-
-/// What a click on a link row does.
-#[derive(Clone, Copy, PartialEq, Debug)]
-enum Target {
-    Url(&'static str),
-    /// Shows the third-party crate list.
-    Crates,
-    /// Shows the licenses and credits text.
-    Licenses,
-}
 
 /// Moves the crate row Enter opens by `delta`, scrolling it into view.
 fn move_crate_sel(delta: isize) {
@@ -499,14 +487,24 @@ pub(crate) fn on_key(key: crossterm::event::KeyEvent) {
     }
     match key.code {
         KeyCode::Esc | KeyCode::Enter | KeyCode::Char('q') => close(),
-        KeyCode::Char('l') => toggle_crates(),
-        KeyCode::Char('t') => toggle_licenses(),
-        KeyCode::Char('i') => open_link(LICENSE_URL),
         KeyCode::Char(' ') => start_spin(),
         KeyCode::Char('c') => open_picker(),
-        KeyCode::Char('s') => open_link(REPOSITORY_URL),
-        KeyCode::Char('d') => open_link(DOCS_URL),
+        // The links' access keys (`[s] Source code`, ...), from the shared rows.
+        KeyCode::Char(k) => {
+            if let Some(target) = gitpoulpi_app::about::key_target(k) {
+                follow(target);
+            }
+        }
         _ => {}
+    }
+}
+
+/// Does what a link row does.
+fn follow(target: Target) {
+    match target {
+        Target::Url(url) => open_link(url),
+        Target::Crates => toggle_crates(),
+        Target::Licenses => toggle_licenses(),
     }
 }
 
@@ -616,9 +614,7 @@ pub(crate) fn on_mouse(mouse: crossterm::event::MouseEvent) {
         )
     });
     match (button, link) {
-        (MouseButton::Left, Some(Target::Url(url))) => open_link(url),
-        (MouseButton::Left, Some(Target::Crates)) => toggle_crates(),
-        (MouseButton::Left, Some(Target::Licenses)) => toggle_licenses(),
+        (MouseButton::Left, Some(target)) => follow(target),
         (MouseButton::Left, None) if on_logo => start_spin(),
         (MouseButton::Right, _) if on_logo => open_picker(),
         _ if !inside => close(),
@@ -642,50 +638,30 @@ enum Look {
     Link(Target, Option<char>),
 }
 
-/// The text lines beside the logo, wrapped to `width`; a link too long for
-/// it breaks anywhere rather than being cut.
+/// The text lines beside the logo (the shared `about::rows`), wrapped to
+/// `width`: the build's feature list and the small print on spaces, the two
+/// addresses anywhere (a link too long for the width breaks rather than being
+/// cut), the other lines as they are.
 fn lines(width: usize) -> Vec<(String, Look)> {
-    let mut out = vec![
-        ("GitPoulpi".to_string(), Look::Title),
-        (msg::TAGLINE.get().to_string(), Look::Plain),
-        (String::new(), Look::Plain),
-        (msg::version(VERSION), Look::Plain),
-        (
-            format!("[i] {}", msg::license(LICENSE)),
-            Look::Link(Target::Url(LICENSE_URL), Some('i')),
-        ),
-    ];
-    for text in wrap(
-        &msg::features(gitpoulpi_app::about::features_line(
-            &crate::build_features::FLAGS,
-        )),
-        width,
-    ) {
-        out.push((text, Look::Plain));
-    }
-    for (key, text, url) in [
-        ('s', msg::repository(REPOSITORY_URL), REPOSITORY_URL),
-        ('d', msg::docs(DOCS_URL), DOCS_URL),
-    ] {
-        for (n, piece) in wrap_hard(&format!("[{key}] {text}"), width)
-            .into_iter()
-            .enumerate()
-        {
-            out.push((piece, Look::Link(Target::Url(url), (n == 0).then_some(key))));
+    use gitpoulpi_app::about::{features_line, rows, Look as Row};
+    let features = features_line(&crate::build_features::FLAGS);
+    let features_row = msg::features(&features);
+    let mut out = Vec::new();
+    for row in rows(&features, crates().count()) {
+        match row.look {
+            Row::Title => out.push((row.text, Look::Title)),
+            Row::Plain if row.text == features_row => {
+                out.extend(wrap(&row.text, width).into_iter().map(|t| (t, Look::Plain)));
+            }
+            Row::Plain => out.push((row.text, Look::Plain)),
+            Row::Muted => out.extend(wrap(&row.text, width).into_iter().map(|t| (t, Look::Muted))),
+            Row::Link(target @ Target::Url(url), key) if url != LICENSE_URL => {
+                for (n, piece) in wrap_hard(&row.text, width).into_iter().enumerate() {
+                    out.push((piece, Look::Link(target, (n == 0).then_some(key))));
+                }
+            }
+            Row::Link(target, key) => out.push((row.text, Look::Link(target, Some(key)))),
         }
-    }
-    out.push((
-        format!("[l] {}", msg::crates(crates().count())),
-        Look::Link(Target::Crates, Some('l')),
-    ));
-    out.push((
-        format!("[t] {}", msg::LICENSES.get()),
-        Look::Link(Target::Licenses, Some('t')),
-    ));
-    out.push((String::new(), Look::Plain));
-    let notice = format!("{} {}", msg::INSPIRATION.get(), msg::TRADEMARK.get());
-    for text in wrap(&notice, width) {
-        out.push((text, Look::Muted));
     }
     out
 }
@@ -755,42 +731,34 @@ fn frame_state() -> (usize, f32, bool, f32) {
         persist(to);
     }
     with(|s| match &s.spin {
-        Some(sp) => {
-            let t = (sp.started.elapsed().as_secs_f32() / SPIN.as_secs_f32()).clamp(0.0, 1.0);
-            let scale = (std::f32::consts::PI * t).cos().abs();
-            let wiggle = (t * WAVES).fract().max(f32::EPSILON);
-            if t < 0.5 {
-                (sp.from, scale, false, wiggle)
-            } else {
-                (sp.to, scale, true, wiggle)
-            }
-        }
+        Some(sp) => gitpoulpi_link::logo_colors::spin_frame(
+            sp.started.elapsed().as_millis() as u64,
+            sp.from,
+            sp.to,
+        ),
         None => (current(s), 1.0, false, 0.0),
     })
 }
 
 /// Which way the octopus looks at a pointer at `pointer` (a cell), seen from
-/// its eyes, which sit in the logo `logo` at `logo_colors::EYES` (the middle
-/// of the pair, as fractions of the logo's width and height): left of the
-/// eyes' column it looks left, right of it right, above their row up, below
-/// it down, and straight ahead on them (the cell or two the eyes cover). The
-/// two axes are independent, so a pointer up and to the left is (-1, -1).
-/// `(0, 0)` when the pointer is unknown.
+/// its eyes in the logo `logo`: the shared `logo_colors::look_toward`, in half
+/// cells (a cell's middle is `2 * n + 1`) with a one-half-cell slack, so it
+/// looks straight ahead on the cell or two the eyes cover. `(0, 0)` when the
+/// pointer is unknown.
 fn look_toward(pointer: Option<(u16, u16)>, logo: Rect) -> logo_colors::Look {
     let Some((px, py)) = pointer else {
         return (0, 0);
     };
-    if logo.width == 0 || logo.height == 0 {
-        return (0, 0);
-    }
-    // Everything in half cells: a cell's middle is `2 * n + 1`.
-    let (fx, fy) = logo_colors::EYES;
-    let ex = i32::from(logo.x) * 2 + (f32::from(logo.width) * 2.0 * fx).round() as i32;
-    let ey = i32::from(logo.y) * 2 + (f32::from(logo.height) * 2.0 * fy).round() as i32;
-    let step = |d: i32| if d.abs() <= 1 { 0 } else { d.signum() as i8 };
-    (
-        step(i32::from(px) * 2 + 1 - ex),
-        step(i32::from(py) * 2 + 1 - ey),
+    let half = |n: u16| f32::from(n) * 2.0;
+    gitpoulpi_link::logo_colors::look_toward(
+        (half(px) + 1.0, half(py) + 1.0),
+        (
+            half(logo.x),
+            half(logo.y),
+            half(logo.width),
+            half(logo.height),
+        ),
+        1.0,
     )
 }
 
@@ -1384,6 +1352,9 @@ mod render_tests {
     #[test]
     fn the_window_paints_its_facts_and_closes_with_the_state() {
         let mut term = Terminal::new(TestBackend::new(100, 30)).unwrap();
+        // Byte for byte the window it was before it drew from the shared
+        // `about::rows` and `logo_colors` (same test: the state is process-wide).
+        the_window_and_the_logo_match_the_golden_dump();
         open();
         assert!(is_open());
         on_key(crossterm::event::KeyEvent::from(
@@ -1447,6 +1418,128 @@ mod render_tests {
             big.draw(render).unwrap();
         });
         close();
+    }
+
+    /// The golden dump of the About window (every cell's symbol and style, at
+    /// several sizes and pointer positions, logo as half-blocks) and of the
+    /// logo's pixels, recorded before the window drew from the shared
+    /// `gitpoulpi_app::about::rows` and `gitpoulpi_link::logo_colors`. The
+    /// running version and the crate count are placeholders, so a release or
+    /// a new dependency does not change it. `GITPOULPI_WRITE_GOLDEN=1`
+    /// rewrites it.
+    const GOLDEN: &str = include_str!("about_golden.txt");
+
+    fn golden_dump() -> String {
+        use std::collections::HashMap;
+        use std::fmt::Write as _;
+        let mut styles: HashMap<String, char> = HashMap::new();
+        let mut legend = String::new();
+        let mut out = String::new();
+        let needles = [
+            (VERSION.to_string(), "VERSION"),
+            (msg::crates(crates().count()), "CRATES"),
+        ];
+        for (w, h, pointer) in [
+            (100u16, 30u16, None),
+            (100, 30, Some((0u16, 0u16))),
+            (100, 30, Some((99, 29))),
+            (60, 30, Some((30, 2))),
+            (40, 34, None),
+        ] {
+            let mut term = Terminal::new(TestBackend::new(w, h)).unwrap();
+            open();
+            with(|s| s.pointer = pointer);
+            term.draw(render).unwrap();
+            close();
+            let buf = term.backend().buffer();
+            writeln!(out, "== {w}x{h} pointer {pointer:?}").unwrap();
+            for y in 0..h {
+                let mut cells: Vec<(String, String)> = (0..w)
+                    .map(|x| {
+                        let c = &buf[(x, y)];
+                        let key = format!("{:?}/{:?}/{:?}", c.fg, c.bg, c.modifier);
+                        let next = char::from_u32(0x100 + styles.len() as u32).unwrap();
+                        let letter = *styles.entry(key.clone()).or_insert_with(|| {
+                            writeln!(legend, "{next} {key}").unwrap();
+                            next
+                        });
+                        (c.symbol().to_string(), letter.to_string())
+                    })
+                    .collect();
+                for (needle, tag) in &needles {
+                    let chars: Vec<String> = needle.chars().map(|c| c.to_string()).collect();
+                    let n = chars.len();
+                    if let Some(at) = (0..cells.len().saturating_sub(n - 1))
+                        .find(|&i| cells[i..i + n].iter().map(|c| &c.0).eq(chars.iter()))
+                    {
+                        let style = cells[at].1.clone();
+                        assert!(cells[at..at + n].iter().all(|c| c.1 == style));
+                        cells.splice(
+                            at..at + n,
+                            [(format!("{{{tag}}}"), format!("{{{tag}:{style}}}"))],
+                        );
+                    }
+                }
+                let text: String = cells.iter().map(|c| c.0.as_str()).collect();
+                let style: String = cells.iter().map(|c| c.1.as_str()).collect();
+                writeln!(out, "{text}\n{style}").unwrap();
+            }
+        }
+        writeln!(out, "== styles\n{legend}== logo").unwrap();
+        let fnv = |data: &[u8]| {
+            data.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
+                (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3)
+            })
+        };
+        for (i, way) in logo_colors::ways().iter().enumerate() {
+            for (scale, mirrored, wiggle, look) in [
+                (1.0, false, 0.0, (0, 0)),
+                (0.6, true, 0.3, (-1, 1)),
+                (0.2, false, 0.85, (1, -1)),
+                (0.0, false, 0.5, (0, 0)),
+                (1.0, true, f32::EPSILON, (-1, -1)),
+            ] {
+                let b = logo_colors::bitmap(way, scale, mirrored, wiggle, look);
+                writeln!(
+                    out,
+                    "{i} {} {scale} {mirrored} {wiggle} {look:?} {}x{} {:016x}",
+                    way.slug,
+                    b.width,
+                    b.height,
+                    fnv(&b.data)
+                )
+                .unwrap();
+            }
+            for px in [16, 32, 48] {
+                let b = logo_colors::sprite_bitmap(way, px);
+                writeln!(out, "{i} sprite {px} {:016x}", fnv(&b.data)).unwrap();
+            }
+        }
+        out
+    }
+
+    fn the_window_and_the_logo_match_the_golden_dump() {
+        let dump = golden_dump();
+        if std::env::var_os("GITPOULPI_WRITE_GOLDEN").is_some() {
+            std::fs::write(
+                concat!(env!("CARGO_MANIFEST_DIR"), "/src/about_golden.txt"),
+                &dump,
+            )
+            .unwrap();
+            return;
+        }
+        if dump != GOLDEN {
+            let first = dump
+                .lines()
+                .zip(GOLDEN.lines())
+                .position(|(a, b)| a != b)
+                .unwrap_or(0);
+            panic!(
+                "the About window changed at dump line {first} (GITPOULPI_WRITE_GOLDEN=1 rewrites the dump, only for an intended change):\n now:    {:?}\n golden: {:?}",
+                dump.lines().nth(first),
+                GOLDEN.lines().nth(first)
+            );
+        }
     }
 
     /// One frame as the event loop runs it: the window, then `over`

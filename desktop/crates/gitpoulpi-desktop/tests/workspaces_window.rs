@@ -716,6 +716,56 @@ fn the_search_scope_is_the_active_workspace_and_a_kind_chip_narrows_it(cx: &mut 
     });
 }
 
+/// The terminal UI's search: everything is searched from the start (every kind chip ticked, painted filled)
+/// and a kind is unticked to leave it out, with a click on its chip or its Alt+digit, opened with the real
+/// `Ctrl+Alt+F`.
+#[gpui_kit::test]
+fn the_search_opens_on_every_kind_and_unticking_a_chip_leaves_that_kind_out(
+    cx: &mut TestAppContext,
+) {
+    use gesture_common as g;
+    use gitpoulpi_desktop::panels::workspaces::search::chip_look;
+    let a = repo_with_origin();
+    a.git(&["branch", "feature-gamma"]);
+    a.git(&["tag", "feature-tag"]);
+    let (w, _o) = window_with(cx, &[a.root()]);
+    w.activate(cx, Which::Repo(0));
+    let ws = w.ws(cx, 0);
+    wait_commits(cx, &ws, 2);
+    press(cx, w.window, "ctrl-alt-f");
+    let v = search_view(cx);
+    assert_eq!(v.read_with(cx, |v, _| v.chips()), [true; 8], "every kind is searched");
+    let (on, off) = cx.update(|cx| {
+        let skin = cx.global::<gitpoulpi_desktop::theme::Skin>();
+        (chip_look(true, skin), chip_look(false, skin))
+    });
+    assert!(on.fill.is_some() && off.fill.is_none(), "a ticked chip is filled");
+    type_query(cx, &w, "feature");
+    wait_clock(cx, "a branch and a tag", |cx| {
+        let l = labels(cx);
+        l.iter().any(|l| l.contains("feature-gamma")) && l.iter().any(|l| l == "feature-tag")
+    });
+    // A click on the Branches chip unticks it: the branch goes, the tag stays.
+    let p = g::centre(cx, w.window, "ws-search-chip-1");
+    g::click_at(cx, w.window, p, gpui_kit::Modifiers::default());
+    wait_clock(cx, "branches left out", |cx| {
+        !labels(cx).iter().any(|l| l.contains("feature-gamma"))
+            && labels(cx).iter().any(|l| l == "feature-tag")
+    });
+    assert!(!v.read_with(cx, |v, _| v.chips()[1]));
+    // Alt+3 unticks the tags too; Alt+2 ticks the branches again.
+    press(cx, w.window, "alt-3");
+    press(cx, w.window, "alt-2");
+    wait_clock(cx, "branches back, tags out", |cx| {
+        labels(cx).iter().any(|l| l.contains("feature-gamma"))
+            && !labels(cx).iter().any(|l| l == "feature-tag")
+    });
+    // Closed and opened again: every kind ticked, as in the terminal UI (the choice is not kept).
+    press(cx, w.window, "escape");
+    press(cx, w.window, "ctrl-alt-f");
+    assert_eq!(search_view(cx).read_with(cx, |v, _| v.chips()), [true; 8]);
+}
+
 /// The search's list follows the dialog's frame (the terminal's list grows with the window rect): a real
 /// drag on the bottom right grip makes it smaller, then taller, by what the dialog lost or gained.
 #[gpui_kit::test]

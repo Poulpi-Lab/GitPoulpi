@@ -205,7 +205,12 @@ impl Workspace {
             window,
             |this, _, ev: &EditorEvent, window, cx| match ev {
                 EditorEvent::Close => this.close_view(window, cx),
-                EditorEvent::Saved => this.backend.with_link(|l| l.request_refresh()),
+                EditorEvent::Saved => {
+                    this.backend.with_link(|l| l.request_refresh());
+                    // An already modified file stays modified: the refresh may not report the working
+                    // tree as changed, so the diff under the editor is read again here.
+                    this.refresh_working_diff(cx);
+                }
                 EditorEvent::Say(text) => this.say(text.clone(), cx),
             },
         ));
@@ -595,12 +600,19 @@ impl Workspace {
     ) {
         use crate::commands::editor_ops::EditorOp as E;
         if let E::Open = op {
-            let path = self
-                .right
-                .read(cx)
-                .current_file()
-                .filter(|(_, side)| *side != crate::ref_target::FileSide::Commit)
-                .map(|(p, _)| PathBuf::from(p))
+            // The terminal UI's order: the file the centre shows (the diff's, a commit's diff included:
+            // its working-tree copy), else the selected working-tree file, else a diff under a view.
+            let shown = (self.center == Center::Diff)
+                .then(|| self.diff.read(cx).current_path())
+                .flatten();
+            let path = shown
+                .or_else(|| {
+                    self.right
+                        .read(cx)
+                        .current_file()
+                        .filter(|(_, side)| *side != crate::ref_target::FileSide::Commit)
+                        .map(|(p, _)| PathBuf::from(p))
+                })
                 .or_else(|| {
                     self.diff_is_open()
                         .then(|| self.diff.read(cx).current_path())

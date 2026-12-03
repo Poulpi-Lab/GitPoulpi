@@ -96,6 +96,26 @@ fn the_reflog_shows_the_commit_header_its_files_and_the_selected_files_changes(
     assert_eq!(view.read_with(cx, |v, _| v.tab), Tab::Lost);
 }
 
+/// A real double click on `sel`, until `done`. The dividers time their double click on the wall clock (two
+/// presses less than half a second apart, as the terminal's): on a loaded machine the two simulated presses
+/// can land further apart than that and count as two single presses, which grab the divider without moving
+/// it. Each try waits out the half second first, so a press never pairs with the previous try's.
+fn double_click_until(
+    cx: &mut TestAppContext,
+    window: gpui_kit::AnyWindowHandle,
+    sel: &str,
+    mut done: impl FnMut(&mut TestAppContext) -> bool,
+) {
+    for _ in 0..5 {
+        std::thread::sleep(std::time::Duration::from_millis(560));
+        let at = g::centre(cx, window, sel);
+        g::double_click_at(cx, window, at);
+        if done(cx) {
+            return;
+        }
+    }
+}
+
 /// The panes' two dividers as the terminal's: a drag moves one (with a floor on each side), a double click
 /// puts it back, `Alt+arrows` step it and `Alt+0` resets both.
 #[gpui_kit::test]
@@ -160,9 +180,9 @@ fn the_safety_panes_have_draggable_dividers_with_a_floor_and_a_double_click_rese
     let right = g::size_of(cx, window, "safety-right").width;
     assert!(right >= gpui_kit::px(90.0), "{right:?}");
     // A double click on the divider puts it back.
-    apart();
-    let at = g::centre(cx, window, "safety-divider-v");
-    g::double_click_at(cx, window, at);
+    double_click_until(cx, window, "safety-divider-v", |cx| {
+        (list_w(cx).as_f32() - w0.as_f32()).abs() < 2.0
+    });
     assert!(
         (list_w(cx).as_f32() - w0.as_f32()).abs() < 2.0,
         "{:?} vs {w0:?}",
@@ -179,9 +199,9 @@ fn the_safety_panes_have_draggable_dividers_with_a_floor_and_a_double_click_rese
     );
     assert!(files_h(cx) > f0 + gpui_kit::px(40.0));
     assert!(diff_h(cx) >= gpui_kit::px(60.0), "{:?}", diff_h(cx));
-    apart();
-    let at = g::centre(cx, window, "safety-divider-h");
-    g::double_click_at(cx, window, at);
+    double_click_until(cx, window, "safety-divider-h", |cx| {
+        (files_h(cx).as_f32() - f0.as_f32()).abs() < 2.0
+    });
     assert!((files_h(cx).as_f32() - f0.as_f32()).abs() < 2.0);
     // The keyboard twins: `Alt+Right` steps the vertical divider, `Alt+0` resets both.
     key(cx, window, "alt-right");

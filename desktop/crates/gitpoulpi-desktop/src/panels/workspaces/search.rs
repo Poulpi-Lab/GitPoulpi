@@ -310,6 +310,47 @@ fn kind_label(kind: SearchKind) -> &'static str {
     }
 }
 
+/// The kind's glyph on its chip, the terminal UI's (`workspace_search::view::icon`, `theme::*_ICON`).
+fn kind_icon(kind: SearchKind) -> &'static str {
+    match kind {
+        SearchKind::Repo => "\u{1F4C1}",        // file folder
+        SearchKind::Branch => "\u{1F4BB}",      // computer: a local branch
+        SearchKind::Tag => "\u{1F516}",         // bookmark
+        SearchKind::Worktree => "\u{1F33F}",    // herb
+        SearchKind::Stash => "\u{1F4E6}",       // package
+        SearchKind::Commit => "\u{25CF}",       // black circle
+        SearchKind::PullRequest => "\u{1F500}", // shuffle arrows
+        SearchKind::Issue => "\u{1F41B}",       // bug
+    }
+}
+
+/// How a kind chip is painted.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ChipLook {
+    pub fill: Option<gpui_kit::Hsla>,
+    pub text: gpui_kit::Hsla,
+    pub border: gpui_kit::Hsla,
+}
+
+/// A chip as the terminal UI paints it: a searched kind is filled with the accent (the text on it in
+/// `on_accent`, bold), a kind turned off is plain muted text. Every kind starts searched; a chip is unticked
+/// to leave its kind out.
+pub fn chip_look(on: bool, skin: &Skin) -> ChipLook {
+    if on {
+        ChipLook {
+            fill: Some(skin.accent),
+            text: skin.on_accent,
+            border: skin.accent,
+        }
+    } else {
+        ChipLook {
+            fill: None,
+            text: skin.muted,
+            border: skin.border,
+        }
+    }
+}
+
 impl Focusable for SearchView {
     fn focus_handle(&self, cx: &App) -> FocusHandle {
         self.input.read(cx).focus_handle(cx)
@@ -330,22 +371,25 @@ impl Render for SearchView {
             .flex_wrap()
             .children(model::ORDER.iter().enumerate().map(|(slot, kind)| {
                 let (me, on) = (me.clone(), self.search.chips[slot]);
-                let (border, accent, muted, hover) =
-                    (skin.border, skin.accent, skin.muted, skin.hover);
+                let look = chip_look(on, &skin);
+                let hover = skin.hover;
                 div()
                     .id(("ws-search-chip", slot))
+                    .debug_selector(move || format!("ws-search-chip-{slot}"))
                     .px_2()
                     .h(zpx(22.0))
                     .flex()
                     .items_center()
                     .rounded(zpx(3.0))
                     .border_1()
-                    .border_color(if on { accent } else { border })
+                    .border_color(look.border)
+                    .when_some(look.fill, |d, fill| d.bg(fill))
                     .text_xs()
-                    .text_color(if on { accent } else { muted })
+                    .text_color(look.text)
+                    .when(on, |d| d.font_weight(gpui_kit::FontWeight::BOLD))
                     .cursor_pointer()
-                    .hover(move |d| d.bg(hover))
-                    .child(format!("{} {}", slot + 1, kind_label(*kind)))
+                    .when(!on, move |d| d.hover(move |d| d.bg(hover)))
+                    .child(format!("{} {}", kind_icon(*kind), kind_label(*kind)))
                     .nav_spot()
                     .on_click(move |_, _, cx| {
                         let _ = me.update(cx, |this, cx| this.toggle_chip(slot, cx));

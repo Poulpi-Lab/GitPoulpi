@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 
 use portable_pty::{Child, CommandBuilder, MasterPty, PtySize};
 
+use crate::replacement::{restore, ReplacementKeeper};
 use crate::{answer_queries, RepExpander, QUERY_CARRY};
 
 /// What to run and how big its terminal is.
@@ -45,6 +46,7 @@ fn nonzero(n: u16) -> std::num::NonZeroU16 {
 struct Inner {
     parser: vt100::Parser,
     rep: RepExpander,
+    keeper: ReplacementKeeper,
     bytes: u64,
     last_output: Instant,
     eof: bool,
@@ -101,6 +103,7 @@ impl PtySession {
                 options.scrollback,
             ),
             rep: RepExpander::default(),
+            keeper: ReplacementKeeper::default(),
             bytes: 0,
             last_output: Instant::now(),
             eof: false,
@@ -124,6 +127,7 @@ impl PtySession {
                             let cursor = match thread_inner.lock() {
                                 Ok(mut inner) => {
                                     let expanded = inner.rep.feed(&buf[..n]);
+                                    let expanded = inner.keeper.feed(&expanded);
                                     inner.parser.process(&expanded);
                                     inner.bytes += n as u64;
                                     inner.last_output = Instant::now();
@@ -177,7 +181,7 @@ impl PtySession {
 
     /// The visible screen, rows joined by newlines, trailing blanks trimmed.
     pub fn screen_text(&self) -> String {
-        self.lock().parser.screen().contents()
+        restore(self.lock().parser.screen().contents())
     }
 
     /// The history above the screen followed by the screen, one entry per
@@ -199,13 +203,16 @@ impl PtySession {
             inner.parser.screen_mut().set_scrollback(offset);
             let screen = inner.parser.screen();
             if let Some(row) = screen.rows(0, cols).next() {
-                physical.push((row, screen.row_wrapped(0)));
+                physical.push((restore(row), screen.row_wrapped(0)));
             }
         }
         inner.parser.screen_mut().set_scrollback(0);
         let screen = inner.parser.screen();
         for (n, row) in screen.rows(0, cols).enumerate() {
-            physical.push((row, n < usize::from(rows) && screen.row_wrapped(n as u16)));
+            physical.push((
+                restore(row),
+                n < usize::from(rows) && screen.row_wrapped(n as u16),
+            ));
         }
         let mut lines: Vec<String> = Vec::new();
         let mut joining = false;
@@ -236,7 +243,7 @@ impl PtySession {
         let (_, cols) = screen.size();
         let mut rows: Vec<String> = screen
             .rows(0, cols.get())
-            .map(|r| r.trim_end().to_string())
+            .map(|r| restore(r).trim_end().to_string())
             .collect();
         while rows.last().is_some_and(|l| l.is_empty()) {
             rows.pop();

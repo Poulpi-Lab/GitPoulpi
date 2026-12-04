@@ -304,6 +304,10 @@ pub(crate) enum ConfirmAction {
         target_label: String,
         remotes: Vec<String>,
     },
+    /// Send an action again that the link offered to retry
+    /// (`gitpoulpi_link::worktree_retry`: a worktree folder in use, or left
+    /// behind after git let the worktree go).
+    Retry(Box<Action>),
 }
 
 impl ConfirmAction {
@@ -341,6 +345,7 @@ impl ConfirmAction {
             }
             ConfirmAction::DeleteWorkspace(_) => b::DELETE,
             ConfirmAction::MoveTag { .. } => b::MOVE_TAG,
+            ConfirmAction::Retry(_) => gitpoulpi_i18n::msg::git_error::ACTION_RETRY,
         };
         format!(" {} ", word.get())
     }

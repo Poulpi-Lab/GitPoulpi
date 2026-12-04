@@ -347,6 +347,32 @@ fn the_open_in_submenu_lists_only_the_entries_flagged_for_worktrees() {
     });
 }
 
+/// The worktree's folder is in use (open in another tab or program, a
+/// terminal's current folder): nothing is removed, the error comes with a
+/// Retry, and Retry removes it once the folder is free.
+#[test]
+fn a_worktree_folder_in_use_is_refused_with_a_retry() {
+    let fx = fixture("");
+    let mut term = launch(&fx.root, "pty-wt-in-use", fx.config.path());
+    wait_section(&mut term);
+    let held = gitpoulpi_testkit::contract::Held::dir(&fx.wt);
+    row_menu(&mut term, "feature-x");
+    click_text(&mut term, "Remove worktree...", "the confirmation", |s| {
+        s.contains("Remove worktree wt-folder")
+    });
+    click_text(&mut term, " Remove  ", "the Retry", |s| {
+        // (The prompt wraps: match words that stay on one row.)
+        s.contains("is in use by a") && s.contains(" Retry ")
+    });
+    drop(held);
+    assert!(fx.wt.join("f.txt").exists(), "nothing was removed");
+    assert!(worktree_list(&fx.root).contains("wt-folder"));
+    click_text(&mut term, " Retry ", "removed", |_| !fx.wt.exists());
+    wait_until("git let it go", || {
+        !worktree_list(&fx.root).contains("wt-folder")
+    });
+}
+
 #[test]
 fn removing_a_clean_worktree_asks_and_removes_it() {
     let fx = fixture("");

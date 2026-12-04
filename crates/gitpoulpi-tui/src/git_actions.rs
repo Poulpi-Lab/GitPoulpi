@@ -245,6 +245,11 @@ pub(crate) fn confirm_now(
             Some(said)
         }
         ConfirmAction::OpenLfsInstallPage => Some(open_lfs_install_page()),
+        ConfirmAction::Retry(action) => {
+            let said = action.activity_label();
+            link.submit_action(*action);
+            Some(said)
+        }
         ConfirmAction::AutoStashStartOver => {
             link.submit_action(Action::AutoStashStartOver { confirmed: true });
             Some(

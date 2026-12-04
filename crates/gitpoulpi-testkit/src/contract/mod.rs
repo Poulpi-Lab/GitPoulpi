@@ -673,6 +673,7 @@ macro_rules! for_each_worktree_check {
             check_worktree_remove_clean_dirty_and_refusals,
             check_worktree_remove_commits_first,
             check_worktree_remove_stashes_first,
+            check_worktree_remove_of_a_held_folder,
             check_outside_diff_sees_worktrees_added_and_removed,
         }
     };

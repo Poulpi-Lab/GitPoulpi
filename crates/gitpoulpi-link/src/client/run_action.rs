@@ -112,6 +112,17 @@ pub(super) async fn run_action(
             });
             let text = error_text::error_text(&e);
             tell(ticket, super::tickets::outcome_of_error(&e, &text));
+            // A worktree folder in use, or left after git let the worktree go:
+            // the frontend offers a Retry instead of only the error line.
+            if let Some(action) = crate::worktree_retry::retry_for(&original, &e) {
+                crate::worktree_retry::offer(
+                    &conn.repo.root,
+                    crate::worktree_retry::RetryOffer {
+                        prompt: text.clone(),
+                        action,
+                    },
+                );
+            }
             let _ = action_error_tx.send_notify(text);
             false
         }
@@ -1257,12 +1268,30 @@ async fn dispatch(
             delete_branch,
         } => {
             let shown = path.display().to_string();
-            let removed = conn
+            let removed = match conn
                 .call::<gitpoulpi_core::domain::WorktreeRemoved>(
                     OperationKind::WorktreeRemove,
                     serde_json::json!({ "path": path, "opts": opts }),
                 )
-                .await?;
+                .await
+            {
+                Ok(removed) => removed,
+                // git let the worktree go and only its folder is left: the
+                // branch is free, so "Also delete branch" still happens; the
+                // error (and its Retry for the folder) is what is reported.
+                Err(e @ CoreError::WorktreeFolderLeft { .. }) => {
+                    if let Some(branch) = &delete_branch {
+                        let _ = conn
+                            .call::<()>(
+                                OperationKind::BranchDelete,
+                                serde_json::json!({ "name": branch }),
+                            )
+                            .await;
+                    }
+                    return Err(e);
+                }
+                Err(e) => return Err(e),
+            };
             let mut message = l::worktree_removed(&shown);
             if let Some(branch) = &delete_branch {
                 // The worktree is gone, so git lets the branch go: the one

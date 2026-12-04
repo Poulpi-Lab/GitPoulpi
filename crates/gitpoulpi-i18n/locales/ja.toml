@@ -294,8 +294,8 @@ journal_outside = "GitPoulpi の外での変更を記録"
 journal_outside_help = { git = "オンの場合、シェルや AI エージェントがブランチ、{$tags}、{$stashes}、HEAD に対して行った操作が、外部のものとして印を付けて元に戻す履歴に表示され、Ctrl+Z で取り消せます。作業ツリーのファイルの編集は記録されません。元に戻す機能の有効化が必要です。", local = "オンの場合、シェルや AI エージェントがブランチ、タグ、スタッシュ、HEAD に対して行った操作が、外部のものとして印を付けて元に戻す履歴に表示され、Ctrl+Z で取り消せます。作業ツリーのファイルの編集は記録されません。元に戻す機能の有効化が必要です。" }
 remember_tabs = "タブを記憶"
 remember_tabs_help = "オンの場合、前回セッションの終了時に開いていたタブを次回起動時に再度開きます。オフの場合、起動時は 1 つのタブ（指定されたリポジトリ）で始まります。起動時に一度だけ読み込まれるため、反映には再起動が必要です。"
-optimistic_display = "ref の変更をすぐに表示"
-optimistic_display_help = "ブランチの削除・名前変更・作成・早送り (fast-forward)、および{$tags}の作成・移動・削除で、完了前に結果を表示し、実際の結果が届くまで保留中 (斜体) として示します。操作が失敗した場合は表示が実際の状態に戻り、ステータス行に表示されます。その間、保留中の ref に対する操作は理由とともに拒否されます。"
+optimistic_display = "参照の変更をすぐに表示"
+optimistic_display_help = "ブランチの削除・名前変更・作成・早送り (fast-forward)、および{$tags}の作成・移動・削除で、完了前に結果を表示し、実際の結果が届くまで保留中 (斜体) として示します。操作が失敗した場合は表示が実際の状態に戻り、ステータス行にその旨が表示されます。その間、保留中の参照に対する操作は理由とともに拒否されます。"
 radar_enabled = "Radar を有効化"
 radar_enabled_help = "オフにすると、Radar タブ、そのコマンドとショートカットが非表示になり、バックグラウンドでのデータ取得も行われません。すぐに反映されます。"
 startup_tab_in_repo = "リポジトリ内で起動したときのタブ"
@@ -658,12 +658,12 @@ default_push_targets_none = "（リモートが設定されていません）"
 commit_graph_maintenance = "commit-graph ファイルを最新に保つ"
 commit_graph_maintenance_help = "開いている各リポジトリの git の commit-graph ファイル（objects/info/commit-graph）が存在しないか、ブランチより古くなっている場合（{$fetch_noun}の後を含む）に書き込みます。バックグラウンドで、GitPoulpi がリポジトリを読み込んでから数秒後に、低い優先度で、一度に 1 つのリポジトリずつ行います。大きなリポジトリのグラフ、{$commit}の総数、ファイルの履歴は、{$commit}を一つずつ読む代わりにこのファイルを読みます。core.commitGraph = false のリポジトリには触れません。オフ：GitPoulpi はこのファイルを書き込みません（git 自身の gc は書き込むことがあります）。"
 fsmonitor = "ファイルシステムモニター（core.fsmonitor）"
-fsmonitor_help = "このリポジトリの git 設定に書き込まれます：core.fsmonitor = true は git 内蔵のファイルシステムモニターを起動します。これはどのファイルが変更されたかを git に伝える小さなバックグラウンドプロセスで、status が作業ツリー全体を走査せずに済みます。大きなリポジトリで効果があります。オフ：キーを削除します（グローバルの git 設定が再び適用されます）。GitPoulpi はワークツリーを削除する前にモニターを停止します。元に戻せます。libgit2 はこれを使いません。system git が status を実行する場合にのみ効果があります（{page} > {operation}）。"
+fsmonitor_help = "このリポジトリの git 設定に書き込まれます：core.fsmonitor = true は git 内蔵のファイルシステムモニターを起動します。これはどのファイルが変更されたかを git に伝える小さなバックグラウンドプロセスで、git status が作業ツリー全体を走査せずに済みます。大きなリポジトリで効果があります。オフ：キーを削除します（グローバルの git 設定が再び適用されます）。GitPoulpi はワークツリーを削除する前にモニターを停止します。元に戻せます。libgit2 はこれを使いません。システムの git がステータスを読み取る場合にのみ効果があります（{page} > {operation}）。"
 fsmonitor_unavailable = "（この git では利用できません）"
 fsmonitor_unavailable_help = "この git には内蔵のファイルシステムモニターがありません。Windows と macOS では git 2.36 以降、Linux ではそれを含むビルドが必要です（git version --build-options に feature: fsmonitor--daemon と表示されます）。"
 untracked_cache = "未追跡ファイルのキャッシュ（core.untrackedCache）"
-untracked_cache_help = "このリポジトリの git 設定に書き込まれます：core.untrackedCache = true にすると、status は新しいファイルがなかったフォルダーを記憶し、再び走査しません。ファイルシステムモニターの有無にかかわらず機能します。オフ：キーを削除します（グローバルの git 設定が再び適用されます）。元に戻せます。libgit2 はこれを使いません。system git が status を実行する場合にのみ効果があります（{page} > {operation}）。"
-tuning_hint = { one = "このリポジトリは {n} 個のファイルを追跡しています：下のファイルシステムモニターと未追跡ファイルのキャッシュで status を速くできます。", other = "このリポジトリは {n} 個のファイルを追跡しています：下のファイルシステムモニターと未追跡ファイルのキャッシュで status を速くできます。" }
+untracked_cache_help = "このリポジトリの git 設定に書き込まれます：core.untrackedCache = true にすると、git status は新しいファイルがなかったフォルダーを記憶し、再び走査しません。ファイルシステムモニターの有無にかかわらず機能します。オフ：キーを削除します（グローバルの git 設定が再び適用されます）。元に戻せます。libgit2 はこれを使いません。システムの git がステータスを読み取る場合にのみ効果があります（{page} > {operation}）。"
+tuning_hint = { one = "このリポジトリは {n} 個のファイルを追跡しています：下のファイルシステムモニターと未追跡ファイルのキャッシュで git status を速くできます。", other = "このリポジトリは {n} 個のファイルを追跡しています：下のファイルシステムモニターと未追跡ファイルのキャッシュで git status を速くできます。" }
 
 [settings_screen]
 title = "設定 - Tab：セクション/項目 │ Enter：変更"
@@ -6489,8 +6489,8 @@ git_call_libgit2 = "libgit2 {ms} ms"
 git_call_in_process = "プロセス内（{backend}）{ms} ms"
 git_call_process = "{kind}: git {args} {ms} ms"
 git_call_cache = "デーモンのキャッシュ"
-git_call_log_kept = "デーモンが保持していたログ (変更なし)"
-git_call_log_prepended = { one = "デーモンが保持していたログ、先頭に新しい {$commits} {n} 件", other = "デーモンが保持していたログ、先頭に新しい {$commits} {n} 件" }
+git_call_log_kept = "デーモンが保持している Log（変更なし）"
+git_call_log_prepended = { one = "デーモンが保持している Log（先頭に新しい{$commits} {n} 件）", other = "デーモンが保持している Log（先頭に新しい{$commits} {n} 件）" }
 git_call_unknown = "デーモンから報告なし"
 op_fetch = "{$Fetch}"
 op_pull = "{$Pull}"

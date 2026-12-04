@@ -46,6 +46,10 @@ pub struct RefreshOutcome {
     /// read from git itself so Settings shows the real values, including
     /// ones another frontend or `git config` set.
     pub repo_config_result: GitResult<std::collections::BTreeMap<String, Option<String>>>,
+    /// The repository Settings page's tuning facts (built-in file system
+    /// monitor, index size, commit-graph state): file reads in the daemon,
+    /// read with the config.
+    pub repo_tuning_result: GitResult<gitpoulpi_core::domain::RepoTuning>,
     /// The rebase (interactive or plain) currently in progress, if any --
     /// what `rebase_banner` draws its Continue/Skip/Abort strip from. For
     /// the same reason as `conflicts_result`: a rebase can be left

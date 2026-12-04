@@ -3,19 +3,20 @@ use std::path::{Path, PathBuf};
 use crate::domain::rewrite::{Recipe, RewriteOutcome, RewritePlan, RewriteProgressSink, RunId};
 use crate::domain::{
     AmOutcome, Blame, Blob, BlobSource, CheckoutTarget, CherryPickOptions, CherryPickOutcome,
-    CloneOptions, CloneProgressSink, CommitAmend, CommitGraph, CommitMessages, CommitMessagesQuery,
-    CommitOptions, CommitStat, ConflictEntry, ConflictResolution, ConflictSet, DiffFileList,
-    DiffTarget, DiscardTarget, DiscoveredRepo, FastForwardOutcome, FetchOptions, FetchOutcome,
-    FileDiff, FileHistoryPage, IndexLock, InitOptions, InteractiveRebase, LfsFetchOptions, LfsFile,
-    LfsInstallScope, LfsLock, LfsPattern, LfsProgressSink, LfsPushOptions, LfsRepoStatus,
-    LfsTrackOptions, LogOptions, LostCommitOptions, LostCommitsPage, MergeDocument, MergeOptions,
-    MergeOutcome, NetworkAuth, Oid, OperationState, PatchApplied, PatchCreated, PatchSource,
-    PathHash, PullOptions, PullOutcome, PushOptions, PushOutcome, RebaseOptions, RebaseOutcome,
-    RebasePlanDraft, RebaseState, Ref, RefScope, RefSnapshot, RefUpdate, ReflogPage, Remote,
-    RemoteAccessOptions, RemoteAccessReport, RepoRef, ResetMode, ResolveOptions, RevertOutcome,
-    RewordOutcome, Snapshot, SparseState, SplitCommit, SplitOutcome, SplitSource, StageTarget,
-    Stash, StashId, Submodule, SubmoduleUpdateOptions, WorkingTree, Worktree, WorktreeAddOptions,
-    WorktreeChange, WorktreeRemoveOptions, WorktreeRemoved,
+    CloneOptions, CloneProgressSink, CommitAmend, CommitGraph, CommitGraphOutcome, CommitMessages,
+    CommitMessagesQuery, CommitOptions, CommitStat, ConflictEntry, ConflictResolution, ConflictSet,
+    DiffFileList, DiffTarget, DiscardTarget, DiscoveredRepo, FastForwardOutcome, FetchOptions,
+    FetchOutcome, FileDiff, FileHistoryPage, IndexLock, InitOptions, InteractiveRebase,
+    LfsFetchOptions, LfsFile, LfsInstallScope, LfsLock, LfsPattern, LfsProgressSink,
+    LfsPushOptions, LfsRepoStatus, LfsTrackOptions, LogOptions, LostCommitOptions, LostCommitsPage,
+    MergeDocument, MergeOptions, MergeOutcome, NetworkAuth, Oid, OperationState, PatchApplied,
+    PatchCreated, PatchSource, PathHash, PullOptions, PullOutcome, PushOptions, PushOutcome,
+    RebaseOptions, RebaseOutcome, RebasePlanDraft, RebaseState, Ref, RefScope, RefSnapshot,
+    RefUpdate, ReflogPage, Remote, RemoteAccessOptions, RemoteAccessReport, RepoRef, RepoTuning,
+    ResetMode, ResolveOptions, RevertOutcome, RewordOutcome, Snapshot, SparseState, SplitCommit,
+    SplitOutcome, SplitSource, StageTarget, Stash, StashId, Submodule, SubmoduleUpdateOptions,
+    WorkingTree, Worktree, WorktreeAddOptions, WorktreeChange, WorktreeRemoveOptions,
+    WorktreeRemoved,
 };
 use crate::Result;
 
@@ -73,6 +74,19 @@ pub trait GitBackend: Send + Sync {
     /// commit's text, so it stays cheap on a very large history. An unborn
     /// repository is `0`. Read-only; nothing to journal.
     fn count_commits(&self, repo: &RepoRef, opts: &LogOptions) -> Result<u64>;
+    /// Keeps git's commit-graph file (`objects/info/commit-graph`, the
+    /// single-file form libgit2 reads too) current: writes it with
+    /// `git commit-graph write --reachable --changed-paths` when it is
+    /// missing or a branch tip is not in it, and leaves a fresh one alone.
+    /// Respects `core.commitGraph = false` ([`CommitGraphOutcome::Disabled`])
+    /// and never races another writer's lock ([`CommitGraphOutcome::Busy`]).
+    /// The file is a cache git rebuilds at will: not journaled. Both backends
+    /// run system git (libgit2 cannot write the changed-path filters).
+    fn maintain_commit_graph(&self, repo: &RepoRef) -> Result<CommitGraphOutcome>;
+    /// What the repository Settings page shows about tuning (see
+    /// [`RepoTuning`]). Reads files only, except a one-time `git version
+    /// --build-options` per process.
+    fn repo_tuning(&self, repo: &RepoRef) -> Result<RepoTuning>;
     fn diff(&self, repo: &RepoRef, target: DiffTarget) -> Result<Vec<FileDiff>>;
     /// The files [`diff`](Self::diff) lists for the same `target` - same
     /// paths, same statuses, same order - as cheaply as the backend can

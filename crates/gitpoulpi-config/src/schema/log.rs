@@ -126,7 +126,8 @@ impl LogLevel {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum CommitCountMethod {
     /// `git rev-list --count`: one process, fastest where spawning is cheap
-    /// (it reads the commit-graph file libgit2 ignores).
+    /// (it uses the commit-graph file the daemon keeps; a libgit2 walk does
+    /// not gain from it).
     #[default]
     #[serde(rename = "system-git")]
     SystemGit,

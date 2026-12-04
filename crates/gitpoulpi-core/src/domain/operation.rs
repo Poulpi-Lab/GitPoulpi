@@ -377,6 +377,10 @@ pub enum OperationKind {
     /// The repository-local `core.autocrlf` / `core.eol` (read; see
     /// `GitBackend::repo_config`). With no `key` argument, every allowed key.
     RepoConfig,
+    /// What the repository Settings page shows about tuning (read; see
+    /// `GitBackend::repo_tuning`): built-in file system monitor, index size,
+    /// commit-graph state.
+    RepoTuning,
     /// The branching workflow of the repository: the effective definition,
     /// every branch classified with its parent and ahead/behind counts, and
     /// the templates detection ranks (read; see `gitpoulpi_core::workflow`).
@@ -738,6 +742,7 @@ impl OperationKind {
             | K::RewriteTools
             | K::SshCommand
             | K::RepoConfig
+            | K::RepoTuning
             | K::Workflow
             | K::FlowPlan
             | K::SparseStatus
@@ -931,7 +936,7 @@ impl OperationKind {
 
 impl OperationKind {
     /// Every variant, for tests and tools that must visit each one.
-    pub const ALL: [OperationKind; 193] = [
+    pub const ALL: [OperationKind; 194] = [
         OperationKind::Discover,
         OperationKind::Init,
         OperationKind::Status,
@@ -1070,6 +1075,7 @@ impl OperationKind {
         OperationKind::SshCommand,
         OperationKind::SetSshCommand,
         OperationKind::RepoConfig,
+        OperationKind::RepoTuning,
         OperationKind::Workflow,
         OperationKind::FlowPlan,
         OperationKind::FlowRun,

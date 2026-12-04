@@ -311,6 +311,9 @@ pub(in crate::event_loop) struct WindowState {
     /// refresh that read them.
     pub(in crate::event_loop) repo_config: std::collections::BTreeMap<String, Option<String>>,
     pub(in crate::event_loop) repo_config_version: u64,
+    /// The tuning facts the daemon read with the config (built-in file
+    /// system monitor, index size, commit-graph state), for Settings > Git.
+    pub(in crate::event_loop) repo_tuning: Option<gitpoulpi_core::domain::RepoTuning>,
     /// Whether the working tree is a sparse checkout (the footer badge); the
     /// Sparse checkout dialog gets the same state through `repo_dialogs`.
     pub(in crate::event_loop) sparse: gitpoulpi_core::domain::SparseState,

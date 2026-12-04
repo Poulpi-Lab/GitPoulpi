@@ -655,6 +655,15 @@ push_group_preflight_help = "Före en {$push} av en gren med extra {$push}-mål:
 default_push_targets = "Extra {$push}-mål för nya grenar"
 default_push_targets_help = "Gäller bara det här repositoryt. Kryssa i de remotes som en ny gren också {$push}ar till, utöver sin upstream. De kopieras till grenen när den först får en upstream (en första {$push} som anger den, eller en gren skapad från en remote-gren). Grenar som redan finns ändras inte: ändra dem i dialogen Remotes för grenen."
 default_push_targets_none = "(ingen remote konfigurerad)"
+commit_graph_maintenance = "Håll commit-graph-filen aktuell"
+commit_graph_maintenance_help = "Skriver gits commit-graph-fil (objects/info/commit-graph) för varje öppet repository när den saknas eller ligger efter dess brancher, även efter en {$fetch_noun}: i bakgrunden, några sekunder efter att GitPoulpi läst repositoryt, med låg prioritet, ett repository i taget. Grafen, totala antalet {$commits} och filhistoriken i ett stort repository läser den då i stället för varje {$commit}. Ett repository med core.commitGraph = false lämnas orört. Av: GitPoulpi skriver aldrig filen (gits egen gc kan fortfarande göra det)."
+fsmonitor = "Filsystemsövervakning (core.fsmonitor)"
+fsmonitor_help = "Skrivs till det här repositoryts git-konfiguration: core.fsmonitor = true startar gits inbyggda filsystemsövervakning, en liten bakgrundsprocess som talar om för git vilka filer som ändrats, så att en status inte går igenom hela arbetskatalogen. Lönar sig i ett stort repository. Av: nyckeln tas bort (din globala git-konfiguration gäller igen). GitPoulpi stoppar övervakningen innan den tar bort ett worktree. Kan ångras. libgit2 använder inte detta: det hjälper där system git kör status ({page} > {operation})."
+fsmonitor_unavailable = "(inte tillgänglig med den här git)"
+fsmonitor_unavailable_help = "Den här git har ingen inbyggd filsystemsövervakning: det krävs git 2.36 eller senare på Windows och macOS, eller en Linux-version som innehåller den (git version --build-options visar feature: fsmonitor--daemon)."
+untracked_cache = "Cache för ospårade filer (core.untrackedCache)"
+untracked_cache_help = "Skrivs till det här repositoryts git-konfiguration: core.untrackedCache = true låter en status komma ihåg vilka mappar som saknade nya filer, så att den inte går igenom dem igen. Fungerar med eller utan filsystemsövervakningen. Av: nyckeln tas bort (din globala git-konfiguration gäller igen). Kan ångras. libgit2 använder inte detta: det hjälper där system git kör status ({page} > {operation})."
+tuning_hint = { one = "Det här repositoryt spårar {n} fil: filsystemsövervakningen och cachen för ospårade filer nedan kan göra en status snabbare.", other = "Det här repositoryt spårar {n} filer: filsystemsövervakningen och cachen för ospårade filer nedan kan göra en status snabbare." }
 
 [settings_screen]
 title = "Inställningar - Tab: sektioner/inställningar │ Enter: ändra"

@@ -653,6 +653,15 @@ push_group_preflight_help = "Avant un {$push} d'une branche qui a des cibles de 
 default_push_targets = "Cibles de {$push} supplémentaires pour les nouvelles branches"
 default_push_targets_help = "Ce dépôt seulement. Cochez les distants vers lesquels une nouvelle branche fait aussi un {$push}, en plus de son amont. Ils sont copiés dans la branche quand elle reçoit son premier amont (un premier {$push} qui le définit, ou une branche créée depuis une branche distante). Les branches existantes ne changent pas : utilisez leur dialogue Distants de la branche..."
 default_push_targets_none = "(aucun distant configuré)"
+commit_graph_maintenance = "Tenir à jour le fichier commit-graph"
+commit_graph_maintenance_help = "Écrit le fichier commit-graph de git (objects/info/commit-graph) de chaque dépôt ouvert quand il manque ou est en retard sur ses branches, y compris après un {$fetch_noun} : en arrière-plan, quelques secondes après que GitPoulpi a lu le dépôt, en priorité basse, un dépôt à la fois. Le graphe, le total des {$commits} et l'historique d'un fichier d'un grand dépôt le lisent alors au lieu de chaque {$commit}. Un dépôt avec core.commitGraph = false n'est pas touché. Désactivé : GitPoulpi n'écrit jamais ce fichier (le gc de git peut encore le faire)."
+fsmonitor = "Surveillance du système de fichiers (core.fsmonitor)"
+fsmonitor_help = "Écrit dans la config git de ce dépôt : core.fsmonitor = true démarre la surveillance du système de fichiers intégrée à git, un petit processus en arrière-plan qui indique à git quels fichiers ont changé, pour qu'un status ne parcoure pas tout l'arbre de travail. Utile dans un grand dépôt. Désactivé : la clé est retirée (votre config git globale s'applique de nouveau). GitPoulpi arrête la surveillance avant de supprimer un worktree. Annulable. libgit2 ne s'en sert pas : il aide là où system git exécute le status ({page} > {operation})."
+fsmonitor_unavailable = "(non disponible avec ce git)"
+fsmonitor_unavailable_help = "Ce git n'a pas de surveillance du système de fichiers intégrée : il faut git 2.36 ou plus récent sous Windows et macOS, ou une version Linux qui l'inclut (git version --build-options affiche feature: fsmonitor--daemon)."
+untracked_cache = "Cache des fichiers non suivis (core.untrackedCache)"
+untracked_cache_help = "Écrit dans la config git de ce dépôt : core.untrackedCache = true permet à un status de se souvenir des dossiers sans nouveaux fichiers, pour ne pas les parcourir de nouveau. Fonctionne avec ou sans la surveillance du système de fichiers. Désactivé : la clé est retirée (votre config git globale s'applique de nouveau). Annulable. libgit2 ne s'en sert pas : il aide là où system git exécute le status ({page} > {operation})."
+tuning_hint = { one = "Ce dépôt suit {n} fichier : la surveillance du système de fichiers et le cache des fichiers non suivis ci-dessous peuvent accélérer un status.", other = "Ce dépôt suit {n} fichiers : la surveillance du système de fichiers et le cache des fichiers non suivis ci-dessous peuvent accélérer un status." }
 
 [settings_screen]
 title = "Paramètres - Tab : sections/paramètres │ Enter : modifier"

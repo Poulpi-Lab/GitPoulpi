@@ -309,6 +309,9 @@ pub(crate) struct PreferencesState {
     repo_config: std::collections::BTreeMap<String, Option<String>>,
     repo_config_version: u64,
     repo_config_requests: Vec<(String, Option<String>)>,
+    /// The tuning facts of the last refresh (Git page: file system monitor,
+    /// untracked cache and the large-repository hint).
+    repo_tuning: Option<gitpoulpi_core::domain::RepoTuning>,
     /// The repository's remotes, for the Git page's "Extra push targets for
     /// new branches" rows (pushed in by the event loop).
     remote_names: Vec<String>,
@@ -610,6 +613,7 @@ impl PreferencesState {
             remote_names: Vec::new(),
             repo_config_version: 0,
             repo_config_requests: Vec::new(),
+            repo_tuning: None,
             sidebar_rows: Vec::new(),
             field_rows: Vec::new(),
             choice: None,
@@ -704,6 +708,13 @@ impl PreferencesState {
             self.repo_config_version = version;
             self.repo_config = values.clone();
             self.template_follow_config();
+        }
+    }
+
+    /// The tuning facts the daemon read with the config.
+    pub(crate) fn set_repo_tuning(&mut self, tuning: Option<&gitpoulpi_core::domain::RepoTuning>) {
+        if self.repo_tuning.as_ref() != tuning {
+            self.repo_tuning = tuning.cloned();
         }
     }
 

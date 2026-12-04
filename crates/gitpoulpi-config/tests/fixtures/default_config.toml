@@ -142,6 +142,7 @@ pull_mode = "merge"
 push_behavior = "direct"
 push_group_preflight = true
 merge_fast_forward = "never"
+commit_graph_maintenance = true
 
 [git_backend.operations]
 repository = "inherit"

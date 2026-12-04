@@ -109,6 +109,8 @@ local_mode = [
   "settings_general.hosting_refresh_minutes",
   "settings_general.hosting_refresh_minutes_help",
   "settings_general.pr_terminology_help",
+  "settings_git.commit_graph_maintenance",
+  "settings_git.commit_graph_maintenance_help",
   "settings_value.merge_request",
   "sidebar.section_pull_requests",
   "typed_error.undo_stash_changed",

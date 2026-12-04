@@ -146,6 +146,7 @@ const GOLDEN: &[(OperationKind, &str, &str)] = &[
     (K::SshCommand, "R", "ALL"),
     (K::SetSshCommand, "", "CONFIG"),
     (K::RepoConfig, "R", "ALL"),
+    (K::RepoTuning, "R", "ALL"),
     (K::Workflow, "R", "ALL"),
     (K::FlowPlan, "R", "ALL"),
     (K::FlowRun, "NCJP", "ALL"),

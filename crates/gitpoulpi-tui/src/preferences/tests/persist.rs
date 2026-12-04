@@ -331,3 +331,44 @@ fn the_tab_folder_rows_are_comboboxes_and_persist() {
     assert!(raw.contains("tab_dir_follow = \"auto\""), "{raw}");
     crate::tab_dir::reset_for_tests();
 }
+
+/// The file system monitor and untracked cache switches are git's own
+/// repository config: on asks the daemon to write `true`, off to remove the
+/// key; nothing lands in `repo-state.toml`, and the row shows the pick at
+/// once until the next refresh answers.
+#[test]
+fn the_tuning_switches_ask_the_daemon_for_exactly_their_key() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut state = state(dir.path());
+    state.set_repo_config(&std::collections::BTreeMap::new(), 1);
+    state.section = PrefSection::ALL
+        .iter()
+        .position(|s| *s == PrefSection::GitAndEncoding)
+        .unwrap();
+    let label = gitpoulpi_i18n::msg::settings_git::FSMONITOR.get();
+    let toggle = |state: &PreferencesState| {
+        state
+            .fields()
+            .into_iter()
+            .find(|f| f.label == label)
+            .map(|f| f.control)
+    };
+    assert!(matches!(toggle(&state), Some(Control::Toggle(false))));
+
+    state.commit_bool(&Target::Repo(RepoField::FsMonitor), true);
+    state.commit_bool(&Target::Repo(RepoField::UntrackedCache), true);
+    assert_eq!(
+        state.take_repo_config_requests(),
+        vec![
+            ("core.fsmonitor".to_string(), Some("true".to_string())),
+            ("core.untrackedCache".to_string(), Some("true".to_string())),
+        ]
+    );
+    assert!(matches!(toggle(&state), Some(Control::Toggle(true))));
+    state.commit_bool(&Target::Repo(RepoField::FsMonitor), false);
+    assert_eq!(
+        state.take_repo_config_requests(),
+        vec![("core.fsmonitor".to_string(), None)]
+    );
+    assert!(!state.repo_state_path.exists(), "no repo-state.toml write");
+}

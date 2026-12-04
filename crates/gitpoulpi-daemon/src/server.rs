@@ -527,6 +527,14 @@ async fn handle_connection(
             }
         }
 
+        // Commit-graph upkeep: a pass a few seconds from now, off this
+        // request's path (see `commit_graph`).
+        if repo.is_some() {
+            if let Ok(target) = crate::dispatch::repo_ref(&request) {
+                crate::commit_graph::note_request(Arc::clone(&backend), target);
+            }
+        }
+
         // A conflict check that asks to be debounced waits for the repository
         // to be quiet: on its own task, under no repository lock.
         if command == OperationKind::PredictConflicts {

@@ -653,6 +653,15 @@ push_group_preflight_help = "Antes de un {$push_noun} de una rama con destinos d
 default_push_targets = "Destinos de {$push_noun} adicionales para ramas nuevas"
 default_push_targets_help = "Solo este repositorio. Marca los remotos que una rama nueva también recibe en cada {$push_noun}, además de su upstream. Se copian a la rama cuando obtiene por primera vez un upstream (un primer {$push_noun} que lo define, o una rama creada desde una rama remota). Las ramas que ya existen no cambian: usa su diálogo Remotos de..."
 default_push_targets_none = "(ningún remoto configurado)"
+commit_graph_maintenance = "Mantener al día el archivo commit-graph"
+commit_graph_maintenance_help = "Escribe el archivo commit-graph de git (objects/info/commit-graph) de cada repositorio abierto cuando falta o se ha quedado atrás de sus ramas, también tras un {$fetch_noun}: en segundo plano, unos segundos después de que GitPoulpi lea el repositorio, con prioridad baja, un repositorio a la vez. El grafo, el total de {$commits} y el historial de un archivo de un repositorio grande lo leen entonces en lugar de cada {$commit}. Un repositorio con core.commitGraph = false no se toca. Desactivado: GitPoulpi nunca escribe el archivo (el gc de git todavía puede hacerlo)."
+fsmonitor = "Monitor del sistema de archivos (core.fsmonitor)"
+fsmonitor_help = "Se escribe en la configuración git de este repositorio: core.fsmonitor = true inicia el monitor del sistema de archivos integrado en git, un pequeño proceso en segundo plano que le dice a git qué archivos cambiaron, para que un status no recorra todo el árbol de trabajo. Merece la pena en un repositorio grande. Desactivado: se quita la clave (vuelve a aplicarse tu configuración git global). GitPoulpi detiene el monitor antes de eliminar un worktree. Se puede deshacer. libgit2 no lo usa: ayuda donde system git ejecuta el status ({page} > {operation})."
+fsmonitor_unavailable = "(no disponible con este git)"
+fsmonitor_unavailable_help = "Este git no tiene monitor del sistema de archivos integrado: necesita git 2.36 o posterior en Windows y macOS, o una versión de Linux que lo incluya (git version --build-options muestra feature: fsmonitor--daemon)."
+untracked_cache = "Caché de archivos sin seguimiento (core.untrackedCache)"
+untracked_cache_help = "Se escribe en la configuración git de este repositorio: core.untrackedCache = true permite que un status recuerde qué carpetas no tenían archivos nuevos, para no volver a recorrerlas. Funciona con o sin el monitor del sistema de archivos. Desactivado: se quita la clave (vuelve a aplicarse tu configuración git global). Se puede deshacer. libgit2 no lo usa: ayuda donde system git ejecuta el status ({page} > {operation})."
+tuning_hint = { one = "Este repositorio sigue {n} archivo: el monitor del sistema de archivos y la caché de archivos sin seguimiento de abajo pueden acelerar un status.", other = "Este repositorio sigue {n} archivos: el monitor del sistema de archivos y la caché de archivos sin seguimiento de abajo pueden acelerar un status." }
 
 [settings_screen]
 title = "Ajustes - Tab: secciones/opciones │ Enter: cambiar"

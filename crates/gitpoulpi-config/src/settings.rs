@@ -91,6 +91,7 @@ pub const LIVE_KEYS: &[&str] = &[
     "log.extended",
     "log.git_timings",
     "log.commit_count",
+    "git.commit_graph_maintenance",
     "log.use_mailmap",
     "search.commit_limit",
     "rewrite.protected_branches",

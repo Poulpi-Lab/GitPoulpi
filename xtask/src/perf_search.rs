@@ -215,6 +215,8 @@ pub fn run(args: &[String]) -> Result<i32, String> {
         .map(PathBuf::from)
         .unwrap_or_else(|| crate::perf::workspace_root().join("target/perf"));
     std::env::set_var("GITPOULPI_CONFIG_DIR", root.join("cfg"));
+    // No commit-graph upkeep behind the measurements (see `perf.rs`).
+    std::env::set_var("GITPOULPI_GIT_COMMIT_GRAPH_MAINTENANCE", "false");
     let base = root.join(format!("search-{commits}"));
     if args.iter().any(|a| a == "--rebuild") || !base.join(".git").exists() {
         eprintln!("building {commits} commits in {} ...", base.display());

@@ -337,6 +337,11 @@ fn grid_is_empty(screen: &vt100::Screen) -> bool {
     screen.contents().trim().is_empty()
 }
 
+/// `vt100` takes non-zero sizes; a 0 asked for is read as 1.
+pub(crate) fn vt_size(n: u16) -> std::num::NonZeroU16 {
+    std::num::NonZeroU16::new(n).unwrap_or(std::num::NonZeroU16::MIN)
+}
+
 /// A child process attached to an emulated terminal.
 pub struct Terminal {
     // Held so the pty stays open; the reader thread has its own clone of
@@ -523,7 +528,7 @@ impl Terminal {
             // No scrollback: the TUI lives on the alternate screen, and
             // keeping scrollback only invites assertions against rows
             // that are not on screen.
-            parser: vt100::Parser::new(builder.rows, builder.cols, 0),
+            parser: vt100::Parser::new(vt_size(builder.rows), vt_size(builder.cols), 0),
             rep: gitpoulpi_pty::RepExpander::default(),
             bytes: 0,
             chunks: 0,
@@ -865,7 +870,7 @@ fn snapshot(screen: &vt100::Screen, cols: u16, rows: u16) -> Screen {
         for col in 0..cols {
             cells.push(match screen.cell(row, col) {
                 Some(cell) => Cell {
-                    text: cell.contents(),
+                    text: cell.contents().to_string(),
                     fg: convert_color(cell.fgcolor()),
                     bg: convert_color(cell.bgcolor()),
                     bold: cell.bold(),

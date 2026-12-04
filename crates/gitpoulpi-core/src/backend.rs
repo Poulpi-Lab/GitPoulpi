@@ -618,8 +618,11 @@ pub trait GitBackend: Send + Sync {
     /// is refused unless `opts.force`, or unless `opts.commit` / `opts.stash`
     /// first saves them (commit on the worktree's branch, or a
     /// `stash push -u`); a refusal leaves the worktree untouched. A
-    /// locked worktree is refused. Not journaled: removing the folder
-    /// cannot be undone, but a commit or stash made first stays.
+    /// locked worktree is refused. A folder in use (Windows will not delete
+    /// it) is `WorktreeInUse` before anything is saved; a folder git
+    /// unregistered but could not delete is `WorktreeFolderLeft`, and
+    /// removing that path again deletes the rest. Not journaled: removing
+    /// the folder cannot be undone, but a commit or stash made first stays.
     fn worktree_remove(
         &self,
         repo: &RepoRef,

@@ -94,9 +94,98 @@ pub fn uses_reftable(root: &Path) -> bool {
     })
 }
 
+/// `path` spelled with the separators of this platform (see [`native_separators_with`]).
+pub fn native_separators(path: &Path) -> String {
+    native_separators_with(&path.to_string_lossy(), std::path::MAIN_SEPARATOR)
+}
+
+/// `path` with every `/` turned into `sep` when `sep` is `\`: Windows accepts both, so a path
+/// built from git's forward slashes (a repository-relative path, the system backend's
+/// `--show-toplevel` root) is spelled the Windows way before it is shown or copied. With `/`
+/// nothing changes: a backslash in a Unix path is part of a file name.
+pub fn native_separators_with(path: &str, sep: char) -> String {
+    if sep == '\\' {
+        path.replace('/', "\\")
+    } else {
+        path.to_string()
+    }
+}
+
+/// The full path of the repository-relative `rel` (git's `/` separators) under `root`, as text
+/// for the clipboard or the screen: one kind of separator, this platform's. `Path::join` alone
+/// gave `D:\src\repo\src/a.txt` on Windows. An empty `rel` is `root` itself.
+pub fn full_path(root: &Path, rel: &Path) -> String {
+    full_path_with(
+        &root.to_string_lossy(),
+        &rel.to_string_lossy(),
+        std::path::MAIN_SEPARATOR,
+    )
+}
+
+/// [`full_path`] with the separator given, so the Windows spelling is testable anywhere.
+pub fn full_path_with(root: &str, rel: &str, sep: char) -> String {
+    let root = native_separators_with(root, sep);
+    let rel = native_separators_with(rel, sep);
+    let rel = rel.trim_start_matches(sep);
+    if rel.is_empty() {
+        return root;
+    }
+    let base = root.trim_end_matches(sep);
+    // A drive root (`D:\`) or `/` keeps its one separator.
+    format!("{base}{sep}{rel}")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_full_path_on_windows_has_backslashes_only() {
+        // The bug: `D:\src\repo` joined with git's `src/a.txt` was copied as `D:\src\repo\src/a.txt`.
+        assert_eq!(
+            full_path_with(r"D:\src\repo", "src/a.txt", '\\'),
+            r"D:\src\repo\src\a.txt"
+        );
+        // The system backend's root comes from `git rev-parse --show-toplevel`: forward slashes.
+        assert_eq!(
+            full_path_with("D:/src/repo", "src/deep/a.txt", '\\'),
+            r"D:\src\repo\src\deep\a.txt"
+        );
+        assert_eq!(full_path_with(r"D:\", "a.txt", '\\'), r"D:\a.txt");
+        assert_eq!(
+            full_path_with(r"\\server\share\repo/", "a/b", '\\'),
+            r"\\server\share\repo\a\b"
+        );
+    }
+
+    #[test]
+    fn a_full_path_on_unix_keeps_a_backslash_that_is_part_of_a_name() {
+        assert_eq!(
+            full_path_with("/home/u/repo", "src/a.txt", '/'),
+            "/home/u/repo/src/a.txt"
+        );
+        assert_eq!(
+            full_path_with("/home/u/repo/", r"odd\name.txt", '/'),
+            r"/home/u/repo/odd\name.txt"
+        );
+    }
+
+    #[test]
+    fn the_folder_of_the_repository_itself_is_the_root_alone() {
+        assert_eq!(full_path_with("D:/src/repo", "", '\\'), r"D:\src\repo");
+        assert_eq!(full_path_with("/srv/repo", "", '/'), "/srv/repo");
+    }
+
+    #[test]
+    fn native_separators_turn_forward_slashes_on_windows_only() {
+        assert_eq!(native_separators_with("D:/src/repo", '\\'), r"D:\src\repo");
+        assert_eq!(native_separators_with(r"/srv/a\b", '/'), r"/srv/a\b");
+        if cfg!(windows) {
+            assert_eq!(full_path(Path::new("D:/r"), Path::new("x/y")), r"D:\r\x\y");
+        } else {
+            assert_eq!(full_path(Path::new("/r"), Path::new("x/y")), "/r/x/y");
+        }
+    }
 
     #[test]
     fn strips_the_plain_verbatim_prefix() {

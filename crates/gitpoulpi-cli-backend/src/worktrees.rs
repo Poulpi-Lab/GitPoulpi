@@ -119,13 +119,29 @@ fn ensure_listed(repo: &RepoRef, path: &Path) -> Result<Worktree> {
 ///
 /// Order: refuse (main, locked, dirty without a way to save them), commit
 /// or stash, then remove. A dirty worktree with neither `force`, `commit`
-/// nor `stash` is `DirtyWorkingTree` and nothing moves.
+/// nor `stash` is `DirtyWorkingTree` and nothing moves. A folder in use is
+/// `WorktreeInUse` before anything is saved, and a folder git could not
+/// delete is finished here or recorded (`worktree_folder`): removing that
+/// path again deletes what is left.
 pub fn worktree_remove(
     repo: &RepoRef,
     path: &Path,
     opts: &WorktreeRemoveOptions,
 ) -> Result<WorktreeRemoved> {
-    let wt = ensure_listed(repo, path)?;
+    let removed = || WorktreeRemoved {
+        path: path.to_path_buf(),
+        commit: None,
+        stashed: false,
+    };
+    let wt = match ensure_listed(repo, path) {
+        Ok(wt) => wt,
+        Err(e) => {
+            return match crate::worktree_folder::retry_leftover(repo, path) {
+                Some(done) => done.map(|()| removed()),
+                None => Err(e),
+            }
+        }
+    };
     if wt.is_main {
         return Err(Error::Backend(
             "the main worktree cannot be removed".to_string(),
@@ -149,6 +165,7 @@ pub fn worktree_remove(
             operation: "remove worktree",
         });
     }
+    crate::worktree_folder::ensure_not_in_use(path)?;
     let mut commit = None;
     let mut stashed = false;
     if dirty && !opts.force {
@@ -188,7 +205,12 @@ pub fn worktree_remove(
         args.push("--force");
     }
     args.push(path_arg.as_str());
-    run(&repo.root, &args)?;
+    if let Err(e) = run(&repo.root, &args) {
+        let still_listed = ensure_listed(repo, path).is_ok();
+        if !crate::worktree_folder::finish(repo, path, still_listed)? {
+            return Err(e);
+        }
+    }
     Ok(WorktreeRemoved {
         path: path.to_path_buf(),
         commit,

@@ -194,6 +194,7 @@ pub mod wip_view;
 pub mod workspace_search;
 pub mod workspace_task;
 pub mod workspaces_store;
+pub mod worktree_retry;
 
 pub(crate) mod commit_files_cache;
 pub(crate) mod fetch_lock;

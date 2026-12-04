@@ -655,19 +655,7 @@ pub(in crate::event_loop) fn apply_pane_action(
             },
         }),
         A::CopyPath | A::CopyFullPath => {
-            let lines: Vec<String> = if target.kind == PaneKind::Folder {
-                vec![slash(target.folder.as_deref().unwrap_or(Path::new("")))]
-            } else {
-                target.paths.iter().map(|p| slash(p)).collect()
-            };
-            let lines: Vec<String> = if action == A::CopyFullPath {
-                lines
-                    .iter()
-                    .map(|p| root.join(p).to_string_lossy().into_owned())
-                    .collect()
-            } else {
-                lines
-            };
+            let lines = target.copied_paths((action == A::CopyFullPath).then_some(root.as_path()));
             *cx.last_message = Some(match copy_to_clipboard(&lines.join("\n")) {
                 Delivery::Clipboard => match lines.as_slice() {
                     [one] => msg::commit_files::copied_path(one),

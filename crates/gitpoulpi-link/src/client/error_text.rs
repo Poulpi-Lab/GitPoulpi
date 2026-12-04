@@ -124,6 +124,10 @@ pub fn typed_text(typed: &TypedError) -> String {
         TypedError::SensitiveStage { files } => gitpoulpi_i18n::msg::stage_guard::sensitive_stage(
             gitpoulpi_core::privacy::summary(files),
         ),
+        TypedError::WorktreeInUse { path } => msg::typed_error::worktree_in_use(path),
+        TypedError::WorktreeFolderLeft { path, reason } => {
+            msg::typed_error::worktree_folder_left(path, reason)
+        }
     }
 }
 
@@ -412,6 +416,13 @@ mod tests {
         ];
         let mut all = vec![
             TypedError::NotFastForward,
+            TypedError::WorktreeInUse {
+                path: "/srv/wt".into(),
+            },
+            TypedError::WorktreeFolderLeft {
+                path: "/srv/wt".into(),
+                reason: "Access is denied. (os error 5)".into(),
+            },
             TypedError::NeedsConfirmation("it is risky".into()),
             TypedError::LfsUnavailable(LfsUnavailableReason::Missing),
             TypedError::LfsUnavailable(LfsUnavailableReason::TooOld("2.9".into())),

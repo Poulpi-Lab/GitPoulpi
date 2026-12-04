@@ -11,7 +11,7 @@
 
 #[allow(unused_imports)]
 pub(crate) use gitpoulpi_app::palette::vocab::repo_menu::{RepoMenuAction, WsMenu};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Command, Stdio};
 
 use crate::context_menu::Entry;
@@ -360,9 +360,10 @@ pub(crate) fn open_folder(path: &Path) -> Result<(), String> {
     gitpoulpi_config::browser::open_path(path).map_err(msg::no_browser)
 }
 
-/// A path for the clipboard: as the user would type it.
+/// A path for the clipboard: as the user would type it, with this platform's separators only
+/// (the system backend names a repository `D:/src/repo` on Windows).
 pub(crate) fn path_text(path: &Path) -> String {
-    PathBuf::from(path).display().to_string()
+    gitpoulpi_core::paths::native_separators(path)
 }
 
 #[cfg(test)]
@@ -370,6 +371,15 @@ mod tests {
 
     use super::*;
     use crate::context_menu::Entry;
+
+    #[test]
+    fn a_copied_repository_path_has_the_platforms_separators() {
+        if cfg!(windows) {
+            assert_eq!(path_text(Path::new("D:/src/repo")), r"D:\src\repo");
+        } else {
+            assert_eq!(path_text(Path::new("/srv/repo")), "/srv/repo");
+        }
+    }
 
     fn labels(entries: &[Entry<RepoMenuAction>]) -> Vec<String> {
         entries
